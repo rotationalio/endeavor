@@ -11,11 +11,6 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
-var (
-	db   store.Store
-	conf config.Config
-)
-
 func main() {
 	godotenv.Load()
 
@@ -42,6 +37,7 @@ func serve(c *cli.Context) (err error) {
 		return cli.Exit(err, 1)
 	}
 
+	var db store.Store
 	if db, err = store.Open(conf.DatabaseURL); err != nil {
 		return cli.Exit(err, 1)
 	}
