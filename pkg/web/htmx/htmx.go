@@ -14,7 +14,7 @@ const (
 	HXHistoryRestoreRequest = "HX-History-Restore-Request" // “true” if the request is for history restoration after a miss in the local history cache
 	HXPrompt                = "HX-Prompt"                  // the user response to an hx-prompt
 	HXRequest               = "HX-Request"                 // always “true”
-	HXtarget                = "HX-Target"                  // the id of the target element if it exists
+	HXTarget                = "HX-Target"                  // the id of the target element if it exists
 	HXTriggerName           = "HX-Trigger-Name"            // the name of the triggered element if it exists
 )
 
@@ -34,16 +34,6 @@ const (
 
 // HXTrigger is both a request and a response header
 const HXTrigger = "HX-Trigger" // the id of the triggered element if it exists in requests, allows you to trigger client-side events in responses
-
-// Envoy-specific HTMX events
-const (
-	TransactionsUpdated    = "transactions-updated"
-	AccountsUpdated        = "accounts-updated"
-	CryptoAddressesUpdated = "crypto-addresses-updated"
-	CounterpartiesUpdated  = "counterparties-updated"
-	UsersUpdated           = "users-updated"
-	APIKeysUpdated         = "apikeys-updated"
-)
 
 // Redirect determines if the request is an HTMX request, if so, it sets the HX-Redirect
 // header and returns a 204 no content to allow HTMX to handle the redirect. Otherwise
