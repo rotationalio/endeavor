@@ -1,0 +1,58 @@
+package web
+
+import (
+	"time"
+
+	"github.com/gin-contrib/cors"
+	"github.com/gin-gonic/gin"
+)
+
+// Sets up the server's middleware and routes.
+func (s *Server) setupRoutes() (err error) {
+	// Create CORS configuration
+	corsConf := cors.Config{
+		AllowMethods:     []string{"GET", "HEAD"},
+		AllowHeaders:     []string{"Origin", "Content-Length", "Content-Type", "Authorization", "X-CSRF-TOKEN"},
+		AllowOrigins:     []string{s.conf.Web.Origin},
+		AllowCredentials: true,
+		MaxAge:           12 * time.Hour,
+	}
+
+	// Application Middleware
+	// NOTE: ordering is important to how middleware is handled
+	middlewares := []gin.HandlerFunc{
+		// Panic recovery middleware
+		gin.Recovery(),
+
+		// CORS configuration allows the front-end to make cross-origin requests
+		cors.New(corsConf),
+
+		// Enabled API middleware
+		s.APIEnabled(),
+
+		// Enabled UI middleware
+		s.UIEnabled(),
+	}
+
+	// Add the middleware to the router
+	for _, middleware := range middlewares {
+		if middleware != nil {
+			s.router.Use(middleware)
+		}
+	}
+
+	// TODO: Add error routes
+
+	// TODO: Add web UI routes
+
+	// TODO: Add swagger routes for API documentation
+
+	// API Routes
+	v1 := s.router.Group("/v1")
+	{
+		// Status/Heartbeat endpoint
+		v1.GET("/status", s.Status)
+	}
+
+	return nil
+}
