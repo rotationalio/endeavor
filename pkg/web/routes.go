@@ -1,6 +1,7 @@
 package web
 
 import (
+	"io/fs"
 	"time"
 
 	"github.com/gin-contrib/cors"
@@ -9,6 +10,12 @@ import (
 
 // Sets up the server's middleware and routes.
 func (s *Server) setupRoutes() (err error) {
+	// Setup HTML template renderer.
+	templateFiles, _ := fs.Sub(content, "templates")
+	if s.router.HTMLRender, err = NewRender(templateFiles); err != nil {
+		return err
+	}
+
 	// Create CORS configuration
 	corsConf := cors.Config{
 		AllowMethods:     []string{"GET", "HEAD"},

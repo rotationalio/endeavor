@@ -1,0 +1,138 @@
+package web
+
+import (
+	"embed"
+	"fmt"
+	"html/template"
+	"io/fs"
+	"path/filepath"
+	"strings"
+
+	"github.com/gin-gonic/gin/render"
+	"github.com/rs/zerolog/log"
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
+)
+
+//go:embed all:static
+//go:embed all:templates
+var content embed.FS
+
+const (
+	partials           = "partials/**/*.html"
+	partialsComponents = "partials/components/**/*.html"
+	subComponents      = "components/**/*.html"
+)
+
+var (
+	includes = []string{".html", "components/*.html", "components/**/*.html"}
+	excludes = map[string]struct{}{
+		"partials":   {},
+		"components": {},
+	}
+)
+
+// Creates a new template renderer from the default templates.
+// The required templates will be specified by its path relative to the templates directory.
+func NewRender(fsys fs.FS) (render *Render, err error) {
+	render = &Render{
+		templates: make(map[string]*template.Template),
+	}
+
+	var entries []fs.DirEntry
+	if entries, err = fs.ReadDir(fsys, "."); err != nil {
+		return nil, err
+	}
+
+	for _, entry := range entries {
+		// Skip excluded directories
+		name := entry.Name()
+		if _, ok := excludes[name]; ok || !entry.IsDir() {
+			continue
+		}
+
+		// Create includes pattern for the layout.
+		pattern := fmt.Sprintf("%s/**/*.html", name)
+		patternInclude := make([]string, 0, len(includes)+2)
+		patternInclude = append(patternInclude, pattern)
+
+		if components := fmt.Sprintf("%s/components/*.html", name); globExists(fsys, components) {
+			patternInclude = append(patternInclude, components)
+		}
+
+		// Ensure current layout is last in the template list.
+		patternInclude = append(patternInclude, fmt.Sprintf("%s/*.html", name))
+
+		// Add templates to the renderer.
+		if err = render.AddPattern(fsys, pattern, patternInclude...); err != nil {
+			return nil, err
+		}
+	}
+
+	// Add partials to the templates.
+	// Partials are rendered independently with other templates included.
+	if err = render.AddPattern(fsys, partials, subComponents, partialsComponents); err != nil {
+		return nil, err
+	}
+
+	return render, nil
+}
+
+// Implements the render.HTMLRender interface for gin.
+type Render struct {
+	templates map[string]*template.Template
+	funcs     template.FuncMap
+}
+
+var _ render.HTMLRender = &Render{}
+
+func (r *Render) Instance(name string, data any) render.Render {
+	return &render.HTML{
+		Template: r.templates[name],
+		Name:     filepath.Base(name),
+		Data:     data,
+	}
+}
+
+func (r *Render) AddPattern(fsys fs.FS, pattern string, includes ...string) (err error) {
+	var names []string
+	if names, err = fs.Glob(fsys, pattern); err != nil {
+		return err
+	}
+
+	for _, name := range names {
+		patterns := make([]string, 0, len(includes)+1)
+		patterns = append(patterns, includes...)
+		patterns = append(patterns, name)
+
+		tmpl := template.New(name).Funcs(r.FuncMap())
+		if r.templates[name], err = tmpl.ParseFS(fsys, patterns...); err != nil {
+			return err
+		}
+
+		log.Trace().Str("template", name).Strs("patterns", patterns).Msg("parsed template")
+	}
+	return nil
+}
+
+// Make functions available to templates.
+func (r *Render) FuncMap() template.FuncMap {
+	title := cases.Title(language.English)
+	if r.funcs == nil {
+		r.funcs = template.FuncMap{
+			"titlecase": title.String,
+			"lowercase": func(s string) string {
+				return strings.ToLower(s)
+			},
+			"uppercase": func(s string) string {
+				return strings.ToUpper(s)
+			},
+		}
+	}
+	return r.funcs
+}
+
+func globExists(fsys fs.FS, pattern string) (exists bool) {
+	names, _ := fs.Glob(fsys, pattern)
+	return len(names) > 0
+}
