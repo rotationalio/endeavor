@@ -115,7 +115,7 @@ func (r *Render) AddPattern(fsys fs.FS, pattern string, includes ...string) (err
 	return nil
 }
 
-// Make functions available to templates.
+// Create functions available to templates.
 func (r *Render) FuncMap() template.FuncMap {
 	title := cases.Title(language.English)
 	if r.funcs == nil {
