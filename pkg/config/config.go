@@ -23,8 +23,8 @@ type Config struct {
 	LogLevel    zerolog.Level `split_words:"true" default:"info" desc:"specify the verbosity of logging (trace, debug, info, warn, error, fatal panic)"`
 	ConsoleLog  bool          `split_words:"true" default:"false" desc:"if true logs colorized human readable output instead of json"`
 	DatabaseURL string        `split_words:"true" default:"sqlite3:///endeavor.db" desc:"dsn containing backend database configuration"`
-	Web         WebConfig     `split_words:"true" desc:"configuration for the web server"`
-	Tasks       TaskConfig    `split_words:"true" desc:"configuration for the task queue"`
+	Web         WebConfig     `desc:"configuration for the web server"`
+	Tasks       TaskConfig    `desc:"configuration for the task queue"`
 	processed   bool
 }
 
