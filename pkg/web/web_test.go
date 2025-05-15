@@ -6,12 +6,19 @@ import (
 
 	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/rotationalio/endeavor/pkg/store"
+	"github.com/rotationalio/endeavor/pkg/tasks"
 	"github.com/rotationalio/endeavor/pkg/web"
 	"github.com/stretchr/testify/require"
 )
 
 func TestServerEnabled(t *testing.T) {
 	store, _ := store.Open("mock:///")
+	cc, _ := tasks.New(config.TaskConfig{
+		Enabled:    true,
+		BrokerURL:  "mock://",
+		BackendURL: "mock://",
+		NumWorkers: 1,
+	})
 
 	t.Run("TestAPIEnabled", func(t *testing.T) {
 		// Test case when API is enabled
@@ -25,7 +32,7 @@ func TestServerEnabled(t *testing.T) {
 			},
 		}
 
-		server, err := web.New(conf, store)
+		server, err := web.New(conf, store, cc)
 		require.NoError(t, err, "could not create web server")
 
 		err = server.Serve(nil)

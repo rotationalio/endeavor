@@ -23,7 +23,8 @@ type Config struct {
 	LogLevel    zerolog.Level `split_words:"true" default:"info" desc:"specify the verbosity of logging (trace, debug, info, warn, error, fatal panic)"`
 	ConsoleLog  bool          `split_words:"true" default:"false" desc:"if true logs colorized human readable output instead of json"`
 	DatabaseURL string        `split_words:"true" default:"sqlite3:///endeavor.db" desc:"dsn containing backend database configuration"`
-	Web         WebConfig     `split_words:"true" desc:"configuration for the web server"`
+	Web         WebConfig     `desc:"configuration for the web server"`
+	Tasks       TaskConfig    `desc:"configuration for the task queue"`
 	processed   bool
 }
 
@@ -49,6 +50,14 @@ type AuthConfig struct {
 	AccessTokenTTL  time.Duration     `split_words:"true" default:"1h" desc:"the amount of time before an access token expires"`
 	RefreshTokenTTL time.Duration     `split_words:"true" default:"2h" desc:"the amount of time before a refresh token expires"`
 	TokenOverlap    time.Duration     `split_words:"true" default:"-15m" desc:"the amount of overlap between the access and refresh token"`
+}
+
+// TaskConfig specifies the configuration for the asynchronous task queue
+type TaskConfig struct {
+	Enabled    bool   `default:"false" desc:"if true, the inference client will be used"`
+	BrokerURL  string `split_words:"true" default:"amqp://launchpad:launchpad@localhost:5672" desc:"the url of the inference broker"`
+	BackendURL string `split_words:"true" default:"amqp://launchpad:launchpad@localhost:5672" desc:"the url of the inference backend"`
+	NumWorkers int    `split_words:"true" default:"1" desc:"the number of workers to start for the task queue"`
 }
 
 func New() (conf Config, err error) {
@@ -101,6 +110,27 @@ func (c WebConfig) Validate() (err error) {
 
 	if c.Origin == "" {
 		return errors.New("invalid configuration: origin is required")
+	}
+
+	return nil
+}
+
+func (c TaskConfig) Validate() (err error) {
+	// If not enabled, do not validate the config.
+	if !c.Enabled {
+		return nil
+	}
+
+	if c.BrokerURL == "" {
+		return errors.New("invalid configuration: broker url is required")
+	}
+
+	if c.BackendURL == "" {
+		return errors.New("invalid configuration: backend url is required")
+	}
+
+	if c.NumWorkers < 1 {
+		return errors.New("invalid configuration: number of workers must be greater than 0")
 	}
 
 	return nil
