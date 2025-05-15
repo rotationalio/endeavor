@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gocelery/gocelery"
 	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/rotationalio/endeavor/pkg/store"
 
@@ -24,6 +25,7 @@ type Server struct {
 	store   store.Store
 	srv     *http.Server
 	router  *gin.Engine
+	tasks   *gocelery.CeleryClient
 	url     *url.URL
 	started time.Time
 	healthy bool

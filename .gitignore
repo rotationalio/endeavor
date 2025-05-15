@@ -1,2 +1,6 @@
 .env
 tmp
+
+# Python
+__pycache__/
+venv/

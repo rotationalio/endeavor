@@ -3,10 +3,12 @@ package main
 import (
 	"os"
 
+	"github.com/gocelery/gocelery"
 	"github.com/joho/godotenv"
 	"github.com/rotationalio/endeavor/pkg"
 	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/rotationalio/endeavor/pkg/store"
+	"github.com/rotationalio/endeavor/pkg/tasks"
 	"github.com/rotationalio/endeavor/pkg/web"
 	"github.com/urfave/cli/v2"
 )
@@ -43,14 +45,31 @@ func serve(c *cli.Context) (err error) {
 	}
 	defer db.Close()
 
-	srv, err := web.New(conf, db)
+	var cc *gocelery.CeleryClient
+	if conf.Tasks.Enabled {
+		if cc, err = tasks.New(conf.Tasks); err != nil {
+			return cli.Exit(err, 1)
+		}
+		cc.StartWorker()
+		defer cc.StopWorker()
+	}
+
+	srv, err := web.New(conf, db, cc)
 	if err != nil {
 		return cli.Exit(err, 1)
 	}
-	if err = srv.Serve(nil); err != nil {
+
+	shutdown := make(chan error, 1)
+	if err = srv.Serve(shutdown); err != nil {
 		return cli.Exit(err, 1)
 	}
 	defer srv.Shutdown()
+
+	// Wait for shutdown signal
+	err = <-shutdown
+	if err != nil {
+		return cli.Exit(err, 1)
+	}
 
 	return nil
 }
