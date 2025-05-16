@@ -2,6 +2,7 @@ package web
 
 import (
 	"io/fs"
+	"net/http"
 	"time"
 
 	"github.com/gin-contrib/cors"
@@ -50,7 +51,12 @@ func (s *Server) setupRoutes() (err error) {
 
 	// TODO: Add error routes
 
-	// TODO: Add web UI routes
+	// Static Files
+	staticFiles, _ := fs.Sub(content, "static")
+	s.router.StaticFS("/static", http.FS(staticFiles))
+
+	// Web UI routes
+	s.router.GET("/", s.Homepage)
 
 	// TODO: Add swagger routes for API documentation
 

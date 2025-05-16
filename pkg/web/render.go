@@ -21,11 +21,10 @@ var content embed.FS
 const (
 	partials           = "partials/**/*.html"
 	partialsComponents = "partials/components/**/*.html"
-	subComponents      = "components/**/*.html"
 )
 
 var (
-	includes = []string{".html", "components/*.html", "components/**/*.html"}
+	includes = []string{"*.html", "components/*.html"}
 	excludes = map[string]struct{}{
 		"partials":   {},
 		"components": {},
@@ -54,7 +53,7 @@ func NewRender(fsys fs.FS) (render *Render, err error) {
 		// Create includes pattern for the layout.
 		pattern := fmt.Sprintf("%s/**/*.html", name)
 		patternInclude := make([]string, 0, len(includes)+2)
-		patternInclude = append(patternInclude, pattern)
+		patternInclude = append(patternInclude, includes...)
 
 		if components := fmt.Sprintf("%s/components/*.html", name); globExists(fsys, components) {
 			patternInclude = append(patternInclude, components)
@@ -71,7 +70,7 @@ func NewRender(fsys fs.FS) (render *Render, err error) {
 
 	// Add partials to the templates.
 	// Partials are rendered independently with other templates included.
-	if err = render.AddPattern(fsys, partials, subComponents, partialsComponents); err != nil {
+	if err = render.AddPattern(fsys, partials, partialsComponents); err != nil {
 		return nil, err
 	}
 

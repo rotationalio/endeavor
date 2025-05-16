@@ -1,0 +1,26 @@
+{{ define "body" }}
+<body>
+  <div class="wrapper">
+    {{ template "sidebar" . }}
+    <div class="main">
+      {{ template "topnav" . }}
+      <main class="content">
+        <div class="container-fluid p-0">
+          {{ block "content" . }}{{ end }}
+        </div>
+      </main>
+    </div>
+  </div>
+  
+  <!-- Application scripts -->
+  {{ block "scripts" . }}
+  <script src="/static/js/appstack/app.js"></script>
+  <script src="/static/js/htmx/htmx.min.js"></script>
+  <script src="https://unpkg.com/htmx-ext-json-enc@2.0.1/json-enc.js"></script>
+  <script src="/static/js/main.js"></script>
+  {{ end }}
+
+  <!-- Page specific scripts -->
+  {{ block "appcode" . }}{{ end }}
+</body>
+{{ end }}
