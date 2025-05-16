@@ -1,16 +1,6 @@
 {{ define "body" }}
 <body>
-  <div class="wrapper">
-    {{ template "sidebar" . }}
-    <div class="main">
-      {{ template "topnav" . }}
-      <main class="content">
-        <div class="container-fluid p-0">
-          {{ block "content" . }}{{ end }}
-        </div>
-      </main>
-    </div>
-  </div>
+  {{ block "container" . }}{{ end }}
   
   <!-- Application scripts -->
   {{ block "scripts" . }}
