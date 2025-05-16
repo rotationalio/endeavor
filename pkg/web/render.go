@@ -116,16 +116,13 @@ func (r *Render) AddPattern(fsys fs.FS, pattern string, includes ...string) (err
 
 // Create functions available to templates.
 func (r *Render) FuncMap() template.FuncMap {
-	title := cases.Title(language.English)
 	if r.funcs == nil {
 		r.funcs = template.FuncMap{
-			"titlecase": title.String,
-			"lowercase": func(s string) string {
-				return strings.ToLower(s)
-			},
-			"uppercase": func(s string) string {
-				return strings.ToUpper(s)
-			},
+			"titlecase":   titlecase,
+			"lowercase":   lowercase,
+			"uppercase":   uppercase,
+			"statuscolor": statuscolor,
+			"initials":    getinitials,
 		}
 	}
 	return r.funcs
@@ -134,4 +131,80 @@ func (r *Render) FuncMap() template.FuncMap {
 func globExists(fsys fs.FS, pattern string) (exists bool) {
 	names, _ := fs.Glob(fsys, pattern)
 	return len(names) > 0
+}
+
+// ===========================================================================
+// String Helpers
+// ===========================================================================
+
+func titlecase(s string) string {
+	title := cases.Title(language.English)
+	return title.String(s)
+}
+func lowercase(s string) string {
+	return strings.ToLower(s)
+}
+
+func uppercase(s string) string {
+	return strings.ToUpper(s)
+}
+
+func getinitials(name string) string {
+	words := strings.Fields(name)
+	if len(words) == 0 {
+		return ""
+	}
+
+	initials := ""
+
+	for _, word := range words {
+		if len(word) > 0 {
+			initials += string(word[0])
+		}
+	}
+	return strings.ToUpper(initials)
+}
+
+// ===========================================================================
+// Status Helpers
+// ===========================================================================
+
+const (
+	StatusDraft              = "draft"
+	ColorDraft               = "secondary"
+	StatusReady              = "ready to run"
+	ColorReady               = "warning"
+	StatusRunning            = "running"
+	ColorRunning             = "primary"
+	StatusAwaitingEvaluation = "awaiting evaluation"
+	ColorAwaitingEvaluation  = "warning"
+	StatusPartiallyEvaluated = "partially evaluated"
+	ColorPartiallyEvaluated  = "info"
+	StatusCompleted          = "completed"
+	ColorCompleted           = "success"
+	StatusArchived           = "archived"
+	ColorArchived            = "danger"
+)
+
+func statuscolor(text string) string {
+	status := strings.ToLower(text)
+
+	switch status {
+	case StatusDraft:
+		return ColorDraft
+	case StatusReady:
+		return ColorReady
+	case StatusRunning:
+		return ColorRunning
+	case StatusAwaitingEvaluation:
+		return ColorAwaitingEvaluation
+	case StatusPartiallyEvaluated:
+		return ColorPartiallyEvaluated
+	case StatusCompleted:
+		return ColorCompleted
+	case StatusArchived:
+		return ColorArchived
+	default:
+		return ColorDraft
+	}
 }
