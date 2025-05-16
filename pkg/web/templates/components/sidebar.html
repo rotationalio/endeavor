@@ -2,45 +2,22 @@
 {{ define "sidebar" }}
 <nav id="sidebar" class="sidebar vh-100">
   <div class="sidebar-content js-simplebar">
-    <a class="sidebar-brand" href="index.html">Endeavor</a>
+    <a class="sidebar-brand" href="/">
+      <img src="/static/img/white-logo.png" alt="Logo" width="24" height="24"  />
+      <span class="align-middle me-3">Endeavor</span>
+    </a>
 
     <ul class="sidebar-nav">
       <li class="sidebar-item">
-        <ul id="dashboards" class="sidebar-dropdown list-unstyled collapse " data-bs-parent="#sidebar">
-          <li class="sidebar-item"><a class="sidebar-link" href="dashboard-default.html">Default</a></li>
-          <li class="sidebar-item"><a class="sidebar-link" href="dashboard-analytics.html">Analytics</a></li>
-          <li class="sidebar-item"><a class="sidebar-link" href="dashboard-saas.html">SaaS</a></li>
-          <li class="sidebar-item"><a class="sidebar-link" href="dashboard-social.html">Social</a></li>
-          <li class="sidebar-item"><a class="sidebar-link" href="dashboard-crypto.html">Crypto</a></li>
+        <a data-bs-target="#experiments" data-bs-toggle="collapse" class="sidebar-link collapsed text-white">
+          <i class="align-middle" data-lucide="list"></i> <span class="align-middle">Experiments</span>
+        </a>
+        <ul id="experiments" class="sidebar-dropdown list-unstyled collapse " data-bs-parent="#sidebar">
+          <li class="sidebar-item"><a class="sidebar-link" href="#">Create Experiment</a></li>
+          <li class="sidebar-item"><a class="sidebar-link" href="#">View Experiments</a></li>
         </ul>
       </li>
-      <li class="sidebar-header">
-        Experiments
-      </li>
-      <li class="sidebar-item">
-        <a data-bs-target="#ecommerce" data-bs-toggle="collapse" class="sidebar-link collapsed">
-          <i class="align-middle" data-lucide="shopping-bag"></i> <span class="align-middle">E-Commerce</span>
-        </a>
-        <ul id="ecommerce" class="sidebar-dropdown list-unstyled collapse " data-bs-parent="#sidebar">
-          <li class="sidebar-item"><a class="sidebar-link" href="ecommerce-products.html">
-            Products <span class="badge badge-sidebar-primary">New</span>
-          </a></li>
-          <li class="sidebar-item"><a class="sidebar-link" href="ecommerce-products-details.html">
-            Product Details <span class="badge badge-sidebar-primary">New</span>
-          </a></li>
-          <li class="sidebar-item"><a class="sidebar-link" href="ecommerce-orders.html">
-            Orders <span class="badge badge-sidebar-primary">New</span>
-          </a></li>
-          <li class="sidebar-item"><a class="sidebar-link" href="ecommerce-customers.html">Customers</a></li>
-          <li class="sidebar-item"><a class="sidebar-link" href="ecommerce-invoice.html">Invoice</a></li>
-          <li class="sidebar-item"><a class="sidebar-link" href="ecommerce-pricing.html">Pricing</a></li>
-        </ul>
-      </li>
-      <li class="sidebar-item active">
-        <a data-bs-target="#projects" data-bs-toggle="collapse" class="sidebar-link">
-          <i class="align-middle" data-lucide="layout"></i> <span class="align-middle">Projects</span>
-        </a>
-      </li>
+    </ul>
   </div>
 </nav>
 {{ end }}
