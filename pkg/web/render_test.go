@@ -41,7 +41,6 @@ func TestGetIntials(t *testing.T) {
 	}
 }
 
-// Test the status color by passing in a status and checking the returned color
 func TestStatusColor(t *testing.T) {
 	tests := []struct {
 		status   string
