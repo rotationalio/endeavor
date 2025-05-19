@@ -21,11 +21,10 @@ var content embed.FS
 const (
 	partials           = "partials/**/*.html"
 	partialsComponents = "partials/components/**/*.html"
-	subComponents      = "components/**/*.html"
 )
 
 var (
-	includes = []string{".html", "components/*.html", "components/**/*.html"}
+	includes = []string{"*.html", "components/*.html"}
 	excludes = map[string]struct{}{
 		"partials":   {},
 		"components": {},
@@ -54,7 +53,7 @@ func NewRender(fsys fs.FS) (render *Render, err error) {
 		// Create includes pattern for the layout.
 		pattern := fmt.Sprintf("%s/**/*.html", name)
 		patternInclude := make([]string, 0, len(includes)+2)
-		patternInclude = append(patternInclude, pattern)
+		patternInclude = append(patternInclude, includes...)
 
 		if components := fmt.Sprintf("%s/components/*.html", name); globExists(fsys, components) {
 			patternInclude = append(patternInclude, components)
@@ -71,7 +70,7 @@ func NewRender(fsys fs.FS) (render *Render, err error) {
 
 	// Add partials to the templates.
 	// Partials are rendered independently with other templates included.
-	if err = render.AddPattern(fsys, partials, subComponents, partialsComponents); err != nil {
+	if err = render.AddPattern(fsys, partials, partialsComponents); err != nil {
 		return nil, err
 	}
 
@@ -117,16 +116,13 @@ func (r *Render) AddPattern(fsys fs.FS, pattern string, includes ...string) (err
 
 // Create functions available to templates.
 func (r *Render) FuncMap() template.FuncMap {
-	title := cases.Title(language.English)
 	if r.funcs == nil {
 		r.funcs = template.FuncMap{
-			"titlecase": title.String,
-			"lowercase": func(s string) string {
-				return strings.ToLower(s)
-			},
-			"uppercase": func(s string) string {
-				return strings.ToUpper(s)
-			},
+			"titlecase":   titlecase,
+			"lowercase":   lowercase,
+			"uppercase":   uppercase,
+			"statuscolor": statuscolor,
+			"initials":    getinitials,
 		}
 	}
 	return r.funcs
@@ -135,4 +131,123 @@ func (r *Render) FuncMap() template.FuncMap {
 func globExists(fsys fs.FS, pattern string) (exists bool) {
 	names, _ := fs.Glob(fsys, pattern)
 	return len(names) > 0
+}
+
+// ===========================================================================
+// String Helpers
+// ===========================================================================
+
+func titlecase(s string) string {
+	title := cases.Title(language.English)
+	return title.String(s)
+}
+func lowercase(s string) string {
+	return strings.ToLower(s)
+}
+
+func uppercase(s string) string {
+	return strings.ToUpper(s)
+}
+
+func getinitials(name string) string {
+	words := strings.Fields(name)
+	if len(words) == 0 {
+		return ""
+	}
+
+	initials := ""
+
+	for _, word := range words {
+		if len(word) > 0 {
+			initials += string(word[0])
+		}
+	}
+	return strings.ToUpper(initials)
+}
+
+// ===========================================================================
+// Status Helpers
+// ===========================================================================
+
+type EvaluationStatus uint8
+
+const (
+	EvaluationStatusUnknown EvaluationStatus = iota
+	EvaluationStatusDraft
+	EvaluationStatusReady
+	EvaluationStatusRunning
+	EvaluationStatusAwaiting
+	EvaluationStatusPartial
+	EvaluationStatusCompleted
+	EvaluationStatusArchived
+)
+
+var evaluationStatusStrings = map[string]EvaluationStatus{
+	"unknown":             EvaluationStatusUnknown,
+	"draft":               EvaluationStatusDraft,
+	"ready":               EvaluationStatusReady,
+	"running":             EvaluationStatusRunning,
+	"awaiting evaluation": EvaluationStatusAwaiting,
+	"partially evaluated": EvaluationStatusPartial,
+	"completed":           EvaluationStatusCompleted,
+	"archived":            EvaluationStatusArchived,
+}
+
+func ParseEvaluationStatus(s any) (EvaluationStatus, error) {
+	switch v := s.(type) {
+	case string:
+		s = strings.ToLower(v)
+		if s == "" {
+			return EvaluationStatusUnknown, nil
+		}
+
+		if e, ok := evaluationStatusStrings[v]; ok {
+			return e, nil
+		}
+		return EvaluationStatusUnknown, fmt.Errorf("invalid status format: %q", s)
+
+	case uint8:
+		return EvaluationStatus(v), nil
+	case EvaluationStatus:
+		return v, nil
+	default:
+		return EvaluationStatusUnknown, fmt.Errorf("cannot parse %T to EvaluationStatus", s)
+	}
+}
+
+type BadgeColor string
+
+const (
+	BadgeColorDraft     BadgeColor = "secondary"
+	BadgeColorReady     BadgeColor = "warning"
+	BadgeColorRunning   BadgeColor = "primary"
+	BadgeColorAwaiting  BadgeColor = "danger"
+	BadgeColorPartial   BadgeColor = "info"
+	BadgeColorCompleted BadgeColor = "success"
+	BadgeColorArchived  BadgeColor = "dark-subtle"
+	BadgeColorUnknown   BadgeColor = "secondary"
+)
+
+var badgeColorStrings = map[EvaluationStatus]BadgeColor{
+	EvaluationStatusDraft:     BadgeColorDraft,
+	EvaluationStatusReady:     BadgeColorReady,
+	EvaluationStatusRunning:   BadgeColorRunning,
+	EvaluationStatusAwaiting:  BadgeColorAwaiting,
+	EvaluationStatusPartial:   BadgeColorPartial,
+	EvaluationStatusCompleted: BadgeColorCompleted,
+	EvaluationStatusArchived:  BadgeColorArchived,
+	EvaluationStatusUnknown:   BadgeColorUnknown,
+}
+
+func statuscolor(text string) (BadgeColor, error) {
+	var status EvaluationStatus
+	var err error
+	if status, err = ParseEvaluationStatus(text); err != nil {
+		return BadgeColorUnknown, err
+	}
+
+	if color, ok := badgeColorStrings[status]; ok {
+		return color, nil
+	}
+	return BadgeColorUnknown, nil
 }
