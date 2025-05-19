@@ -169,42 +169,90 @@ func getinitials(name string) string {
 // Status Helpers
 // ===========================================================================
 
+type EvaluationStatus uint8
+
 const (
-	StatusDraft              = "draft"
-	ColorDraft               = "secondary"
-	StatusReady              = "ready to run"
-	ColorReady               = "warning"
-	StatusRunning            = "running"
-	ColorRunning             = "primary"
-	StatusAwaitingEvaluation = "awaiting evaluation"
-	ColorAwaitingEvaluation  = "danger"
-	StatusPartiallyEvaluated = "partially evaluated"
-	ColorPartiallyEvaluated  = "info"
-	StatusCompleted          = "completed"
-	ColorCompleted           = "success"
-	StatusArchived           = "archived"
-	ColorArchived            = "dark-subtle"
+	EvaluationStatusUnknown EvaluationStatus = iota
+	EvaluationStatusDraft
+	EvaluationStatusReady
+	EvaluationStatusRunning
+	EvaluationStatusAwaiting
+	EvaluationStatusPartial
+	EvaluationStatusCompleted
+	EvaluationStatusArchived
 )
 
-func statuscolor(text string) string {
-	status := strings.ToLower(text)
+var evaluationStatusStrings = map[string]EvaluationStatus{
+	"unknown":             EvaluationStatusUnknown,
+	"draft":               EvaluationStatusDraft,
+	"ready":               EvaluationStatusReady,
+	"running":             EvaluationStatusRunning,
+	"awaiting evaluation": EvaluationStatusAwaiting,
+	"partially evaluated": EvaluationStatusPartial,
+	"completed":           EvaluationStatusCompleted,
+	"archived":            EvaluationStatusArchived,
+}
+
+func ParseEvaluationStatus(s any) (EvaluationStatus, error) {
+	switch v := s.(type) {
+	case string:
+		s = strings.ToLower(v)
+		if s == "" {
+			return EvaluationStatusUnknown, nil
+		}
+
+		if e, ok := evaluationStatusStrings[v]; ok {
+			return e, nil
+		}
+		return EvaluationStatusUnknown, fmt.Errorf("invalid status format: %q", s)
+
+	case uint8:
+		return EvaluationStatus(v), nil
+	case EvaluationStatus:
+		return v, nil
+	default:
+		return EvaluationStatusUnknown, fmt.Errorf("cannot parse %T to EvaluationStatus", s)
+	}
+}
+
+type BadgeColor string
+
+const (
+	BadgeColorDraft     BadgeColor = "secondary"
+	BadgeColorReady                = "warning"
+	BadgeColorRunning              = "primary"
+	BadgeColorAwaiting             = "danger"
+	BadgeColorPartial              = "info"
+	BadgeColorCompleted            = "success"
+	BadgeColorArchived             = "dark-subtle"
+	BadgeColorUnknown              = "secondary"
+)
+
+func statuscolor(text string) (BadgeColor, error) {
+	var status EvaluationStatus
+	var err error
+	if status, err = ParseEvaluationStatus(text); err != nil {
+		return BadgeColorUnknown, err
+	}
 
 	switch status {
-	case StatusDraft:
-		return ColorDraft
-	case StatusReady:
-		return ColorReady
-	case StatusRunning:
-		return ColorRunning
-	case StatusAwaitingEvaluation:
-		return ColorAwaitingEvaluation
-	case StatusPartiallyEvaluated:
-		return ColorPartiallyEvaluated
-	case StatusCompleted:
-		return ColorCompleted
-	case StatusArchived:
-		return ColorArchived
+	case EvaluationStatusDraft:
+		return BadgeColorDraft, nil
+	case EvaluationStatusReady:
+		return BadgeColorReady, nil
+	case EvaluationStatusRunning:
+		return BadgeColorRunning, nil
+	case EvaluationStatusAwaiting:
+		return BadgeColorAwaiting, nil
+	case EvaluationStatusPartial:
+		return BadgeColorPartial, nil
+	case EvaluationStatusCompleted:
+		return BadgeColorCompleted, nil
+	case EvaluationStatusArchived:
+		return BadgeColorArchived, nil
+	case EvaluationStatusUnknown:
+		return BadgeColorUnknown, nil
 	default:
-		return ColorDraft
+		return BadgeColorUnknown, nil
 	}
 }
