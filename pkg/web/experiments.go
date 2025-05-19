@@ -1,0 +1,217 @@
+package web
+
+import (
+	"errors"
+	"fmt"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
+	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
+	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/web/api/v1"
+	"github.com/rotationalio/endeavor/pkg/web/scene"
+	"go.rtnl.ai/ulid"
+)
+
+func (s *Server) ListExperiments(c *gin.Context) {
+	var (
+		err         error
+		experiments []*models.Experiment
+	)
+
+	// Fetch the list of experiments from the store
+	if experiments, err = s.store.ListExperiments(c.Request.Context()); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list experiments"))
+		return
+	}
+
+	out := api.NewExperimentList(experiments)
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "experiments/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) CreateExperiment(c *gin.Context) {
+	var (
+		err        error
+		in         *api.Experiment
+		experiment *models.Experiment
+	)
+
+	// Bind the request body to the experiment model
+	in = &api.Experiment{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse experiment data"))
+		return
+	}
+
+	if err = in.Validate(true); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// Create the experiment from the request model
+	if experiment, err = in.Model(); err != nil {
+		c.Error(fmt.Errorf("could not deserialize request into model: %w", err))
+		c.JSON(http.StatusBadRequest, api.Error(err))
+		return
+	}
+
+	// Create the experiment in the store
+	if err = s.store.CreateExperiment(c.Request.Context(), experiment); err != nil {
+		if errors.Is(err, dberr.ErrAlreadyExists) {
+			c.JSON(http.StatusConflict, api.Error("experiment already exists"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create experiment"))
+		return
+	}
+
+	// Convert the experiment back to the API type
+	out := api.NewExperiment(experiment)
+
+	c.Negotiate(http.StatusCreated, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "experiments/create.html",
+	})
+}
+
+func (s *Server) GetExperiment(c *gin.Context) {
+	var (
+		err        error
+		id         ulid.ULID
+		experiment *models.Experiment
+		out        *api.Experiment
+	)
+
+	// Parse the ID from the URL
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+		return
+	}
+
+	// Fetch the experiment from the store
+	if experiment, err = s.store.GetExperiment(c.Request.Context(), id); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not get experiment"))
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     api.NewExperiment(experiment),
+		HTMLName: "experiments/detail.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) UpdateExperiment(c *gin.Context) {
+	var (
+		err        error
+		id         ulid.ULID
+		in         *api.Experiment
+		out        *api.Experiment
+		experiment *models.Experiment
+	)
+
+	// Parse the ID from the URL
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+		return
+	}
+
+	// Bind the request body to the experiment model
+	in = &api.Experiment{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse experiment data"))
+		return
+	}
+
+	// ID in the request body should match the ID in the URL
+	if err = checkULIDMatch(in.ID, id); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error(err))
+		return
+	}
+
+	if err = in.Validate(false); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// Create the experiment from the request model
+	if experiment, err = in.Model(); err != nil {
+		c.Error(fmt.Errorf("could not deserialize request into model: %w", err))
+		c.JSON(http.StatusBadRequest, api.Error(err))
+		return
+	}
+
+	if err = s.store.UpdateExperiment(c.Request.Context(), experiment); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not update experiment"))
+		return
+	}
+
+	// Convert the experiment back to the API type
+	out = api.NewExperiment(experiment)
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "experiments/update.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) DeleteExperiment(c *gin.Context) {
+	var (
+		err error
+		id  ulid.ULID
+	)
+
+	// Parse the ID from the URL
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+		return
+	}
+
+	if err = s.store.DeleteExperiment(c.Request.Context(), id); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not delete experiment"))
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		HTMLData: scene.Scene{"ExperimentID": id.String()},
+		JSONData: api.Reply{Success: true},
+		HTMLName: "experiments/delete.html",
+	})
+}

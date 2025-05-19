@@ -1,11 +1,14 @@
 package store
 
 import (
+	"context"
 	"fmt"
 	"io"
 
 	"github.com/rotationalio/endeavor/pkg/store/dsn"
 	"github.com/rotationalio/endeavor/pkg/store/mock"
+	"github.com/rotationalio/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
 )
 
 // Open a directory storage provider with the specified URI. Database URLs should either
@@ -31,9 +34,28 @@ func Open(databaseURL string) (s Store, err error) {
 // SQLite or Postgres to be used based on the preference of the user.
 type Store interface {
 	io.Closer
+	ExperimentStore
 }
 
 // All Store implementations must implement the Store interface
 var (
 	_ Store = &mock.Store{}
 )
+
+// ExperimentStore is an interface for storing and retrieving experiments.
+type ExperimentStore interface {
+	// Create a new experiment in the store.
+	CreateExperiment(ctx context.Context, experiment *models.Experiment) error
+
+	// Get an experiment by its ID.
+	GetExperiment(ctx context.Context, id ulid.ULID) (*models.Experiment, error)
+
+	// List all experiments in the store.
+	ListExperiments(ctx context.Context) ([]*models.Experiment, error)
+
+	// Update an existing experiment in the store.
+	UpdateExperiment(ctx context.Context, experiment *models.Experiment) error
+
+	// Delete an experiment by its ID.
+	DeleteExperiment(ctx context.Context, id ulid.ULID) error
+}

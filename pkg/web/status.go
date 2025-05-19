@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/endeavor/pkg"
+	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 )
 
 const (
@@ -29,10 +30,9 @@ func (s *Server) Status(c *gin.Context) {
 	}
 	s.RUnlock()
 
-	// TODO: Add API structs
-	c.JSON(http.StatusOK, gin.H{
-		"status":  state,
-		"version": pkg.Version(false),
-		"uptime":  time.Since(s.started).String(),
+	c.JSON(http.StatusOK, &api.StatusReply{
+		Status:  state,
+		Version: pkg.Version(false),
+		Uptime:  time.Since(s.started).String(),
 	})
 }

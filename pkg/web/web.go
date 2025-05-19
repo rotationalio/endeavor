@@ -8,6 +8,7 @@ import (
 	"github.com/gocelery/gocelery"
 	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/rotationalio/endeavor/pkg/store"
+	"go.rtnl.ai/ulid"
 )
 
 // Create a new web server that serves the compliance and admin web user interface.
@@ -59,4 +60,16 @@ func Debug(conf config.Config, store store.Store, tasks *gocelery.CeleryClient, 
 	s.srv = srv
 	s.srv.Handler = s.router
 	return s, nil
+}
+
+// Return an error if the two ULIDs do not match or are null.
+func checkULIDMatch(a, b ulid.ULID) error {
+	if a.Compare(ulid.Null) == 0 {
+		return ErrMissingID
+	}
+
+	if a.Compare(b) != 0 {
+		return ErrIDMismatch
+	}
+	return nil
 }

@@ -1,0 +1,83 @@
+package models
+
+import (
+	"database/sql"
+
+	"github.com/rotationalio/endeavor/pkg/enum"
+	"go.rtnl.ai/ulid"
+)
+
+// An experiment is created by principal investigators to test a hypothesis. It
+// contains a set of tasks, input and output specifications, and evaluation metrics.
+// Experiments are repeatable and can be run with specific parameters.
+type Experiment struct {
+	BaseModel
+	Name        string  // Name of the experiment
+	Description string  // Brief description of the experiment
+	Tasks       []*Task // List of tasks associated with this experiment
+	Runs        []*Run  // List of runs associated with this experiment
+}
+
+// A task is a testable unit of work in an experiment, which usually involves sending a
+// prompt to a model.
+type Task struct {
+	BaseModel
+	Name           string          // Name of the task
+	Description    string          // Brief description of the task
+	Type           enum.TaskType   // Type of task (e.g. translation, summarization)
+	PromptTemplate *PromptTemplate // The prompt template to be used for this task
+	TestCases      []*TestCase     // List of test cases associated with this task
+	Metrics        []*Metric       // List of metrics for evaluating the task
+	ExperimentID   ulid.ULID       // The ID of the experiment this task belongs to
+	TaskTemplateID ulid.ULID       // The ID of the task template associated with this task
+}
+
+// A Run is a single execution of an experiment with specific parameters.
+type Run struct {
+	BaseModel
+	Status       enum.TaskStatus // Status of the run (e.g. created, running, completed)
+	Parameters   map[string]any  // Parameters used for this run
+	Results      []*ModelResult  // List of results from this run
+	ExperimentID ulid.ULID       // The ID of the experiment this run belongs to
+	TaskID       ulid.ULID       // The ID of the task this run belongs to
+}
+
+// A Model is used to generate outputs for a test case.
+type Model struct {
+	BaseModel
+	Name          string         // Name of the model
+	Description   string         // Brief description of the model
+	Provider      string         // The provider of the model (e.g. OpenAI, Anthropic)
+	NumParameters sql.NullString // String representing the number of parameters in the model
+	VocabSize     sql.NullString // String representing the size of the model's vocabulary
+	ContextSize   sql.NullString // String representing the context size of the model
+	TestCases     []*TestCase    // List of test cases associated with this model
+}
+
+// A Result is an output associated with a test case which includes the generated
+// output.
+type ModelResult struct {
+	BaseModel
+	Output     string    // The generated output from the model
+	ModelID    ulid.ULID // The ID of the model this result belongs to
+	TestCaseID ulid.ULID // The ID of the test case this result belongs to
+}
+
+// A TestCase consists of a set of inputs filled into a prompt template and the
+// expected output.
+type TestCase struct {
+	BaseModel
+	PromptTemplateID ulid.ULID       // The prompt template to be populated
+	Inputs           map[string]any  // Map of input variables for the prompt
+	Output           string          // Expected output from the prompt in string format
+	OutputType       enum.OutputType // The type of output (e.g. text, json, etc.)
+	RenderedPrompt   string          // The rendered prompt after populating the template
+}
+
+// Metric defines a single metric for evaluating the output of a task.
+type Metric struct {
+	BaseModel
+	Name        string          // Name of the evaluation criterion provided by the user
+	Description string          // Brief description of the evaluation criterion
+	Type        enum.MetricType // How the metric is measured (e.g. boolean, likert)
+}

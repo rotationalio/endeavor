@@ -32,6 +32,11 @@ const (
 	HXTriggerAfterSwap   = "HX-Trigger-After-Swap"   // allows you to trigger client-side events after the swap step
 )
 
+// HTMX Events
+const (
+	ExperimentsUpdated = "experiment-updated"
+)
+
 // HXTrigger is both a request and a response header
 const HXTrigger = "HX-Trigger" // the id of the triggered element if it exists in requests, allows you to trigger client-side events in responses
 
