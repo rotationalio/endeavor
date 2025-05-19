@@ -219,14 +219,25 @@ type BadgeColor string
 
 const (
 	BadgeColorDraft     BadgeColor = "secondary"
-	BadgeColorReady                = "warning"
-	BadgeColorRunning              = "primary"
-	BadgeColorAwaiting             = "danger"
-	BadgeColorPartial              = "info"
-	BadgeColorCompleted            = "success"
-	BadgeColorArchived             = "dark-subtle"
-	BadgeColorUnknown              = "secondary"
+	BadgeColorReady     BadgeColor = "warning"
+	BadgeColorRunning   BadgeColor = "primary"
+	BadgeColorAwaiting  BadgeColor = "danger"
+	BadgeColorPartial   BadgeColor = "info"
+	BadgeColorCompleted BadgeColor = "success"
+	BadgeColorArchived  BadgeColor = "dark-subtle"
+	BadgeColorUnknown   BadgeColor = "secondary"
 )
+
+var badgeColorStrings = map[EvaluationStatus]BadgeColor{
+	EvaluationStatusDraft:     BadgeColorDraft,
+	EvaluationStatusReady:     BadgeColorReady,
+	EvaluationStatusRunning:   BadgeColorRunning,
+	EvaluationStatusAwaiting:  BadgeColorAwaiting,
+	EvaluationStatusPartial:   BadgeColorPartial,
+	EvaluationStatusCompleted: BadgeColorCompleted,
+	EvaluationStatusArchived:  BadgeColorArchived,
+	EvaluationStatusUnknown:   BadgeColorUnknown,
+}
 
 func statuscolor(text string) (BadgeColor, error) {
 	var status EvaluationStatus
@@ -235,24 +246,8 @@ func statuscolor(text string) (BadgeColor, error) {
 		return BadgeColorUnknown, err
 	}
 
-	switch status {
-	case EvaluationStatusDraft:
-		return BadgeColorDraft, nil
-	case EvaluationStatusReady:
-		return BadgeColorReady, nil
-	case EvaluationStatusRunning:
-		return BadgeColorRunning, nil
-	case EvaluationStatusAwaiting:
-		return BadgeColorAwaiting, nil
-	case EvaluationStatusPartial:
-		return BadgeColorPartial, nil
-	case EvaluationStatusCompleted:
-		return BadgeColorCompleted, nil
-	case EvaluationStatusArchived:
-		return BadgeColorArchived, nil
-	case EvaluationStatusUnknown:
-		return BadgeColorUnknown, nil
-	default:
-		return BadgeColorUnknown, nil
+	if color, ok := badgeColorStrings[status]; ok {
+		return color, nil
 	}
+	return BadgeColorUnknown, nil
 }
