@@ -177,13 +177,13 @@ const (
 	StatusRunning            = "running"
 	ColorRunning             = "primary"
 	StatusAwaitingEvaluation = "awaiting evaluation"
-	ColorAwaitingEvaluation  = "warning"
+	ColorAwaitingEvaluation  = "danger"
 	StatusPartiallyEvaluated = "partially evaluated"
 	ColorPartiallyEvaluated  = "info"
 	StatusCompleted          = "completed"
 	ColorCompleted           = "success"
 	StatusArchived           = "archived"
-	ColorArchived            = "danger"
+	ColorArchived            = "dark-subtle"
 )
 
 func statuscolor(text string) string {
