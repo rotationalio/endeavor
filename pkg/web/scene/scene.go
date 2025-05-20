@@ -1,0 +1,56 @@
+/*
+Scene provides well structured template contexts and functionality for HTML template
+rendering. We chose the word "scene" to represent the context since "context" is an
+overloaded term and milieu was too hard to spell.
+*/
+package scene
+
+import (
+	"maps"
+
+	"github.com/gin-gonic/gin"
+	"github.com/rotationalio/endeavor/pkg"
+)
+
+var (
+	// Compute the version of the package at runtime so it is static for all contexts.
+	version      = pkg.Version(false)
+	shortVersion = pkg.Version(true)
+)
+
+// Keys for default Scene context items
+const (
+	Version      = "Version"
+	ShortVersion = "ShortVersion"
+	Page         = "Page"
+	APIData      = "APIData"
+)
+
+type Scene map[string]any
+
+func New(c *gin.Context) Scene {
+	if c == nil {
+		return Scene{
+			Version:      version,
+			ShortVersion: shortVersion,
+		}
+	}
+
+	// Create the basic context
+	context := Scene{
+		Version:      version,
+		ShortVersion: shortVersion,
+	}
+
+	return context
+}
+
+func (s Scene) Update(o Scene) Scene {
+	maps.Copy(s, o)
+	return s
+}
+
+func (s Scene) WithAPIData(data any) Scene {
+	s[APIData] = data
+	return s
+}

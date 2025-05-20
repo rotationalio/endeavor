@@ -1,0 +1,90 @@
+package enum
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+)
+
+type TaskType uint8
+
+const (
+	TaskUnknown TaskType = iota
+	TaskCustom
+	TaskClassification
+	TaskGeneration
+	TaskQuestionAnswering
+	TaskSummarization
+	TaskTranslation
+)
+
+var taskTypeStrings = map[string]TaskType{
+	"unknown":            TaskUnknown,
+	"custom":             TaskCustom,
+	"classification":     TaskClassification,
+	"generation":         TaskGeneration,
+	"question-answering": TaskQuestionAnswering,
+	"summarization":      TaskSummarization,
+	"translation":        TaskTranslation,
+}
+
+func ParseTaskType(s any) (TaskType, error) {
+	switch v := s.(type) {
+	case string:
+		s = strings.ToLower(v)
+		if s == "" {
+			return TaskUnknown, nil
+		}
+
+		if tt, ok := taskTypeStrings[v]; ok {
+			return tt, nil
+		}
+		return TaskUnknown, fmt.Errorf("invalid task type: %q", s)
+	case uint8:
+		return TaskType(v), nil
+	case TaskType:
+		return v, nil
+	default:
+		return TaskUnknown, fmt.Errorf("cannot parse %T to TaskType", s)
+	}
+}
+
+// String returns the string representation of the TaskType.
+func (t TaskType) String() string {
+	switch t {
+	case TaskCustom:
+		return "custom"
+	case TaskClassification:
+		return "classification"
+	case TaskGeneration:
+		return "generation"
+	case TaskQuestionAnswering:
+		return "question-answering"
+	case TaskSummarization:
+		return "summarization"
+	case TaskTranslation:
+		return "translation"
+	default:
+		return "unknown"
+	}
+}
+
+//============================================================================
+// JSON Serialization and Deserialization
+//============================================================================
+
+func (m TaskType) MarshalJSON() ([]byte, error) {
+	return json.Marshal(m.String())
+}
+
+func (m *TaskType) UnmarshalJSON(data []byte) (err error) {
+	var s string
+	if err = json.Unmarshal(data, &s); err != nil {
+		return err
+	}
+
+	if *m, err = ParseTaskType(s); err != nil {
+		return err
+	}
+	return nil
+}
