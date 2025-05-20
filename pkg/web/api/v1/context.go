@@ -3,7 +3,7 @@ package api
 import "context"
 
 // API-specific context keys for passing values to requests via the context. These keys
-// are unexported to reduce the size of the public interface an prevent incorrect handling.
+// are unexported to reduce the size of the public interface and prevent incorrect handling.
 type contextKey uint8
 
 // Allocate context keys to simplify context key usage in helper functions.

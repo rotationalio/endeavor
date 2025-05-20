@@ -135,6 +135,22 @@ func TestExperiments(t *testing.T) {
 		require.NoError(t, err, "could not execute update experiment request")
 		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
 	})
+
+	t.Run("Delete", func(t *testing.T) {
+		fixture := &api.Experiment{}
+		err := loadFixture("testdata/experiment.json", fixture)
+		require.NoError(t, err, "could not load experiment fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodDelete,
+			expectedPath:   "/v1/experiments/" + fixture.ID.String(),
+			fixture:        nil,
+			statusCode:     http.StatusNoContent,
+		})
+
+		err = client.DeleteExperiment(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute delete experiment request")
+	})
 }
 
 type testServerConfig struct {

@@ -1,0 +1,36 @@
+{
+    "name": "doc-summary",
+    "description": "summarize the document",
+    "type": "summarization",
+    "prompt_template": {
+        "messages": [
+            {
+                "role": "system",
+                "content": "You are an assistant that summarizes documents. Users will provide you with a document and you will summarize it. Only respond with the summary and nothing else. The summary should be concise, consisting of no more than 5 sentences.",
+                "type": "f-string"
+            },
+            {
+                "role": "user",
+                "content": "Summarize the document below:\n\n### Document\n\n{document}\n\n### Summary",
+                "type": "f-string"
+            }
+        ]
+    },
+    "metrics": [
+        {
+            "name": "length",
+            "description": "the summary is of the appropriate length",
+            "type": "boolean"
+        },
+        {
+            "name": "no confabulations",
+            "description": "the summary does not contain any hallucinations or confabulations",
+            "type": "boolean"
+        },
+        {
+            "name": "helpfulness",
+            "description": "how helpful is the summary",
+            "type": "5-point-likert"
+        }
+    ]
+}

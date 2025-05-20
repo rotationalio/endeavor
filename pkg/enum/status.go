@@ -6,6 +6,8 @@ import (
 	"strings"
 )
 
+// TODO: This is confusing because we also have Tasks, but it's supposed to refer to
+// the status of an asynchronous task, not a Task in the context of an Experiment.
 type TaskStatus uint8
 
 const (
@@ -27,7 +29,7 @@ var taskStatusStrings = map[string]TaskStatus{
 }
 
 // ParseTaskStatus parses the given value into a TaskStatus.
-func ParseTaskStatus(s interface{}) (TaskStatus, error) {
+func ParseTaskStatus(s any) (TaskStatus, error) {
 	switch v := s.(type) {
 	case string:
 		s = strings.ToLower(v)

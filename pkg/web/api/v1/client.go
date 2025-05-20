@@ -48,7 +48,7 @@ func New(endpoint string, opts ...ClientOption) (_ Client, err error) {
 	return c, nil
 }
 
-// APIv1 implements the v1 Client interface for making requests to the TRISA SHN.
+// APIv1 implements the v1 Client interface for making requests to the Endeavor API.
 type APIv1 struct {
 	endpoint *url.URL                // the base url for all requests
 	client   *http.Client            // used to make http requests to the server

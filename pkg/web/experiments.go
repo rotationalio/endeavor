@@ -31,7 +31,7 @@ func (s *Server) ListExperiments(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "experiments/list.html",
+		HTMLName: "partials/experiments/list.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
@@ -115,7 +115,7 @@ func (s *Server) GetExperiment(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     api.NewExperiment(experiment),
-		HTMLName: "experiments/detail.html",
+		HTMLName: "partials/experiments/detail.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
@@ -180,7 +180,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "experiments/update.html",
+		HTMLName: "partials/experiments/update.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
@@ -212,6 +212,6 @@ func (s *Server) DeleteExperiment(c *gin.Context) {
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		HTMLData: scene.Scene{"ExperimentID": id.String()},
 		JSONData: api.Reply{Success: true},
-		HTMLName: "experiments/delete.html",
+		HTMLName: "partials/experiments/delete.html",
 	})
 }

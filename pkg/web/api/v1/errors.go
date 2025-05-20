@@ -2,7 +2,6 @@ package api
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -17,12 +16,6 @@ var (
 	NotFound      = Reply{Success: false, Error: "resource not found"}
 	NotAllowed    = Reply{Success: false, Error: "method not allowed"}
 	InternalError = Reply{Success: false, Error: "an internal error occurred"}
-)
-
-var (
-	ErrInvalidTimestamp = errors.New("payload timestamp has invalid string format")
-	ErrInvalidRejection = errors.New("envelope does not contain a rejection/repair error")
-	ErrUnknownEncoding  = errors.New("could not detect data encoding please specify and try again")
 )
 
 // Construct a new response for an error or simply return unsuccessful.
@@ -69,7 +62,7 @@ func Error(err any) Reply {
 // Status Errors
 //===========================================================================
 
-// StatusError decodes an error response from the TRISA API.
+// StatusError decodes an error response from the Endeavor API
 type StatusError struct {
 	StatusCode int
 	Reply      Reply
