@@ -43,7 +43,31 @@ func (s *serverTestSuite) TestListExperiments() {
 				Description: "This is another test experiment",
 			},
 		}
+		tasks := []*models.Task{
+			{
+				Name:        "Summarizer",
+				Description: "Summarizes the text",
+				Type:        enum.TaskSummarization,
+				PromptTemplate: &models.PromptTemplate{
+					Messages: []*models.MessageTemplate{
+						{
+							Role:    enum.RoleTypeUser,
+							Content: "Summarize the following text: {{.Text}}",
+							Type:    enum.TemplateFormatJinja,
+						},
+					},
+				},
+				Metrics: []*models.Metric{
+					{
+						Name:        "Is Accurate",
+						Description: "Whether the summary is accurate",
+						Type:        enum.MetricTypeBoolean,
+					},
+				},
+			},
+		}
 		for _, exp := range experiments {
+			exp.SetTasks(tasks)
 			mock.SetExperimentFixture(exp)
 		}
 
@@ -161,6 +185,30 @@ func (s *serverTestSuite) TestGetExperiment() {
 			Name:        "Test Experiment",
 			Description: "This is a test experiment",
 		}
+		tasks := []*models.Task{
+			{
+				Name:        "Summarizer",
+				Description: "Summarizes the text",
+				Type:        enum.TaskSummarization,
+				PromptTemplate: &models.PromptTemplate{
+					Messages: []*models.MessageTemplate{
+						{
+							Role:    enum.RoleTypeUser,
+							Content: "Summarize the following text: {{.Text}}",
+							Type:    enum.TemplateFormatJinja,
+						},
+					},
+				},
+				Metrics: []*models.Metric{
+					{
+						Name:        "Is Accurate",
+						Description: "Whether the summary is accurate",
+						Type:        enum.MetricTypeBoolean,
+					},
+				},
+			},
+		}
+		exp.SetTasks(tasks)
 		mock.SetExperimentFixture(exp)
 
 		rep, err := s.client.GetExperiment(ctx, exp.ID)
@@ -214,30 +262,31 @@ func (s *serverTestSuite) TestUpdateExperiment() {
 			},
 			Name:        "Test Experiment",
 			Description: "This is a test experiment",
-			Tasks: []*models.Task{
-				{
-					Name:        "Summarizer",
-					Description: "Summarizes the text",
-					Type:        enum.TaskSummarization,
-					PromptTemplate: &models.PromptTemplate{
-						Messages: []*models.MessageTemplate{
-							{
-								Role:    enum.RoleTypeUser,
-								Content: "Summarize the following text: {{.Text}}",
-								Type:    enum.TemplateFormatJinja,
-							},
+		}
+		tasks := []*models.Task{
+			{
+				Name:        "Summarizer",
+				Description: "Summarizes the text",
+				Type:        enum.TaskSummarization,
+				PromptTemplate: &models.PromptTemplate{
+					Messages: []*models.MessageTemplate{
+						{
+							Role:    enum.RoleTypeUser,
+							Content: "Summarize the following text: {{.Text}}",
+							Type:    enum.TemplateFormatJinja,
 						},
 					},
-					Metrics: []*models.Metric{
-						{
-							Name:        "Is Accurate",
-							Description: "Whether the summary is accurate",
-							Type:        enum.MetricTypeBoolean,
-						},
+				},
+				Metrics: []*models.Metric{
+					{
+						Name:        "Is Accurate",
+						Description: "Whether the summary is accurate",
+						Type:        enum.MetricTypeBoolean,
 					},
 				},
 			},
 		}
+		exp.SetTasks(tasks)
 		mock := s.getMockStore()
 		mock.SetExperimentFixture(exp)
 		update.ID = exp.ID

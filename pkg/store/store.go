@@ -2,12 +2,14 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"io"
 
 	"github.com/rotationalio/endeavor/pkg/store/dsn"
 	"github.com/rotationalio/endeavor/pkg/store/mock"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/store/sqlite"
 	"go.rtnl.ai/ulid"
 )
 
@@ -40,6 +42,7 @@ type Store interface {
 // All Store implementations must implement the Store interface
 var (
 	_ Store = &mock.Store{}
+	_ Store = &sqlite.Store{}
 )
 
 // ExperimentStore is an interface for storing and retrieving experiments.
@@ -59,3 +62,17 @@ type ExperimentStore interface {
 	// Delete an experiment by its ID.
 	DeleteExperiment(ctx context.Context, id ulid.ULID) error
 }
+
+// Tx is a transaction interface which allows for multiple operations to be performed
+// inside of a reversible transaction.
+type Tx interface {
+	Store
+	Exec(query string, args ...any) (sql.Result, error)
+	Commit() error
+	Rollback() error
+}
+
+// All Transaction implementations must implement the Tx interface
+var (
+	_ Tx = &sqlite.Transaction{}
+)

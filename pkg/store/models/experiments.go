@@ -4,6 +4,7 @@ import (
 	"database/sql"
 
 	"github.com/rotationalio/endeavor/pkg/enum"
+	"github.com/rotationalio/endeavor/pkg/store/errors"
 	"go.rtnl.ai/ulid"
 )
 
@@ -14,8 +15,80 @@ type Experiment struct {
 	BaseModel
 	Name        string  // Name of the experiment
 	Description string  // Brief description of the experiment
-	Tasks       []*Task // List of tasks associated with this experiment
-	Runs        []*Run  // List of runs associated with this experiment
+	tasks       []*Task // List of tasks associated with this experiment
+	numTasks    int     // Number of tasks associated with this experiment
+	runs        []*Run  // List of runs associated with this experiment
+	numRuns     int     // Number of runs associated with this experiment
+}
+
+func (e *Experiment) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&e.ID,
+		&e.Name,
+		&e.Description,
+		&e.Created,
+		&e.Modified,
+	)
+}
+
+func (e *Experiment) ScanWithCount(scanner Scanner) error {
+	return scanner.Scan(
+		&e.ID,
+		&e.Name,
+		&e.Description,
+		&e.Created,
+		&e.Modified,
+		&e.numTasks,
+		&e.numRuns,
+	)
+}
+
+func (e *Experiment) Params() []any {
+	return []any{
+		sql.Named("id", e.ID),
+		sql.Named("name", e.Name),
+		sql.Named("description", e.Description),
+		sql.Named("created", e.Created),
+		sql.Named("modified", e.Modified),
+	}
+}
+
+func (e *Experiment) SetTasks(tasks []*Task) {
+	e.tasks = tasks
+	e.numTasks = len(tasks)
+}
+
+func (e *Experiment) Tasks() ([]*Task, error) {
+	if e.tasks == nil {
+		return nil, errors.ErrMissingAssociation
+	}
+	return e.tasks, nil
+}
+
+func (e *Experiment) NumTasks() int {
+	if len(e.tasks) > 0 {
+		return len(e.tasks)
+	}
+	return e.numTasks
+}
+
+func (e *Experiment) SetRuns(runs []*Run) {
+	e.runs = runs
+	e.numRuns = len(runs)
+}
+
+func (e *Experiment) Runs() ([]*Run, error) {
+	if e.runs == nil {
+		return nil, errors.ErrMissingAssociation
+	}
+	return e.runs, nil
+}
+
+func (e *Experiment) NumRuns() int {
+	if len(e.runs) > 0 {
+		return len(e.runs)
+	}
+	return e.numRuns
 }
 
 // A task is a testable unit of work in an experiment, which usually involves sending a

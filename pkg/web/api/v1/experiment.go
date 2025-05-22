@@ -23,28 +23,39 @@ type ExperimentList struct {
 }
 
 // Convert the model to the API type
-func NewExperiment(e *models.Experiment) *Experiment {
+func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 	// TODO: Include task and run info
-	return &Experiment{
+	experiment = &Experiment{
 		ID:          e.ID,
 		Name:        e.Name,
 		Description: e.Description,
-		Tasks:       NewTaskList(e.Tasks),
 		Created:     e.Created,
 		Modified:    e.Modified,
 	}
+
+	var tasks []*models.Task
+	if tasks, err = e.Tasks(); err != nil {
+		return nil, err
+	}
+
+	experiment.Tasks = NewTaskList(tasks)
+	return experiment, nil
 }
 
-func NewExperimentList(experiments []*models.Experiment) *ExperimentList {
-	out := &ExperimentList{
+func NewExperimentList(experiments []*models.Experiment) (out *ExperimentList, err error) {
+	out = &ExperimentList{
 		Experiments: make([]*Experiment, 0, len(experiments)),
 	}
 
 	for _, e := range experiments {
-		out.Experiments = append(out.Experiments, NewExperiment(e))
+		var experiment *Experiment
+		if experiment, err = NewExperiment(e); err != nil {
+			return nil, err
+		}
+		out.Experiments = append(out.Experiments, experiment)
 	}
 
-	return out
+	return out, nil
 }
 
 // Convert the API type to the database model
@@ -64,14 +75,15 @@ func (e *Experiment) Model() (model *models.Experiment, err error) {
 	}
 
 	if len(e.Tasks) > 0 {
-		model.Tasks = make([]*models.Task, 0, len(e.Tasks))
+		tasks := make([]*models.Task, 0, len(e.Tasks))
 		for _, t := range e.Tasks {
 			if m, verr := t.Model(); verr != nil {
 				return nil, verr
 			} else {
-				model.Tasks = append(model.Tasks, m)
+				tasks = append(tasks, m)
 			}
 		}
+		model.SetTasks(tasks)
 	}
 
 	return model, nil

@@ -18,6 +18,7 @@ func (s *Server) ListExperiments(c *gin.Context) {
 	var (
 		err         error
 		experiments []*models.Experiment
+		out         *api.ExperimentList
 	)
 
 	// Fetch the list of experiments from the store
@@ -27,7 +28,12 @@ func (s *Server) ListExperiments(c *gin.Context) {
 		return
 	}
 
-	out := api.NewExperimentList(experiments)
+	if out, err = api.NewExperimentList(experiments); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process experiments list request"))
+		return
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
@@ -41,6 +47,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 		err        error
 		in         *api.Experiment
 		experiment *models.Experiment
+		out        *api.Experiment
 	)
 
 	// Bind the request body to the experiment model
@@ -77,7 +84,11 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	}
 
 	// Convert the experiment back to the API type
-	out := api.NewExperiment(experiment)
+	if out, err = api.NewExperiment(experiment); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not serialize experiment"))
+		return
+	}
 
 	c.Negotiate(http.StatusCreated, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
@@ -112,9 +123,16 @@ func (s *Server) GetExperiment(c *gin.Context) {
 		return
 	}
 
+	// Convert the experiment to the API type
+	if out, err = api.NewExperiment(experiment); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve experiment"))
+		return
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     api.NewExperiment(experiment),
+		Data:     out,
 		HTMLName: "partials/experiments/detail.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
@@ -175,7 +193,11 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 	}
 
 	// Convert the experiment back to the API type
-	out = api.NewExperiment(experiment)
+	if out, err = api.NewExperiment(experiment); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not serialize experiment"))
+		return
+	}
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
