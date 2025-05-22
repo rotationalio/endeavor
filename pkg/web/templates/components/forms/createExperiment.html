@@ -2,13 +2,13 @@
 <!-- Phase One: Experiment Setup -->
 <div id="step-1" class="tab-pane" role="tabpanel">
   <div class="mb-4">
-    <label for="name" class="form-label fw-semibold">Experiment Name<span class="text-danger">*</span></label>
+    <label for="name" class="form-label fw-semibold">Experiment Name <span class="text-danger">*</span></label>
     <input id="name" type="text" name="name" class="form-control" required
       placeholder="Doc Summarization Experimentation" />
   </div>
   <!-- TODO: Autogrow textarea -->
   <div class="mb-4">
-    <label for="description" class="form-label fw-semibold">Experiment Description<span
+    <label for="description" class="form-label fw-semibold">Experiment Description <span
         class="text-danger">*</span></label>
     <div class="text-wrapper">
       <textarea id="description" name="description" class="form-control required" rows="6" required
@@ -16,10 +16,10 @@
     </div>
   </div>
   <div class="mb-4">
-    <label for="models" class="form-label fw-semibold">Select Models to Compare (Pick 2)<span
+    <label for="models" class="form-label fw-semibold">Select Models to Compare (Pick 2) <span
         class="text-danger">*</span></label>
     <p>Note: Available model endpoints and service tokens must be in the configuration pre-deployment.</p>
-    <select id="models" name="models[]" class="form-control select2" required data-toggle="select2"
+    <select id="models" name="models" class="form-control select2" required data-toggle="select2"
       data-placeholder="Select Models" multiple>
       <option value="gpt4o">GPT 4o</option>
       <option value="llama">Llama</option>
@@ -31,20 +31,7 @@
 <!-- Phase Two: Define Task -->
 <div id="step-2" class="tab-pane" role="tabpanel">
   <div class="mb-4">
-    <label for="task_name" class="form-label fw-semibold">Task Name<span class="text-danger">*</span></label>
-    <input id="task_name" type="text" name="task_name" class="form-control" required placeholder="Summarize Doc" />
-  </div>
-  <!-- TODO: Autogrow textarea -->
-  <div class="mb-4">
-    <label for="task_description" class="form-label fw-semibold">Task Description<span
-        class="text-danger">*</span></label>
-    <div class="text-wrapper">
-      <textarea id="task_description" name="task_description" class="form-control required" rows="6" required
-        placeholder="Summarize the document"></textarea>
-    </div>
-  </div>
-  <div class="mb-4">
-    <label for="type" class="form-label fw-semibold">Select Task Type<span class="text-danger">*</span></label>
+    <label for="type" class="form-label fw-semibold">Select Task Type <span class="text-danger">*</span></label>
     <select id="type" name="type" required class="form-control select2" data-toggle="select2"
       data-placeholder="Select Task">
       <option value=""></option>
@@ -56,48 +43,102 @@
       <option value="custom">Custom</option>
     </select>
   </div>
-  <!-- TODO: Render after user selects task type -->
   <div class="mb-4">
-    <label for="prompt_template" class="form-label fw-semibold">Prompt Template</label>
-    <textarea id="prompt_template" class="form-control"></textarea>
+    <label for="task_name" class="form-label fw-semibold">Task Name <span class="text-danger">*</span></label>
+    <input id="task_name" type="text" name="task_name" class="form-control" required placeholder="Summarize Doc" />
+  </div>
+  <!-- TODO: Autogrow textarea -->
+  <div class="mb-4">
+    <label for="task_description" class="form-label fw-semibold">Task Description <span
+        class="text-danger">*</span></label>
+    <div class="text-wrapper">
+      <textarea id="task_description" name="task_description" class="form-control required" rows="6" required
+        placeholder="Summarize the document"></textarea>
+    </div>
+  </div>
+  <!-- TODO: Display after user selects task type -->
+  <div class="mb-4">
+    <div class="mb-4">
+      <label for="system_content" class="form-label fw-semibold">System Template</label>
+      <textarea id="system_content" name="system_content" class="form-control" placeholder="System message"
+        rows="4"></textarea>
+    </div>
+    <div>
+      <label for="system_type" class="form-label fw-semibold">System Template Type</label>
+      <select id="system_type" name="system_type" class="form-select select2" data-placeholder="Select Type">
+        <option value=""></option>
+        <option value="f-string">F-string</option>
+        <option value="jina">Jinja</option>
+        <option value="go">Go</option>
+      </select>
+    </div>
+    <input type="hidden" id="system_role" name="system_role" value="system" />
+  </div>
+  <div class="mb-4">
+    <div class="mb-4">
+      <label for="user_content" class="form-label fw-semibold">User Template</label>
+      <textarea id="user_content" name="user_content" class="form-control" placeholder="User message"
+        rows="4"></textarea>
+    </div>
+    <div>
+      <label for="user_type" class="form-label fw-semibold">User Template Type</label>
+      <select id="user_type" name="user_type" class="form-select select2" data-placeholder="Select Type">
+        <option value=""></option>
+        <option value="f-string">F-string</option>
+        <option value="jina">Jinja</option>
+        <option value="go">Go</option>
+      </select>
+    </div>
+    <input type="hidden" id="user_role" name="user_role" value="user" />
   </div>
 </div>
 
 <!-- Phase Three: Experiment Metrics -->
 <div id="step-3" class="tab-pane" role="tabpanel">
-  <div class="mb-4">
-    <label for="metric_name" class="form-label fw-semibold">Metric Name<span class="text-danger">*</span></label>
-    <input id="metric_name" type="text" name="metric_name" class="form-control" required placeholder="Length" />
-  </div>
-  <div class="mb-4">
-    <label for="metric_description" class="form-label fw-semibold">Metric Description<span
-        class="text-danger">*</span></label>
-    <div class="text-wrapper">
-      <textarea id="metric_description" name="metric_description" class="form-control required" rows="6" required
-        placeholder="The summary is of the appropriate length"></textarea>
+  <div class="repeater">
+    <div data-repeater-list="metrics">
+      <div data-repeater-item>
+        <div class="mb-4">
+          <label for="metric_name" class="form-label fw-semibold">Metric Name <span class="text-danger">*</span></label>
+          <input id="metric_name" type="text" name="metric_name" class="form-control" required placeholder="Length" />
+        </div>
+        <div class="mb-4">
+          <label for="metric_description" class="form-label fw-semibold">Metric Description <span
+              class="text-danger">*</span></label>
+          <div class="text-wrapper">
+            <textarea id="metric_description" name="metric_description" class="form-control required" rows="6" required
+              placeholder="The summary is of the appropriate length"></textarea>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label for="metric_type" class="form-label fw-semibold">Select Metric Type <span
+              class="text-danger">*</span></label>
+          <select id="metric_type" name="metric_type" required class="form-control select2" data-toggle="select2"
+            data-placeholder="Select Metric">
+            <option value=""></option>
+            <option value="3-point-likert">3-point Likert</option>
+            <option value="5-point-likert">5-point Likert</option>
+            <option value="boolean">Boolean</option>
+            <option value="numeric">Numeric</option>
+            <option value="free-text">Free Text</option>
+          </select>
+        </div>
+        <input data-repeater-delete type="button" value="Delete"/>
+      </div>
     </div>
-  </div>
-  <div class="mb-4">
-    <label for="metric_type" class="form-label fw-semibold">Select Metric Type<span class="text-danger">*</span></label>
-    <select id="metric_type" name="metric_type" required class="form-control select2" data-toggle="select2"
-      data-placeholder="Select Metric">
-      <option value=""></option>
-      <option value="3-point-likert">3-point Likert</option>
-      <option value="5-point-likert">5-point Likert</option>
-      <option value="boolean">Boolean</option>
-      <option value="numeric">Numeric</option>
-      <option value="free-text">Free Text</option>
-    </select>
+    <!-- TODO: Display button after overflow issue is resolved -->
+   <!--  <input data-repeater-create type="button" class="btn btn-primary" value="Add"/> -->
   </div>
 </div>
 
 <!-- Phase Four: Test Cases -->
 <div id="step-4" class="tab-pane" role="tabpanel">
   <div class="mb-4">
-  <label for="formFile" class="form-label">Upload Tests Cases JSON File</label>
-  <input class="form-control" type="file" id="formFile" accept=".json,.jsonl,application/json,application/jsonl,application/x-jsonlines" />
-  <!-- TODO: Display error message if file isn't valid JSON -->
-</div>
+    <label for="formFile" class="form-label">Upload Tests Cases JSON File</label>
+    <input class="form-control" type="file" id="formFile"
+      accept=".json,.jsonl,application/json,application/jsonl,application/x-jsonlines" />
+    <!-- TODO: Display error message if file isn't valid JSON -->
+  </div>
   <div class="mb-4">
     <label for="tests" class="form-label fw-semibold">Test Cases</label>
     <textarea id="tests" class="form-control" rows="6"></textarea>

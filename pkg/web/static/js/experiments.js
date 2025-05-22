@@ -26,7 +26,6 @@ $(document).ready(function () {
   $('#experimentsForm').smartWizard({
     theme: "dots",
     justified: true,
-    autoAdjustHeight: true,
   }).
     on("leaveStep", function (stepDirection) {
       if (stepDirection === "forward") {
@@ -47,5 +46,9 @@ $(document).ready(function () {
         minimumResultsForSearch: Infinity, // Temporarily hide search box until the full width issue is resolved.
         maximumSelectionLength: 2, // Set max number of selections for multiselect.
       });
+  })
+
+  $(".repeater").repeater({
+    isFirstItemUndeletable: true,
   })
 });
