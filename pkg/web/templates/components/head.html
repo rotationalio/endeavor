@@ -13,5 +13,8 @@
   {{ block "styles" . }}
   <link rel="stylesheet" href="/static/css/app.css" />
   {{ end }}
+
+  <!-- Page specific styles -->
+  {{ block "appstyles" . }}{{ end }}
 </head>
 {{ end }}

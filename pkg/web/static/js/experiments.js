@@ -1,0 +1,50 @@
+$(document).ready(function () {
+  // Initialize experiments form validator.
+  const $form = $('#experimentsForm');
+  $form.validate({
+    errorElement: 'span',
+    errorClass: 'invalid-feedback',
+    highlight: function (element) {
+      $(element).addClass('is-invalid');
+    },
+    unhighlight: function (element) {
+      $(element).removeClass('is-invalid');
+    },
+    errorPlacement: function (error, element) {
+      error.addClass('text-danger');
+      if (element.hasClass('select2')) {
+        error.insertAfter(element.next('.select2-container'));
+      } else if (element.attr('type') === 'radio') {
+        error.insertAfter(element.closest('fieldset'));
+      } else {
+        error.insertAfter(element);
+      }
+    }
+  });
+
+  // Initialize smart wizard for the create experiments form.
+  $('#experimentsForm').smartWizard({
+    theme: "dots",
+    justified: true,
+  })
+  // TODO: Add form validation as user navigates through the wizard.
+  // TODO: Make submit button visible in the appropriate steps.
+
+  // Initialize Select2 for select elements in the create experiments form.
+  $(".select2").each(function () {
+    $(this)
+      .wrap("<div class='select2-custom-wrapper' style='position:relative;'></div>")
+      .select2({
+        theme: "bootstrap-5",
+        width: "100%",
+        placeholder: $(this).data("placeholder"),
+        dropdownParent: $("#experimentsForm"), // Append dropdown to the form to avoid overflow issues.
+        minimumResultsForSearch: Infinity, // Temporarily hide search box until the full width issue is resolved.
+        maximumSelectionLength: 2, // Set max number of selections for multiselect.
+      });
+  })
+
+  $(".repeater").repeater({
+    isFirstItemUndeletable: true,
+  })
+});
