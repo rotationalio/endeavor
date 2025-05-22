@@ -16,7 +16,7 @@
     </div>
   </div>
   <div class="mb-4">
-    <label for="models" class="form-label fw-semibold">Select Models to Compare (Pick 2) <span
+    <label for="models" class="form-label fw-semibold">Select Models to Compare (Max 2) <span
         class="text-danger">*</span></label>
     <p>Note: Available model endpoints and service tokens must be in the configuration pre-deployment.</p>
     <select id="models" name="models" class="form-control select2" required data-toggle="select2"
@@ -45,7 +45,7 @@
   </div>
   <div class="mb-4">
     <label for="task_name" class="form-label fw-semibold">Task Name <span class="text-danger">*</span></label>
-    <input id="task_name" type="text" name="task_name" class="form-control" required placeholder="Summarize Doc" />
+    <input id="task_name" type="text" name="task_name" class="form-control" required placeholder="What do you want the model to do? (Ex. Summarize Doc)" />
   </div>
   <!-- TODO: Autogrow textarea -->
   <div class="mb-4">
@@ -76,13 +76,13 @@
   </div>
   <div class="mb-4">
     <div class="mb-4">
-      <label for="user_content" class="form-label fw-semibold">User Template</label>
+      <label for="user_content" class="form-label fw-semibold">User Message Template</label>
       <textarea id="user_content" name="user_content" class="form-control" placeholder="User message"
-        rows="4"></textarea>
+        rows="4" required></textarea>
     </div>
     <div>
-      <label for="user_type" class="form-label fw-semibold">User Template Type</label>
-      <select id="user_type" name="user_type" class="form-select select2" data-placeholder="Select Type">
+      <label for="user_type" class="form-label fw-semibold">User Message Template Type</label>
+      <select id="user_type" name="user_type" class="form-select select2" data-placeholder="Select Type" required>
         <option value=""></option>
         <option value="f-string">F-string</option>
         <option value="jina">Jinja</option>
@@ -106,8 +106,8 @@
           <label for="metric_description" class="form-label fw-semibold">Metric Description <span
               class="text-danger">*</span></label>
           <div class="text-wrapper">
-            <textarea id="metric_description" name="metric_description" class="form-control required" rows="6" required
-              placeholder="The summary is of the appropriate length"></textarea>
+            <input id="metric_description" type="text" name="metric_description" class="form-control required" required
+              placeholder="The summary is of the appropriate length" />
           </div>
         </div>
         <div class="mb-4">
@@ -134,7 +134,7 @@
 <!-- Phase Four: Test Cases -->
 <div id="step-4" class="tab-pane" role="tabpanel">
   <div class="mb-4">
-    <label for="formFile" class="form-label">Upload Tests Cases JSON File</label>
+    <label for="formFile" class="form-label">Upload Test Cases JSON File</label>
     <input class="form-control" type="file" id="formFile"
       accept=".json,.jsonl,application/json,application/jsonl,application/x-jsonlines" />
     <!-- TODO: Display error message if file isn't valid JSON -->

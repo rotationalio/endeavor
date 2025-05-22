@@ -28,6 +28,7 @@ $(document).ready(function () {
     justified: true,
   })
   // TODO: Add form validation as user navigates through the wizard.
+  // TODO: Make submit button visible in the appropriate steps.
 
   // Initialize Select2 for select elements in the create experiments form.
   $(".select2").each(function () {
