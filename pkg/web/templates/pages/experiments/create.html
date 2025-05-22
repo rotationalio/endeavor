@@ -13,7 +13,7 @@ textarea {
 <div>
   <h1 class="h3 mb-3">Create Experiment</h1>
 <div>
-  <form id="experimentsForm" class="" novalidate>
+  <form id="experimentsForm" class="needs-validation">
     <ul class="nav">
       <li class="nav-item"><a class="nav-link" href="#step-1"><div class="num">1</div>Experiment Setup</a></li>
       <li class="nav-item"><a class="nav-link" href="#step-2"><div class="num">2</div>Define Task</a></li>
@@ -30,9 +30,9 @@ textarea {
 {{ end }}
 
 {{ define "appcode"}}
+<script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/smartwizard@6/dist/js/jquery.smartWizard.min.js" type="text/javascript"></script>
 <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
 <script type="text/javascript" src="/static/js/repeater.min.js"></script>
 <script type="text/javascript" src="/static/js/experiments.js"></script>
 {{ end }}

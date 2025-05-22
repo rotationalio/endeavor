@@ -26,13 +26,8 @@ $(document).ready(function () {
   $('#experimentsForm').smartWizard({
     theme: "dots",
     justified: true,
-  }).
-    on("leaveStep", function (stepDirection) {
-      if (stepDirection === "forward") {
-        return $form.valid();
-      }
-      return true;
-    })
+  })
+  // TODO: Add form validation as user navigates through the wizard.
 
   // Initialize Select2 for select elements in the create experiments form.
   $(".select2").each(function () {
