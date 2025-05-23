@@ -56,6 +56,10 @@ func (s Scene) WithAPIData(data any) Scene {
 	return s
 }
 
+//===========================================================================
+// Scene API Data Related Helpers
+//===========================================================================
+
 func (s Scene) ExperimentList() *api.ExperimentList {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.ExperimentList); ok {
