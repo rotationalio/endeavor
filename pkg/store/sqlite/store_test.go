@@ -3,6 +3,7 @@ package sqlite_test
 import (
 	"context"
 	"database/sql"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	db "github.com/rotationalio/endeavor/pkg/store/sqlite"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
+	"go.rtnl.ai/ulid"
 )
 
 type storeTestSuite struct {
@@ -50,7 +52,7 @@ func (s *storeTestSuite) CreateDB() {
 		require.NoError(err, "failed to read SQL fixture")
 
 		_, err = tx.Exec(string(sql))
-		require.NoError(err, "failed to execute SQL fixture")
+		require.NoError(err, "failed to execute SQL fixture: %s", path)
 	}
 
 	require.NoError(tx.Commit(), "failed to commit transaction")
@@ -124,4 +126,14 @@ func TestConnectClose(t *testing.T) {
 			require.ErrorIs(t, err, tc.err, "test case %d failed", i)
 		}
 	})
+}
+
+// Database IDs in the fixtures are hex encoded ULIDs. This function allows tests to
+// reference them by their hex string representation to make writing tests easier.
+func mustParseHexULID(hexULID string) (id ulid.ULID) {
+	bytes, err := hex.DecodeString(hexULID)
+	if err != nil {
+		panic(err)
+	}
+	return ulid.MustParse(bytes)
 }

@@ -1,6 +1,7 @@
 package enum
 
 import (
+	"database/sql/driver"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -81,4 +82,27 @@ func (m *RoleType) UnmarshalJSON(data []byte) (err error) {
 		return err
 	}
 	return nil
+}
+
+//============================================================================
+// Database Interactions
+//============================================================================
+
+func (d *RoleType) Scan(src any) (err error) {
+	switch x := src.(type) {
+	case nil:
+		return nil
+	case string:
+		*d, err = ParseRoleType(x)
+		return err
+	case []byte:
+		*d, err = ParseRoleType(string(x))
+		return err
+	}
+
+	return fmt.Errorf("cannot scan %T into RoleType", src)
+}
+
+func (d RoleType) Value() (driver.Value, error) {
+	return d.String(), nil
 }

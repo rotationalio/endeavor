@@ -48,24 +48,24 @@ func (s *serverTestSuite) TestListExperiments() {
 				Name:        "Summarizer",
 				Description: "Summarizes the text",
 				Type:        enum.TaskSummarization,
-				PromptTemplate: &models.PromptTemplate{
-					Messages: []*models.MessageTemplate{
-						{
-							Role:    enum.RoleTypeUser,
-							Content: "Summarize the following text: {{.Text}}",
-							Type:    enum.TemplateFormatJinja,
-						},
-					},
-				},
-				Metrics: []*models.Metric{
-					{
-						Name:        "Is Accurate",
-						Description: "Whether the summary is accurate",
-						Type:        enum.MetricTypeBoolean,
-					},
-				},
 			},
 		}
+		prompt := &models.PromptTemplate{}
+		prompt.SetMessages([]*models.MessageTemplate{
+			{
+				Role:    enum.RoleTypeUser,
+				Content: "Summarize the following text: {{.Text}}",
+				Type:    enum.TemplateFormatJinja,
+			},
+		})
+		tasks[0].SetPromptTemplates([]*models.PromptTemplate{prompt})
+		tasks[0].SetMetrics([]*models.Metric{
+			{
+				Name:        "Is Accurate",
+				Description: "Whether the summary is accurate",
+				Type:        enum.MetricTypeBoolean,
+			},
+		})
 		for _, exp := range experiments {
 			exp.SetTasks(tasks)
 			mock.SetExperimentFixture(exp)
@@ -99,12 +99,14 @@ func (s *serverTestSuite) TestCreateExperiment() {
 					Name:        "Summarizer",
 					Description: "Summarizes the text",
 					Type:        enum.TaskSummarization.String(),
-					PromptTemplate: &api.PromptTemplate{
-						Messages: []*api.MessageTemplate{
-							{
-								Role:    enum.RoleTypeUser.String(),
-								Content: "Summarize the following text: {{.Text}}",
-								Type:    enum.TemplateFormatJinja.String(),
+					PromptTemplates: []*api.PromptTemplate{
+						{
+							Messages: []*api.MessageTemplate{
+								{
+									Role:    enum.RoleTypeUser.String(),
+									Content: "Summarize the following text: {{.Text}}",
+									Type:    enum.TemplateFormatJinja.String(),
+								},
 							},
 						},
 					},
@@ -145,12 +147,14 @@ func (s *serverTestSuite) TestCreateExperiment() {
 					Name:        "Summarizer",
 					Description: "Summarizes the text",
 					Type:        "invalid_task_type",
-					PromptTemplate: &api.PromptTemplate{
-						Messages: []*api.MessageTemplate{
-							{
-								Role:    enum.RoleTypeUser.String(),
-								Content: "Summarize the following text: {{.Text}}",
-								Type:    enum.TemplateFormatJinja.String(),
+					PromptTemplates: []*api.PromptTemplate{
+						{
+							Messages: []*api.MessageTemplate{
+								{
+									Role:    enum.RoleTypeUser.String(),
+									Content: "Summarize the following text: {{.Text}}",
+									Type:    enum.TemplateFormatJinja.String(),
+								},
 							},
 						},
 					},
@@ -190,24 +194,25 @@ func (s *serverTestSuite) TestGetExperiment() {
 				Name:        "Summarizer",
 				Description: "Summarizes the text",
 				Type:        enum.TaskSummarization,
-				PromptTemplate: &models.PromptTemplate{
-					Messages: []*models.MessageTemplate{
-						{
-							Role:    enum.RoleTypeUser,
-							Content: "Summarize the following text: {{.Text}}",
-							Type:    enum.TemplateFormatJinja,
-						},
-					},
-				},
-				Metrics: []*models.Metric{
-					{
-						Name:        "Is Accurate",
-						Description: "Whether the summary is accurate",
-						Type:        enum.MetricTypeBoolean,
-					},
-				},
 			},
 		}
+		prompt := &models.PromptTemplate{}
+		prompt.SetMessages([]*models.MessageTemplate{
+			{
+				Role:    enum.RoleTypeUser,
+				Content: "Summarize the following text: {{.Text}}",
+				Type:    enum.TemplateFormatJinja,
+			},
+		})
+		tasks[0].SetPromptTemplates([]*models.PromptTemplate{prompt})
+		tasks[0].SetMetrics([]*models.Metric{
+			{
+				Name:        "Is Accurate",
+				Description: "Whether the summary is accurate",
+				Type:        enum.MetricTypeBoolean,
+			},
+		})
+
 		exp.SetTasks(tasks)
 		mock.SetExperimentFixture(exp)
 
@@ -234,12 +239,14 @@ func (s *serverTestSuite) TestUpdateExperiment() {
 				Name:        "Summarizer",
 				Description: "Summarizes the text",
 				Type:        enum.TaskSummarization.String(),
-				PromptTemplate: &api.PromptTemplate{
-					Messages: []*api.MessageTemplate{
-						{
-							Role:    enum.RoleTypeUser.String(),
-							Content: "Summarize the following text: {{.Text}}",
-							Type:    enum.TemplateFormatJinja.String(),
+				PromptTemplates: []*api.PromptTemplate{
+					{
+						Messages: []*api.MessageTemplate{
+							{
+								Role:    enum.RoleTypeUser.String(),
+								Content: "Summarize the following text: {{.Text}}",
+								Type:    enum.TemplateFormatJinja.String(),
+							},
 						},
 					},
 				},
@@ -268,24 +275,24 @@ func (s *serverTestSuite) TestUpdateExperiment() {
 				Name:        "Summarizer",
 				Description: "Summarizes the text",
 				Type:        enum.TaskSummarization,
-				PromptTemplate: &models.PromptTemplate{
-					Messages: []*models.MessageTemplate{
-						{
-							Role:    enum.RoleTypeUser,
-							Content: "Summarize the following text: {{.Text}}",
-							Type:    enum.TemplateFormatJinja,
-						},
-					},
-				},
-				Metrics: []*models.Metric{
-					{
-						Name:        "Is Accurate",
-						Description: "Whether the summary is accurate",
-						Type:        enum.MetricTypeBoolean,
-					},
-				},
 			},
 		}
+		prompt := &models.PromptTemplate{}
+		prompt.SetMessages([]*models.MessageTemplate{
+			{
+				Role:    enum.RoleTypeUser,
+				Content: "Summarize the following text: {{.Text}}",
+				Type:    enum.TemplateFormatJinja,
+			},
+		})
+		tasks[0].SetPromptTemplates([]*models.PromptTemplate{prompt})
+		tasks[0].SetMetrics([]*models.Metric{
+			{
+				Name:        "Is Accurate",
+				Description: "Whether the summary is accurate",
+				Type:        enum.MetricTypeBoolean,
+			},
+		})
 		exp.SetTasks(tasks)
 		mock := s.getMockStore()
 		mock.SetExperimentFixture(exp)

@@ -27,6 +27,8 @@ func Open(databaseURL string) (s Store, err error) {
 	switch uri.Scheme {
 	case dsn.Mock:
 		return mock.Open(uri)
+	case dsn.SQLite:
+		return sqlite.Open(uri)
 	default:
 		return nil, fmt.Errorf("unhandled database scheme %q", uri.Scheme)
 	}
@@ -37,6 +39,10 @@ func Open(databaseURL string) (s Store, err error) {
 type Store interface {
 	io.Closer
 	ExperimentStore
+	TaskStore
+	PromptTemplateStore
+	MessageTemplateStore
+	MetricStore
 }
 
 // All Store implementations must implement the Store interface
@@ -61,6 +67,78 @@ type ExperimentStore interface {
 
 	// Delete an experiment by its ID.
 	DeleteExperiment(ctx context.Context, id ulid.ULID) error
+}
+
+// TaskStore is an interface for storing and retrieving tasks.
+type TaskStore interface {
+	// Create a new task in the store.
+	CreateTask(ctx context.Context, task *models.Task) error
+
+	// Get a task by its ID.
+	GetTask(ctx context.Context, id ulid.ULID) (*models.Task, error)
+
+	// List all tasks in the store.
+	ListTasks(ctx context.Context, experiment *models.Experiment) error
+
+	// Update an existing task in the store.
+	UpdateTask(ctx context.Context, task *models.Task) error
+
+	// Delete a task by its ID.
+	DeleteTask(ctx context.Context, id ulid.ULID) error
+}
+
+// PromptTemplateStore is an interface for storing and retrieving prompt templates.
+type PromptTemplateStore interface {
+	// Create a new prompt template in the store.
+	CreatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error
+
+	// Get a prompt template by its ID.
+	GetPromptTemplate(ctx context.Context, id ulid.ULID) (*models.PromptTemplate, error)
+
+	// List all prompt templates in the store.
+	ListPromptTemplates(ctx context.Context, task *models.Task) error
+
+	// Update an existing prompt template in the store.
+	UpdatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error
+
+	// Delete a prompt template by its ID.
+	DeletePromptTemplate(ctx context.Context, id ulid.ULID) error
+}
+
+// MessageTemplateStore is an interface for storing and retrieving message templates.
+type MessageTemplateStore interface {
+	// Create a new message template in the store.
+	CreateMessageTemplate(ctx context.Context, template *models.MessageTemplate) error
+
+	// Get a message template by its ID.
+	GetMessageTemplate(ctx context.Context, id ulid.ULID) (*models.MessageTemplate, error)
+
+	// List all message templates in the store.
+	ListMessageTemplates(ctx context.Context, template *models.PromptTemplate) error
+
+	// Update an existing message template in the store.
+	UpdateMessageTemplate(ctx context.Context, template *models.MessageTemplate) error
+
+	// Delete a message template by its ID.
+	DeleteMessageTemplate(ctx context.Context, id ulid.ULID) error
+}
+
+// MetricStore is an interface for storing and retrieving metrics.
+type MetricStore interface {
+	// Create a new metric in the store.
+	CreateMetric(ctx context.Context, metric *models.Metric) error
+
+	// Get a metric by its ID.
+	GetMetric(ctx context.Context, id ulid.ULID) (*models.Metric, error)
+
+	// List all metrics in the store.
+	ListMetrics(ctx context.Context, task *models.Task) error
+
+	// Update an existing metric in the store.
+	UpdateMetric(ctx context.Context, metric *models.Metric) error
+
+	// Delete a metric by its ID.
+	DeleteMetric(ctx context.Context, id ulid.ULID) error
 }
 
 // Tx is a transaction interface which allows for multiple operations to be performed

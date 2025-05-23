@@ -91,20 +91,6 @@ func (e *Experiment) NumRuns() int {
 	return e.numRuns
 }
 
-// A task is a testable unit of work in an experiment, which usually involves sending a
-// prompt to a model.
-type Task struct {
-	BaseModel
-	Name           string          // Name of the task
-	Description    string          // Brief description of the task
-	Type           enum.TaskType   // Type of task (e.g. translation, summarization)
-	PromptTemplate *PromptTemplate // The prompt template to be used for this task
-	TestCases      []*TestCase     // List of test cases associated with this task
-	Metrics        []*Metric       // List of metrics for evaluating the task
-	ExperimentID   ulid.ULID       // The ID of the experiment this task belongs to
-	TaskTemplateID ulid.ULID       // The ID of the task template associated with this task
-}
-
 // A Run is a single execution of an experiment with specific parameters.
 type Run struct {
 	BaseModel
@@ -150,7 +136,47 @@ type TestCase struct {
 // Metric defines a single metric for evaluating the output of a task.
 type Metric struct {
 	BaseModel
+	TaskID      ulid.ULID       // The ID of the task this metric belongs to
 	Name        string          // Name of the evaluation criterion provided by the user
 	Description string          // Brief description of the evaluation criterion
 	Type        enum.MetricType // How the metric is measured (e.g. boolean, likert)
+	task        *Task           // The task this metric belongs to
+}
+
+func (m *Metric) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&m.ID,
+		&m.TaskID,
+		&m.Name,
+		&m.Description,
+		&m.Type,
+		&m.Created,
+		&m.Modified,
+	)
+}
+
+func (m *Metric) Params() []any {
+	return []any{
+		sql.Named("id", m.ID),
+		sql.Named("task_id", m.TaskID),
+		sql.Named("name", m.Name),
+		sql.Named("description", m.Description),
+		sql.Named("type", m.Type),
+		sql.Named("created", m.Created),
+		sql.Named("modified", m.Modified),
+	}
+}
+
+func (m *Metric) SetTask(task *Task) {
+	m.task = task
+	if task != nil {
+		m.TaskID = task.ID
+	}
+}
+
+func (m *Metric) Task() (*Task, error) {
+	if m.task == nil {
+		return nil, errors.ErrMissingAssociation
+	}
+	return m.task, nil
 }

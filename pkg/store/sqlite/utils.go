@@ -20,6 +20,7 @@ func dbe(err error) error {
 	var sqliteErr sqlite3.Error
 	if errors.As(err, &sqliteErr) {
 		if errors.Is(sqliteErr.Code, sqlite3.ErrConstraint) {
+			fmt.Println("sqlite3 constraint error:", sqliteErr)
 			return dberr.ErrAlreadyExists
 		}
 	}

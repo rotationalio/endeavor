@@ -13,4 +13,5 @@ var (
 	ErrNoTransaction      = errors.New("no transaction in progress")
 	ErrMissingAssociation = errors.New("associated records are not cached on the model")
 	ErrMissingReference   = errors.New("missing id of foreign key reference")
+	ErrIDOnCreate         = errors.New("id is not allowed on create")
 )

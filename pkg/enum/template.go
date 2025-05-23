@@ -1,6 +1,7 @@
 package enum
 
 import (
+	"database/sql/driver"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -76,4 +77,27 @@ func (m *TemplateFormat) UnmarshalJSON(data []byte) (err error) {
 		return err
 	}
 	return nil
+}
+
+//============================================================================
+// Database Interactions
+//============================================================================
+
+func (d *TemplateFormat) Scan(src any) (err error) {
+	switch x := src.(type) {
+	case nil:
+		return nil
+	case string:
+		*d, err = ParseTemplateFormat(x)
+		return err
+	case []byte:
+		*d, err = ParseTemplateFormat(string(x))
+		return err
+	}
+
+	return fmt.Errorf("cannot scan %T into TemplateFormat", src)
+}
+
+func (d TemplateFormat) Value() (driver.Value, error) {
+	return d.String(), nil
 }

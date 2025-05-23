@@ -11,6 +11,10 @@ type Metric struct {
 	Type        string `json:"type"`
 }
 
+type MetricList struct {
+	Metrics []*Metric `json:"metrics"`
+}
+
 func NewMetric(m *models.Metric) *Metric {
 	return &Metric{
 		Name:        m.Name,
@@ -19,10 +23,16 @@ func NewMetric(m *models.Metric) *Metric {
 	}
 }
 
-func NewMetricList(ms []*models.Metric) []*Metric {
-	out := make([]*Metric, 0, len(ms))
+func NewMetricList(ms []*models.Metric) *MetricList {
+	out := &MetricList{
+		Metrics: make([]*Metric, 0, len(ms)),
+	}
+
 	for _, m := range ms {
-		out = append(out, NewMetric(m))
+		if m == nil {
+			continue
+		}
+		out.Metrics = append(out.Metrics, NewMetric(m))
 	}
 	return out
 }
