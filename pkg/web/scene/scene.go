@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/endeavor/pkg"
+	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 )
 
 var (
@@ -53,4 +54,13 @@ func (s Scene) Update(o Scene) Scene {
 func (s Scene) WithAPIData(data any) Scene {
 	s[APIData] = data
 	return s
+}
+
+func (s Scene) ExperimentList() *api.ExperimentList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ExperimentList); ok {
+			return out
+		}
+	}
+	return nil
 }

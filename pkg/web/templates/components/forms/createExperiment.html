@@ -19,7 +19,7 @@
     <label for="models" class="form-label fw-semibold">Select Models to Compare (Max 2) <span
         class="text-danger">*</span></label>
     <p>Note: Available model endpoints and service tokens must be in the configuration pre-deployment.</p>
-    <select id="models" name="models" class="form-control select2" required data-toggle="select2"
+    <select id="models" name="models[]" class="form-control select2" required data-toggle="select2"
       data-placeholder="Select Models" multiple>
       <option value="gpt4o">GPT 4o</option>
       <option value="llama">Llama</option>
@@ -32,7 +32,7 @@
 <div id="step-2" class="tab-pane" role="tabpanel">
   <div class="mb-4">
     <label for="type" class="form-label fw-semibold">Select Task Type <span class="text-danger">*</span></label>
-    <select id="type" name="type" required class="form-control select2" data-toggle="select2"
+    <select id="type" name="tasks[0][type]" required class="form-control select2" data-toggle="select2"
       data-placeholder="Select Task">
       <option value=""></option>
       <option value="classification">Classification</option>
@@ -45,14 +45,14 @@
   </div>
   <div class="mb-4">
     <label for="task_name" class="form-label fw-semibold">Task Name <span class="text-danger">*</span></label>
-    <input id="task_name" type="text" name="task_name" class="form-control" required placeholder="What do you want the model to do? (Ex. Summarize Doc)" />
+    <input id="task_name" type="text" name="tasks[0][name]" class="form-control" required placeholder="What do you want the model to do? (Ex. Summarize Doc)" />
   </div>
   <!-- TODO: Autogrow textarea -->
   <div class="mb-4">
     <label for="task_description" class="form-label fw-semibold">Task Description <span
         class="text-danger">*</span></label>
     <div class="text-wrapper">
-      <textarea id="task_description" name="task_description" class="form-control required" rows="6" required
+      <textarea id="task_description" name="tasks[0][description]" class="form-control required" rows="6" required
         placeholder="Summarize the document"></textarea>
     </div>
   </div>
@@ -60,60 +60,60 @@
   <div class="mb-4">
     <div class="mb-4">
       <label for="system_content" class="form-label fw-semibold">System Template</label>
-      <textarea id="system_content" name="system_content" class="form-control" placeholder="System message"
+      <textarea id="system_content" name="tasks[0][prompt_template][messages][0][content]" class="form-control" placeholder="System message"
         rows="4"></textarea>
     </div>
     <div>
       <label for="system_type" class="form-label fw-semibold">System Template Type</label>
-      <select id="system_type" name="system_type" class="form-select select2" data-placeholder="Select Type">
+      <select id="system_type" name="tasks[0][prompt_template][messages][0][type]" class="form-select select2" data-placeholder="Select Type">
         <option value=""></option>
         <option value="f-string">F-string</option>
         <option value="jina">Jinja</option>
         <option value="go">Go</option>
       </select>
     </div>
-    <input type="hidden" id="system_role" name="system_role" value="system" />
+    <input type="hidden" id="system_role" name="tasks[0][prompt_template][messages][0][role]" value="system" />
   </div>
   <div class="mb-4">
     <div class="mb-4">
       <label for="user_content" class="form-label fw-semibold">User Message Template</label>
-      <textarea id="user_content" name="user_content" class="form-control" placeholder="User message"
+      <textarea id="user_content" name="tasks[0][prompt_template][messages][1][content]" class="form-control" placeholder="User message"
         rows="4" required></textarea>
     </div>
     <div>
       <label for="user_type" class="form-label fw-semibold">User Message Template Type</label>
-      <select id="user_type" name="user_type" class="form-select select2" data-placeholder="Select Type" required>
+      <select id="user_type" name="tasks[0][prompt_template][messages][1][type]" class="form-select select2" data-placeholder="Select Type" required>
         <option value=""></option>
         <option value="f-string">F-string</option>
         <option value="jina">Jinja</option>
         <option value="go">Go</option>
       </select>
     </div>
-    <input type="hidden" id="user_role" name="user_role" value="user" />
+    <input type="hidden" id="user_role" name="tasks[0][prompt_template][messages][1][role]" value="user" />
   </div>
 </div>
 
 <!-- Phase Three: Experiment Metrics -->
 <div id="step-3" class="tab-pane" role="tabpanel">
   <div class="repeater">
-    <div data-repeater-list="metrics">
+    <div data-repeater-list="tasks[0][metrics]">
       <div data-repeater-item>
         <div class="mb-4">
           <label for="metric_name" class="form-label fw-semibold">Metric Name <span class="text-danger">*</span></label>
-          <input id="metric_name" type="text" name="metric_name" class="form-control" required placeholder="Length" />
+          <input id="metric_name" type="text" name="name" class="form-control" required placeholder="Length" />
         </div>
         <div class="mb-4">
           <label for="metric_description" class="form-label fw-semibold">Metric Description <span
               class="text-danger">*</span></label>
           <div class="text-wrapper">
-            <input id="metric_description" type="text" name="metric_description" class="form-control required" required
+            <input id="metric_description" type="text" name="description" class="form-control required" required
               placeholder="The summary is of the appropriate length" />
           </div>
         </div>
         <div class="mb-4">
           <label for="metric_type" class="form-label fw-semibold">Select Metric Type <span
               class="text-danger">*</span></label>
-          <select id="metric_type" name="metric_type" required class="form-control select2" data-toggle="select2"
+          <select id="metric_type" name="type" required class="form-control select2" data-toggle="select2"
             data-placeholder="Select Metric">
             <option value=""></option>
             <option value="3-point-likert">3-point Likert</option>
@@ -127,7 +127,7 @@
       </div>
     </div>
     <!-- TODO: Display button after overflow issue is resolved -->
-   <!--  <input data-repeater-create type="button" class="btn btn-primary" value="Add"/> -->
+   <input data-repeater-create type="button" class="btn btn-primary" value="Add"/>
   </div>
 </div>
 

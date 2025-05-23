@@ -82,7 +82,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	c.Negotiate(http.StatusCreated, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "experiments/create.html",
+		HTMLName: "partials/experiments/create.html",
 	})
 }
 
