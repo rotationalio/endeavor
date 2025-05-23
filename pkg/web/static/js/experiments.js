@@ -26,9 +26,27 @@ $(document).ready(function () {
   $('#experimentsForm').smartWizard({
     theme: "dots",
     justified: true,
-  })
-  // TODO: Add form validation as user navigates through the wizard.
-  // TODO: Make submit button visible in the appropriate steps.
+    autoAdjustHeight: false, // Disable auto height adjustment to prevent issues with fixed height.
+    toolbar: {
+      extraHtml: '<button type="submit" class="btn btn-success" id="submitBtn">Submit</button>',
+    }
+  }).on("leaveStep", function (e, anchorObject, currentStepIndex, nextStepIndex, stepDirection) {
+    if (stepDirection === "backward") {
+      return true;
+    }
+
+    const isValid = $form.valid();
+    if (!isValid) {
+      return false;
+    }
+    return true;
+  }).on("showStep", function (e, anchorObject, stepIndex, stepDirection) {
+    if (stepIndex === 2 || stepIndex === 3) {
+      $('#submitBtn').show();
+    } else {
+      $('#submitBtn').hide();
+    }
+  });
 
   // Initialize Select2 for select elements in the create experiments form.
   $(".select2").each(function () {
