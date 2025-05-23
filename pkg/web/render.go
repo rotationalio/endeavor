@@ -21,10 +21,11 @@ var content embed.FS
 const (
 	partials           = "partials/**/*.html"
 	partialsComponents = "partials/components/**/*.html"
+	subComponents      = "components/**/*.html"
 )
 
 var (
-	includes = []string{"*.html", "components/*.html"}
+	includes = []string{"*.html", "components/*.html", "components/**/*.html"}
 	excludes = map[string]struct{}{
 		"partials":   {},
 		"components": {},
@@ -70,7 +71,7 @@ func NewRender(fsys fs.FS) (render *Render, err error) {
 
 	// Add partials to the templates.
 	// Partials are rendered independently with other templates included.
-	if err = render.AddPattern(fsys, partials, partialsComponents); err != nil {
+	if err = render.AddPattern(fsys, partials, subComponents, partialsComponents); err != nil {
 		return nil, err
 	}
 
