@@ -27,7 +27,7 @@ func Open(databaseURL string) (s Store, err error) {
 	switch uri.Scheme {
 	case dsn.Mock:
 		return mock.Open(uri)
-	case dsn.SQLite:
+	case dsn.SQLite, dsn.SQLite3:
 		return sqlite.Open(uri)
 	default:
 		return nil, fmt.Errorf("unhandled database scheme %q", uri.Scheme)
