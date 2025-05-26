@@ -11,8 +11,8 @@ type Experiment struct {
 	ID          ulid.ULID `json:"id,omitempty"`
 	Name        string    `json:"name"`
 	Description string    `json:"description"`
-	Tasks       []*Task   `json:"tasks,omitempty"`
-	Runs        []*Run    `json:"runs,omitempty"`
+	Tasks       []*Task   `json:"tasks"`
+	NumRuns     int       `json:"num_runs,omitempty"`
 	Created     time.Time `json:"created,omitempty"`
 	Modified    time.Time `json:"modified,omitempty"`
 }
@@ -23,28 +23,46 @@ type ExperimentList struct {
 }
 
 // Convert the model to the API type
-func NewExperiment(e *models.Experiment) *Experiment {
-	// TODO: Include task and run info
-	return &Experiment{
+func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
+	experiment = &Experiment{
 		ID:          e.ID,
 		Name:        e.Name,
 		Description: e.Description,
-		Tasks:       NewTaskList(e.Tasks),
+		NumRuns:     e.NumRuns(),
 		Created:     e.Created,
 		Modified:    e.Modified,
 	}
+
+	var tasks []*models.Task
+	if tasks, err = e.Tasks(); err != nil {
+		return nil, err
+	}
+
+	experiment.Tasks = make([]*Task, 0, len(tasks))
+	for _, t := range tasks {
+		if m, verr := NewTask(t); verr != nil {
+			return nil, verr
+		} else {
+			experiment.Tasks = append(experiment.Tasks, m)
+		}
+	}
+	return experiment, nil
 }
 
-func NewExperimentList(experiments []*models.Experiment) *ExperimentList {
-	out := &ExperimentList{
+func NewExperimentList(experiments []*models.Experiment) (out *ExperimentList, err error) {
+	out = &ExperimentList{
 		Experiments: make([]*Experiment, 0, len(experiments)),
 	}
 
 	for _, e := range experiments {
-		out.Experiments = append(out.Experiments, NewExperiment(e))
+		var experiment *Experiment
+		if experiment, err = NewExperiment(e); err != nil {
+			return nil, err
+		}
+		out.Experiments = append(out.Experiments, experiment)
 	}
 
-	return out
+	return out, nil
 }
 
 // Convert the API type to the database model
@@ -64,14 +82,15 @@ func (e *Experiment) Model() (model *models.Experiment, err error) {
 	}
 
 	if len(e.Tasks) > 0 {
-		model.Tasks = make([]*models.Task, 0, len(e.Tasks))
+		tasks := make([]*models.Task, 0, len(e.Tasks))
 		for _, t := range e.Tasks {
 			if m, verr := t.Model(); verr != nil {
 				return nil, verr
 			} else {
-				model.Tasks = append(model.Tasks, m)
+				tasks = append(tasks, m)
 			}
 		}
+		model.SetTasks(tasks)
 	}
 
 	return model, nil
@@ -100,11 +119,6 @@ func (e *Experiment) Validate(create bool) (err error) {
 		if verr := t.Validate(create); verr != nil {
 			err = ValidationError(err, IncorrectFieldAtIndex("tasks", i, verr.Error()))
 		}
-	}
-
-	// Should be no runs on create
-	if create && len(e.Runs) > 0 {
-		err = ValidationError(err, ReadOnlyField("runs"))
 	}
 
 	return err

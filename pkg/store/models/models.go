@@ -12,3 +12,8 @@ type BaseModel struct {
 	Created  time.Time
 	Modified time.Time
 }
+
+// Scanner is an interface for scanning fields from the database into the Go struct.
+type Scanner interface {
+	Scan(dest ...any) error
+}

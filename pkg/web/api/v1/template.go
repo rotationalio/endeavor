@@ -1,24 +1,57 @@
 package api
 
 import (
+	"time"
+
 	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
 )
 
 type PromptTemplate struct {
+	ID       ulid.ULID          `json:"id,omitempty"`
 	Messages []*MessageTemplate `json:"messages"`
+	Created  time.Time          `json:"created,omitempty"`
+	Modified time.Time          `json:"modified,omitempty"`
+}
+
+type PromptTemplateList struct {
+	PromptTemplates []*PromptTemplate `json:"prompt_templates"`
 }
 
 type MessageTemplate struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
-	Type    string `json:"type"`
+	ID       ulid.ULID `json:"id,omitempty"`
+	Role     string    `json:"role"`
+	Content  string    `json:"content"`
+	Type     string    `json:"type"`
+	Created  time.Time `json:"created,omitempty"`
+	Modified time.Time `json:"modified,omitempty"`
 }
 
-func NewPromptTemplate(t *models.PromptTemplate) *PromptTemplate {
-	return &PromptTemplate{
-		Messages: NewMessageTemplateList(t.Messages),
+func NewPromptTemplate(t *models.PromptTemplate) (prompt *PromptTemplate, err error) {
+	prompt = &PromptTemplate{}
+
+	var messages []*models.MessageTemplate
+	if messages, err = t.Messages(); err != nil {
+		return nil, err
 	}
+	prompt.Messages = NewMessageTemplateList(messages)
+	return prompt, nil
+}
+
+func NewPromptTemplateList(pt []*models.PromptTemplate) (out *PromptTemplateList, err error) {
+	out = &PromptTemplateList{
+		PromptTemplates: make([]*PromptTemplate, 0, len(pt)),
+	}
+
+	for _, t := range pt {
+		var prompt *PromptTemplate
+		if prompt, err = NewPromptTemplate(t); err != nil {
+			return nil, err
+		}
+		out.PromptTemplates = append(out.PromptTemplates, prompt)
+	}
+	return out, nil
 }
 
 func NewMessageTemplate(m *models.MessageTemplate) *MessageTemplate {
@@ -81,24 +114,32 @@ func (m *MessageTemplate) Model() (model *models.MessageTemplate, err error) {
 	return model, nil
 }
 
-func (p *PromptTemplate) Model(model *models.PromptTemplate) (err error) {
+func (p *PromptTemplate) Model() (model *models.PromptTemplate, err error) {
 	if p == nil {
-		return nil
+		return nil, nil
 	}
 
-	model.Messages = make([]*models.MessageTemplate, 0, len(p.Messages))
-	for _, m := range p.Messages {
-		if m == nil {
-			continue
-		}
-		if msg, verr := m.Model(); verr != nil {
-			return verr
-		} else {
-			model.Messages = append(model.Messages, msg)
-		}
+	model = &models.PromptTemplate{
+		BaseModel: models.BaseModel{
+			ID:       p.ID,
+			Created:  p.Created,
+			Modified: p.Modified,
+		},
 	}
 
-	return nil
+	if len(p.Messages) > 0 {
+		messages := make([]*models.MessageTemplate, 0, len(p.Messages))
+		for _, m := range p.Messages {
+			if m, verr := m.Model(); verr != nil {
+				return nil, verr
+			} else {
+				messages = append(messages, m)
+			}
+		}
+		model.SetMessages(messages)
+	}
+
+	return model, nil
 }
 
 func (p *PromptTemplate) Validate(create bool) (err error) {
