@@ -1,3 +1,4 @@
+{{ with .ExperimentDetail }}
 <div>
   <h1 class="h3 mb-3">Experiment Details</h1>
   <div class="row mb-3">
@@ -32,11 +33,12 @@
       </div>
     </section>
 
+    <!-- TODO: Use hx-get to display task list and move below to partial -->
     <section>
       <h2 class="h3 mb-3">Experiment Tasks</h2>
       <div class="row">
-        {{ if .Experiments.Tasks }}
-        {{ range .Experiments.Tasks }}
+        {{ if .Tasks }}
+        {{ range .Tasks }}
         <div class="col-12 col-md-6 col-lg-3">
           <div class="card d-flex flex-column h-100">
 
@@ -48,8 +50,8 @@
                   </a>
                   <!-- Card Actions -->
                   <div class="dropdown-menu dropdown-menu-end">
-                    <!-- TODO: Will there be a task detail view? -->
                     <a class="dropdown-item" href="#">View</a>
+                    <a class="dropdown-item" hx-delete="">Delete</a>
                   </div>
                 </div>
               </div>
@@ -73,8 +75,6 @@
         </div>
     </section>
     {{ end }}
-
-    <!-- TODO: Add experiment metrics -->
-     
   </div>
 </div>
+{{ end }}

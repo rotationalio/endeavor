@@ -58,7 +58,6 @@ $(document).ready(function () {
         placeholder: $(this).data("placeholder"),
         dropdownParent: $("#experimentsForm"), // Append dropdown to the form to avoid overflow issues.
         minimumResultsForSearch: Infinity, // Temporarily hide search box until the full width issue is resolved.
-        maximumSelectionLength: 2, // Set max number of selections for multiselect.
       });
   })
 

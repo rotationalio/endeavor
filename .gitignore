@@ -4,3 +4,6 @@ tmp
 # Python
 __pycache__/
 venv/
+
+# OS Droppings
+.DS_Store

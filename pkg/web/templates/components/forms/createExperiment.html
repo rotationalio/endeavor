@@ -15,17 +15,6 @@
         placeholder="Test models for doc summarization accuracy"></textarea>
     </div>
   </div>
-  <div class="mb-4">
-    <label for="models" class="form-label fw-semibold">Select Models to Compare (Max 2) <span
-        class="text-danger">*</span></label>
-    <p>Note: Available model endpoints and service tokens must be in the configuration pre-deployment.</p>
-    <select id="models" name="models[]" class="form-control select2" required data-toggle="select2"
-      data-placeholder="Select Models" multiple>
-      <option value="gpt4o">GPT 4o</option>
-      <option value="llama">Llama</option>
-      <option value="mistral">Mistral</option>
-    </select>
-  </div>
 </div>
 
 <!-- Phase Two: Define Task -->
@@ -60,36 +49,36 @@
   <div class="mb-4">
     <div class="mb-4">
       <label for="system_content" class="form-label fw-semibold">System Template</label>
-      <textarea id="system_content" name="tasks[0][prompt_template][messages][0][content]" class="form-control" placeholder="System message"
+      <textarea id="system_content" name="tasks[0][prompt_templates][0][messages][0][content]" class="form-control" placeholder="System message"
         rows="4"></textarea>
     </div>
     <div>
       <label for="system_type" class="form-label fw-semibold">System Template Type</label>
-      <select id="system_type" name="tasks[0][prompt_template][messages][0][type]" class="form-select select2" data-placeholder="Select Type">
+      <select id="system_type" name="tasks[0][prompt_templates][0][messages][0][type]" class="form-select select2" data-placeholder="Select Type">
         <option value=""></option>
         <option value="f-string">F-string</option>
         <option value="jina">Jinja</option>
         <option value="go">Go</option>
       </select>
     </div>
-    <input type="hidden" id="system_role" name="tasks[0][prompt_template][messages][0][role]" value="system" />
+    <input type="hidden" id="system_role" name="tasks[0][prompt_templates][0][messages][0][role]" value="system" />
   </div>
   <div class="mb-4">
     <div class="mb-4">
-      <label for="user_content" class="form-label fw-semibold">User Message Template</label>
-      <textarea id="user_content" name="tasks[0][prompt_template][messages][1][content]" class="form-control" placeholder="User message"
+      <label for="user_content" class="form-label fw-semibold">User Message Template <span class="text-danger">*</span></label>
+      <textarea id="user_content" name="tasks[0][prompt_templates][0][messages][1][content]" class="form-control" placeholder="User message"
         rows="4" required></textarea>
     </div>
     <div>
-      <label for="user_type" class="form-label fw-semibold">User Message Template Type</label>
-      <select id="user_type" name="tasks[0][prompt_template][messages][1][type]" class="form-select select2" data-placeholder="Select Type" required>
+      <label for="user_type" class="form-label fw-semibold">User Message Template Type <span class="text-danger">*</span></label>
+      <select id="user_type" name="tasks[0][prompt_templates][0][messages][1][type]" class="form-select select2" data-placeholder="Select Type" required>
         <option value=""></option>
         <option value="f-string">F-string</option>
         <option value="jina">Jinja</option>
         <option value="go">Go</option>
       </select>
     </div>
-    <input type="hidden" id="user_role" name="tasks[0][prompt_template][messages][1][role]" value="user" />
+    <input type="hidden" id="user_role" name="tasks[0][prompt_templates][0][messages][1][role]" value="user" />
   </div>
 </div>
 
