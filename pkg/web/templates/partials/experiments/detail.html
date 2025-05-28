@@ -1,0 +1,80 @@
+<div>
+  <h1 class="h3 mb-3">Experiment Details</h1>
+  <div class="row mb-3">
+    {{ if .Experiment }}
+    <!-- Experiment Details -->
+    <section class="d-flex">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-actions float-end">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <i class="align-middle" data-lucide="more-horizontal"></i>
+              </a>
+
+              <div class="dropdown-menu dropdown-menu-end">
+                <button class="dropdown-item" type="button" hx-delete="/v1/experiments/{{ .ID }}">Delete</button>
+              </div>
+            </div>
+          </div>
+          <h5 class="card-title mb-0">{{ .Name }}</h5>
+          <!--- TODO: Display experiment status and get bg color -->
+          <!-- <div class="badge bg-info my-2">{{ .Status }}</div> -->
+        </div>
+        <div class="card-body pt-0">
+          <p class="text-muted">{{ .Description }}</p>
+          <div>
+            <span class="rounded-circle bg-info text-white p-1" data-bs-toggle="tooltip" data-bs-placement="right"
+              data-bs-original-title="{{ .Name }}">{{ initials .Name }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="h3 mb-3">Experiment Tasks</h2>
+      <div class="row">
+        {{ if .Experiments.Tasks }}
+        {{ range .Experiments.Tasks }}
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="card d-flex flex-column h-100">
+
+            <div class="card-header px-4 pt-4">
+              <div class="card-actions float-end">
+                <div class="dropdown position-relative">
+                  <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                    <i class="align-middle" data-lucide="more-horizontal"></i>
+                  </a>
+                  <!-- Card Actions -->
+                  <div class="dropdown-menu dropdown-menu-end">
+                    <!-- TODO: Will there be a task detail view? -->
+                    <a class="dropdown-item" href="#">View</a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Task name and type -->
+              <h5 class="card-title mb-0">{{ .Name }}</h5>
+              <div class="badge my-2">{{ .Type }}</div>
+            </div>
+
+            <!-- Task description -->
+            <div class="card-body px-4 pt-2 flex-grow-1">
+              <p>{{ .Description }}</p>
+            </div>
+          </div>
+        </div>
+        {{ end }}
+        {{ else }}
+        <div class="col-12">
+          <p class="text-muted">There are no tasks for this experiment.</p>
+          {{ end }}
+        </div>
+    </section>
+    {{ end }}
+
+    <!-- TODO: Add experiment metrics -->
+     
+  </div>
+</div>

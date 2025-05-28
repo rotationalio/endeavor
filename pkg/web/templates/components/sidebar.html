@@ -14,7 +14,7 @@
         </a>
         <ul id="experiments" class="sidebar-dropdown list-unstyled collapse " data-bs-parent="#sidebar">
           <li class="sidebar-item"><a class="sidebar-link" href="/experiments/new">Create</a></li>
-          <li class="sidebar-item"><a class="sidebar-link" href="/experiments">View All</a></li>
+          <li class="sidebar-item"><a class="sidebar-link" href="/experiments" hx-get="/v1/experiments" hx-push-url="/experiments" hx-target="#content-block" hx-indicator="#spinner">View All</a></li>
         </ul>
       </li>
     </ul>

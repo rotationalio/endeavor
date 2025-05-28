@@ -17,10 +17,9 @@
             </a>
             <!-- Card Actions -->
             <div class="dropdown-menu dropdown-menu-end">
-              <!-- Experiment Detail Link -->
-              <a class="dropdown-item" href="#">View</a>
+              <a class="dropdown-item" href="/experiments/{{ .ID }}" hx-get="/v1/experiments/{{ .ID }}" hx-target="#content-block" hx-push-url="/experiments/{{ .ID }}">View</a>
               <!-- TODO: Create delete confirmation modal -->
-              <a class="dropdown-item" hx-delete="">Delete</a>
+              <a class="dropdown-item" hx-delete="/v1/experiments/{{ .ID }}">Delete</a>
             </div>
           </div>
         </div>
