@@ -57,7 +57,7 @@
       <select id="system_type" name="tasks[0][prompt_templates][0][messages][0][type]" class="form-select select2" data-placeholder="Select Type">
         <option value=""></option>
         <option value="f-string">F-string</option>
-        <option value="jina">Jinja</option>
+        <option value="jinja">Jinja</option>
         <option value="go">Go</option>
       </select>
     </div>
@@ -74,7 +74,7 @@
       <select id="user_type" name="tasks[0][prompt_templates][0][messages][1][type]" class="form-select select2" data-placeholder="Select Type" required>
         <option value=""></option>
         <option value="f-string">F-string</option>
-        <option value="jina">Jinja</option>
+        <option value="jinja">Jinja</option>
         <option value="go">Go</option>
       </select>
     </div>
@@ -100,23 +100,32 @@
           </div>
         </div>
         <div class="mb-4">
-          <label for="metric_type" class="form-label fw-semibold">Select Metric Type <span
-              class="text-danger">*</span></label>
-          <select id="metric_type" name="type" required class="form-control select2" data-toggle="select2"
-            data-placeholder="Select Metric">
-            <option value=""></option>
-            <option value="3-point-likert">3-point Likert</option>
-            <option value="5-point-likert">5-point Likert</option>
-            <option value="boolean">Boolean</option>
-            <option value="numeric">Numeric</option>
-            <option value="free-text">Free Text</option>
-          </select>
+          <label for="metric_type" class="form-label fw-semibold">Select Metric Type <span class="text-danger">*</span></label>
+          <div class="d-flex align-items-center gap-1">
+            <div class="flex-grow-1">
+              <select id="metric_type" name="type" required class="form-control select2 metric-type" data-toggle="select2"
+                data-placeholder="Select Metric">
+                <option value=""></option>
+                <option value="3-point-likert">3-point Likert</option>
+                <option value="5-point-likert">5-point Likert</option>
+                <option value="boolean">Boolean</option>
+                <option value="numeric">Numeric</option>
+                <option value="free-text">Free Text</option>
+              </select>
+            </div>
+            <button data-repeater-delete type="button" class="btn btn-secondary flex-shrink-0">
+              <i class="align-middle fas fa-fw fa-trash-alt"></i>
+              <span class="align-middle sr-only">Delete Metric</span>
+            </button>
+          </div>          
         </div>
-        <input data-repeater-delete type="button" value="Delete"/>
       </div>
     </div>
     <!-- TODO: Display button after repeater and select2 conflict is resolved -->
-   <!-- <input data-repeater-create type="button" class="btn btn-primary" value="Add"/> -->
+     <button data-repeater-create type="button" class="btn btn-primary d-flex align-items-center">
+      <i class="align-middle fas fa-fw fa-plus"></i>
+      <span class="align middle">Metric</span>
+     </button>
   </div>
 </div>
 
