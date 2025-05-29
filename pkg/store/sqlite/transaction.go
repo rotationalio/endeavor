@@ -197,6 +197,43 @@ func (t *Transaction) DeleteTask(ctx context.Context, id ulid.ULID) error {
 }
 
 //============================================================================
+// Task methods
+//============================================================================
+
+func (t *Transaction) ListTestCases(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.TestCasePage, error) {
+	return listTestCases(t.tx, taskID, page)
+}
+
+func (t *Transaction) GetTestCase(ctx context.Context, id ulid.ULID) (out *models.TestCase, err error) {
+	if out, err = getTestCase(t.tx, id); err != nil {
+		return nil, err
+	}
+
+	return out, nil
+}
+
+func (t *Transaction) CreateTestCase(ctx context.Context, testCase *models.TestCase) (err error) {
+	if !testCase.ID.IsZero() {
+		return errors.ErrIDOnCreate
+	}
+
+	testCase.ID = ulid.Make()
+	testCase.Created = time.Now()
+	testCase.Modified = testCase.Created
+
+	return createTestCase(t.tx, testCase)
+}
+
+func (t *Transaction) UpdateTestCase(ctx context.Context, testCase *models.TestCase) error {
+	testCase.Modified = time.Now()
+	return updateTestCase(t.tx, testCase)
+}
+
+func (t *Transaction) DeleteTestCase(ctx context.Context, id ulid.ULID) error {
+	return deleteTestCase(t.tx, id)
+}
+
+//============================================================================
 // Prompt template methods
 //============================================================================
 

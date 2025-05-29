@@ -122,17 +122,6 @@ type ModelResult struct {
 	TestCaseID ulid.ULID // The ID of the test case this result belongs to
 }
 
-// A TestCase consists of a set of inputs filled into a prompt template and the
-// expected output.
-type TestCase struct {
-	BaseModel
-	PromptTemplateID ulid.ULID       // The prompt template to be populated
-	Inputs           map[string]any  // Map of input variables for the prompt
-	Output           string          // Expected output from the prompt in string format
-	OutputType       enum.OutputType // The type of output (e.g. text, json, etc.)
-	RenderedPrompt   string          // The rendered prompt after populating the template
-}
-
 // Metric defines a single metric for evaluating the output of a task.
 type Metric struct {
 	BaseModel

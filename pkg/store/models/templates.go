@@ -96,7 +96,7 @@ type MessageTemplate struct {
 	Role             enum.RoleType       // The role of the message (e.g. user, assistant)
 	Content          string              // The templated content of the message
 	Type             enum.TemplateFormat // The format of the message (e.g. f-string, jinja, go)
-	prompt_template  *PromptTemplate     // The prompt template this message belongs to
+	promptTemplate   *PromptTemplate     // The prompt template this message belongs to
 }
 
 func (m *MessageTemplate) Scan(scanner Scanner) error {
@@ -126,13 +126,13 @@ func (m *MessageTemplate) Params() []any {
 }
 
 func (m *MessageTemplate) SetPromptTemplate(prompt *PromptTemplate) {
-	m.prompt_template = prompt
+	m.promptTemplate = prompt
 	m.PromptTemplateID = prompt.ID
 }
 
 func (m *MessageTemplate) PromptTemplate() (*PromptTemplate, error) {
-	if m.prompt_template == nil {
+	if m.promptTemplate == nil {
 		return nil, errors.ErrMissingAssociation
 	}
-	return m.prompt_template, nil
+	return m.promptTemplate, nil
 }

@@ -40,6 +40,7 @@ type Store interface {
 	io.Closer
 	ExperimentStore
 	TaskStore
+	TestCaseStore
 	PromptTemplateStore
 	MessageTemplateStore
 	MetricStore
@@ -85,6 +86,24 @@ type TaskStore interface {
 
 	// Delete a task by its ID.
 	DeleteTask(ctx context.Context, id ulid.ULID) error
+}
+
+// TestCaseStore is an interface for storing and retrieving test cases.
+type TestCaseStore interface {
+	// Create a new test case in the store.
+	CreateTestCase(ctx context.Context, testCase *models.TestCase) error
+
+	// Get a test case by its ID.
+	GetTestCase(ctx context.Context, id ulid.ULID) (*models.TestCase, error)
+
+	// List all test cases for a task.
+	ListTestCases(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (*models.TestCasePage, error)
+
+	// Update an existing test case in the store.
+	UpdateTestCase(ctx context.Context, testCase *models.TestCase) error
+
+	// Delete a test case by its ID.
+	DeleteTestCase(ctx context.Context, id ulid.ULID) error
 }
 
 // PromptTemplateStore is an interface for storing and retrieving prompt templates.
