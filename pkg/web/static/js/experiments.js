@@ -35,10 +35,10 @@ $(document).ready(function () {
       return true;
     }
 
-    const isValid = $form.valid();
+    /* const isValid = $form.valid();
     if (!isValid) {
       return false;
-    }
+    } */
     return true;
   }).on("showStep", function (e, anchorObject, stepIndex, stepDirection) {
     if (stepIndex === 2 || stepIndex === 3) {
@@ -63,17 +63,30 @@ $(document).ready(function () {
 
   $(".repeater").repeater({
     isFirstItemUndeletable: true,
+    repeaters: [{
+      selector: ".inner-repeater",
+      isFirstItemUndeletable: true,
+    }],
     // Reinitialize select2 for newly added elements.
     show: function () {
       $(this).slideDown();
       $(".select2-container").remove();
-      $(".metric-type").select2({
+      $(".repeater-sel").select2({
         theme: "bootstrap-5",
         width: "100%",
         placeholder: $(this).data("placeholder"),
         dropdownParent: $("#experimentsForm"), // Append dropdown to the form to avoid overflow issues.
         minimumResultsForSearch: Infinity, // Temporarily hide search box until the full width issue is resolved.
       })
+
+      // Make collapse IDs unique for each added test case.
+      const idx = $(".repeater > [data-repeater-list] > [data-repeater-item]").length
+      const $collapse = $(this).find(".collapse");
+      const $bttn = $(this).find('[data-bs-toggle="collapse"]');
+
+      const newID = `test-cases-${idx}`;
+      $collapse.attr("id", newID);
+      $bttn.attr("data-bs-target", `#${newID}`);
     }
   })
 });

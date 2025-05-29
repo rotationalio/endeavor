@@ -34,7 +34,8 @@
   </div>
   <div class="mb-4">
     <label for="task_name" class="form-label fw-semibold">Task Name <span class="text-danger">*</span></label>
-    <input id="task_name" type="text" name="tasks[0][name]" class="form-control" required placeholder="What do you want the model to do? (Ex. Summarize Doc)" />
+    <input id="task_name" type="text" name="tasks[0][name]" class="form-control" required
+      placeholder="What do you want the model to do? (Ex. Summarize Doc)" />
   </div>
   <!-- TODO: Autogrow textarea -->
   <div class="mb-4">
@@ -49,12 +50,13 @@
   <div class="mb-4">
     <div class="mb-4">
       <label for="system_content" class="form-label fw-semibold">System Template</label>
-      <textarea id="system_content" name="tasks[0][prompt_templates][0][messages][0][content]" class="form-control" placeholder="System message"
-        rows="4"></textarea>
+      <textarea id="system_content" name="tasks[0][prompt_templates][0][messages][0][content]" class="form-control"
+        placeholder="System message" rows="4"></textarea>
     </div>
     <div>
       <label for="system_type" class="form-label fw-semibold">System Template Type</label>
-      <select id="system_type" name="tasks[0][prompt_templates][0][messages][0][type]" class="form-select select2" data-placeholder="Select Type">
+      <select id="system_type" name="tasks[0][prompt_templates][0][messages][0][type]" class="form-select select2"
+        data-placeholder="Select Type">
         <option value=""></option>
         <option value="f-string">F-string</option>
         <option value="jinja">Jinja</option>
@@ -65,13 +67,16 @@
   </div>
   <div class="mb-4">
     <div class="mb-4">
-      <label for="user_content" class="form-label fw-semibold">User Message Template <span class="text-danger">*</span></label>
-      <textarea id="user_content" name="tasks[0][prompt_templates][0][messages][1][content]" class="form-control" placeholder="User message"
-        rows="4" required></textarea>
+      <label for="user_content" class="form-label fw-semibold">User Message Template <span
+          class="text-danger">*</span></label>
+      <textarea id="user_content" name="tasks[0][prompt_templates][0][messages][1][content]" class="form-control"
+        placeholder="User message" rows="4" required></textarea>
     </div>
     <div>
-      <label for="user_type" class="form-label fw-semibold">User Message Template Type <span class="text-danger">*</span></label>
-      <select id="user_type" name="tasks[0][prompt_templates][0][messages][1][type]" class="form-select select2" data-placeholder="Select Type" required>
+      <label for="user_type" class="form-label fw-semibold">User Message Template Type <span
+          class="text-danger">*</span></label>
+      <select id="user_type" name="tasks[0][prompt_templates][0][messages][1][type]" class="form-select select2"
+        data-placeholder="Select Type" required>
         <option value=""></option>
         <option value="f-string">F-string</option>
         <option value="jinja">Jinja</option>
@@ -100,11 +105,12 @@
           </div>
         </div>
         <div class="mb-4">
-          <label for="metric_type" class="form-label fw-semibold">Select Metric Type <span class="text-danger">*</span></label>
+          <label for="metric_type" class="form-label fw-semibold">Select Metric Type <span
+              class="text-danger">*</span></label>
           <div class="d-flex align-items-center gap-1">
             <div class="flex-grow-1">
-              <select id="metric_type" name="type" required class="form-control select2 metric-type" data-toggle="select2"
-                data-placeholder="Select Metric">
+              <select id="metric_type" name="type" required class="form-control select2 repeater-sel"
+                data-toggle="select2" data-placeholder="Select Metric">
                 <option value=""></option>
                 <option value="3-point-likert">3-point Likert</option>
                 <option value="5-point-likert">5-point Likert</option>
@@ -117,29 +123,104 @@
               <i class="align-middle fas fa-fw fa-trash-alt"></i>
               <span class="align-middle sr-only">Delete Metric</span>
             </button>
-          </div>          
+          </div>
         </div>
       </div>
     </div>
-     <button data-repeater-create type="button" class="btn btn-primary d-flex align-items-center">
+    <button data-repeater-create type="button" class="btn btn-primary d-flex align-items-center">
       <i class="align-middle fas fa-fw fa-plus"></i>
       <span class="align middle">Metric</span>
-     </button>
+    </button>
   </div>
 </div>
 
 <!-- Phase Four: Test Cases -->
 <div id="step-4" class="tab-pane" role="tabpanel">
   <div class="mb-4">
-    <label for="formFile" class="form-label">Upload Test Cases JSON File</label>
+    <label for="formFile" class="form-label fw-semibold">Upload Test Cases JSON File</label>
     <input class="form-control" type="file" id="formFile"
       accept=".json,.jsonl,application/json,application/jsonl,application/x-jsonlines" />
     <!-- TODO: Display error message if file isn't valid JSON -->
   </div>
-  <div class="mb-4">
-    <label for="tests" class="form-label fw-semibold">Test Cases</label>
-    <textarea id="tests" class="form-control" rows="6"></textarea>
+  <div>
+    <div class="repeater">
+      <div data-repeater-list="testcases">
+        <div data-repeater-item class="mb-4">
+          <div class="d-flex justify-content-between align-items-center bg-info rounded-3 p-3">
+            <h4 class="mb-0 text-white">Test Case</h4>
+            <button type="button" class="bg-transparent border-0 text-white" data-bs-toggle="collapse"
+              data-bs-target="#test-cases-${index}" aria-expanded="true" aria-controls="test-cases-${index}">
+              <i class="align-middle" data-lucide="chevron-down"></i>
+              <span class="sr-only">Collapse to add test case</span>
+            </button>
+          </div>
+          <div class="collapse show" id="test-cases-${index}">
+            <div class="card card-body">
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="inner-repeater">
+                    <div data-repeater-list="inputs">
+                      <div data-repeater-item>
+                        <div class="mb-4">
+                          <label for="inputs" class="form-label fw-semibold">Input</label>
+                          <div class="d-flex align-items-center gap-1">
+                            <input type="text" class="form-control" name="inputs"
+                              placeholder="Add input for the test case" />
+                            <button data-repeater-delete type="button" class="btn btn-secondary">
+                              <i class="align-middle fas fa-fw fa-trash-alt"></i>
+                              <span class="align-middle sr-only">Delete Input</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <button data-repeater-create type="button" class="btn btn-primary d-flex align-items-center">
+                      <i class="fas fa-fw fa-plus"></i>
+                      <span>Input</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div>
+                    <div class="mb-4">
+                      <label for="output" class="form-label fw-semibold">Output</label>
+                      <input type="text" class="form-control" name="output"
+                        placeholder="Add expected output for the test case" />
+                    </div>
+                    <div class="mb-4">
+                      <label for="output_type" class="form-label fw-semibold">Output Type</label>
+                      <select id="output_type" name="output_type" class="form-select select2 repeater-sel"
+                        data-toggle="select2" data-placeholder="Select Output Type">
+                        <option value=""></option>
+                        <option value="csv">CSV</option>
+                        <option value="html">HTML</option>
+                        <option value="json">JSON</option>
+                        <option value="markdown">Markdown</option>
+                        <option value="text">Text</option>
+                        <option value="xml">XML</option>
+                        <option value="yaml">YAML</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="d-flex justify-content-end">
+                  <button data-repeater-delete type="button" class="btn btn-secondary">
+                    <i class="align-middle fas fa-fw fa-trash-alt"></i>
+                    <span class="align-middle">Test Case</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <button data-repeater-create type="button" class="btn btn-primary d-flex align-items-center">
+          <i class="fas fa-fw fa-plus"></i>
+          <span>Test Case</span>
+        </button>
+      </div>
+    </div>
   </div>
-</div>
 </div>
 {{ end }}
