@@ -1,10 +1,18 @@
+{{ define "appstyles" }}
+<style>
+  .task-card {
+    border-left: 4px solid #1F9BCF;
+  }
+</style>
+{{ end }}
+
 {{ with .ExperimentDetail }}
 <div>
   <h1 class="h3 mb-3">Experiment Details</h1>
   <div class="row mb-3">
     {{ if .Experiment }}
     <!-- Experiment Details -->
-    <section class="d-flex">
+    <section class="mb-3">
       <div class="card">
         <div class="card-header">
           <div class="card-actions float-end">
@@ -20,27 +28,29 @@
           </div>
           <h5 class="card-title mb-0">{{ .Name }}</h5>
           <!--- TODO: Display experiment status and get bg color -->
-          <!-- <div class="badge bg-info my-2">{{ .Status }}</div> -->
+          <!-- div class="badge bg-warning my-2">Status</div> -->
         </div>
         <div class="card-body pt-0">
           <p class="text-muted">{{ .Description }}</p>
-          <div>
+          <!-- TODO: Display creator's name -->
+          <!-- <div class="mb-4">
             <span class="rounded-circle bg-info text-white p-1" data-bs-toggle="tooltip" data-bs-placement="right"
-              data-bs-original-title="{{ .Name }}">{{ initials .Name }}
-            </span>
+              data-bs-original-title="Name">Name</span>
+          </div> -->
+          <div class="d-flex justify-content-end align-items-center gap-1 text-muted">
+            <i data-lucide="clock"></i>
+            <span>Created {{ .Created }}</span>
           </div>
         </div>
       </div>
     </section>
 
     <!-- TODO: Use hx-get to display task list and move below to partial -->
-    <section>
+     <section class="mb-3">
       <h2 class="h3 mb-3">Experiment Tasks</h2>
       <div class="row">
-        {{ if .Tasks }}
-        {{ range .Tasks }}
         <div class="col-12 col-md-6 col-lg-3">
-          <div class="card d-flex flex-column h-100">
+          <div class="card d-flex flex-column h-100 task-card">
 
             <div class="card-header px-4 pt-4">
               <div class="card-actions float-end">
@@ -58,12 +68,21 @@
 
               <!-- Task name and type -->
               <h5 class="card-title mb-0">{{ .Name }}</h5>
-              <div class="badge my-2">{{ .Type }}</div>
             </div>
 
             <!-- Task description -->
-            <div class="card-body px-4 pt-2 flex-grow-1">
+            <div class="card-body px-4 pt-2 d-flex flex-column">
               <p>{{ .Description }}</p>
+              <div class="d-flex align-items-center justify-content-between mt-auto h-100 text-muted">
+                <div class="d-flex align-items-center gap-1">
+                  <!-- TODO: Create function to display icon for provided type -->
+                   <i class="align-middle" data-lucide="check-square"></i>
+                  <span class="align-middle">{{ .Type }}</span>
+                </div>
+                <div>
+                  <!-- TODO: Humanize the modified timestamp -->
+                  <span class="align-middle">{{ .Modified }}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -73,6 +92,7 @@
           <p class="text-muted">There are no tasks for this experiment.</p>
           {{ end }}
         </div>
+      </div>
     </section>
     {{ end }}
   </div>
