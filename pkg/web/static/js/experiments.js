@@ -58,11 +58,22 @@ $(document).ready(function () {
         placeholder: $(this).data("placeholder"),
         dropdownParent: $("#experimentsForm"), // Append dropdown to the form to avoid overflow issues.
         minimumResultsForSearch: Infinity, // Temporarily hide search box until the full width issue is resolved.
-        maximumSelectionLength: 2, // Set max number of selections for multiselect.
       });
   })
 
   $(".repeater").repeater({
     isFirstItemUndeletable: true,
+    // Reinitialize select2 for newly added elements.
+    show: function () {
+      $(this).slideDown();
+      $(".select2-container").remove();
+      $(".metric-type").select2({
+        theme: "bootstrap-5",
+        width: "100%",
+        placeholder: $(this).data("placeholder"),
+        dropdownParent: $("#experimentsForm"), // Append dropdown to the form to avoid overflow issues.
+        minimumResultsForSearch: Infinity, // Temporarily hide search box until the full width issue is resolved.
+      })
+    }
   })
 });
