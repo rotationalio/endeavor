@@ -49,6 +49,8 @@
      <section class="mb-3">
       <h2 class="h3 mb-3">Experiment Tasks</h2>
       <div class="row">
+        {{ if .Tasks }}
+        {{ range .Tasks }}
         <div class="col-12 col-md-6 col-lg-3">
           <div class="card d-flex flex-column h-100 task-card">
 
