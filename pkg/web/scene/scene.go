@@ -68,3 +68,12 @@ func (s Scene) ExperimentList() *api.ExperimentList {
 	}
 	return nil
 }
+
+func (s Scene) ExperimentDetail() *api.Experiment {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Experiment); ok {
+			return out
+		}
+	}
+	return nil
+}
