@@ -35,6 +35,7 @@ const (
 // HTMX Events
 const (
 	ExperimentsUpdated = "experiment-updated"
+	TestCaseCreated    = "test-case-created"
 )
 
 // HXTrigger is both a request and a response header

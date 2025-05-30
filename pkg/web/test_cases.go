@@ -8,6 +8,7 @@ import (
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
+	"github.com/rotationalio/endeavor/pkg/web/htmx"
 	"github.com/rotationalio/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 )
@@ -109,18 +110,20 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 		return
 	}
 
-	// Convert the created test case back to API format for response
-	if out, err = api.NewTestCase(testCase); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process created test case"))
+	// If this is an HTMX request, trigger the test case update event
+	if htmx.IsHTMXRequest(c) {
+		htmx.Trigger(c, htmx.TestCaseCreated)
 		return
 	}
 
-	c.Negotiate(http.StatusCreated, gin.Negotiate{
-		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
-		Data:     out,
-		HTMLName: "partials/test_cases/create.html",
-	})
+	// Convert the created test case back to API format for response
+	if out, err = api.NewTestCase(testCase); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error(err))
+		return
+	}
+
+	c.JSON(http.StatusCreated, out)
 }
 
 func (s *Server) GetTestCase(c *gin.Context) {
