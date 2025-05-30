@@ -8,13 +8,13 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// TODO: Add test cases to the Task API
 type Task struct {
 	ID              ulid.ULID         `json:"id,omitempty"`
 	Name            string            `json:"name"`
 	Description     string            `json:"description"`
 	Type            string            `json:"type"`
 	PromptTemplates []*PromptTemplate `json:"prompt_templates"`
+	TestCases       []*TestCase       `json:"test_cases"`
 	Metrics         []*Metric         `json:"metrics"`
 	Created         time.Time         `json:"created,omitempty"`
 	Modified        time.Time         `json:"modified,omitempty"`

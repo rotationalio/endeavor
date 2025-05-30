@@ -83,15 +83,15 @@ func (s *storeTestSuite) TestCreateExperiment() {
 				Type:        enum.TaskSummarization,
 			},
 		}
-		prompt := &models.PromptTemplate{}
-		messages := []*models.MessageTemplate{
-			{
-				Role:    enum.RoleTypeUser,
-				Content: "Summarize the following text: {{.Text}}",
-				Type:    enum.TemplateFormatJinja,
+		prompt := &models.PromptTemplate{
+			Messages: models.MessageTemplateList{
+				{
+					Role:    enum.RoleTypeUser,
+					Content: "Summarize the following text: {{.Text}}",
+					Type:    enum.TemplateFormatJinja,
+				},
 			},
 		}
-		prompt.SetMessages(messages)
 		tasks[0].SetPromptTemplates([]*models.PromptTemplate{prompt})
 		tasks[0].SetMetrics([]*models.Metric{
 			{
@@ -129,14 +129,7 @@ func (s *storeTestSuite) TestCreateExperiment() {
 		promptTemplate, err := s.store.GetPromptTemplate(ctx, promptTemplates[0].ID)
 		require.NoError(err, "failed to get prompt template")
 		require.Equal(promptTemplates[0].ID, promptTemplate.ID, "prompt template ID should match")
-
-		// Messages should be created
-		messages, err = promptTemplate.Messages()
-		require.NoError(err, "failed to get messages for prompt template")
-		require.Len(messages, 1, "expected 1 message for prompt template")
-		message, err := s.store.GetMessageTemplate(ctx, messages[0].ID)
-		require.NoError(err, "failed to get message template")
-		require.Equal(messages[0].ID, message.ID, "message template ID should match")
+		require.Equal(prompt.Messages, promptTemplate.Messages, "prompt template messages should match")
 
 		// Metrics should be created
 		metrics, err := task.Metrics()
@@ -210,12 +203,12 @@ func (s *storeTestSuite) TestDeleteExperiment() {
 
 		// Attempt to retrieve the deleted experiment by ID
 		_, err = s.store.GetExperiment(ctx, id)
-		require.Error(err, errors.ErrNotFound, "expected not found error")
+		require.ErrorIs(err, errors.ErrNotFound, "expected not found error")
 	})
 
 	s.T().Run("NotFound", func(t *testing.T) {
 		// Should return an error for a non-existent experiment
-		err := s.store.DeleteExperiment(ctx, ulid.ULID{})
-		require.Error(err, errors.ErrNotFound, "expected not found error")
+		err := s.store.DeleteExperiment(ctx, ulid.Make())
+		require.ErrorIs(err, errors.ErrNotFound, "expected not found error")
 	})
 }

@@ -50,14 +50,15 @@ func (s *serverTestSuite) TestListExperiments() {
 				Type:        enum.TaskSummarization,
 			},
 		}
-		prompt := &models.PromptTemplate{}
-		prompt.SetMessages([]*models.MessageTemplate{
-			{
-				Role:    enum.RoleTypeUser,
-				Content: "Summarize the following text: {{.Text}}",
-				Type:    enum.TemplateFormatJinja,
+		prompt := &models.PromptTemplate{
+			Messages: models.MessageTemplateList{
+				{
+					Role:    enum.RoleTypeUser,
+					Content: "Summarize the following text: {{.Text}}",
+					Type:    enum.TemplateFormatJinja,
+				},
 			},
-		})
+		}
 		tasks[0].SetPromptTemplates([]*models.PromptTemplate{prompt})
 		tasks[0].SetMetrics([]*models.Metric{
 			{
@@ -81,6 +82,7 @@ func (s *serverTestSuite) TestListExperiments() {
 			require.NotEmpty(t, rep.Experiments[i].ID, "expected experiment ID to be set")
 			require.NotEmpty(t, rep.Experiments[i].Name, "expected experiment name to be set")
 			require.NotEmpty(t, rep.Experiments[i].Description, "expected experiment description to be set")
+			require.Empty(t, rep.Experiments[i].Tasks, "expected no tasks in the list response")
 		}
 	})
 }
@@ -123,6 +125,11 @@ func (s *serverTestSuite) TestCreateExperiment() {
 
 		rep, err := s.client.CreateExperiment(ctx, exp)
 		require.NoError(t, err, "could not create experiment")
+		require.NotEmpty(t, rep.ID, "expected reply ID to be set")
+
+		// Clear ID for direct comparison
+		rep.ID = ulid.Null
+		exp.ID = ulid.Null
 		require.Equal(t, exp, rep, "expected reply to be equal to the request")
 	})
 
@@ -196,14 +203,15 @@ func (s *serverTestSuite) TestGetExperiment() {
 				Type:        enum.TaskSummarization,
 			},
 		}
-		prompt := &models.PromptTemplate{}
-		prompt.SetMessages([]*models.MessageTemplate{
-			{
-				Role:    enum.RoleTypeUser,
-				Content: "Summarize the following text: {{.Text}}",
-				Type:    enum.TemplateFormatJinja,
+		prompt := &models.PromptTemplate{
+			Messages: models.MessageTemplateList{
+				{
+					Role:    enum.RoleTypeUser,
+					Content: "Summarize the following text: {{.Text}}",
+					Type:    enum.TemplateFormatJinja,
+				},
 			},
-		})
+		}
 		tasks[0].SetPromptTemplates([]*models.PromptTemplate{prompt})
 		tasks[0].SetMetrics([]*models.Metric{
 			{
@@ -277,14 +285,15 @@ func (s *serverTestSuite) TestUpdateExperiment() {
 				Type:        enum.TaskSummarization,
 			},
 		}
-		prompt := &models.PromptTemplate{}
-		prompt.SetMessages([]*models.MessageTemplate{
-			{
-				Role:    enum.RoleTypeUser,
-				Content: "Summarize the following text: {{.Text}}",
-				Type:    enum.TemplateFormatJinja,
+		prompt := &models.PromptTemplate{
+			Messages: models.MessageTemplateList{
+				{
+					Role:    enum.RoleTypeUser,
+					Content: "Summarize the following text: {{.Text}}",
+					Type:    enum.TemplateFormatJinja,
+				},
 			},
-		})
+		}
 		tasks[0].SetPromptTemplates([]*models.PromptTemplate{prompt})
 		tasks[0].SetMetrics([]*models.Metric{
 			{
@@ -337,5 +346,11 @@ func (s *serverTestSuite) TestDeleteExperiment() {
 
 		err := s.client.DeleteExperiment(ctx, exp.ID)
 		require.NoError(t, err, "could not delete experiment")
+	})
+
+	s.T().Run("NotFound", func(t *testing.T) {
+		defer s.resetStore()
+		err := s.client.DeleteExperiment(ctx, ulid.Make())
+		CheckStatusCode(t, err, http.StatusNotFound)
 	})
 }

@@ -40,8 +40,8 @@ type Store interface {
 	io.Closer
 	ExperimentStore
 	TaskStore
+	TestCaseStore
 	PromptTemplateStore
-	MessageTemplateStore
 	MetricStore
 }
 
@@ -87,6 +87,24 @@ type TaskStore interface {
 	DeleteTask(ctx context.Context, id ulid.ULID) error
 }
 
+// TestCaseStore is an interface for storing and retrieving test cases.
+type TestCaseStore interface {
+	// Create a new test case in the store.
+	CreateTestCase(ctx context.Context, testCase *models.TestCase) error
+
+	// Get a test case by its ID.
+	GetTestCase(ctx context.Context, id ulid.ULID) (*models.TestCase, error)
+
+	// List all test cases for a task.
+	ListTestCases(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (*models.TestCasePage, error)
+
+	// Update an existing test case in the store.
+	UpdateTestCase(ctx context.Context, testCase *models.TestCase) error
+
+	// Delete a test case by its ID.
+	DeleteTestCase(ctx context.Context, id ulid.ULID) error
+}
+
 // PromptTemplateStore is an interface for storing and retrieving prompt templates.
 type PromptTemplateStore interface {
 	// Create a new prompt template in the store.
@@ -103,24 +121,6 @@ type PromptTemplateStore interface {
 
 	// Delete a prompt template by its ID.
 	DeletePromptTemplate(ctx context.Context, id ulid.ULID) error
-}
-
-// MessageTemplateStore is an interface for storing and retrieving message templates.
-type MessageTemplateStore interface {
-	// Create a new message template in the store.
-	CreateMessageTemplate(ctx context.Context, template *models.MessageTemplate) error
-
-	// Get a message template by its ID.
-	GetMessageTemplate(ctx context.Context, id ulid.ULID) (*models.MessageTemplate, error)
-
-	// List all message templates in the store.
-	ListMessageTemplates(ctx context.Context, template *models.PromptTemplate) error
-
-	// Update an existing message template in the store.
-	UpdateMessageTemplate(ctx context.Context, template *models.MessageTemplate) error
-
-	// Delete a message template by its ID.
-	DeleteMessageTemplate(ctx context.Context, id ulid.ULID) error
 }
 
 // MetricStore is an interface for storing and retrieving metrics.

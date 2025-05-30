@@ -1,10 +1,14 @@
 package api
 
 import (
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/rotationalio/endeavor/pkg/enum"
+	"github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/templates"
 	"go.rtnl.ai/ulid"
 )
 
@@ -29,13 +33,12 @@ type MessageTemplate struct {
 }
 
 func NewPromptTemplate(t *models.PromptTemplate) (prompt *PromptTemplate, err error) {
-	prompt = &PromptTemplate{}
-
-	var messages []*models.MessageTemplate
-	if messages, err = t.Messages(); err != nil {
-		return nil, err
+	prompt = &PromptTemplate{
+		ID:       t.ID,
+		Messages: NewMessageTemplateList(t.Messages),
+		Created:  t.Created,
+		Modified: t.Modified,
 	}
-	prompt.Messages = NewMessageTemplateList(messages)
 	return prompt, nil
 }
 
@@ -114,6 +117,33 @@ func (m *MessageTemplate) Model() (model *models.MessageTemplate, err error) {
 	return model, nil
 }
 
+// Render the message template with the provided data.
+func (m *MessageTemplate) Render(data map[string]any) (s string, err error) {
+	var templateFormat enum.TemplateFormat
+	if templateFormat, err = enum.ParseTemplateFormat(m.Type); err != nil {
+		return "", ValidationError(err, IncorrectField("format", err.Error()))
+	}
+
+	var formatter templates.Formatter
+	switch templateFormat {
+	case enum.TemplateFormatFString:
+		formatter = templates.NewFString()
+	case enum.TemplateFormatJinja:
+		formatter = templates.NewJinja()
+	case enum.TemplateFormatGo:
+		formatter = templates.NewGoTemplate()
+	default:
+		panic(fmt.Sprintf("invalid template format: %s", templateFormat))
+	}
+
+	var content string
+	if content, err = formatter.Render(m.Content, data); err != nil {
+		return "", ValidationError(err, IncorrectField("content", err.Error()))
+	}
+
+	return fmt.Sprintf("<%s>%s</%s>", m.Role, content, m.Role), nil
+}
+
 func (p *PromptTemplate) Model() (model *models.PromptTemplate, err error) {
 	if p == nil {
 		return nil, nil
@@ -128,15 +158,14 @@ func (p *PromptTemplate) Model() (model *models.PromptTemplate, err error) {
 	}
 
 	if len(p.Messages) > 0 {
-		messages := make([]*models.MessageTemplate, 0, len(p.Messages))
+		model.Messages = make([]*models.MessageTemplate, 0, len(p.Messages))
 		for _, m := range p.Messages {
 			if m, verr := m.Model(); verr != nil {
 				return nil, verr
 			} else {
-				messages = append(messages, m)
+				model.Messages = append(model.Messages, m)
 			}
 		}
-		model.SetMessages(messages)
 	}
 
 	return model, nil
@@ -154,4 +183,25 @@ func (p *PromptTemplate) Validate(create bool) (err error) {
 	}
 
 	return err
+}
+
+func (p *PromptTemplate) Render(data map[string]any) (s string, err error) {
+	if p.Messages == nil {
+		return "", errors.ErrMissingAssociation
+	}
+
+	// Render each message with the provided variables
+	var sb strings.Builder
+	for _, msg := range p.Messages {
+		if msg == nil {
+			return "", errors.ErrMissingAssociation
+		}
+		var message string
+		if message, err = msg.Render(data); err != nil {
+			return "", err
+		}
+		sb.WriteString(message)
+	}
+
+	return sb.String(), nil
 }

@@ -1,0 +1,271 @@
+package web
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
+	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/web/api/v1"
+	"github.com/rotationalio/endeavor/pkg/web/htmx"
+	"github.com/rotationalio/endeavor/pkg/web/scene"
+	"go.rtnl.ai/ulid"
+)
+
+func (s *Server) ListTestCases(c *gin.Context) {
+	var (
+		err    error
+		in     *api.TestCaseListQuery
+		taskID ulid.ULID
+		cursor *models.ULIDCursor
+		page   *models.TestCasePage
+		out    *api.TestCaseList
+	)
+
+	// Parse the task ID from the URL parameters
+	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("task not found"))
+		return
+	}
+
+	// Parse the URL parameters from the input request
+	in = &api.TestCaseListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse test case list query"))
+		return
+	}
+
+	// Get the cursor for pagination requests
+	if cursor, err = in.Cursor(); err != nil {
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// Fetch the list of test cases from the store
+	if page, err = s.store.ListTestCases(c.Request.Context(), taskID, cursor); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list test cases"))
+		return
+	}
+
+	// Convert the test case page to an API response
+	if out, err = api.NewTestCaseList(page); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process test case list request"))
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
+		Data:     out,
+		HTMLName: "partials/test_cases/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) CreateTestCase(c *gin.Context) {
+	var (
+		err      error
+		in       *api.TestCase
+		out      *api.TestCase
+		taskID   ulid.ULID
+		testCase *models.TestCase
+	)
+
+	// Parse the task ID from the URL parameters
+	if taskID, err = ulid.Parse(c.Param("taskID")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("task not found"))
+		return
+	}
+
+	// Bind the request body to the test case model
+	in = &api.TestCase{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse test case data"))
+		return
+	}
+
+	// Validate the test case input
+	if err = in.Validate(true); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// Convert the API test case to a store model
+	if testCase, err = in.Model(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not convert test case data"))
+		return
+	}
+	testCase.TaskID = taskID
+
+	// Create the test case in the store
+	if err = s.store.CreateTestCase(c.Request.Context(), testCase); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create test case"))
+		return
+	}
+
+	// If this is an HTMX request, trigger the test case update event
+	if htmx.IsHTMXRequest(c) {
+		htmx.Trigger(c, htmx.TestCaseCreated)
+		return
+	}
+
+	// Convert the created test case back to API format for response
+	if out, err = api.NewTestCase(testCase); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error(err))
+		return
+	}
+
+	c.JSON(http.StatusCreated, out)
+}
+
+func (s *Server) GetTestCase(c *gin.Context) {
+	var (
+		err      error
+		id       ulid.ULID
+		testCase *models.TestCase
+		out      *api.TestCase
+	)
+
+	// Parse the test case ID from the URL parameters
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("test case not found"))
+		return
+	}
+
+	// Fetch the test case from the store
+	if testCase, err = s.store.GetTestCase(c.Request.Context(), id); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("test case not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve test case"))
+		return
+	}
+
+	// Convert the test case to API format for response
+	if out, err = api.NewTestCase(testCase); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process test case data"))
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
+		Data:     out,
+		HTMLName: "partials/test_cases/detail.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) UpdateTestCase(c *gin.Context) {
+	var (
+		err      error
+		id       ulid.ULID
+		in       *api.TestCase
+		testCase *models.TestCase
+		out      *api.TestCase
+	)
+
+	// Parse the test case ID from the URL parameters
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("test case not found"))
+		return
+	}
+
+	// Bind the request body to the test case model
+	in = &api.TestCase{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse test case data"))
+		return
+	}
+
+	// ID in the request must match the URL parameter
+	if err = checkULIDMatch(in.ID, id); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error(err))
+		return
+	}
+
+	// Validate the test case input
+	if err = in.Validate(false); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// Convert the API test case to a store model
+	if testCase, err = in.Model(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not convert test case data"))
+		return
+	}
+
+	// Update the test case in the store
+	if err = s.store.UpdateTestCase(c.Request.Context(), testCase); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("test case not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not update test case"))
+		return
+	}
+
+	// Convert the updated test case back to API format for response
+	if out, err = api.NewTestCase(testCase); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process updated test case"))
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
+		Data:     out,
+		HTMLName: "partials/test_cases/update.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) DeleteTestCase(c *gin.Context) {
+	var (
+		err error
+		id  ulid.ULID
+	)
+
+	// Parse the test case ID from the URL parameters
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("test case not found"))
+		return
+	}
+
+	// Delete the test case from the store
+	if err = s.store.DeleteTestCase(c.Request.Context(), id); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("test case not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not delete test case"))
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
+		HTMLData: scene.Scene{"TestCaseID": id.String()},
+		JSONData: api.Reply{Success: true},
+		HTMLName: "partials/test_cases/delete.html",
+	})
+}

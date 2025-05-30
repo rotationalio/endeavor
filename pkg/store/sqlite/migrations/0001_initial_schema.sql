@@ -39,23 +39,10 @@ CREATE TABLE IF NOT EXISTS task_templates (
 CREATE TABLE IF NOT EXISTS prompt_templates (
     id TEXT PRIMARY KEY,
     task_id TEXT NOT NULL,
+    messages BLOB,
     created DATETIME DEFAULT CURRENT_TIMESTAMP,
     modified DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE CASCADE
-);
-
--- Message templates define single messages in a conversation-style prompt.
-CREATE TABLE IF NOT EXISTS message_templates (
-    id TEXT PRIMARY KEY,
-    prompt_template_id TEXT NOT NULL,
-    idx INTEGER NOT NULL,
-    role TEXT NOT NULL,
-    content TEXT NOT NULL,
-    type TEXT NOT NULL,
-    created DATETIME DEFAULT CURRENT_TIMESTAMP,
-    modified DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (prompt_template_id) REFERENCES prompt_templates (id) ON DELETE CASCADE
-    UNIQUE (prompt_template_id, idx)
 );
 
 -- Test cases are unique input/output pairs that are used to test tasks.

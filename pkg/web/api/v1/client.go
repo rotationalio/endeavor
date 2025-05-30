@@ -136,6 +136,53 @@ func (s *APIv1) DeleteExperiment(ctx context.Context, id ulid.ULID) (err error) 
 }
 
 //===========================================================================
+// Test Case Methods
+//===========================================================================
+
+const taskTestCaseEP = "testcases"
+const testCaseEP = "/v1/testcases"
+
+func (s *APIv1) ListTestCases(ctx context.Context, taskID ulid.ULID, in *TestCaseListQuery) (out *TestCaseList, err error) {
+	endpoint, _ := url.JoinPath("/v1/tasks", taskID.String(), taskTestCaseEP)
+	if err = s.List(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateTestCase(ctx context.Context, taskID ulid.ULID, in *TestCase) (out *TestCase, err error) {
+	endpoint, _ := url.JoinPath("/v1/tasks", taskID.String(), taskTestCaseEP)
+	if err = s.Create(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetTestCase(ctx context.Context, testCaseID ulid.ULID) (out *TestCase, err error) {
+	endpoint, _ := url.JoinPath(testCaseEP, testCaseID.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateTestCase(ctx context.Context, in *TestCase) (out *TestCase, err error) {
+	endpoint, _ := url.JoinPath(testCaseEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteTestCase(ctx context.Context, testCaseID ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(testCaseEP, testCaseID.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
 // REST Resource Methods
 //===========================================================================
 
