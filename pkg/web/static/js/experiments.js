@@ -68,6 +68,9 @@ $(document).ready(function () {
     // Reinitialize select2 for newly added elements.
     show: function () {
       $(this).slideDown();
+      updateTestCaseTitle();
+
+      // Reinitialize Select2 for select elements added to the form.
       $(".select2-container").remove();
       $(".repeater-sel").select2(select2Options);
 
@@ -79,6 +82,12 @@ $(document).ready(function () {
       const newID = `test-cases-${idx}`;
       $collapse.attr("id", newID);
       $bttn.attr("data-bs-target", `#${newID}`);
+    },
+    hide: function (deleteElement) {
+      $(this).slideUp(() => {
+        deleteElement();
+        updateTestCaseTitle();
+      })
     },
     // Set configuration for nested repeater used to add/delete test case inputs and types.
     repeaters: [{
@@ -92,3 +101,9 @@ $(document).ready(function () {
     }],
   })
 });
+
+function updateTestCaseTitle() {
+  $(".testcase-num").each(function (index) {
+    $(this).text(index + 1);
+  })
+}
