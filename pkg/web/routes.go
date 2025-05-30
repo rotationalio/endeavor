@@ -59,6 +59,7 @@ func (s *Server) setupRoutes() (err error) {
 	s.router.GET("/", s.Homepage)
 	s.router.GET("/experiments", s.ExperimentsPage)
 	s.router.GET("/experiments/new", s.ExperimentsCreate)
+	s.router.GET("/experiments/:id", s.ExperimentDetailPage)
 
 	// TODO: Add swagger routes for API documentation
 
