@@ -3,6 +3,7 @@ package web
 import (
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -130,6 +131,7 @@ func (s *Server) GetExperiment(c *gin.Context) {
 	// Convert the experiment to the API type
 	if out, err = api.NewExperiment(experiment); err != nil {
 		c.Error(err)
+		log.Printf("could not serialize experiment %s: %v", id, err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve experiment"))
 		return
 	}

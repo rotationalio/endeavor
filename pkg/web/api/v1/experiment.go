@@ -1,6 +1,7 @@
 package api
 
 import (
+	"log"
 	"time"
 
 	"github.com/rotationalio/endeavor/pkg/store/models"
@@ -35,6 +36,7 @@ func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 
 	var tasks []*models.Task
 	if tasks, err = e.Tasks(); err != nil {
+		log.Printf("error fetching tasks for experiment %s: %v", e.ID, err)
 		return nil, err
 	}
 
