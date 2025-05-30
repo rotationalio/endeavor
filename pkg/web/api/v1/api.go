@@ -17,6 +17,13 @@ type Client interface {
 	CreateExperiment(context.Context, *Experiment) (*Experiment, error)
 	UpdateExperiment(context.Context, *Experiment) (*Experiment, error)
 	DeleteExperiment(context.Context, ulid.ULID) error
+
+	// Test Cases
+	ListTestCases(context.Context, ulid.ULID, *TestCaseListQuery) (*TestCaseList, error)
+	GetTestCase(context.Context, ulid.ULID) (*TestCase, error)
+	CreateTestCase(context.Context, ulid.ULID, *TestCase) (*TestCase, error)
+	UpdateTestCase(context.Context, *TestCase) (*TestCase, error)
+	DeleteTestCase(context.Context, ulid.ULID) error
 }
 
 // Reply contains standard fields for generic API replies.
@@ -31,4 +38,10 @@ type StatusReply struct {
 	Status  string `json:"status"`
 	Uptime  string `json:"uptime,omitempty"`
 	Version string `json:"version,omitempty"`
+}
+
+// PageQuery is used for paginated queries.
+type PageQuery struct {
+	PageSize      int    `json:"page_size,omitempty" url:"page_size,omitempty" form:"page_size"`
+	NextPageToken string `json:"next_page_token,omitempty" url:"next_page_token,omitempty" form:"next_page_token"`
 }

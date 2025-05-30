@@ -2,6 +2,9 @@ package models
 
 import (
 	"database/sql"
+	"database/sql/driver"
+	"encoding/json"
+	"fmt"
 
 	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/rotationalio/endeavor/pkg/store/errors"
@@ -132,4 +135,119 @@ func (t *Task) NumMetrics() int {
 		return len(t.metrics)
 	}
 	return t.numMetrics
+}
+
+// A TestCase consists of a set of inputs filled into a prompt template and the
+// expected output.
+type TestCase struct {
+	BaseModel
+	TaskID     ulid.ULID       // The ID of the task this test case belongs to
+	Inputs     TemplateArgs    // Map of input variables for the prompt
+	Output     string          // Expected output from the prompt in string format
+	OutputType enum.OutputType // The type of output (e.g. text, json, etc.)
+	task       *Task           // The task this test case belongs to
+}
+
+func (t *TestCase) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&t.ID,
+		&t.TaskID,
+		&t.Inputs,
+		&t.Output,
+		&t.OutputType,
+		&t.Created,
+		&t.Modified,
+	)
+}
+
+func (t *TestCase) Params() []any {
+	return []any{
+		sql.Named("id", t.ID),
+		sql.Named("task_id", t.TaskID),
+		sql.Named("inputs", t.Inputs),
+		sql.Named("output", t.Output),
+		sql.Named("output_type", t.OutputType),
+		sql.Named("created", t.Created),
+		sql.Named("modified", t.Modified),
+	}
+}
+
+func (t *TestCase) SetTask(task *Task) {
+	t.TaskID = task.ID
+}
+
+func (t *TestCase) Task() (*Task, error) {
+	if t.TaskID.IsZero() {
+		return nil, errors.ErrMissingAssociation
+	}
+	return t.task, nil
+}
+
+// TypedValue contains a type and a value in order to maintain type consistency when
+// serializing values to the database.
+type TypedValue struct {
+	Type  enum.DataType `json:"type"`  // Data type for serialization (e.g. uint, string, etc.)
+	Value any           `json:"value"` // The value to be serialized
+}
+
+func (tv *TypedValue) UnmarshalJSON(data []byte) (err error) {
+	var raw map[string]any
+	if err = json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+
+	if t, ok := raw["type"]; ok {
+		if tv.Type, err = enum.ParseDataType(t); err != nil {
+			return err
+		}
+	} else {
+		return fmt.Errorf("missing 'type' field in TypedValue")
+	}
+
+	if v, ok := raw["value"]; ok {
+		switch tv.Type {
+		// JSON unmarshals numbers into float64, so ensure that we convert them to the
+		// intended type.
+		case enum.DataTypeUInt:
+			if value, ok := v.(float64); ok {
+				tv.Value = uint(value)
+			} else {
+				return fmt.Errorf("expected uint value for DataTypeUInt, got %T", v)
+			}
+		case enum.DataTypeInt:
+			if value, ok := v.(float64); ok {
+				tv.Value = int(value)
+			} else {
+				return fmt.Errorf("expected int value for DataTypeInt, got %T", v)
+			}
+		default:
+			// Direct assignment should work for most types
+			tv.Value = v
+		}
+	} else {
+		return fmt.Errorf("missing 'value' field in TypedValue")
+	}
+
+	return nil
+}
+
+// TemplateArgs is a map of string keys to typed values so that input variables to
+// prompt templates can be stored in the database.
+type TemplateArgs map[string]*TypedValue
+
+func (t *TemplateArgs) Scan(src any) error {
+	switch v := src.(type) {
+	case nil:
+		return nil
+	case string:
+		return json.Unmarshal([]byte(v), t)
+	case []byte:
+		return json.Unmarshal(v, t)
+	}
+
+	return fmt.Errorf("cannot scan %T into TemplateArgs", src)
+}
+
+func (t TemplateArgs) Value() (driver.Value, error) {
+	return json.Marshal(t)
 }

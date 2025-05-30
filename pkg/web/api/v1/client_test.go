@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/ulid"
 
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 )
@@ -150,6 +151,93 @@ func TestExperiments(t *testing.T) {
 
 		err = client.DeleteExperiment(ctx, fixture.ID)
 		require.NoError(t, err, "could not execute delete experiment request")
+	})
+}
+
+func TestTestCases(t *testing.T) {
+	t.Run("Get", func(t *testing.T) {
+		fixture := &api.TestCase{}
+		err := loadFixture("testdata/test_case.json", fixture)
+		require.NoError(t, err, "could not load test case fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/testcases/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		rep, err := client.GetTestCase(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute get test case request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("List", func(t *testing.T) {
+		fixture := &api.TestCaseList{}
+		err := loadFixture("testdata/test_case_list.json", fixture)
+		require.NoError(t, err, "could not load test case list fixture")
+
+		taskID := ulid.Make()
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/tasks/" + taskID.String() + "/testcases",
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		query := &api.TestCaseListQuery{}
+		rep, err := client.ListTestCases(ctx, taskID, query)
+		require.NoError(t, err, "could not execute list test cases request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Create", func(t *testing.T) {
+		fixture := &api.TestCase{}
+		err := loadFixture("testdata/test_case.json", fixture)
+		require.NoError(t, err, "could not load test case fixture")
+
+		taskID := ulid.Make()
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPost,
+			expectedPath:   "/v1/tasks/" + taskID.String() + "/testcases",
+			fixture:        fixture,
+			statusCode:     http.StatusCreated,
+		})
+
+		rep, err := client.CreateTestCase(ctx, taskID, fixture)
+		require.NoError(t, err, "could not execute create test case request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Update", func(t *testing.T) {
+		fixture := &api.TestCase{}
+		err := loadFixture("testdata/test_case.json", fixture)
+		require.NoError(t, err, "could not load test case fixture")
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPut,
+			expectedPath:   "/v1/testcases/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+		rep, err := client.UpdateTestCase(ctx, fixture)
+		require.NoError(t, err, "could not execute update test case request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Delete", func(t *testing.T) {
+		fixture := &api.TestCase{}
+		err := loadFixture("testdata/test_case.json", fixture)
+		require.NoError(t, err, "could not load test case fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodDelete,
+			expectedPath:   "/v1/testcases/" + fixture.ID.String(),
+			fixture:        nil,
+			statusCode:     http.StatusNoContent,
+		})
+
+		err = client.DeleteTestCase(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute delete test case request")
 	})
 }
 

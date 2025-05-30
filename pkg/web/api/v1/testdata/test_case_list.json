@@ -1,0 +1,55 @@
+{
+    "page": {
+        "page_size": 2,
+        "next_page_token": "token"
+    },
+    "test_cases": [
+        {
+            "id": "01JWC8A02VFZB1Q3JPRK1AY0A5",
+            "prompt_template": {
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": "summarize the document below: {document}",
+                        "type": "f-string"
+                    }
+                ]
+            },
+            "inputs": {
+                "document": {
+                    "type": "string",
+                    "value": "This is a sample document that needs to be summarized."
+                }
+            },
+            "output": "This is a summary of the document",
+            "output_type": "text",
+            "rendered_prompt": "<user>summarize the document below: This is a sample document that needs to be summarized.</user>"
+        },
+        {
+            "id": "01JWC8A02VFZB1Q3JPRK1AY0A6",
+            "prompt_template": {
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": "You are an assistant that summarizes documents.",
+                        "type": "f-string"
+                    },
+                    {
+                        "role": "user",
+                        "content": "What is the main topic of the document: {{.document}}",
+                        "type": "go"
+                    }
+                ]
+            },
+            "inputs": {
+                "document": {
+                    "type": "string",
+                    "value": "This is a sample document that needs to be summarized."
+                }
+            },
+            "output": "The main topic of the document is dinosaurs.",
+            "output_type": "text",
+            "rendered_prompt": "<system>You are an assistant that summarizes documents.</system><user>What is the main topic of the document: This is a document about dinosaurs.</user>"
+        }
+    ]
+}
