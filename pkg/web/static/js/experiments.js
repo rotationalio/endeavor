@@ -35,10 +35,10 @@ $(document).ready(function () {
       return true;
     }
 
-    /* const isValid = $form.valid();
+    const isValid = $form.valid();
     if (!isValid) {
       return false;
-    } */
+    }
     return true;
   }).on("showStep", function (e, anchorObject, stepIndex, stepDirection) {
     if (stepIndex === 2 || stepIndex === 3) {
@@ -65,15 +65,6 @@ $(document).ready(function () {
 
   $(".repeater").repeater({
     isFirstItemUndeletable: true,
-    repeaters: [{
-      selector: ".inner-repeater",
-      isFirstItemUndeletable: true,
-      show: function () {
-        $(this).slideDown();
-        $(".select2-container").remove();
-        $(".repeater-sel").select2(select2Options);
-      }
-    }],
     // Reinitialize select2 for newly added elements.
     show: function () {
       $(this).slideDown();
@@ -88,6 +79,16 @@ $(document).ready(function () {
       const newID = `test-cases-${idx}`;
       $collapse.attr("id", newID);
       $bttn.attr("data-bs-target", `#${newID}`);
-    }
+    },
+    // Set configuration for nested repeater used to add/delete test case inputs and types.
+    repeaters: [{
+      selector: ".inner-repeater",
+      isFirstItemUndeletable: true,
+      show: function () {
+        $(this).slideDown();
+        $(".select2-container").remove();
+        $(".repeater-sel").select2(select2Options);
+      }
+    }],
   })
 });
