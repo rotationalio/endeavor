@@ -102,6 +102,7 @@ $(document).ready(function () {
   })
 });
 
+// Update the collapse component's title as users add and delete test cases.
 function updateTestCaseTitle() {
   $(".testcase-num").each(function (index) {
     $(this).text(index + 1);
