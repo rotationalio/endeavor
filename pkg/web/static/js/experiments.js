@@ -48,17 +48,19 @@ $(document).ready(function () {
     }
   });
 
+  const select2Options = {
+    theme: "bootstrap-5",
+    width: "100%",
+    placeholder: $(this).data("placeholder"),
+    dropdownParent: $("#experimentsForm"), // Append dropdown to the form to avoid overflow issues.
+    minimumResultsForSearch: Infinity, // Temporarily hide search box until the full width issue is resolved.
+  };
+
   // Initialize Select2 for select elements in the create experiments form.
   $(".select2").each(function () {
     $(this)
       .wrap("<div class='select2-custom-wrapper' style='position:relative;'></div>")
-      .select2({
-        theme: "bootstrap-5",
-        width: "100%",
-        placeholder: $(this).data("placeholder"),
-        dropdownParent: $("#experimentsForm"), // Append dropdown to the form to avoid overflow issues.
-        minimumResultsForSearch: Infinity, // Temporarily hide search box until the full width issue is resolved.
-      });
+      .select2(select2Options);
   })
 
   $(".repeater").repeater({
@@ -66,14 +68,43 @@ $(document).ready(function () {
     // Reinitialize select2 for newly added elements.
     show: function () {
       $(this).slideDown();
+      updateTestCaseTitle();
+
+      // Reinitialize Select2 for select elements added to the form.
       $(".select2-container").remove();
-      $(".metric-type").select2({
-        theme: "bootstrap-5",
-        width: "100%",
-        placeholder: $(this).data("placeholder"),
-        dropdownParent: $("#experimentsForm"), // Append dropdown to the form to avoid overflow issues.
-        minimumResultsForSearch: Infinity, // Temporarily hide search box until the full width issue is resolved.
+      $(".repeater-sel").select2(select2Options);
+
+      // Make collapse IDs unique for each added test case.
+      const idx = $(".repeater > [data-repeater-list] > [data-repeater-item]").length
+      const $collapse = $(this).find(".collapse");
+      const $bttn = $(this).find('[data-bs-toggle="collapse"]');
+
+      const newID = `test-cases-${idx}`;
+      $collapse.attr("id", newID);
+      $bttn.attr("data-bs-target", `#${newID}`);
+    },
+    hide: function (deleteElement) {
+      $(this).slideUp(() => {
+        deleteElement();
+        updateTestCaseTitle();
       })
-    }
+    },
+    // Set configuration for nested repeater used to add/delete test case inputs and types.
+    repeaters: [{
+      selector: ".inner-repeater",
+      isFirstItemUndeletable: true,
+      show: function () {
+        $(this).slideDown();
+        $(".select2-container").remove();
+        $(".repeater-sel").select2(select2Options);
+      }
+    }],
   })
 });
+
+// Update the collapse component's title as users add and delete test cases.
+function updateTestCaseTitle() {
+  $(".testcase-num").each(function (index) {
+    $(this).text(index + 1);
+  })
+}
