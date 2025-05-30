@@ -297,3 +297,35 @@ func (t *Transaction) UpdateMetric(ctx context.Context, metric *models.Metric) e
 func (t *Transaction) DeleteMetric(ctx context.Context, id ulid.ULID) error {
 	return deleteMetric(t.tx, id)
 }
+
+// ============================================================================
+// Model Result methods
+// ============================================================================
+
+func (t *Transaction) ListModelResults(ctx context.Context, runID, classID ulid.ULID, page *models.ULIDCursor) (*models.ModelResultPage, error) {
+	return listModelResults(t.tx, runID, classID, page)
+}
+
+func (t *Transaction) GetModelResult(ctx context.Context, id ulid.ULID) (*models.ModelResult, error) {
+	return getModelResult(t.tx, id)
+}
+
+func (t *Transaction) CreateModelResult(ctx context.Context, result *models.ModelResult) error {
+	if !result.ID.IsZero() {
+		return errors.ErrIDOnCreate
+	}
+
+	result.ID = ulid.Make()
+	result.Created = time.Now()
+	result.Modified = result.Created
+	return createModelResult(t.tx, result)
+}
+
+func (t *Transaction) UpdateModelResult(ctx context.Context, result *models.ModelResult) error {
+	result.Modified = time.Now()
+	return updateModelResult(t.tx, result)
+}
+
+func (t *Transaction) DeleteModelResult(ctx context.Context, id ulid.ULID) error {
+	return deleteModelResult(t.tx, id)
+}

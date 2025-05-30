@@ -11,10 +11,9 @@ import (
 )
 
 const listExperimentsSQL = `
-SELECT e.id, e.name, e.description, e.created, e.modified, count(t.id) as num_tasks, count(r.id) as num_runs
+SELECT e.id, e.name, e.description, e.created, e.modified, count(t.id) as num_tasks
 FROM experiments e
 LEFT JOIN tasks t ON e.id = t.experiment_id
-LEFT JOIN runs r ON e.id = r.experiment_id
 GROUP BY e.id
 ORDER BY e.created DESC
 `

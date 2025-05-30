@@ -35,6 +35,23 @@ INSERT INTO test_cases (id, task_id, inputs, output, output_type, created, modif
 (x'01971c8beb63110baac8c087731294f1', x'0196fdc845bafc32e823c58472016a4d', '{"input": {"type": "string", "value": "What is the answer to the ultimate question of life, the universe, and everything?"}}', '42', 'text', '2023-10-03 00:00:00', '2023-10-03 00:00:00')
 ;
 
+-- Experiment runs
+INSERT INTO runs (id, task_id, status, created, modified) VALUES
+(x'01972313ec9e3e90cf6f11be67f65b00', x'0196fdc845ba75f266e3911ca4df4af6', 'created', '2023-10-01 00:00:00', '2023-10-01 00:00:00')
+;
+
+-- Models
+INSERT INTO models (id, name, description, provider, num_parameters, vocab_size, context_size, created, modified) VALUES
+(x'01972313ec9ed6314092481f2ecab12e', 'Gemini', 'A large language model by Google', 'Google', '1.5B', '250K', '4096', '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
+(x'01972313ec9e9c04effcfae17cc01427', 'Claude', 'A large language model by Anthropic', 'Anthropic', '1.3B', '200K', '2048', '2023-10-01 00:00:00', '2023-10-01 00:00:00')
+;
+
+-- Model results
+INSERT INTO model_results (id, run_id, model_id, test_case_id, prompt_template_id, class_id, async_task_id, status, model_parameters, output, created, modified) VALUES
+(x'01972313ec9ecd4b0f97813ddf8ab1c3', x'01972313ec9e3e90cf6f11be67f65b00', x'01972313ec9ed6314092481f2ecab12e', x'01971c8b6ab06c9e92a7428f3a20f7ae', x'0196fdc845ba12253b62e62e498ccb1f', x'01972313ec9e033549782f3a772765d9', 'celery_1', 'created', '{"temperature": 0.7}', NULL, '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
+(x'01972313ec9ed59b190c48c5dab15b2c', x'01972313ec9e3e90cf6f11be67f65b00', x'01972313ec9e9c04effcfae17cc01427', x'01971c8b6ab06c9e92a7428f3a20f7ae', x'0196fdc845ba12253b62e62e498ccb1f', x'01972313ec9e26c47ebdd1233be0b97b', 'celery_2', 'completed', '{"temperature": 0.7}', 'This is a summary of the document', '2023-10-02 00:00:00', '2023-10-02 00:00:00')
+;
+
 -- Task templates
 INSERT INTO task_templates (id, prompt_template_id, name, description, type, parameters, created, modified) VALUES
 (x'0196fdc845bac50e84483f26539b048c', x'0196fdc845ba12253b62e62e498ccb1f', 'Summarization task', 'Generate text summaries', 'summarization', '{"max_new_tokens": 100}', '2023-10-01 00:00:00', '2023-10-01 00:00:00'),

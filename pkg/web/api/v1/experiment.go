@@ -28,7 +28,6 @@ func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 		ID:          e.ID,
 		Name:        e.Name,
 		Description: e.Description,
-		NumRuns:     e.NumRuns(),
 		Created:     e.Created,
 		Modified:    e.Modified,
 	}
@@ -59,7 +58,6 @@ func NewExperimentList(experiments []*models.Experiment) (out *ExperimentList, e
 			ID:          e.ID,
 			Name:        e.Name,
 			Description: e.Description,
-			NumRuns:     e.NumRuns(),
 			Created:     e.Created,
 			Modified:    e.Modified,
 		})

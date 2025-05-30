@@ -17,6 +17,7 @@ type Store struct {
 	tasks           map[ulid.ULID]*models.Task
 	testCases       map[ulid.ULID]*models.TestCase
 	promptTemplates map[ulid.ULID]*models.PromptTemplate
+	modelResults    map[ulid.ULID]*models.ModelResult
 	metrics         map[ulid.ULID]*models.Metric
 }
 
@@ -26,6 +27,7 @@ func Open(uri *dsn.DSN) (*Store, error) {
 		tasks:           make(map[ulid.ULID]*models.Task),
 		testCases:       make(map[ulid.ULID]*models.TestCase),
 		promptTemplates: make(map[ulid.ULID]*models.PromptTemplate),
+		modelResults:    make(map[ulid.ULID]*models.ModelResult),
 		metrics:         make(map[ulid.ULID]*models.Metric),
 	}
 	return store, nil
@@ -327,5 +329,86 @@ func (s *Store) DeleteMetric(ctx context.Context, id ulid.ULID) error {
 		return errors.ErrNotFound
 	}
 	delete(s.metrics, id)
+	return nil
+}
+
+func (s *Store) CreateModelResult(ctx context.Context, result *models.ModelResult) error {
+	if result == nil {
+		return nil
+	}
+	result.ID = ulid.Make()
+	s.modelResults[result.ID] = result
+	return nil
+}
+
+func (s *Store) GetModelResult(ctx context.Context, id ulid.ULID) (*models.ModelResult, error) {
+	if result, exists := s.modelResults[id]; exists {
+		return result, nil
+	}
+	return nil, errors.ErrNotFound
+}
+
+func (s *Store) ListModelResults(ctx context.Context, runID, classID ulid.ULID, prevPage *models.ULIDCursor) (*models.ModelResultPage, error) {
+	modelResults := make([]*models.ModelResult, 0, len(s.modelResults))
+	for _, result := range s.modelResults {
+		if result.RunID.Compare(runID) == 0 && result.ClassID.Compare(classID) == 0 {
+			modelResults = append(modelResults, result)
+		}
+	}
+
+	// Sort by ID for consistent pagination
+	sort.Slice(modelResults, func(i, j int) bool {
+		return modelResults[i].ID.Compare(modelResults[j].ID) < 0
+	})
+
+	// Handle pagination
+	var page []*models.ModelResult
+	endID := prevPage.EndIndex
+	start := 0
+	if !endID.IsZero() {
+		for i, result := range modelResults {
+			if result.ID.Compare(prevPage.StartIndex) >= 0 {
+				start = i + 1
+				break
+			}
+		}
+	}
+
+	if len(modelResults) > int(prevPage.PageSize()) {
+		page = modelResults[start : start+int(prevPage.PageSize())]
+	} else {
+		page = modelResults[start:]
+	}
+
+	out := &models.ModelResultPage{
+		ModelResults: page,
+	}
+	if len(page) > 0 && start+int(prevPage.PageSize()) < len(modelResults) {
+		out.PrevPage = models.NewULIDCursor(
+			page[0].ID,
+			page[len(page)-1].ID,
+			prevPage.PageSize(),
+		)
+	}
+
+	return out, nil
+}
+
+func (s *Store) UpdateModelResult(ctx context.Context, result *models.ModelResult) error {
+	if result == nil {
+		return nil
+	}
+	if _, exists := s.modelResults[result.ID]; !exists {
+		return errors.ErrNotFound
+	}
+	s.modelResults[result.ID] = result
+	return nil
+}
+
+func (s *Store) DeleteModelResult(ctx context.Context, id ulid.ULID) error {
+	if _, exists := s.modelResults[id]; !exists {
+		return errors.ErrNotFound
+	}
+	delete(s.modelResults, id)
 	return nil
 }

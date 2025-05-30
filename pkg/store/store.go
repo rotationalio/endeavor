@@ -43,6 +43,7 @@ type Store interface {
 	TestCaseStore
 	PromptTemplateStore
 	MetricStore
+	ModelResult
 }
 
 // All Store implementations must implement the Store interface
@@ -139,6 +140,24 @@ type MetricStore interface {
 
 	// Delete a metric by its ID.
 	DeleteMetric(ctx context.Context, id ulid.ULID) error
+}
+
+// ModelResult is an interface for storing outputs from models.
+type ModelResult interface {
+	// Create a new model result in the store.
+	CreateModelResult(ctx context.Context, result *models.ModelResult) error
+
+	// Get a model result by its ID.
+	GetModelResult(ctx context.Context, id ulid.ULID) (*models.ModelResult, error)
+
+	// List all model results for a run and class ID.
+	ListModelResults(ctx context.Context, runID ulid.ULID, classID ulid.ULID, prevPage *models.ULIDCursor) (*models.ModelResultPage, error)
+
+	// Update an existing model result in the store.
+	UpdateModelResult(ctx context.Context, result *models.ModelResult) error
+
+	// Delete a model result by its ID.
+	DeleteModelResult(ctx context.Context, id ulid.ULID) error
 }
 
 // Tx is a transaction interface which allows for multiple operations to be performed
