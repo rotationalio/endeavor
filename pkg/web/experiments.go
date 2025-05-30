@@ -3,7 +3,6 @@ package web
 import (
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -76,7 +75,6 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	// Create the experiment in the store
 	if err = s.store.CreateExperiment(c.Request.Context(), experiment); err != nil {
 		if errors.Is(err, dberr.ErrAlreadyExists) {
-			fmt.Println("experiment", experiment)
 			c.JSON(http.StatusConflict, api.Error("experiment already exists"))
 			return
 		}
@@ -131,7 +129,6 @@ func (s *Server) GetExperiment(c *gin.Context) {
 	// Convert the experiment to the API type
 	if out, err = api.NewExperiment(experiment); err != nil {
 		c.Error(err)
-		log.Printf("could not serialize experiment %s: %v", id, err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve experiment"))
 		return
 	}
