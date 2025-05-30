@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
+	"github.com/rotationalio/endeavor/pkg/logger"
 )
 
 // Sets up the server's middleware and routes.
@@ -29,6 +30,8 @@ func (s *Server) setupRoutes() (err error) {
 	// Application Middleware
 	// NOTE: ordering is important to how middleware is handled
 	middlewares := []gin.HandlerFunc{
+		logger.GinLogger("web"),
+
 		// Panic recovery middleware
 		gin.Recovery(),
 

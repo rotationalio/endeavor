@@ -13,10 +13,10 @@ INSERT INTO tasks (id, experiment_id, name, description, type, created, modified
 ;
 
 -- Prompt templates
-INSERT INTO prompt_templates (id, task_id, created, modified) VALUES
-(x'0196fdc845ba12253b62e62e498ccb1f', x'0196fdc845ba75f266e3911ca4df4af6', '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
-(x'0196fdc845ba78a01ef32a86fe832984', x'0196fdc845ba5b3526d2b7eb02f20574', '2023-10-02 00:00:00', '2023-10-02 00:00:00'),
-(x'0196fdc845ba2d43635fb2c546fb3fec', x'0196fdc845bafc32e823c58472016a4d', '2023-10-03 00:00:00', '2023-10-03 00:00:00')
+INSERT INTO prompt_templates (id, task_id, messages, created, modified) VALUES
+(x'0196fdc845ba12253b62e62e498ccb1f', x'0196fdc845ba75f266e3911ca4df4af6', '[{"role": "system", "content": "You are a helpful assistant", "type": "f-string"},{"role": "user", "content": "Write a summary of the following text: {text}", "type": "f-string"}]', '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
+(x'0196fdc845ba78a01ef32a86fe832984', x'0196fdc845ba5b3526d2b7eb02f20574', '[{"role": "user", "content": "Translate the following text from English to French: {input}", "type": "f-string"}]', '2023-10-02 00:00:00', '2023-10-02 00:00:00'),
+(x'0196fdc845ba2d43635fb2c546fb3fec', x'0196fdc845bafc32e823c58472016a4d', '[{"role": "user", "content": "Generate text based on the following input: {input}", "type": "jinja"}]', '2023-10-03 00:00:00', '2023-10-03 00:00:00')
 ;
 
 -- Metrics fixtures
@@ -33,14 +33,6 @@ INSERT INTO test_cases (id, task_id, inputs, output, output_type, created, modif
 (x'01971c8b6ab05cc2d2e8a3b078ab2d76', x'0196fdc845ba5b3526d2b7eb02f20574', '{"input": {"type": "string", "value": "Hello, how are you?"}}', 'Bonjour, comment ça va?', 'text', '2023-10-02 00:00:00', '2023-10-02 00:00:00'),
 (x'01971c8b6ab0b8a4316f933b7e28e2f7', x'0196fdc845bafc32e823c58472016a4d', '{"input": {"type": "string", "value": "Generate an example JSON object"}, "num_keys": {"type": "uint", "value": 1}}', '{"key": "value"}', 'json', '2023-10-03 00:00:00', '2023-10-03 00:00:00'),
 (x'01971c8beb63110baac8c087731294f1', x'0196fdc845bafc32e823c58472016a4d', '{"input": {"type": "string", "value": "What is the answer to the ultimate question of life, the universe, and everything?"}}', '42', 'text', '2023-10-03 00:00:00', '2023-10-03 00:00:00')
-;
-
--- Message templates
-INSERT INTO message_templates (id, prompt_template_id, idx, role, content, type, created, modified) VALUES
-(x'0196fdc845ba3662ce7ec1e2b514d299', x'0196fdc845ba12253b62e62e498ccb1f', 0, 'system', 'You are a helpful assistant', 'f-string', '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
-(x'0196fdc845ba383cd824901929c04e1a', x'0196fdc845ba12253b62e62e498ccb1f', 1, 'user', 'Write a summary of the following text: {text}', 'f-string', '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
-(x'0196fdc845ba77fb4a1d88202e4aa931', x'0196fdc845ba78a01ef32a86fe832984', 0, 'user', 'Translate the following text from English to French: {input}', 'f-string', '2023-10-02 00:00:00', '2023-10-02 00:00:00'),
-(x'0196fdc845ba51e9839d7da4a21141ab', x'0196fdc845ba2d43635fb2c546fb3fec', 0, 'user', 'Generate text based on the following input: {{input}}', 'jinja', '2023-10-03 00:00:00', '2023-10-03 00:00:00')
 ;
 
 -- Task templates
