@@ -210,12 +210,12 @@ func (s *storeTestSuite) TestDeleteExperiment() {
 
 		// Attempt to retrieve the deleted experiment by ID
 		_, err = s.store.GetExperiment(ctx, id)
-		require.Error(err, errors.ErrNotFound, "expected not found error")
+		require.ErrorIs(err, errors.ErrNotFound, "expected not found error")
 	})
 
 	s.T().Run("NotFound", func(t *testing.T) {
 		// Should return an error for a non-existent experiment
-		err := s.store.DeleteExperiment(ctx, ulid.ULID{})
-		require.Error(err, errors.ErrNotFound, "expected not found error")
+		err := s.store.DeleteExperiment(ctx, ulid.Make())
+		require.ErrorIs(err, errors.ErrNotFound, "expected not found error")
 	})
 }

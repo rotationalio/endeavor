@@ -1,0 +1,21 @@
+{
+    "id": "01JWC8A02VFZB1Q3JPRK1AY0A5",
+    "prompt_template": {
+        "messages": [
+            {
+                "role": "user",
+                "content": "summarize the document below: {document}",
+                "type": "f-string"
+            }
+        ]
+    },
+    "inputs": {
+        "document": {
+            "type": "string",
+            "value": "This is a sample document that needs to be summarized."
+        }
+    },
+    "output": "This is a summary of the document",
+    "output_type": "text",
+    "rendered_prompt": "<user>summarize the document below: This is a sample document that needs to be summarized.</user>"
+}

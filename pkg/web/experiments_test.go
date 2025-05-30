@@ -123,6 +123,11 @@ func (s *serverTestSuite) TestCreateExperiment() {
 
 		rep, err := s.client.CreateExperiment(ctx, exp)
 		require.NoError(t, err, "could not create experiment")
+		require.NotEmpty(t, rep.ID, "expected reply ID to be set")
+
+		// Clear ID for direct comparison
+		rep.ID = ulid.Null
+		exp.ID = ulid.Null
 		require.Equal(t, exp, rep, "expected reply to be equal to the request")
 	})
 
@@ -337,5 +342,11 @@ func (s *serverTestSuite) TestDeleteExperiment() {
 
 		err := s.client.DeleteExperiment(ctx, exp.ID)
 		require.NoError(t, err, "could not delete experiment")
+	})
+
+	s.T().Run("NotFound", func(t *testing.T) {
+		defer s.resetStore()
+		err := s.client.DeleteExperiment(ctx, ulid.Make())
+		CheckStatusCode(t, err, http.StatusNotFound)
 	})
 }

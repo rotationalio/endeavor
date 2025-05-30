@@ -2,6 +2,7 @@ package mock
 
 import (
 	"context"
+	"sort"
 
 	"github.com/rotationalio/endeavor/pkg/store/dsn"
 	"github.com/rotationalio/endeavor/pkg/store/errors"
@@ -14,6 +15,7 @@ import (
 type Store struct {
 	experiments      map[ulid.ULID]*models.Experiment
 	tasks            map[ulid.ULID]*models.Task
+	testCases        map[ulid.ULID]*models.TestCase
 	promptTemplates  map[ulid.ULID]*models.PromptTemplate
 	messageTemplates map[ulid.ULID]*models.MessageTemplate
 	metrics          map[ulid.ULID]*models.Metric
@@ -23,6 +25,7 @@ func Open(uri *dsn.DSN) (*Store, error) {
 	store := &Store{
 		experiments:      make(map[ulid.ULID]*models.Experiment),
 		tasks:            make(map[ulid.ULID]*models.Task),
+		testCases:        make(map[ulid.ULID]*models.TestCase),
 		promptTemplates:  make(map[ulid.ULID]*models.PromptTemplate),
 		messageTemplates: make(map[ulid.ULID]*models.MessageTemplate),
 		metrics:          make(map[ulid.ULID]*models.Metric),
@@ -46,6 +49,10 @@ func (s *Store) SetTaskFixture(task *models.Task) {
 	s.tasks[task.ID] = task
 }
 
+func (s *Store) SetTestCaseFixture(testCase *models.TestCase) {
+	s.testCases[testCase.ID] = testCase
+}
+
 func (s *Store) SetPromptTemplateFixture(promptTemplate *models.PromptTemplate) {
 	s.promptTemplates[promptTemplate.ID] = promptTemplate
 }
@@ -62,9 +69,7 @@ func (s *Store) CreateExperiment(ctx context.Context, experiment *models.Experim
 	if experiment == nil {
 		return nil
 	}
-	if _, exists := s.experiments[experiment.ID]; exists {
-		return errors.ErrAlreadyExists
-	}
+	experiment.ID = ulid.Make()
 	s.experiments[experiment.ID] = experiment
 	return nil
 }
@@ -107,9 +112,7 @@ func (s *Store) CreateTask(ctx context.Context, task *models.Task) error {
 	if task == nil {
 		return nil
 	}
-	if _, exists := s.tasks[task.ID]; exists {
-		return errors.ErrAlreadyExists
-	}
+	task.ID = ulid.Make()
 	s.tasks[task.ID] = task
 	return nil
 }
@@ -154,13 +157,92 @@ func (s *Store) DeleteTask(ctx context.Context, id ulid.ULID) error {
 	return nil
 }
 
+func (s *Store) CreateTestCase(ctx context.Context, testCase *models.TestCase) error {
+	if testCase == nil {
+		return nil
+	}
+	testCase.ID = ulid.Make()
+	s.testCases[testCase.ID] = testCase
+	return nil
+}
+
+func (s *Store) GetTestCase(ctx context.Context, id ulid.ULID) (*models.TestCase, error) {
+	if testCase, exists := s.testCases[id]; exists {
+		return testCase, nil
+	}
+	return nil, errors.ErrNotFound
+}
+
+func (s *Store) UpdateTestCase(ctx context.Context, testCase *models.TestCase) error {
+	if testCase == nil {
+		return nil
+	}
+	if _, exists := s.testCases[testCase.ID]; !exists {
+		return errors.ErrNotFound
+	}
+	s.testCases[testCase.ID] = testCase
+	return nil
+}
+
+func (s *Store) ListTestCases(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (*models.TestCasePage, error) {
+	testCases := make([]*models.TestCase, 0, len(s.testCases))
+	for _, testCase := range s.testCases {
+		if testCase.TaskID.Compare(taskID) == 0 {
+			testCases = append(testCases, testCase)
+		}
+	}
+
+	// Sort by ID for consistent pagination
+	sort.Slice(testCases, func(i, j int) bool {
+		return testCases[i].ID.Compare(testCases[j].ID) < 0
+	})
+
+	// Handle pagination
+	var page []*models.TestCase
+	endID := prevPage.EndIndex
+	start := 0
+	if !endID.IsZero() {
+		for i, testCase := range testCases {
+			if testCase.ID.Compare(prevPage.StartIndex) >= 0 {
+				start = i + 1
+				break
+			}
+		}
+	}
+
+	if len(testCases) > int(prevPage.PageSize()) {
+		page = testCases[start : start+int(prevPage.PageSize())]
+	} else {
+		page = testCases[start:]
+	}
+
+	out := &models.TestCasePage{
+		TestCases: page,
+	}
+	if len(page) > 0 && start+int(prevPage.PageSize()) < len(testCases) {
+		out.PrevPage = models.NewULIDCursor(
+			page[0].ID,
+			page[len(page)-1].ID,
+			prevPage.PageSize(),
+		)
+	}
+
+	return out, nil
+}
+
+func (s *Store) DeleteTestCase(ctx context.Context, id ulid.ULID) error {
+	if _, exists := s.testCases[id]; !exists {
+		return errors.ErrNotFound
+	}
+	delete(s.testCases, id)
+	return nil
+}
+
 func (s *Store) CreatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error {
 	if template == nil {
 		return nil
 	}
-	if _, exists := s.promptTemplates[template.ID]; exists {
-		return errors.ErrAlreadyExists
-	}
+	template.ID = ulid.Make()
 	s.promptTemplates[template.ID] = template
 	return nil
 }
@@ -209,9 +291,7 @@ func (s *Store) CreateMessageTemplate(ctx context.Context, template *models.Mess
 	if template == nil {
 		return nil
 	}
-	if _, exists := s.messageTemplates[template.ID]; exists {
-		return errors.ErrAlreadyExists
-	}
+	template.ID = ulid.Make()
 	s.messageTemplates[template.ID] = template
 	return nil
 }
@@ -260,9 +340,7 @@ func (s *Store) CreateMetric(ctx context.Context, metric *models.Metric) error {
 	if metric == nil {
 		return nil
 	}
-	if _, exists := s.metrics[metric.ID]; exists {
-		return errors.ErrAlreadyExists
-	}
+	metric.ID = ulid.Make()
 	s.metrics[metric.ID] = metric
 	return nil
 }

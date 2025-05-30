@@ -76,6 +76,26 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/:id", s.GetExperiment)
 			experiments.PUT("/:id", s.UpdateExperiment)
 			experiments.DELETE("/:id", s.DeleteExperiment)
+			experiments.GET("/:id/tasks", s.ListTasks)
+			experiments.POST("/:id/tasks", s.CreateTask)
+		}
+
+		// Tasks endpoint
+		tasks := v1.Group("/tasks")
+		{
+			tasks.GET("/:id", s.GetTask)
+			tasks.PUT("/:id", s.UpdateTask)
+			tasks.DELETE("/:id", s.DeleteTask)
+			tasks.GET("/:id/testcases", s.ListTestCases)
+			tasks.POST("/:id/testcases", s.CreateTestCase)
+		}
+
+		// Test cases endpoint
+		testCases := v1.Group("/testcases")
+		{
+			testCases.GET("/:id", s.GetTestCase)
+			testCases.PUT("/:id", s.UpdateTestCase)
+			testCases.DELETE("/:id", s.DeleteTestCase)
 		}
 	}
 
