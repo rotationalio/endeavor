@@ -55,11 +55,14 @@ func NewExperimentList(experiments []*models.Experiment) (out *ExperimentList, e
 	}
 
 	for _, e := range experiments {
-		var experiment *Experiment
-		if experiment, err = NewExperiment(e); err != nil {
-			return nil, err
-		}
-		out.Experiments = append(out.Experiments, experiment)
+		out.Experiments = append(out.Experiments, &Experiment{
+			ID:          e.ID,
+			Name:        e.Name,
+			Description: e.Description,
+			NumRuns:     e.NumRuns(),
+			Created:     e.Created,
+			Modified:    e.Modified,
+		})
 	}
 
 	return out, nil

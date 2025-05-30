@@ -13,22 +13,20 @@ import (
 // Store implements the store.Store interface implemented as an in-memory mock
 // interface for testing and development purposes.
 type Store struct {
-	experiments      map[ulid.ULID]*models.Experiment
-	tasks            map[ulid.ULID]*models.Task
-	testCases        map[ulid.ULID]*models.TestCase
-	promptTemplates  map[ulid.ULID]*models.PromptTemplate
-	messageTemplates map[ulid.ULID]*models.MessageTemplate
-	metrics          map[ulid.ULID]*models.Metric
+	experiments     map[ulid.ULID]*models.Experiment
+	tasks           map[ulid.ULID]*models.Task
+	testCases       map[ulid.ULID]*models.TestCase
+	promptTemplates map[ulid.ULID]*models.PromptTemplate
+	metrics         map[ulid.ULID]*models.Metric
 }
 
 func Open(uri *dsn.DSN) (*Store, error) {
 	store := &Store{
-		experiments:      make(map[ulid.ULID]*models.Experiment),
-		tasks:            make(map[ulid.ULID]*models.Task),
-		testCases:        make(map[ulid.ULID]*models.TestCase),
-		promptTemplates:  make(map[ulid.ULID]*models.PromptTemplate),
-		messageTemplates: make(map[ulid.ULID]*models.MessageTemplate),
-		metrics:          make(map[ulid.ULID]*models.Metric),
+		experiments:     make(map[ulid.ULID]*models.Experiment),
+		tasks:           make(map[ulid.ULID]*models.Task),
+		testCases:       make(map[ulid.ULID]*models.TestCase),
+		promptTemplates: make(map[ulid.ULID]*models.PromptTemplate),
+		metrics:         make(map[ulid.ULID]*models.Metric),
 	}
 	return store, nil
 }
@@ -55,10 +53,6 @@ func (s *Store) SetTestCaseFixture(testCase *models.TestCase) {
 
 func (s *Store) SetPromptTemplateFixture(promptTemplate *models.PromptTemplate) {
 	s.promptTemplates[promptTemplate.ID] = promptTemplate
-}
-
-func (s *Store) SetMessageTemplateFixture(messageTemplate *models.MessageTemplate) {
-	s.messageTemplates[messageTemplate.ID] = messageTemplate
 }
 
 func (s *Store) SetMetricFixture(metric *models.Metric) {
@@ -284,55 +278,6 @@ func (s *Store) DeletePromptTemplate(ctx context.Context, id ulid.ULID) error {
 		return errors.ErrNotFound
 	}
 	delete(s.promptTemplates, id)
-	return nil
-}
-
-func (s *Store) CreateMessageTemplate(ctx context.Context, template *models.MessageTemplate) error {
-	if template == nil {
-		return nil
-	}
-	template.ID = ulid.Make()
-	s.messageTemplates[template.ID] = template
-	return nil
-}
-
-func (s *Store) GetMessageTemplate(ctx context.Context, id ulid.ULID) (*models.MessageTemplate, error) {
-	if template, exists := s.messageTemplates[id]; exists {
-		return template, nil
-	}
-	return nil, errors.ErrNotFound
-}
-
-func (s *Store) UpdateMessageTemplate(ctx context.Context, template *models.MessageTemplate) error {
-	if template == nil {
-		return nil
-	}
-	if _, exists := s.messageTemplates[template.ID]; !exists {
-		return errors.ErrNotFound
-	}
-	s.messageTemplates[template.ID] = template
-	return nil
-}
-
-func (s *Store) ListMessageTemplates(ctx context.Context, template *models.PromptTemplate) error {
-	if template == nil {
-		return errors.ErrNotFound
-	}
-	messageTemplates := make([]*models.MessageTemplate, 0, len(s.messageTemplates))
-	for _, msgTemplate := range s.messageTemplates {
-		if msgTemplate.PromptTemplateID == template.ID {
-			messageTemplates = append(messageTemplates, msgTemplate)
-		}
-	}
-	template.SetMessages(messageTemplates)
-	return nil
-}
-
-func (s *Store) DeleteMessageTemplate(ctx context.Context, id ulid.ULID) error {
-	if _, exists := s.messageTemplates[id]; !exists {
-		return errors.ErrNotFound
-	}
-	delete(s.messageTemplates, id)
 	return nil
 }
 

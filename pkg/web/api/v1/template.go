@@ -33,13 +33,12 @@ type MessageTemplate struct {
 }
 
 func NewPromptTemplate(t *models.PromptTemplate) (prompt *PromptTemplate, err error) {
-	prompt = &PromptTemplate{}
-
-	var messages []*models.MessageTemplate
-	if messages, err = t.Messages(); err != nil {
-		return nil, err
+	prompt = &PromptTemplate{
+		ID:       t.ID,
+		Messages: NewMessageTemplateList(t.Messages),
+		Created:  t.Created,
+		Modified: t.Modified,
 	}
-	prompt.Messages = NewMessageTemplateList(messages)
 	return prompt, nil
 }
 
@@ -159,15 +158,14 @@ func (p *PromptTemplate) Model() (model *models.PromptTemplate, err error) {
 	}
 
 	if len(p.Messages) > 0 {
-		messages := make([]*models.MessageTemplate, 0, len(p.Messages))
+		model.Messages = make([]*models.MessageTemplate, 0, len(p.Messages))
 		for _, m := range p.Messages {
 			if m, verr := m.Model(); verr != nil {
 				return nil, verr
 			} else {
-				messages = append(messages, m)
+				model.Messages = append(model.Messages, m)
 			}
 		}
-		model.SetMessages(messages)
 	}
 
 	return model, nil

@@ -242,19 +242,14 @@ func (t *Transaction) ListPromptTemplates(ctx context.Context, task *models.Task
 }
 
 func (t *Transaction) GetPromptTemplate(ctx context.Context, id ulid.ULID) (out *models.PromptTemplate, err error) {
-	if out, err = getPromptTemplate(t.tx, id); err != nil {
-		return nil, err
-	}
-
-	// Retrieve associated messages for this prompt template
-	if err = t.ListMessageTemplates(ctx, out); err != nil {
-		return nil, err
-	}
-
-	return out, nil
+	return getPromptTemplate(t.tx, id)
 }
 
 func (t *Transaction) CreatePromptTemplate(ctx context.Context, template *models.PromptTemplate) (err error) {
+	if !template.ID.IsZero() {
+		return errors.ErrIDOnCreate
+	}
+
 	template.ID = ulid.Make()
 	template.Created = time.Now()
 	template.Modified = template.Created
@@ -262,20 +257,6 @@ func (t *Transaction) CreatePromptTemplate(ctx context.Context, template *models
 	if err = createPromptTemplate(t.tx, template); err != nil {
 		return err
 	}
-
-	// Create the messages associated with this prompt template
-	var messages []*models.MessageTemplate
-	if messages, err = template.Messages(); err != nil {
-		return err
-	}
-
-	for _, message := range messages {
-		message.SetPromptTemplate(template)
-		if err = t.CreateMessageTemplate(ctx, message); err != nil {
-			return err
-		}
-	}
-	template.SetMessages(messages)
 
 	return nil
 }
@@ -287,34 +268,6 @@ func (t *Transaction) UpdatePromptTemplate(ctx context.Context, template *models
 
 func (t *Transaction) DeletePromptTemplate(ctx context.Context, id ulid.ULID) error {
 	return deletePromptTemplate(t.tx, id)
-}
-
-//============================================================================
-// Message template methods
-//============================================================================
-
-func (t *Transaction) ListMessageTemplates(ctx context.Context, promptTemplate *models.PromptTemplate) (err error) {
-	return listMessageTemplates(t.tx, promptTemplate)
-}
-
-func (t *Transaction) CreateMessageTemplate(ctx context.Context, message *models.MessageTemplate) error {
-	message.ID = ulid.Make()
-	message.Created = time.Now()
-	message.Modified = message.Created
-	return createMessageTemplate(t.tx, message)
-}
-
-func (t *Transaction) GetMessageTemplate(ctx context.Context, id ulid.ULID) (*models.MessageTemplate, error) {
-	return getMessageTemplate(t.tx, id)
-}
-
-func (t *Transaction) UpdateMessageTemplate(ctx context.Context, message *models.MessageTemplate) error {
-	message.Modified = time.Now()
-	return updateMessageTemplate(t.tx, message)
-}
-
-func (t *Transaction) DeleteMessageTemplate(ctx context.Context, id ulid.ULID) error {
-	return deleteMessageTemplate(t.tx, id)
 }
 
 //============================================================================

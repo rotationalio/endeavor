@@ -42,7 +42,6 @@ type Store interface {
 	TaskStore
 	TestCaseStore
 	PromptTemplateStore
-	MessageTemplateStore
 	MetricStore
 }
 
@@ -122,24 +121,6 @@ type PromptTemplateStore interface {
 
 	// Delete a prompt template by its ID.
 	DeletePromptTemplate(ctx context.Context, id ulid.ULID) error
-}
-
-// MessageTemplateStore is an interface for storing and retrieving message templates.
-type MessageTemplateStore interface {
-	// Create a new message template in the store.
-	CreateMessageTemplate(ctx context.Context, template *models.MessageTemplate) error
-
-	// Get a message template by its ID.
-	GetMessageTemplate(ctx context.Context, id ulid.ULID) (*models.MessageTemplate, error)
-
-	// List all message templates in the store.
-	ListMessageTemplates(ctx context.Context, template *models.PromptTemplate) error
-
-	// Update an existing message template in the store.
-	UpdateMessageTemplate(ctx context.Context, template *models.MessageTemplate) error
-
-	// Delete a message template by its ID.
-	DeleteMessageTemplate(ctx context.Context, id ulid.ULID) error
 }
 
 // MetricStore is an interface for storing and retrieving metrics.
