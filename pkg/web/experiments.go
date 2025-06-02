@@ -10,6 +10,7 @@ import (
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
+	"github.com/rotationalio/endeavor/pkg/web/htmx"
 	"github.com/rotationalio/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 )
@@ -80,6 +81,12 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create experiment"))
+		return
+	}
+
+	// If this is an HTMX request, trigger the experiment created event.
+	if htmx.IsHTMXRequest(c) {
+		htmx.Trigger(c, htmx.ExperimentCreated)
 		return
 	}
 
