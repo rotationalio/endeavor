@@ -10,6 +10,11 @@ type TestCasePage struct {
 	TestCases []*TestCase
 }
 
+type RunPage struct {
+	PrevPage *ULIDCursor
+	Runs     []*Run
+}
+
 type ModelResultPage struct {
 	PrevPage     *ULIDCursor
 	ModelResults []*ModelResult

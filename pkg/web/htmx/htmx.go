@@ -36,6 +36,7 @@ const (
 const (
 	ExperimentsUpdated = "experiment-updated"
 	TestCaseCreated    = "test-case-created"
+	RunCreated         = "run-created"
 )
 
 // HXTrigger is both a request and a response header

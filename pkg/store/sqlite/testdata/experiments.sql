@@ -14,7 +14,7 @@ INSERT INTO tasks (id, experiment_id, name, description, type, created, modified
 
 -- Prompt templates
 INSERT INTO prompt_templates (id, task_id, messages, created, modified) VALUES
-(x'0196fdc845ba12253b62e62e498ccb1f', x'0196fdc845ba75f266e3911ca4df4af6', '[{"role": "system", "content": "You are a helpful assistant", "type": "f-string"},{"role": "user", "content": "Write a summary of the following text: {text}", "type": "f-string"}]', '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
+(x'0196fdc845ba12253b62e62e498ccb1f', x'0196fdc845ba75f266e3911ca4df4af6', '[{"role": "system", "content": "You are a helpful assistant", "type": "f-string"},{"role": "user", "content": "Write a summary of the following text: {{ .text }}", "type": "go"}]', '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
 (x'0196fdc845ba78a01ef32a86fe832984', x'0196fdc845ba5b3526d2b7eb02f20574', '[{"role": "user", "content": "Translate the following text from English to French: {input}", "type": "f-string"}]', '2023-10-02 00:00:00', '2023-10-02 00:00:00'),
 (x'0196fdc845ba2d43635fb2c546fb3fec', x'0196fdc845bafc32e823c58472016a4d', '[{"role": "user", "content": "Generate text based on the following input: {input}", "type": "jinja"}]', '2023-10-03 00:00:00', '2023-10-03 00:00:00')
 ;
@@ -37,7 +37,8 @@ INSERT INTO test_cases (id, task_id, inputs, output, output_type, created, modif
 
 -- Experiment runs
 INSERT INTO runs (id, task_id, status, created, modified) VALUES
-(x'01972313ec9e3e90cf6f11be67f65b00', x'0196fdc845ba75f266e3911ca4df4af6', 'created', '2023-10-01 00:00:00', '2023-10-01 00:00:00')
+(x'01972313ec9e3e90cf6f11be67f65b00', x'0196fdc845ba75f266e3911ca4df4af6', 'created', '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
+(x'019731f75beff735007c7664b728a1ed', x'0196fdc845ba75f266e3911ca4df4af6', 'completed', '2023-10-01 00:00:00', '2023-10-01 00:00:00')
 ;
 
 -- Models
@@ -47,9 +48,9 @@ INSERT INTO models (id, name, description, provider, num_parameters, vocab_size,
 ;
 
 -- Model results
-INSERT INTO model_results (id, run_id, model_id, test_case_id, prompt_template_id, class_id, async_task_id, status, model_parameters, output, created, modified) VALUES
-(x'01972313ec9ecd4b0f97813ddf8ab1c3', x'01972313ec9e3e90cf6f11be67f65b00', x'01972313ec9ed6314092481f2ecab12e', x'01971c8b6ab06c9e92a7428f3a20f7ae', x'0196fdc845ba12253b62e62e498ccb1f', x'01972313ec9e033549782f3a772765d9', 'celery_1', 'created', '{"temperature": 0.7}', NULL, '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
-(x'01972313ec9ed59b190c48c5dab15b2c', x'01972313ec9e3e90cf6f11be67f65b00', x'01972313ec9e9c04effcfae17cc01427', x'01971c8b6ab06c9e92a7428f3a20f7ae', x'0196fdc845ba12253b62e62e498ccb1f', x'01972313ec9e26c47ebdd1233be0b97b', 'celery_2', 'completed', '{"temperature": 0.7}', 'This is a summary of the document', '2023-10-02 00:00:00', '2023-10-02 00:00:00')
+INSERT INTO model_results (id, run_id, model_id, test_case_id, prompt_template_id, class_id, async_task_id, status, model_parameters, rendered_prompt, output, created, modified) VALUES
+(x'01972313ec9ecd4b0f97813ddf8ab1c3', x'01972313ec9e3e90cf6f11be67f65b00', x'01972313ec9ed6314092481f2ecab12e', x'01971c8b6ab06c9e92a7428f3a20f7ae', x'0196fdc845ba12253b62e62e498ccb1f', x'01972313ec9e033549782f3a772765d9', 'celery_1', 'created', '{"temperature": 0.7}', '[{"role": "system", "content": "You are a helpful assistant"}, {"role": "user", "content": "Write a summary of the following text: This is a document"}]', NULL, '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
+(x'01972313ec9ed59b190c48c5dab15b2c', x'01972313ec9e3e90cf6f11be67f65b00', x'01972313ec9e9c04effcfae17cc01427', x'01971c8b6ab06c9e92a7428f3a20f7ae', x'0196fdc845ba12253b62e62e498ccb1f', x'01972313ec9e26c47ebdd1233be0b97b', 'celery_2', 'completed', '{"temperature": 0.7}', '[{"role": "system", "content": "You are a helpful assistant"}, {"role": "user", "content": "Write a summary of the following text: This is a document"}]', 'This is a summary of the document', '2023-10-02 00:00:00', '2023-10-02 00:00:00')
 ;
 
 -- Task templates

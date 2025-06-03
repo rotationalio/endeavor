@@ -4,10 +4,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/mattn/go-sqlite3"
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
 )
 
 func dbe(err error) error {
@@ -21,7 +23,6 @@ func dbe(err error) error {
 	var sqliteErr sqlite3.Error
 	if errors.As(err, &sqliteErr) {
 		if errors.Is(sqliteErr.Code, sqlite3.ErrConstraint) {
-			fmt.Println("sqlite3 constraint error:", sqliteErr)
 			return dberr.ErrAlreadyExists
 		}
 	}
@@ -48,8 +49,8 @@ func addFilters(baseSQL string, baseParams []any, filterParams ...sql.NamedArg) 
 }
 
 // Helper to make a select SQL statement paginated based on the provided cursor,
-// ordered by the `id` column in ascending order.
-func makePaginated(baseSQL string, page *models.ULIDCursor, params ...any) (pagedSQL string, pageParams []any) {
+// ordered by `idColumn`.
+func makePaginated(baseSQL, idColumn string, page *models.ULIDCursor, params ...any) (pagedSQL string, pageParams []any) {
 	if page == nil {
 		return baseSQL, params
 	}
@@ -59,12 +60,43 @@ func makePaginated(baseSQL string, page *models.ULIDCursor, params ...any) (page
 	pageParams = append(pageParams, params...)
 
 	if !page.EndIndex.IsZero() {
-		pagedSQL = baseSQL + " AND id > :end_index"
+		pagedSQL = baseSQL + " AND " + idColumn + " > :end_index"
 		pageParams = append(params, sql.Named("end_index", page.EndIndex))
 	} else {
 		pagedSQL = baseSQL
 	}
-	pagedSQL += " ORDER BY id ASC LIMIT :limit"
+	pagedSQL += " GROUP BY " + idColumn
+	pagedSQL += " ORDER BY " + idColumn + " ASC LIMIT :limit"
 	pageParams = append(pageParams, sql.Named("limit", page.PageSize()+1))
 	return pagedSQL, pageParams
+}
+
+// Helper to make an arbitrary number of SQL placeholders for a query.
+func makePlaceholders(n int) string {
+	if n <= 0 {
+		return ""
+	}
+	placeholders := make([]string, n)
+	for i := 0; i < n; i++ {
+		placeholders[i] = "?"
+	}
+	return strings.Join(placeholders, ", ")
+}
+
+// Helper to make a SQL IN clause with named parameters.
+func makeNamedInClause(baseSQL, paramName string, ids []ulid.ULID) (clause string, params []any) {
+	if len(ids) == 0 {
+		return "", nil
+	}
+
+	placeholders := makePlaceholders(len(ids))
+	if placeholders == "" {
+		return "", nil
+	}
+	clause = baseSQL + fmt.Sprintf(" WHERE %s IN (%s)", paramName, placeholders)
+	params = make([]any, len(ids))
+	for i, id := range ids {
+		params[i] = id
+	}
+	return clause, params
 }

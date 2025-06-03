@@ -24,7 +24,7 @@ func listModelResults(tx *sql.Tx, runID, classID ulid.ULID, prevPage *models.ULI
 	if !classID.IsZero() {
 		sqlString, sqlParams = addFilters(sqlString, sqlParams, sql.Named("class_id", classID))
 	}
-	sqlString, sqlParams = makePaginated(sqlString, prevPage, sqlParams...)
+	sqlString, sqlParams = makePaginated(sqlString, "id", prevPage, sqlParams...)
 
 	var rows *sql.Rows
 	if rows, err = tx.Query(sqlString, sqlParams...); err != nil {
@@ -103,8 +103,8 @@ func (s *Store) GetModelResult(ctx context.Context, id ulid.ULID) (out *models.M
 }
 
 const createModelResultSQL = `
-INSERT INTO model_results (id, run_id, model_id, test_case_id, prompt_template_id, class_id, async_task_id, status, model_parameters, output, created, modified)
-VALUES (:id, :run_id, :model_id, :test_case_id, :prompt_template_id, :class_id, :async_task_id, :status, :model_parameters, :output, :created, :modified)
+INSERT INTO model_results (id, run_id, model_id, test_case_id, prompt_template_id, class_id, async_task_id, status, model_parameters, rendered_prompt, output, created, modified)
+VALUES (:id, :run_id, :model_id, :test_case_id, :prompt_template_id, :class_id, :async_task_id, :status, :model_parameters, :rendered_prompt, :output, :created, :modified)
 `
 
 func createModelResult(tx *sql.Tx, result *models.ModelResult) (err error) {
@@ -189,4 +189,39 @@ func (s *Store) DeleteModelResult(ctx context.Context, id ulid.ULID) (err error)
 	}
 
 	return tx.Commit()
+}
+
+const getMultipleModelsSQL = `
+SELECT *
+FROM models m
+`
+
+func getMultipleModels(tx *sql.Tx, ids []ulid.ULID) (out []*models.Model, err error) {
+	out = make([]*models.Model, 0, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+
+	// Include only the specified IDs in the query
+	query, params := makeNamedInClause(getMultipleModelsSQL, "m.id", ids)
+
+	var rows *sql.Rows
+	if rows, err = tx.Query(query, params...); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		model := &models.Model{}
+		if err = model.Scan(rows); err != nil {
+			return nil, dbe(err)
+		}
+		out = append(out, model)
+	}
+
+	if len(out) != len(ids) {
+		return nil, dberr.ErrMissingResults
+	}
+
+	return out, nil
 }

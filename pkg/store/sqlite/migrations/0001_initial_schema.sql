@@ -104,6 +104,7 @@ CREATE TABLE IF NOT EXISTS model_results (
     async_task_id TEXT NOT NULL,
     status TEXT NOT NULL,
     model_parameters BLOB,
+    rendered_prompt BLOB NOT NULL,
     output BLOB,
     created DATETIME DEFAULT CURRENT_TIMESTAMP,
     modified DATETIME DEFAULT CURRENT_TIMESTAMP,

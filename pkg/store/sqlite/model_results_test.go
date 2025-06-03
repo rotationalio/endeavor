@@ -123,8 +123,7 @@ func (s *storeTestSuite) TestGetModelResult() {
 
 	s.T().Run("NotFound", func(t *testing.T) {
 		// Attempt to get a non-existent model result
-		id := mustParseHexULID("01972313ec9ed59b190c48c5dab15b2d")
-		result, err := s.store.GetModelResult(ctx, id)
+		result, err := s.store.GetModelResult(ctx, ulid.Make())
 		require.Error(err, "expected error when getting non-existent model result")
 		require.Nil(result, "expected model result to be nil for non-existent ID")
 		require.ErrorIs(err, errors.ErrNotFound, "error should be ErrNotFound for non-existent model result")

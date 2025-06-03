@@ -241,6 +241,98 @@ func TestTestCases(t *testing.T) {
 	})
 }
 
+func TestRuns(t *testing.T) {
+	t.Run("Get", func(t *testing.T) {
+		fixture := &api.Run{}
+		err := loadFixture("testdata/run.json", fixture)
+		require.NoError(t, err, "could not load run fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/runs/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		rep, err := client.GetRun(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute get run request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("List", func(t *testing.T) {
+		fixture := &api.RunList{}
+		err := loadFixture("testdata/run_list.json", fixture)
+		require.NoError(t, err, "could not load run list fixture")
+
+		taskID := ulid.Make()
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/tasks/" + taskID.String() + "/runs",
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		query := &api.RunListQuery{}
+		rep, err := client.ListRuns(ctx, taskID, query)
+		require.NoError(t, err, "could not execute list runs request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Create", func(t *testing.T) {
+		fixture := &api.CreateRunRequest{}
+		err := loadFixture("testdata/create_run.json", fixture)
+		require.NoError(t, err, "could not load run fixture")
+		replyFixture := &api.Run{}
+		err = loadFixture("testdata/run.json", replyFixture)
+		require.NoError(t, err, "could not load run reply fixture")
+
+		taskID := ulid.Make()
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPost,
+			expectedPath:   "/v1/tasks/" + taskID.String() + "/runs",
+			fixture:        replyFixture,
+			statusCode:     http.StatusCreated,
+		})
+
+		rep, err := client.CreateRun(ctx, taskID, fixture)
+		require.NoError(t, err, "could not execute create run request")
+		require.Equal(t, replyFixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Update", func(t *testing.T) {
+		fixture := &api.Run{}
+		err := loadFixture("testdata/run.json", fixture)
+		require.NoError(t, err, "could not load run fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPut,
+			expectedPath:   "/v1/runs/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		rep, err := client.UpdateRun(ctx, fixture)
+		require.NoError(t, err, "could not execute update run request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Delete", func(t *testing.T) {
+		fixture := &api.Run{}
+		err := loadFixture("testdata/run.json", fixture)
+		require.NoError(t, err, "could not load run fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodDelete,
+			expectedPath:   "/v1/runs/" + fixture.ID.String(),
+			fixture:        nil,
+			statusCode:     http.StatusNoContent,
+		})
+
+		err = client.DeleteRun(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute delete run request")
+	})
+}
+
 type testServerConfig struct {
 	expectedMethod string
 	expectedPath   string

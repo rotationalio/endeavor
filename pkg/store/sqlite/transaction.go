@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"time"
 
+	"github.com/rotationalio/endeavor/pkg/pagination"
 	"github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -241,6 +242,10 @@ func (t *Transaction) ListPromptTemplates(ctx context.Context, task *models.Task
 	return listPromptTemplates(t.tx, task)
 }
 
+func (t *Transaction) GetMultiplePromptTemplates(ctx context.Context, ids []ulid.ULID) (out []*models.PromptTemplate, err error) {
+	return getMultiplePromptTemplates(t.tx, ids)
+}
+
 func (t *Transaction) GetPromptTemplate(ctx context.Context, id ulid.ULID) (out *models.PromptTemplate, err error) {
 	return getPromptTemplate(t.tx, id)
 }
@@ -298,6 +303,101 @@ func (t *Transaction) DeleteMetric(ctx context.Context, id ulid.ULID) error {
 	return deleteMetric(t.tx, id)
 }
 
+//============================================================================
+// Run methods
+//============================================================================
+
+func (t *Transaction) ListRuns(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (*models.RunPage, error) {
+	return listRuns(t.tx, taskID, prevPage)
+}
+
+func (t *Transaction) GetRun(ctx context.Context, id ulid.ULID) (out *models.Run, err error) {
+	if out, err = getRun(t.tx, id); err != nil {
+		return nil, err
+	}
+
+	// Retrieve associated model results for this run
+	results := make([]*models.ModelResult, 0)
+	for {
+		var page *models.ModelResultPage
+		if page, err = t.ListModelResults(ctx, out.ID, ulid.ULID{}, models.NewULIDCursor(ulid.ULID{}, ulid.ULID{}, pagination.MaxPageSize)); err != nil {
+			return nil, err
+		}
+		results = append(results, page.ModelResults...)
+		if page.PrevPage == nil {
+			break
+		}
+	}
+	out.SetResults(results)
+
+	return out, nil
+}
+
+func (t *Transaction) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) (llms []*models.Model, templates []*models.PromptTemplate, testCases []*models.TestCase, err error) {
+	if llms, err = t.GetMultipleModels(ctx, modelIDs); err != nil {
+		return nil, nil, nil, err
+	}
+
+	if templates, err = t.GetMultiplePromptTemplates(ctx, promptTemplateIDs); err != nil {
+		return nil, nil, nil, err
+	}
+
+	// Retrieve all test cases for the task
+	// TODO: Can we do this without loading all test cases into memory?
+	testCases = make([]*models.TestCase, 0)
+	cursor := models.NewULIDCursor(ulid.ULID{}, ulid.ULID{}, pagination.MaxPageSize)
+	for {
+		var page *models.TestCasePage
+		if page, err = t.ListTestCases(ctx, taskID, cursor); err != nil {
+			return nil, nil, nil, err
+		}
+		testCases = append(testCases, page.TestCases...)
+		if page.PrevPage == nil {
+			break
+		}
+		cursor = page.PrevPage
+	}
+
+	return llms, templates, testCases, nil
+}
+
+func (t *Transaction) CreateRun(ctx context.Context, run *models.Run) (err error) {
+	if !run.ID.IsZero() {
+		return errors.ErrIDOnCreate
+	}
+	run.ID = ulid.Make()
+	run.Created = time.Now()
+	run.Modified = run.Created
+
+	if err := createRun(t.tx, run); err != nil {
+		return err
+	}
+
+	// Create the model results associated with this run
+	var modelResults []*models.ModelResult
+	if modelResults, err = run.Results(); err != nil {
+		return err
+	}
+
+	for _, result := range modelResults {
+		result.SetRun(run)
+		if err = t.CreateModelResult(ctx, result); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (t *Transaction) UpdateRun(ctx context.Context, run *models.Run) error {
+	run.Modified = time.Now()
+	return updateRun(t.tx, run)
+}
+
+func (t *Transaction) DeleteRun(ctx context.Context, id ulid.ULID) error {
+	return deleteRun(t.tx, id)
+}
+
 // ============================================================================
 // Model Result methods
 // ============================================================================
@@ -328,4 +428,12 @@ func (t *Transaction) UpdateModelResult(ctx context.Context, result *models.Mode
 
 func (t *Transaction) DeleteModelResult(ctx context.Context, id ulid.ULID) error {
 	return deleteModelResult(t.tx, id)
+}
+
+//=============================================================================
+// Model methods
+//=============================================================================
+
+func (t *Transaction) GetMultipleModels(ctx context.Context, ids []ulid.ULID) ([]*models.Model, error) {
+	return getMultipleModels(t.tx, ids)
 }
