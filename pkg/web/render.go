@@ -7,9 +7,11 @@ import (
 	"io/fs"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin/render"
 	"github.com/rs/zerolog/log"
+	"go.rtnl.ai/x/humanize"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 )
@@ -124,6 +126,8 @@ func (r *Render) FuncMap() template.FuncMap {
 			"uppercase":   uppercase,
 			"statuscolor": statuscolor,
 			"initials":    getinitials,
+			"moment":      humanize.Time,
+			"datetime":    datetime,
 		}
 	}
 	return r.funcs
@@ -164,6 +168,10 @@ func getinitials(name string) string {
 		}
 	}
 	return strings.ToUpper(initials)
+}
+
+func datetime(t time.Time) string {
+	return t.Format("January 2, 2006 3:04 PM")
 }
 
 // ===========================================================================

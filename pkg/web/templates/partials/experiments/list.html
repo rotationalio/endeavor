@@ -16,9 +16,15 @@
             </a>
             <!-- Card Actions -->
             <div class="dropdown-menu dropdown-menu-end">
-              <a class="dropdown-item" href="/experiments/{{ .ID }}">View</a>
+              <a class="dropdown-item" href="/experiments/{{ .ID }}">
+                <i class="align-middle far fa-fw fa-eye"></i>
+                <span class="align-middle">View</span>
+              </a>
               <!-- TODO: Create delete confirmation modal -->
-              <a class="dropdown-item" hx-delete="/v1/experiments/{{ .ID }}">Delete</a>
+              <a class="dropdown-item" hx-delete="/v1/experiments/{{ .ID }}">
+                <i class="align-middle far fa-fw fa-trash-alt"></i>
+                <span class="align-middle">Delete</span>
+              </a>
             </div>
           </div>
         </div>
@@ -30,10 +36,10 @@
       <!-- Experiment description -->
       <div class="card-body px-4 pt-2 flex-grow-1">
         <p>{{ .Description }}</p>
-        <div>
+        <div class="d-flex align-items-center gap-1 text-muted">
           <!-- Last Modified -->
-          <span class="text-secondary fw-semibold" style="font-size: 10px;">Last Updated</span>
-          <p>{{ .Modified }}</p>
+          <i class="align-middle far fa-fw fa-clock"></i>
+          <span>{{ moment .Modified }}</span>
         </div>
         <!-- <div> -->
           <!-- TODO: Display experiment creator's name -->
