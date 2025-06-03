@@ -1,0 +1,46 @@
+{
+  "name": "question-answering",
+  "description": "Answer the user’s question with accurate, relevant, and complete information",
+  "type": "question-answering",
+  "prompt_template": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a precise and helpful assistant. When a user asks a question, you provide a concise and accurate answer. If the question is ambiguous or missing context, clarify or respond appropriately.",
+        "type": "f-string"
+      },
+      {
+        "role": "user",
+        "content": "{question}",
+        "type": "f-string"
+      }
+    ]
+  },
+  "metrics": [
+    {
+      "name": "correctness",
+      "description": "The answer is factually accurate and addresses the core question",
+      "type": "boolean"
+    },
+    {
+      "name": "completeness",
+      "description": "The answer includes all relevant details needed to fully respond",
+      "type": "5-point-likert"
+    },
+    {
+      "name": "clarity",
+      "description": "The answer is clearly written and easy to understand",
+      "type": "5-point-likert"
+    },
+    {
+      "name": "conciseness",
+      "description": "The answer avoids unnecessary elaboration or tangents",
+      "type": "5-point-likert"
+    },
+    {
+      "name": "tone",
+      "description": "The tone of the response matches the context of the question",
+      "type": "5-point-likert"
+    }
+  ]
+}
