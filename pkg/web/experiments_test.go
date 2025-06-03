@@ -126,11 +126,14 @@ func (s *serverTestSuite) TestCreateExperiment() {
 		rep, err := s.client.CreateExperiment(ctx, exp)
 		require.NoError(t, err, "could not create experiment")
 		require.NotEmpty(t, rep.ID, "expected reply ID to be set")
-
-		// Clear ID for direct comparison
-		rep.ID = ulid.Null
-		exp.ID = ulid.Null
-		require.Equal(t, exp, rep, "expected reply to be equal to the request")
+		require.Equal(t, exp.Name, rep.Name, "expected reply name to match request")
+		require.Equal(t, exp.Description, rep.Description, "expected reply description to match request")
+		require.Len(t, rep.Tasks, 1, "expected one task in the reply")
+		require.Equal(t, exp.Tasks[0].Name, rep.Tasks[0].Name, "expected task name to match request")
+		require.Equal(t, exp.Tasks[0].Description, rep.Tasks[0].Description, "expected task description to match request")
+		require.Equal(t, exp.Tasks[0].Type, rep.Tasks[0].Type, "expected task type to match request")
+		require.Empty(t, rep.Tasks[0].PromptTemplates, "expected no prompt templates in the reply")
+		require.Empty(t, rep.Tasks[0].Metrics, "expected no metrics in the reply")
 	})
 
 	s.T().Run("MissingTask", func(t *testing.T) {

@@ -10,6 +10,7 @@ import (
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
+	"github.com/rotationalio/endeavor/pkg/web/htmx"
 	"github.com/rotationalio/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 )
@@ -83,18 +84,20 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 		return
 	}
 
-	// Convert the experiment back to the API type
+	// Redirect user to the experiment detail page if this is an HTMX request.
+	if htmx.IsHTMXRequest(c) {
+		htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.ID.String())
+		return
+	}
+
+	// Else, convert the experiment back to the API type
 	if out, err = api.NewExperiment(experiment); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not serialize experiment"))
 		return
 	}
 
-	c.Negotiate(http.StatusCreated, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "partials/experiments/create.html",
-	})
+	c.JSON(http.StatusCreated, out)
 }
 
 func (s *Server) GetExperiment(c *gin.Context) {
