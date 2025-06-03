@@ -64,7 +64,7 @@ func (s *Server) setupRoutes() (err error) {
 	{
 		experiments := ui.Group("/experiments")
 		{
-			experiments.GET("/", s.ExperimentsPage)
+			experiments.GET("", s.ExperimentsPage)
 			experiments.GET("/new", s.ExperimentsCreate)
 			experiments.GET("/:id", s.ExperimentsDetailPage)
 		}
