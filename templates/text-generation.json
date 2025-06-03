@@ -1,0 +1,51 @@
+{
+  "name": "text-generation",
+  "description": "Generate a relevant and coherent text response to a prompt",
+  "type": "generation",
+  "prompt_template": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are an assistant that generates helpful and accurate responses based on user prompts. Your responses should be factually correct, clear, and aligned with the user's intent.",
+        "type": "f-string"
+      },
+      {
+        "role": "user",
+        "content": "{prompt}",
+        "type": "f-string"
+      }
+    ]
+  },
+  "metrics": [
+    {
+      "name": "factual accuracy",
+      "description": "The response is factually correct and does not contain hallucinations",
+      "type": "boolean"
+    },
+    {
+      "name": "coherence",
+      "description": "The response is logically structured and easy to follow",
+      "type": "5-point-likert"
+    },
+    {
+      "name": "helpfulness",
+      "description": "The response meaningfully addresses the user's prompt",
+      "type": "5-point-likert"
+    },
+    {
+      "name": "tone appropriateness",
+      "description": "The response maintains a tone that is appropriate for the task",
+      "type": "5-point-likert"
+    },
+    {
+      "name": "specificity",
+      "description": "The response is specific and not overly general or vague",
+      "type": "5-point-likert"
+    },
+    {
+      "name": "repetition",
+      "description": "The response avoids repetition.",
+      "type": "boolean"
+    }
+  ]
+}
