@@ -60,9 +60,15 @@ func (s *Server) setupRoutes() (err error) {
 
 	// Web UI routes
 	s.router.GET("/", s.Homepage)
-	s.router.GET("/experiments", s.ExperimentsPage)
-	s.router.GET("/experiments/new", s.ExperimentsCreate)
-	s.router.GET("/experiments/:id", s.ExperimentDetailPage)
+	ui := s.router.Group("/")
+	{
+		experiments := ui.Group("/experiments")
+		{
+			experiments.GET("/", s.ExperimentsPage)
+			experiments.GET("/new", s.ExperimentsCreate)
+			experiments.GET("/:id", s.ExperimentsDetailPage)
+		}
+	}
 
 	// TODO: Add swagger routes for API documentation
 

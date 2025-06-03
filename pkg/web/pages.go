@@ -4,32 +4,36 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rotationalio/endeavor/pkg/web/htmx"
 	"github.com/rotationalio/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) Homepage(c *gin.Context) {
-	c.HTML(http.StatusOK, "pages/home/index.html", gin.H{"title": "Home"})
+	c.HTML(http.StatusOK, "pages/home/index.html", scene.New(c))
 }
 
 func (s *Server) ExperimentsPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "pages/experiments/index.html", gin.H{"title": "Experiments"})
+	c.HTML(http.StatusOK, "pages/experiments/index.html", scene.New(c))
 }
 
 func (s *Server) ExperimentsCreate(c *gin.Context) {
-	c.HTML(http.StatusOK, "pages/experiments/create.html", gin.H{"title": "Experiments form"})
+	c.HTML(http.StatusOK, "pages/experiments/create.html", scene.New(c))
 }
 
-func (s *Server) ExperimentDetailPage(c *gin.Context) {
-	id := c.Param("id")
+func (s *Server) ExperimentsDetailPage(c *gin.Context) {
+	var (
+		err          error
+		experimentID ulid.ULID
+	)
 
-	if _, err := ulid.Parse(id); err != nil {
-		htmx.Redirect(c, http.StatusBadRequest, "/not-found")
+	// Parse the experiment ID from the URL.
+	if experimentID, err = ulid.Parse(c.Param("id")); err != nil {
 		return
 	}
 
+	// Generate the scene and pass the experiment ID.
 	ctx := scene.New(c)
-	ctx["ID"] = id
+	ctx["ID"] = experimentID
+
 	c.HTML(http.StatusOK, "pages/experiments/detail.html", ctx)
 }

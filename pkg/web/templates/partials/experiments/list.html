@@ -4,20 +4,19 @@
 </a>
 <h1 class="h3 mb-3">Experiments</h1>
 <div class="row">
-  {{ if .Experiments }}
   {{ range .Experiments }}
-  <div class="col-12 col-md-6 col-lg-3">
+  <div class="col-12 col-md-6 col-lg-3 mb-4">
     <div class="card d-flex flex-column h-100">
 
       <div class="card-header px-4 pt-4">
         <div class="card-actions float-end">
           <div class="dropdown position-relative">
-            <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+            <a href="#" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
               <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
             </a>
             <!-- Card Actions -->
             <div class="dropdown-menu dropdown-menu-end">
-              <a class="dropdown-item" href="/experiments/{{ .ID }}" hx-get="/v1/experiments/{{ .ID }}" hx-target="#content-block" hx-push-url="/experiments/{{ .ID }}">View</a>
+              <a class="dropdown-item" href="/experiments/{{ .ID }}">View</a>
               <!-- TODO: Create delete confirmation modal -->
               <a class="dropdown-item" hx-delete="/v1/experiments/{{ .ID }}">Delete</a>
             </div>
@@ -36,39 +35,39 @@
           <span class="text-secondary fw-semibold" style="font-size: 10px;">Last Updated</span>
           <p>{{ .Modified }}</p>
         </div>
-        <div>
+        <!-- <div> -->
           <!-- TODO: Display experiment creator's name -->
           <!-- <span class="rounded-circle bg-info text-white p-1" data-bs-toggle="tooltip" data-bs-placement="right"
             data-bs-original-title="Nia Coffey">{{ initials "Nia Coffey" }}</span>
+        </div> 
         </div> -->
-      </div>
 
-      <!-- Experiment Progress -->
-      <ul class="list-group list-group-flush">
-        <li class="list-group-item px-4 pb-4">
-          <p class="mb-2 fw-bold">Progress <span class="float-end">100%</span></p>
-          <div class="progress progress-sm">
-            <div class="progress-bar" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"
-              style="width: 100%;">
+        <!-- Experiment Progress -->
+        <!-- <ul class="list-group list-group-flush">
+          <li class="list-group-item pb-4">
+            <p class="mb-2 fw-bold">Progress <span class="float-end">100%</span></p>
+            <div class="progress progress-sm">
+              <div class="progress-bar" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"
+                style="width: 100%;">
+              </div>
             </div>
-          </div>
-        </li>
-      </ul>
+          </li>
+        </ul> -->
+      </div>
     </div>
   </div>
-  {{ end }}
   {{ else }}
-<div class="mt-4">
-  <div class="alert alert-primary alert-outline alert-dismissible" role="alert">
-  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-  <div class="alert-icon">
-    <i class="far fa-fw fa-bell"></i>
+  <div class="mt-4">
+    <div class="alert alert-primary alert-outline alert-dismissible" role="alert">
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      <div class="alert-icon">
+        <i class="far fa-fw fa-bell"></i>
+      </div>
+      <div class="alert-message">
+        Looks like you don't have any experiments. Create a new experiment to get started!
+      </div>
+    </div>
+    {{ end }}
   </div>
-  <div class="alert-message">
-    Looks like you don't have any experiments. Create a new experiment to get started!
-  </div>
-</div>
-</div>
-{{ end }}
 </div>
 {{ end }}
