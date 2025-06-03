@@ -1,0 +1,46 @@
+{
+  "name": "text-classification",
+  "description": "Classify the given input text into one of the predefined categories.",
+  "type": "classification",
+  "prompt_template": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a classification assistant. Users will provide you with a piece of text and a list of categories. You must respond with the single category from the list that best fits the input.",
+        "type": "f-string"
+      },
+      {
+        "role": "user",
+        "content": "Classify the following text into one of the categories below.\n\n### Categories\n{categories}\n\n### Text\n{text}\n\n### Classification:",
+        "type": "f-string"
+      }
+    ]
+  },
+  "metrics": [
+    {
+      "name": "label correctness",
+      "description": "Whether the classification output matches the expected category.",
+      "type": "boolean"
+    },
+    {
+      "name": "label hallucination",
+      "description": "Did the model invent a category?",
+      "type": "boolean"
+    },
+    {
+      "name": "ambiguity handling",
+      "description": "Is the model choosing sensibly in cases where the text could plausibly belong to more than one category?",
+      "type": "5-point-likert"
+    },
+    {
+      "name": "instruction adherence",
+      "description": "Does the model follow the instructions to pick exactly one label from the provided list?",
+      "type": "5-point-likert"
+    },
+    {
+      "name": "label clarity",
+      "description": "How clearly does the chosen label reflect the content of the input text?",
+      "type": "5-point-likert"
+    }
+  ]
+}

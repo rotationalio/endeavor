@@ -37,13 +37,16 @@ func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 		return nil, err
 	}
 
-	experiment.Tasks = make([]*Task, 0, len(tasks))
 	for _, t := range tasks {
-		if m, verr := NewTask(t); verr != nil {
-			return nil, verr
-		} else {
-			experiment.Tasks = append(experiment.Tasks, m)
+		task := &Task{
+			ID:          t.ID,
+			Name:        t.Name,
+			Description: t.Description,
+			Type:        t.Type.String(),
+			Created:     t.Created,
+			Modified:    t.Modified,
 		}
+		experiment.Tasks = append(experiment.Tasks, task)
 	}
 	return experiment, nil
 }

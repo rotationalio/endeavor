@@ -1,0 +1,31 @@
+{
+  "name": "<template-name>",
+  "description": "<brief-description-of-task>",
+  "type": "<task-type>",
+  "prompt_template": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "<system-instructions-with-placeholders>",
+        "type": "f-string"
+      },
+      {
+        "role": "user",
+        "content": "<user-input-instructions-with-placeholders>",
+        "type": "f-string"
+      }
+    ]
+  },
+  "metrics": [
+    {
+      "name": "<metric-name-1>",
+      "description": "<what-this-metric-measures>",
+      "type": "<boolean|5-point-likert|numeric|custom>"
+    },
+    {
+      "name": "<metric-name-2>",
+      "description": "<optional-additional-metric>",
+      "type": "<boolean|5-point-likert|numeric|custom>"
+    }
+  ]
+}

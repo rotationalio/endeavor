@@ -1,0 +1,41 @@
+{
+  "name": "translation",
+  "description": "Translate the input text from a source language to a target language while preserving meaning and tone.",
+  "type": "translation",
+  "prompt_template": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a professional translator. The user will give you a piece of text and the target language. Translate the text accurately, preserving its meaning, tone, and register. Do not include explanations or extra commentary.",
+        "type": "f-string"
+      },
+      {
+        "role": "user",
+        "content": "Translate the following text to {target_language}:\n\n{source_text}",
+        "type": "f-string"
+      }
+    ]
+  },
+  "metrics": [
+    {
+      "name": "accuracy",
+      "description": "The translation faithfully represents the original content without errors or omissions",
+      "type": "boolean"
+    },
+    {
+      "name": "fluency",
+      "description": "The translation reads naturally in the target language",
+      "type": "5-point-likert"
+    },
+    {
+      "name": "tone",
+      "description": "The translation maintains the tone and intent of the source text",
+      "type": "5-point-likert"
+    },
+    {
+      "name": "terminology consistency",
+      "description": "Specialized or repeated terms are translated consistently and appropriately",
+      "type": "5-point-likert"
+    }
+  ]
+}
