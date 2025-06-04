@@ -24,6 +24,13 @@ type Client interface {
 	CreateTestCase(context.Context, ulid.ULID, *TestCase) (*TestCase, error)
 	UpdateTestCase(context.Context, *TestCase) (*TestCase, error)
 	DeleteTestCase(context.Context, ulid.ULID) error
+
+	// Runs
+	ListRuns(context.Context, ulid.ULID, *RunListQuery) (*RunList, error)
+	GetRun(context.Context, ulid.ULID) (*Run, error)
+	CreateRun(context.Context, ulid.ULID, *CreateRunRequest) (*Run, error)
+	UpdateRun(context.Context, *Run) (*Run, error)
+	DeleteRun(context.Context, ulid.ULID) error
 }
 
 // Reply contains standard fields for generic API replies.

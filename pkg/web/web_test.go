@@ -14,7 +14,6 @@ import (
 func TestServerEnabled(t *testing.T) {
 	store, _ := store.Open("mock:///")
 	cc, _ := tasks.New(config.TaskConfig{
-		Enabled:    true,
 		BrokerURL:  "mock://",
 		BackendURL: "mock://",
 		NumWorkers: 1,

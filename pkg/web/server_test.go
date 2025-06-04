@@ -4,9 +4,11 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gocelery/gocelery"
 	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/rotationalio/endeavor/pkg/store"
 	"github.com/rotationalio/endeavor/pkg/store/mock"
+	"github.com/rotationalio/endeavor/pkg/tasks"
 	"github.com/rotationalio/endeavor/pkg/web"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/stretchr/testify/require"
@@ -19,6 +21,7 @@ type serverTestSuite struct {
 	srv    *web.Server
 	client api.Client
 	store  store.Store
+	tasks  *gocelery.CeleryClient
 }
 
 func TestServer(t *testing.T) {
@@ -68,13 +71,18 @@ func (s *serverTestSuite) SetupSuite() {
 			APIEnabled: true,
 		},
 		Tasks: config.TaskConfig{
-			Enabled: false,
+			BrokerURL:  "mock://",
+			BackendURL: "mock://",
+			NumWorkers: 1,
 		},
 	}
 	s.store, err = setupStore()
 	s.Require().NoError(err, "could not create store")
 
-	s.srv, err = web.New(s.conf, s.store, nil)
+	s.tasks, err = tasks.New(s.conf.Tasks)
+	s.Require().NoError(err, "could not create task client")
+
+	s.srv, err = web.New(s.conf, s.store, s.tasks)
 	s.Require().NoError(err, "could not create server")
 
 	err = s.srv.Serve(nil)

@@ -17,7 +17,12 @@ type Store struct {
 	tasks           map[ulid.ULID]*models.Task
 	testCases       map[ulid.ULID]*models.TestCase
 	promptTemplates map[ulid.ULID]*models.PromptTemplate
+	runs            map[ulid.ULID]*models.Run
+	modelResults    map[ulid.ULID]*models.ModelResult
 	metrics         map[ulid.ULID]*models.Metric
+
+	// Mock functions for testing purposes
+	OnGetRunArtifacts func(context.Context, ulid.ULID, []ulid.ULID, []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error)
 }
 
 func Open(uri *dsn.DSN) (*Store, error) {
@@ -26,6 +31,8 @@ func Open(uri *dsn.DSN) (*Store, error) {
 		tasks:           make(map[ulid.ULID]*models.Task),
 		testCases:       make(map[ulid.ULID]*models.TestCase),
 		promptTemplates: make(map[ulid.ULID]*models.PromptTemplate),
+		runs:            make(map[ulid.ULID]*models.Run),
+		modelResults:    make(map[ulid.ULID]*models.ModelResult),
 		metrics:         make(map[ulid.ULID]*models.Metric),
 	}
 	return store, nil
@@ -37,6 +44,14 @@ func (s *Store) Close() error {
 
 func (s *Store) Reset() {
 	s.experiments = make(map[ulid.ULID]*models.Experiment)
+}
+
+func (s *Store) SetGetRunArtifacts(fn func(context.Context, ulid.ULID, []ulid.ULID, []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error)) {
+	s.OnGetRunArtifacts = fn
+}
+
+func (s *Store) SetRunFixture(run *models.Run) {
+	s.runs[run.ID] = run
 }
 
 func (s *Store) SetExperimentFixture(experiment *models.Experiment) {
@@ -327,5 +342,174 @@ func (s *Store) DeleteMetric(ctx context.Context, id ulid.ULID) error {
 		return errors.ErrNotFound
 	}
 	delete(s.metrics, id)
+	return nil
+}
+
+func (s *Store) CreateRun(ctx context.Context, run *models.Run) error {
+	if run == nil {
+		return nil
+	}
+	run.ID = ulid.Make()
+	s.runs[run.ID] = run
+	return nil
+}
+
+func (s *Store) GetRun(ctx context.Context, id ulid.ULID) (*models.Run, error) {
+	if run, exists := s.runs[id]; exists {
+		return run, nil
+	}
+	return nil, errors.ErrNotFound
+}
+
+func (s *Store) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error) {
+	if s.OnGetRunArtifacts != nil {
+		return s.OnGetRunArtifacts(ctx, taskID, modelIDs, promptTemplateIDs)
+	}
+
+	panic("No mock implementation for GetRunArtifacts()")
+}
+
+func (s *Store) ListRuns(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (*models.RunPage, error) {
+	runs := make([]*models.Run, 0, len(s.runs))
+	for _, run := range s.runs {
+		if run.TaskID.Compare(taskID) == 0 {
+			runs = append(runs, run)
+		}
+	}
+
+	// Sort by ID for consistent pagination
+	sort.Slice(runs, func(i, j int) bool {
+		return runs[i].ID.Compare(runs[j].ID) < 0
+	})
+
+	// Handle pagination
+	var page []*models.Run
+	endID := prevPage.EndIndex
+	start := 0
+	if !endID.IsZero() {
+		for i, run := range runs {
+			if run.ID.Compare(prevPage.StartIndex) >= 0 {
+				start = i + 1
+				break
+			}
+		}
+	}
+
+	if len(runs) > int(prevPage.PageSize()) {
+		page = runs[start : start+int(prevPage.PageSize())]
+	} else {
+		page = runs[start:]
+	}
+
+	out := &models.RunPage{
+		Runs: page,
+	}
+	if len(page) > 0 && start+int(prevPage.PageSize()) < len(runs) {
+		out.PrevPage = models.NewULIDCursor(
+			page[0].ID,
+			page[len(page)-1].ID,
+			prevPage.PageSize(),
+		)
+	}
+	return out, nil
+}
+
+func (s *Store) UpdateRun(ctx context.Context, run *models.Run) error {
+	if run == nil {
+		return nil
+	}
+	if _, exists := s.runs[run.ID]; !exists {
+		return errors.ErrNotFound
+	}
+	s.runs[run.ID] = run
+	return nil
+}
+
+func (s *Store) DeleteRun(ctx context.Context, id ulid.ULID) error {
+	if _, exists := s.runs[id]; !exists {
+		return errors.ErrNotFound
+	}
+	delete(s.runs, id)
+	return nil
+}
+
+func (s *Store) CreateModelResult(ctx context.Context, result *models.ModelResult) error {
+	if result == nil {
+		return nil
+	}
+	result.ID = ulid.Make()
+	s.modelResults[result.ID] = result
+	return nil
+}
+
+func (s *Store) GetModelResult(ctx context.Context, id ulid.ULID) (*models.ModelResult, error) {
+	if result, exists := s.modelResults[id]; exists {
+		return result, nil
+	}
+	return nil, errors.ErrNotFound
+}
+
+func (s *Store) ListModelResults(ctx context.Context, runID, classID ulid.ULID, prevPage *models.ULIDCursor) (*models.ModelResultPage, error) {
+	modelResults := make([]*models.ModelResult, 0, len(s.modelResults))
+	for _, result := range s.modelResults {
+		if result.RunID.Compare(runID) == 0 && result.ClassID.Compare(classID) == 0 {
+			modelResults = append(modelResults, result)
+		}
+	}
+
+	// Sort by ID for consistent pagination
+	sort.Slice(modelResults, func(i, j int) bool {
+		return modelResults[i].ID.Compare(modelResults[j].ID) < 0
+	})
+
+	// Handle pagination
+	var page []*models.ModelResult
+	endID := prevPage.EndIndex
+	start := 0
+	if !endID.IsZero() {
+		for i, result := range modelResults {
+			if result.ID.Compare(prevPage.StartIndex) >= 0 {
+				start = i + 1
+				break
+			}
+		}
+	}
+
+	if len(modelResults) > int(prevPage.PageSize()) {
+		page = modelResults[start : start+int(prevPage.PageSize())]
+	} else {
+		page = modelResults[start:]
+	}
+
+	out := &models.ModelResultPage{
+		ModelResults: page,
+	}
+	if len(page) > 0 && start+int(prevPage.PageSize()) < len(modelResults) {
+		out.PrevPage = models.NewULIDCursor(
+			page[0].ID,
+			page[len(page)-1].ID,
+			prevPage.PageSize(),
+		)
+	}
+
+	return out, nil
+}
+
+func (s *Store) UpdateModelResult(ctx context.Context, result *models.ModelResult) error {
+	if result == nil {
+		return nil
+	}
+	if _, exists := s.modelResults[result.ID]; !exists {
+		return errors.ErrNotFound
+	}
+	s.modelResults[result.ID] = result
+	return nil
+}
+
+func (s *Store) DeleteModelResult(ctx context.Context, id ulid.ULID) error {
+	if _, exists := s.modelResults[id]; !exists {
+		return errors.ErrNotFound
+	}
+	delete(s.modelResults, id)
 	return nil
 }

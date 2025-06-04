@@ -52,6 +52,40 @@ func (s *Store) ListPromptTemplates(ctx context.Context, task *models.Task) (err
 	return tx.Commit()
 }
 
+const getMultiplePromptTemplatesSQL = `
+SELECT *
+FROM prompt_templates p
+`
+
+func getMultiplePromptTemplates(tx *sql.Tx, ids []ulid.ULID) (promptTemplates []*models.PromptTemplate, err error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+
+	query, params := makeNamedInClause(getMultiplePromptTemplatesSQL, "p.id", ids)
+
+	var rows *sql.Rows
+	if rows, err = tx.Query(query, params...); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	promptTemplates = make([]*models.PromptTemplate, 0)
+	for rows.Next() {
+		promptTemplate := &models.PromptTemplate{}
+		if err = promptTemplate.Scan(rows); err != nil {
+			return nil, dbe(err)
+		}
+		promptTemplates = append(promptTemplates, promptTemplate)
+	}
+
+	if len(promptTemplates) != len(ids) {
+		return nil, dberr.ErrMissingResults
+	}
+
+	return promptTemplates, nil
+}
+
 const getPromptTemplateSQL = `
 SELECT *
 FROM prompt_templates p

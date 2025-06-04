@@ -116,6 +116,10 @@ func ReadOnlyField(field string) *FieldError {
 	return &FieldError{verb: "read-only field", field: field, issue: "this field cannot be written by the user"}
 }
 
+func DuplicateField(field, value string) *FieldError {
+	return &FieldError{verb: "duplicate field", field: field, issue: fmt.Sprintf("the value '%s' is already present for this field", value)}
+}
+
 func OneOfMissing(fields ...string) *FieldError {
 	var fieldstr string
 	switch len(fields) {

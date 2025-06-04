@@ -183,6 +183,53 @@ func (s *APIv1) DeleteTestCase(ctx context.Context, testCaseID ulid.ULID) (err e
 }
 
 //===========================================================================
+// Run Methods
+//===========================================================================
+
+const taskRunEP = "runs"
+const runEP = "/v1/runs"
+
+func (s *APIv1) ListRuns(ctx context.Context, taskID ulid.ULID, in *RunListQuery) (out *RunList, err error) {
+	endpoint, _ := url.JoinPath("/v1/tasks", taskID.String(), taskRunEP)
+	if err = s.List(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateRun(ctx context.Context, taskID ulid.ULID, in *CreateRunRequest) (out *Run, err error) {
+	endpoint, _ := url.JoinPath("/v1/tasks", taskID.String(), taskRunEP)
+	if err = s.Create(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetRun(ctx context.Context, runID ulid.ULID) (out *Run, err error) {
+	endpoint, _ := url.JoinPath(runEP, runID.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateRun(ctx context.Context, in *Run) (out *Run, err error) {
+	endpoint, _ := url.JoinPath(runEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteRun(ctx context.Context, runID ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(runEP, runID.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
 // REST Resource Methods
 //===========================================================================
 

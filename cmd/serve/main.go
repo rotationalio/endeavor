@@ -46,10 +46,11 @@ func serve(c *cli.Context) (err error) {
 	defer db.Close()
 
 	var cc *gocelery.CeleryClient
+	if cc, err = tasks.New(conf.Tasks); err != nil {
+		return cli.Exit(err, 1)
+	}
+
 	if conf.Tasks.Enabled {
-		if cc, err = tasks.New(conf.Tasks); err != nil {
-			return cli.Exit(err, 1)
-		}
 		cc.StartWorker()
 		defer cc.StopWorker()
 	}
