@@ -43,6 +43,8 @@ type Store interface {
 	TestCaseStore
 	PromptTemplateStore
 	MetricStore
+	RunStore
+	ModelResultStore
 }
 
 // All Store implementations must implement the Store interface
@@ -139,6 +141,45 @@ type MetricStore interface {
 
 	// Delete a metric by its ID.
 	DeleteMetric(ctx context.Context, id ulid.ULID) error
+}
+
+// RunStore is an interface for storing and retrieving runs of tasks.
+type RunStore interface {
+	// Create a new run in the store.
+	CreateRun(ctx context.Context, run *models.Run) error
+
+	// Get a run by its ID.
+	GetRun(ctx context.Context, id ulid.ULID) (*models.Run, error)
+
+	// Get required artifacts for a run
+	GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error)
+
+	// List all runs for a task.
+	ListRuns(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (*models.RunPage, error)
+
+	// Update an existing run in the store.
+	UpdateRun(ctx context.Context, run *models.Run) error
+
+	// Delete a run by its ID.
+	DeleteRun(ctx context.Context, id ulid.ULID) error
+}
+
+// ModelResult is an interface for storing outputs from models.
+type ModelResultStore interface {
+	// Create a new model result in the store.
+	CreateModelResult(ctx context.Context, result *models.ModelResult) error
+
+	// Get a model result by its ID.
+	GetModelResult(ctx context.Context, id ulid.ULID) (*models.ModelResult, error)
+
+	// List all model results for a run and class ID.
+	ListModelResults(ctx context.Context, runID ulid.ULID, classID ulid.ULID, prevPage *models.ULIDCursor) (*models.ModelResultPage, error)
+
+	// Update an existing model result in the store.
+	UpdateModelResult(ctx context.Context, result *models.ModelResult) error
+
+	// Delete a model result by its ID.
+	DeleteModelResult(ctx context.Context, id ulid.ULID) error
 }
 
 // Tx is a transaction interface which allows for multiple operations to be performed

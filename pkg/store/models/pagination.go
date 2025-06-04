@@ -5,6 +5,21 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+type TestCasePage struct {
+	PrevPage  *ULIDCursor
+	TestCases []*TestCase
+}
+
+type RunPage struct {
+	PrevPage *ULIDCursor
+	Runs     []*Run
+}
+
+type ModelResultPage struct {
+	PrevPage     *ULIDCursor
+	ModelResults []*ModelResult
+}
+
 // ULIDCursor embeds a pagination cursor in order to access ULIDs instead of strings
 // for pagination.
 // TODO: Create a cursor interface to avoid duplicating the indices.
@@ -12,11 +27,6 @@ type ULIDCursor struct {
 	StartIndex ulid.ULID
 	EndIndex   ulid.ULID
 	cursor     *pagination.Cursor
-}
-
-type TestCasePage struct {
-	PrevPage  *ULIDCursor
-	TestCases []*TestCase
 }
 
 func NewULIDCursor(start, end ulid.ULID, pageSize uint32) *ULIDCursor {

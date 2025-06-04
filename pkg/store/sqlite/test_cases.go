@@ -15,7 +15,7 @@ WHERE task_id = :task_id
 `
 
 func listTestCases(tx *sql.Tx, taskID ulid.ULID, prevPage *models.ULIDCursor) (out *models.TestCasePage, err error) {
-	sqlString, params := makePaginated(listTestCasesSQL, prevPage, sql.Named("task_id", taskID))
+	sqlString, params := makePaginated(listTestCasesSQL, "id", prevPage, sql.Named("task_id", taskID))
 	var rows *sql.Rows
 	if rows, err = tx.Query(sqlString, params...); err != nil {
 		return nil, dbe(err)

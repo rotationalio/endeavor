@@ -251,3 +251,12 @@ func (t *TemplateArgs) Scan(src any) error {
 func (t TemplateArgs) Value() (driver.Value, error) {
 	return json.Marshal(t)
 }
+
+// Convert TemplateArgs to a map[string]any for use with generic template engines.
+func (t TemplateArgs) Any() map[string]any {
+	result := make(map[string]any, len(t))
+	for k, v := range t {
+		result[k] = v.Value
+	}
+	return result
+}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/rotationalio/endeavor/pkg/store/errors"
+	"github.com/rotationalio/endeavor/pkg/templates"
 	"go.rtnl.ai/ulid"
 )
 
@@ -62,6 +63,10 @@ func (p *PromptTemplate) Task() (*Task, error) {
 	return p.task, nil
 }
 
+func (p *PromptTemplate) Render(data TemplateArgs) (messages []map[string]string, err error) {
+	return p.Messages.Render(data)
+}
+
 // MessageTemplate defines a single message in a conversation-style prompt, templated
 // to support different sets of input variables.
 type MessageTemplate struct {
@@ -69,6 +74,23 @@ type MessageTemplate struct {
 	Role    enum.RoleType       `json:"role"`    // The role of the message (e.g. user, assistant)
 	Content string              `json:"content"` // The templated content of the message
 	Type    enum.TemplateFormat `json:"type"`    // The format of the message (e.g. f-string, jinja, go)
+}
+
+func (m *MessageTemplate) Render(data TemplateArgs) (message map[string]string, err error) {
+	message = map[string]string{
+		"role": m.Role.String(),
+	}
+
+	var tmpl templates.Formatter
+	if tmpl, err = templates.New(m.Type); err != nil {
+		return nil, err
+	}
+
+	if message["content"], err = tmpl.Render(m.Content, data.Any()); err != nil {
+		return nil, err
+	}
+
+	return message, nil
 }
 
 type MessageTemplateList []*MessageTemplate
@@ -88,4 +110,17 @@ func (m *MessageTemplateList) Scan(src any) error {
 
 func (m MessageTemplateList) Value() (driver.Value, error) {
 	return json.Marshal(m)
+}
+
+// Render the messages using the provided data into OpenAI chat messages format.
+func (m MessageTemplateList) Render(data TemplateArgs) (messages []map[string]string, err error) {
+	messages = make([]map[string]string, 0, len(m))
+	for _, msg := range m {
+		var rendered map[string]string
+		if rendered, err = msg.Render(data); err != nil {
+			return nil, err
+		}
+		messages = append(messages, rendered)
+	}
+	return messages, nil
 }

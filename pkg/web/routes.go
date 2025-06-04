@@ -98,6 +98,8 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.DELETE("/:id", s.DeleteTask)
 			tasks.GET("/:id/testcases", s.ListTestCases)
 			tasks.POST("/:id/testcases", s.CreateTestCase)
+			tasks.GET("/:id/runs", s.ListRuns)
+			tasks.POST("/:id/runs", s.CreateRun)
 		}
 
 		// Test cases endpoint
@@ -106,6 +108,14 @@ func (s *Server) setupRoutes() (err error) {
 			testCases.GET("/:id", s.GetTestCase)
 			testCases.PUT("/:id", s.UpdateTestCase)
 			testCases.DELETE("/:id", s.DeleteTestCase)
+		}
+
+		// Runs endpoint
+		// TODO: Cancellation endpoint
+		runs := v1.Group("/runs")
+		{
+			runs.GET("/:id", s.GetRun)
+			runs.DELETE("/:id", s.DeleteRun)
 		}
 	}
 

@@ -75,7 +75,7 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 	)
 
 	// Parse the task ID from the URL parameters
-	if taskID, err = ulid.Parse(c.Param("taskID")); err != nil {
+	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
