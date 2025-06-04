@@ -87,21 +87,18 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	// If this is an HTMX request, trigger the experiment created event.
 	if htmx.IsHTMXRequest(c) {
 		htmx.Trigger(c, htmx.ExperimentCreated)
+		htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.ID.String())
 		return
 	}
 
-	// Convert the experiment back to the API type
+	// Else, convert the experiment back to the API type
 	if out, err = api.NewExperiment(experiment); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not serialize experiment"))
 		return
 	}
 
-	c.Negotiate(http.StatusCreated, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "partials/experiments/create.html",
-	})
+	c.JSON(http.StatusCreated, out)
 }
 
 func (s *Server) GetExperiment(c *gin.Context) {
