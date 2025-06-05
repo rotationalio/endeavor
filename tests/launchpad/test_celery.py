@@ -24,14 +24,14 @@ def clean_celery():
             "redis://localhost:6379/0",
         ),
         (
-            {"LAUNCHPAD_RESULT_BACKEND": "sqlite:///results.db"},
+            {"LAUNCHPAD_BACKEND_URL": "sqlite:///results.db"},
             "redis://localhost:6379/0",
             "sqlite:///results.db",
         ),
         (
             {
                 "LAUNCHPAD_BROKER_URL": "amqp://localhost:5672/0",
-                "LAUNCHPAD_RESULT_BACKEND": "sqlite:///results.db",
+                "LAUNCHPAD_BACKEND_URL": "sqlite:///results.db",
             },
             "amqp://localhost:5672/0",
             "sqlite:///results.db",

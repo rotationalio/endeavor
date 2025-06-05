@@ -1,0 +1,40 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+    volumes:
+      - ./tmp/rabbitmq:/var/lib/rabbitmq
+    environment:
+      - RABBITMQ_DEFAULT_USER=endeavor
+      - RABBITMQ_DEFAULT_PASS=endeavor
+      - RABBITMQ_DEFAULT_VHOST=endeavor
+
+  endeavor:
+    restart: always
+    build:
+      context: .
+      dockerfile: ./containers/endeavor/Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./tmp/endeavor:/data
+    environment:
+      - ENDEAVOR_MAINTENANCE=false
+      - ENDEAVOR_MODE=debug
+      - ENDEAVOR_LOG_LEVEL=debug
+      - ENDEAVOR_DATABASE_URL=sqlite3:////data/endeavor.db
+      - ENDEAVOR_TASKS_BROKER_URL=amqp://endeavor:endeavor@rabbitmq:5672/endeavor
+      - ENDEAVOR_TASKS_BACKEND_URL=amqp://endeavor:endeavor@rabbitmq:5672/endeavor
+      - ENDEAVOR_WEB_ENABLED=true
+      - ENDEAVOR_WEB_BIND_ADDR=:8000
+      - ENDEAVOR_WEB_ORIGIN=http://localhost:8000
+
+  launchpad:
+    build:
+      context: .
+      dockerfile: ./containers/launchpad/Dockerfile
+    environment:
+      - LAUNCHPAD_APP_NAME=launchpad
+      - LAUNCHPAD_BROKER_URL=amqp://endeavor:endeavor@rabbitmq:5672/endeavor
+      - LAUNCHPAD_BACKEND_URL=rpc://
