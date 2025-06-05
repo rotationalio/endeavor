@@ -54,7 +54,6 @@ type AuthConfig struct {
 
 // TaskConfig specifies the configuration for the asynchronous task queue
 type TaskConfig struct {
-	Enabled    bool   `default:"false" desc:"if true, the task client will be used"`
 	BrokerURL  string `split_words:"true" default:"amqp://launchpad:launchpad@localhost:5672" desc:"the url of the inference broker"`
 	BackendURL string `split_words:"true" default:"amqp://launchpad:launchpad@localhost:5672" desc:"the url of the inference backend"`
 	NumWorkers int    `split_words:"true" default:"1" desc:"the number of workers to start for the task queue"`

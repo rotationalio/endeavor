@@ -50,11 +50,6 @@ func serve(c *cli.Context) (err error) {
 		return cli.Exit(err, 1)
 	}
 
-	if conf.Tasks.Enabled {
-		cc.StartWorker()
-		defer cc.StopWorker()
-	}
-
 	srv, err := web.New(conf, db, cc)
 	if err != nil {
 		return cli.Exit(err, 1)
