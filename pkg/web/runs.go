@@ -6,11 +6,10 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gocelery/gocelery"
 	"github.com/rotationalio/endeavor/pkg/enum"
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
-	"github.com/rotationalio/endeavor/pkg/tasks"
+	"github.com/rotationalio/endeavor/pkg/tasks/messages"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/rotationalio/endeavor/pkg/web/htmx"
 	"github.com/rotationalio/endeavor/pkg/web/scene"
@@ -197,17 +196,13 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 	// Now that all the prompts are rendered we can spawn all the async tasks
 	// TODO: This can be done in a goroutine with proper error handling
 	for _, result := range results {
-		var (
-			asyncResult *gocelery.AsyncResult
-			llm         *models.Model
-		)
-
+		var llm *models.Model
 		if llm, err = result.Model(); err != nil {
 			return nil, err
 		}
 
 		// Spawn the async task
-		message := &tasks.GenerateTextMessage{
+		message := &messages.GenerateTextMessage{
 			Provider:        llm.Provider,
 			Model:           llm.Name,
 			ModelParameters: result.ModelParams,
@@ -216,7 +211,6 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 		if result.AsyncTaskID, err = s.tasks.DelayKwargs(message); err != nil {
 			return nil, err
 		}
-		result.AsyncTaskID = asyncResult.TaskID
 	}
 
 	// Create the run to store in the database

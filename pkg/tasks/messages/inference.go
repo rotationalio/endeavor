@@ -1,17 +1,10 @@
-package tasks
+package messages
 
 import "encoding/json"
 
 const (
 	GenerateTextTask = "generate_text"
 )
-
-// TaskMessages can be encoded into a map[string]any for serialization.
-type TaskMessage interface {
-	Name() string
-	Args() []any
-	Kwargs() (map[string]any, error)
-}
 
 // This file defines the common message structures for task processing, which must be
 // kept in sync with the task definitions in launchpad.

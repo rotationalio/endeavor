@@ -8,6 +8,7 @@ import (
 
 	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/rotationalio/endeavor/pkg/tasks"
+	"github.com/rotationalio/endeavor/pkg/tasks/messages"
 	"github.com/stretchr/testify/require"
 )
 
@@ -26,7 +27,7 @@ func TestGenerateText(t *testing.T) {
 	require.NoError(t, err, "unable to create tasks client")
 
 	// Create the async task
-	message := &tasks.GenerateTextMessage{
+	message := &messages.GenerateTextMessage{
 		Provider:    "openai",
 		ProviderURL: "http://mock:8002/v1/",
 		Model:       "gpt-4",
@@ -39,7 +40,7 @@ func TestGenerateText(t *testing.T) {
 			{"role": "user", "content": "Hello!"},
 		},
 	}
-	result, err := client.DelayKwargs(message)
+	taskID, err := client.DelayKwargs(message)
 	require.NoError(t, err, "unable to create async task")
 
 	// Get the result of the task
@@ -50,10 +51,12 @@ func TestGenerateText(t *testing.T) {
 		select {
 		case <-ticker.C:
 			// Check the status of the task
-			value, _ := client.GetResult(result)
+			value, err := client.GetResult(taskID)
+			require.NoError(t, err, "unable to get task result")
 			if value == nil {
-				continue // Task is still running, wait for next tick
+				continue
 			}
+
 			response, ok := value.(string)
 			require.True(t, ok, "response should be a string")
 			require.NotEmpty(t, response, "response should not be empty")

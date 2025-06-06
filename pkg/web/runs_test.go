@@ -9,6 +9,7 @@ import (
 
 	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/tasks/messages"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/ulid"
@@ -219,8 +220,12 @@ func (s *serverTestSuite) TestCreateRun() {
 	mock := s.getMockStore()
 	mock.SetTaskFixture(task)
 
+	taskMock := s.getMockTasks()
+	taskMock.SetMockResult(messages.GenerateTextTask, "It's nice outside")
+
 	s.T().Run("ModelExperiment", func(t *testing.T) {
 		defer s.resetStore()
+		defer s.restartTasks()
 
 		req := &api.CreateRunRequest{
 			ModelIDs:          []ulid.ULID{llms[0].ID, llms[1].ID},
@@ -244,6 +249,16 @@ func (s *serverTestSuite) TestCreateRun() {
 		require.Equal(t, rep.ID, run.ID, "expected run ID to match response")
 		require.Equal(t, 4, run.NumResults, "expected 4 results in the run")
 		require.Equal(t, 0, run.NumCompleted, "expected 0 completed results in the run")
+
+		// Wait for model results to be available
+		s.stopTasks()
+		//results, err := s.client.ListModelResults(ctx, run.ID)
+		require.NoError(t, err, "could not list model results for run")
+		require.Len(t, results, 4, "expected 4 model results in the run")
+		for _, result := range results {
+			require.Equal(t, enum.TaskStatusCompleted.String(), result.Status, "expected model result status to be completed")
+			require.Equal(t, "It's nice outside", result.Output.String, "wrong model result output")
+		}
 	})
 
 	s.T().Run("PromptEngineeringExperiment", func(t *testing.T) {

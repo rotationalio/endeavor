@@ -54,10 +54,11 @@ type AuthConfig struct {
 
 // TaskConfig specifies the configuration for the asynchronous task queue
 type TaskConfig struct {
-	AppName    string `split_words:"true" default:"launchpad" desc:"the name of the downstream application consuming the task queue"`
-	BrokerURL  string `split_words:"true" default:"amqp://launchpad:launchpad@localhost:5672" desc:"the url of the inference broker"`
-	BackendURL string `split_words:"true" default:"amqp://launchpad:launchpad@localhost:5672" desc:"the url of the inference backend"`
-	NumWorkers int    `split_words:"true" default:"1" desc:"the number of workers to start for the task queue"`
+	AppName      string        `split_words:"true" default:"launchpad" desc:"the name of the downstream application consuming the task queue"`
+	BrokerURL    string        `split_words:"true" default:"amqp://launchpad:launchpad@localhost:5672" desc:"the url of the inference broker"`
+	BackendURL   string        `split_words:"true" default:"amqp://launchpad:launchpad@localhost:5672" desc:"the url of the inference backend"`
+	NumWorkers   int           `split_words:"true" default:"1" desc:"the number of workers to start for the task queue"`
+	TaskInterval time.Duration `split_words:"true" default:"10s" desc:"the interval to poll for task results"`
 }
 
 func New() (conf Config, err error) {
@@ -130,6 +131,10 @@ func (c TaskConfig) Validate() (err error) {
 
 	if c.NumWorkers < 1 {
 		return errors.New("invalid configuration: number of workers must be greater than 0")
+	}
+
+	if c.TaskInterval <= 0 {
+		return errors.New("invalid configuration: task interval must be greater than 0")
 	}
 
 	return nil

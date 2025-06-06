@@ -2,12 +2,14 @@ package web_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/rotationalio/endeavor/pkg/store"
 	"github.com/rotationalio/endeavor/pkg/store/mock"
 	"github.com/rotationalio/endeavor/pkg/tasks"
+	taskmock "github.com/rotationalio/endeavor/pkg/tasks/mock"
 	"github.com/rotationalio/endeavor/pkg/web"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/stretchr/testify/require"
@@ -57,6 +59,23 @@ func (s *serverTestSuite) getMockStore() *mock.Store {
 	return nil
 }
 
+func (s *serverTestSuite) getMockTasks() *taskmock.AsyncTaskClient {
+	// Get the mock tasks client from the server
+	if tasks, ok := s.tasks.(*taskmock.AsyncTaskClient); ok {
+		return tasks
+	}
+	s.Fail("tasks client is not a mock client")
+	return nil
+}
+
+func (s *serverTestSuite) stopTasks() {
+	s.srv.StopTaskManager()
+}
+
+func (s *serverTestSuite) restartTasks() {
+	s.srv.ResetTaskManager()
+}
+
 func (s *serverTestSuite) SetupSuite() {
 	// Setup the server in test mode
 	gin.SetMode(gin.TestMode)
@@ -70,9 +89,11 @@ func (s *serverTestSuite) SetupSuite() {
 			APIEnabled: true,
 		},
 		Tasks: config.TaskConfig{
-			BrokerURL:  "mock://",
-			BackendURL: "mock://",
-			NumWorkers: 1,
+			AppName:      "endeavor",
+			BrokerURL:    "mock://",
+			BackendURL:   "mock://",
+			NumWorkers:   1,
+			TaskInterval: 1 * time.Second,
 		},
 	}
 	s.store, err = setupStore()

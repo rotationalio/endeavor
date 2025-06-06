@@ -7,14 +7,15 @@ import (
 	"github.com/gocelery/gocelery"
 	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/rotationalio/endeavor/pkg/tasks/dsn"
+	"github.com/rotationalio/endeavor/pkg/tasks/messages"
 	"github.com/rotationalio/endeavor/pkg/tasks/mock"
 )
 
 // AsyncTaskClient is an interface for sending asynchronous tasks to a task queue and
 // retrieving the results.
 type AsyncTaskClient interface {
-	Delay(task TaskMessage) (taskID string, err error)
-	DelayKwargs(task TaskMessage) (taskID string, err error)
+	Delay(task messages.TaskMessage) (taskID string, err error)
+	DelayKwargs(task messages.TaskMessage) (taskID string, err error)
 	GetResult(taskID string) (result any, err error)
 }
 
@@ -38,10 +39,13 @@ func New(conf config.TaskConfig) (client AsyncTaskClient, err error) {
 		appName: conf.AppName,
 	}
 
+	// Use the mock if specified
+	if brokerType == dsn.Mock || backendType == dsn.Mock {
+		return mock.New(), nil
+	}
+
 	var broker gocelery.CeleryBroker
 	switch brokerType {
-	case dsn.Mock:
-		broker = mock.NewBroker()
 	case dsn.AMQP:
 		broker = newAMQPBroker(conf.BrokerURL)
 	case dsn.Redis:
@@ -53,8 +57,6 @@ func New(conf config.TaskConfig) (client AsyncTaskClient, err error) {
 	}
 
 	switch backendType {
-	case dsn.Mock:
-		c.backend = mock.NewBackend()
 	case dsn.AMQP:
 		c.backend = newAMQPBackend(conf.BackendURL)
 	case dsn.Redis:
@@ -72,6 +74,12 @@ func New(conf config.TaskConfig) (client AsyncTaskClient, err error) {
 	return c, nil
 }
 
+// Ensure that clients implement the AsyncTaskClient interface.
+var (
+	_ AsyncTaskClient = (*GoceleryClient)(nil)
+	_ AsyncTaskClient = (*mock.AsyncTaskClient)(nil)
+)
+
 type GoceleryClient struct {
 	appName string
 	client  *gocelery.CeleryClient
@@ -82,7 +90,7 @@ func (c *GoceleryClient) TaskName(task string) string {
 	return strings.Join([]string{c.appName, "tasks", task}, ".")
 }
 
-func (c *GoceleryClient) Delay(task TaskMessage) (taskID string, err error) {
+func (c *GoceleryClient) Delay(task messages.TaskMessage) (taskID string, err error) {
 	var result *gocelery.AsyncResult
 	if result, err = c.client.Delay(c.TaskName(task.Name()), task.Args()...); err != nil {
 		return "", err
@@ -90,7 +98,7 @@ func (c *GoceleryClient) Delay(task TaskMessage) (taskID string, err error) {
 	return result.TaskID, nil
 }
 
-func (c *GoceleryClient) DelayKwargs(task TaskMessage) (taskID string, err error) {
+func (c *GoceleryClient) DelayKwargs(task messages.TaskMessage) (taskID string, err error) {
 	var kwargs map[string]any
 	if kwargs, err = task.Kwargs(); err != nil {
 		return "", err
@@ -110,11 +118,11 @@ func (c *GoceleryClient) GetResult(taskID string) (result any, err error) {
 	}
 
 	if message == nil {
-		return nil, fmt.Errorf("no result returned for task ID %s", taskID)
+		return nil, nil
 	}
 
 	if message.Status != "SUCCESS" {
-		return nil, fmt.Errorf("task %s failed with status %s", taskID, message.Status)
+		return nil, ErrTaskFailed
 	}
 
 	return message.Result, nil
