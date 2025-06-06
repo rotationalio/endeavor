@@ -54,6 +54,7 @@ type AuthConfig struct {
 
 // TaskConfig specifies the configuration for the asynchronous task queue
 type TaskConfig struct {
+	AppName    string `split_words:"true" default:"launchpad" desc:"the name of the downstream application consuming the task queue"`
 	BrokerURL  string `split_words:"true" default:"amqp://launchpad:launchpad@localhost:5672" desc:"the url of the inference broker"`
 	BackendURL string `split_words:"true" default:"amqp://launchpad:launchpad@localhost:5672" desc:"the url of the inference backend"`
 	NumWorkers int    `split_words:"true" default:"1" desc:"the number of workers to start for the task queue"`
@@ -115,6 +116,10 @@ func (c WebConfig) Validate() (err error) {
 }
 
 func (c TaskConfig) Validate() (err error) {
+	if c.AppName == "" {
+		return errors.New("invalid configuration: app name is required")
+	}
+
 	if c.BrokerURL == "" {
 		return errors.New("invalid configuration: broker url is required")
 	}
@@ -128,4 +133,9 @@ func (c TaskConfig) Validate() (err error) {
 	}
 
 	return nil
+}
+
+// Constructs the full task name for the given task configuration.
+func (c TaskConfig) TaskName(task string) string {
+	return fmt.Sprintf("%s.tasks.%s", c.AppName, task)
 }

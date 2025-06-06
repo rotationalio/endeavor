@@ -175,6 +175,9 @@ type ModelResultStore interface {
 	// List all model results for a run and class ID.
 	ListModelResults(ctx context.Context, runID ulid.ULID, classID ulid.ULID, prevPage *models.ULIDCursor) (*models.ModelResultPage, error)
 
+	// List all running model results.
+	ListRunningModelResults(ctx context.Context) ([]*models.ModelResult, error)
+
 	// Update an existing model result in the store.
 	UpdateModelResult(ctx context.Context, result *models.ModelResult) error
 

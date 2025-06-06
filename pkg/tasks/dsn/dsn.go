@@ -6,7 +6,7 @@ import (
 )
 
 const (
-	MOCK  = "mock"
+	Mock  = "mock"
 	AMQP  = "amqp"
 	Redis = "redis"
 )
@@ -14,8 +14,8 @@ const (
 func ParseScheme(dsn string) (string, error) {
 	dsn = strings.TrimSpace(dsn)
 	switch {
-	case strings.HasPrefix(dsn, MOCK):
-		return MOCK, nil
+	case strings.HasPrefix(dsn, Mock):
+		return Mock, nil
 	case strings.HasPrefix(dsn, AMQP):
 		return AMQP, nil
 	case strings.HasPrefix(dsn, Redis):

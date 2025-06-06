@@ -5,14 +5,14 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gocelery/gocelery"
 	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/rotationalio/endeavor/pkg/store"
+	"github.com/rotationalio/endeavor/pkg/tasks"
 	"go.rtnl.ai/ulid"
 )
 
 // Create a new web server that serves the compliance and admin web user interface.
-func New(conf config.Config, store store.Store, tasks *gocelery.CeleryClient) (s *Server, err error) {
+func New(conf config.Config, store store.Store, tasks tasks.AsyncTaskClient) (s *Server, err error) {
 	if err = conf.Web.Validate(); err != nil {
 		return nil, err
 	}
@@ -50,7 +50,7 @@ func New(conf config.Config, store store.Store, tasks *gocelery.CeleryClient) (s
 
 // Debug returns a server that uses the specified http server instead of creating one.
 // This function is primarily used to create test servers easily.
-func Debug(conf config.Config, store store.Store, tasks *gocelery.CeleryClient, srv *http.Server) (s *Server, err error) {
+func Debug(conf config.Config, store store.Store, tasks tasks.AsyncTaskClient, srv *http.Server) (s *Server, err error) {
 	if s, err = New(conf, store, tasks); err != nil {
 		return nil, err
 	}

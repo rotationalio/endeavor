@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gocelery/gocelery"
 	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/rotationalio/endeavor/pkg/store"
 	"github.com/rotationalio/endeavor/pkg/store/mock"
@@ -21,7 +20,7 @@ type serverTestSuite struct {
 	srv    *web.Server
 	client api.Client
 	store  store.Store
-	tasks  *gocelery.CeleryClient
+	tasks  tasks.AsyncTaskClient
 }
 
 func TestServer(t *testing.T) {

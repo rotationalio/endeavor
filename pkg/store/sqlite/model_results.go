@@ -74,6 +74,46 @@ func (s *Store) ListModelResults(ctx context.Context, runID, classID ulid.ULID, 
 	return out, nil
 }
 
+const listRunningModelResultsSQL = `
+SELECT * FROM model_results m
+WHERE m.status = 'running'
+`
+
+func listRunningModelResults(tx *sql.Tx) (out []*models.ModelResult, err error) {
+	out = make([]*models.ModelResult, 0)
+
+	var rows *sql.Rows
+	if rows, err = tx.Query(listRunningModelResultsSQL); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		result := &models.ModelResult{}
+		if err = result.Scan(rows); err != nil {
+			return nil, dbe(err)
+		}
+		out = append(out, result)
+	}
+
+	return out, nil
+}
+
+func (s *Store) ListRunningModelResults(ctx context.Context) (out []*models.ModelResult, err error) {
+	var tx *Transaction
+	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.ListRunningModelResults(ctx); err != nil {
+		return nil, err
+	}
+
+	tx.Commit()
+	return out, nil
+}
+
 const getModelResultSQL = `
 SELECT * FROM model_results
 WHERE id = :id

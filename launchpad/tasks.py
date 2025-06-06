@@ -7,7 +7,7 @@ from .inference.openai import OpenAIClient
 client = None
 
 
-def get_or_create_client(provider: str):
+def get_or_create_client(provider: str, base_url: str = None):
     """
     Get or create an inference client based on the provider.
 
@@ -21,14 +21,22 @@ def get_or_create_client(provider: str):
     if provider.casefold() == "openai":
         global client
         if client is None:
-            client = OpenAIClient()
+            client = OpenAIClient(
+                base_url=base_url,
+            )
         return client
     else:
         raise ValueError(f"Unsupported provider: {provider}")
 
 
 @app.task
-def generate_text(provider: str, model: str, messages: list[str], **kwargs) -> str:
+def generate_text(
+    provider: str = "",
+    provider_url: str = "",
+    model: str = "",
+    model_parameters: dict = None,
+    messages: list[str] = None,
+) -> str:
     """
     Celery task to generate text using an inference provider.
 
@@ -42,11 +50,12 @@ def generate_text(provider: str, model: str, messages: list[str], **kwargs) -> s
         str: The generated text completion.
     """
 
-    client = get_or_create_client(provider)
+    client = get_or_create_client(provider, base_url=provider_url)
+    params = model_parameters if model_parameters else {}
     return exp_backoff(
         client.completion,
         on_exception=errors.RetryableError,
         model=model,
         messages=messages,
-        **kwargs,
+        **params,
     )

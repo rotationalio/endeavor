@@ -3,7 +3,6 @@ package main
 import (
 	"os"
 
-	"github.com/gocelery/gocelery"
 	"github.com/joho/godotenv"
 	"github.com/rotationalio/endeavor/pkg"
 	"github.com/rotationalio/endeavor/pkg/config"
@@ -45,12 +44,12 @@ func serve(c *cli.Context) (err error) {
 	}
 	defer db.Close()
 
-	var cc *gocelery.CeleryClient
-	if cc, err = tasks.New(conf.Tasks); err != nil {
+	var tc tasks.AsyncTaskClient
+	if tc, err = tasks.New(conf.Tasks); err != nil {
 		return cli.Exit(err, 1)
 	}
 
-	srv, err := web.New(conf, db, cc)
+	srv, err := web.New(conf, db, tc)
 	if err != nil {
 		return cli.Exit(err, 1)
 	}

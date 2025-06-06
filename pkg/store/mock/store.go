@@ -4,6 +4,7 @@ import (
 	"context"
 	"sort"
 
+	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/rotationalio/endeavor/pkg/store/dsn"
 	"github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
@@ -493,6 +494,16 @@ func (s *Store) ListModelResults(ctx context.Context, runID, classID ulid.ULID, 
 	}
 
 	return out, nil
+}
+
+func (s *Store) ListRunningModelResults(ctx context.Context) ([]*models.ModelResult, error) {
+	modelResults := make([]*models.ModelResult, 0, len(s.modelResults))
+	for _, result := range s.modelResults {
+		if result.Status == enum.TaskStatusRunning {
+			modelResults = append(modelResults, result)
+		}
+	}
+	return modelResults, nil
 }
 
 func (s *Store) UpdateModelResult(ctx context.Context, result *models.ModelResult) error {
