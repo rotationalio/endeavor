@@ -7,26 +7,29 @@
     <!-- TODO: Display error message if file isn't valid JSON -->
   </div>
   <div>
-    <div class="repeater">
-      <div data-repeater-list="tasks[0][test_cases]">
-        <div data-repeater-item class="mb-4">
+    <div>
+      <div>
+        <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center bg-info rounded-3 p-3">
-            <h4 id="testcase-title" class="mb-0 text-white">Test Case <span class="testcase-num"></span></h4>
+            <h4 id="testcase-title" class="mb-0 text-white">Test Cases<span class="testcase-num"></span></h4>
             <button type="button" class="bg-transparent border-0 text-white" data-bs-toggle="collapse"
-              data-bs-target="#test-cases-${index}" aria-expanded="true" aria-controls="test-cases-${index}">
+              data-bs-target="#test-cases" aria-expanded="true" aria-controls="test-cases">
               <i class="align-middle" data-lucide="chevron-down"></i>
               <span class="sr-only">Collapse to add test case</span>
             </button>
           </div>
-          <div class="collapse show" id="test-cases-${index}">
+          <div class="collapse show" id="test-cases">
             <div class="card card-body">
               <div class="row g-0">
                 <div class="col-md-6 pe-4">
-                  <div class="inner-repeater">
-                    <div data-repeater-list="inputs">
+                  <div class="repeater">
+                    <div data-repeater-list="tasks[0][test_cases][0][inputs]">
                       <div data-repeater-item>
                         <div class="mb-4">
                           <div class="row align-items-end">
+                              <!-- <label for="input_key" class="form-label fw-semibold">Input Key</label> -->
+                              <input type="hidden" class="form-control" name="key"
+                                placeholder="Add input key for the test case" />
                             <div class="col-md-7">
                               <label for="inputs" class="form-label fw-semibold">Input Value</label>
                               <input type="text" class="form-control" name="value"
@@ -40,7 +43,7 @@
                                     data-toggle="select2" data-placeholder="Select Input Type">
                                     <option value=""></option>
                                     <option value="string">String</option>
-                                   <!--  <option value="boolean">Boolean</option>
+                                    <!--  <option value="boolean">Boolean</option>
                                     <option value="date">Date</option>
                                     <option value="float">Float</option>
                                     <option value="int">Int</option>
@@ -73,12 +76,12 @@
                   <div>
                     <div class="mb-4">
                       <label for="output" class="form-label fw-semibold">Output</label>
-                      <input type="text" class="form-control" name="output"
+                      <input type="text" class="form-control" name="tasks[0][test_cases][0][output]"
                         placeholder="Add expected output for the test case" />
                     </div>
                     <div class="mb-4">
                       <label for="output_type" class="form-label fw-semibold">Output Type</label>
-                      <select id="output_type" name="output_type" class="form-select select2 repeater-sel"
+                      <select id="output_type" name="tasks[0][test_cases][0][output_type]" class="form-select select2 repeater-sel"
                         data-toggle="select2" data-placeholder="Select Output Type">
                         <option value=""></option>
                         <option value="csv">CSV</option>
@@ -92,22 +95,10 @@
                     </div>
                   </div>
                 </div>
-                <div class="d-flex justify-content-end">
-                  <button data-repeater-delete type="button" class="btn btn-secondary">
-                    <i class="align-middle fas fa-fw fa-trash-alt"></i>
-                    <span class="align-middle">Test Case</span>
-                  </button>
-                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
-      <div class="d-flex align-items-center gap-3">
-        <button data-repeater-create type="button" class="btn btn-primary d-flex align-items-center">
-          <i class="fas fa-fw fa-plus"></i>
-          <span>Test Case</span>
-        </button>
       </div>
     </div>
   </div>
