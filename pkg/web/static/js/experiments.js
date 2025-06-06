@@ -68,37 +68,17 @@ $(document).ready(function () {
     // Reinitialize select2 for newly added elements.
     show: function () {
       $(this).slideDown();
-      updateTestCaseTitle();
 
       // Reinitialize Select2 for select elements added to the form.
       $(".select2-container").remove();
       $(".repeater-sel").select2(select2Options);
 
-      // Make collapse IDs unique for each added test case.
-      const idx = $(".repeater > [data-repeater-list] > [data-repeater-item]").length
-      const $collapse = $(this).find(".collapse");
-      const $bttn = $(this).find('[data-bs-toggle="collapse"]');
-
-      const newID = `test-cases-${idx}`;
-      $collapse.attr("id", newID);
-      $bttn.attr("data-bs-target", `#${newID}`);
     },
     hide: function (deleteElement) {
       $(this).slideUp(() => {
         deleteElement();
-        updateTestCaseTitle();
       })
     },
-    // Set configuration for nested repeater used to add/delete test case inputs and types.
-    repeaters: [{
-      selector: ".inner-repeater",
-      isFirstItemUndeletable: true,
-      show: function () {
-        $(this).slideDown();
-        $(".select2-container").remove();
-        $(".repeater-sel").select2(select2Options);
-      }
-    }],
   })
 });
 
@@ -115,9 +95,13 @@ document.body.addEventListener("htmx:confirm", (e) => {
 
   e.preventDefault();
 
+  // Get the form data from the form element that triggered the event
+  // and create an iterable object.
   const form = e.detail.target.closest('form') || e.detail.target;
   const formData = new FormData(form);
   const experimentData = Object.fromEntries(formData.entries());
+
+  // Create the experiment object that will be sent to the backend.
   const experiment = {
     name: experimentData.name,
     description: experimentData.description,
@@ -160,12 +144,15 @@ document.body.addEventListener("htmx:confirm", (e) => {
     // Prompt Templates
     if (key.startsWith("tasks[0][prompt_templates][0][messages]")) {
       const templatesMatch = key.match(/\[messages\]\[(\d+)\]\[([^\]]+)\]$/);
+
       if (templatesMatch) {
         let messageIdx = templatesMatch[1]
         let fieldName = templatesMatch[2]
+
         if (!templatesObj[messageIdx]) {
           templatesObj[messageIdx] = {};
         }
+
         templatesObj[messageIdx][fieldName] = experimentData[key]
       }
     }
@@ -175,11 +162,10 @@ document.body.addEventListener("htmx:confirm", (e) => {
       // The test case index will always be 0 since only 1 will be added in the create form.
       const testCaseIndex = '0';
 
-      // Initialize test case structure if it doesn't exist
       if (!testCasesObj[testCaseIndex]) {
         testCasesObj[testCaseIndex] = {
           inputs: {},
-          // There will only be one test case, so we can pass in the output and output_type directly.
+          // Pass in the output and output_type directly.
           output: experimentData[`tasks[0][test_cases][${testCaseIndex}][output]`] || "",
           output_type: experimentData[`tasks[0][test_cases][${testCaseIndex}][output_type]`] || ""
         };
@@ -193,7 +179,7 @@ document.body.addEventListener("htmx:confirm", (e) => {
           const inputIndex = inputKeyMatch[1];
           const fieldName = inputKeyMatch[2];
 
-          const inputKey = experimentData[`tasks[0][test_cases][0][inputs][${inputIndex}][key]`];
+          const inputKey = `input-${inputIndex}`; // Create a unique key for each input.
 
           if (inputKey && (fieldName === 'value' || fieldName === 'type')) {
             // Initialize the input object if needed
@@ -212,12 +198,12 @@ document.body.addEventListener("htmx:confirm", (e) => {
   // Add metrics, templates, and test cases to the experiment object.
   experiment.tasks[0].metrics = Object.values(metricsObj)
   experiment.tasks[0].prompt_templates[0].messages = Object.values(templatesObj)
-  experiment.tasks[0].test_cases = [testCasesObj['0']];
+  experiment.tasks[0].test_cases = Object.values(testCasesObj);
 
   // The fetch API is used because replacing the form parameters with the experiment object
   // resulted in an [object Object] being sent in the tasks array.
   // This is a workaround to ensure the data is sent correctly.
-   // TODO: Remove and use htmx attributes to send the data.
+  // TODO: Remove and use htmx attributes to send the data.
   fetch("/v1/experiments", {
     method: "POST",
     headers: {
