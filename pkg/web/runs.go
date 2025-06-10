@@ -3,14 +3,13 @@ package web
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gocelery/gocelery"
 	"github.com/rotationalio/endeavor/pkg/enum"
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/tasks/messages"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/rotationalio/endeavor/pkg/web/htmx"
 	"github.com/rotationalio/endeavor/pkg/web/scene"
@@ -181,6 +180,7 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 					result := &models.ModelResult{
 						ClassID:     classID,
 						ModelParams: params,
+						Status:      enum.TaskStatusRunning,
 					}
 					if result.RenderedPrompt, err = template.Render(testCase.Inputs); err != nil {
 						return nil, err
@@ -197,26 +197,22 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 	// Now that all the prompts are rendered we can spawn all the async tasks
 	// TODO: This can be done in a goroutine with proper error handling
 	for _, result := range results {
-		var (
-			asyncResult *gocelery.AsyncResult
-			llm         *models.Model
-			template    *models.PromptTemplate
-		)
-
+		var llm *models.Model
 		if llm, err = result.Model(); err != nil {
 			return nil, err
 		}
 
-		if template, err = result.PromptTemplate(); err != nil {
+		// Spawn the async task
+		message := &messages.GenerateTextMessage{
+			Provider:        llm.Provider,
+			Model:           llm.Name,
+			ModelParameters: result.ModelParams,
+			Messages:        result.RenderedPrompt,
+		}
+		if result.AsyncTaskID, err = s.tasks.DelayKwargs(message); err != nil {
 			return nil, err
 		}
-
-		if asyncResult, err = s.tasks.Delay("launchpad.generate_text", llm.Provider, llm.Name, template.Messages, result.ModelParams); err != nil {
-			return nil, err
-		}
-		result.AsyncTaskID = asyncResult.TaskID
 	}
-	fmt.Println(len(results))
 
 	// Create the run to store in the database
 	run = &models.Run{

@@ -7,3 +7,6 @@ venv/
 
 # OS Droppings
 .DS_Store
+
+# VS Code
+.vscode/

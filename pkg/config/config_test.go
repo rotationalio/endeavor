@@ -27,9 +27,11 @@ var testEnv = map[string]string{
 	"ENDEAVOR_WEB_AUTH_REFRESH_TOKEN_TTL": "2h",
 	"ENDEAVOR_WEB_AUTH_TOKEN_OVERLAP":     "-15m",
 	"ENDEAVOR_WEB_DOCS_NAME":              "Endeavor API Docs",
+	"ENDEAVOR_TASKS_APP_NAME":             "launchpad",
 	"ENDEAVOR_TASKS_BROKER_URL":           "amqp://localhost:5672",
 	"ENDEAVOR_TASKS_BACKEND_URL":          "amqp://localhost:5672",
 	"ENDEAVOR_TASKS_NUM_WORKERS":          "1",
+	"ENDEAVOR_TASKS_TASK_INTERVAL":        "1s",
 }
 
 func TestConfig(t *testing.T) {
@@ -56,8 +58,10 @@ func TestConfig(t *testing.T) {
 	require.Equal(t, 2*time.Hour, conf.Web.Auth.RefreshTokenTTL)
 	require.Equal(t, -15*time.Minute, conf.Web.Auth.TokenOverlap)
 	require.Equal(t, testEnv["ENDEAVOR_WEB_DOCS_NAME"], conf.Web.DocsName)
+	require.Equal(t, testEnv["ENDEAVOR_TASKS_APP_NAME"], conf.Tasks.AppName)
 	require.Equal(t, testEnv["ENDEAVOR_TASKS_BROKER_URL"], conf.Tasks.BrokerURL)
 	require.Equal(t, testEnv["ENDEAVOR_TASKS_BACKEND_URL"], conf.Tasks.BackendURL)
+	require.Equal(t, time.Second, conf.Tasks.TaskInterval)
 	require.Equal(t, 1, conf.Tasks.NumWorkers)
 }
 
