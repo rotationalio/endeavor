@@ -1,6 +1,7 @@
 package models
 
 import (
+	"database/sql"
 	"time"
 
 	"go.rtnl.ai/ulid"
@@ -16,4 +17,12 @@ type BaseModel struct {
 // Scanner is an interface for scanning fields from the database into the Go struct.
 type Scanner interface {
 	Scan(dest ...any) error
+}
+
+// Convert a string into a sql.NullString for database storage.
+func NullString(s string) sql.NullString {
+	if s == "" {
+		return sql.NullString{}
+	}
+	return sql.NullString{String: s, Valid: true}
 }

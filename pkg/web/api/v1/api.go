@@ -11,6 +11,13 @@ type Client interface {
 	// Status
 	Status(context.Context) (*StatusReply, error)
 
+	// Models
+	ListModels(context.Context, *ModelListQuery) (*ModelList, error)
+	GetModel(context.Context, ulid.ULID) (*Model, error)
+	CreateModel(context.Context, *Model) (*Model, error)
+	UpdateModel(context.Context, *Model) (*Model, error)
+	DeleteModel(context.Context, ulid.ULID) error
+
 	// Experiments
 	ListExperiments(context.Context) (*ExperimentList, error)
 	GetExperiment(context.Context, ulid.ULID) (*Experiment, error)

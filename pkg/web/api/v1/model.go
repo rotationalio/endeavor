@@ -1,6 +1,7 @@
 package api
 
 import (
+	"net/url"
 	"time"
 
 	"github.com/rotationalio/endeavor/pkg/store/models"
@@ -12,11 +13,21 @@ type Model struct {
 	Name          string    `json:"name"`
 	Description   string    `json:"description"`
 	Provider      string    `json:"provider"`
-	NumParameters string    `json:"num_parameters"`
-	VocabSize     string    `json:"vocab_size"`
-	ContextSize   string    `json:"context_size"`
+	Endpoint      string    `json:"endpoint,omitempty"`
+	NumParameters string    `json:"num_parameters,omitempty"`
+	VocabSize     string    `json:"vocab_size,omitempty"`
+	ContextSize   string    `json:"context_size,omitempty"`
 	Created       time.Time `json:"created,omitempty"`
 	Modified      time.Time `json:"modified,omitempty"`
+}
+
+type ModelList struct {
+	Page   *ModelListQuery `json:"page"`
+	Models []*Model        `json:"models"`
+}
+
+type ModelListQuery struct {
+	PageQuery
 }
 
 func NewModel(m *models.Model) *Model {
@@ -25,12 +36,90 @@ func NewModel(m *models.Model) *Model {
 		Name:          m.Name,
 		Description:   m.Description,
 		Provider:      m.Provider,
+		Endpoint:      m.Endpoint.String,
 		NumParameters: m.NumParameters.String,
 		VocabSize:     m.VocabSize.String,
 		ContextSize:   m.ContextSize.String,
 		Created:       m.Created,
 		Modified:      m.Modified,
 	}
+}
+
+func NewModelList(page *models.ModelPage) (out *ModelList, err error) {
+	out = &ModelList{
+		Models: make([]*Model, 0, len(page.Models)),
+	}
+
+	if page.PrevPage != nil {
+		out.Page = &ModelListQuery{
+			PageQuery: PageQuery{},
+		}
+
+		if out.Page.NextPageToken, err = page.PrevPage.Token(); err != nil {
+			return nil, err
+		}
+	}
+
+	for _, m := range page.Models {
+		out.Models = append(out.Models, NewModel(m))
+	}
+
+	return out, nil
+}
+
+// Convert the API type to the database model
+func (m *Model) Model() *models.Model {
+	return &models.Model{
+		BaseModel: models.BaseModel{
+			ID:       m.ID,
+			Created:  m.Created,
+			Modified: m.Modified,
+		},
+		Name:          m.Name,
+		Description:   m.Description,
+		Provider:      m.Provider,
+		Endpoint:      models.NullString(m.Endpoint),
+		NumParameters: models.NullString(m.NumParameters),
+		VocabSize:     models.NullString(m.VocabSize),
+		ContextSize:   models.NullString(m.ContextSize),
+	}
+}
+
+// Validate a model
+func (m *Model) Validate(create bool) (err error) {
+	if create && !m.ID.IsZero() {
+		err = ValidationError(err, ReadOnlyField("id"))
+	}
+
+	if m.Name == "" {
+		err = ValidationError(err, MissingField("name"))
+	}
+
+	if m.Description == "" {
+		err = ValidationError(err, MissingField("description"))
+	}
+
+	if m.Provider == "" {
+		err = ValidationError(err, MissingField("provider"))
+	}
+
+	// Should be able to parse endpoint if provided
+	if m.Endpoint != "" {
+		// TODO: This is a pretty permissive check, what endpoint formats are valid?
+		if _, verr := url.Parse(m.Endpoint); verr != nil {
+			err = ValidationError(err, IncorrectField("endpoint", verr.Error()))
+		}
+	}
+
+	return err
+}
+
+func (q *ModelListQuery) Cursor() (cursor *models.ULIDCursor, err error) {
+	if q.NextPageToken != "" {
+		return models.ParseULIDCursor(q.NextPageToken)
+	}
+
+	return models.NewULIDCursor(ulid.Null, ulid.Null, uint32(q.PageSize)), nil
 }
 
 type ModelResult struct {

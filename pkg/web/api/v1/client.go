@@ -91,6 +91,50 @@ func (s *APIv1) Status(ctx context.Context) (out *StatusReply, err error) {
 	return out, nil
 }
 
+//=========================================================================
+// Model Methods
+//=========================================================================
+
+const modelEP = "/v1/models"
+
+func (s *APIv1) ListModels(ctx context.Context, in *ModelListQuery) (out *ModelList, err error) {
+	if err = s.List(ctx, modelEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateModel(ctx context.Context, in *Model) (out *Model, err error) {
+	if err = s.Create(ctx, modelEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetModel(ctx context.Context, id ulid.ULID) (out *Model, err error) {
+	endpoint, _ := url.JoinPath(modelEP, id.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateModel(ctx context.Context, in *Model) (out *Model, err error) {
+	endpoint, _ := url.JoinPath(modelEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteModel(ctx context.Context, id ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(modelEP, id.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
 //===========================================================================
 // Experiment Methods
 //===========================================================================

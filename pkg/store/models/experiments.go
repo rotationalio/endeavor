@@ -184,6 +184,7 @@ type Model struct {
 	Name          string         // Name of the model
 	Description   string         // Brief description of the model
 	Provider      string         // The provider of the model (e.g. OpenAI, Anthropic)
+	Endpoint      sql.NullString // The endpoint for the model API for custom models
 	NumParameters sql.NullString // String representing the number of parameters in the model
 	VocabSize     sql.NullString // String representing the size of the model's vocabulary
 	ContextSize   sql.NullString // String representing the context size of the model
@@ -195,6 +196,7 @@ func (m *Model) Scan(scanner Scanner) error {
 		&m.Name,
 		&m.Description,
 		&m.Provider,
+		&m.Endpoint,
 		&m.NumParameters,
 		&m.VocabSize,
 		&m.ContextSize,
@@ -209,6 +211,7 @@ func (m *Model) Params() []any {
 		sql.Named("name", m.Name),
 		sql.Named("description", m.Description),
 		sql.Named("provider", m.Provider),
+		sql.Named("endpoint", m.Endpoint),
 		sql.Named("num_parameters", m.NumParameters),
 		sql.Named("vocab_size", m.VocabSize),
 		sql.Named("context_size", m.ContextSize),

@@ -42,9 +42,9 @@ INSERT INTO runs (id, task_id, status, created, modified) VALUES
 ;
 
 -- Models
-INSERT INTO models (id, name, description, provider, num_parameters, vocab_size, context_size, created, modified) VALUES
-(x'01972313ec9ed6314092481f2ecab12e', 'Gemini', 'A large language model by Google', 'Google', '1.5B', '250K', '4096', '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
-(x'01972313ec9e9c04effcfae17cc01427', 'Claude', 'A large language model by Anthropic', 'Anthropic', '1.3B', '200K', '2048', '2023-10-01 00:00:00', '2023-10-01 00:00:00')
+INSERT INTO models (id, name, description, provider, endpoint, num_parameters, vocab_size, context_size, created, modified) VALUES
+(x'01972313ec9ed6314092481f2ecab12e', 'Gemini', 'A large language model by Google', 'Google', 'https://generativelanguage.googleapis.com/v1beta1/models/gemini-2.0-flash:generateContent', '1.5B', '250K', '4096', '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
+(x'01972313ec9e9c04effcfae17cc01427', 'Claude', 'A large language model by Anthropic', 'Anthropic', 'https://api.anthropic.com/v1/messages', '1.3B', '200K', '2048', '2023-10-01 00:00:00', '2023-10-01 00:00:00')
 ;
 
 -- Model results

@@ -15,6 +15,11 @@ type RunPage struct {
 	Runs     []*Run
 }
 
+type ModelPage struct {
+	PrevPage *ULIDCursor
+	Models   []*Model
+}
+
 type ModelResultPage struct {
 	PrevPage     *ULIDCursor
 	ModelResults []*ModelResult

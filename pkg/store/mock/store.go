@@ -14,6 +14,7 @@ import (
 // Store implements the store.Store interface implemented as an in-memory mock
 // interface for testing and development purposes.
 type Store struct {
+	models          map[ulid.ULID]*models.Model
 	experiments     map[ulid.ULID]*models.Experiment
 	tasks           map[ulid.ULID]*models.Task
 	testCases       map[ulid.ULID]*models.TestCase
@@ -28,6 +29,7 @@ type Store struct {
 
 func Open(uri *dsn.DSN) (*Store, error) {
 	store := &Store{
+		models:          make(map[ulid.ULID]*models.Model),
 		experiments:     make(map[ulid.ULID]*models.Experiment),
 		tasks:           make(map[ulid.ULID]*models.Task),
 		testCases:       make(map[ulid.ULID]*models.TestCase),
@@ -44,7 +46,14 @@ func (s *Store) Close() error {
 }
 
 func (s *Store) Reset() {
+	s.models = make(map[ulid.ULID]*models.Model)
 	s.experiments = make(map[ulid.ULID]*models.Experiment)
+	s.tasks = make(map[ulid.ULID]*models.Task)
+	s.testCases = make(map[ulid.ULID]*models.TestCase)
+	s.promptTemplates = make(map[ulid.ULID]*models.PromptTemplate)
+	s.runs = make(map[ulid.ULID]*models.Run)
+	s.modelResults = make(map[ulid.ULID]*models.ModelResult)
+	s.metrics = make(map[ulid.ULID]*models.Metric)
 }
 
 func (s *Store) SetGetRunArtifacts(fn func(context.Context, ulid.ULID, []ulid.ULID, []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error)) {
@@ -53,6 +62,10 @@ func (s *Store) SetGetRunArtifacts(fn func(context.Context, ulid.ULID, []ulid.UL
 
 func (s *Store) SetRunFixture(run *models.Run) {
 	s.runs[run.ID] = run
+}
+
+func (s *Store) SetModelFixture(model *models.Model) {
+	s.models[model.ID] = model
 }
 
 func (s *Store) SetExperimentFixture(experiment *models.Experiment) {
@@ -73,6 +86,82 @@ func (s *Store) SetPromptTemplateFixture(promptTemplate *models.PromptTemplate) 
 
 func (s *Store) SetMetricFixture(metric *models.Metric) {
 	s.metrics[metric.ID] = metric
+}
+
+func (s *Store) CreateModel(ctx context.Context, model *models.Model) error {
+	if model == nil {
+		return nil
+	}
+	model.ID = ulid.Make()
+	s.models[model.ID] = model
+	return nil
+}
+
+func (s *Store) GetModel(ctx context.Context, id ulid.ULID) (*models.Model, error) {
+	if model, exists := s.models[id]; exists {
+		return model, nil
+	}
+	return nil, errors.ErrNotFound
+}
+
+func (s *Store) ListModels(ctx context.Context, prevPage *models.ULIDCursor) (*models.ModelPage, error) {
+	modelsList := make([]*models.Model, 0, len(s.models))
+	for _, model := range s.models {
+		modelsList = append(modelsList, model)
+	}
+
+	// Sort by ID for consistent pagination
+	sort.Slice(modelsList, func(i, j int) bool {
+		return modelsList[i].ID.Compare(modelsList[j].ID) < 0
+	})
+
+	// Handle pagination
+	var page []*models.Model
+	endID := prevPage.EndIndex
+	start := 0
+	if !endID.IsZero() {
+		for i, model := range modelsList {
+			if model.ID.Compare(prevPage.StartIndex) >= 0 {
+				start = i + 1
+				break
+			}
+		}
+	}
+	if len(modelsList) > int(prevPage.PageSize()) {
+		page = modelsList[start : start+int(prevPage.PageSize())]
+	} else {
+		page = modelsList[start:]
+	}
+	out := &models.ModelPage{
+		Models: page,
+	}
+	if len(page) > 0 && start+int(prevPage.PageSize()) < len(modelsList) {
+		out.PrevPage = models.NewULIDCursor(
+			page[0].ID,
+			page[len(page)-1].ID,
+			prevPage.PageSize(),
+		)
+	}
+	return out, nil
+}
+
+func (s *Store) UpdateModel(ctx context.Context, model *models.Model) error {
+	if model == nil {
+		return nil
+	}
+	if _, exists := s.models[model.ID]; !exists {
+		return errors.ErrNotFound
+	}
+	s.models[model.ID] = model
+	return nil
+}
+
+func (s *Store) DeleteModel(ctx context.Context, id ulid.ULID) error {
+	if _, exists := s.models[id]; !exists {
+		return errors.ErrNotFound
+	}
+	delete(s.models, id)
+	return nil
 }
 
 func (s *Store) CreateExperiment(ctx context.Context, experiment *models.Experiment) error {
