@@ -406,6 +406,10 @@ func (t *Transaction) ListModelResults(ctx context.Context, runID, classID ulid.
 	return listModelResults(t.tx, runID, classID, page)
 }
 
+func (t *Transaction) ListRunningModelResults(ctx context.Context) ([]*models.ModelResult, error) {
+	return listRunningModelResults(t.tx)
+}
+
 func (t *Transaction) GetModelResult(ctx context.Context, id ulid.ULID) (*models.ModelResult, error) {
 	return getModelResult(t.tx, id)
 }

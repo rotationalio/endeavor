@@ -12,16 +12,6 @@ type CeleryBackend struct {
 	results map[string]any
 }
 
-func New(results map[string]any) (*gocelery.CeleryClient, error) {
-	return gocelery.NewCeleryClient(
-		&CeleryBroker{},
-		&CeleryBackend{
-			results: results,
-		},
-		1,
-	)
-}
-
 func NewBroker() gocelery.CeleryBroker {
 	return &CeleryBroker{}
 }

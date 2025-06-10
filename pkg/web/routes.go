@@ -116,6 +116,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			runs.GET("/:id", s.GetRun)
 			runs.DELETE("/:id", s.DeleteRun)
+			runs.GET("/:id/results", s.ListModelResults)
 		}
 	}
 

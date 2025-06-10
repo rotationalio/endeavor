@@ -4,6 +4,7 @@ import (
 	"context"
 	"sort"
 
+	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/rotationalio/endeavor/pkg/store/dsn"
 	"github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
@@ -351,6 +352,19 @@ func (s *Store) CreateRun(ctx context.Context, run *models.Run) error {
 	}
 	run.ID = ulid.Make()
 	s.runs[run.ID] = run
+
+	// Create model results for the run
+	results, err := run.Results()
+	if err != nil {
+		return err
+	}
+
+	for _, result := range results {
+		result.ID = ulid.Make()
+		result.SetRun(run)
+		s.modelResults[result.ID] = result
+	}
+
 	return nil
 }
 
@@ -452,7 +466,9 @@ func (s *Store) GetModelResult(ctx context.Context, id ulid.ULID) (*models.Model
 func (s *Store) ListModelResults(ctx context.Context, runID, classID ulid.ULID, prevPage *models.ULIDCursor) (*models.ModelResultPage, error) {
 	modelResults := make([]*models.ModelResult, 0, len(s.modelResults))
 	for _, result := range s.modelResults {
-		if result.RunID.Compare(runID) == 0 && result.ClassID.Compare(classID) == 0 {
+		if !result.ClassID.IsZero() && result.RunID.Compare(runID) == 0 && result.ClassID.Compare(classID) == 0 {
+			modelResults = append(modelResults, result)
+		} else if result.RunID.Compare(runID) == 0 {
 			modelResults = append(modelResults, result)
 		}
 	}
@@ -493,6 +509,16 @@ func (s *Store) ListModelResults(ctx context.Context, runID, classID ulid.ULID, 
 	}
 
 	return out, nil
+}
+
+func (s *Store) ListRunningModelResults(ctx context.Context) ([]*models.ModelResult, error) {
+	modelResults := make([]*models.ModelResult, 0, len(s.modelResults))
+	for _, result := range s.modelResults {
+		if result.Status == enum.TaskStatusRunning {
+			modelResults = append(modelResults, result)
+		}
+	}
+	return modelResults, nil
 }
 
 func (s *Store) UpdateModelResult(ctx context.Context, result *models.ModelResult) error {

@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gocelery/gocelery"
 	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/rotationalio/endeavor/pkg/store"
+	"github.com/rotationalio/endeavor/pkg/tasks"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog/log"
@@ -21,15 +21,17 @@ import (
 // A Server that implements the Endeavor interface
 type Server struct {
 	sync.RWMutex
-	conf    config.Config
-	store   store.Store
-	srv     *http.Server
-	router  *gin.Engine
-	tasks   *gocelery.CeleryClient
-	url     *url.URL
-	started time.Time
-	healthy bool
-	ready   bool
+	conf      config.Config
+	store     store.Store
+	srv       *http.Server
+	router    *gin.Engine
+	tasks     tasks.AsyncTaskClient
+	tasksWg   *sync.WaitGroup
+	stopTasks chan struct{}
+	url       *url.URL
+	started   time.Time
+	healthy   bool
+	ready     bool
 }
 
 // Serve the compliance and administrative user interfaces in its own go routine.
@@ -53,8 +55,13 @@ func (s *Server) Serve(errc chan<- error) (err error) {
 	s.SetStatus(true, true)
 	s.started = time.Now()
 
+	// Start the async task manager
+	s.StartTaskManager()
+
 	// Listen for HTTP requests and handle them.
 	go func() {
+		defer s.StopTaskManager()
+
 		// Make sure we don't use the external err to avoid data races.
 		if serr := s.serve(sock); !errors.Is(serr, http.ErrServerClosed) {
 			errc <- serr

@@ -3,7 +3,9 @@ package web_test
 import (
 	"net/http"
 	"testing"
+	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/rotationalio/endeavor/pkg/store"
 	"github.com/rotationalio/endeavor/pkg/tasks"
@@ -13,15 +15,11 @@ import (
 
 func TestServerEnabled(t *testing.T) {
 	store, _ := store.Open("mock:///")
-	cc, _ := tasks.New(config.TaskConfig{
-		BrokerURL:  "mock://",
-		BackendURL: "mock://",
-		NumWorkers: 1,
-	})
 
 	t.Run("TestAPIEnabled", func(t *testing.T) {
 		// Test case when API is enabled
 		conf := config.Config{
+			Mode: gin.TestMode,
 			Web: config.WebConfig{
 				Enabled:    true,
 				APIEnabled: true,
@@ -29,9 +27,20 @@ func TestServerEnabled(t *testing.T) {
 				BindAddr:   ":8080",
 				Origin:     "http://localhost:8080",
 			},
+			Tasks: config.TaskConfig{
+				AppName:      "endeavor",
+				BrokerURL:    "mock://",
+				BackendURL:   "mock://",
+				NumWorkers:   1,
+				TaskInterval: 100 * time.Millisecond,
+			},
 		}
+		require.NoError(t, conf.Validate(), "config should be valid")
 
-		server, err := web.New(conf, store, cc)
+		tc, err := tasks.New(conf.Tasks)
+		require.NoError(t, err, "could not create task client")
+
+		server, err := web.New(conf, store, tc)
 		require.NoError(t, err, "could not create web server")
 
 		err = server.Serve(nil)
