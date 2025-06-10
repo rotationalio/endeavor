@@ -180,6 +180,7 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 					result := &models.ModelResult{
 						ClassID:     classID,
 						ModelParams: params,
+						Status:      enum.TaskStatusRunning,
 					}
 					if result.RenderedPrompt, err = template.Render(testCase.Inputs); err != nil {
 						return nil, err

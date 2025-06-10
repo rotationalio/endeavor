@@ -4,36 +4,68 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"sync"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/endeavor/pkg/enum"
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
 	"github.com/rs/zerolog/log"
 )
 
-func (s *Server) RunTaskManager(stop <-chan struct{}) {
+func (s *Server) StartTaskManager() {
+	if s.tasksWg != nil {
+		return
+	}
+
 	// Start a goroutine to periodically sync model results
 	// TODO: We will likely want a full-featured task manager for managing async tasks
 	// such as sending emails.
-	go func() {
-		ticker := time.NewTicker(s.conf.Tasks.TaskInterval)
+	s.stopTasks = make(chan struct{})
+	s.tasksWg = &sync.WaitGroup{}
+	s.tasksWg.Add(1)
 
+	go func() {
+		defer s.tasksWg.Done()
+
+		ticker := time.NewTicker(s.conf.Tasks.TaskInterval)
 		for {
 			select {
 			case <-ticker.C:
 				if err := s.syncModelResults(); err != nil {
 					log.Error().Err(err).Msg("failed to sync model results")
 				}
-			case <-stop:
+			case <-s.stopTasks:
 				log.Info().Msg("task manager shutting down")
+
 				// Clean up async results before shutdown
 				if err := s.syncModelResults(); err != nil {
 					log.Error().Err(err).Msg("failed to sync model results on shutdown")
 				}
+				return
 			}
 		}
 	}()
+}
+
+func (s *Server) StopTaskManager() {
+	if s.stopTasks != nil && s.tasksWg != nil {
+		s.stopTasks <- struct{}{}
+		s.tasksWg.Wait()
+		s.tasksWg = nil
+		s.stopTasks = nil
+	}
+}
+
+func (s *Server) ResetTaskManager() {
+	if s.conf.Mode == gin.TestMode {
+		if s.tasksWg == nil {
+			s.StartTaskManager()
+		}
+	} else {
+		log.Fatal().Msg("cannot reset task manager in non-test mode")
+	}
 }
 
 // This method iterates over model results in the database and checks on the status of

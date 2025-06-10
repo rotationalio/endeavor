@@ -18,7 +18,6 @@ func TestGenerateText(t *testing.T) {
 		AppName:    "launchpad",
 		BrokerURL:  "amqp://endeavor:endeavor@localhost:5672/endeavor",
 		BackendURL: "redis://localhost:6379/0",
-		NumWorkers: 1,
 	}
 	require.NoError(t, config.Validate(), "task config should be valid")
 

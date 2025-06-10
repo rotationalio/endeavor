@@ -40,8 +40,10 @@ services:
       - ENDEAVOR_MODE=debug
       - ENDEAVOR_LOG_LEVEL=debug
       - ENDEAVOR_DATABASE_URL=sqlite3:////data/endeavor.db
+      - ENDEAVOR_TASKS_APP_NAME=launchpad
       - ENDEAVOR_TASKS_BROKER_URL=amqp://endeavor:endeavor@rabbitmq:5672/endeavor
       - ENDEAVOR_TASKS_BACKEND_URL=redis://redis:6379/0
+      - ENDEAVOR_TASKS_TASK_INTERVAL=10s
       - ENDEAVOR_WEB_ENABLED=true
       - ENDEAVOR_WEB_BIND_ADDR=:8000
       - ENDEAVOR_WEB_ORIGIN=http://localhost:8000

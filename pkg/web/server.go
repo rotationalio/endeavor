@@ -26,6 +26,7 @@ type Server struct {
 	srv       *http.Server
 	router    *gin.Engine
 	tasks     tasks.AsyncTaskClient
+	tasksWg   *sync.WaitGroup
 	stopTasks chan struct{}
 	url       *url.URL
 	started   time.Time
@@ -55,40 +56,22 @@ func (s *Server) Serve(errc chan<- error) (err error) {
 	s.started = time.Now()
 
 	// Start the async task manager
-	s.RunTaskManager(s.stopTasks)
+	s.StartTaskManager()
 
 	// Listen for HTTP requests and handle them.
 	go func() {
+		defer s.StopTaskManager()
+
 		// Make sure we don't use the external err to avoid data races.
 		if serr := s.serve(sock); !errors.Is(serr, http.ErrServerClosed) {
 			errc <- serr
 		}
-
-		s.StopTaskManager()
 	}()
 
 	log.Info().
 		Str("url", s.URL()).
 		Msg("endeavor server started")
 	return nil
-}
-
-func (s *Server) StopTaskManager() {
-	if s.stopTasks != nil {
-		close(s.stopTasks)
-		s.stopTasks = nil
-	}
-}
-
-func (s *Server) ResetTaskManager() {
-	if s.conf.Mode == gin.TestMode {
-		if s.stopTasks != nil {
-			close(s.stopTasks)
-		}
-		s.stopTasks = make(chan struct{})
-	} else {
-		log.Fatal().Msg("cannot reset task manager in non-test mode")
-	}
 }
 
 // ServeTLS if a tls configuration is provided, otherwise Serve.

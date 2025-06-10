@@ -31,6 +31,9 @@ type Client interface {
 	CreateRun(context.Context, ulid.ULID, *CreateRunRequest) (*Run, error)
 	UpdateRun(context.Context, *Run) (*Run, error)
 	DeleteRun(context.Context, ulid.ULID) error
+
+	// Model Results
+	ListModelResults(context.Context, ulid.ULID, *ModelResultListQuery) (*ModelResultList, error)
 }
 
 // Reply contains standard fields for generic API replies.

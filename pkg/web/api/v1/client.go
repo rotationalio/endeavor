@@ -230,6 +230,20 @@ func (s *APIv1) DeleteRun(ctx context.Context, runID ulid.ULID) (err error) {
 }
 
 //===========================================================================
+// Model Result Methods
+//===========================================================================
+
+const modelResultEP = "results"
+
+func (s *APIv1) ListModelResults(ctx context.Context, runID ulid.ULID, in *ModelResultListQuery) (out *ModelResultList, err error) {
+	endpoint, _ := url.JoinPath("/v1/runs", runID.String(), modelResultEP)
+	if err = s.List(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+//===========================================================================
 // REST Resource Methods
 //===========================================================================
 

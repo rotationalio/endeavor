@@ -82,6 +82,7 @@ func (s *serverTestSuite) SetupSuite() {
 
 	var err error
 	s.conf = config.Config{
+		Mode: gin.TestMode,
 		Web: config.WebConfig{
 			Enabled:    true,
 			BindAddr:   ":8080",
