@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS task_templates (
 CREATE TABLE IF NOT EXISTS prompt_templates (
     id TEXT PRIMARY KEY,
     task_id TEXT NOT NULL,
+    name TEXT NOT NULL,
     messages BLOB,
     created DATETIME DEFAULT CURRENT_TIMESTAMP,
     modified DATETIME DEFAULT CURRENT_TIMESTAMP,

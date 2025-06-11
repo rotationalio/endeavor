@@ -135,7 +135,7 @@ type PromptTemplateStore interface {
 	GetPromptTemplate(ctx context.Context, id ulid.ULID) (*models.PromptTemplate, error)
 
 	// List all prompt templates in the store.
-	ListPromptTemplates(ctx context.Context, task *models.Task) error
+	ListPromptTemplates(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (*models.PromptTemplatePage, error)
 
 	// Update an existing prompt template in the store.
 	UpdatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error

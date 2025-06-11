@@ -14,13 +14,19 @@ import (
 
 type PromptTemplate struct {
 	ID       ulid.ULID          `json:"id,omitempty"`
+	Name     string             `json:"name"`
 	Messages []*MessageTemplate `json:"messages"`
 	Created  time.Time          `json:"created,omitempty"`
 	Modified time.Time          `json:"modified,omitempty"`
 }
 
 type PromptTemplateList struct {
-	PromptTemplates []*PromptTemplate `json:"prompt_templates"`
+	Page            *PromptTemplateListQuery `json:"page,omitempty"`
+	PromptTemplates []*PromptTemplate        `json:"prompt_templates"`
+}
+
+type PromptTemplateListQuery struct {
+	PageQuery
 }
 
 type MessageTemplate struct {
@@ -35,6 +41,7 @@ type MessageTemplate struct {
 func NewPromptTemplate(t *models.PromptTemplate) (prompt *PromptTemplate, err error) {
 	prompt = &PromptTemplate{
 		ID:       t.ID,
+		Name:     t.Name,
 		Messages: NewMessageTemplateList(t.Messages),
 		Created:  t.Created,
 		Modified: t.Modified,
@@ -42,12 +49,22 @@ func NewPromptTemplate(t *models.PromptTemplate) (prompt *PromptTemplate, err er
 	return prompt, nil
 }
 
-func NewPromptTemplateList(pt []*models.PromptTemplate) (out *PromptTemplateList, err error) {
+func NewPromptTemplateList(page *models.PromptTemplatePage) (out *PromptTemplateList, err error) {
 	out = &PromptTemplateList{
-		PromptTemplates: make([]*PromptTemplate, 0, len(pt)),
+		PromptTemplates: make([]*PromptTemplate, 0, len(page.PromptTemplates)),
 	}
 
-	for _, t := range pt {
+	if page.PrevPage != nil {
+		out.Page = &PromptTemplateListQuery{
+			PageQuery: PageQuery{},
+		}
+
+		if out.Page.NextPageToken, err = page.PrevPage.Token(); err != nil {
+			return nil, err
+		}
+	}
+
+	for _, t := range page.PromptTemplates {
 		var prompt *PromptTemplate
 		if prompt, err = NewPromptTemplate(t); err != nil {
 			return nil, err
@@ -172,12 +189,16 @@ func (p *PromptTemplate) Model() (model *models.PromptTemplate, err error) {
 }
 
 func (p *PromptTemplate) Validate(create bool) (err error) {
+	if p.Name == "" {
+		err = ValidationError(err, MissingField("name"))
+	}
+
 	if len(p.Messages) == 0 {
 		err = ValidationError(err, MissingField("messages"))
 	}
 
 	for i, m := range p.Messages {
-		if verr := m.Validate(create); err != nil {
+		if verr := m.Validate(create); verr != nil {
 			err = ValidationError(err, IncorrectFieldAtIndex("messages", i, verr.Error()))
 		}
 	}
@@ -204,4 +225,12 @@ func (p *PromptTemplate) Render(data map[string]any) (s string, err error) {
 	}
 
 	return sb.String(), nil
+}
+
+func (q *PromptTemplateListQuery) Cursor() (cursor *models.ULIDCursor, err error) {
+	if q.NextPageToken != "" {
+		return models.ParseULIDCursor(q.NextPageToken)
+	}
+
+	return models.NewULIDCursor(ulid.Null, ulid.Null, uint32(q.PageSize)), nil
 }

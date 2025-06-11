@@ -15,6 +15,11 @@ type RunPage struct {
 	Runs     []*Run
 }
 
+type PromptTemplatePage struct {
+	PrevPage        *ULIDCursor
+	PromptTemplates []*PromptTemplate
+}
+
 type ModelPage struct {
 	PrevPage *ULIDCursor
 	Models   []*Model

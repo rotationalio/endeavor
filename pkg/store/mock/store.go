@@ -364,18 +364,47 @@ func (s *Store) UpdatePromptTemplate(ctx context.Context, template *models.Promp
 	return nil
 }
 
-func (s *Store) ListPromptTemplates(ctx context.Context, task *models.Task) error {
-	if task == nil {
-		return errors.ErrNotFound
-	}
+func (s *Store) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (out *models.PromptTemplatePage, err error) {
 	promptTemplates := make([]*models.PromptTemplate, 0, len(s.promptTemplates))
 	for _, template := range s.promptTemplates {
-		if template.TaskID == task.ID {
+		if template.TaskID.Compare(taskID) == 0 {
 			promptTemplates = append(promptTemplates, template)
 		}
 	}
-	task.SetPromptTemplates(promptTemplates)
-	return nil
+
+	// Sort by ID for consistent pagination
+	sort.Slice(promptTemplates, func(i, j int) bool {
+		return promptTemplates[i].ID.Compare(promptTemplates[j].ID) < 0
+	})
+
+	// Handle pagination
+	var page []*models.PromptTemplate
+	start := 0
+	if prevPage != nil && !prevPage.EndIndex.IsZero() {
+		for i, template := range promptTemplates {
+			if template.ID.Compare(prevPage.StartIndex) >= 0 {
+				start = i + 1
+				break
+			}
+		}
+	}
+
+	if prevPage != nil && len(promptTemplates) > int(prevPage.PageSize()) {
+		page = promptTemplates[start : start+int(prevPage.PageSize())]
+	} else {
+		page = promptTemplates[start:]
+	}
+	out = &models.PromptTemplatePage{
+		PromptTemplates: page,
+	}
+	if prevPage != nil && len(page) > 0 && start+int(prevPage.PageSize()) < len(promptTemplates) {
+		out.PrevPage = models.NewULIDCursor(
+			page[0].ID,
+			page[len(page)-1].ID,
+			prevPage.PageSize(),
+		)
+	}
+	return out, nil
 }
 
 func (s *Store) DeletePromptTemplate(ctx context.Context, id ulid.ULID) error {

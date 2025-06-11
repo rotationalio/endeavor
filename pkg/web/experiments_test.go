@@ -103,6 +103,7 @@ func (s *serverTestSuite) TestCreateExperiment() {
 					Type:        enum.TaskSummarization.String(),
 					PromptTemplates: []*api.PromptTemplate{
 						{
+							Name: "Summarization Prompt",
 							Messages: []*api.MessageTemplate{
 								{
 									Role:    enum.RoleTypeUser.String(),
@@ -252,6 +253,7 @@ func (s *serverTestSuite) TestUpdateExperiment() {
 				Type:        enum.TaskSummarization.String(),
 				PromptTemplates: []*api.PromptTemplate{
 					{
+						Name: "Summarization Prompt",
 						Messages: []*api.MessageTemplate{
 							{
 								Role:    enum.RoleTypeUser.String(),
@@ -289,6 +291,7 @@ func (s *serverTestSuite) TestUpdateExperiment() {
 			},
 		}
 		prompt := &models.PromptTemplate{
+			Name: "Summarization Prompt",
 			Messages: models.MessageTemplateList{
 				{
 					Role:    enum.RoleTypeUser,
