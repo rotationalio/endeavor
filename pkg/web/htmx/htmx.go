@@ -34,6 +34,7 @@ const (
 
 // HTMX Events
 const (
+	ModelCreated       = "model-created"
 	ExperimentCreated  = "experiment-created"
 	ExperimentsUpdated = "experiment-updated"
 	TestCaseCreated    = "test-case-created"

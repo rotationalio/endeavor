@@ -50,8 +50,6 @@ func (s *storeTestSuite) TestListTestCases() {
 	})
 
 	s.T().Run("MultiplePages", func(t *testing.T) {
-		require.True("01JWE8PTNGQ2J32VWK7DZ2HRQQ" < "01JWE8QTV3245TNJ60GXSH557H")
-
 		// List test cases, one per page
 		taskID := mustParseHexULID("0196fdc845bafc32e823c58472016a4d")
 		cursor := models.NewULIDCursor(ulid.Null, ulid.Null, 1)

@@ -78,6 +78,16 @@ func (s *Server) setupRoutes() (err error) {
 		// Status/Heartbeat endpoint
 		v1.GET("/status", s.Status)
 
+		// Models endpoint
+		models := v1.Group("/models")
+		{
+			models.GET("/", s.ListModels)
+			models.POST("/", s.CreateModel)
+			models.GET("/:id", s.GetModel)
+			models.PUT("/:id", s.UpdateModel)
+			models.DELETE("/:id", s.DeleteModel)
+		}
+
 		// Experiments endpoint
 		experiments := v1.Group("/experiments")
 		{

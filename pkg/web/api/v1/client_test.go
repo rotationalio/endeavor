@@ -68,6 +68,91 @@ func TestStatus(t *testing.T) {
 	})
 }
 
+func TestModels(t *testing.T) {
+	t.Run("Get", func(t *testing.T) {
+		fixture := &api.Model{}
+		err := loadFixture("testdata/model.json", fixture)
+		require.NoError(t, err, "could not load model fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/models/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		rep, err := client.GetModel(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute get model request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("List", func(t *testing.T) {
+		fixture := &api.ModelList{}
+		err := loadFixture("testdata/model_list.json", fixture)
+		require.NoError(t, err, "could not load model list fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/models",
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		query := &api.ModelListQuery{}
+		rep, err := client.ListModels(ctx, query)
+		require.NoError(t, err, "could not execute list models request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Create", func(t *testing.T) {
+		fixture := &api.Model{}
+		err := loadFixture("testdata/model.json", fixture)
+		require.NoError(t, err, "could not load model fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPost,
+			expectedPath:   "/v1/models",
+			fixture:        fixture,
+			statusCode:     http.StatusCreated,
+		})
+
+		rep, err := client.CreateModel(ctx, fixture)
+		require.NoError(t, err, "could not execute create model request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Update", func(t *testing.T) {
+		fixture := &api.Model{}
+		err := loadFixture("testdata/model.json", fixture)
+		require.NoError(t, err, "could not load model fixture")
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPut,
+			expectedPath:   "/v1/models/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+		rep, err := client.UpdateModel(ctx, fixture)
+		require.NoError(t, err, "could not execute update model request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Delete", func(t *testing.T) {
+		fixture := &api.Model{}
+		err := loadFixture("testdata/model.json", fixture)
+		require.NoError(t, err, "could not load model fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodDelete,
+			expectedPath:   "/v1/models/" + fixture.ID.String(),
+			fixture:        nil,
+			statusCode:     http.StatusNoContent,
+		})
+
+		err = client.DeleteModel(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute delete model request")
+	})
+}
+
 func TestExperiments(t *testing.T) {
 	t.Run("Get", func(t *testing.T) {
 		fixture := &api.Experiment{}

@@ -86,6 +86,7 @@ CREATE TABLE IF NOT EXISTS models (
     name TEXT NOT NULL,
     description TEXT NOT NULL,
     provider TEXT NOT NULL,
+    endpoint TEXT,
     num_parameters TEXT,
     vocab_size TEXT,
     context_size TEXT,

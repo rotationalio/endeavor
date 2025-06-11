@@ -38,6 +38,7 @@ func Open(databaseURL string) (s Store, err error) {
 // SQLite or Postgres to be used based on the preference of the user.
 type Store interface {
 	io.Closer
+	ModelStore
 	ExperimentStore
 	TaskStore
 	TestCaseStore
@@ -52,6 +53,24 @@ var (
 	_ Store = &mock.Store{}
 	_ Store = &sqlite.Store{}
 )
+
+// ModelStore is an interface for storing and retrieving models.
+type ModelStore interface {
+	// Create a new model in the store.
+	CreateModel(ctx context.Context, model *models.Model) error
+
+	// Get a model by its ID.
+	GetModel(ctx context.Context, id ulid.ULID) (*models.Model, error)
+
+	// List all models in the store.
+	ListModels(ctx context.Context, prevPage *models.ULIDCursor) (*models.ModelPage, error)
+
+	// Update an existing model in the store.
+	UpdateModel(ctx context.Context, model *models.Model) error
+
+	// Delete a model by its ID.
+	DeleteModel(ctx context.Context, id ulid.ULID) error
+}
 
 // ExperimentStore is an interface for storing and retrieving experiments.
 type ExperimentStore interface {
