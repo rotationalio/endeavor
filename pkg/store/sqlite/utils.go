@@ -60,7 +60,13 @@ func makePaginated(baseSQL, idColumn string, page *models.ULIDCursor, params ...
 	pageParams = append(pageParams, params...)
 
 	if !page.EndIndex.IsZero() {
-		pagedSQL = baseSQL + " AND " + idColumn + " > :end_index"
+		// Ensure there is a WHERE clause to add the pagination condition
+		if !strings.Contains(baseSQL, "WHERE") {
+			baseSQL += " WHERE "
+		} else {
+			baseSQL += " AND "
+		}
+		pagedSQL = baseSQL + idColumn + " > :end_index"
 		pageParams = append(params, sql.Named("end_index", page.EndIndex))
 	} else {
 		pagedSQL = baseSQL

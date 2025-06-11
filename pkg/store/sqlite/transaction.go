@@ -55,6 +55,38 @@ func (t *Transaction) Close() error {
 }
 
 //============================================================================
+// Model methods
+//============================================================================
+
+func (t *Transaction) ListModels(ctx context.Context, prevPage *models.ULIDCursor) (out *models.ModelPage, err error) {
+	return listModels(t.tx, prevPage)
+}
+
+func (t *Transaction) GetModel(ctx context.Context, id ulid.ULID) (*models.Model, error) {
+	return getModel(t.tx, id)
+}
+
+func (t *Transaction) CreateModel(ctx context.Context, model *models.Model) error {
+	if !model.ID.IsZero() {
+		return errors.ErrIDOnCreate
+	}
+
+	model.ID = ulid.Make()
+	model.Created = time.Now()
+	model.Modified = model.Created
+	return createModel(t.tx, model)
+}
+
+func (t *Transaction) UpdateModel(ctx context.Context, model *models.Model) error {
+	model.Modified = time.Now()
+	return updateModel(t.tx, model)
+}
+
+func (t *Transaction) DeleteModel(ctx context.Context, id ulid.ULID) error {
+	return deleteModel(t.tx, id)
+}
+
+//============================================================================
 // Experiment methods
 //============================================================================
 
