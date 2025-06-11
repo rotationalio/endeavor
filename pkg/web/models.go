@@ -186,7 +186,7 @@ func (s *Server) UpdateModel(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/models/detail.html",
+		HTMLName: "partials/models/update.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
