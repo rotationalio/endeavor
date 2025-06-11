@@ -20,7 +20,12 @@ type PromptTemplate struct {
 }
 
 type PromptTemplateList struct {
-	PromptTemplates []*PromptTemplate `json:"prompt_templates"`
+	Page            *PromptTemplateListQuery `json:"page,omitempty"`
+	PromptTemplates []*PromptTemplate        `json:"prompt_templates"`
+}
+
+type PromptTemplateListQuery struct {
+	PageQuery
 }
 
 type MessageTemplate struct {
@@ -42,12 +47,22 @@ func NewPromptTemplate(t *models.PromptTemplate) (prompt *PromptTemplate, err er
 	return prompt, nil
 }
 
-func NewPromptTemplateList(pt []*models.PromptTemplate) (out *PromptTemplateList, err error) {
+func NewPromptTemplateList(page *models.PromptTemplatePage) (out *PromptTemplateList, err error) {
 	out = &PromptTemplateList{
-		PromptTemplates: make([]*PromptTemplate, 0, len(pt)),
+		PromptTemplates: make([]*PromptTemplate, 0, len(page.PromptTemplates)),
 	}
 
-	for _, t := range pt {
+	if page.PrevPage != nil {
+		out.Page = &PromptTemplateListQuery{
+			PageQuery: PageQuery{},
+		}
+
+		if out.Page.NextPageToken, err = page.PrevPage.Token(); err != nil {
+			return nil, err
+		}
+	}
+
+	for _, t := range page.PromptTemplates {
 		var prompt *PromptTemplate
 		if prompt, err = NewPromptTemplate(t); err != nil {
 			return nil, err
@@ -177,7 +192,7 @@ func (p *PromptTemplate) Validate(create bool) (err error) {
 	}
 
 	for i, m := range p.Messages {
-		if verr := m.Validate(create); err != nil {
+		if verr := m.Validate(create); verr != nil {
 			err = ValidationError(err, IncorrectFieldAtIndex("messages", i, verr.Error()))
 		}
 	}
@@ -204,4 +219,12 @@ func (p *PromptTemplate) Render(data map[string]any) (s string, err error) {
 	}
 
 	return sb.String(), nil
+}
+
+func (q *PromptTemplateListQuery) Cursor() (cursor *models.ULIDCursor, err error) {
+	if q.NextPageToken != "" {
+		return models.ParseULIDCursor(q.NextPageToken)
+	}
+
+	return models.NewULIDCursor(ulid.Null, ulid.Null, uint32(q.PageSize)), nil
 }

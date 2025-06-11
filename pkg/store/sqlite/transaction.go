@@ -161,10 +161,12 @@ func (t *Transaction) GetTask(ctx context.Context, id ulid.ULID) (out *models.Ta
 		return nil, err
 	}
 
-	// Retrieve associated prompt templates for this task
-	if err = t.ListPromptTemplates(ctx, out); err != nil {
+	// Retrieve all associated prompt templates for this task
+	var page *models.PromptTemplatePage
+	if page, err = t.ListPromptTemplates(ctx, id, nil); err != nil {
 		return nil, err
 	}
+	out.SetPromptTemplates(page.PromptTemplates)
 
 	// Retrieve associated metrics for this task
 	if err = t.ListMetrics(ctx, out); err != nil {
@@ -270,8 +272,8 @@ func (t *Transaction) DeleteTestCase(ctx context.Context, id ulid.ULID) error {
 // Prompt template methods
 //============================================================================
 
-func (t *Transaction) ListPromptTemplates(ctx context.Context, task *models.Task) (err error) {
-	return listPromptTemplates(t.tx, task)
+func (t *Transaction) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.PromptTemplatePage, error) {
+	return listPromptTemplates(t.tx, taskID, page)
 }
 
 func (t *Transaction) GetMultiplePromptTemplates(ctx context.Context, ids []ulid.ULID) (out []*models.PromptTemplate, err error) {

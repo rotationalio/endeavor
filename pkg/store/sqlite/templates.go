@@ -13,43 +13,62 @@ const listPromptTemplatesSQL = `
 SELECT p.id, p.task_id, p.messages, p.created, p.modified
 FROM prompt_templates p
 WHERE p.task_id = :task_id
-GROUP BY p.id
-ORDER BY p.created DESC
 `
 
-func listPromptTemplates(tx *sql.Tx, task *models.Task) (err error) {
+func listPromptTemplates(tx *sql.Tx, taskID ulid.ULID, prevPage *models.ULIDCursor) (out *models.PromptTemplatePage, err error) {
+	sqlString := listPromptTemplatesSQL
+	sqlParams := []any{sql.Named("task_id", taskID)}
+
+	if prevPage != nil {
+		sqlString, sqlParams = makePaginated(sqlString, "p.id", prevPage, sqlParams...)
+	}
+
 	var rows *sql.Rows
-	if rows, err = tx.Query(listPromptTemplatesSQL, sql.Named("task_id", task.ID)); err != nil {
-		return dbe(err)
+	if rows, err = tx.Query(sqlString, sqlParams...); err != nil {
+		return nil, dbe(err)
 	}
 	defer rows.Close()
 
-	promptTemplates := make([]*models.PromptTemplate, 0)
+	numRows := uint32(0)
+	templates := make([]*models.PromptTemplate, 0)
 	for rows.Next() {
+		// Don't include rows beyond the page size
+		numRows++
+		if prevPage != nil && numRows > prevPage.PageSize() {
+			continue
+		}
+
 		promptTemplate := &models.PromptTemplate{}
 		if err = promptTemplate.Scan(rows); err != nil {
-			return dbe(err)
+			return nil, dbe(err)
 		}
-		promptTemplate.SetTask(task)
-		promptTemplates = append(promptTemplates, promptTemplate)
+		templates = append(templates, promptTemplate)
 	}
 
-	task.SetPromptTemplates(promptTemplates)
-	return nil
+	// Create cursor for the next page
+	out = &models.PromptTemplatePage{
+		PromptTemplates: templates,
+	}
+	if len(templates) > 0 && prevPage != nil && numRows > prevPage.PageSize() {
+		out.PrevPage = models.NewULIDCursor(templates[0].ID, templates[len(templates)-1].ID, prevPage.PageSize())
+	}
+
+	return out, nil
 }
 
-func (s *Store) ListPromptTemplates(ctx context.Context, task *models.Task) (err error) {
+func (s *Store) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (out *models.PromptTemplatePage, err error) {
 	var tx *Transaction
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
-		return err
+		return nil, err
 	}
 	defer tx.Rollback()
 
-	if err = tx.ListPromptTemplates(ctx, task); err != nil {
-		return err
+	if out, err = tx.ListPromptTemplates(ctx, taskID, prevPage); err != nil {
+		return nil, err
 	}
 
-	return tx.Commit()
+	tx.Commit()
+	return out, nil
 }
 
 const getMultiplePromptTemplatesSQL = `

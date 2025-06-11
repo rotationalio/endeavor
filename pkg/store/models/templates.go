@@ -70,7 +70,6 @@ func (p *PromptTemplate) Render(data TemplateArgs) (messages []map[string]string
 // MessageTemplate defines a single message in a conversation-style prompt, templated
 // to support different sets of input variables.
 type MessageTemplate struct {
-	BaseModel
 	Role    enum.RoleType       `json:"role"`    // The role of the message (e.g. user, assistant)
 	Content string              `json:"content"` // The templated content of the message
 	Type    enum.TemplateFormat `json:"type"`    // The format of the message (e.g. f-string, jinja, go)
