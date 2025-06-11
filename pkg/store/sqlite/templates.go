@@ -10,7 +10,7 @@ import (
 )
 
 const listPromptTemplatesSQL = `
-SELECT p.id, p.task_id, p.messages, p.created, p.modified
+SELECT p.id, p.task_id, p.name, p.messages, p.created, p.modified
 FROM prompt_templates p
 WHERE p.task_id = :task_id
 `
@@ -136,8 +136,8 @@ func (s *Store) GetPromptTemplate(ctx context.Context, id ulid.ULID) (promptTemp
 }
 
 const createPromptTemplateSQL = `
-INSERT INTO prompt_templates (id, task_id, messages, created, modified)
-VALUES (:id, :task_id, :messages, :created, :modified)
+INSERT INTO prompt_templates (id, task_id, name, messages, created, modified)
+VALUES (:id, :task_id, :name, :messages, :created, :modified)
 `
 
 func createPromptTemplate(tx *sql.Tx, promptTemplate *models.PromptTemplate) (err error) {
@@ -163,7 +163,7 @@ func (s *Store) CreatePromptTemplate(ctx context.Context, promptTemplate *models
 
 const updatePromptTemplateSQL = `
 UPDATE prompt_templates
-SET messages = :messages, modified = :modified
+SET name = :name, messages = :messages, modified = :modified
 WHERE id = :id
 `
 

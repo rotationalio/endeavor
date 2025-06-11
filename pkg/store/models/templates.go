@@ -26,6 +26,7 @@ type TaskTemplate struct {
 // PromptTemplate is a validated template for rendering prompts.
 type PromptTemplate struct {
 	BaseModel
+	Name     string              // Name of the prompt template
 	TaskID   ulid.ULID           // The ID of the task this prompt belongs to
 	Messages MessageTemplateList // List of messages in the prompt template
 	task     *Task               // The task this prompt belongs to
@@ -35,6 +36,7 @@ func (p *PromptTemplate) Scan(scanner Scanner) error {
 	return scanner.Scan(
 		&p.ID,
 		&p.TaskID,
+		&p.Name,
 		&p.Messages,
 		&p.Created,
 		&p.Modified,
@@ -45,6 +47,7 @@ func (p *PromptTemplate) Params() []any {
 	return []any{
 		sql.Named("id", p.ID),
 		sql.Named("task_id", p.TaskID),
+		sql.Named("name", p.Name),
 		sql.Named("messages", p.Messages),
 		sql.Named("created", p.Created),
 		sql.Named("modified", p.Modified),

@@ -27,6 +27,7 @@ func (s *storeTestSuite) TestListPromptTemplates() {
 		for _, pt := range out.PromptTemplates {
 			require.NotNil(pt, "prompt template should not be nil")
 			require.Equal(taskID, pt.TaskID, "prompt template should belong to the correct task")
+			require.NotEmpty(pt.Name, "prompt template name should not be empty")
 			require.NotEmpty(pt.Messages, "prompt template messages should not be empty")
 		}
 	})

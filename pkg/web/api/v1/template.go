@@ -14,6 +14,7 @@ import (
 
 type PromptTemplate struct {
 	ID       ulid.ULID          `json:"id,omitempty"`
+	Name     string             `json:"name"`
 	Messages []*MessageTemplate `json:"messages"`
 	Created  time.Time          `json:"created,omitempty"`
 	Modified time.Time          `json:"modified,omitempty"`
@@ -40,6 +41,7 @@ type MessageTemplate struct {
 func NewPromptTemplate(t *models.PromptTemplate) (prompt *PromptTemplate, err error) {
 	prompt = &PromptTemplate{
 		ID:       t.ID,
+		Name:     t.Name,
 		Messages: NewMessageTemplateList(t.Messages),
 		Created:  t.Created,
 		Modified: t.Modified,
@@ -187,6 +189,10 @@ func (p *PromptTemplate) Model() (model *models.PromptTemplate, err error) {
 }
 
 func (p *PromptTemplate) Validate(create bool) (err error) {
+	if p.Name == "" {
+		err = ValidationError(err, MissingField("name"))
+	}
+
 	if len(p.Messages) == 0 {
 		err = ValidationError(err, MissingField("messages"))
 	}

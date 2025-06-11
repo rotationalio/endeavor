@@ -23,6 +23,7 @@ func (s *serverTestSuite) TestListPromptTemplates() {
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
 			},
+			Name: "French Translation",
 			Messages: models.MessageTemplateList{
 				{
 					Role:    enum.RoleTypeSystem,
@@ -40,6 +41,7 @@ func (s *serverTestSuite) TestListPromptTemplates() {
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B1"),
 			},
+			Name: "French Translation with Go Template",
 			Messages: models.MessageTemplateList{
 				{
 					Role:    enum.RoleTypeUser,
@@ -136,6 +138,7 @@ func (s *serverTestSuite) TestCreatePromptTemplate() {
 		defer s.resetStore()
 
 		request := &api.PromptTemplate{
+			Name: "French Translation",
 			Messages: []*api.MessageTemplate{
 				{
 					Role:    enum.RoleTypeSystem.String(),
@@ -164,6 +167,7 @@ func (s *serverTestSuite) TestCreatePromptTemplate() {
 
 	s.T().Run("BadTemplate", func(t *testing.T) {
 		request := &api.PromptTemplate{
+			Name: "Invalid Template",
 			Messages: []*api.MessageTemplate{
 				{
 					Role:    enum.RoleTypeSystem.String(),
@@ -193,6 +197,7 @@ func (s *serverTestSuite) TestGetPromptTemplate() {
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B2"),
 			},
+			Name: "French Translation",
 			Messages: models.MessageTemplateList{
 				{
 					Role:    enum.RoleTypeSystem,
@@ -226,6 +231,7 @@ func (s *serverTestSuite) TestUpdatePromptTemplate() {
 	defer cancel()
 
 	update := &api.PromptTemplate{
+		Name: "Updated French Translation",
 		Messages: []*api.MessageTemplate{
 			{
 				Role:    enum.RoleTypeSystem.String(),
@@ -248,6 +254,7 @@ func (s *serverTestSuite) TestUpdatePromptTemplate() {
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B3"),
 			},
+			Name: "French Translation",
 			Messages: models.MessageTemplateList{
 				{
 					Role:    enum.RoleTypeSystem,
@@ -265,7 +272,8 @@ func (s *serverTestSuite) TestUpdatePromptTemplate() {
 		mock.SetPromptTemplateFixture(template)
 
 		updateRequest := &api.PromptTemplate{
-			ID: template.ID,
+			ID:   template.ID,
+			Name: "Updated French Translation",
 			Messages: []*api.MessageTemplate{
 				{
 					Role:    enum.RoleTypeUser.String(),
@@ -307,6 +315,7 @@ func (s *serverTestSuite) TestDeletePromptTemplate() {
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B4"),
 			},
+			Name: "French Translation",
 			Messages: models.MessageTemplateList{
 				{
 					Role:    enum.RoleTypeSystem,
