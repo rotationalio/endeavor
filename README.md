@@ -25,7 +25,17 @@ Self-hosted model support and orchestration integrations coming Summer 2025.
 
 ## Getting Started
 
-> 💡 Setup and usage instructions coming soon as the project scaffolds out.
+Endeavor can be run locally with [docker compose](https://docs.docker.com/compose/). The `docker-compose.yaml` file is configured with different profiles to enable multiple run modes. The most common case is to run the Endeavor studio.
+
+```bash
+$ docker-compose -f docker-compose.yaml --profile studio build
+$ docker-compose -f docker-compose.yaml --profile studio up
+```
+
+Here are the available profiles:
+- `studio`: Runs the full Endeavor studio
+- `launchpad`: Runs the Launchpad inference server and a mock model server (useful for Endeavor UI development)
+- `test`: Runs the Endeavor studio and a mock model server to enable integration testing
 
 ## License
 

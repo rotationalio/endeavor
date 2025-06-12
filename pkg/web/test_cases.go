@@ -223,6 +223,12 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 		return
 	}
 
+	// Handle HTMX requests
+	if htmx.IsHTMXRequest(c) {
+		htmx.Trigger(c, htmx.TestCaseUpdated)
+		return
+	}
+
 	// Convert the updated test case back to API format for response
 	if out, err = api.NewTestCase(testCase); err != nil {
 		c.Error(err)
@@ -230,12 +236,7 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
-		Data:     out,
-		HTMLName: "partials/test_cases/update.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	c.JSON(http.StatusOK, out)
 }
 
 func (s *Server) DeleteTestCase(c *gin.Context) {

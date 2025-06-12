@@ -222,6 +222,12 @@ func (s *Server) UpdatePromptTemplate(c *gin.Context) {
 		return
 	}
 
+	// Handle HTMX requests
+	if htmx.IsHTMXRequest(c) {
+		htmx.Trigger(c, htmx.PromptTemplateUpdated)
+		return
+	}
+
 	// Convert the updated prompt template to the API type
 	if out, err = api.NewPromptTemplate(prompt); err != nil {
 		c.Error(err)
@@ -229,12 +235,7 @@ func (s *Server) UpdatePromptTemplate(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "partials/prompt_templates/detail.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	c.JSON(http.StatusOK, out)
 }
 
 func (s *Server) DeletePromptTemplate(c *gin.Context) {

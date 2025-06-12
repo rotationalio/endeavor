@@ -35,11 +35,16 @@ const (
 // HTMX Events
 const (
 	ModelCreated          = "model-created"
+	ModelUpdated          = "model-updated"
 	ExperimentCreated     = "experiment-created"
-	ExperimentsUpdated    = "experiment-updated"
+	ExperimentUpdated     = "experiment-updated"
+	TaskCreated           = "task-created"
+	TaskUpdated           = "task-updated"
 	TestCaseCreated       = "test-case-created"
+	TestCaseUpdated       = "test-case-updated"
 	RunCreated            = "run-created"
 	PromptTemplateCreated = "prompt-template-created"
+	PromptTemplateUpdated = "prompt-template-updated"
 )
 
 // HXTrigger is both a request and a response header

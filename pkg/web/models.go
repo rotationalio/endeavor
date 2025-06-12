@@ -137,7 +137,6 @@ func (s *Server) UpdateModel(c *gin.Context) {
 		err   error
 		id    ulid.ULID
 		in    *api.Model
-		out   *api.Model
 		model *models.Model
 	)
 
@@ -182,13 +181,13 @@ func (s *Server) UpdateModel(c *gin.Context) {
 		return
 	}
 
-	out = api.NewModel(model)
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "partials/models/update.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	// Handle HTMX requests
+	if htmx.IsHTMXRequest(c) {
+		htmx.Trigger(c, htmx.ModelUpdated)
+		return
+	}
+
+	c.JSON(http.StatusOK, api.NewModel(model))
 }
 
 func (s *Server) DeleteModel(c *gin.Context) {

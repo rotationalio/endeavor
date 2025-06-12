@@ -19,40 +19,38 @@ GROUP BY t.id
 ORDER BY t.created DESC
 `
 
-func listTasks(tx *sql.Tx, experiment *models.Experiment) (err error) {
+func listTasks(tx *sql.Tx, experimentID ulid.ULID) (tasks []*models.Task, err error) {
 	var rows *sql.Rows
-	if rows, err = tx.Query(listTasksSQL, sql.Named("experiment_id", experiment.ID)); err != nil {
-		return dbe(err)
+	if rows, err = tx.Query(listTasksSQL, sql.Named("experiment_id", experimentID)); err != nil {
+		return nil, dbe(err)
 	}
 	defer rows.Close()
 
-	tasks := make([]*models.Task, 0)
+	tasks = make([]*models.Task, 0)
 	for rows.Next() {
 		task := &models.Task{}
 		if err = task.ScanWithCount(rows); err != nil {
-			return dbe(err)
+			return nil, dbe(err)
 		}
-		task.SetExperiment(experiment)
 		tasks = append(tasks, task)
 	}
 
-	experiment.SetTasks(tasks)
-	return nil
+	return tasks, nil
 }
 
-func (s *Store) ListTasks(ctx context.Context, experiment *models.Experiment) (err error) {
+func (s *Store) ListTasks(ctx context.Context, experimentID ulid.ULID) (out []*models.Task, err error) {
 	var tx *Transaction
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
-		return err
+		return nil, err
 	}
 	defer tx.Rollback()
 
-	if err = tx.ListTasks(ctx, experiment); err != nil {
-		return err
+	if out, err = tx.ListTasks(ctx, experimentID); err != nil {
+		return nil, err
 	}
 
 	tx.Commit()
-	return nil
+	return out, nil
 }
 
 const createTaskSQL = `

@@ -196,6 +196,12 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 		return
 	}
 
+	// Handle HTMX requests
+	if htmx.IsHTMXRequest(c) {
+		htmx.Trigger(c, htmx.ExperimentUpdated)
+		return
+	}
+
 	// Convert the experiment back to the API type
 	if out, err = api.NewExperiment(experiment); err != nil {
 		c.Error(err)
@@ -203,12 +209,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "partials/experiments/update.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	c.JSON(http.StatusOK, out)
 }
 
 func (s *Server) DeleteExperiment(c *gin.Context) {

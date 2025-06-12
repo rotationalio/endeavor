@@ -180,6 +180,53 @@ func (s *APIv1) DeleteExperiment(ctx context.Context, id ulid.ULID) (err error) 
 }
 
 //===========================================================================
+// Task Methods
+//===========================================================================
+
+const experimentTaskEP = "tasks"
+const taskEP = "/v1/tasks"
+
+func (s *APIv1) ListTasks(ctx context.Context, experimentID ulid.ULID) (out *TaskList, err error) {
+	endpoint, _ := url.JoinPath(experimentEP, experimentID.String(), experimentTaskEP)
+	if err = s.List(ctx, endpoint, nil, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateTask(ctx context.Context, experimentID ulid.ULID, in *Task) (out *Task, err error) {
+	endpoint, _ := url.JoinPath(experimentEP, experimentID.String(), experimentTaskEP)
+	if err = s.Create(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetTask(ctx context.Context, taskID ulid.ULID) (out *Task, err error) {
+	endpoint, _ := url.JoinPath(taskEP, taskID.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateTask(ctx context.Context, in *Task) (out *Task, err error) {
+	endpoint, _ := url.JoinPath(taskEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteTask(ctx context.Context, taskID ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(taskEP, taskID.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
 // Prompt Template Methods
 //===========================================================================
 
@@ -187,7 +234,7 @@ const taskPromptEP = "prompts"
 const promptEP = "/v1/prompts"
 
 func (s *APIv1) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, in *PromptTemplateListQuery) (out *PromptTemplateList, err error) {
-	endpoint, _ := url.JoinPath("/v1/tasks", taskID.String(), taskPromptEP)
+	endpoint, _ := url.JoinPath(taskEP, taskID.String(), taskPromptEP)
 	if err = s.List(ctx, endpoint, in, &out); err != nil {
 		return nil, err
 	}
@@ -195,7 +242,7 @@ func (s *APIv1) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, in *P
 }
 
 func (s *APIv1) CreatePromptTemplate(ctx context.Context, taskID ulid.ULID, in *PromptTemplate) (out *PromptTemplate, err error) {
-	endpoint, _ := url.JoinPath("/v1/tasks", taskID.String(), taskPromptEP)
+	endpoint, _ := url.JoinPath(taskEP, taskID.String(), taskPromptEP)
 	if err = s.Create(ctx, endpoint, in, &out); err != nil {
 		return nil, err
 	}
@@ -234,7 +281,7 @@ const taskTestCaseEP = "testcases"
 const testCaseEP = "/v1/testcases"
 
 func (s *APIv1) ListTestCases(ctx context.Context, taskID ulid.ULID, in *TestCaseListQuery) (out *TestCaseList, err error) {
-	endpoint, _ := url.JoinPath("/v1/tasks", taskID.String(), taskTestCaseEP)
+	endpoint, _ := url.JoinPath(taskEP, taskID.String(), taskTestCaseEP)
 	if err = s.List(ctx, endpoint, in, &out); err != nil {
 		return nil, err
 	}
@@ -242,7 +289,7 @@ func (s *APIv1) ListTestCases(ctx context.Context, taskID ulid.ULID, in *TestCas
 }
 
 func (s *APIv1) CreateTestCase(ctx context.Context, taskID ulid.ULID, in *TestCase) (out *TestCase, err error) {
-	endpoint, _ := url.JoinPath("/v1/tasks", taskID.String(), taskTestCaseEP)
+	endpoint, _ := url.JoinPath(taskEP, taskID.String(), taskTestCaseEP)
 	if err = s.Create(ctx, endpoint, in, &out); err != nil {
 		return nil, err
 	}
@@ -281,7 +328,7 @@ const taskRunEP = "runs"
 const runEP = "/v1/runs"
 
 func (s *APIv1) ListRuns(ctx context.Context, taskID ulid.ULID, in *RunListQuery) (out *RunList, err error) {
-	endpoint, _ := url.JoinPath("/v1/tasks", taskID.String(), taskRunEP)
+	endpoint, _ := url.JoinPath(taskEP, taskID.String(), taskRunEP)
 	if err = s.List(ctx, endpoint, in, &out); err != nil {
 		return nil, err
 	}
@@ -289,7 +336,7 @@ func (s *APIv1) ListRuns(ctx context.Context, taskID ulid.ULID, in *RunListQuery
 }
 
 func (s *APIv1) CreateRun(ctx context.Context, taskID ulid.ULID, in *CreateRunRequest) (out *Run, err error) {
-	endpoint, _ := url.JoinPath("/v1/tasks", taskID.String(), taskRunEP)
+	endpoint, _ := url.JoinPath(taskEP, taskID.String(), taskRunEP)
 	if err = s.Create(ctx, endpoint, in, &out); err != nil {
 		return nil, err
 	}

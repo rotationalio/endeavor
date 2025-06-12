@@ -100,11 +100,11 @@ func (t *Transaction) GetExperiment(ctx context.Context, id ulid.ULID) (out *mod
 	}
 
 	// Retrieve associated tasks for this experiment
-	if err = t.ListTasks(ctx, out); err != nil {
+	var tasks []*models.Task
+	if tasks, err = t.ListTasks(ctx, id); err != nil {
 		return nil, err
 	}
-
-	// TODO: List runs for this experiment
+	out.SetTasks(tasks)
 
 	return out, nil
 }
@@ -152,8 +152,8 @@ func (t *Transaction) DeleteExperiment(ctx context.Context, id ulid.ULID) error 
 // Task methods
 //============================================================================
 
-func (t *Transaction) ListTasks(ctx context.Context, experiment *models.Experiment) (err error) {
-	return listTasks(t.tx, experiment)
+func (t *Transaction) ListTasks(ctx context.Context, experimentID ulid.ULID) ([]*models.Task, error) {
+	return listTasks(t.tx, experimentID)
 }
 
 func (t *Transaction) GetTask(ctx context.Context, id ulid.ULID) (out *models.Task, err error) {
