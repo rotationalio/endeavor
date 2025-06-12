@@ -111,8 +111,7 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 	}
 
 	// If this is an HTMX request, trigger the test case update event
-	if htmx.IsHTMXRequest(c) {
-		htmx.Trigger(c, htmx.TestCaseCreated)
+	if htmx.TriggerCreateEvent(c, htmx.HTMXTestCase) {
 		return
 	}
 
@@ -223,6 +222,11 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 		return
 	}
 
+	// Handle HTMX requests
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXTestCase) {
+		return
+	}
+
 	// Convert the updated test case back to API format for response
 	if out, err = api.NewTestCase(testCase); err != nil {
 		c.Error(err)
@@ -230,12 +234,7 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
-		Data:     out,
-		HTMLName: "partials/test_cases/update.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	c.JSON(http.StatusOK, out)
 }
 
 func (s *Server) DeleteTestCase(c *gin.Context) {
@@ -262,10 +261,9 @@ func (s *Server) DeleteTestCase(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
-		HTMLData: scene.Scene{"TestCaseID": id.String()},
-		JSONData: api.Reply{Success: true},
-		HTMLName: "partials/test_cases/delete.html",
-	})
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXTestCase) {
+		return
+	}
+
+	c.JSON(http.StatusOK, api.Reply{Success: true})
 }

@@ -25,6 +25,13 @@ type Client interface {
 	UpdateExperiment(context.Context, *Experiment) (*Experiment, error)
 	DeleteExperiment(context.Context, ulid.ULID) error
 
+	// Tasks
+	ListTasks(context.Context, ulid.ULID) (*TaskList, error)
+	GetTask(context.Context, ulid.ULID) (*Task, error)
+	CreateTask(context.Context, ulid.ULID, *Task) (*Task, error)
+	UpdateTask(context.Context, *Task) (*Task, error)
+	DeleteTask(context.Context, ulid.ULID) error
+
 	// Prompt Templates
 	ListPromptTemplates(context.Context, ulid.ULID, *PromptTemplateListQuery) (*PromptTemplateList, error)
 	GetPromptTemplate(context.Context, ulid.ULID) (*PromptTemplate, error)

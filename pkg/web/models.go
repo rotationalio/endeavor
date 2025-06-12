@@ -90,8 +90,7 @@ func (s *Server) CreateModel(c *gin.Context) {
 	}
 
 	// Handle HTMX requests
-	if htmx.IsHTMXRequest(c) {
-		htmx.Trigger(c, htmx.ModelCreated)
+	if htmx.TriggerCreateEvent(c, htmx.HTMXModel) {
 		return
 	}
 
@@ -137,7 +136,6 @@ func (s *Server) UpdateModel(c *gin.Context) {
 		err   error
 		id    ulid.ULID
 		in    *api.Model
-		out   *api.Model
 		model *models.Model
 	)
 
@@ -182,13 +180,12 @@ func (s *Server) UpdateModel(c *gin.Context) {
 		return
 	}
 
-	out = api.NewModel(model)
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "partials/models/update.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	// Handle HTMX requests
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXModel) {
+		return
+	}
+
+	c.JSON(http.StatusOK, api.NewModel(model))
 }
 
 func (s *Server) DeleteModel(c *gin.Context) {
@@ -214,10 +211,9 @@ func (s *Server) DeleteModel(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		HTMLData: scene.Scene{"ModelID": id.String()},
-		JSONData: api.Reply{Success: true},
-		HTMLName: "partials/models/delete.html",
-	})
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXModel) {
+		return
+	}
+
+	c.JSON(http.StatusOK, api.Reply{Success: true})
 }
