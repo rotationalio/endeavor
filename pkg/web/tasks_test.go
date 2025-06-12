@@ -56,9 +56,11 @@ func (s *serverTestSuite) TestListTasks() {
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},
-			Name:        "Precision",
-			Description: "Measures the relevance of retrieved documents.",
-			Type:        enum.MetricTypeNumeric,
+			Criterion: models.Criterion{
+				Name:        "Precision",
+				Description: "Measures the relevance of retrieved documents.",
+				Type:        enum.MetricTypeNumeric,
+			},
 		},
 	})
 	tasks[1].SetPromptTemplates([]*models.PromptTemplate{
@@ -81,9 +83,11 @@ func (s *serverTestSuite) TestListTasks() {
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},
-			Name:        "Accuracy",
-			Description: "Measures the correctness of answers.",
-			Type:        enum.MetricTypeNumeric,
+			Criterion: models.Criterion{
+				Name:        "Accuracy",
+				Description: "Measures the correctness of answers.",
+				Type:        enum.MetricTypeNumeric,
+			},
 		},
 	})
 
@@ -229,9 +233,11 @@ func (s *serverTestSuite) TestGetTask() {
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},
-			Name:        "Precision",
-			Description: "Measures the relevance of retrieved documents.",
-			Type:        enum.MetricTypeNumeric,
+			Criterion: models.Criterion{
+				Name:        "Precision",
+				Description: "Measures the relevance of retrieved documents.",
+				Type:        enum.MetricTypeNumeric,
+			},
 		},
 	})
 	mock.SetTaskFixture(task)
@@ -307,9 +313,11 @@ func (s *serverTestSuite) TestUpdateTask() {
 		})
 		task.SetMetrics([]*models.Metric{
 			{
-				Name:        "Readability Score",
-				Description: "Measures the readability of the summary.",
-				Type:        enum.MetricTypeNumeric,
+				Criterion: models.Criterion{
+					Name:        "Readability Score",
+					Description: "Measures the readability of the summary.",
+					Type:        enum.MetricTypeNumeric,
+				},
 			},
 		})
 		mock := s.getMockStore()

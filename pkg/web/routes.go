@@ -138,6 +138,12 @@ func (s *Server) setupRoutes() (err error) {
 			runs.DELETE("/:id", s.DeleteRun)
 			runs.GET("/:id/results", s.ListModelResults)
 		}
+
+		// Task templates endpoint
+		taskTemplates := v1.Group("/tasktemplates")
+		{
+			taskTemplates.GET("/", s.ListTaskTemplates)
+		}
 	}
 
 	return nil

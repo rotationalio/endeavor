@@ -55,6 +55,9 @@ type Client interface {
 
 	// Model Results
 	ListModelResults(context.Context, ulid.ULID, *ModelResultListQuery) (*ModelResultList, error)
+
+	// Task Templates
+	ListTaskTemplates(context.Context, *TaskTemplateListQuery) (*TaskTemplateList, error)
 }
 
 // Reply contains standard fields for generic API replies.

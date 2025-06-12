@@ -219,3 +219,77 @@ func (s *storeTestSuite) TestDeletePromptTemplate() {
 		require.ErrorIs(err, errors.ErrNotFound, "expected error when deleting non-existent prompt template")
 	})
 }
+
+func (s *storeTestSuite) TestListTaskTemplates() {
+	require := s.Require()
+	ctx := context.Background()
+
+	s.T().Run("NoCursor", func(t *testing.T) {
+		// List task templates without a cursor
+		out, err := s.store.ListTaskTemplates(ctx, nil)
+		require.NoError(err, "failed to list task templates")
+		require.NotNil(out, "returned page should not be nil")
+		require.Len(out.TaskTemplates, 3, "expected 3 task templates, have the fixtures changed?")
+		require.Nil(out.PrevPage, "should not be a next page cursor when no cursor is provided")
+
+		for _, tt := range out.TaskTemplates {
+			require.NotNil(tt, "task template should not be nil")
+			require.NotEmpty(tt.Name, "task template name should not be empty")
+			require.NotEmpty(tt.Description, "task template description should not be empty")
+			require.NotEmpty(tt.Type, "task template type should not be empty")
+			require.NotEmpty(tt.Messages, "task template messages should not be empty")
+			require.NotEmpty(tt.ModelParameters, "task template model parameters should not be empty")
+			require.NotEmpty(tt.Metrics, "task template metrics should not be empty")
+			require.NotEmpty(tt.Created, "task template created time should not be empty")
+			require.NotEmpty(tt.Modified, "task template modified time should not be empty")
+
+			// Ensure that the prompt messages are properly deserialized
+			for _, msg := range tt.Messages {
+				require.NotEmpty(msg.Role, "task template message role should not be empty")
+				require.NotEmpty(msg.Content, "task template message content should not be empty")
+				require.NotEmpty(msg.Type, "task template message type should not be empty")
+			}
+
+			// Ensure that metrics are properly deserialized
+			for _, metric := range tt.Metrics {
+				require.NotEmpty(metric.Name, "task template metric name should not be empty")
+				require.NotEmpty(metric.Description, "task template metric description should not be empty")
+				require.NotEmpty(metric.Type, "task template metric type should not be empty")
+			}
+		}
+	})
+
+	s.T().Run("DefaultCursor", func(t *testing.T) {
+		// List prompt templates with a default cursor
+		cursor := models.NewULIDCursor(ulid.Null, ulid.Null, pagination.DefaultPageSize)
+		out, err := s.store.ListTaskTemplates(ctx, cursor)
+		require.NoError(err, "failed to list task templates with default cursor")
+		require.NotNil(out, "returned page should not be nil")
+		require.Len(out.TaskTemplates, 3, "expected 3 task templates, have the fixtures changed?")
+		require.Nil(out.PrevPage, "should not be a next page cursor when no previous page exists")
+	})
+
+	s.T().Run("MultiplePages", func(t *testing.T) {
+		// List task templates with pagination, two per page
+		cursor := models.NewULIDCursor(ulid.Null, ulid.Null, 2)
+		out, err := s.store.ListTaskTemplates(ctx, cursor)
+		require.NoError(err, "failed to list task templates with pagination")
+		require.NotNil(out, "returned page should not be nil")
+		require.Len(out.TaskTemplates, 2, "expected 2 task templates on the first page")
+
+		// Check the first task template
+		tt := out.TaskTemplates[0]
+		require.NotNil(tt, "task template should not be nil")
+		require.NotEmpty(tt.Name, "task template name should not be empty")
+		require.NotEmpty(tt.Description, "task template description should not be empty")
+		require.NotEmpty(tt.Type, "task template type should not be empty")
+
+		// Pagination cursor should be set for the next page
+		require.NotNil(out.PrevPage, "expected a previous page cursor")
+		nextPage, err := s.store.ListTaskTemplates(ctx, out.PrevPage)
+		require.NoError(err, "failed to list task templates for next page")
+		require.NotNil(nextPage, "returned next page should not be nil")
+		require.Len(nextPage.TaskTemplates, 1, "expected 1 task template on next page")
+		require.NotEqual(tt.ID, nextPage.TaskTemplates[0].ID, "next page should have a different task template")
+	})
+}

@@ -1,0 +1,59 @@
+{
+    "page": {
+        "page_size": 2,
+        "next_page_token": "token"
+    },
+    "task_templates": [
+        {
+            "id": "01JWC8A02VFZB1Q3JPRK1AY0A5",
+            "name": "Document Summary",
+            "description": "Template for summarizing documents",
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "summarize the document below: {document}",
+                    "type": "f-string"
+                }
+            ],
+            "metrics": [
+                {
+                    "name": "helpfulness",
+                    "description": "how helpful is the summary",
+                    "type": "5-point-likert"
+                }
+            ],
+            "model_parameters": {
+                "temperature": 0.7,
+                "max_tokens": 150
+            }
+        },
+        {
+            "id": "01JWC8A02VFZB1Q3JPRK1AY0A6",
+            "name": "Document Topic",
+            "description": "Template for identifying the main topic of a document",
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "You are an assistant that can understand text documents.",
+                    "type": "f-string"
+                },
+                {
+                    "role": "user",
+                    "content": "What is the main topic of the document: {{.document}}",
+                    "type": "go"
+                }
+            ],
+            "metrics": [
+                {
+                    "name": "accuracy",
+                    "description": "how accurately the topic is identified",
+                    "type": "boolean"
+                }
+            ],
+            "model_parameters": {
+                "temperature": 0.5,
+                "max_tokens": 100
+            }
+        }
+    ]
+}
