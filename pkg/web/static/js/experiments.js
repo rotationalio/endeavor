@@ -22,6 +22,19 @@ $(document).ready(function () {
     }
   });
 
+  // Add custom validation method to ensure input keys are unique.
+  $.validator.addMethod("uniqueKey", function (value, element) {
+    let duplicateCount = 0;
+    if (value !== "") {
+      $form.find("[data-unique='key']").each(function() {
+        if ($(this).val().trim().toLowerCase() === value.trim().toLowerCase()) {
+          duplicateCount++;
+        }
+      })
+    }
+    return duplicateCount <= 1;
+  }, "The input key must be unique.");
+
   // Initialize smart wizard for the create experiments form.
   $('#experimentsForm').smartWizard({
     theme: "dots",
@@ -46,6 +59,7 @@ $(document).ready(function () {
     } else {
       $('#submitBtn').hide();
     }
+  })
   });
 
   const select2Options = {
@@ -79,15 +93,7 @@ $(document).ready(function () {
         deleteElement();
       })
     },
-  })
-});
-
-// Update the collapse component's title as users add and delete test cases.
-function updateTestCaseTitle() {
-  $(".testcase-num").each(function (index) {
-    $(this).text(index + 1);
-  })
-}
+  });
 
 // Get the experiment form data and transform for submission to the server.
 document.body.addEventListener("htmx:confirm", (e) => {
@@ -179,7 +185,8 @@ document.body.addEventListener("htmx:confirm", (e) => {
           const inputIndex = inputKeyMatch[1];
           const fieldName = inputKeyMatch[2];
 
-          const inputKey = `input-${inputIndex}`; // Create a unique key for each input.
+          // Get the input key from the form input.
+          const inputKey = experimentData[`tasks[0][test_cases][${testCaseIndex}][inputs][${inputIndex}][key]`];
 
           if (inputKey && (fieldName === 'value' || fieldName === 'type')) {
             // Initialize the input object if needed
