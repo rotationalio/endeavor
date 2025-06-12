@@ -253,6 +253,12 @@ func (s *Store) ListTasks(ctx context.Context, experimentID ulid.ULID) ([]*model
 			tasks = append(tasks, task)
 		}
 	}
+
+	// Sort by ID for consistent ordering
+	sort.Slice(tasks, func(i, j int) bool {
+		return tasks[i].ID.Compare(tasks[j].ID) < 0
+	})
+
 	return tasks, nil
 }
 

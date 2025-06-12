@@ -21,7 +21,7 @@ func (s *serverTestSuite) TestListTasks() {
 	tasks := []*models.Task{
 		{
 			BaseModel: models.BaseModel{
-				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
+				ID: ulid.MustParse("01JXK158X28MFTXFPABZG5ZF6K"),
 			},
 			Name:        "Document Search",
 			Description: "Extracts relevant information from documents.",
@@ -29,7 +29,7 @@ func (s *serverTestSuite) TestListTasks() {
 		},
 		{
 			BaseModel: models.BaseModel{
-				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B1"),
+				ID: ulid.MustParse("01JXK15E80R2GVKBEKYDRJW20K"),
 			},
 			Name:        "Question Answering",
 			Description: "Answers questions based on provided context.",
