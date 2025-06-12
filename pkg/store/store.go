@@ -99,7 +99,7 @@ type TaskStore interface {
 	GetTask(ctx context.Context, id ulid.ULID) (*models.Task, error)
 
 	// List all tasks in the store.
-	ListTasks(ctx context.Context, experiment *models.Experiment) error
+	ListTasks(ctx context.Context, experimentID ulid.ULID) ([]*models.Task, error)
 
 	// Update an existing task in the store.
 	UpdateTask(ctx context.Context, task *models.Task) error

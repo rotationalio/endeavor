@@ -211,6 +211,12 @@ func (s *Store) CreateTask(ctx context.Context, task *models.Task) error {
 	if task == nil {
 		return nil
 	}
+
+	_, exists := s.experiments[task.ExperimentID]
+	if !exists {
+		return errors.ErrNotFound
+	}
+
 	task.ID = ulid.Make()
 	s.tasks[task.ID] = task
 	return nil
@@ -234,18 +240,14 @@ func (s *Store) UpdateTask(ctx context.Context, task *models.Task) error {
 	return nil
 }
 
-func (s *Store) ListTasks(ctx context.Context, experiment *models.Experiment) error {
-	if experiment == nil {
-		return errors.ErrNotFound
-	}
+func (s *Store) ListTasks(ctx context.Context, experimentID ulid.ULID) ([]*models.Task, error) {
 	tasks := make([]*models.Task, 0, len(s.tasks))
 	for _, task := range s.tasks {
-		if task.ExperimentID == experiment.ID {
+		if task.ExperimentID.Compare(experimentID) == 0 {
 			tasks = append(tasks, task)
 		}
 	}
-	experiment.SetTasks(tasks)
-	return nil
+	return tasks, nil
 }
 
 func (s *Store) DeleteTask(ctx context.Context, id ulid.ULID) error {

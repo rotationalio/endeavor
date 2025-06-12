@@ -112,8 +112,7 @@ func (s *Server) CreatePromptTemplate(c *gin.Context) {
 	}
 
 	// Handle HTMX requests
-	if htmx.IsHTMXRequest(c) {
-		htmx.Trigger(c, htmx.PromptTemplateCreated)
+	if htmx.TriggerCreateEvent(c, htmx.HTMXPromptTemplate) {
 		return
 	}
 
@@ -222,6 +221,11 @@ func (s *Server) UpdatePromptTemplate(c *gin.Context) {
 		return
 	}
 
+	// Handle HTMX requests
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXPromptTemplate) {
+		return
+	}
+
 	// Convert the updated prompt template to the API type
 	if out, err = api.NewPromptTemplate(prompt); err != nil {
 		c.Error(err)
@@ -229,12 +233,7 @@ func (s *Server) UpdatePromptTemplate(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "partials/prompt_templates/detail.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	c.JSON(http.StatusOK, out)
 }
 
 func (s *Server) DeletePromptTemplate(c *gin.Context) {
@@ -261,10 +260,9 @@ func (s *Server) DeletePromptTemplate(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		HTMLData: scene.Scene{"PromptTemplateID": id.String()},
-		JSONData: api.Reply{Success: true},
-		HTMLName: "partials/prompt_templates/delete.html",
-	})
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXPromptTemplate) {
+		return
+	}
+
+	c.JSON(http.StatusOK, api.Reply{Success: true})
 }

@@ -239,6 +239,94 @@ func TestExperiments(t *testing.T) {
 	})
 }
 
+func TestTasks(t *testing.T) {
+	t.Run("Get", func(t *testing.T) {
+		fixture := &api.Task{}
+		err := loadFixture("testdata/task.json", fixture)
+		require.NoError(t, err, "could not load task fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/tasks/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		rep, err := client.GetTask(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute get task request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("List", func(t *testing.T) {
+		fixture := &api.TaskList{}
+		err := loadFixture("testdata/task_list.json", fixture)
+		require.NoError(t, err, "could not load task list fixture")
+
+		experimentID := ulid.Make()
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/experiments/" + experimentID.String() + "/tasks",
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		rep, err := client.ListTasks(ctx, experimentID)
+		require.NoError(t, err, "could not execute list tasks request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Create", func(t *testing.T) {
+		fixture := &api.Task{}
+		err := loadFixture("testdata/task.json", fixture)
+		require.NoError(t, err, "could not load task fixture")
+
+		experimentID := ulid.Make()
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPost,
+			expectedPath:   "/v1/experiments/" + experimentID.String() + "/tasks",
+			fixture:        fixture,
+			statusCode:     http.StatusCreated,
+		})
+
+		rep, err := client.CreateTask(ctx, experimentID, fixture)
+		require.NoError(t, err, "could not execute create task request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Update", func(t *testing.T) {
+		fixture := &api.Task{}
+		err := loadFixture("testdata/task.json", fixture)
+		require.NoError(t, err, "could not load task fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPut,
+			expectedPath:   "/v1/tasks/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		rep, err := client.UpdateTask(ctx, fixture)
+		require.NoError(t, err, "could not execute update task request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Delete", func(t *testing.T) {
+		fixture := &api.Task{}
+		err := loadFixture("testdata/task.json", fixture)
+		require.NoError(t, err, "could not load task fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodDelete,
+			expectedPath:   "/v1/tasks/" + fixture.ID.String(),
+			fixture:        nil,
+			statusCode:     http.StatusNoContent,
+		})
+
+		err = client.DeleteTask(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute delete task request")
+	})
+}
+
 func TestTestCases(t *testing.T) {
 	t.Run("Get", func(t *testing.T) {
 		fixture := &api.TestCase{}
@@ -323,6 +411,95 @@ func TestTestCases(t *testing.T) {
 
 		err = client.DeleteTestCase(ctx, fixture.ID)
 		require.NoError(t, err, "could not execute delete test case request")
+	})
+}
+
+func TestPromptTemplates(t *testing.T) {
+	t.Run("Get", func(t *testing.T) {
+		fixture := &api.PromptTemplate{}
+		err := loadFixture("testdata/prompt_template_list.json", fixture)
+		require.NoError(t, err, "could not load prompt template fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/prompts/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		rep, err := client.GetPromptTemplate(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute get prompt template request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("List", func(t *testing.T) {
+		fixture := &api.PromptTemplateList{}
+		err := loadFixture("testdata/prompt_template_list.json", fixture)
+		require.NoError(t, err, "could not load prompt template list fixture")
+
+		taskID := ulid.Make()
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/tasks/" + taskID.String() + "/prompts",
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		query := &api.PromptTemplateListQuery{}
+		rep, err := client.ListPromptTemplates(ctx, taskID, query)
+		require.NoError(t, err, "could not execute list prompt templates request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Create", func(t *testing.T) {
+		fixture := &api.PromptTemplate{}
+		err := loadFixture("testdata/prompt_template.json", fixture)
+		require.NoError(t, err, "could not load prompt template fixture")
+
+		taskID := ulid.Make()
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPost,
+			expectedPath:   "/v1/tasks/" + taskID.String() + "/prompts",
+			fixture:        fixture,
+			statusCode:     http.StatusCreated,
+		})
+
+		rep, err := client.CreatePromptTemplate(ctx, taskID, fixture)
+		require.NoError(t, err, "could not execute create prompt template request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Update", func(t *testing.T) {
+		fixture := &api.PromptTemplate{}
+		err := loadFixture("testdata/prompt_template.json", fixture)
+		require.NoError(t, err, "could not load prompt template fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPut,
+			expectedPath:   "/v1/prompts/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		rep, err := client.UpdatePromptTemplate(ctx, fixture)
+		require.NoError(t, err, "could not execute update prompt template request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Delete", func(t *testing.T) {
+		fixture := &api.PromptTemplate{}
+		err := loadFixture("testdata/prompt_template.json", fixture)
+		require.NoError(t, err, "could not load prompt template fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodDelete,
+			expectedPath:   "/v1/prompts/" + fixture.ID.String(),
+			fixture:        nil,
+			statusCode:     http.StatusNoContent,
+		})
+
+		err = client.DeletePromptTemplate(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute delete prompt template request")
 	})
 }
 
