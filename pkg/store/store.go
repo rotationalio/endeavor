@@ -99,7 +99,7 @@ type TaskStore interface {
 	GetTask(ctx context.Context, id ulid.ULID) (*models.Task, error)
 
 	// List all tasks in the store.
-	ListTasks(ctx context.Context, experiment *models.Experiment) error
+	ListTasks(ctx context.Context, experimentID ulid.ULID) ([]*models.Task, error)
 
 	// Update an existing task in the store.
 	UpdateTask(ctx context.Context, task *models.Task) error
@@ -135,7 +135,7 @@ type PromptTemplateStore interface {
 	GetPromptTemplate(ctx context.Context, id ulid.ULID) (*models.PromptTemplate, error)
 
 	// List all prompt templates in the store.
-	ListPromptTemplates(ctx context.Context, task *models.Task) error
+	ListPromptTemplates(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (*models.PromptTemplatePage, error)
 
 	// Update an existing prompt template in the store.
 	UpdatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error

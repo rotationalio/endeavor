@@ -211,6 +211,12 @@ func (s *Store) CreateTask(ctx context.Context, task *models.Task) error {
 	if task == nil {
 		return nil
 	}
+
+	_, exists := s.experiments[task.ExperimentID]
+	if !exists {
+		return errors.ErrNotFound
+	}
+
 	task.ID = ulid.Make()
 	s.tasks[task.ID] = task
 	return nil
@@ -234,18 +240,14 @@ func (s *Store) UpdateTask(ctx context.Context, task *models.Task) error {
 	return nil
 }
 
-func (s *Store) ListTasks(ctx context.Context, experiment *models.Experiment) error {
-	if experiment == nil {
-		return errors.ErrNotFound
-	}
+func (s *Store) ListTasks(ctx context.Context, experimentID ulid.ULID) ([]*models.Task, error) {
 	tasks := make([]*models.Task, 0, len(s.tasks))
 	for _, task := range s.tasks {
-		if task.ExperimentID == experiment.ID {
+		if task.ExperimentID.Compare(experimentID) == 0 {
 			tasks = append(tasks, task)
 		}
 	}
-	experiment.SetTasks(tasks)
-	return nil
+	return tasks, nil
 }
 
 func (s *Store) DeleteTask(ctx context.Context, id ulid.ULID) error {
@@ -364,18 +366,47 @@ func (s *Store) UpdatePromptTemplate(ctx context.Context, template *models.Promp
 	return nil
 }
 
-func (s *Store) ListPromptTemplates(ctx context.Context, task *models.Task) error {
-	if task == nil {
-		return errors.ErrNotFound
-	}
+func (s *Store) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (out *models.PromptTemplatePage, err error) {
 	promptTemplates := make([]*models.PromptTemplate, 0, len(s.promptTemplates))
 	for _, template := range s.promptTemplates {
-		if template.TaskID == task.ID {
+		if template.TaskID.Compare(taskID) == 0 {
 			promptTemplates = append(promptTemplates, template)
 		}
 	}
-	task.SetPromptTemplates(promptTemplates)
-	return nil
+
+	// Sort by ID for consistent pagination
+	sort.Slice(promptTemplates, func(i, j int) bool {
+		return promptTemplates[i].ID.Compare(promptTemplates[j].ID) < 0
+	})
+
+	// Handle pagination
+	var page []*models.PromptTemplate
+	start := 0
+	if prevPage != nil && !prevPage.EndIndex.IsZero() {
+		for i, template := range promptTemplates {
+			if template.ID.Compare(prevPage.StartIndex) >= 0 {
+				start = i + 1
+				break
+			}
+		}
+	}
+
+	if prevPage != nil && len(promptTemplates) > int(prevPage.PageSize()) {
+		page = promptTemplates[start : start+int(prevPage.PageSize())]
+	} else {
+		page = promptTemplates[start:]
+	}
+	out = &models.PromptTemplatePage{
+		PromptTemplates: page,
+	}
+	if prevPage != nil && len(page) > 0 && start+int(prevPage.PageSize()) < len(promptTemplates) {
+		out.PrevPage = models.NewULIDCursor(
+			page[0].ID,
+			page[len(page)-1].ID,
+			prevPage.PageSize(),
+		)
+	}
+	return out, nil
 }
 
 func (s *Store) DeletePromptTemplate(ctx context.Context, id ulid.ULID) error {

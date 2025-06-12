@@ -100,11 +100,11 @@ func (t *Transaction) GetExperiment(ctx context.Context, id ulid.ULID) (out *mod
 	}
 
 	// Retrieve associated tasks for this experiment
-	if err = t.ListTasks(ctx, out); err != nil {
+	var tasks []*models.Task
+	if tasks, err = t.ListTasks(ctx, id); err != nil {
 		return nil, err
 	}
-
-	// TODO: List runs for this experiment
+	out.SetTasks(tasks)
 
 	return out, nil
 }
@@ -152,8 +152,8 @@ func (t *Transaction) DeleteExperiment(ctx context.Context, id ulid.ULID) error 
 // Task methods
 //============================================================================
 
-func (t *Transaction) ListTasks(ctx context.Context, experiment *models.Experiment) (err error) {
-	return listTasks(t.tx, experiment)
+func (t *Transaction) ListTasks(ctx context.Context, experimentID ulid.ULID) ([]*models.Task, error) {
+	return listTasks(t.tx, experimentID)
 }
 
 func (t *Transaction) GetTask(ctx context.Context, id ulid.ULID) (out *models.Task, err error) {
@@ -161,10 +161,12 @@ func (t *Transaction) GetTask(ctx context.Context, id ulid.ULID) (out *models.Ta
 		return nil, err
 	}
 
-	// Retrieve associated prompt templates for this task
-	if err = t.ListPromptTemplates(ctx, out); err != nil {
+	// Retrieve all associated prompt templates for this task
+	var page *models.PromptTemplatePage
+	if page, err = t.ListPromptTemplates(ctx, id, nil); err != nil {
 		return nil, err
 	}
+	out.SetPromptTemplates(page.PromptTemplates)
 
 	// Retrieve associated metrics for this task
 	if err = t.ListMetrics(ctx, out); err != nil {
@@ -270,8 +272,8 @@ func (t *Transaction) DeleteTestCase(ctx context.Context, id ulid.ULID) error {
 // Prompt template methods
 //============================================================================
 
-func (t *Transaction) ListPromptTemplates(ctx context.Context, task *models.Task) (err error) {
-	return listPromptTemplates(t.tx, task)
+func (t *Transaction) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.PromptTemplatePage, error) {
+	return listPromptTemplates(t.tx, taskID, page)
 }
 
 func (t *Transaction) GetMultiplePromptTemplates(ctx context.Context, ids []ulid.ULID) (out []*models.PromptTemplate, err error) {

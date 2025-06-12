@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/rotationalio/endeavor/pkg/enum"
+	"github.com/rotationalio/endeavor/pkg/pagination"
 	"github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -14,25 +15,62 @@ func (s *storeTestSuite) TestListPromptTemplates() {
 	require := s.Require()
 	ctx := context.Background()
 
-	s.T().Run("Success", func(t *testing.T) {
-		// List prompt templates for a specific task
-		taskID := mustParseHexULID("0196fdc845ba75f266e3911ca4df4af6")
-		task, err := s.store.GetTask(ctx, taskID)
-		require.NoError(err, "failed to get task")
-		require.NotNil(task, "task should not be nil")
-
-		err = s.store.ListPromptTemplates(ctx, task)
+	s.T().Run("NoCursor", func(t *testing.T) {
+		// List all prompt templates if no cursor is provided
+		taskID := mustParseHexULID("0196fdc845ba5b3526d2b7eb02f20574")
+		out, err := s.store.ListPromptTemplates(ctx, taskID, nil)
 		require.NoError(err, "failed to list prompt templates")
+		require.NotNil(out, "returned page should not be nil")
+		require.Len(out.PromptTemplates, 2, "expected 2 prompt templates for the task")
+		require.Nil(out.PrevPage, "should not be a next page cursor when no cursor is provided")
 
-		templates, err := task.PromptTemplates()
-		require.NoError(err, "failed to retrieve prompt templates from task model")
-		require.Len(templates, 1, "expected 1 prompt templates for the task")
+		for _, pt := range out.PromptTemplates {
+			require.NotNil(pt, "prompt template should not be nil")
+			require.Equal(taskID, pt.TaskID, "prompt template should belong to the correct task")
+			require.NotEmpty(pt.Name, "prompt template name should not be empty")
+			require.NotEmpty(pt.Messages, "prompt template messages should not be empty")
+		}
+	})
 
-		for _, pt := range templates {
+	s.T().Run("DefaultCursor", func(t *testing.T) {
+		// List prompt templates with default cursor
+		taskID := mustParseHexULID("0196fdc845ba5b3526d2b7eb02f20574")
+		cursor := models.NewULIDCursor(ulid.Null, ulid.Null, pagination.DefaultPageSize)
+		out, err := s.store.ListPromptTemplates(ctx, taskID, cursor)
+		require.NoError(err, "failed to list prompt templates with default cursor")
+		require.NotNil(out, "returned page should not be nil")
+		require.Len(out.PromptTemplates, 2, "expected 2 prompt template for the task")
+		require.Nil(out.PrevPage, "should not be a next page cursor when no previous page exists")
+
+		for _, pt := range out.PromptTemplates {
 			require.NotNil(pt, "prompt template should not be nil")
 			require.Equal(taskID, pt.TaskID, "prompt template should belong to the correct task")
 			require.NotEmpty(pt.Messages, "prompt template messages should not be empty")
 		}
+	})
+
+	s.T().Run("MultiplePages", func(t *testing.T) {
+		// List prompt templates with pagination, one per page
+		taskID := mustParseHexULID("0196fdc845ba5b3526d2b7eb02f20574")
+		cursor := models.NewULIDCursor(ulid.Null, ulid.Null, 1)
+		out, err := s.store.ListPromptTemplates(ctx, taskID, cursor)
+		require.NoError(err, "failed to list prompt templates with pagination")
+		require.NotNil(out, "returned page should not be nil")
+		require.Len(out.PromptTemplates, 1, "expected 1 prompt template per page")
+
+		// Check the first prompt template
+		pt := out.PromptTemplates[0]
+		require.NotNil(pt, "prompt template should not be nil")
+		require.Equal(taskID, pt.TaskID, "prompt template should belong to the correct task")
+		require.NotEmpty(pt.Messages, "prompt template messages should not be empty")
+
+		// Pagination cursor should be set for the next page
+		require.NotNil(out.PrevPage, "expected a previous page cursor")
+		nextPage, err := s.store.ListPromptTemplates(ctx, taskID, out.PrevPage)
+		require.NoError(err, "failed to list prompt templates for next page")
+		require.NotNil(nextPage, "returned next page should not be nil")
+		require.Len(nextPage.PromptTemplates, 1, "expected 1 prompt template on next page")
+		require.NotEqual(pt.ID, nextPage.PromptTemplates[0].ID, "next page should have a different prompt template")
 	})
 }
 

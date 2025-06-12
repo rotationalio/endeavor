@@ -13,10 +13,11 @@ INSERT INTO tasks (id, experiment_id, name, description, type, created, modified
 ;
 
 -- Prompt templates
-INSERT INTO prompt_templates (id, task_id, messages, created, modified) VALUES
-(x'0196fdc845ba12253b62e62e498ccb1f', x'0196fdc845ba75f266e3911ca4df4af6', '[{"role": "system", "content": "You are a helpful assistant", "type": "f-string"},{"role": "user", "content": "Write a summary of the following text: {{ .text }}", "type": "go"}]', '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
-(x'0196fdc845ba78a01ef32a86fe832984', x'0196fdc845ba5b3526d2b7eb02f20574', '[{"role": "user", "content": "Translate the following text from English to French: {input}", "type": "f-string"}]', '2023-10-02 00:00:00', '2023-10-02 00:00:00'),
-(x'0196fdc845ba2d43635fb2c546fb3fec', x'0196fdc845bafc32e823c58472016a4d', '[{"role": "user", "content": "Generate text based on the following input: {input}", "type": "jinja"}]', '2023-10-03 00:00:00', '2023-10-03 00:00:00')
+INSERT INTO prompt_templates (id, task_id, name, messages, created, modified) VALUES
+(x'0196fdc845ba12253b62e62e498ccb1f', x'0196fdc845ba75f266e3911ca4df4af6', 'summary', '[{"role": "system", "content": "You are a helpful assistant", "type": "f-string"},{"role": "user", "content": "Write a summary of the following text: {{ .text }}", "type": "go"}]', '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
+(x'0196fdc845ba78a01ef32a86fe832984', x'0196fdc845ba5b3526d2b7eb02f20574', 'translate-fstring', '[{"role": "user", "content": "Translate the following text from English to French: {input}", "type": "f-string"}]', '2023-10-02 00:00:00', '2023-10-02 00:00:00'),
+(x'01975f932ffea8834215c4fa7ac8d494', x'0196fdc845ba5b3526d2b7eb02f20574', 'translate-go', '[{"role": "user", "content": "Translate the following text from English to French: {{ .input }}", "type": "go"}]', '2023-10-02 00:00:00', '2023-10-02 00:00:00'),
+(x'0196fdc845ba2d43635fb2c546fb3fec', x'0196fdc845bafc32e823c58472016a4d', 'generate-text', '[{"role": "user", "content": "Generate text based on the following input: {input}", "type": "jinja"}]', '2023-10-03 00:00:00', '2023-10-03 00:00:00')
 ;
 
 -- Metrics fixtures

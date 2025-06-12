@@ -110,6 +110,16 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.POST("/:id/testcases", s.CreateTestCase)
 			tasks.GET("/:id/runs", s.ListRuns)
 			tasks.POST("/:id/runs", s.CreateRun)
+			tasks.GET("/:id/prompts", s.ListPromptTemplates)
+			tasks.POST("/:id/prompts", s.CreatePromptTemplate)
+		}
+
+		// Prompt templates endpoint
+		prompts := v1.Group("/prompts")
+		{
+			prompts.GET("/:id", s.GetPromptTemplate)
+			prompts.PUT("/:id", s.UpdatePromptTemplate)
+			prompts.DELETE("/:id", s.DeletePromptTemplate)
 		}
 
 		// Test cases endpoint

@@ -1,8 +1,9 @@
 services:
   rabbitmq:
     profiles:
-      - dev
+      - launchpad
       - test
+      - studio
     image: rabbitmq:3-management
     ports:
       - "5672:5672"
@@ -15,8 +16,9 @@ services:
 
   redis:
     profiles:
-      - dev
+      - launchpad
       - test
+      - studio
     image: redis:latest
     ports:
       - "6379:6379"
@@ -25,8 +27,8 @@ services:
 
   endeavor:
     profiles:
-      - dev
       - test
+      - studio
     restart: always
     build:
       context: .
@@ -50,8 +52,9 @@ services:
 
   launchpad:
     profiles:
-      - dev
+      - launchpad
       - test
+      - studio
     build:
       context: .
       dockerfile: ./containers/launchpad/Dockerfile
@@ -67,7 +70,8 @@ services:
 
   mock:
     profiles:
-      - dev
+      - launchpad
+      - test
     build:
       context: .
       dockerfile: ./containers/mock/Dockerfile

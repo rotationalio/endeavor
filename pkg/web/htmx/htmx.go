@@ -32,13 +32,38 @@ const (
 	HXTriggerAfterSwap   = "HX-Trigger-After-Swap"   // allows you to trigger client-side events after the swap step
 )
 
-// HTMX Events
+// HTMX Events are represented as integer constants to avoid typos but are converted to
+// strings for use in HTMX headers.
+type HTMXEvent uint8
+
 const (
-	ModelCreated       = "model-created"
-	ExperimentCreated  = "experiment-created"
-	ExperimentsUpdated = "experiment-updated"
-	TestCaseCreated    = "test-case-created"
-	RunCreated         = "run-created"
+	HTMXEventUnknown HTMXEvent = iota
+	HTMXEventCreated
+	HTMXEventUpdated
+	HTMXEventDeleted
+)
+
+func (e HTMXEvent) String() string {
+	switch e {
+	case HTMXEventCreated:
+		return "created"
+	case HTMXEventUpdated:
+		return "updated"
+	case HTMXEventDeleted:
+		return "deleted"
+	default:
+		return "unknown"
+	}
+}
+
+// HTMX names for models
+const (
+	HTMXExperiment     = "experiment"
+	HTMXModel          = "model"
+	HTMXTask           = "task"
+	HTMXRun            = "run"
+	HTMXPromptTemplate = "prompt-template"
+	HTMXTestCase       = "test-case"
 )
 
 // HXTrigger is both a request and a response header
@@ -63,10 +88,30 @@ func IsHTMXRequest(c *gin.Context) bool {
 }
 
 // Trigger sets the HX-Trigger response header and returns a 204 no content to allow HTMX to handle the trigger.
-func Trigger(c *gin.Context, event string) {
+func Trigger(c *gin.Context, event string) bool {
 	if IsHTMXRequest(c) {
 		c.Header(HXTrigger, event)
 		c.Status(http.StatusNoContent)
-		return
+		return true
 	}
+	return false
+}
+
+// Trigger a create event for an HTMX name.
+func TriggerCreateEvent(c *gin.Context, htmxName string) bool {
+	return TriggerHTMXEvent(c, htmxName, HTMXEventCreated)
+}
+
+// Trigger an update event for a model.
+func TriggerUpdateEvent(c *gin.Context, htmxName string) bool {
+	return TriggerHTMXEvent(c, htmxName, HTMXEventUpdated)
+}
+
+// Trigger a delete event for a model.
+func TriggerDeleteEvent(c *gin.Context, htmxName string) bool {
+	return TriggerHTMXEvent(c, htmxName, HTMXEventDeleted)
+}
+
+func TriggerHTMXEvent(c *gin.Context, htmxName string, event HTMXEvent) bool {
+	return Trigger(c, strings.ToLower(strings.Join([]string{htmxName, event.String()}, "-")))
 }

@@ -85,9 +85,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	}
 
 	// If this is an HTMX request, trigger the experiment created event.
-	if htmx.IsHTMXRequest(c) {
-		htmx.Trigger(c, htmx.ExperimentCreated)
-		htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.ID.String())
+	if htmx.TriggerCreateEvent(c, htmx.HTMXExperiment) {
 		return
 	}
 
@@ -196,6 +194,11 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 		return
 	}
 
+	// Handle HTMX requests
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXExperiment) {
+		return
+	}
+
 	// Convert the experiment back to the API type
 	if out, err = api.NewExperiment(experiment); err != nil {
 		c.Error(err)
@@ -203,12 +206,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "partials/experiments/update.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	c.JSON(http.StatusOK, out)
 }
 
 func (s *Server) DeleteExperiment(c *gin.Context) {
@@ -231,6 +229,11 @@ func (s *Server) DeleteExperiment(c *gin.Context) {
 
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete experiment"))
+		return
+	}
+
+	// Handle HTMX requests
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXExperiment) {
 		return
 	}
 

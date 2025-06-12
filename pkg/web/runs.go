@@ -119,8 +119,7 @@ func (s *Server) CreateRun(c *gin.Context) {
 	}
 
 	// If this is an HTMX request, trigger the run update event
-	if htmx.IsHTMXRequest(c) {
-		htmx.Trigger(c, htmx.RunCreated)
+	if htmx.TriggerCreateEvent(c, htmx.HTMXRun) {
 		return
 	}
 
@@ -288,10 +287,10 @@ func (s *Server) DeleteRun(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
-		HTMLData: scene.Scene{"RunID": id.String()},
-		JSONData: api.Reply{Success: true},
-		HTMLName: "partials/runs/delete.html",
-	})
+	// If this is an HTMX request, trigger the run delete event
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXRun) {
+		return
+	}
+
+	c.JSON(http.StatusNoContent, api.Reply{Success: true})
 }
