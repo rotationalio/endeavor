@@ -99,8 +99,7 @@ func (s *Server) CreateTask(c *gin.Context) {
 	}
 
 	// Handle HTMX requests
-	if htmx.IsHTMXRequest(c) {
-		htmx.Trigger(c, htmx.TaskCreated)
+	if htmx.TriggerCreateEvent(c, htmx.HTMXTask) {
 		return
 	}
 
@@ -210,8 +209,7 @@ func (s *Server) UpdateTask(c *gin.Context) {
 	}
 
 	// Handle HTMX requests
-	if htmx.IsHTMXRequest(c) {
-		htmx.Trigger(c, htmx.TaskUpdated)
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXTask) {
 		return
 	}
 
@@ -248,10 +246,10 @@ func (s *Server) DeleteTask(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		HTMLData: scene.Scene{"TaskID": id.String()},
-		JSONData: api.Reply{Success: true},
-		HTMLName: "partials/tasks/delete.html",
-	})
+	// Handle HTMX requests
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXTask) {
+		return
+	}
+
+	c.JSON(http.StatusOK, api.Reply{Success: true})
 }

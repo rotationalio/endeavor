@@ -90,8 +90,7 @@ func (s *Server) CreateModel(c *gin.Context) {
 	}
 
 	// Handle HTMX requests
-	if htmx.IsHTMXRequest(c) {
-		htmx.Trigger(c, htmx.ModelCreated)
+	if htmx.TriggerCreateEvent(c, htmx.HTMXModel) {
 		return
 	}
 
@@ -182,8 +181,7 @@ func (s *Server) UpdateModel(c *gin.Context) {
 	}
 
 	// Handle HTMX requests
-	if htmx.IsHTMXRequest(c) {
-		htmx.Trigger(c, htmx.ModelUpdated)
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXModel) {
 		return
 	}
 
@@ -213,10 +211,9 @@ func (s *Server) DeleteModel(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		HTMLData: scene.Scene{"ModelID": id.String()},
-		JSONData: api.Reply{Success: true},
-		HTMLName: "partials/models/delete.html",
-	})
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXModel) {
+		return
+	}
+
+	c.JSON(http.StatusOK, api.Reply{Success: true})
 }

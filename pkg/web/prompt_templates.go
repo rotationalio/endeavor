@@ -112,8 +112,7 @@ func (s *Server) CreatePromptTemplate(c *gin.Context) {
 	}
 
 	// Handle HTMX requests
-	if htmx.IsHTMXRequest(c) {
-		htmx.Trigger(c, htmx.PromptTemplateCreated)
+	if htmx.TriggerCreateEvent(c, htmx.HTMXPromptTemplate) {
 		return
 	}
 
@@ -223,8 +222,7 @@ func (s *Server) UpdatePromptTemplate(c *gin.Context) {
 	}
 
 	// Handle HTMX requests
-	if htmx.IsHTMXRequest(c) {
-		htmx.Trigger(c, htmx.PromptTemplateUpdated)
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXPromptTemplate) {
 		return
 	}
 
@@ -262,10 +260,9 @@ func (s *Server) DeletePromptTemplate(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		HTMLData: scene.Scene{"PromptTemplateID": id.String()},
-		JSONData: api.Reply{Success: true},
-		HTMLName: "partials/prompt_templates/delete.html",
-	})
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXPromptTemplate) {
+		return
+	}
+
+	c.JSON(http.StatusOK, api.Reply{Success: true})
 }

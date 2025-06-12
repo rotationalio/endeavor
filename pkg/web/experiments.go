@@ -85,9 +85,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	}
 
 	// If this is an HTMX request, trigger the experiment created event.
-	if htmx.IsHTMXRequest(c) {
-		htmx.Trigger(c, htmx.ExperimentCreated)
-		htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.ID.String())
+	if htmx.TriggerCreateEvent(c, htmx.HTMXExperiment) {
 		return
 	}
 
@@ -197,8 +195,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 	}
 
 	// Handle HTMX requests
-	if htmx.IsHTMXRequest(c) {
-		htmx.Trigger(c, htmx.ExperimentUpdated)
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXExperiment) {
 		return
 	}
 
@@ -232,6 +229,11 @@ func (s *Server) DeleteExperiment(c *gin.Context) {
 
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete experiment"))
+		return
+	}
+
+	// Handle HTMX requests
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXExperiment) {
 		return
 	}
 
