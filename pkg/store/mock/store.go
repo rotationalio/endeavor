@@ -56,6 +56,7 @@ func (s *Store) Reset() {
 	s.runs = make(map[ulid.ULID]*models.Run)
 	s.modelResults = make(map[ulid.ULID]*models.ModelResult)
 	s.metrics = make(map[ulid.ULID]*models.Metric)
+	s.taskTemplates = make(map[ulid.ULID]*models.TaskTemplate)
 }
 
 func (s *Store) SetGetRunArtifacts(fn func(context.Context, ulid.ULID, []ulid.ULID, []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error)) {
@@ -712,4 +713,11 @@ func (s *Store) ListTaskTemplates(ctx context.Context, prevPage *models.ULIDCurs
 		)
 	}
 	return out, nil
+}
+
+func (s *Store) GetTaskTemplate(ctx context.Context, id ulid.ULID) (*models.TaskTemplate, error) {
+	if template, exists := s.taskTemplates[id]; exists {
+		return template, nil
+	}
+	return nil, errors.ErrNotFound
 }

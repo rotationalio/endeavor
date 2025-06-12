@@ -58,6 +58,7 @@ type Client interface {
 
 	// Task Templates
 	ListTaskTemplates(context.Context, *TaskTemplateListQuery) (*TaskTemplateList, error)
+	GetTaskTemplate(context.Context, ulid.ULID) (*TaskTemplate, error)
 }
 
 // Reply contains standard fields for generic API replies.

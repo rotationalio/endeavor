@@ -479,6 +479,11 @@ func (t *Transaction) GetMultipleModels(ctx context.Context, ids []ulid.ULID) ([
 // ============================================================================
 // Task Template methods
 // ============================================================================
+
 func (t *Transaction) ListTaskTemplates(ctx context.Context, page *models.ULIDCursor) (*models.TaskTemplatePage, error) {
 	return listTaskTemplates(t.tx, page)
+}
+
+func (t *Transaction) GetTaskTemplate(ctx context.Context, id ulid.ULID) (*models.TaskTemplate, error) {
+	return getTaskTemplate(t.tx, id)
 }

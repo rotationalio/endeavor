@@ -293,3 +293,30 @@ func (s *storeTestSuite) TestListTaskTemplates() {
 		require.NotEqual(tt.ID, nextPage.TaskTemplates[0].ID, "next page should have a different task template")
 	})
 }
+
+func (s *storeTestSuite) TestGetTaskTemplate() {
+	require := s.Require()
+	ctx := context.Background()
+
+	s.T().Run("Success", func(t *testing.T) {
+		// Retrieve an existing task template by ID
+		id := mustParseHexULID("0197653e8a471fc725aabc791e78b9c7")
+		taskTemplate, err := s.store.GetTaskTemplate(ctx, id)
+		require.NoError(err, "failed to get task template")
+		require.NotNil(taskTemplate, "task template should not be nil")
+		require.Equal(id, taskTemplate.ID, "task template ID should match")
+		require.NotEmpty(taskTemplate.Name, "task template name should not be empty")
+		require.NotEmpty(taskTemplate.Description, "task template description should not be empty")
+		require.NotEmpty(taskTemplate.Type, "task template type should not be empty")
+		require.Len(taskTemplate.Messages, 2, "task template should have 2 messages")
+		require.Len(taskTemplate.Metrics, 2, "task template should have 2 metrics")
+		require.Len(taskTemplate.ModelParameters, 1, "task template should have 1 model parameter")
+	})
+
+	s.T().Run("NotFound", func(t *testing.T) {
+		// Attempt to retrieve a non-existent task template
+		taskTemplate, err := s.store.GetTaskTemplate(ctx, ulid.Make())
+		require.Error(err, "expected error when getting non-existent task template")
+		require.Nil(taskTemplate, "task template should be nil for non-existent ID")
+	})
+}

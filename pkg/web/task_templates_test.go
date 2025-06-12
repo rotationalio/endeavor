@@ -153,3 +153,76 @@ func (s *serverTestSuite) TestListTaskTemplates() {
 		require.Empty(t, rep2.Page, "expected no next page token on last page")
 	})
 }
+
+func (s *serverTestSuite) TestGetTaskTemplate() {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	mock := s.getMockStore()
+
+	s.T().Run("Success", func(t *testing.T) {
+		defer s.resetStore()
+
+		template := &models.TaskTemplate{
+			BaseModel: models.BaseModel{
+				ID: ulid.Make(),
+			},
+			Name:        "Test Template",
+			Description: "A template for testing",
+			Type:        enum.TaskSummarization,
+			Messages: models.MessageTemplateList{
+				{
+					Role:    enum.RoleTypeSystem,
+					Content: "You are a helpful assistant.",
+					Type:    enum.TemplateFormatFString,
+				},
+				{
+					Role:    enum.RoleTypeUser,
+					Content: "Please summarize the following text: {{.text}}",
+					Type:    enum.TemplateFormatGo,
+				},
+			},
+			Metrics: models.Criteria{
+				{
+					Name:        "coherence",
+					Description: "Measures how coherent the summary is.",
+					Type:        enum.MetricTypeNumeric,
+				},
+			},
+			ModelParameters: map[string]any{
+				"temperature": 0.5,
+				"max_tokens":  150,
+			},
+		}
+		mock.SetTaskTemplateFixture(template)
+
+		rep, err := s.client.GetTaskTemplate(ctx, template.ID)
+		require.NoError(t, err, "should successfully get task template")
+		require.Equal(t, template.ID, rep.ID, "task template ID should match")
+		require.Equal(t, template.Name, rep.Name, "task template name should match")
+		require.Equal(t, template.Description, rep.Description, "task template description should match")
+		require.Equal(t, template.Type, rep.Type, "task template type should match")
+
+		for i, msg := range rep.Messages {
+			require.Equal(t, template.Messages[i].Role.String(), msg.Role, "task template message role should match")
+			require.Equal(t, template.Messages[i].Content, msg.Content, "task template message content should match")
+			require.Equal(t, template.Messages[i].Type.String(), msg.Type, "task template message type should match")
+		}
+
+		for i, metric := range rep.Metrics {
+			require.Equal(t, template.Metrics[i].Name, metric.Name, "task template metric name should match")
+			require.Equal(t, template.Metrics[i].Description, metric.Description, "task template metric description should match")
+			require.Equal(t, template.Metrics[i].Type.String(), metric.Type, "task template metric type should match")
+		}
+
+		for key, value := range template.ModelParameters {
+			require.EqualValues(t, value, rep.ModelParameters[key], "task template model parameter should match")
+		}
+	})
+
+	s.T().Run("NotFound", func(t *testing.T) {
+		_, err := s.client.GetTaskTemplate(ctx, ulid.Make())
+		require.Error(t, err, "should return error for non-existent task template")
+		CheckStatusCode(t, err, http.StatusNotFound)
+	})
+}

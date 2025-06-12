@@ -208,6 +208,9 @@ type ModelResultStore interface {
 type TaskTemplateStore interface {
 	// List task templates.
 	ListTaskTemplates(ctx context.Context, prevPage *models.ULIDCursor) (*models.TaskTemplatePage, error)
+
+	// Retrieve a task template by its ID.
+	GetTaskTemplate(ctx context.Context, id ulid.ULID) (*models.TaskTemplate, error)
 }
 
 // Tx is a transaction interface which allows for multiple operations to be performed

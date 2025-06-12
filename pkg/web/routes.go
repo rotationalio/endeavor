@@ -143,6 +143,7 @@ func (s *Server) setupRoutes() (err error) {
 		taskTemplates := v1.Group("/tasktemplates")
 		{
 			taskTemplates.GET("/", s.ListTaskTemplates)
+			taskTemplates.GET("/:id", s.GetTaskTemplate)
 		}
 	}
 

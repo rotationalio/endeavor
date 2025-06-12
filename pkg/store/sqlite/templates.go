@@ -287,3 +287,33 @@ func (s *Store) ListTaskTemplates(ctx context.Context, prevPage *models.ULIDCurs
 	tx.Commit()
 	return out, nil
 }
+
+const getTaskTemplateSQL = `
+SELECT *
+FROM task_templates t
+WHERE t.id = :id
+`
+
+func getTaskTemplate(tx *sql.Tx, id ulid.ULID) (template *models.TaskTemplate, err error) {
+	template = &models.TaskTemplate{}
+	if err = template.Scan(tx.QueryRow(getTaskTemplateSQL, sql.Named("id", id))); err != nil {
+		return nil, dbe(err)
+	}
+
+	return template, nil
+}
+
+func (s *Store) GetTaskTemplate(ctx context.Context, id ulid.ULID) (template *models.TaskTemplate, err error) {
+	var tx *Transaction
+	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if template, err = tx.GetTaskTemplate(ctx, id); err != nil {
+		return nil, err
+	}
+
+	tx.Commit()
+	return template, nil
+}

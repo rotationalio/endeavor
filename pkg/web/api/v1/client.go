@@ -395,6 +395,14 @@ func (s *APIv1) ListTaskTemplates(ctx context.Context, in *TaskTemplateListQuery
 	return out, nil
 }
 
+func (s *APIv1) GetTaskTemplate(ctx context.Context, id ulid.ULID) (out *TaskTemplate, err error) {
+	endpoint, _ := url.JoinPath(taskTemplateEP, id.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 //===========================================================================
 // REST Resource Methods
 //===========================================================================

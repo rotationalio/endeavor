@@ -1,13 +1,16 @@
 package web
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/rotationalio/endeavor/pkg/web/scene"
+	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) ListTaskTemplates(c *gin.Context) {
@@ -50,6 +53,46 @@ func (s *Server) ListTaskTemplates(c *gin.Context) {
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "partials/task_templates/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) GetTaskTemplate(c *gin.Context) {
+	var (
+		err      error
+		id       ulid.ULID
+		template *models.TaskTemplate
+		out      *api.TaskTemplate
+	)
+
+	// Parse the ID from the URL parameters
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("task template not found"))
+		return
+	}
+
+	// Parse the task template ID from the URL parameters
+	if template, err = s.store.GetTaskTemplate(c.Request.Context(), id); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("task template not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not get task template"))
+		return
+	}
+
+	if out, err = api.NewTaskTemplate(template); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process task template request"))
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "partials/task_templates/detail.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
