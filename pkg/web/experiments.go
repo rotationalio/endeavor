@@ -84,8 +84,8 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 		return
 	}
 
-	// If this is an HTMX request, trigger the experiment created event.
-	if htmx.TriggerCreateEvent(c, htmx.HTMXExperiment) {
+	// If this is an HTMX request, trigger the experiment created event and redirect to the experiment detail page.
+	if htmx.TriggerCreateRedirect(c, htmx.HTMXExperiment, "/experiments/"+experiment.ID.String()) {
 		return
 	}
 

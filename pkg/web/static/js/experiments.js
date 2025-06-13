@@ -22,6 +22,35 @@ $(document).ready(function () {
     }
   });
 
+  function addValidationMethods(methods) {
+    Object.entries(methods).forEach(([name, config]) => {
+      $.validator.addMethod(name, config.validator, config.message);
+    });
+  };
+
+  addValidationMethods({
+    uniqueKey: {
+      validator: function (value, element) {
+        let duplicateCount = 0;
+        if (value !== "") {
+          $form.find("[data-unique='key']").each(function () {
+            if ($(this).val().trim() === value.trim()) {
+              duplicateCount++;
+            };
+          });
+        };
+        return duplicateCount <= 1;
+      },
+      message: "The input key must be unique."
+    },
+    lowercase: {
+      validator: function (value, element) {
+        return /^[a-z0-9]+$/.test(value);
+      },
+      message: "The input key must be lowercase."
+    },
+  });
+
   // Initialize smart wizard for the create experiments form.
   $('#experimentsForm').smartWizard({
     theme: "dots",
@@ -46,48 +75,44 @@ $(document).ready(function () {
     } else {
       $('#submitBtn').hide();
     }
-  });
-
-  const select2Options = {
-    theme: "bootstrap-5",
-    width: "100%",
-    placeholder: $(this).data("placeholder"),
-    dropdownParent: $("#experimentsForm"), // Append dropdown to the form to avoid overflow issues.
-    minimumResultsForSearch: Infinity, // Temporarily hide search box until the full width issue is resolved.
-  };
-
-  // Initialize Select2 for select elements in the create experiments form.
-  $(".select2").each(function () {
-    $(this)
-      .wrap("<div class='select2-custom-wrapper' style='position:relative;'></div>")
-      .select2(select2Options);
-  })
-
-  $(".repeater").repeater({
-    isFirstItemUndeletable: true,
-    // Reinitialize select2 for newly added elements.
-    show: function () {
-      $(this).slideDown();
-
-      // Reinitialize Select2 for select elements added to the form.
-      $(".select2-container").remove();
-      $(".repeater-sel").select2(select2Options);
-
-    },
-    hide: function (deleteElement) {
-      $(this).slideUp(() => {
-        deleteElement();
-      })
-    },
   })
 });
 
-// Update the collapse component's title as users add and delete test cases.
-function updateTestCaseTitle() {
-  $(".testcase-num").each(function (index) {
-    $(this).text(index + 1);
-  })
-}
+const select2Options = {
+  theme: "bootstrap-5",
+  width: "100%",
+  placeholder: $(this).data("placeholder"),
+  dropdownParent: $("#experimentsForm"), // Append dropdown to the form to avoid overflow issues.
+  minimumResultsForSearch: Infinity, // Temporarily hide search box until the full width issue is resolved.
+};
+
+// Initialize Select2 for select elements in the create experiments form.
+$(".select2").each(function () {
+  $(this)
+    .wrap("<div class='select2-custom-wrapper' style='position:relative;'></div>")
+    .select2(select2Options);
+})
+
+$(".repeater").repeater({
+  isFirstItemUndeletable: true,
+  // Reinitialize select2 for newly added elements.
+  show: function () {
+    $(this).slideDown();
+
+    // Reinitialize Select2 for select elements added to the form.
+    $(".select2-container").remove();
+    $(".repeater-sel").select2(select2Options);
+
+    // Reinitialize tooltips for newly added elements.
+    $(this).find('[data-bs-toggle="tooltip"]').tooltip();
+
+  },
+  hide: function (deleteElement) {
+    $(this).slideUp(() => {
+      deleteElement();
+    })
+  },
+});
 
 // Get the experiment form data and transform for submission to the server.
 document.body.addEventListener("htmx:confirm", (e) => {
@@ -111,6 +136,7 @@ document.body.addEventListener("htmx:confirm", (e) => {
         description: experimentData["tasks[0][description]"],
         type: experimentData["tasks[0][type]"],
         prompt_templates: [{
+          name: experimentData["tasks[0][prompt_templates][0][name]"],
           messages: [],
         }],
         metrics: [],
@@ -179,7 +205,8 @@ document.body.addEventListener("htmx:confirm", (e) => {
           const inputIndex = inputKeyMatch[1];
           const fieldName = inputKeyMatch[2];
 
-          const inputKey = `input-${inputIndex}`; // Create a unique key for each input.
+          // Get the input key from the form input.
+          const inputKey = experimentData[`tasks[0][test_cases][${testCaseIndex}][inputs][${inputIndex}][key]`];
 
           if (inputKey && (fieldName === 'value' || fieldName === 'type')) {
             // Initialize the input object if needed

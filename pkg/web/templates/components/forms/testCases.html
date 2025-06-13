@@ -27,9 +27,16 @@
                       <div data-repeater-item>
                         <div class="mb-4">
                           <div class="row align-items-end">
-                              <!-- <label for="input_key" class="form-label fw-semibold">Input Key</label> -->
-                              <input type="hidden" class="form-control" name="key"
-                                placeholder="Add input key for the test case" />
+                            <div class="col-md-12 mb-4">
+                               <label class="form-label fw-semibold">
+                                <span>Input Key <span class="text-danger">*</span></span>
+                                <i class="align-middle fas fa-fw fa-info-circle text-muted"
+                                  data-bs-toggle="tooltip" data-bs-placement="right"
+                                  title="The input key is used to identify the input in the test case. It must be lowercase, unique, and contain only alphanumeric characters."></i>
+                              </label>
+                              <input type="text" class="form-control input-key" name="key"
+                                placeholder="Add input key for the test case" required data-unique="key" data-rule-uniqueKey="true" data-rule-lowercase="true" />
+                            </div>
                             <div class="col-md-7">
                               <label for="inputs" class="form-label fw-semibold">Input Value</label>
                               <input type="text" class="form-control" name="value"
