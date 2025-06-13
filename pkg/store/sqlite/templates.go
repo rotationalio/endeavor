@@ -317,3 +317,29 @@ func (s *Store) GetTaskTemplate(ctx context.Context, id ulid.ULID) (template *mo
 	tx.Commit()
 	return template, nil
 }
+
+const createTaskTemplateSQL = `
+INSERT INTO task_templates (id, name, description, type, messages, metrics, model_parameters, created, modified)
+VALUES (:id, :name, :description, :type, :messages, :metrics, :model_parameters, :created, :modified)
+`
+
+func createTaskTemplate(tx *sql.Tx, template *models.TaskTemplate) (err error) {
+	if _, err = tx.Exec(createTaskTemplateSQL, template.Params()...); err != nil {
+		return dbe(err)
+	}
+	return nil
+}
+
+func (s *Store) CreateTaskTemplate(ctx context.Context, template *models.TaskTemplate) (err error) {
+	var tx *Transaction
+	if tx, err = s.BeginTx(ctx, nil); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.CreateTaskTemplate(ctx, template); err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}

@@ -1,21 +1,20 @@
 {
+  "_type": "task_template",
   "name": "translation",
   "description": "Translate the input text from a source language to a target language while preserving meaning and tone.",
   "type": "translation",
-  "prompt_template": {
-    "messages": [
-      {
-        "role": "system",
-        "content": "You are a professional translator. The user will give you a piece of text and the target language. Translate the text accurately, preserving its meaning, tone, and register. Do not include explanations or extra commentary.",
-        "type": "f-string"
-      },
-      {
-        "role": "user",
-        "content": "Translate the following text to {target_language}:\n\n{source_text}",
-        "type": "f-string"
-      }
-    ]
-  },
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a professional translator. The user will give you a piece of text and the target language. Translate the text accurately, preserving its meaning, tone, and register. Do not include explanations or extra commentary.",
+      "type": "f-string"
+    },
+    {
+      "role": "user",
+      "content": "Translate the following text to {target_language}:\n\n{source_text}",
+      "type": "f-string"
+    }
+  ],
   "metrics": [
     {
       "name": "accuracy",
