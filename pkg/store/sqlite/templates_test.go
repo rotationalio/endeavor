@@ -71,6 +71,15 @@ func (s *storeTestSuite) TestListPromptTemplates() {
 		require.NotNil(nextPage, "returned next page should not be nil")
 		require.Len(nextPage.PromptTemplates, 1, "expected 1 prompt template on next page")
 		require.NotEqual(pt.ID, nextPage.PromptTemplates[0].ID, "next page should have a different prompt template")
+
+		// Fetch the previous page
+		cursor = models.NewULIDCursor(nextPage.PromptTemplates[0].ID, ulid.Null, 1)
+		prevPage, err := s.store.ListPromptTemplates(ctx, taskID, cursor)
+		require.NoError(err, "failed to list prompt templates for previous page")
+		require.NotNil(prevPage, "returned previous page should not be nil")
+		require.Len(prevPage.PromptTemplates, 1, "expected 1 prompt template on previous page")
+		require.Equal(pt.ID, prevPage.PromptTemplates[0].ID, "previous page should have the same prompt template as the first page")
+		require.Nil(prevPage.PrevPage, "previous page should not have a previous cursor since it's the first page")
 	})
 }
 

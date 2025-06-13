@@ -77,6 +77,15 @@ func (s *storeTestSuite) TestListTestCases() {
 		require.Len(nextPage.TestCases, 1, "expected 1 test case on next page")
 		require.Nil(nextPage.PrevPage, "expected no more pages")
 		require.NotEqual(testCase.ID, nextPage.TestCases[0].ID, "should have retrieved a different page")
+
+		// Fetch the previous page
+		cursor = models.NewULIDCursor(nextPage.TestCases[0].ID, ulid.Null, 1)
+		prevPage, err := s.store.ListTestCases(ctx, taskID, cursor)
+		require.NoError(err, "failed to list previous page of test cases")
+		require.NotNil(prevPage, "returned previous page should not be nil")
+		require.Len(prevPage.TestCases, 1, "expected 1 test case on previous page")
+		require.Equal(testCase.ID, prevPage.TestCases[0].ID, "previous page should have the same test case as the first page")
+		require.Nil(prevPage.PrevPage, "previous page should not have a previous cursor since it's the first page")
 	})
 }
 

@@ -58,6 +58,15 @@ func (s *storeTestSuite) TestListModels() {
 		require.NotNil(nextPage, "returned next page should not be nil")
 		require.Len(nextPage.Models, 1, "expected 1 model on next page")
 		require.NotEqual(model.ID, nextPage.Models[0].ID, "next page should have a different model")
+
+		// Fetch the previous page
+		cursor = models.NewULIDCursor(nextPage.Models[0].ID, ulid.Null, 1)
+		prevPage, err := s.store.ListModels(ctx, cursor)
+		require.NoError(err, "failed to list models for previous page")
+		require.NotNil(prevPage, "returned previous page should not be nil")
+		require.Len(prevPage.Models, 1, "expected 1 model on previous page")
+		require.Equal(model.ID, prevPage.Models[0].ID, "previous page should have the same model as the first page")
+		require.Nil(prevPage.PrevPage, "previous page should not have a previous cursor since it's the first page")
 	})
 }
 
