@@ -49,14 +49,15 @@
   <!-- TODO: Display after user selects task type -->
   <div class="mb-4">
     <div class="mb-4">
-      <label for="system_content" class="form-label fw-semibold">System Template</label>
+      <input type="hidden" name="tasks[0][prompt_templates][0][name]" value="create-experiment-template" />
+      <label for="system_content" class="form-label fw-semibold">System Template <span class="text-danger">*</span></label>
       <textarea id="system_content" name="tasks[0][prompt_templates][0][messages][0][content]" class="form-control"
-        placeholder="System message" rows="4"></textarea>
+        placeholder="System message" rows="4" required></textarea>
     </div>
     <div>
-      <label for="system_type" class="form-label fw-semibold">System Template Type</label>
+      <label for="system_type" class="form-label fw-semibold">System Template Type <span class="text-danger">*</span></label>
       <select id="system_type" name="tasks[0][prompt_templates][0][messages][0][type]" class="form-select select2"
-        data-placeholder="Select Type">
+        data-placeholder="Select Type" required>
         <option value=""></option>
         <option value="f-string">F-string</option>
         <option value="jinja">Jinja</option>

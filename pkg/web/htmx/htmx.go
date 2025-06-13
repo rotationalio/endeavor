@@ -115,3 +115,11 @@ func TriggerDeleteEvent(c *gin.Context, htmxName string) bool {
 func TriggerHTMXEvent(c *gin.Context, htmxName string, event HTMXEvent) bool {
 	return Trigger(c, strings.ToLower(strings.Join([]string{htmxName, event.String()}, "-")))
 }
+
+func TriggerCreateRedirect(c *gin.Context, htmxName string, location string) bool {
+	if TriggerHTMXEvent(c, htmxName, HTMXEventCreated) {
+		Redirect(c, http.StatusSeeOther, location)
+		return true
+	}
+	return false
+}
