@@ -369,14 +369,19 @@ func (p MessagePrompt) Value() (driver.Value, error) {
 	return json.Marshal(p)
 }
 
+// A single evaluation criterion to assess the output of a task.
+type Criterion struct {
+	Name        string          `json:"name"`        // Name of the evaluation criterion provided by the user
+	Description string          `json:"description"` // Brief description of the evaluation criterion
+	Type        enum.MetricType `json:"type"`        // How the metric is measured (e.g. boolean, likert)
+}
+
 // Metric defines a single metric for evaluating the output of a task.
 type Metric struct {
 	BaseModel
-	TaskID      ulid.ULID       // The ID of the task this metric belongs to
-	Name        string          // Name of the evaluation criterion provided by the user
-	Description string          // Brief description of the evaluation criterion
-	Type        enum.MetricType // How the metric is measured (e.g. boolean, likert)
-	task        *Task           // The task this metric belongs to
+	Criterion
+	TaskID ulid.ULID // The ID of the task this metric belongs to
+	task   *Task     // The task this metric belongs to
 }
 
 func (m *Metric) Scan(scanner Scanner) error {
@@ -415,4 +420,22 @@ func (m *Metric) Task() (*Task, error) {
 		return nil, errors.ErrMissingAssociation
 	}
 	return m.task, nil
+}
+
+type Criteria []*Criterion
+
+func (m *Criteria) Scan(src any) error {
+	switch v := src.(type) {
+	case nil:
+		return nil
+	case string:
+		return json.Unmarshal([]byte(v), m)
+	case []byte:
+		return json.Unmarshal(v, m)
+	}
+	return fmt.Errorf("cannot scan %T into Criteria", src)
+}
+
+func (m Criteria) Value() (driver.Value, error) {
+	return json.Marshal(m)
 }

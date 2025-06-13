@@ -62,9 +62,11 @@ func (s *serverTestSuite) TestListExperiments() {
 		tasks[0].SetPromptTemplates([]*models.PromptTemplate{prompt})
 		tasks[0].SetMetrics([]*models.Metric{
 			{
-				Name:        "Is Accurate",
-				Description: "Whether the summary is accurate",
-				Type:        enum.MetricTypeBoolean,
+				Criterion: models.Criterion{
+					Name:        "Is Accurate",
+					Description: "Whether the summary is accurate",
+					Type:        enum.MetricTypeBoolean,
+				},
 			},
 		})
 		for _, exp := range experiments {
@@ -219,9 +221,11 @@ func (s *serverTestSuite) TestGetExperiment() {
 		tasks[0].SetPromptTemplates([]*models.PromptTemplate{prompt})
 		tasks[0].SetMetrics([]*models.Metric{
 			{
-				Name:        "Is Accurate",
-				Description: "Whether the summary is accurate",
-				Type:        enum.MetricTypeBoolean,
+				Criterion: models.Criterion{
+					Name:        "Is Accurate",
+					Description: "Whether the summary is accurate",
+					Type:        enum.MetricTypeBoolean,
+				},
 			},
 		})
 
@@ -303,9 +307,11 @@ func (s *serverTestSuite) TestUpdateExperiment() {
 		tasks[0].SetPromptTemplates([]*models.PromptTemplate{prompt})
 		tasks[0].SetMetrics([]*models.Metric{
 			{
-				Name:        "Is Accurate",
-				Description: "Whether the summary is accurate",
-				Type:        enum.MetricTypeBoolean,
+				Criterion: models.Criterion{
+					Name:        "Is Accurate",
+					Description: "Whether the summary is accurate",
+					Type:        enum.MetricTypeBoolean,
+				},
 			},
 		})
 		exp.SetTasks(tasks)

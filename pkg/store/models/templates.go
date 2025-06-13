@@ -15,12 +15,40 @@ import (
 // TaskTemplate is a predefined template for common AI tasks.
 type TaskTemplate struct {
 	BaseModel
-	Name        string         // Name of the task
-	Description string         // Description of the task
-	Type        enum.TaskType  // Type of task (e.g. translation, summarization)
-	Prompt      PromptTemplate // The prompt template associated with this task
-	Parameters  map[string]any // Suggested parameters for the task
-	Metrics     []*Metric      // List of metrics for evaluating the task
+	Name            string              // Name of the task
+	Description     string              // Description of the task
+	Type            enum.TaskType       // Type of task (e.g. translation, summarization)
+	Messages        MessageTemplateList // Prompt template as a list of messages
+	Metrics         Criteria            // List of metrics for evaluating the task
+	ModelParameters ModelParameters     // Suggested parameters for the task
+}
+
+func (t *TaskTemplate) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&t.ID,
+		&t.Name,
+		&t.Description,
+		&t.Type,
+		&t.Messages,
+		&t.Metrics,
+		&t.ModelParameters,
+		&t.Created,
+		&t.Modified,
+	)
+}
+
+func (t *TaskTemplate) Params() []any {
+	return []any{
+		sql.Named("id", t.ID),
+		sql.Named("name", t.Name),
+		sql.Named("description", t.Description),
+		sql.Named("type", t.Type),
+		sql.Named("messages", t.Messages),
+		sql.Named("metrics", t.Metrics),
+		sql.Named("model_parameters", t.ModelParameters),
+		sql.Named("created", t.Created),
+		sql.Named("modified", t.Modified),
+	}
 }
 
 // PromptTemplate is a validated template for rendering prompts.

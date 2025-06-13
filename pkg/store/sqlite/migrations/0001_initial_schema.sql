@@ -26,11 +26,12 @@ CREATE TABLE IF NOT EXISTS tasks (
 -- Task templates define parameters for common AI tasks.
 CREATE TABLE IF NOT EXISTS task_templates (
     id TEXT PRIMARY KEY,
-    prompt_template_id TEXT NOT NULL,
     name TEXT NOT NULL,
     description TEXT NOT NULL,
     type TEXT NOT NULL,
-    parameters BLOB,
+    messages BLOB NOT NULL,
+    metrics BLOB NOT NULL,
+    model_parameters BLOB,
     created DATETIME DEFAULT CURRENT_TIMESTAMP,
     modified DATETIME DEFAULT CURRENT_TIMESTAMP
 );

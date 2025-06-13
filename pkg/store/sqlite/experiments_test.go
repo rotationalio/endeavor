@@ -95,9 +95,11 @@ func (s *storeTestSuite) TestCreateExperiment() {
 		tasks[0].SetPromptTemplates([]*models.PromptTemplate{prompt})
 		tasks[0].SetMetrics([]*models.Metric{
 			{
-				Name:        "Is Accurate",
-				Description: "Whether the summary is accurate",
-				Type:        enum.MetricTypeBoolean,
+				Criterion: models.Criterion{
+					Name:        "Is Accurate",
+					Description: "Whether the summary is accurate",
+					Type:        enum.MetricTypeBoolean,
+				},
 			},
 		})
 		experiment.SetTasks(tasks)

@@ -22,6 +22,7 @@ type Store struct {
 	runs            map[ulid.ULID]*models.Run
 	modelResults    map[ulid.ULID]*models.ModelResult
 	metrics         map[ulid.ULID]*models.Metric
+	taskTemplates   map[ulid.ULID]*models.TaskTemplate
 
 	// Mock functions for testing purposes
 	OnGetRunArtifacts func(context.Context, ulid.ULID, []ulid.ULID, []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error)
@@ -37,6 +38,7 @@ func Open(uri *dsn.DSN) (*Store, error) {
 		runs:            make(map[ulid.ULID]*models.Run),
 		modelResults:    make(map[ulid.ULID]*models.ModelResult),
 		metrics:         make(map[ulid.ULID]*models.Metric),
+		taskTemplates:   make(map[ulid.ULID]*models.TaskTemplate),
 	}
 	return store, nil
 }
@@ -54,6 +56,7 @@ func (s *Store) Reset() {
 	s.runs = make(map[ulid.ULID]*models.Run)
 	s.modelResults = make(map[ulid.ULID]*models.ModelResult)
 	s.metrics = make(map[ulid.ULID]*models.Metric)
+	s.taskTemplates = make(map[ulid.ULID]*models.TaskTemplate)
 }
 
 func (s *Store) SetGetRunArtifacts(fn func(context.Context, ulid.ULID, []ulid.ULID, []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error)) {
@@ -86,6 +89,10 @@ func (s *Store) SetPromptTemplateFixture(promptTemplate *models.PromptTemplate) 
 
 func (s *Store) SetMetricFixture(metric *models.Metric) {
 	s.metrics[metric.ID] = metric
+}
+
+func (s *Store) SetTaskTemplateFixture(taskTemplate *models.TaskTemplate) {
+	s.taskTemplates[taskTemplate.ID] = taskTemplate
 }
 
 func (s *Store) CreateModel(ctx context.Context, model *models.Model) error {
@@ -247,6 +254,12 @@ func (s *Store) ListTasks(ctx context.Context, experimentID ulid.ULID) ([]*model
 			tasks = append(tasks, task)
 		}
 	}
+
+	// Sort by ID for consistent ordering
+	sort.Slice(tasks, func(i, j int) bool {
+		return tasks[i].ID.Compare(tasks[j].ID) < 0
+	})
+
 	return tasks, nil
 }
 
@@ -658,4 +671,53 @@ func (s *Store) DeleteModelResult(ctx context.Context, id ulid.ULID) error {
 	}
 	delete(s.modelResults, id)
 	return nil
+}
+
+func (s *Store) ListTaskTemplates(ctx context.Context, prevPage *models.ULIDCursor) (*models.TaskTemplatePage, error) {
+	taskTemplates := make([]*models.TaskTemplate, 0, len(s.taskTemplates))
+	for _, template := range s.taskTemplates {
+		taskTemplates = append(taskTemplates, template)
+	}
+
+	// Sort by ID for consistent pagination
+	sort.Slice(taskTemplates, func(i, j int) bool {
+		return taskTemplates[i].ID.Compare(taskTemplates[j].ID) < 0
+	})
+
+	// Handle pagination
+	var page []*models.TaskTemplate
+	start := 0
+	if prevPage != nil && !prevPage.EndIndex.IsZero() {
+		for i, template := range taskTemplates {
+			if template.ID.Compare(prevPage.StartIndex) >= 0 {
+				start = i + 1
+				break
+			}
+		}
+	}
+
+	if prevPage != nil && len(taskTemplates) > int(prevPage.PageSize()) {
+		page = taskTemplates[start : start+int(prevPage.PageSize())]
+	} else {
+		page = taskTemplates[start:]
+	}
+
+	out := &models.TaskTemplatePage{
+		TaskTemplates: page,
+	}
+	if prevPage != nil && len(page) > 0 && start+int(prevPage.PageSize()) < len(taskTemplates) {
+		out.PrevPage = models.NewULIDCursor(
+			page[0].ID,
+			page[len(page)-1].ID,
+			prevPage.PageSize(),
+		)
+	}
+	return out, nil
+}
+
+func (s *Store) GetTaskTemplate(ctx context.Context, id ulid.ULID) (*models.TaskTemplate, error) {
+	if template, exists := s.taskTemplates[id]; exists {
+		return template, nil
+	}
+	return nil, errors.ErrNotFound
 }
