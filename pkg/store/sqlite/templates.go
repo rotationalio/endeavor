@@ -227,3 +227,93 @@ func (s *Store) DeletePromptTemplate(ctx context.Context, id ulid.ULID) (err err
 	tx.Commit()
 	return nil
 }
+
+const listTaskTemplatesSQL = `
+SELECT *
+FROM task_templates t
+`
+
+func listTaskTemplates(tx *sql.Tx, prevPage *models.ULIDCursor) (out *models.TaskTemplatePage, err error) {
+	sqlString := listTaskTemplatesSQL
+	sqlParams := []any{}
+
+	if prevPage != nil {
+		sqlString, sqlParams = makePaginated(sqlString, "t.id", prevPage, sqlParams...)
+	}
+
+	var rows *sql.Rows
+	if rows, err = tx.Query(sqlString, sqlParams...); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	numRows := uint32(0)
+	templates := make([]*models.TaskTemplate, 0)
+	for rows.Next() {
+		// Don't include rows beyond the page size
+		numRows++
+		if prevPage != nil && numRows > prevPage.PageSize() {
+			continue
+		}
+
+		template := &models.TaskTemplate{}
+		if err = template.Scan(rows); err != nil {
+			return nil, dbe(err)
+		}
+		templates = append(templates, template)
+	}
+
+	out = &models.TaskTemplatePage{
+		TaskTemplates: templates,
+	}
+	if len(templates) > 0 && prevPage != nil && numRows > prevPage.PageSize() {
+		out.PrevPage = models.NewULIDCursor(templates[0].ID, templates[len(templates)-1].ID, prevPage.PageSize())
+	}
+
+	return out, nil
+}
+
+func (s *Store) ListTaskTemplates(ctx context.Context, prevPage *models.ULIDCursor) (out *models.TaskTemplatePage, err error) {
+	var tx *Transaction
+	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.ListTaskTemplates(ctx, prevPage); err != nil {
+		return nil, err
+	}
+
+	tx.Commit()
+	return out, nil
+}
+
+const getTaskTemplateSQL = `
+SELECT *
+FROM task_templates t
+WHERE t.id = :id
+`
+
+func getTaskTemplate(tx *sql.Tx, id ulid.ULID) (template *models.TaskTemplate, err error) {
+	template = &models.TaskTemplate{}
+	if err = template.Scan(tx.QueryRow(getTaskTemplateSQL, sql.Named("id", id))); err != nil {
+		return nil, dbe(err)
+	}
+
+	return template, nil
+}
+
+func (s *Store) GetTaskTemplate(ctx context.Context, id ulid.ULID) (template *models.TaskTemplate, err error) {
+	var tx *Transaction
+	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if template, err = tx.GetTaskTemplate(ctx, id); err != nil {
+		return nil, err
+	}
+
+	tx.Commit()
+	return template, nil
+}

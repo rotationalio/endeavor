@@ -475,3 +475,15 @@ func (t *Transaction) DeleteModelResult(ctx context.Context, id ulid.ULID) error
 func (t *Transaction) GetMultipleModels(ctx context.Context, ids []ulid.ULID) ([]*models.Model, error) {
 	return getMultipleModels(t.tx, ids)
 }
+
+// ============================================================================
+// Task Template methods
+// ============================================================================
+
+func (t *Transaction) ListTaskTemplates(ctx context.Context, page *models.ULIDCursor) (*models.TaskTemplatePage, error) {
+	return listTaskTemplates(t.tx, page)
+}
+
+func (t *Transaction) GetTaskTemplate(ctx context.Context, id ulid.ULID) (*models.TaskTemplate, error) {
+	return getTaskTemplate(t.tx, id)
+}

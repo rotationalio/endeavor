@@ -12,6 +12,75 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+type TaskTemplate struct {
+	ID              ulid.ULID          `json:"id,omitempty"`
+	Name            string             `json:"name"`
+	Description     string             `json:"description"`
+	Type            enum.TaskType      `json:"type"`
+	Messages        []*MessageTemplate `json:"messages"`
+	Metrics         []*Metric          `json:"metrics"`
+	ModelParameters map[string]any     `json:"model_parameters,omitempty"`
+	Created         time.Time          `json:"created,omitempty"`
+	Modified        time.Time          `json:"modified,omitempty"`
+}
+
+type TaskTemplateList struct {
+	Page          *TaskTemplateListQuery `json:"page,omitempty"`
+	TaskTemplates []*TaskTemplate        `json:"task_templates"`
+}
+
+type TaskTemplateListQuery struct {
+	PageQuery
+}
+
+func NewTaskTemplate(t *models.TaskTemplate) (task *TaskTemplate, err error) {
+	task = &TaskTemplate{
+		ID:              t.ID,
+		Name:            t.Name,
+		Description:     t.Description,
+		Type:            t.Type,
+		Messages:        NewMessageTemplateList(t.Messages),
+		ModelParameters: t.ModelParameters,
+		Created:         t.Created,
+		Modified:        t.Modified,
+	}
+
+	for _, m := range t.Metrics {
+		task.Metrics = append(task.Metrics, &Metric{
+			Name:        m.Name,
+			Description: m.Description,
+			Type:        m.Type.String(),
+		})
+	}
+
+	return task, nil
+}
+
+func NewTaskTemplateList(page *models.TaskTemplatePage) (out *TaskTemplateList, err error) {
+	out = &TaskTemplateList{
+		TaskTemplates: make([]*TaskTemplate, 0, len(page.TaskTemplates)),
+	}
+
+	if page.PrevPage != nil {
+		out.Page = &TaskTemplateListQuery{
+			PageQuery: PageQuery{},
+		}
+
+		if out.Page.NextPageToken, err = page.PrevPage.Token(); err != nil {
+			return nil, err
+		}
+	}
+
+	for _, t := range page.TaskTemplates {
+		var task *TaskTemplate
+		if task, err = NewTaskTemplate(t); err != nil {
+			return nil, err
+		}
+		out.TaskTemplates = append(out.TaskTemplates, task)
+	}
+	return out, nil
+}
+
 type PromptTemplate struct {
 	ID       ulid.ULID          `json:"id,omitempty"`
 	Name     string             `json:"name"`
@@ -228,6 +297,14 @@ func (p *PromptTemplate) Render(data map[string]any) (s string, err error) {
 }
 
 func (q *PromptTemplateListQuery) Cursor() (cursor *models.ULIDCursor, err error) {
+	if q.NextPageToken != "" {
+		return models.ParseULIDCursor(q.NextPageToken)
+	}
+
+	return models.NewULIDCursor(ulid.Null, ulid.Null, uint32(q.PageSize)), nil
+}
+
+func (q *TaskTemplateListQuery) Cursor() (cursor *models.ULIDCursor, err error) {
 	if q.NextPageToken != "" {
 		return models.ParseULIDCursor(q.NextPageToken)
 	}

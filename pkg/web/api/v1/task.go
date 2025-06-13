@@ -115,8 +115,10 @@ func (t *Task) Model() (model *models.Task, err error) {
 		}
 
 		metric := &models.Metric{
-			Name:        m.Name,
-			Description: m.Description,
+			Criterion: models.Criterion{
+				Name:        m.Name,
+				Description: m.Description,
+			},
 		}
 		if metric.Type, err = enum.ParseMetricType(m.Type); err != nil {
 			return nil, ValidationError(err, IncorrectField("type", err.Error()))
