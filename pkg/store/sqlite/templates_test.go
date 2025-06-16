@@ -320,3 +320,72 @@ func (s *storeTestSuite) TestGetTaskTemplate() {
 		require.Nil(taskTemplate, "task template should be nil for non-existent ID")
 	})
 }
+
+func (s *storeTestSuite) TestCreateTaskTemplate() {
+	require := s.Require()
+	ctx := context.Background()
+
+	s.T().Run("Success", func(t *testing.T) {
+		defer s.ResetDB()
+
+		// Create a new task template
+		taskTemplate := &models.TaskTemplate{
+			Name:        "Weather Query",
+			Description: "A template for AI weather queries",
+			Type:        enum.TaskQuestionAnswering,
+			Messages: models.MessageTemplateList{
+				{
+					Role:    enum.RoleTypeSystem,
+					Content: "You are a helpful assistant",
+					Type:    enum.TemplateFormatFString,
+				},
+				{
+					Role:    enum.RoleTypeUser,
+					Content: "What is the weather like today?",
+					Type:    enum.TemplateFormatFString,
+				},
+			},
+			Metrics: models.Criteria{
+				{
+					Name:        "response_time",
+					Description: "The time taken to respond",
+					Type:        enum.MetricTypeNumeric,
+				},
+				{
+					Name:        "accuracy",
+					Description: "Is the response accurate?",
+					Type:        enum.MetricTypeBoolean,
+				},
+			},
+			ModelParameters: models.ModelParameters{
+				"temperature": 0.7,
+			},
+		}
+
+		err := s.store.CreateTaskTemplate(ctx, taskTemplate)
+		require.NoError(err, "failed to create task template")
+
+		require.NotEmpty(taskTemplate.ID, "task template ID should be set")
+		require.NotZero(taskTemplate.Created, "task template created time should be set")
+		require.NotZero(taskTemplate.Modified, "task template modified time should be set")
+
+		// Verify the task template was created
+		retrieved, err := s.store.GetTaskTemplate(ctx, taskTemplate.ID)
+		require.NoError(err, "failed to retrieve created task template")
+		require.Equal(taskTemplate.ID, retrieved.ID, "retrieved task template ID should match")
+		require.Equal(taskTemplate.Name, retrieved.Name, "retrieved task template name should match")
+		require.Equal(taskTemplate.Messages, retrieved.Messages, "retrieved task template messages should match")
+	})
+
+	s.T().Run("NoIDOnCreate", func(t *testing.T) {
+		// ID should not be allowed on create
+		taskTemplate := &models.TaskTemplate{
+			BaseModel: models.BaseModel{
+				ID: ulid.Make(),
+			},
+		}
+
+		err := s.store.CreateTaskTemplate(ctx, taskTemplate)
+		require.ErrorIs(err, errors.ErrIDOnCreate, "expected error when creating task template with ID")
+	})
+}

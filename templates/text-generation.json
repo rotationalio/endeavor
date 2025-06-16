@@ -1,21 +1,20 @@
 {
+  "_type": "task_template",
   "name": "text-generation",
   "description": "Generate a relevant and coherent text response to a prompt",
   "type": "generation",
-  "prompt_template": {
-    "messages": [
-      {
-        "role": "system",
-        "content": "You are an assistant that generates helpful and accurate responses based on user prompts. Your responses should be factually correct, clear, and aligned with the user's intent.",
-        "type": "f-string"
-      },
-      {
-        "role": "user",
-        "content": "{prompt}",
-        "type": "f-string"
-      }
-    ]
-  },
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are an assistant that generates helpful and accurate responses based on user prompts. Your responses should be factually correct, clear, and aligned with the user's intent.",
+      "type": "f-string"
+    },
+    {
+      "role": "user",
+      "content": "{prompt}",
+      "type": "f-string"
+    }
+  ],
   "metrics": [
     {
       "name": "factual accuracy",

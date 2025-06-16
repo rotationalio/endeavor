@@ -211,6 +211,9 @@ type TaskTemplateStore interface {
 
 	// Retrieve a task template by its ID.
 	GetTaskTemplate(ctx context.Context, id ulid.ULID) (*models.TaskTemplate, error)
+
+	// Create a new task template in the store.
+	CreateTaskTemplate(ctx context.Context, template *models.TaskTemplate) error
 }
 
 // Tx is a transaction interface which allows for multiple operations to be performed

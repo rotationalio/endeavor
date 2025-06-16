@@ -721,3 +721,12 @@ func (s *Store) GetTaskTemplate(ctx context.Context, id ulid.ULID) (*models.Task
 	}
 	return nil, errors.ErrNotFound
 }
+
+func (s *Store) CreateTaskTemplate(ctx context.Context, template *models.TaskTemplate) error {
+	if template == nil {
+		return nil
+	}
+	template.ID = ulid.Make()
+	s.taskTemplates[template.ID] = template
+	return nil
+}

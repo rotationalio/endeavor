@@ -37,6 +37,14 @@ Here are the available profiles:
 - `launchpad`: Runs the Launchpad inference server and a mock model server (useful for Endeavor UI development)
 - `test`: Runs the Endeavor studio and a mock model server to enable integration testing
 
+## Database Management
+
+The `db` command is used to manage the endeavor studio database. For example, to load the default task templates into the database, you can use the following command.
+
+```bash
+$ go run cmd/db/main.go import -f templates
+```
+
 ## License
 
 This project is licensed under the BSD 3-Clause License with an additional [Commons Clause](https://commonsclause.com/). See [`LICENSE.txt`](./LICENSE.txt) for details.

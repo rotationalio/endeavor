@@ -487,3 +487,15 @@ func (t *Transaction) ListTaskTemplates(ctx context.Context, page *models.ULIDCu
 func (t *Transaction) GetTaskTemplate(ctx context.Context, id ulid.ULID) (*models.TaskTemplate, error) {
 	return getTaskTemplate(t.tx, id)
 }
+
+func (t *Transaction) CreateTaskTemplate(ctx context.Context, template *models.TaskTemplate) error {
+	if !template.ID.IsZero() {
+		return errors.ErrIDOnCreate
+	}
+
+	template.ID = ulid.Make()
+	template.Created = time.Now()
+	template.Modified = template.Created
+
+	return createTaskTemplate(t.tx, template)
+}
