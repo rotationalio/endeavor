@@ -18,8 +18,8 @@ type TestCase struct {
 }
 
 type TestCaseList struct {
-	Page      *TestCaseListQuery `json:"page"`
-	TestCases []*TestCase        `json:"test_cases"`
+	Page      *Page       `json:"page"`
+	TestCases []*TestCase `json:"test_cases"`
 }
 
 type TestCaseListQuery struct {
@@ -44,14 +44,8 @@ func NewTestCaseList(page *models.TestCasePage) (out *TestCaseList, err error) {
 		TestCases: make([]*TestCase, 0, len(page.TestCases)),
 	}
 
-	if page.PrevPage != nil {
-		out.Page = &TestCaseListQuery{
-			PageQuery: PageQuery{},
-		}
-
-		if out.Page.NextPageToken, err = page.PrevPage.Token(); err != nil {
-			return nil, err
-		}
+	if out.Page, err = NewPage(page.Page, len(page.TestCases)); err != nil {
+		return nil, err
 	}
 
 	for _, t := range page.TestCases {

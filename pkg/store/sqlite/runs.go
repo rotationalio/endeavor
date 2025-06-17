@@ -49,8 +49,12 @@ func listRuns(tx *sql.Tx, taskID ulid.ULID, prevPage *models.ULIDCursor) (out *m
 	out = &models.RunPage{
 		Runs: runs,
 	}
-	if len(runs) > 0 && numRows > prevPage.PageSize() {
-		out.PrevPage = models.NewULIDCursor(runs[0].ID, runs[len(runs)-1].ID, prevPage.PageSize())
+	if prevPage != nil {
+		if len(runs) > 0 {
+			out.Page = models.NewPage(prevPage, runs[0].ID, runs[len(runs)-1].ID, numRows)
+		} else {
+			out.Page = models.NewPage(prevPage, ulid.Null, ulid.Null, numRows)
+		}
 	}
 
 	return out, nil

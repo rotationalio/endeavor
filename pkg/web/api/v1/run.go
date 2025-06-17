@@ -30,8 +30,8 @@ type CreateRunRequest struct {
 }
 
 type RunList struct {
-	Page *RunListQuery `json:"page"`
-	Runs []*Run        `json:"runs"`
+	Page *Page  `json:"page"`
+	Runs []*Run `json:"runs"`
 }
 
 type RunListQuery struct {
@@ -60,14 +60,8 @@ func NewRunList(page *models.RunPage) (out *RunList, err error) {
 		Runs: make([]*Run, 0, len(page.Runs)),
 	}
 
-	if page.PrevPage != nil {
-		out.Page = &RunListQuery{
-			PageQuery: PageQuery{},
-		}
-
-		if out.Page.NextPageToken, err = page.PrevPage.Token(); err != nil {
-			return nil, err
-		}
+	if out.Page, err = NewPage(page.Page, len(page.Runs)); err != nil {
+		return nil, err
 	}
 
 	for _, r := range page.Runs {

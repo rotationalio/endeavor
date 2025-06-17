@@ -121,6 +121,8 @@ func (s *serverTestSuite) TestListTaskTemplates() {
 				require.EqualValues(t, templates[i].ModelParameters[key], value, "task template model parameter should match fixture")
 			}
 		}
+		require.Empty(t, rep.Page.NextPageToken, "expected no next page token")
+		require.Empty(t, rep.Page.PrevPageToken, "expected no previous page token")
 	})
 
 	s.T().Run("SinglePageResponse", func(t *testing.T) {
@@ -132,7 +134,8 @@ func (s *serverTestSuite) TestListTaskTemplates() {
 		rep, err := s.client.ListTaskTemplates(ctx, query)
 		require.NoError(t, err, "could not list task templates")
 		require.Len(t, rep.TaskTemplates, 2, "should return two task templates")
-		require.Empty(t, rep.Page, "expected no next page token")
+		require.Empty(t, rep.Page.NextPageToken, "expected no next page token")
+		require.Empty(t, rep.Page.PrevPageToken, "expected no previous page token")
 	})
 
 	s.T().Run("MultiplePageResponse", func(t *testing.T) {
@@ -146,11 +149,23 @@ func (s *serverTestSuite) TestListTaskTemplates() {
 		require.Len(t, rep.TaskTemplates, 1, "should return one task template")
 		require.NotEmpty(t, rep.Page.NextPageToken, "expected next page token")
 
+		// Fetch the next page
 		query.NextPageToken = rep.Page.NextPageToken
 		rep2, err := s.client.ListTaskTemplates(ctx, query)
 		require.NoError(t, err, "could not list task templates on second page")
 		require.Len(t, rep2.TaskTemplates, 1, "should return one task template on second page")
-		require.Empty(t, rep2.Page, "expected no next page token on last page")
+		require.Equal(t, templates[1].ID, rep2.TaskTemplates[0].ID, "task template ID on second page should match fixture")
+		require.NotEmpty(t, rep2.Page.PrevPageToken, "expected previous page token on second page")
+		require.Empty(t, rep2.Page.NextPageToken, "expected no next page token on second page")
+
+		// Fetch the previous page
+		query.NextPageToken = rep2.Page.PrevPageToken
+		rep3, err := s.client.ListTaskTemplates(ctx, query)
+		require.NoError(t, err, "could not list task templates on previous page")
+		require.Len(t, rep3.TaskTemplates, 1, "should return one task template on previous page")
+		require.Equal(t, templates[0].ID, rep3.TaskTemplates[0].ID, "task template ID on previous page should match fixture")
+		require.NotEmpty(t, rep3.Page.NextPageToken, "expected next page token on previous page")
+		require.Empty(t, rep3.Page.PrevPageToken, "expected no previous page token on previous page")
 	})
 }
 
