@@ -49,7 +49,7 @@ func addFilters(baseSQL string, baseParams []any, filterParams ...sql.NamedArg) 
 }
 
 // Helper to make a select SQL statement paginated based on the provided cursor,
-// ordered by `idColumn`. The caller should an end index for forwards pagination or a
+// ordered by `idColumn`. The caller should provide an end index for forwards pagination or a
 // start index for backwards pagination. Otherwise, the default behavior is forwards
 // pagination.
 func makePaginated(baseSQL, idColumn string, page *models.ULIDCursor, params ...any) (pagedSQL string, pageParams []any) {
