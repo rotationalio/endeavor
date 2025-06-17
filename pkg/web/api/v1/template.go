@@ -25,8 +25,8 @@ type TaskTemplate struct {
 }
 
 type TaskTemplateList struct {
-	Page          *TaskTemplateListQuery `json:"page,omitempty"`
-	TaskTemplates []*TaskTemplate        `json:"task_templates"`
+	Page          *Page           `json:"page,omitempty"`
+	TaskTemplates []*TaskTemplate `json:"task_templates"`
 }
 
 type TaskTemplateListQuery struct {
@@ -61,14 +61,8 @@ func NewTaskTemplateList(page *models.TaskTemplatePage) (out *TaskTemplateList, 
 		TaskTemplates: make([]*TaskTemplate, 0, len(page.TaskTemplates)),
 	}
 
-	if page.PrevPage != nil {
-		out.Page = &TaskTemplateListQuery{
-			PageQuery: PageQuery{},
-		}
-
-		if out.Page.NextPageToken, err = page.PrevPage.Token(); err != nil {
-			return nil, err
-		}
+	if out.Page, err = NewPage(page.Page, len(page.TaskTemplates)); err != nil {
+		return nil, err
 	}
 
 	for _, t := range page.TaskTemplates {
@@ -90,8 +84,8 @@ type PromptTemplate struct {
 }
 
 type PromptTemplateList struct {
-	Page            *PromptTemplateListQuery `json:"page,omitempty"`
-	PromptTemplates []*PromptTemplate        `json:"prompt_templates"`
+	Page            *Page             `json:"page,omitempty"`
+	PromptTemplates []*PromptTemplate `json:"prompt_templates"`
 }
 
 type PromptTemplateListQuery struct {
@@ -123,14 +117,8 @@ func NewPromptTemplateList(page *models.PromptTemplatePage) (out *PromptTemplate
 		PromptTemplates: make([]*PromptTemplate, 0, len(page.PromptTemplates)),
 	}
 
-	if page.PrevPage != nil {
-		out.Page = &PromptTemplateListQuery{
-			PageQuery: PageQuery{},
-		}
-
-		if out.Page.NextPageToken, err = page.PrevPage.Token(); err != nil {
-			return nil, err
-		}
+	if out.Page, err = NewPage(page.Page, len(page.PromptTemplates)); err != nil {
+		return nil, err
 	}
 
 	for _, t := range page.PromptTemplates {

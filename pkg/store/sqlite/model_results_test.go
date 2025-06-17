@@ -26,8 +26,9 @@ func (s *storeTestSuite) TestListModelResults() {
 		require.NotNil(page, "returned page should not be nil")
 		require.Len(page.ModelResults, 2, "expected 2 model results, have the fixtures changed?")
 
-		// Pagination cursor should not be set since all results are returned
+		// Should be no next page cursor since all results fit on one page
 		require.Nil(page.PrevPage, "expected no previous page cursor")
+		require.Nil(page.NextPage, "expected no next page cursor")
 		for _, result := range page.ModelResults {
 			require.NotEmpty(result.ID, "model result ID should not be empty")
 			require.NotEmpty(result.ModelID, "model result model ID should not be empty")
@@ -65,24 +66,26 @@ func (s *storeTestSuite) TestListModelResults() {
 		require.NotEmpty(firstResult.ModelID, "model result model ID should not be empty")
 
 		// Pagination cursor should be set for the next page
-		require.NotNil(page.PrevPage, "expected a previous page cursor")
+		require.Nil(page.PrevPage, "expected no previous page cursor")
+		require.NotNil(page.NextPage, "expected a next page cursor")
 
 		// Fetch the next page using the cursor
-		nextPage, err := s.store.ListModelResults(ctx, runID, ulid.Null, page.PrevPage)
+		nextPage, err := s.store.ListModelResults(ctx, runID, ulid.Null, page.NextPage)
 		require.NoError(err, "failed to list model results with next page cursor")
 		require.NotNil(nextPage, "returned next page should not be nil")
 		require.Len(nextPage.ModelResults, 1, "expected 1 model result on the next page")
-		require.Nil(nextPage.PrevPage, "expected no more pages")
+		require.NotNil(nextPage.PrevPage, "expected a previous page cursor")
+		require.Nil(nextPage.NextPage, "expected no more pages")
 		require.NotEqual(firstResult.ID, nextPage.ModelResults[0].ID, "next page should have a different model result")
 
 		// Fetch the previous page
-		cursor = models.NewULIDCursor(nextPage.ModelResults[0].ID, ulid.Null, 1)
-		nextPage, err = s.store.ListModelResults(ctx, runID, ulid.Null, cursor)
+		prevPage, err := s.store.ListModelResults(ctx, runID, ulid.Null, nextPage.PrevPage)
 		require.NoError(err, "failed to list model results with previous page cursor")
-		require.NotNil(nextPage, "returned previous page should not be nil")
-		require.Len(nextPage.ModelResults, 1, "expected 1 model result on the previous page")
-		require.Equal(firstResult.ID, nextPage.ModelResults[0].ID, "previous page should return the first model result")
-		require.Nil(nextPage.PrevPage, "expected no more pages after going back to the first result")
+		require.NotNil(prevPage, "returned previous page should not be nil")
+		require.Len(prevPage.ModelResults, 1, "expected 1 model result on the previous page")
+		require.Equal(firstResult.ID, prevPage.ModelResults[0].ID, "previous page should return the first model result")
+		require.Nil(prevPage.PrevPage, "expected no previous page cursor for the first page")
+		require.NotEmpty(prevPage.NextPage, "expected a next page cursor for the first page")
 	})
 
 	s.T().Run("FilterByClassID", func(t *testing.T) {

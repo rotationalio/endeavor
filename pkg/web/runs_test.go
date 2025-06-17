@@ -94,6 +94,8 @@ func (s *serverTestSuite) TestListRuns() {
 			require.Equal(t, runs[i].Status.String(), run.Status, "expected run status to match fixture")
 			require.Equal(t, runs[i].NumResults(), run.NumResults, "expected run num_results to match fixture")
 		}
+		require.Empty(t, rep.Page.NextPageToken, "expected no next page token in the response")
+		require.Empty(t, rep.Page.PrevPageToken, "expected no previous page token in the response")
 	})
 
 	s.T().Run("SinglePageResponse", func(t *testing.T) {
@@ -105,7 +107,8 @@ func (s *serverTestSuite) TestListRuns() {
 		rep, err := s.client.ListRuns(ctx, task.ID, query)
 		require.NoError(t, err, "could not list runs with single page response")
 		require.Len(t, rep.Runs, 2, "expected two runs in the response")
-		require.Empty(t, rep.Page, "expected no next page token in the response")
+		require.Empty(t, rep.Page.NextPageToken, "expected no next page token in the response")
+		require.Empty(t, rep.Page.PrevPageToken, "expected no previous page token in the response")
 	})
 
 	s.T().Run("MultiplePageResponse", func(t *testing.T) {
@@ -124,7 +127,17 @@ func (s *serverTestSuite) TestListRuns() {
 		rep2, err := s.client.ListRuns(ctx, task.ID, query)
 		require.NoError(t, err, "could not list runs with next page token")
 		require.Len(t, rep2.Runs, 1, "expected one run in the second page response")
-		require.Empty(t, rep2.Page, "expected no next page token in the second page response")
+		require.Empty(t, rep2.Page.NextPageToken, "expected no next page token on the last page")
+		require.NotEmpty(t, rep2.Page.PrevPageToken, "expected previous page token in the second page response")
+
+		// Fetch the previous page
+		query.NextPageToken = rep2.Page.PrevPageToken
+		rep3, err := s.client.ListRuns(ctx, task.ID, query)
+		require.NoError(t, err, "could not list runs with previous page token")
+		require.Len(t, rep3.Runs, 1, "expected one run in the previous page response")
+		require.Equal(t, rep.Runs[0].ID, rep3.Runs[0].ID, "expected run ID to match first page response")
+		require.NotEmpty(t, rep3.Page.NextPageToken, "expected a next page token on the first page")
+		require.Empty(t, rep3.Page.PrevPageToken, "expected no previous page token on the first page")
 	})
 }
 

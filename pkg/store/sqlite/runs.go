@@ -49,8 +49,30 @@ func listRuns(tx *sql.Tx, taskID ulid.ULID, prevPage *models.ULIDCursor) (out *m
 	out = &models.RunPage{
 		Runs: runs,
 	}
-	if len(runs) > 0 && numRows > prevPage.PageSize() {
-		out.PrevPage = models.NewULIDCursor(runs[0].ID, runs[len(runs)-1].ID, prevPage.PageSize())
+	if prevPage != nil {
+		if !prevPage.EndIndex.IsZero() || prevPage.StartIndex.IsZero() {
+			// Handle forwards pagination
+			if len(runs) > 0 {
+				if !prevPage.StartIndex.IsZero() {
+					out.PrevPage = models.NewULIDCursor(runs[0].ID, ulid.Null, prevPage.PageSize())
+				}
+				if numRows > prevPage.PageSize() {
+					out.NextPage = models.NewULIDCursor(runs[0].ID, runs[len(runs)-1].ID, prevPage.PageSize())
+				}
+			} else {
+				out.PrevPage = prevPage
+			}
+		} else {
+			// Handle backwards pagination
+			if len(runs) > 0 {
+				out.NextPage = models.NewULIDCursor(runs[len(runs)-1].ID, runs[0].ID, prevPage.PageSize())
+				if numRows > prevPage.PageSize() {
+					out.PrevPage = models.NewULIDCursor(runs[len(runs)-1].ID, ulid.Null, prevPage.PageSize())
+				}
+			} else {
+				out.NextPage = prevPage
+			}
+		}
 	}
 
 	return out, nil

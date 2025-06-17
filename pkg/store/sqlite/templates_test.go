@@ -40,8 +40,10 @@ func (s *storeTestSuite) TestListPromptTemplates() {
 		require.NoError(err, "failed to list prompt templates with default cursor")
 		require.NotNil(out, "returned page should not be nil")
 		require.Len(out.PromptTemplates, 2, "expected 2 prompt template for the task")
-		require.Nil(out.PrevPage, "should not be a next page cursor when no previous page exists")
 
+		// Pagination cursor should not be set since all results are returned
+		require.Nil(out.PrevPage, "should not be a next page cursor when no previous page exists")
+		require.Nil(out.NextPage, "should not be a next page cursor when all results are returned")
 		for _, pt := range out.PromptTemplates {
 			require.NotNil(pt, "prompt template should not be nil")
 			require.Equal(taskID, pt.TaskID, "prompt template should belong to the correct task")
@@ -65,21 +67,24 @@ func (s *storeTestSuite) TestListPromptTemplates() {
 		require.NotEmpty(pt.Messages, "prompt template messages should not be empty")
 
 		// Pagination cursor should be set for the next page
-		require.NotNil(out.PrevPage, "expected a previous page cursor")
-		nextPage, err := s.store.ListPromptTemplates(ctx, taskID, out.PrevPage)
+		require.Nil(out.PrevPage, "expected no previous page cursor")
+		require.NotNil(out.NextPage, "expected a next page cursor")
+
+		// Fetch the next page using the cursor
+		nextPage, err := s.store.ListPromptTemplates(ctx, taskID, out.NextPage)
 		require.NoError(err, "failed to list prompt templates for next page")
 		require.NotNil(nextPage, "returned next page should not be nil")
 		require.Len(nextPage.PromptTemplates, 1, "expected 1 prompt template on next page")
 		require.NotEqual(pt.ID, nextPage.PromptTemplates[0].ID, "next page should have a different prompt template")
 
 		// Fetch the previous page
-		cursor = models.NewULIDCursor(nextPage.PromptTemplates[0].ID, ulid.Null, 1)
-		prevPage, err := s.store.ListPromptTemplates(ctx, taskID, cursor)
+		prevPage, err := s.store.ListPromptTemplates(ctx, taskID, nextPage.PrevPage)
 		require.NoError(err, "failed to list prompt templates for previous page")
 		require.NotNil(prevPage, "returned previous page should not be nil")
 		require.Len(prevPage.PromptTemplates, 1, "expected 1 prompt template on previous page")
 		require.Equal(pt.ID, prevPage.PromptTemplates[0].ID, "previous page should have the same prompt template as the first page")
 		require.Nil(prevPage.PrevPage, "previous page should not have a previous cursor since it's the first page")
+		require.NotNil(prevPage.NextPage, "should be a next page cursor for the first page")
 	})
 }
 
@@ -294,12 +299,24 @@ func (s *storeTestSuite) TestListTaskTemplates() {
 		require.NotEmpty(tt.Type, "task template type should not be empty")
 
 		// Pagination cursor should be set for the next page
-		require.NotNil(out.PrevPage, "expected a previous page cursor")
-		nextPage, err := s.store.ListTaskTemplates(ctx, out.PrevPage)
+		require.Nil(out.PrevPage, "expected no previous page cursor")
+		require.NotNil(out.NextPage, "expected a next page cursor")
+
+		// Fetch the next page using the cursor
+		nextPage, err := s.store.ListTaskTemplates(ctx, out.NextPage)
 		require.NoError(err, "failed to list task templates for next page")
 		require.NotNil(nextPage, "returned next page should not be nil")
 		require.Len(nextPage.TaskTemplates, 1, "expected 1 task template on next page")
 		require.NotEqual(tt.ID, nextPage.TaskTemplates[0].ID, "next page should have a different task template")
+
+		// Fetch the previous page
+		prevPage, err := s.store.ListTaskTemplates(ctx, nextPage.PrevPage)
+		require.NoError(err, "failed to list task templates for previous page")
+		require.NotNil(prevPage, "returned previous page should not be nil")
+		require.Len(prevPage.TaskTemplates, 2, "expected 2 task templates on previous page")
+		require.Equal(tt.ID, prevPage.TaskTemplates[1].ID, "wrong task template on previous page")
+		require.Nil(prevPage.PrevPage, "previous page should not have a previous cursor since it's the first page")
+		require.NotNil(prevPage.NextPage, "should be a next page cursor for the first page")
 	})
 }
 

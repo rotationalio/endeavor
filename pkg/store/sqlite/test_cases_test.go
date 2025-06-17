@@ -27,6 +27,7 @@ func (s *storeTestSuite) TestListTestCases() {
 
 		// Pagination cursor should not be set since all results are returned
 		require.Nil(page.PrevPage, "expected no previous page cursor")
+		require.Nil(page.NextPage, "expected no next page cursor")
 		for _, testCase := range page.TestCases {
 			require.NotEmpty(testCase.ID, "test case ID should not be empty")
 			require.NotEmpty(testCase.Inputs, "test case inputs should not be empty")
@@ -68,24 +69,25 @@ func (s *storeTestSuite) TestListTestCases() {
 		require.NotZero(testCase.Modified, "test case modified time should not be zero")
 
 		// Check if pagination cursor is set for next page
-		require.NotNil(page.PrevPage, "expected a previous page cursor")
+		require.Nil(page.PrevPage, "expected no previous page cursor")
+		require.NotNil(page.NextPage, "expected a next page cursor")
 
 		// Fetch the next page using the cursor
-		nextPage, err := s.store.ListTestCases(ctx, taskID, page.PrevPage)
+		nextPage, err := s.store.ListTestCases(ctx, taskID, page.NextPage)
 		require.NoError(err, "failed to list next page of test cases")
 		require.NotNil(nextPage, "returned next page should not be nil")
 		require.Len(nextPage.TestCases, 1, "expected 1 test case on next page")
-		require.Nil(nextPage.PrevPage, "expected no more pages")
+		require.NotNil(nextPage.PrevPage, "expected a previous page cursor")
 		require.NotEqual(testCase.ID, nextPage.TestCases[0].ID, "should have retrieved a different page")
 
 		// Fetch the previous page
-		cursor = models.NewULIDCursor(nextPage.TestCases[0].ID, ulid.Null, 1)
-		prevPage, err := s.store.ListTestCases(ctx, taskID, cursor)
+		prevPage, err := s.store.ListTestCases(ctx, taskID, nextPage.PrevPage)
 		require.NoError(err, "failed to list previous page of test cases")
 		require.NotNil(prevPage, "returned previous page should not be nil")
 		require.Len(prevPage.TestCases, 1, "expected 1 test case on previous page")
 		require.Equal(testCase.ID, prevPage.TestCases[0].ID, "previous page should have the same test case as the first page")
 		require.Nil(prevPage.PrevPage, "previous page should not have a previous cursor since it's the first page")
+		require.NotNil(prevPage.NextPage, "expected a next page cursor for the first page")
 	})
 }
 

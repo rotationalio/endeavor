@@ -14,6 +14,10 @@ type BaseModel struct {
 	Modified time.Time
 }
 
+func (m *BaseModel) ULID() ulid.ULID {
+	return m.ID
+}
+
 // Scanner is an interface for scanning fields from the database into the Go struct.
 type Scanner interface {
 	Scan(dest ...any) error

@@ -2,6 +2,7 @@ package mock
 
 import (
 	"context"
+	"fmt"
 	"sort"
 
 	"github.com/rotationalio/endeavor/pkg/enum"
@@ -112,42 +113,20 @@ func (s *Store) GetModel(ctx context.Context, id ulid.ULID) (*models.Model, erro
 }
 
 func (s *Store) ListModels(ctx context.Context, prevPage *models.ULIDCursor) (*models.ModelPage, error) {
-	modelsList := make([]*models.Model, 0, len(s.models))
-	for _, model := range s.models {
-		modelsList = append(modelsList, model)
+	out := &models.ModelPage{}
+	in := make(map[ulid.ULID]Sortable, len(s.models))
+	for id, model := range s.models {
+		in[id] = model
 	}
 
-	// Sort by ID for consistent pagination
-	sort.Slice(modelsList, func(i, j int) bool {
-		return modelsList[i].ID.Compare(modelsList[j].ID) < 0
-	})
-
-	// Handle pagination
-	var page []*models.Model
-	endID := prevPage.EndIndex
-	start := 0
-	if !endID.IsZero() {
-		for i, model := range modelsList {
-			if model.ID.Compare(prevPage.StartIndex) >= 0 {
-				start = i + 1
-				break
-			}
+	var generic []Sortable
+	generic, out.PrevPage, out.NextPage = GetPage(in, prevPage)
+	for _, item := range generic {
+		if model, ok := item.(*models.Model); !ok {
+			panic(fmt.Sprintf("item %v does not implement *models.Model", item))
+		} else {
+			out.Models = append(out.Models, model)
 		}
-	}
-	if len(modelsList) > int(prevPage.PageSize()) {
-		page = modelsList[start : start+int(prevPage.PageSize())]
-	} else {
-		page = modelsList[start:]
-	}
-	out := &models.ModelPage{
-		Models: page,
-	}
-	if len(page) > 0 && start+int(prevPage.PageSize()) < len(modelsList) {
-		out.PrevPage = models.NewULIDCursor(
-			page[0].ID,
-			page[len(page)-1].ID,
-			prevPage.PageSize(),
-		)
 	}
 	return out, nil
 }
@@ -299,48 +278,23 @@ func (s *Store) UpdateTestCase(ctx context.Context, testCase *models.TestCase) e
 }
 
 func (s *Store) ListTestCases(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (*models.TestCasePage, error) {
-	testCases := make([]*models.TestCase, 0, len(s.testCases))
-	for _, testCase := range s.testCases {
-		if testCase.TaskID.Compare(taskID) == 0 {
-			testCases = append(testCases, testCase)
+	out := &models.TestCasePage{}
+	in := make(map[ulid.ULID]Sortable, len(s.models))
+	for id, tc := range s.testCases {
+		if tc.TaskID.Compare(taskID) == 0 {
+			in[id] = tc
 		}
 	}
 
-	// Sort by ID for consistent pagination
-	sort.Slice(testCases, func(i, j int) bool {
-		return testCases[i].ID.Compare(testCases[j].ID) < 0
-	})
-
-	// Handle pagination
-	var page []*models.TestCase
-	endID := prevPage.EndIndex
-	start := 0
-	if !endID.IsZero() {
-		for i, testCase := range testCases {
-			if testCase.ID.Compare(prevPage.StartIndex) >= 0 {
-				start = i + 1
-				break
-			}
+	var generic []Sortable
+	generic, out.PrevPage, out.NextPage = GetPage(in, prevPage)
+	for _, item := range generic {
+		if tc, ok := item.(*models.TestCase); !ok {
+			panic(fmt.Sprintf("item %v does not implement *models.TestCase", item))
+		} else {
+			out.TestCases = append(out.TestCases, tc)
 		}
 	}
-
-	if len(testCases) > int(prevPage.PageSize()) {
-		page = testCases[start : start+int(prevPage.PageSize())]
-	} else {
-		page = testCases[start:]
-	}
-
-	out := &models.TestCasePage{
-		TestCases: page,
-	}
-	if len(page) > 0 && start+int(prevPage.PageSize()) < len(testCases) {
-		out.PrevPage = models.NewULIDCursor(
-			page[0].ID,
-			page[len(page)-1].ID,
-			prevPage.PageSize(),
-		)
-	}
-
 	return out, nil
 }
 
@@ -380,44 +334,22 @@ func (s *Store) UpdatePromptTemplate(ctx context.Context, template *models.Promp
 }
 
 func (s *Store) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (out *models.PromptTemplatePage, err error) {
-	promptTemplates := make([]*models.PromptTemplate, 0, len(s.promptTemplates))
-	for _, template := range s.promptTemplates {
+	out = &models.PromptTemplatePage{}
+	in := make(map[ulid.ULID]Sortable, len(s.promptTemplates))
+	for id, template := range s.promptTemplates {
 		if template.TaskID.Compare(taskID) == 0 {
-			promptTemplates = append(promptTemplates, template)
+			in[id] = template
 		}
 	}
 
-	// Sort by ID for consistent pagination
-	sort.Slice(promptTemplates, func(i, j int) bool {
-		return promptTemplates[i].ID.Compare(promptTemplates[j].ID) < 0
-	})
-
-	// Handle pagination
-	var page []*models.PromptTemplate
-	start := 0
-	if prevPage != nil && !prevPage.EndIndex.IsZero() {
-		for i, template := range promptTemplates {
-			if template.ID.Compare(prevPage.StartIndex) >= 0 {
-				start = i + 1
-				break
-			}
+	var generic []Sortable
+	generic, out.PrevPage, out.NextPage = GetPage(in, prevPage)
+	for _, item := range generic {
+		if template, ok := item.(*models.PromptTemplate); !ok {
+			panic(fmt.Sprintf("item %v does not implement *models.PromptTemplate", item))
+		} else {
+			out.PromptTemplates = append(out.PromptTemplates, template)
 		}
-	}
-
-	if prevPage != nil && len(promptTemplates) > int(prevPage.PageSize()) {
-		page = promptTemplates[start : start+int(prevPage.PageSize())]
-	} else {
-		page = promptTemplates[start:]
-	}
-	out = &models.PromptTemplatePage{
-		PromptTemplates: page,
-	}
-	if prevPage != nil && len(page) > 0 && start+int(prevPage.PageSize()) < len(promptTemplates) {
-		out.PrevPage = models.NewULIDCursor(
-			page[0].ID,
-			page[len(page)-1].ID,
-			prevPage.PageSize(),
-		)
 	}
 	return out, nil
 }
@@ -517,46 +449,21 @@ func (s *Store) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs 
 }
 
 func (s *Store) ListRuns(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (*models.RunPage, error) {
-	runs := make([]*models.Run, 0, len(s.runs))
-	for _, run := range s.runs {
+	out := &models.RunPage{}
+	in := make(map[ulid.ULID]Sortable, len(s.runs))
+	for id, run := range s.runs {
 		if run.TaskID.Compare(taskID) == 0 {
-			runs = append(runs, run)
+			in[id] = run
 		}
 	}
-
-	// Sort by ID for consistent pagination
-	sort.Slice(runs, func(i, j int) bool {
-		return runs[i].ID.Compare(runs[j].ID) < 0
-	})
-
-	// Handle pagination
-	var page []*models.Run
-	endID := prevPage.EndIndex
-	start := 0
-	if !endID.IsZero() {
-		for i, run := range runs {
-			if run.ID.Compare(prevPage.StartIndex) >= 0 {
-				start = i + 1
-				break
-			}
+	var generic []Sortable
+	generic, out.PrevPage, out.NextPage = GetPage(in, prevPage)
+	for _, item := range generic {
+		if run, ok := item.(*models.Run); !ok {
+			panic(fmt.Sprintf("item %v does not implement *models.Run", item))
+		} else {
+			out.Runs = append(out.Runs, run)
 		}
-	}
-
-	if len(runs) > int(prevPage.PageSize()) {
-		page = runs[start : start+int(prevPage.PageSize())]
-	} else {
-		page = runs[start:]
-	}
-
-	out := &models.RunPage{
-		Runs: page,
-	}
-	if len(page) > 0 && start+int(prevPage.PageSize()) < len(runs) {
-		out.PrevPage = models.NewULIDCursor(
-			page[0].ID,
-			page[len(page)-1].ID,
-			prevPage.PageSize(),
-		)
 	}
 	return out, nil
 }
@@ -597,50 +504,25 @@ func (s *Store) GetModelResult(ctx context.Context, id ulid.ULID) (*models.Model
 }
 
 func (s *Store) ListModelResults(ctx context.Context, runID, classID ulid.ULID, prevPage *models.ULIDCursor) (*models.ModelResultPage, error) {
-	modelResults := make([]*models.ModelResult, 0, len(s.modelResults))
-	for _, result := range s.modelResults {
-		if !result.ClassID.IsZero() && result.RunID.Compare(runID) == 0 && result.ClassID.Compare(classID) == 0 {
-			modelResults = append(modelResults, result)
-		} else if result.RunID.Compare(runID) == 0 {
-			modelResults = append(modelResults, result)
-		}
-	}
-
-	// Sort by ID for consistent pagination
-	sort.Slice(modelResults, func(i, j int) bool {
-		return modelResults[i].ID.Compare(modelResults[j].ID) < 0
-	})
-
-	// Handle pagination
-	var page []*models.ModelResult
-	endID := prevPage.EndIndex
-	start := 0
-	if !endID.IsZero() {
-		for i, result := range modelResults {
-			if result.ID.Compare(prevPage.StartIndex) >= 0 {
-				start = i + 1
-				break
+	out := &models.ModelResultPage{}
+	in := make(map[ulid.ULID]Sortable, len(s.modelResults))
+	for id, result := range s.modelResults {
+		if result.RunID.Compare(runID) == 0 {
+			if !classID.IsZero() && id.Compare(result.ClassID) != 0 {
+				continue
 			}
+			in[id] = result
 		}
 	}
-
-	if len(modelResults) > int(prevPage.PageSize()) {
-		page = modelResults[start : start+int(prevPage.PageSize())]
-	} else {
-		page = modelResults[start:]
+	var generic []Sortable
+	generic, out.PrevPage, out.NextPage = GetPage(in, prevPage)
+	for _, item := range generic {
+		if result, ok := item.(*models.ModelResult); !ok {
+			panic(fmt.Sprintf("item %v does not implement *models.ModelResult", item))
+		} else {
+			out.ModelResults = append(out.ModelResults, result)
+		}
 	}
-
-	out := &models.ModelResultPage{
-		ModelResults: page,
-	}
-	if len(page) > 0 && start+int(prevPage.PageSize()) < len(modelResults) {
-		out.PrevPage = models.NewULIDCursor(
-			page[0].ID,
-			page[len(page)-1].ID,
-			prevPage.PageSize(),
-		)
-	}
-
 	return out, nil
 }
 
@@ -674,43 +556,20 @@ func (s *Store) DeleteModelResult(ctx context.Context, id ulid.ULID) error {
 }
 
 func (s *Store) ListTaskTemplates(ctx context.Context, prevPage *models.ULIDCursor) (*models.TaskTemplatePage, error) {
-	taskTemplates := make([]*models.TaskTemplate, 0, len(s.taskTemplates))
-	for _, template := range s.taskTemplates {
-		taskTemplates = append(taskTemplates, template)
+	out := &models.TaskTemplatePage{}
+	in := make(map[ulid.ULID]Sortable, len(s.taskTemplates))
+	for id, template := range s.taskTemplates {
+		in[id] = template
 	}
 
-	// Sort by ID for consistent pagination
-	sort.Slice(taskTemplates, func(i, j int) bool {
-		return taskTemplates[i].ID.Compare(taskTemplates[j].ID) < 0
-	})
-
-	// Handle pagination
-	var page []*models.TaskTemplate
-	start := 0
-	if prevPage != nil && !prevPage.EndIndex.IsZero() {
-		for i, template := range taskTemplates {
-			if template.ID.Compare(prevPage.StartIndex) >= 0 {
-				start = i + 1
-				break
-			}
+	var generic []Sortable
+	generic, out.PrevPage, out.NextPage = GetPage(in, prevPage)
+	for _, item := range generic {
+		if template, ok := item.(*models.TaskTemplate); !ok {
+			panic(fmt.Sprintf("item %v does not implement *models.TaskTemplate", item))
+		} else {
+			out.TaskTemplates = append(out.TaskTemplates, template)
 		}
-	}
-
-	if prevPage != nil && len(taskTemplates) > int(prevPage.PageSize()) {
-		page = taskTemplates[start : start+int(prevPage.PageSize())]
-	} else {
-		page = taskTemplates[start:]
-	}
-
-	out := &models.TaskTemplatePage{
-		TaskTemplates: page,
-	}
-	if prevPage != nil && len(page) > 0 && start+int(prevPage.PageSize()) < len(taskTemplates) {
-		out.PrevPage = models.NewULIDCursor(
-			page[0].ID,
-			page[len(page)-1].ID,
-			prevPage.PageSize(),
-		)
 	}
 	return out, nil
 }
