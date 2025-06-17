@@ -49,8 +49,12 @@ func listPromptTemplates(tx *sql.Tx, taskID ulid.ULID, prevPage *models.ULIDCurs
 	out = &models.PromptTemplatePage{
 		PromptTemplates: templates,
 	}
-	if len(templates) > 0 && prevPage != nil && numRows > prevPage.PageSize() {
-		out.PrevPage = models.NewULIDCursor(templates[0].ID, templates[len(templates)-1].ID, prevPage.PageSize())
+	if prevPage != nil {
+		if len(templates) > 0 {
+			out.Page = models.NewPage(prevPage, templates[0].ID, templates[len(templates)-1].ID, numRows)
+		} else {
+			out.Page = models.NewPage(prevPage, ulid.Null, ulid.Null, numRows)
+		}
 	}
 
 	return out, nil
@@ -266,8 +270,12 @@ func listTaskTemplates(tx *sql.Tx, prevPage *models.ULIDCursor) (out *models.Tas
 	out = &models.TaskTemplatePage{
 		TaskTemplates: templates,
 	}
-	if len(templates) > 0 && prevPage != nil && numRows > prevPage.PageSize() {
-		out.PrevPage = models.NewULIDCursor(templates[0].ID, templates[len(templates)-1].ID, prevPage.PageSize())
+	if prevPage != nil {
+		if len(templates) > 0 {
+			out.Page = models.NewPage(prevPage, templates[0].ID, templates[len(templates)-1].ID, numRows)
+		} else {
+			out.Page = models.NewPage(prevPage, ulid.Null, ulid.Null, numRows)
+		}
 	}
 
 	return out, nil

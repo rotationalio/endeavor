@@ -22,8 +22,8 @@ type Model struct {
 }
 
 type ModelList struct {
-	Page   *ModelListQuery `json:"page"`
-	Models []*Model        `json:"models"`
+	Page   *Page    `json:"page"`
+	Models []*Model `json:"models"`
 }
 
 type ModelListQuery struct {
@@ -50,14 +50,8 @@ func NewModelList(page *models.ModelPage) (out *ModelList, err error) {
 		Models: make([]*Model, 0, len(page.Models)),
 	}
 
-	if page.PrevPage != nil {
-		out.Page = &ModelListQuery{
-			PageQuery: PageQuery{},
-		}
-
-		if out.Page.NextPageToken, err = page.PrevPage.Token(); err != nil {
-			return nil, err
-		}
+	if out.Page, err = NewPage(page.Page, len(page.Models)); err != nil {
+		return nil, err
 	}
 
 	for _, m := range page.Models {
@@ -114,14 +108,6 @@ func (m *Model) Validate(create bool) (err error) {
 	return err
 }
 
-func (q *ModelListQuery) Cursor() (cursor *models.ULIDCursor, err error) {
-	if q.NextPageToken != "" {
-		return models.ParseULIDCursor(q.NextPageToken)
-	}
-
-	return models.NewULIDCursor(ulid.Null, ulid.Null, uint32(q.PageSize)), nil
-}
-
 type ModelResult struct {
 	ID              ulid.ULID           `json:"id,omitempty"`
 	Status          string              `json:"status"`
@@ -140,14 +126,6 @@ type ModelResultList struct {
 
 type ModelResultListQuery struct {
 	PageQuery
-}
-
-func (q *ModelResultListQuery) Cursor() (cursor *models.ULIDCursor, err error) {
-	if q.NextPageToken == "" {
-		return models.ParseULIDCursor(q.NextPageToken)
-	}
-
-	return models.NewULIDCursor(ulid.Null, ulid.Null, uint32(q.PageSize)), nil
 }
 
 func NewModelResult(r *models.ModelResult) (out *ModelResult, err error) {

@@ -95,7 +95,8 @@ func (s *serverTestSuite) TestListPromptTemplates() {
 			require.Equal(t, templates[i].Messages[0].Content, tmpl.Messages[0].Content, "first message content should match")
 			require.Equal(t, templates[i].Messages[0].Type.String(), tmpl.Messages[0].Type, "first message type should match")
 		}
-		require.Empty(t, rep.Page, "should not return a next page token")
+		require.Empty(t, rep.Page.NextPageToken, "should not return a next page token")
+		require.Empty(t, rep.Page.PrevPageToken, "should not return a previous page token")
 	})
 
 	s.T().Run("SinglePageReponse", func(t *testing.T) {
@@ -107,7 +108,8 @@ func (s *serverTestSuite) TestListPromptTemplates() {
 		rep, err := s.client.ListPromptTemplates(ctx, task.ID, query)
 		require.NoError(t, err, "could not list prompt templates")
 		require.Len(t, rep.PromptTemplates, 2, "should return two prompt templates")
-		require.Empty(t, rep.Page, "should not return a next page token")
+		require.Empty(t, rep.Page.NextPageToken, "should not return a next page token")
+		require.Empty(t, rep.Page.PrevPageToken, "should not return a prev page token")
 	})
 
 	s.T().Run("MultiplePageResponse", func(t *testing.T) {
@@ -126,7 +128,18 @@ func (s *serverTestSuite) TestListPromptTemplates() {
 		rep2, err := s.client.ListPromptTemplates(ctx, task.ID, query)
 		require.NoError(t, err, "could not list prompt templates on second page")
 		require.Len(t, rep2.PromptTemplates, 1, "should return one prompt template on second page")
-		require.Empty(t, rep2.Page, "should not return a next page token on last page")
+		require.Empty(t, rep2.Page.NextPageToken, "should not return a next page token on last page")
+		require.NotEmpty(t, rep2.Page.PrevPageToken, "should return a previous page token on second page")
+
+		// Request the previous page
+		query.NextPageToken = rep2.Page.PrevPageToken
+		rep3, err := s.client.ListPromptTemplates(ctx, task.ID, query)
+		require.NoError(t, err, "could not list prompt templates on previous page")
+		require.Len(t, rep3.PromptTemplates, 1, "should return one prompt template on previous page")
+		require.Equal(t, rep.PromptTemplates[0].ID, rep3.PromptTemplates[0].ID, "should return the same prompt template on previous page")
+		require.Equal(t, rep.PromptTemplates[0].Name, rep3.PromptTemplates[0].Name, "should return the same prompt template name on previous page")
+		require.NotEmpty(t, rep3.Page.NextPageToken, "should return a next page token for the first page")
+		require.Empty(t, rep3.Page.PrevPageToken, "should not return a previous page token for the first page")
 	})
 }
 

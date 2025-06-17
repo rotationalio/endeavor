@@ -49,7 +49,9 @@ func addFilters(baseSQL string, baseParams []any, filterParams ...sql.NamedArg) 
 }
 
 // Helper to make a select SQL statement paginated based on the provided cursor,
-// ordered by `idColumn`.
+// ordered by `idColumn`. The caller should provide an end index for forwards pagination or a
+// start index for backwards pagination. Otherwise, the default behavior is forwards
+// pagination.
 func makePaginated(baseSQL, idColumn string, page *models.ULIDCursor, params ...any) (pagedSQL string, pageParams []any) {
 	if page == nil {
 		return baseSQL, params
@@ -59,22 +61,37 @@ func makePaginated(baseSQL, idColumn string, page *models.ULIDCursor, params ...
 	pageParams = make([]any, 0, len(params)+2)
 	pageParams = append(pageParams, params...)
 
-	if !page.EndIndex.IsZero() {
-		// Ensure there is a WHERE clause to add the pagination condition
-		if !strings.Contains(baseSQL, "WHERE") {
-			baseSQL += " WHERE "
-		} else {
-			baseSQL += " AND "
-		}
-		pagedSQL = baseSQL + idColumn + " > :end_index"
-		pageParams = append(params, sql.Named("end_index", page.EndIndex))
+	var sb strings.Builder
+	sb.WriteString(baseSQL)
+
+	// Ensure the base SQL has a WHERE clause to add pagination conditions
+	if !strings.Contains(baseSQL, "WHERE") {
+		sb.WriteString(" WHERE ")
 	} else {
-		pagedSQL = baseSQL
+		sb.WriteString(" AND ")
 	}
-	pagedSQL += " GROUP BY " + idColumn
-	pagedSQL += " ORDER BY " + idColumn + " ASC LIMIT :limit"
+
+	// Seek forwards if an end index is provided
+	if !page.EndIndex.IsZero() || page.StartIndex.IsZero() {
+		sb.WriteString(idColumn + " > :end_index")
+		pageParams = append(pageParams, sql.Named("end_index", page.EndIndex))
+	} else {
+		sb.WriteString(idColumn + " < :start_index")
+		pageParams = append(pageParams, sql.Named("start_index", page.StartIndex))
+	}
+
+	// Order by pagination direction
+	sb.WriteString(" GROUP BY " + idColumn + " ORDER BY " + idColumn)
+	if !page.EndIndex.IsZero() || page.StartIndex.IsZero() {
+		sb.WriteString(" ASC")
+	} else {
+		sb.WriteString(" DESC")
+	}
+
+	// Limit results to page size + 1 so caller can determine if there is a next page
+	sb.WriteString(" LIMIT :limit")
 	pageParams = append(pageParams, sql.Named("limit", page.PageSize()+1))
-	return pagedSQL, pageParams
+	return sb.String(), pageParams
 }
 
 // Helper to make an arbitrary number of SQL placeholders for a query.

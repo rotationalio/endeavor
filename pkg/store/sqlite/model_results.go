@@ -52,8 +52,12 @@ func listModelResults(tx *sql.Tx, runID, classID ulid.ULID, prevPage *models.ULI
 	out = &models.ModelResultPage{
 		ModelResults: modelResults,
 	}
-	if len(modelResults) > 0 && numRows > prevPage.PageSize() {
-		out.PrevPage = models.NewULIDCursor(modelResults[0].ID, modelResults[len(modelResults)-1].ID, prevPage.PageSize())
+	if prevPage != nil {
+		if len(modelResults) > 0 {
+			out.Page = models.NewPage(prevPage, modelResults[0].ID, modelResults[len(modelResults)-1].ID, numRows)
+		} else {
+			out.Page = models.NewPage(prevPage, ulid.Null, ulid.Null, numRows)
+		}
 	}
 
 	return out, nil

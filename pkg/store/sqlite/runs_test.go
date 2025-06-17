@@ -25,7 +25,9 @@ func (s *storeTestSuite) TestListRuns() {
 		require.NotNil(page, "should return a run page")
 		require.Len(page.Runs, 2, "expected 2 runs in the task, have the fixtures changed?")
 
-		require.Nil(page.PrevPage, "expected no cursor returned")
+		// Pagination cursor should not be set since all results are returned
+		require.Nil(page.PrevPage, "expected no previous page cursor")
+		require.Nil(page.NextPage, "expected no next page cursor")
 		for _, run := range page.Runs {
 			require.Equal(taskID, run.TaskID, "run should belong to the task")
 			require.NotEmpty(run.ID, "run ID should not be empty")
@@ -52,14 +54,24 @@ func (s *storeTestSuite) TestListRuns() {
 		require.NotEmpty(firstResult.Status, "run status should not be empty")
 
 		// Pagination cursor should be set for the next page
-		require.NotNil(page.PrevPage, "expected a cursor for the next page")
+		require.Nil(page.PrevPage, "expected no previous page cursor")
+		require.NotNil(page.NextPage, "expected a next page cursor")
 
 		// Fetch the next page using the cursor
-		nextPage, err := s.store.ListRuns(ctx, taskID, page.PrevPage)
+		nextPage, err := s.store.ListRuns(ctx, taskID, page.NextPage)
 		require.NoError(err, "should list runs without error for the next page")
 		require.NotNil(nextPage, "should return a run page for the next page")
 		require.Len(nextPage.Runs, 1, "expected 1 run in the next page")
 		require.NotEqual(page.Runs[0].ID, nextPage.Runs[0].ID, "next page should return a different run")
+
+		// Fetch the previous page
+		prevPage, err := s.store.ListRuns(ctx, taskID, nextPage.PrevPage)
+		require.NoError(err, "should list runs without error for the previous page")
+		require.NotNil(prevPage, "should return a run page for the previous page")
+		require.Len(prevPage.Runs, 1, "expected 1 run in the previous page")
+		require.Equal(firstResult.ID, prevPage.Runs[0].ID, "previous page should return the same run as the first page")
+		require.Nil(prevPage.PrevPage, "previous page should not have a cursor since it's the first page")
+		require.NotNil(prevPage.NextPage, "previous page should have a next page cursor")
 	})
 }
 
