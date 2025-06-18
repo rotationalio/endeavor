@@ -403,7 +403,7 @@ func (t *Transaction) CreateRun(ctx context.Context, run *models.Run) (err error
 	run.Created = time.Now()
 	run.Modified = run.Created
 
-	if err := createRun(t.tx, run); err != nil {
+	if err = createRun(t.tx, run); err != nil {
 		return err
 	}
 

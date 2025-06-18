@@ -74,8 +74,9 @@ func (s *Server) CreateRun(c *gin.Context) {
 		in     *api.CreateRunRequest
 		out    *api.Run
 		taskID ulid.ULID
-		ctx    context.Context
 	)
+
+	ctx := c.Request.Context()
 
 	// Parse the task ID from the URL parameters
 	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
@@ -107,7 +108,7 @@ func (s *Server) CreateRun(c *gin.Context) {
 	}
 
 	// Create the run in the store
-	if err = s.store.CreateRun(c.Request.Context(), run); err != nil {
+	if err = s.store.CreateRun(ctx, run); err != nil {
 		if errors.Is(err, dberr.ErrAlreadyExists) {
 			c.JSON(http.StatusConflict, api.Error("run already exists"))
 			return
