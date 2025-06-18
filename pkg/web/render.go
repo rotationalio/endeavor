@@ -283,16 +283,14 @@ var metricIconStrings = map[enum.MetricType]MetricIcon{
 }
 
 func metrictype(t string) (MetricIcon, error) {
-	fmt.Println("t", t)
 	mt, err := enum.ParseMetricType(t)
 	if err != nil {
 		return MetricIconUnknown, err
 	}
-	fmt.Println("mt", mt)
 
 	if icon, ok := metricIconStrings[mt]; ok {
-		fmt.Println("icon", icon)
 		return icon, nil
 	}
+
 	return MetricIconUnknown, nil
 }

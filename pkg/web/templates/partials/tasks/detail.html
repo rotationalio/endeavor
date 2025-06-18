@@ -34,33 +34,46 @@
     </div>
   </div>
   <!-- Prompt Templates -->
-{{ with .PromptTemplates }}
-<div hx-get="/v1/tasks/{{ $taskID }}/prompts" hx-trigger="load"></div>
-{{ end }}
+  {{ if .PromptTemplates }}
+  <div class="mb-2 d-flex align-items-center justify-content-between">
+    <h2 class="h4">Prompt Templates</h2>
+    <button type="button" class="mt-0 btn btn-primary" data-bs-toggle="modal"
+      data-bs-target="#createPromptTemplateModal">
+      <i class="align-middle fas fa-fw fa-plus"></i>
+      <span class="align-middle">Prompt Template</span>
+    </button>
+  </div>
+  <div hx-get="/v1/tasks/{{ $taskID }}/prompts" hx-trigger="load"></div>
+  {{ end }}
   <!-- Metrics -->
-<div class="col-12">
-  <h2 class="h4 mb-3">Metrics</h2>
-  <div class="row">
-    {{ range .Metrics}}
-    <div class="col-sm-12 col-md-6 col-lg-4">
-      <div class="card">
-        <div class="card-body">
-          <div class="row align-items-center">
-            <div class="col-md-3 text-center">
-              <i class="align-middle fs-1 {{ metrictype .Type }}"></i>
-            </div>
-            <div class="col-md-9">
-              <h3>{{ .Name }}</h3>
-              <p class="">{{ .Description }}</p>
-              <p class="text-muted">{{ titlecase .Type }}</p>
+   {{ if .Metrics }}
+  <div class="col-12">
+    <h2 class="h4 mb-3">Metrics</h2>
+    <div class="row">
+      {{ range .Metrics}}
+      <div class="col-sm-12 col-md-6 col-lg-4">
+        <div class="card">
+          <div class="card-body">
+            <div class="row align-items-center">
+              <div class="col-md-3 text-center">
+                <i class="align-middle fs-1 {{ metrictype .Type }}"></i>
+              </div>
+              <div class="col-md-9">
+                <h3>{{ .Name }}</h3>
+                <p class="">{{ .Description }}</p>
+                <p class="text-muted">{{ titlecase .Type }}</p>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </div>
-    {{ end }}
   </div>
-</div>
-<div hx-get="/v1/tasks/{{ $taskID }}/testcases" hx-trigger="load"></div>
+  {{ end }}
+  {{ end }}
+  {{ if .TestCases }}
+  <div hx-get="/v1/tasks/{{ $taskID }}/testcases" hx-trigger="load"></div>
+  {{ end }}
+  {{ template "addTemplateModal" . }}
 </section>
 {{ end }}

@@ -1,47 +1,45 @@
 {{ define "metricsForm" }}
-<div id="step-3" class="tab-pane" role="tabpanel">
-  <div class="repeater">
-    <div data-repeater-list="tasks[0][metrics]">
-      <div data-repeater-item>
-        <div class="mb-4">
-          <label for="metric_name" class="form-label fw-semibold">Metric Name <span class="text-danger">*</span></label>
-          <input id="metric_name" type="text" name="name" class="form-control" required placeholder="Length" />
+<div class="repeater">
+  <div data-repeater-list="tasks[0][metrics]">
+    <div data-repeater-item>
+      <div class="mb-4">
+        <label for="metric_name" class="form-label fw-semibold">Metric Name <span class="text-danger">*</span></label>
+        <input id="metric_name" type="text" name="name" class="form-control" required placeholder="Length" />
+      </div>
+      <div class="mb-4">
+        <label for="metric_description" class="form-label fw-semibold">Metric Description <span
+            class="text-danger">*</span></label>
+        <div class="text-wrapper">
+          <input id="metric_description" type="text" name="description" class="form-control required" required
+            placeholder="The summary is of the appropriate length" />
         </div>
-        <div class="mb-4">
-          <label for="metric_description" class="form-label fw-semibold">Metric Description <span
-              class="text-danger">*</span></label>
-          <div class="text-wrapper">
-            <input id="metric_description" type="text" name="description" class="form-control required" required
-              placeholder="The summary is of the appropriate length" />
+      </div>
+      <div class="mb-4">
+        <label for="metric_type" class="form-label fw-semibold">Select Metric Type <span
+            class="text-danger">*</span></label>
+        <div class="d-flex align-items-center gap-1">
+          <div class="flex-grow-1">
+            <select id="metric_type" name="type" required class="form-control select2 repeater-sel"
+              data-toggle="select2" data-placeholder="Select Metric">
+              <option value=""></option>
+              <option value="3-point-likert">3-point Likert</option>
+              <option value="5-point-likert">5-point Likert</option>
+              <option value="boolean">Boolean</option>
+              <option value="numeric">Numeric</option>
+              <option value="free-text">Free Text</option>
+            </select>
           </div>
-        </div>
-        <div class="mb-4">
-          <label for="metric_type" class="form-label fw-semibold">Select Metric Type <span
-              class="text-danger">*</span></label>
-          <div class="d-flex align-items-center gap-1">
-            <div class="flex-grow-1">
-              <select id="metric_type" name="type" required class="form-control select2 repeater-sel"
-                data-toggle="select2" data-placeholder="Select Metric">
-                <option value=""></option>
-                <option value="3-point-likert">3-point Likert</option>
-                <option value="5-point-likert">5-point Likert</option>
-                <option value="boolean">Boolean</option>
-                <option value="numeric">Numeric</option>
-                <option value="free-text">Free Text</option>
-              </select>
-            </div>
-            <button data-repeater-delete type="button" class="btn btn-secondary flex-shrink-0">
-              <i class="align-middle fas fa-fw fa-trash-alt"></i>
-              <span class="align-middle sr-only">Delete Metric</span>
-            </button>
-          </div>
+          <button data-repeater-delete type="button" class="btn btn-secondary flex-shrink-0">
+            <i class="align-middle fas fa-fw fa-trash-alt"></i>
+            <span class="align-middle sr-only">Delete Metric</span>
+          </button>
         </div>
       </div>
     </div>
-    <button data-repeater-create type="button" class="btn btn-primary d-flex align-items-center">
-      <i class="align-middle fas fa-fw fa-plus"></i>
-      <span class="align middle">Metric</span>
-    </button>
   </div>
+  <button data-repeater-create type="button" class="btn btn-primary d-flex align-items-center">
+    <i class="align-middle fas fa-fw fa-plus"></i>
+    <span class="align middle">Metric</span>
+  </button>
 </div>
 {{ end }}

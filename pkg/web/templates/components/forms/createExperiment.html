@@ -17,13 +17,19 @@
   </div>
 </div>
 
-<!-- Phase Two: Define Task -->
-{{ template "tasksForm" . }}
+<div id="step-2" class="tab-pane" role="tabpanel">
+  <!-- Phase Two: Define Task -->
+  {{ template "tasksForm" . }}
+  {{ template "promptTemplatesForm" . }}
+</div>
 
-<!-- Phase Three: Experiment Metrics -->
-{{ template "metricsForm" . }}
+<div id="step-3" class="tab-pane" role="tabpanel">
+  <!-- Phase Three: Experiment Metrics -->
+  {{ template "metricsForm" . }}
+</div>
 
-<!-- Phase Four: Test Cases -->
- {{ template "testCases" . }}
-
+<div id="step-4" class="tab-pane" role="tabpanel">
+  <!-- Phase Four: Test Cases -->
+  {{ template "testCases" . }}
+</div>
 {{ end }}
