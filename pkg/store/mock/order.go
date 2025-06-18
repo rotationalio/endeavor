@@ -1,7 +1,6 @@
 package mock
 
 import (
-	"fmt"
 	"sort"
 
 	"github.com/rotationalio/endeavor/pkg/store/models"
@@ -59,7 +58,6 @@ func GetPage(items map[ulid.ULID]Sortable, page *models.ULIDCursor) (results []S
 
 	if len(itemList) > int(page.PageSize()) {
 		end := min(start+int(page.PageSize()), len(itemList))
-		fmt.Println(start, end, page.StartIndex, page.EndIndex)
 		results = itemList[start:end]
 		if !page.EndIndex.IsZero() || page.StartIndex.IsZero() {
 			// Forward pagination

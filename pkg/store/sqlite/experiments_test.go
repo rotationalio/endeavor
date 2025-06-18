@@ -154,8 +154,7 @@ func (s *storeTestSuite) TestCreateExperiment() {
 		require.Equal(metrics[0].ID, metric.ID, "metric ID should match")
 
 		// Test cases should be created
-		testCases, err := task.TestCases()
-		require.NoError(err, "failed to get test cases for task")
+		testCases := task.TestCases()
 		require.Len(testCases, 1, "expected 1 test case for task")
 		testCase, err := s.store.GetTestCase(ctx, testCases[0].ID)
 		require.NoError(err, "failed to get test case")
