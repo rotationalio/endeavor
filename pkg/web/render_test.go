@@ -103,3 +103,54 @@ func TestStatusColor(t *testing.T) {
 		})
 	}
 }
+
+func TestMetricType(t *testing.T) {
+	tests := []struct {
+		mt       string
+		expected MetricIcon
+		err      error
+	}{
+		{
+			mt:       "boolean",
+			expected: MetricIconBoolean,
+		},
+		{
+			mt:       "3-point-likert",
+			expected: MetricIconThreePointLikert,
+		},
+		{
+			mt:       "5-point-likert",
+			expected: MetricIconFivePointLikert,
+		},
+		{
+			mt:       "numeric",
+			expected: MetricIconNumeric,
+		},
+		{
+			mt:       "free-text",
+			expected: MetricIconFreeText,
+		},
+		{
+			mt:       "",
+			expected: MetricIconUnknown,
+		},
+		{
+			mt:       "invalid",
+			expected: MetricIconUnknown,
+			err:      fmt.Errorf("invalid metric type: %q", "invalid"),
+		},
+	}
+	for i, tc := range tests {
+		t.Run(fmt.Sprintf("Test Case %d", i), func(t *testing.T) {
+			icon, err := metrictype(tc.mt)
+
+			if tc.err != nil {
+				require.Error(t, err)
+				require.Equal(t, tc.err.Error(), err.Error())
+			} else {
+				require.NoError(t, err)
+				require.Equal(t, tc.expected, icon)
+			}
+		})
+	}
+}

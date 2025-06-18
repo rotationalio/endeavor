@@ -1,0 +1,61 @@
+{{ with .PromptTemplateList }}
+{{ range .PromptTemplates }}
+<div class="mb-2 d-flex align-items-center justify-content-between">
+  <h2 class="h4">Prompt Templates</h2>
+  <a href="#" class="mt-0 btn btn-primary">
+    <i class="align-middle fas fa-fw fa-plus"></i>
+    <span class="align-middle">Prompt Template</span>
+  </a>
+</div>
+<div class="">
+<div class="col-12 col-md-6 mb-4">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-actions float-end">
+        <div class="dropdown position-relative">
+          <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+            <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
+          </a>
+          <div class="dropdown-menu dropdown-menu-end">
+            <a class="dropdown-item" href="/v1/prompts/{{ .ID }}">
+              <i class="align-middle far fa-fw fa-edit"></i>
+              <span class="align-middle">Edit</span>
+            </a>
+            <a class="dropdown-item" href="/v1/prompts/{{ .ID }}/delete">
+              <i class="align-middle far fa-fw fa-trash-alt"></i>
+              <span class="align-middle">Delete</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      {{ if .Name }}
+      <h2 class="card-title">{{ .Name }}</h2>
+      {{ else }}
+      <h2 class="card-title">New Prompt Template</h2>
+      {{ end }}
+    </div>
+    <div class="card-body">
+      {{ range .Messages }}
+      <div class="d-flex align-items-center gap-1 mb-1">
+        {{ if eq .Role "system" }}
+        <i class="fas fa-fw fa-microchip"></i>
+        {{ else if eq .Role "user" }}
+        <i class="far fa-fw fa-user-circle"></i>
+        {{ end }}
+        <span class="fs-4">{{ titlecase .Role }}</span>
+      </div>
+      <div class="d-flex align-items-center gap-1 mb-1">
+        <i class="far fa-fw fa-comment"></i>
+        <p class="fs-4 mb-0">{{ .Content }}</p>
+      </div>
+      <p class="text-muted">{{ .Type }}</p>
+      {{ if eq .Role "system" }}
+      <hr>
+      {{ end }}
+      {{ end }}
+    </div>
+  </div>
+</div>
+</div>
+{{ end }}
+{{ end }}

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin/render"
+	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/x/humanize"
 	"golang.org/x/text/cases"
@@ -128,6 +129,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"initials":    getinitials,
 			"moment":      humanize.Time,
 			"datetime":    datetime,
+			"metrictype":  metrictype,
 		}
 	}
 	return r.funcs
@@ -259,4 +261,38 @@ func statuscolor(text string) (BadgeColor, error) {
 		return color, nil
 	}
 	return BadgeColorUnknown, nil
+}
+
+type MetricIcon string
+
+const (
+	MetricIconUnknown          MetricIcon = "far fa-fw fa-question-circle"
+	MetricIconBoolean          MetricIcon = "fas fa-fw fa-check-circle text-success"
+	MetricIconThreePointLikert MetricIcon = "fas fa-fw fa-balance-scale"
+	MetricIconFivePointLikert  MetricIcon = "fas fa-fw fa-sliders-h"
+	MetricIconNumeric          MetricIcon = "fas fa-fw fa-hashtag"
+	MetricIconFreeText         MetricIcon = "fas fa-fw fa-file-alt"
+)
+
+var metricIconStrings = map[enum.MetricType]MetricIcon{
+	enum.MetricTypeBoolean:          MetricIconBoolean,
+	enum.MetricTypeThreePointLikert: MetricIconThreePointLikert,
+	enum.MetricTypeFivePointLikert:  MetricIconFivePointLikert,
+	enum.MetricTypeNumeric:          MetricIconNumeric,
+	enum.MetricTypeFreeText:         MetricIconFreeText,
+}
+
+func metrictype(t string) (MetricIcon, error) {
+	fmt.Println("t", t)
+	mt, err := enum.ParseMetricType(t)
+	if err != nil {
+		return MetricIconUnknown, err
+	}
+	fmt.Println("mt", mt)
+
+	if icon, ok := metricIconStrings[mt]; ok {
+		fmt.Println("icon", icon)
+		return icon, nil
+	}
+	return MetricIconUnknown, nil
 }

@@ -18,3 +18,13 @@ document.body.addEventListener('htmx:afterRequest', (e) => {
     notyf.success(e?.detail?.xhr?.statusText);
   }
 }) */
+
+// Initialize tooltips after HTMX requests.
+document.body.addEventListener('htmx:afterSettle', (e) => {
+  const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+  if (tooltips.length > 0) {
+    tooltips.forEach(tooltip => {
+      new bootstrap.Tooltip(tooltip);
+    });
+  }
+})

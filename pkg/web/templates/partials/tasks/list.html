@@ -1,1 +1,60 @@
-<div>Task List</div>
+{{ with .TaskList }}
+{{ $experimentID := .ID }}
+<section class="mb-3">
+  <h2 class="h3 mb-3">Experiment Tasks</h2>
+  <div class="row">
+    {{ if .Tasks }}
+    {{ range .Tasks }}
+    <div class="col-12 col-md-6 col-lg-3">
+      <div class="card d-flex flex-column h-100" style="border-left: 4px solid #1F9BCF;">
+
+        <div class="card-header px-4 pt-4">
+          <div class="card-actions float-end">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
+              </a>
+              <!-- Card Actions -->
+              <div class="dropdown-menu dropdown-menu-end">
+                <a class="dropdown-item" href="/experiments/{{ $experimentID }}/tasks/{{ .ID }}">
+                  <i class="align-middle far fa-fw fa-eye"></i>
+                  <span class="align-middle">View</span>
+                </a>
+                <a class="dropdown-item" hx-delete="">
+                  <i class="align-middle far fa-fw fa-trash-alt"></i>
+                  <span class="align-middle">Delete</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Task name and type -->
+          <h5 class="card-title mb-0">{{ .Name }}</h5>
+        </div>
+
+        <!-- Task description -->
+        <div class="card-body px-4 pt-2 d-flex flex-column">
+          <p>{{ .Description }}</p>
+          <div class="d-flex align-items-center justify-content-between mt-auto h-100 text-muted">
+            <div class="d-flex align-items-center gap-1">
+              <!-- TODO: Create function to display icon for provided type -->
+              <span class="align-middle">{{ .Type }}</span>
+            </div>
+            <div>
+              <!-- TODO: Humanize the modified timestamp -->
+              <i class="align-middle far fa-fw fa-clock"></i>
+              <span class="align-middle">{{ moment .Modified }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    {{ end }}
+    {{ else }}
+    <div class="col-12">
+      <p class="text-muted">There are no tasks for this experiment.</p>
+      {{ end }}
+    </div>
+  </div>
+</section>
+
+{{ end }}

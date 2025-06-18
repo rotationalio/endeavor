@@ -1,0 +1,11 @@
+{{ with .TestCaseList }}
+{{ range .TestCases }}
+<div class="mb-3 d-flex align-items-center justify-content-between">
+  <h2 class="fs-4">Test Cases</h2>
+  <a href="#" class="btn btn-primary">
+    <i class="align-middle fas fa-fw fa-plus"></i>
+    <span class="align-middle">Test Case</span>
+  </a>
+</div>
+{{ end }}
+{{ end }}

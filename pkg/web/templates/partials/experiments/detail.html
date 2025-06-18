@@ -33,7 +33,8 @@
               data-bs-original-title="Name">Name</span>
           </div> -->
           <div class="d-flex align-items-center gap-1 text-muted">
-            <i class="align-middle far fa-fw fa-clock"></i>
+            <i class="align-middle far fa-fw fa-clock" data-bs-toggle="tooltip" data-bs-placement="top"
+              data-bs-original-title="Created Date"></i>
             <span>{{ datetime .Created }}</span>
           </div>
         </div>
@@ -83,7 +84,8 @@
                 </div>
                 <div>
                   <!-- TODO: Humanize the modified timestamp -->
-                  <i class="align-middle far fa-fw fa-clock"></i>
+                  <i class="align-middle far fa-fw fa-clock" data-bs-toggle="tooltip" data-bs-placement="top"
+                    data-bs-original-title="Last Updated"></i>
                   <span class="align-middle">{{ moment .Modified }}</span>
               </div>
             </div>

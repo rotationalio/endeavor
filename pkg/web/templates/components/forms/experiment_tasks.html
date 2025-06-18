@@ -1,0 +1,71 @@
+{{ define "tasksForm" }}
+<div id="step-2" class="tab-pane" role="tabpanel">
+  <div class="mb-4">
+    <label for="type" class="form-label fw-semibold">Select Task Type <span class="text-danger">*</span></label>
+    <select id="type" name="tasks[0][type]" required class="form-control select2" data-toggle="select2"
+      data-placeholder="Select Task">
+      <option value=""></option>
+      <option value="classification">Classification</option>
+      <option value="generation">Generation</option>
+      <option value="question-answering">Question Answering</option>
+      <option value="summarization">Summarization</option>
+      <option value="translation">Translation</option>
+      <option value="custom">Custom</option>
+    </select>
+  </div>
+  <div class="mb-4">
+    <label for="task_name" class="form-label fw-semibold">Task Name <span class="text-danger">*</span></label>
+    <input id="task_name" type="text" name="tasks[0][name]" class="form-control" required
+      placeholder="What do you want the model to do? (Ex. Summarize Doc)" />
+  </div>
+  <!-- TODO: Autogrow textarea -->
+  <div class="mb-4">
+    <label for="task_description" class="form-label fw-semibold">Task Description <span
+        class="text-danger">*</span></label>
+    <div class="text-wrapper">
+      <textarea id="task_description" name="tasks[0][description]" class="form-control required" rows="6" required
+        placeholder="Summarize the document"></textarea>
+    </div>
+  </div>
+  <!-- TODO: Display after user selects task type -->
+  <div class="mb-4">
+    <div class="mb-4">
+      <input type="hidden" name="tasks[0][prompt_templates][0][name]" value="create-experiment-template" />
+      <label for="system_content" class="form-label fw-semibold">System Template <span class="text-danger">*</span></label>
+      <textarea id="system_content" name="tasks[0][prompt_templates][0][messages][0][content]" class="form-control"
+        placeholder="System message" rows="4" required></textarea>
+    </div>
+    <div>
+      <label for="system_type" class="form-label fw-semibold">System Template Type <span class="text-danger">*</span></label>
+      <select id="system_type" name="tasks[0][prompt_templates][0][messages][0][type]" class="form-select select2"
+        data-placeholder="Select Type" required>
+        <option value=""></option>
+        <option value="f-string">F-string</option>
+        <option value="jinja">Jinja</option>
+        <option value="go">Go</option>
+      </select>
+    </div>
+    <input type="hidden" id="system_role" name="tasks[0][prompt_templates][0][messages][0][role]" value="system" />
+  </div>
+  <div class="mb-4">
+    <div class="mb-4">
+      <label for="user_content" class="form-label fw-semibold">User Message Template <span
+          class="text-danger">*</span></label>
+      <textarea id="user_content" name="tasks[0][prompt_templates][0][messages][1][content]" class="form-control"
+        placeholder="User message" rows="4" required></textarea>
+    </div>
+    <div>
+      <label for="user_type" class="form-label fw-semibold">User Message Template Type <span
+          class="text-danger">*</span></label>
+      <select id="user_type" name="tasks[0][prompt_templates][0][messages][1][type]" class="form-select select2"
+        data-placeholder="Select Type" required>
+        <option value=""></option>
+        <option value="f-string">F-string</option>
+        <option value="jinja">Jinja</option>
+        <option value="go">Go</option>
+      </select>
+    </div>
+    <input type="hidden" id="user_role" name="tasks[0][prompt_templates][0][messages][1][role]" value="user" />
+  </div>
+</div>
+{{ end }}
