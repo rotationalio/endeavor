@@ -225,11 +225,7 @@ func (t *Transaction) CreateTask(ctx context.Context, task *models.Task) (err er
 	task.SetMetrics(metrics)
 
 	// Create the test cases associated with this task
-	var testCases []*models.TestCase
-	if testCases, err = task.TestCases(); err != nil {
-		return err
-	}
-
+	testCases := task.TestCases()
 	for _, testCase := range testCases {
 		testCase.SetTask(task)
 		if err = t.CreateTestCase(ctx, testCase); err != nil {

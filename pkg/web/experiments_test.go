@@ -93,51 +93,53 @@ func (s *serverTestSuite) TestCreateExperiment() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	s.T().Run("Success", func(t *testing.T) {
-		defer s.resetStore()
-		exp := &api.Experiment{
-			Name:        "Test Experiment",
-			Description: "This is a test experiment",
-			Tasks: []*api.Task{
-				{
-					Name:        "Summarizer",
-					Description: "Summarizes the text",
-					Type:        enum.TaskSummarization.String(),
-					PromptTemplates: []*api.PromptTemplate{
-						{
-							Name: "Summarization Prompt",
-							Messages: []*api.MessageTemplate{
-								{
-									Role:    enum.RoleTypeUser.String(),
-									Content: "Summarize the following text: {{.Text}}",
-									Type:    enum.TemplateFormatJinja.String(),
-								},
+	exp := &api.Experiment{
+		Name:        "Test Experiment",
+		Description: "This is a test experiment",
+		Tasks: []*api.Task{
+			{
+				Name:        "Summarizer",
+				Description: "Summarizes the text",
+				Type:        enum.TaskSummarization.String(),
+				PromptTemplates: []*api.PromptTemplate{
+					{
+						Name: "Summarization Prompt",
+						Messages: []*api.MessageTemplate{
+							{
+								Role:    enum.RoleTypeUser.String(),
+								Content: "Summarize the following text: {{.Text}}",
+								Type:    enum.TemplateFormatJinja.String(),
 							},
-						},
-					},
-					Metrics: []*api.Metric{
-						{
-							Name:        "Is Accurate",
-							Description: "Whether the summary is accurate",
-							Type:        enum.MetricTypeBoolean.String(),
-						},
-					},
-					TestCases: []*api.TestCase{
-						{
-							Inputs: map[string]*api.TypedValue{
-								"Text": {
-									Type:  enum.DataTypeString,
-									Value: "This is text to summarize.",
-								},
-							},
-							Output:     "This is a summary of the text.",
-							OutputType: enum.OutputTypeText.String(),
 						},
 					},
 				},
+				Metrics: []*api.Metric{
+					{
+						Name:        "Is Accurate",
+						Description: "Whether the summary is accurate",
+						Type:        enum.MetricTypeBoolean.String(),
+					},
+				},
+				TestCases: []*api.TestCase{
+					{
+						Inputs: map[string]*api.TypedValue{
+							"Text": {
+								Type:  enum.DataTypeString,
+								Value: "This is text to summarize.",
+							},
+						},
+						Output:     "This is a summary of the text.",
+						OutputType: enum.OutputTypeText.String(),
+					},
+				},
 			},
-		}
+		},
+	}
 
+	s.T().Run("Success", func(t *testing.T) {
+		defer s.resetStore()
+
+		// Test creating an experiment
 		rep, err := s.client.CreateExperiment(ctx, exp)
 		require.NoError(t, err, "could not create experiment")
 		require.NotEmpty(t, rep.ID, "expected reply ID to be set")
@@ -149,6 +151,20 @@ func (s *serverTestSuite) TestCreateExperiment() {
 		require.Equal(t, exp.Tasks[0].Type, rep.Tasks[0].Type, "expected task type to match request")
 		require.Empty(t, rep.Tasks[0].PromptTemplates, "expected no prompt templates in the reply")
 		require.Empty(t, rep.Tasks[0].Metrics, "expected no metrics in the reply")
+		require.Empty(t, rep.Tasks[0].TestCases, "expected no test cases in the reply")
+	})
+
+	s.T().Run("NoTestCases", func(t *testing.T) {
+		defer s.resetStore()
+
+		// Should be able to create an experiment without test cases
+		exp.Tasks[0].TestCases = nil
+		rep, err := s.client.CreateExperiment(ctx, exp)
+		require.NoError(t, err, "could not create experiment without test cases")
+		require.NotEmpty(t, rep.ID, "expected reply ID to be set")
+		require.Equal(t, exp.Name, rep.Name, "expected reply name to match request")
+		require.Equal(t, exp.Description, rep.Description, "expected reply description to match request")
+		require.Len(t, rep.Tasks, 1, "expected one task in the reply")
 		require.Empty(t, rep.Tasks[0].TestCases, "expected no test cases in the reply")
 	})
 
