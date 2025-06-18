@@ -122,6 +122,18 @@ func (s *serverTestSuite) TestCreateExperiment() {
 							Type:        enum.MetricTypeBoolean.String(),
 						},
 					},
+					TestCases: []*api.TestCase{
+						{
+							Inputs: map[string]*api.TypedValue{
+								"Text": {
+									Type:  enum.DataTypeString,
+									Value: "This is text to summarize.",
+								},
+							},
+							Output:     "This is a summary of the text.",
+							OutputType: enum.OutputTypeText.String(),
+						},
+					},
 				},
 			},
 		}
@@ -137,6 +149,7 @@ func (s *serverTestSuite) TestCreateExperiment() {
 		require.Equal(t, exp.Tasks[0].Type, rep.Tasks[0].Type, "expected task type to match request")
 		require.Empty(t, rep.Tasks[0].PromptTemplates, "expected no prompt templates in the reply")
 		require.Empty(t, rep.Tasks[0].Metrics, "expected no metrics in the reply")
+		require.Empty(t, rep.Tasks[0].TestCases, "expected no test cases in the reply")
 	})
 
 	s.T().Run("MissingTask", func(t *testing.T) {
