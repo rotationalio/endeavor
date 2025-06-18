@@ -27,7 +27,7 @@ func listTestCases(tx *sql.Tx, taskID ulid.ULID, prevPage *models.ULIDCursor) (o
 	for rows.Next() {
 		// Don't include rows beyond the page size
 		numRows++
-		if numRows > prevPage.PageSize() {
+		if prevPage != nil && numRows > prevPage.PageSize() {
 			continue
 		}
 
