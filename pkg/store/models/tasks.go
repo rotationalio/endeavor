@@ -104,11 +104,8 @@ func (t *Task) SetTestCases(testCases []*TestCase) {
 	t.numTestCases = len(testCases)
 }
 
-func (t *Task) TestCases() ([]*TestCase, error) {
-	if t.testCases == nil {
-		return nil, errors.ErrMissingAssociation
-	}
-	return t.testCases, nil
+func (t *Task) TestCases() []*TestCase {
+	return t.testCases
 }
 
 func (t *Task) NumTestCases() int {
