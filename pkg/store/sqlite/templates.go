@@ -49,8 +49,12 @@ func listPromptTemplates(tx *sql.Tx, taskID ulid.ULID, prevPage *models.ULIDCurs
 	out = &models.PromptTemplatePage{
 		PromptTemplates: templates,
 	}
-	if len(templates) > 0 && prevPage != nil && numRows > prevPage.PageSize() {
-		out.PrevPage = models.NewULIDCursor(templates[0].ID, templates[len(templates)-1].ID, prevPage.PageSize())
+	if prevPage != nil {
+		if len(templates) > 0 {
+			out.Page = models.NewPage(prevPage, templates[0].ID, templates[len(templates)-1].ID, numRows)
+		} else {
+			out.Page = models.NewPage(prevPage, ulid.Null, ulid.Null, numRows)
+		}
 	}
 
 	return out, nil
@@ -266,8 +270,12 @@ func listTaskTemplates(tx *sql.Tx, prevPage *models.ULIDCursor) (out *models.Tas
 	out = &models.TaskTemplatePage{
 		TaskTemplates: templates,
 	}
-	if len(templates) > 0 && prevPage != nil && numRows > prevPage.PageSize() {
-		out.PrevPage = models.NewULIDCursor(templates[0].ID, templates[len(templates)-1].ID, prevPage.PageSize())
+	if prevPage != nil {
+		if len(templates) > 0 {
+			out.Page = models.NewPage(prevPage, templates[0].ID, templates[len(templates)-1].ID, numRows)
+		} else {
+			out.Page = models.NewPage(prevPage, ulid.Null, ulid.Null, numRows)
+		}
 	}
 
 	return out, nil
@@ -316,4 +324,30 @@ func (s *Store) GetTaskTemplate(ctx context.Context, id ulid.ULID) (template *mo
 
 	tx.Commit()
 	return template, nil
+}
+
+const createTaskTemplateSQL = `
+INSERT INTO task_templates (id, name, description, type, messages, metrics, model_parameters, created, modified)
+VALUES (:id, :name, :description, :type, :messages, :metrics, :model_parameters, :created, :modified)
+`
+
+func createTaskTemplate(tx *sql.Tx, template *models.TaskTemplate) (err error) {
+	if _, err = tx.Exec(createTaskTemplateSQL, template.Params()...); err != nil {
+		return dbe(err)
+	}
+	return nil
+}
+
+func (s *Store) CreateTaskTemplate(ctx context.Context, template *models.TaskTemplate) (err error) {
+	var tx *Transaction
+	if tx, err = s.BeginTx(ctx, nil); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.CreateTaskTemplate(ctx, template); err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }

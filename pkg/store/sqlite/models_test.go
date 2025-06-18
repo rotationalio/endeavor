@@ -24,6 +24,7 @@ func (s *storeTestSuite) TestListModels() {
 
 		// Pagination cursor should not be set since all results are returned
 		require.Nil(page.PrevPage, "expected no previous page cursor")
+		require.Nil(page.NextPage, "expected no next page cursor")
 		for _, model := range page.Models {
 			require.NotEmpty(model.ID, "model ID should not be empty")
 			require.NotEmpty(model.Name, "model name should not be empty")
@@ -52,12 +53,25 @@ func (s *storeTestSuite) TestListModels() {
 		require.NotZero(model.Modified, "model modified time should not be zero")
 
 		// Pagination cursor should be set for the next page
-		require.NotNil(page.PrevPage, "expected a previous page cursor")
-		nextPage, err := s.store.ListModels(ctx, page.PrevPage)
+		require.Nil(page.PrevPage, "expected no previous page cursor")
+		require.NotNil(page.NextPage, "expected a next page cursor")
+
+		// Fetch the next page using the cursor
+		nextPage, err := s.store.ListModels(ctx, page.NextPage)
 		require.NoError(err, "failed to list models for next page")
-		require.NotNil(nextPage, "returned next page should not be nil")
 		require.Len(nextPage.Models, 1, "expected 1 model on next page")
+		require.NotNil(nextPage.PrevPage, "expected a previous page cursor")
+		require.Nil(nextPage.NextPage, "expected no more pages")
 		require.NotEqual(model.ID, nextPage.Models[0].ID, "next page should have a different model")
+
+		// Fetch the previous page
+		prevPage, err := s.store.ListModels(ctx, nextPage.PrevPage)
+		require.NoError(err, "failed to list models for previous page")
+		require.NotNil(prevPage, "returned previous page should not be nil")
+		require.Len(prevPage.Models, 1, "expected 1 model on previous page")
+		require.Equal(model.ID, prevPage.Models[0].ID, "previous page should have the same model as the first page")
+		require.Nil(prevPage.PrevPage, "expected no prev page cursor since we are back to the first page")
+		require.NotNil(prevPage.NextPage, "expected a next page cursor for the first page")
 	})
 }
 

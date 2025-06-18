@@ -5,33 +5,68 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+type Page struct {
+	PrevPage *ULIDCursor
+	NextPage *ULIDCursor
+}
+
+// Create a new Page with new pagination cursors derived from current page info.
+func NewPage(page *ULIDCursor, start, end ulid.ULID, numResults uint32) (p Page) {
+	p = Page{}
+	if !page.EndIndex.IsZero() || page.StartIndex.IsZero() {
+		// Handle forwards pagination
+		if numResults > 0 {
+			if !page.StartIndex.IsZero() {
+				p.PrevPage = NewULIDCursor(start, ulid.Null, page.PageSize())
+			}
+			if numResults > page.PageSize() {
+				p.NextPage = NewULIDCursor(start, end, page.PageSize())
+			}
+		} else {
+			p.PrevPage = page
+		}
+	} else {
+		// Handle backwards pagination
+		if numResults > 0 {
+			p.NextPage = NewULIDCursor(end, start, page.PageSize())
+			if numResults > page.PageSize() {
+				p.PrevPage = NewULIDCursor(end, ulid.Null, page.PageSize())
+			}
+		} else {
+			p.NextPage = page
+		}
+	}
+
+	return p
+}
+
 type TestCasePage struct {
-	PrevPage  *ULIDCursor
+	Page
 	TestCases []*TestCase
 }
 
 type RunPage struct {
-	PrevPage *ULIDCursor
-	Runs     []*Run
+	Page
+	Runs []*Run
 }
 
 type PromptTemplatePage struct {
-	PrevPage        *ULIDCursor
+	Page
 	PromptTemplates []*PromptTemplate
 }
 
 type ModelPage struct {
-	PrevPage *ULIDCursor
-	Models   []*Model
+	Page
+	Models []*Model
 }
 
 type ModelResultPage struct {
-	PrevPage     *ULIDCursor
+	Page
 	ModelResults []*ModelResult
 }
 
 type TaskTemplatePage struct {
-	PrevPage      *ULIDCursor
+	Page
 	TaskTemplates []*TaskTemplate
 }
 

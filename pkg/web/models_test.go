@@ -79,7 +79,8 @@ func (s *serverTestSuite) TestListModels() {
 		require.NoError(t, err, "expected no error when listing models with single page response")
 
 		require.Len(t, rep.Models, 2, "expected two models in the response")
-		require.Empty(t, rep.Page, "expected no next page token")
+		require.Empty(t, rep.Page.NextPageToken, "expected no next page token in the response")
+		require.Empty(t, rep.Page.PrevPageToken, "expected no previous page token in the response")
 	})
 
 	s.T().Run("MultiplePageResponse", func(t *testing.T) {
@@ -100,7 +101,18 @@ func (s *serverTestSuite) TestListModels() {
 		rep2, err := s.client.ListModels(ctx, query)
 		require.NoError(t, err, "expected no error when listing models with next page token")
 		require.Len(t, rep2.Models, 1, "expected one model in the response")
-		require.Empty(t, rep2.Page, "expected no next page token in the response")
+		require.Empty(t, rep2.Page.NextPageToken, "expected no next page token in the response")
+		require.NotEmpty(t, rep2.Page.PrevPageToken, "expected previous page token in the response")
+
+		// Request the previous page using the previous page token
+		query.NextPageToken = rep2.Page.PrevPageToken
+		rep3, err := s.client.ListModels(ctx, query)
+		require.NoError(t, err, "expected no error when listing models with previous page token")
+		require.Len(t, rep3.Models, 1, "expected one model in the response")
+		require.Equal(t, llms[0].ID, rep3.Models[0].ID, "expected model ID to match first model in fixtures")
+		require.Equal(t, llms[0].Name, rep3.Models[0].Name, "expected model name to match first model in fixtures")
+		require.NotEmpty(t, rep3.Page.NextPageToken, "expected next page token in the response")
+		require.Empty(t, rep3.Page.PrevPageToken, "expected no prev page token in the response")
 	})
 }
 

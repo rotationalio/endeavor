@@ -1,21 +1,20 @@
 {
+  "_type": "task_template",
   "name": "question-answering",
-  "description": "Answer the user’s question with accurate, relevant, and complete information",
+  "description": "Answer the user's question with accurate, relevant, and complete information",
   "type": "question-answering",
-  "prompt_template": {
-    "messages": [
-      {
-        "role": "system",
-        "content": "You are a precise and helpful assistant. When a user asks a question, you provide a concise and accurate answer. If the question is ambiguous or missing context, clarify or respond appropriately.",
-        "type": "f-string"
-      },
-      {
-        "role": "user",
-        "content": "{question}",
-        "type": "f-string"
-      }
-    ]
-  },
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a precise and helpful assistant. When a user asks a question, you provide a concise and accurate answer. If the question is ambiguous or missing context, clarify or respond appropriately.",
+      "type": "f-string"
+    },
+    {
+      "role": "user",
+      "content": "{question}",
+      "type": "f-string"
+    }
+  ],
   "metrics": [
     {
       "name": "correctness",

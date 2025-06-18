@@ -25,8 +25,8 @@ type TaskTemplate struct {
 }
 
 type TaskTemplateList struct {
-	Page          *TaskTemplateListQuery `json:"page,omitempty"`
-	TaskTemplates []*TaskTemplate        `json:"task_templates"`
+	Page          *Page           `json:"page,omitempty"`
+	TaskTemplates []*TaskTemplate `json:"task_templates"`
 }
 
 type TaskTemplateListQuery struct {
@@ -61,14 +61,8 @@ func NewTaskTemplateList(page *models.TaskTemplatePage) (out *TaskTemplateList, 
 		TaskTemplates: make([]*TaskTemplate, 0, len(page.TaskTemplates)),
 	}
 
-	if page.PrevPage != nil {
-		out.Page = &TaskTemplateListQuery{
-			PageQuery: PageQuery{},
-		}
-
-		if out.Page.NextPageToken, err = page.PrevPage.Token(); err != nil {
-			return nil, err
-		}
+	if out.Page, err = NewPage(page.Page, len(page.TaskTemplates)); err != nil {
+		return nil, err
 	}
 
 	for _, t := range page.TaskTemplates {
@@ -90,8 +84,8 @@ type PromptTemplate struct {
 }
 
 type PromptTemplateList struct {
-	Page            *PromptTemplateListQuery `json:"page,omitempty"`
-	PromptTemplates []*PromptTemplate        `json:"prompt_templates"`
+	Page            *Page             `json:"page,omitempty"`
+	PromptTemplates []*PromptTemplate `json:"prompt_templates"`
 }
 
 type PromptTemplateListQuery struct {
@@ -123,14 +117,8 @@ func NewPromptTemplateList(page *models.PromptTemplatePage) (out *PromptTemplate
 		PromptTemplates: make([]*PromptTemplate, 0, len(page.PromptTemplates)),
 	}
 
-	if page.PrevPage != nil {
-		out.Page = &PromptTemplateListQuery{
-			PageQuery: PageQuery{},
-		}
-
-		if out.Page.NextPageToken, err = page.PrevPage.Token(); err != nil {
-			return nil, err
-		}
+	if out.Page, err = NewPage(page.Page, len(page.PromptTemplates)); err != nil {
+		return nil, err
 	}
 
 	for _, t := range page.PromptTemplates {
@@ -302,6 +290,85 @@ func (q *PromptTemplateListQuery) Cursor() (cursor *models.ULIDCursor, err error
 	}
 
 	return models.NewULIDCursor(ulid.Null, ulid.Null, uint32(q.PageSize)), nil
+}
+
+func (t *TaskTemplate) Model() (model *models.TaskTemplate, err error) {
+	model = &models.TaskTemplate{
+		BaseModel: models.BaseModel{
+			ID:       t.ID,
+			Created:  t.Created,
+			Modified: t.Modified,
+		},
+		Name:            t.Name,
+		Description:     t.Description,
+		Type:            t.Type,
+		ModelParameters: t.ModelParameters,
+	}
+
+	if len(t.Messages) > 0 {
+		model.Messages = make([]*models.MessageTemplate, 0, len(t.Messages))
+		for _, m := range t.Messages {
+			if m == nil {
+				continue
+			}
+			if msgModel, verr := m.Model(); verr != nil {
+				return nil, verr
+			} else {
+				model.Messages = append(model.Messages, msgModel)
+			}
+		}
+	}
+
+	if len(t.Metrics) > 0 {
+		model.Metrics = make([]*models.Criterion, 0, len(t.Metrics))
+		for _, m := range t.Metrics {
+			if m == nil {
+				continue
+			}
+			metric := &models.Criterion{
+				Name:        m.Name,
+				Description: m.Description,
+			}
+			if metric.Type, err = enum.ParseMetricType(m.Type); err != nil {
+				return nil, ValidationError(err, IncorrectField("type", err.Error()))
+			}
+			model.Metrics = append(model.Metrics, metric)
+		}
+	}
+
+	return model, nil
+}
+
+func (t *TaskTemplate) Validate(create bool) (err error) {
+	if t.Name == "" {
+		err = ValidationError(err, MissingField("name"))
+	}
+
+	if _, verr := enum.ParseTaskType(t.Type); verr != nil {
+		err = ValidationError(err, IncorrectField("type", verr.Error()))
+	}
+
+	if len(t.Messages) == 0 {
+		err = ValidationError(err, MissingField("messages"))
+	}
+
+	for i, m := range t.Messages {
+		if verr := m.Validate(create); verr != nil {
+			err = ValidationError(err, IncorrectFieldAtIndex("messages", i, verr.Error()))
+		}
+	}
+
+	if len(t.Metrics) == 0 {
+		err = ValidationError(err, MissingField("metrics"))
+	}
+
+	for i, m := range t.Metrics {
+		if verr := m.Validate(create); verr != nil {
+			err = ValidationError(err, IncorrectFieldAtIndex("metrics", i, verr.Error()))
+		}
+	}
+
+	return err
 }
 
 func (q *TaskTemplateListQuery) Cursor() (cursor *models.ULIDCursor, err error) {

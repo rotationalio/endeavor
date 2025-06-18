@@ -42,8 +42,12 @@ func listTestCases(tx *sql.Tx, taskID ulid.ULID, prevPage *models.ULIDCursor) (o
 	out = &models.TestCasePage{
 		TestCases: testCases,
 	}
-	if len(testCases) > 0 && numRows > prevPage.PageSize() {
-		out.PrevPage = models.NewULIDCursor(testCases[0].ID, testCases[len(testCases)-1].ID, prevPage.PageSize())
+	if prevPage != nil {
+		if len(testCases) > 0 {
+			out.Page = models.NewPage(prevPage, testCases[0].ID, testCases[len(testCases)-1].ID, numRows)
+		} else {
+			out.Page = models.NewPage(prevPage, ulid.Null, ulid.Null, numRows)
+		}
 	}
 
 	return out, nil

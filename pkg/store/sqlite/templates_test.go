@@ -40,8 +40,10 @@ func (s *storeTestSuite) TestListPromptTemplates() {
 		require.NoError(err, "failed to list prompt templates with default cursor")
 		require.NotNil(out, "returned page should not be nil")
 		require.Len(out.PromptTemplates, 2, "expected 2 prompt template for the task")
-		require.Nil(out.PrevPage, "should not be a next page cursor when no previous page exists")
 
+		// Pagination cursor should not be set since all results are returned
+		require.Nil(out.PrevPage, "should not be a next page cursor when no previous page exists")
+		require.Nil(out.NextPage, "should not be a next page cursor when all results are returned")
 		for _, pt := range out.PromptTemplates {
 			require.NotNil(pt, "prompt template should not be nil")
 			require.Equal(taskID, pt.TaskID, "prompt template should belong to the correct task")
@@ -65,12 +67,24 @@ func (s *storeTestSuite) TestListPromptTemplates() {
 		require.NotEmpty(pt.Messages, "prompt template messages should not be empty")
 
 		// Pagination cursor should be set for the next page
-		require.NotNil(out.PrevPage, "expected a previous page cursor")
-		nextPage, err := s.store.ListPromptTemplates(ctx, taskID, out.PrevPage)
+		require.Nil(out.PrevPage, "expected no previous page cursor")
+		require.NotNil(out.NextPage, "expected a next page cursor")
+
+		// Fetch the next page using the cursor
+		nextPage, err := s.store.ListPromptTemplates(ctx, taskID, out.NextPage)
 		require.NoError(err, "failed to list prompt templates for next page")
 		require.NotNil(nextPage, "returned next page should not be nil")
 		require.Len(nextPage.PromptTemplates, 1, "expected 1 prompt template on next page")
 		require.NotEqual(pt.ID, nextPage.PromptTemplates[0].ID, "next page should have a different prompt template")
+
+		// Fetch the previous page
+		prevPage, err := s.store.ListPromptTemplates(ctx, taskID, nextPage.PrevPage)
+		require.NoError(err, "failed to list prompt templates for previous page")
+		require.NotNil(prevPage, "returned previous page should not be nil")
+		require.Len(prevPage.PromptTemplates, 1, "expected 1 prompt template on previous page")
+		require.Equal(pt.ID, prevPage.PromptTemplates[0].ID, "previous page should have the same prompt template as the first page")
+		require.Nil(prevPage.PrevPage, "previous page should not have a previous cursor since it's the first page")
+		require.NotNil(prevPage.NextPage, "should be a next page cursor for the first page")
 	})
 }
 
@@ -285,12 +299,24 @@ func (s *storeTestSuite) TestListTaskTemplates() {
 		require.NotEmpty(tt.Type, "task template type should not be empty")
 
 		// Pagination cursor should be set for the next page
-		require.NotNil(out.PrevPage, "expected a previous page cursor")
-		nextPage, err := s.store.ListTaskTemplates(ctx, out.PrevPage)
+		require.Nil(out.PrevPage, "expected no previous page cursor")
+		require.NotNil(out.NextPage, "expected a next page cursor")
+
+		// Fetch the next page using the cursor
+		nextPage, err := s.store.ListTaskTemplates(ctx, out.NextPage)
 		require.NoError(err, "failed to list task templates for next page")
 		require.NotNil(nextPage, "returned next page should not be nil")
 		require.Len(nextPage.TaskTemplates, 1, "expected 1 task template on next page")
 		require.NotEqual(tt.ID, nextPage.TaskTemplates[0].ID, "next page should have a different task template")
+
+		// Fetch the previous page
+		prevPage, err := s.store.ListTaskTemplates(ctx, nextPage.PrevPage)
+		require.NoError(err, "failed to list task templates for previous page")
+		require.NotNil(prevPage, "returned previous page should not be nil")
+		require.Len(prevPage.TaskTemplates, 2, "expected 2 task templates on previous page")
+		require.Equal(tt.ID, prevPage.TaskTemplates[1].ID, "wrong task template on previous page")
+		require.Nil(prevPage.PrevPage, "previous page should not have a previous cursor since it's the first page")
+		require.NotNil(prevPage.NextPage, "should be a next page cursor for the first page")
 	})
 }
 
@@ -318,5 +344,74 @@ func (s *storeTestSuite) TestGetTaskTemplate() {
 		taskTemplate, err := s.store.GetTaskTemplate(ctx, ulid.Make())
 		require.Error(err, "expected error when getting non-existent task template")
 		require.Nil(taskTemplate, "task template should be nil for non-existent ID")
+	})
+}
+
+func (s *storeTestSuite) TestCreateTaskTemplate() {
+	require := s.Require()
+	ctx := context.Background()
+
+	s.T().Run("Success", func(t *testing.T) {
+		defer s.ResetDB()
+
+		// Create a new task template
+		taskTemplate := &models.TaskTemplate{
+			Name:        "Weather Query",
+			Description: "A template for AI weather queries",
+			Type:        enum.TaskQuestionAnswering,
+			Messages: models.MessageTemplateList{
+				{
+					Role:    enum.RoleTypeSystem,
+					Content: "You are a helpful assistant",
+					Type:    enum.TemplateFormatFString,
+				},
+				{
+					Role:    enum.RoleTypeUser,
+					Content: "What is the weather like today?",
+					Type:    enum.TemplateFormatFString,
+				},
+			},
+			Metrics: models.Criteria{
+				{
+					Name:        "response_time",
+					Description: "The time taken to respond",
+					Type:        enum.MetricTypeNumeric,
+				},
+				{
+					Name:        "accuracy",
+					Description: "Is the response accurate?",
+					Type:        enum.MetricTypeBoolean,
+				},
+			},
+			ModelParameters: models.ModelParameters{
+				"temperature": 0.7,
+			},
+		}
+
+		err := s.store.CreateTaskTemplate(ctx, taskTemplate)
+		require.NoError(err, "failed to create task template")
+
+		require.NotEmpty(taskTemplate.ID, "task template ID should be set")
+		require.NotZero(taskTemplate.Created, "task template created time should be set")
+		require.NotZero(taskTemplate.Modified, "task template modified time should be set")
+
+		// Verify the task template was created
+		retrieved, err := s.store.GetTaskTemplate(ctx, taskTemplate.ID)
+		require.NoError(err, "failed to retrieve created task template")
+		require.Equal(taskTemplate.ID, retrieved.ID, "retrieved task template ID should match")
+		require.Equal(taskTemplate.Name, retrieved.Name, "retrieved task template name should match")
+		require.Equal(taskTemplate.Messages, retrieved.Messages, "retrieved task template messages should match")
+	})
+
+	s.T().Run("NoIDOnCreate", func(t *testing.T) {
+		// ID should not be allowed on create
+		taskTemplate := &models.TaskTemplate{
+			BaseModel: models.BaseModel{
+				ID: ulid.Make(),
+			},
+		}
+
+		err := s.store.CreateTaskTemplate(ctx, taskTemplate)
+		require.ErrorIs(err, errors.ErrIDOnCreate, "expected error when creating task template with ID")
 	})
 }

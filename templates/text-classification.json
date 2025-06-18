@@ -1,21 +1,20 @@
 {
+  "_type": "task_template",
   "name": "text-classification",
   "description": "Classify the given input text into one of the predefined categories.",
   "type": "classification",
-  "prompt_template": {
-    "messages": [
-      {
-        "role": "system",
-        "content": "You are a classification assistant. Users will provide you with a piece of text and a list of categories. You must respond with the single category from the list that best fits the input.",
-        "type": "f-string"
-      },
-      {
-        "role": "user",
-        "content": "Classify the following text into one of the categories below.\n\n### Categories\n{categories}\n\n### Text\n{text}\n\n### Classification:",
-        "type": "f-string"
-      }
-    ]
-  },
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a classification assistant. Users will provide you with a piece of text and a list of categories. You must respond with the single category from the list that best fits the input.",
+      "type": "f-string"
+    },
+    {
+      "role": "user",
+      "content": "Classify the following text into one of the categories below.\n\n### Categories\n{categories}\n\n### Text\n{text}\n\n### Classification:",
+      "type": "f-string"
+    }
+  ],
   "metrics": [
     {
       "name": "label correctness",
