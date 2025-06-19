@@ -3,9 +3,9 @@ package sqlite
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"time"
 
-	"github.com/rotationalio/endeavor/pkg/pagination"
 	"github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -351,18 +351,13 @@ func (t *Transaction) GetRun(ctx context.Context, id ulid.ULID) (out *models.Run
 	}
 
 	// Retrieve associated model results for this run
-	results := make([]*models.ModelResult, 0)
-	for {
-		var page *models.ModelResultPage
-		if page, err = t.ListModelResults(ctx, out.ID, ulid.ULID{}, models.NewULIDCursor(ulid.ULID{}, ulid.ULID{}, pagination.MaxPageSize)); err != nil {
-			return nil, err
-		}
-		results = append(results, page.ModelResults...)
-		if page.PrevPage == nil {
-			break
-		}
+	var page *models.ModelResultPage
+	if page, err = t.ListModelResults(ctx, id, ulid.Null, nil); err != nil {
+		return nil, err
 	}
-	out.SetResults(results)
+	out.SetResults(page.ModelResults)
+
+	fmt.Println("Run retrieved:", out.ID, "with", len(page.ModelResults), "model results")
 
 	return out, nil
 }
@@ -377,22 +372,12 @@ func (t *Transaction) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, mod
 	}
 
 	// Retrieve all test cases for the task
-	// TODO: Can we do this without loading all test cases into memory?
-	testCases = make([]*models.TestCase, 0)
-	cursor := models.NewULIDCursor(ulid.ULID{}, ulid.ULID{}, pagination.MaxPageSize)
-	for {
-		var page *models.TestCasePage
-		if page, err = t.ListTestCases(ctx, taskID, cursor); err != nil {
-			return nil, nil, nil, err
-		}
-		testCases = append(testCases, page.TestCases...)
-		if page.PrevPage == nil {
-			break
-		}
-		cursor = page.PrevPage
+	var page *models.TestCasePage
+	if page, err = t.ListTestCases(ctx, taskID, nil); err != nil {
+		return nil, nil, nil, err
 	}
 
-	return llms, templates, testCases, nil
+	return llms, templates, page.TestCases, nil
 }
 
 func (t *Transaction) CreateRun(ctx context.Context, run *models.Run) (err error) {
@@ -418,6 +403,7 @@ func (t *Transaction) CreateRun(ctx context.Context, run *models.Run) (err error
 		if err = t.CreateModelResult(ctx, result); err != nil {
 			return err
 		}
+		fmt.Println("Model result created:", result.ID, "for run", run.ID)
 	}
 
 	return nil

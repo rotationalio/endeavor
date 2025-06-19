@@ -36,7 +36,7 @@ func New(endpoint string, opts ...ClientOption) (_ Client, err error) {
 		c.client = &http.Client{
 			Transport:     nil,
 			CheckRedirect: nil,
-			Timeout:       500 * time.Second,
+			Timeout:       30 * time.Second,
 		}
 
 		// Create cookie jar for CSRF

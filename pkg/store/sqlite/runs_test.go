@@ -89,6 +89,14 @@ func (s *storeTestSuite) TestGetRun() {
 		require.NotEmpty(run.Status, "run status should not be empty")
 		require.NotZero(run.Created, "run created timestamp should not be zero")
 		require.NotZero(run.Modified, "run modified timestamp should not be zero")
+
+		// Ensure model result data is populated
+		numIDs, err := run.ClassIDs()
+		require.NoError(err, "class IDs are not on the retrieved run")
+		require.Len(numIDs, 2, "should have 2 class IDs associated with the run")
+		results, err := run.Results()
+		require.NoError(err, "model results are not on the retrieved run")
+		require.Len(results, 2, "should have 2 model results associated with the run")
 	})
 
 	s.T().Run("NotFound", func(t *testing.T) {

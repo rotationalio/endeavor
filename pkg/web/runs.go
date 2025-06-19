@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -163,6 +164,7 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 	for m, model := range llms {
 		for t, template := range templates {
 			for p, params := range in.ModelParameters {
+				fmt.Println("Creating model result for model:", model.Name, "template:", template.Name, "params:", params)
 				// Determine the class ID for this combination
 				var (
 					classID ulid.ULID
@@ -216,9 +218,12 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 
 	// Create the run to store in the database
 	run = &models.Run{
+		TaskID: taskID,
 		Status: enum.TaskStatusRunning,
 	}
 	run.SetResults(results)
+
+	fmt.Println("Created run with results:", len(results), "for task ID:", taskID)
 
 	return run, nil
 }

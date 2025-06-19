@@ -275,12 +275,14 @@ func experimentRun(c *cli.Context) (err error) {
 		runRequest.PromptTemplateIDs = append(runRequest.PromptTemplateIDs, template.ID)
 	}
 
-	fmt.Println("Creating experiment run...", runRequest)
+	fmt.Println("Creating experiment run...", runRequest, "for task", exp.Tasks[0].ID)
 
 	var run *api.Run
 	if run, err = client.CreateRun(c.Context, exp.Tasks[0].ID, runRequest); err != nil {
 		return cli.Exit(err, 1)
 	}
+
+	fmt.Printf("Experiment run created with ID: %s\n", run.ID)
 
 	// Wait for the run to complete
 	var completed *api.Run
@@ -329,6 +331,8 @@ func waitUntilComplete(ctx context.Context, run *api.Run) (completed *api.Run, e
 		case enum.TaskStatusFailed.String(), enum.TaskStatusCancelled.String():
 			return nil, fmt.Errorf("experiment run failed or cancelled with status: %s", r.Status)
 		}
+
+		fmt.Printf("Experiment run %s is in progress... %d/%d generations completed\n", r.ID, r.NumCompleted, r.NumResults)
 	}
 
 	return nil, fmt.Errorf("experiment run did not complete within the timeout period")
