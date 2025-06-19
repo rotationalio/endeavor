@@ -1,0 +1,41 @@
+{{ define "promptTemplatesForm" }}
+<div class="mb-4">
+  <div class="mb-4">
+    <input type="hidden" name="tasks[0][prompt_templates][0][name]" value="create-experiment-template" />
+    <label for="system_content" class="form-label fw-semibold">System Template <span class="text-danger">*</span></label>
+    <textarea id="system_content" name="tasks[0][prompt_templates][0][messages][0][content]" class="form-control"
+      placeholder="System message" rows="4" required></textarea>
+  </div>
+  <div>
+    <label for="system_type" class="form-label fw-semibold">System Template Type <span class="text-danger">*</span></label>
+    <select id="system_type" name="tasks[0][prompt_templates][0][messages][0][type]" class="form-select select2"
+      data-placeholder="Select Type" required>
+      <option value=""></option>
+      <option value="f-string">F-string</option>
+      <option value="jinja">Jinja</option>
+      <option value="go">Go</option>
+    </select>
+  </div>
+  <input type="hidden" id="system_role" name="tasks[0][prompt_templates][0][messages][0][role]" value="system" />
+</div>
+<div class="mb-4">
+  <div class="mb-4">
+    <label for="user_content" class="form-label fw-semibold">User Message Template <span
+        class="text-danger">*</span></label>
+    <textarea id="user_content" name="tasks[0][prompt_templates][0][messages][1][content]" class="form-control"
+      placeholder="User message" rows="4" required></textarea>
+  </div>
+  <div>
+    <label for="user_type" class="form-label fw-semibold">User Message Template Type <span
+        class="text-danger">*</span></label>
+    <select id="user_type" name="tasks[0][prompt_templates][0][messages][1][type]" class="form-select select2"
+      data-placeholder="Select Type" required>
+      <option value=""></option>
+      <option value="f-string">F-string</option>
+      <option value="jinja">Jinja</option>
+      <option value="go">Go</option>
+    </select>
+  </div>
+  <input type="hidden" id="user_role" name="tasks[0][prompt_templates][0][messages][1][role]" value="user" />
+</div>
+{{ end }}

@@ -67,6 +67,7 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("", s.ExperimentsPage)
 			experiments.GET("/new", s.ExperimentsCreate)
 			experiments.GET("/:id", s.ExperimentsDetailPage)
+			experiments.GET("/:id/tasks/:taskID", s.TasksDetailPage)
 		}
 	}
 
