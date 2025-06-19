@@ -120,6 +120,7 @@ func (r *Render) AddPattern(fsys fs.FS, pattern string, includes ...string) (err
 
 // Create functions available to templates.
 func (r *Render) FuncMap() template.FuncMap {
+
 	if r.funcs == nil {
 		r.funcs = template.FuncMap{
 			"titlecase":   titlecase,
@@ -129,7 +130,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"initials":    getinitials,
 			"moment":      humanize.Time,
 			"datetime":    datetime,
-			"metrictype":  metrictype,
+			"metricicon":  enum.Icon,
 		}
 	}
 	return r.funcs
@@ -261,36 +262,4 @@ func statuscolor(text string) (BadgeColor, error) {
 		return color, nil
 	}
 	return BadgeColorUnknown, nil
-}
-
-type MetricIcon string
-
-const (
-	MetricIconUnknown          MetricIcon = "far fa-fw fa-question-circle"
-	MetricIconBoolean          MetricIcon = "fas fa-fw fa-check-circle text-success"
-	MetricIconThreePointLikert MetricIcon = "fas fa-fw fa-balance-scale"
-	MetricIconFivePointLikert  MetricIcon = "fas fa-fw fa-sliders-h"
-	MetricIconNumeric          MetricIcon = "fas fa-fw fa-hashtag"
-	MetricIconFreeText         MetricIcon = "fas fa-fw fa-file-alt"
-)
-
-var metricIconStrings = map[enum.MetricType]MetricIcon{
-	enum.MetricTypeBoolean:          MetricIconBoolean,
-	enum.MetricTypeThreePointLikert: MetricIconThreePointLikert,
-	enum.MetricTypeFivePointLikert:  MetricIconFivePointLikert,
-	enum.MetricTypeNumeric:          MetricIconNumeric,
-	enum.MetricTypeFreeText:         MetricIconFreeText,
-}
-
-func metrictype(t string) (MetricIcon, error) {
-	mt, err := enum.ParseMetricType(t)
-	if err != nil {
-		return MetricIconUnknown, err
-	}
-
-	if icon, ok := metricIconStrings[mt]; ok {
-		return icon, nil
-	}
-
-	return MetricIconUnknown, nil
 }

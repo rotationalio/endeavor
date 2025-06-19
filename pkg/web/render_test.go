@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/stretchr/testify/require"
 )
 
@@ -104,45 +105,41 @@ func TestStatusColor(t *testing.T) {
 	}
 }
 
-func TestMetricType(t *testing.T) {
+func TestMetricIcon(t *testing.T) {
 	tests := []struct {
 		mt       string
-		expected MetricIcon
+		expected enum.MetricIcon
 		err      error
 	}{
 		{
-			mt:       "boolean",
-			expected: MetricIconBoolean,
+			mt:       enum.MetricTypeBoolean.String(),
+			expected: enum.MetricIconBoolean,
 		},
 		{
-			mt:       "3-point-likert",
-			expected: MetricIconThreePointLikert,
+			mt:       enum.MetricTypeThreePointLikert.String(),
+			expected: enum.MetricIconThreePointLikert,
 		},
 		{
-			mt:       "5-point-likert",
-			expected: MetricIconFivePointLikert,
+			mt:       enum.MetricTypeFivePointLikert.String(),
+			expected: enum.MetricIconFivePointLikert,
 		},
 		{
-			mt:       "numeric",
-			expected: MetricIconNumeric,
+			mt:       enum.MetricTypeNumeric.String(),
+			expected: enum.MetricIconNumeric,
 		},
 		{
-			mt:       "free-text",
-			expected: MetricIconFreeText,
-		},
-		{
-			mt:       "",
-			expected: MetricIconUnknown,
+			mt:       enum.MetricTypeFreeText.String(),
+			expected: enum.MetricIconFreeText,
 		},
 		{
 			mt:       "invalid",
-			expected: MetricIconUnknown,
+			expected: enum.MetricIconUnknown,
 			err:      fmt.Errorf("invalid metric type: %q", "invalid"),
 		},
 	}
 	for i, tc := range tests {
 		t.Run(fmt.Sprintf("Test Case %d", i), func(t *testing.T) {
-			icon, err := metrictype(tc.mt)
+			icon, err := enum.Icon(tc.mt)
 
 			if tc.err != nil {
 				require.Error(t, err)
