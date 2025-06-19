@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin/render"
+	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/x/humanize"
 	"golang.org/x/text/cases"
@@ -119,6 +120,7 @@ func (r *Render) AddPattern(fsys fs.FS, pattern string, includes ...string) (err
 
 // Create functions available to templates.
 func (r *Render) FuncMap() template.FuncMap {
+
 	if r.funcs == nil {
 		r.funcs = template.FuncMap{
 			"titlecase":   titlecase,
@@ -128,6 +130,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"initials":    getinitials,
 			"moment":      humanize.Time,
 			"datetime":    datetime,
+			"metricicon":  enum.Icon,
 		}
 	}
 	return r.funcs

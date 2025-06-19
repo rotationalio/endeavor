@@ -77,3 +77,39 @@ func (s Scene) ExperimentDetail() *api.Experiment {
 	}
 	return nil
 }
+
+func (s Scene) TaskList() *api.TaskList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.TaskList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) TaskDetail() *api.Task {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Task); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) PromptTemplateList() *api.PromptTemplateList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.PromptTemplateList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) TestCaseList() *api.TestCaseList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.TestCaseList); ok {
+			return out
+		}
+	}
+	return nil
+}
