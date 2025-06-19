@@ -102,6 +102,18 @@ func (s *storeTestSuite) TestCreateExperiment() {
 				},
 			},
 		})
+		tasks[0].SetTestCases([]*models.TestCase{
+			{
+				Inputs: map[string]*models.TypedValue{
+					"Text": {
+						Type:  enum.DataTypeString,
+						Value: "This is a test text to summarize.",
+					},
+				},
+				Output:     "This is a test text to summarize.",
+				OutputType: enum.OutputTypeText,
+			},
+		})
 		experiment.SetTasks(tasks)
 		err := s.store.CreateExperiment(ctx, experiment)
 		require.NoError(err, "failed to create experiment")
@@ -140,6 +152,16 @@ func (s *storeTestSuite) TestCreateExperiment() {
 		metric, err := s.store.GetMetric(ctx, metrics[0].ID)
 		require.NoError(err, "failed to get metric")
 		require.Equal(metrics[0].ID, metric.ID, "metric ID should match")
+
+		// Test cases should be created
+		testCases := task.TestCases()
+		require.Len(testCases, 1, "expected 1 test case for task")
+		testCase, err := s.store.GetTestCase(ctx, testCases[0].ID)
+		require.NoError(err, "failed to get test case")
+		require.Equal(testCases[0].ID, testCase.ID, "test case ID should match")
+		require.Equal(testCases[0].Inputs, testCase.Inputs, "test case inputs should match")
+		require.Equal(testCases[0].Output, testCase.Output, "test case output should match")
+		require.Equal(testCases[0].OutputType, testCase.OutputType, "test case output type should match")
 	})
 
 	s.T().Run("NoIDOnCreate", func(t *testing.T) {

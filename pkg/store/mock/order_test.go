@@ -1,7 +1,6 @@
 package mock_test
 
 import (
-	"fmt"
 	"testing"
 
 	"github.com/rotationalio/endeavor/pkg/store/mock"
@@ -66,7 +65,6 @@ func TestGetPage(t *testing.T) {
 		require.Equal(t, ids[2], sorted[0].ULID(), "next item ID should match")
 		require.NotNil(t, prevPage, "should return a cursor for the previous page")
 		require.Nil(t, nextPage, "should not return a next page cursor")
-		fmt.Println("Prev Page:", prevPage, "Next Page:", nextPage)
 
 		// Paginate backwards to the first page
 		sorted, prevPage, nextPage = mock.GetPage(items, prevPage)

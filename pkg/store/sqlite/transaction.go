@@ -173,6 +173,13 @@ func (t *Transaction) GetTask(ctx context.Context, id ulid.ULID) (out *models.Ta
 		return nil, err
 	}
 
+	// Retrieve associated test cases for this task
+	var testCases *models.TestCasePage
+	if testCases, err = t.ListTestCases(ctx, id, nil); err != nil {
+		return nil, err
+	}
+	out.SetTestCases(testCases.TestCases)
+
 	return out, nil
 }
 
@@ -217,7 +224,15 @@ func (t *Transaction) CreateTask(ctx context.Context, task *models.Task) (err er
 	}
 	task.SetMetrics(metrics)
 
-	// TODO: Create the test cases associated with this task
+	// Create the test cases associated with this task
+	testCases := task.TestCases()
+	for _, testCase := range testCases {
+		testCase.SetTask(task)
+		if err = t.CreateTestCase(ctx, testCase); err != nil {
+			return err
+		}
+	}
+	task.SetTestCases(testCases)
 
 	return nil
 }

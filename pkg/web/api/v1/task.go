@@ -61,6 +61,19 @@ func NewTask(t *models.Task) (task *Task, err error) {
 		task.Metrics = append(task.Metrics, NewMetric(m))
 	}
 
+	testCases := t.TestCases()
+	task.TestCases = make([]*TestCase, 0, len(testCases))
+	for _, tc := range testCases {
+		if tc == nil {
+			continue
+		}
+		if m, verr := NewTestCase(tc); verr != nil {
+			return nil, verr
+		} else {
+			task.TestCases = append(task.TestCases, m)
+		}
+	}
+
 	return task, nil
 }
 
@@ -126,6 +139,20 @@ func (t *Task) Model() (model *models.Task, err error) {
 		metrics = append(metrics, metric)
 	}
 	model.SetMetrics(metrics)
+
+	testCases := make([]*models.TestCase, 0, len(t.TestCases))
+	for _, tc := range t.TestCases {
+		if tc == nil {
+			continue
+		}
+
+		var testCase *models.TestCase
+		if testCase, err = tc.Model(); err != nil {
+			return nil, err
+		}
+		testCases = append(testCases, testCase)
+	}
+	model.SetTestCases(testCases)
 
 	return model, nil
 }
