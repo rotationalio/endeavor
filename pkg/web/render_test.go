@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/stretchr/testify/require"
 )
 
@@ -100,6 +101,53 @@ func TestStatusColor(t *testing.T) {
 				require.Equal(t, tc.expected, color)
 			}
 
+		})
+	}
+}
+
+func TestMetricIcon(t *testing.T) {
+	tests := []struct {
+		mt       string
+		expected enum.MetricIcon
+		err      error
+	}{
+		{
+			mt:       enum.MetricTypeBoolean.String(),
+			expected: enum.MetricIconBoolean,
+		},
+		{
+			mt:       enum.MetricTypeThreePointLikert.String(),
+			expected: enum.MetricIconThreePointLikert,
+		},
+		{
+			mt:       enum.MetricTypeFivePointLikert.String(),
+			expected: enum.MetricIconFivePointLikert,
+		},
+		{
+			mt:       enum.MetricTypeNumeric.String(),
+			expected: enum.MetricIconNumeric,
+		},
+		{
+			mt:       enum.MetricTypeFreeText.String(),
+			expected: enum.MetricIconFreeText,
+		},
+		{
+			mt:       "invalid",
+			expected: enum.MetricIconUnknown,
+			err:      fmt.Errorf("invalid metric type: %q", "invalid"),
+		},
+	}
+	for i, tc := range tests {
+		t.Run(fmt.Sprintf("Test Case %d", i), func(t *testing.T) {
+			icon, err := enum.Icon(tc.mt)
+
+			if tc.err != nil {
+				require.Error(t, err)
+				require.Equal(t, tc.err.Error(), err.Error())
+			} else {
+				require.NoError(t, err)
+				require.Equal(t, tc.expected, icon)
+			}
 		})
 	}
 }

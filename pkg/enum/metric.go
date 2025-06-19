@@ -107,3 +107,39 @@ func (d *MetricType) Scan(src any) (err error) {
 func (d MetricType) Value() (driver.Value, error) {
 	return d.String(), nil
 }
+
+//============================================================================
+// Icon Mapping
+//============================================================================
+
+type MetricIcon string
+
+const (
+	MetricIconUnknown          MetricIcon = "far fa-fw fa-question-circle"
+	MetricIconBoolean          MetricIcon = "far fa-fw fa-thumbs-up"
+	MetricIconThreePointLikert MetricIcon = "fas fa-fw fa-balance-scale"
+	MetricIconFivePointLikert  MetricIcon = "fas fa-fw fa-sliders-h"
+	MetricIconNumeric          MetricIcon = "fas fa-fw fa-hashtag"
+	MetricIconFreeText         MetricIcon = "fas fa-fw fa-file-alt"
+)
+
+var metricIconStrings = map[MetricType]MetricIcon{
+	MetricTypeUnknown:          MetricIconUnknown,
+	MetricTypeBoolean:          MetricIconBoolean,
+	MetricTypeThreePointLikert: MetricIconThreePointLikert,
+	MetricTypeFivePointLikert:  MetricIconFivePointLikert,
+	MetricTypeNumeric:          MetricIconNumeric,
+	MetricTypeFreeText:         MetricIconFreeText,
+}
+
+func Icon(t string) (MetricIcon, error) {
+	mt, err := ParseMetricType(t)
+	if err != nil {
+		return MetricIconUnknown, err
+	}
+
+	if icon, ok := metricIconStrings[mt]; ok {
+		return icon, nil
+	}
+	return metricIconStrings[MetricTypeUnknown], nil
+}

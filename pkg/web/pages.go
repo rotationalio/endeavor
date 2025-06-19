@@ -37,3 +37,19 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 
 	c.HTML(http.StatusOK, "pages/experiments/detail.html", ctx)
 }
+
+func (s *Server) TasksDetailPage(c *gin.Context) {
+	var (
+		err    error
+		taskID ulid.ULID
+	)
+
+	if taskID, err = ulid.Parse(c.Param("taskID")); err != nil {
+		return
+	}
+
+	ctx := scene.New(c)
+	ctx["TaskID"] = taskID
+
+	c.HTML(http.StatusOK, "pages/tasks/detail.html", ctx)
+}
