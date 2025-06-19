@@ -38,7 +38,7 @@ INSERT INTO test_cases (id, task_id, inputs, output, output_type, created, modif
 
 -- Experiment runs
 INSERT INTO runs (id, task_id, status, created, modified) VALUES
-(x'01972313ec9e3e90cf6f11be67f65b00', x'0196fdc845ba75f266e3911ca4df4af6', 'created', '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
+(x'01972313ec9e3e90cf6f11be67f65b00', x'0196fdc845ba75f266e3911ca4df4af6', 'running', '2023-10-01 00:00:00', '2023-10-01 00:00:00'),
 (x'019731f75beff735007c7664b728a1ed', x'0196fdc845ba75f266e3911ca4df4af6', 'completed', '2023-10-01 00:00:00', '2023-10-01 00:00:00')
 ;
 

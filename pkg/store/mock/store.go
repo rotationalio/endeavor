@@ -72,6 +72,10 @@ func (s *Store) SetModelFixture(model *models.Model) {
 	s.models[model.ID] = model
 }
 
+func (s *Store) SetModelResultFixture(result *models.ModelResult) {
+	s.modelResults[result.ID] = result
+}
+
 func (s *Store) SetExperimentFixture(experiment *models.Experiment) {
 	s.experiments[experiment.ID] = experiment
 }
@@ -466,6 +470,16 @@ func (s *Store) ListRuns(ctx context.Context, taskID ulid.ULID, prevPage *models
 		}
 	}
 	return out, nil
+}
+
+func (s *Store) ListActiveRuns(ctx context.Context) ([]*models.Run, error) {
+	runs := make([]*models.Run, 0, len(s.runs))
+	for _, run := range s.runs {
+		if run.Status == enum.TaskStatusRunning {
+			runs = append(runs, run)
+		}
+	}
+	return runs, nil
 }
 
 func (s *Store) UpdateRun(ctx context.Context, run *models.Run) error {

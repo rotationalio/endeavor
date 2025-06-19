@@ -3,7 +3,6 @@ package sqlite
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"time"
 
 	"github.com/rotationalio/endeavor/pkg/store/errors"
@@ -360,6 +359,10 @@ func (t *Transaction) ListRuns(ctx context.Context, taskID ulid.ULID, prevPage *
 	return listRuns(t.tx, taskID, prevPage)
 }
 
+func (t *Transaction) ListActiveRuns(ctx context.Context) ([]*models.Run, error) {
+	return listActiveRuns(t.tx)
+}
+
 func (t *Transaction) GetRun(ctx context.Context, id ulid.ULID) (out *models.Run, err error) {
 	if out, err = getRun(t.tx, id); err != nil {
 		return nil, err
@@ -371,8 +374,6 @@ func (t *Transaction) GetRun(ctx context.Context, id ulid.ULID) (out *models.Run
 		return nil, err
 	}
 	out.SetResults(page.ModelResults)
-
-	fmt.Println("Run retrieved:", out.ID, "with", len(page.ModelResults), "model results")
 
 	return out, nil
 }
@@ -418,14 +419,26 @@ func (t *Transaction) CreateRun(ctx context.Context, run *models.Run) (err error
 		if err = t.CreateModelResult(ctx, result); err != nil {
 			return err
 		}
-		fmt.Println("Model result created:", result.ID, "for run", run.ID)
 	}
 
 	return nil
 }
 
-func (t *Transaction) UpdateRun(ctx context.Context, run *models.Run) error {
+func (t *Transaction) UpdateRun(ctx context.Context, run *models.Run) (err error) {
 	run.Modified = time.Now()
+
+	// Update model results
+	var results []*models.ModelResult
+	if results, err = run.Results(); err != nil {
+		return err
+	}
+
+	for _, result := range results {
+		if err = t.UpdateModelResult(ctx, result); err != nil {
+			return err
+		}
+	}
+
 	return updateRun(t.tx, run)
 }
 
@@ -437,16 +450,40 @@ func (t *Transaction) DeleteRun(ctx context.Context, id ulid.ULID) error {
 // Model Result methods
 // ============================================================================
 
-func (t *Transaction) ListModelResults(ctx context.Context, runID, classID ulid.ULID, page *models.ULIDCursor) (*models.ModelResultPage, error) {
-	return listModelResults(t.tx, runID, classID, page)
+func (t *Transaction) ListModelResults(ctx context.Context, runID, classID ulid.ULID, page *models.ULIDCursor) (results *models.ModelResultPage, err error) {
+	if results, err = listModelResults(t.tx, runID, classID, page); err != nil {
+		return nil, err
+	}
+
+	// Retrieve associated models for the model results
+	for _, result := range results.ModelResults {
+		var model *models.Model
+		if model, err = getModel(t.tx, result.ModelID); err != nil {
+			return nil, err
+		}
+		result.SetModel(model)
+	}
+
+	return results, nil
 }
 
 func (t *Transaction) ListRunningModelResults(ctx context.Context) ([]*models.ModelResult, error) {
 	return listRunningModelResults(t.tx)
 }
 
-func (t *Transaction) GetModelResult(ctx context.Context, id ulid.ULID) (*models.ModelResult, error) {
-	return getModelResult(t.tx, id)
+func (t *Transaction) GetModelResult(ctx context.Context, id ulid.ULID) (result *models.ModelResult, err error) {
+	if result, err = getModelResult(t.tx, id); err != nil {
+		return nil, err
+	}
+
+	// Retrieve associated model for the model result
+	var model *models.Model
+	if model, err = getModel(t.tx, result.ModelID); err != nil {
+		return nil, err
+	}
+
+	result.SetModel(model)
+	return result, nil
 }
 
 func (t *Transaction) CreateModelResult(ctx context.Context, result *models.ModelResult) error {

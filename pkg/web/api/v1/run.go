@@ -13,7 +13,9 @@ type Run struct {
 	ID           ulid.ULID   `json:"id,omitempty"`
 	Status       string      `json:"status"`
 	ClassIDs     []ulid.ULID `json:"class_ids,omitempty"`
+	NumActive    int         `json:"num_active,omitempty"`
 	NumCompleted int         `json:"num_completed,omitempty"`
+	NumFailed    int         `json:"num_failed,omitempty"`
 	NumResults   int         `json:"num_results,omitempty"`
 	Created      time.Time   `json:"created,omitempty"`
 	Modified     time.Time   `json:"modified,omitempty"`
@@ -42,7 +44,9 @@ func NewRun(r *models.Run) (run *Run, err error) {
 	run = &Run{
 		ID:           r.ID,
 		Status:       r.Status.String(),
+		NumActive:    r.NumActive(),
 		NumCompleted: r.NumCompleted(),
+		NumFailed:    r.NumFailed(),
 		NumResults:   r.NumResults(),
 		Created:      r.Created,
 		Modified:     r.Modified,

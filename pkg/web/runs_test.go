@@ -9,6 +9,7 @@ import (
 
 	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/rotationalio/endeavor/pkg/pagination"
+	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
 	"github.com/rotationalio/endeavor/pkg/tasks/messages"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
@@ -366,6 +367,34 @@ func (s *serverTestSuite) TestCreateRun() {
 		_, err := s.client.CreateRun(ctx, task.ID, req)
 		require.Error(t, err, "expected error when creating run with invalid request")
 		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
+	})
+
+	s.T().Run("ModelsNotFound", func(t *testing.T) {
+		req := &api.CreateRunRequest{
+			ModelIDs:          []ulid.ULID{ulid.Make(), ulid.Make()},
+			PromptTemplateIDs: []ulid.ULID{templates[0].ID},
+			ModelParameters:   []map[string]any{},
+		}
+		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error) {
+			return nil, nil, nil, dberr.ErrNotFound
+		})
+		_, err := s.client.CreateRun(ctx, task.ID, req)
+		require.Error(t, err, "expected error when creating run with non-existent models")
+		CheckStatusCode(t, err, http.StatusNotFound)
+	})
+
+	s.T().Run("NoTestCases", func(t *testing.T) {
+		req := &api.CreateRunRequest{
+			ModelIDs:          []ulid.ULID{ulid.Make(), ulid.Make()},
+			PromptTemplateIDs: []ulid.ULID{templates[0].ID},
+			ModelParameters:   []map[string]any{},
+		}
+		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error) {
+			return llms[:1], templates[:1], nil, nil
+		})
+		_, err := s.client.CreateRun(ctx, task.ID, req)
+		require.Error(t, err, "expected error when creating run with no test cases")
+		CheckStatusCode(t, err, http.StatusPreconditionFailed)
 	})
 }
 

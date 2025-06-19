@@ -11,6 +11,10 @@ import (
 	"github.com/rotationalio/endeavor/pkg/tasks/mock"
 )
 
+const (
+	CeleryStatusSuccess = "SUCCESS"
+)
+
 // AsyncTaskClient is an interface for sending asynchronous tasks to a task queue and
 // retrieving the results.
 type AsyncTaskClient interface {
@@ -121,7 +125,7 @@ func (c *GoceleryClient) GetResult(taskID string) (result any, err error) {
 		return nil, nil
 	}
 
-	if message.Status != "SUCCESS" {
+	if message.Status != CeleryStatusSuccess || message.Result == nil {
 		return nil, ErrTaskFailed
 	}
 

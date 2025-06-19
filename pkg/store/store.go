@@ -177,6 +177,9 @@ type RunStore interface {
 	// List all runs for a task.
 	ListRuns(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (*models.RunPage, error)
 
+	// List all active runs.
+	ListActiveRuns(ctx context.Context) ([]*models.Run, error)
+
 	// Update an existing run in the store.
 	UpdateRun(ctx context.Context, run *models.Run) error
 

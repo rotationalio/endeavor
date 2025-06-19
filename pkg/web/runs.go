@@ -3,7 +3,6 @@ package web
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -103,8 +102,15 @@ func (s *Server) CreateRun(c *gin.Context) {
 	// Create the async tasks
 	var run *models.Run
 	if run, err = s.createRun(ctx, taskID, in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process create run request"))
+		switch {
+		case errors.Is(err, ErrNotFound):
+			c.JSON(http.StatusNotFound, api.Error("resource not found"))
+		case errors.Is(err, ErrNoTestCases):
+			c.JSON(http.StatusPreconditionFailed, api.Error("no test cases found for this task"))
+		default:
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not process create run request"))
+		}
 		return
 	}
 
@@ -148,7 +154,14 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 
 	// Retrieve the models and prompt templates required for the run
 	if llms, templates, testCases, err = s.store.GetRunArtifacts(ctx, taskID, in.ModelIDs, in.PromptTemplateIDs); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			return nil, ErrNotFound
+		}
 		return nil, err
+	}
+
+	if len(testCases) == 0 {
+		return nil, ErrNoTestCases
 	}
 
 	type ClassParams struct {
@@ -164,7 +177,6 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 	for m, model := range llms {
 		for t, template := range templates {
 			for p, params := range in.ModelParameters {
-				fmt.Println("Creating model result for model:", model.Name, "template:", template.Name, "params:", params)
 				// Determine the class ID for this combination
 				var (
 					classID ulid.ULID
@@ -211,6 +223,9 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 			ModelParameters: result.ModelParams,
 			Messages:        result.RenderedPrompt,
 		}
+		if llm.Endpoint.Valid {
+			message.ProviderURL = llm.Endpoint.String
+		}
 		if result.AsyncTaskID, err = s.tasks.DelayKwargs(message); err != nil {
 			return nil, err
 		}
@@ -222,9 +237,6 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 		Status: enum.TaskStatusRunning,
 	}
 	run.SetResults(results)
-
-	fmt.Println("Created run with results:", len(results), "for task ID:", taskID)
-
 	return run, nil
 }
 
