@@ -1,13 +1,41 @@
+import { addValidationMethods } from "./main.js";
+
 $(document).ready(function () {
+  const $runForm = $("#createRunForm");
+  const $modelSelect = $runForm.find("[data-run-param='models']");
+  const $templateSelect = $runForm.find("[data-run-param='templates']");
+
+  // TODO: Create a reusable validation function.
+  $runForm.validate({
+    errorElement: "span",
+    errorClass: "invalid-feedback",
+    highlight: function (element) {
+      $(element).addClass("is-invalid");
+    },
+    unhighlight: function (element) {
+      $(element).removeClass("is-invalid");
+    },
+    errorPlacement: function (error, element) {
+      error.addClass("text-danger");
+      if (element.hasClass("select2")) {
+        error.insertAfter(element.next(".select2-container"));
+      } else if (element.attr("type") === "radio") {
+        error.insertAfter(element.closest("fieldset"));
+      } else {
+        error.insertAfter(element);
+      }
+    },
+  });
+
   // TODO: Create a reusable select2 initialization function.
   const select2Options = {
-      theme: "bootstrap-5",
-      width: "100%",
-      placeholder: $(this).data("placeholder"),
-      dropdownParent: $("#createRunForm"), // Append dropdown to the form to avoid overflow issues.
-    };
-
-  const $runForm = $("#createRunForm");
+    theme: "bootstrap-5",
+    width: "100%",
+    multiple: true,
+    placeholder: $(this).data("placeholder"),
+    dropdownParent: $("body"), // Append dropdown to the body to avoid overflow and layout shifting issues.
+    tags: true,
+  };
   const taskID = $("#createRunModal").data("taskid");
 
   const fetchOptions = {
@@ -17,6 +45,8 @@ $(document).ready(function () {
     },
   };
 
+  // Fetch the model and template data to populate the select element options.
+  // Since we only need the data, using fetch is preferred over htmx.
   async function fetchModalOptions() {
     try {
       const [modelsResponse, templatesResponse] = await Promise.all([
@@ -30,10 +60,6 @@ $(document).ready(function () {
       ]);
 
       // Populate the model select.
-      const $modelSelect = $runForm.find("[data-run-param='models']");
-      console.log("Model select found:", $modelSelect.length);
-      console.log("Model select element:", $modelSelect[0]);
-
       const modelData = models?.models?.map((model) => ({
         id: model.id,
         text: model.name,
@@ -47,7 +73,6 @@ $(document).ready(function () {
       }
 
       // Populate the template select.
-      const $templateSelect = $runForm.find("[data-run-param='templates']");
       const templateData = templates?.prompt_templates?.map((template) => ({
         id: template.id,
         text: template.name,
@@ -67,4 +92,7 @@ $(document).ready(function () {
   $("#createRunModal").on("show.bs.modal", function () {
     fetchModalOptions();
   });
+
+  // TODO: Display error if user selects multiple options for each parameter. 
+  // Ex. if user selects multiple models, they may only select one template.
 });
