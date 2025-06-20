@@ -1,0 +1,45 @@
+{{ define "createRunForm" }}
+<div class="modal-dialog modal-lg">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 class="modal-title" id="createRunModalLabel">Create Run</h3>
+      <button
+        type="button"
+        class="btn-close"
+        data-bs-dismiss="modal"
+        aria-label="Close"
+      ></button>
+    </div>
+    <div class="modal-body">
+      <form id="createRunForm" hx-post="" hx-swap="none">
+        <div class="mb-3">
+          <label for="model_ids" class="form-label">Model(s)</label>
+          <select
+            class="form-control select2"
+            data-toggle="select2"
+            id="model_ids"
+            name="model_ids"
+            multiple="multiple"
+            data-run-param="models"
+            data-placeholder="Select Model(s)"
+          ></select>
+        </div>
+        <div class="mb-3">
+          <label for="template_ids" class="form-label"
+            >Prompt Template(s)</label
+          >
+          <select
+            class="form-control select2"
+            data-toggle="select2"
+            id="template_ids"
+            name="prompt_template_ids"
+            multiple="multiple"
+            data-run-param="templates"
+            data-placeholder="Select Template(s)"
+          ></select>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{{ end }}

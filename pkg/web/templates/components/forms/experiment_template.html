@@ -1,7 +1,11 @@
 {{ define "promptTemplatesForm" }}
 <div class="mb-4">
   <div class="mb-4">
-    <input type="hidden" name="tasks[0][prompt_templates][0][name]" value="create-experiment-template" />
+    <label for="template_name" class="form-label fw-semibold">Prompt Template Name <span class="text-danger">*</span></label>
+    <input type="text" id="template_name" name="tasks[0][prompt_templates][0][name]" class="form-control" required
+      placeholder="Prompt Template Name" />
+  </div>
+  <div class="mb-4">
     <label for="system_content" class="form-label fw-semibold">System Template <span class="text-danger">*</span></label>
     <textarea id="system_content" name="tasks[0][prompt_templates][0][messages][0][content]" class="form-control"
       placeholder="System message" rows="4" required></textarea>
