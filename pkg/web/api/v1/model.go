@@ -111,7 +111,7 @@ func (m *Model) Validate(create bool) (err error) {
 type ModelResult struct {
 	ID              ulid.ULID           `json:"id,omitempty"`
 	Status          string              `json:"status"`
-	ModelInfo       *Model              `json:"model"`
+	ModelInfo       *Model              `json:"model,omitempty"`
 	ModelParameters map[string]any      `json:"model_parameters,omitempty"`
 	RenderedPrompt  []map[string]string `json:"rendered_prompt"`
 	Output          string              `json:"output,omitempty"`
@@ -120,8 +120,8 @@ type ModelResult struct {
 }
 
 type ModelResultList struct {
-	Page         *ModelResultListQuery `json:"page"`
-	ModelResults []*ModelResult        `json:"model_results"`
+	Page         *Page          `json:"page"`
+	ModelResults []*ModelResult `json:"model_results"`
 }
 
 type ModelResultListQuery struct {
@@ -153,14 +153,8 @@ func NewModelResultList(page *models.ModelResultPage) (out *ModelResultList, err
 		ModelResults: make([]*ModelResult, 0, len(page.ModelResults)),
 	}
 
-	if page.PrevPage != nil {
-		out.Page = &ModelResultListQuery{
-			PageQuery: PageQuery{},
-		}
-
-		if out.Page.NextPageToken, err = page.PrevPage.Token(); err != nil {
-			return nil, err
-		}
+	if out.Page, err = NewPage(page.Page, len(page.ModelResults)); err != nil {
+		return nil, err
 	}
 
 	for _, r := range page.ModelResults {

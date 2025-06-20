@@ -75,6 +75,45 @@ func (s *Store) ListRuns(ctx context.Context, taskID ulid.ULID, prevPage *models
 	return out, nil
 }
 
+const listActiveRunsSQL = `
+SELECT * FROM runs
+WHERE status = 'running'
+`
+
+func listActiveRuns(tx *sql.Tx) (out []*models.Run, err error) {
+	var rows *sql.Rows
+	if rows, err = tx.Query(listActiveRunsSQL); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	out = make([]*models.Run, 0)
+	for rows.Next() {
+		run := &models.Run{}
+		if err = run.Scan(rows); err != nil {
+			return nil, dbe(err)
+		}
+		out = append(out, run)
+	}
+
+	return out, nil
+}
+
+func (s *Store) ListActiveRuns(ctx context.Context) (out []*models.Run, err error) {
+	var tx *Transaction
+	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.ListActiveRuns(ctx); err != nil {
+		return nil, err
+	}
+
+	tx.Commit()
+	return out, nil
+}
+
 const getRunSQL = `
 SELECT * FROM runs
 WHERE id = :id

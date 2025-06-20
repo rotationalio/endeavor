@@ -74,8 +74,9 @@ func (s *Server) CreateRun(c *gin.Context) {
 		in     *api.CreateRunRequest
 		out    *api.Run
 		taskID ulid.ULID
-		ctx    context.Context
 	)
+
+	ctx := c.Request.Context()
 
 	// Parse the task ID from the URL parameters
 	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
@@ -101,13 +102,20 @@ func (s *Server) CreateRun(c *gin.Context) {
 	// Create the async tasks
 	var run *models.Run
 	if run, err = s.createRun(ctx, taskID, in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process create run request"))
+		switch {
+		case errors.Is(err, ErrNotFound):
+			c.JSON(http.StatusNotFound, api.Error("resource not found"))
+		case errors.Is(err, ErrNoTestCases):
+			c.JSON(http.StatusPreconditionFailed, api.Error("no test cases found for this task"))
+		default:
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not process create run request"))
+		}
 		return
 	}
 
 	// Create the run in the store
-	if err = s.store.CreateRun(c.Request.Context(), run); err != nil {
+	if err = s.store.CreateRun(ctx, run); err != nil {
 		if errors.Is(err, dberr.ErrAlreadyExists) {
 			c.JSON(http.StatusConflict, api.Error("run already exists"))
 			return
@@ -146,7 +154,14 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 
 	// Retrieve the models and prompt templates required for the run
 	if llms, templates, testCases, err = s.store.GetRunArtifacts(ctx, taskID, in.ModelIDs, in.PromptTemplateIDs); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			return nil, ErrNotFound
+		}
 		return nil, err
+	}
+
+	if len(testCases) == 0 {
+		return nil, ErrNoTestCases
 	}
 
 	type ClassParams struct {
@@ -208,6 +223,9 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 			ModelParameters: result.ModelParams,
 			Messages:        result.RenderedPrompt,
 		}
+		if llm.Endpoint.Valid {
+			message.ProviderURL = llm.Endpoint.String
+		}
 		if result.AsyncTaskID, err = s.tasks.DelayKwargs(message); err != nil {
 			return nil, err
 		}
@@ -215,10 +233,10 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 
 	// Create the run to store in the database
 	run = &models.Run{
+		TaskID: taskID,
 		Status: enum.TaskStatusRunning,
 	}
 	run.SetResults(results)
-
 	return run, nil
 }
 
