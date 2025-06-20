@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -102,6 +103,7 @@ func (s *Server) CreateRun(c *gin.Context) {
 	// Create the async tasks
 	var run *models.Run
 	if run, err = s.createRun(ctx, taskID, in); err != nil {
+		fmt.Println("error", err)
 		switch {
 		case errors.Is(err, ErrNotFound):
 			c.JSON(http.StatusNotFound, api.Error("resource not found"))
