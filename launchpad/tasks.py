@@ -3,11 +3,8 @@ from .inference import errors
 from .backoff import exp_backoff
 from .inference.openai import OpenAIClient
 
-# Singleton to avoid multiple initializations of the OpenAI client
-client = None
 
-
-def get_or_create_client(provider: str, base_url: str = None):
+def get_client(provider: str, **kwargs):
     """
     Get or create an inference client based on the provider.
 
@@ -19,12 +16,7 @@ def get_or_create_client(provider: str, base_url: str = None):
     """
 
     if provider.casefold() == "openai":
-        global client
-        if client is None:
-            client = OpenAIClient(
-                base_url=base_url,
-            )
-        return client
+        return OpenAIClient(**kwargs)
     else:
         raise ValueError(f"Unsupported provider: {provider}")
 
@@ -50,7 +42,11 @@ def generate_text(
         str: The generated text completion.
     """
 
-    client = get_or_create_client(provider, base_url=provider_url)
+    # Set provider URL if provided, otherwise use the default
+    kwargs = {}
+    if provider_url:
+        kwargs["base_url"] = provider_url
+    client = get_client(provider, **kwargs)
     params = model_parameters if model_parameters else {}
     return exp_backoff(
         client.completion,

@@ -46,20 +46,17 @@ func TestGenerateText(t *testing.T) {
 	ticker := time.NewTicker(1 * time.Second)
 	defer ticker.Stop()
 
-	for {
-		select {
-		case <-ticker.C:
-			// Check the status of the task
-			value, err := client.GetResult(taskID)
-			require.NoError(t, err, "unable to get task result")
-			if value == nil {
-				continue
-			}
-
-			response, ok := value.(string)
-			require.True(t, ok, "response should be a string")
-			require.NotEmpty(t, response, "response should not be empty")
-			return
+	for range ticker.C {
+		// Check the status of the task
+		value, err := client.GetResult(taskID)
+		require.NoError(t, err, "unable to get task result")
+		if value == nil {
+			continue
 		}
+
+		response, ok := value.(string)
+		require.True(t, ok, "response should be a string")
+		require.NotEmpty(t, response, "response should not be empty")
+		return
 	}
 }

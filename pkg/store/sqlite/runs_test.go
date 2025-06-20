@@ -75,6 +75,25 @@ func (s *storeTestSuite) TestListRuns() {
 	})
 }
 
+func (s *storeTestSuite) TestListActiveRuns() {
+	require := s.Require()
+	ctx := context.Background()
+
+	s.T().Run("Success", func(t *testing.T) {
+		runs, err := s.store.ListActiveRuns(ctx)
+		require.NoError(err, "should list active runs without error")
+		require.Len(runs, 1, "expected 1 active run, have the fixtures changed?")
+
+		for _, run := range runs {
+			require.NotEmpty(run.ID, "run ID should not be empty")
+			require.NotEmpty(run.Status, "run status should not be empty")
+			require.NotZero(run.Created, "run created timestamp should not be zero")
+			require.NotZero(run.Modified, "run modified timestamp should not be zero")
+			require.Equal(enum.TaskStatusRunning, run.Status, "run status should be 'running'")
+		}
+	})
+}
+
 func (s *storeTestSuite) TestGetRun() {
 	require := s.Require()
 	ctx := context.Background()
@@ -89,6 +108,14 @@ func (s *storeTestSuite) TestGetRun() {
 		require.NotEmpty(run.Status, "run status should not be empty")
 		require.NotZero(run.Created, "run created timestamp should not be zero")
 		require.NotZero(run.Modified, "run modified timestamp should not be zero")
+
+		// Ensure model result data is populated
+		numIDs, err := run.ClassIDs()
+		require.NoError(err, "class IDs are not on the retrieved run")
+		require.Len(numIDs, 2, "should have 2 class IDs associated with the run")
+		results, err := run.Results()
+		require.NoError(err, "model results are not on the retrieved run")
+		require.Len(results, 2, "should have 2 model results associated with the run")
 	})
 
 	s.T().Run("NotFound", func(t *testing.T) {
@@ -248,7 +275,13 @@ func (s *storeTestSuite) TestUpdateRun() {
 		require.NotNil(run, "should return a run")
 
 		// Update the status and modified timestamp
-		run.Status = enum.TaskStatusRunning
+		run.Status = enum.TaskStatusFailed
+
+		// Update the status of a single result
+		results, err := run.Results()
+		require.NoError(err, "no results returned with the run model")
+		require.Len(results, 2, "should have 2 model results associated with the run")
+		results[0].Status = enum.TaskStatusFailed
 
 		err = s.store.UpdateRun(ctx, run)
 		require.NoError(err, "should update run without error")
@@ -258,8 +291,13 @@ func (s *storeTestSuite) TestUpdateRun() {
 		require.NoError(err, "should fetch updated run without error")
 		require.NotNil(fetchedRun, "should return the updated run")
 		require.Equal(runID, fetchedRun.ID, "fetched run ID should match updated run ID")
-		require.Equal(enum.TaskStatusRunning, fetchedRun.Status, "fetched run status should match updated status")
+		require.Equal(enum.TaskStatusFailed, fetchedRun.Status, "fetched run status should match updated status")
 		require.NotZero(fetchedRun.Modified, "run modified timestamp should be updated")
+
+		// Verify the model result status was updated
+		results, err = fetchedRun.Results()
+		require.NoError(err, "should fetch model results without error")
+		require.Equal(enum.TaskStatusFailed, results[0].Status, "expected model result status to be updated")
 	})
 
 	s.T().Run("NotFound", func(t *testing.T) {
@@ -269,6 +307,7 @@ func (s *storeTestSuite) TestUpdateRun() {
 				ID: ulid.Make(),
 			},
 		}
+		run.SetResults([]*models.ModelResult{})
 
 		err := s.store.UpdateRun(ctx, run)
 		require.ErrorIs(err, errors.ErrNotFound, "expected not found error")

@@ -3,15 +3,15 @@ package web
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/endeavor/pkg/enum"
-	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/tasks"
 	"github.com/rs/zerolog/log"
+	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) StartTaskManager() {
@@ -74,32 +74,71 @@ func (s *Server) syncModelResults() (err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	var results []*models.ModelResult
-	if results, err = s.store.ListRunningModelResults(ctx); err != nil {
+	var runs []*models.Run
+	if runs, err = s.store.ListActiveRuns(ctx); err != nil {
 		return err
 	}
 
-	for _, mr := range results {
-		// Attempt to get the task result
-		if res, err := s.tasks.GetResult(mr.AsyncTaskID); err != nil {
-			log.Error().Err(err).Str("task_id", mr.AsyncTaskID).Msg("failed to get async task result")
-			mr.Status = enum.TaskStatusFailed
-		} else if res == nil {
+	for _, r := range runs {
+		// Get model results for the run
+		var page *models.ModelResultPage
+		if page, err = s.store.ListModelResults(ctx, r.ID, ulid.Null, nil); err != nil {
+			log.Error().Err(err).Str("run_id", r.ID.String()).Msg("failed to list model results for run")
 			continue
-		} else if v, ok := res.(string); !ok {
-			mr.Status = enum.TaskStatusFailed
-		} else {
-			mr.Status = enum.TaskStatusCompleted
-			mr.Output = sql.NullString{
-				String: v,
-				Valid:  true,
+		}
+
+		// Keep track of updated results
+		numModified := 0
+		numActive := 0
+		numCompleted := 0
+		numFailed := 0
+		for _, mr := range page.ModelResults {
+			// Attempt to get the task result
+			// TODO: Expire long running tasks
+			if mr.Status == enum.TaskStatusRunning {
+				if res, err := s.tasks.GetResult(mr.AsyncTaskID); err != nil {
+					if err == tasks.ErrTaskFailed {
+						mr.Status = enum.TaskStatusFailed
+						numModified++
+					} else {
+						log.Error().Err(err).Str("task_id", mr.AsyncTaskID).Msg("failed to get async task result")
+					}
+				} else if res != nil {
+					if v, ok := res.(string); !ok {
+						log.Error().Str("task_id", mr.AsyncTaskID).Msg("could not parse async task result")
+						mr.Status = enum.TaskStatusFailed
+					} else {
+						mr.Status = enum.TaskStatusCompleted
+						mr.Output = sql.NullString{
+							String: v,
+							Valid:  true,
+						}
+					}
+					numModified++
+				}
+			}
+
+			switch mr.Status {
+			case enum.TaskStatusCompleted:
+				numCompleted++
+			case enum.TaskStatusFailed:
+				numFailed++
+			case enum.TaskStatusRunning:
+				numActive++
 			}
 		}
 
-		// Update the model result in the database
-		if err = s.store.UpdateModelResult(ctx, mr); err != nil {
-			if !errors.Is(err, dberr.ErrNotFound) {
-				log.Error().Err(err).Str("model_result_id", mr.ID.String()).Msg("failed to update model result")
+		// Update run status
+		if numActive == 0 {
+			r.Status = enum.TaskStatusCompleted
+		}
+
+		// Update the run and model results in the database
+		if numModified > 0 {
+			r.SetResults(page.ModelResults)
+			if err = s.store.UpdateRun(ctx, r); err != nil {
+				log.Error().Err(err).Str("run_id", r.ID.String()).Msg("failed to update model results")
+				continue
 			}
 		}
 	}
