@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"time"
 
-	"github.com/rotationalio/endeavor/pkg/pagination"
 	"github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -360,24 +359,21 @@ func (t *Transaction) ListRuns(ctx context.Context, taskID ulid.ULID, prevPage *
 	return listRuns(t.tx, taskID, prevPage)
 }
 
+func (t *Transaction) ListActiveRuns(ctx context.Context) ([]*models.Run, error) {
+	return listActiveRuns(t.tx)
+}
+
 func (t *Transaction) GetRun(ctx context.Context, id ulid.ULID) (out *models.Run, err error) {
 	if out, err = getRun(t.tx, id); err != nil {
 		return nil, err
 	}
 
 	// Retrieve associated model results for this run
-	results := make([]*models.ModelResult, 0)
-	for {
-		var page *models.ModelResultPage
-		if page, err = t.ListModelResults(ctx, out.ID, ulid.ULID{}, models.NewULIDCursor(ulid.ULID{}, ulid.ULID{}, pagination.MaxPageSize)); err != nil {
-			return nil, err
-		}
-		results = append(results, page.ModelResults...)
-		if page.PrevPage == nil {
-			break
-		}
+	var page *models.ModelResultPage
+	if page, err = t.ListModelResults(ctx, id, ulid.Null, nil); err != nil {
+		return nil, err
 	}
-	out.SetResults(results)
+	out.SetResults(page.ModelResults)
 
 	return out, nil
 }
@@ -392,22 +388,12 @@ func (t *Transaction) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, mod
 	}
 
 	// Retrieve all test cases for the task
-	// TODO: Can we do this without loading all test cases into memory?
-	testCases = make([]*models.TestCase, 0)
-	cursor := models.NewULIDCursor(ulid.ULID{}, ulid.ULID{}, pagination.MaxPageSize)
-	for {
-		var page *models.TestCasePage
-		if page, err = t.ListTestCases(ctx, taskID, cursor); err != nil {
-			return nil, nil, nil, err
-		}
-		testCases = append(testCases, page.TestCases...)
-		if page.PrevPage == nil {
-			break
-		}
-		cursor = page.PrevPage
+	var page *models.TestCasePage
+	if page, err = t.ListTestCases(ctx, taskID, nil); err != nil {
+		return nil, nil, nil, err
 	}
 
-	return llms, templates, testCases, nil
+	return llms, templates, page.TestCases, nil
 }
 
 func (t *Transaction) CreateRun(ctx context.Context, run *models.Run) (err error) {
@@ -418,7 +404,7 @@ func (t *Transaction) CreateRun(ctx context.Context, run *models.Run) (err error
 	run.Created = time.Now()
 	run.Modified = run.Created
 
-	if err := createRun(t.tx, run); err != nil {
+	if err = createRun(t.tx, run); err != nil {
 		return err
 	}
 
@@ -438,8 +424,21 @@ func (t *Transaction) CreateRun(ctx context.Context, run *models.Run) (err error
 	return nil
 }
 
-func (t *Transaction) UpdateRun(ctx context.Context, run *models.Run) error {
+func (t *Transaction) UpdateRun(ctx context.Context, run *models.Run) (err error) {
 	run.Modified = time.Now()
+
+	// Update model results
+	var results []*models.ModelResult
+	if results, err = run.Results(); err != nil {
+		return err
+	}
+
+	for _, result := range results {
+		if err = t.UpdateModelResult(ctx, result); err != nil {
+			return err
+		}
+	}
+
 	return updateRun(t.tx, run)
 }
 
@@ -451,16 +450,40 @@ func (t *Transaction) DeleteRun(ctx context.Context, id ulid.ULID) error {
 // Model Result methods
 // ============================================================================
 
-func (t *Transaction) ListModelResults(ctx context.Context, runID, classID ulid.ULID, page *models.ULIDCursor) (*models.ModelResultPage, error) {
-	return listModelResults(t.tx, runID, classID, page)
+func (t *Transaction) ListModelResults(ctx context.Context, runID, classID ulid.ULID, page *models.ULIDCursor) (results *models.ModelResultPage, err error) {
+	if results, err = listModelResults(t.tx, runID, classID, page); err != nil {
+		return nil, err
+	}
+
+	// Retrieve associated models for the model results
+	for _, result := range results.ModelResults {
+		var model *models.Model
+		if model, err = getModel(t.tx, result.ModelID); err != nil {
+			return nil, err
+		}
+		result.SetModel(model)
+	}
+
+	return results, nil
 }
 
 func (t *Transaction) ListRunningModelResults(ctx context.Context) ([]*models.ModelResult, error) {
 	return listRunningModelResults(t.tx)
 }
 
-func (t *Transaction) GetModelResult(ctx context.Context, id ulid.ULID) (*models.ModelResult, error) {
-	return getModelResult(t.tx, id)
+func (t *Transaction) GetModelResult(ctx context.Context, id ulid.ULID) (result *models.ModelResult, err error) {
+	if result, err = getModelResult(t.tx, id); err != nil {
+		return nil, err
+	}
+
+	// Retrieve associated model for the model result
+	var model *models.Model
+	if model, err = getModel(t.tx, result.ModelID); err != nil {
+		return nil, err
+	}
+
+	result.SetModel(model)
+	return result, nil
 }
 
 func (t *Transaction) CreateModelResult(ctx context.Context, result *models.ModelResult) error {

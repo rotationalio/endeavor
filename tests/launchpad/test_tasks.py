@@ -5,15 +5,6 @@ from launchpad import tasks
 from launchpad.inference.errors import RetryableError
 
 
-@pytest.fixture(autouse=True)
-def reset_client():
-    """
-    Create a new mock OpenAIClient for each test.
-    """
-
-    tasks.client = None
-
-
 @patch("launchpad.tasks.OpenAIClient", autospec=True)
 def test_generate_text(mock_class):
     """
