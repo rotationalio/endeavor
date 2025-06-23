@@ -19,6 +19,29 @@ document.body.addEventListener('htmx:afterRequest', (e) => {
   }
 }) */
 
+  // Close modals after form submission if hx-swap is set to none.
+  document.body.addEventListener('htmx:afterRequest', (e) => {
+    // Get the form that triggered the submit event.
+    const form = e.detail.target.closest('form');
+    if (!form || form.getAttribute('hx-swap') !== 'none') {
+      return;
+    }
+
+    // Get the modal that contains the form.
+    const modal = form.closest('.modal');
+    if (!modal) {
+      return;
+    }
+
+    // Close the modal if the request is successful.
+    if (e.detail.successful) {
+      const modalInstance = bootstrap.Modal.getInstance(modal);
+      if (modalInstance) {
+        modalInstance.hide();      
+      }
+    }
+  })
+
 // Initialize tooltips after HTMX requests.
 document.body.addEventListener('htmx:afterSettle', (e) => {
   const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
@@ -28,3 +51,10 @@ document.body.addEventListener('htmx:afterSettle', (e) => {
     });
   }
 })
+
+// Add custom validation methods to jQuery validate.
+export function addValidationMethods(methods) {
+  Object.entries(methods).forEach(([name, config]) => {
+    $.validator.addMethod(name, config.validator, config.message);
+  });
+};

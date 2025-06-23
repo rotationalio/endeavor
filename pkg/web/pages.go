@@ -17,7 +17,8 @@ func (s *Server) ExperimentsPage(c *gin.Context) {
 }
 
 func (s *Server) ExperimentsCreate(c *gin.Context) {
-	c.HTML(http.StatusOK, "pages/experiments/create.html", scene.New(c))
+	ctx := scene.New(c)
+	c.HTML(http.StatusOK, "pages/experiments/create.html", ctx)
 }
 
 func (s *Server) ExperimentsDetailPage(c *gin.Context) {
@@ -50,6 +51,5 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 
 	ctx := scene.New(c)
 	ctx["TaskID"] = taskID
-
 	c.HTML(http.StatusOK, "pages/tasks/detail.html", ctx)
 }

@@ -151,3 +151,51 @@ func TestMetricIcon(t *testing.T) {
 		})
 	}
 }
+
+func TestTemplateDict(t *testing.T) {
+	tests := []struct {
+		values   []interface{}
+		expected map[string]interface{}
+	}{
+		{
+			values: []interface{}{"name", "John", "age", 30},
+			expected: map[string]interface{}{
+				"name": "John",
+				"age":  30,
+			},
+		},
+		{
+			values: []interface{}{"name", "document_1", "type", "pdf"},
+			expected: map[string]interface{}{
+				"name": "document_1",
+				"type": "pdf",
+			},
+		},
+		{
+			values: []interface{}{"template_name", "template[0][name][template_1]", "template_type", "go", "template_description", "template_description_1"},
+			expected: map[string]interface{}{
+				"template_name":        "template[0][name][template_1]",
+				"template_type":        "go",
+				"template_description": "template_description_1",
+			},
+		},
+		{
+			values: []interface{}{"name", "", "type", ""},
+			expected: map[string]interface{}{
+				"name": "",
+				"type": "",
+			},
+		},
+		{
+			values:   nil,
+			expected: map[string]interface{}{},
+		},
+	}
+
+	for i, tc := range tests {
+		t.Run(fmt.Sprintf("Test Case %d", i), func(t *testing.T) {
+			dict := templateDict(tc.values...)
+			require.Equal(t, tc.expected, dict)
+		})
+	}
+}

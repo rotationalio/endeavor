@@ -229,6 +229,7 @@ func (p *PromptTemplate) Model() (model *models.PromptTemplate, err error) {
 			Created:  p.Created,
 			Modified: p.Modified,
 		},
+		Name: p.Name,
 	}
 
 	if len(p.Messages) > 0 {
