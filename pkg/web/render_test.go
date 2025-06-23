@@ -164,6 +164,21 @@ func TestTemplateDict(t *testing.T) {
 				"age":  30,
 			},
 		},
+		{
+			values: []interface{}{"name", "document_1", "type", "pdf"},
+			expected: map[string]interface{}{
+				"name": "document_1",
+				"type": "pdf",
+			},
+		},
+		{
+			values: []interface{}{"template_name", "template[0][name][template_1]", "template_type", "go", "template_description", "template_description_1"},
+			expected: map[string]interface{}{
+				"template_name":        "template[0][name][template_1]",
+				"template_type":        "go",
+				"template_description": "template_description_1",
+			},
+		},
 	}
 
 	for i, tc := range tests {
