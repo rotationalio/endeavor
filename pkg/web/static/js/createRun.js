@@ -57,6 +57,8 @@ $(document).ready(function () {
         templatesResponse.json(),
       ]);
 
+      console.log(templates)
+
       // Populate the model select.
       const modelData = models?.models?.map((model) => ({
         id: model.id,

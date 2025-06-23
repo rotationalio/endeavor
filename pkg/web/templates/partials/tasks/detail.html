@@ -55,7 +55,7 @@
         <span class="align-middle">Prompt Template</span>
       </button>
     </div>
-    <div hx-get="/v1/tasks/{{ $taskID }}/prompts" hx-trigger="load"></div>
+    <div hx-get="/v1/tasks/{{ $taskID }}/prompts" hx-trigger="load, prompt-template-created from:body"></div>
   </div>
   {{ end }}
   <!-- Metrics -->
