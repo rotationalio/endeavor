@@ -1,3 +1,5 @@
+import { addValidationMethods } from "./main.js";
+
 $(document).ready(function () {
   // Initialize experiments form validator.
   const $form = $('#experimentsForm');
@@ -21,12 +23,6 @@ $(document).ready(function () {
       }
     }
   });
-
-  function addValidationMethods(methods) {
-    Object.entries(methods).forEach(([name, config]) => {
-      $.validator.addMethod(name, config.validator, config.message);
-    });
-  };
 
   addValidationMethods({
     uniqueKey: {

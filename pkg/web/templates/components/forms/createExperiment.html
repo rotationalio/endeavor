@@ -20,7 +20,7 @@
 <div id="step-2" class="tab-pane" role="tabpanel">
   <!-- Phase Two: Define Task -->
   {{ template "tasksForm" . }}
-  {{ template "promptTemplatesForm" . }}
+  {{ template "promptTemplatesForm" (dict "name" "tasks[0][prompt_templates][0][name]" "msgPrefix" "tasks[0][prompt_templates][0][messages]") }}
 </div>
 
 <div id="step-3" class="tab-pane" role="tabpanel">

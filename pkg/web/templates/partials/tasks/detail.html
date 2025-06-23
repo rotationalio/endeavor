@@ -1,7 +1,6 @@
-{{ with .TaskDetail }}
-{{ $taskID := .ID }}
+{{ with .TaskDetail }} {{ $taskID := .ID }}
 <section>
-  <div class="card">
+  <div class="card mb-4">
     <div class="card-header">
       <div class="card-actions float-end">
         <div class="dropdown position-relative">
@@ -13,7 +12,11 @@
               <i class="align-middle far fa-fw fa-edit"></i>
               <span class="align-middle">Edit</span>
             </button>
-            <button class="dropdown-item" type="button" hx-delete="/v1/tasks/{{ .ID }}">
+            <button
+              class="dropdown-item"
+              type="button"
+              hx-delete="/v1/tasks/{{ .ID }}"
+            >
               <i class="align-middle far fa-fw fa-trash-alt"></i>
               <span class="align-middle">Delete</span>
             </button>
@@ -26,8 +29,12 @@
       <p class="fs-4">{{ .Description }}</p>
       <p class="text-muted">{{ .Type }}</p>
       <div class="d-flex align-items-center gap-1 text-muted">
-        <i class="align-middle far fa-fw fa-clock" data-bs-toggle="tooltip" data-bs-placement="top"
-          data-bs-original-title="Created Date">
+        <i
+          class="align-middle far fa-fw fa-clock"
+          data-bs-toggle="tooltip"
+          data-bs-placement="top"
+          data-bs-original-title="Created Date"
+        >
         </i>
         <span>{{ datetime .Created }}</span>
       </div>
@@ -35,24 +42,30 @@
   </div>
   <!-- Prompt Templates -->
   {{ if .PromptTemplates }}
-  <div class="mb-2 d-flex align-items-center justify-content-between">
-    <h2 class="h4">Prompt Templates</h2>
-    <button type="button" class="mt-0 btn btn-primary" data-bs-toggle="modal"
-      data-bs-target="#createPromptTemplateModal">
-      <i class="align-middle fas fa-fw fa-plus"></i>
-      <span class="align-middle">Prompt Template</span>
-    </button>
+  <div class="">
+    <div class="mb-3 d-flex align-items-center justify-content-between">
+      <h2 class="h4">Prompt Templates</h2>
+      <button
+        type="button"
+        class="btn btn-primary shadow-sm"
+        data-bs-toggle="modal"
+        data-bs-target="#createPromptTemplateModal"
+      >
+        <i class="align-middle fas fa-fw fa-plus"></i>
+        <span class="align-middle">Prompt Template</span>
+      </button>
+    </div>
+    <div hx-get="/v1/tasks/{{ $taskID }}/prompts" hx-trigger="load, prompt-template-created from:body"></div>
   </div>
-  <div hx-get="/v1/tasks/{{ $taskID }}/prompts" hx-trigger="load"></div>
   {{ end }}
   <!-- Metrics -->
-   {{ if .Metrics }}
-  <div class="col-12">
-    <h2 class="h4 mb-3">Metrics</h2>
+  {{ if .Metrics }}
+  <div class="mb-4">
+    <h2 class="h4 mb-4">Metrics</h2>
     <div class="row">
       {{ range .Metrics}}
       <div class="col-sm-12 col-md-6 col-lg-4">
-        <div class="card">
+        <div class="card h-100">
           <div class="card-body">
             <div class="row align-items-center">
               <div class="col-md-3 text-center">
@@ -74,7 +87,7 @@
   <!-- Test Cases -->
   {{ if .TestCases }}
   <div hx-get="/v1/tasks/{{ $taskID }}/testcases" hx-trigger="load"></div>
-  {{ end }}
+  {{ end }} 
   {{ template "addTemplateModal" . }}
 </section>
 {{ end }}

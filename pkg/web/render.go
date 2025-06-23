@@ -131,6 +131,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"moment":      humanize.Time,
 			"datetime":    datetime,
 			"metricicon":  enum.Icon,
+			"dict":        templateDict,
 		}
 	}
 	return r.funcs
@@ -262,4 +263,23 @@ func statuscolor(text string) (BadgeColor, error) {
 		return color, nil
 	}
 	return BadgeColorUnknown, nil
+}
+
+func templateDict(values ...interface{}) map[string]interface{} {
+	if len(values)%2 != 0 {
+		return nil
+	}
+
+	dict := make(map[string]interface{})
+
+	for i := range values {
+		if i%2 == 0 {
+			key, ok := values[i].(string)
+			if !ok {
+				return nil
+			}
+			dict[key] = values[i+1]
+		}
+	}
+	return dict
 }
