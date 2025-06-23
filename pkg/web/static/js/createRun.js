@@ -1,4 +1,3 @@
-import { addValidationMethods } from "./main.js";
 
 $(document).ready(function () {
   const $runForm = $("#createRunForm");
@@ -33,8 +32,7 @@ $(document).ready(function () {
     width: "100%",
     multiple: true,
     placeholder: $(this).data("placeholder"),
-    dropdownParent: $("body"), // Append dropdown to the body to avoid overflow and layout shifting issues.
-    tags: true,
+    dropdownParent: $("#createRunModal"), // Append dropdown to the modal to avoid overflow and layout shifting issues.
   };
   const taskID = $("#createRunModal").data("taskid");
 

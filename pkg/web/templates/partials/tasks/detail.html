@@ -1,6 +1,6 @@
 {{ with .TaskDetail }} {{ $taskID := .ID }}
 <section>
-  <div class="card">
+  <div class="card mb-4">
     <div class="card-header">
       <div class="card-actions float-end">
         <div class="dropdown position-relative">
@@ -42,28 +42,30 @@
   </div>
   <!-- Prompt Templates -->
   {{ if .PromptTemplates }}
-  <div class="mb-2 d-flex align-items-center justify-content-between">
-    <h2 class="h4">Prompt Templates</h2>
-    <button
-      type="button"
-      class="mt-0 btn btn-primary"
-      data-bs-toggle="modal"
-      data-bs-target="#createPromptTemplateModal"
-    >
-      <i class="align-middle fas fa-fw fa-plus"></i>
-      <span class="align-middle">Prompt Template</span>
-    </button>
+  <div class="">
+    <div class="mb-3 d-flex align-items-center justify-content-between">
+      <h2 class="h4">Prompt Templates</h2>
+      <button
+        type="button"
+        class="btn btn-primary shadow-sm"
+        data-bs-toggle="modal"
+        data-bs-target="#createPromptTemplateModal"
+      >
+        <i class="align-middle fas fa-fw fa-plus"></i>
+        <span class="align-middle">Prompt Template</span>
+      </button>
+    </div>
+    <div hx-get="/v1/tasks/{{ $taskID }}/prompts" hx-trigger="load"></div>
   </div>
-  <div hx-get="/v1/tasks/{{ $taskID }}/prompts" hx-trigger="load"></div>
   {{ end }}
   <!-- Metrics -->
   {{ if .Metrics }}
-  <div class="col-12">
-    <h2 class="h4 mb-3">Metrics</h2>
+  <div class="mb-4">
+    <h2 class="h4 mb-4">Metrics</h2>
     <div class="row">
       {{ range .Metrics}}
       <div class="col-sm-12 col-md-6 col-lg-4">
-        <div class="card">
+        <div class="card h-100">
           <div class="card-body">
             <div class="row align-items-center">
               <div class="col-md-3 text-center">
