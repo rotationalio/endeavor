@@ -179,6 +179,17 @@ func TestTemplateDict(t *testing.T) {
 				"template_description": "template_description_1",
 			},
 		},
+		{
+			values: []interface{}{"name", "", "type", ""},
+			expected: map[string]interface{}{
+				"name": "",
+				"type": "",
+			},
+		},
+		{
+			values:   nil,
+			expected: map[string]interface{}{},
+		},
 	}
 
 	for i, tc := range tests {
