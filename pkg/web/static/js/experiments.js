@@ -132,7 +132,6 @@ document.body.addEventListener("htmx:confirm", (e) => {
         description: experimentData["tasks[0][description]"],
         type: experimentData["tasks[0][type]"],
         prompt_templates: [{
-          // TODO: Confirm the name is in the request body.
           name: experimentData["tasks[0][prompt_templates][0][name]"],
           messages: [],
         }],
