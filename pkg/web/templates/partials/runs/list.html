@@ -1,1 +1,66 @@
-<div>Run List</div>
+{{ with .RunList }}
+<div>
+  <h2 class="h4 mb-3">Experiment Runs</h2>
+  {{ if .Runs }} 
+  <div class="card">
+    <div class="card-body">
+      <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>
+            <div class="d-flex align-items-center gap-1">
+              <span class="align-middle">Active</span>
+              <i class="align-middle fas fa-fw fa-spinner fa-spin"></i>
+            </div>
+          </th>
+          <th>
+            <div class="d-flex align-items-center gap-1">
+              <span class="align-middle">Completed</span>
+              <i class="align-middle fas fa-fw fa-check-circle text-success"></i>
+            </div>
+          </th>
+          <th>
+            <div class="d-flex align-items-center gap-1">
+              <span class="align-middle">Failed</span>
+              <i class="align-middle fas fa-fw fa-exclamation-circle text-danger"></i>
+            </div>
+          </th>
+          <th>
+            <div class="d-flex align-items-center gap-1">
+              <span class="align-middle">Results</span>
+              <i class="align-middle fas fa-fw fa-clipboard-list"></i>
+            </div>
+          </th>
+          <th>Status</th>
+          <th>Created</th>
+          <th>Updated</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range .Runs }}
+        <tr>
+          <td>{{ .ID }}</td>
+          <td>{{ .NumActive }}</td>
+          <td>{{ .NumCompleted }}</td>
+          <td>{{ .NumFailed }}</td>
+          <td>{{ .NumResults }}</td>
+          <td>
+            <span class="badge bg-{{ taskstatus .Status }}">{{ uppercase .Status }}</span>
+          </td>
+          <td>{{ datetime .Created }}</td>
+          <td>{{ moment .Modified }}</td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+  {{ else }}
+  <div class="alert alert-info">
+    <i class="fas fa-info-circle me-2"></i>
+    No runs found for this experiment.
+  </div>
+  {{ end }}
+</div>
+{{ end }}

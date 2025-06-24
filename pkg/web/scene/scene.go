@@ -113,3 +113,12 @@ func (s Scene) TestCaseList() *api.TestCaseList {
 	}
 	return nil
 }
+
+func (s Scene) RunList() *api.RunList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.RunList); ok {
+			return out
+		}
+	}
+	return nil
+}
