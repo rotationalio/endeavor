@@ -8,21 +8,13 @@
       <thead>
         <tr>
           <th>ID</th>
-          <th>
-            Active
-          </th>
-          <th>
-            Completed
-          </th>
-          <th>
-            Failed
-          </th>
-          <th>
-            Results
-          </th>
+          <th>Active</th>
+          <th>Completed</th>
+          <th>Failed</th>
+          <th>Results</th>
           <th>Status</th>
           <th>Created</th>
-          <th>Last Updated</th>
+          <th>Results</th>
         </tr>
       </thead>
       <tbody>
@@ -37,7 +29,12 @@
             <span class="badge bg-{{ taskstatus .Status }}">{{ uppercase .Status }}</span>
           </td>
           <td>{{ datetime .Created }}</td>
-          <td>{{ moment .Modified }}</td>
+          <td>
+            <a href="/runs/{{ .ID }}/results" class="btn btn-primary">
+              <i class="fas fa-fw fa-clipboard-list"></i>
+              <span class="align-middle">Results</span>
+            </a>
+          </td>
         </tr>
         {{ end }}
       </tbody>
