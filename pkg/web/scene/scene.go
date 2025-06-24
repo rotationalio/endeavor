@@ -122,3 +122,12 @@ func (s Scene) RunList() *api.RunList {
 	}
 	return nil
 }
+
+func (s Scene) ModelResultList() *api.ModelResultList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ModelResultList); ok {
+			return out
+		}
+	}
+	return nil
+}

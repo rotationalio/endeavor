@@ -112,6 +112,10 @@ func (d TaskStatus) Value() (driver.Value, error) {
 	return d.String(), nil
 }
 
+//============================================================================
+// Template Utilities
+//============================================================================
+
 type TaskStatusColor string
 
 const (
@@ -131,7 +135,6 @@ var taskStatusColorStrings = map[TaskStatus]TaskStatusColor{
 }
 
 func BadgeColor(s string) (TaskStatusColor, error) {
-	fmt.Println("BadgeColor", s)
 	if s == "" {
 		return TaskStatusColorSecondary, nil
 	}
