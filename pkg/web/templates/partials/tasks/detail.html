@@ -40,7 +40,12 @@
       </div>
     </div>
   </div>
-  <div hx-get="/v1/tasks/{{ $taskID }}/runs" hx-trigger="load"></div>
+  <!-- Runs -->
+   <div class="mb-4">
+    <h2 class="h4 mb-4">Runs</h2>
+    <div hx-get="/v1/tasks/{{ $taskID }}/runs" hx-trigger="load"></div>
+   </div>
+  
   <!-- Prompt Templates -->
   {{ if .PromptTemplates }}
   <div class="">
