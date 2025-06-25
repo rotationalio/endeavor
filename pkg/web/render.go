@@ -132,6 +132,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"datetime":    datetime,
 			"metricicon":  enum.Icon,
 			"dict":        templateDict,
+			"taskstatus":  enum.BadgeColor,
 		}
 	}
 	return r.funcs
