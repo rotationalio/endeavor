@@ -199,3 +199,53 @@ func TestTemplateDict(t *testing.T) {
 		})
 	}
 }
+
+func TestBadgeColor(t *testing.T) {
+	tests := []struct {
+		status   string
+		expected enum.TaskStatusColor
+		err      error
+	}{
+		{
+			status:   "",
+			expected: enum.TaskStatusColorSecondary,
+		},
+		{
+			status:   "created",
+			expected: enum.TaskStatusColorInfo,
+		},
+		{
+			status:   "running",
+			expected: enum.TaskStatusColorPrimary,
+		},
+		{
+			status:   "completed",
+			expected: enum.TaskStatusColorSuccess,
+		},
+		{
+			status:   "failed",
+			expected: enum.TaskStatusColorDanger,
+		},
+		{
+			status:   "cancelled",
+			expected: enum.TaskStatusColorSecondary,
+		},
+		{
+			status:   "invalid",
+			expected: enum.TaskStatusColorSecondary,
+			err:      fmt.Errorf("invalid task status: %q", "invalid"),
+		},
+	}
+	for i, tc := range tests {
+		t.Run(fmt.Sprintf("Test Case %d", i), func(t *testing.T) {
+			color, err := enum.BadgeColor(tc.status)
+			if tc.err != nil {
+				require.Error(t, err)
+				require.Equal(t, tc.err.Error(), err.Error())
+			} else {
+				require.NoError(t, err)
+				require.Equal(t, tc.expected, color)
+			}
+		})
+	}
+}
