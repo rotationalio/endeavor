@@ -1,0 +1,10 @@
+{{ template "page.html" . }}
+{{ define "content" }}
+<div hx-get="/v1/runs/{{ .ID }}/results" hx-trigger="load">
+  <div class="d-flex justify-content-center">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+</div>
+{{ end }}

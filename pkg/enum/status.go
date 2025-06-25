@@ -111,3 +111,41 @@ func (d *TaskStatus) Scan(src any) (err error) {
 func (d TaskStatus) Value() (driver.Value, error) {
 	return d.String(), nil
 }
+
+//============================================================================
+// Template Utilities
+//============================================================================
+
+type TaskStatusColor string
+
+const (
+	TaskStatusColorInfo      TaskStatusColor = "info"
+	TaskStatusColorPrimary   TaskStatusColor = "primary"
+	TaskStatusColorSuccess   TaskStatusColor = "success"
+	TaskStatusColorDanger    TaskStatusColor = "danger"
+	TaskStatusColorSecondary TaskStatusColor = "secondary"
+)
+
+var taskStatusColorStrings = map[TaskStatus]TaskStatusColor{
+	TaskStatusCreated:   TaskStatusColorInfo,
+	TaskStatusRunning:   TaskStatusColorPrimary,
+	TaskStatusCompleted: TaskStatusColorSuccess,
+	TaskStatusFailed:    TaskStatusColorDanger,
+	TaskStatusCancelled: TaskStatusColorSecondary,
+}
+
+func BadgeColor(s string) (TaskStatusColor, error) {
+	if s == "" {
+		return TaskStatusColorSecondary, nil
+	}
+
+	t, err := ParseTaskStatus(s)
+	if err != nil {
+		return TaskStatusColorSecondary, err
+	}
+
+	if c, ok := taskStatusColorStrings[t]; ok {
+		return c, nil
+	}
+	return TaskStatusColorSecondary, fmt.Errorf("invalid task status: %q", s)
+}
