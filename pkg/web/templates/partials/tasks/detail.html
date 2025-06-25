@@ -86,7 +86,11 @@
   {{ end }}
   <!-- Test Cases -->
   {{ if .TestCases }}
-  <div hx-get="/v1/tasks/{{ $taskID }}/testcases" hx-trigger="load"></div>
+  <div class="mb-4">
+    <h2 class="h4 mb-4">Test Cases</h2>
+    <!-- TODO: Add test cases button -->
+    <div hx-get="/v1/tasks/{{ $taskID }}/testcases" hx-trigger="load"></div>
+  </div>
   {{ end }} 
   {{ template "addTemplateModal" . }}
 </section>

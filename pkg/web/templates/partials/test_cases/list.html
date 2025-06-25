@@ -1,11 +1,32 @@
 {{ with .TestCaseList }}
 {{ range .TestCases }}
-<div class="mb-3 d-flex align-items-center justify-content-between">
-  <h2 class="fs-4">Test Cases</h2>
-  <a href="#" class="btn btn-primary">
-    <i class="align-middle fas fa-fw fa-plus"></i>
-    <span class="align-middle">Test Case</span>
-  </a>
+<div class="card mb-3">
+  <div class="card-body">
+    <div class="d-flex align-items-center justify-content-between">
+        <h5 class="card-title mb-0">{{ .ID }}</h5>
+        <button type="button" class="btn btn-primary shadow-sm" data-bs-toggle="collapse" data-bs-target="#test-case-{{ .ID }}">
+          <div class="d-flex align-items-center gap-1">
+            <i class="align-middle far fa-fw fa-eye"></i>
+            <span class="align-middle">Test Cases</span>
+          </div>
+        </button>
+    </div>
+    <div class="collapse" id="test-case-{{ .ID }}">
+      <p>Inputs</p>
+      <!-- TODO: Add actions menu button -->
+      {{ range .Inputs }}
+      <div class="d-flex align-items-center gap-2">
+        <div>{{ .Value }}</div>
+        <div>{{ .Type }}</div>
+      </div>
+      {{ end }}
+      <div class="d-flex align-items-center justify-content-between">
+        <div>{{ .Output }}</div>
+        <!-- TODO: Display icons next to the output type -->
+        <div>{{ .OutputType }}</div>
+      </div>
+    </div>
+  </div>
 </div>
 {{ end }}
 {{ end }}
