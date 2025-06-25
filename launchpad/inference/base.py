@@ -8,10 +8,14 @@ class BaseInferenceClient:
         Base class for inference clients.
         """
 
-        self.logger = PromptLogger(
-            namespace=os.getenv("PROMPT_LOGGER_NAMESPACE", "launchpad"),
-            database=os.getenv("PROMPT_LOGGER_DATABASE", "sqlite:///prompts.db"),
-        )
+        logger_enabled = os.getenv("PROMPT_LOGGER_ENABLED", "false").lower() == "true"
+        if logger_enabled:
+            self.logger = PromptLogger(
+                namespace=os.getenv("PROMPT_LOGGER_NAMESPACE", "launchpad"),
+                database=os.getenv("PROMPT_LOGGER_DATABASE", "sqlite:///prompts.db"),
+            )
+        else:
+            self.logger = None
 
     def completion(self, model: str, messages: list[str], **kwargs) -> str:
         """
