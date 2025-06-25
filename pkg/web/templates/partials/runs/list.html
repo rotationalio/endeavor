@@ -14,7 +14,7 @@
           <th>Results</th>
           <th>Status</th>
           <th>Created</th>
-          <th>Results</th>
+          <th>Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -26,14 +26,16 @@
           <td>{{ .NumFailed }}</td>
           <td>{{ .NumResults }}</td>
           <td>
-            <span class="badge bg-{{ taskstatus .Status }}">{{ uppercase .Status }}</span>
+            <span class="badge badge-subtle-{{ taskstatus .Status }}">{{ uppercase .Status }}</span>
           </td>
           <td>{{ datetime .Created }}</td>
           <td>
-            <a href="/runs/{{ .ID }}/results" class="btn btn-primary shadow-sm">
-              <i class="align-middle fas fa-fw fa-clipboard-list"></i>
-              <span class="align-middle">Results</span>
-            </a>
+              <a href="/runs/{{ .ID }}/results" data-bs-toggle="tooltip" data-bs-placement="top" title="View Results">
+                <i class="align-middle fas fa-fw fa-eye text-muted"></i>
+              </a>
+              <button type="button" class="border-0 bg-transparent" hx-delete="/v1/runs/{{ .ID }}" data-bs-toggle="tooltip" data-bs-placement="top" title="Delete Run">
+                <i class="align-middle fas fa-fw fa-trash-alt text-muted"></i>
+              </button>
           </td>
         </tr>
         {{ end }}
