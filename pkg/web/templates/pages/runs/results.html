@@ -1,5 +1,6 @@
 {{ template "page.html" . }}
 {{ define "content" }}
+<h1 class="h4 mb-3">Model Results</h1>
 <div hx-get="/v1/runs/{{ .ID }}/results" hx-trigger="load">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">

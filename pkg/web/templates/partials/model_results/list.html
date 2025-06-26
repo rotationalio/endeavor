@@ -1,7 +1,60 @@
 {{ with .ModelResultList }}
-<div>
-  {{ range .ModelResults }}
-  <div>{{ . }}</div>
-  {{ end }}
+{{ range .ModelResults }}
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="card-title mb-0">{{ .ID }}</h2>
+      <span class="badge badge-subtle-{{ taskstatus .Status }}">{{ uppercase .Status }}</span>
+    </div>
+
+    <!-- Mock Model Result for styling -->
+    <div class="mb-3">
+      <p>Model Name</p>
+      <p class="text-truncate">Lorem ipsum, dolor sit amet consectetur adipisicing elit. Doloremque doloribus accusamus corrupti dolor eveniet quaerat quis, quae suscipit sequi vero voluptatum veritatis non ab laborum. Dolore temporibus voluptatum ad libero?</p>
+      <div class="d-flex align-items-center gap-2">
+        <p>Model Provider</p>
+        <p>Model Endpoint</p>
+      </div>
+    </div>
+  
+    {{ if .ModelParameters }}
+    {{ range .ModelParameters }}
+    <div>{{ . }}</div>
+    {{ end }}
+    {{ end }}
+  
+    <div class="mb-3">
+      <h3 class="h5 mb-3">Prompt</h3>
+      {{ range .RenderedPrompt }}
+      <div class="mb-3">
+        <div>
+          {{ if eq .role "system" }}
+          <i class="align-middle fas fa-fw fa-microchip"></i>
+          {{ else }}
+          <i class="align-middle far fa-fw fa-user-circle"></i>
+          {{ end }}
+          <span class="align-middle">{{ titlecase .role }}</span>
+        </div>
+        <p class="mb-0">{{ .content }}</p>
+      </div>
+      {{ end }}
+    </div>
+
+    {{ with .Output }}
+    <p>{{ . }}</p>
+    {{ end }}
+
+    <div class="d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center gap-1">
+        <i class="align-middle far fa-fw fa-calendar"></i>
+        <span class="align-middle" data-bs-toggle="tooltip" data-bs-placement="top" title="Created Date">{{ datetime .Created }}</span>
+      </div>
+      <div class="d-flex align-items-center gap-1">
+        <i class="align-middle far fa-fw fa-clock"></i>
+        <span class="align-middle" data-bs-toggle="tooltip" data-bs-placement="top" title="Last Updated">{{ moment .Modified }}</span>
+      </div>
+    </div>
+  </div>
 </div>
+{{ end }}
 {{ end }}
