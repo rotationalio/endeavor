@@ -118,5 +118,3 @@ func (d *OutputType) Scan(src any) (err error) {
 func (d OutputType) Value() (driver.Value, error) {
 	return d.String(), nil
 }
-
-// TODO: Add function returning icons for each output type
