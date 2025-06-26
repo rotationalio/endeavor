@@ -1,6 +1,7 @@
 {{ template "page.html" . }}
 {{ define "content" }}
-<div hx-get="/v1/runs/{{ .ID }}/results" hx-trigger="load">
+<h1 class="h4 fs-3 mb-3">Model Results</h1>
+<div hx-get="/v1/runs/{{ .ID }}/results" hx-trigger="load, run-updated from:body, run-deleted from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Loading...</span>

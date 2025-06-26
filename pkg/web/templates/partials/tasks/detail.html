@@ -30,7 +30,7 @@
       <p class="text-muted">{{ .Type }}</p>
       <div class="d-flex align-items-center gap-1 text-muted">
         <i
-          class="align-middle far fa-fw fa-clock"
+          class="align-middle far fa-fw fa-calendar"
           data-bs-toggle="tooltip"
           data-bs-placement="top"
           data-bs-original-title="Created Date"
@@ -44,7 +44,7 @@
   <!-- Runs -->
    <div class="mb-4">
     <h2 class="h4 mb-4">Runs</h2>
-    <div hx-get="/v1/tasks/{{ $taskID }}/runs" hx-trigger="load"></div>
+    <div hx-get="/v1/tasks/{{ $taskID }}/runs" hx-trigger="load, run-created from:body, run-deleted from:body, run-updated from:body"></div>
    </div>
   
   <!-- Prompt Templates -->
