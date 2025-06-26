@@ -64,6 +64,7 @@ services:
       - LAUNCHPAD_APP_NAME=launchpad
       - LAUNCHPAD_BROKER_URL=amqp://endeavor:endeavor@rabbitmq:5672/endeavor
       - LAUNCHPAD_BACKEND_URL=redis://redis:6379/0
+      - PROMPT_LOGGER_ENABLED=true
       - PROMPT_LOGGER_NAMESPACE=launchpad
       - PROMPT_LOGGER_DATABASE=sqlite:////data/launchpad.db
       - OPENAI_API_KEY=openai_key

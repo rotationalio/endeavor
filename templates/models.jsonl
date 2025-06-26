@@ -1,2 +1,2 @@
 {"_type": "model", "name": "gpt-4o", "description": "A model from OpenAI", "provider": "openai"}
-{"_type": "model", "name": "mock", "description": "A mock model for testing", "provider": "mock", "endpoint": "http://localhost:8002/v1/chat/completions"}
+{"_type": "model", "name": "mock", "description": "A mock model for testing", "provider": "openai", "endpoint": "http://localhost:8002/v1/chat/completions"}
