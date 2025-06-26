@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	"net/url"
 	"time"
 
@@ -143,6 +144,7 @@ func NewModelResult(r *models.ModelResult) (out *ModelResult, err error) {
 	if model, err = r.Model(); err != nil {
 		return nil, err
 	}
+	fmt.Println("model", model)
 	out.ModelInfo = NewModel(model)
 
 	return out, nil
