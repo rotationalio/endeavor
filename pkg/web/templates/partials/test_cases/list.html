@@ -1,11 +1,73 @@
 {{ with .TestCaseList }}
 {{ range .TestCases }}
-<div class="mb-3 d-flex align-items-center justify-content-between">
-  <h2 class="fs-4">Test Cases</h2>
-  <a href="#" class="btn btn-primary">
-    <i class="align-middle fas fa-fw fa-plus"></i>
-    <span class="align-middle">Test Case</span>
-  </a>
+{{ $testCaseID := .ID }}
+<div class="col-12">
+<div class="card mb-3">
+  <div class="card-body">
+    <div class="d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2">
+        <a data-bs-toggle="collapse" data-bs-target="#test-case-{{ .ID }}">
+          <i class="align-middle fas fa-fw fa-chevron-down"></i>
+        </a>
+        <h5 class="card-title mb-0">{{ .ID }}</h5>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <div>
+          <i class="align-middle far fa-fw fa-clock"></i>
+          <span class="align-middle" data-bs-toggle="tooltip" data-bs-placement="top" title="Last Updated">{{ moment .Modified }}</span>
+        </div>
+        <div class="card-actions">
+          <div class="dropdown position-relative">
+            <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+              <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
+            </a>
+            <!-- Card Actions -->
+            <div class="dropdown-menu dropdown-menu-end">
+              <a class="dropdown-item" href="/v1/testcases/{{ $testCaseID }}/edit">
+                <i class="align-middle far fa-fw fa-edit"></i>
+                <span class="align-middle">Edit</span>
+              </a>
+              <a class="dropdown-item" hx-delete="">
+                <i class="align-middle far fa-fw fa-trash-alt"></i>
+                <span class="align-middle">Delete</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Collapse body -->
+    <div class="collapse mt-4" id="test-case-{{ .ID }}">
+      <div class="mb-3">
+        <span class="badge badge-subtle-primary mb-1">OUTPUT</span>
+        <p class="fs-3 mb-1">{{ .Output }}</p>
+        <div class="d-flex align-items-center mb-1">
+          <i class="align-middle far fa-fw fa-file"></i>
+          <span class="align-middle" data-bs-toggle="tooltip" data-bs-placement="top" title="Output Type">{{ .OutputType }}</span>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Input Key</th>
+              <th>Input Value</th>
+              <th>Input Type</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{ range $key, $value := .Inputs }}
+            <tr>
+              <td>{{ $key }}</td>
+              <td>{{ $value.Value }}</td>
+              <td>{{ $value.Type }}</td>
+            </tr>
+            {{ end }}
+          </tbody>
+        </table>
+      </div>  
+    </div>
+  </div>
 </div>
 {{ end }}
 {{ end }}
