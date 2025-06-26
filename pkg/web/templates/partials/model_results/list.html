@@ -16,38 +16,39 @@
 
       <div class="collapse" id="model-details-{{ .ID }}">
         <!-- Model Details -->
+         {{ if .Model }}
         <div class="mt-3">
           <div class="mb-3">
-            <h2 class="h4">mock</h2>
+            <h2 class="h4">{{ .Name }}</h2>
             <ul class="d-flex align-items-center gap-2 list-unstyled">
               <li>
                 <i class="align-middle fas fa-fw fa-sliders-h" data-bs-toggle="tooltip" data-bs-placement="top"
                   title="Number of Parameters"></i>
-                1.5T
+                {{ .NumParameters }}
               </li>
               <li>
                 <i class="align-middle fas fa-fw fa-book-open" data-bs-toggle="tooltip" data-bs-placement="top"
                   title="Vocab Size"></i>
-                100K
+                {{ .VocabSize }}
               </li>
               <li>
                 <i class="align-middle fas fa-fw fa-text-width" data-bs-toggle="tooltip" data-bs-placement="top"
                   title="Context Size"></i>
-                8K
+                {{ .ContextSize }}
               </li>
             </ul>
           </div>
-          <p class="fs-4">A model from OpenAI</p>
+          <p class="fs-4">{{ .Description }}</p>
           <ul class="list-unstyled">
             <li class="mb-1">
               <i class="align-middle fas fa-fw fa-brain" data-bs-toggle="tooltip" data-bs-placement="top"
                 title="Model Provider"></i>
-              openai
+              {{ .Provider }}
             </li>
             <li class="mb-1">
               <i class="align-middle fas fa-fw fa-globe" data-bs-toggle="tooltip" data-bs-placement="top"
                 title="Model Endpoint"></i>
-              http://localhost:8002/v1/chat/completions
+              {{ .Endpoint }}
             </li>
             <li class="mb-1">
               <i class="align-middle far fa-fw fa-clock" data-bs-toggle="tooltip" data-bs-placement="top"
@@ -56,9 +57,9 @@
             </li>
           </ul>
         </div>
+        {{ end }}
 
         <!-- TODO: Add model parameters -->
-
         <hr>
 
         <!-- Rendered Prompt -->
@@ -82,10 +83,12 @@
         <hr>
 
         <!-- Model Output -->
+         {{ if .Output }}
         <div class="mb-3">
           <h3 class="h4">Model Output</h3>
-          <p class="fs-4">A sentence in Spanish.</p>
+          <p class="fs-4">{{ .Output }}</p>
         </div>
+        {{ end }}
 
         <div class="d-flex justify-content-between align-items-center">
           <div class="d-flex align-items-center gap-1">
