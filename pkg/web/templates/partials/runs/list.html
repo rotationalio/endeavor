@@ -30,7 +30,7 @@
           </td>
           <td>{{ datetime .Created }}</td>
           <td>
-              <a href="/runs/{{ .ID }}/results" data-bs-toggle="tooltip" data-bs-placement="top" title="View Results">
+              <a href="/runs/{{ .ID }}/results" class="text-decoration-none" data-bs-toggle="tooltip" data-bs-placement="top" title="View Results">
                 <i class="align-middle fas fa-fw fa-eye text-muted"></i>
               </a>
               <button type="button" class="border-0 bg-transparent" hx-delete="/v1/runs/{{ .ID }}" data-bs-toggle="tooltip" data-bs-placement="top" title="Delete Run">
