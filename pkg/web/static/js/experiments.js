@@ -41,9 +41,9 @@ $(document).ready(function () {
     },
     lowercase: {
       validator: function (value, element) {
-        return /^[a-z0-9]+$/.test(value);
+        return /^[a-z0-9_-]+$/.test(value);
       },
-      message: "The input key must be lowercase."
+      message: "The input key must be lowercase and may only contain numbers, underscores, and hyphens."
     },
   });
 
