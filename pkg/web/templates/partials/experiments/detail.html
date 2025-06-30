@@ -92,8 +92,8 @@
               <p>{{ .Description }}</p>
               <div class="d-flex align-items-center justify-content-between mt-auto h-100 text-muted">
                 <div class="d-flex align-items-center gap-1">
-                  <!-- TODO: Create function to display icon for provided type -->
-                  <span class="align-middle">{{ .Type }}</span>
+                  <i class="align-middle {{ taskicon .Type }}"></i>
+                  <span class="align-middle" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="Task Type">{{ titlecase .Type }}</span>
                 </div>
                 <div>
                   <i class="align-middle far fa-fw fa-clock" data-bs-toggle="tooltip" data-bs-placement="top"
