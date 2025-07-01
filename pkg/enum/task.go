@@ -112,3 +112,42 @@ func (d *TaskType) Scan(src any) (err error) {
 func (d TaskType) Value() (driver.Value, error) {
 	return d.String(), nil
 }
+
+//============================================================================
+// Template Helpers
+//============================================================================
+
+type TaskIcon string
+
+const (
+	TaskIconUnknown           TaskIcon = "far fa-fw fa-question-circle"
+	TaskIconCustom            TaskIcon = "fas fa-fw fa-cog"
+	TaskIconClassification    TaskIcon = "fas fa-fw fa-tags"
+	TaskIconGeneration        TaskIcon = "far fa-fw fa-comment-dots"
+	TaskIconQuestionAnswering TaskIcon = "far fa-fw fa-comments"
+	TaskIconSummarization     TaskIcon = "fas fa-fw fa-list"
+	TaskIconTranslation       TaskIcon = "fas fa-fw fa-language"
+)
+
+var taskIconStrings = map[TaskType]TaskIcon{
+	TaskUnknown:           TaskIconUnknown,
+	TaskCustom:            TaskIconCustom,
+	TaskClassification:    TaskIconClassification,
+	TaskGeneration:        TaskIconGeneration,
+	TaskQuestionAnswering: TaskIconQuestionAnswering,
+	TaskSummarization:     TaskIconSummarization,
+	TaskTranslation:       TaskIconTranslation,
+}
+
+func TaskTypeIcon(t string) (TaskIcon, error) {
+	tt, err := ParseTaskType(t)
+	if err != nil {
+		return TaskIconUnknown, err
+	}
+
+	if icon, ok := taskIconStrings[tt]; ok {
+		return icon, nil
+	}
+
+	return TaskIconUnknown, fmt.Errorf("invalid task type: %q", t)
+}
