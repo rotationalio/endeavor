@@ -1,4 +1,4 @@
-document.body.addEventListener('htmx:configRequest', (e) => {
+document.body.addEventListener("htmx:configRequest", (e) => {
   e.detail.headers["Accept"] = "text/html";
 });
 
@@ -19,42 +19,143 @@ document.body.addEventListener('htmx:afterRequest', (e) => {
   }
 }) */
 
-  // Close modals after form submission if hx-swap is set to none.
-  document.body.addEventListener('htmx:afterRequest', (e) => {
-    // Get the form that triggered the submit event.
-    const form = e.detail.target.closest('form');
-    if (!form || form.getAttribute('hx-swap') !== 'none') {
-      return;
-    }
+// Close modals after form submission if hx-swap is set to none.
+document.body.addEventListener("htmx:afterRequest", (e) => {
+  // Get the form that triggered the submit event.
+  const form = e.detail.target.closest("form");
+  if (!form || form.getAttribute("hx-swap") !== "none") {
+    return;
+  }
 
-    // Get the modal that contains the form.
-    const modal = form.closest('.modal');
-    if (!modal) {
-      return;
-    }
+  // Get the modal that contains the form.
+  const modal = form.closest(".modal");
+  if (!modal) {
+    return;
+  }
 
-    // Close the modal if the request is successful.
-    if (e.detail.successful) {
-      const modalInstance = bootstrap.Modal.getInstance(modal);
-      if (modalInstance) {
-        modalInstance.hide();      
-      }
+  // Close the modal if the request is successful.
+  if (e.detail.successful) {
+    const modalInstance = bootstrap.Modal.getInstance(modal);
+    if (modalInstance) {
+      modalInstance.hide();
     }
-  })
+  }
+});
 
 // Initialize tooltips after HTMX requests.
-document.body.addEventListener('htmx:afterSettle', (e) => {
+document.body.addEventListener("htmx:afterSettle", (e) => {
   const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
   if (tooltips.length > 0) {
-    tooltips.forEach(tooltip => {
+    tooltips.forEach((tooltip) => {
       new bootstrap.Tooltip(tooltip);
     });
   }
-})
+});
 
 // Add custom validation methods to jQuery validate.
 export function addValidationMethods(methods) {
   Object.entries(methods).forEach(([name, config]) => {
     $.validator.addMethod(name, config.validator, config.message);
   });
+}
+
+export function formValidation(formID) {
+  $(formID).validate({
+    errorElement: "span",
+    errorClass: "invalid-feedback",
+    highlight: function (element) {
+      $(element).addClass("is-invalid");
+    },
+    unhighlight: function (element) {
+      $(element).removeClass("is-invalid");
+    },
+    errorPlacement: function (error, element) {
+      error.addClass("text-danger");
+      if (element.hasClass("select2")) {
+        error.insertAfter(element.next(".select2-container"));
+      } else if (element.attr("type") === "radio") {
+        error.insertAfter(element.closest("fieldset"));
+      } else {
+        error.insertAfter(element);
+      }
+    },
+  });
+}
+
+export function smartWizard(formID) {
+  $(formID)
+    .smartWizard({
+      theme: "dots",
+      justified: true,
+      autoAdjustHeight: false,
+      toolbar: {
+        extraHtml:
+          '<button type="submit" class="btn btn-success" id="submitBtn">Submit</button>',
+      },
+    })
+    .on(
+      "leaveStep",
+      function (
+        e,
+        anchorObject,
+        currentStepIndex,
+        nextStepIndex,
+        stepDirection
+      ) {
+        if (stepDirection === "backward") {
+          return true;
+        }
+
+        const isValid = $(formID).valid();
+        if (!isValid) {
+          return false;
+        }
+        return true;
+      }
+    )
+    .on("showStep", function (e, anchorObject, stepIndex, stepDirection) {
+      if (stepIndex === 2) {
+        $("#submitBtn").show();
+      } else {
+        $("#submitBtn").hide();
+      }
+    });
+}
+
+const select2Options = {
+  theme: "bootstrap-5",
+  width: "100%",
+  placeholder: $(this).data("placeholder"),
+  dropdownParent: $("body"), // Append dropdown to the body to avoid overflow issues.
+  minimumResultsForSearch: Infinity, // Temporarily hide search box until the full width issue is resolved.
 };
+
+export function initializeSelect2() {
+  $(".select2").each(function () {
+    $(this).wrap(
+        "<div class='select2-custom-wrapper' style='position:relative;'></div>"
+      ).select2(select2Options);
+  });
+}
+
+export function initializeRepeater() {
+  $(".repeater").repeater({
+    isFirstItemUndeletable: true,
+    // Reinitialize select2 for newly added elements.
+    show: function () {
+      $(this).slideDown();
+
+      // Reinitialize Select2 for select elements added to the form.
+      $(".select2-container").remove();
+      $(".repeater-sel").select2(select2Options);
+
+      // Reinitialize tooltips for newly added elements.
+      $(this).find('[data-bs-toggle="tooltip"]').tooltip();
+    },
+    hide: function (deleteElement) {
+      $(this).slideUp(() => {
+        deleteElement();
+      });
+    },
+  });
+}
