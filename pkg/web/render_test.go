@@ -249,3 +249,61 @@ func TestBadgeColor(t *testing.T) {
 		})
 	}
 }
+
+func TestTaskTypeIcon(t *testing.T) {
+	tests := []struct {
+		taskType string
+		expected enum.TaskIcon
+		err      error
+	}{
+		{
+			taskType: enum.TaskUnknown.String(),
+			expected: enum.TaskIconUnknown,
+		},
+		{
+			taskType: enum.TaskCustom.String(),
+			expected: enum.TaskIconCustom,
+		},
+		{
+			taskType: enum.TaskClassification.String(),
+			expected: enum.TaskIconClassification,
+		},
+		{
+			taskType: enum.TaskGeneration.String(),
+			expected: enum.TaskIconGeneration,
+		},
+		{
+			taskType: enum.TaskQuestionAnswering.String(),
+			expected: enum.TaskIconQuestionAnswering,
+		},
+		{
+			taskType: enum.TaskSummarization.String(),
+			expected: enum.TaskIconSummarization,
+		},
+		{
+			taskType: enum.TaskTranslation.String(),
+			expected: enum.TaskIconTranslation,
+		},
+		{
+			taskType: "invalid",
+			expected: enum.TaskIconUnknown,
+			err:      fmt.Errorf("invalid task type: %q", "invalid"),
+		},
+		{
+			taskType: "",
+			expected: enum.TaskIconUnknown,
+		},
+	}
+	for i, tc := range tests {
+		t.Run(fmt.Sprintf("Test Case %d", i), func(t *testing.T) {
+			icon, err := enum.TaskTypeIcon(tc.taskType)
+			if tc.err != nil {
+				require.Error(t, err)
+				require.Equal(t, tc.err.Error(), err.Error())
+			} else {
+				require.NoError(t, err)
+				require.Equal(t, tc.expected, icon)
+			}
+		})
+	}
+}
