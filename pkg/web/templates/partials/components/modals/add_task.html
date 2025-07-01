@@ -18,10 +18,10 @@
               {{ template "tasksForm" (dict "type" "type" "name" "name" "description" "description") }}
             </div>
             <div id="step-2" class="tab-pane" role="tabpanel">
-              {{ template "promptTemplatesForm"  (dict "name" "name" "msgPrefix" "messages") }}
+              {{ template "promptTemplatesForm"  (dict "name" "prompt_templates[0][name]" "msgPrefix" "prompt_templates[0][messages]") }}
             </div>
             <div id="step-3" class="tab-pane" role="tabpanel">
-              {{ template "metricsForm" (dict "name" "name" "description" "description") }}
+              {{ template "metricsForm" (dict "listID" "metrics") }}
             </div>
           </div>
         </form>

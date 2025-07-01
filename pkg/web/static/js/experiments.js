@@ -72,6 +72,18 @@ $(document).ready(function () {
       $('#submitBtn').hide();
     }
   })
+
+  $(".select2").each(function () {
+    $(this)
+      .wrap("<div class='select2-custom-wrapper' style='position:relative;'></div>")
+      .select2({
+        theme: "bootstrap-5",
+        width: "100%",
+        placeholder: $(this).data("placeholder"),
+        dropdownParent: $("body"), // Append dropdown to the body to avoid overflow issues.
+        minimumResultsForSearch: Infinity, // Temporarily hide search box until the full width issue is resolved.
+      });
+  })
 });
 
 const select2Options = {

@@ -25,7 +25,7 @@
 
 <div id="step-3" class="tab-pane" role="tabpanel">
   <!-- Phase Three: Experiment Metrics -->
-  {{ template "metricsForm" . }}
+  {{ template "metricsForm" (dict "listID" "tasks[0][metrics]") }}
 </div>
 
 <div id="step-4" class="tab-pane" role="tabpanel">
