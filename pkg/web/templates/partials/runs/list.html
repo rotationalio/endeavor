@@ -43,14 +43,7 @@
     </table>
   </div>
   {{ else }}
-  <div class="alert alert-primary alert-outline" role="alert">
-    <div class="alert-icon">
-      <i class="far fa-fw fa-bell"></i>
-    </div>
-    <div class="alert-message">
-      <p class="mb-0">No runs found for this experiment. Create your first run to get started!</p>
-    </div>
-  </div>
+    {{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No runs found for this experiment. Create your first run to get started!" }}
   {{ end }}
 </div>
 {{ end }}

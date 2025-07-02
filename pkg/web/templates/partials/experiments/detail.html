@@ -49,7 +49,7 @@
     </section>
 
     <!-- TODO: Use hx-get to display task list and move below to partial -->
-     <section class="mb-3">
+    <section class="mb-3">
       <div class="d-flex align-items-center justify-content-between">
         <h2 class="h4 mb-3">Experiment Tasks</h2>
         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTaskModal">
@@ -57,12 +57,11 @@
           <span class="align-middle">Task</span>
         </button>
       </div>
+      {{ if .Tasks }}
       <div class="row">
-        {{ if .Tasks }}
         {{ range .Tasks }}
-        <div class="col-12 col-md-6 col-lg-3">
-          <div class="card d-flex flex-column h-100" style="border-left: 4px solid #1F9BCF;">
-
+        <div class="col-sm-12 col-md-6 col-lg-3">
+          <div class="card" style="border-left: 4px solid #1F9BCF;">
             <div class="card-header">
               <div class="card-actions float-end">
                 <div class="dropdown position-relative">
@@ -93,23 +92,23 @@
               <div class="d-flex align-items-center justify-content-between mt-auto h-100 text-muted">
                 <div class="d-flex align-items-center gap-1">
                   <i class="align-middle {{ taskicon .Type }}"></i>
-                  <span class="align-middle" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="Task Type">{{ titlecase .Type }}</span>
+                  <span class="align-middle" data-bs-toggle="tooltip" data-bs-placement="top"
+                    data-bs-original-title="Task Type">{{ titlecase .Type }}</span>
                 </div>
                 <div>
                   <i class="align-middle far fa-fw fa-clock" data-bs-toggle="tooltip" data-bs-placement="top"
                     data-bs-original-title="Last Updated"></i>
                   <span class="align-middle">{{ moment .Modified }}</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
         {{ end }}
-        {{ else }}
-        <div class="col-12">
-          <p class="text-muted">There are no tasks for this experiment.</p>
-          {{ end }}
-        </div>
       </div>
+      {{ else }}
+      {{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No tasks found for this experiment." }}
+      {{ end }}
     </section>
   </div>
 </div>
