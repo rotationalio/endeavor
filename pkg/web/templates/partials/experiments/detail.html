@@ -95,7 +95,7 @@
                   <i class="align-middle {{ taskicon .Type }}"></i>
                   <span class="align-middle" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="Task Type">{{ titlecase .Type }}</span>
                 </div>
-                <div>
+                <div class="d-flex align-items-center gap-1">
                   <i class="align-middle far fa-fw fa-clock" data-bs-toggle="tooltip" data-bs-placement="top"
                     data-bs-original-title="Last Updated"></i>
                   <span class="align-middle">{{ moment .Modified }}</span>
