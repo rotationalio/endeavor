@@ -8,7 +8,7 @@
       </div>
       <div class="modal-body">
         <form id="createTestCaseForm" hx-post="/v1/tasks/{{ .ID }}/testcases" hx-ext="form-json" hx-swap="none">
-          {{ template "testCases" . }}
+          {{ template "testCases" (dict "listID" "inputs") }}
           <div class="d-flex justify-content-end">
             <button type="submit" class="btn btn-primary">Add Test Cases</button>
           </div>
