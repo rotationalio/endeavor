@@ -3,11 +3,28 @@
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="createTaskModalLabel">Add Task</h5>
+        <h3 class="modal-title" id="createTaskModalLabel">Add Task</h3>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        {{ template "tasksForm" . }}
+        <form id="addTaskForm" class="needs-validation" hx-post="/v1/experiments/{{ .ID }}/tasks" hx-ext="form-json" hx-swap="none">
+          <ul class="nav">
+            <li class="nav-item"><a class="nav-link" href="#step-1"><div class="num">1</div>Task</a></li>
+            <li class="nav-item"><a class="nav-link" href="#step-2"><div class="num">2</div>Prompt Template</a></li>
+            <li class="nav-item"><a class="nav-link" href="#step-3"><div class="num">3</div>Metrics</a></li>
+          </ul>
+          <div class="tab-content">
+            <div id="step-1" class="tab-pane" role="tabpanel">
+              {{ template "tasksForm" (dict "type" "type" "name" "name" "description" "description") }}
+            </div>
+            <div id="step-2" class="tab-pane" role="tabpanel">
+              {{ template "promptTemplatesForm"  (dict "name" "prompt_templates[0][name]" "msgPrefix" "prompt_templates[0][messages]") }}
+            </div>
+            <div id="step-3" class="tab-pane" role="tabpanel">
+              {{ template "metricsForm" (dict "listID" "metrics") }}
+            </div>
+          </div>
+        </form>
       </div>
     </div>
   </div>

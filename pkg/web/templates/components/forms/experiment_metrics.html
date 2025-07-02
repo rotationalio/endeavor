@@ -1,6 +1,6 @@
 {{ define "metricsForm" }}
 <div class="repeater">
-  <div data-repeater-list="tasks[0][metrics]">
+  <div data-repeater-list="{{ .listID }}">
     <div data-repeater-item>
       <div class="mb-4">
         <label for="metric_name" class="form-label fw-semibold">Metric Name <span class="text-danger">*</span></label>

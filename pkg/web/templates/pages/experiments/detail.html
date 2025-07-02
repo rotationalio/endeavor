@@ -1,7 +1,25 @@
+{{ define "appstyles" }}
+<link href="https://unpkg.com/smartwizard@6/dist/css/smart_wizard_all.min.css" rel="stylesheet" type="text/css" />
+
+<style>
+textarea {
+  resize: none !important;
+};
+
+.tab-content {
+  overflow: auto;
+}
+
+#submitBtn {
+  padding: 6px 12px;
+}
+</style>
+{{ end }}
+
 {{ template "page.html" . }}
 {{ define "content" }}
 
-<div hx-get="/v1/experiments/{{ .ID }}" hx-trigger="load">
+<div hx-get="/v1/experiments/{{ .ID }}" hx-trigger="load, experiment-updated from:body, task-created from:body, task-updated from:body, task-deleted from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Loading...</span>
@@ -9,3 +27,10 @@
   </div>
 </div>
 {{ end }}
+{{ define "appcode"}}
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/smartwizard@6/dist/js/jquery.smartWizard.min.js"></script>
+<script src="/static/js/repeater.min.js"></script>
+<script src="/static/js/experimentDetail.js" type="module"></script>
+{{ end}}

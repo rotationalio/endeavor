@@ -1,0 +1,10 @@
+ {{ define "alert" }}
+ <div class="alert {{ .class }}" role="alert">
+    <div class="alert-icon">
+      <i class="{{ .icon }}"></i>
+    </div>
+    <div class="alert-message">
+      <p class="mb-0">{{ .msg }}</p>
+    </div>
+  </div>
+  {{ end }}

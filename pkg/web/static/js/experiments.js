@@ -1,29 +1,12 @@
-import { addValidationMethods } from "./main.js";
+import { addValidationMethods, formValidation, initializeRepeater, initializeSelect2, smartWizard } from "./main.js";
 
 $(document).ready(function () {
-  // Initialize experiments form validator.
-  const $form = $('#experimentsForm');
-  $form.validate({
-    errorElement: 'span',
-    errorClass: 'invalid-feedback',
-    highlight: function (element) {
-      $(element).addClass('is-invalid');
-    },
-    unhighlight: function (element) {
-      $(element).removeClass('is-invalid');
-    },
-    errorPlacement: function (error, element) {
-      error.addClass('text-danger');
-      if (element.hasClass('select2')) {
-        error.insertAfter(element.next('.select2-container'));
-      } else if (element.attr('type') === 'radio') {
-        error.insertAfter(element.closest('fieldset'));
-      } else {
-        error.insertAfter(element);
-      }
-    }
-  });
+  const formID = '#experimentsForm';
 
+  // Validate create experiment form.
+  formValidation(formID);
+
+  // Create custom validation method for input keys.
   addValidationMethods({
     uniqueKey: {
       validator: function (value, element) {
@@ -47,68 +30,13 @@ $(document).ready(function () {
     },
   });
 
-  // Initialize smart wizard for the create experiments form.
-  $('#experimentsForm').smartWizard({
-    theme: "dots",
-    justified: true,
-    autoAdjustHeight: false, // Disable auto height adjustment to prevent issues with fixed height.
-    toolbar: {
-      extraHtml: '<button type="submit" class="btn btn-success" id="submitBtn">Submit</button>',
-    }
-  }).on("leaveStep", function (e, anchorObject, currentStepIndex, nextStepIndex, stepDirection) {
-    if (stepDirection === "backward") {
-      return true;
-    }
-
-    const isValid = $form.valid();
-    if (!isValid) {
-      return false;
-    }
-    return true;
-  }).on("showStep", function (e, anchorObject, stepIndex, stepDirection) {
-    if (stepIndex === 2 || stepIndex === 3) {
-      $('#submitBtn').show();
-    } else {
-      $('#submitBtn').hide();
-    }
-  })
+  // Initialize form stepper.
+  smartWizard(formID);
 });
 
-const select2Options = {
-  theme: "bootstrap-5",
-  width: "100%",
-  placeholder: $(this).data("placeholder"),
-  dropdownParent: $("body"), // Append dropdown to the body to avoid overflow issues.
-  minimumResultsForSearch: Infinity, // Temporarily hide search box until the full width issue is resolved.
-};
-
-// Initialize Select2 for select elements in the create experiments form.
-$(".select2").each(function () {
-  $(this)
-    .wrap("<div class='select2-custom-wrapper' style='position:relative;'></div>")
-    .select2(select2Options);
-})
-
-$(".repeater").repeater({
-  isFirstItemUndeletable: true,
-  // Reinitialize select2 for newly added elements.
-  show: function () {
-    $(this).slideDown();
-
-    // Reinitialize Select2 for select elements added to the form.
-    $(".select2-container").remove();
-    $(".repeater-sel").select2(select2Options);
-
-    // Reinitialize tooltips for newly added elements.
-    $(this).find('[data-bs-toggle="tooltip"]').tooltip();
-
-  },
-  hide: function (deleteElement) {
-    $(this).slideUp(() => {
-      deleteElement();
-    })
-  },
-});
+// Initialize select2 for dropdown styling and repeater for dynamic form fields.
+initializeSelect2();
+initializeRepeater();
 
 // Get the experiment form data and transform for submission to the server.
 document.body.addEventListener("htmx:confirm", (e) => {

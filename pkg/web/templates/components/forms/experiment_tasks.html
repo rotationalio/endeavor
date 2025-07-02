@@ -1,7 +1,7 @@
 {{ define "tasksForm" }}
 <div class="mb-4">
   <label for="type" class="form-label fw-semibold">Select Task Type <span class="text-danger">*</span></label>
-  <select id="type" name="tasks[0][type]" required class="form-control select2" data-toggle="select2"
+  <select id="type" name="{{ .type }}" required class="form-control select2" data-toggle="select2"
     data-placeholder="Select Task">
     <option value=""></option>
     <option value="classification">Classification</option>
@@ -14,7 +14,7 @@
 </div>
 <div class="mb-4">
   <label for="task_name" class="form-label fw-semibold">Task Name <span class="text-danger">*</span></label>
-  <input id="task_name" type="text" name="tasks[0][name]" class="form-control" required
+  <input id="task_name" type="text" name="{{ .name }}" class="form-control" required
     placeholder="What do you want the model to do? (Ex. Summarize Doc)" />
 </div>
 <!-- TODO: Autogrow textarea -->
@@ -22,7 +22,7 @@
   <label for="task_description" class="form-label fw-semibold">Task Description <span
       class="text-danger">*</span></label>
   <div class="text-wrapper">
-    <textarea id="task_description" name="tasks[0][description]" class="form-control required" rows="6" required
+    <textarea id="task_description" name="{{ .description }}" class="form-control required" rows="6" required
       placeholder="Summarize the document"></textarea>
   </div>
 </div>

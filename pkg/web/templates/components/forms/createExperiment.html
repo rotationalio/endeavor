@@ -19,13 +19,13 @@
 
 <div id="step-2" class="tab-pane" role="tabpanel">
   <!-- Phase Two: Define Task -->
-  {{ template "tasksForm" . }}
+  {{ template "tasksForm" (dict "type" "tasks[0][type]" "name" "tasks[0][name]" "description" "tasks[0][description]") }}
   {{ template "promptTemplatesForm" (dict "name" "tasks[0][prompt_templates][0][name]" "msgPrefix" "tasks[0][prompt_templates][0][messages]") }}
 </div>
 
 <div id="step-3" class="tab-pane" role="tabpanel">
   <!-- Phase Three: Experiment Metrics -->
-  {{ template "metricsForm" . }}
+  {{ template "metricsForm" (dict "listID" "tasks[0][metrics]") }}
 </div>
 
 <div id="step-4" class="tab-pane" role="tabpanel">
