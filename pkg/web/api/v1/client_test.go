@@ -68,6 +68,43 @@ func TestStatus(t *testing.T) {
 	})
 }
 
+func TestDocuments(t *testing.T) {
+	t.Run("Get", func(t *testing.T) {
+		fixture := &api.Document{}
+		err := loadFixture("testdata/document.json", fixture)
+		require.NoError(t, err, "could not load document fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/documents/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		rep, err := client.GetDocument(ctx, fixture.ID.String())
+		require.NoError(t, err, "could not execute get document request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("List", func(t *testing.T) {
+		fixture := &api.DocumentList{}
+		err := loadFixture("testdata/document_list.json", fixture)
+		require.NoError(t, err, "could not load document list fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/documents",
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		query := &api.DocumentListQuery{}
+		rep, err := client.ListDocuments(ctx, query)
+		require.NoError(t, err, "could not execute list documents request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+}
+
 func TestModels(t *testing.T) {
 	t.Run("Get", func(t *testing.T) {
 		fixture := &api.Model{}

@@ -6,6 +6,7 @@ import (
 
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/store/sql/txn"
 	"go.rtnl.ai/ulid"
 )
 
@@ -61,7 +62,7 @@ func listRuns(tx *sql.Tx, taskID ulid.ULID, prevPage *models.ULIDCursor) (out *m
 }
 
 func (s *Store) ListRuns(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (out *models.RunPage, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -100,7 +101,7 @@ func listActiveRuns(tx *sql.Tx) (out []*models.Run, err error) {
 }
 
 func (s *Store) ListActiveRuns(ctx context.Context) (out []*models.Run, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -128,7 +129,7 @@ func getRun(tx *sql.Tx, id ulid.ULID) (run *models.Run, err error) {
 }
 
 func (s *Store) GetRun(ctx context.Context, id ulid.ULID) (out *models.Run, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -143,7 +144,7 @@ func (s *Store) GetRun(ctx context.Context, id ulid.ULID) (out *models.Run, err 
 }
 
 func (s *Store) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) (llms []*models.Model, templates []*models.PromptTemplate, testCases []*models.TestCase, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, nil, nil, err
 	}
@@ -170,7 +171,7 @@ func createRun(tx *sql.Tx, run *models.Run) (err error) {
 }
 
 func (s *Store) CreateRun(ctx context.Context, run *models.Run) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
@@ -203,7 +204,7 @@ func updateRun(tx *sql.Tx, run *models.Run) (err error) {
 }
 
 func (s *Store) UpdateRun(ctx context.Context, run *models.Run) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
@@ -236,7 +237,7 @@ func deleteRun(tx *sql.Tx, id ulid.ULID) (err error) {
 }
 
 func (s *Store) DeleteRun(ctx context.Context, id ulid.ULID) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}

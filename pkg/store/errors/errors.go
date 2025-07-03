@@ -17,4 +17,5 @@ var (
 	ErrIDOnCreate            = errors.New("id is not allowed on create")
 	ErrInvalidTemplateFormat = errors.New("invalid template format")
 	ErrNoMessages            = errors.New("prompt template has no messages to render")
+	ErrInvalidModel          = errors.New("could not create database model")
 )

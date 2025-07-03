@@ -91,6 +91,27 @@ func (s *APIv1) Status(ctx context.Context) (out *StatusReply, err error) {
 	return out, nil
 }
 
+//==========================================================================
+// Document Methods
+//==========================================================================
+
+const documentEP = "/v1/documents"
+
+func (s *APIv1) ListDocuments(ctx context.Context, in *DocumentListQuery) (out *DocumentList, err error) {
+	if err = s.List(ctx, documentEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetDocument(ctx context.Context, id string) (out *Document, err error) {
+	endpoint, _ := url.JoinPath(documentEP, id)
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 //=========================================================================
 // Model Methods
 //=========================================================================

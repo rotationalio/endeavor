@@ -1,0 +1,25 @@
+{
+    "page": {
+        "page_size": 1,
+        "prev_page_token": "token",
+        "next_page_token": "token"
+    },
+    "documents": [
+        {
+            "id": "01JWVPRRNDEJ9ECPPCTXNHNNT2",
+            "name": "data.txt",
+            "description": "A sample text document",
+            "mime_type": "text/plain",
+            "size": 1234,
+            "preview": "This is a doument preview."
+        },
+        {
+            "id": "01JWVPS20S25Z8DH3YWA5QP7DY",
+            "name": "data.html",
+            "description": "A sample HTML document",
+            "mime_type": "text/html",
+            "size": 5678,
+            "preview": "<html><body>This is a document preview.</body></html>"
+        }
+    ]
+}

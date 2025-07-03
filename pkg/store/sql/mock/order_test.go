@@ -3,8 +3,8 @@ package mock_test
 import (
 	"testing"
 
-	"github.com/rotationalio/endeavor/pkg/store/mock"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/store/sql/mock"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/ulid"
 )

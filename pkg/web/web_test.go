@@ -7,14 +7,16 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/endeavor/pkg/config"
-	"github.com/rotationalio/endeavor/pkg/store"
+	"github.com/rotationalio/endeavor/pkg/store/kv"
+	"github.com/rotationalio/endeavor/pkg/store/sql"
 	"github.com/rotationalio/endeavor/pkg/tasks"
 	"github.com/rotationalio/endeavor/pkg/web"
 	"github.com/stretchr/testify/require"
 )
 
 func TestServerEnabled(t *testing.T) {
-	store, _ := store.Open("mock:///")
+	s, _ := sql.Open("mock:///")
+	d, _ := kv.Open("mock:///")
 
 	t.Run("TestAPIEnabled", func(t *testing.T) {
 		// Test case when API is enabled
@@ -40,7 +42,7 @@ func TestServerEnabled(t *testing.T) {
 		tc, err := tasks.New(conf.Tasks)
 		require.NoError(t, err, "could not create task client")
 
-		server, err := web.New(conf, store, tc)
+		server, err := web.New(conf, s, d, tc)
 		require.NoError(t, err, "could not create web server")
 
 		err = server.Serve(nil)

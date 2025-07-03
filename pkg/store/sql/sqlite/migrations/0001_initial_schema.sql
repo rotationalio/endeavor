@@ -114,8 +114,7 @@ CREATE TABLE IF NOT EXISTS model_results (
     FOREIGN KEY (run_id) REFERENCES runs (id) ON DELETE CASCADE,
     FOREIGN KEY (model_id) REFERENCES models (id) ON DELETE CASCADE,
     FOREIGN KEY (test_case_id) REFERENCES test_cases (id) ON DELETE CASCADE
-    FOREIGN KEY (prompt_template_id) REFERENCES prompt_templates (id) ON DELETE CASCADE,
-    UNIQUE (model_id, test_case_id, prompt_template_id, model_parameters)
+    FOREIGN KEY (prompt_template_id) REFERENCES prompt_templates (id) ON DELETE CASCADE
 );
 
 COMMIT;

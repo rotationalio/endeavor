@@ -12,6 +12,10 @@ type Client interface {
 	// Status
 	Status(context.Context) (*StatusReply, error)
 
+	// Documents
+	ListDocuments(context.Context, *DocumentListQuery) (*DocumentList, error)
+	GetDocument(context.Context, string) (*Document, error)
+
 	// Models
 	ListModels(context.Context, *ModelListQuery) (*ModelList, error)
 	GetModel(context.Context, ulid.ULID) (*Model, error)

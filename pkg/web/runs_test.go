@@ -238,6 +238,8 @@ func (s *serverTestSuite) TestCreateRun() {
 	taskMock := s.getMockTasks()
 	taskMock.SetMockResult(messages.GenerateTextTask, "It's nice outside")
 
+	docMock := s.getMockDocumentStore()
+
 	s.T().Run("ModelExperiment", func(t *testing.T) {
 		defer s.resetStore()
 		defer s.restartTasks()
@@ -352,6 +354,83 @@ func (s *serverTestSuite) TestCreateRun() {
 		page, err := s.store.ListModelResults(ctx, run.ID, ulid.Null, cursor)
 		require.NoError(t, err, "could not list model results for run")
 		require.Len(t, page.ModelResults, 6, "expected 6 model results in the run")
+		for _, result := range page.ModelResults {
+			require.Equal(t, enum.TaskStatusCompleted.String(), result.Status.String(), "expected model result status to be completed")
+			require.Equal(t, "It's nice outside", result.Output.String, "wrong model result output")
+		}
+	})
+
+	s.T().Run("RAGExperiment", func(t *testing.T) {
+		defer s.resetStore()
+		defer s.restartTasks()
+
+		// Create a template that uses a document
+		docTemplate := &models.PromptTemplate{
+			BaseModel: models.BaseModel{
+				ID: ulid.Make(),
+			},
+			Messages: models.MessageTemplateList{
+				{
+					Role:    enum.RoleTypeUser,
+					Content: "Summarize the following document: {{ .Document }}",
+					Type:    enum.TemplateFormatGo,
+				},
+			},
+		}
+
+		// Create a document object
+		content := "This is a weather report for Minneapolis. It is snowy with a high of 30°F."
+		doc := &models.Document{
+			BaseModel: models.BaseModel{
+				ID: ulid.Make(),
+			},
+			Name:        "Weather Report",
+			Description: "Weather report for Minneapolis",
+			MimeType:    enum.MimeTypeTextPlain,
+			Size:        int64(len(content)),
+			Content:     content,
+		}
+		docMock.SetDocumentFixture(doc)
+
+		// Create a test case with a rendered document
+		testCase := &models.TestCase{
+			BaseModel: models.BaseModel{
+				ID: ulid.Make(),
+			},
+			Inputs: models.TemplateArgs{
+				"Document": &models.TypedValue{
+					Type:  enum.DataTypeDocument,
+					Value: doc.ID.String(),
+				},
+			},
+			Output: "The document is a chilly weather report for Minneapolis",
+		}
+
+		req := &api.CreateRunRequest{
+			ModelIDs:          []ulid.ULID{llms[0].ID},
+			PromptTemplateIDs: []ulid.ULID{docTemplate.ID},
+			ModelParameters: []map[string]any{
+				{"temperature": 0.5},
+				{"temperature": 0.7},
+				{"temperature": 0.9},
+			},
+		}
+		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error) {
+			return llms[:1], []*models.PromptTemplate{docTemplate}, []*models.TestCase{testCase}, nil
+		})
+
+		rep, err := s.client.CreateRun(ctx, task.ID, req)
+		require.NoError(t, err, "could not create run")
+		require.NotNil(t, rep, "expected run response to be non-nil")
+		require.Equal(t, enum.TaskStatusRunning.String(), rep.Status, "expected run status to be running")
+		require.Equal(t, 3, rep.NumResults, "expected 3 results in the run")
+
+		// Wait for model results to be available
+		s.stopTasks()
+		cursor := models.NewULIDCursor(ulid.Null, ulid.Null, pagination.MaxPageSize)
+		page, err := s.store.ListModelResults(ctx, rep.ID, ulid.Null, cursor)
+		require.NoError(t, err, "could not list model results for run")
+		require.Len(t, page.ModelResults, 3, "expected 3 model results in the run")
 		for _, result := range page.ModelResults {
 			require.Equal(t, enum.TaskStatusCompleted.String(), result.Status.String(), "expected model result status to be completed")
 			require.Equal(t, "It's nice outside", result.Output.String, "wrong model result output")

@@ -10,7 +10,7 @@ import (
 
 	"github.com/rotationalio/endeavor/pkg/store/dsn"
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
-	db "github.com/rotationalio/endeavor/pkg/store/sqlite"
+	db "github.com/rotationalio/endeavor/pkg/store/sql/sqlite"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 	"go.rtnl.ai/ulid"

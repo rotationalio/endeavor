@@ -6,6 +6,7 @@ import (
 
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/store/sql/txn"
 	"go.rtnl.ai/ulid"
 )
 
@@ -38,7 +39,7 @@ func listMetrics(tx *sql.Tx, task *models.Task) (err error) {
 }
 
 func (s *Store) ListMetrics(ctx context.Context, task *models.Task) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return err
 	}
@@ -67,7 +68,7 @@ func getMetric(tx *sql.Tx, id ulid.ULID) (metric *models.Metric, err error) {
 }
 
 func (s *Store) GetMetric(ctx context.Context, id ulid.ULID) (metric *models.Metric, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -94,7 +95,7 @@ func createMetric(tx *sql.Tx, metric *models.Metric) (err error) {
 }
 
 func (s *Store) CreateMetric(ctx context.Context, metric *models.Metric) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
@@ -126,13 +127,13 @@ func updateMetric(tx *sql.Tx, metric *models.Metric) (err error) {
 }
 
 func (s *Store) UpdateMetric(ctx context.Context, metric *models.Metric) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	if err = updateMetric(tx.tx, metric); err != nil {
+	if err = tx.UpdateMetric(ctx, metric); err != nil {
 		return err
 	}
 
@@ -158,13 +159,13 @@ func deleteMetric(tx *sql.Tx, id ulid.ULID) (err error) {
 }
 
 func (s *Store) DeleteMetric(ctx context.Context, id ulid.ULID) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	if err = deleteMetric(tx.tx, id); err != nil {
+	if err = tx.DeleteMetric(ctx, id); err != nil {
 		return err
 	}
 
