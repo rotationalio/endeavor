@@ -31,7 +31,7 @@ $(document).ready(function () {
   });
 
   // Initialize form stepper.
-  smartWizard(formID);
+  smartWizard(formID, [2, 3]);
 });
 
 // Initialize select2 for dropdown styling and repeater for dynamic form fields.

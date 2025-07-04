@@ -83,12 +83,12 @@
                 <div>
                   <div class="mb-4">
                     <label for="output" class="form-label fw-semibold">Output</label>
-                    <input type="text" class="form-control" name="tasks[0][test_cases][0][output]"
+                    <input type="text" class="form-control" name="{{ .output }}"
                       placeholder="Add expected output for the test case" />
                   </div>
                   <div class="mb-4">
                     <label for="output_type" class="form-label fw-semibold">Output Type</label>
-                    <select id="output_type" name="tasks[0][test_cases][0][output_type]"
+                    <select id="output_type" name="{{ .outputType }}"
                       class="form-select select2 repeater-sel" data-toggle="select2"
                       data-placeholder="Select Output Type">
                       <option value=""></option>

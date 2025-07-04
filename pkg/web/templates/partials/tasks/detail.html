@@ -99,12 +99,12 @@
   <div class="mb-4">
     <div class="mb-3 d-flex align-items-center justify-content-between">
       <h2 class="h4">Test Cases</h2>
-      <button type="button" class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#createTestCaseModal">
+      <button type="button" id="addTestCaseBttn" class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#createTestCaseModal">
         <i class="align-middle fas fa-fw fa-plus"></i>
         <span class="align-middle">Test Case</span>
       </button>
     </div>
-    <div hx-get="/v1/tasks/{{ $taskID }}/testcases" hx-trigger="load"></div>
+    <div id="testCases" hx-get="/v1/tasks/{{ $taskID }}/testcases" hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body"></div>
   </div>
   {{ end }} 
   {{ template "addTemplateModal" . }}

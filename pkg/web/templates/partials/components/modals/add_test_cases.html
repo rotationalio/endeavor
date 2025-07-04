@@ -1,5 +1,5 @@
 {{ define "addTestCasesModal" }}
-<div class="modal fade" id="createTestCaseModal" tabindex="-1" aria-labelledby="createTestCaseModalLabel" aria-hidden="true">
+<div class="modal fade" id="createTestCaseModal" tabindex="-1" aria-labelledby="createTestCaseModalLabel" aria-hidden="true" data-modal-id="addTestCase">
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header">
@@ -7,8 +7,8 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <form id="createTestCaseForm" hx-post="/v1/tasks/{{ .ID }}/testcases" hx-ext="form-json" hx-swap="none">
-          {{ template "testCases" (dict "listID" "inputs") }}
+        <form id="createTestCaseForm" hx-post="/v1/tasks/{{ .ID }}/testcases" hx-ext="form-json" data-transform-testcase>
+          {{ template "testCases" (dict "listID" "inputs" "output" "output" "outputType" "output_type") }}
           <div class="d-flex justify-content-end">
             <button type="submit" class="btn btn-primary">Add Test Cases</button>
           </div>
