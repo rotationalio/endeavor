@@ -22,24 +22,24 @@
             <div class="row g-0">
               <div class="col-md-6 pe-4">
                 <div class="repeater">
-                  <div data-repeater-list="tasks[0][test_cases][0][inputs]">
+                  <div data-repeater-list="{{ .listID }}">
                     <div data-repeater-item>
                       <div class="mb-4">
                         <div class="row align-items-end">
                           <div class="col-md-12 mb-4">
-                            <label class="form-label fw-semibold">
+                            <label for="input-key" class="form-label fw-semibold">
                               <span>Input Key <span class="text-danger">*</span></span>
                               <i class="align-middle fas fa-fw fa-info-circle text-muted" data-bs-toggle="tooltip"
                                 data-bs-placement="right"
                                 title="The input key is used to identify the input in the test case. It must be lowercase, unique, and contain only alphanumeric characters."></i>
                             </label>
-                            <input type="text" class="form-control input-key" name="key"
+                            <input id="input-key" type="text" class="form-control input-key" name="key"
                               placeholder="Add input key for the test case" required data-unique="key"
                               data-rule-uniqueKey="true" data-rule-lowercase="true" />
                           </div>
                           <div class="col-md-7">
-                            <label for="inputs" class="form-label fw-semibold">Input Value</label>
-                            <input type="text" class="form-control" name="value"
+                            <label for="input-value" class="form-label fw-semibold">Input Value</label>
+                            <input id="input-value" type="text" class="form-control" name="value"
                               placeholder="Add input for the test case" />
                           </div>
                           <div class="col-md-5">
@@ -83,12 +83,12 @@
                 <div>
                   <div class="mb-4">
                     <label for="output" class="form-label fw-semibold">Output</label>
-                    <input type="text" class="form-control" name="tasks[0][test_cases][0][output]"
+                    <input id="output" type="text" class="form-control" name="{{ .output }}"
                       placeholder="Add expected output for the test case" />
                   </div>
                   <div class="mb-4">
-                    <label for="output_type" class="form-label fw-semibold">Output Type</label>
-                    <select id="output_type" name="tasks[0][test_cases][0][output_type]"
+                    <label for="output-type" class="form-label fw-semibold">Output Type</label>
+                    <select id="output-type" name="{{ .outputType }}"
                       class="form-select select2 repeater-sel" data-toggle="select2"
                       data-placeholder="Select Output Type">
                       <option value=""></option>
