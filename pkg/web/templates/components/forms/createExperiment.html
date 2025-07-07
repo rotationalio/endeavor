@@ -30,6 +30,6 @@
 
 <div id="step-4" class="tab-pane" role="tabpanel">
   <!-- Phase Four: Test Cases -->
-  {{ template "testCases" . }}
+  {{ template "testCases" (dict "listID" "tasks[0][test_cases][0][inputs]" "output" "tasks[0][test_cases][0][output]" "outputType" "tasks[0][test_cases][0][output_type]") }}
 </div>
 {{ end }}
