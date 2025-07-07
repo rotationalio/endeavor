@@ -42,6 +42,7 @@ services:
       - ENDEAVOR_MODE=debug
       - ENDEAVOR_LOG_LEVEL=debug
       - ENDEAVOR_DATABASE_URL=sqlite3:////data/endeavor.db
+      - ENDEAVOR_DOCUMENTS_URL=bolt:////data/documents.db
       - ENDEAVOR_TASKS_APP_NAME=launchpad
       - ENDEAVOR_TASKS_BROKER_URL=amqp://endeavor:endeavor@rabbitmq:5672/endeavor
       - ENDEAVOR_TASKS_BACKEND_URL=redis://redis:6379/0

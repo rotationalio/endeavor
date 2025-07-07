@@ -2,6 +2,7 @@ package mock
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"sort"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/rotationalio/endeavor/pkg/store/dsn"
 	"github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/store/sql/txn"
 	"go.rtnl.ai/ulid"
 )
 
@@ -31,6 +33,7 @@ type Store struct {
 
 func Open(uri *dsn.DSN) (*Store, error) {
 	store := &Store{
+
 		models:          make(map[ulid.ULID]*models.Model),
 		experiments:     make(map[ulid.ULID]*models.Experiment),
 		tasks:           make(map[ulid.ULID]*models.Task),
@@ -42,6 +45,10 @@ func Open(uri *dsn.DSN) (*Store, error) {
 		taskTemplates:   make(map[ulid.ULID]*models.TaskTemplate),
 	}
 	return store, nil
+}
+
+func (s *Store) Begin(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error) {
+	return nil, nil
 }
 
 func (s *Store) Close() error {

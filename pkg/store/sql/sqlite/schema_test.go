@@ -3,7 +3,7 @@ package sqlite_test
 import (
 	"testing"
 
-	db "github.com/rotationalio/endeavor/pkg/store/sqlite"
+	db "github.com/rotationalio/endeavor/pkg/store/sql/sqlite"
 
 	"github.com/stretchr/testify/require"
 )

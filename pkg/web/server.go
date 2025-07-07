@@ -11,7 +11,8 @@ import (
 	"time"
 
 	"github.com/rotationalio/endeavor/pkg/config"
-	"github.com/rotationalio/endeavor/pkg/store"
+	"github.com/rotationalio/endeavor/pkg/store/kv"
+	"github.com/rotationalio/endeavor/pkg/store/sql"
 	"github.com/rotationalio/endeavor/pkg/tasks"
 
 	"github.com/gin-gonic/gin"
@@ -22,7 +23,8 @@ import (
 type Server struct {
 	sync.RWMutex
 	conf      config.Config
-	store     store.Store
+	store     sql.Store
+	documents kv.Store
 	srv       *http.Server
 	router    *gin.Engine
 	tasks     tasks.AsyncTaskClient

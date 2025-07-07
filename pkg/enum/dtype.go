@@ -17,16 +17,18 @@ const (
 	DataTypeFloat
 	DataTypeString
 	DataTypeDate
+	DataTypeDocument
 )
 
 var DataTypeStrings = map[string]DataType{
-	"unknown": DataTypeUnknown,
-	"boolean": DataTypeBoolean,
-	"uint":    DataTypeUInt,
-	"int":     DataTypeInt,
-	"float":   DataTypeFloat,
-	"string":  DataTypeString,
-	"date":    DataTypeDate,
+	"unknown":  DataTypeUnknown,
+	"boolean":  DataTypeBoolean,
+	"uint":     DataTypeUInt,
+	"int":      DataTypeInt,
+	"float":    DataTypeFloat,
+	"string":   DataTypeString,
+	"date":     DataTypeDate,
+	"document": DataTypeDocument,
 }
 
 func ParseDataType(s any) (DataType, error) {
@@ -64,6 +66,8 @@ func (d DataType) String() string {
 		return "string"
 	case DataTypeDate:
 		return "date"
+	case DataTypeDocument:
+		return "document"
 	default:
 		return "unknown"
 	}

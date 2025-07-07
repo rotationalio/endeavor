@@ -7,6 +7,7 @@ import (
 
 	"github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/store/sql/txn"
 	"go.rtnl.ai/ulid"
 )
 
@@ -16,8 +17,12 @@ type Transaction struct {
 	tx *sql.Tx
 }
 
+func (s *Store) Begin(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error) {
+	return s.BeginTx(ctx, opts)
+}
+
 // Start a new Transaction with the given context and options.
-func (s *Store) BeginTx(ctx context.Context, opts *sql.TxOptions) (transaction *Transaction, err error) {
+func (s *Store) BeginTx(ctx context.Context, opts *sql.TxOptions) (_ txn.Txn, err error) {
 	// Ensure the options respect the read-only option specified by the user.
 	if opts == nil {
 		opts = &sql.TxOptions{ReadOnly: s.readonly}

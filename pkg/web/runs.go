@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/endeavor/pkg/enum"
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
+	"github.com/rotationalio/endeavor/pkg/store/kv/txn"
 	"github.com/rotationalio/endeavor/pkg/store/models"
 	"github.com/rotationalio/endeavor/pkg/tasks/messages"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
@@ -162,6 +163,43 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 
 	if len(testCases) == 0 {
 		return nil, ErrNoTestCases
+	}
+
+	// Retrieve documents in a transaction
+	var tx txn.Txn
+	if tx, err = s.documents.Begin(false); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	documents := make(map[ulid.ULID]*models.Document, 0)
+	for _, testCase := range testCases {
+		for _, v := range testCase.Inputs {
+			if v.Type == enum.DataTypeDocument {
+				var id ulid.ULID
+				if id, err = ulid.Parse(v.Value); err != nil {
+					return nil, errors.New("could not parse document ID from test case input")
+				}
+
+				// Retrieve referenced documents, should this be a transaction?
+				var (
+					doc *models.Document
+					ok  bool
+				)
+				if doc, ok = documents[id]; !ok {
+					if doc, err = tx.GetDocument(ctx, id); err != nil {
+						if errors.Is(err, dberr.ErrNotFound) {
+							return nil, ErrNotFound
+						}
+						return nil, err
+					}
+					documents[doc.ID] = doc
+				}
+
+				// Replace test case content with the document content
+				v.Value = doc.Content
+			}
+		}
 	}
 
 	type ClassParams struct {

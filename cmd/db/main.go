@@ -10,9 +10,9 @@ import (
 
 	"github.com/joho/godotenv"
 	"github.com/rotationalio/endeavor/pkg"
-	"github.com/rotationalio/endeavor/pkg/store/dsn"
 	"github.com/rotationalio/endeavor/pkg/store/models"
-	"github.com/rotationalio/endeavor/pkg/store/sqlite"
+	"github.com/rotationalio/endeavor/pkg/store/sql"
+	"github.com/rotationalio/endeavor/pkg/store/sql/txn"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/urfave/cli/v2"
 )
@@ -55,21 +55,16 @@ func main() {
 // Helper functions for CLI commands
 //===========================================================================
 
-var db *sqlite.Store
+var db sql.Store
 
 func connectDB(c *cli.Context) (err error) {
-	var uri *dsn.DSN
-	if uri, err = dsn.Parse(c.String("db")); err != nil {
-		return cli.Exit(fmt.Errorf("invalid database DSN: %v", err), 1)
-	}
-
-	if db, err = sqlite.Open(uri); err != nil {
+	if db, err = sql.Open(c.String("db")); err != nil {
 		return cli.Exit(err, 1)
 	}
 	return nil
 }
 
-func createModel(ctx context.Context, tx *sqlite.Transaction, data []byte) (err error) {
+func createModel(ctx context.Context, tx txn.Txn, data []byte) (err error) {
 	model := &api.Model{}
 	if err = json.Unmarshal(data, model); err != nil {
 		return fmt.Errorf("error parsing model: %v", err)
@@ -86,7 +81,7 @@ func createModel(ctx context.Context, tx *sqlite.Transaction, data []byte) (err 
 	return nil
 }
 
-func createTaskTemplate(ctx context.Context, tx *sqlite.Transaction, data []byte) (err error) {
+func createTaskTemplate(ctx context.Context, tx txn.Txn, data []byte) (err error) {
 	req := &api.TaskTemplate{}
 	if err = json.Unmarshal(data, req); err != nil {
 		return fmt.Errorf("error parsing task template: %v", err)
@@ -108,7 +103,7 @@ func createTaskTemplate(ctx context.Context, tx *sqlite.Transaction, data []byte
 	return nil
 }
 
-func createObject(ctx context.Context, tx *sqlite.Transaction, data []byte) (t string, err error) {
+func createObject(ctx context.Context, tx txn.Txn, data []byte) (t string, err error) {
 	var obj map[string]any
 	if err = json.Unmarshal(data, &obj); err != nil {
 		return "", fmt.Errorf("error parsing object: %v", err)
@@ -137,7 +132,7 @@ func createObject(ctx context.Context, tx *sqlite.Transaction, data []byte) (t s
 // Database mangement commands
 //===========================================================================
 
-func importJSONL(ctx context.Context, tx *sqlite.Transaction, path string) (counts map[string]int, err error) {
+func importJSONL(ctx context.Context, tx txn.Txn, path string) (counts map[string]int, err error) {
 	var file *os.File
 	if file, err = os.Open(path); err != nil {
 		return nil, fmt.Errorf("error opening file %s: %v", path, err)
@@ -163,7 +158,7 @@ func importJSONL(ctx context.Context, tx *sqlite.Transaction, path string) (coun
 	return counts, scanner.Err()
 }
 
-func importJSON(ctx context.Context, tx *sqlite.Transaction, path string) (objType string, err error) {
+func importJSON(ctx context.Context, tx txn.Txn, path string) (objType string, err error) {
 	var data []byte
 	if data, err = os.ReadFile(path); err != nil {
 		return "", fmt.Errorf("error reading file %s: %v", path, err)
@@ -176,7 +171,7 @@ func importJSON(ctx context.Context, tx *sqlite.Transaction, path string) (objTy
 	return objType, nil
 }
 
-func importFile(ctx context.Context, tx *sqlite.Transaction, path string) (counts map[string]int, err error) {
+func importFile(ctx context.Context, tx txn.Txn, path string) (counts map[string]int, err error) {
 	counts = make(map[string]int)
 	switch filepath.Ext(path) {
 	case ".jsonl":
@@ -207,8 +202,8 @@ func importObjects(c *cli.Context) (err error) {
 		return fmt.Errorf("error checking file %s: %v", path, err)
 	}
 
-	var tx *sqlite.Transaction
-	if tx, err = db.BeginTx(c.Context, nil); err != nil {
+	var tx txn.Txn
+	if tx, err = db.Begin(c.Context, nil); err != nil {
 		return cli.Exit(fmt.Errorf("error starting transaction: %v", err), 1)
 	}
 

@@ -6,6 +6,7 @@ import (
 
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/store/sql/txn"
 	"go.rtnl.ai/ulid"
 )
 
@@ -54,7 +55,7 @@ func listTestCases(tx *sql.Tx, taskID ulid.ULID, prevPage *models.ULIDCursor) (o
 }
 
 func (s *Store) ListTestCases(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (out *models.TestCasePage, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -82,7 +83,7 @@ func getTestCase(tx *sql.Tx, id ulid.ULID) (*models.TestCase, error) {
 }
 
 func (s *Store) GetTestCase(ctx context.Context, id ulid.ULID) (testCase *models.TestCase, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -109,7 +110,7 @@ func createTestCase(tx *sql.Tx, testCase *models.TestCase) (err error) {
 }
 
 func (s *Store) CreateTestCase(ctx context.Context, testCase *models.TestCase) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
@@ -142,7 +143,7 @@ func updateTestCase(tx *sql.Tx, testCase *models.TestCase) (err error) {
 }
 
 func (s *Store) UpdateTestCase(ctx context.Context, testCase *models.TestCase) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
@@ -175,7 +176,7 @@ func deleteTestCase(tx *sql.Tx, id ulid.ULID) (err error) {
 }
 
 func (s *Store) DeleteTestCase(ctx context.Context, id ulid.ULID) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
