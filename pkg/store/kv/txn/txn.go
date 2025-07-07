@@ -7,7 +7,7 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// Txn is an interface to allows multiple operations to be performed inside of a single
+// Txn is an interface that allows multiple operations to be performed inside of a single
 // transaction.
 type Txn interface {
 	DocumentTxn
