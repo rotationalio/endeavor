@@ -14,6 +14,7 @@ var testEnv = map[string]string{
 	"ENDEAVOR_MODE":                       "debug",
 	"ENDEAVOR_LOG_LEVEL":                  "debug",
 	"ENDEAVOR_DATABASE_URL":               "sqlite3:///tmp/endeavor.db",
+	"ENDEAVOR_DOCUMENTS_URL":              "bolt:///tmp/documents.db",
 	"ENDEAVOR_WEB_ENABLED":                "true",
 	"ENDEAVOR_WEB_API_ENABLED":            "true",
 	"ENDEAVOR_WEB_UI_ENABLED":             "true",
@@ -45,6 +46,7 @@ func TestConfig(t *testing.T) {
 	require.Equal(t, testEnv["ENDEAVOR_MODE"], conf.Mode)
 	require.Equal(t, testEnv["ENDEAVOR_LOG_LEVEL"], conf.LogLevel.String())
 	require.Equal(t, testEnv["ENDEAVOR_DATABASE_URL"], conf.DatabaseURL)
+	require.Equal(t, testEnv["ENDEAVOR_DOCUMENTS_URL"], conf.DocumentsURL)
 	require.True(t, conf.Web.Enabled)
 	require.True(t, conf.Web.APIEnabled)
 	require.True(t, conf.Web.UIEnabled)

@@ -6,6 +6,7 @@ import (
 
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/store/sql/txn"
 	"go.rtnl.ai/ulid"
 )
 
@@ -61,7 +62,7 @@ func listPromptTemplates(tx *sql.Tx, taskID ulid.ULID, prevPage *models.ULIDCurs
 }
 
 func (s *Store) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (out *models.PromptTemplatePage, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -125,7 +126,7 @@ func getPromptTemplate(tx *sql.Tx, id ulid.ULID) (promptTemplate *models.PromptT
 }
 
 func (s *Store) GetPromptTemplate(ctx context.Context, id ulid.ULID) (promptTemplate *models.PromptTemplate, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -152,7 +153,7 @@ func createPromptTemplate(tx *sql.Tx, promptTemplate *models.PromptTemplate) (er
 }
 
 func (s *Store) CreatePromptTemplate(ctx context.Context, promptTemplate *models.PromptTemplate) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
@@ -185,7 +186,7 @@ func updatePromptTemplate(tx *sql.Tx, promptTemplate *models.PromptTemplate) (er
 }
 
 func (s *Store) UpdatePromptTemplate(ctx context.Context, promptTemplate *models.PromptTemplate) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
@@ -218,7 +219,7 @@ func deletePromptTemplate(tx *sql.Tx, id ulid.ULID) (err error) {
 }
 
 func (s *Store) DeletePromptTemplate(ctx context.Context, id ulid.ULID) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
@@ -282,7 +283,7 @@ func listTaskTemplates(tx *sql.Tx, prevPage *models.ULIDCursor) (out *models.Tas
 }
 
 func (s *Store) ListTaskTemplates(ctx context.Context, prevPage *models.ULIDCursor) (out *models.TaskTemplatePage, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -312,7 +313,7 @@ func getTaskTemplate(tx *sql.Tx, id ulid.ULID) (template *models.TaskTemplate, e
 }
 
 func (s *Store) GetTaskTemplate(ctx context.Context, id ulid.ULID) (template *models.TaskTemplate, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -339,7 +340,7 @@ func createTaskTemplate(tx *sql.Tx, template *models.TaskTemplate) (err error) {
 }
 
 func (s *Store) CreateTaskTemplate(ctx context.Context, template *models.TaskTemplate) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}

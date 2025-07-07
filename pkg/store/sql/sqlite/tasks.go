@@ -6,6 +6,7 @@ import (
 
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/store/sql/txn"
 	"go.rtnl.ai/ulid"
 )
 
@@ -39,7 +40,7 @@ func listTasks(tx *sql.Tx, experimentID ulid.ULID) (tasks []*models.Task, err er
 }
 
 func (s *Store) ListTasks(ctx context.Context, experimentID ulid.ULID) (out []*models.Task, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -66,7 +67,7 @@ func createTask(tx *sql.Tx, task *models.Task) (err error) {
 }
 
 func (s *Store) CreateTask(ctx context.Context, task *models.Task) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
@@ -94,7 +95,7 @@ func getTask(tx *sql.Tx, id ulid.ULID) (task *models.Task, err error) {
 }
 
 func (s *Store) GetTask(ctx context.Context, id ulid.ULID) (out *models.Task, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -128,7 +129,7 @@ func updateTask(tx *sql.Tx, task *models.Task) (err error) {
 }
 
 func (s *Store) UpdateTask(ctx context.Context, task *models.Task) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
@@ -161,7 +162,7 @@ func deleteTask(tx *sql.Tx, id ulid.ULID) (err error) {
 }
 
 func (s *Store) DeleteTask(ctx context.Context, id ulid.ULID) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}

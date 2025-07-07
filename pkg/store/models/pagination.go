@@ -40,6 +40,11 @@ func NewPage(page *ULIDCursor, start, end ulid.ULID, numResults uint32) (p Page)
 	return p
 }
 
+type DocumentPage struct {
+	Page
+	Documents []*Document
+}
+
 type TestCasePage struct {
 	Page
 	TestCases []*TestCase

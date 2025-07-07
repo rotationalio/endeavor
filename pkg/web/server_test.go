@@ -6,8 +6,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/endeavor/pkg/config"
-	"github.com/rotationalio/endeavor/pkg/store"
-	"github.com/rotationalio/endeavor/pkg/store/mock"
+	"github.com/rotationalio/endeavor/pkg/store/kv"
+	kvmock "github.com/rotationalio/endeavor/pkg/store/kv/mock"
+	"github.com/rotationalio/endeavor/pkg/store/sql"
+	"github.com/rotationalio/endeavor/pkg/store/sql/mock"
 	"github.com/rotationalio/endeavor/pkg/tasks"
 	taskmock "github.com/rotationalio/endeavor/pkg/tasks/mock"
 	"github.com/rotationalio/endeavor/pkg/web"
@@ -18,20 +20,30 @@ import (
 
 type serverTestSuite struct {
 	suite.Suite
-	conf   config.Config
-	srv    *web.Server
-	client api.Client
-	store  store.Store
-	tasks  tasks.AsyncTaskClient
+	conf      config.Config
+	srv       *web.Server
+	client    api.Client
+	store     sql.Store
+	documents kv.Store
+	tasks     tasks.AsyncTaskClient
 }
 
 func TestServer(t *testing.T) {
 	suite.Run(t, new(serverTestSuite))
 }
 
-func setupStore() (store.Store, error) {
+func setupSQLStore() (sql.Store, error) {
 	// Create a new in-memory store for testing
-	store, err := store.Open("mock:///")
+	store, err := sql.Open("mock:///")
+	if err != nil {
+		return nil, err
+	}
+	return store, nil
+}
+
+func setupKVStore() (kv.Store, error) {
+	// Create a new in-memory key-value store for testing
+	store, err := kv.Open("mock:///")
 	if err != nil {
 		return nil, err
 	}
@@ -68,6 +80,15 @@ func (s *serverTestSuite) getMockTasks() *taskmock.AsyncTaskClient {
 	return nil
 }
 
+func (s *serverTestSuite) getMockDocumentStore() *kvmock.Store {
+	// Get the mock document store from the server
+	if store, ok := s.documents.(*kvmock.Store); ok {
+		return store
+	}
+	s.Fail("documents store is not a mock store")
+	return nil
+}
+
 func (s *serverTestSuite) stopTasks() {
 	s.srv.StopTaskManager()
 }
@@ -97,13 +118,16 @@ func (s *serverTestSuite) SetupSuite() {
 			TaskInterval: 1 * time.Second,
 		},
 	}
-	s.store, err = setupStore()
+	s.store, err = setupSQLStore()
 	s.Require().NoError(err, "could not create store")
+
+	s.documents, err = setupKVStore()
+	s.Require().NoError(err, "could not create documents store")
 
 	s.tasks, err = tasks.New(s.conf.Tasks)
 	s.Require().NoError(err, "could not create task client")
 
-	s.srv, err = web.New(s.conf, s.store, s.tasks)
+	s.srv, err = web.New(s.conf, s.store, s.documents, s.tasks)
 	s.Require().NoError(err, "could not create server")
 
 	err = s.srv.Serve(nil)

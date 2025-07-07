@@ -6,6 +6,7 @@ import (
 
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/store/sql/txn"
 	"go.rtnl.ai/ulid"
 )
 
@@ -64,7 +65,7 @@ func listModelResults(tx *sql.Tx, runID, classID ulid.ULID, prevPage *models.ULI
 }
 
 func (s *Store) ListModelResults(ctx context.Context, runID, classID ulid.ULID, prevPage *models.ULIDCursor) (out *models.ModelResultPage, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -104,7 +105,7 @@ func listRunningModelResults(tx *sql.Tx) (out []*models.ModelResult, err error) 
 }
 
 func (s *Store) ListRunningModelResults(ctx context.Context) (out []*models.ModelResult, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -132,7 +133,7 @@ func getModelResult(tx *sql.Tx, id ulid.ULID) (result *models.ModelResult, err e
 }
 
 func (s *Store) GetModelResult(ctx context.Context, id ulid.ULID) (out *models.ModelResult, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -159,7 +160,7 @@ func createModelResult(tx *sql.Tx, result *models.ModelResult) (err error) {
 }
 
 func (s *Store) CreateModelResult(ctx context.Context, result *models.ModelResult) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
@@ -191,7 +192,7 @@ func updateModelResult(tx *sql.Tx, result *models.ModelResult) (err error) {
 }
 
 func (s *Store) UpdateModelResult(ctx context.Context, result *models.ModelResult) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
@@ -222,7 +223,7 @@ func deleteModelResult(tx *sql.Tx, id ulid.ULID) (err error) {
 }
 
 func (s *Store) DeleteModelResult(ctx context.Context, id ulid.ULID) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}

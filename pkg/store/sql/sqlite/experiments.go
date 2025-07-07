@@ -7,6 +7,7 @@ import (
 
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/store/sql/txn"
 	"go.rtnl.ai/ulid"
 )
 
@@ -39,7 +40,7 @@ func listExperiments(tx *sql.Tx) (out []*models.Experiment, err error) {
 }
 
 func (s *Store) ListExperiments(ctx context.Context) (out []*models.Experiment, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -67,7 +68,7 @@ func getExperiment(tx *sql.Tx, id ulid.ULID) (experiment *models.Experiment, err
 }
 
 func (s *Store) GetExperiment(ctx context.Context, id ulid.ULID) (out *models.Experiment, err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
@@ -94,7 +95,7 @@ func createExperiment(tx *sql.Tx, experiment *models.Experiment) (err error) {
 }
 
 func (s *Store) CreateExperiment(ctx context.Context, experiment *models.Experiment) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
@@ -127,7 +128,7 @@ func updateExperiment(tx *sql.Tx, experiment *models.Experiment) (err error) {
 }
 
 func (s *Store) UpdateExperiment(ctx context.Context, experiment *models.Experiment) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
@@ -160,7 +161,7 @@ func deleteExperiment(tx *sql.Tx, id ulid.ULID) (err error) {
 }
 
 func (s *Store) DeleteExperiment(ctx context.Context, id ulid.ULID) (err error) {
-	var tx *Transaction
+	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}

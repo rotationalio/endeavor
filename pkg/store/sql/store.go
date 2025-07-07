@@ -1,4 +1,4 @@
-package store
+package sql
 
 import (
 	"context"
@@ -7,9 +7,10 @@ import (
 	"io"
 
 	"github.com/rotationalio/endeavor/pkg/store/dsn"
-	"github.com/rotationalio/endeavor/pkg/store/mock"
 	"github.com/rotationalio/endeavor/pkg/store/models"
-	"github.com/rotationalio/endeavor/pkg/store/sqlite"
+	"github.com/rotationalio/endeavor/pkg/store/sql/mock"
+	"github.com/rotationalio/endeavor/pkg/store/sql/sqlite"
+	"github.com/rotationalio/endeavor/pkg/store/sql/txn"
 	"go.rtnl.ai/ulid"
 )
 
@@ -47,6 +48,7 @@ type Store interface {
 	RunStore
 	ModelResultStore
 	TaskTemplateStore
+	Begin(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error)
 }
 
 // All Store implementations must implement the Store interface
@@ -218,17 +220,3 @@ type TaskTemplateStore interface {
 	// Create a new task template in the store.
 	CreateTaskTemplate(ctx context.Context, template *models.TaskTemplate) error
 }
-
-// Tx is a transaction interface which allows for multiple operations to be performed
-// inside of a reversible transaction.
-type Tx interface {
-	Store
-	Exec(query string, args ...any) (sql.Result, error)
-	Commit() error
-	Rollback() error
-}
-
-// All Transaction implementations must implement the Tx interface
-var (
-	_ Tx = &sqlite.Transaction{}
-)
