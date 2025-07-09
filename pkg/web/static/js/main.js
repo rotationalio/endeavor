@@ -2,7 +2,7 @@ document.body.addEventListener("htmx:configRequest", (e) => {
   e.detail.headers["Accept"] = "text/html";
 });
 
-/* const notyf = new Notyf({
+const notyf = new Notyf({
   duration: 5000,
   ripple: false,
 });
@@ -10,14 +10,15 @@ document.body.addEventListener("htmx:configRequest", (e) => {
 document.body.addEventListener('htmx:responseError', (e) => {
   const error = JSON.parse(e.detail.xhr.responseText);
   notyf.error(error?.error)
-}) */
+})
 
-/* // Display toast notifications after a successful request
+// Display toast notifications after a successful request
 document.body.addEventListener('htmx:afterRequest', (e) => {
-  if (e?.detail?.successful) {
+  // const trigger = e?.detail?.requestConfig?.headers?.["HX-Trigger"];
+  if ((e?.detail.requestConfig.verb === "post" || e?.detail.requestConfig.verb === "put" || e?.detail.requestConfig.verb === "delete") && e?.detail?.successful) {
     notyf.success(e?.detail?.xhr?.statusText);
   }
-}) */
+})
 
 // Close modals after form submission if hx-swap is set to none.
 document.body.addEventListener("htmx:afterRequest", (e) => {
