@@ -50,7 +50,7 @@
 
     <!-- TODO: Use hx-get to display task list and move below to partial -->
     <section class="mb-3">
-      <div class="d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center justify-content-between mb-3">
         <h2 class="h4 mb-3">Experiment Tasks</h2>
         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTaskModal">
           <i class="align-middle fas fa-fw fa-plus"></i>
@@ -60,8 +60,8 @@
       {{ if .Tasks }}
       <div class="row">
         {{ range .Tasks }}
-        <div class="col-sm-12 col-md-6 col-lg-3">
-          <div class="card" style="border-left: 4px solid #1F9BCF;">
+        <div class="col-sm-12 col-md-6 col-lg-3 mb-3">
+          <div class="card d-flex flex-column h-100" style="border-left: 4px solid #1F9BCF;">
             <div class="card-header">
               <div class="card-actions float-end">
                 <div class="dropdown position-relative">
