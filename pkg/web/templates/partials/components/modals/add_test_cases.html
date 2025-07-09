@@ -7,7 +7,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <form id="createTestCaseForm" hx-post="/v1/tasks/{{ .ID }}/testcases" hx-ext="form-json" data-transform-testcase>
+        <form id="createTestCaseForm" hx-post="/v1/tasks/{{ .ID }}/testcases" hx-ext="form-json" hx-swap="none" data-transform-testcase>
           {{ template "testCases" (dict "listID" "inputs" "output" "output" "outputType" "output_type") }}
           <div class="d-flex justify-content-end">
             <button type="submit" class="btn btn-primary">Add Test Cases</button>

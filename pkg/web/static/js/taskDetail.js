@@ -12,58 +12,53 @@ document.body.addEventListener("htmx:afterSettle", (e) => {
   }
 });
 
-document.body.addEventListener("htmx:confirm", (e) => {
+document.body.addEventListener("htmx:configRequest", (e) => {
   if (!e.detail.target.hasAttribute("data-transform-testcase")) return;
-  const path = e.detail.path;
-  e.preventDefault();
+  // Get the request parameters.
+  const params = e.detail.parameters;
 
-  // Get the form data from the form element that triggered the event
-  // and create an iterable object.
-  const form = e.detail.target.closest("form") || e.detail.target;
-  const formData = new FormData(form);
-  const testCaseData = Object.fromEntries(formData.entries());
+  const inputsObj = {}
 
-  const testCases = {
-    inputs: {},
-    output: testCaseData.output,
-    output_type: testCaseData.output_type,
-  }
-
-  for (let key in testCaseData) {
+  // Loop through the params and extract the inputs data.
+  for (const key in params) {
     if (key.includes("inputs[")) {
       const inputKeyMatch = key.match(/\[(\d+)\]\[([^\]]+)\]$/);
       if (inputKeyMatch) {
         const inputIndex = inputKeyMatch[1];
         const fieldName = inputKeyMatch[2];
 
-        if (fieldName === "key") {
-          const inputKey = testCaseData[key];
-          if (inputKey) {
-            if (!testCases.inputs[inputKey]) {
-              testCases.inputs[inputKey] = {};
-            }
-            testCases.inputs[inputKey].value = testCaseData[`inputs[${inputIndex}][value]`];
-            testCases.inputs[inputKey].type = testCaseData[`inputs[${inputIndex}][type]`];
-          }
+        if (!inputsObj[inputIndex]) {
+          inputsObj[inputIndex] = {};
         }
+
+        inputsObj[inputIndex][fieldName] = params[key];
+        // Remove initial inputs from the params.
+        delete params[key];
       }
     }
   }
-  fetch(path, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "HX-Request": "true",
-    },
-    body: JSON.stringify(testCases),
-  }).then(response => {
-    if (response.ok) {
-      const testCaseModal = document.getElementById("createTestCaseModal");
-      const testCaseModalInstance = bootstrap.Modal.getInstance(testCaseModal);
-      testCaseModalInstance.hide();
-      form.reset();
+
+  // Loop through the inputs object and add inputs to the params in the expected format.
+  for (const idx in inputsObj) {
+    const inputs = inputsObj[idx]
+    if (inputs.key) {
+      params[`inputs[${inputs.key}][value]`] = inputs.value;
+      params[`inputs[${inputs.key}][type]`] = inputs.type;
     }
-  }).catch(error => {
-    console.error('Error:', error);
-  })
+  }
+});
+
+// Reset the form and remove any additional repeater items after a successful request. Bootstrap doesn't reset forms by default,
+// so it must be done manually since the page won't be refreshed after test cases are added.
+document.body.addEventListener("htmx:afterRequest", (e) => {
+  if (e.detail.target.id === "createTestCaseForm" && e.detail.successful) {
+    e.detail.target.reset();
+
+    const repeaterItems = document.querySelectorAll("[data-repeater-item]");
+    if (repeaterItems.length > 1) {
+      for (let i = 1; i < repeaterItems.length; i++) {
+        repeaterItems[i].remove();
+      }
+    }
+  }
 });
