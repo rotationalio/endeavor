@@ -2,22 +2,34 @@ document.body.addEventListener("htmx:configRequest", (e) => {
   e.detail.headers["Accept"] = "text/html";
 });
 
-/* const notyf = new Notyf({
+// Initialize and set Notyf config to display toast notifications.
+const notyf = new Notyf({
   duration: 5000,
   ripple: false,
 });
 
+// Listen for error responses and display the response text in a toast notification.
 document.body.addEventListener('htmx:responseError', (e) => {
   const error = JSON.parse(e.detail.xhr.responseText);
   notyf.error(error?.error)
-}) */
+})
 
-/* // Display toast notifications after a successful request
+// Listen for a successful post, put, or delete request and display a toast notification.
 document.body.addEventListener('htmx:afterRequest', (e) => {
-  if (e?.detail?.successful) {
-    notyf.success(e?.detail?.xhr?.statusText);
+  if ((e?.detail.requestConfig.verb === "post" || e?.detail.requestConfig.verb === "put" || e?.detail.requestConfig.verb === "delete") && e?.detail?.successful) {
+    const xhr = e.detail.xhr;
+    const triggerHeader = xhr.getResponseHeader('HX-Trigger');
+    notyf.success(getSuccessMessage(triggerHeader));
   }
-}) */
+})
+
+// Generate toast success message from the HX-Trigger header.
+function getSuccessMessage (header) {
+  const headerArray = header.split('-');
+  const resource = headerArray.slice(0, headerArray.length - 1).join(' ');
+  const action = headerArray[headerArray.length - 1];
+  return `Success! The ${resource} has been ${action}.`;
+}
 
 // Close modals after form submission if hx-swap is set to none.
 document.body.addEventListener("htmx:afterRequest", (e) => {

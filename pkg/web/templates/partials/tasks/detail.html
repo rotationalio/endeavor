@@ -46,7 +46,13 @@
   
   <!-- Runs -->
    <div class="mb-4">
-    <h2 class="h4 mb-4">Runs</h2>
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h2 class="h4 mb-4">Runs</h2>
+      <button class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#createRunModal">
+        <i class="align-middle fas fa-fw fa-cogs"></i>
+        <span class="align-middle">Create Run</span>
+      </button>
+    </div>
     <div hx-get="/v1/tasks/{{ $taskID }}/runs" hx-trigger="load, run-created from:body, run-deleted from:body, run-updated from:body"></div>
    </div>
   
@@ -95,7 +101,6 @@
   </div>
   {{ end }}
   <!-- Test Cases -->
-  {{ if .TestCases }}
   <div class="mb-4">
     <div class="mb-3 d-flex align-items-center justify-content-between">
       <h2 class="h4">Test Cases</h2>
@@ -104,9 +109,12 @@
         <span class="align-middle">Test Case</span>
       </button>
     </div>
+    {{ if .TestCases }}
     <div id="testCases" hx-get="/v1/tasks/{{ $taskID }}/testcases" hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body"></div>
+    {{ else }}
+    {{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No test cases found for this task. Add some test cases before running your experiment!" }}
+    {{ end }}
   </div>
-  {{ end }} 
   {{ template "addTemplateModal" . }}
   {{ template "addTestCasesModal" . }}
 </section>
