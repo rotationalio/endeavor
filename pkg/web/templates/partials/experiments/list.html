@@ -21,10 +21,10 @@
                 <span class="align-middle">View</span>
               </a>
               <!-- TODO: Create delete confirmation modal -->
-              <a class="dropdown-item" hx-delete="/v1/experiments/{{ .ID }}">
+              <button class="dropdown-item" hx-get="/v1/experiments/{{ .ID }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
                 <i class="align-middle far fa-fw fa-trash-alt"></i>
                 <span class="align-middle">Delete</span>
-              </a>
+              </button>
             </div>
           </div>
         </div>

@@ -127,6 +127,8 @@ func (s *Server) GetTask(c *gin.Context) {
 		return
 	}
 
+	modal := c.Query("modal")
+
 	// Get the task from the store
 	if task, err = s.store.GetTask(c.Request.Context(), id); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
@@ -135,6 +137,11 @@ func (s *Server) GetTask(c *gin.Context) {
 		}
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve task"))
+		return
+	}
+
+	if modal == "delete" {
+		s.DeleteModalView(c, "task", task.Name, "/v1/tasks/"+id.String())
 		return
 	}
 

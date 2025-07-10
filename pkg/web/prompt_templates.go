@@ -140,6 +140,8 @@ func (s *Server) GetPromptTemplate(c *gin.Context) {
 		return
 	}
 
+	modal := c.Query("modal")
+
 	// Fetch the prompt template from the store
 	if prompt, err = s.store.GetPromptTemplate(c.Request.Context(), id); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
@@ -148,6 +150,11 @@ func (s *Server) GetPromptTemplate(c *gin.Context) {
 		}
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve prompt template"))
+		return
+	}
+
+	if modal == "delete" {
+		s.DeleteModalView(c, "prompt template", prompt.Name, "/v1/prompts/"+id.String())
 		return
 	}
 

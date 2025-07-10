@@ -14,10 +14,10 @@
               <i class="align-middle far fa-fw fa-edit"></i>
               <span class="align-middle">Edit</span>
             </a>
-            <a class="dropdown-item" href="/v1/prompts/{{ .ID }}/delete">
+            <button class="dropdown-item" hx-get="/v1/prompts/{{ .ID }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
               <i class="align-middle far fa-fw fa-trash-alt"></i>
               <span class="align-middle">Delete</span>
-            </a>
+            </button>
           </div>
         </div>
       </div>
