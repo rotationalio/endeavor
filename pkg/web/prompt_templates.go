@@ -153,7 +153,7 @@ func (s *Server) GetPromptTemplate(c *gin.Context) {
 		return
 	}
 
-	if modal == "delete" {
+	if modal != "" && modal == "delete" {
 		s.DeleteModalView(c, "prompt template", prompt.Name, "/v1/prompts/"+id.String())
 		return
 	}

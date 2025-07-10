@@ -140,7 +140,7 @@ func (s *Server) GetTask(c *gin.Context) {
 		return
 	}
 
-	if modal == "delete" {
+	if modal != "" && modal == "delete" {
 		s.DeleteModalView(c, "task", task.Name, "/v1/tasks/"+id.String())
 		return
 	}

@@ -127,7 +127,7 @@ func (s *Server) GetExperiment(c *gin.Context) {
 		return
 	}
 
-	if modal == "delete" {
+	if modal != "" && modal == "delete" {
 		s.DeleteModalView(c, "experiment", experiment.Name, "/v1/experiments/"+id.String())
 		return
 	}
