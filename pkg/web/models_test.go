@@ -145,7 +145,7 @@ func (s *serverTestSuite) TestCreateModel() {
 		require.NotEmpty(t, model.ID, "expected model ID to be generated")
 
 		// Test case should be created in the store
-		created, err := s.store.GetModel(ctx, model.ID)
+		created, err := s.getMockStore().GetModel(ctx, model.ID)
 		require.NoError(t, err, "expected no error when getting model from store")
 		require.NotNil(t, created, "expected model to be found in store")
 		require.Equal(t, request.Name, created.Name, "expected model name to match request in store")
@@ -247,7 +247,7 @@ func (s *serverTestSuite) TestUpdateModel() {
 		require.Equal(t, update.Endpoint, rep.Endpoint, "expected updated model endpoint to match request")
 
 		// Verify the model was updated in the store
-		storedModel, err := s.store.GetModel(ctx, model.ID)
+		storedModel, err := s.getMockStore().GetModel(ctx, model.ID)
 		require.NoError(t, err, "expected no error when getting updated model from store")
 		require.Equal(t, update.Name, storedModel.Name, "expected stored model name to match update")
 		require.Equal(t, update.Description, storedModel.Description, "expected stored model description to match update")
@@ -297,7 +297,7 @@ func (s *serverTestSuite) TestDeleteModel() {
 		require.NoError(t, err, "expected no error when deleting existing model")
 
 		// Verify the model was deleted from the store
-		_, err = s.store.GetModel(ctx, model.ID)
+		_, err = s.getMockStore().GetModel(ctx, model.ID)
 		require.Error(t, err, "expected error when getting deleted model from store")
 	})
 

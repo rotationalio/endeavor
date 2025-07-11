@@ -2,16 +2,12 @@ package web_test
 
 import (
 	"testing"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/endeavor/pkg/config"
-	"github.com/rotationalio/endeavor/pkg/store/kv"
+	infmock "github.com/rotationalio/endeavor/pkg/inference/mock"
 	kvmock "github.com/rotationalio/endeavor/pkg/store/kv/mock"
-	"github.com/rotationalio/endeavor/pkg/store/sql"
 	"github.com/rotationalio/endeavor/pkg/store/sql/mock"
-	"github.com/rotationalio/endeavor/pkg/tasks"
-	taskmock "github.com/rotationalio/endeavor/pkg/tasks/mock"
 	"github.com/rotationalio/endeavor/pkg/web"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/stretchr/testify/require"
@@ -20,40 +16,19 @@ import (
 
 type serverTestSuite struct {
 	suite.Suite
-	conf      config.Config
-	srv       *web.Server
-	client    api.Client
-	store     sql.Store
-	documents kv.Store
-	tasks     tasks.AsyncTaskClient
+	conf   config.Config
+	srv    *web.Server
+	client api.Client
 }
 
 func TestServer(t *testing.T) {
 	suite.Run(t, new(serverTestSuite))
 }
 
-func setupSQLStore() (sql.Store, error) {
-	// Create a new in-memory store for testing
-	store, err := sql.Open("mock:///")
-	if err != nil {
-		return nil, err
-	}
-	return store, nil
-}
-
-func setupKVStore() (kv.Store, error) {
-	// Create a new in-memory key-value store for testing
-	store, err := kv.Open("mock:///")
-	if err != nil {
-		return nil, err
-	}
-	return store, nil
-}
-
 func (s *serverTestSuite) resetStore() {
 	// Reset the store to its initial state
 	if s.srv != nil {
-		switch v := s.store.(type) {
+		switch v := s.srv.GetStore().(type) {
 		case *mock.Store:
 			v.Reset()
 		default:
@@ -62,39 +37,43 @@ func (s *serverTestSuite) resetStore() {
 	}
 }
 
+func (s *serverTestSuite) stopTasks() {
+	if s.srv != nil {
+		s.srv.StopTasks()
+	}
+}
+
+func (s *serverTestSuite) resetTasks() {
+	if s.srv != nil {
+		s.NoError(s.srv.ResetTasks())
+	}
+}
+
 func (s *serverTestSuite) getMockStore() *mock.Store {
 	// Get the mock store from the server in order to set fixtures
-	if store, ok := s.store.(*mock.Store); ok {
+	if store, ok := s.srv.GetStore().(*mock.Store); ok {
 		return store
 	}
 	s.Fail("store is not a mock store")
 	return nil
 }
 
-func (s *serverTestSuite) getMockTasks() *taskmock.AsyncTaskClient {
-	// Get the mock tasks client from the server
-	if tasks, ok := s.tasks.(*taskmock.AsyncTaskClient); ok {
-		return tasks
-	}
-	s.Fail("tasks client is not a mock client")
-	return nil
-}
-
 func (s *serverTestSuite) getMockDocumentStore() *kvmock.Store {
 	// Get the mock document store from the server
-	if store, ok := s.documents.(*kvmock.Store); ok {
+	if store, ok := s.srv.GetDocuments().(*kvmock.Store); ok {
 		return store
 	}
 	s.Fail("documents store is not a mock store")
 	return nil
 }
 
-func (s *serverTestSuite) stopTasks() {
-	s.srv.StopTaskManager()
-}
-
-func (s *serverTestSuite) restartTasks() {
-	s.srv.ResetTaskManager()
+func (s *serverTestSuite) getMockInference() *infmock.Client {
+	// Get the mock inference client from the server
+	if inference, ok := s.srv.GetInference().(*infmock.Client); ok {
+		return inference
+	}
+	s.Fail("inference client is not a mock client")
+	return nil
 }
 
 func (s *serverTestSuite) SetupSuite() {
@@ -110,28 +89,23 @@ func (s *serverTestSuite) SetupSuite() {
 			Origin:     "http://localhost:8080",
 			APIEnabled: true,
 		},
-		Tasks: config.TaskConfig{
-			AppName:      "endeavor",
-			BrokerURL:    "mock://",
-			BackendURL:   "mock://",
-			NumWorkers:   1,
-			TaskInterval: 1 * time.Second,
+		DatabaseURL:  "mock:///",
+		DocumentsURL: "mock:///",
+		Inference: config.InferenceConfig{
+			EndpointURL: "mock://",
+			APIKey:      "apikey",
+		},
+		Radish: config.RadishConfig{
+			Workers:   1,
+			QueueSize: 0,
 		},
 	}
-	s.store, err = setupSQLStore()
-	s.Require().NoError(err, "could not create store")
 
-	s.documents, err = setupKVStore()
-	s.Require().NoError(err, "could not create documents store")
-
-	s.tasks, err = tasks.New(s.conf.Tasks)
-	s.Require().NoError(err, "could not create task client")
-
-	s.srv, err = web.New(s.conf, s.store, s.documents, s.tasks)
-	s.Require().NoError(err, "could not create server")
+	s.srv, err = web.New(s.conf)
+	s.Require().NoError(err, "could not create web server")
 
 	err = s.srv.Serve(nil)
-	s.Require().NoError(err, "could not start web server")
+	s.Require().NoError(err, "could not serve web server")
 
 	s.client, err = api.New(s.srv.URL())
 	s.Require().NoError(err, "could not create http client")

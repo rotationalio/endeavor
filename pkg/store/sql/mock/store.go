@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"sort"
+	"sync"
 
 	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/rotationalio/endeavor/pkg/store/dsn"
@@ -17,6 +18,7 @@ import (
 // Store implements the store.Store interface implemented as an in-memory mock
 // interface for testing and development purposes.
 type Store struct {
+	sync.RWMutex
 	models          map[ulid.ULID]*models.Model
 	experiments     map[ulid.ULID]*models.Experiment
 	tasks           map[ulid.ULID]*models.Task
@@ -48,7 +50,9 @@ func Open(uri *dsn.DSN) (*Store, error) {
 }
 
 func (s *Store) Begin(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error) {
-	return nil, nil
+	return &Transaction{
+		s: s,
+	}, nil
 }
 
 func (s *Store) Close() error {
@@ -108,6 +112,9 @@ func (s *Store) SetTaskTemplateFixture(taskTemplate *models.TaskTemplate) {
 }
 
 func (s *Store) CreateModel(ctx context.Context, model *models.Model) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if model == nil {
 		return nil
 	}
@@ -117,6 +124,9 @@ func (s *Store) CreateModel(ctx context.Context, model *models.Model) error {
 }
 
 func (s *Store) GetModel(ctx context.Context, id ulid.ULID) (*models.Model, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	if model, exists := s.models[id]; exists {
 		return model, nil
 	}
@@ -124,6 +134,9 @@ func (s *Store) GetModel(ctx context.Context, id ulid.ULID) (*models.Model, erro
 }
 
 func (s *Store) ListModels(ctx context.Context, prevPage *models.ULIDCursor) (*models.ModelPage, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	out := &models.ModelPage{}
 	in := make(map[ulid.ULID]Sortable, len(s.models))
 	for id, model := range s.models {
@@ -143,6 +156,9 @@ func (s *Store) ListModels(ctx context.Context, prevPage *models.ULIDCursor) (*m
 }
 
 func (s *Store) UpdateModel(ctx context.Context, model *models.Model) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if model == nil {
 		return nil
 	}
@@ -154,6 +170,9 @@ func (s *Store) UpdateModel(ctx context.Context, model *models.Model) error {
 }
 
 func (s *Store) DeleteModel(ctx context.Context, id ulid.ULID) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if _, exists := s.models[id]; !exists {
 		return errors.ErrNotFound
 	}
@@ -162,6 +181,9 @@ func (s *Store) DeleteModel(ctx context.Context, id ulid.ULID) error {
 }
 
 func (s *Store) CreateExperiment(ctx context.Context, experiment *models.Experiment) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if experiment == nil {
 		return nil
 	}
@@ -171,6 +193,9 @@ func (s *Store) CreateExperiment(ctx context.Context, experiment *models.Experim
 }
 
 func (s *Store) GetExperiment(ctx context.Context, id ulid.ULID) (*models.Experiment, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	if experiment, exists := s.experiments[id]; exists {
 		return experiment, nil
 	}
@@ -178,6 +203,9 @@ func (s *Store) GetExperiment(ctx context.Context, id ulid.ULID) (*models.Experi
 }
 
 func (s *Store) UpdateExperiment(ctx context.Context, experiment *models.Experiment) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if experiment == nil {
 		return nil
 	}
@@ -189,6 +217,9 @@ func (s *Store) UpdateExperiment(ctx context.Context, experiment *models.Experim
 }
 
 func (s *Store) ListExperiments(ctx context.Context) ([]*models.Experiment, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	experiments := make([]*models.Experiment, 0, len(s.experiments))
 	for _, experiment := range s.experiments {
 		experiments = append(experiments, experiment)
@@ -197,6 +228,9 @@ func (s *Store) ListExperiments(ctx context.Context) ([]*models.Experiment, erro
 }
 
 func (s *Store) DeleteExperiment(ctx context.Context, id ulid.ULID) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if _, exists := s.experiments[id]; !exists {
 		return errors.ErrNotFound
 	}
@@ -205,6 +239,9 @@ func (s *Store) DeleteExperiment(ctx context.Context, id ulid.ULID) error {
 }
 
 func (s *Store) CreateTask(ctx context.Context, task *models.Task) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if task == nil {
 		return nil
 	}
@@ -220,6 +257,9 @@ func (s *Store) CreateTask(ctx context.Context, task *models.Task) error {
 }
 
 func (s *Store) GetTask(ctx context.Context, id ulid.ULID) (*models.Task, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	if task, exists := s.tasks[id]; exists {
 		return task, nil
 	}
@@ -227,6 +267,9 @@ func (s *Store) GetTask(ctx context.Context, id ulid.ULID) (*models.Task, error)
 }
 
 func (s *Store) UpdateTask(ctx context.Context, task *models.Task) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if task == nil {
 		return nil
 	}
@@ -238,6 +281,9 @@ func (s *Store) UpdateTask(ctx context.Context, task *models.Task) error {
 }
 
 func (s *Store) ListTasks(ctx context.Context, experimentID ulid.ULID) ([]*models.Task, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	tasks := make([]*models.Task, 0, len(s.tasks))
 	for _, task := range s.tasks {
 		if task.ExperimentID.Compare(experimentID) == 0 {
@@ -254,6 +300,9 @@ func (s *Store) ListTasks(ctx context.Context, experimentID ulid.ULID) ([]*model
 }
 
 func (s *Store) DeleteTask(ctx context.Context, id ulid.ULID) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if _, exists := s.tasks[id]; !exists {
 		return errors.ErrNotFound
 	}
@@ -262,6 +311,9 @@ func (s *Store) DeleteTask(ctx context.Context, id ulid.ULID) error {
 }
 
 func (s *Store) CreateTestCase(ctx context.Context, testCase *models.TestCase) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if testCase == nil {
 		return nil
 	}
@@ -271,6 +323,9 @@ func (s *Store) CreateTestCase(ctx context.Context, testCase *models.TestCase) e
 }
 
 func (s *Store) GetTestCase(ctx context.Context, id ulid.ULID) (*models.TestCase, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	if testCase, exists := s.testCases[id]; exists {
 		return testCase, nil
 	}
@@ -278,6 +333,9 @@ func (s *Store) GetTestCase(ctx context.Context, id ulid.ULID) (*models.TestCase
 }
 
 func (s *Store) UpdateTestCase(ctx context.Context, testCase *models.TestCase) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if testCase == nil {
 		return nil
 	}
@@ -289,6 +347,9 @@ func (s *Store) UpdateTestCase(ctx context.Context, testCase *models.TestCase) e
 }
 
 func (s *Store) ListTestCases(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (*models.TestCasePage, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	out := &models.TestCasePage{}
 	in := make(map[ulid.ULID]Sortable, len(s.models))
 	for id, tc := range s.testCases {
@@ -310,6 +371,9 @@ func (s *Store) ListTestCases(ctx context.Context, taskID ulid.ULID, prevPage *m
 }
 
 func (s *Store) DeleteTestCase(ctx context.Context, id ulid.ULID) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if _, exists := s.testCases[id]; !exists {
 		return errors.ErrNotFound
 	}
@@ -318,6 +382,9 @@ func (s *Store) DeleteTestCase(ctx context.Context, id ulid.ULID) error {
 }
 
 func (s *Store) CreatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if template == nil {
 		return nil
 	}
@@ -327,6 +394,9 @@ func (s *Store) CreatePromptTemplate(ctx context.Context, template *models.Promp
 }
 
 func (s *Store) GetPromptTemplate(ctx context.Context, id ulid.ULID) (*models.PromptTemplate, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	if template, exists := s.promptTemplates[id]; exists {
 		return template, nil
 	}
@@ -334,6 +404,9 @@ func (s *Store) GetPromptTemplate(ctx context.Context, id ulid.ULID) (*models.Pr
 }
 
 func (s *Store) UpdatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if template == nil {
 		return nil
 	}
@@ -345,6 +418,9 @@ func (s *Store) UpdatePromptTemplate(ctx context.Context, template *models.Promp
 }
 
 func (s *Store) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (out *models.PromptTemplatePage, err error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	out = &models.PromptTemplatePage{}
 	in := make(map[ulid.ULID]Sortable, len(s.promptTemplates))
 	for id, template := range s.promptTemplates {
@@ -366,6 +442,9 @@ func (s *Store) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, prevP
 }
 
 func (s *Store) DeletePromptTemplate(ctx context.Context, id ulid.ULID) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if _, exists := s.promptTemplates[id]; !exists {
 		return errors.ErrNotFound
 	}
@@ -374,6 +453,9 @@ func (s *Store) DeletePromptTemplate(ctx context.Context, id ulid.ULID) error {
 }
 
 func (s *Store) CreateMetric(ctx context.Context, metric *models.Metric) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if metric == nil {
 		return nil
 	}
@@ -383,6 +465,9 @@ func (s *Store) CreateMetric(ctx context.Context, metric *models.Metric) error {
 }
 
 func (s *Store) GetMetric(ctx context.Context, id ulid.ULID) (*models.Metric, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	if metric, exists := s.metrics[id]; exists {
 		return metric, nil
 	}
@@ -390,6 +475,9 @@ func (s *Store) GetMetric(ctx context.Context, id ulid.ULID) (*models.Metric, er
 }
 
 func (s *Store) UpdateMetric(ctx context.Context, metric *models.Metric) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if metric == nil {
 		return nil
 	}
@@ -401,6 +489,9 @@ func (s *Store) UpdateMetric(ctx context.Context, metric *models.Metric) error {
 }
 
 func (s *Store) ListMetrics(ctx context.Context, task *models.Task) error {
+	s.RLock()
+	defer s.RUnlock()
+
 	if task == nil {
 		return errors.ErrNotFound
 	}
@@ -415,6 +506,9 @@ func (s *Store) ListMetrics(ctx context.Context, task *models.Task) error {
 }
 
 func (s *Store) DeleteMetric(ctx context.Context, id ulid.ULID) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if _, exists := s.metrics[id]; !exists {
 		return errors.ErrNotFound
 	}
@@ -423,11 +517,18 @@ func (s *Store) DeleteMetric(ctx context.Context, id ulid.ULID) error {
 }
 
 func (s *Store) CreateRun(ctx context.Context, run *models.Run) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if run == nil {
 		return nil
 	}
 	run.ID = ulid.Make()
-	s.runs[run.ID] = run
+
+	// Create a new pointer to avoid race conditions in tests
+	data := *run
+	runCopy := &data
+	s.runs[run.ID] = runCopy
 
 	// Create model results for the run
 	results, err := run.Results()
@@ -437,7 +538,7 @@ func (s *Store) CreateRun(ctx context.Context, run *models.Run) error {
 
 	for _, result := range results {
 		result.ID = ulid.Make()
-		result.SetRun(run)
+		result.SetRun(runCopy)
 		s.modelResults[result.ID] = result
 	}
 
@@ -445,6 +546,9 @@ func (s *Store) CreateRun(ctx context.Context, run *models.Run) error {
 }
 
 func (s *Store) GetRun(ctx context.Context, id ulid.ULID) (*models.Run, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	if run, exists := s.runs[id]; exists {
 		return run, nil
 	}
@@ -452,6 +556,9 @@ func (s *Store) GetRun(ctx context.Context, id ulid.ULID) (*models.Run, error) {
 }
 
 func (s *Store) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	if s.OnGetRunArtifacts != nil {
 		return s.OnGetRunArtifacts(ctx, taskID, modelIDs, promptTemplateIDs)
 	}
@@ -460,6 +567,9 @@ func (s *Store) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs 
 }
 
 func (s *Store) ListRuns(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (*models.RunPage, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	out := &models.RunPage{}
 	in := make(map[ulid.ULID]Sortable, len(s.runs))
 	for id, run := range s.runs {
@@ -480,6 +590,9 @@ func (s *Store) ListRuns(ctx context.Context, taskID ulid.ULID, prevPage *models
 }
 
 func (s *Store) ListActiveRuns(ctx context.Context) ([]*models.Run, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	runs := make([]*models.Run, 0, len(s.runs))
 	for _, run := range s.runs {
 		if run.Status == enum.TaskStatusRunning {
@@ -490,6 +603,9 @@ func (s *Store) ListActiveRuns(ctx context.Context) ([]*models.Run, error) {
 }
 
 func (s *Store) UpdateRun(ctx context.Context, run *models.Run) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if run == nil {
 		return nil
 	}
@@ -501,6 +617,9 @@ func (s *Store) UpdateRun(ctx context.Context, run *models.Run) error {
 }
 
 func (s *Store) DeleteRun(ctx context.Context, id ulid.ULID) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if _, exists := s.runs[id]; !exists {
 		return errors.ErrNotFound
 	}
@@ -509,6 +628,9 @@ func (s *Store) DeleteRun(ctx context.Context, id ulid.ULID) error {
 }
 
 func (s *Store) CreateModelResult(ctx context.Context, result *models.ModelResult) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if result == nil {
 		return nil
 	}
@@ -518,6 +640,9 @@ func (s *Store) CreateModelResult(ctx context.Context, result *models.ModelResul
 }
 
 func (s *Store) GetModelResult(ctx context.Context, id ulid.ULID) (*models.ModelResult, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	if result, exists := s.modelResults[id]; exists {
 		return result, nil
 	}
@@ -525,6 +650,9 @@ func (s *Store) GetModelResult(ctx context.Context, id ulid.ULID) (*models.Model
 }
 
 func (s *Store) ListModelResults(ctx context.Context, runID, classID ulid.ULID, prevPage *models.ULIDCursor) (*models.ModelResultPage, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	out := &models.ModelResultPage{}
 	in := make(map[ulid.ULID]Sortable, len(s.modelResults))
 	for id, result := range s.modelResults {
@@ -548,6 +676,9 @@ func (s *Store) ListModelResults(ctx context.Context, runID, classID ulid.ULID, 
 }
 
 func (s *Store) ListRunningModelResults(ctx context.Context) ([]*models.ModelResult, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	modelResults := make([]*models.ModelResult, 0, len(s.modelResults))
 	for _, result := range s.modelResults {
 		if result.Status == enum.TaskStatusRunning {
@@ -558,6 +689,9 @@ func (s *Store) ListRunningModelResults(ctx context.Context) ([]*models.ModelRes
 }
 
 func (s *Store) UpdateModelResult(ctx context.Context, result *models.ModelResult) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if result == nil {
 		return nil
 	}
@@ -569,6 +703,9 @@ func (s *Store) UpdateModelResult(ctx context.Context, result *models.ModelResul
 }
 
 func (s *Store) DeleteModelResult(ctx context.Context, id ulid.ULID) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if _, exists := s.modelResults[id]; !exists {
 		return errors.ErrNotFound
 	}
@@ -577,6 +714,9 @@ func (s *Store) DeleteModelResult(ctx context.Context, id ulid.ULID) error {
 }
 
 func (s *Store) ListTaskTemplates(ctx context.Context, prevPage *models.ULIDCursor) (*models.TaskTemplatePage, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	out := &models.TaskTemplatePage{}
 	in := make(map[ulid.ULID]Sortable, len(s.taskTemplates))
 	for id, template := range s.taskTemplates {
@@ -596,6 +736,9 @@ func (s *Store) ListTaskTemplates(ctx context.Context, prevPage *models.ULIDCurs
 }
 
 func (s *Store) GetTaskTemplate(ctx context.Context, id ulid.ULID) (*models.TaskTemplate, error) {
+	s.RLock()
+	defer s.RUnlock()
+
 	if template, exists := s.taskTemplates[id]; exists {
 		return template, nil
 	}
@@ -603,6 +746,9 @@ func (s *Store) GetTaskTemplate(ctx context.Context, id ulid.ULID) (*models.Task
 }
 
 func (s *Store) CreateTaskTemplate(ctx context.Context, template *models.TaskTemplate) error {
+	s.Lock()
+	defer s.Unlock()
+
 	if template == nil {
 		return nil
 	}

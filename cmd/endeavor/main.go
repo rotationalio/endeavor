@@ -11,9 +11,6 @@ import (
 	"github.com/rotationalio/endeavor/pkg"
 	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/rotationalio/endeavor/pkg/enum"
-	"github.com/rotationalio/endeavor/pkg/store/kv"
-	"github.com/rotationalio/endeavor/pkg/store/sql"
-	"github.com/rotationalio/endeavor/pkg/tasks"
 	"github.com/rotationalio/endeavor/pkg/web"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/urfave/cli/v2"
@@ -113,24 +110,8 @@ func serve(c *cli.Context) (err error) {
 		return cli.Exit(err, 1)
 	}
 
-	var db sql.Store
-	if db, err = sql.Open(conf.DatabaseURL); err != nil {
-		return cli.Exit(err, 1)
-	}
-	defer db.Close()
-
-	var docs kv.Store
-	if docs, err = kv.Open(conf.DocumentsURL); err != nil {
-		return cli.Exit(err, 1)
-	}
-
-	var tc tasks.AsyncTaskClient
-	if tc, err = tasks.New(conf.Tasks); err != nil {
-		return cli.Exit(err, 1)
-	}
-
-	srv, err := web.New(conf, db, docs, tc)
-	if err != nil {
+	var srv *web.Server
+	if srv, err = web.New(conf); err != nil {
 		return cli.Exit(err, 1)
 	}
 

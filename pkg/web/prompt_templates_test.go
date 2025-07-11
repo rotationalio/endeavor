@@ -172,7 +172,7 @@ func (s *serverTestSuite) TestCreatePromptTemplate() {
 		require.Len(t, rep.Messages, 2, "created prompt template should have two messages")
 
 		// Prompt template should be created in the store
-		template, err := s.store.GetPromptTemplate(ctx, rep.ID)
+		template, err := s.getMockStore().GetPromptTemplate(ctx, rep.ID)
 		require.NoError(t, err, "could not get created prompt template from store")
 		require.Equal(t, rep.ID, template.ID, "prompt template ID should match")
 		require.Len(t, template.Messages, 2, "prompt template messages should match")
@@ -301,7 +301,7 @@ func (s *serverTestSuite) TestUpdatePromptTemplate() {
 		require.Len(t, rep.Messages, 1, "should only be one message in the updated prompt template")
 
 		// Verify the update in the store
-		storedTemplate, err := s.store.GetPromptTemplate(ctx, template.ID)
+		storedTemplate, err := s.getMockStore().GetPromptTemplate(ctx, template.ID)
 		require.NoError(t, err, "could not get updated prompt template from store")
 		require.Equal(t, template.ID, storedTemplate.ID, "prompt template ID should match")
 		require.Len(t, storedTemplate.Messages, 1, "should only be one message in the updated prompt template")
@@ -344,7 +344,7 @@ func (s *serverTestSuite) TestDeletePromptTemplate() {
 		require.NoError(t, err, "could not delete prompt template")
 
 		// Verify the deletion in the store
-		_, err = s.store.GetPromptTemplate(ctx, template.ID)
+		_, err = s.getMockStore().GetPromptTemplate(ctx, template.ID)
 		require.Error(t, err, "should return an error for deleted prompt template")
 	})
 

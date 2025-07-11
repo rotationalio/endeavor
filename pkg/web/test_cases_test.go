@@ -166,7 +166,7 @@ func (s *serverTestSuite) TestCreateTestCase() {
 		require.Equal(t, request.OutputType, rep.OutputType, "expected test case output type to match")
 
 		// Test case should be created in the store
-		tc, err := s.store.GetTestCase(ctx, rep.ID)
+		tc, err := s.getMockStore().GetTestCase(ctx, rep.ID)
 		require.NoError(t, err, "could not retrieve created test case from store")
 		require.Equal(t, rep.ID, tc.ID, "retrieved test case ID should match created test case ID")
 		require.Equal(t, request.Inputs["input1"].Value, tc.Inputs["input1"].Value, "retrieved test case input1 should match created test case input1")
@@ -283,7 +283,7 @@ func (s *serverTestSuite) TestUpdateTestCase() {
 		require.Equal(t, update.OutputType, rep.OutputType, "expected updated output type to match")
 
 		// Verify the test case was updated in the store
-		tc, err := s.store.GetTestCase(ctx, testCase.ID)
+		tc, err := s.getMockStore().GetTestCase(ctx, testCase.ID)
 		require.NoError(t, err, "could not retrieve updated test case from store")
 		require.Equal(t, testCase.ID, tc.ID, "retrieved test case ID should match updated test case ID")
 		require.Equal(t, update.Inputs["input1"].Value, tc.Inputs["input1"].Value, "retrieved test case input1 should match updated input1")
@@ -336,7 +336,7 @@ func (s *serverTestSuite) TestDeleteTestCase() {
 		require.NoError(t, err, "could not delete test case")
 
 		// Verify the test case was deleted from the store
-		_, err = s.store.GetTestCase(ctx, testCase.ID)
+		_, err = s.getMockStore().GetTestCase(ctx, testCase.ID)
 		require.Error(t, err, "expected error when retrieving deleted test case")
 	})
 
