@@ -4,17 +4,22 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/endeavor/pkg/enum"
+	utilerr "github.com/rotationalio/endeavor/pkg/errors"
+	"github.com/rotationalio/endeavor/pkg/inference"
+	"github.com/rotationalio/endeavor/pkg/inference/ai"
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/kv/txn"
 	"github.com/rotationalio/endeavor/pkg/store/models"
-	"github.com/rotationalio/endeavor/pkg/tasks/messages"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/rotationalio/endeavor/pkg/web/htmx"
 	"github.com/rotationalio/endeavor/pkg/web/scene"
+	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/radish"
 )
 
 func (s *Server) ListRuns(c *gin.Context) {
@@ -100,7 +105,7 @@ func (s *Server) CreateRun(c *gin.Context) {
 		return
 	}
 
-	// Create the async tasks
+	// Create the run and all dependencies in the store
 	var run *models.Run
 	if run, err = s.createRun(ctx, taskID, in); err != nil {
 		switch {
@@ -108,22 +113,12 @@ func (s *Server) CreateRun(c *gin.Context) {
 			c.JSON(http.StatusNotFound, api.Error("resource not found"))
 		case errors.Is(err, ErrNoTestCases):
 			c.JSON(http.StatusPreconditionFailed, api.Error("no test cases found for this task"))
+		case errors.Is(err, dberr.ErrAlreadyExists):
+			c.JSON(http.StatusConflict, api.Error("run already exists"))
 		default:
 			c.Error(err)
 			c.JSON(http.StatusInternalServerError, api.Error("could not process create run request"))
 		}
-		return
-	}
-
-	// Create the run in the store
-	if err = s.store.CreateRun(ctx, run); err != nil {
-		if errors.Is(err, dberr.ErrAlreadyExists) {
-			c.JSON(http.StatusConflict, api.Error("run already exists"))
-			return
-		}
-
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not create run"))
 		return
 	}
 
@@ -202,6 +197,10 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 		}
 	}
 
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+
 	type ClassParams struct {
 		m int
 		t int
@@ -246,36 +245,137 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 		}
 	}
 
-	// Now that all the prompts are rendered we can spawn all the async tasks
-	// TODO: This can be done in a goroutine with proper error handling
-	for _, result := range results {
-		var llm *models.Model
-		if llm, err = result.Model(); err != nil {
-			return nil, err
-		}
-
-		// Spawn the async task
-		message := &messages.GenerateTextMessage{
-			Provider:        llm.Provider,
-			Model:           llm.Name,
-			ModelParameters: result.ModelParams,
-			Messages:        result.RenderedPrompt,
-		}
-		if llm.Endpoint.Valid {
-			message.ProviderURL = llm.Endpoint.String
-		}
-		if result.AsyncTaskID, err = s.tasks.DelayKwargs(message); err != nil {
-			return nil, err
-		}
-	}
-
-	// Create the run to store in the database
+	// Now that all the prompts are rendered, create the run with the model results.
 	run = &models.Run{
 		TaskID: taskID,
 		Status: enum.TaskStatusRunning,
 	}
 	run.SetResults(results)
+	if err = s.store.CreateRun(ctx, run); err != nil {
+		return nil, err
+	}
+
+	// Queue the inference tasks for the run in the background
+	if err = s.runInference(results); err != nil {
+		return nil, err
+	}
+
+	// Ensure that the run status is updated after all inference tasks are queued
+	s.tasks.Queue(radish.TaskFunc(func(ctx context.Context) (err error) {
+		if err = s.updateRunStatus(ctx, run.ID); err != nil {
+			log.Error().Err(err).Str("run_id", run.ID.String()).
+				Msg("error updating run status")
+			return err
+		}
+
+		// If we are still waiting for model results then retry the task
+		if run.Status == enum.TaskStatusRunning {
+			return errors.New("run is still active")
+		}
+
+		return nil
+	}), radish.WithRetries(1024), radish.WithBackOff(radish.NewConstantBackOff(5*time.Second)))
+
 	return run, nil
+}
+
+// This function queues the inference tasks for each model result in the run. This
+// should be done in a goroutine so that it does not block API requests.
+func (s *Server) runInference(results []*models.ModelResult) (err error) {
+	// Spawn inference tasks for each model result
+	// Retry up to 3 times with exponential backoff
+	for _, result := range results {
+		s.tasks.Queue(radish.TaskFunc(func(ctx context.Context) (err error) {
+			if err = s.doInference(ctx, result); err != nil {
+				switch {
+				case utilerr.In(err, inference.ErrModelNotFound, inference.ErrBadRequest, inference.ErrUnauthorized, inference.ErrInsufficientBalance, inference.ErrNotSupported):
+					// These errors require manual intervention so they should not be
+					// retried automatically.
+					log.Error().Err(err).Str("model_result_id", result.ID.String()).
+						Msg("error performing inference")
+					result.Status = enum.TaskStatusFailed
+				default:
+					// Assume all other errors are transient and can be retried.
+					// TODO: If retries are exceeded then tasks should be marked as
+					// failed.
+					log.Warn().Err(err).Str("model_result_id", result.ID.String()).
+						Msg("error performing inference, retrying")
+					return err
+				}
+			} else {
+				result.Status = enum.TaskStatusCompleted
+			}
+
+			// Update the model result in the store
+			if err = s.store.UpdateModelResult(ctx, result); err != nil {
+				log.Error().Err(err).Str("model_result_id", result.ID.String()).
+					Msg("error updating model result after inference")
+				return err
+			}
+
+			return nil
+		}), radish.WithRetries(3), radish.WithBackOff(radish.NewExponentialBackOff()))
+	}
+
+	return nil
+}
+
+// Perform inference for a single model result and store the results on the model.
+func (s *Server) doInference(ctx context.Context, result *models.ModelResult) (err error) {
+	var llm *models.Model
+	if llm, err = result.Model(); err != nil {
+		return err
+	}
+
+	// Do the inference
+	var response *ai.ChatResponse
+	if response, err = s.inference.ChatComplete(ctx, llm.Name, result.RenderedPrompt, result.ModelParams); err != nil {
+		return err
+	}
+
+	if len(response.Choices) == 0 {
+		return inference.ErrNoCompletions
+	}
+
+	// TODO: We can capture multiple generations here
+	result.Output = models.NullString(response.Choices[0].Message.Content)
+	result.InputTokens = models.NullInt64(response.Usage.InputTokens)
+	result.OutputTokens = models.NullInt64(response.Usage.OutputTokens)
+	result.TotalTokens = models.NullInt64(response.Usage.TotalTokens)
+	result.InferenceStart = models.NullTime(response.Usage.InferenceStart)
+	result.InferenceEnd = models.NullTime(response.Usage.InferenceEnd)
+	result.APICost = models.NullFloat64(response.Usage.APICost)
+	result.EnergyCost = models.NullFloat64(response.Usage.EnergyCost)
+	return nil
+}
+
+// Update the status of a run based on the model results.
+func (s *Server) updateRunStatus(ctx context.Context, id ulid.ULID) (err error) {
+	// Get the latest version from the store
+	var run *models.Run
+	if run, err = s.store.GetRun(ctx, id); err != nil {
+		return err
+	}
+
+	var results []*models.ModelResult
+	if results, err = run.Results(); err != nil {
+		return err
+	}
+
+	// Check the status of each model result and update the run status accordingly
+	var numActive int
+	for _, result := range results {
+		if result.Status == enum.TaskStatusRunning {
+			numActive++
+		}
+	}
+
+	if numActive == 0 {
+		run.Status = enum.TaskStatusCompleted
+	} else {
+		run.Status = enum.TaskStatusRunning
+	}
+	return s.store.UpdateRun(ctx, run)
 }
 
 func (s *Server) GetRun(c *gin.Context) {

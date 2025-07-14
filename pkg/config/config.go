@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/confire"
 	"github.com/rs/zerolog"
+	"go.rtnl.ai/x/radish"
 )
 
 // All environment variables will have this prefix unless otherwise defined in struct
@@ -18,14 +19,15 @@ const Prefix = "endeavor"
 // Config contains all of the configuration parameters for the Endeavor server which
 // are loaded from the environment and should be validated before use.
 type Config struct {
-	Maintenance  bool          `default:"false" desc:"if true, the server will start in maintenance mode"`
-	Mode         string        `default:"release" desc:"specify the mode of the server (release, debug, testing)"`
-	LogLevel     zerolog.Level `split_words:"true" default:"info" desc:"specify the verbosity of logging (trace, debug, info, warn, error, fatal panic)"`
-	ConsoleLog   bool          `split_words:"true" default:"false" desc:"if true logs colorized human readable output instead of json"`
-	DatabaseURL  string        `split_words:"true" default:"sqlite3:///endeavor.db" desc:"dsn containing backend database configuration"`
-	DocumentsURL string        `split_words:"true" default:"clover:///documents.db" desc:"dsn containing backend database configuration for documents"`
-	Web          WebConfig     `desc:"configuration for the web server"`
-	Tasks        TaskConfig    `desc:"configuration for the task queue"`
+	Maintenance  bool            `default:"false" desc:"if true, the server will start in maintenance mode"`
+	Mode         string          `default:"release" desc:"specify the mode of the server (release, debug, testing)"`
+	LogLevel     zerolog.Level   `split_words:"true" default:"info" desc:"specify the verbosity of logging (trace, debug, info, warn, error, fatal panic)"`
+	ConsoleLog   bool            `split_words:"true" default:"false" desc:"if true logs colorized human readable output instead of json"`
+	DatabaseURL  string          `split_words:"true" default:"sqlite3:///endeavor.db" desc:"dsn containing backend database configuration"`
+	DocumentsURL string          `split_words:"true" default:"clover:///documents.db" desc:"dsn containing backend database configuration for documents"`
+	Web          WebConfig       `desc:"configuration for the web server"`
+	Inference    InferenceConfig `split_words:"true" desc:"configuration for the inference client"`
+	Radish       RadishConfig    `split_words:"true" desc:"configuration for the radish async task client"`
 	processed    bool
 }
 
@@ -51,6 +53,18 @@ type AuthConfig struct {
 	AccessTokenTTL  time.Duration     `split_words:"true" default:"1h" desc:"the amount of time before an access token expires"`
 	RefreshTokenTTL time.Duration     `split_words:"true" default:"2h" desc:"the amount of time before a refresh token expires"`
 	TokenOverlap    time.Duration     `split_words:"true" default:"-15m" desc:"the amount of overlap between the access and refresh token"`
+}
+
+// InferenceConfig specifies the configuration for the inference client
+type InferenceConfig struct {
+	EndpointURL string `split_words:"true" default:"http://localhost:8002" desc:"the url of the inference endpoint"`
+	APIKey      string `split_words:"true" default:"apikey" desc:"the api key to use for the inference client, if required"`
+}
+
+// RadishConfig specifies the configuration for the async task client
+type RadishConfig struct {
+	Workers   int `split_words:"true" default:"4" desc:"the number of workers to use for the task queue"`
+	QueueSize int `split_words:"true" default:"64" desc:"the size of the task queue"`
 }
 
 // TaskConfig specifies the configuration for the asynchronous task queue
@@ -115,6 +129,32 @@ func (c WebConfig) Validate() (err error) {
 	}
 
 	return nil
+}
+
+func (c InferenceConfig) Validate() (err error) {
+	if c.EndpointURL == "" {
+		return errors.New("invalid configuration: endpoint url is required")
+	}
+
+	return nil
+}
+
+func (c RadishConfig) Validate() (err error) {
+	if c.Workers < 1 {
+		return errors.New("invalid configuration: number of workers must be greater than 0")
+	}
+
+	if c.QueueSize < 0 {
+		return errors.New("invalid configuration: queue size must be greater than or equal to 0")
+	}
+
+	return nil
+}
+
+func (c RadishConfig) Options() (opts []radish.Option) {
+	opts = append(opts, radish.WithWorkers(c.Workers))
+	opts = append(opts, radish.WithQueueSize(c.QueueSize))
+	return opts
 }
 
 func (c TaskConfig) Validate() (err error) {

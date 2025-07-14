@@ -3,21 +3,14 @@ package web_test
 import (
 	"net/http"
 	"testing"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/endeavor/pkg/config"
-	"github.com/rotationalio/endeavor/pkg/store/kv"
-	"github.com/rotationalio/endeavor/pkg/store/sql"
-	"github.com/rotationalio/endeavor/pkg/tasks"
 	"github.com/rotationalio/endeavor/pkg/web"
 	"github.com/stretchr/testify/require"
 )
 
 func TestServerEnabled(t *testing.T) {
-	s, _ := sql.Open("mock:///")
-	d, _ := kv.Open("mock:///")
-
 	t.Run("TestAPIEnabled", func(t *testing.T) {
 		// Test case when API is enabled
 		conf := config.Config{
@@ -29,20 +22,20 @@ func TestServerEnabled(t *testing.T) {
 				BindAddr:   ":8080",
 				Origin:     "http://localhost:8080",
 			},
-			Tasks: config.TaskConfig{
-				AppName:      "endeavor",
-				BrokerURL:    "mock://",
-				BackendURL:   "mock://",
-				NumWorkers:   1,
-				TaskInterval: 100 * time.Millisecond,
+			DatabaseURL:  "mock:///",
+			DocumentsURL: "mock:///",
+			Inference: config.InferenceConfig{
+				EndpointURL: "mock://",
+				APIKey:      "apikey",
+			},
+			Radish: config.RadishConfig{
+				Workers:   2,
+				QueueSize: 10,
 			},
 		}
 		require.NoError(t, conf.Validate(), "config should be valid")
 
-		tc, err := tasks.New(conf.Tasks)
-		require.NoError(t, err, "could not create task client")
-
-		server, err := web.New(conf, s, d, tc)
+		server, err := web.New(conf)
 		require.NoError(t, err, "could not create web server")
 
 		err = server.Serve(nil)

@@ -396,7 +396,7 @@ func (s *serverTestSuite) TestDeleteTask() {
 		require.NoError(t, err, "could not delete task")
 
 		// Verify the task was deleted
-		_, err = s.store.GetTask(ctx, taskID)
+		_, err = s.getMockStore().GetTask(ctx, taskID)
 		require.Error(t, err, "should return an error when getting deleted task")
 	})
 

@@ -148,8 +148,8 @@ func (s *Store) GetModelResult(ctx context.Context, id ulid.ULID) (out *models.M
 }
 
 const createModelResultSQL = `
-INSERT INTO model_results (id, run_id, model_id, test_case_id, prompt_template_id, class_id, async_task_id, status, model_parameters, rendered_prompt, output, created, modified)
-VALUES (:id, :run_id, :model_id, :test_case_id, :prompt_template_id, :class_id, :async_task_id, :status, :model_parameters, :rendered_prompt, :output, :created, :modified)
+INSERT INTO model_results (id, run_id, model_id, test_case_id, prompt_template_id, class_id, async_task_id, status, model_parameters, rendered_prompt, output, created, modified, input_tokens, output_tokens, total_tokens, inference_start, inference_end, api_cost, energy_cost)
+VALUES (:id, :run_id, :model_id, :test_case_id, :prompt_template_id, :class_id, :async_task_id, :status, :model_parameters, :rendered_prompt, :output, :created, :modified, :input_tokens, :output_tokens, :total_tokens, :inference_start, :inference_end, :api_cost, :energy_cost)
 `
 
 func createModelResult(tx *sql.Tx, result *models.ModelResult) (err error) {
@@ -175,7 +175,7 @@ func (s *Store) CreateModelResult(ctx context.Context, result *models.ModelResul
 
 const updateModelResultSQL = `
 UPDATE model_results
-SET status = :status, output = :output, modified = :modified
+SET status = :status, output = :output, input_tokens = :input_tokens, output_tokens = :output_tokens, total_tokens = :total_tokens, inference_start = :inference_start, inference_end = :inference_end, api_cost = :api_cost, energy_cost = :energy_cost, modified = :modified
 WHERE id = :id
 `
 

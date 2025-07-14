@@ -37,3 +37,18 @@ func NullString(s string) sql.NullString {
 	}
 	return sql.NullString{String: s, Valid: true}
 }
+
+// Convert an int64 into a sql.NullInt64 for database storage.
+func NullInt64(i int64) sql.NullInt64 {
+	return sql.NullInt64{Int64: i, Valid: true}
+}
+
+// Convert a float64 into a sql.NullFloat64 for database storage.
+func NullFloat64(f float64) sql.NullFloat64 {
+	return sql.NullFloat64{Float64: f, Valid: true}
+}
+
+// Convert a time.Time into a sql.NullTime for database storage.
+func NullTime(t time.Time) sql.NullTime {
+	return sql.NullTime{Time: t, Valid: true}
+}

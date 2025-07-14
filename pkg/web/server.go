@@ -11,9 +11,10 @@ import (
 	"time"
 
 	"github.com/rotationalio/endeavor/pkg/config"
+	"github.com/rotationalio/endeavor/pkg/inference"
 	"github.com/rotationalio/endeavor/pkg/store/kv"
 	"github.com/rotationalio/endeavor/pkg/store/sql"
-	"github.com/rotationalio/endeavor/pkg/tasks"
+	"go.rtnl.ai/x/radish"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog/log"
@@ -27,9 +28,8 @@ type Server struct {
 	documents kv.Store
 	srv       *http.Server
 	router    *gin.Engine
-	tasks     tasks.AsyncTaskClient
-	tasksWg   *sync.WaitGroup
-	stopTasks chan struct{}
+	inference inference.InferenceClient
+	tasks     *radish.TaskManager
 	url       *url.URL
 	started   time.Time
 	healthy   bool
@@ -57,12 +57,12 @@ func (s *Server) Serve(errc chan<- error) (err error) {
 	s.SetStatus(true, true)
 	s.started = time.Now()
 
-	// Start the async task manager
-	s.StartTaskManager()
+	// Start the task manager
+	s.tasks.Start()
 
 	// Listen for HTTP requests and handle them.
 	go func() {
-		defer s.StopTaskManager()
+		defer s.StopTasks()
 
 		// Make sure we don't use the external err to avoid data races.
 		if serr := s.serve(sock); !errors.Is(serr, http.ErrServerClosed) {
@@ -74,6 +74,46 @@ func (s *Server) Serve(errc chan<- error) (err error) {
 		Str("url", s.URL()).
 		Msg("endeavor server started")
 	return nil
+}
+
+func (s *Server) GetStore() sql.Store {
+	if s.conf.Mode == gin.TestMode {
+		return s.store
+	}
+	return nil
+}
+
+func (s *Server) GetDocuments() kv.Store {
+	if s.conf.Mode == gin.TestMode {
+		return s.documents
+	}
+	return nil
+}
+
+func (s *Server) GetInference() inference.InferenceClient {
+	if s.conf.Mode == gin.TestMode {
+		return s.inference
+	}
+	return nil
+}
+
+func (s *Server) ResetTasks() (err error) {
+	if s.conf.Mode == gin.TestMode && s.tasks != nil {
+		s.StopTasks()
+
+		if s.tasks, err = radish.New(s.conf.Radish.Options()...); err != nil {
+			return err
+		}
+
+		s.tasks.Start()
+	}
+	return nil
+}
+
+func (s *Server) StopTasks() {
+	if s.conf.Mode == gin.TestMode && s.tasks != nil {
+		s.tasks.Stop()
+	}
 }
 
 // ServeTLS if a tls configuration is provided, otherwise Serve.
