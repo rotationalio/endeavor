@@ -113,6 +113,8 @@ func (s *Server) GetExperiment(c *gin.Context) {
 		return
 	}
 
+	modal := c.Query("modal")
+
 	// Fetch the experiment from the store
 	if experiment, err = s.store.GetExperiment(c.Request.Context(), id); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
@@ -122,6 +124,11 @@ func (s *Server) GetExperiment(c *gin.Context) {
 
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not get experiment"))
+		return
+	}
+
+	if modal != "" && modal == "delete" {
+		s.DeleteModalView(c, "experiment", experiment.Name, "/v1/experiments/"+id.String())
 		return
 	}
 

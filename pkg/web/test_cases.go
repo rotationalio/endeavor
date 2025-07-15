@@ -139,6 +139,8 @@ func (s *Server) GetTestCase(c *gin.Context) {
 		return
 	}
 
+	modal := c.Query("modal")
+
 	// Fetch the test case from the store
 	if testCase, err = s.store.GetTestCase(c.Request.Context(), id); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
@@ -148,6 +150,11 @@ func (s *Server) GetTestCase(c *gin.Context) {
 
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve test case"))
+		return
+	}
+
+	if modal != "" && modal == "delete" {
+		s.DeleteModalView(c, "test case", testCase.ID.String(), "/v1/testcases/"+id.String())
 		return
 	}
 
