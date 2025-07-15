@@ -154,7 +154,7 @@ func (s *Server) GetTestCase(c *gin.Context) {
 	}
 
 	if modal != "" && modal == "delete" {
-		s.DeleteModalView(c, "test case", testCase.Output, "/v1/testcases/"+id.String())
+		s.DeleteModalView(c, "test case", testCase.ID.String(), "/v1/testcases/"+id.String())
 		return
 	}
 
