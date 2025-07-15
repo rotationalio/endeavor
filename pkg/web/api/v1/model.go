@@ -109,14 +109,19 @@ func (m *Model) Validate(create bool) (err error) {
 }
 
 type ModelResult struct {
-	ID              ulid.ULID           `json:"id,omitempty"`
-	Status          string              `json:"status"`
-	ModelInfo       *Model              `json:"model,omitempty"`
-	ModelParameters map[string]any      `json:"model_parameters,omitempty"`
-	RenderedPrompt  []map[string]string `json:"rendered_prompt"`
-	Output          string              `json:"output,omitempty"`
-	Created         time.Time           `json:"created,omitempty"`
-	Modified        time.Time           `json:"modified,omitempty"`
+	ID              ulid.ULID      `json:"id,omitempty"`
+	Status          string         `json:"status"`
+	ModelInfo       *Model         `json:"model,omitempty"`
+	ModelParameters map[string]any `json:"model_parameters,omitempty"`
+	RenderedPrompt  []ChatMessage  `json:"rendered_prompt"`
+	Output          string         `json:"output,omitempty"`
+	Created         time.Time      `json:"created,omitempty"`
+	Modified        time.Time      `json:"modified,omitempty"`
+}
+
+type ChatMessage struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
 }
 
 type ModelResultList struct {
@@ -133,10 +138,16 @@ func NewModelResult(r *models.ModelResult) (out *ModelResult, err error) {
 		ID:              r.ID,
 		Status:          r.Status.String(),
 		ModelParameters: r.ModelParams,
-		RenderedPrompt:  r.RenderedPrompt,
 		Output:          r.Output.String,
 		Created:         r.Created,
 		Modified:        r.Modified,
+	}
+
+	for _, msg := range r.RenderedPrompt {
+		out.RenderedPrompt = append(out.RenderedPrompt, ChatMessage{
+			Role:    msg.Role.String(),
+			Content: msg.Content,
+		})
 	}
 
 	var model *models.Model

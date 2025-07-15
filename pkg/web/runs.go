@@ -9,7 +9,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/endeavor/pkg/enum"
 	utilerr "github.com/rotationalio/endeavor/pkg/errors"
-	"github.com/rotationalio/endeavor/pkg/inference"
 	"github.com/rotationalio/endeavor/pkg/inference/ai"
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/kv/txn"
@@ -288,7 +287,7 @@ func (s *Server) runInference(results []*models.ModelResult) (err error) {
 		s.tasks.Queue(radish.TaskFunc(func(ctx context.Context) (err error) {
 			if err = s.doInference(ctx, result); err != nil {
 				switch {
-				case utilerr.In(err, inference.ErrModelNotFound, inference.ErrBadRequest, inference.ErrUnauthorized, inference.ErrInsufficientBalance, inference.ErrNotSupported):
+				case utilerr.In(err, ai.ErrModelNotFound, ai.ErrBadRequest, ai.ErrUnauthorized, ai.ErrInsufficientBalance, ai.ErrNotSupported):
 					// These errors require manual intervention so they should not be
 					// retried automatically.
 					log.Error().Err(err).Str("model_result_id", result.ID.String()).
@@ -327,14 +326,14 @@ func (s *Server) doInference(ctx context.Context, result *models.ModelResult) (e
 		return err
 	}
 
-	// Do the inference
+	// Do the inference and capture usage information
 	var response *ai.ChatResponse
-	if response, err = s.inference.ChatComplete(ctx, llm.Name, result.RenderedPrompt, result.ModelParams); err != nil {
+	if response, err = s.inference.ChatComplete(ctx, llm.Name, result.RenderedPrompt.Messages(), true, result.ModelParams); err != nil {
 		return err
 	}
 
 	if len(response.Choices) == 0 {
-		return inference.ErrNoCompletions
+		return ai.ErrNoCompletions
 	}
 
 	// TODO: We can capture multiple generations here

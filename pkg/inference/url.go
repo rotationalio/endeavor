@@ -1,5 +1,7 @@
 package inference
 
 const (
-	Mock = "mock"
+	Mock  = "mock"
+	HTTP  = "http"
+	HTTPS = "https"
 )

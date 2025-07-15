@@ -28,7 +28,7 @@ type Server struct {
 	documents kv.Store
 	srv       *http.Server
 	router    *gin.Engine
-	inference inference.InferenceClient
+	inference inference.Client
 	tasks     *radish.TaskManager
 	url       *url.URL
 	started   time.Time
@@ -90,7 +90,7 @@ func (s *Server) GetDocuments() kv.Store {
 	return nil
 }
 
-func (s *Server) GetInference() inference.InferenceClient {
+func (s *Server) GetInference() inference.Client {
 	if s.conf.Mode == gin.TestMode {
 		return s.inference
 	}

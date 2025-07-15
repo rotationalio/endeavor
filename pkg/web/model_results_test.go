@@ -29,8 +29,8 @@ func (s *serverTestSuite) TestListModelResults() {
 			},
 			RenderedPrompt: models.MessagePrompt{
 				{
-					"role":    "user",
-					"content": "What is the capital of France?",
+					Role:    enum.RoleTypeUser,
+					Content: "What is the capital of France?",
 				},
 			},
 		},
@@ -45,8 +45,8 @@ func (s *serverTestSuite) TestListModelResults() {
 			},
 			RenderedPrompt: models.MessagePrompt{
 				{
-					"role":    "user",
-					"content": "What is the capital of France?",
+					Role:    enum.RoleTypeUser,
+					Content: "What is the capital of France?",
 				},
 			},
 			Output: models.NullString("Paris"),
@@ -62,8 +62,8 @@ func (s *serverTestSuite) TestListModelResults() {
 			},
 			RenderedPrompt: models.MessagePrompt{
 				{
-					"role":    "user",
-					"content": "What is the capital of France?",
+					Role:    enum.RoleTypeUser,
+					Content: "What is the capital of France?",
 				},
 			},
 		},

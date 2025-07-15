@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/rotationalio/endeavor/pkg/enum"
+	"github.com/rotationalio/endeavor/pkg/inference/ai"
 	"github.com/rotationalio/endeavor/pkg/store/errors"
 	"go.rtnl.ai/ulid"
 )
@@ -393,22 +394,38 @@ func (p ModelParameters) Value() (driver.Value, error) {
 	return json.Marshal(p)
 }
 
-type MessagePrompt []map[string]string
+type MessagePrompt []*ChatMessage
 
-func (p *MessagePrompt) Scan(src any) error {
+func (m *MessagePrompt) Scan(src any) error {
 	switch v := src.(type) {
 	case nil:
 		return nil
 	case string:
-		return json.Unmarshal([]byte(v), p)
+		return json.Unmarshal([]byte(v), m)
 	case []byte:
-		return json.Unmarshal(v, p)
+		return json.Unmarshal(v, m)
 	}
 	return fmt.Errorf("cannot scan %T into MessagePrompt", src)
 }
 
-func (p MessagePrompt) Value() (driver.Value, error) {
-	return json.Marshal(p)
+func (m MessagePrompt) Value() (driver.Value, error) {
+	return json.Marshal(m)
+}
+
+func (m MessagePrompt) Messages() []*ai.ChatMessage {
+	messages := make([]*ai.ChatMessage, 0, len(m))
+	for _, msg := range m {
+		messages = append(messages, &ai.ChatMessage{
+			Role:    msg.Role,
+			Content: msg.Content,
+		})
+	}
+	return messages
+}
+
+type ChatMessage struct {
+	Role    enum.RoleType `json:"role"`    // The role of the message (e.g. user, assistant)
+	Content string        `json:"content"` // The content of the message
 }
 
 // A single evaluation criterion to assess the output of a task.

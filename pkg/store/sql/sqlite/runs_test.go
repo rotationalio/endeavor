@@ -158,14 +158,14 @@ func (s *storeTestSuite) TestGetRunArtifacts() {
 		}
 
 		// Should be able to render the prompt template with the test case
-		expectedTemplate := []map[string]string{
+		expectedTemplate := models.MessagePrompt{
 			{
-				"role":    "system",
-				"content": "You are a helpful assistant",
+				Role:    enum.RoleTypeSystem,
+				Content: "You are a helpful assistant",
 			},
 			{
-				"role":    "user",
-				"content": "Write a summary of the following text: This is a document",
+				Role:    enum.RoleTypeUser,
+				Content: "Write a summary of the following text: This is a document",
 			},
 		}
 		rendered, err := templates[0].Render(cases[0].Inputs)
