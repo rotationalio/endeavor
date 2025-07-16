@@ -17,9 +17,9 @@ type Client struct {
 	generateFunc           func(ctx context.Context, model string, prompt string, options map[string]any) (*ai.TextResponse, error)
 	generateStreamFunc     func(ctx context.Context, model string, prompt string, options map[string]any) (chan *ai.TextResponse, error)
 	generateBatchFunc      func(ctx context.Context, model string, prompts []string, options map[string]any) ([]*ai.TextResponse, error)
-	chatCompleteFunc       func(ctx context.Context, model string, messages []map[string]string, options map[string]any) (*ai.ChatResponse, error)
-	chatCompleteStreamFunc func(ctx context.Context, model string, messages []map[string]string, options map[string]any) (chan *ai.ChatResponse, error)
-	chatCompleteBatchFunc  func(ctx context.Context, model string, messages [][]map[string]string, options map[string]any) ([]*ai.ChatResponse, error)
+	chatCompleteFunc       func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (*ai.ChatResponse, error)
+	chatCompleteStreamFunc func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (chan *ai.ChatResponse, error)
+	chatCompleteBatchFunc  func(ctx context.Context, model string, messages [][]*ai.ChatMessage, returnUsage bool, options map[string]any) ([]*ai.ChatResponse, error)
 }
 
 // New creates a new mock inference client.
@@ -66,23 +66,23 @@ func (c *Client) GenerateBatch(ctx context.Context, model string, prompts []stri
 	return nil, ErrNotImplemented
 }
 
-func (c *Client) ChatComplete(ctx context.Context, model string, messages []map[string]string, options map[string]any) (*ai.ChatResponse, error) {
+func (c *Client) ChatComplete(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (*ai.ChatResponse, error) {
 	if c.chatCompleteFunc != nil {
-		return c.chatCompleteFunc(ctx, model, messages, options)
+		return c.chatCompleteFunc(ctx, model, messages, returnUsage, options)
 	}
 	return nil, ErrNotImplemented
 }
 
-func (c *Client) ChatCompleteStream(ctx context.Context, model string, messages []map[string]string, options map[string]any) (chan *ai.ChatResponse, error) {
+func (c *Client) ChatCompleteStream(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (chan *ai.ChatResponse, error) {
 	if c.chatCompleteStreamFunc != nil {
-		return c.chatCompleteStreamFunc(ctx, model, messages, options)
+		return c.chatCompleteStreamFunc(ctx, model, messages, returnUsage, options)
 	}
 	return nil, ErrNotImplemented
 }
 
-func (c *Client) ChatCompleteBatch(ctx context.Context, model string, messages [][]map[string]string, options map[string]any) ([]*ai.ChatResponse, error) {
+func (c *Client) ChatCompleteBatch(ctx context.Context, model string, messages [][]*ai.ChatMessage, returnUsage bool, options map[string]any) ([]*ai.ChatResponse, error) {
 	if c.chatCompleteBatchFunc != nil {
-		return c.chatCompleteBatchFunc(ctx, model, messages, options)
+		return c.chatCompleteBatchFunc(ctx, model, messages, returnUsage, options)
 	}
 	return nil, ErrNotImplemented
 }
@@ -107,14 +107,14 @@ func (c *Client) SetGenerateBatchFunc(f func(ctx context.Context, model string, 
 	c.generateBatchFunc = f
 }
 
-func (c *Client) SetChatCompleteFunc(f func(ctx context.Context, model string, messages []map[string]string, options map[string]any) (*ai.ChatResponse, error)) {
+func (c *Client) SetChatCompleteFunc(f func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (*ai.ChatResponse, error)) {
 	c.chatCompleteFunc = f
 }
 
-func (c *Client) SetChatCompleteStreamFunc(f func(ctx context.Context, model string, messages []map[string]string, options map[string]any) (chan *ai.ChatResponse, error)) {
+func (c *Client) SetChatCompleteStreamFunc(f func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (chan *ai.ChatResponse, error)) {
 	c.chatCompleteStreamFunc = f
 }
 
-func (c *Client) SetChatCompleteBatchFunc(f func(ctx context.Context, model string, messages [][]map[string]string, options map[string]any) ([]*ai.ChatResponse, error)) {
+func (c *Client) SetChatCompleteBatchFunc(f func(ctx context.Context, model string, messages [][]*ai.ChatMessage, returnUsage bool, options map[string]any) ([]*ai.ChatResponse, error)) {
 	c.chatCompleteBatchFunc = f
 }

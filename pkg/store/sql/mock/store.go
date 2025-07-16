@@ -550,8 +550,12 @@ func (s *Store) GetRun(ctx context.Context, id ulid.ULID) (*models.Run, error) {
 	defer s.RUnlock()
 
 	if run, exists := s.runs[id]; exists {
-		return run, nil
+		// Create a new pointer to the run to avoid race conditions in tests
+		data := *run
+		runCopy := &data
+		return runCopy, nil
 	}
+
 	return nil, errors.ErrNotFound
 }
 

@@ -7,26 +7,28 @@ import (
 	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/rotationalio/endeavor/pkg/inference/ai"
 	"github.com/rotationalio/endeavor/pkg/inference/mock"
+	"github.com/rotationalio/endeavor/pkg/inference/openrouter/api/v1"
 	"github.com/rotationalio/endeavor/pkg/store/errors"
 )
 
-func New(conf config.InferenceConfig) (_ InferenceClient, err error) {
+func New(conf config.InferenceConfig) (_ Client, err error) {
 	var url *url.URL
 	if url, err = url.Parse(conf.EndpointURL); err != nil {
 		return nil, err
 	}
 
-	// TODO: Add OpenAI client
 	switch url.Scheme {
 	case Mock:
 		return mock.New(), nil
+	case HTTP, HTTPS:
+		return api.New(conf)
 	}
 
 	return nil, errors.ErrUnknownScheme
 }
 
-// InferenceClient is an interface for LLM inference using a remote service.
-type InferenceClient interface {
+// Client is an interface for LLM inference using a remote service.
+type Client interface {
 	Models(ctx context.Context) ([]*ai.Model, error)
 	RemainingBalance(ctx context.Context) (float64, error)
 
@@ -36,12 +38,13 @@ type InferenceClient interface {
 	GenerateBatch(ctx context.Context, model string, prompts []string, options map[string]any) ([]*ai.TextResponse, error)
 
 	// Chat completion methods
-	ChatComplete(ctx context.Context, model string, messages []map[string]string, options map[string]any) (*ai.ChatResponse, error)
-	ChatCompleteStream(ctx context.Context, model string, messages []map[string]string, options map[string]any) (chan *ai.ChatResponse, error)
-	ChatCompleteBatch(ctx context.Context, model string, messages [][]map[string]string, options map[string]any) ([]*ai.ChatResponse, error)
+	ChatComplete(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (*ai.ChatResponse, error)
+	ChatCompleteStream(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (chan *ai.ChatResponse, error)
+	ChatCompleteBatch(ctx context.Context, model string, messages [][]*ai.ChatMessage, returnUsage bool, options map[string]any) ([]*ai.ChatResponse, error)
 }
 
-// Ensure that all clients implement the InferenceClient interface.
+// Ensure that all clients implement the Client interface.
 var (
-	_ InferenceClient = (*mock.Client)(nil)
+	_ Client = (*mock.Client)(nil)
+	_ Client = (*api.OpenRouterV1)(nil)
 )

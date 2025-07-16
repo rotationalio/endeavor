@@ -94,7 +94,7 @@ func (p *PromptTemplate) Task() (*Task, error) {
 	return p.task, nil
 }
 
-func (p *PromptTemplate) Render(data TemplateArgs) (messages []map[string]string, err error) {
+func (p *PromptTemplate) Render(data TemplateArgs) (messages MessagePrompt, err error) {
 	return p.Messages.Render(data)
 }
 
@@ -106,9 +106,9 @@ type MessageTemplate struct {
 	Type    enum.TemplateFormat `json:"type"`    // The format of the message (e.g. f-string, jinja, go)
 }
 
-func (m *MessageTemplate) Render(data TemplateArgs) (message map[string]string, err error) {
-	message = map[string]string{
-		"role": m.Role.String(),
+func (m *MessageTemplate) Render(data TemplateArgs) (message *ChatMessage, err error) {
+	message = &ChatMessage{
+		Role: m.Role,
 	}
 
 	var tmpl templates.Formatter
@@ -116,7 +116,7 @@ func (m *MessageTemplate) Render(data TemplateArgs) (message map[string]string, 
 		return nil, err
 	}
 
-	if message["content"], err = tmpl.Render(m.Content, data.Any()); err != nil {
+	if message.Content, err = tmpl.Render(m.Content, data.Any()); err != nil {
 		return nil, err
 	}
 
@@ -143,10 +143,10 @@ func (m MessageTemplateList) Value() (driver.Value, error) {
 }
 
 // Render the messages using the provided data into OpenAI chat messages format.
-func (m MessageTemplateList) Render(data TemplateArgs) (messages []map[string]string, err error) {
-	messages = make([]map[string]string, 0, len(m))
+func (m MessageTemplateList) Render(data TemplateArgs) (messages MessagePrompt, err error) {
+	messages = make(MessagePrompt, 0, len(m))
 	for _, msg := range m {
-		var rendered map[string]string
+		var rendered *ChatMessage
 		if rendered, err = msg.Render(data); err != nil {
 			return nil, err
 		}

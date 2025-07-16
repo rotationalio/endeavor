@@ -1,0 +1,162 @@
+package api
+
+import (
+	"context"
+	"net/http"
+	"net/url"
+	"time"
+
+	"github.com/rotationalio/endeavor/pkg/config"
+	"github.com/rotationalio/endeavor/pkg/inference/ai"
+	"github.com/rotationalio/endeavor/pkg/web/api/v1/credentials"
+)
+
+// Create a new OpenRouter API v1 client from the configuration.
+func New(conf config.InferenceConfig) (_ *OpenRouterV1, err error) {
+	c := &OpenRouterV1{}
+	if c.endpoint, err = url.Parse(conf.EndpointURL); err != nil {
+		return nil, err
+	}
+
+	c.client = &http.Client{
+		Transport:     nil,
+		CheckRedirect: nil,
+		Timeout:       30 * time.Second,
+	}
+	c.creds = &APIKeyCreds{
+		apiKey: conf.APIKey,
+	}
+
+	return c, nil
+}
+
+// OpenRouterV1 implements a high level Open Router client using HTTP requests
+type OpenRouterV1 struct {
+	endpoint *url.URL
+	client   *http.Client
+	creds    credentials.Credentials
+}
+
+//===========================================================================
+// Client Methods
+//===========================================================================
+
+const modelsEP = "/api/v1/models"
+
+func (c *OpenRouterV1) Models(ctx context.Context) (models []*ai.Model, err error) {
+	var req *http.Request
+	if req, err = c.NewRequest(ctx, http.MethodGet, modelsEP, nil, nil); err != nil {
+		return nil, err
+	}
+
+	var (
+		rep *http.Response
+		out ModelList
+	)
+	if rep, err = c.Do(req, &out); err != nil {
+		return nil, err
+	}
+	defer rep.Body.Close()
+
+	return out.Generic()
+}
+
+const balanceEP = "/api/v1/credits"
+
+func (c *OpenRouterV1) RemainingBalance(ctx context.Context) (_ float64, err error) {
+	var req *http.Request
+	if req, err = c.NewRequest(ctx, http.MethodGet, balanceEP, nil, nil); err != nil {
+		return 0, err
+	}
+
+	var (
+		rep *http.Response
+		out CreditUsage
+	)
+	if rep, err = c.Do(req, &out); err != nil {
+		return 0, err
+	}
+	defer rep.Body.Close()
+
+	return out.RemainingCredits(), nil
+}
+
+func (c *OpenRouterV1) Generate(ctx context.Context, model string, prompt string, options map[string]any) (*ai.TextResponse, error) {
+	return nil, &StatusError{
+		StatusCode: http.StatusNotImplemented,
+		Reply:      Reply{Success: false, Error: "method not implemented"},
+	}
+}
+
+func (c *OpenRouterV1) GenerateStream(ctx context.Context, model string, prompt string, options map[string]any) (chan *ai.TextResponse, error) {
+	return nil, &StatusError{
+		StatusCode: http.StatusNotImplemented,
+		Reply:      Reply{Success: false, Error: "method not implemented"},
+	}
+}
+
+func (c *OpenRouterV1) GenerateBatch(ctx context.Context, model string, prompts []string, options map[string]any) ([]*ai.TextResponse, error) {
+	return nil, &StatusError{
+		StatusCode: http.StatusNotImplemented,
+		Reply:      Reply{Success: false, Error: "method not implemented"},
+	}
+}
+
+const chatCompletionsEP = "/api/v1/chat/completions"
+
+func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (response *ai.ChatResponse, err error) {
+	// Create request body from the parameters
+	in := &ChatCompletionRequest{
+		Model: model,
+		Usage: returnUsage,
+	}
+
+	for _, msg := range messages {
+		in.Messages = append(in.Messages, Message{
+			Role:    msg.Role,
+			Content: msg.Content,
+		})
+	}
+
+	if options != nil {
+		if err = in.ParseOptions(options); err != nil {
+			return nil, err
+		}
+	}
+
+	var req *http.Request
+	start := time.Now()
+	if req, err = c.NewRequest(ctx, http.MethodPost, chatCompletionsEP, in, nil); err != nil {
+		return nil, err
+	}
+	end := time.Now()
+
+	var (
+		rep *http.Response
+		out ChatCompletionResponse
+	)
+	if rep, err = c.Do(req, &out); err != nil {
+		return nil, err
+	}
+	defer rep.Body.Close()
+
+	// Convert the API response to a generic AI response with usage info
+	response = out.Generic()
+	response.Usage.InferenceStart = start
+	response.Usage.InferenceEnd = end
+	return response, nil
+}
+
+func (c *OpenRouterV1) ChatCompleteStream(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (chan *ai.ChatResponse, error) {
+	return nil, &StatusError{
+		StatusCode: http.StatusNotImplemented,
+		Reply:      Reply{Success: false, Error: "method not implemented"},
+	}
+}
+
+func (c *OpenRouterV1) ChatCompleteBatch(ctx context.Context, model string, messages [][]*ai.ChatMessage, returnUsage bool, options map[string]any) ([]*ai.ChatResponse, error) {
+	return nil, &StatusError{
+		StatusCode: http.StatusNotImplemented,
+		Reply:      Reply{Success: false, Error: "method not implemented"},
+	}
+}

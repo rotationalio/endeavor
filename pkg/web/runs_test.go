@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/rotationalio/endeavor/pkg/enum"
-	"github.com/rotationalio/endeavor/pkg/inference"
 	ai "github.com/rotationalio/endeavor/pkg/inference/ai"
 	"github.com/rotationalio/endeavor/pkg/pagination"
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
@@ -239,7 +238,7 @@ func (s *serverTestSuite) TestCreateRun() {
 	docMock := s.getMockDocumentStore()
 
 	inferenceMock := s.getMockInference()
-	inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []map[string]string, options map[string]any) (*ai.ChatResponse, error) {
+	inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (*ai.ChatResponse, error) {
 		return &ai.ChatResponse{
 			Choices: []ai.ChatChoice{
 				{
@@ -524,8 +523,8 @@ func (s *serverTestSuite) TestCreateRun() {
 		defer s.resetTasks()
 
 		// Simulate a 400 error returned by the inference service
-		inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []map[string]string, options map[string]any) (*ai.ChatResponse, error) {
-			return nil, inference.ErrInsufficientBalance
+		inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (*ai.ChatResponse, error) {
+			return nil, ai.ErrInsufficientBalance
 		})
 
 		// Create a run with valid parameters
@@ -568,8 +567,8 @@ func (s *serverTestSuite) TestCreateRun() {
 		defer s.resetTasks()
 
 		// Simulate a 500 error returned by the inference service
-		inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []map[string]string, options map[string]any) (*ai.ChatResponse, error) {
-			return nil, inference.ErrNotAvailable
+		inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (*ai.ChatResponse, error) {
+			return nil, ai.ErrNotAvailable
 		})
 
 		// Create a run with valid parameters
