@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/rotationalio/endeavor/pkg/store/models"
@@ -10,9 +11,11 @@ import (
 
 type Model struct {
 	ID            ulid.ULID `json:"id,omitempty"`
-	Name          string    `json:"name"`
-	Description   string    `json:"description"`
-	Provider      string    `json:"provider"`
+	Name          string    `json:"name,omitempty"`
+	Description   string    `json:"description,omitempty"`
+	Provider      string    `json:"provider,omitempty"`
+	Author        string    `json:"author,omitempty"`
+	Slug          string    `json:"slug"`
 	Endpoint      string    `json:"endpoint,omitempty"`
 	NumParameters string    `json:"num_parameters,omitempty"`
 	VocabSize     string    `json:"vocab_size,omitempty"`
@@ -36,6 +39,8 @@ func NewModel(m *models.Model) *Model {
 		Name:          m.Name,
 		Description:   m.Description,
 		Provider:      m.Provider,
+		Author:        m.Author,
+		Slug:          m.Slug,
 		Endpoint:      m.Endpoint.String,
 		NumParameters: m.NumParameters.String,
 		VocabSize:     m.VocabSize.String,
@@ -72,6 +77,8 @@ func (m *Model) Model() *models.Model {
 		Name:          m.Name,
 		Description:   m.Description,
 		Provider:      m.Provider,
+		Author:        m.Author,
+		Slug:          m.Slug,
 		Endpoint:      models.NullString(m.Endpoint),
 		NumParameters: models.NullString(m.NumParameters),
 		VocabSize:     models.NullString(m.VocabSize),
@@ -85,16 +92,21 @@ func (m *Model) Validate(create bool) (err error) {
 		err = ValidationError(err, ReadOnlyField("id"))
 	}
 
-	if m.Name == "" {
-		err = ValidationError(err, MissingField("name"))
+	if m.Slug == "" {
+		err = ValidationError(err, MissingField("slug"))
 	}
 
-	if m.Description == "" {
-		err = ValidationError(err, MissingField("description"))
-	}
+	parts := strings.Split(m.Slug, "/")
+	if len(parts) < 2 {
+		err = ValidationError(err, IncorrectField("slug", "slug must be in the format 'author/name'"))
+	} else {
+		if m.Author == "" {
+			m.Author = parts[0]
+		}
 
-	if m.Provider == "" {
-		err = ValidationError(err, MissingField("provider"))
+		if m.Name == "" {
+			m.Name = parts[1]
+		}
 	}
 
 	// Should be able to parse endpoint if provided
@@ -103,6 +115,15 @@ func (m *Model) Validate(create bool) (err error) {
 		if _, verr := url.Parse(m.Endpoint); verr != nil {
 			err = ValidationError(err, IncorrectField("endpoint", verr.Error()))
 		}
+	}
+
+	// TODO: These can be retrieved from the model provider
+	if m.Provider == "" {
+		m.Provider = "OpenRouter"
+	}
+
+	if m.Description == "" {
+		m.Description = "A model hosted by " + m.Provider
 	}
 
 	return err
@@ -115,6 +136,14 @@ type ModelResult struct {
 	ModelParameters map[string]any `json:"model_parameters,omitempty"`
 	RenderedPrompt  []ChatMessage  `json:"rendered_prompt"`
 	Output          string         `json:"output,omitempty"`
+	Error           string         `json:"error,omitempty"`
+	InputTokens     int64          `json:"input_tokens,omitempty"`
+	OutputTokens    int64          `json:"output_tokens,omitempty"`
+	TotalTokens     int64          `json:"total_tokens,omitempty"`
+	InferenceStart  time.Time      `json:"inference_start,omitempty"`
+	InferenceEnd    time.Time      `json:"inference_end,omitempty"`
+	APICost         float64        `json:"api_cost,omitempty"`
+	EnergyCost      float64        `json:"energy_cost,omitempty"`
 	Created         time.Time      `json:"created,omitempty"`
 	Modified        time.Time      `json:"modified,omitempty"`
 }
@@ -139,6 +168,14 @@ func NewModelResult(r *models.ModelResult) (out *ModelResult, err error) {
 		Status:          r.Status.String(),
 		ModelParameters: r.ModelParams,
 		Output:          r.Output.String,
+		Error:           r.Error.String,
+		InputTokens:     r.InputTokens.Int64,
+		OutputTokens:    r.OutputTokens.Int64,
+		TotalTokens:     r.TotalTokens.Int64,
+		InferenceStart:  r.InferenceStart.Time,
+		InferenceEnd:    r.InferenceEnd.Time,
+		APICost:         r.APICost.Float64,
+		EnergyCost:      r.EnergyCost.Float64,
 		Created:         r.Created,
 		Modified:        r.Modified,
 	}

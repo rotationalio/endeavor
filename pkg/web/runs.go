@@ -159,44 +159,9 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 		return nil, ErrNoTestCases
 	}
 
-	// Retrieve documents in a transaction
-	var tx txn.Txn
-	if tx, err = s.documents.Begin(false); err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
-
-	documents := make(map[ulid.ULID]*models.Document, 0)
-	for _, testCase := range testCases {
-		for _, v := range testCase.Inputs {
-			if v.Type == enum.DataTypeDocument {
-				var id ulid.ULID
-				if id, err = ulid.Parse(v.Value); err != nil {
-					return nil, errors.New("could not parse document ID from test case input")
-				}
-
-				// Retrieve referenced documents, should this be a transaction?
-				var (
-					doc *models.Document
-					ok  bool
-				)
-				if doc, ok = documents[id]; !ok {
-					if doc, err = tx.GetDocument(ctx, id); err != nil {
-						if errors.Is(err, dberr.ErrNotFound) {
-							return nil, ErrNotFound
-						}
-						return nil, err
-					}
-					documents[doc.ID] = doc
-				}
-
-				// Replace test case content with the document content
-				v.Value = doc.Content
-			}
-		}
-	}
-
-	if err = tx.Commit(); err != nil {
+	// Do the retrieval part of RAG. This function will directly replace any referenced
+	// values in test cases with the actual content.
+	if err = s.resolveReferences(ctx, testCases); err != nil {
 		return nil, err
 	}
 
@@ -278,6 +243,49 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 	return run, nil
 }
 
+// This function does the retrieval part of generation and resolves any references to
+// external documents in test cases by replacing the input values with the document
+// content.
+func (s *Server) resolveReferences(ctx context.Context, testCases []*models.TestCase) (err error) {
+	// Retrieve documents in a read-only transaction
+	var tx txn.Txn
+	if tx, err = s.documents.Begin(false); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	documents := make(map[ulid.ULID]*models.Document, 0)
+	for _, testCase := range testCases {
+		for _, v := range testCase.Inputs {
+			if v.Type == enum.DataTypeDocument {
+				var id ulid.ULID
+				if id, err = ulid.Parse(v.Value); err != nil {
+					return errors.New("could not parse document ID from test case input")
+				}
+
+				// Retrieve referenced documents
+				var (
+					doc *models.Document
+					ok  bool
+				)
+				if doc, ok = documents[id]; !ok {
+					if doc, err = tx.GetDocument(ctx, id); err != nil {
+						if errors.Is(err, dberr.ErrNotFound) {
+							return ErrNotFound
+						}
+						return err
+					}
+					documents[doc.ID] = doc
+				}
+
+				// Replace test case content with the document content
+				v.Value = doc.Content
+			}
+		}
+	}
+	return nil
+}
+
 // This function queues the inference tasks for each model result in the run. This
 // should be done in a goroutine so that it does not block API requests.
 func (s *Server) runInference(results []*models.ModelResult) (err error) {
@@ -286,6 +294,7 @@ func (s *Server) runInference(results []*models.ModelResult) (err error) {
 	for _, result := range results {
 		s.tasks.Queue(radish.TaskFunc(func(ctx context.Context) (err error) {
 			if err = s.doInference(ctx, result); err != nil {
+				result.Error = models.NullString(err.Error())
 				switch {
 				case utilerr.In(err, ai.ErrModelNotFound, ai.ErrBadRequest, ai.ErrUnauthorized, ai.ErrInsufficientBalance, ai.ErrNotSupported):
 					// These errors require manual intervention so they should not be
@@ -313,7 +322,7 @@ func (s *Server) runInference(results []*models.ModelResult) (err error) {
 			}
 
 			return nil
-		}), radish.WithRetries(3), radish.WithBackOff(radish.NewExponentialBackOff()))
+		}), radish.WithRetries(3), radish.WithBackOff(radish.NewExponentialBackOff(radish.WithInitialInterval(1*time.Minute))))
 	}
 
 	return nil
@@ -328,13 +337,18 @@ func (s *Server) doInference(ctx context.Context, result *models.ModelResult) (e
 
 	// Do the inference and capture usage information
 	var response *ai.ChatResponse
-	if response, err = s.inference.ChatComplete(ctx, llm.Name, result.RenderedPrompt.Messages(), true, result.ModelParams); err != nil {
+	if response, err = s.inference.ChatComplete(ctx, llm.Slug, result.RenderedPrompt.Messages(), true, result.ModelParams); err != nil {
 		return err
 	}
 
 	if len(response.Choices) == 0 {
 		return ai.ErrNoCompletions
 	}
+
+	log.Debug().Str("model_result_id", result.ID.String()).
+		Str("model_slug", llm.Slug).
+		Str("response_id", response.ID).
+		Msg("inference completed successfully")
 
 	// TODO: We can capture multiple generations here
 	result.Output = models.NullString(response.Choices[0].Message.Content)

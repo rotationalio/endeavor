@@ -175,7 +175,7 @@ func (s *Store) CreateModelResult(ctx context.Context, result *models.ModelResul
 
 const updateModelResultSQL = `
 UPDATE model_results
-SET status = :status, output = :output, input_tokens = :input_tokens, output_tokens = :output_tokens, total_tokens = :total_tokens, inference_start = :inference_start, inference_end = :inference_end, api_cost = :api_cost, energy_cost = :energy_cost, modified = :modified
+SET status = :status, output = :output, error = :error, input_tokens = :input_tokens, output_tokens = :output_tokens, total_tokens = :total_tokens, inference_start = :inference_start, inference_end = :inference_end, api_cost = :api_cost, energy_cost = :energy_cost, modified = :modified
 WHERE id = :id
 `
 

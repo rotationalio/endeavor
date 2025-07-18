@@ -249,9 +249,9 @@ func loadFixture(path string, v any) (err error) {
 func CheckStatusError(t *testing.T, err error, code int, message string) {
 	require.Error(t, err, "expected an error")
 
-	serr, ok := err.(*api.StatusError)
+	errRep, ok := err.(*api.ErrorResponse)
 	require.True(t, ok, "expected error to be a status error")
 
-	require.Equal(t, code, serr.StatusCode, "unexpected status code")
-	require.Equal(t, message, serr.Reply.Error, "unexpected status message")
+	require.Equal(t, code, errRep.Details.Code, "unexpected status code")
+	require.Equal(t, message, errRep.Details.Message, "unexpected status message")
 }

@@ -131,6 +131,7 @@ func (s *serverTestSuite) TestCreateModel() {
 			NumParameters: "100B",
 			VocabSize:     "1M",
 			ContextSize:   "8K",
+			Slug:          "google/gemini-2-5",
 		}
 		model, err := s.client.CreateModel(ctx, request)
 		require.NoError(t, err, "expected no error when creating model")
@@ -157,13 +158,13 @@ func (s *serverTestSuite) TestCreateModel() {
 		require.Equal(t, request.ContextSize, created.ContextSize.String, "expected model context_size to match request in store")
 	})
 
-	s.T().Run("MissingName", func(t *testing.T) {
+	s.T().Run("MissingSlug", func(t *testing.T) {
 		request := &api.Model{
 			Description: "A large language model by Google",
 			Provider:    "google",
 		}
 		_, err := s.client.CreateModel(ctx, request)
-		require.Error(t, err, "expected error when creating model with missing name")
+		require.Error(t, err, "expected error when creating model with missing slug")
 		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
 	})
 }
@@ -216,6 +217,7 @@ func (s *serverTestSuite) TestUpdateModel() {
 		Description: "An updated large language model by Google",
 		Provider:    "google",
 		Endpoint:    "https://api.google.com/gemini",
+		Slug:        "google/updated-gemini-2-5",
 	}
 
 	mock := s.getMockStore()
@@ -253,13 +255,13 @@ func (s *serverTestSuite) TestUpdateModel() {
 		require.Equal(t, update.Description, storedModel.Description, "expected stored model description to match update")
 	})
 
-	s.T().Run("MissingName", func(t *testing.T) {
+	s.T().Run("MissingSlug", func(t *testing.T) {
 		_, err := s.client.UpdateModel(ctx, &api.Model{
 			ID:          ulid.Make(),
 			Description: "A large language model by Google",
 			Provider:    "google",
 		})
-		require.Error(t, err, "expected error when updating model with missing name")
+		require.Error(t, err, "expected error when updating model with missing slug")
 		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
 	})
 

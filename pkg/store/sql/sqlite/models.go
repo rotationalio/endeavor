@@ -102,8 +102,8 @@ func (s *Store) GetModel(ctx context.Context, id ulid.ULID) (model *models.Model
 }
 
 const createModelSQL = `
-INSERT INTO models (id, name, description, provider, endpoint, num_parameters, vocab_size, context_size, created, modified)
-VALUES (:id, :name, :description, :provider, :endpoint, :num_parameters, :vocab_size, :context_size, :created, :modified)
+INSERT INTO models (id, name, description, provider, author, slug, endpoint, num_parameters, vocab_size, context_size, created, modified)
+VALUES (:id, :name, :description, :provider, :author, :slug, :endpoint, :num_parameters, :vocab_size, :context_size, :created, :modified)
 `
 
 func createModel(tx *sql.Tx, model *models.Model) (err error) {

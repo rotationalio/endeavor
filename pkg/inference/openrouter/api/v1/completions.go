@@ -9,16 +9,18 @@ import (
 
 type ChatCompletionRequest struct {
 	ModelParams
-	Model    string      `json:"model"`
-	Messages MessageList `json:"messages"`
-	Usage    bool        `json:"usage,omitempty"`
+	Model    string       `json:"model"`
+	Messages []Message    `json:"messages"`
+	Usage    UsageRequest `json:"usage,omitempty"`
 }
-
-type MessageList []Message
 
 type Message struct {
 	Role    enum.RoleType `json:"role"`
 	Content string        `json:"content"`
+}
+
+type UsageRequest struct {
+	Include bool `json:"include,omitempty"`
 }
 
 // ModelParams use omitzero semantics to distinguish between unset and zero values.
@@ -189,7 +191,7 @@ func (r ChatCompletionResponse) Generic() (out *ai.ChatResponse) {
 	// TODO: Compute energy cost estimate
 	out = &ai.ChatResponse{
 		ID:      r.ID,
-		Choices: make([]ai.ChatChoice, len(r.Choices)),
+		Choices: make([]ai.ChatChoice, 0, len(r.Choices)),
 		Usage: ai.Usage{
 			InputTokens:  int64(r.Usage.PromptTokens),
 			OutputTokens: int64(r.Usage.CompletionTokens),
@@ -198,14 +200,14 @@ func (r ChatCompletionResponse) Generic() (out *ai.ChatResponse) {
 		},
 	}
 
-	for i, choice := range r.Choices {
-		out.Choices[i] = ai.ChatChoice{
+	for _, choice := range r.Choices {
+		out.Choices = append(out.Choices, ai.ChatChoice{
 			Message: ai.ChatMessage{
 				Role:    choice.Message.Role,
 				Content: choice.Message.Content,
 			},
 			FinishReason: choice.FinishReason,
-		}
+		})
 	}
 
 	return out

@@ -13,6 +13,7 @@ func TestValidateModel(t *testing.T) {
 			Description: "This is a valid model description.",
 			Provider:    "Example Provider",
 			Endpoint:    "https://api.example.com/model",
+			Slug:        "author/model",
 		}
 		require.NoError(t, req.Validate(true), "expected valid model to pass validation")
 	})

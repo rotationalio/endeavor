@@ -1,30 +1,4 @@
 services:
-  rabbitmq:
-    profiles:
-      - launchpad
-      - test
-      - studio
-    image: rabbitmq:3-management
-    ports:
-      - "5672:5672"
-    volumes:
-      - ./tmp/rabbitmq:/var/lib/rabbitmq
-    environment:
-      - RABBITMQ_DEFAULT_USER=endeavor
-      - RABBITMQ_DEFAULT_PASS=endeavor
-      - RABBITMQ_DEFAULT_VHOST=endeavor
-
-  redis:
-    profiles:
-      - launchpad
-      - test
-      - studio
-    image: redis:latest
-    ports:
-      - "6379:6379"
-    volumes:
-      - ./tmp/redis:/data
-
   endeavor:
     profiles:
       - test
@@ -43,36 +17,14 @@ services:
       - ENDEAVOR_LOG_LEVEL=debug
       - ENDEAVOR_DATABASE_URL=sqlite3:////data/endeavor.db
       - ENDEAVOR_DOCUMENTS_URL=bolt:////data/documents.db
-      - ENDEAVOR_TASKS_APP_NAME=launchpad
-      - ENDEAVOR_TASKS_BROKER_URL=amqp://endeavor:endeavor@rabbitmq:5672/endeavor
-      - ENDEAVOR_TASKS_BACKEND_URL=redis://redis:6379/0
-      - ENDEAVOR_TASKS_TASK_INTERVAL=10s
       - ENDEAVOR_WEB_ENABLED=true
       - ENDEAVOR_WEB_BIND_ADDR=:8000
       - ENDEAVOR_WEB_ORIGIN=http://localhost:8000
-
-  launchpad:
-    profiles:
-      - launchpad
-      - test
-      - studio
-    build:
-      context: .
-      dockerfile: ./containers/launchpad/Dockerfile
-    volumes:
-      - ./tmp/launchpad:/data
-    environment:
-      - LAUNCHPAD_APP_NAME=launchpad
-      - LAUNCHPAD_BROKER_URL=amqp://endeavor:endeavor@rabbitmq:5672/endeavor
-      - LAUNCHPAD_BACKEND_URL=redis://redis:6379/0
-      - PROMPT_LOGGER_ENABLED=true
-      - PROMPT_LOGGER_NAMESPACE=launchpad
-      - PROMPT_LOGGER_DATABASE=sqlite:////data/launchpad.db
-      - OPENAI_API_KEY=openai_key
+      - ENDEAVOR_INFERENCE_ENDPOINT_URL=${ENDEAVOR_INFERENCE_ENDPOINT_URL}
+      - ENDEAVOR_INFERENCE_API_KEY=${ENDEAVOR_INFERENCE_API_KEY}
 
   mock:
     profiles:
-      - launchpad
       - test
     build:
       context: .

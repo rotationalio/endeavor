@@ -82,23 +82,29 @@ func (c *OpenRouterV1) RemainingBalance(ctx context.Context) (_ float64, err err
 }
 
 func (c *OpenRouterV1) Generate(ctx context.Context, model string, prompt string, options map[string]any) (*ai.TextResponse, error) {
-	return nil, &StatusError{
-		StatusCode: http.StatusNotImplemented,
-		Reply:      Reply{Success: false, Error: "method not implemented"},
+	return nil, &ErrorResponse{
+		Details: ErrorDetails{
+			Code:    http.StatusNotImplemented,
+			Message: "client method not implemented",
+		},
 	}
 }
 
 func (c *OpenRouterV1) GenerateStream(ctx context.Context, model string, prompt string, options map[string]any) (chan *ai.TextResponse, error) {
-	return nil, &StatusError{
-		StatusCode: http.StatusNotImplemented,
-		Reply:      Reply{Success: false, Error: "method not implemented"},
+	return nil, &ErrorResponse{
+		Details: ErrorDetails{
+			Code:    http.StatusNotImplemented,
+			Message: "client method not implemented",
+		},
 	}
 }
 
 func (c *OpenRouterV1) GenerateBatch(ctx context.Context, model string, prompts []string, options map[string]any) ([]*ai.TextResponse, error) {
-	return nil, &StatusError{
-		StatusCode: http.StatusNotImplemented,
-		Reply:      Reply{Success: false, Error: "method not implemented"},
+	return nil, &ErrorResponse{
+		Details: ErrorDetails{
+			Code:    http.StatusNotImplemented,
+			Message: "client method not implemented",
+		},
 	}
 }
 
@@ -107,8 +113,9 @@ const chatCompletionsEP = "/api/v1/chat/completions"
 func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (response *ai.ChatResponse, err error) {
 	// Create request body from the parameters
 	in := &ChatCompletionRequest{
-		Model: model,
-		Usage: returnUsage,
+		Model:    model,
+		Usage:    UsageRequest{Include: returnUsage},
+		Messages: make([]Message, 0, len(messages)),
 	}
 
 	for _, msg := range messages {
@@ -131,14 +138,10 @@ func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages 
 	}
 	end := time.Now()
 
-	var (
-		rep *http.Response
-		out ChatCompletionResponse
-	)
-	if rep, err = c.Do(req, &out); err != nil {
+	var out ChatCompletionResponse
+	if _, err = c.Do(req, &out); err != nil {
 		return nil, err
 	}
-	defer rep.Body.Close()
 
 	// Convert the API response to a generic AI response with usage info
 	response = out.Generic()
@@ -148,15 +151,19 @@ func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages 
 }
 
 func (c *OpenRouterV1) ChatCompleteStream(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (chan *ai.ChatResponse, error) {
-	return nil, &StatusError{
-		StatusCode: http.StatusNotImplemented,
-		Reply:      Reply{Success: false, Error: "method not implemented"},
+	return nil, &ErrorResponse{
+		Details: ErrorDetails{
+			Code:    http.StatusNotImplemented,
+			Message: "client method not implemented",
+		},
 	}
 }
 
 func (c *OpenRouterV1) ChatCompleteBatch(ctx context.Context, model string, messages [][]*ai.ChatMessage, returnUsage bool, options map[string]any) ([]*ai.ChatResponse, error) {
-	return nil, &StatusError{
-		StatusCode: http.StatusNotImplemented,
-		Reply:      Reply{Success: false, Error: "method not implemented"},
+	return nil, &ErrorResponse{
+		Details: ErrorDetails{
+			Code:    http.StatusNotImplemented,
+			Message: "client method not implemented",
+		},
 	}
 }

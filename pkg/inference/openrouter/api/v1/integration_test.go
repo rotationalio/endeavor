@@ -47,10 +47,11 @@ func TestClient(t *testing.T) {
 				Content: "What is the meaning of life?",
 			},
 		}
-		response, err := client.ChatComplete(ctx, model, messages, false, nil)
+		response, err := client.ChatComplete(ctx, model, messages, true, nil)
 		require.NoError(t, err, "Failed to get chat completion")
 		require.NotEmpty(t, response.Choices, "Expected at least one choice in chat completion response")
 		require.NotEmpty(t, response.Choices[0].Message.Content, "Expected non-empty content in chat completion response")
+		require.NotEmpty(t, response.Usage, "Expected usage information in chat completion response")
 	})
 }
 

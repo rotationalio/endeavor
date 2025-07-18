@@ -1,12 +1,46 @@
 package api_test
 
 import (
+	"bytes"
 	"encoding/json"
+	"io"
 	"testing"
 
+	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/rotationalio/endeavor/pkg/inference/openrouter/api/v1"
 	"github.com/stretchr/testify/require"
 )
+
+func TestCompletionRequest(t *testing.T) {
+	t.Run("TestMarshal", func(t *testing.T) {
+		// Test that the ChatCompletionRequest marshals correctly
+		req := &api.ChatCompletionRequest{
+			Model: "gpt-3.5-turbo",
+			Messages: []api.Message{
+				{Role: enum.RoleTypeUser, Content: "Hello"},
+				{Role: enum.RoleTypeAssistant, Content: "Hi there!"},
+			},
+			Usage: api.UsageRequest{
+				Include: true,
+			},
+			ModelParams: api.ModelParams{
+				MaxTokens:   api.NewIntValue(100),
+				Temperature: api.NewFloatValue(0.7),
+			},
+		}
+
+		body := &bytes.Buffer{}
+		err := json.NewEncoder(body).Encode(req)
+		require.NoError(t, err, "could not marshal ChatCompletionRequest")
+
+		expected := `{"model":"gpt-3.5-turbo","messages":[{"role":"user","content":"Hello"},{"role":"assistant","content":"Hi there!"}],"usage":{"include": true},"max_tokens":100,"temperature":0.7}`
+		require.NoError(t, err, "could not marshal ChatCompletionRequest")
+
+		data, err := io.ReadAll(body)
+		require.NoError(t, err, "could not read request body")
+		require.JSONEq(t, expected, string(data), "marshaled ChatCompletionRequest does not match expected")
+	})
+}
 
 func TestModelParams(t *testing.T) {
 	t.Run("TestMarshalEmpty", func(t *testing.T) {
