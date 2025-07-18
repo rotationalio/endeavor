@@ -40,7 +40,7 @@ func NewDocument(d *models.Document) (document *Document, err error) {
 		Description: d.Description,
 		MimeType:    d.MimeType,
 		Size:        d.Size,
-		Content:     d.Content,
+		Content:     string(d.Content),
 		Created:     d.Created,
 		Modified:    d.Modified,
 	}
@@ -65,7 +65,7 @@ func NewDocumentList(docs []*models.Document) (out *DocumentList, err error) {
 		}
 
 		// Include preview in the list view
-		doc.Preview = d.Content[:previewLength]
+		doc.Preview = string(d.Content)[:previewLength]
 		out.Documents = append(out.Documents, doc)
 	}
 
@@ -87,7 +87,7 @@ func (d *Document) Model() *models.Document {
 		Description: d.Description,
 		MimeType:    d.MimeType,
 		Size:        d.Size,
-		Content:     d.Content,
+		Content:     []byte(d.Content),
 	}
 }
 

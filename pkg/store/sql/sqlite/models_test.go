@@ -114,6 +114,7 @@ func (s *storeTestSuite) TestCreateModel() {
 			Name:        "Test Model",
 			Description: "A model for testing",
 			Provider:    "Test Provider",
+			Slug:        "test-model",
 		}
 
 		err := s.store.CreateModel(ctx, model)

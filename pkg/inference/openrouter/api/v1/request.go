@@ -33,8 +33,8 @@ func (c *OpenRouterV1) NewRequest(ctx context.Context, method, path string, data
 	}
 
 	var body io.ReadWriter
-	switch {
-	case data == nil:
+	switch data {
+	case nil:
 		body = nil
 	default:
 		body = &bytes.Buffer{}
@@ -76,20 +76,15 @@ func (c *OpenRouterV1) Do(req *http.Request, data any) (rep *http.Response, err 
 
 	// Capture status errors
 	if rep.StatusCode < 200 || rep.StatusCode >= 300 {
-		serr := &StatusError{
-			StatusCode: rep.StatusCode,
+		errRep := &ErrorResponse{}
+		if err = json.NewDecoder(rep.Body).Decode(errRep); err != nil {
+			errRep.Details = ErrorDetails{
+				Code:    rep.StatusCode,
+				Message: http.StatusText(rep.StatusCode),
+			}
 		}
 
-		if err = json.NewDecoder(rep.Body).Decode(&serr.Reply); err == nil {
-			return rep, serr
-		}
-
-		serr.Reply = Reply{
-			Success: false,
-			Error:   http.StatusText(rep.StatusCode),
-		}
-
-		return rep, AIError(serr)
+		return rep, AIError(errRep)
 	}
 
 	if data != nil && rep.StatusCode >= 200 && rep.StatusCode < 300 && rep.StatusCode != http.StatusNoContent {

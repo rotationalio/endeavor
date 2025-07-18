@@ -416,7 +416,7 @@ func (s *serverTestSuite) TestCreateRun() {
 		}
 
 		// Create a document object
-		content := "This is a weather report for Minneapolis. It is snowy with a high of 30°F."
+		content := []byte("This is a weather report for Minneapolis. It is snowy with a high of 30°F.")
 		doc := &models.Document{
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),

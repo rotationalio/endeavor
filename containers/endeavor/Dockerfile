@@ -46,6 +46,11 @@ FROM ${FINAL_IMAGE} AS final
 LABEL maintainer="Rotational Labs, Inc. <support@rotational.io>"
 LABEL description="Endeavor studio"
 
+# Ensure ca-certificates are installed for external API calls
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+
 # Copy the Endeavor binary from the builder stage
 COPY --from=builder /go/bin/endeavor /usr/local/bin/endeavor
 

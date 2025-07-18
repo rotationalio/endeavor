@@ -16,7 +16,8 @@ import (
 // Transaction implements the store.Tx interface with a Bolt backend so that multiple
 // database operations can be performed in a single transaction.
 type Transaction struct {
-	tx *bolt.Tx
+	tx        *bolt.Tx
+	writeable bool
 }
 
 func (s *Store) Begin(writeable bool) (txn.Txn, error) {
@@ -29,12 +30,18 @@ func (s *Store) BeginTx(writeable bool) (*Transaction, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Transaction{tx: tx}, nil
+	return &Transaction{tx: tx, writeable: writeable}, nil
 }
 
 // Commit the transaction
 func (t *Transaction) Commit() error {
-	return t.tx.Commit()
+	// In bolt, only read-write transactions can be committed. Read-only transactions
+	// should be rolled back.
+	if t.writeable {
+		return t.tx.Commit()
+	} else {
+		return t.tx.Rollback()
+	}
 }
 
 // Rollback the transaction

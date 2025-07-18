@@ -12,19 +12,41 @@ var (
 	ErrInvalidCredentials = errors.New("missing, invalid or expired credentials")
 )
 
-type Reply struct {
-	Success bool   `json:"success"`
-	Error   string `json:"error,omitempty"`
+// ErrorResponse encodes API errors returned by OpenRouter.
+type ErrorResponse struct {
+	Details ErrorDetails `json:"error"`
 }
 
-// StatusError encodes an error response from OpenRouter
-type StatusError struct {
-	StatusCode int
-	Reply      Reply
+type ErrorDetails struct {
+	Code     int            `json:"code"`
+	Message  string         `json:"message"`
+	Metadata *ErrorMetadata `json:"metadata,omitempty"`
 }
 
-func (e *StatusError) Error() string {
-	return fmt.Sprintf("[%d] %s", e.StatusCode, e.Reply.Error)
+// Metadata is populated for moderation errors or provider errors.
+type ErrorMetadata struct {
+	Reasons      []string `json:"reasons,omitempty"`
+	FlaggedInput string   `json:"flagged_input,omitempty"`
+	ProviderName string   `json:"provider_name,omitempty"`
+	ModelSlug    string   `json:"model_slug,omitempty"`
+	Raw          string   `json:"raw,omitempty"`
+}
+
+func (e *ErrorMetadata) Error() string {
+	switch {
+	case e.Raw != "":
+		return fmt.Sprintf("provider: %s, message: %s", e.ProviderName, e.Raw)
+	default:
+		return fmt.Sprintf("provider: %s, model: %s, flagged_input: %s, reasons: %v", e.ProviderName, e.ModelSlug, e.FlaggedInput, e.Reasons)
+	}
+}
+
+func (e *ErrorResponse) Error() string {
+	msg := fmt.Sprintf("[%d] %s", e.Details.Code, e.Details.Message)
+	if e.Details.Metadata != nil {
+		msg += fmt.Sprintf(" (%s)", e.Details.Metadata.Error())
+	}
+	return msg
 }
 
 // ErrorStatus returns the HTTP status code from an error or 500 if the error is not a StatusError.
@@ -33,10 +55,10 @@ func ErrorStatus(err error) int {
 		return http.StatusOK
 	}
 
-	if e, ok := err.(*StatusError); !ok || e.StatusCode < 100 || e.StatusCode >= 600 {
+	if e, ok := err.(*ErrorResponse); !ok || e.Details.Code < 100 || e.Details.Code >= 600 {
 		return http.StatusInternalServerError
 	} else {
-		return e.StatusCode
+		return e.Details.Code
 	}
 }
 
@@ -47,23 +69,23 @@ func AIError(err error) error {
 		return nil
 	}
 
-	var apiErr *StatusError
+	var apiErr *ErrorResponse
 	if errors.As(err, &apiErr) {
-		switch apiErr.StatusCode {
+		switch apiErr.Details.Code {
 		case http.StatusBadRequest:
-			return ai.ErrBadRequest
+			return errors.Join(ai.ErrBadRequest, apiErr)
 		case http.StatusUnauthorized:
-			return ai.ErrUnauthorized
+			return errors.Join(ai.ErrUnauthorized, apiErr)
 		case http.StatusPaymentRequired:
-			return ai.ErrInsufficientBalance
+			return errors.Join(ai.ErrInsufficientBalance, apiErr)
 		case http.StatusForbidden:
-			return ai.ErrForbidden
+			return errors.Join(ai.ErrForbidden, apiErr)
 		case http.StatusRequestTimeout:
-			return ai.ErrTimeout
+			return errors.Join(ai.ErrTimeout, apiErr)
 		case http.StatusTooManyRequests:
-			return ai.ErrRateLimited
+			return errors.Join(ai.ErrRateLimited, apiErr)
 		default:
-			return ai.ErrNotAvailable
+			return errors.Join(ai.ErrNotAvailable, apiErr)
 		}
 	}
 

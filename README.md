@@ -34,8 +34,7 @@ $ docker-compose -f docker-compose.yaml --profile studio up
 
 Here are the available profiles:
 - `studio`: Runs the full Endeavor studio
-- `launchpad`: Runs the Launchpad inference server and a mock model server (useful for Endeavor UI development)
-- `test`: Runs the Endeavor studio and a mock model server to enable integration testing
+- `test`: Runs the Endeavor studio and a mock model server to enable integration testing without an OpenRouter API key
 
 ## Database Management
 
