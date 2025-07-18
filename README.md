@@ -25,6 +25,19 @@ Self-hosted model support and orchestration integrations coming Summer 2025.
 
 ## Getting Started
 
+OpenRouter is the default inference service for Endeavor. To use Endedavor locally, you should first create an API key from [OpenRouter](https://openrouter.ai/). Then, create a `.env` file in the same directory as `docker-compose.yaml` and put your API key there.
+
+```bash
+$ cp .env.template .env
+```
+
+**.env**
+```
+# Inference client
+ENDEAVOR_INFERENCE_ENDPOINT_URL=https://openrouter.ai
+ENDEAVOR_INFERENCE_API_KEY=your_api_key_here
+```
+
 Endeavor can be run locally with [docker compose](https://docs.docker.com/compose/). The `docker-compose.yaml` file is configured with different profiles to enable multiple run modes. The most common case is to run the Endeavor studio.
 
 ```bash
