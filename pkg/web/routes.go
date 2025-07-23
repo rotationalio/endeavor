@@ -101,16 +101,25 @@ func (s *Server) setupRoutes() (err error) {
 			models.DELETE("/:id", s.DeleteModel)
 		}
 
-		// Experiments endpoint
-		experiments := v1.Group("/experiments")
+		// Agents endpoint
+		agents := v1.Group("/agents")
 		{
-			experiments.GET("/", s.ListExperiments)
-			experiments.POST("/", s.CreateExperiment)
-			experiments.GET("/:id", s.GetExperiment)
-			experiments.PUT("/:id", s.UpdateExperiment)
-			experiments.DELETE("/:id", s.DeleteExperiment)
-			experiments.GET("/:id/tasks", s.ListTasks)
-			experiments.POST("/:id/tasks", s.CreateTask)
+			agents.GET("/", s.ListAgents)
+			agents.POST("/", s.CreateAgent)
+			agents.GET("/:id", s.GetAgent)
+			agents.PUT("/:id", s.UpdateAgent)
+			agents.DELETE("/:id", s.DeleteAgent)
+			agents.GET("/:id/workflows", s.ListWorkflows)
+			agents.POST("/:id/workflows", s.CreateWorkflow)
+		}
+
+		// Workflow endpoint
+		workflow := v1.Group("/workflows")
+		{
+			workflow.GET("/:id", s.GetWorkflow)
+			workflow.PUT("/:id", s.UpdateWorkflow)
+			workflow.DELETE("/:id", s.DeleteWorkflow)
+			workflow.GET("/:id/tasks", s.ListTasks)
 		}
 
 		// Tasks endpoint
@@ -119,12 +128,24 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id", s.GetTask)
 			tasks.PUT("/:id", s.UpdateTask)
 			tasks.DELETE("/:id", s.DeleteTask)
+			tasks.GET("/:id/experiments", s.ListExperiments)
+			tasks.POST("/:id/experiments", s.CreateExperiment)
 			tasks.GET("/:id/testcases", s.ListTestCases)
 			tasks.POST("/:id/testcases", s.CreateTestCase)
 			tasks.GET("/:id/runs", s.ListRuns)
 			tasks.POST("/:id/runs", s.CreateRun)
 			tasks.GET("/:id/prompts", s.ListPromptTemplates)
 			tasks.POST("/:id/prompts", s.CreatePromptTemplate)
+		}
+
+		// Experiments endpoint
+		experiments := v1.Group("/experiments")
+		{
+			experiments.GET("/:id", s.GetExperiment)
+			experiments.PUT("/:id", s.UpdateExperiment)
+			experiments.DELETE("/:id", s.DeleteExperiment)
+			experiments.GET("/:id/tasks", s.ListTasks)
+			experiments.POST("/:id/tasks", s.CreateTask)
 		}
 
 		// Prompt templates endpoint
@@ -141,15 +162,6 @@ func (s *Server) setupRoutes() (err error) {
 			testCases.GET("/:id", s.GetTestCase)
 			testCases.PUT("/:id", s.UpdateTestCase)
 			testCases.DELETE("/:id", s.DeleteTestCase)
-		}
-
-		// Runs endpoint
-		// TODO: Cancellation endpoint
-		runs := v1.Group("/runs")
-		{
-			runs.GET("/:id", s.GetRun)
-			runs.DELETE("/:id", s.DeleteRun)
-			runs.GET("/:id/results", s.ListModelResults)
 		}
 
 		// Task templates endpoint

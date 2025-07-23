@@ -41,10 +41,10 @@ func NewModel(m *models.Model) *Model {
 		Provider:      m.Provider,
 		Author:        m.Author,
 		Slug:          m.Slug,
-		Endpoint:      m.Endpoint.String,
-		NumParameters: m.NumParameters.String,
-		VocabSize:     m.VocabSize.String,
-		ContextSize:   m.ContextSize.String,
+		Endpoint:      m.Endpoint,
+		NumParameters: m.NumParameters,
+		VocabSize:     m.VocabSize,
+		ContextSize:   m.ContextSize,
 		Created:       m.Created,
 		Modified:      m.Modified,
 	}
@@ -79,10 +79,10 @@ func (m *Model) Model() *models.Model {
 		Provider:      m.Provider,
 		Author:        m.Author,
 		Slug:          m.Slug,
-		Endpoint:      models.NullString(m.Endpoint),
-		NumParameters: models.NullString(m.NumParameters),
-		VocabSize:     models.NullString(m.VocabSize),
-		ContextSize:   models.NullString(m.ContextSize),
+		Endpoint:      m.Endpoint,
+		NumParameters: m.NumParameters,
+		VocabSize:     m.VocabSize,
+		ContextSize:   m.ContextSize,
 	}
 }
 
@@ -129,7 +129,7 @@ func (m *Model) Validate(create bool) (err error) {
 	return err
 }
 
-type ModelResult struct {
+type Generation struct {
 	ID              ulid.ULID      `json:"id,omitempty"`
 	Status          string         `json:"status"`
 	ModelInfo       *Model         `json:"model,omitempty"`
@@ -153,29 +153,28 @@ type ChatMessage struct {
 	Content string `json:"content"`
 }
 
-type ModelResultList struct {
-	Page         *Page          `json:"page"`
-	ModelResults []*ModelResult `json:"model_results"`
+type GenerationList struct {
+	Page        *Page         `json:"page"`
+	Generations []*Generation `json:"generations"`
 }
 
-type ModelResultListQuery struct {
+type GenerationtListQuery struct {
 	PageQuery
 }
 
-func NewModelResult(r *models.ModelResult) (out *ModelResult, err error) {
-	out = &ModelResult{
+func NewGeneration(r *models.Generation) (out *Generation, err error) {
+	out = &Generation{
 		ID:              r.ID,
-		Status:          r.Status.String(),
 		ModelParameters: r.ModelParams,
-		Output:          r.Output.String,
-		Error:           r.Error.String,
-		InputTokens:     r.InputTokens.Int64,
-		OutputTokens:    r.OutputTokens.Int64,
-		TotalTokens:     r.TotalTokens.Int64,
-		InferenceStart:  r.InferenceStart.Time,
-		InferenceEnd:    r.InferenceEnd.Time,
-		APICost:         r.APICost.Float64,
-		EnergyCost:      r.EnergyCost.Float64,
+		Output:          r.Output,
+		Error:           r.Error,
+		InputTokens:     r.InputTokens,
+		OutputTokens:    r.OutputTokens,
+		TotalTokens:     r.TotalTokens,
+		InferenceStart:  r.InferenceStart,
+		InferenceEnd:    r.InferenceEnd,
+		APICost:         r.APICost,
+		EnergyCost:      r.EnergyCost,
 		Created:         r.Created,
 		Modified:        r.Modified,
 	}
@@ -196,21 +195,21 @@ func NewModelResult(r *models.ModelResult) (out *ModelResult, err error) {
 	return out, nil
 }
 
-func NewModelResultList(page *models.ModelResultPage) (out *ModelResultList, err error) {
-	out = &ModelResultList{
-		ModelResults: make([]*ModelResult, 0, len(page.ModelResults)),
+func NewGenerationList(page *models.GenerationsPage) (out *GenerationList, err error) {
+	out = &GenerationList{
+		Generations: make([]*Generation, 0, len(page.Generations)),
 	}
 
-	if out.Page, err = NewPage(page.Page, len(page.ModelResults)); err != nil {
+	if out.Page, err = NewPage(page.Page, len(page.Generations)); err != nil {
 		return nil, err
 	}
 
-	for _, r := range page.ModelResults {
-		var result *ModelResult
-		if result, err = NewModelResult(r); err != nil {
+	for _, r := range page.Generations {
+		var result *Generation
+		if result, err = NewGeneration(r); err != nil {
 			return nil, err
 		}
-		out.ModelResults = append(out.ModelResults, result)
+		out.Generations = append(out.Generations, result)
 	}
 
 	return out, nil

@@ -37,6 +37,7 @@ func Open(databaseURL string) (s Store, err error) {
 
 // Store is a generic storage interface allowing multiple storage backends such as
 // SQLite or Postgres to be used based on the preference of the user.
+// TODO: Add agents and workflows to this interface.
 type Store interface {
 	io.Closer
 	ModelStore
@@ -46,7 +47,7 @@ type Store interface {
 	PromptTemplateStore
 	MetricStore
 	RunStore
-	ModelResultStore
+	GenerationStore
 	TaskTemplateStore
 	Begin(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error)
 }
@@ -189,25 +190,22 @@ type RunStore interface {
 	DeleteRun(ctx context.Context, id ulid.ULID) error
 }
 
-// ModelResult is an interface for storing outputs from models.
-type ModelResultStore interface {
+// GenerationStore is an interface for storing outputs from models.
+type GenerationStore interface {
 	// Create a new model result in the store.
-	CreateModelResult(ctx context.Context, result *models.ModelResult) error
+	CreateGeneration(ctx context.Context, result *models.Generation) error
 
 	// Get a model result by its ID.
-	GetModelResult(ctx context.Context, id ulid.ULID) (*models.ModelResult, error)
+	GetGeneration(ctx context.Context, id ulid.ULID) (*models.Generation, error)
 
-	// List all model results for a run and class ID.
-	ListModelResults(ctx context.Context, runID ulid.ULID, classID ulid.ULID, prevPage *models.ULIDCursor) (*models.ModelResultPage, error)
-
-	// List all running model results.
-	ListRunningModelResults(ctx context.Context) ([]*models.ModelResult, error)
+	// List generations for a run.
+	ListGenerations(ctx context.Context, runID ulid.ULID, prevPage *models.ULIDCursor) (*models.GenerationsPage, error)
 
 	// Update an existing model result in the store.
-	UpdateModelResult(ctx context.Context, result *models.ModelResult) error
+	UpdateGeneration(ctx context.Context, result *models.Generation) error
 
 	// Delete a model result by its ID.
-	DeleteModelResult(ctx context.Context, id ulid.ULID) error
+	DeleteGeneration(ctx context.Context, id ulid.ULID) error
 }
 
 type TaskTemplateStore interface {

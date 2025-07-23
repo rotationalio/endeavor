@@ -159,7 +159,7 @@ func (s *storeTestSuite) TestUpdateModel() {
 		require.NoError(err, "failed to retrieve model for update")
 		require.NotNil(model, "model should not be nil")
 
-		model.Endpoint.String = "https://api.myprovider.com/v1/models"
+		model.Endpoint = "https://api.myprovider.com/v1/models"
 		err = s.store.UpdateModel(ctx, model)
 		require.NoError(err, "failed to update model")
 
@@ -171,7 +171,7 @@ func (s *storeTestSuite) TestUpdateModel() {
 		require.Equal(model.Name, retrieved.Name, "model name should match after update")
 		require.Equal(model.Description, retrieved.Description, "model description should match after update")
 		require.Equal(model.Provider, retrieved.Provider, "model provider should match after update")
-		require.Equal(model.Endpoint.String, retrieved.Endpoint.String, "model endpoint should match after update")
+		require.Equal(model.Endpoint, retrieved.Endpoint, "model endpoint should match after update")
 	})
 
 	s.T().Run("NotFound", func(t *testing.T) {

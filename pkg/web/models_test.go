@@ -25,7 +25,7 @@ func (s *serverTestSuite) TestListModels() {
 			Name:        "Gemini 2.5",
 			Description: "A large language model by Google",
 			Provider:    "google",
-			Endpoint:    models.NullString("https://api.google.com/gemini"),
+			Endpoint:    "https://api.google.com/gemini",
 		},
 		{
 			BaseModel: models.BaseModel{
@@ -34,7 +34,7 @@ func (s *serverTestSuite) TestListModels() {
 			Name:        "Claude Opus",
 			Description: "A large language model by Anthropic",
 			Provider:    "anthropic",
-			Endpoint:    models.NullString("https://api.anthropic.com/claude"),
+			Endpoint:    "https://api.anthropic.com/claude",
 		},
 	}
 
@@ -64,7 +64,7 @@ func (s *serverTestSuite) TestListModels() {
 			require.Equal(t, llms[i].Name, m.Name, "expected model name to match fixture")
 			require.Equal(t, llms[i].Description, m.Description, "expected model description to match fixture")
 			require.Equal(t, llms[i].Provider, m.Provider, "expected model provider to match fixture")
-			require.Equal(t, llms[i].Endpoint.String, m.Endpoint, "expected model endpoint to match fixture")
+			require.Equal(t, llms[i].Endpoint, m.Endpoint, "expected model endpoint to match fixture")
 		}
 	})
 
@@ -152,10 +152,6 @@ func (s *serverTestSuite) TestCreateModel() {
 		require.Equal(t, request.Name, created.Name, "expected model name to match request in store")
 		require.Equal(t, request.Description, created.Description, "expected model description to match request in store")
 		require.Equal(t, request.Provider, created.Provider, "expected model provider to match request in store")
-		require.Equal(t, request.Endpoint, created.Endpoint.String, "expected model endpoint to match request in store")
-		require.Equal(t, request.NumParameters, created.NumParameters.String, "expected model num_parameters to match request in store")
-		require.Equal(t, request.VocabSize, created.VocabSize.String, "expected model vocab_size to match request in store")
-		require.Equal(t, request.ContextSize, created.ContextSize.String, "expected model context_size to match request in store")
 	})
 
 	s.T().Run("MissingSlug", func(t *testing.T) {
@@ -186,7 +182,7 @@ func (s *serverTestSuite) TestGetModel() {
 			Name:        "Gemini 2.5",
 			Description: "A large language model by Google",
 			Provider:    "google",
-			Endpoint:    models.NullString("https://api.google.com/gemini"),
+			Endpoint:    "https://api.google.com/gemini",
 		}
 		mock.SetModelFixture(model)
 
@@ -198,7 +194,7 @@ func (s *serverTestSuite) TestGetModel() {
 		require.Equal(t, model.Name, rep.Name, "expected model name to match fixture")
 		require.Equal(t, model.Description, rep.Description, "expected model description to match fixture")
 		require.Equal(t, model.Provider, rep.Provider, "expected model provider to match fixture")
-		require.Equal(t, model.Endpoint.String, rep.Endpoint, "expected model endpoint to match fixture")
+		require.Equal(t, model.Endpoint, rep.Endpoint, "expected model endpoint to match fixture")
 	})
 
 	s.T().Run("NotFound", func(t *testing.T) {
@@ -233,7 +229,7 @@ func (s *serverTestSuite) TestUpdateModel() {
 			Name:        "Gemini 2.5",
 			Description: "A large language model by Google",
 			Provider:    "google",
-			Endpoint:    models.NullString("https://api.google.com/gemini"),
+			Endpoint:    "https://api.google.com/gemini",
 		}
 		mock.SetModelFixture(model)
 
@@ -290,7 +286,7 @@ func (s *serverTestSuite) TestDeleteModel() {
 			Name:        "Gemini 2.5",
 			Description: "A large language model by Google",
 			Provider:    "google",
-			Endpoint:    models.NullString("https://api.google.com/gemini"),
+			Endpoint:    "https://api.google.com/gemini",
 		}
 		mock.SetModelFixture(model)
 

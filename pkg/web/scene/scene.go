@@ -123,9 +123,9 @@ func (s Scene) RunList() *api.RunList {
 	return nil
 }
 
-func (s Scene) ModelResultList() *api.ModelResultList {
+func (s Scene) ModelResultList() *api.GenerationList {
 	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*api.ModelResultList); ok {
+		if out, ok := data.(*api.GenerationList); ok {
 			return out
 		}
 	}

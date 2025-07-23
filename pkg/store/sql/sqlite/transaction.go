@@ -103,13 +103,6 @@ func (t *Transaction) GetExperiment(ctx context.Context, id ulid.ULID) (out *mod
 		return nil, err
 	}
 
-	// Retrieve associated tasks for this experiment
-	var tasks []*models.Task
-	if tasks, err = t.ListTasks(ctx, id); err != nil {
-		return nil, err
-	}
-	out.SetTasks(tasks)
-
 	return out, nil
 }
 
@@ -124,19 +117,6 @@ func (t *Transaction) CreateExperiment(ctx context.Context, experiment *models.E
 
 	if err = createExperiment(t.tx, experiment); err != nil {
 		return err
-	}
-
-	// Create the tasks associated with this experiment
-	var tasks []*models.Task
-	if tasks, err = experiment.Tasks(); err != nil {
-		return err
-	}
-
-	for _, task := range tasks {
-		task.SetExperiment(experiment)
-		if err = t.CreateTask(ctx, task); err != nil {
-			return err
-		}
 	}
 
 	// TOOD: Create the runs associated with this experiment
@@ -229,7 +209,11 @@ func (t *Transaction) CreateTask(ctx context.Context, task *models.Task) (err er
 	task.SetMetrics(metrics)
 
 	// Create the test cases associated with this task
-	testCases := task.TestCases()
+	var testCases []*models.TestCase
+	if testCases, err = task.TestCases(); err != nil {
+		return err
+	}
+
 	for _, testCase := range testCases {
 		testCase.SetTask(task)
 		if err = t.CreateTestCase(ctx, testCase); err != nil {
@@ -372,14 +356,6 @@ func (t *Transaction) GetRun(ctx context.Context, id ulid.ULID) (out *models.Run
 	if out, err = getRun(t.tx, id); err != nil {
 		return nil, err
 	}
-
-	// Retrieve associated model results for this run
-	var page *models.ModelResultPage
-	if page, err = t.ListModelResults(ctx, id, ulid.Null, nil); err != nil {
-		return nil, err
-	}
-	out.SetResults(page.ModelResults)
-
 	return out, nil
 }
 
@@ -413,36 +389,11 @@ func (t *Transaction) CreateRun(ctx context.Context, run *models.Run) (err error
 		return err
 	}
 
-	// Create the model results associated with this run
-	var modelResults []*models.ModelResult
-	if modelResults, err = run.Results(); err != nil {
-		return err
-	}
-
-	for _, result := range modelResults {
-		result.SetRun(run)
-		if err = t.CreateModelResult(ctx, result); err != nil {
-			return err
-		}
-	}
-
 	return nil
 }
 
 func (t *Transaction) UpdateRun(ctx context.Context, run *models.Run) (err error) {
 	run.Modified = time.Now()
-
-	// Update model results
-	var results []*models.ModelResult
-	if results, err = run.Results(); err != nil {
-		return err
-	}
-
-	for _, result := range results {
-		if err = t.UpdateModelResult(ctx, result); err != nil {
-			return err
-		}
-	}
 
 	return updateRun(t.tx, run)
 }
@@ -455,28 +406,19 @@ func (t *Transaction) DeleteRun(ctx context.Context, id ulid.ULID) error {
 // Model Result methods
 // ============================================================================
 
-func (t *Transaction) ListModelResults(ctx context.Context, runID, classID ulid.ULID, page *models.ULIDCursor) (results *models.ModelResultPage, err error) {
+func (t *Transaction) ListModelResults(ctx context.Context, runID, classID ulid.ULID, page *models.ULIDCursor) (results *models.GenerationsPage, err error) {
 	if results, err = listModelResults(t.tx, runID, classID, page); err != nil {
 		return nil, err
-	}
-
-	// Retrieve associated models for the model results
-	for _, result := range results.ModelResults {
-		var model *models.Model
-		if model, err = getModel(t.tx, result.ModelID); err != nil {
-			return nil, err
-		}
-		result.SetModel(model)
 	}
 
 	return results, nil
 }
 
-func (t *Transaction) ListRunningModelResults(ctx context.Context) ([]*models.ModelResult, error) {
+func (t *Transaction) ListRunningModelResults(ctx context.Context) ([]*models.Generation, error) {
 	return listRunningModelResults(t.tx)
 }
 
-func (t *Transaction) GetModelResult(ctx context.Context, id ulid.ULID) (result *models.ModelResult, err error) {
+func (t *Transaction) GetGeneration(ctx context.Context, id ulid.ULID) (result *models.Generation, err error) {
 	if result, err = getModelResult(t.tx, id); err != nil {
 		return nil, err
 	}
@@ -491,7 +433,7 @@ func (t *Transaction) GetModelResult(ctx context.Context, id ulid.ULID) (result 
 	return result, nil
 }
 
-func (t *Transaction) CreateModelResult(ctx context.Context, result *models.ModelResult) error {
+func (t *Transaction) CreateGeneration(ctx context.Context, result *models.Generation) error {
 	if !result.ID.IsZero() {
 		return errors.ErrIDOnCreate
 	}
@@ -502,12 +444,12 @@ func (t *Transaction) CreateModelResult(ctx context.Context, result *models.Mode
 	return createModelResult(t.tx, result)
 }
 
-func (t *Transaction) UpdateModelResult(ctx context.Context, result *models.ModelResult) error {
+func (t *Transaction) UpdateGeneration(ctx context.Context, result *models.Generation) error {
 	result.Modified = time.Now()
 	return updateModelResult(t.tx, result)
 }
 
-func (t *Transaction) DeleteModelResult(ctx context.Context, id ulid.ULID) error {
+func (t *Transaction) DeleteGeneration(ctx context.Context, id ulid.ULID) error {
 	return deleteModelResult(t.tx, id)
 }
 

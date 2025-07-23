@@ -144,7 +144,7 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 		llms      []*models.Model
 		templates []*models.PromptTemplate
 		testCases []*models.TestCase
-		results   []*models.ModelResult
+		results   []*models.Generation
 	)
 
 	// Retrieve the models and prompt templates required for the run
@@ -174,7 +174,7 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 	// Create all model results for the run
 	numCombinations := len(llms) * len(templates) * len(in.ModelParameters) * len(testCases)
 	classes := make(map[ClassParams]ulid.ULID, 0)
-	results = make([]*models.ModelResult, 0, numCombinations)
+	results = make([]*models.Generation, 0, numCombinations)
 	for m, model := range llms {
 		for t, template := range templates {
 			for p, params := range in.ModelParameters {
@@ -184,7 +184,7 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 					ok      bool
 				)
 				key := ClassParams{m, t, p}
-				if classID, ok = classes[key]; !ok {
+				if _, ok = classes[key]; !ok {
 					classID = ulid.Make()
 					classes[key] = classID
 				}
@@ -192,17 +192,13 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 				// Add the test cases for this class
 				for _, testCase := range testCases {
 					// Attempt to render the prompt template with the test case
-					result := &models.ModelResult{
-						ClassID:     classID,
+					result := &models.Generation{
 						ModelParams: params,
-						Status:      enum.TaskStatusRunning,
 					}
 					if result.RenderedPrompt, err = template.Render(testCase.Inputs); err != nil {
 						return nil, err
 					}
 					result.SetModel(model)
-					result.SetPromptTemplate(template)
-					result.SetTestCase(testCase)
 					results = append(results, result)
 				}
 			}
@@ -211,10 +207,8 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 
 	// Now that all the prompts are rendered, create the run with the model results.
 	run = &models.Run{
-		TaskID: taskID,
 		Status: enum.TaskStatusRunning,
 	}
-	run.SetResults(results)
 	if err = s.store.CreateRun(ctx, run); err != nil {
 		return nil, err
 	}
@@ -288,20 +282,19 @@ func (s *Server) resolveReferences(ctx context.Context, testCases []*models.Test
 
 // This function queues the inference tasks for each model result in the run. This
 // should be done in a goroutine so that it does not block API requests.
-func (s *Server) runInference(results []*models.ModelResult) (err error) {
+func (s *Server) runInference(results []*models.Generation) (err error) {
 	// Spawn inference tasks for each model result
 	// Retry up to 3 times with exponential backoff
 	for _, result := range results {
 		s.tasks.Queue(radish.TaskFunc(func(ctx context.Context) (err error) {
 			if err = s.doInference(ctx, result); err != nil {
-				result.Error = models.NullString(err.Error())
+				result.Error = err.Error()
 				switch {
 				case utilerr.In(err, ai.ErrModelNotFound, ai.ErrBadRequest, ai.ErrUnauthorized, ai.ErrInsufficientBalance, ai.ErrNotSupported):
 					// These errors require manual intervention so they should not be
 					// retried automatically.
 					log.Error().Err(err).Str("model_result_id", result.ID.String()).
 						Msg("error performing inference")
-					result.Status = enum.TaskStatusFailed
 				default:
 					// Assume all other errors are transient and can be retried.
 					// TODO: If retries are exceeded then tasks should be marked as
@@ -310,12 +303,10 @@ func (s *Server) runInference(results []*models.ModelResult) (err error) {
 						Msg("error performing inference, retrying")
 					return err
 				}
-			} else {
-				result.Status = enum.TaskStatusCompleted
 			}
 
 			// Update the model result in the store
-			if err = s.store.UpdateModelResult(ctx, result); err != nil {
+			if err = s.store.UpdateGeneration(ctx, result); err != nil {
 				log.Error().Err(err).Str("model_result_id", result.ID.String()).
 					Msg("error updating model result after inference")
 				return err
@@ -329,7 +320,7 @@ func (s *Server) runInference(results []*models.ModelResult) (err error) {
 }
 
 // Perform inference for a single model result and store the results on the model.
-func (s *Server) doInference(ctx context.Context, result *models.ModelResult) (err error) {
+func (s *Server) doInference(ctx context.Context, result *models.Generation) (err error) {
 	var llm *models.Model
 	if llm, err = result.Model(); err != nil {
 		return err
@@ -351,14 +342,14 @@ func (s *Server) doInference(ctx context.Context, result *models.ModelResult) (e
 		Msg("inference completed successfully")
 
 	// TODO: We can capture multiple generations here
-	result.Output = models.NullString(response.Choices[0].Message.Content)
-	result.InputTokens = models.NullInt64(response.Usage.InputTokens)
-	result.OutputTokens = models.NullInt64(response.Usage.OutputTokens)
-	result.TotalTokens = models.NullInt64(response.Usage.TotalTokens)
-	result.InferenceStart = models.NullTime(response.Usage.InferenceStart)
-	result.InferenceEnd = models.NullTime(response.Usage.InferenceEnd)
-	result.APICost = models.NullFloat64(response.Usage.APICost)
-	result.EnergyCost = models.NullFloat64(response.Usage.EnergyCost)
+	result.Output = response.Choices[0].Message.Content
+	result.InputTokens = response.Usage.InputTokens
+	result.OutputTokens = response.Usage.OutputTokens
+	result.TotalTokens = response.Usage.TotalTokens
+	result.InferenceStart = response.Usage.InferenceStart
+	result.InferenceEnd = response.Usage.InferenceEnd
+	result.APICost = response.Usage.APICost
+	result.EnergyCost = response.Usage.EnergyCost
 	return nil
 }
 
@@ -370,18 +361,8 @@ func (s *Server) updateRunStatus(ctx context.Context, id ulid.ULID) (err error) 
 		return err
 	}
 
-	var results []*models.ModelResult
-	if results, err = run.Results(); err != nil {
-		return err
-	}
-
 	// Check the status of each model result and update the run status accordingly
 	var numActive int
-	for _, result := range results {
-		if result.Status == enum.TaskStatusRunning {
-			numActive++
-		}
-	}
 
 	if numActive == 0 {
 		run.Status = enum.TaskStatusCompleted

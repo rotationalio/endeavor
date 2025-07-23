@@ -15,7 +15,7 @@ SELECT * FROM model_results
 WHERE run_id = :run_id
 `
 
-func listModelResults(tx *sql.Tx, runID, classID ulid.ULID, prevPage *models.ULIDCursor) (out *models.ModelResultPage, err error) {
+func listModelResults(tx *sql.Tx, runID, classID ulid.ULID, prevPage *models.ULIDCursor) (out *models.GenerationsPage, err error) {
 	sqlString := listModelResultsSQL
 	sqlParams := []any{
 		sql.Named("run_id", runID),
@@ -34,7 +34,7 @@ func listModelResults(tx *sql.Tx, runID, classID ulid.ULID, prevPage *models.ULI
 	defer rows.Close()
 
 	numRows := uint32(0)
-	modelResults := make([]*models.ModelResult, 0)
+	modelResults := make([]*models.Generation, 0)
 	for rows.Next() {
 		// Don't include rows beyond the page size
 		numRows++
@@ -42,7 +42,7 @@ func listModelResults(tx *sql.Tx, runID, classID ulid.ULID, prevPage *models.ULI
 			continue
 		}
 
-		result := &models.ModelResult{}
+		result := &models.Generation{}
 		if err = result.Scan(rows); err != nil {
 			return nil, dbe(err)
 		}
@@ -50,8 +50,8 @@ func listModelResults(tx *sql.Tx, runID, classID ulid.ULID, prevPage *models.ULI
 	}
 
 	// Create cursor for the next page
-	out = &models.ModelResultPage{
-		ModelResults: modelResults,
+	out = &models.GenerationsPage{
+		Generations: modelResults,
 	}
 	if prevPage != nil {
 		if len(modelResults) > 0 {
@@ -64,16 +64,12 @@ func listModelResults(tx *sql.Tx, runID, classID ulid.ULID, prevPage *models.ULI
 	return out, nil
 }
 
-func (s *Store) ListModelResults(ctx context.Context, runID, classID ulid.ULID, prevPage *models.ULIDCursor) (out *models.ModelResultPage, err error) {
+func (s *Store) ListGenerations(ctx context.Context, id ulid.ULID, prevPage *models.ULIDCursor) (out *models.GenerationsPage, err error) {
 	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
-
-	if out, err = tx.ListModelResults(ctx, runID, classID, prevPage); err != nil {
-		return nil, err
-	}
 
 	tx.Commit()
 	return out, nil
@@ -84,8 +80,8 @@ SELECT * FROM model_results m
 WHERE m.status = 'running'
 `
 
-func listRunningModelResults(tx *sql.Tx) (out []*models.ModelResult, err error) {
-	out = make([]*models.ModelResult, 0)
+func listRunningModelResults(tx *sql.Tx) (out []*models.Generation, err error) {
+	out = make([]*models.Generation, 0)
 
 	var rows *sql.Rows
 	if rows, err = tx.Query(listRunningModelResultsSQL); err != nil {
@@ -94,7 +90,7 @@ func listRunningModelResults(tx *sql.Tx) (out []*models.ModelResult, err error) 
 	defer rows.Close()
 
 	for rows.Next() {
-		result := &models.ModelResult{}
+		result := &models.Generation{}
 		if err = result.Scan(rows); err != nil {
 			return nil, dbe(err)
 		}
@@ -104,16 +100,12 @@ func listRunningModelResults(tx *sql.Tx) (out []*models.ModelResult, err error) 
 	return out, nil
 }
 
-func (s *Store) ListRunningModelResults(ctx context.Context) (out []*models.ModelResult, err error) {
+func (s *Store) ListRunningModelResults(ctx context.Context) (out []*models.Generation, err error) {
 	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
-
-	if out, err = tx.ListRunningModelResults(ctx); err != nil {
-		return nil, err
-	}
 
 	tx.Commit()
 	return out, nil
@@ -124,22 +116,22 @@ SELECT * FROM model_results
 WHERE id = :id
 `
 
-func getModelResult(tx *sql.Tx, id ulid.ULID) (result *models.ModelResult, err error) {
-	result = &models.ModelResult{}
+func getModelResult(tx *sql.Tx, id ulid.ULID) (result *models.Generation, err error) {
+	result = &models.Generation{}
 	if err = result.Scan(tx.QueryRow(getModelResultSQL, sql.Named("id", id))); err != nil {
 		return nil, dbe(err)
 	}
 	return result, nil
 }
 
-func (s *Store) GetModelResult(ctx context.Context, id ulid.ULID) (out *models.ModelResult, err error) {
+func (s *Store) GetGeneration(ctx context.Context, id ulid.ULID) (out *models.Generation, err error) {
 	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
 
-	if out, err = tx.GetModelResult(ctx, id); err != nil {
+	if out, err = tx.GetGeneration(ctx, id); err != nil {
 		return nil, err
 	}
 
@@ -152,21 +144,21 @@ INSERT INTO model_results (id, run_id, model_id, test_case_id, prompt_template_i
 VALUES (:id, :run_id, :model_id, :test_case_id, :prompt_template_id, :class_id, :async_task_id, :status, :model_parameters, :rendered_prompt, :output, :created, :modified, :input_tokens, :output_tokens, :total_tokens, :inference_start, :inference_end, :api_cost, :energy_cost)
 `
 
-func createModelResult(tx *sql.Tx, result *models.ModelResult) (err error) {
+func createModelResult(tx *sql.Tx, result *models.Generation) (err error) {
 	if _, err = tx.Exec(createModelResultSQL, result.Params()...); err != nil {
 		return dbe(err)
 	}
 	return nil
 }
 
-func (s *Store) CreateModelResult(ctx context.Context, result *models.ModelResult) (err error) {
+func (s *Store) CreateGeneration(ctx context.Context, result *models.Generation) (err error) {
 	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	if err = tx.CreateModelResult(ctx, result); err != nil {
+	if err = tx.CreateGeneration(ctx, result); err != nil {
 		return err
 	}
 
@@ -179,7 +171,7 @@ SET status = :status, output = :output, error = :error, input_tokens = :input_to
 WHERE id = :id
 `
 
-func updateModelResult(tx *sql.Tx, result *models.ModelResult) (err error) {
+func updateModelResult(tx *sql.Tx, result *models.Generation) (err error) {
 	var res sql.Result
 	if res, err = tx.Exec(updateModelResultSQL, result.Params()...); err != nil {
 		return dbe(err)
@@ -191,14 +183,14 @@ func updateModelResult(tx *sql.Tx, result *models.ModelResult) (err error) {
 	return nil
 }
 
-func (s *Store) UpdateModelResult(ctx context.Context, result *models.ModelResult) (err error) {
+func (s *Store) UpdateGeneration(ctx context.Context, result *models.Generation) (err error) {
 	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	if err = tx.UpdateModelResult(ctx, result); err != nil {
+	if err = tx.UpdateGeneration(ctx, result); err != nil {
 		return err
 	}
 
@@ -222,14 +214,14 @@ func deleteModelResult(tx *sql.Tx, id ulid.ULID) (err error) {
 	return nil
 }
 
-func (s *Store) DeleteModelResult(ctx context.Context, id ulid.ULID) (err error) {
+func (s *Store) DeleteGeneration(ctx context.Context, id ulid.ULID) (err error) {
 	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, nil); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	if err = tx.DeleteModelResult(ctx, id); err != nil {
+	if err = tx.DeleteGeneration(ctx, id); err != nil {
 		return err
 	}
 

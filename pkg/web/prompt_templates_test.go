@@ -57,7 +57,6 @@ func (s *serverTestSuite) TestListPromptTemplates() {
 		},
 		Name:        "Translation Task",
 		Description: "A task to translate text from English to French.",
-		Type:        enum.TaskTranslation,
 	}
 
 	mock := s.getMockStore()

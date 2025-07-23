@@ -18,7 +18,7 @@ type Txn interface {
 	PromptTemplateStore
 	MetricStore
 	RunStore
-	ModelResultStore
+	GenerationStore
 	TaskTemplateStore
 	Commit() error
 	Exec(query string, args ...any) (sql.Result, error)
@@ -157,25 +157,19 @@ type RunStore interface {
 	DeleteRun(ctx context.Context, id ulid.ULID) error
 }
 
-// ModelResult is an interface for storing outputs from models.
-type ModelResultStore interface {
+// GenerationStore is an interface for storing outputs from models.
+type GenerationStore interface {
 	// Create a new model result in the store.
-	CreateModelResult(ctx context.Context, result *models.ModelResult) error
+	CreateGeneration(ctx context.Context, result *models.Generation) error
 
 	// Get a model result by its ID.
-	GetModelResult(ctx context.Context, id ulid.ULID) (*models.ModelResult, error)
-
-	// List all model results for a run and class ID.
-	ListModelResults(ctx context.Context, runID ulid.ULID, classID ulid.ULID, prevPage *models.ULIDCursor) (*models.ModelResultPage, error)
-
-	// List all running model results.
-	ListRunningModelResults(ctx context.Context) ([]*models.ModelResult, error)
+	GetGeneration(ctx context.Context, id ulid.ULID) (*models.Generation, error)
 
 	// Update an existing model result in the store.
-	UpdateModelResult(ctx context.Context, result *models.ModelResult) error
+	UpdateGeneration(ctx context.Context, result *models.Generation) error
 
 	// Delete a model result by its ID.
-	DeleteModelResult(ctx context.Context, id ulid.ULID) error
+	DeleteGeneration(ctx context.Context, id ulid.ULID) error
 }
 
 type TaskTemplateStore interface {

@@ -9,7 +9,7 @@ import (
 
 // BaseModel is the base model for all models in the database.
 type BaseModel struct {
-	ID       ulid.ULID
+	ID       ulid.ULID `json:"id"`
 	Created  time.Time `json:"created"`
 	Modified time.Time `json:"modified"`
 }

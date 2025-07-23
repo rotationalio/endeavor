@@ -108,24 +108,20 @@ func (t *Transaction) DeleteTestCase(ctx context.Context, id ulid.ULID) error {
 	return t.s.DeleteTestCase(ctx, id)
 }
 
-func (t *Transaction) CreateModelResult(ctx context.Context, result *models.ModelResult) error {
-	return t.s.CreateModelResult(ctx, result)
+func (t *Transaction) CreateGeneration(ctx context.Context, result *models.Generation) error {
+	return t.s.CreateGeneration(ctx, result)
 }
 
-func (t *Transaction) GetModelResult(ctx context.Context, id ulid.ULID) (*models.ModelResult, error) {
-	return t.s.GetModelResult(ctx, id)
+func (t *Transaction) GetGeneration(ctx context.Context, id ulid.ULID) (*models.Generation, error) {
+	return t.s.GetGeneration(ctx, id)
 }
 
-func (t *Transaction) ListModelResults(ctx context.Context, runID, classID ulid.ULID, page *models.ULIDCursor) (*models.ModelResultPage, error) {
-	return t.s.ListModelResults(ctx, runID, classID, page)
+func (t *Transaction) UpdateGeneration(ctx context.Context, result *models.Generation) error {
+	return t.s.UpdateGeneration(ctx, result)
 }
 
-func (t *Transaction) UpdateModelResult(ctx context.Context, result *models.ModelResult) error {
-	return t.s.UpdateModelResult(ctx, result)
-}
-
-func (t *Transaction) DeleteModelResult(ctx context.Context, id ulid.ULID) error {
-	return t.s.DeleteModelResult(ctx, id)
+func (t *Transaction) DeleteGeneration(ctx context.Context, id ulid.ULID) error {
+	return t.s.DeleteGeneration(ctx, id)
 }
 
 func (t *Transaction) CreateTask(ctx context.Context, task *models.Task) error {
@@ -206,8 +202,4 @@ func (t *Transaction) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, mod
 
 func (t *Transaction) ListActiveRuns(ctx context.Context) ([]*models.Run, error) {
 	return t.s.ListActiveRuns(ctx)
-}
-
-func (t *Transaction) ListRunningModelResults(ctx context.Context) ([]*models.ModelResult, error) {
-	return t.s.ListRunningModelResults(ctx)
 }

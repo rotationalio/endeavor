@@ -11,30 +11,110 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// A task is a testable unit of work in an experiment, which usually involves sending a
-// prompt to a model.
+// A Task is a granular unit of work that can be performed by an LLM. These directly
+// correspond to the well-known AI tasks such as summarization, translation, etc.
 type Task struct {
 	BaseModel
-	ExperimentID       ulid.ULID         // The ID of the experiment this task belongs to
-	Name               string            // Name of the task
-	Description        string            // Brief description of the task
-	Type               enum.TaskType     // Type of task (e.g. translation, summarization)
-	experiment         *Experiment       // The experiment this task belongs to
-	promptTemplates    []*PromptTemplate // List of prompt templates associated with this task
-	numPromptTemplates int               // Number of prompt templates associated with this task
-	testCases          []*TestCase       // List of test cases associated with this task
-	numTestCases       int               // Number of test cases associated with this task
-	metrics            []*Metric         // List of metrics for evaluating the task
-	numMetrics         int               // Number of metrics associated with this task
+	WorkflowID        ulid.ULID     `json:"workflow_id"`         // The ID of the workflow this task belongs to
+	Name              string        `json:"name"`                // Name of the task
+	Description       string        `json:"description"`         // Brief description of the task
+	Type              enum.TaskType `json:"type"`                // Type of task (e.g. summarization, translation)
+	ExperimentIDs     []*Experiment `json:"experiment_ids"`      // List of experiment IDs associated with this task
+	PromptTemplateIDs []ulid.ULID   `json:"prompt_template_ids"` // List of prompt template IDs associated with this task
+	MetricIDs         []ulid.ULID   `json:"metric_ids"`          // List of metric IDs associated with this task
+	TestCaseIDs       []ulid.ULID   `json:"test_case_ids"`       // List of test case IDs associated with this task
+	workflow          *Workflow
+	experiments       []*Experiment
+	promptTemplates   []*PromptTemplate
+	metrics           []*Metric
+	testCases         []*TestCase
+	numExperiments    int // Number of experiments associated with this task
+}
+
+func (t *Task) SetWorkflow(workflow *Workflow) {
+	t.workflow = workflow
+	t.WorkflowID = workflow.ID
+}
+
+func (t *Task) GetWorkflow() (*Workflow, error) {
+	if t.workflow == nil {
+		return nil, errors.ErrMissingAssociation
+	}
+	return t.workflow, nil
+}
+
+func (t *Task) SetExperiments(exps []*Experiment) {
+	t.experiments = exps
+	t.numExperiments = len(exps)
+}
+
+func (t *Task) Experiments() ([]*Experiment, error) {
+	if t.experiments == nil {
+		return nil, errors.ErrMissingAssociation
+	}
+	return t.experiments, nil
+}
+
+func (t *Task) SetPromptTemplates(templates []*PromptTemplate) {
+	t.promptTemplates = templates
+	t.PromptTemplateIDs = make([]ulid.ULID, len(templates))
+	for i, template := range templates {
+		t.PromptTemplateIDs[i] = template.ID
+	}
+}
+
+func (t *Task) PromptTemplates() ([]*PromptTemplate, error) {
+	if len(t.PromptTemplateIDs) == 0 {
+		return nil, errors.ErrMissingAssociation
+	}
+	return t.promptTemplates, nil
+}
+
+func (t *Task) SetMetrics(metrics []*Metric) {
+	t.MetricIDs = make([]ulid.ULID, len(metrics))
+	for i, metric := range metrics {
+		t.MetricIDs[i] = metric.ID
+	}
+}
+
+func (t *Task) Metrics() ([]*Metric, error) {
+	if len(t.MetricIDs) == 0 {
+		return nil, errors.ErrMissingAssociation
+	}
+	return t.metrics, nil
+}
+
+func (t *Task) SetTestCases(testCases []*TestCase) {
+	t.testCases = testCases
+	t.TestCaseIDs = make([]ulid.ULID, len(testCases))
+	for i, tc := range testCases {
+		t.TestCaseIDs[i] = tc.ID
+	}
+}
+
+func (t *Task) TestCases() ([]*TestCase, error) {
+	if len(t.TestCaseIDs) == 0 {
+		return nil, errors.ErrMissingAssociation
+	}
+	return t.testCases, nil
+}
+
+func (e *Task) NumExperiments() int {
+	if len(e.experiments) > 0 {
+		return len(e.experiments)
+	}
+	return e.numExperiments
 }
 
 func (t *Task) Scan(scanner Scanner) error {
 	return scanner.Scan(
 		&t.ID,
-		&t.ExperimentID,
+		&t.WorkflowID,
 		&t.Name,
 		&t.Description,
-		&t.Type,
+		&t.ExperimentIDs,
+		&t.MetricIDs,
+		&t.TestCaseIDs,
 		&t.Created,
 		&t.Modified,
 	)
@@ -43,105 +123,40 @@ func (t *Task) Scan(scanner Scanner) error {
 func (t *Task) ScanWithCount(scanner Scanner) error {
 	return scanner.Scan(
 		&t.ID,
-		&t.ExperimentID,
+		&t.WorkflowID,
 		&t.Name,
 		&t.Description,
-		&t.Type,
+		&t.ExperimentIDs,
+		&t.MetricIDs,
+		&t.TestCaseIDs,
 		&t.Created,
 		&t.Modified,
-		&t.numPromptTemplates,
-		&t.numMetrics,
+		&t.numExperiments,
 	)
 }
 
 func (t *Task) Params() []any {
 	return []any{
 		sql.Named("id", t.ID),
-		sql.Named("experiment_id", t.ExperimentID),
+		sql.Named("workflow_id", t.WorkflowID),
 		sql.Named("name", t.Name),
 		sql.Named("description", t.Description),
-		sql.Named("type", t.Type),
+		sql.Named("experiment_ids", t.ExperimentIDs),
+		sql.Named("metric_ids", t.MetricIDs),
+		sql.Named("test_case_ids", t.TestCaseIDs),
 		sql.Named("created", t.Created),
 		sql.Named("modified", t.Modified),
 	}
-}
-
-func (t *Task) SetExperiment(experiment *Experiment) {
-	t.experiment = experiment
-	if experiment != nil {
-		t.ExperimentID = experiment.ID
-	}
-}
-
-func (t *Task) Experiment() (*Experiment, error) {
-	if t.experiment == nil {
-		return nil, errors.ErrMissingAssociation
-	}
-	return t.experiment, nil
-}
-
-func (t *Task) SetPromptTemplates(templates []*PromptTemplate) {
-	t.promptTemplates = templates
-	t.numPromptTemplates = len(templates)
-}
-
-func (t *Task) PromptTemplates() ([]*PromptTemplate, error) {
-	if t.promptTemplates == nil {
-		return nil, errors.ErrMissingAssociation
-	}
-	return t.promptTemplates, nil
-}
-
-func (t *Task) NumPromptTemplates() int {
-	if len(t.promptTemplates) > 0 {
-		return len(t.promptTemplates)
-	}
-	return t.numPromptTemplates
-}
-
-func (t *Task) SetTestCases(testCases []*TestCase) {
-	t.testCases = testCases
-	t.numTestCases = len(testCases)
-}
-
-func (t *Task) TestCases() []*TestCase {
-	return t.testCases
-}
-
-func (t *Task) NumTestCases() int {
-	if len(t.testCases) > 0 {
-		return len(t.testCases)
-	}
-	return t.numTestCases
-}
-
-func (t *Task) SetMetrics(metrics []*Metric) {
-	t.metrics = metrics
-	t.numMetrics = len(metrics)
-}
-
-func (t *Task) Metrics() ([]*Metric, error) {
-	if t.metrics == nil {
-		return nil, errors.ErrMissingAssociation
-	}
-	return t.metrics, nil
-}
-
-func (t *Task) NumMetrics() int {
-	if len(t.metrics) > 0 {
-		return len(t.metrics)
-	}
-	return t.numMetrics
 }
 
 // A TestCase consists of a set of inputs filled into a prompt template and the
 // expected output.
 type TestCase struct {
 	BaseModel
-	TaskID     ulid.ULID       // The ID of the task this test case belongs to
-	Inputs     TemplateArgs    // Map of input variables for the prompt
-	Output     string          // Expected output from the prompt in string format
-	OutputType enum.OutputType // The type of output (e.g. text, json, etc.)
+	TaskID     ulid.ULID       `json:"task_id"`               // The ID of the task this test case belongs to
+	Inputs     TemplateArgs    `json:"inputs"`                // Map of input variables for the prompt
+	Output     string          `json:"output,omitempty"`      // Expected output from the prompt in string format
+	OutputType enum.OutputType `json:"output_type,omitempty"` // The type of output (e.g. text, json, etc.)
 	task       *Task           // The task this test case belongs to
 }
 
@@ -256,4 +271,75 @@ func (t TemplateArgs) Any() map[string]any {
 		result[k] = v.Value
 	}
 	return result
+}
+
+// A single evaluation criterion to assess the output of a task.
+type Criterion struct {
+	Name        string          `json:"name"`        // Name of the evaluation criterion provided by the user
+	Description string          `json:"description"` // Brief description of the evaluation criterion
+	Type        enum.MetricType `json:"type"`        // How the metric is measured (e.g. boolean, likert)
+}
+
+// Metric defines a single metric for evaluating the output of a task.
+type Metric struct {
+	BaseModel
+	Criterion
+	TaskID ulid.ULID `json:"task_id"` // The ID of the task this metric belongs to
+	task   *Task     // The task this metric belongs to
+}
+
+func (m *Metric) SetTask(task *Task) {
+	m.task = task
+	if task != nil {
+		m.TaskID = task.ID
+	}
+}
+
+func (m *Metric) Task() (*Task, error) {
+	if m.task == nil {
+		return nil, errors.ErrMissingAssociation
+	}
+	return m.task, nil
+}
+
+func (m *Metric) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&m.ID,
+		&m.Name,
+		&m.Description,
+		&m.Type,
+		&m.TaskID,
+		&m.Created,
+		&m.Modified,
+	)
+}
+
+func (m *Metric) Params() []any {
+	return []any{
+		sql.Named("id", m.ID),
+		sql.Named("name", m.Name),
+		sql.Named("description", m.Description),
+		sql.Named("type", m.Type),
+		sql.Named("task_id", m.TaskID),
+		sql.Named("created", m.Created),
+		sql.Named("modified", m.Modified),
+	}
+}
+
+type Criteria []*Criterion
+
+func (m *Criteria) Scan(src any) error {
+	switch v := src.(type) {
+	case nil:
+		return nil
+	case string:
+		return json.Unmarshal([]byte(v), m)
+	case []byte:
+		return json.Unmarshal(v, m)
+	}
+	return fmt.Errorf("cannot scan %T into Criteria", src)
+}
+
+func (m Criteria) Value() (driver.Value, error) {
+	return json.Marshal(m)
 }

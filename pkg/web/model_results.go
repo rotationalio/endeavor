@@ -14,11 +14,11 @@ import (
 func (s *Server) ListModelResults(c *gin.Context) {
 	var (
 		err    error
-		in     *api.ModelResultListQuery
+		in     *api.GenerationtListQuery
 		runID  ulid.ULID
 		cursor *models.ULIDCursor
-		page   *models.ModelResultPage
-		out    *api.ModelResultList
+		page   *models.GenerationsPage
+		out    *api.GenerationList
 	)
 
 	// Parse the run ID from the URL parameters
@@ -28,7 +28,7 @@ func (s *Server) ListModelResults(c *gin.Context) {
 	}
 
 	// Parse the URL parameters from the input request
-	in = &api.ModelResultListQuery{}
+	in = &api.GenerationtListQuery{}
 	if err = c.BindQuery(in); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("could not parse model result list query"))
@@ -42,14 +42,14 @@ func (s *Server) ListModelResults(c *gin.Context) {
 	}
 
 	// Fetch the list of model results from the store
-	if page, err = s.store.ListModelResults(c.Request.Context(), runID, ulid.Null, cursor); err != nil {
+	if page, err = s.store.ListGenerations(c.Request.Context(), runID, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list model results"))
 		return
 	}
 
 	// Convert the model result page to an API response
-	if out, err = api.NewModelResultList(page); err != nil {
+	if out, err = api.NewGenerationList(page); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not process model result list request"))
 		return

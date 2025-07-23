@@ -190,6 +190,50 @@ func TestModels(t *testing.T) {
 	})
 }
 
+func TestAgents(t *testing.T) {
+	t.Run("Get", func(t *testing.T) {
+		// Test the get method with a fixture
+	})
+
+	t.Run("List", func(t *testing.T) {
+		// Test the list method with a fixture
+	})
+
+	t.Run("Create", func(t *testing.T) {
+		// Test the create method with a fixture
+	})
+
+	t.Run("Update", func(t *testing.T) {
+		// Test the update method with a fixture
+	})
+
+	t.Run("Delete", func(t *testing.T) {
+		// Test the delete method
+	})
+}
+
+func TestWorkflows(t *testing.T) {
+	t.Run("Get", func(t *testing.T) {
+		// Test the get method with a fixture
+	})
+
+	t.Run("List", func(t *testing.T) {
+		// Test the list method with a fixture
+	})
+
+	t.Run("Create", func(t *testing.T) {
+		// Test the create method with a fixture
+	})
+
+	t.Run("Update", func(t *testing.T) {
+		// Test the update method with a fixture
+	})
+
+	t.Run("Delete", func(t *testing.T) {
+		// Test the delete method
+	})
+}
+
 func TestExperiments(t *testing.T) {
 	t.Run("Get", func(t *testing.T) {
 		fixture := &api.Experiment{}
