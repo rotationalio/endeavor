@@ -435,6 +435,52 @@ func (s *APIv1) DeleteTestCase(ctx context.Context, testCaseID ulid.ULID) (err e
 }
 
 //===========================================================================
+// Metric Methods
+//===========================================================================
+
+const metricEP = "/v1/metrics"
+
+func (s *APIv1) ListMetrics(ctx context.Context, taskID ulid.ULID, in *MetricListQuery) (out *MetricList, err error) {
+	endpoint, _ := url.JoinPath(metricEP, taskID.String())
+	if err = s.List(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetMetric(ctx context.Context, metricID ulid.ULID) (out *Metric, err error) {
+	endpoint, _ := url.JoinPath(metricEP, metricID.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateMetric(ctx context.Context, taskID ulid.ULID, in *Metric) (out *Metric, err error) {
+	endpoint, _ := url.JoinPath(metricEP, taskID.String())
+	if err = s.Create(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateMetric(ctx context.Context, in *Metric) (out *Metric, err error) {
+	endpoint, _ := url.JoinPath(metricEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteMetric(ctx context.Context, metricID ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(metricEP, metricID.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
 // Run Methods
 //===========================================================================
 

@@ -70,6 +70,11 @@ type PromptTemplatePage struct {
 	PromptTemplates []*PromptTemplate
 }
 
+type MetricPage struct {
+	Page
+	Metrics []*Metric
+}
+
 type ModelPage struct {
 	Page
 	Models []*Model

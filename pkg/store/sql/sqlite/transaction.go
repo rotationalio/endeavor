@@ -153,9 +153,11 @@ func (t *Transaction) GetTask(ctx context.Context, id ulid.ULID) (out *models.Ta
 	out.SetPromptTemplates(page.PromptTemplates)
 
 	// Retrieve associated metrics for this task
-	if err = t.ListMetrics(ctx, out); err != nil {
+	var metrics *models.MetricPage
+	if metrics, err = t.ListMetrics(ctx, id); err != nil {
 		return nil, err
 	}
+	out.SetMetrics(metrics.Metrics)
 
 	// Retrieve associated test cases for this task
 	var testCases *models.TestCasePage
@@ -316,8 +318,8 @@ func (t *Transaction) DeletePromptTemplate(ctx context.Context, id ulid.ULID) er
 // Metric methods
 //============================================================================
 
-func (t *Transaction) ListMetrics(ctx context.Context, task *models.Task) (err error) {
-	return listMetrics(t.tx, task)
+func (t *Transaction) ListMetrics(ctx context.Context, taskID ulid.ULID) (*models.MetricPage, error) {
+	return listMetrics(t.tx, taskID)
 }
 
 func (t *Transaction) GetMetric(ctx context.Context, id ulid.ULID) (*models.Metric, error) {

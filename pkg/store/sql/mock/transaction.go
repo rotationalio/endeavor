@@ -152,8 +152,8 @@ func (t *Transaction) GetMetric(ctx context.Context, id ulid.ULID) (*models.Metr
 	return t.s.GetMetric(ctx, id)
 }
 
-func (t *Transaction) ListMetrics(ctx context.Context, task *models.Task) error {
-	return t.s.ListMetrics(ctx, task)
+func (t *Transaction) ListMetrics(ctx context.Context, id ulid.ULID) (*models.MetricPage, error) {
+	return t.s.ListMetrics(ctx, id)
 }
 
 func (t *Transaction) UpdateMetric(ctx context.Context, metric *models.Metric) error {

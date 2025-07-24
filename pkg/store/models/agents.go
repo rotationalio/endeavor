@@ -22,6 +22,7 @@ type Workflow struct {
 	TaskIDs     []ulid.ULID `json:"task_ids"`    // IDs of the tasks in the workflow
 	Name        string      `json:"name"`        // Name of the workflow
 	Description string      `json:"description"` // Brief description of the workflow
+	Steps       *DAG        `json:"steps"`       // Steps in the workflow
 	tasks       []Task
 }
 

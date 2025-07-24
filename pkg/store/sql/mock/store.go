@@ -487,21 +487,8 @@ func (s *Store) UpdateMetric(ctx context.Context, metric *models.Metric) error {
 	return nil
 }
 
-func (s *Store) ListMetrics(ctx context.Context, task *models.Task) error {
-	s.RLock()
-	defer s.RUnlock()
-
-	if task == nil {
-		return errors.ErrNotFound
-	}
-	metrics := make([]*models.Metric, 0, len(s.metrics))
-	for _, metric := range s.metrics {
-		if metric.TaskID == task.ID {
-			metrics = append(metrics, metric)
-		}
-	}
-	task.SetMetrics(metrics)
-	return nil
+func (s *Store) ListMetrics(ctx context.Context, taskID ulid.ULID) (*models.MetricPage, error) {
+	return nil, errors.ErrNotFound
 }
 
 func (s *Store) DeleteMetric(ctx context.Context, id ulid.ULID) error {

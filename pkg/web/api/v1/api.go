@@ -72,6 +72,13 @@ type Client interface {
 	UpdateRun(context.Context, *Run) (*Run, error)
 	DeleteRun(context.Context, ulid.ULID) error
 
+	// Metrics
+	ListMetrics(context.Context, ulid.ULID, *MetricListQuery) (*MetricList, error)
+	GetMetric(context.Context, ulid.ULID) (*Metric, error)
+	CreateMetric(context.Context, ulid.ULID, *Metric) (*Metric, error)
+	UpdateMetric(context.Context, *Metric) (*Metric, error)
+	DeleteMetric(context.Context, ulid.ULID) error
+
 	// Generations
 	ListGenerations(context.Context, ulid.ULID, *GenerationtListQuery) (*GenerationList, error)
 

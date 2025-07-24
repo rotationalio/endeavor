@@ -124,7 +124,7 @@ type MetricStore interface {
 	GetMetric(ctx context.Context, id ulid.ULID) (*models.Metric, error)
 
 	// List all metrics in the store.
-	ListMetrics(ctx context.Context, task *models.Task) error
+	ListMetrics(ctx context.Context, id ulid.ULID) (*models.MetricPage, error)
 
 	// Update an existing metric in the store.
 	UpdateMetric(ctx context.Context, metric *models.Metric) error

@@ -9,15 +9,14 @@ import (
 )
 
 type Experiment struct {
-	ID           ulid.ULID         `json:"id,omitempty"`
-	Name         string            `json:"name"`
-	Steps        []*ExperimentStep `json:"steps"`
-	NumActive    int               `json:"num_active"`
-	NumCompleted int               `json:"num_completed"`
-	NumFailed    int               `json:"num_failed"`
-	NumResults   int               `json:"num_results"`
-	Created      time.Time         `json:"created,omitempty"`
-	Modified     time.Time         `json:"modified,omitempty"`
+	ID           ulid.ULID `json:"id,omitempty"`
+	Name         string    `json:"name"`
+	NumActive    int       `json:"num_active"`
+	NumCompleted int       `json:"num_completed"`
+	NumFailed    int       `json:"num_failed"`
+	NumResults   int       `json:"num_results"`
+	Created      time.Time `json:"created,omitempty"`
+	Modified     time.Time `json:"modified,omitempty"`
 }
 
 // ExperimentStep is a step in an experiment's pipeline.
@@ -43,10 +42,6 @@ func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 		NumResults:   e.NumResults(),
 		Created:      e.Created,
 		Modified:     e.Modified,
-	}
-
-	if experiment.Steps, err = NewExperimentSteps(e.Pipeline); err != nil {
-		return nil, err
 	}
 
 	return experiment, nil
@@ -111,25 +106,6 @@ func (e *Experiment) Model() (model *models.Experiment, err error) {
 		Name: e.Name,
 	}
 
-	// Convert the experiment steps to the backend model
-	dag := &models.DAG{}
-	for _, step := range e.Steps {
-		if step == nil {
-			continue
-		}
-
-		switch step.Type {
-		case "llm_call":
-			if llmCall, ok := step.Spec.(*models.LLMCall); ok {
-				dag.AddLLMCall(nil, llmCall)
-			} else {
-				return nil, errors.New("could not convert experiment step spec to LLMCall")
-			}
-		default:
-			return nil, errors.New("unknown experiment step type: " + step.Type)
-		}
-	}
-	model.Pipeline = dag
 	return model, nil
 }
 
