@@ -627,7 +627,7 @@ func (s *Store) GetGeneration(ctx context.Context, id ulid.ULID) (*models.Genera
 	return nil, errors.ErrNotFound
 }
 
-func (s *Store) ListGenerations(ctx context.Context, id ulid.ULID, prevPage *models.ULIDCursor) (*models.GenerationsPage, error) {
+func (s *Store) ListGenerations(ctx context.Context, id ulid.ULID, prevPage *models.ULIDCursor) (*models.GenerationPage, error) {
 	return nil, errors.ErrNotFound
 }
 

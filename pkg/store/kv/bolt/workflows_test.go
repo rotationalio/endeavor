@@ -7,8 +7,8 @@ func TestCreateWorkflow(t *testing.T) {
 		// Test creating a new workflow in the store
 	})
 
-	t.Run("NoIDOnCreate", func(t *testing.T) {
-		// Test that an error is returned if an ID is provided on create
+	t.Run("BucketNotFound", func(t *testing.T) {
+		// Test that an error is returned if the workflows bucket does not exist
 	})
 }
 

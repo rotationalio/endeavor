@@ -15,13 +15,13 @@ import (
 // correspond to the well-known AI tasks such as summarization, translation, etc.
 type Task struct {
 	BaseModel
-	WorkflowID     ulid.ULID     `json:"workflow_id"`    // The ID of the workflow this task belongs to
-	Name           string        `json:"name"`           // Name of the task
-	Slug           string        `json:"slug"`           // Slug for reference in URLs
-	Description    string        `json:"description"`    // Brief description of the task
-	ExperimentIDs  []*Experiment `json:"experiment_ids"` // List of experiment IDs associated with this task
-	MetricIDs      []ulid.ULID   `json:"metric_ids"`     // List of metric IDs associated with this task
-	TestCaseIDs    []ulid.ULID   `json:"test_case_ids"`  // List of test case IDs associated with this task
+	WorkflowID     ulid.ULID   `json:"workflow_id"`    // The ID of the workflow this task belongs to
+	Name           string      `json:"name"`           // Name of the task
+	Slug           string      `json:"slug"`           // Slug for reference in URLs
+	Description    string      `json:"description"`    // Brief description of the task
+	ExperimentIDs  []ulid.ULID `json:"experiment_ids"` // List of experiment IDs associated with this task
+	MetricIDs      []ulid.ULID `json:"metric_ids"`     // List of metric IDs associated with this task
+	TestCaseIDs    []ulid.ULID `json:"test_case_ids"`  // List of test case IDs associated with this task
 	workflow       *Workflow
 	experiments    []*Experiment
 	metrics        []*Metric

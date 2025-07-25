@@ -15,7 +15,7 @@ SELECT * FROM model_results
 WHERE run_id = :run_id
 `
 
-func listModelResults(tx *sql.Tx, runID, classID ulid.ULID, prevPage *models.ULIDCursor) (out *models.GenerationsPage, err error) {
+func listModelResults(tx *sql.Tx, runID, classID ulid.ULID, prevPage *models.ULIDCursor) (out *models.GenerationPage, err error) {
 	sqlString := listModelResultsSQL
 	sqlParams := []any{
 		sql.Named("run_id", runID),
@@ -50,7 +50,7 @@ func listModelResults(tx *sql.Tx, runID, classID ulid.ULID, prevPage *models.ULI
 	}
 
 	// Create cursor for the next page
-	out = &models.GenerationsPage{
+	out = &models.GenerationPage{
 		Generations: modelResults,
 	}
 	if prevPage != nil {
@@ -64,7 +64,7 @@ func listModelResults(tx *sql.Tx, runID, classID ulid.ULID, prevPage *models.ULI
 	return out, nil
 }
 
-func (s *Store) ListGenerations(ctx context.Context, id ulid.ULID, prevPage *models.ULIDCursor) (out *models.GenerationsPage, err error) {
+func (s *Store) ListGenerations(ctx context.Context, id ulid.ULID, prevPage *models.ULIDCursor) (out *models.GenerationPage, err error) {
 	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err

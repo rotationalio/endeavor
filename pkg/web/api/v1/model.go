@@ -192,7 +192,7 @@ func NewGeneration(r *models.Generation) (out *Generation, err error) {
 	return out, nil
 }
 
-func NewGenerationList(page *models.GenerationsPage) (out *GenerationList, err error) {
+func NewGenerationList(page *models.GenerationPage) (out *GenerationList, err error) {
 	out = &GenerationList{
 		Generations: make([]*Generation, 0, len(page.Generations)),
 	}

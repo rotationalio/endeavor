@@ -6,6 +6,14 @@ func TestListAgents(t *testing.T) {
 	t.Run("ListAgents", func(t *testing.T) {
 		// Test listing agents from the store
 	})
+
+	t.Run("BucketNotFound", func(t *testing.T) {
+		// Test that an error is returned if the agents bucket does not exist
+	})
+
+	t.Run("MultiplePages", func(t *testing.T) {
+		// Test listing agents across multiple pages
+	})
 }
 
 func TestCreateAgent(t *testing.T) {
@@ -13,8 +21,8 @@ func TestCreateAgent(t *testing.T) {
 		// Test creating a new agent in the store
 	})
 
-	t.Run("NoIDOnCreate", func(t *testing.T) {
-		// Test that an error is returned if an ID is provided on create
+	t.Run("NotFound", func(t *testing.T) {
+		// Test that an error is returned if the agents bucket does not exist
 	})
 }
 

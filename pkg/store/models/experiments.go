@@ -181,12 +181,12 @@ func (e *Experiment) Params() []any {
 // A Run represents the execution of an experiment with respect to test cases.
 type Run struct {
 	BaseModel
-	ExperimentID ulid.ULID       `json:"experiment_id"` // The ID of the experiment this run belongs to
-	TestCaseIDs  []ulid.ULID     `json:"test_case_ids"` // List of test case IDs associated with this run
-	Generations  []ulid.ULID     `json:"generations"`   // Results of each test case in the run
-	Status       enum.TaskStatus `json:"status"`        // Status of the run (e.g. created, running, completed)
-	experiment   *Experiment
-	testCases    []*TestCase
+	ExperimentID   ulid.ULID       `json:"experiment_id"` // The ID of the experiment this run belongs to
+	TestCaseIDs    []ulid.ULID     `json:"test_case_ids"` // List of test case IDs associated with this run
+	GenerationsIDs []ulid.ULID     `json:"generations"`   // Results of each test case in the run
+	Status         enum.TaskStatus `json:"status"`        // Status of the run (e.g. created, running, completed)
+	experiment     *Experiment
+	testCases      []*TestCase
 }
 
 func (r *Run) SetExperiment(exp *Experiment) {
@@ -225,7 +225,7 @@ func (r *Run) Scan(scanner Scanner) error {
 		&r.ID,
 		&r.ExperimentID,
 		&r.TestCaseIDs,
-		&r.Generations,
+		&r.GenerationsIDs,
 		&r.Status,
 		&r.Created,
 		&r.Modified,
@@ -246,7 +246,7 @@ func (r *Run) Params() []any {
 		sql.Named("id", r.ID),
 		sql.Named("experiment_id", r.ExperimentID),
 		sql.Named("test_case_ids", r.TestCaseIDs),
-		sql.Named("generations", r.Generations),
+		sql.Named("generations", r.GenerationsIDs),
 		sql.Named("status", r.Status),
 		sql.Named("created", r.Created),
 		sql.Named("modified", r.Modified),

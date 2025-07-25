@@ -9,6 +9,7 @@ import (
 	"github.com/rotationalio/endeavor/pkg/store/kv/namespace"
 	"github.com/rotationalio/endeavor/pkg/store/kv/txn"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/utils"
 	bolt "go.etcd.io/bbolt"
 	"go.rtnl.ai/ulid"
 )
@@ -162,42 +163,440 @@ func (t *Transaction) DeleteDocument(ctx context.Context, id ulid.ULID) (err err
 	return nil
 }
 
-func (t *Transaction) ListAgents(ctx context.Context) (out []*models.Agent, err error) {
-	return nil, nil
+//============================================================================
+// Agent methods
+//============================================================================
+
+func (t *Transaction) ListAgents(ctx context.Context, page *models.ULIDCursor) (out *models.AgentPage, err error) {
+	return listAgents(t.tx, page)
 }
 
 func (t *Transaction) CreateAgent(ctx context.Context, in *models.Agent) (err error) {
-	return nil
+	in.ID = ulid.Make()
+	in.Created = time.Now()
+	in.Modified = in.Created
+	return createAgent(t.tx, in)
 }
 
 func (t *Transaction) GetAgent(ctx context.Context, id ulid.ULID) (out *models.Agent, err error) {
-	return nil, nil
+	return getAgent(t.tx, id)
 }
 
 func (t *Transaction) UpdateAgent(ctx context.Context, in *models.Agent) (err error) {
-	return nil
+	in.Modified = time.Now()
+	return updateAgent(t.tx, in)
 }
 
 func (t *Transaction) DeleteAgent(ctx context.Context, id ulid.ULID) (err error) {
+	// Check if the agent exists before deleting
+	var agent *models.Agent
+	if agent, err = t.GetAgent(ctx, id); err != nil {
+		return err
+	}
+
+	if err = deleteAgent(t.tx, id); err != nil {
+		return err
+	}
+
+	// Delete associated workflows
+	for _, id := range agent.WorkflowIDs {
+		if err = deleteWorkflow(t.tx, id); err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
 
-func (t *Transaction) ListWorkflows(ctx context.Context, id ulid.ULID) (out []*models.Workflow, err error) {
-	return nil, nil
+//============================================================================
+// Workflow methods
+//============================================================================
+
+func (t *Transaction) ListWorkflows(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (out *models.WorkflowPage, err error) {
+	return listWorkflows(t.tx, id, page)
 }
 
 func (t *Transaction) CreateWorkflow(ctx context.Context, in *models.Workflow) (err error) {
-	return nil
+	in.ID = ulid.Make()
+	in.Created = time.Now()
+	in.Modified = in.Created
+	return createWorkflow(t.tx, in)
 }
 
 func (t *Transaction) GetWorkflow(ctx context.Context, id ulid.ULID) (out *models.Workflow, err error) {
-	return nil, nil
+	return getWorkflow(t.tx, id)
 }
 
 func (t *Transaction) UpdateWorkflow(ctx context.Context, in *models.Workflow) (err error) {
-	return nil
+	in.Modified = time.Now()
+	return updateWorkflow(t.tx, in)
 }
 
 func (t *Transaction) DeleteWorkflow(ctx context.Context, id ulid.ULID) (err error) {
+	// Check if the workflow exists before deleting
+	var workflow *models.Workflow
+	if workflow, err = t.GetWorkflow(ctx, id); err != nil {
+		return err
+	}
+
+	if err = deleteWorkflow(t.tx, id); err != nil {
+		return err
+	}
+
+	// Delete associated tasks
+	for _, taskID := range workflow.TaskIDs {
+		if err = deleteTask(t.tx, taskID); err != nil {
+			return err
+		}
+	}
+
+	// Delete references from the agent
+	var agent *models.Agent
+	if agent, err = t.GetAgent(ctx, workflow.AgentID); err != nil {
+		return err
+	}
+	agent.WorkflowIDs = utils.RemoveULID(agent.WorkflowIDs, workflow.ID)
+
+	if err = t.UpdateAgent(ctx, agent); err != nil {
+		return err
+	}
+
 	return nil
+}
+
+//============================================================================
+// Task methods
+//============================================================================
+
+func (t *Transaction) ListTasks(ctx context.Context, id ulid.ULID, cursor *models.ULIDCursor) (out *models.TaskPage, err error) {
+	return listTasks(t.tx, id, cursor)
+}
+
+func (t *Transaction) CreateTask(ctx context.Context, in *models.Task) (err error) {
+	in.ID = ulid.Make()
+	in.Created = time.Now()
+	in.Modified = in.Created
+	return createTask(t.tx, in)
+}
+
+func (t *Transaction) GetTask(ctx context.Context, id ulid.ULID) (out *models.Task, err error) {
+	return getTask(t.tx, id)
+}
+
+func (t *Transaction) UpdateTask(ctx context.Context, in *models.Task) (err error) {
+	in.Modified = time.Now()
+	return updateTask(t.tx, in)
+}
+
+func (t *Transaction) DeleteTask(ctx context.Context, id ulid.ULID) (err error) {
+	// Check if the task exists before deleting
+	var task *models.Task
+	if task, err = t.GetTask(ctx, id); err != nil {
+		return err
+	}
+
+	if err = deleteTask(t.tx, id); err != nil {
+		return err
+	}
+
+	// Delete associated experiments
+	for _, experimentID := range task.ExperimentIDs {
+		if err = deleteExperiment(t.tx, experimentID); err != nil {
+			return err
+		}
+	}
+
+	// Delete associated metrics
+	for _, metricID := range task.MetricIDs {
+		if err = deleteMetric(t.tx, metricID); err != nil {
+			return err
+		}
+	}
+
+	// Delete associated test cases
+	for _, testCaseID := range task.TestCaseIDs {
+		if err = deleteTestCase(t.tx, testCaseID); err != nil {
+			return err
+		}
+	}
+
+	// Delete references from the workflow
+	var workflow *models.Workflow
+	if workflow, err = t.GetWorkflow(ctx, task.WorkflowID); err != nil {
+		return err
+	}
+	workflow.TaskIDs = utils.RemoveULID(workflow.TaskIDs, task.ID)
+
+	if err = t.UpdateWorkflow(ctx, workflow); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+//============================================================================
+// Metric methods
+//============================================================================
+
+func (t *Transaction) CreateMetric(ctx context.Context, in *models.Metric) (err error) {
+	in.ID = ulid.Make()
+	in.Created = time.Now()
+	in.Modified = in.Created
+	return createMetric(t.tx, in)
+}
+
+func (t *Transaction) GetMetric(ctx context.Context, id ulid.ULID) (out *models.Metric, err error) {
+	return getMetric(t.tx, id)
+}
+
+func (t *Transaction) ListMetrics(ctx context.Context, id ulid.ULID, cursor *models.ULIDCursor) (out *models.MetricPage, err error) {
+	return listMetrics(t.tx, id, cursor)
+}
+
+func (t *Transaction) UpdateMetric(ctx context.Context, in *models.Metric) (err error) {
+	in.Modified = time.Now()
+	return updateMetric(t.tx, in)
+}
+
+func (t *Transaction) DeleteMetric(ctx context.Context, id ulid.ULID) (err error) {
+	// Check if the metric exists before deleting
+	var metric *models.Metric
+	if metric, err = t.GetMetric(ctx, id); err != nil {
+		return err
+	}
+
+	if err = deleteMetric(t.tx, id); err != nil {
+		return err
+	}
+
+	// Delete foreign key reference from the task
+	var task *models.Task
+	if task, err = t.GetTask(ctx, metric.TaskID); err != nil {
+		return err
+	}
+	task.MetricIDs = utils.RemoveULID(task.MetricIDs, metric.ID)
+
+	if err = t.UpdateTask(ctx, task); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+//============================================================================
+// Test case methods
+//============================================================================
+
+func (t *Transaction) CreateTestCase(ctx context.Context, in *models.TestCase) (err error) {
+	in.ID = ulid.Make()
+	in.Created = time.Now()
+	in.Modified = in.Created
+	return createTestCase(t.tx, in)
+}
+
+func (t *Transaction) GetTestCase(ctx context.Context, id ulid.ULID) (out *models.TestCase, err error) {
+	return getTestCase(t.tx, id)
+}
+
+func (t *Transaction) ListTestCases(ctx context.Context, id ulid.ULID, cursor *models.ULIDCursor) (out *models.TestCasePage, err error) {
+	return listTestCases(t.tx, id, cursor)
+}
+
+func (t *Transaction) UpdateTestCase(ctx context.Context, in *models.TestCase) (err error) {
+	in.Modified = time.Now()
+	return updateTestCase(t.tx, in)
+}
+
+func (t *Transaction) DeleteTestCase(ctx context.Context, id ulid.ULID) (err error) {
+	// Check if the test case exists before deleting
+	var testCase *models.TestCase
+	if testCase, err = t.GetTestCase(ctx, id); err != nil {
+		return err
+	}
+
+	if err = deleteTestCase(t.tx, id); err != nil {
+		return err
+	}
+
+	// Delete foreign key reference from the task
+	var task *models.Task
+	if task, err = t.GetTask(ctx, testCase.TaskID); err != nil {
+		return err
+	}
+	task.TestCaseIDs = utils.RemoveULID(task.TestCaseIDs, testCase.ID)
+
+	if err = t.UpdateTask(ctx, task); err != nil {
+		return err
+	}
+
+	return deleteTestCase(t.tx, id)
+}
+
+//============================================================================
+// Experiment methods
+//============================================================================
+
+func (t *Transaction) CreateExperiment(ctx context.Context, in *models.Experiment) (err error) {
+	in.ID = ulid.Make()
+	in.Created = time.Now()
+	in.Modified = in.Created
+	return createExperiment(t.tx, in)
+}
+
+func (t *Transaction) GetExperiment(ctx context.Context, id ulid.ULID) (out *models.Experiment, err error) {
+	return getExperiment(t.tx, id)
+}
+
+func (t *Transaction) ListExperiments(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (out *models.ExperimentPage, err error) {
+	return listExperiments(t.tx, id, page)
+}
+
+func (t *Transaction) UpdateExperiment(ctx context.Context, in *models.Experiment) (err error) {
+	in.Modified = time.Now()
+	return updateExperiment(t.tx, in)
+}
+
+func (t *Transaction) DeleteExperiment(ctx context.Context, id ulid.ULID) (err error) {
+	// Check if the experiment exists before deleting
+	var experiment *models.Experiment
+	if experiment, err = t.GetExperiment(ctx, id); err != nil {
+		return err
+	}
+
+	if err = deleteExperiment(t.tx, id); err != nil {
+		return err
+	}
+
+	// Delete associated runs
+	for _, runID := range experiment.RunIDs {
+		if err = deleteRun(t.tx, runID); err != nil {
+			return err
+		}
+	}
+
+	// Delete references from the task
+	var task *models.Task
+	if task, err = t.GetTask(ctx, experiment.TaskID); err != nil {
+		return err
+	}
+	task.ExperimentIDs = utils.RemoveULID(task.ExperimentIDs, experiment.ID)
+
+	if err = t.UpdateTask(ctx, task); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+//============================================================================
+// Run methods
+//============================================================================
+
+func (t *Transaction) CreateRun(ctx context.Context, in *models.Run) (err error) {
+	in.ID = ulid.Make()
+	in.Created = time.Now()
+	in.Modified = in.Created
+	return createRun(t.tx, in)
+}
+
+func (t *Transaction) GetRun(ctx context.Context, id ulid.ULID) (out *models.Run, err error) {
+	return getRun(t.tx, id)
+}
+
+func (t *Transaction) ListRuns(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (out *models.RunPage, err error) {
+	return listRuns(t.tx, id, page)
+}
+
+func (t *Transaction) UpdateRun(ctx context.Context, in *models.Run) (err error) {
+	in.Modified = time.Now()
+	return updateRun(t.tx, in)
+}
+
+func (t *Transaction) DeleteRun(ctx context.Context, id ulid.ULID) (err error) {
+	// Check if the run exists before deleting
+	var run *models.Run
+	if run, err = t.GetRun(ctx, id); err != nil {
+		return err
+	}
+
+	if err = deleteRun(t.tx, id); err != nil {
+		return err
+	}
+
+	// Delete associated generations
+	for _, generationID := range run.GenerationsIDs {
+		if err = deleteGeneration(t.tx, generationID); err != nil {
+			return err
+		}
+	}
+
+	// Delete foreign key reference from the experiment
+	var experiment *models.Experiment
+	if experiment, err = t.GetExperiment(ctx, run.ExperimentID); err != nil {
+		return err
+	}
+	experiment.RunIDs = utils.RemoveULID(experiment.RunIDs, run.ID)
+
+	if err = t.UpdateExperiment(ctx, experiment); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+//============================================================================
+// Generation methods
+//============================================================================
+
+func (t *Transaction) CreateGeneration(ctx context.Context, in *models.Generation) (err error) {
+	in.ID = ulid.Make()
+	in.Created = time.Now()
+	in.Modified = in.Created
+	return createGeneration(t.tx, in)
+}
+
+func (t *Transaction) GetGeneration(ctx context.Context, id ulid.ULID) (out *models.Generation, err error) {
+	return getGeneration(t.tx, id)
+}
+
+func (t *Transaction) UpdateGeneration(ctx context.Context, in *models.Generation) (err error) {
+	in.Modified = time.Now()
+	return updateGeneration(t.tx, in)
+}
+
+func (t *Transaction) DeleteGeneration(ctx context.Context, id ulid.ULID) (err error) {
+	// Check if the generation exists before deleting
+	var generation *models.Generation
+	if generation, err = t.GetGeneration(ctx, id); err != nil {
+		return err
+	}
+
+	// Delete the generation
+	if err = deleteGeneration(t.tx, id); err != nil {
+		return err
+	}
+
+	// Delete foreign key reference from the experiment
+	var experiment *models.Experiment
+	if experiment, err = t.GetExperiment(ctx, generation.ExperimentID); err != nil {
+		return err
+	}
+	experiment.GenerationIDs = utils.RemoveULID(experiment.GenerationIDs, generation.ID)
+
+	if err = t.UpdateExperiment(ctx, experiment); err != nil {
+		return err
+	}
+
+	// Delete foreign key reference from the run
+	var run *models.Run
+	if run, err = t.GetRun(ctx, generation.RunID); err != nil {
+		return err
+	}
+	run.GenerationsIDs = utils.RemoveULID(run.GenerationsIDs, generation.ID)
+
+	return t.UpdateRun(ctx, run)
+}
+
+func (t *Transaction) ListGenerations(ctx context.Context, runID ulid.ULID, cursor *models.ULIDCursor) (out *models.GenerationPage, err error) {
+	return listGenerations(t.tx, runID, cursor)
 }
