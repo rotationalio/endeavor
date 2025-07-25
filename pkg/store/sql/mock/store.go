@@ -416,14 +416,14 @@ func (s *Store) UpdatePromptTemplate(ctx context.Context, template *models.Promp
 	return nil
 }
 
-func (s *Store) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (out *models.PromptTemplatePage, err error) {
+func (s *Store) ListPromptTemplates(ctx context.Context, experimentID ulid.ULID, prevPage *models.ULIDCursor) (out *models.PromptTemplatePage, err error) {
 	s.RLock()
 	defer s.RUnlock()
 
 	out = &models.PromptTemplatePage{}
 	in := make(map[ulid.ULID]Sortable, len(s.promptTemplates))
 	for id, template := range s.promptTemplates {
-		if template.TaskID.Compare(taskID) == 0 {
+		if template.ExperimentID.Compare(experimentID) == 0 {
 			in[id] = template
 		}
 	}

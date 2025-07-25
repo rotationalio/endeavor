@@ -57,6 +57,34 @@ func (t *Transaction) Close() error {
 }
 
 //============================================================================
+// Model methods
+//============================================================================
+
+func (t *Transaction) ListModels(ctx context.Context, page *models.ULIDCursor) (out *models.ModelPage, err error) {
+	return listModels(t.tx, page)
+}
+
+func (t *Transaction) CreateModel(ctx context.Context, model *models.LLM) error {
+	model.ID = ulid.Make()
+	model.Created = time.Now()
+	model.Modified = model.Created
+	return createModel(t.tx, model)
+}
+
+func (t *Transaction) GetModel(ctx context.Context, id ulid.ULID) (*models.LLM, error) {
+	return getModel(t.tx, id)
+}
+
+func (t *Transaction) UpdateModel(ctx context.Context, model *models.LLM) error {
+	model.Modified = time.Now()
+	return updateModel(t.tx, model)
+}
+
+func (t *Transaction) DeleteModel(ctx context.Context, id ulid.ULID) error {
+	return deleteModel(t.tx, id)
+}
+
+//============================================================================
 // Document methods
 //============================================================================
 
@@ -335,6 +363,30 @@ func (t *Transaction) DeleteTask(ctx context.Context, id ulid.ULID) (err error) 
 }
 
 //============================================================================
+// Prompt template methods
+//============================================================================
+
+func (t *Transaction) CreatePromptTemplate(ctx context.Context, in *models.PromptTemplate) (err error) {
+	in.ID = ulid.Make()
+	in.Created = time.Now()
+	in.Modified = in.Created
+	return createPromptTemplate(t.tx, in)
+}
+
+func (t *Transaction) GetPromptTemplate(ctx context.Context, id ulid.ULID) (out *models.PromptTemplate, err error) {
+	return getPromptTemplate(t.tx, id)
+}
+
+func (t *Transaction) UpdatePromptTemplate(ctx context.Context, in *models.PromptTemplate) (err error) {
+	in.Modified = time.Now()
+	return updatePromptTemplate(t.tx, in)
+}
+
+func (t *Transaction) DeletePromptTemplate(ctx context.Context, id ulid.ULID) (err error) {
+	return deletePromptTemplate(t.tx, id)
+}
+
+//============================================================================
 // Metric methods
 //============================================================================
 
@@ -464,6 +516,11 @@ func (t *Transaction) DeleteExperiment(ctx context.Context, id ulid.ULID) (err e
 	}
 
 	if err = deleteExperiment(t.tx, id); err != nil {
+		return err
+	}
+
+	// Delete the prompt template
+	if err = t.DeletePromptTemplate(ctx, experiment.PromptTemplateID); err != nil {
 		return err
 	}
 

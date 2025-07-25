@@ -7,7 +7,6 @@ import (
 	"fmt"
 
 	"github.com/rotationalio/endeavor/pkg/enum"
-	"github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/templates"
 	"go.rtnl.ai/ulid"
 )
@@ -54,16 +53,15 @@ func (t *TaskTemplate) Params() []any {
 // PromptTemplate is a validated template for rendering prompts.
 type PromptTemplate struct {
 	BaseModel
-	Name     string              `json:"name"`     // Name of the prompt template
-	TaskID   ulid.ULID           `json:"task_id"`  // The ID of the task this prompt belongs to
-	Messages MessageTemplateList `json:"messages"` // List of messages in the prompt template
-	task     *Task               // The task this prompt belongs to
+	Name         string              `json:"name"`          // Name of the prompt template
+	ExperimentID ulid.ULID           `json:"experiment_id"` // The ID of the task this prompt belongs to
+	Messages     MessageTemplateList `json:"messages"`      // List of messages in the prompt template
 }
 
 func (p *PromptTemplate) Scan(scanner Scanner) error {
 	return scanner.Scan(
 		&p.ID,
-		&p.TaskID,
+		&p.ExperimentID,
 		&p.Name,
 		&p.Messages,
 		&p.Created,
@@ -74,24 +72,12 @@ func (p *PromptTemplate) Scan(scanner Scanner) error {
 func (p *PromptTemplate) Params() []any {
 	return []any{
 		sql.Named("id", p.ID),
-		sql.Named("task_id", p.TaskID),
+		sql.Named("task_id", p.ExperimentID),
 		sql.Named("name", p.Name),
 		sql.Named("messages", p.Messages),
 		sql.Named("created", p.Created),
 		sql.Named("modified", p.Modified),
 	}
-}
-
-func (p *PromptTemplate) SetTask(task *Task) {
-	p.task = task
-	p.TaskID = task.ID
-}
-
-func (p *PromptTemplate) Task() (*Task, error) {
-	if p.task == nil {
-		return nil, errors.ErrMissingAssociation
-	}
-	return p.task, nil
 }
 
 func (p *PromptTemplate) Render(data TemplateArgs) (messages MessagePrompt, err error) {

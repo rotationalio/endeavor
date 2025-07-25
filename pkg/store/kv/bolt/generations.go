@@ -186,3 +186,20 @@ func listGenerations(tx *bolt.Tx, experimentID ulid.ULID, page *models.ULIDCurso
 
 	return out, nil
 }
+
+func (s *Store) ListGenerations(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (out *models.GenerationPage, err error) {
+	var tx *Transaction
+	if tx, err = s.BeginTx(false); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.ListGenerations(ctx, experimentID, page); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}

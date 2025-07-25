@@ -121,6 +121,23 @@ func listTestCases(tx *bolt.Tx, taskID ulid.ULID, page *models.ULIDCursor) (out 
 	return out, nil
 }
 
+func (s *Store) ListTestCases(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (out *models.TestCasePage, err error) {
+	var tx *Transaction
+	if tx, err = s.BeginTx(false); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.ListTestCases(ctx, taskID, page); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func updateTestCase(tx *bolt.Tx, testCase *models.TestCase) (err error) {
 	var bucket *bolt.Bucket
 	if bucket = tx.Bucket([]byte(namespace.TestCases)); bucket == nil {
