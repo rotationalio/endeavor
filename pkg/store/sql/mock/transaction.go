@@ -28,11 +28,11 @@ func (t *Transaction) Close() error {
 	return nil
 }
 
-func (t *Transaction) CreateModel(ctx context.Context, model *models.Model) error {
+func (t *Transaction) CreateModel(ctx context.Context, model *models.LLM) error {
 	return t.s.CreateModel(ctx, model)
 }
 
-func (t *Transaction) GetModel(ctx context.Context, id ulid.ULID) (*models.Model, error) {
+func (t *Transaction) GetModel(ctx context.Context, id ulid.ULID) (*models.LLM, error) {
 	return t.s.GetModel(ctx, id)
 }
 
@@ -40,7 +40,7 @@ func (t *Transaction) ListModels(ctx context.Context, page *models.ULIDCursor) (
 	return t.s.ListModels(ctx, page)
 }
 
-func (t *Transaction) UpdateModel(ctx context.Context, model *models.Model) error {
+func (t *Transaction) UpdateModel(ctx context.Context, model *models.LLM) error {
 	return t.s.UpdateModel(ctx, model)
 }
 
@@ -196,7 +196,7 @@ func (t *Transaction) ListTaskTemplates(ctx context.Context, page *models.ULIDCu
 	return t.s.ListTaskTemplates(ctx, page)
 }
 
-func (t *Transaction) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs, promptTemplateIDs []ulid.ULID) (llms []*models.Model, templates []*models.PromptTemplate, testCases []*models.TestCase, err error) {
+func (t *Transaction) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs, promptTemplateIDs []ulid.ULID) (llms []*models.LLM, templates []*models.PromptTemplate, testCases []*models.TestCase, err error) {
 	return t.s.GetRunArtifacts(ctx, taskID, modelIDs, promptTemplateIDs)
 }
 

@@ -110,7 +110,7 @@ func (s *storeTestSuite) TestCreateModel() {
 		defer s.ResetDB()
 
 		// Create a new model
-		model := &models.Model{
+		model := &models.LLM{
 			Name:        "Test Model",
 			Description: "A model for testing",
 			Provider:    "Test Provider",
@@ -135,7 +135,7 @@ func (s *storeTestSuite) TestCreateModel() {
 
 	s.T().Run("NoIDOnCreate", func(t *testing.T) {
 		// ID should not be allowed on create
-		model := &models.Model{
+		model := &models.LLM{
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},
@@ -176,7 +176,7 @@ func (s *storeTestSuite) TestUpdateModel() {
 
 	s.T().Run("NotFound", func(t *testing.T) {
 		// Attempt to update a non-existent model
-		model := &models.Model{
+		model := &models.LLM{
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},

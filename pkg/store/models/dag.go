@@ -131,17 +131,17 @@ type LLMCall struct {
 	ModelID          ulid.ULID       `json:"model_id"`           // The ID of the model in the database
 	PromptTemplateID ulid.ULID       `json:"prompt_template_id"` // The ID of the prompt template in the database
 	ModelParams      ModelParameters `json:"model_parameters"`   // Parameters to pass to the model
-	model            *Model
+	model            *LLM
 	promptTemplate   *PromptTemplate
 }
 
 // SetModel sets the model for the LLM call.
-func (l *LLMCall) SetModel(model *Model) {
+func (l *LLMCall) SetModel(model *LLM) {
 	l.model = model
 }
 
 // GetModel returns the model for the LLM call.
-func (l *LLMCall) GetModel() (*Model, error) {
+func (l *LLMCall) GetModel() (*LLM, error) {
 	if l.model == nil {
 		return nil, errors.ErrMissingAssociation
 	}

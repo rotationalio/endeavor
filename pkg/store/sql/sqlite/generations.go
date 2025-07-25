@@ -233,8 +233,8 @@ SELECT *
 FROM models m
 `
 
-func getMultipleModels(tx *sql.Tx, ids []ulid.ULID) (out []*models.Model, err error) {
-	out = make([]*models.Model, 0, len(ids))
+func getMultipleModels(tx *sql.Tx, ids []ulid.ULID) (out []*models.LLM, err error) {
+	out = make([]*models.LLM, 0, len(ids))
 	if len(ids) == 0 {
 		return out, nil
 	}
@@ -249,7 +249,7 @@ func getMultipleModels(tx *sql.Tx, ids []ulid.ULID) (out []*models.Model, err er
 	defer rows.Close()
 
 	for rows.Next() {
-		model := &models.Model{}
+		model := &models.LLM{}
 		if err = model.Scan(rows); err != nil {
 			return nil, dbe(err)
 		}

@@ -48,16 +48,6 @@ func (s *serverTestSuite) TestListExperiments() {
 				Description: "Summarizes the text",
 			},
 		}
-		prompt := &models.PromptTemplate{
-			Messages: models.MessageTemplateList{
-				{
-					Role:    enum.RoleTypeUser,
-					Content: "Summarize the following text: {{.Text}}",
-					Type:    enum.TemplateFormatJinja,
-				},
-			},
-		}
-		tasks[0].SetPromptTemplates([]*models.PromptTemplate{prompt})
 		tasks[0].SetMetrics([]*models.Metric{
 			{
 				Criterion: models.Criterion{
@@ -155,16 +145,6 @@ func (s *serverTestSuite) TestGetExperiment() {
 				Description: "Summarizes the text",
 			},
 		}
-		prompt := &models.PromptTemplate{
-			Messages: models.MessageTemplateList{
-				{
-					Role:    enum.RoleTypeUser,
-					Content: "Summarize the following text: {{.Text}}",
-					Type:    enum.TemplateFormatJinja,
-				},
-			},
-		}
-		tasks[0].SetPromptTemplates([]*models.PromptTemplate{prompt})
 		tasks[0].SetMetrics([]*models.Metric{
 			{
 				Criterion: models.Criterion{
@@ -210,17 +190,6 @@ func (s *serverTestSuite) TestUpdateExperiment() {
 				Description: "Summarizes the text",
 			},
 		}
-		prompt := &models.PromptTemplate{
-			Name: "Summarization Prompt",
-			Messages: models.MessageTemplateList{
-				{
-					Role:    enum.RoleTypeUser,
-					Content: "Summarize the following text: {{.Text}}",
-					Type:    enum.TemplateFormatJinja,
-				},
-			},
-		}
-		tasks[0].SetPromptTemplates([]*models.PromptTemplate{prompt})
 		tasks[0].SetMetrics([]*models.Metric{
 			{
 				Criterion: models.Criterion{

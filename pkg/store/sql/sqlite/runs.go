@@ -143,7 +143,7 @@ func (s *Store) GetRun(ctx context.Context, id ulid.ULID) (out *models.Run, err 
 	return out, nil
 }
 
-func (s *Store) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) (llms []*models.Model, templates []*models.PromptTemplate, testCases []*models.TestCase, err error) {
+func (s *Store) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) (llms []*models.LLM, templates []*models.PromptTemplate, testCases []*models.TestCase, err error) {
 	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, nil, nil, err

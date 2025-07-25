@@ -15,20 +15,18 @@ import (
 // correspond to the well-known AI tasks such as summarization, translation, etc.
 type Task struct {
 	BaseModel
-	WorkflowID        ulid.ULID     `json:"workflow_id"`         // The ID of the workflow this task belongs to
-	Name              string        `json:"name"`                // Name of the task
-	Description       string        `json:"description"`         // Brief description of the task
-	Type              enum.TaskType `json:"type"`                // Type of task (e.g. summarization, translation)
-	ExperimentIDs     []*Experiment `json:"experiment_ids"`      // List of experiment IDs associated with this task
-	PromptTemplateIDs []ulid.ULID   `json:"prompt_template_ids"` // List of prompt template IDs associated with this task
-	MetricIDs         []ulid.ULID   `json:"metric_ids"`          // List of metric IDs associated with this task
-	TestCaseIDs       []ulid.ULID   `json:"test_case_ids"`       // List of test case IDs associated with this task
-	workflow          *Workflow
-	experiments       []*Experiment
-	promptTemplates   []*PromptTemplate
-	metrics           []*Metric
-	testCases         []*TestCase
-	numExperiments    int // Number of experiments associated with this task
+	WorkflowID     ulid.ULID     `json:"workflow_id"`    // The ID of the workflow this task belongs to
+	Name           string        `json:"name"`           // Name of the task
+	Slug           string        `json:"slug"`           // Slug for reference in URLs
+	Description    string        `json:"description"`    // Brief description of the task
+	ExperimentIDs  []*Experiment `json:"experiment_ids"` // List of experiment IDs associated with this task
+	MetricIDs      []ulid.ULID   `json:"metric_ids"`     // List of metric IDs associated with this task
+	TestCaseIDs    []ulid.ULID   `json:"test_case_ids"`  // List of test case IDs associated with this task
+	workflow       *Workflow
+	experiments    []*Experiment
+	metrics        []*Metric
+	testCases      []*TestCase
+	numExperiments int // Number of experiments associated with this task
 }
 
 func (t *Task) SetWorkflow(workflow *Workflow) {
@@ -53,21 +51,6 @@ func (t *Task) Experiments() ([]*Experiment, error) {
 		return nil, errors.ErrMissingAssociation
 	}
 	return t.experiments, nil
-}
-
-func (t *Task) SetPromptTemplates(templates []*PromptTemplate) {
-	t.promptTemplates = templates
-	t.PromptTemplateIDs = make([]ulid.ULID, len(templates))
-	for i, template := range templates {
-		t.PromptTemplateIDs[i] = template.ID
-	}
-}
-
-func (t *Task) PromptTemplates() ([]*PromptTemplate, error) {
-	if len(t.PromptTemplateIDs) == 0 {
-		return nil, errors.ErrMissingAssociation
-	}
-	return t.promptTemplates, nil
 }
 
 func (t *Task) SetMetrics(metrics []*Metric) {
@@ -153,11 +136,11 @@ func (t *Task) Params() []any {
 // expected output.
 type TestCase struct {
 	BaseModel
-	TaskID     ulid.ULID       `json:"task_id"`               // The ID of the task this test case belongs to
-	Inputs     TemplateArgs    `json:"inputs"`                // Map of input variables for the prompt
-	Output     string          `json:"output,omitempty"`      // Expected output from the prompt in string format
-	OutputType enum.OutputType `json:"output_type,omitempty"` // The type of output (e.g. text, json, etc.)
-	task       *Task           // The task this test case belongs to
+	TaskID         ulid.ULID     `json:"task_id"`                   // The ID of the task this test case belongs to
+	Inputs         TemplateArgs  `json:"inputs"`                    // Map of input variables for the prompt
+	ExpectedOutput string        `json:"expected_output,omitempty"` // Expected output from the prompt in string format
+	OutputType     enum.MimeType `json:"output_type,omitempty"`     // The type of output (e.g. text, json, etc.)
+	task           *Task         // The task this test case belongs to
 }
 
 func (t *TestCase) Scan(scanner Scanner) error {
@@ -165,7 +148,7 @@ func (t *TestCase) Scan(scanner Scanner) error {
 		&t.ID,
 		&t.TaskID,
 		&t.Inputs,
-		&t.Output,
+		&t.ExpectedOutput,
 		&t.OutputType,
 		&t.Created,
 		&t.Modified,
@@ -177,7 +160,7 @@ func (t *TestCase) Params() []any {
 		sql.Named("id", t.ID),
 		sql.Named("task_id", t.TaskID),
 		sql.Named("inputs", t.Inputs),
-		sql.Named("output", t.Output),
+		sql.Named("expected_output", t.ExpectedOutput),
 		sql.Named("output_type", t.OutputType),
 		sql.Named("created", t.Created),
 		sql.Named("modified", t.Modified),

@@ -141,7 +141,7 @@ func (s *Server) CreateRun(c *gin.Context) {
 // request is already validated.
 func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.CreateRunRequest) (run *models.Run, err error) {
 	var (
-		llms      []*models.Model
+		llms      []*models.LLM
 		templates []*models.PromptTemplate
 		testCases []*models.TestCase
 		results   []*models.Generation
@@ -175,7 +175,7 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 	numCombinations := len(llms) * len(templates) * len(in.ModelParameters) * len(testCases)
 	classes := make(map[ClassParams]ulid.ULID, 0)
 	results = make([]*models.Generation, 0, numCombinations)
-	for m, model := range llms {
+	for m, _ := range llms {
 		for t, template := range templates {
 			for p, params := range in.ModelParameters {
 				// Determine the class ID for this combination
@@ -198,7 +198,6 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 					if result.RenderedPrompt, err = template.Render(testCase.Inputs); err != nil {
 						return nil, err
 					}
-					result.SetModel(model)
 					results = append(results, result)
 				}
 			}
@@ -321,7 +320,7 @@ func (s *Server) runInference(results []*models.Generation) (err error) {
 
 // Perform inference for a single model result and store the results on the model.
 func (s *Server) doInference(ctx context.Context, result *models.Generation) (err error) {
-	var llm *models.Model
+	var llm *models.LLM
 	if llm, err = result.Model(); err != nil {
 		return err
 	}
@@ -347,7 +346,7 @@ func (s *Server) doInference(ctx context.Context, result *models.Generation) (er
 	result.OutputTokens = response.Usage.OutputTokens
 	result.TotalTokens = response.Usage.TotalTokens
 	result.InferenceStart = response.Usage.InferenceStart
-	result.InferenceEnd = response.Usage.InferenceEnd
+	result.Latency = response.Usage.InferenceEnd.Sub(response.Usage.InferenceStart)
 	result.APICost = response.Usage.APICost
 	result.EnergyCost = response.Usage.EnergyCost
 	return nil

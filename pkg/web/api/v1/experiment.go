@@ -58,7 +58,7 @@ func NewExperimentSteps(pipeline *models.DAG) (steps []*ExperimentStep, err erro
 		spec := iter.Get().Spec
 		switch {
 		case spec.LLMCall != nil:
-			var model *models.Model
+			var model *models.LLM
 			if model, err = spec.LLMCall.GetModel(); err != nil {
 				return nil, err
 			}

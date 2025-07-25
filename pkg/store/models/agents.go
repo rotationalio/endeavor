@@ -10,8 +10,9 @@ import (
 // perform high level tasks in an application context.
 type Agent struct {
 	BaseModel
-	Name        string `json:"name"`        // Name of the agent
-	Description string `json:"description"` // Brief description of the agent
+	WorkflowIDs []ulid.ULID `json:"workflow_ids"` // IDs of the workflows that the agent can perform
+	Name        string      `json:"name"`         // Name of the agent
+	Description string      `json:"description"`  // Brief description of the agent
 }
 
 // Workflow refers to a specific business process or tasks that could be performed by

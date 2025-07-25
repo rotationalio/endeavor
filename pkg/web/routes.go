@@ -148,6 +148,7 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.DELETE("/:id", s.DeleteExperiment)
 			experiments.GET("/:id/tasks", s.ListTasks)
 			experiments.POST("/:id/tasks", s.CreateTask)
+			experiments.GET("/:id/generations", s.ListGenerations)
 		}
 
 		// Prompt templates endpoint
@@ -172,6 +173,13 @@ func (s *Server) setupRoutes() (err error) {
 			metrics.GET("/:id", s.GetMetric)
 			metrics.PUT("/:id", s.UpdateMetric)
 			metrics.DELETE("/:id", s.DeleteMetric)
+		}
+
+		// Generations endpoint
+		generations := v1.Group("/generations")
+		{
+			generations.GET("/:id", s.GetGeneration)
+			generations.PUT("/:id", s.UpdateGeneration)
 		}
 
 		// Task templates endpoint

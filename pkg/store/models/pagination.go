@@ -77,7 +77,7 @@ type MetricPage struct {
 
 type ModelPage struct {
 	Page
-	Models []*Model
+	Models []*LLM
 }
 
 type GenerationsPage struct {

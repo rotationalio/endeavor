@@ -30,7 +30,6 @@ func (s *storeTestSuite) TestListModelResults() {
 		require.Nil(page.NextPage, "expected no next page cursor")
 		for _, result := range page.Generations {
 			require.NotEmpty(result.ID, "model result ID should not be empty")
-			require.NotEmpty(result.ModelID, "model result model ID should not be empty")
 			require.NotZero(result.Created, "model result created time should not be zero")
 			require.NotZero(result.Modified, "model result modified time should not be zero")
 		}
@@ -55,7 +54,6 @@ func (s *storeTestSuite) TestListModelResults() {
 		// Ensure the first result is returned
 		firstResult := page.Generations[0]
 		require.NotEmpty(firstResult.ID, "model result ID should not be empty")
-		require.NotEmpty(firstResult.ModelID, "model result model ID should not be empty")
 
 		// Pagination cursor should be set for the next page
 		require.Nil(page.PrevPage, "expected no previous page cursor")
@@ -104,7 +102,6 @@ func (s *storeTestSuite) TestGetModelResult() {
 		require.NoError(err, "failed to get model result")
 		require.NotNil(result, "expected model result to be non-nil")
 		require.Equal(id, result.ID, "model result ID should match")
-		require.NotEmpty(result.ModelID, "model result model ID should not be empty")
 		require.NotZero(result.Created, "model result created time should not be zero")
 		require.NotZero(result.Modified, "model result modified time should not be zero")
 
@@ -134,7 +131,6 @@ func (s *storeTestSuite) TestCreateModelResult() {
 
 		// Create a new model result
 		result := &models.Generation{
-			ModelID: mustParseHexULID("01972313ec9ed6314092481f2ecab12e"),
 			ModelParams: models.ModelParameters{
 				"temperature": 0.5,
 			},
@@ -147,7 +143,6 @@ func (s *storeTestSuite) TestCreateModelResult() {
 		fetchedResult, err := s.store.GetGeneration(ctx, result.ID)
 		require.NoError(err, "failed to get created model result")
 		require.Equal(result.ID, fetchedResult.ID, "model result ID should match")
-		require.Equal(result.ModelID, fetchedResult.ModelID, "model result model ID should match")
 		require.Equal(result.ModelParams, fetchedResult.ModelParams, "model result parameters should match")
 		require.NotZero(fetchedResult.Created, "model result created time should not be zero")
 		require.NotZero(fetchedResult.Modified, "model result modified time should not be zero")

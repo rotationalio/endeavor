@@ -30,14 +30,14 @@ func listModels(tx *sql.Tx, prevPage *models.ULIDCursor) (out *models.ModelPage,
 	defer rows.Close()
 
 	numRows := uint32(0)
-	modelsList := make([]*models.Model, 0)
+	modelsList := make([]*models.LLM, 0)
 	for rows.Next() {
 		numRows++
 		if prevPage != nil && numRows > prevPage.PageSize() {
 			continue
 		}
 
-		model := &models.Model{}
+		model := &models.LLM{}
 		if err = model.Scan(rows); err != nil {
 			return nil, dbe(err)
 		}
@@ -78,15 +78,15 @@ SELECT * FROM models
 WHERE id = :id
 `
 
-func getModel(tx *sql.Tx, id ulid.ULID) (model *models.Model, err error) {
-	model = &models.Model{}
+func getModel(tx *sql.Tx, id ulid.ULID) (model *models.LLM, err error) {
+	model = &models.LLM{}
 	if err = model.Scan(tx.QueryRow(getModelSQL, sql.Named("id", id))); err != nil {
 		return nil, dbe(err)
 	}
 	return model, nil
 }
 
-func (s *Store) GetModel(ctx context.Context, id ulid.ULID) (model *models.Model, err error) {
+func (s *Store) GetModel(ctx context.Context, id ulid.ULID) (model *models.LLM, err error) {
 	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		return nil, err
@@ -106,14 +106,14 @@ INSERT INTO models (id, name, description, provider, author, slug, endpoint, num
 VALUES (:id, :name, :description, :provider, :author, :slug, :endpoint, :num_parameters, :vocab_size, :context_size, :created, :modified)
 `
 
-func createModel(tx *sql.Tx, model *models.Model) (err error) {
+func createModel(tx *sql.Tx, model *models.LLM) (err error) {
 	if _, err = tx.Exec(createModelSQL, model.Params()...); err != nil {
 		return dbe(err)
 	}
 	return nil
 }
 
-func (s *Store) CreateModel(ctx context.Context, model *models.Model) (err error) {
+func (s *Store) CreateModel(ctx context.Context, model *models.LLM) (err error) {
 	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
 		return err
@@ -134,7 +134,7 @@ SET name = :name, description = :description, endpoint = :endpoint, modified = :
 WHERE id = :id
 `
 
-func updateModel(tx *sql.Tx, model *models.Model) (err error) {
+func updateModel(tx *sql.Tx, model *models.LLM) (err error) {
 	var res sql.Result
 	if res, err = tx.Exec(updateModelSQL, model.Params()...); err != nil {
 		return dbe(err)
@@ -147,7 +147,7 @@ func updateModel(tx *sql.Tx, model *models.Model) (err error) {
 	return nil
 }
 
-func (s *Store) UpdateModel(ctx context.Context, model *models.Model) (err error) {
+func (s *Store) UpdateModel(ctx context.Context, model *models.LLM) (err error) {
 	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
 		return err

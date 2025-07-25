@@ -28,16 +28,16 @@ type Txn interface {
 // ModelStore is an interface for storing and retrieving models.
 type ModelStore interface {
 	// Create a new model in the store.
-	CreateModel(ctx context.Context, model *models.Model) error
+	CreateModel(ctx context.Context, model *models.LLM) error
 
 	// Get a model by its ID.
-	GetModel(ctx context.Context, id ulid.ULID) (*models.Model, error)
+	GetModel(ctx context.Context, id ulid.ULID) (*models.LLM, error)
 
 	// List all models in the store.
 	ListModels(ctx context.Context, prevPage *models.ULIDCursor) (*models.ModelPage, error)
 
 	// Update an existing model in the store.
-	UpdateModel(ctx context.Context, model *models.Model) error
+	UpdateModel(ctx context.Context, model *models.LLM) error
 
 	// Delete a model by its ID.
 	DeleteModel(ctx context.Context, id ulid.ULID) error
@@ -142,7 +142,7 @@ type RunStore interface {
 	GetRun(ctx context.Context, id ulid.ULID) (*models.Run, error)
 
 	// Get required artifacts for a run
-	GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error)
+	GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error)
 
 	// List all runs for a task.
 	ListRuns(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (*models.RunPage, error)

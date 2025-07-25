@@ -5,6 +5,7 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/rotationalio/endeavor/pkg/inference/ai"
@@ -29,7 +30,7 @@ type Experiment struct {
 	RunIDs           []ulid.ULID     `json:"run_ids"`            // List of run IDs associated with this experiment
 	GenerationIDs    []ulid.ULID     `json:"generation_ids"`     // List of generation IDs associated with this experiment
 	task             *Task           // The task this experiment belongs to
-	model            *Model          // The model used in this experiment
+	model            *LLM            // The model used in this experiment
 	promptTemplate   *PromptTemplate // The prompt template used in this experiment
 	testCases        []*TestCase     // List of test cases associated with this experiment
 	runs             []*Run          // List of runs associated with this experiment
@@ -54,14 +55,14 @@ func (e *Experiment) GetTask() (*Task, error) {
 	return e.task, nil
 }
 
-func (e *Experiment) SetModel(model *Model) {
+func (e *Experiment) SetModel(model *LLM) {
 	e.model = model
 	if model != nil {
 		e.ModelID = model.ID
 	}
 }
 
-func (e *Experiment) GetModel() (*Model, error) {
+func (e *Experiment) GetModel() (*LLM, error) {
 	if e.model == nil {
 		return nil, errors.ErrMissingAssociation
 	}
@@ -101,25 +102,6 @@ func (e *Experiment) GetTestCases() ([]*TestCase, error) {
 
 func (e *Experiment) SetRuns(runs []*Run) {
 	e.runs = runs
-	e.numActive = 0
-	e.numCompleted = 0
-	e.numFailed = 0
-	e.numResults = 0
-
-	// Count active, completed, and failed results
-	for _, run := range runs {
-		for _, result := range run.Results {
-			switch result.Status() {
-			case enum.ResultUnexecuted:
-				e.numActive++
-			case enum.ResultSuccess:
-				e.numCompleted++
-			case enum.ResultFailure:
-				e.numFailed++
-			}
-			e.numResults++
-		}
-	}
 }
 
 func (e *Experiment) Runs() []*Run {
@@ -201,7 +183,7 @@ type Run struct {
 	BaseModel
 	ExperimentID ulid.ULID       `json:"experiment_id"` // The ID of the experiment this run belongs to
 	TestCaseIDs  []ulid.ULID     `json:"test_case_ids"` // List of test case IDs associated with this run
-	Results      []*DAG          `json:"results"`       // Results of each test case in the run
+	Generations  []ulid.ULID     `json:"generations"`   // Results of each test case in the run
 	Status       enum.TaskStatus `json:"status"`        // Status of the run (e.g. created, running, completed)
 	experiment   *Experiment
 	testCases    []*TestCase
@@ -243,7 +225,7 @@ func (r *Run) Scan(scanner Scanner) error {
 		&r.ID,
 		&r.ExperimentID,
 		&r.TestCaseIDs,
-		&r.Results,
+		&r.Generations,
 		&r.Status,
 		&r.Created,
 		&r.Modified,
@@ -264,28 +246,34 @@ func (r *Run) Params() []any {
 		sql.Named("id", r.ID),
 		sql.Named("experiment_id", r.ExperimentID),
 		sql.Named("test_case_ids", r.TestCaseIDs),
-		sql.Named("results", r.Results),
+		sql.Named("generations", r.Generations),
 		sql.Named("status", r.Status),
 		sql.Named("created", r.Created),
 		sql.Named("modified", r.Modified),
 	}
 }
 
-// A Model is used to generate outputs for a test case.
-type Model struct {
+// An LLM is used to generate outputs for a test case.
+type LLM struct {
 	BaseModel
-	Name          string `json:"name"`                     // Name of the model
-	Description   string `json:"description"`              // Brief description of the model
-	Provider      string `json:"provider"`                 // The provider used to access the model (e.g. OpenRouter, HuggingFace, etc.)
-	Author        string `json:"author"`                   // The author of the model (e.g. OpenAI, Google, etc.)
-	Slug          string `json:"slug"`                     // Slug name used to identify the model in the provider's API
-	Endpoint      string `json:"endpoint,omitempty"`       // The endpoint for the model API for custom models
-	NumParameters string `json:"num_parameters,omitempty"` // String representing the number of parameters in the model
-	VocabSize     string `json:"vocab_size,omitempty"`     // String representing the size of the model's vocabulary
-	ContextSize   string `json:"context_size,omitempty"`   // String representing the context size of the model
+	Name              string    `json:"name"`                          // Name of the model
+	Description       string    `json:"description"`                   // Brief description of the model
+	Provider          string    `json:"provider"`                      // The provider used to access the model (e.g. OpenRouter, HuggingFace, etc.)
+	Author            string    `json:"author"`                        // The author of the model (e.g. OpenAI, Google, etc.)
+	DatePublished     time.Time `json:"date_published"`                // Date the model was published
+	LicenseTerms      string    `json:"license_terms,omitempty"`       // License terms for the model
+	Slug              string    `json:"slug"`                          // Slug name used to identify the model in the provider's API
+	Endpoint          string    `json:"endpoint,omitempty"`            // The endpoint for the model API for custom models
+	NumParameters     string    `json:"num_parameters,omitempty"`      // String representing the number of parameters in the model
+	VocabSize         string    `json:"vocab_size,omitempty"`          // String representing the size of the model's vocabulary
+	ContextSize       string    `json:"context_size,omitempty"`        // String representing the context size of the model
+	InputCost         float64   `json:"input_cost,omitempty"`          // Cost per million input tokens in USD
+	OutputCost        float64   `json:"output_cost,omitempty"`         // Cost per million output tokens in USD
+	TokensPerMinute   int64     `json:"tokens_per_minute,omitempty"`   // Allowed tokens per minute for the model
+	RequestsPerMinute int64     `json:"requests_per_minute,omitempty"` // Allowed requests per minute for the model
 }
 
-func (m *Model) Scan(scanner Scanner) error {
+func (m *LLM) Scan(scanner Scanner) error {
 	return scanner.Scan(
 		&m.ID,
 		&m.Name,
@@ -302,7 +290,7 @@ func (m *Model) Scan(scanner Scanner) error {
 	)
 }
 
-func (m *Model) Params() []any {
+func (m *LLM) Params() []any {
 	return []any{
 		sql.Named("id", m.ID),
 		sql.Named("name", m.Name),

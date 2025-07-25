@@ -66,11 +66,11 @@ func (t *Transaction) ListModels(ctx context.Context, prevPage *models.ULIDCurso
 	return listModels(t.tx, prevPage)
 }
 
-func (t *Transaction) GetModel(ctx context.Context, id ulid.ULID) (*models.Model, error) {
+func (t *Transaction) GetModel(ctx context.Context, id ulid.ULID) (*models.LLM, error) {
 	return getModel(t.tx, id)
 }
 
-func (t *Transaction) CreateModel(ctx context.Context, model *models.Model) error {
+func (t *Transaction) CreateModel(ctx context.Context, model *models.LLM) error {
 	if !model.ID.IsZero() {
 		return errors.ErrIDOnCreate
 	}
@@ -81,7 +81,7 @@ func (t *Transaction) CreateModel(ctx context.Context, model *models.Model) erro
 	return createModel(t.tx, model)
 }
 
-func (t *Transaction) UpdateModel(ctx context.Context, model *models.Model) error {
+func (t *Transaction) UpdateModel(ctx context.Context, model *models.LLM) error {
 	model.Modified = time.Now()
 	return updateModel(t.tx, model)
 }
@@ -145,13 +145,6 @@ func (t *Transaction) GetTask(ctx context.Context, id ulid.ULID) (out *models.Ta
 		return nil, err
 	}
 
-	// Retrieve all associated prompt templates for this task
-	var page *models.PromptTemplatePage
-	if page, err = t.ListPromptTemplates(ctx, id, nil); err != nil {
-		return nil, err
-	}
-	out.SetPromptTemplates(page.PromptTemplates)
-
 	// Retrieve associated metrics for this task
 	var metrics *models.MetricPage
 	if metrics, err = t.ListMetrics(ctx, id); err != nil {
@@ -181,20 +174,6 @@ func (t *Transaction) CreateTask(ctx context.Context, task *models.Task) (err er
 	if err = createTask(t.tx, task); err != nil {
 		return err
 	}
-
-	// Create the prompt templates associated with this task
-	var promptTemplates []*models.PromptTemplate
-	if promptTemplates, err = task.PromptTemplates(); err != nil {
-		return err
-	}
-
-	for _, promptTemplate := range promptTemplates {
-		promptTemplate.SetTask(task)
-		if err = t.CreatePromptTemplate(ctx, promptTemplate); err != nil {
-			return err
-		}
-	}
-	task.SetPromptTemplates(promptTemplates)
 
 	// Create the metrics associated with this task/
 	var metrics []*models.Metric
@@ -361,7 +340,7 @@ func (t *Transaction) GetRun(ctx context.Context, id ulid.ULID) (out *models.Run
 	return out, nil
 }
 
-func (t *Transaction) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) (llms []*models.Model, templates []*models.PromptTemplate, testCases []*models.TestCase, err error) {
+func (t *Transaction) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) (llms []*models.LLM, templates []*models.PromptTemplate, testCases []*models.TestCase, err error) {
 	if llms, err = t.GetMultipleModels(ctx, modelIDs); err != nil {
 		return nil, nil, nil, err
 	}
@@ -425,13 +404,6 @@ func (t *Transaction) GetGeneration(ctx context.Context, id ulid.ULID) (result *
 		return nil, err
 	}
 
-	// Retrieve associated model for the model result
-	var model *models.Model
-	if model, err = getModel(t.tx, result.ModelID); err != nil {
-		return nil, err
-	}
-
-	result.SetModel(model)
 	return result, nil
 }
 
@@ -459,7 +431,7 @@ func (t *Transaction) DeleteGeneration(ctx context.Context, id ulid.ULID) error 
 // Model methods
 //=============================================================================
 
-func (t *Transaction) GetMultipleModels(ctx context.Context, ids []ulid.ULID) ([]*models.Model, error) {
+func (t *Transaction) GetMultipleModels(ctx context.Context, ids []ulid.ULID) ([]*models.LLM, error) {
 	return getMultipleModels(t.tx, ids)
 }
 

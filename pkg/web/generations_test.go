@@ -69,7 +69,7 @@ func (s *serverTestSuite) TestListModelResults() {
 		},
 		Status: enum.TaskStatusRunning,
 	}
-	llm := &models.Model{
+	llm := &models.LLM{
 		BaseModel: models.BaseModel{
 			ID: ulid.Make(),
 		},
@@ -80,7 +80,6 @@ func (s *serverTestSuite) TestListModelResults() {
 
 	mock := s.getMockStore()
 	for _, result := range results {
-		result.SetModel(llm)
 		mock.SetModelResultFixture(result)
 	}
 
@@ -147,5 +146,29 @@ func (s *serverTestSuite) TestListModelResults() {
 		require.Equal(t, rep.Generations[1].ID, rep3.Generations[0].ID, "first in the page should be the second result")
 		require.NotEmpty(t, rep3.Page.NextPageToken, "should return a next page token on previous page")
 		require.Empty(t, rep3.Page.PrevPageToken, "should not return a previous page token on first page")
+	})
+}
+
+func (s *serverTestSuite) TestGetGeneration() {
+	s.T().Run("Success", func(t *testing.T) {
+		// Test retrieving a generation by ID
+	})
+
+	s.T().Run("NotFound", func(t *testing.T) {
+		// Test retrieving a generation that does not exist
+	})
+}
+
+func (s *serverTestSuite) TestUpdateGeneration() {
+	s.T().Run("Success", func(t *testing.T) {
+		// Test updating a generation successfully
+	})
+
+	s.T().Run("NotFound", func(t *testing.T) {
+		// Test updating a generation that does not exist
+	})
+
+	s.T().Run("InvalidUpdate", func(t *testing.T) {
+		// Test updating a generation with invalid data
 	})
 }

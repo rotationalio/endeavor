@@ -67,16 +67,6 @@ func (s *storeTestSuite) TestCreateExperiment() {
 				Description: "Summarizes the text",
 			},
 		}
-		prompt := &models.PromptTemplate{
-			Messages: models.MessageTemplateList{
-				{
-					Role:    enum.RoleTypeUser,
-					Content: "Summarize the following text: {{.Text}}",
-					Type:    enum.TemplateFormatJinja,
-				},
-			},
-		}
-		tasks[0].SetPromptTemplates([]*models.PromptTemplate{prompt})
 		tasks[0].SetMetrics([]*models.Metric{
 			{
 				Criterion: models.Criterion{
@@ -94,8 +84,8 @@ func (s *storeTestSuite) TestCreateExperiment() {
 						Value: "This is a test text to summarize.",
 					},
 				},
-				Output:     "This is a test text to summarize.",
-				OutputType: enum.OutputTypeText,
+				ExpectedOutput: "This is a test text to summarize.",
+				OutputType:     enum.MimeTypeTextPlain,
 			},
 		})
 		err := s.store.CreateExperiment(ctx, experiment)

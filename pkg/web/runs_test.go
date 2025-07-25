@@ -129,7 +129,7 @@ func (s *serverTestSuite) TestCreateRun() {
 	defer cancel()
 
 	// Run fixtures for the database
-	llms := []*models.Model{
+	llms := []*models.LLM{
 		{
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
@@ -189,7 +189,7 @@ func (s *serverTestSuite) TestCreateRun() {
 					Value: "San Francisco",
 				},
 			},
-			Output: "Sunny with a high of 75°F.",
+			ExpectedOutput: "Sunny with a high of 75°F.",
 		},
 		{
 			BaseModel: models.BaseModel{
@@ -201,7 +201,7 @@ func (s *serverTestSuite) TestCreateRun() {
 					Value: "Minneapolis",
 				},
 			},
-			Output: "Snowy with a high of 30°F.",
+			ExpectedOutput: "Snowy with a high of 30°F.",
 		},
 	}
 
@@ -250,7 +250,7 @@ func (s *serverTestSuite) TestCreateRun() {
 			PromptTemplateIDs: []ulid.ULID{templates[0].ID},
 			ModelParameters:   []map[string]any{},
 		}
-		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error) {
+		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
 			return llms[:2], templates[:1], testCases, nil
 		})
 
@@ -281,7 +281,7 @@ func (s *serverTestSuite) TestCreateRun() {
 			require.Equal(t, int64(5), result.OutputTokens, "expected 5 output tokens in model result")
 			require.Equal(t, int64(15), result.TotalTokens, "expected 15 total tokens in model result")
 			require.NotEmpty(t, result.InferenceStart, "expected inference start time to be set")
-			require.Greater(t, result.InferenceEnd, result.InferenceStart, "expected inference end time to be after start time")
+			require.Greater(t, result.Latency, result.Latency, "expected inference end time to be after start time")
 			require.Greater(t, result.APICost, 0.0, "expected API cost to be greater than 0")
 			require.Greater(t, result.EnergyCost, 0.0, "expected energy cost to be greater than 0")
 		}
@@ -296,7 +296,7 @@ func (s *serverTestSuite) TestCreateRun() {
 			PromptTemplateIDs: []ulid.ULID{templates[0].ID, templates[1].ID},
 			ModelParameters:   []map[string]any{},
 		}
-		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error) {
+		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
 			return llms[:1], templates[:2], testCases, nil
 		})
 		rep, err := s.client.CreateRun(ctx, task.ID, req)
@@ -338,7 +338,7 @@ func (s *serverTestSuite) TestCreateRun() {
 				{"temperature": 0.9},
 			},
 		}
-		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error) {
+		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
 			return llms[:1], templates[:1], testCases, nil
 		})
 		rep, err := s.client.CreateRun(ctx, task.ID, req)
@@ -410,7 +410,7 @@ func (s *serverTestSuite) TestCreateRun() {
 					Value: doc.ID.String(),
 				},
 			},
-			Output: "The document is a chilly weather report for Minneapolis",
+			ExpectedOutput: "The document is a chilly weather report for Minneapolis",
 		}
 
 		req := &api.CreateRunRequest{
@@ -422,7 +422,7 @@ func (s *serverTestSuite) TestCreateRun() {
 				{"temperature": 0.9},
 			},
 		}
-		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error) {
+		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
 			return llms[:1], []*models.PromptTemplate{docTemplate}, []*models.TestCase{testCase}, nil
 		})
 
@@ -464,7 +464,7 @@ func (s *serverTestSuite) TestCreateRun() {
 			PromptTemplateIDs: []ulid.ULID{templates[0].ID},
 			ModelParameters:   []map[string]any{},
 		}
-		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error) {
+		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
 			return nil, nil, nil, dberr.ErrNotFound
 		})
 		_, err := s.client.CreateRun(ctx, task.ID, req)
@@ -478,7 +478,7 @@ func (s *serverTestSuite) TestCreateRun() {
 			PromptTemplateIDs: []ulid.ULID{templates[0].ID},
 			ModelParameters:   []map[string]any{},
 		}
-		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error) {
+		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
 			return llms[:1], templates[:1], nil, nil
 		})
 		_, err := s.client.CreateRun(ctx, task.ID, req)
@@ -502,7 +502,7 @@ func (s *serverTestSuite) TestCreateRun() {
 			ModelParameters:   []map[string]any{},
 		}
 
-		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error) {
+		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
 			return llms[:1], templates[:2], testCases, nil
 		})
 
@@ -544,7 +544,7 @@ func (s *serverTestSuite) TestCreateRun() {
 			ModelParameters:   []map[string]any{},
 		}
 
-		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error) {
+		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
 			return llms[:1], templates[:2], testCases, nil
 		})
 

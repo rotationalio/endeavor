@@ -19,7 +19,7 @@ import (
 // interface for testing and development purposes.
 type Store struct {
 	sync.RWMutex
-	models          map[ulid.ULID]*models.Model
+	models          map[ulid.ULID]*models.LLM
 	experiments     map[ulid.ULID]*models.Experiment
 	tasks           map[ulid.ULID]*models.Task
 	testCases       map[ulid.ULID]*models.TestCase
@@ -30,12 +30,12 @@ type Store struct {
 	taskTemplates   map[ulid.ULID]*models.TaskTemplate
 
 	// Mock functions for testing purposes
-	OnGetRunArtifacts func(context.Context, ulid.ULID, []ulid.ULID, []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error)
+	OnGetRunArtifacts func(context.Context, ulid.ULID, []ulid.ULID, []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error)
 }
 
 func Open(uri *dsn.DSN) (*Store, error) {
 	store := &Store{
-		models:          make(map[ulid.ULID]*models.Model),
+		models:          make(map[ulid.ULID]*models.LLM),
 		experiments:     make(map[ulid.ULID]*models.Experiment),
 		tasks:           make(map[ulid.ULID]*models.Task),
 		testCases:       make(map[ulid.ULID]*models.TestCase),
@@ -59,7 +59,7 @@ func (s *Store) Close() error {
 }
 
 func (s *Store) Reset() {
-	s.models = make(map[ulid.ULID]*models.Model)
+	s.models = make(map[ulid.ULID]*models.LLM)
 	s.experiments = make(map[ulid.ULID]*models.Experiment)
 	s.tasks = make(map[ulid.ULID]*models.Task)
 	s.testCases = make(map[ulid.ULID]*models.TestCase)
@@ -70,7 +70,7 @@ func (s *Store) Reset() {
 	s.taskTemplates = make(map[ulid.ULID]*models.TaskTemplate)
 }
 
-func (s *Store) SetGetRunArtifacts(fn func(context.Context, ulid.ULID, []ulid.ULID, []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error)) {
+func (s *Store) SetGetRunArtifacts(fn func(context.Context, ulid.ULID, []ulid.ULID, []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error)) {
 	s.OnGetRunArtifacts = fn
 }
 
@@ -78,7 +78,7 @@ func (s *Store) SetRunFixture(run *models.Run) {
 	s.runs[run.ID] = run
 }
 
-func (s *Store) SetModelFixture(model *models.Model) {
+func (s *Store) SetModelFixture(model *models.LLM) {
 	s.models[model.ID] = model
 }
 
@@ -110,7 +110,7 @@ func (s *Store) SetTaskTemplateFixture(taskTemplate *models.TaskTemplate) {
 	s.taskTemplates[taskTemplate.ID] = taskTemplate
 }
 
-func (s *Store) CreateModel(ctx context.Context, model *models.Model) error {
+func (s *Store) CreateModel(ctx context.Context, model *models.LLM) error {
 	s.Lock()
 	defer s.Unlock()
 
@@ -122,7 +122,7 @@ func (s *Store) CreateModel(ctx context.Context, model *models.Model) error {
 	return nil
 }
 
-func (s *Store) GetModel(ctx context.Context, id ulid.ULID) (*models.Model, error) {
+func (s *Store) GetModel(ctx context.Context, id ulid.ULID) (*models.LLM, error) {
 	s.RLock()
 	defer s.RUnlock()
 
@@ -145,7 +145,7 @@ func (s *Store) ListModels(ctx context.Context, prevPage *models.ULIDCursor) (*m
 	var generic []Sortable
 	generic, out.PrevPage, out.NextPage = GetPage(in, prevPage)
 	for _, item := range generic {
-		if model, ok := item.(*models.Model); !ok {
+		if model, ok := item.(*models.LLM); !ok {
 			panic(fmt.Sprintf("item %v does not implement *models.Model", item))
 		} else {
 			out.Models = append(out.Models, model)
@@ -154,7 +154,7 @@ func (s *Store) ListModels(ctx context.Context, prevPage *models.ULIDCursor) (*m
 	return out, nil
 }
 
-func (s *Store) UpdateModel(ctx context.Context, model *models.Model) error {
+func (s *Store) UpdateModel(ctx context.Context, model *models.LLM) error {
 	s.Lock()
 	defer s.Unlock()
 
@@ -533,7 +533,7 @@ func (s *Store) GetRun(ctx context.Context, id ulid.ULID) (*models.Run, error) {
 	return nil, errors.ErrNotFound
 }
 
-func (s *Store) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error) {
+func (s *Store) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
 	s.RLock()
 	defer s.RUnlock()
 

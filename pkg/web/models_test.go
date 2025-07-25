@@ -17,7 +17,7 @@ func (s *serverTestSuite) TestListModels() {
 	defer cancel()
 
 	// Model fixtures for the database
-	llms := []*models.Model{
+	llms := []*models.LLM{
 		{
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
@@ -175,7 +175,7 @@ func (s *serverTestSuite) TestGetModel() {
 		defer s.resetStore()
 
 		// Set up a model fixture in the mock store
-		model := &models.Model{
+		model := &models.LLM{
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},
@@ -222,7 +222,7 @@ func (s *serverTestSuite) TestUpdateModel() {
 		defer s.resetStore()
 
 		// Set up a model fixture in the mock store
-		model := &models.Model{
+		model := &models.LLM{
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
 			},
@@ -279,7 +279,7 @@ func (s *serverTestSuite) TestDeleteModel() {
 		defer s.resetStore()
 
 		// Set up a model fixture in the mock store
-		model := &models.Model{
+		model := &models.LLM{
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},

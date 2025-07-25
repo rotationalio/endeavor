@@ -33,20 +33,6 @@ func NewTask(t *models.Task) (task *Task, err error) {
 		Modified:    t.Modified,
 	}
 
-	var prompts []*models.PromptTemplate
-	if prompts, err = t.PromptTemplates(); err != nil {
-		return nil, err
-	}
-
-	task.PromptTemplates = make([]*PromptTemplate, 0, len(prompts))
-	for _, p := range prompts {
-		if m, verr := NewPromptTemplate(p); verr != nil {
-			return nil, verr
-		} else {
-			task.PromptTemplates = append(task.PromptTemplates, m)
-		}
-	}
-
 	var metrics []*models.Metric
 	if metrics, err = t.Metrics(); err != nil {
 		return nil, err
@@ -88,7 +74,6 @@ func NewTaskList(tasks []*models.Task) (out *TaskList, err error) {
 			ID:          t.ID,
 			Name:        t.Name,
 			Description: t.Description,
-			Type:        t.Type.String(),
 			Created:     t.Created,
 			Modified:    t.Modified,
 		})
@@ -108,19 +93,6 @@ func (t *Task) Model() (model *models.Task, err error) {
 		Name:        t.Name,
 		Description: t.Description,
 	}
-
-	prompts := make([]*models.PromptTemplate, 0, len(t.PromptTemplates))
-	for _, p := range t.PromptTemplates {
-		if p == nil {
-			continue
-		}
-		prompt := &models.PromptTemplate{}
-		if prompt, err = p.Model(); err != nil {
-			return nil, ValidationError(err, IncorrectField("prompt_template", err.Error()))
-		}
-		prompts = append(prompts, prompt)
-	}
-	model.SetPromptTemplates(prompts)
 
 	metrics := make([]*models.Metric, 0, len(t.Metrics))
 	for _, m := range t.Metrics {
