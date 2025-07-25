@@ -175,7 +175,7 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 	numCombinations := len(llms) * len(templates) * len(in.ModelParameters) * len(testCases)
 	classes := make(map[ClassParams]ulid.ULID, 0)
 	results = make([]*models.Generation, 0, numCombinations)
-	for m, _ := range llms {
+	for m := range llms {
 		for t, template := range templates {
 			for p, params := range in.ModelParameters {
 				// Determine the class ID for this combination
