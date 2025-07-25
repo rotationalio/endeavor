@@ -13,6 +13,8 @@ import (
 // Store implements an in-memory key-value store for testing purposes.
 type Store struct {
 	documents map[ulid.ULID]*models.Document
+	agents    map[ulid.ULID]*models.Agent
+	workflows map[ulid.ULID]*models.Workflow
 }
 
 func Open(uri *dsn.DSN) (*Store, error) {
@@ -77,5 +79,83 @@ func (s *Store) DeleteDocument(ctx context.Context, id ulid.ULID) error {
 		return errors.ErrNotFound
 	}
 	delete(s.documents, id)
+	return nil
+}
+
+func (s *Store) CreateAgent(ctx context.Context, agent *models.Agent) error {
+	agent.ID = ulid.Make()
+	s.agents[agent.ID] = agent
+	return nil
+}
+
+func (s *Store) GetAgent(ctx context.Context, id ulid.ULID) (*models.Agent, error) {
+	if agent, exists := s.agents[id]; exists {
+		return agent, nil
+	}
+	return nil, errors.ErrNotFound
+}
+
+func (s *Store) ListAgents(ctx context.Context, page *models.ULIDCursor) (*models.AgentPage, error) {
+	agents := make([]*models.Agent, 0, len(s.agents))
+	for _, agent := range s.agents {
+		agents = append(agents, agent)
+	}
+	return &models.AgentPage{
+		Agents: agents,
+	}, nil
+}
+
+func (s *Store) UpdateAgent(ctx context.Context, agent *models.Agent) error {
+	if _, exists := s.agents[agent.ID]; !exists {
+		return errors.ErrNotFound
+	}
+	s.agents[agent.ID] = agent
+	return nil
+}
+
+func (s *Store) DeleteAgent(ctx context.Context, id ulid.ULID) error {
+	if _, exists := s.agents[id]; !exists {
+		return errors.ErrNotFound
+	}
+	delete(s.agents, id)
+	return nil
+}
+
+func (s *Store) CreateWorkflow(ctx context.Context, workflow *models.Workflow) error {
+	workflow.ID = ulid.Make()
+	s.workflows[workflow.ID] = workflow
+	return nil
+}
+
+func (s *Store) GetWorkflow(ctx context.Context, id ulid.ULID) (*models.Workflow, error) {
+	if workflow, exists := s.workflows[id]; exists {
+		return workflow, nil
+	}
+	return nil, errors.ErrNotFound
+}
+
+func (s *Store) ListWorkflows(ctx context.Context, agentID ulid.ULID, page *models.ULIDCursor) (*models.WorkflowPage, error) {
+	workflows := make([]*models.Workflow, 0)
+	for _, workflow := range s.workflows {
+		workflows = append(workflows, workflow)
+	}
+	return &models.WorkflowPage{
+		Workflows: workflows,
+	}, nil
+}
+
+func (s *Store) UpdateWorkflow(ctx context.Context, workflow *models.Workflow) error {
+	if _, exists := s.workflows[workflow.ID]; !exists {
+		return errors.ErrNotFound
+	}
+	s.workflows[workflow.ID] = workflow
+	return nil
+}
+
+func (s *Store) DeleteWorkflow(ctx context.Context, id ulid.ULID) error {
+	if _, exists := s.workflows[id]; !exists {
+		return errors.ErrNotFound
+	}
+	delete(s.workflows, id)
 	return nil
 }

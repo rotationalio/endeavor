@@ -10,15 +10,11 @@ import (
 )
 
 type Run struct {
-	ID           ulid.ULID   `json:"id,omitempty"`
-	Status       string      `json:"status"`
-	ClassIDs     []ulid.ULID `json:"class_ids,omitempty"`
-	NumActive    int         `json:"num_active,omitempty"`
-	NumCompleted int         `json:"num_completed,omitempty"`
-	NumFailed    int         `json:"num_failed,omitempty"`
-	NumResults   int         `json:"num_results,omitempty"`
-	Created      time.Time   `json:"created,omitempty"`
-	Modified     time.Time   `json:"modified,omitempty"`
+	ID        ulid.ULID   `json:"id,omitempty"`
+	Status    string      `json:"status"`
+	TestCases []*TestCase `json:"test_cases,omitempty"`
+	Created   time.Time   `json:"created,omitempty"`
+	Modified  time.Time   `json:"modified,omitempty"`
 }
 
 // CreateRunRequest is the request body for creating a new run. The client should
@@ -42,18 +38,10 @@ type RunListQuery struct {
 
 func NewRun(r *models.Run) (run *Run, err error) {
 	run = &Run{
-		ID:           r.ID,
-		Status:       r.Status.String(),
-		NumActive:    r.NumActive(),
-		NumCompleted: r.NumCompleted(),
-		NumFailed:    r.NumFailed(),
-		NumResults:   r.NumResults(),
-		Created:      r.Created,
-		Modified:     r.Modified,
-	}
-
-	if run.ClassIDs, err = r.ClassIDs(); err != nil {
-		return nil, err
+		ID:       r.ID,
+		Status:   r.Status.String(),
+		Created:  r.Created,
+		Modified: r.Modified,
 	}
 
 	return run, nil
@@ -70,11 +58,10 @@ func NewRunList(page *models.RunPage) (out *RunList, err error) {
 
 	for _, r := range page.Runs {
 		run := &Run{
-			ID:         r.ID,
-			Status:     r.Status.String(),
-			NumResults: r.NumResults(),
-			Created:    r.Created,
-			Modified:   r.Modified,
+			ID:       r.ID,
+			Status:   r.Status.String(),
+			Created:  r.Created,
+			Modified: r.Modified,
 		}
 		out.Runs = append(out.Runs, run)
 	}

@@ -157,6 +157,99 @@ func (s *APIv1) DeleteModel(ctx context.Context, id ulid.ULID) (err error) {
 }
 
 //===========================================================================
+// Agent Methods
+// ===========================================================================
+
+const agentEP = "/v1/agents"
+
+func (s *APIv1) ListAgents(ctx context.Context, in *AgentListQuery) (out *AgentList, err error) {
+	if err = s.List(ctx, agentEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateAgent(ctx context.Context, in *Agent) (out *Agent, err error) {
+	if err = s.Create(ctx, agentEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetAgent(ctx context.Context, id ulid.ULID) (out *Agent, err error) {
+	endpoint, _ := url.JoinPath(agentEP, id.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateAgent(ctx context.Context, in *Agent) (out *Agent, err error) {
+	endpoint, _ := url.JoinPath(agentEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteAgent(ctx context.Context, id ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(agentEP, id.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
+// Workflow Methods
+//===========================================================================
+
+const workflowEP = "/v1/workflows"
+
+func (s *APIv1) ListWorkflows(ctx context.Context, id ulid.ULID, in *WorkflowListQuery) (out *WorkflowList, err error) {
+	if err = s.List(ctx, workflowEP, in, &out); err != nil {
+		return nil, err
+	}
+
+	return out, nil
+}
+
+func (s *APIv1) CreateWorkflow(ctx context.Context, in *Workflow) (out *Workflow, err error) {
+	if err = s.Create(ctx, workflowEP, in, &out); err != nil {
+		return nil, err
+	}
+
+	return out, nil
+}
+
+func (s *APIv1) GetWorkflow(ctx context.Context, id ulid.ULID) (out *Workflow, err error) {
+	endpoint, _ := url.JoinPath(workflowEP, id.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+
+	return out, nil
+}
+
+func (s *APIv1) UpdateWorkflow(ctx context.Context, in *Workflow) (out *Workflow, err error) {
+	endpoint, _ := url.JoinPath(workflowEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+
+	return out, nil
+}
+
+func (s *APIv1) DeleteWorkflow(ctx context.Context, id ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(workflowEP, id.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+//===========================================================================
 // Experiment Methods
 //===========================================================================
 
@@ -342,6 +435,52 @@ func (s *APIv1) DeleteTestCase(ctx context.Context, testCaseID ulid.ULID) (err e
 }
 
 //===========================================================================
+// Metric Methods
+//===========================================================================
+
+const metricEP = "/v1/metrics"
+
+func (s *APIv1) ListMetrics(ctx context.Context, taskID ulid.ULID, in *MetricListQuery) (out *MetricList, err error) {
+	endpoint, _ := url.JoinPath(metricEP, taskID.String())
+	if err = s.List(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetMetric(ctx context.Context, metricID ulid.ULID) (out *Metric, err error) {
+	endpoint, _ := url.JoinPath(metricEP, metricID.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateMetric(ctx context.Context, taskID ulid.ULID, in *Metric) (out *Metric, err error) {
+	endpoint, _ := url.JoinPath(metricEP, taskID.String())
+	if err = s.Create(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateMetric(ctx context.Context, in *Metric) (out *Metric, err error) {
+	endpoint, _ := url.JoinPath(metricEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteMetric(ctx context.Context, metricID ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(metricEP, metricID.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
 // Run Methods
 //===========================================================================
 
@@ -394,7 +533,7 @@ func (s *APIv1) DeleteRun(ctx context.Context, runID ulid.ULID) (err error) {
 
 const modelResultEP = "results"
 
-func (s *APIv1) ListModelResults(ctx context.Context, runID ulid.ULID, in *ModelResultListQuery) (out *ModelResultList, err error) {
+func (s *APIv1) ListGenerations(ctx context.Context, runID ulid.ULID, in *GenerationtListQuery) (out *GenerationList, err error) {
 	endpoint, _ := url.JoinPath("/v1/runs", runID.String(), modelResultEP)
 	if err = s.List(ctx, endpoint, in, &out); err != nil {
 		return nil, err

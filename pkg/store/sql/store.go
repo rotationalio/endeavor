@@ -37,16 +37,17 @@ func Open(databaseURL string) (s Store, err error) {
 
 // Store is a generic storage interface allowing multiple storage backends such as
 // SQLite or Postgres to be used based on the preference of the user.
+// TODO: Add agents and workflows to this interface.
 type Store interface {
 	io.Closer
-	ModelStore
+	LLMStore
 	ExperimentStore
 	TaskStore
 	TestCaseStore
 	PromptTemplateStore
 	MetricStore
 	RunStore
-	ModelResultStore
+	GenerationStore
 	TaskTemplateStore
 	Begin(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error)
 }
@@ -57,19 +58,19 @@ var (
 	_ Store = &sqlite.Store{}
 )
 
-// ModelStore is an interface for storing and retrieving models.
-type ModelStore interface {
+// LLMStore is an interface for storing and retrieving models.
+type LLMStore interface {
 	// Create a new model in the store.
-	CreateModel(ctx context.Context, model *models.Model) error
+	CreateModel(ctx context.Context, model *models.LLM) error
 
 	// Get a model by its ID.
-	GetModel(ctx context.Context, id ulid.ULID) (*models.Model, error)
+	GetModel(ctx context.Context, id ulid.ULID) (*models.LLM, error)
 
 	// List all models in the store.
 	ListModels(ctx context.Context, prevPage *models.ULIDCursor) (*models.ModelPage, error)
 
 	// Update an existing model in the store.
-	UpdateModel(ctx context.Context, model *models.Model) error
+	UpdateModel(ctx context.Context, model *models.LLM) error
 
 	// Delete a model by its ID.
 	DeleteModel(ctx context.Context, id ulid.ULID) error
@@ -156,7 +157,7 @@ type MetricStore interface {
 	GetMetric(ctx context.Context, id ulid.ULID) (*models.Metric, error)
 
 	// List all metrics in the store.
-	ListMetrics(ctx context.Context, task *models.Task) error
+	ListMetrics(ctx context.Context, id ulid.ULID) (*models.MetricPage, error)
 
 	// Update an existing metric in the store.
 	UpdateMetric(ctx context.Context, metric *models.Metric) error
@@ -174,7 +175,7 @@ type RunStore interface {
 	GetRun(ctx context.Context, id ulid.ULID) (*models.Run, error)
 
 	// Get required artifacts for a run
-	GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error)
+	GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error)
 
 	// List all runs for a task.
 	ListRuns(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (*models.RunPage, error)
@@ -189,25 +190,22 @@ type RunStore interface {
 	DeleteRun(ctx context.Context, id ulid.ULID) error
 }
 
-// ModelResult is an interface for storing outputs from models.
-type ModelResultStore interface {
+// GenerationStore is an interface for storing outputs from models.
+type GenerationStore interface {
 	// Create a new model result in the store.
-	CreateModelResult(ctx context.Context, result *models.ModelResult) error
+	CreateGeneration(ctx context.Context, result *models.Generation) error
 
 	// Get a model result by its ID.
-	GetModelResult(ctx context.Context, id ulid.ULID) (*models.ModelResult, error)
+	GetGeneration(ctx context.Context, id ulid.ULID) (*models.Generation, error)
 
-	// List all model results for a run and class ID.
-	ListModelResults(ctx context.Context, runID ulid.ULID, classID ulid.ULID, prevPage *models.ULIDCursor) (*models.ModelResultPage, error)
-
-	// List all running model results.
-	ListRunningModelResults(ctx context.Context) ([]*models.ModelResult, error)
+	// List generations for a run.
+	ListGenerations(ctx context.Context, runID ulid.ULID, prevPage *models.ULIDCursor) (*models.GenerationsPage, error)
 
 	// Update an existing model result in the store.
-	UpdateModelResult(ctx context.Context, result *models.ModelResult) error
+	UpdateGeneration(ctx context.Context, result *models.Generation) error
 
 	// Delete a model result by its ID.
-	DeleteModelResult(ctx context.Context, id ulid.ULID) error
+	DeleteGeneration(ctx context.Context, id ulid.ULID) error
 }
 
 type TaskTemplateStore interface {

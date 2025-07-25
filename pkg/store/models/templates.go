@@ -15,12 +15,12 @@ import (
 // TaskTemplate is a predefined template for common AI tasks.
 type TaskTemplate struct {
 	BaseModel
-	Name            string              // Name of the task
-	Description     string              // Description of the task
-	Type            enum.TaskType       // Type of task (e.g. translation, summarization)
-	Messages        MessageTemplateList // Prompt template as a list of messages
-	Metrics         Criteria            // List of metrics for evaluating the task
-	ModelParameters ModelParameters     // Suggested parameters for the task
+	Name            string              `json:"name"`             // Name of the task
+	Description     string              `json:"description"`      // Description of the task
+	Type            enum.TaskType       `json:"type"`             // Type of task (e.g. translation, summarization)
+	Messages        MessageTemplateList `json:"messages"`         // Prompt template as a list of messages
+	Metrics         Criteria            `json:"metrics"`          // List of metrics for evaluating the task
+	ModelParameters ModelParameters     `json:"model_parameters"` // Suggested parameters for the task
 }
 
 func (t *TaskTemplate) Scan(scanner Scanner) error {
@@ -54,9 +54,9 @@ func (t *TaskTemplate) Params() []any {
 // PromptTemplate is a validated template for rendering prompts.
 type PromptTemplate struct {
 	BaseModel
-	Name     string              // Name of the prompt template
-	TaskID   ulid.ULID           // The ID of the task this prompt belongs to
-	Messages MessageTemplateList // List of messages in the prompt template
+	Name     string              `json:"name"`     // Name of the prompt template
+	TaskID   ulid.ULID           `json:"task_id"`  // The ID of the task this prompt belongs to
+	Messages MessageTemplateList `json:"messages"` // List of messages in the prompt template
 	task     *Task               // The task this prompt belongs to
 }
 

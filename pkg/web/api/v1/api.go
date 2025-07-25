@@ -23,6 +23,20 @@ type Client interface {
 	UpdateModel(context.Context, *Model) (*Model, error)
 	DeleteModel(context.Context, ulid.ULID) error
 
+	// Agents
+	ListAgents(context.Context, *AgentListQuery) (*AgentList, error)
+	GetAgent(context.Context, ulid.ULID) (*Agent, error)
+	CreateAgent(context.Context, *Agent) (*Agent, error)
+	UpdateAgent(context.Context, *Agent) (*Agent, error)
+	DeleteAgent(context.Context, ulid.ULID) error
+
+	// Workflows
+	ListWorkflows(context.Context, ulid.ULID, *WorkflowListQuery) (*WorkflowList, error)
+	GetWorkflow(context.Context, ulid.ULID) (*Workflow, error)
+	CreateWorkflow(context.Context, *Workflow) (*Workflow, error)
+	UpdateWorkflow(context.Context, *Workflow) (*Workflow, error)
+	DeleteWorkflow(context.Context, ulid.ULID) error
+
 	// Experiments
 	ListExperiments(context.Context) (*ExperimentList, error)
 	GetExperiment(context.Context, ulid.ULID) (*Experiment, error)
@@ -58,8 +72,15 @@ type Client interface {
 	UpdateRun(context.Context, *Run) (*Run, error)
 	DeleteRun(context.Context, ulid.ULID) error
 
-	// Model Results
-	ListModelResults(context.Context, ulid.ULID, *ModelResultListQuery) (*ModelResultList, error)
+	// Metrics
+	ListMetrics(context.Context, ulid.ULID, *MetricListQuery) (*MetricList, error)
+	GetMetric(context.Context, ulid.ULID) (*Metric, error)
+	CreateMetric(context.Context, ulid.ULID, *Metric) (*Metric, error)
+	UpdateMetric(context.Context, *Metric) (*Metric, error)
+	DeleteMetric(context.Context, ulid.ULID) error
+
+	// Generations
+	ListGenerations(context.Context, ulid.ULID, *GenerationtListQuery) (*GenerationList, error)
 
 	// Task Templates
 	ListTaskTemplates(context.Context, *TaskTemplateListQuery) (*TaskTemplateList, error)

@@ -63,7 +63,7 @@ func (s *Server) CreateModel(c *gin.Context) {
 	var (
 		err   error
 		in    *api.Model
-		model *models.Model
+		model *models.LLM
 	)
 
 	// Bind the request body to the model
@@ -101,7 +101,7 @@ func (s *Server) GetModel(c *gin.Context) {
 	var (
 		err   error
 		id    ulid.ULID
-		model *models.Model
+		model *models.LLM
 		out   *api.Model
 	)
 
@@ -136,7 +136,7 @@ func (s *Server) UpdateModel(c *gin.Context) {
 		err   error
 		id    ulid.ULID
 		in    *api.Model
-		model *models.Model
+		model *models.LLM
 	)
 
 	// Parse the model ID from the URL parameters

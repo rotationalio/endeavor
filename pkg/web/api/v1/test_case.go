@@ -30,7 +30,7 @@ func NewTestCase(t *models.TestCase) (testCase *TestCase, err error) {
 	testCase = &TestCase{
 		ID:         t.ID,
 		Inputs:     NewInputs(t.Inputs),
-		Output:     t.Output,
+		Output:     t.ExpectedOutput,
 		OutputType: t.OutputType.String(),
 		Created:    t.Created,
 		Modified:   t.Modified,
@@ -99,7 +99,7 @@ func (t *TestCase) Model() (model *models.TestCase, err error) {
 			Created:  t.Created,
 			Modified: t.Modified,
 		},
-		Output: t.Output,
+		ExpectedOutput: t.Output,
 	}
 
 	if len(t.Inputs) > 0 {
@@ -109,7 +109,7 @@ func (t *TestCase) Model() (model *models.TestCase, err error) {
 		}
 	}
 
-	if model.OutputType, err = enum.ParseOutputType(t.OutputType); err != nil {
+	if model.OutputType, err = enum.ParseMimeType(t.OutputType); err != nil {
 		return nil, err
 	}
 

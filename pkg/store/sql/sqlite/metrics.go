@@ -17,10 +17,10 @@ WHERE task_id = :task_id
 ORDER BY created DESC
 `
 
-func listMetrics(tx *sql.Tx, task *models.Task) (err error) {
+func listMetrics(tx *sql.Tx, taskID ulid.ULID) (out *models.MetricPage, err error) {
 	var rows *sql.Rows
-	if rows, err = tx.Query(listMetricsSQL, sql.Named("task_id", task.ID)); err != nil {
-		return dbe(err)
+	if rows, err = tx.Query(listMetricsSQL, sql.Named("task_id", taskID)); err != nil {
+		return nil, dbe(err)
 	}
 	defer rows.Close()
 
@@ -28,29 +28,30 @@ func listMetrics(tx *sql.Tx, task *models.Task) (err error) {
 	for rows.Next() {
 		metric := &models.Metric{}
 		if err = metric.Scan(rows); err != nil {
-			return dbe(err)
+			return nil, dbe(err)
 		}
-		metric.SetTask(task)
 		metrics = append(metrics, metric)
 	}
 
-	task.SetMetrics(metrics)
-	return nil
+	out = &models.MetricPage{
+		Metrics: metrics,
+	}
+	return out, nil
 }
 
-func (s *Store) ListMetrics(ctx context.Context, task *models.Task) (err error) {
+func (s *Store) ListMetrics(ctx context.Context, taskID ulid.ULID) (out *models.MetricPage, err error) {
 	var tx txn.Txn
 	if tx, err = s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
-		return err
+		return nil, err
 	}
 	defer tx.Rollback()
 
-	if err = tx.ListMetrics(ctx, task); err != nil {
-		return err
+	if out, err = tx.ListMetrics(ctx, taskID); err != nil {
+		return nil, err
 	}
 
 	tx.Commit()
-	return nil
+	return out, nil
 }
 
 const getMetricSQL = `

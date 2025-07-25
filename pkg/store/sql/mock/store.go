@@ -19,30 +19,29 @@ import (
 // interface for testing and development purposes.
 type Store struct {
 	sync.RWMutex
-	models          map[ulid.ULID]*models.Model
+	models          map[ulid.ULID]*models.LLM
 	experiments     map[ulid.ULID]*models.Experiment
 	tasks           map[ulid.ULID]*models.Task
 	testCases       map[ulid.ULID]*models.TestCase
 	promptTemplates map[ulid.ULID]*models.PromptTemplate
 	runs            map[ulid.ULID]*models.Run
-	modelResults    map[ulid.ULID]*models.ModelResult
+	generations     map[ulid.ULID]*models.Generation
 	metrics         map[ulid.ULID]*models.Metric
 	taskTemplates   map[ulid.ULID]*models.TaskTemplate
 
 	// Mock functions for testing purposes
-	OnGetRunArtifacts func(context.Context, ulid.ULID, []ulid.ULID, []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error)
+	OnGetRunArtifacts func(context.Context, ulid.ULID, []ulid.ULID, []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error)
 }
 
 func Open(uri *dsn.DSN) (*Store, error) {
 	store := &Store{
-
-		models:          make(map[ulid.ULID]*models.Model),
+		models:          make(map[ulid.ULID]*models.LLM),
 		experiments:     make(map[ulid.ULID]*models.Experiment),
 		tasks:           make(map[ulid.ULID]*models.Task),
 		testCases:       make(map[ulid.ULID]*models.TestCase),
 		promptTemplates: make(map[ulid.ULID]*models.PromptTemplate),
 		runs:            make(map[ulid.ULID]*models.Run),
-		modelResults:    make(map[ulid.ULID]*models.ModelResult),
+		generations:     make(map[ulid.ULID]*models.Generation),
 		metrics:         make(map[ulid.ULID]*models.Metric),
 		taskTemplates:   make(map[ulid.ULID]*models.TaskTemplate),
 	}
@@ -60,18 +59,18 @@ func (s *Store) Close() error {
 }
 
 func (s *Store) Reset() {
-	s.models = make(map[ulid.ULID]*models.Model)
+	s.models = make(map[ulid.ULID]*models.LLM)
 	s.experiments = make(map[ulid.ULID]*models.Experiment)
 	s.tasks = make(map[ulid.ULID]*models.Task)
 	s.testCases = make(map[ulid.ULID]*models.TestCase)
 	s.promptTemplates = make(map[ulid.ULID]*models.PromptTemplate)
 	s.runs = make(map[ulid.ULID]*models.Run)
-	s.modelResults = make(map[ulid.ULID]*models.ModelResult)
+	s.generations = make(map[ulid.ULID]*models.Generation)
 	s.metrics = make(map[ulid.ULID]*models.Metric)
 	s.taskTemplates = make(map[ulid.ULID]*models.TaskTemplate)
 }
 
-func (s *Store) SetGetRunArtifacts(fn func(context.Context, ulid.ULID, []ulid.ULID, []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error)) {
+func (s *Store) SetGetRunArtifacts(fn func(context.Context, ulid.ULID, []ulid.ULID, []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error)) {
 	s.OnGetRunArtifacts = fn
 }
 
@@ -79,12 +78,12 @@ func (s *Store) SetRunFixture(run *models.Run) {
 	s.runs[run.ID] = run
 }
 
-func (s *Store) SetModelFixture(model *models.Model) {
+func (s *Store) SetModelFixture(model *models.LLM) {
 	s.models[model.ID] = model
 }
 
-func (s *Store) SetModelResultFixture(result *models.ModelResult) {
-	s.modelResults[result.ID] = result
+func (s *Store) SetModelResultFixture(result *models.Generation) {
+	s.generations[result.ID] = result
 }
 
 func (s *Store) SetExperimentFixture(experiment *models.Experiment) {
@@ -111,7 +110,7 @@ func (s *Store) SetTaskTemplateFixture(taskTemplate *models.TaskTemplate) {
 	s.taskTemplates[taskTemplate.ID] = taskTemplate
 }
 
-func (s *Store) CreateModel(ctx context.Context, model *models.Model) error {
+func (s *Store) CreateModel(ctx context.Context, model *models.LLM) error {
 	s.Lock()
 	defer s.Unlock()
 
@@ -123,7 +122,7 @@ func (s *Store) CreateModel(ctx context.Context, model *models.Model) error {
 	return nil
 }
 
-func (s *Store) GetModel(ctx context.Context, id ulid.ULID) (*models.Model, error) {
+func (s *Store) GetModel(ctx context.Context, id ulid.ULID) (*models.LLM, error) {
 	s.RLock()
 	defer s.RUnlock()
 
@@ -146,7 +145,7 @@ func (s *Store) ListModels(ctx context.Context, prevPage *models.ULIDCursor) (*m
 	var generic []Sortable
 	generic, out.PrevPage, out.NextPage = GetPage(in, prevPage)
 	for _, item := range generic {
-		if model, ok := item.(*models.Model); !ok {
+		if model, ok := item.(*models.LLM); !ok {
 			panic(fmt.Sprintf("item %v does not implement *models.Model", item))
 		} else {
 			out.Models = append(out.Models, model)
@@ -155,7 +154,7 @@ func (s *Store) ListModels(ctx context.Context, prevPage *models.ULIDCursor) (*m
 	return out, nil
 }
 
-func (s *Store) UpdateModel(ctx context.Context, model *models.Model) error {
+func (s *Store) UpdateModel(ctx context.Context, model *models.LLM) error {
 	s.Lock()
 	defer s.Unlock()
 
@@ -246,7 +245,7 @@ func (s *Store) CreateTask(ctx context.Context, task *models.Task) error {
 		return nil
 	}
 
-	_, exists := s.experiments[task.ExperimentID]
+	_, exists := s.tasks[task.ID]
 	if !exists {
 		return errors.ErrNotFound
 	}
@@ -280,13 +279,13 @@ func (s *Store) UpdateTask(ctx context.Context, task *models.Task) error {
 	return nil
 }
 
-func (s *Store) ListTasks(ctx context.Context, experimentID ulid.ULID) ([]*models.Task, error) {
+func (s *Store) ListTasks(ctx context.Context, workflowID ulid.ULID) ([]*models.Task, error) {
 	s.RLock()
 	defer s.RUnlock()
 
 	tasks := make([]*models.Task, 0, len(s.tasks))
 	for _, task := range s.tasks {
-		if task.ExperimentID.Compare(experimentID) == 0 {
+		if task.WorkflowID.Compare(workflowID) == 0 {
 			tasks = append(tasks, task)
 		}
 	}
@@ -488,21 +487,8 @@ func (s *Store) UpdateMetric(ctx context.Context, metric *models.Metric) error {
 	return nil
 }
 
-func (s *Store) ListMetrics(ctx context.Context, task *models.Task) error {
-	s.RLock()
-	defer s.RUnlock()
-
-	if task == nil {
-		return errors.ErrNotFound
-	}
-	metrics := make([]*models.Metric, 0, len(s.metrics))
-	for _, metric := range s.metrics {
-		if metric.TaskID == task.ID {
-			metrics = append(metrics, metric)
-		}
-	}
-	task.SetMetrics(metrics)
-	return nil
+func (s *Store) ListMetrics(ctx context.Context, taskID ulid.ULID) (*models.MetricPage, error) {
+	return nil, errors.ErrNotFound
 }
 
 func (s *Store) DeleteMetric(ctx context.Context, id ulid.ULID) error {
@@ -530,18 +516,6 @@ func (s *Store) CreateRun(ctx context.Context, run *models.Run) error {
 	runCopy := &data
 	s.runs[run.ID] = runCopy
 
-	// Create model results for the run
-	results, err := run.Results()
-	if err != nil {
-		return err
-	}
-
-	for _, result := range results {
-		result.ID = ulid.Make()
-		result.SetRun(runCopy)
-		s.modelResults[result.ID] = result
-	}
-
 	return nil
 }
 
@@ -559,7 +533,7 @@ func (s *Store) GetRun(ctx context.Context, id ulid.ULID) (*models.Run, error) {
 	return nil, errors.ErrNotFound
 }
 
-func (s *Store) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.Model, []*models.PromptTemplate, []*models.TestCase, error) {
+func (s *Store) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
 	s.RLock()
 	defer s.RUnlock()
 
@@ -570,15 +544,15 @@ func (s *Store) GetRunArtifacts(ctx context.Context, taskID ulid.ULID, modelIDs 
 	panic("No mock implementation for GetRunArtifacts()")
 }
 
-func (s *Store) ListRuns(ctx context.Context, taskID ulid.ULID, prevPage *models.ULIDCursor) (*models.RunPage, error) {
+func (s *Store) ListRuns(ctx context.Context, experimentID ulid.ULID, prevPage *models.ULIDCursor) (*models.RunPage, error) {
 	s.RLock()
 	defer s.RUnlock()
 
 	out := &models.RunPage{}
 	in := make(map[ulid.ULID]Sortable, len(s.runs))
-	for id, run := range s.runs {
-		if run.TaskID.Compare(taskID) == 0 {
-			in[id] = run
+	for id, exp := range s.experiments {
+		if exp.ID.Compare(experimentID) == 0 {
+			in[id] = exp
 		}
 	}
 	var generic []Sortable
@@ -631,7 +605,7 @@ func (s *Store) DeleteRun(ctx context.Context, id ulid.ULID) error {
 	return nil
 }
 
-func (s *Store) CreateModelResult(ctx context.Context, result *models.ModelResult) error {
+func (s *Store) CreateGeneration(ctx context.Context, result *models.Generation) error {
 	s.Lock()
 	defer s.Unlock()
 
@@ -639,81 +613,46 @@ func (s *Store) CreateModelResult(ctx context.Context, result *models.ModelResul
 		return nil
 	}
 	result.ID = ulid.Make()
-	s.modelResults[result.ID] = result
+	s.generations[result.ID] = result
 	return nil
 }
 
-func (s *Store) GetModelResult(ctx context.Context, id ulid.ULID) (*models.ModelResult, error) {
+func (s *Store) GetGeneration(ctx context.Context, id ulid.ULID) (*models.Generation, error) {
 	s.RLock()
 	defer s.RUnlock()
 
-	if result, exists := s.modelResults[id]; exists {
+	if result, exists := s.generations[id]; exists {
 		return result, nil
 	}
 	return nil, errors.ErrNotFound
 }
 
-func (s *Store) ListModelResults(ctx context.Context, runID, classID ulid.ULID, prevPage *models.ULIDCursor) (*models.ModelResultPage, error) {
-	s.RLock()
-	defer s.RUnlock()
-
-	out := &models.ModelResultPage{}
-	in := make(map[ulid.ULID]Sortable, len(s.modelResults))
-	for id, result := range s.modelResults {
-		if result.RunID.Compare(runID) == 0 {
-			if !classID.IsZero() && id.Compare(result.ClassID) != 0 {
-				continue
-			}
-			in[id] = result
-		}
-	}
-	var generic []Sortable
-	generic, out.PrevPage, out.NextPage = GetPage(in, prevPage)
-	for _, item := range generic {
-		if result, ok := item.(*models.ModelResult); !ok {
-			panic(fmt.Sprintf("item %v does not implement *models.ModelResult", item))
-		} else {
-			out.ModelResults = append(out.ModelResults, result)
-		}
-	}
-	return out, nil
+func (s *Store) ListGenerations(ctx context.Context, id ulid.ULID, prevPage *models.ULIDCursor) (*models.GenerationsPage, error) {
+	return nil, errors.ErrNotFound
 }
 
-func (s *Store) ListRunningModelResults(ctx context.Context) ([]*models.ModelResult, error) {
-	s.RLock()
-	defer s.RUnlock()
-
-	modelResults := make([]*models.ModelResult, 0, len(s.modelResults))
-	for _, result := range s.modelResults {
-		if result.Status == enum.TaskStatusRunning {
-			modelResults = append(modelResults, result)
-		}
-	}
-	return modelResults, nil
-}
-
-func (s *Store) UpdateModelResult(ctx context.Context, result *models.ModelResult) error {
+func (s *Store) UpdateGeneration(ctx context.Context, result *models.Generation) error {
 	s.Lock()
 	defer s.Unlock()
 
 	if result == nil {
 		return nil
 	}
-	if _, exists := s.modelResults[result.ID]; !exists {
+	if _, exists := s.generations[result.ID]; !exists {
 		return errors.ErrNotFound
 	}
-	s.modelResults[result.ID] = result
+	s.generations[result.ID] = result
 	return nil
 }
 
-func (s *Store) DeleteModelResult(ctx context.Context, id ulid.ULID) error {
+func (s *Store) DeleteGeneration(ctx context.Context, id ulid.ULID) error {
 	s.Lock()
 	defer s.Unlock()
 
-	if _, exists := s.modelResults[id]; !exists {
+	if _, exists := s.generations[id]; !exists {
 		return errors.ErrNotFound
 	}
-	delete(s.modelResults, id)
+	delete(s.generations, id)
 	return nil
 }
 
