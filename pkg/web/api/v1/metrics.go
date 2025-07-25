@@ -1,18 +1,28 @@
 package api
 
 import (
+	"time"
+
 	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
 )
 
 type Metric struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Type        string `json:"type"`
+	ID          ulid.ULID `json:"id,omitempty"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	Type        string    `json:"type"`
+	Created     time.Time `json:"created,omitempty"`
+	Modified    time.Time `json:"modified,omitempty"`
 }
 
 type MetricList struct {
 	Metrics []*Metric `json:"metrics"`
+}
+
+type MetricListQuery struct {
+	PageQuery
 }
 
 func NewMetric(m *models.Metric) *Metric {
@@ -35,6 +45,26 @@ func NewMetricList(ms []*models.Metric) *MetricList {
 		out.Metrics = append(out.Metrics, NewMetric(m))
 	}
 	return out
+}
+
+func (m *Metric) Model() (out *models.Metric, err error) {
+	out = &models.Metric{
+		BaseModel: models.BaseModel{
+			ID:       m.ID,
+			Created:  m.Created,
+			Modified: m.Modified,
+		},
+		Criterion: models.Criterion{
+			Name:        m.Name,
+			Description: m.Description,
+		},
+	}
+
+	if out.Type, err = enum.ParseMetricType(m.Type); err != nil {
+		return nil, err
+	}
+
+	return out, nil
 }
 
 func (m *Metric) Validate(create bool) (err error) {

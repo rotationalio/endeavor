@@ -29,23 +29,8 @@ func NewTask(t *models.Task) (task *Task, err error) {
 		ID:          t.ID,
 		Name:        t.Name,
 		Description: t.Description,
-		Type:        t.Type.String(),
 		Created:     t.Created,
 		Modified:    t.Modified,
-	}
-
-	var prompts []*models.PromptTemplate
-	if prompts, err = t.PromptTemplates(); err != nil {
-		return nil, err
-	}
-
-	task.PromptTemplates = make([]*PromptTemplate, 0, len(prompts))
-	for _, p := range prompts {
-		if m, verr := NewPromptTemplate(p); verr != nil {
-			return nil, verr
-		} else {
-			task.PromptTemplates = append(task.PromptTemplates, m)
-		}
 	}
 
 	var metrics []*models.Metric
@@ -61,7 +46,10 @@ func NewTask(t *models.Task) (task *Task, err error) {
 		task.Metrics = append(task.Metrics, NewMetric(m))
 	}
 
-	testCases := t.TestCases()
+	var testCases []*models.TestCase
+	if testCases, err = t.TestCases(); err != nil {
+		return nil, err
+	}
 	task.TestCases = make([]*TestCase, 0, len(testCases))
 	for _, tc := range testCases {
 		if tc == nil {
@@ -82,11 +70,13 @@ func NewTaskList(tasks []*models.Task) (out *TaskList, err error) {
 		Tasks: make([]*Task, 0, len(tasks)),
 	}
 	for _, t := range tasks {
-		var task *Task
-		if task, err = NewTask(t); err != nil {
-			return nil, err
-		}
-		out.Tasks = append(out.Tasks, task)
+		out.Tasks = append(out.Tasks, &Task{
+			ID:          t.ID,
+			Name:        t.Name,
+			Description: t.Description,
+			Created:     t.Created,
+			Modified:    t.Modified,
+		})
 	}
 	return out, nil
 }
@@ -103,23 +93,6 @@ func (t *Task) Model() (model *models.Task, err error) {
 		Name:        t.Name,
 		Description: t.Description,
 	}
-
-	if model.Type, err = enum.ParseTaskType(t.Type); err != nil {
-		return nil, ValidationError(err, IncorrectField("type", err.Error()))
-	}
-
-	prompts := make([]*models.PromptTemplate, 0, len(t.PromptTemplates))
-	for _, p := range t.PromptTemplates {
-		if p == nil {
-			continue
-		}
-		prompt := &models.PromptTemplate{}
-		if prompt, err = p.Model(); err != nil {
-			return nil, ValidationError(err, IncorrectField("prompt_template", err.Error()))
-		}
-		prompts = append(prompts, prompt)
-	}
-	model.SetPromptTemplates(prompts)
 
 	metrics := make([]*models.Metric, 0, len(t.Metrics))
 	for _, m := range t.Metrics {
@@ -170,14 +143,6 @@ func (t *Task) Validate(create bool) (err error) {
 
 	if t.Description == "" {
 		err = ValidationError(err, MissingField("description"))
-	}
-
-	if t.Type == "" {
-		err = ValidationError(err, MissingField("type"))
-	}
-
-	if _, verr := enum.ParseTaskType(t.Type); verr != nil {
-		err = ValidationError(err, IncorrectField("type", verr.Error()))
 	}
 
 	// Should have at least one prompt template

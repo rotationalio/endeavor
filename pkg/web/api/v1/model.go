@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/rotationalio/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -33,7 +34,7 @@ type ModelListQuery struct {
 	PageQuery
 }
 
-func NewModel(m *models.Model) *Model {
+func NewModel(m *models.LLM) *Model {
 	return &Model{
 		ID:            m.ID,
 		Name:          m.Name,
@@ -41,10 +42,10 @@ func NewModel(m *models.Model) *Model {
 		Provider:      m.Provider,
 		Author:        m.Author,
 		Slug:          m.Slug,
-		Endpoint:      m.Endpoint.String,
-		NumParameters: m.NumParameters.String,
-		VocabSize:     m.VocabSize.String,
-		ContextSize:   m.ContextSize.String,
+		Endpoint:      m.Endpoint,
+		NumParameters: m.NumParameters,
+		VocabSize:     m.VocabSize,
+		ContextSize:   m.ContextSize,
 		Created:       m.Created,
 		Modified:      m.Modified,
 	}
@@ -67,8 +68,8 @@ func NewModelList(page *models.ModelPage) (out *ModelList, err error) {
 }
 
 // Convert the API type to the database model
-func (m *Model) Model() *models.Model {
-	return &models.Model{
+func (m *Model) Model() *models.LLM {
+	return &models.LLM{
 		BaseModel: models.BaseModel{
 			ID:       m.ID,
 			Created:  m.Created,
@@ -79,10 +80,10 @@ func (m *Model) Model() *models.Model {
 		Provider:      m.Provider,
 		Author:        m.Author,
 		Slug:          m.Slug,
-		Endpoint:      models.NullString(m.Endpoint),
-		NumParameters: models.NullString(m.NumParameters),
-		VocabSize:     models.NullString(m.VocabSize),
-		ContextSize:   models.NullString(m.ContextSize),
+		Endpoint:      m.Endpoint,
+		NumParameters: m.NumParameters,
+		VocabSize:     m.VocabSize,
+		ContextSize:   m.ContextSize,
 	}
 }
 
@@ -129,23 +130,23 @@ func (m *Model) Validate(create bool) (err error) {
 	return err
 }
 
-type ModelResult struct {
-	ID              ulid.ULID      `json:"id,omitempty"`
+type Generation struct {
+	ID              ulid.ULID      `json:"id"`
 	Status          string         `json:"status"`
-	ModelInfo       *Model         `json:"model,omitempty"`
+	ModelInfo       *Model         `json:"model"`
 	ModelParameters map[string]any `json:"model_parameters,omitempty"`
 	RenderedPrompt  []ChatMessage  `json:"rendered_prompt"`
-	Output          string         `json:"output,omitempty"`
+	Output          string         `json:"output"`
 	Error           string         `json:"error,omitempty"`
-	InputTokens     int64          `json:"input_tokens,omitempty"`
-	OutputTokens    int64          `json:"output_tokens,omitempty"`
-	TotalTokens     int64          `json:"total_tokens,omitempty"`
-	InferenceStart  time.Time      `json:"inference_start,omitempty"`
-	InferenceEnd    time.Time      `json:"inference_end,omitempty"`
-	APICost         float64        `json:"api_cost,omitempty"`
-	EnergyCost      float64        `json:"energy_cost,omitempty"`
-	Created         time.Time      `json:"created,omitempty"`
-	Modified        time.Time      `json:"modified,omitempty"`
+	InputTokens     int64          `json:"input_tokens"`
+	OutputTokens    int64          `json:"output_tokens"`
+	TotalTokens     int64          `json:"total_tokens"`
+	InferenceStart  time.Time      `json:"inference_start"`
+	Latency         time.Duration  `json:"latency"`
+	APICost         float64        `json:"api_cost"`
+	EnergyCost      float64        `json:"energy_cost"`
+	Created         time.Time      `json:"created"`
+	Modified        time.Time      `json:"modified"`
 }
 
 type ChatMessage struct {
@@ -153,29 +154,28 @@ type ChatMessage struct {
 	Content string `json:"content"`
 }
 
-type ModelResultList struct {
-	Page         *Page          `json:"page"`
-	ModelResults []*ModelResult `json:"model_results"`
+type GenerationList struct {
+	Page        *Page         `json:"page"`
+	Generations []*Generation `json:"generations"`
 }
 
-type ModelResultListQuery struct {
+type GenerationtListQuery struct {
 	PageQuery
 }
 
-func NewModelResult(r *models.ModelResult) (out *ModelResult, err error) {
-	out = &ModelResult{
+func NewGeneration(r *models.Generation) (out *Generation, err error) {
+	out = &Generation{
 		ID:              r.ID,
-		Status:          r.Status.String(),
 		ModelParameters: r.ModelParams,
-		Output:          r.Output.String,
-		Error:           r.Error.String,
-		InputTokens:     r.InputTokens.Int64,
-		OutputTokens:    r.OutputTokens.Int64,
-		TotalTokens:     r.TotalTokens.Int64,
-		InferenceStart:  r.InferenceStart.Time,
-		InferenceEnd:    r.InferenceEnd.Time,
-		APICost:         r.APICost.Float64,
-		EnergyCost:      r.EnergyCost.Float64,
+		Output:          r.Output,
+		Error:           r.Error,
+		InputTokens:     r.InputTokens,
+		OutputTokens:    r.OutputTokens,
+		TotalTokens:     r.TotalTokens,
+		InferenceStart:  r.InferenceStart,
+		Latency:         r.Latency,
+		APICost:         r.APICost,
+		EnergyCost:      r.EnergyCost,
 		Created:         r.Created,
 		Modified:        r.Modified,
 	}
@@ -187,31 +187,82 @@ func NewModelResult(r *models.ModelResult) (out *ModelResult, err error) {
 		})
 	}
 
-	var model *models.Model
-	if model, err = r.Model(); err != nil {
-		return nil, err
-	}
-	out.ModelInfo = NewModel(model)
+	// TODO: Populate model info
 
 	return out, nil
 }
 
-func NewModelResultList(page *models.ModelResultPage) (out *ModelResultList, err error) {
-	out = &ModelResultList{
-		ModelResults: make([]*ModelResult, 0, len(page.ModelResults)),
+func NewGenerationList(page *models.GenerationsPage) (out *GenerationList, err error) {
+	out = &GenerationList{
+		Generations: make([]*Generation, 0, len(page.Generations)),
 	}
 
-	if out.Page, err = NewPage(page.Page, len(page.ModelResults)); err != nil {
+	if out.Page, err = NewPage(page.Page, len(page.Generations)); err != nil {
 		return nil, err
 	}
 
-	for _, r := range page.ModelResults {
-		var result *ModelResult
-		if result, err = NewModelResult(r); err != nil {
+	for _, r := range page.Generations {
+		var result *Generation
+		if result, err = NewGeneration(r); err != nil {
 			return nil, err
 		}
-		out.ModelResults = append(out.ModelResults, result)
+		out.Generations = append(out.Generations, result)
 	}
 
 	return out, nil
+}
+
+func (g *Generation) Model() (out *models.Generation, err error) {
+	out = &models.Generation{
+		BaseModel: models.BaseModel{
+			ID:       g.ID,
+			Created:  g.Created,
+			Modified: g.Modified,
+		},
+		ModelParams:    g.ModelParameters,
+		RenderedPrompt: make([]*models.ChatMessage, 0, len(g.RenderedPrompt)),
+		Output:         g.Output,
+		Error:          g.Error,
+		InputTokens:    g.InputTokens,
+		OutputTokens:   g.OutputTokens,
+		TotalTokens:    g.TotalTokens,
+		InferenceStart: g.InferenceStart,
+		Latency:        g.Latency,
+		APICost:        g.APICost,
+		EnergyCost:     g.EnergyCost,
+	}
+
+	for _, msg := range g.RenderedPrompt {
+		cm := &models.ChatMessage{
+			Content: msg.Content,
+		}
+		if cm.Role, err = enum.ParseRoleType(msg.Role); err != nil {
+			return nil, err
+		}
+		out.RenderedPrompt = append(out.RenderedPrompt, cm)
+	}
+
+	return out, nil
+}
+
+func (g *Generation) Validate(create bool) (err error) {
+	if create && !g.ID.IsZero() {
+		err = ValidationError(err, ReadOnlyField("id"))
+	}
+
+	if g.ModelInfo == nil {
+		err = ValidationError(err, MissingField("model_info"))
+	} else if g.ModelInfo.ID.IsZero() {
+		err = ValidationError(err, MissingField("model_info.id"))
+	}
+
+	if len(g.RenderedPrompt) == 0 {
+		err = ValidationError(err, MissingField("rendered_prompt"))
+	}
+
+	if _, verr := enum.ParseTaskStatus(g.Status); verr != nil {
+		err = ValidationError(err, IncorrectField("status", verr.Error()))
+	}
+
+	return err
 }

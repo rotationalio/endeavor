@@ -45,6 +45,16 @@ type DocumentPage struct {
 	Documents []*Document
 }
 
+type AgentPage struct {
+	Page
+	Agents []*Agent
+}
+
+type WorkflowPage struct {
+	Page
+	Workflows []*Workflow
+}
+
 type TestCasePage struct {
 	Page
 	TestCases []*TestCase
@@ -60,14 +70,19 @@ type PromptTemplatePage struct {
 	PromptTemplates []*PromptTemplate
 }
 
-type ModelPage struct {
+type MetricPage struct {
 	Page
-	Models []*Model
+	Metrics []*Metric
 }
 
-type ModelResultPage struct {
+type ModelPage struct {
 	Page
-	ModelResults []*ModelResult
+	Models []*LLM
+}
+
+type GenerationsPage struct {
+	Page
+	Generations []*Generation
 }
 
 type TaskTemplatePage struct {

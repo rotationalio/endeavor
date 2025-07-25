@@ -35,6 +35,8 @@ func Open(databaseURL string) (s Store, err error) {
 type Store interface {
 	io.Closer
 	DocumentStore
+	AgentStore
+	WorkflowStore
 	Begin(writeable bool) (txn.Txn, error)
 }
 
@@ -54,6 +56,42 @@ type DocumentStore interface {
 
 	// Delete a document by its ID.
 	DeleteDocument(ctx context.Context, id ulid.ULID) error
+}
+
+// AgentStore is an interface for storing and retrieving agents.
+type AgentStore interface {
+	// Create a new agent in the store.
+	CreateAgent(ctx context.Context, agent *models.Agent) error
+
+	// Get an agent by its ID.
+	GetAgent(ctx context.Context, id ulid.ULID) (*models.Agent, error)
+
+	// ListAgents retrieves all agents in the store.
+	ListAgents(ctx context.Context, page *models.ULIDCursor) (*models.AgentPage, error)
+
+	// Update an existing agent in the store.
+	UpdateAgent(ctx context.Context, agent *models.Agent) error
+
+	// Delete an agent by its ID.
+	DeleteAgent(ctx context.Context, id ulid.ULID) error
+}
+
+// WorkflowStore is an interface for storing and retrieving workflows.
+type WorkflowStore interface {
+	// Create a new workflow in the store.
+	CreateWorkflow(ctx context.Context, workflow *models.Workflow) error
+
+	// Get a workflow by its ID.
+	GetWorkflow(ctx context.Context, id ulid.ULID) (*models.Workflow, error)
+
+	// ListWorkflows retrieves all workflows for an agent.
+	ListWorkflows(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (*models.WorkflowPage, error)
+
+	// Update an existing workflow in the store.
+	UpdateWorkflow(ctx context.Context, workflow *models.Workflow) error
+
+	// Delete a workflow by its ID.
+	DeleteWorkflow(ctx context.Context, id ulid.ULID) error
 }
 
 var (

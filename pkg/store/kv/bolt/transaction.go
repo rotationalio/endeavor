@@ -161,3 +161,43 @@ func (t *Transaction) DeleteDocument(ctx context.Context, id ulid.ULID) (err err
 
 	return nil
 }
+
+func (t *Transaction) ListAgents(ctx context.Context) (out []*models.Agent, err error) {
+	return nil, nil
+}
+
+func (t *Transaction) CreateAgent(ctx context.Context, in *models.Agent) (err error) {
+	return nil
+}
+
+func (t *Transaction) GetAgent(ctx context.Context, id ulid.ULID) (out *models.Agent, err error) {
+	return nil, nil
+}
+
+func (t *Transaction) UpdateAgent(ctx context.Context, in *models.Agent) (err error) {
+	return nil
+}
+
+func (t *Transaction) DeleteAgent(ctx context.Context, id ulid.ULID) (err error) {
+	return nil
+}
+
+func (t *Transaction) ListWorkflows(ctx context.Context, id ulid.ULID) (out []*models.Workflow, err error) {
+	return nil, nil
+}
+
+func (t *Transaction) CreateWorkflow(ctx context.Context, in *models.Workflow) (err error) {
+	return nil
+}
+
+func (t *Transaction) GetWorkflow(ctx context.Context, id ulid.ULID) (out *models.Workflow, err error) {
+	return nil, nil
+}
+
+func (t *Transaction) UpdateWorkflow(ctx context.Context, in *models.Workflow) (err error) {
+	return nil
+}
+
+func (t *Transaction) DeleteWorkflow(ctx context.Context, id ulid.ULID) (err error) {
+	return nil
+}
