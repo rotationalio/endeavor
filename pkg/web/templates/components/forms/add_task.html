@@ -1,0 +1,16 @@
+{{ define "tasksForm" }}
+<div class="mb-4">
+  <label for="task_name" class="form-label fw-semibold">Task Name <span class="text-danger">*</span></label>
+  <input id="task_name" type="text" name="name" class="form-control" required
+    placeholder="What do you want the model to do? (Ex. Summarize Doc)" />
+</div>
+<!-- TODO: Autogrow textarea -->
+<div class="mb-4">
+  <label for="task_description" class="form-label fw-semibold">Task Description <span
+      class="text-danger">*</span></label>
+  <div class="text-wrapper">
+    <textarea id="task_description" name="description" class="form-control required" rows="6" required
+      placeholder="Summarize the document"></textarea>
+  </div>
+</div>
+{{ end }}

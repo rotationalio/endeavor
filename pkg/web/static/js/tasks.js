@@ -1,9 +1,9 @@
 import { addValidationMethods, formValidation, initializeRepeater, initializeSelect2, smartWizard } from "./main.js";
 
 $(document).ready(function () {
-  const formID = '#experimentsForm';
+  const formID = '#taskForm';
 
-  // Validate create experiment form.
+  // Validate create task form.
   formValidation(formID);
 
   // Create custom validation method for input keys.

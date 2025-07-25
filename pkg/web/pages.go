@@ -68,3 +68,11 @@ func (s *Server) RunsResultsPage(c *gin.Context) {
 	ctx["ID"] = runID
 	c.HTML(http.StatusOK, "pages/runs/results.html", ctx)
 }
+
+func (s *Server) TasksPage(c *gin.Context) {
+	c.HTML(http.StatusOK, "pages/tasks/index.html", scene.New(c))
+}
+
+func (s *Server) TaskCreatePage(c *gin.Context) {
+	c.HTML(http.StatusOK, "pages/tasks/create.html", scene.New(c))
+}
