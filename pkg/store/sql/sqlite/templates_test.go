@@ -26,7 +26,7 @@ func (s *storeTestSuite) TestListPromptTemplates() {
 
 		for _, pt := range out.PromptTemplates {
 			require.NotNil(pt, "prompt template should not be nil")
-			require.Equal(taskID, pt.TaskID, "prompt template should belong to the correct task")
+			require.Equal(taskID, pt.ExperimentID, "prompt template should belong to the correct task")
 			require.NotEmpty(pt.Name, "prompt template name should not be empty")
 			require.NotEmpty(pt.Messages, "prompt template messages should not be empty")
 		}
@@ -46,7 +46,7 @@ func (s *storeTestSuite) TestListPromptTemplates() {
 		require.Nil(out.NextPage, "should not be a next page cursor when all results are returned")
 		for _, pt := range out.PromptTemplates {
 			require.NotNil(pt, "prompt template should not be nil")
-			require.Equal(taskID, pt.TaskID, "prompt template should belong to the correct task")
+			require.Equal(taskID, pt.ExperimentID, "prompt template should belong to the correct task")
 			require.NotEmpty(pt.Messages, "prompt template messages should not be empty")
 		}
 	})
@@ -63,7 +63,7 @@ func (s *storeTestSuite) TestListPromptTemplates() {
 		// Check the first prompt template
 		pt := out.PromptTemplates[0]
 		require.NotNil(pt, "prompt template should not be nil")
-		require.Equal(taskID, pt.TaskID, "prompt template should belong to the correct task")
+		require.Equal(taskID, pt.ExperimentID, "prompt template should belong to the correct task")
 		require.NotEmpty(pt.Messages, "prompt template messages should not be empty")
 
 		// Pagination cursor should be set for the next page
@@ -129,7 +129,7 @@ func (s *storeTestSuite) TestCreatePromptTemplate() {
 		require.NotNil(task, "task should not be nil")
 
 		promptTemplate := &models.PromptTemplate{
-			TaskID: task.ID,
+			ExperimentID: task.ID,
 			Messages: models.MessageTemplateList{
 				{
 					Role:    enum.RoleTypeSystem,

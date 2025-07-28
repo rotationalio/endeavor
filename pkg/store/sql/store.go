@@ -199,7 +199,7 @@ type GenerationStore interface {
 	GetGeneration(ctx context.Context, id ulid.ULID) (*models.Generation, error)
 
 	// List generations for a run.
-	ListGenerations(ctx context.Context, runID ulid.ULID, prevPage *models.ULIDCursor) (*models.GenerationsPage, error)
+	ListGenerations(ctx context.Context, runID ulid.ULID, prevPage *models.ULIDCursor) (*models.GenerationPage, error)
 
 	// Update an existing model result in the store.
 	UpdateGeneration(ctx context.Context, result *models.Generation) error

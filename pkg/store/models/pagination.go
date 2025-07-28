@@ -55,6 +55,16 @@ type WorkflowPage struct {
 	Workflows []*Workflow
 }
 
+type TaskPage struct {
+	Page
+	Tasks []*Task
+}
+
+type ExperimentPage struct {
+	Page
+	Experiments []*Experiment
+}
+
 type TestCasePage struct {
 	Page
 	TestCases []*TestCase
@@ -80,7 +90,7 @@ type ModelPage struct {
 	Models []*LLM
 }
 
-type GenerationsPage struct {
+type GenerationPage struct {
 	Page
 	Generations []*Generation
 }

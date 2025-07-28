@@ -17,7 +17,7 @@ func (s *Server) ListGenerations(c *gin.Context) {
 		in           *api.GenerationtListQuery
 		experimentID ulid.ULID
 		cursor       *models.ULIDCursor
-		page         *models.GenerationsPage
+		page         *models.GenerationPage
 		out          *api.GenerationList
 	)
 

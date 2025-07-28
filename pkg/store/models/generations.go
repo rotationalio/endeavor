@@ -14,6 +14,7 @@ type Generation struct {
 	BaseModel
 	ModelID        ulid.ULID       `json:"model_id"`        // The ID of the model that generated this output
 	ExperimentID   ulid.ULID       `json:"experiment_id"`   // The ID of the experiment this generation belongs to
+	RunID          ulid.ULID       `json:"run_id"`          // The ID of the run this generation belongs to
 	TestCaseID     ulid.ULID       `json:"test_case_id"`    // The ID of the test case this generation belongs to
 	ModelParams    ModelParameters `json:"model_params"`    // Parameters passed to the model
 	RenderedPrompt MessagePrompt   `json:"rendered_prompt"` // The rendered prompt sent to the model

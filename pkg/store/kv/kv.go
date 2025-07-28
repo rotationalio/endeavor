@@ -34,10 +34,36 @@ func Open(databaseURL string) (s Store, err error) {
 // allows access to transaction methods.
 type Store interface {
 	io.Closer
+	ModelStore
 	DocumentStore
 	AgentStore
 	WorkflowStore
+	TaskStore
+	ExperimentStore
+	RunStore
+	GenerationStore
+	MetricStore
+	TestCaseStore
+	PromptTemplateStore
 	Begin(writeable bool) (txn.Txn, error)
+}
+
+// ModelStore is an interface for storing and retrieving model results.
+type ModelStore interface {
+	// Create a new model in the store.
+	CreateModel(ctx context.Context, model *models.LLM) error
+
+	// Get a model by its ID.
+	GetModel(ctx context.Context, id ulid.ULID) (*models.LLM, error)
+
+	// ListModels retrieves all models in the store.
+	ListModels(ctx context.Context, page *models.ULIDCursor) (*models.ModelPage, error)
+
+	// Update an existing model in the store.
+	UpdateModel(ctx context.Context, model *models.LLM) error
+
+	// Delete a model by its ID.
+	DeleteModel(ctx context.Context, id ulid.ULID) error
 }
 
 // DocumentStore is an interface for storing and retrieving documents.
@@ -92,6 +118,126 @@ type WorkflowStore interface {
 
 	// Delete a workflow by its ID.
 	DeleteWorkflow(ctx context.Context, id ulid.ULID) error
+}
+
+// TaskStore is an interface for storing and retrieving tasks.
+type TaskStore interface {
+	// Create a new task in the store.
+	CreateTask(ctx context.Context, task *models.Task) error
+
+	// Get a task by its ID.
+	GetTask(ctx context.Context, id ulid.ULID) (*models.Task, error)
+
+	// ListTasks retrieves all tasks for an agent.
+	ListTasks(ctx context.Context, agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error)
+
+	// Update an existing task in the store.
+	UpdateTask(ctx context.Context, task *models.Task) error
+
+	// Delete a task by its ID.
+	DeleteTask(ctx context.Context, id ulid.ULID) error
+}
+
+// ExperimentStore is an interface for storing and retrieving experiments.
+type ExperimentStore interface {
+	// Create a new experiment in the store.
+	CreateExperiment(ctx context.Context, experiment *models.Experiment) error
+
+	// Get an experiment by its ID.
+	GetExperiment(ctx context.Context, id ulid.ULID) (*models.Experiment, error)
+
+	// ListExperiments retrieves all experiments in the store.
+	ListExperiments(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error)
+
+	// Update an existing experiment in the store.
+	UpdateExperiment(ctx context.Context, experiment *models.Experiment) error
+
+	// Delete an experiment by its ID.
+	DeleteExperiment(ctx context.Context, id ulid.ULID) error
+}
+
+// RunStore is an interface for storing and retrieving runs.
+type RunStore interface {
+	// Create a new run in the store.
+	CreateRun(ctx context.Context, run *models.Run) error
+
+	// Get a run by its ID.
+	GetRun(ctx context.Context, id ulid.ULID) (*models.Run, error)
+
+	// ListRuns retrieves all runs for an experiment.
+	ListRuns(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.RunPage, error)
+
+	// Update an existing run in the store.
+	UpdateRun(ctx context.Context, run *models.Run) error
+
+	// Delete a run by its ID.
+	DeleteRun(ctx context.Context, id ulid.ULID) error
+}
+
+// GenerationStore is an interface for storing and retrieving generations.
+type GenerationStore interface {
+	// Create a new generation in the store.
+	CreateGeneration(ctx context.Context, generation *models.Generation) error
+
+	// Get a generation by its ID.
+	GetGeneration(ctx context.Context, id ulid.ULID) (*models.Generation, error)
+
+	// ListGenerations retrieves all generations for a run.
+	ListGenerations(ctx context.Context, runID ulid.ULID, prevPage *models.ULIDCursor) (*models.GenerationPage, error)
+
+	// Update an existing generation in the store.
+	UpdateGeneration(ctx context.Context, generation *models.Generation) error
+
+	// Delete a generation by its ID.
+	DeleteGeneration(ctx context.Context, id ulid.ULID) error
+}
+
+// MetricStore is an interface for storing and retrieving metrics.
+type MetricStore interface {
+	// Create a new metric in the store.
+	CreateMetric(ctx context.Context, metric *models.Metric) error
+
+	// Get a metric by its ID.
+	GetMetric(ctx context.Context, id ulid.ULID) (*models.Metric, error)
+
+	// ListMetrics retrieves all metrics for an experiment.
+	ListMetrics(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (*models.MetricPage, error)
+
+	// Update an existing metric in the store.
+	UpdateMetric(ctx context.Context, metric *models.Metric) error
+
+	// Delete a metric by its ID.
+	DeleteMetric(ctx context.Context, id ulid.ULID) error
+}
+
+// TestCaseStore is an interface for storing and retrieving test cases.
+type TestCaseStore interface {
+	// Create a new test case in the store.
+	CreateTestCase(ctx context.Context, testCase *models.TestCase) error
+
+	// Get a test case by its ID.
+	GetTestCase(ctx context.Context, id ulid.ULID) (*models.TestCase, error)
+
+	// ListTestCases retrieves all test cases for a run.
+	ListTestCases(ctx context.Context, runID ulid.ULID, page *models.ULIDCursor) (*models.TestCasePage, error)
+
+	// Update an existing test case in the store.
+	UpdateTestCase(ctx context.Context, testCase *models.TestCase) error
+
+	// Delete a test case by its ID.
+	DeleteTestCase(ctx context.Context, id ulid.ULID) error
+}
+
+// PromptTemplateStore is an interface for storing and retrieving prompt templates.
+type PromptTemplateStore interface {
+	// Create a new prompt template in the store.
+	CreatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error
+
+	// Get a prompt template by its ID.
+	GetPromptTemplate(ctx context.Context, id ulid.ULID) (*models.PromptTemplate, error)
+
+	// Update an existing prompt template in the store.
+	UpdatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error
 }
 
 var (

@@ -20,6 +20,7 @@ type Agent struct {
 // that have to be completed to achieve the desired outcome.
 type Workflow struct {
 	BaseModel
+	AgentID     ulid.ULID   `json:"agent_id"`    // The ID of the agent that can perform this workflow
 	TaskIDs     []ulid.ULID `json:"task_ids"`    // IDs of the tasks in the workflow
 	Name        string      `json:"name"`        // Name of the workflow
 	Description string      `json:"description"` // Brief description of the workflow

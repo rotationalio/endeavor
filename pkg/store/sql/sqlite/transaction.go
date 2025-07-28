@@ -387,7 +387,7 @@ func (t *Transaction) DeleteRun(ctx context.Context, id ulid.ULID) error {
 // Model Result methods
 // ============================================================================
 
-func (t *Transaction) ListModelResults(ctx context.Context, runID, classID ulid.ULID, page *models.ULIDCursor) (results *models.GenerationsPage, err error) {
+func (t *Transaction) ListModelResults(ctx context.Context, runID, classID ulid.ULID, page *models.ULIDCursor) (results *models.GenerationPage, err error) {
 	if results, err = listModelResults(t.tx, runID, classID, page); err != nil {
 		return nil, err
 	}
