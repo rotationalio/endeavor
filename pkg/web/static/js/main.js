@@ -125,7 +125,8 @@ export function smartWizard(formID) {
       }
     )
     .on("showStep", function (e, anchorObject, stepIndex, stepDirection) {
-      if (stepIndex ) {
+      const stepCount = $(formID).smartWizard("getStepInfo");
+      if (stepIndex === stepCount.totalSteps - 1) {
         $("#submitBtn").show();
       } else {
         $("#submitBtn").hide();

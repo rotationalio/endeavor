@@ -65,6 +65,7 @@ $(document).ready(function () {
       const newID = `test-cases-${idx}`;
       $collapse.attr("id", newID);
       $bttn.attr("data-bs-target", `#${newID}`);
+      $bttn.attr("aria-controls", `#${newID}`);
     },
     hide: function (deleteElement) {
       $(this).slideUp(() => {
@@ -105,16 +106,6 @@ function updateTestCaseTitle() {
   $(".testcase-num").each(function (index) {
     $(this).text(index + 1);
   })
-
-  // Ensure the collapse IDs and button target attributes are unique.
-  $("#test-cases").each(function (index) {
-    const collapse = $(this).find(".collapse");
-    const bttn = $(this).find('[data-bs-toggle="collapse"]');
-    const newID = `test-cases-${index}`;
-    collapse.attr("id", newID);
-    bttn.attr("data-bs-target", `#${newID}`);
-    bttn.attr("aria-controls", `#${newID}`);
-  });
 };
 
 // Update the test case tabs to ensure unique IDs for each tab and tab pane.
@@ -132,9 +123,9 @@ function updateTestCaseTabs() {
     $tabs.each(function (tabIndex) {
       const newID = `tc${caseIndex + 1}-tab-${tabIndex + 1}`;
       $(this).attr("id", newID);
-    })
-  })
-}
+    });
+  });
+};
 
 // Add index to input labels and input IDs to ensure uniqueness.
 function updateInputText(context) {
