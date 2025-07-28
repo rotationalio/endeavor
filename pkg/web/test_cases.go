@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
+	"github.com/rotationalio/endeavor/pkg/store/kv/txn"
 	"github.com/rotationalio/endeavor/pkg/store/models"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/rotationalio/endeavor/pkg/web/htmx"
@@ -104,11 +105,27 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 	testCase.TaskID = taskID
 
 	// Create the test case in the store
-	if err = s.store.CreateTestCase(c.Request.Context(), testCase); err != nil {
+	var tx txn.Txn
+	if tx, err = s.documents.Begin(true); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create test case"))
 		return
 	}
+	defer tx.Rollback()
+
+	if err = tx.CreateTestCase(c.Request.Context(), testCase); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create test case"))
+		return
+	}
+
+	// Create run(s) for the test case
+	if err = s.createTaskRun(c.Request.Context(), tx, taskID); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create run for test case"))
+		return
+	}
+	tx.Commit()
 
 	// If this is an HTMX request, trigger the test case update event
 	if htmx.TriggerCreateEvent(c, htmx.HTMXTestCase) {
@@ -217,8 +234,16 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 		return
 	}
 
+	var tx txn.Txn
+	if tx, err = s.documents.Begin(true); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not update test case"))
+		return
+	}
+	defer tx.Rollback()
+
 	// Update the test case in the store
-	if err = s.store.UpdateTestCase(c.Request.Context(), testCase); err != nil {
+	if err = tx.UpdateTestCase(c.Request.Context(), testCase); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("test case not found"))
 			return
@@ -228,6 +253,13 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not update test case"))
 		return
 	}
+
+	if err = s.createTaskRun(c.Request.Context(), tx, testCase.TaskID); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create run for test case"))
+		return
+	}
+	tx.Commit()
 
 	// Handle HTMX requests
 	if htmx.TriggerUpdateEvent(c, htmx.HTMXTestCase) {
