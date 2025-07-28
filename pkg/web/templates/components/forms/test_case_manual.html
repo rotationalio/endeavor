@@ -1,0 +1,28 @@
+{{ define "testCasesManual" }}
+<h4 class="tab-title mb-4">Manually insert test cases below.</h4>
+<div class="inner-repeater">
+  <div data-repeater-list="inputs">
+    <div data-repeater-item>
+      <div class="mb-4">
+        <div class="d-flex align-items-end gap-1">
+          <div class="flex-grow-1">
+            <label for="input" class="form-label fw-semibold input-label">Input</label>
+            <input id="input" type="text" class="form-control input-box" name="value"
+              placeholder="If I need surgery, do I have to use all my vacation time before taking leave?" />
+          </div>
+          <div class="flex-shrink-0">
+            <button data-repeater-delete type="button" class="btn btn-secondary" title="Delete Input">
+              <i class="align-middle fas fa-fw fa-trash-alt"></i>
+              <span class="align-middle sr-only">Delete Input</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button data-repeater-create type="button" class="btn btn-primary d-flex align-items-center">
+    <i class="fas fa-fw fa-plus"></i>
+    <span>Input</span>
+  </button>
+</div>
+{{ end }}

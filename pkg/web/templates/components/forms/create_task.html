@@ -6,11 +6,11 @@
 
 <div id="step-2" class="tab-pane" role="tabpanel">
   <!-- Phase Two: Custom Metrics -->
-  {{ template "metricsForm" (dict "listID" "tasks[0][metrics]") }}
+  {{ template "metricsForm" }}
 </div>
 
 <div id="step-3" class="tab-pane" role="tabpanel">
   <!-- Phase Three: Test Cases -->
-  {{ template "testCases" (dict "listID" "tasks[0][test_cases][0][inputs]" "output" "tasks[0][test_cases][0][output]" "outputType" "tasks[0][test_cases][0][output_type]") }}
+  {{ template "testCases" }}
 </div>
 {{ end }}

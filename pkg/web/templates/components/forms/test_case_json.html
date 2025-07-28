@@ -1,0 +1,11 @@
+{{ define "testCasesJson"}}
+<h4 class="tab-title">Upload a JSON file to add test cases or paste your JSON in the text area below.</h4>
+<div class="input-group my-4">
+  <input type="file" class="form-control" id="file-input" accept=".json">
+  <label class="input-group-text" for="file-input">Upload</label>
+</div>
+<div class="mb-4">
+  <label for="json-input" class="form-label fw-semibold">JSON Test Cases</label>
+  <textarea rows="10" id="json-input" class="form-control" name="json_input" placeholder="Paste JSON input here"></textarea>
+</div>
+{{ end }}

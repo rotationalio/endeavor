@@ -1,17 +1,17 @@
 {{ define "metricsForm" }}
 <div class="repeater">
-  <div data-repeater-list="{{ .listID }}">
+  <div data-repeater-list="metrics">
     <div data-repeater-item>
       <div class="mb-4">
         <label for="metric_name" class="form-label fw-semibold">Metric Name <span class="text-danger">*</span></label>
-        <input id="metric_name" type="text" name="name" class="form-control" required placeholder="Length" />
+        <input id="metric_name" type="text" name="name" class="form-control" required placeholder="clarity" />
       </div>
       <div class="mb-4">
         <label for="metric_description" class="form-label fw-semibold">Metric Description <span
             class="text-danger">*</span></label>
         <div class="text-wrapper">
           <input id="metric_description" type="text" name="description" class="form-control required" required
-            placeholder="The summary is of the appropriate length" />
+            placeholder="Is the answer written in a clear and approachable way for a new employee?" />
         </div>
       </div>
       <div class="mb-4">
@@ -20,7 +20,7 @@
         <div class="d-flex align-items-center gap-1">
           <div class="flex-grow-1">
             <select id="metric_type" name="type" required class="form-control select2 repeater-sel"
-              data-toggle="select2" data-placeholder="Select Metric">
+              data-toggle="select2" data-placeholder="3-point Likert">
               <option value=""></option>
               <option value="3-point-likert">3-point Likert</option>
               <option value="5-point-likert">5-point Likert</option>
