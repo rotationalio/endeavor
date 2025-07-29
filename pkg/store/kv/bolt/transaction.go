@@ -496,7 +496,29 @@ func (t *Transaction) CreateExperiment(ctx context.Context, in *models.Experimen
 }
 
 func (t *Transaction) GetExperiment(ctx context.Context, id ulid.ULID) (out *models.Experiment, err error) {
-	return getExperiment(t.tx, id)
+	if out, err = getExperiment(t.tx, id); err != nil {
+		return nil, err
+	}
+
+	// Get the ID of the latest run
+	var runPage *models.RunPage
+	if runPage, err = listRuns(t.tx, id, nil); err != nil {
+		return nil, err
+	}
+
+	// Populate the experiment with generation info from the latest run
+	if len(runPage.Runs) > 0 {
+		runID := runPage.Runs[len(runPage.Runs)-1].ID
+
+		var page *models.GenerationPage
+		if page, err = listGenerations(t.tx, id, runID, nil); err != nil {
+			return nil, err
+		}
+
+		out.SetGenerations(page.Generations)
+	}
+
+	return out, nil
 }
 
 func (t *Transaction) ListExperiments(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (out *models.ExperimentPage, err error) {
@@ -654,6 +676,6 @@ func (t *Transaction) DeleteGeneration(ctx context.Context, id ulid.ULID) (err e
 	return t.UpdateRun(ctx, run)
 }
 
-func (t *Transaction) ListGenerations(ctx context.Context, runID ulid.ULID, cursor *models.ULIDCursor) (out *models.GenerationPage, err error) {
-	return listGenerations(t.tx, runID, cursor)
+func (t *Transaction) ListGenerations(ctx context.Context, experimentID ulid.ULID, cursor *models.ULIDCursor) (out *models.GenerationPage, err error) {
+	return listGenerations(t.tx, experimentID, ulid.ULID{}, cursor)
 }

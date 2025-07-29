@@ -145,7 +145,7 @@ func (s *Store) DeleteGeneration(ctx context.Context, id ulid.ULID) (err error) 
 	return nil
 }
 
-func listGenerations(tx *bolt.Tx, experimentID ulid.ULID, page *models.ULIDCursor) (out *models.GenerationPage, err error) {
+func listGenerations(tx *bolt.Tx, experimentID, runID ulid.ULID, page *models.ULIDCursor) (out *models.GenerationPage, err error) {
 	var bucket *bolt.Bucket
 	if bucket = tx.Bucket([]byte(namespace.Generations)); bucket == nil {
 		return nil, dberr.ErrNotFound
@@ -161,7 +161,11 @@ func listGenerations(tx *bolt.Tx, experimentID ulid.ULID, page *models.ULIDCurso
 			return nil, err
 		}
 
-		if experimentID.Compare(generation.ExperimentID) != 0 {
+		if !experimentID.IsZero() && experimentID.Compare(generation.ExperimentID) != 0 {
+			continue
+		}
+
+		if !runID.IsZero() && runID.Compare(generation.RunID) != 0 {
 			continue
 		}
 

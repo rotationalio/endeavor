@@ -106,6 +106,11 @@ func (s *Server) createTaskRun(ctx context.Context, tx txn.Txn, taskID ulid.ULID
 // always happens within a transaction because they are caused by changes to database
 // state (e.g. creating an experiment).
 func (s *Server) createExperimentRun(ctx context.Context, tx txn.Txn, experiment *models.Experiment) (err error) {
+	// Can we run this experiment?
+	if !experiment.IsRunnable() {
+		return nil
+	}
+
 	// Retrieve the model for the run
 	var llm *models.LLM
 	if llm, err = tx.GetModel(ctx, experiment.ModelID); err != nil {
@@ -223,7 +228,15 @@ func (s *Server) runInference(runID ulid.ULID, llm *models.LLM, template *models
 				ExperimentID: template.ExperimentID,
 				RunID:        runID,
 				TestCaseID:   tc.ID,
+				Status:       enum.TaskStatusRunning,
 				ModelParams:  llm.GetParameters(),
+			}
+
+			// Ensure there is a generation in the store
+			if err = s.documents.CreateGeneration(ctx, gen); err != nil {
+				log.Error().Err(err).Str("generation_id", gen.ID.String()).
+					Msg("error creating generation in the database")
+				return err
 			}
 
 			// Render the prompt for the test case
@@ -234,7 +247,7 @@ func (s *Server) runInference(runID ulid.ULID, llm *models.LLM, template *models
 				gen.Error = err.Error()
 
 				// Create the generation in the store with the error
-				if err = s.documents.CreateGeneration(ctx, gen); err != nil {
+				if err = s.documents.UpdateGeneration(ctx, gen); err != nil {
 					log.Error().Err(err).Str("generation_id", gen.ID.String()).
 						Msg("error creating failed generation in the database")
 					return err
@@ -262,7 +275,7 @@ func (s *Server) runInference(runID ulid.ULID, llm *models.LLM, template *models
 
 			// Create the generation in the store
 			gen.Status = enum.TaskStatusCompleted
-			if err = s.documents.CreateGeneration(ctx, gen); err != nil {
+			if err = s.documents.UpdateGeneration(ctx, gen); err != nil {
 				log.Error().Err(err).Str("generation_id", gen.ID.String()).
 					Msg("error storing generation result in the database")
 				return err
