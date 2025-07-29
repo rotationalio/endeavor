@@ -147,12 +147,17 @@ func (s *Server) createExperimentRun(ctx context.Context, tx txn.Txn, experiment
 	}
 	run.SetTestCases(page.TestCases)
 
-	if err = s.documents.CreateRun(ctx, run); err != nil {
+	if err = tx.CreateRun(ctx, run); err != nil {
 		return err
 	}
 
 	// Queue the inference tasks for the run in the background
 	if err = s.runInference(run.ID, llm, template, page.TestCases); err != nil {
+		return err
+	}
+
+	experiment.Status = enum.ExperimentStatusActive
+	if err = tx.UpdateExperiment(ctx, experiment); err != nil {
 		return err
 	}
 

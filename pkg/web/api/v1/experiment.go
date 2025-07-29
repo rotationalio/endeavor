@@ -152,8 +152,9 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 		if existing.Status != enum.ExperimentStatusDraft {
 			return ValidationError(err, IncorrectField("status", "can only transition to ready from draft"))
 		}
+	case enum.ExperimentStatusArchived:
 	default:
-		return ValidationError(err, IncorrectField("status", "can only change status to ready"))
+		return ValidationError(err, IncorrectField("status", "invalid update for status"))
 	}
 
 	existing.Name = e.Name

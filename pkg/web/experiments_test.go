@@ -250,6 +250,10 @@ func (s *serverTestSuite) TestUpdateExperiment() {
 	s.T().Run("ChangeStatusToDraft", func(t *testing.T) {
 		// Should NOT be able to change status to draft
 	})
+
+	s.T().Run("ChangeStatusToArchived", func(t *testing.T) {
+		// Should be able to change status to archived
+	})
 }
 
 func (s *serverTestSuite) TestDeleteExperiment() {
