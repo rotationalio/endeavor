@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
+	"github.com/rotationalio/endeavor/pkg/store/kv/txn"
 	"github.com/rotationalio/endeavor/pkg/store/models"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/rotationalio/endeavor/pkg/web/htmx"
@@ -73,7 +74,15 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	}
 
 	// Create the experiment in the store
-	if err = s.store.CreateExperiment(c.Request.Context(), experiment); err != nil {
+	var tx txn.Txn
+	if tx, err = s.documents.Begin(true); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create experiment"))
+		return
+	}
+	defer tx.Rollback()
+
+	if err = tx.CreateExperiment(c.Request.Context(), experiment); err != nil {
 		if errors.Is(err, dberr.ErrAlreadyExists) {
 			c.JSON(http.StatusConflict, api.Error("experiment already exists"))
 			return
@@ -83,6 +92,14 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not create experiment"))
 		return
 	}
+
+	// Create the run for the experiment
+	if err = s.createExperimentRun(c.Request.Context(), tx, experiment); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create run for experiment"))
+		return
+	}
+	tx.Commit()
 
 	// If this is an HTMX request, trigger the experiment created event and redirect to the experiment detail page.
 	if htmx.TriggerCreateRedirect(c, htmx.HTMXExperiment, "/experiments/"+experiment.ID.String()) {

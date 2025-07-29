@@ -73,151 +73,86 @@ func (s *Server) ListRuns(c *gin.Context) {
 	})
 }
 
-func (s *Server) CreateRun(c *gin.Context) {
-	var (
-		err    error
-		in     *api.CreateRunRequest
-		out    *api.Run
-		taskID ulid.ULID
-	)
-
-	ctx := c.Request.Context()
-
-	// Parse the task ID from the URL parameters
-	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("task not found"))
-		return
-	}
-
-	// Bind the request body to the request struct
-	in = &api.CreateRunRequest{}
-	if err = c.BindJSON(in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse create run request"))
-		return
-	}
-
-	// Validate the create run request
-	if err = in.Validate(); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusUnprocessableEntity, api.Error("invalid create run request"))
-		return
-	}
-
-	// Create the run and all dependencies in the store
-	var run *models.Run
-	if run, err = s.createRun(ctx, taskID, in); err != nil {
-		switch {
-		case errors.Is(err, ErrNotFound):
-			c.JSON(http.StatusNotFound, api.Error("resource not found"))
-		case errors.Is(err, ErrNoTestCases):
-			c.JSON(http.StatusPreconditionFailed, api.Error("no test cases found for this task"))
-		case errors.Is(err, dberr.ErrAlreadyExists):
-			c.JSON(http.StatusConflict, api.Error("run already exists"))
-		default:
-			c.Error(err)
-			c.JSON(http.StatusInternalServerError, api.Error("could not process create run request"))
+func (s *Server) createTaskRun(ctx context.Context, tx txn.Txn, taskID ulid.ULID) (err error) {
+	// Retrieve the task to create the run for
+	var task *models.Task
+	if task, err = tx.GetTask(ctx, taskID); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			return ErrNotFound
 		}
-		return
+		return err
 	}
 
-	// If this is an HTMX request, trigger the run update event
-	if htmx.TriggerCreateEvent(c, htmx.HTMXRun) {
-		return
+	// Create a new run for each experiment
+	for _, experimentID := range task.ExperimentIDs {
+		var experiment *models.Experiment
+		if experiment, err = tx.GetExperiment(ctx, experimentID); err != nil {
+			if errors.Is(err, dberr.ErrNotFound) {
+				return ErrNotFound
+			}
+			return err
+		}
+
+		if err = s.createExperimentRun(ctx, tx, experiment); err != nil {
+			return err
+		}
 	}
 
-	// Convert the run to an API response
-	if out, err = api.NewRun(run); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process run request"))
-		return
-	}
-
-	c.JSON(http.StatusCreated, out)
+	return nil
 }
 
-// This function handles the process of creating a run, including any necessary
-// database lookups or async tasks that need to be started. This assumes that the
-// request is already validated.
-func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.CreateRunRequest) (run *models.Run, err error) {
-	var (
-		llms      []*models.LLM
-		templates []*models.PromptTemplate
-		testCases []*models.TestCase
-		results   []*models.Generation
-	)
-
-	// Retrieve the models and prompt templates required for the run
-	if llms, templates, testCases, err = s.store.GetRunArtifacts(ctx, taskID, in.ModelIDs, in.PromptTemplateIDs); err != nil {
+// This function handles the process of creating a run using the experiment data,
+// including all necessary database writes and async task creation. Creating a run
+// always happens within a transaction because they are caused by changes to database
+// state (e.g. creating an experiment).
+func (s *Server) createExperimentRun(ctx context.Context, tx txn.Txn, experiment *models.Experiment) (err error) {
+	// Retrieve the model for the run
+	var llm *models.LLM
+	if llm, err = tx.GetModel(ctx, experiment.ModelID); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
-			return nil, ErrNotFound
+			return ErrNotFound
 		}
-		return nil, err
+		return err
 	}
+	llm.SetParameters(experiment.ModelParams)
 
-	if len(testCases) == 0 {
-		return nil, ErrNoTestCases
-	}
-
-	// Do the retrieval part of RAG. This function will directly replace any referenced
-	// values in test cases with the actual content.
-	if err = s.resolveReferences(ctx, testCases); err != nil {
-		return nil, err
-	}
-
-	type ClassParams struct {
-		m int
-		t int
-		p int
-	}
-
-	// Create all model results for the run
-	numCombinations := len(llms) * len(templates) * len(in.ModelParameters) * len(testCases)
-	classes := make(map[ClassParams]ulid.ULID, 0)
-	results = make([]*models.Generation, 0, numCombinations)
-	for m := range llms {
-		for t, template := range templates {
-			for p, params := range in.ModelParameters {
-				// Determine the class ID for this combination
-				var (
-					classID ulid.ULID
-					ok      bool
-				)
-				key := ClassParams{m, t, p}
-				if _, ok = classes[key]; !ok {
-					classID = ulid.Make()
-					classes[key] = classID
-				}
-
-				// Add the test cases for this class
-				for _, testCase := range testCases {
-					// Attempt to render the prompt template with the test case
-					result := &models.Generation{
-						ModelParams: params,
-					}
-					if result.RenderedPrompt, err = template.Render(testCase.Inputs); err != nil {
-						return nil, err
-					}
-					results = append(results, result)
-				}
-			}
+	// Retrieve the prompt template for the run
+	var template *models.PromptTemplate
+	if template, err = tx.GetPromptTemplate(ctx, experiment.PromptTemplateID); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			return ErrNotFound
 		}
+		return err
 	}
 
-	// Now that all the prompts are rendered, create the run with the model results.
-	run = &models.Run{
-		Status: enum.TaskStatusRunning,
+	// Retrieve all test cases for the task
+	var page *models.TestCasePage
+	if page, err = tx.ListTestCases(ctx, experiment.TaskID, nil); err != nil {
+		return err
 	}
-	if err = s.store.CreateRun(ctx, run); err != nil {
-		return nil, err
+
+	if len(page.TestCases) == 0 {
+		return ErrNoTestCases
+	}
+
+	// Create the new run with the test cases
+	run := &models.Run{
+		ExperimentID: experiment.ID,
+		Status:       enum.TaskStatusRunning,
+	}
+	run.SetTestCases(page.TestCases)
+
+	if err = s.documents.CreateRun(ctx, run); err != nil {
+		return err
 	}
 
 	// Queue the inference tasks for the run in the background
-	if err = s.runInference(results); err != nil {
-		return nil, err
+	if err = s.runInference(run.ID, llm, template, page.TestCases); err != nil {
+		return err
 	}
 
 	// Ensure that the run status is updated after all inference tasks are queued
+	// TODO: This should be a callback with Radish rather than a polling task.
 	s.tasks.Queue(radish.TaskFunc(func(ctx context.Context) (err error) {
 		if err = s.updateRunStatus(ctx, run.ID); err != nil {
 			log.Error().Err(err).Str("run_id", run.ID.String()).
@@ -233,13 +168,13 @@ func (s *Server) createRun(ctx context.Context, taskID ulid.ULID, in *api.Create
 		return nil
 	}), radish.WithRetries(1024), radish.WithBackOff(radish.NewConstantBackOff(5*time.Second)))
 
-	return run, nil
+	return nil
 }
 
 // This function does the retrieval part of generation and resolves any references to
 // external documents in test cases by replacing the input values with the document
 // content.
-func (s *Server) resolveReferences(ctx context.Context, testCases []*models.TestCase) (err error) {
+func (s *Server) resolveReferences(ctx context.Context, testCase *models.TestCase) (err error) {
 	// Retrieve documents in a read-only transaction
 	var tx txn.Txn
 	if tx, err = s.documents.Begin(false); err != nil {
@@ -248,71 +183,108 @@ func (s *Server) resolveReferences(ctx context.Context, testCases []*models.Test
 	defer tx.Rollback()
 
 	documents := make(map[ulid.ULID]*models.Document, 0)
-	for _, testCase := range testCases {
-		for _, v := range testCase.Inputs {
-			if v.Type == enum.DataTypeDocument {
-				var id ulid.ULID
-				if id, err = ulid.Parse(v.Value); err != nil {
-					return errors.New("could not parse document ID from test case input")
-				}
-
-				// Retrieve referenced documents
-				var (
-					doc *models.Document
-					ok  bool
-				)
-				if doc, ok = documents[id]; !ok {
-					if doc, err = tx.GetDocument(ctx, id); err != nil {
-						if errors.Is(err, dberr.ErrNotFound) {
-							return ErrNotFound
-						}
-						return err
-					}
-					documents[doc.ID] = doc
-				}
-
-				// Replace test case content with the document content
-				v.Value = doc.Content
+	for _, v := range testCase.Inputs {
+		if v.Type == enum.DataTypeDocument {
+			var id ulid.ULID
+			if id, err = ulid.Parse(v.Value); err != nil {
+				return errors.New("could not parse document ID from test case input")
 			}
+
+			// Retrieve referenced documents
+			var (
+				doc *models.Document
+				ok  bool
+			)
+			if doc, ok = documents[id]; !ok {
+				if doc, err = tx.GetDocument(ctx, id); err != nil {
+					if errors.Is(err, dberr.ErrNotFound) {
+						return ErrNotFound
+					}
+					return err
+				}
+				documents[doc.ID] = doc
+			}
+
+			// Replace test case content with the document content
+			v.Value = doc.Content
 		}
 	}
 	return nil
 }
 
-// This function queues the inference tasks for each model result in the run. This
-// should be done in a goroutine so that it does not block API requests.
-func (s *Server) runInference(results []*models.Generation) (err error) {
+// This function queues inference tasks for each test case.
+func (s *Server) runInference(runID ulid.ULID, llm *models.LLM, template *models.PromptTemplate, testCases []*models.TestCase) (err error) {
 	// Spawn inference tasks for each model result
 	// Retry up to 3 times with exponential backoff
-	for _, result := range results {
+	for _, tc := range testCases {
 		s.tasks.Queue(radish.TaskFunc(func(ctx context.Context) (err error) {
-			if err = s.doInference(ctx, result); err != nil {
-				result.Error = err.Error()
+			gen := &models.Generation{
+				ModelID:      llm.ID,
+				ExperimentID: template.ExperimentID,
+				RunID:        runID,
+				TestCaseID:   tc.ID,
+				ModelParams:  llm.GetParameters(),
+			}
+
+			// Render the prompt for the test case
+			if err = s.constructContext(ctx, gen, template, tc); err != nil {
+				log.Error().Err(err).Str("test_case_id", tc.ID.String()).
+					Msg("error rendering prompt for test case")
+				gen.Status = enum.TaskStatusFailed
+				gen.Error = err.Error()
+
+				// Create the generation in the store with the error
+				if err = s.documents.CreateGeneration(ctx, gen); err != nil {
+					log.Error().Err(err).Str("generation_id", gen.ID.String()).
+						Msg("error creating failed generation in the database")
+					return err
+				}
+			}
+
+			// Perform inference for the test case
+			if err = s.doInference(ctx, gen); err != nil {
+				gen.Error = err.Error()
 				switch {
 				case utilerr.In(err, ai.ErrModelNotFound, ai.ErrBadRequest, ai.ErrUnauthorized, ai.ErrInsufficientBalance, ai.ErrNotSupported):
 					// These errors require manual intervention so they should not be
 					// retried automatically.
-					log.Error().Err(err).Str("model_result_id", result.ID.String()).
+					log.Error().Err(err).Str("generation_id", gen.ID.String()).
 						Msg("error performing inference")
 				default:
 					// Assume all other errors are transient and can be retried.
 					// TODO: If retries are exceeded then tasks should be marked as
 					// failed.
-					log.Warn().Err(err).Str("model_result_id", result.ID.String()).
+					log.Warn().Err(err).Str("generation_id", gen.ID.String()).
 						Msg("error performing inference, retrying")
 					return err
 				}
 			}
 
-			// Update the model result in the store
-			if err = s.store.UpdateGeneration(ctx, result); err != nil {
-				log.Error().Err(err).Str("model_result_id", result.ID.String()).
-					Msg("error updating model result after inference")
+			// Create the generation in the store
+			gen.Status = enum.TaskStatusCompleted
+			if err = s.documents.CreateGeneration(ctx, gen); err != nil {
+				log.Error().Err(err).Str("generation_id", gen.ID.String()).
+					Msg("error storing generation result in the database")
 				return err
 			}
 
 			return nil
 		}), radish.WithRetries(3), radish.WithBackOff(radish.NewExponentialBackOff(radish.WithInitialInterval(1*time.Minute))))
+	}
+
+	return nil
+}
+
+// Construct the context to prepare for inference.
+func (s *Server) constructContext(ctx context.Context, gen *models.Generation, template *models.PromptTemplate, testCase *models.TestCase) (err error) {
+	// Resolve any references in the test case inputs
+	if err = s.resolveReferences(ctx, testCase); err != nil {
+		return err
+	}
+
+	// Render the prompt template with the test case inputs
+	if gen.RenderedPrompt, err = template.Render(testCase.Inputs); err != nil {
+		return err
 	}
 
 	return nil

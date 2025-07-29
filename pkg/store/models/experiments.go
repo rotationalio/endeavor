@@ -256,21 +256,33 @@ func (r *Run) Params() []any {
 // An LLM is used to generate outputs for a test case.
 type LLM struct {
 	BaseModel
-	Name              string    `json:"name"`                          // Name of the model
-	Description       string    `json:"description"`                   // Brief description of the model
-	Provider          string    `json:"provider"`                      // The provider used to access the model (e.g. OpenRouter, HuggingFace, etc.)
-	Author            string    `json:"author"`                        // The author of the model (e.g. OpenAI, Google, etc.)
-	DatePublished     time.Time `json:"date_published"`                // Date the model was published
-	LicenseTerms      string    `json:"license_terms,omitempty"`       // License terms for the model
-	Slug              string    `json:"slug"`                          // Slug name used to identify the model in the provider's API
-	Endpoint          string    `json:"endpoint,omitempty"`            // The endpoint for the model API for custom models
-	NumParameters     string    `json:"num_parameters,omitempty"`      // String representing the number of parameters in the model
-	VocabSize         string    `json:"vocab_size,omitempty"`          // String representing the size of the model's vocabulary
-	ContextSize       string    `json:"context_size,omitempty"`        // String representing the context size of the model
-	InputCost         float64   `json:"input_cost,omitempty"`          // Cost per million input tokens in USD
-	OutputCost        float64   `json:"output_cost,omitempty"`         // Cost per million output tokens in USD
-	TokensPerMinute   int64     `json:"tokens_per_minute,omitempty"`   // Allowed tokens per minute for the model
-	RequestsPerMinute int64     `json:"requests_per_minute,omitempty"` // Allowed requests per minute for the model
+	Name              string          `json:"name"`                          // Name of the model
+	Description       string          `json:"description"`                   // Brief description of the model
+	Provider          string          `json:"provider"`                      // The provider used to access the model (e.g. OpenRouter, HuggingFace, etc.)
+	Author            string          `json:"author"`                        // The author of the model (e.g. OpenAI, Google, etc.)
+	DatePublished     time.Time       `json:"date_published"`                // Date the model was published
+	LicenseTerms      string          `json:"license_terms,omitempty"`       // License terms for the model
+	Slug              string          `json:"slug"`                          // Slug name used to identify the model in the provider's API
+	Endpoint          string          `json:"endpoint,omitempty"`            // The endpoint for the model API for custom models
+	NumParameters     string          `json:"num_parameters,omitempty"`      // String representing the number of parameters in the model
+	VocabSize         string          `json:"vocab_size,omitempty"`          // String representing the size of the model's vocabulary
+	ContextSize       string          `json:"context_size,omitempty"`        // String representing the context size of the model
+	InputCost         float64         `json:"input_cost,omitempty"`          // Cost per million input tokens in USD
+	OutputCost        float64         `json:"output_cost,omitempty"`         // Cost per million output tokens in USD
+	TokensPerMinute   int64           `json:"tokens_per_minute,omitempty"`   // Allowed tokens per minute for the model
+	RequestsPerMinute int64           `json:"requests_per_minute,omitempty"` // Allowed requests per minute for the model
+	parameters        ModelParameters // Cached generation parameters for the model
+}
+
+func (m *LLM) SetParameters(params ModelParameters) {
+	m.parameters = params
+}
+
+func (m *LLM) GetParameters() ModelParameters {
+	if m.parameters == nil {
+		return make(ModelParameters)
+	}
+	return m.parameters
 }
 
 func (m *LLM) Scan(scanner Scanner) error {
