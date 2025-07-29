@@ -5,31 +5,7 @@ $(document).ready(function () {
 
   // Validate create task form.
   formValidation(formID);
-
-  // Create custom validation method for input keys.
-  addValidationMethods({
-    uniqueKey: {
-      validator: function (value, element) {
-        let duplicateCount = 0;
-        if (value !== "") {
-          $form.find("[data-unique='key']").each(function () {
-            if ($(this).val().trim() === value.trim()) {
-              duplicateCount++;
-            };
-          });
-        };
-        return duplicateCount <= 1;
-      },
-      message: "The input key must be unique."
-    },
-    lowercase: {
-      validator: function (value, element) {
-        return /^[a-z0-9_-]+$/.test(value);
-      },
-      message: "The input key must be lowercase and may only contain numbers, underscores, and hyphens."
-    },
-  });
-
+  
   // Initialize form stepper.
   smartWizard(formID);
   initializeSelect2();
