@@ -1,0 +1,84 @@
+{{ define "testCases" }}
+<div id="step-3" class="tab-pane" role="tabpanel">
+  <div>
+    <div class="repeater">
+      <div data-repeater-list="test_cases">
+        <div data-repeater-item class="mb-4">
+          <div class="d-flex justify-content-between align-items-center bg-info rounded-3 p-3">
+            <h4 id="testcase-title" class="mb-0 text-white">Test Case <span class="testcase-num"></span></h4>
+            <button type="button" class="bg-transparent border-0 text-white" data-bs-toggle="collapse"
+              data-bs-target="#test-cases" aria-expanded="true" aria-controls="test-cases">
+              <i class="align-middle" data-lucide="chevron-down"></i>
+              <span class="sr-only">Collapse to add test case</span>
+            </button>
+          </div>
+          <div class="collapse show" id="test-cases">
+            <div class="card card-body">
+              <div class="row g-0 align-items-stretch">
+                <div class="col-md-6 pe-4">
+                  <div class="tab test-cases-tabs">
+                    <ul class="nav nav-tabs" role="tablist">
+                      <li class="nav-item"><a class="nav-link active" href="#tab-1" data-bs-toggle="tab" role="tab">JSON</a></li>
+                      <li class="nav-item"><a class="nav-link" href="#tab-2" data-bs-toggle="tab" role="tab">Text</a></li>
+                    </ul>
+                    <div class="tab-content">
+                      <div class="tab-pane active" id="tab-1" role="tabpanel">
+                        {{ template "testCasesJson" . }}
+                      </div>
+                      <div class="tab-pane" id="tab-2" role="tabpanel">
+                        {{ template "testCasesManual" . }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-auto">
+                  <div class="vr h-100"></div>
+                </div>
+
+                <div class="col ps-4 d-flex flex-column">
+                  <div>
+                    <div class="mb-4">
+                      <label for="output" class="form-label fw-semibold">Expected Output
+                        <span class="text-danger">*</span>
+                      </label>
+                      <textarea id="output" class="form-control" required name="output" placeholder="You may be eligible for up to 12 weeks of unpaid leave under the Family and Medical Leave Act (FMLA)."></textarea>
+                    </div>
+                    <div class="mb-4">
+                      <label for="output_type" class="form-label fw-semibold">Expected Output Type
+                        <span class="text-danger">*</span>
+                      </label>
+                      <select id="output_type" name="output_type" class="form-select select2 repeater-sel" required
+                        data-toggle="select2" data-placeholder="Select Expected Output Type">
+                        <option value=""></option>
+                        <option value="csv">CSV</option>
+                        <option value="html">HTML</option>
+                        <option value="json">JSON</option>
+                        <option value="markdown">Markdown</option>
+                        <option value="text">Text</option>
+                        <option value="xml">XML</option>
+                        <option value="yaml">YAML</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="d-flex justify-content-end mt-auto">
+                    <button data-repeater-delete type="button" class="btn btn-secondary">
+                      <i class="align-middle fas fa-fw fa-trash-alt"></i>
+                      <span class="align-middle">Test Case</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <button data-repeater-create type="button" class="btn btn-primary d-flex align-items-center">
+          <i class="fas fa-fw fa-plus"></i>
+          <span>Test Case</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+  {{ end }}

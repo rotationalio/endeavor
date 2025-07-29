@@ -7,7 +7,7 @@ document.addEventListener("htmx:afterSettle", (e) => {
   formValidation(formID);
 
   // Initialize form stepper.
-  smartWizard(formID, [2]);
+  smartWizard(formID);
 
   // Initialize select2 for dropdown styling and repeater for dynamic form fields.
   initializeSelect2();

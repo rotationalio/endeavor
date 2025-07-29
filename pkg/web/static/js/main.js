@@ -93,7 +93,7 @@ export function formValidation(formID) {
   });
 }
 
-export function smartWizard(formID, submitSteps) {
+export function smartWizard(formID) {
   $(formID)
     .smartWizard({
       theme: "dots",
@@ -125,21 +125,13 @@ export function smartWizard(formID, submitSteps) {
       }
     )
     .on("showStep", function (e, anchorObject, stepIndex, stepDirection) {
-      if (getSubmitStep(stepIndex, submitSteps)) {
+      const stepCount = $(formID).smartWizard("getStepInfo");
+      if (stepIndex === stepCount.totalSteps - 1) {
         $("#submitBtn").show();
       } else {
         $("#submitBtn").hide();
       }
     });
-}
-
-function getSubmitStep(stepIndex, submitSteps) {
-  for (let i = 0; i < submitSteps.length; ++i) {
-    if(stepIndex === submitSteps[i]) {
-      return true;
-    }
-  }
-  return false;
 }
 
 const select2Options = {

@@ -27,10 +27,6 @@
     </div>
     <div class="card-body">
       <p class="fs-4">{{ .Description }}</p>
-      <div class="mb-1 text-muted">
-        <i class="align-middle {{ taskicon .Type }}"></i>
-        <span class="align-middle" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="Task Type">{{ titlecase .Type }}</span>
-      </div>
       <div class="d-flex align-items-center gap-1 text-muted">
         <i
           class="align-middle far fa-fw fa-calendar"
@@ -44,36 +40,6 @@
     </div>
   </div>
   
-  <!-- Runs -->
-   <div class="mb-4">
-    <div class="d-flex align-items-center justify-content-between mb-3">
-      <h2 class="h4 mb-4">Runs</h2>
-      <button class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#createRunModal">
-        <i class="align-middle fas fa-fw fa-cogs"></i>
-        <span class="align-middle">Create Run</span>
-      </button>
-    </div>
-    <div hx-get="/v1/tasks/{{ $taskID }}/runs" hx-trigger="load, run-created from:body, run-deleted from:body, run-updated from:body"></div>
-   </div>
-  
-  <!-- Prompt Templates -->
-  {{ if .PromptTemplates }}
-  <div class="">
-    <div class="mb-3 d-flex align-items-center justify-content-between">
-      <h2 class="h4">Prompt Templates</h2>
-      <button
-        type="button"
-        class="btn btn-primary shadow-sm"
-        data-bs-toggle="modal"
-        data-bs-target="#createPromptTemplateModal"
-      >
-        <i class="align-middle fas fa-fw fa-plus"></i>
-        <span class="align-middle">Prompt Template</span>
-      </button>
-    </div>
-    <div hx-get="/v1/tasks/{{ $taskID }}/prompts" hx-trigger="load, prompt-template-created from:body, prompt-template-updated from:body, prompt-template-deleted from:body"></div>
-  </div>
-  {{ end }}
   <!-- Metrics -->
   {{ if .Metrics }}
   <div class="mb-4">
@@ -100,6 +66,7 @@
     </div>
   </div>
   {{ end }}
+
   <!-- Test Cases -->
   <div class="mb-4">
     <div class="mb-3 d-flex align-items-center justify-content-between">
@@ -115,7 +82,6 @@
     {{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No test cases found for this task. Add some test cases before running your experiment!" }}
     {{ end }}
   </div>
-  {{ template "addTemplateModal" . }}
   {{ template "addTestCasesModal" . }}
 </section>
 {{ end }}

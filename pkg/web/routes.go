@@ -74,6 +74,12 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			runs.GET("/:id/results", s.RunsResultsPage)
 		}
+
+		tasks := ui.Group("/tasks")
+		{
+			tasks.GET("", s.TasksPage)
+			tasks.GET("/new", s.TaskCreatePage)
+		}
 	}
 
 	// TODO: Add swagger routes for API documentation

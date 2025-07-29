@@ -18,18 +18,17 @@ textarea {
 {{ template "page.html" . }}
 {{ define "content" }}
 <div>
-  <h1 class="h3 mb-3">Create Experiment</h1>
+  <h1 class="h3 mb-3">Create a Task</h1>
 <div>
-  <form id="experimentsForm" class="needs-validation" hx-post="/v1/experiments" hx-ext="form-json" data-transform-experiment>
+  <form id="taskForm" class="needs-validation" hx-post="/v1/tasks" hx-ext="form-json" data-transform-task>
     <ul class="nav">
-      <li class="nav-item"><a class="nav-link" href="#step-1"><div class="num">1</div>Experiment Setup</a></li>
-      <li class="nav-item"><a class="nav-link" href="#step-2"><div class="num">2</div>Define Task</a></li>
-      <li class="nav-item"><a class="nav-link" href="#step-3"><div class="num">3</div>Experiment Metrics</a></li>
-      <li class="nav-item"><a class="nav-link" href="#step-4"><div class="num">4</div> Test Cases (optional)</a></li>
+      <li class="nav-item"><a class="nav-link" href="#step-1"><div class="num">1</div>Define Task</a></li>
+      <li class="nav-item"><a class="nav-link" href="#step-2"><div class="num">2</div>Evaluation Metrics</a></li>
+      <li class="nav-item"><a class="nav-link" href="#step-3"><div class="num">3</div> Test Cases</a></li>
     </ul>
 
     <div class="tab-content">
-      {{ template "createExperiment" . }}
+      {{ template "createTask" . }}
     </div>
   </form>
 </div>
@@ -41,5 +40,5 @@ textarea {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="/static/js/repeater.min.js"></script>
-<script src="/static/js/experiments.js" type="module"></script>
+<script src="/static/js/tasks.js" type="module"></script>
 {{ end }}
