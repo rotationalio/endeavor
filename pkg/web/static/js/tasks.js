@@ -1,11 +1,11 @@
-import { addValidationMethods, formValidation, initializeRepeater, initializeSelect2, smartWizard } from "./main.js";
+import { formValidation, initializeSelect2, smartWizard } from "./main.js";
 
 $(document).ready(function () {
   const formID = '#taskForm';
 
   // Validate create task form.
   formValidation(formID);
-  
+
   // Initialize form stepper.
   smartWizard(formID);
   initializeSelect2();
@@ -58,7 +58,7 @@ $(document).ready(function () {
         $(this).slideDown();
         $(".select2-container").remove();
         $(".repeater-sel").select2(select2Options);
-        updateInputText($(this).closest('.test-cases-tabs'));
+        // updateInputText($(this).closest('.test-cases-tabs'));
       },
       hide: function (deleteElement) {
         const $item = $(this);
@@ -69,7 +69,7 @@ $(document).ready(function () {
 
           // Ensure the input has been removed from the DOM before updating the label text.
           requestAnimationFrame(() => {
-            updateInputText($container);
+            // updateInputText($container);
           });
         });
       },
@@ -104,7 +104,7 @@ function updateTestCaseTabs() {
 };
 
 // Add index to input labels and input IDs to ensure uniqueness.
-function updateInputText(context) {
+/* function updateInputText(context) {
   $(context).find(".input-label").each(function (index) {
     const $div = $(this).closest(".mb-4");
     const $input = $div.find(".input-box");
@@ -113,7 +113,7 @@ function updateInputText(context) {
     $(this).attr("for", `input-${index + 1}`);
     $input.attr("id", `input-${index + 1}`);
   });
-};
+}; */
 
 // Get the task form data and transform for submission to the server.
 document.body.addEventListener("htmx:configRequest", (e) => {

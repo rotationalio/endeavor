@@ -19,7 +19,7 @@
                   <div class="tab test-cases-tabs">
                     <ul class="nav nav-tabs" role="tablist">
                       <li class="nav-item"><a class="nav-link active" href="#tab-1" data-bs-toggle="tab" role="tab">JSON</a></li>
-                      <li class="nav-item"><a class="nav-link" href="#tab-2" data-bs-toggle="tab" role="tab">Manual</a></li>
+                      <li class="nav-item"><a class="nav-link" href="#tab-2" data-bs-toggle="tab" role="tab">Text</a></li>
                     </ul>
                     <div class="tab-content">
                       <div class="tab-pane active" id="tab-1" role="tabpanel">
@@ -41,15 +41,14 @@
                       <label for="output" class="form-label fw-semibold">Expected Output
                         <span class="text-danger">*</span>
                       </label>
-                      <input id="output" type="text" class="form-control" required name="output"
-                        placeholder="You may be eligible for up to 12 weeks of unpaid leave under the Family and Medical Leave Act (FMLA)." />
+                      <textarea id="output" class="form-control" required name="output" placeholder="You may be eligible for up to 12 weeks of unpaid leave under the Family and Medical Leave Act (FMLA)."></textarea>
                     </div>
                     <div class="mb-4">
                       <label for="output_type" class="form-label fw-semibold">Expected Output Type
                         <span class="text-danger">*</span>
                       </label>
                       <select id="output_type" name="output_type" class="form-select select2 repeater-sel" required
-                        data-toggle="select2" data-placeholder="JSON">
+                        data-toggle="select2" data-placeholder="Select Expected Output Type">
                         <option value=""></option>
                         <option value="csv">CSV</option>
                         <option value="html">HTML</option>
