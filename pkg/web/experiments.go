@@ -18,19 +18,42 @@ import (
 
 func (s *Server) ListExperiments(c *gin.Context) {
 	var (
-		err         error
-		experiments []*models.Experiment
-		out         *api.ExperimentList
+		err    error
+		taskID ulid.ULID
+		page   *models.ExperimentPage
+		cursor *models.ULIDCursor
+		in     *api.ExperimentListQuery
+		out    *api.ExperimentList
 	)
 
+	// Parse the task ID from the URL parameters
+	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("task not found"))
+		return
+	}
+
+	// Parse the list query
+	in = &api.ExperimentListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse experiment list query"))
+		return
+	}
+
+	// Get the cursor for pagination requests
+	if cursor, err = in.Cursor(); err != nil {
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
 	// Fetch the list of experiments from the store
-	if experiments, err = s.store.ListExperiments(c.Request.Context()); err != nil {
+	if page, err = s.documents.ListExperiments(c.Request.Context(), taskID, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list experiments"))
 		return
 	}
 
-	if out, err = api.NewExperimentList(experiments); err != nil {
+	if out, err = api.NewExperimentList(page); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not process experiments list request"))
 		return
@@ -47,10 +70,17 @@ func (s *Server) ListExperiments(c *gin.Context) {
 func (s *Server) CreateExperiment(c *gin.Context) {
 	var (
 		err        error
+		taskID     ulid.ULID
 		in         *api.Experiment
 		experiment *models.Experiment
 		out        *api.Experiment
 	)
+
+	// Parse the task ID from the URL parameters
+	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("task not found"))
+		return
+	}
 
 	// Bind the request body to the experiment model
 	in = &api.Experiment{}
@@ -60,7 +90,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 		return
 	}
 
-	if err = in.Validate(true); err != nil {
+	if err = in.ValidateCreate(); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
 		return
@@ -72,6 +102,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, api.Error(err))
 		return
 	}
+	experiment.TaskID = taskID
 
 	// Create the experiment in the store
 	var tx txn.Txn
@@ -194,20 +225,30 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 		return
 	}
 
-	if err = in.Validate(false); err != nil {
+	var tx txn.Txn
+	if tx, err = s.documents.Begin(true); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not update experiment"))
+		return
+	}
+	defer tx.Rollback()
+
+	// Fetch the existing experiment from the store
+	if experiment, err = tx.GetExperiment(c.Request.Context(), id); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+			return
+		}
+	}
+
+	// Do the partial update
+	if err = in.Update(experiment); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
 		return
 	}
 
-	// Create the experiment from the request model
-	if experiment, err = in.Model(); err != nil {
-		c.Error(fmt.Errorf("could not deserialize request into model: %w", err))
-		c.JSON(http.StatusBadRequest, api.Error(err))
-		return
-	}
-
-	if err = s.store.UpdateExperiment(c.Request.Context(), experiment); err != nil {
+	if err = tx.UpdateExperiment(c.Request.Context(), experiment); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 			return
@@ -217,6 +258,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not update experiment"))
 		return
 	}
+	tx.Commit()
 
 	// Handle HTMX requests
 	if htmx.TriggerUpdateEvent(c, htmx.HTMXExperiment) {
@@ -245,7 +287,7 @@ func (s *Server) DeleteExperiment(c *gin.Context) {
 		return
 	}
 
-	if err = s.store.DeleteExperiment(c.Request.Context(), id); err != nil {
+	if err = s.documents.DeleteExperiment(c.Request.Context(), id); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 			return
