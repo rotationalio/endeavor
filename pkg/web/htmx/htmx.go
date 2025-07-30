@@ -58,6 +58,7 @@ func (e HTMXEvent) String() string {
 
 // HTMX names for models
 const (
+	HTMXAgent          = "agent"
 	HTMXExperiment     = "experiment"
 	HTMXModel          = "model"
 	HTMXTask           = "task"

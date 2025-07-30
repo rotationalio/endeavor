@@ -12,6 +12,14 @@ func (s *Server) Homepage(c *gin.Context) {
 	c.HTML(http.StatusOK, "pages/home/index.html", scene.New(c))
 }
 
+func (s *Server) AgentsPage(c *gin.Context) {
+	c.HTML(http.StatusOK, "pages/agents/index.html", scene.New(c))
+}
+
+func (s *Server) AgentsDetailPage(c *gin.Context) {
+	c.HTML(http.StatusOK, "pages/agents/detail.html", scene.New(c))
+}
+
 func (s *Server) ExperimentsPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "pages/experiments/index.html", scene.New(c))
 }

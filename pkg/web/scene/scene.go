@@ -60,6 +60,24 @@ func (s Scene) WithAPIData(data any) Scene {
 // Scene API Data Related Helpers
 //===========================================================================
 
+func (s Scene) AgentList() *api.AgentList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.AgentList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) AgentDetail() *api.Agent {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Agent); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) ExperimentList() *api.ExperimentList {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.ExperimentList); ok {
@@ -90,6 +108,15 @@ func (s Scene) TaskList() *api.TaskList {
 func (s Scene) TaskDetail() *api.Task {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.Task); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) MetricList() *api.MetricList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.MetricList); ok {
 			return out
 		}
 	}

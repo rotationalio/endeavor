@@ -41,31 +41,20 @@
   </div>
   
   <!-- Metrics -->
-  {{ if .Metrics }}
   <div class="mb-4">
-    <h2 class="h4 mb-4">Metrics</h2>
-    <div class="row">
-      {{ range .Metrics}}
-      <div class="col-sm-12 col-md-6 col-lg-4">
-        <div class="card h-100">
-          <div class="card-body">
-            <div class="row align-items-center">
-              <div class="col-md-3 text-center">
-                <i class="align-middle fs-1 {{ metricicon .Type }}"></i>
-              </div>
-              <div class="col-md-9">
-                <h3>{{ .Name }}</h3>
-                <p class="mb-0">{{ .Description }}</p>
-                <span class="text-muted">{{ titlecase .Type }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      {{ end }}
+    <div class="mb-3 d-flex align-items-center justify-content-between">
+      <h2 class="h4 mb-4">Metrics</h2>
+      <button type="button" id="addMetricBttn" class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#addMetricsModal">
+        <i class="align-middle fas fa-fw fa-plus"></i>
+        <span class="align-middle">Metric</span>
+      </button>
     </div>
+    {{ if .Metrics }}
+    <div id="metrics" hx-get="/v1/tasks/{{ $taskID }}/metrics" hx-trigger="load, metric-created from:body, metric-deleted from:body, metric-updated from:body"></div>
+    {{ else }}
+    {{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No metrics found for this task." }}
+    {{ end }}
   </div>
-  {{ end }}
 
   <!-- Test Cases -->
   <div class="mb-4">
@@ -82,6 +71,31 @@
     {{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No test cases found for this task. Add some test cases before running your experiment!" }}
     {{ end }}
   </div>
-  {{ template "addTestCasesModal" . }}
 </section>
+<section>
+  <div class="mb-4">
+    <div class="mb-3 d-flex align-items-center justify-content-between">
+      <h2 class="h4">Experiments</h2>
+      <button type="button" id="addExperimentBttn" class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#createExperimentModal">
+        <i class="align-middle fas fa-fw fa-plus"></i>
+        <span class="align-middle">Experiment</span>
+      </button>
+    </div>
+
+    {{ if .Experiments }}
+    <div hx-get="/v1/tasks/{{ .ID }}/experiments" hx-trigger="load, experiment-created from:body, experiment-updated from:body, experiment-deleted from:body">
+      <div class="d-flex justify-content-center">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+      </div>
+    </div>
+    {{ else }}
+    {{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No experiments found for this task." }}
+    {{ end }}
+  </div>
+</section>
+{{ template "addMetricsModal" . }}
+{{ template "addTestCasesModal" . }}
+{{ template "addExperimentModal" . }}
 {{ end }}
