@@ -21,7 +21,12 @@ type Task struct {
 }
 
 type TaskList struct {
+	Page  *Page   `json:"page"`
 	Tasks []*Task `json:"tasks"`
+}
+
+type TaskListQuery struct {
+	PageQuery
 }
 
 func NewTask(t *models.Task) (task *Task, err error) {
@@ -65,11 +70,16 @@ func NewTask(t *models.Task) (task *Task, err error) {
 	return task, nil
 }
 
-func NewTaskList(tasks []*models.Task) (out *TaskList, err error) {
+func NewTaskList(page *models.TaskPage) (out *TaskList, err error) {
 	out = &TaskList{
-		Tasks: make([]*Task, 0, len(tasks)),
+		Tasks: make([]*Task, 0, len(page.Tasks)),
 	}
-	for _, t := range tasks {
+
+	if out.Page, err = NewPage(page.Page, len(page.Tasks)); err != nil {
+		return nil, err
+	}
+
+	for _, t := range page.Tasks {
 		out.Tasks = append(out.Tasks, &Task{
 			ID:          t.ID,
 			Name:        t.Name,

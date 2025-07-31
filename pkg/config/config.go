@@ -19,16 +19,15 @@ const Prefix = "endeavor"
 // Config contains all of the configuration parameters for the Endeavor server which
 // are loaded from the environment and should be validated before use.
 type Config struct {
-	Maintenance  bool            `default:"false" desc:"if true, the server will start in maintenance mode"`
-	Mode         string          `default:"release" desc:"specify the mode of the server (release, debug, testing)"`
-	LogLevel     zerolog.Level   `split_words:"true" default:"info" desc:"specify the verbosity of logging (trace, debug, info, warn, error, fatal panic)"`
-	ConsoleLog   bool            `split_words:"true" default:"false" desc:"if true logs colorized human readable output instead of json"`
-	DatabaseURL  string          `split_words:"true" default:"sqlite3:///endeavor.db" desc:"dsn containing backend database configuration"`
-	DocumentsURL string          `split_words:"true" default:"clover:///documents.db" desc:"dsn containing backend database configuration for documents"`
-	Web          WebConfig       `desc:"configuration for the web server"`
-	Inference    InferenceConfig `split_words:"true" desc:"configuration for the inference client"`
-	Radish       RadishConfig    `split_words:"true" desc:"configuration for the radish async task client"`
-	processed    bool
+	Maintenance bool            `default:"false" desc:"if true, the server will start in maintenance mode"`
+	Mode        string          `default:"release" desc:"specify the mode of the server (release, debug, testing)"`
+	LogLevel    zerolog.Level   `split_words:"true" default:"info" desc:"specify the verbosity of logging (trace, debug, info, warn, error, fatal panic)"`
+	ConsoleLog  bool            `split_words:"true" default:"false" desc:"if true logs colorized human readable output instead of json"`
+	DatabaseURL string          `split_words:"true" default:"bolt:///endeavor.db" desc:"dsn containing backend database configuration"`
+	Web         WebConfig       `desc:"configuration for the web server"`
+	Inference   InferenceConfig `split_words:"true" desc:"configuration for the inference client"`
+	Radish      RadishConfig    `split_words:"true" desc:"configuration for the radish async task client"`
+	processed   bool
 }
 
 // WebConfig specifies the configuration for the web UI, which can be run independently

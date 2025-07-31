@@ -1,10 +1,7 @@
 package models
 
 import (
-	"database/sql"
-	"database/sql/driver"
 	"encoding/json"
-	"fmt"
 
 	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/rotationalio/endeavor/pkg/store/errors"
@@ -23,62 +20,13 @@ type TaskTemplate struct {
 	ModelParameters ModelParameters     `json:"model_parameters"` // Suggested parameters for the task
 }
 
-func (t *TaskTemplate) Scan(scanner Scanner) error {
-	return scanner.Scan(
-		&t.ID,
-		&t.Name,
-		&t.Description,
-		&t.Type,
-		&t.Messages,
-		&t.Metrics,
-		&t.ModelParameters,
-		&t.Created,
-		&t.Modified,
-	)
-}
-
-func (t *TaskTemplate) Params() []any {
-	return []any{
-		sql.Named("id", t.ID),
-		sql.Named("name", t.Name),
-		sql.Named("description", t.Description),
-		sql.Named("type", t.Type),
-		sql.Named("messages", t.Messages),
-		sql.Named("metrics", t.Metrics),
-		sql.Named("model_parameters", t.ModelParameters),
-		sql.Named("created", t.Created),
-		sql.Named("modified", t.Modified),
-	}
-}
-
 // PromptTemplate is a validated template for rendering prompts.
 type PromptTemplate struct {
 	BaseModel
 	Name         string              `json:"name"`          // Name of the prompt template
-	ExperimentID ulid.ULID           `json:"experiment_id"` // The ID of the task this prompt belongs to
+	TaskID       ulid.ULID           `json:"task_id"`       // The ID of the task this prompt template belongs to
+	ExperimentID ulid.ULID           `json:"experiment_id"` // The ID of the experiment this prompt belongs to
 	Messages     MessageTemplateList `json:"messages"`      // List of messages in the prompt template
-}
-
-func (p *PromptTemplate) Scan(scanner Scanner) error {
-	return scanner.Scan(
-		&p.ID,
-		&p.ExperimentID,
-		&p.Name,
-		&p.Messages,
-		&p.Created,
-		&p.Modified,
-	)
-}
-
-func (p *PromptTemplate) Params() []any {
-	return []any{
-		sql.Named("id", p.ID),
-		sql.Named("task_id", p.ExperimentID),
-		sql.Named("name", p.Name),
-		sql.Named("messages", p.Messages),
-		sql.Named("created", p.Created),
-		sql.Named("modified", p.Modified),
-	}
 }
 
 func (p *PromptTemplate) Render(context *TemplateContext) (messages MessagePrompt, err error) {
@@ -111,23 +59,6 @@ func (m *MessageTemplate) Render(context map[string]any) (message *ChatMessage, 
 }
 
 type MessageTemplateList []*MessageTemplate
-
-func (m *MessageTemplateList) Scan(src any) error {
-	switch v := src.(type) {
-	case nil:
-		return nil
-	case string:
-		return json.Unmarshal([]byte(v), m)
-	case []byte:
-		return json.Unmarshal(v, m)
-	}
-
-	return fmt.Errorf("cannot scan %T into MessageTemplateList", src)
-}
-
-func (m MessageTemplateList) Value() (driver.Value, error) {
-	return json.Marshal(m)
-}
 
 // Render the messages using the provided data into OpenAI chat messages format.
 func (m MessageTemplateList) Render(context *TemplateContext) (messages MessagePrompt, err error) {

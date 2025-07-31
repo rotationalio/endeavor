@@ -36,7 +36,7 @@ func (s *Server) ListAgents(c *gin.Context) {
 	}
 
 	// Fetch the list of agents from the store
-	if page, err = s.documents.ListAgents(c.Request.Context(), cursor); err != nil {
+	if page, err = s.store.ListAgents(c.Request.Context(), cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list agents"))
 		return
@@ -80,7 +80,7 @@ func (s *Server) CreateAgent(c *gin.Context) {
 	}
 
 	// Create the agent in the store
-	if err = s.documents.CreateAgent(c.Request.Context(), agent); err != nil {
+	if err = s.store.CreateAgent(c.Request.Context(), agent); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create agent"))
 		return
@@ -120,7 +120,7 @@ func (s *Server) GetAgent(c *gin.Context) {
 	}
 
 	// Fetch the agent from the store
-	if agent, err = s.documents.GetAgent(c.Request.Context(), id); err != nil {
+	if agent, err = s.store.GetAgent(c.Request.Context(), id); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not get agent"))
 		return
@@ -171,7 +171,7 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 	agent.ID = id
 
 	// Update the agent in the store
-	if err = s.documents.UpdateAgent(c.Request.Context(), agent); err != nil {
+	if err = s.store.UpdateAgent(c.Request.Context(), agent); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update agent"))
 		return
@@ -204,7 +204,7 @@ func (s *Server) DeleteAgent(c *gin.Context) {
 	}
 
 	// Delete the agent from the store
-	if err = s.documents.DeleteAgent(c.Request.Context(), id); err != nil {
+	if err = s.store.DeleteAgent(c.Request.Context(), id); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete agent"))
 		return

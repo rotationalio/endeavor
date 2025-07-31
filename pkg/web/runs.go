@@ -11,8 +11,8 @@ import (
 	utilerr "github.com/rotationalio/endeavor/pkg/errors"
 	"github.com/rotationalio/endeavor/pkg/inference/ai"
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
-	"github.com/rotationalio/endeavor/pkg/store/kv/txn"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/store/txn"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/rotationalio/endeavor/pkg/web/htmx"
 	"github.com/rotationalio/endeavor/pkg/web/scene"
@@ -187,7 +187,7 @@ func (s *Server) createExperimentRun(ctx context.Context, tx txn.Txn, experiment
 func (s *Server) resolveReferences(ctx context.Context, testCase *models.TestCase) (err error) {
 	// Retrieve documents in a read-only transaction
 	var tx txn.Txn
-	if tx, err = s.documents.Begin(false); err != nil {
+	if tx, err = s.store.Begin(false); err != nil {
 		return err
 	}
 	defer tx.Rollback()
@@ -231,7 +231,7 @@ func (s *Server) runInference(runID ulid.ULID, llm *models.LLM, template *models
 			}
 
 			// Ensure there is a generation in the store
-			if err = s.documents.CreateGeneration(ctx, gen); err != nil {
+			if err = s.store.CreateGeneration(ctx, gen); err != nil {
 				log.Error().Err(err).Str("generation_id", gen.ID.String()).
 					Msg("error creating generation in the database")
 				return err
@@ -245,7 +245,7 @@ func (s *Server) runInference(runID ulid.ULID, llm *models.LLM, template *models
 				gen.Error = err.Error()
 
 				// Create the generation in the store with the error
-				if err = s.documents.UpdateGeneration(ctx, gen); err != nil {
+				if err = s.store.UpdateGeneration(ctx, gen); err != nil {
 					log.Error().Err(err).Str("generation_id", gen.ID.String()).
 						Msg("error creating failed generation in the database")
 					return err
@@ -273,7 +273,7 @@ func (s *Server) runInference(runID ulid.ULID, llm *models.LLM, template *models
 
 			// Create the generation in the store
 			gen.Status = enum.TaskStatusCompleted
-			if err = s.documents.UpdateGeneration(ctx, gen); err != nil {
+			if err = s.store.UpdateGeneration(ctx, gen); err != nil {
 				log.Error().Err(err).Str("generation_id", gen.ID.String()).
 					Msg("error storing generation result in the database")
 				return err

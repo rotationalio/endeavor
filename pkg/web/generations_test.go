@@ -80,7 +80,7 @@ func (s *serverTestSuite) TestListModelResults() {
 
 	mock := s.getMockStore()
 	for _, result := range results {
-		mock.SetModelResultFixture(result)
+		mock.SetGenerationFixture(result)
 	}
 
 	s.T().Run("NoModelResults", func(t *testing.T) {

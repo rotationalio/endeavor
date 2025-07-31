@@ -1,10 +1,6 @@
 package models
 
 import (
-	"database/sql"
-	"database/sql/driver"
-	"encoding/json"
-	"fmt"
 	"time"
 
 	"github.com/rotationalio/endeavor/pkg/enum"
@@ -152,52 +148,6 @@ func (r *Experiment) NumResults() int {
 	return r.numResults
 }
 
-func (e *Experiment) Scan(scanner Scanner) error {
-	return scanner.Scan(
-		&e.ID,
-		&e.TaskID,
-		&e.RunIDs,
-		&e.PromptTemplateID,
-		&e.ModelID,
-		&e.ModelParams,
-		&e.TestCaseIDs,
-		&e.Created,
-		&e.Modified,
-	)
-}
-
-func (e *Experiment) ScanWithCount(scanner Scanner) error {
-	return scanner.Scan(
-		&e.ID,
-		&e.TaskID,
-		&e.RunIDs,
-		&e.PromptTemplateID,
-		&e.ModelID,
-		&e.ModelParams,
-		&e.TestCaseIDs,
-		&e.Created,
-		&e.Modified,
-		&e.numActive,
-		&e.numCompleted,
-		&e.numFailed,
-		&e.numResults,
-	)
-}
-
-func (e *Experiment) Params() []any {
-	return []any{
-		sql.Named("id", e.ID),
-		sql.Named("task_id", e.TaskID),
-		sql.Named("run_ids", e.RunIDs),
-		sql.Named("prompt_template_id", e.PromptTemplateID),
-		sql.Named("model_id", e.ModelID),
-		sql.Named("model_params", e.ModelParams),
-		sql.Named("test_case_ids", e.TestCaseIDs),
-		sql.Named("created", e.Created),
-		sql.Named("modified", e.Modified),
-	}
-}
-
 // A Run represents the execution of an experiment with respect to test cases.
 type Run struct {
 	BaseModel
@@ -240,39 +190,6 @@ func (r *Run) GetTestCases() ([]*TestCase, error) {
 	return r.testCases, nil
 }
 
-func (r *Run) Scan(scanner Scanner) error {
-	return scanner.Scan(
-		&r.ID,
-		&r.ExperimentID,
-		&r.TestCaseIDs,
-		&r.GenerationsIDs,
-		&r.Status,
-		&r.Created,
-		&r.Modified,
-	)
-}
-
-func (r *Run) ScanWithCount(scanner Scanner) error {
-	return scanner.Scan(
-		&r.ID,
-		&r.Status,
-		&r.Created,
-		&r.Modified,
-	)
-}
-
-func (r *Run) Params() []any {
-	return []any{
-		sql.Named("id", r.ID),
-		sql.Named("experiment_id", r.ExperimentID),
-		sql.Named("test_case_ids", r.TestCaseIDs),
-		sql.Named("generations", r.GenerationsIDs),
-		sql.Named("status", r.Status),
-		sql.Named("created", r.Created),
-		sql.Named("modified", r.Modified),
-	}
-}
-
 // An LLM is used to generate outputs for a test case.
 type LLM struct {
 	BaseModel
@@ -305,76 +222,8 @@ func (m *LLM) GetParameters() ModelParameters {
 	return m.parameters
 }
 
-func (m *LLM) Scan(scanner Scanner) error {
-	return scanner.Scan(
-		&m.ID,
-		&m.Name,
-		&m.Description,
-		&m.Provider,
-		&m.Author,
-		&m.Slug,
-		&m.Endpoint,
-		&m.NumParameters,
-		&m.VocabSize,
-		&m.ContextSize,
-		&m.Created,
-		&m.Modified,
-	)
-}
-
-func (m *LLM) Params() []any {
-	return []any{
-		sql.Named("id", m.ID),
-		sql.Named("name", m.Name),
-		sql.Named("description", m.Description),
-		sql.Named("provider", m.Provider),
-		sql.Named("author", m.Author),
-		sql.Named("slug", m.Slug),
-		sql.Named("endpoint", m.Endpoint),
-		sql.Named("num_parameters", m.NumParameters),
-		sql.Named("vocab_size", m.VocabSize),
-		sql.Named("context_size", m.ContextSize),
-		sql.Named("created", m.Created),
-		sql.Named("modified", m.Modified),
-	}
-}
-
 type ModelParameters map[string]any
-
-func (p *ModelParameters) Scan(src any) error {
-	switch v := src.(type) {
-	case nil:
-		return nil
-	case string:
-		return json.Unmarshal([]byte(v), p)
-	case []byte:
-		return json.Unmarshal(v, p)
-	}
-
-	return fmt.Errorf("cannot scan %T into ModelParameters", src)
-}
-
-func (p ModelParameters) Value() (driver.Value, error) {
-	return json.Marshal(p)
-}
-
 type MessagePrompt []*ChatMessage
-
-func (m *MessagePrompt) Scan(src any) error {
-	switch v := src.(type) {
-	case nil:
-		return nil
-	case string:
-		return json.Unmarshal([]byte(v), m)
-	case []byte:
-		return json.Unmarshal(v, m)
-	}
-	return fmt.Errorf("cannot scan %T into MessagePrompt", src)
-}
-
-func (m MessagePrompt) Value() (driver.Value, error) {
-	return json.Marshal(m)
-}
 
 func (m MessagePrompt) Messages() []*ai.ChatMessage {
 	messages := make([]*ai.ChatMessage, 0, len(m))

@@ -11,12 +11,8 @@ import (
 
 // Supported schemes by this package.
 const (
-	Mock    = "mock"
-	SQLite  = "sqlite"
-	SQLite3 = "sqlite3"
-	Clover  = "clover"
-	Badger  = "badger"
-	Bolt    = "bolt"
+	Mock = "mock"
+	Bolt = "bolt"
 )
 
 // Supported options by this package.

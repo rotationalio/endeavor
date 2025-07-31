@@ -1,7 +1,6 @@
 package enum
 
 import (
-	"database/sql/driver"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -87,29 +86,6 @@ func (m *TaskStatus) UnmarshalJSON(data []byte) (err error) {
 		return err
 	}
 	return nil
-}
-
-//============================================================================
-// Database Interactions
-//============================================================================
-
-func (d *TaskStatus) Scan(src any) (err error) {
-	switch x := src.(type) {
-	case nil:
-		return nil
-	case string:
-		*d, err = ParseTaskStatus(x)
-		return err
-	case []byte:
-		*d, err = ParseTaskStatus(string(x))
-		return err
-	}
-
-	return fmt.Errorf("cannot scan %T into TaskStatus", src)
-}
-
-func (d TaskStatus) Value() (driver.Value, error) {
-	return d.String(), nil
 }
 
 //============================================================================

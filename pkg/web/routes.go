@@ -167,7 +167,6 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			prompts.GET("/:id", s.GetPromptTemplate)
 			prompts.PUT("/:id", s.UpdatePromptTemplate)
-			prompts.DELETE("/:id", s.DeletePromptTemplate)
 		}
 
 		// Test cases endpoint
