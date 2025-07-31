@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"github.com/rotationalio/endeavor/pkg/store/models"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
+	"github.com/rotationalio/endeavor/pkg/web/htmx"
 	"github.com/rotationalio/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 )
@@ -82,6 +83,11 @@ func (s *Server) CreateAgent(c *gin.Context) {
 	if err = s.documents.CreateAgent(c.Request.Context(), agent); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create agent"))
+		return
+	}
+
+	// Handle HTMX requests
+	if htmx.TriggerCreateEvent(c, htmx.HTMXAgent) {
 		return
 	}
 

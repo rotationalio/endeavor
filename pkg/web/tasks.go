@@ -90,8 +90,8 @@ func (s *Server) CreateTask(c *gin.Context) {
 		return
 	}
 
-	// Handle HTMX requests
-	if htmx.TriggerCreateEvent(c, htmx.HTMXTask) {
+	// If this is an HTMX request, trigger the task created event and redirect to the task detail page.
+	if htmx.TriggerCreateRedirect(c, htmx.HTMXTask, "/tasks/"+task.ID.String()) {
 		return
 	}
 

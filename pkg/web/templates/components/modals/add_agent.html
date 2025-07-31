@@ -1,0 +1,35 @@
+{{ define "appstyles" }}
+<style>
+textarea {
+  resize: none;
+};
+</style>
+{{ end }}
+
+{{ define "addAgentModal" }}
+<div class="modal fade" id="addAgentModal" tabindex="-1" aria-labelledby="addAgentModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="addAgentModalLabel">Add Agent</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="createAgentForm" hx-post="/v1/agents" hx-ext="form-json" hx-swap="none">
+          <div class="mb-4">
+            <label for="name" class="form-label fw-semibold">Name<span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="name" name="name" required placeholder="Project Athena">
+          </div>
+          <div class="mb-4">
+            <label for="description" class="form-label fw-semibold">Description<span class="text-danger">*</span></label>
+            <textarea class="form-control" id="description" name="description" rows="3" placeholder="Marketing campaign development"></textarea>
+          </div>
+          <div class="d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary">Create Agent</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}
