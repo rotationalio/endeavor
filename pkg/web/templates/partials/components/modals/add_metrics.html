@@ -1,0 +1,20 @@
+{{ define "addMetricsModal" }}
+<div class="modal fade" id="addMetricsModal" tabindex="-1" aria-labelledby="addMetricsModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="addMetricsModalLabel">Add Metrics</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="addMetricsForm" hx-post="/v1/tasks/{{ .ID }}/metrics" hx-ext="form-json" hx-swap="none">
+            {{ template "metricsForm" . }}
+          <div class="d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary">Add Metrics</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}

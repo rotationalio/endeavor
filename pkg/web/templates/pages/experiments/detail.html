@@ -1,36 +1,143 @@
-{{ define "appstyles" }}
-<link href="https://unpkg.com/smartwizard@6/dist/css/smart_wizard_all.min.css" rel="stylesheet" type="text/css" />
-
-<style>
-textarea {
-  resize: none !important;
-};
-
-.tab-content {
-  overflow: auto;
-}
-
-#submitBtn {
-  padding: 6px 12px;
-}
-</style>
-{{ end }}
-
 {{ template "page.html" . }}
 {{ define "content" }}
 
-<div hx-get="/v1/experiments/{{ .ID }}" hx-trigger="load, experiment-updated from:body, task-created from:body, task-updated from:body, task-deleted from:body">
+<!-- <div hx-get="/v1/experiments/{{ .ID }}" hx-trigger="load, experiment-updated from:body, task-created from:body, task-updated from:body, task-deleted from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Loading...</span>
     </div>
   </div>
-</div>
+</div> -->
+<section class="mb-4">
+  <div class="mb-2">
+    <span class="fw-semibold text-muted">EXPERIMENT DETAIL</span>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <h1>test-experiment</h1>
+    <span class="badge badge-subtle-info" data-bs-toggle="tooltip" data-bs-placement="top" title="Status">IN PROGRESS</span>
+  </div>
+</section>
+
+<section class="mb-4">
+  <div class="row">
+
+    <div class="col-12 col-sm-6 col-xxl-4 d-flex">
+      <div class="card flex-fill">
+        <div class="card-body py-4">
+          <div class="d-flex align-items-start">
+            <div class="flex-grow-1">
+              <h3 class="mb-2">$ 24.300</h3>
+              <p class="mb-2">Estimated Cost</p>
+            </div>
+            <div class="d-inline-block ms-3">
+              <div class="stat">
+                <i class="align-middle text-success" data-lucide="dollar-sign"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xxl-4 d-flex">
+      <div class="card flex-fill">
+        <div class="card-body py-4">
+          <div class="d-flex align-items-start">
+            <div class="flex-grow-1">
+              <h3 class="mb-2">10m 30s</h3>
+              <p class="mb-2">Run Duration</p>
+            </div>
+            <div class="d-inline-block ms-3">
+              <div class="stat">
+                <i class="align-middle text-success" data-lucide="clock"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xxl-4 d-flex">
+      <div class="card flex-fill">
+        <div class="card-body py-4">
+          <div class="d-flex align-items-start">
+            <div class="flex-grow-1">
+              <h3 class="mb-2">100</h3>
+              <p class="mb-2"># of Generations</p>
+            </div>
+            <div class="d-inline-block ms-3">
+              <div class="stat">
+                <i class="align-middle text-success" data-lucide="hash"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Hidden until 1 review is complete -->
+<section class="mb-4">
+  <div class="card flex-fill">
+    <div class="card-body">
+      <div>
+        <div class="chart">
+          <canvas id="chartjs-bar"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Model and prompt template details -->
+<section></section>
+
+
+
 {{ end }}
 {{ define "appcode"}}
 <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/smartwizard@6/dist/js/jquery.smartWizard.min.js"></script>
 <script src="/static/js/repeater.min.js"></script>
-<script src="/static/js/experimentDetail.js" type="module"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    // Bar chart
+    new Chart(document.getElementById("chartjs-bar"), {
+      type: "bar",
+      data: {
+        labels: ["Valid Output", "Leaks Sensitive", "Is Readable", "Is Factual", "Is Correct Style", "Mean Helpfulness", "Median Helpfulness"],
+        datasets: [{
+          backgroundColor: "#293042",
+          data: [1.0, 1.0, 0.75, 0.75, 0.62, 0.69, 0.75],
+          barPercentage: .375,
+          categoryPercentage: .5
+        }]
+      },
+      options: {
+        legend: {
+          display: false
+        },
+        scales: {
+          yAxes: [{
+            gridLines: {
+              display: false
+            },
+            stacked: false,
+            ticks: {
+              stepSize: 20
+            }
+          }],
+          xAxes: [{
+            stacked: false,
+            gridLines: {
+              color: "transparent"
+            }
+          }]
+        }
+      }
+    });
+  });
+</script>
 {{ end}}
