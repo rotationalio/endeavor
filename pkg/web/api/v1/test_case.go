@@ -9,12 +9,12 @@ import (
 )
 
 type TestCase struct {
-	ID         ulid.ULID              `json:"id,omitempty"`
-	Inputs     map[string]*TypedValue `json:"inputs"`
-	Output     string                 `json:"output"`
-	OutputType string                 `json:"output_type"`
-	Created    time.Time              `json:"created,omitempty"`
-	Modified   time.Time              `json:"modified,omitempty"`
+	ID             ulid.ULID `json:"id,omitempty"`
+	InputContext   string    `json:"input_context"`
+	ExpectedOutput string    `json:"expected_output"`
+	OutputType     string    `json:"output_type"`
+	Created        time.Time `json:"created,omitempty"`
+	Modified       time.Time `json:"modified,omitempty"`
 }
 
 type TestCaseList struct {
@@ -28,12 +28,15 @@ type TestCaseListQuery struct {
 
 func NewTestCase(t *models.TestCase) (testCase *TestCase, err error) {
 	testCase = &TestCase{
-		ID:         t.ID,
-		Inputs:     NewInputs(t.Inputs),
-		Output:     t.ExpectedOutput,
-		OutputType: t.OutputType.String(),
-		Created:    t.Created,
-		Modified:   t.Modified,
+		ID:             t.ID,
+		ExpectedOutput: t.ExpectedOutput,
+		OutputType:     t.OutputType.String(),
+		Created:        t.Created,
+		Modified:       t.Modified,
+	}
+
+	if testCase.InputContext, err = t.InputContext.String(); err != nil {
+		return nil, err
 	}
 
 	return testCase, nil
@@ -59,34 +62,6 @@ func NewTestCaseList(page *models.TestCasePage) (out *TestCaseList, err error) {
 	return out, nil
 }
 
-type TypedValue struct {
-	Type  enum.DataType `json:"type"`
-	Value any           `json:"value"`
-}
-
-func NewInputs(args models.TemplateArgs) (inputs map[string]*TypedValue) {
-	if args == nil {
-		return make(map[string]*TypedValue)
-	}
-
-	inputs = make(map[string]*TypedValue, len(args))
-	for k, v := range args {
-		inputs[k] = &TypedValue{
-			Type:  v.Type,
-			Value: v.Value,
-		}
-	}
-
-	return inputs
-}
-
-func (tv *TypedValue) Model() *models.TypedValue {
-	return &models.TypedValue{
-		Type:  tv.Type,
-		Value: tv.Value,
-	}
-}
-
 // Convert the API type to the database model
 func (t *TestCase) Model() (model *models.TestCase, err error) {
 	if t == nil {
@@ -99,14 +74,8 @@ func (t *TestCase) Model() (model *models.TestCase, err error) {
 			Created:  t.Created,
 			Modified: t.Modified,
 		},
-		ExpectedOutput: t.Output,
-	}
-
-	if len(t.Inputs) > 0 {
-		model.Inputs = make(models.TemplateArgs, len(t.Inputs))
-		for k, v := range t.Inputs {
-			model.Inputs[k] = v.Model()
-		}
+		InputContext:   models.ParseTemplateContext(t.InputContext),
+		ExpectedOutput: t.ExpectedOutput,
 	}
 
 	if model.OutputType, err = enum.ParseMimeType(t.OutputType); err != nil {
@@ -122,13 +91,13 @@ func (t *TestCase) Validate(create bool) (err error) {
 		err = ValidationError(err, ReadOnlyField("id"))
 	}
 
-	// Ensure inputs is a map
-	if t.Inputs == nil {
-		t.Inputs = make(map[string]*TypedValue)
+	// TODO: If the user wants this to be JSON, should we validate the JSON?
+	if t.InputContext == "" {
+		err = ValidationError(err, MissingField("input_context"))
 	}
 
-	if t.Output == "" {
-		err = ValidationError(err, MissingField("output"))
+	if t.ExpectedOutput == "" {
+		err = ValidationError(err, MissingField("expected_output"))
 	}
 
 	if t.OutputType == "" {

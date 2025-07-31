@@ -23,14 +23,10 @@ func (s *serverTestSuite) TestListTestCases() {
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
 			},
-			Inputs: models.TemplateArgs{
-				"input": &models.TypedValue{
-					Type:  enum.DataTypeString,
-					Value: "Generate an example JSON object",
-				},
-				"num_keys": &models.TypedValue{
-					Type:  enum.DataTypeUInt,
-					Value: uint(1),
+			InputContext: &models.TemplateContext{
+				User: map[string]any{
+					"input":    "Generate an example JSON object",
+					"num_keys": uint(1),
 				},
 			},
 			ExpectedOutput: "expected output",
@@ -40,10 +36,9 @@ func (s *serverTestSuite) TestListTestCases() {
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBXV5WGMPM1HSP1RRVB0H"),
 			},
-			Inputs: models.TemplateArgs{
-				"input": &models.TypedValue{
-					Type:  enum.DataTypeString,
-					Value: "Generate an example JSON object",
+			InputContext: &models.TemplateContext{
+				User: map[string]any{
+					"input": "Generate an example JSON object",
 				},
 			},
 			ExpectedOutput: "{\"key\": \"value\"}",
@@ -90,8 +85,8 @@ func (s *serverTestSuite) TestListTestCases() {
 		require.Len(t, rep.TestCases, 2, "expected two test cases in the response")
 		for i, tc := range rep.TestCases {
 			require.Equal(t, testCases[i].ID, tc.ID, "expected test case ID to match")
-			require.NotEmpty(t, tc.Inputs, "expected test case inputs to be set")
-			require.Equal(t, testCases[i].ExpectedOutput, tc.Output, "expected test case output to match")
+			require.NotEmpty(t, tc.InputContext, "expected test case inputs to be set")
+			require.Equal(t, testCases[i].ExpectedOutput, tc.ExpectedOutput, "expected test case output to match")
 			require.Equal(t, testCases[i].OutputType.String(), tc.OutputType, "expected test case output type to match")
 		}
 		require.Empty(t, rep.Page.NextPageToken, "expected no next page token")
@@ -152,34 +147,37 @@ func (s *serverTestSuite) TestCreateTestCase() {
 	s.T().Run("Success", func(t *testing.T) {
 		defer s.resetStore()
 		request := &api.TestCase{
-			Inputs:     map[string]*api.TypedValue{"input1": {Type: enum.DataTypeString, Value: "value1"}, "input2": {Type: enum.DataTypeString, Value: "value2"}},
-			Output:     "expected output",
-			OutputType: enum.OutputTypeText.String(),
+			InputContext:   "{\"input1\": \"value1\", \"input2\": \"value2\"}",
+			ExpectedOutput: "expected output",
+			OutputType:     enum.OutputTypeText.String(),
 		}
 
 		rep, err := s.client.CreateTestCase(ctx, ulid.Make(), request)
 		require.NoError(t, err, "could not create test case")
 		require.NotNil(t, rep, "expected a valid test case response")
 		require.NotEmpty(t, rep.ID, "expected test case ID to be set")
-		require.Equal(t, request.Inputs, rep.Inputs, "expected test case inputs to match")
-		require.Equal(t, request.Output, rep.Output, "expected test case output to match")
+		require.Equal(t, request.InputContext, rep.InputContext, "expected test case inputs to match")
+		require.Equal(t, request.ExpectedOutput, rep.ExpectedOutput, "expected test case output to match")
 		require.Equal(t, request.OutputType, rep.OutputType, "expected test case output type to match")
 
 		// Test case should be created in the store
 		tc, err := s.getMockStore().GetTestCase(ctx, rep.ID)
 		require.NoError(t, err, "could not retrieve created test case from store")
 		require.Equal(t, rep.ID, tc.ID, "retrieved test case ID should match created test case ID")
-		require.Equal(t, request.Inputs["input1"].Value, tc.Inputs["input1"].Value, "retrieved test case input1 should match created test case input1")
-		require.Equal(t, request.Inputs["input2"].Value, tc.Inputs["input2"].Value, "retrieved test case input2 should match created test case input2")
-		require.Equal(t, request.Output, tc.ExpectedOutput, "retrieved test case output should match created test case output")
+
+		// Check the inputs and output
+		s, err := tc.InputContext.String()
+		require.NoError(t, err, "could not convert test case inputs to string")
+		require.Equal(t, request.InputContext, s, "retrieved test case inputs should match created test case inputs")
+		require.Equal(t, request.ExpectedOutput, tc.ExpectedOutput, "retrieved test case output should match created test case output")
 		require.Equal(t, enum.OutputTypeText, tc.OutputType, "retrieved test case output type should match created test case output type")
 	})
 
 	s.T().Run("MissingOutput", func(t *testing.T) {
 		defer s.resetStore()
 		request := &api.TestCase{
-			Inputs:     map[string]*api.TypedValue{"input1": {Type: enum.DataTypeString, Value: "value1"}, "input2": {Type: enum.DataTypeString, Value: "value2"}},
-			OutputType: enum.OutputTypeText.String(),
+			InputContext: "{\"input1\": \"value1\", \"input2\": \"value2\"}",
+			OutputType:   enum.OutputTypeText.String(),
 		}
 
 		_, err := s.client.CreateTestCase(ctx, ulid.Make(), request)
@@ -190,11 +188,8 @@ func (s *serverTestSuite) TestCreateTestCase() {
 	s.T().Run("MissingOutputType", func(t *testing.T) {
 		defer s.resetStore()
 		request := &api.TestCase{
-			Inputs: map[string]*api.TypedValue{
-				"input1": {Type: enum.DataTypeString, Value: "value1"},
-				"input2": {Type: enum.DataTypeString, Value: "value2"},
-			},
-			Output: "expected output",
+			InputContext:   "{\"input1\": \"value1\", \"input2\": \"value2\"}",
+			ExpectedOutput: "expected output",
 		}
 
 		_, err := s.client.CreateTestCase(ctx, ulid.Make(), request)
@@ -217,9 +212,11 @@ func (s *serverTestSuite) TestGetTestCase() {
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
 			},
-			Inputs: map[string]*models.TypedValue{
-				"input1": {Type: enum.DataTypeString, Value: "value1"},
-				"input2": {Type: enum.DataTypeString, Value: "value2"},
+			InputContext: &models.TemplateContext{
+				User: map[string]any{
+					"input1": "value1",
+					"input2": "value2",
+				},
 			},
 			ExpectedOutput: "expected output",
 			OutputType:     enum.MimeTypeTextPlain,
@@ -231,9 +228,12 @@ func (s *serverTestSuite) TestGetTestCase() {
 		require.NoError(t, err, "could not get test case")
 		require.NotNil(t, rep, "expected a valid test case response")
 		require.Equal(t, testCaseID, rep.ID, "expected test case ID to match")
-		require.Equal(t, testCase.Inputs["input1"].Value, rep.Inputs["input1"].Value, "expected test case input1 to match")
-		require.Equal(t, testCase.Inputs["input2"].Value, rep.Inputs["input2"].Value, "expected test case input2 to match")
-		require.Equal(t, testCase.ExpectedOutput, rep.Output, "expected test case output to match")
+
+		// Check the inputs and output
+		s, err := testCase.InputContext.String()
+		require.NoError(t, err, "could not convert test case inputs to string")
+		require.Equal(t, s, rep.InputContext, "expected test case inputs to match")
+		require.Equal(t, testCase.ExpectedOutput, rep.ExpectedOutput, "expected test case output to match")
 		require.Equal(t, testCase.OutputType.String(), rep.OutputType, "expected test case output type to match")
 	})
 
@@ -251,9 +251,9 @@ func (s *serverTestSuite) TestUpdateTestCase() {
 	defer cancel()
 
 	update := &api.TestCase{
-		Inputs:     map[string]*api.TypedValue{"input1": {Type: enum.DataTypeString, Value: "updated value1"}, "input2": {Type: enum.DataTypeString, Value: "updated value2"}},
-		Output:     "updated output",
-		OutputType: enum.OutputTypeText.String(),
+		InputContext:   "{\"input1\": \"updated value1\", \"input2\": \"updated value2\"}",
+		ExpectedOutput: "updated output",
+		OutputType:     enum.OutputTypeText.String(),
 	}
 
 	s.T().Run("Success", func(t *testing.T) {
@@ -264,9 +264,11 @@ func (s *serverTestSuite) TestUpdateTestCase() {
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
 			},
-			Inputs: map[string]*models.TypedValue{
-				"input1": {Type: enum.DataTypeString, Value: "value1"},
-				"input2": {Type: enum.DataTypeString, Value: "value2"},
+			InputContext: &models.TemplateContext{
+				User: map[string]any{
+					"input1": "value1",
+					"input2": "value2",
+				},
 			},
 			ExpectedOutput: "expected output",
 			OutputType:     enum.MimeTypeTextPlain,
@@ -279,26 +281,29 @@ func (s *serverTestSuite) TestUpdateTestCase() {
 		require.NoError(t, err, "could not update test case")
 		require.NotNil(t, rep, "expected a valid test case response")
 		require.Equal(t, testCase.ID, rep.ID, "expected test case ID to match")
-		require.Equal(t, update.Inputs, rep.Inputs, "expected updated inputs to match")
-		require.Equal(t, update.Output, rep.Output, "expected updated output to match")
+		require.Equal(t, update.InputContext, rep.InputContext, "expected updated inputs to match")
+		require.Equal(t, update.ExpectedOutput, rep.ExpectedOutput, "expected updated output to match")
 		require.Equal(t, update.OutputType, rep.OutputType, "expected updated output type to match")
 
 		// Verify the test case was updated in the store
 		tc, err := s.getMockStore().GetTestCase(ctx, testCase.ID)
 		require.NoError(t, err, "could not retrieve updated test case from store")
 		require.Equal(t, testCase.ID, tc.ID, "retrieved test case ID should match updated test case ID")
-		require.Equal(t, update.Inputs["input1"].Value, tc.Inputs["input1"].Value, "retrieved test case input1 should match updated input1")
-		require.Equal(t, update.Inputs["input2"].Value, tc.Inputs["input2"].Value, "retrieved test case input2 should match updated input2")
-		require.Equal(t, update.Output, tc.ExpectedOutput, "retrieved test case output should match updated output")
+
+		// Check the inputs and output
+		s, err := tc.InputContext.String()
+		require.NoError(t, err, "could not convert test case inputs to string")
+		require.Equal(t, update.InputContext, s, "retrieved test case inputs should match updated inputs")
+		require.Equal(t, update.ExpectedOutput, tc.ExpectedOutput, "retrieved test case output should match updated output")
 		require.Equal(t, enum.OutputTypeText, tc.OutputType, "retrieved test case output type should match updated output type")
 	})
 
 	s.T().Run("MissingOutput", func(t *testing.T) {
 		defer s.resetStore()
 		_, err := s.client.UpdateTestCase(ctx, &api.TestCase{
-			ID:         ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
-			Inputs:     map[string]*api.TypedValue{"input1": {Type: enum.DataTypeString, Value: "value1"}, "input2": {Type: enum.DataTypeString, Value: "value2"}},
-			OutputType: enum.OutputTypeText.String(),
+			ID:           ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
+			InputContext: "{\"input1\": \"value1\", \"input2\": \"value2\"}",
+			OutputType:   enum.OutputTypeText.String(),
 		})
 		require.Error(t, err, "expected error when updating test case without output")
 		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
@@ -323,9 +328,11 @@ func (s *serverTestSuite) TestDeleteTestCase() {
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
 			},
-			Inputs: map[string]*models.TypedValue{
-				"input1": {Type: enum.DataTypeString, Value: "value1"},
-				"input2": {Type: enum.DataTypeString, Value: "value2"},
+			InputContext: &models.TemplateContext{
+				User: map[string]any{
+					"input1": "value1",
+					"input2": "value2",
+				},
 			},
 			ExpectedOutput: "expected output",
 			OutputType:     enum.MimeTypeTextPlain,

@@ -18,4 +18,5 @@ var (
 	ErrInvalidTemplateFormat = errors.New("invalid template format")
 	ErrNoMessages            = errors.New("prompt template has no messages to render")
 	ErrInvalidModel          = errors.New("could not create database model")
+	ErrContextNotRenderable  = errors.New("could not render context as string")
 )
