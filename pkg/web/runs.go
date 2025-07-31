@@ -193,31 +193,24 @@ func (s *Server) resolveReferences(ctx context.Context, testCase *models.TestCas
 	defer tx.Rollback()
 
 	documents := make(map[ulid.ULID]*models.Document, 0)
-	for _, v := range testCase.Inputs {
-		if v.Type == enum.DataTypeDocument {
-			var id ulid.ULID
-			if id, err = ulid.Parse(v.Value); err != nil {
-				return errors.New("could not parse document ID from test case input")
-			}
-
-			// Retrieve referenced documents
-			var (
-				doc *models.Document
-				ok  bool
-			)
-			if doc, ok = documents[id]; !ok {
-				if doc, err = tx.GetDocument(ctx, id); err != nil {
-					if errors.Is(err, dberr.ErrNotFound) {
-						return ErrNotFound
-					}
-					return err
+	for _, context := range testCase.InputContext.RAG {
+		// Retrieve referenced documents
+		var (
+			doc *models.Document
+			ok  bool
+		)
+		if doc, ok = documents[context.ID]; !ok {
+			if doc, err = tx.GetDocument(ctx, context.ID); err != nil {
+				if errors.Is(err, dberr.ErrNotFound) {
+					return ErrNotFound
 				}
-				documents[doc.ID] = doc
+				return err
 			}
-
-			// Replace test case content with the document content
-			v.Value = doc.Content
+			documents[doc.ID] = doc
 		}
+
+		// Replace test case content with the document content
+		context.SetValue(doc.Content)
 	}
 	return nil
 }
@@ -301,7 +294,7 @@ func (s *Server) constructContext(ctx context.Context, gen *models.Generation, t
 	}
 
 	// Render the prompt template with the test case inputs
-	if gen.RenderedPrompt, err = template.Render(testCase.Inputs); err != nil {
+	if gen.RenderedPrompt, err = template.Render(testCase.InputContext); err != nil {
 		return err
 	}
 

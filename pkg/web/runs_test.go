@@ -183,10 +183,9 @@ func (s *serverTestSuite) TestCreateRun() {
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},
-			Inputs: models.TemplateArgs{
-				"City": &models.TypedValue{
-					Type:  enum.DataTypeString,
-					Value: "San Francisco",
+			InputContext: &models.TemplateContext{
+				User: map[string]any{
+					"City": "San Francisco",
 				},
 			},
 			ExpectedOutput: "Sunny with a high of 75°F.",
@@ -195,10 +194,9 @@ func (s *serverTestSuite) TestCreateRun() {
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},
-			Inputs: models.TemplateArgs{
-				"City": &models.TypedValue{
-					Type:  enum.DataTypeString,
-					Value: "Minneapolis",
+			InputContext: &models.TemplateContext{
+				User: map[string]any{
+					"City": "Minneapolis",
 				},
 			},
 			ExpectedOutput: "Snowy with a high of 30°F.",
@@ -404,10 +402,11 @@ func (s *serverTestSuite) TestCreateRun() {
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},
-			Inputs: models.TemplateArgs{
-				"Document": &models.TypedValue{
-					Type:  enum.DataTypeDocument,
-					Value: doc.ID.String(),
+			InputContext: &models.TemplateContext{
+				RAG: map[string]*models.RAGContext{
+					"Document": {
+						ID: doc.ID,
+					},
 				},
 			},
 			ExpectedOutput: "The document is a chilly weather report for Minneapolis",

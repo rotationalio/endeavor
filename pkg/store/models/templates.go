@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/rotationalio/endeavor/pkg/enum"
+	"github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/templates"
 	"go.rtnl.ai/ulid"
 )
@@ -80,8 +81,8 @@ func (p *PromptTemplate) Params() []any {
 	}
 }
 
-func (p *PromptTemplate) Render(data TemplateArgs) (messages MessagePrompt, err error) {
-	return p.Messages.Render(data)
+func (p *PromptTemplate) Render(context *TemplateContext) (messages MessagePrompt, err error) {
+	return p.Messages.Render(context)
 }
 
 // MessageTemplate defines a single message in a conversation-style prompt, templated
@@ -92,7 +93,7 @@ type MessageTemplate struct {
 	Type    enum.TemplateFormat `json:"type"`    // The format of the message (e.g. f-string, jinja, go)
 }
 
-func (m *MessageTemplate) Render(data TemplateArgs) (message *ChatMessage, err error) {
+func (m *MessageTemplate) Render(context map[string]any) (message *ChatMessage, err error) {
 	message = &ChatMessage{
 		Role: m.Role,
 	}
@@ -102,7 +103,7 @@ func (m *MessageTemplate) Render(data TemplateArgs) (message *ChatMessage, err e
 		return nil, err
 	}
 
-	if message.Content, err = tmpl.Render(m.Content, data.Any()); err != nil {
+	if message.Content, err = tmpl.Render(m.Content, context); err != nil {
 		return nil, err
 	}
 
@@ -129,14 +130,95 @@ func (m MessageTemplateList) Value() (driver.Value, error) {
 }
 
 // Render the messages using the provided data into OpenAI chat messages format.
-func (m MessageTemplateList) Render(data TemplateArgs) (messages MessagePrompt, err error) {
+func (m MessageTemplateList) Render(context *TemplateContext) (messages MessagePrompt, err error) {
 	messages = make(MessagePrompt, 0, len(m))
 	for _, msg := range m {
 		var rendered *ChatMessage
-		if rendered, err = msg.Render(data); err != nil {
-			return nil, err
+
+		// TODO: Render RAG context if available
+		switch msg.Role {
+		case enum.RoleTypeSystem:
+			if rendered, err = msg.Render(context.System); err != nil {
+				return nil, err
+			}
+		case enum.RoleTypeUser:
+			if rendered, err = msg.Render(context.User); err != nil {
+				return nil, err
+			}
+		default:
+			// No context is provided for assistant or other roles
+			if rendered, err = msg.Render(map[string]any{}); err != nil {
+				return nil, err
+			}
 		}
 		messages = append(messages, rendered)
 	}
 	return messages, nil
+}
+
+const DefaultContextKey = "context"
+
+// TemplateContext represents values that can be used to render prompt templates.
+type TemplateContext struct {
+	System map[string]any         `json:"system,omitempty"` // System context for the prompt
+	User   map[string]any         `json:"user"`             // User context for the prompt
+	RAG    map[string]*RAGContext `json:"rag,omitempty"`    // RAG context for the prompt
+}
+
+type RAGContext struct {
+	ID    ulid.ULID `json:"id"` // ID for retrieval
+	value any       // Cached value
+}
+
+func (r *RAGContext) SetValue(value any) {
+	r.value = value
+}
+
+func (r *RAGContext) Value() any {
+	return r.value
+}
+
+// Parse the input context from a string, which can be JSON objects, a map of key-value
+// pairs, or even template code.
+func ParseTemplateContext(s string) (context *TemplateContext) {
+	context = &TemplateContext{}
+
+	// Try to parse as a map[string]any
+	if err := json.Unmarshal([]byte(s), &context.User); err == nil {
+		return context
+	}
+
+	// Otherwise, treat this as a single context value
+	context.User = map[string]any{
+		DefaultContextKey: s,
+	}
+	return context
+}
+
+// Marshal the TemplateContext as a human-readable string.
+func (c *TemplateContext) String() (_ string, err error) {
+	var data []byte
+	if len(c.User) == 1 {
+		if value, ok := c.User[DefaultContextKey]; ok {
+			// Attempt to marshal the value as JSON
+			if data, err = json.MarshalIndent(value, "", "  "); err == nil {
+				return string(data), nil
+			}
+
+			// Otherwise, assume this value is a non-JSON string
+			var str string
+			if str, ok = value.(string); ok {
+				return str, nil
+			}
+
+			return "", errors.ErrContextNotRenderable
+		}
+	}
+
+	// Otherwise, marshal the context to JSON
+	if data, err = json.MarshalIndent(c.User, "", "  "); err != nil {
+		return "", err
+	}
+
+	return string(data), nil
 }

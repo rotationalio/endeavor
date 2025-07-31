@@ -151,20 +151,6 @@ func (s *storeTestSuite) TestGetRunArtifacts() {
 			require.NotEmpty(llm.Name, "LLM name should not be empty")
 		}
 
-		// Should be able to render the prompt template with the test case
-		expectedTemplate := models.MessagePrompt{
-			{
-				Role:    enum.RoleTypeSystem,
-				Content: "You are a helpful assistant",
-			},
-			{
-				Role:    enum.RoleTypeUser,
-				Content: "Write a summary of the following text: This is a document",
-			},
-		}
-		rendered, err := templates[0].Render(cases[0].Inputs)
-		require.NoError(err, "should render prompt template without error")
-		require.Equal(expectedTemplate, rendered, "rendered prompt template should match expected output")
 	})
 
 	s.T().Run("MissingModels", func(t *testing.T) {

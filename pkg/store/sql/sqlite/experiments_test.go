@@ -78,12 +78,6 @@ func (s *storeTestSuite) TestCreateExperiment() {
 		})
 		tasks[0].SetTestCases([]*models.TestCase{
 			{
-				Inputs: map[string]*models.TypedValue{
-					"Text": {
-						Type:  enum.DataTypeString,
-						Value: "This is a test text to summarize.",
-					},
-				},
 				ExpectedOutput: "This is a test text to summarize.",
 				OutputType:     enum.MimeTypeTextPlain,
 			},
