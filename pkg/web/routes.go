@@ -66,9 +66,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			experiments.GET("", s.ExperimentsPage)
 			experiments.GET("/new", s.ExperimentsCreate)
-			// experiments.GET("/:id", s.ExperimentsDetailPage)
-			// TODO: Remove as only used for implementation w/o backend support
-			experiments.GET("/detail", s.ExperimentsDetailPage)
+			experiments.GET("/:id", s.ExperimentsDetailPage)
 			experiments.GET("/:id/tasks/:taskID", s.TasksDetailPage)
 		}
 
