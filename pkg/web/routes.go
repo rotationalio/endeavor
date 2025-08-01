@@ -45,6 +45,11 @@ func (s *Server) setupRoutes() (err error) {
 		s.UIEnabled(),
 	}
 
+	// Kubernetes liveness probes added before middleware.
+	s.router.GET("/healthz", s.Healthz)
+	s.router.GET("/livez", s.Healthz)
+	s.router.GET("/readyz", s.Readyz)
+
 	// Add the middleware to the router
 	for _, middleware := range middlewares {
 		if middleware != nil {
