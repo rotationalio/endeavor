@@ -6,8 +6,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
-	"github.com/rotationalio/endeavor/pkg/store/kv/txn"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/store/txn"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/rotationalio/endeavor/pkg/web/htmx"
 	"github.com/rotationalio/endeavor/pkg/web/scene"
@@ -106,7 +106,7 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 
 	// Create the test case in the store
 	var tx txn.Txn
-	if tx, err = s.documents.Begin(true); err != nil {
+	if tx, err = s.store.Begin(true); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create test case"))
 		return
@@ -235,7 +235,7 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 	}
 
 	var tx txn.Txn
-	if tx, err = s.documents.Begin(true); err != nil {
+	if tx, err = s.store.Begin(true); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update test case"))
 		return

@@ -7,8 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/rotationalio/endeavor/pkg/inference"
-	"github.com/rotationalio/endeavor/pkg/store/kv"
-	"github.com/rotationalio/endeavor/pkg/store/sql"
+	"github.com/rotationalio/endeavor/pkg/store"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/radish"
 )
@@ -23,11 +22,7 @@ func New(conf config.Config) (s *Server, err error) {
 		conf: conf,
 	}
 
-	if s.store, err = sql.Open(conf.DatabaseURL); err != nil {
-		return nil, err
-	}
-
-	if s.documents, err = kv.Open(conf.DocumentsURL); err != nil {
+	if s.store, err = store.Open(conf.DatabaseURL); err != nil {
 		return nil, err
 	}
 

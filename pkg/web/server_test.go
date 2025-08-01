@@ -6,8 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/endeavor/pkg/config"
 	infmock "github.com/rotationalio/endeavor/pkg/inference/mock"
-	kvmock "github.com/rotationalio/endeavor/pkg/store/kv/mock"
-	"github.com/rotationalio/endeavor/pkg/store/sql/mock"
+	"github.com/rotationalio/endeavor/pkg/store/mock"
 	"github.com/rotationalio/endeavor/pkg/web"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/stretchr/testify/require"
@@ -58,15 +57,6 @@ func (s *serverTestSuite) getMockStore() *mock.Store {
 	return nil
 }
 
-func (s *serverTestSuite) getMockDocumentStore() *kvmock.Store {
-	// Get the mock document store from the server
-	if store, ok := s.srv.GetDocuments().(*kvmock.Store); ok {
-		return store
-	}
-	s.Fail("documents store is not a mock store")
-	return nil
-}
-
 func (s *serverTestSuite) getMockInference() *infmock.Client {
 	// Get the mock inference client from the server
 	if inference, ok := s.srv.GetInference().(*infmock.Client); ok {
@@ -89,8 +79,7 @@ func (s *serverTestSuite) SetupSuite() {
 			Origin:     "http://localhost:8080",
 			APIEnabled: true,
 		},
-		DatabaseURL:  "mock:///",
-		DocumentsURL: "mock:///",
+		DatabaseURL: "mock:///",
 		Inference: config.InferenceConfig{
 			EndpointURL: "mock://",
 			APIKey:      "apikey",

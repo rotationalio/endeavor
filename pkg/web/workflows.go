@@ -13,21 +13,22 @@ import (
 func (s *Server) ListWorkflows(c *gin.Context) {
 	var (
 		err    error
-		id     ulid.ULID
 		cursor *models.ULIDCursor
 		page   *models.WorkflowPage
+		in     *api.WorkflowListQuery
 		out    *api.WorkflowList
 	)
 
-	// Parse the agent ID from the URL parameters
-	if id, err = ulid.Parse(c.Param("id")); err != nil {
+	// Parse the list query parameters
+	in = &api.WorkflowListQuery{}
+	if err = c.BindQuery(in); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("invalid agent ID"))
+		c.JSON(http.StatusBadRequest, api.Error("could not parse workflow list query"))
 		return
 	}
 
 	// Fetch the workflows from the store
-	if page, err = s.documents.ListWorkflows(c.Request.Context(), id, cursor); err != nil {
+	if page, err = s.store.ListWorkflows(c.Request.Context(), cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list workflows"))
 		return
@@ -63,7 +64,7 @@ func (s *Server) CreateWorkflow(c *gin.Context) {
 	model := in.ToModel()
 
 	// Create the workflow in the store
-	if err = s.documents.CreateWorkflow(c.Request.Context(), model); err != nil {
+	if err = s.store.CreateWorkflow(c.Request.Context(), model); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create workflow"))
 		return
@@ -92,7 +93,7 @@ func (s *Server) GetWorkflow(c *gin.Context) {
 	}
 
 	// Fetch the workflow from the store
-	if workflow, err = s.documents.GetWorkflow(c.Request.Context(), id); err != nil {
+	if workflow, err = s.store.GetWorkflow(c.Request.Context(), id); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not get workflow"))
 		return
@@ -142,7 +143,7 @@ func (s *Server) UpdateWorkflow(c *gin.Context) {
 	workflow.ID = id
 
 	// Update the workflow in the store
-	if err = s.documents.UpdateWorkflow(c.Request.Context(), workflow); err != nil {
+	if err = s.store.UpdateWorkflow(c.Request.Context(), workflow); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update workflow"))
 		return
@@ -175,7 +176,7 @@ func (s *Server) DeleteWorkflow(c *gin.Context) {
 	}
 
 	// Delete the workflow from the store
-	if err = s.documents.DeleteWorkflow(c.Request.Context(), id); err != nil {
+	if err = s.store.DeleteWorkflow(c.Request.Context(), id); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete workflow"))
 		return

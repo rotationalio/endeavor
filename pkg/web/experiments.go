@@ -8,8 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
-	"github.com/rotationalio/endeavor/pkg/store/kv/txn"
 	"github.com/rotationalio/endeavor/pkg/store/models"
+	"github.com/rotationalio/endeavor/pkg/store/txn"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/rotationalio/endeavor/pkg/web/htmx"
 	"github.com/rotationalio/endeavor/pkg/web/scene"
@@ -47,7 +47,7 @@ func (s *Server) ListExperiments(c *gin.Context) {
 	}
 
 	// Fetch the list of experiments from the store
-	if page, err = s.documents.ListExperiments(c.Request.Context(), taskID, cursor); err != nil {
+	if page, err = s.store.ListExperiments(c.Request.Context(), taskID, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list experiments"))
 		return
@@ -106,7 +106,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 
 	// Create the experiment in the store
 	var tx txn.Txn
-	if tx, err = s.documents.Begin(true); err != nil {
+	if tx, err = s.store.Begin(true); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create experiment"))
 		return
@@ -226,7 +226,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 	}
 
 	var tx txn.Txn
-	if tx, err = s.documents.Begin(true); err != nil {
+	if tx, err = s.store.Begin(true); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update experiment"))
 		return
@@ -287,7 +287,7 @@ func (s *Server) DeleteExperiment(c *gin.Context) {
 		return
 	}
 
-	if err = s.documents.DeleteExperiment(c.Request.Context(), id); err != nil {
+	if err = s.store.DeleteExperiment(c.Request.Context(), id); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 			return

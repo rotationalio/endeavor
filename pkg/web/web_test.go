@@ -22,8 +22,7 @@ func TestServerEnabled(t *testing.T) {
 				BindAddr:   ":8080",
 				Origin:     "http://localhost:8080",
 			},
-			DatabaseURL:  "mock:///",
-			DocumentsURL: "mock:///",
+			DatabaseURL: "mock:///",
 			Inference: config.InferenceConfig{
 				EndpointURL: "mock://",
 				APIKey:      "apikey",

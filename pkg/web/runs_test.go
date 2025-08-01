@@ -9,7 +9,6 @@ import (
 	"github.com/rotationalio/endeavor/pkg/enum"
 	ai "github.com/rotationalio/endeavor/pkg/inference/ai"
 	"github.com/rotationalio/endeavor/pkg/pagination"
-	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/rotationalio/endeavor/pkg/store/models"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/stretchr/testify/require"
@@ -213,8 +212,11 @@ func (s *serverTestSuite) TestCreateRun() {
 
 	mock := s.getMockStore()
 	mock.SetTaskFixture(task)
+	for _, tc := range testCases {
+		mock.SetTestCaseFixture(tc)
+	}
 
-	docMock := s.getMockDocumentStore()
+	docMock := s.getMockStore()
 
 	inferenceMock := s.getMockInference()
 	inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (*ai.ChatResponse, error) {
@@ -248,9 +250,6 @@ func (s *serverTestSuite) TestCreateRun() {
 			PromptTemplateIDs: []ulid.ULID{templates[0].ID},
 			ModelParameters:   []map[string]any{},
 		}
-		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
-			return llms[:2], templates[:1], testCases, nil
-		})
 
 		rep, err := s.client.CreateRun(ctx, task.ID, req)
 		require.NoError(t, err, "could not create run")
@@ -294,9 +293,6 @@ func (s *serverTestSuite) TestCreateRun() {
 			PromptTemplateIDs: []ulid.ULID{templates[0].ID, templates[1].ID},
 			ModelParameters:   []map[string]any{},
 		}
-		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
-			return llms[:1], templates[:2], testCases, nil
-		})
 		rep, err := s.client.CreateRun(ctx, task.ID, req)
 		require.NoError(t, err, "could not create run")
 		require.NotNil(t, rep, "expected run response to be non-nil")
@@ -336,9 +332,6 @@ func (s *serverTestSuite) TestCreateRun() {
 				{"temperature": 0.9},
 			},
 		}
-		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
-			return llms[:1], templates[:1], testCases, nil
-		})
 		rep, err := s.client.CreateRun(ctx, task.ID, req)
 		require.NoError(t, err, "could not create run")
 		require.NotNil(t, rep, "expected run response to be non-nil")
@@ -411,6 +404,7 @@ func (s *serverTestSuite) TestCreateRun() {
 			},
 			ExpectedOutput: "The document is a chilly weather report for Minneapolis",
 		}
+		mock.SetTestCaseFixture(testCase)
 
 		req := &api.CreateRunRequest{
 			ModelIDs:          []ulid.ULID{llms[0].ID},
@@ -421,9 +415,6 @@ func (s *serverTestSuite) TestCreateRun() {
 				{"temperature": 0.9},
 			},
 		}
-		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
-			return llms[:1], []*models.PromptTemplate{docTemplate}, []*models.TestCase{testCase}, nil
-		})
 
 		rep, err := s.client.CreateRun(ctx, task.ID, req)
 		require.NoError(t, err, "could not create run")
@@ -463,9 +454,6 @@ func (s *serverTestSuite) TestCreateRun() {
 			PromptTemplateIDs: []ulid.ULID{templates[0].ID},
 			ModelParameters:   []map[string]any{},
 		}
-		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
-			return nil, nil, nil, dberr.ErrNotFound
-		})
 		_, err := s.client.CreateRun(ctx, task.ID, req)
 		require.Error(t, err, "expected error when creating run with non-existent models")
 		CheckStatusCode(t, err, http.StatusNotFound)
@@ -477,9 +465,6 @@ func (s *serverTestSuite) TestCreateRun() {
 			PromptTemplateIDs: []ulid.ULID{templates[0].ID},
 			ModelParameters:   []map[string]any{},
 		}
-		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
-			return llms[:1], templates[:1], nil, nil
-		})
 		_, err := s.client.CreateRun(ctx, task.ID, req)
 		require.Error(t, err, "expected error when creating run with no test cases")
 		CheckStatusCode(t, err, http.StatusPreconditionFailed)
@@ -500,10 +485,6 @@ func (s *serverTestSuite) TestCreateRun() {
 			PromptTemplateIDs: []ulid.ULID{templates[0].ID, templates[1].ID},
 			ModelParameters:   []map[string]any{},
 		}
-
-		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
-			return llms[:1], templates[:2], testCases, nil
-		})
 
 		// Create the run
 		run, err := s.client.CreateRun(ctx, task.ID, req)
@@ -542,10 +523,6 @@ func (s *serverTestSuite) TestCreateRun() {
 			PromptTemplateIDs: []ulid.ULID{templates[0].ID, templates[1].ID},
 			ModelParameters:   []map[string]any{},
 		}
-
-		mock.SetGetRunArtifacts(func(ctx context.Context, taskID ulid.ULID, modelIDs []ulid.ULID, promptTemplateIDs []ulid.ULID) ([]*models.LLM, []*models.PromptTemplate, []*models.TestCase, error) {
-			return llms[:1], templates[:2], testCases, nil
-		})
 
 		// Create the run
 		run, err := s.client.CreateRun(ctx, task.ID, req)

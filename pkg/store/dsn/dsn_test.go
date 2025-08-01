@@ -17,9 +17,9 @@ func TestParse(t *testing.T) {
 		err      error
 	}{
 		{
-			dsn: "sqlite:////tmp/test.db",
+			dsn: "bolt:////tmp/test.db",
 			expected: &dsn.DSN{
-				Scheme: "sqlite",
+				Scheme: "bolt",
 				Path:   "/tmp/test.db",
 			},
 		},
@@ -37,7 +37,7 @@ func TestParse(t *testing.T) {
 			err:      errors.ErrInvalidDSN,
 		},
 		{
-			dsn:      "sqlite://",
+			dsn:      "bolt://",
 			expected: nil,
 			err:      errors.ErrInvalidDSN,
 		},
@@ -71,11 +71,11 @@ func TestString(t *testing.T) {
 	}{
 		{
 			dsn: &dsn.DSN{
-				Scheme:  "sqlite",
+				Scheme:  "bolt",
 				Path:    "/tmp/test.db",
 				Options: map[string]string{},
 			},
-			expected: "sqlite:////tmp/test.db",
+			expected: "bolt:////tmp/test.db",
 		},
 	}
 

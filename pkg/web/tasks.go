@@ -16,19 +16,35 @@ import (
 
 func (s *Server) ListTasks(c *gin.Context) {
 	var (
-		err          error
-		experimentID ulid.ULID
-		tasks        []*models.Task
-		out          *api.TaskList
+		err     error
+		agentID ulid.ULID
+		tasks   *models.TaskPage
+		in      *api.TaskListQuery
+		out     *api.TaskList
+		cursor  *models.ULIDCursor
 	)
 
 	// Parse the experiment ID from the URL parameters
-	if experimentID, err = ulid.Parse(c.Param("id")); err != nil {
+	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 		return
 	}
 
-	if tasks, err = s.store.ListTasks(c.Request.Context(), experimentID); err != nil {
+	// Parse the list query parameters
+	in = &api.TaskListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse task list query"))
+		return
+	}
+
+	// Create the cursor for pagination requests
+	if cursor, err = in.Cursor(); err != nil {
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	if tasks, err = s.store.ListTasks(c.Request.Context(), agentID, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list tasks"))
 		return

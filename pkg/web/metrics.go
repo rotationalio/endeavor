@@ -14,9 +14,11 @@ import (
 
 func (s *Server) ListMetrics(c *gin.Context) {
 	var (
-		err  error
-		id   ulid.ULID
-		page *models.MetricPage
+		err    error
+		id     ulid.ULID
+		in     *api.MetricListQuery
+		page   *models.MetricPage
+		cursor *models.ULIDCursor
 	)
 
 	// Parse the task ID from the URL parameters
@@ -26,8 +28,22 @@ func (s *Server) ListMetrics(c *gin.Context) {
 		return
 	}
 
+	// Parse the list query from the request
+	in = &api.MetricListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse metric list query"))
+		return
+	}
+
+	// Create the cursor from the request
+	if cursor, err = in.Cursor(); err != nil {
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
 	// Fetch the metrics from the store
-	if page, err = s.store.ListMetrics(c.Request.Context(), id); err != nil {
+	if page, err = s.store.ListMetrics(c.Request.Context(), id, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list metrics"))
 		return

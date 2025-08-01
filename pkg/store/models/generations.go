@@ -45,29 +45,3 @@ func (g *Generation) Model() (*LLM, error) {
 	}
 	return g.model, nil
 }
-
-func (g *Generation) Scan(scanner Scanner) error {
-	return scanner.Scan(
-		&g.ID,
-		&g.ModelParams,
-		&g.RenderedPrompt,
-		&g.Output,
-		&g.Error,
-	)
-}
-
-func (g *Generation) Params() []any {
-	return []any{
-		g.ModelParams,
-		g.RenderedPrompt,
-		g.Output,
-		g.Error,
-		g.InputTokens,
-		g.OutputTokens,
-		g.TotalTokens,
-		g.InferenceStart,
-		g.Latency,
-		g.APICost,
-		g.EnergyCost,
-	}
-}

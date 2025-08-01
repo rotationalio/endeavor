@@ -30,7 +30,7 @@ func (s *Server) ListDocuments(c *gin.Context) {
 	}
 
 	// Fetch the list of documents from the store
-	if docs, err = s.documents.ListDocuments(c.Request.Context()); err != nil {
+	if docs, err = s.store.ListDocuments(c.Request.Context()); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list documents"))
 		return
@@ -65,7 +65,7 @@ func (s *Server) GetDocument(c *gin.Context) {
 	}
 
 	// Fetch the document from the store
-	if document, err = s.documents.GetDocument(c.Request.Context(), id); err != nil {
+	if document, err = s.store.GetDocument(c.Request.Context(), id); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("document not found"))
 			return

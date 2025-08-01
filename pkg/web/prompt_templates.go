@@ -242,34 +242,3 @@ func (s *Server) UpdatePromptTemplate(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
-
-func (s *Server) DeletePromptTemplate(c *gin.Context) {
-	var (
-		err error
-		id  ulid.ULID
-	)
-
-	// Parse the ID from the URL parameters
-	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("prompt template not found"))
-		return
-	}
-
-	// Delete the prompt template from the store
-	if err = s.store.DeletePromptTemplate(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("prompt template not found"))
-			return
-		}
-
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not delete prompt template"))
-		return
-	}
-
-	if htmx.TriggerDeleteEvent(c, htmx.HTMXPromptTemplate) {
-		return
-	}
-
-	c.JSON(http.StatusOK, api.Reply{Success: true})
-}

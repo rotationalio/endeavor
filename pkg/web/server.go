@@ -12,8 +12,7 @@ import (
 
 	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/rotationalio/endeavor/pkg/inference"
-	"github.com/rotationalio/endeavor/pkg/store/kv"
-	"github.com/rotationalio/endeavor/pkg/store/sql"
+	"github.com/rotationalio/endeavor/pkg/store"
 	"go.rtnl.ai/x/radish"
 
 	"github.com/gin-gonic/gin"
@@ -24,8 +23,7 @@ import (
 type Server struct {
 	sync.RWMutex
 	conf      config.Config
-	store     sql.Store
-	documents kv.Store
+	store     store.Store
 	srv       *http.Server
 	router    *gin.Engine
 	inference inference.Client
@@ -76,16 +74,9 @@ func (s *Server) Serve(errc chan<- error) (err error) {
 	return nil
 }
 
-func (s *Server) GetStore() sql.Store {
+func (s *Server) GetStore() store.Store {
 	if s.conf.Mode == gin.TestMode {
 		return s.store
-	}
-	return nil
-}
-
-func (s *Server) GetDocuments() kv.Store {
-	if s.conf.Mode == gin.TestMode {
-		return s.documents
 	}
 	return nil
 }

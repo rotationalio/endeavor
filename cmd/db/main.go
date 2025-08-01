@@ -10,9 +10,10 @@ import (
 
 	"github.com/joho/godotenv"
 	"github.com/rotationalio/endeavor/pkg"
+	"github.com/rotationalio/endeavor/pkg/enum"
+	"github.com/rotationalio/endeavor/pkg/store"
 	"github.com/rotationalio/endeavor/pkg/store/models"
-	"github.com/rotationalio/endeavor/pkg/store/sql"
-	"github.com/rotationalio/endeavor/pkg/store/sql/txn"
+	"github.com/rotationalio/endeavor/pkg/store/txn"
 	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/urfave/cli/v2"
 )
@@ -55,12 +56,38 @@ func main() {
 // Helper functions for CLI commands
 //===========================================================================
 
-var db sql.Store
+var db store.Store
 
 func connectDB(c *cli.Context) (err error) {
-	if db, err = sql.Open(c.String("db")); err != nil {
+	if db, err = store.Open(c.String("db")); err != nil {
 		return cli.Exit(err, 1)
 	}
+	return nil
+}
+
+func createDocument(ctx context.Context, tx txn.Txn, path string) (err error) {
+	in := &api.Document{
+		Name:     filepath.Base(path),
+		MimeType: enum.ParseFileExt(path),
+	}
+
+	// Read the file content
+	var data []byte
+	if data, err = os.ReadFile(path); err != nil {
+		return fmt.Errorf("error reading file %q: %v", path, err)
+	}
+
+	in.Size = int64(len(data))
+	in.Content = string(data)
+
+	if err = in.Validate(true); err != nil {
+		return fmt.Errorf("invalid document: %v", err)
+	}
+
+	if err = tx.CreateDocument(ctx, in.Model()); err != nil {
+		return fmt.Errorf("error creating document %q: %v", in.Name, err)
+	}
+
 	return nil
 }
 
@@ -103,7 +130,7 @@ func createTaskTemplate(ctx context.Context, tx txn.Txn, data []byte) (err error
 	return nil
 }
 
-func createObject(ctx context.Context, tx txn.Txn, data []byte) (t string, err error) {
+func createObject(ctx context.Context, tx txn.Txn, data []byte, path string) (t string, err error) {
 	var obj map[string]any
 	if err = json.Unmarshal(data, &obj); err != nil {
 		return "", fmt.Errorf("error parsing object: %v", err)
@@ -119,6 +146,8 @@ func createObject(ctx context.Context, tx txn.Txn, data []byte) (t string, err e
 	}
 
 	switch objType {
+	case "document":
+		return "document", createDocument(ctx, tx, path)
 	case "model":
 		return "model", createModel(ctx, tx, data)
 	case "task_template":
@@ -150,7 +179,7 @@ func importJSONL(ctx context.Context, tx txn.Txn, path string) (counts map[strin
 
 		lines++
 		var objType string
-		if objType, err = createObject(ctx, tx, line); err != nil {
+		if objType, err = createObject(ctx, tx, line, path); err != nil {
 			return nil, fmt.Errorf("error importing model from file %s on line %d: %v", file.Name(), lines, err)
 		}
 		counts[objType]++
@@ -164,7 +193,7 @@ func importJSON(ctx context.Context, tx txn.Txn, path string) (objType string, e
 		return "", fmt.Errorf("error reading file %s: %v", path, err)
 	}
 
-	if objType, err = createObject(ctx, tx, data); err != nil {
+	if objType, err = createObject(ctx, tx, data, path); err != nil {
 		return "", fmt.Errorf("error importing object from file %s: %v", path, err)
 	}
 
@@ -203,7 +232,7 @@ func importObjects(c *cli.Context) (err error) {
 	}
 
 	var tx txn.Txn
-	if tx, err = db.Begin(c.Context, nil); err != nil {
+	if tx, err = db.Begin(true); err != nil {
 		return cli.Exit(fmt.Errorf("error starting transaction: %v", err), 1)
 	}
 
