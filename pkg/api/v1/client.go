@@ -1,0 +1,756 @@
+package api
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"mime"
+	"net/http"
+	"net/http/cookiejar"
+	"net/url"
+	"time"
+
+	"github.com/google/go-querystring/query"
+	"go.rtnl.ai/endeavor/pkg/api/v1/credentials"
+	"go.rtnl.ai/ulid"
+)
+
+// New creates a new APIv1 client that implements the Client interface.
+func New(endpoint string, opts ...ClientOption) (_ Client, err error) {
+	c := &APIv1{}
+	if c.endpoint, err = url.Parse(endpoint); err != nil {
+		return nil, fmt.Errorf("could not parse endpoint: %s", err)
+	}
+
+	// Apply our options
+	for _, opt := range opts {
+		if err = opt(c); err != nil {
+			return nil, err
+		}
+	}
+
+	// If an http client isn't specified, create a default client.
+	if c.client == nil {
+		c.client = &http.Client{
+			Transport:     nil,
+			CheckRedirect: nil,
+			Timeout:       30 * time.Second,
+		}
+
+		// Create cookie jar for CSRF
+		if c.client.Jar, err = cookiejar.New(nil); err != nil {
+			return nil, fmt.Errorf("could not create cookiejar: %w", err)
+		}
+	}
+
+	return c, nil
+}
+
+// APIv1 implements the v1 Client interface for making requests to the Endeavor API.
+type APIv1 struct {
+	endpoint *url.URL                // the base url for all requests
+	client   *http.Client            // used to make http requests to the server
+	creds    credentials.Credentials // default credentials used to authorize requests
+}
+
+// Ensure the APIv1 implements the Client interface
+var _ Client = &APIv1{}
+
+//===========================================================================
+// Client Methods
+//===========================================================================
+
+const statusEP = "/v1/status"
+
+func (s *APIv1) Status(ctx context.Context) (out *StatusReply, err error) {
+	// Make the HTTP request
+	var req *http.Request
+	if req, err = s.NewRequest(ctx, http.MethodGet, statusEP, nil, nil); err != nil {
+		return nil, err
+	}
+
+	// NOTE: we cannot use s.Do because we want to parse 503 Unavailable errors
+	var rep *http.Response
+	if rep, err = s.client.Do(req); err != nil {
+		return nil, err
+	}
+	defer rep.Body.Close()
+
+	// Detect other errors
+	if rep.StatusCode != http.StatusOK && rep.StatusCode != http.StatusServiceUnavailable {
+		return nil, &StatusError{StatusCode: rep.StatusCode, Reply: Reply{Error: http.StatusText(rep.StatusCode)}}
+	}
+
+	// Deserialize the JSON data from the response
+	out = &StatusReply{}
+	if err = json.NewDecoder(rep.Body).Decode(out); err != nil {
+		return nil, fmt.Errorf("could not deserialize status reply: %s", err)
+	}
+	return out, nil
+}
+
+//==========================================================================
+// Document Methods
+//==========================================================================
+
+const documentEP = "/v1/documents"
+
+func (s *APIv1) ListDocuments(ctx context.Context, in *DocumentListQuery) (out *DocumentList, err error) {
+	if err = s.List(ctx, documentEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetDocument(ctx context.Context, id string) (out *Document, err error) {
+	endpoint, _ := url.JoinPath(documentEP, id)
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+//=========================================================================
+// Model Methods
+//=========================================================================
+
+const modelEP = "/v1/models"
+
+func (s *APIv1) ListModels(ctx context.Context, in *ModelListQuery) (out *ModelList, err error) {
+	if err = s.List(ctx, modelEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateModel(ctx context.Context, in *Model) (out *Model, err error) {
+	if err = s.Create(ctx, modelEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetModel(ctx context.Context, id ulid.ULID) (out *Model, err error) {
+	endpoint, _ := url.JoinPath(modelEP, id.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateModel(ctx context.Context, in *Model) (out *Model, err error) {
+	endpoint, _ := url.JoinPath(modelEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteModel(ctx context.Context, id ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(modelEP, id.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
+// Agent Methods
+// ===========================================================================
+
+const agentEP = "/v1/agents"
+
+func (s *APIv1) ListAgents(ctx context.Context, in *AgentListQuery) (out *AgentList, err error) {
+	if err = s.List(ctx, agentEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateAgent(ctx context.Context, in *Agent) (out *Agent, err error) {
+	if err = s.Create(ctx, agentEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetAgent(ctx context.Context, id ulid.ULID) (out *Agent, err error) {
+	endpoint, _ := url.JoinPath(agentEP, id.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateAgent(ctx context.Context, in *Agent) (out *Agent, err error) {
+	endpoint, _ := url.JoinPath(agentEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteAgent(ctx context.Context, id ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(agentEP, id.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
+// Workflow Methods
+//===========================================================================
+
+const workflowEP = "/v1/workflows"
+
+func (s *APIv1) ListWorkflows(ctx context.Context, id ulid.ULID, in *WorkflowListQuery) (out *WorkflowList, err error) {
+	if err = s.List(ctx, workflowEP, in, &out); err != nil {
+		return nil, err
+	}
+
+	return out, nil
+}
+
+func (s *APIv1) CreateWorkflow(ctx context.Context, in *Workflow) (out *Workflow, err error) {
+	if err = s.Create(ctx, workflowEP, in, &out); err != nil {
+		return nil, err
+	}
+
+	return out, nil
+}
+
+func (s *APIv1) GetWorkflow(ctx context.Context, id ulid.ULID) (out *Workflow, err error) {
+	endpoint, _ := url.JoinPath(workflowEP, id.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+
+	return out, nil
+}
+
+func (s *APIv1) UpdateWorkflow(ctx context.Context, in *Workflow) (out *Workflow, err error) {
+	endpoint, _ := url.JoinPath(workflowEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+
+	return out, nil
+}
+
+func (s *APIv1) DeleteWorkflow(ctx context.Context, id ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(workflowEP, id.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+//===========================================================================
+// Experiment Methods
+//===========================================================================
+
+const experimentEP = "/v1/experiments"
+
+func (s *APIv1) ListExperiments(ctx context.Context) (out *ExperimentList, err error) {
+	if err = s.List(ctx, experimentEP, nil, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateExperiment(ctx context.Context, in *Experiment) (out *Experiment, err error) {
+	if err = s.Create(ctx, experimentEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetExperiment(ctx context.Context, id ulid.ULID) (out *Experiment, err error) {
+	endpoint, _ := url.JoinPath(experimentEP, id.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateExperiment(ctx context.Context, in *Experiment) (out *Experiment, err error) {
+	endpoint, _ := url.JoinPath(experimentEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteExperiment(ctx context.Context, id ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(experimentEP, id.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
+// Task Methods
+//===========================================================================
+
+const experimentTaskEP = "tasks"
+const taskEP = "/v1/tasks"
+
+func (s *APIv1) ListTasks(ctx context.Context, experimentID ulid.ULID) (out *TaskList, err error) {
+	endpoint, _ := url.JoinPath(experimentEP, experimentID.String(), experimentTaskEP)
+	if err = s.List(ctx, endpoint, nil, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateTask(ctx context.Context, experimentID ulid.ULID, in *Task) (out *Task, err error) {
+	endpoint, _ := url.JoinPath(experimentEP, experimentID.String(), experimentTaskEP)
+	if err = s.Create(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetTask(ctx context.Context, taskID ulid.ULID) (out *Task, err error) {
+	endpoint, _ := url.JoinPath(taskEP, taskID.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateTask(ctx context.Context, in *Task) (out *Task, err error) {
+	endpoint, _ := url.JoinPath(taskEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteTask(ctx context.Context, taskID ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(taskEP, taskID.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
+// Prompt Template Methods
+//===========================================================================
+
+const taskPromptEP = "prompts"
+const promptEP = "/v1/prompts"
+
+func (s *APIv1) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, in *PromptTemplateListQuery) (out *PromptTemplateList, err error) {
+	endpoint, _ := url.JoinPath(taskEP, taskID.String(), taskPromptEP)
+	if err = s.List(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreatePromptTemplate(ctx context.Context, taskID ulid.ULID, in *PromptTemplate) (out *PromptTemplate, err error) {
+	endpoint, _ := url.JoinPath(taskEP, taskID.String(), taskPromptEP)
+	if err = s.Create(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetPromptTemplate(ctx context.Context, promptID ulid.ULID) (out *PromptTemplate, err error) {
+	endpoint, _ := url.JoinPath(promptEP, promptID.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdatePromptTemplate(ctx context.Context, in *PromptTemplate) (out *PromptTemplate, err error) {
+	endpoint, _ := url.JoinPath(promptEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeletePromptTemplate(ctx context.Context, promptID ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(promptEP, promptID.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
+// Test Case Methods
+//===========================================================================
+
+const taskTestCaseEP = "testcases"
+const testCaseEP = "/v1/testcases"
+
+func (s *APIv1) ListTestCases(ctx context.Context, taskID ulid.ULID, in *TestCaseListQuery) (out *TestCaseList, err error) {
+	endpoint, _ := url.JoinPath(taskEP, taskID.String(), taskTestCaseEP)
+	if err = s.List(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateTestCase(ctx context.Context, taskID ulid.ULID, in *TestCase) (out *TestCase, err error) {
+	endpoint, _ := url.JoinPath(taskEP, taskID.String(), taskTestCaseEP)
+	if err = s.Create(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetTestCase(ctx context.Context, testCaseID ulid.ULID) (out *TestCase, err error) {
+	endpoint, _ := url.JoinPath(testCaseEP, testCaseID.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateTestCase(ctx context.Context, in *TestCase) (out *TestCase, err error) {
+	endpoint, _ := url.JoinPath(testCaseEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteTestCase(ctx context.Context, testCaseID ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(testCaseEP, testCaseID.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
+// Metric Methods
+//===========================================================================
+
+const metricEP = "/v1/metrics"
+
+func (s *APIv1) ListMetrics(ctx context.Context, taskID ulid.ULID, in *MetricListQuery) (out *MetricList, err error) {
+	endpoint, _ := url.JoinPath(metricEP, taskID.String())
+	if err = s.List(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetMetric(ctx context.Context, metricID ulid.ULID) (out *Metric, err error) {
+	endpoint, _ := url.JoinPath(metricEP, metricID.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateMetric(ctx context.Context, taskID ulid.ULID, in *Metric) (out *Metric, err error) {
+	endpoint, _ := url.JoinPath(metricEP, taskID.String())
+	if err = s.Create(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateMetric(ctx context.Context, in *Metric) (out *Metric, err error) {
+	endpoint, _ := url.JoinPath(metricEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteMetric(ctx context.Context, metricID ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(metricEP, metricID.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
+// Run Methods
+//===========================================================================
+
+const taskRunEP = "runs"
+const runEP = "/v1/runs"
+
+func (s *APIv1) ListRuns(ctx context.Context, taskID ulid.ULID, in *RunListQuery) (out *RunList, err error) {
+	endpoint, _ := url.JoinPath(taskEP, taskID.String(), taskRunEP)
+	if err = s.List(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateRun(ctx context.Context, taskID ulid.ULID, in *CreateRunRequest) (out *Run, err error) {
+	endpoint, _ := url.JoinPath(taskEP, taskID.String(), taskRunEP)
+	if err = s.Create(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetRun(ctx context.Context, runID ulid.ULID) (out *Run, err error) {
+	endpoint, _ := url.JoinPath(runEP, runID.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateRun(ctx context.Context, in *Run) (out *Run, err error) {
+	endpoint, _ := url.JoinPath(runEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteRun(ctx context.Context, runID ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(runEP, runID.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
+// Model Result Methods
+//===========================================================================
+
+const modelResultEP = "results"
+
+func (s *APIv1) ListGenerations(ctx context.Context, runID ulid.ULID, in *GenerationtListQuery) (out *GenerationList, err error) {
+	endpoint, _ := url.JoinPath("/v1/runs", runID.String(), modelResultEP)
+	if err = s.List(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+//===========================================================================
+// Task Template Methods
+//===========================================================================
+
+const taskTemplateEP = "/v1/tasktemplates"
+
+func (s *APIv1) ListTaskTemplates(ctx context.Context, in *TaskTemplateListQuery) (out *TaskTemplateList, err error) {
+	endpoint := taskTemplateEP
+	if err = s.List(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetTaskTemplate(ctx context.Context, id ulid.ULID) (out *TaskTemplate, err error) {
+	endpoint, _ := url.JoinPath(taskTemplateEP, id.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+//===========================================================================
+// REST Resource Methods
+//===========================================================================
+
+func (s *APIv1) List(ctx context.Context, endpoint string, in interface{}, out interface{}) (err error) {
+	var params url.Values
+	if params, err = query.Values(in); err != nil {
+		return fmt.Errorf("could not encode page query: %w", err)
+	}
+
+	var req *http.Request
+	if req, err = s.NewRequest(ctx, http.MethodGet, endpoint, nil, &params); err != nil {
+		return err
+	}
+
+	if _, err = s.Do(req, &out, true); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (s *APIv1) Create(ctx context.Context, endpoint string, in, out interface{}) (err error) {
+	var req *http.Request
+	if req, err = s.NewRequest(ctx, http.MethodPost, endpoint, in, nil); err != nil {
+		return err
+	}
+
+	if _, err = s.Do(req, &out, true); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *APIv1) Detail(ctx context.Context, endpoint string, out interface{}) (err error) {
+	var req *http.Request
+	if req, err = s.NewRequest(ctx, http.MethodGet, endpoint, nil, nil); err != nil {
+		return err
+	}
+
+	if _, err = s.Do(req, &out, true); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *APIv1) Update(ctx context.Context, endpoint string, in, out interface{}) (err error) {
+	var req *http.Request
+	if req, err = s.NewRequest(ctx, http.MethodPut, endpoint, in, nil); err != nil {
+		return err
+	}
+
+	if _, err = s.Do(req, &out, true); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *APIv1) Delete(ctx context.Context, endpoint string) (err error) {
+	var req *http.Request
+	if req, err = s.NewRequest(ctx, http.MethodDelete, endpoint, nil, nil); err != nil {
+		return err
+	}
+
+	if _, err = s.Do(req, nil, true); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
+// Helper Methods
+//===========================================================================
+
+const (
+	userAgent    = "Endeavor API Client/v1"
+	accept       = "application/json"
+	acceptLang   = "en-US,en"
+	acceptEncode = "gzip, deflate, br"
+	contentType  = "application/json; charset=utf-8"
+)
+
+func (s *APIv1) NewRequest(ctx context.Context, method, path string, data interface{}, params *url.Values) (req *http.Request, err error) {
+	// Resolve the URL reference from the path
+	url := s.endpoint.ResolveReference(&url.URL{Path: path})
+	if params != nil && len(*params) > 0 {
+		url.RawQuery = params.Encode()
+	}
+
+	var body io.ReadWriter
+	switch {
+	case data == nil:
+		body = nil
+	default:
+		body = &bytes.Buffer{}
+		if err = json.NewEncoder(body).Encode(data); err != nil {
+			return nil, fmt.Errorf("could not serialize request data as json: %s", err)
+		}
+	}
+
+	// Create the http request
+	if req, err = http.NewRequestWithContext(ctx, method, url.String(), body); err != nil {
+		return nil, fmt.Errorf("could not create request: %s", err)
+	}
+
+	// Set the headers on the request
+	req.Header.Add("User-Agent", userAgent)
+	req.Header.Add("Accept", accept)
+	req.Header.Add("Accept-Language", acceptLang)
+	req.Header.Add("Accept-Encoding", acceptEncode)
+	req.Header.Add("Content-Type", contentType)
+
+	// If there is a request ID on the context, set it on the request, otherwise generate one
+	var requestID string
+	if requestID, _ = RequestIDFromContext(ctx); requestID == "" {
+		requestID = ulid.Make().String()
+	}
+	req.Header.Add("X-Request-ID", requestID)
+
+	// Add authentication and authorization header.
+	if s.creds != nil {
+		var token string
+		if token, err = s.creds.AccessToken(); err != nil {
+			return nil, err
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+
+	// Add CSRF protection if its available
+	if s.client.Jar != nil {
+		cookies := s.client.Jar.Cookies(url)
+		for _, cookie := range cookies {
+			if cookie.Name == "csrf_token" {
+				req.Header.Add("X-CSRF-TOKEN", cookie.Value)
+			}
+		}
+	}
+
+	return req, nil
+}
+
+// Do executes an http request against the server, performs error checking, and
+// deserializes the response data into the specified struct.
+func (s *APIv1) Do(req *http.Request, data interface{}, checkStatus bool) (rep *http.Response, err error) {
+	if rep, err = s.client.Do(req); err != nil {
+		return rep, fmt.Errorf("could not execute request: %s", err)
+	}
+	defer rep.Body.Close()
+
+	// Detect http status errors if they've occurred
+	if checkStatus {
+		if rep.StatusCode < 200 || rep.StatusCode >= 300 {
+			// Attempt to read the error response from JSON, if available
+			serr := &StatusError{
+				StatusCode: rep.StatusCode,
+			}
+
+			if err = json.NewDecoder(rep.Body).Decode(&serr.Reply); err == nil {
+				return rep, serr
+			}
+
+			// If we can't read a reply from JSON return a generic response
+			serr.Reply = Reply{
+				Success: false,
+				Error:   http.StatusText(rep.StatusCode),
+			}
+			return rep, serr
+		}
+	}
+
+	// Deserialize the JSON data from the body
+	if data != nil && rep.StatusCode >= 200 && rep.StatusCode < 300 && rep.StatusCode != http.StatusNoContent {
+		ct := rep.Header.Get("Content-Type")
+		if ct != "" {
+			mt, _, err := mime.ParseMediaType(ct)
+			if err != nil {
+				return nil, fmt.Errorf("malformed content-type header: %w", err)
+			}
+
+			if mt != accept {
+				return nil, fmt.Errorf("unexpected content type: %q", mt)
+			}
+		}
+
+		if err = json.NewDecoder(rep.Body).Decode(data); err != nil {
+			return nil, fmt.Errorf("could not deserialize response data: %s", err)
+		}
+	}
+
+	return rep, nil
+}

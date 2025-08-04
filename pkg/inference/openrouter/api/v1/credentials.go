@@ -1,6 +1,6 @@
 package api
 
-import "go.rtnl.ai/endeavor/pkg/web/api/v1/credentials"
+import "go.rtnl.ai/endeavor/pkg/api/v1/credentials"
 
 type APIKeyCreds struct {
 	apiKey string

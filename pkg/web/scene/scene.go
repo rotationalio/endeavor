@@ -10,7 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
-	"go.rtnl.ai/endeavor/pkg/web/api/v1"
+	"go.rtnl.ai/endeavor/pkg/api/v1"
 )
 
 var (

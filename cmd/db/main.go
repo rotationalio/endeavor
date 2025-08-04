@@ -11,11 +11,11 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/urfave/cli/v2"
 	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
-	"go.rtnl.ai/endeavor/pkg/web/api/v1"
 )
 
 func main() {

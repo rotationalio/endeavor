@@ -1,0 +1,270 @@
+package server
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
+	"go.rtnl.ai/endeavor/pkg/api/v1"
+	dberr "go.rtnl.ai/endeavor/pkg/store/errors"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/ulid"
+)
+
+func (s *Server) ListTasks(c *gin.Context) {
+	var (
+		err     error
+		agentID ulid.ULID
+		tasks   *models.TaskPage
+		in      *api.TaskListQuery
+		out     *api.TaskList
+		cursor  *models.ULIDCursor
+	)
+
+	// Parse the experiment ID from the URL parameters
+	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+		return
+	}
+
+	// Parse the list query parameters
+	in = &api.TaskListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse task list query"))
+		return
+	}
+
+	// Create the cursor for pagination requests
+	if cursor, err = in.Cursor(); err != nil {
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	if tasks, err = s.store.ListTasks(c.Request.Context(), agentID, cursor); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list tasks"))
+		return
+	}
+
+	if out, err = api.NewTaskList(tasks); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process tasks list request"))
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "partials/tasks/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) CreateTask(c *gin.Context) {
+	var (
+		err  error
+		in   *api.Task
+		task *models.Task
+		out  *api.Task
+	)
+
+	// Bind the request body to the task model
+	in = &api.Task{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse task data"))
+		return
+	}
+
+	// Validate the task input
+	if err = in.Validate(true); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// Convert the API task to a store model
+	if task, err = in.Model(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not convert task data"))
+		return
+	}
+
+	// Create the task in the store
+	if err = s.store.CreateTask(c.Request.Context(), task); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create task"))
+		return
+	}
+
+	// If this is an HTMX request, trigger the task created event and redirect to the task detail page.
+	if htmx.TriggerCreateRedirect(c, htmx.HTMXTask, "/tasks/"+task.ID.String()) {
+		return
+	}
+
+	// Convert the task to the API type
+	if out, err = api.NewTask(task); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process task creation request"))
+		return
+	}
+
+	c.JSON(http.StatusCreated, out)
+}
+
+func (s *Server) GetTask(c *gin.Context) {
+	var (
+		err  error
+		id   ulid.ULID
+		task *models.Task
+		out  *api.Task
+	)
+
+	// Parse the task ID from the URL parameters
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("task not found"))
+		return
+	}
+
+	modal := c.Query("modal")
+
+	// Get the task from the store
+	if task, err = s.store.GetTask(c.Request.Context(), id); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("task not found"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve task"))
+		return
+	}
+
+	if modal != "" && modal == "delete" {
+		s.DeleteModalView(c, "task", task.Name, "/v1/tasks/"+id.String())
+		return
+	}
+
+	// Convert the task to the API type
+	if out, err = api.NewTask(task); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process task retrieval request"))
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "partials/tasks/detail.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) UpdateTask(c *gin.Context) {
+	var (
+		err  error
+		id   ulid.ULID
+		in   *api.Task
+		task *models.Task
+		out  *api.Task
+	)
+
+	// Parse the task ID from the URL parameters
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("task not found"))
+		return
+	}
+
+	// Bind the request body to the task model
+	in = &api.Task{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse task data"))
+		return
+	}
+
+	// ID in the request must match the URL parameter
+	if err = checkULIDMatch(in.ID, id); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error(err))
+		return
+	}
+
+	// Validate the task input
+	if err = in.Validate(false); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// Convert the API task to a store model
+	if task, err = in.Model(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not convert task data"))
+		return
+	}
+
+	// Update the task in the store
+	if err = s.store.UpdateTask(c.Request.Context(), task); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("task not found"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not update task"))
+		return
+	}
+
+	// Handle HTMX requests
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXTask) {
+		return
+	}
+
+	// Convert the task back to the API type
+	if out, err = api.NewTask(task); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process updated task data"))
+		return
+	}
+
+	c.JSON(http.StatusOK, out)
+}
+
+func (s *Server) DeleteTask(c *gin.Context) {
+	var (
+		err error
+		id  ulid.ULID
+	)
+
+	// Parse the task ID from the URL parameters
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("task not found"))
+		return
+	}
+
+	// Delete the task from the store
+	if err = s.store.DeleteTask(c.Request.Context(), id); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("task not found"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not delete task"))
+		return
+	}
+
+	// Handle HTMX requests
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXTask) {
+		return
+	}
+
+	c.JSON(http.StatusOK, api.Reply{Success: true})
+}

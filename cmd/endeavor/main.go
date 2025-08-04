@@ -7,9 +7,9 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/urfave/cli/v2"
 	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/web"
-	"go.rtnl.ai/endeavor/pkg/web/api/v1"
+	"go.rtnl.ai/endeavor/pkg/server"
 )
 
 func main() {
@@ -105,8 +105,8 @@ func serve(c *cli.Context) (err error) {
 		return cli.Exit(err, 1)
 	}
 
-	var srv *web.Server
-	if srv, err = web.New(conf); err != nil {
+	var srv *server.Server
+	if srv, err = server.New(conf); err != nil {
 		return cli.Exit(err, 1)
 	}
 
