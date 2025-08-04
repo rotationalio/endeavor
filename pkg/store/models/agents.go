@@ -2,7 +2,7 @@ package models
 
 import "go.rtnl.ai/ulid"
 
-// Agents perform predefined workflows and are the output of Endeavor. Agents are
+// Agents manage tasks directly and are the output of Endeavor. Agents are
 // not meant to be autonomous, but are instead more like coordinators or managers that
 // perform high level tasks in an application context.
 type Agent struct {
