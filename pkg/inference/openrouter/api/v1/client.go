@@ -6,9 +6,9 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/rotationalio/endeavor/pkg/config"
-	"github.com/rotationalio/endeavor/pkg/inference/ai"
-	"github.com/rotationalio/endeavor/pkg/web/api/v1/credentials"
+	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/inference/ai"
+	"go.rtnl.ai/endeavor/pkg/web/api/v1/credentials"
 )
 
 // Create a new OpenRouter API v1 client from the configuration.

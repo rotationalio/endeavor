@@ -4,9 +4,9 @@ import (
 	"context"
 	"database/sql"
 
-	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
-	"github.com/rotationalio/endeavor/pkg/store/models"
-	"github.com/rotationalio/endeavor/pkg/store/sql/txn"
+	dberr "go.rtnl.ai/endeavor/pkg/store/errors"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/sql/txn"
 	"go.rtnl.ai/ulid"
 )
 

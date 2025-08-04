@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/rotationalio/endeavor/pkg/logger"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/logger"
 	"go.rtnl.ai/ulid"
 )
 

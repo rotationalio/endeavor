@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rotationalio/endeavor/pkg"
 	"github.com/rs/zerolog/log"
+	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/ulid"
 )
 

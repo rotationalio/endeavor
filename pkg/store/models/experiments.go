@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/rotationalio/endeavor/pkg/enum"
-	"github.com/rotationalio/endeavor/pkg/inference/ai"
-	"github.com/rotationalio/endeavor/pkg/store/errors"
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/inference/ai"
+	"go.rtnl.ai/endeavor/pkg/store/errors"
 	"go.rtnl.ai/ulid"
 )
 

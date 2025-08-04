@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/google/go-querystring/query"
-	"github.com/rotationalio/endeavor/pkg/web/api/v1/credentials"
+	"go.rtnl.ai/endeavor/pkg/web/api/v1/credentials"
 	"go.rtnl.ai/ulid"
 )
 

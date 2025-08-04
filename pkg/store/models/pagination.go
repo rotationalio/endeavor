@@ -1,7 +1,7 @@
 package models
 
 import (
-	"github.com/rotationalio/endeavor/pkg/pagination"
+	"go.rtnl.ai/endeavor/pkg/pagination"
 	"go.rtnl.ai/ulid"
 )
 

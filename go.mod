@@ -1,4 +1,4 @@
-module github.com/rotationalio/endeavor
+module go.rtnl.ai/endeavor
 
 go 1.23.3
 

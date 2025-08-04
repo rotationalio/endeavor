@@ -36,7 +36,7 @@ jobs:
       GOTEST_GITHUB_ACTIONS: 1
     defaults:
       run:
-        working-directory: ${{ env.GOPATH }}/src/github.com/rotationalio/endeavor
+        working-directory: ${{ env.GOPATH }}/src/go.rtnl.ai/endeavor
     steps:
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -54,7 +54,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          path: ${{ env.GOPATH }}/src/github.com/rotationalio/endeavor
+          path: ${{ env.GOPATH }}/src/go.rtnl.ai/endeavor
 
       - name: Install Dependencies
         run: |
@@ -105,7 +105,7 @@ jobs:
       GOBIN: ${{ github.workspace }}/go/bin
     defaults:
       run:
-        working-directory: ${{ env.GOPATH }}/src/github.com/rotationalio/endeavor
+        working-directory: ${{ env.GOPATH }}/src/go.rtnl.ai/endeavor
     steps:
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -123,7 +123,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          path: ${{ env.GOPATH }}/src/github.com/rotationalio/endeavor
+          path: ${{ env.GOPATH }}/src/go.rtnl.ai/endeavor
       - name: Install Dependencies
         run: |
           go version

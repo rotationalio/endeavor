@@ -1,8 +1,8 @@
 package bolt
 
 import (
-	"github.com/rotationalio/endeavor/pkg/store/models"
 	bolt "go.etcd.io/bbolt"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 )
 
 // PageCursor returns a cursor for iterating over a single page of results in a Bolt

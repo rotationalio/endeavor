@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/rotationalio/endeavor/pkg/store/dsn"
-	"github.com/rotationalio/endeavor/pkg/store/models"
-	"github.com/rotationalio/endeavor/pkg/store/sql/mock"
-	"github.com/rotationalio/endeavor/pkg/store/sql/sqlite"
-	"github.com/rotationalio/endeavor/pkg/store/sql/txn"
+	"go.rtnl.ai/endeavor/pkg/store/dsn"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/sql/mock"
+	"go.rtnl.ai/endeavor/pkg/store/sql/sqlite"
+	"go.rtnl.ai/endeavor/pkg/store/sql/txn"
 	"go.rtnl.ai/ulid"
 )
 

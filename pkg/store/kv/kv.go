@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/rotationalio/endeavor/pkg/store/dsn"
-	"github.com/rotationalio/endeavor/pkg/store/kv/bolt"
-	"github.com/rotationalio/endeavor/pkg/store/kv/mock"
-	"github.com/rotationalio/endeavor/pkg/store/kv/txn"
-	"github.com/rotationalio/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/dsn"
+	"go.rtnl.ai/endeavor/pkg/store/kv/bolt"
+	"go.rtnl.ai/endeavor/pkg/store/kv/mock"
+	"go.rtnl.ai/endeavor/pkg/store/kv/txn"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
 

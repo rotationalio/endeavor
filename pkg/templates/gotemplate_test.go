@@ -3,8 +3,8 @@ package templates_test
 import (
 	"testing"
 
-	"github.com/rotationalio/endeavor/pkg/templates"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/templates"
 )
 
 func TestGoTemplate(t *testing.T) {

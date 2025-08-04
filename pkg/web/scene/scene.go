@@ -9,8 +9,8 @@ import (
 	"maps"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rotationalio/endeavor/pkg"
-	"github.com/rotationalio/endeavor/pkg/web/api/v1"
+	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/web/api/v1"
 )
 
 var (

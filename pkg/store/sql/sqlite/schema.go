@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rotationalio/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg"
 
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"

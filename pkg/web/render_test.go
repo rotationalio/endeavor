@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/enum"
 )
 
 func TestGetIntials(t *testing.T) {

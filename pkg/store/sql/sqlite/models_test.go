@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/rotationalio/endeavor/pkg/pagination"
-	"github.com/rotationalio/endeavor/pkg/store/errors"
-	"github.com/rotationalio/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/pagination"
+	"go.rtnl.ai/endeavor/pkg/store/errors"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
 

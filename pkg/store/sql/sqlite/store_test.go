@@ -8,11 +8,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/rotationalio/endeavor/pkg/store/dsn"
-	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
-	db "github.com/rotationalio/endeavor/pkg/store/sql/sqlite"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
+	"go.rtnl.ai/endeavor/pkg/store/dsn"
+	dberr "go.rtnl.ai/endeavor/pkg/store/errors"
+	db "go.rtnl.ai/endeavor/pkg/store/sql/sqlite"
 	"go.rtnl.ai/ulid"
 )
 

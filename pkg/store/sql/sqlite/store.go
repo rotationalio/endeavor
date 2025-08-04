@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/rotationalio/endeavor/pkg/store/dsn"
-	"github.com/rotationalio/endeavor/pkg/store/errors"
+	"go.rtnl.ai/endeavor/pkg/store/dsn"
+	"go.rtnl.ai/endeavor/pkg/store/errors"
 )
 
 // Store implements the store.Store interface with a SQLite backend.
