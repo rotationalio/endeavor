@@ -73,7 +73,7 @@ func (s *serverTestSuite) TestListTasks() {
 	})
 
 	s.T().Run("Success", func(t *testing.T) {
-		rep, err := s.client.ListTasks(ctx, tasks[0].WorkflowID)
+		rep, err := s.client.ListTasks(ctx, tasks[0].AgentID)
 		require.NoError(t, err, "could not list tasks")
 		require.Len(t, rep.Tasks, 2, "expected two tasks to be returned")
 

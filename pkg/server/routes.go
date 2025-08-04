@@ -123,17 +123,18 @@ func (s *Server) setupRoutes() (err error) {
 			agents.GET("/:id", s.GetAgent)
 			agents.PUT("/:id", s.UpdateAgent)
 			agents.DELETE("/:id", s.DeleteAgent)
-			agents.GET("/:id/workflows", s.ListWorkflows)
-			agents.POST("/:id/workflows", s.CreateWorkflow)
+			agents.GET("/:id/tasks", s.ListTasks)
+			agents.POST("/:id/tasks", s.CreateTask)
 		}
 
-		// Workflow endpoint
-		workflow := v1.Group("/workflows")
+		// Workflows endpoint
+		workflows := v1.Group("/workflows")
 		{
-			workflow.GET("/:id", s.GetWorkflow)
-			workflow.PUT("/:id", s.UpdateWorkflow)
-			workflow.DELETE("/:id", s.DeleteWorkflow)
-			workflow.GET("/:id/tasks", s.ListTasks)
+			workflows.GET("/", s.ListWorkflows)
+			workflows.POST("/", s.CreateWorkflow)
+			workflows.GET("/:id", s.GetWorkflow)
+			workflows.PUT("/:id", s.UpdateWorkflow)
+			workflows.DELETE("/:id", s.DeleteWorkflow)
 		}
 
 		// Tasks endpoint
@@ -159,8 +160,6 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/:id", s.GetExperiment)
 			experiments.PUT("/:id", s.UpdateExperiment)
 			experiments.DELETE("/:id", s.DeleteExperiment)
-			experiments.GET("/:id/tasks", s.ListTasks)
-			experiments.POST("/:id/tasks", s.CreateTask)
 			experiments.GET("/:id/generations", s.ListGenerations)
 		}
 

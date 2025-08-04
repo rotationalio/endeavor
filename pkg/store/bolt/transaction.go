@@ -227,9 +227,9 @@ func (t *Transaction) DeleteAgent(ctx context.Context, id ulid.ULID) (err error)
 		return err
 	}
 
-	// Delete associated workflows
-	for _, id := range agent.WorkflowIDs {
-		if err = deleteWorkflow(t.tx, id); err != nil {
+	// Delete associated tasks
+	for _, id := range agent.TaskIDs {
+		if err = deleteTask(t.tx, id); err != nil {
 			return err
 		}
 	}
@@ -263,34 +263,11 @@ func (t *Transaction) UpdateWorkflow(ctx context.Context, in *models.Workflow) (
 
 func (t *Transaction) DeleteWorkflow(ctx context.Context, id ulid.ULID) (err error) {
 	// Check if the workflow exists before deleting
-	var workflow *models.Workflow
-	if workflow, err = t.GetWorkflow(ctx, id); err != nil {
+	if _, err = t.GetWorkflow(ctx, id); err != nil {
 		return err
 	}
 
-	if err = deleteWorkflow(t.tx, id); err != nil {
-		return err
-	}
-
-	// Delete associated tasks
-	for _, taskID := range workflow.TaskIDs {
-		if err = deleteTask(t.tx, taskID); err != nil {
-			return err
-		}
-	}
-
-	// Delete references from the agent
-	var agent *models.Agent
-	if agent, err = t.GetAgent(ctx, workflow.AgentID); err != nil {
-		return err
-	}
-	agent.WorkflowIDs = utils.RemoveULID(agent.WorkflowIDs, workflow.ID)
-
-	if err = t.UpdateAgent(ctx, agent); err != nil {
-		return err
-	}
-
-	return nil
+	return deleteWorkflow(t.tx, id)
 }
 
 //============================================================================
@@ -349,18 +326,14 @@ func (t *Transaction) DeleteTask(ctx context.Context, id ulid.ULID) (err error) 
 		}
 	}
 
-	// Delete references from the workflow
-	var workflow *models.Workflow
-	if workflow, err = t.GetWorkflow(ctx, task.WorkflowID); err != nil {
+	// Delete references from the agent
+	var agent *models.Agent
+	if agent, err = t.GetAgent(ctx, task.AgentID); err != nil {
 		return err
 	}
-	workflow.TaskIDs = utils.RemoveULID(workflow.TaskIDs, task.ID)
+	agent.TaskIDs = utils.RemoveULID(agent.TaskIDs, task.ID)
 
-	if err = t.UpdateWorkflow(ctx, workflow); err != nil {
-		return err
-	}
-
-	return nil
+	return t.UpdateAgent(ctx, agent)
 }
 
 //============================================================================
