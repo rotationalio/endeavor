@@ -9,13 +9,13 @@ import (
 	"path/filepath"
 
 	"github.com/joho/godotenv"
-	"github.com/rotationalio/endeavor/pkg"
-	"github.com/rotationalio/endeavor/pkg/enum"
-	"github.com/rotationalio/endeavor/pkg/store"
-	"github.com/rotationalio/endeavor/pkg/store/models"
-	"github.com/rotationalio/endeavor/pkg/store/txn"
-	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/urfave/cli/v2"
+	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/txn"
 )
 
 func main() {

@@ -1,12 +1,15 @@
 ### Scope of changes
 
-Describe the problem you're trying to solve and the fix/solution that you've implemented in this PR.
+[Describe the problem you're trying to solve and the fix/solution that you've implemented in this PR.]
+
+<!-- Fixes SC-XXXXX -->
 
 ### Type of change
 
 - [ ] bug fix
 - [ ] new feature
 - [ ] documentation
+- [ ] testing
 - [ ] other (describe)
 
 ### Acceptance criteria

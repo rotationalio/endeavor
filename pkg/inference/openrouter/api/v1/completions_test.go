@@ -6,9 +6,9 @@ import (
 	"io"
 	"testing"
 
-	"github.com/rotationalio/endeavor/pkg/enum"
-	"github.com/rotationalio/endeavor/pkg/inference/openrouter/api/v1"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
 )
 
 func TestCompletionRequest(t *testing.T) {

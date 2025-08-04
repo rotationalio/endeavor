@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/rotationalio/endeavor/pkg/inference/ai"
+	"go.rtnl.ai/endeavor/pkg/inference/ai"
 )
 
 type ModelArchitecture struct {

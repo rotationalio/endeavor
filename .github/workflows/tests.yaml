@@ -36,7 +36,7 @@ jobs:
       GOTEST_GITHUB_ACTIONS: 1
     defaults:
       run:
-        working-directory: ${{ env.GOPATH }}/src/github.com/rotationalio/endeavor
+        working-directory: ${{ env.GOPATH }}/src/go.rtnl.ai/endeavor
     steps:
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -54,7 +54,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          path: ${{ env.GOPATH }}/src/github.com/rotationalio/endeavor
+          path: ${{ env.GOPATH }}/src/go.rtnl.ai/endeavor
 
       - name: Install Dependencies
         run: |
@@ -66,37 +66,6 @@ jobs:
       - name: Run Unit Tests
         run: go test -v -coverprofile=coverage.txt -covermode=atomic --race ./...
 
-  python-test:
-    name: Python Test
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ["3.9", "3.10", "3.11.0", "3.12.0"]
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Setup Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v4
-        with:
-          python-version: ${{ matrix.python-version }}
-
-      - name: Install Dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install flake8
-          pip install -r requirements.txt
-          pip install -r tests/requirements.txt
-
-      - name: Lint Python Code
-        run: |
-          flake8 .
-
-      - name: Run Tests
-        run: |
-          pytest
-
   build:
     name: Go Build
     runs-on: ubuntu-latest
@@ -105,7 +74,7 @@ jobs:
       GOBIN: ${{ github.workspace }}/go/bin
     defaults:
       run:
-        working-directory: ${{ env.GOPATH }}/src/github.com/rotationalio/endeavor
+        working-directory: ${{ env.GOPATH }}/src/go.rtnl.ai/endeavor
     steps:
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -123,7 +92,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          path: ${{ env.GOPATH }}/src/github.com/rotationalio/endeavor
+          path: ${{ env.GOPATH }}/src/go.rtnl.ai/endeavor
       - name: Install Dependencies
         run: |
           go version

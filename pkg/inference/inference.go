@@ -4,11 +4,11 @@ import (
 	"context"
 	"net/url"
 
-	"github.com/rotationalio/endeavor/pkg/config"
-	"github.com/rotationalio/endeavor/pkg/inference/ai"
-	"github.com/rotationalio/endeavor/pkg/inference/mock"
-	"github.com/rotationalio/endeavor/pkg/inference/openrouter/api/v1"
-	"github.com/rotationalio/endeavor/pkg/store/errors"
+	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/inference/ai"
+	"go.rtnl.ai/endeavor/pkg/inference/mock"
+	"go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
+	"go.rtnl.ai/endeavor/pkg/store/errors"
 )
 
 func New(conf config.InferenceConfig) (_ Client, err error) {

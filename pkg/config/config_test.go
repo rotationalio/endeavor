@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rotationalio/endeavor/pkg/config"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/config"
 )
 
 var testEnv = map[string]string{

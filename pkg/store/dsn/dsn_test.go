@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/rotationalio/endeavor/pkg/store/dsn"
-	"github.com/rotationalio/endeavor/pkg/store/errors"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/store/dsn"
+	"go.rtnl.ai/endeavor/pkg/store/errors"
 )
 
 func TestParse(t *testing.T) {

@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/rotationalio/endeavor/pkg/store/bolt"
-	"github.com/rotationalio/endeavor/pkg/store/dsn"
-	"github.com/rotationalio/endeavor/pkg/store/models"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/store/bolt"
+	"go.rtnl.ai/endeavor/pkg/store/dsn"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 )
 
 func TestTransaction(t *testing.T) {

@@ -3,8 +3,8 @@ package pagination_test
 import (
 	"testing"
 
-	pg "github.com/rotationalio/endeavor/pkg/pagination"
 	"github.com/stretchr/testify/require"
+	pg "go.rtnl.ai/endeavor/pkg/pagination"
 )
 
 func TestPagination(t *testing.T) {

@@ -1,7 +1,7 @@
 package models
 
 import (
-	"github.com/rotationalio/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/enum"
 )
 
 // Documents are objects that are too bulky to be stored directly within test cases.

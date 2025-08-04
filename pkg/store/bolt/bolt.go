@@ -1,10 +1,10 @@
 package bolt
 
 import (
-	"github.com/rotationalio/endeavor/pkg/store/dsn"
-	"github.com/rotationalio/endeavor/pkg/store/errors"
-	"github.com/rotationalio/endeavor/pkg/store/namespace"
 	bolt "go.etcd.io/bbolt"
+	"go.rtnl.ai/endeavor/pkg/store/dsn"
+	"go.rtnl.ai/endeavor/pkg/store/errors"
+	"go.rtnl.ai/endeavor/pkg/store/namespace"
 )
 
 // Store implements the kv.Store interface using a BoltDB backend.

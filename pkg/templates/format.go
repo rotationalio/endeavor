@@ -3,7 +3,7 @@ package templates
 import (
 	"errors"
 
-	"github.com/rotationalio/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/enum"
 )
 
 // Formatter is an interface that defines methods for validating and rendering string

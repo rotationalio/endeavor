@@ -3,7 +3,7 @@ package ai
 import (
 	"time"
 
-	"github.com/rotationalio/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/enum"
 )
 
 // A model contains metadata about a model hosted by a provider.
