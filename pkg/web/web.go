@@ -29,8 +29,8 @@ const (
 )
 
 var (
-	includes         = []string{"*.html", "components/*.html", "components/**/*.html"}
-	partialsIncludes = []string{} // TODO: include partialsComponents if needed
+	includes = []string{"*.html", "components/*.html", "components/**/*.html"}
+	// partialsIncludes = []string{} // TODO: include partialsComponents if needed
 
 	excludes = map[string]struct{}{
 		"partials":   {},
