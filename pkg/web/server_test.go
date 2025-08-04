@@ -4,13 +4,13 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rotationalio/endeavor/pkg/config"
-	infmock "github.com/rotationalio/endeavor/pkg/inference/mock"
-	"github.com/rotationalio/endeavor/pkg/store/mock"
-	"github.com/rotationalio/endeavor/pkg/web"
-	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
+	"go.rtnl.ai/endeavor/pkg/config"
+	infmock "go.rtnl.ai/endeavor/pkg/inference/mock"
+	"go.rtnl.ai/endeavor/pkg/store/mock"
+	"go.rtnl.ai/endeavor/pkg/web"
+	"go.rtnl.ai/endeavor/pkg/web/api/v1"
 )
 
 type serverTestSuite struct {

@@ -3,7 +3,7 @@ package mock
 import (
 	"sort"
 
-	"github.com/rotationalio/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
 

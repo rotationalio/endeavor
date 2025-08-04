@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/json"
 
-	dberr "github.com/rotationalio/endeavor/pkg/store/errors"
-	"github.com/rotationalio/endeavor/pkg/store/models"
-	"github.com/rotationalio/endeavor/pkg/store/namespace"
 	bolt "go.etcd.io/bbolt"
+	dberr "go.rtnl.ai/endeavor/pkg/store/errors"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/namespace"
 	"go.rtnl.ai/ulid"
 )
 

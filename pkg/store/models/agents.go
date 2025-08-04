@@ -1,7 +1,7 @@
 package models
 
 import (
-	"github.com/rotationalio/endeavor/pkg/store/errors"
+	"go.rtnl.ai/endeavor/pkg/store/errors"
 	"go.rtnl.ai/ulid"
 )
 

@@ -23,7 +23,7 @@ RUN apt-get update && apt-get install -y clang lld
 RUN xx-apt install -y libc6-dev gcc
 
 # Use modules for dependencies
-WORKDIR $GOPATH/src/github.com/rotationalio/endeavor
+WORKDIR $GOPATH/src/go.rtnl.ai/endeavor
 
 COPY go.mod .
 COPY go.sum .
@@ -38,7 +38,7 @@ COPY pkg/ pkg/
 COPY cmd/ cmd/
 
 # Build the Endeavor binary
-RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} xx-go build -o /go/bin/endeavor -ldflags="-X 'github.com/rotationalio/endeavor/pkg.GitVersion=${GIT_REVISION}'" ./cmd/endeavor && xx-verify /go/bin/endeavor
+RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} xx-go build -o /go/bin/endeavor -ldflags="-X 'go.rtnl.ai/endeavor/pkg.GitVersion=${GIT_REVISION}'" ./cmd/endeavor && xx-verify /go/bin/endeavor
 
 # Final stage
 FROM ${FINAL_IMAGE} AS final

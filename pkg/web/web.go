@@ -5,9 +5,9 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rotationalio/endeavor/pkg/config"
-	"github.com/rotationalio/endeavor/pkg/inference"
-	"github.com/rotationalio/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/inference"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/radish"
 )

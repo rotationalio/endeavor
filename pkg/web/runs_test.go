@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rotationalio/endeavor/pkg/enum"
-	ai "github.com/rotationalio/endeavor/pkg/inference/ai"
-	"github.com/rotationalio/endeavor/pkg/pagination"
-	"github.com/rotationalio/endeavor/pkg/store/models"
-	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/enum"
+	ai "go.rtnl.ai/endeavor/pkg/inference/ai"
+	"go.rtnl.ai/endeavor/pkg/pagination"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/web/api/v1"
 	"go.rtnl.ai/ulid"
 )
 

@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/rotationalio/endeavor/pkg/store/models"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 )
 
 func TestTemplateArgs(t *testing.T) {

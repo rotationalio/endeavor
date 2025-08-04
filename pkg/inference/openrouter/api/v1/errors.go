@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/rotationalio/endeavor/pkg/inference/ai"
+	"go.rtnl.ai/endeavor/pkg/inference/ai"
 )
 
 var (

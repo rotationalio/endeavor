@@ -5,11 +5,11 @@ import (
 	"os"
 
 	"github.com/joho/godotenv"
-	"github.com/rotationalio/endeavor/pkg"
-	"github.com/rotationalio/endeavor/pkg/config"
-	"github.com/rotationalio/endeavor/pkg/web"
-	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/urfave/cli/v2"
+	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/web"
+	"go.rtnl.ai/endeavor/pkg/web/api/v1"
 )
 
 func main() {

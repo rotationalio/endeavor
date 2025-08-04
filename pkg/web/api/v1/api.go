@@ -3,7 +3,7 @@ package api
 import (
 	"context"
 
-	"github.com/rotationalio/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
 

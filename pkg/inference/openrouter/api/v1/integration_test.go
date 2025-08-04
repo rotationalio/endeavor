@@ -7,12 +7,12 @@ import (
 	"testing"
 
 	"github.com/joho/godotenv"
-	"github.com/rotationalio/endeavor/pkg/config"
-	"github.com/rotationalio/endeavor/pkg/enum"
-	"github.com/rotationalio/endeavor/pkg/inference"
-	"github.com/rotationalio/endeavor/pkg/inference/ai"
-	"github.com/rotationalio/endeavor/pkg/inference/openrouter/api/v1"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/inference"
+	"go.rtnl.ai/endeavor/pkg/inference/ai"
+	"go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
 )
 
 func TestClient(t *testing.T) {

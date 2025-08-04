@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/ulid"
 
-	"github.com/rotationalio/endeavor/pkg/web/api/v1"
+	"go.rtnl.ai/endeavor/pkg/web/api/v1"
 )
 
 var (

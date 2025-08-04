@@ -3,8 +3,8 @@ package api
 import (
 	"encoding/json"
 
-	"github.com/rotationalio/endeavor/pkg/enum"
-	"github.com/rotationalio/endeavor/pkg/inference/ai"
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/inference/ai"
 )
 
 type ChatCompletionRequest struct {

@@ -6,7 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
-	"github.com/rotationalio/endeavor/pkg/web/htmx"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
 )
 
 // If the API is disabled, this middleware factory function returns a middleware that

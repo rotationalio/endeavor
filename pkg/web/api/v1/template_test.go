@@ -3,9 +3,9 @@ package api_test
 import (
 	"testing"
 
-	"github.com/rotationalio/endeavor/pkg/enum"
-	"github.com/rotationalio/endeavor/pkg/web/api/v1"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/web/api/v1"
 )
 
 func TestValidatePromptTemplate(t *testing.T) {

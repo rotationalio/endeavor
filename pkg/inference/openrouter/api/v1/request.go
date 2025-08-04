@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/rotationalio/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg"
 )
 
 const (

@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin/render"
-	"github.com/rotationalio/endeavor/pkg/enum"
 	"github.com/rs/zerolog/log"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/x/humanize"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"

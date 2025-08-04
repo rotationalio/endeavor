@@ -7,7 +7,7 @@ import (
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
-	"github.com/rotationalio/endeavor/pkg/logger"
+	"go.rtnl.ai/endeavor/pkg/logger"
 )
 
 // Sets up the server's middleware and routes.

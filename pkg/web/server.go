@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rotationalio/endeavor/pkg/config"
-	"github.com/rotationalio/endeavor/pkg/inference"
-	"github.com/rotationalio/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/inference"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/x/radish"
 
 	"github.com/gin-gonic/gin"
