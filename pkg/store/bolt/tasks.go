@@ -11,7 +11,7 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-func listTasks(tx *bolt.Tx, workflowID ulid.ULID, page *models.ULIDCursor) (out *models.TaskPage, err error) {
+func listTasks(tx *bolt.Tx, agentID ulid.ULID, page *models.ULIDCursor) (out *models.TaskPage, err error) {
 	var bucket *bolt.Bucket
 	if bucket = tx.Bucket([]byte(namespace.Tasks)); bucket == nil {
 		return nil, dberr.ErrNotFound
@@ -27,7 +27,7 @@ func listTasks(tx *bolt.Tx, workflowID ulid.ULID, page *models.ULIDCursor) (out 
 			return nil, err
 		}
 
-		if workflowID.Compare(task.WorkflowID) != 0 {
+		if agentID.Compare(task.AgentID) != 0 {
 			continue
 		}
 
@@ -52,14 +52,14 @@ func listTasks(tx *bolt.Tx, workflowID ulid.ULID, page *models.ULIDCursor) (out 
 	return out, nil
 }
 
-func (s *Store) ListTasks(ctx context.Context, workflowID ulid.ULID, cursor *models.ULIDCursor) (out *models.TaskPage, err error) {
+func (s *Store) ListTasks(ctx context.Context, agentID ulid.ULID, cursor *models.ULIDCursor) (out *models.TaskPage, err error) {
 	var tx *Transaction
 	if tx, err = s.BeginTx(false); err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
 
-	if out, err = tx.ListTasks(ctx, workflowID, cursor); err != nil {
+	if out, err = tx.ListTasks(ctx, agentID, cursor); err != nil {
 		return nil, err
 	}
 
