@@ -1,17 +1,52 @@
 package bolt_test
 
-import "testing"
+import (
+	"context"
+	"testing"
 
-func TestListAgents(t *testing.T) {
-	t.Run("ListAgents", func(t *testing.T) {
-		// Test listing agents from the store
+	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
+)
+
+func (s *boltTestSuite) TestListAgents() {
+	// Create some agents in the store
+	agents := []*models.Agent{
+		{
+			BaseModel: models.BaseModel{
+				ID: ulid.Make(),
+			},
+			Name:        "Athena",
+			Description: "Information Retrieval",
+		},
+		{
+			BaseModel: models.BaseModel{
+				ID: ulid.Make(),
+			},
+			Name:        "Apollo",
+			Description: "Task Management",
+		},
+	}
+
+	for _, agent := range agents {
+		err := s.store.CreateAgent(context.Background(), agent)
+		s.NoError(err, "should create agent without error")
+	}
+	defer s.resetStore()
+
+	s.T().Run("ListAgents", func(t *testing.T) {
+		// List all the agents in the store
+		cursor := models.NewULIDCursor(ulid.Null, ulid.Null, 10)
+		result, err := s.store.ListAgents(context.Background(), cursor)
+		require.NoError(t, err, "should list agents without error")
+		require.Len(t, result.Agents, len(agents), "should return correct number of agents")
 	})
 
-	t.Run("BucketNotFound", func(t *testing.T) {
+	s.T().Run("BucketNotFound", func(t *testing.T) {
 		// Test that an error is returned if the agents bucket does not exist
 	})
 
-	t.Run("MultiplePages", func(t *testing.T) {
+	s.T().Run("MultiplePages", func(t *testing.T) {
 		// Test listing agents across multiple pages
 	})
 }
