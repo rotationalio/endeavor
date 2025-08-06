@@ -31,6 +31,7 @@ func NewPageCursor(bucket *bolt.Bucket, page *models.ULIDCursor) *PageCursor {
 		pc.forwards = true
 	case page.EndIndex.IsZero() && !page.StartIndex.IsZero():
 		pc.seek = page.StartIndex[:]
+		pc.forwards = false
 	default:
 		pc.seek = page.EndIndex[:]
 		pc.forwards = true

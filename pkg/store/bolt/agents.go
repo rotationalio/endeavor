@@ -94,8 +94,8 @@ func listAgents(tx *bolt.Tx, prevPage *models.ULIDCursor) (out *models.AgentPage
 
 		agents = append(agents, agent)
 		numObjects++
-		if prevPage != nil && numObjects <= prevPage.PageSize() {
-			continue
+		if prevPage != nil && numObjects >= prevPage.PageSize() {
+			break
 		}
 	}
 
