@@ -12,6 +12,7 @@ type PageCursor struct {
 	page     *models.ULIDCursor
 	key      []byte
 	value    []byte
+	seek     []byte
 	forwards bool
 }
 
@@ -20,33 +21,32 @@ type PageCursor struct {
 // behavior is forwards pagination.
 func NewPageCursor(bucket *bolt.Bucket, page *models.ULIDCursor) *PageCursor {
 	pc := &PageCursor{
-		page: page,
+		page:   page,
+		cursor: bucket.Cursor(),
 	}
 
 	// If no page is provided then iterate over the entire bucket
-	if page == nil {
-		pc.cursor = bucket.Cursor()
+	switch {
+	case page == nil:
 		pc.forwards = true
-		return pc
-	}
-
-	cursor := bucket.Cursor()
-	if !page.EndIndex.IsZero() || page.StartIndex.IsZero() {
-		cursor.Seek(page.EndIndex[:])
+	case page.EndIndex.IsZero() && !page.StartIndex.IsZero():
+		pc.seek = page.StartIndex[:]
+	default:
+		pc.seek = page.EndIndex[:]
 		pc.forwards = true
-	} else {
-		cursor.Seek(page.StartIndex[:])
-		pc.forwards = false
 	}
-	pc.cursor = cursor
 	return pc
 }
 
 // Advance the cursor and return true if there is a next object in the page.
 func (pc *PageCursor) Next() bool {
-	if pc.forwards {
+	switch {
+	case pc.key == nil && pc.seek != nil:
+		// We need to seek to the first object
+		pc.key, pc.value = pc.cursor.Seek(pc.seek)
+	case pc.forwards:
 		pc.key, pc.value = pc.cursor.Next()
-	} else {
+	default:
 		pc.key, pc.value = pc.cursor.Prev()
 	}
 

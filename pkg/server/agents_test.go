@@ -1,14 +1,47 @@
 package server_test
 
-import "testing"
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
+)
 
 func (s *serverTestSuite) TestListAgents() {
+	mock := s.getMockStore()
+	agents := []*models.Agent{
+		{
+			BaseModel: models.BaseModel{
+				ID: ulid.Make(),
+			},
+			Name:        "Athena",
+			Description: "Information Retrieval",
+		},
+		{
+			BaseModel: models.BaseModel{
+				ID: ulid.Make(),
+			},
+			Name:        "Apollo",
+			Description: "Task Management",
+		},
+	}
+
+	for _, agent := range agents {
+		mock.SetAgentFixture(agent)
+	}
+
 	s.T().Run("NoAgents", func(t *testing.T) {
 		// Should return an empty list if no agents exist
 	})
 
 	s.T().Run("MultipleAgents", func(t *testing.T) {
 		// Should return a list of agents
+		result, err := s.client.ListAgents(context.Background(), &api.AgentListQuery{})
+		require.NoError(t, err, "should list agents without error")
+		require.Len(t, result.Agents, len(agents), "should return correct number of agents")
 	})
 
 	s.T().Run("Pagination", func(t *testing.T) {

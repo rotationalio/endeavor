@@ -35,19 +35,20 @@ func NewAgent(a *models.Agent) (*Agent, error) {
 	}, nil
 }
 
-func NewAgentList(page *models.AgentPage) (*AgentList, error) {
-	agentList := &AgentList{
-		Agents: make([]*Agent, len(page.Agents)),
+func NewAgentList(page *models.AgentPage) (out *AgentList, err error) {
+	out = &AgentList{
+		Agents: make([]*Agent, 0, len(page.Agents)),
 	}
 
-	for i, a := range page.Agents {
-		var err error
-		if agentList.Agents[i], err = NewAgent(a); err != nil {
+	for _, a := range page.Agents {
+		var agent *Agent
+		if agent, err = NewAgent(a); err != nil {
 			return nil, err
 		}
+		out.Agents = append(out.Agents, agent)
 	}
 
-	return agentList, nil
+	return out, nil
 }
 
 // Convert the API type to the database model

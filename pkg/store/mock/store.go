@@ -60,6 +60,13 @@ func (s *Store) Reset() {
 // Setters for tests
 //==========================================================
 
+func (s *Store) SetAgentFixture(agent *models.Agent) {
+	if agent.ID.IsZero() {
+		agent.ID = ulid.Make()
+	}
+	s.agents[agent.ID] = agent
+}
+
 func (s *Store) SetDocumentFixture(doc *models.Document) {
 	if doc.ID.IsZero() {
 		doc.ID = ulid.Make()

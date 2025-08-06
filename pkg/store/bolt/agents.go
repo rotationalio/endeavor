@@ -92,12 +92,11 @@ func listAgents(tx *bolt.Tx, prevPage *models.ULIDCursor) (out *models.AgentPage
 			return nil, err
 		}
 
+		agents = append(agents, agent)
 		numObjects++
 		if prevPage != nil && numObjects <= prevPage.PageSize() {
 			continue
 		}
-
-		agents = append(agents, agent)
 	}
 
 	// Create a cursor for the next page
