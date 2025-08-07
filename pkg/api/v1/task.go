@@ -156,15 +156,15 @@ func (t *Task) Validate(create bool) (err error) {
 	}
 
 	// Should have at least one prompt template
-	if len(t.PromptTemplates) == 0 {
-		err = ValidationError(err, MissingField("prompt_templates"))
-	} else {
-		for i, p := range t.PromptTemplates {
-			if verr := p.Validate(create); verr != nil {
-				err = ValidationError(err, IncorrectFieldAtIndex("prompt_templates", i, verr.Error()))
-			}
-		}
-	}
+	/* 	if len(t.PromptTemplates) == 0 {
+	   		err = ValidationError(err, MissingField("prompt_templates"))
+	   	} else {
+	   		for i, p := range t.PromptTemplates {
+	   			if verr := p.Validate(create); verr != nil {
+	   				err = ValidationError(err, IncorrectFieldAtIndex("prompt_templates", i, verr.Error()))
+	   			}
+	   		}
+	   	} */
 
 	// Should have at least one metric
 	if len(t.Metrics) == 0 {

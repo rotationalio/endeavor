@@ -1,4 +1,6 @@
-{{ with .TaskDetail }} {{ $taskID := .ID }}
+{{ with .TaskDetail }} 
+{{ . }}
+{{ $taskID := .ID }}
 <section>
   <div class="card mb-4">
     <div class="card-header">

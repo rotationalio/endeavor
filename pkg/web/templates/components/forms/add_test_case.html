@@ -41,7 +41,7 @@
                       <label for="output" class="form-label fw-semibold">Expected Output
                         <span class="text-danger">*</span>
                       </label>
-                      <textarea id="output" class="form-control" required name="output" placeholder="You may be eligible for up to 12 weeks of unpaid leave under the Family and Medical Leave Act (FMLA)."></textarea>
+                      <textarea id="output" class="form-control" required name="expected_output" placeholder="You may be eligible for up to 12 weeks of unpaid leave under the Family and Medical Leave Act (FMLA)."></textarea>
                     </div>
                     <div class="mb-4">
                       <label for="output_type" class="form-label fw-semibold">Expected Output Type
@@ -50,13 +50,13 @@
                       <select id="output_type" name="output_type" class="form-select select2 repeater-sel" required
                         data-toggle="select2" data-placeholder="Select Expected Output Type">
                         <option value=""></option>
-                        <option value="csv">CSV</option>
-                        <option value="html">HTML</option>
-                        <option value="json">JSON</option>
-                        <option value="markdown">Markdown</option>
-                        <option value="text">Text</option>
-                        <option value="xml">XML</option>
-                        <option value="yaml">YAML</option>
+                        <option value="text/csv">CSV</option>
+                        <option value="text/html">HTML</option>
+                        <option value="application/json">JSON</option>
+                        <option value="text/markdown">Markdown</option>
+                        <option value="text/plain">Text</option>
+                        <option value="application/xml">XML</option>
+                        <option value="text/yaml">YAML</option>
                       </select>
                     </div>
                   </div>

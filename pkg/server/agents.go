@@ -119,10 +119,17 @@ func (s *Server) GetAgent(c *gin.Context) {
 		return
 	}
 
+	modal := c.Query("modal")
+
 	// Fetch the agent from the store
 	if agent, err = s.store.GetAgent(c.Request.Context(), id); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not get agent"))
+		return
+	}
+
+	if modal != "" && modal == "delete" {
+		s.DeleteModalView(c, "agent", agent.Name, "/v1/agents/"+id.String())
 		return
 	}
 
@@ -136,6 +143,7 @@ func (s *Server) GetAgent(c *gin.Context) {
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "partials/agents/detail.html",
+		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
 
@@ -177,17 +185,18 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 		return
 	}
 
+	// Handle HTMX requests
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXAgent) {
+		return
+	}
+
 	if out, err = api.NewAgent(agent); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not process updated agent"))
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "partials/agents/detail.html",
-	})
+	c.JSON(http.StatusOK, out)
 }
 
 func (s *Server) DeleteAgent(c *gin.Context) {
@@ -207,6 +216,11 @@ func (s *Server) DeleteAgent(c *gin.Context) {
 	if err = s.store.DeleteAgent(c.Request.Context(), id); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete agent"))
+		return
+	}
+
+	// Handle HTMX requests
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXAgent) {
 		return
 	}
 
