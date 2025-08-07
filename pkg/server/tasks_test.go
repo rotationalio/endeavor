@@ -102,7 +102,6 @@ func (s *serverTestSuite) TestCreateTask() {
 	}
 
 	s.T().Run("Success", func(t *testing.T) {
-		defer s.resetStore()
 		agentID := ulid.Make()
 
 		// Create a mock agent to associate the task with
@@ -112,6 +111,7 @@ func (s *serverTestSuite) TestCreateTask() {
 				ID: agentID,
 			},
 		})
+		defer mock.Reset()
 
 		rep, err := s.client.CreateTask(ctx, agentID, validTask)
 		require.NoError(t, err, "could not create task")

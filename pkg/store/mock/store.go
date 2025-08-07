@@ -54,6 +54,16 @@ func (s *Store) Close() error {
 
 func (s *Store) Reset() {
 	s.documents = make(map[ulid.ULID]*models.Document)
+	s.agents = make(map[ulid.ULID]*models.Agent)
+	s.workflows = make(map[ulid.ULID]*models.Workflow)
+	s.experiments = make(map[ulid.ULID]*models.Experiment)
+	s.generations = make(map[ulid.ULID]*models.Generation)
+	s.llms = make(map[ulid.ULID]*models.LLM)
+	s.prompts = make(map[ulid.ULID]*models.PromptTemplate)
+	s.tasks = make(map[ulid.ULID]*models.Task)
+	s.testCases = make(map[ulid.ULID]*models.TestCase)
+	s.runs = make(map[ulid.ULID]*models.Run)
+	s.taskTemplates = make(map[ulid.ULID]*models.TaskTemplate)
 }
 
 //==========================================================

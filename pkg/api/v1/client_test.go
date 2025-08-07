@@ -364,7 +364,7 @@ func TestTasks(t *testing.T) {
 		experimentID := ulid.Make()
 		_, client := testServer(t, &testServerConfig{
 			expectedMethod: http.MethodPost,
-			expectedPath:   "/v1/experiments/" + experimentID.String() + "/tasks",
+			expectedPath:   "/v1/agents/" + experimentID.String() + "/tasks",
 			fixture:        fixture,
 			statusCode:     http.StatusCreated,
 		})

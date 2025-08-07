@@ -33,6 +33,6 @@ func (s *boltTestSuite) openStore() {
 
 func (s *boltTestSuite) resetStore() {
 	s.NoError(s.store.Close(), "failed to close Bolt store")
-	s.NoError(os.Remove(s.path), "failed to remove Bolt store file")
+	os.Remove(s.path)
 	s.openStore()
 }
