@@ -90,13 +90,15 @@ func (s *Server) setupRoutes() (err error) {
 		}
 	}
 
-	// TODO: Add swagger routes for API documentation
-
 	// API Routes
 	v1 := s.router.Group("/v1")
 	{
 		// Status/Heartbeat endpoint
 		v1.GET("/status", s.Status)
+
+		// Documentation routes
+		v1.GET("/docs/openapi.:ext", s.OpenAPI())
+		v1.GET("/docs", s.APIDocs)
 
 		// Documents endpoint
 		documents := v1.Group("/documents")

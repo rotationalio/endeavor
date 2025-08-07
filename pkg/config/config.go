@@ -40,7 +40,7 @@ type WebConfig struct {
 	BindAddr    string     `default:":8000" split_words:"true" desc:"the ip address and port to bind the web server on"`
 	Origin      string     `default:"http://localhost:8000" desc:"origin (url) of the web ui for creating endpoints and CORS access"`
 	Auth        AuthConfig `split_words:"true" desc:"configuration for authenticating web UI requests"`
-	DocsName    string     `split_words:"true" desc:"the display name for the API docs server in the Swagger app"`
+	DocsName    string     `split_words:"true" default:"endeavor" desc:"the display name for the API docs server in the Swagger app"`
 }
 
 // AuthConfig specifies the configuration for authenticating web UI requests
