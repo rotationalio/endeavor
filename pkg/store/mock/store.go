@@ -250,11 +250,18 @@ func (s *Store) DeleteWorkflow(ctx context.Context, id ulid.ULID) error {
 }
 
 func (s *Store) CreateTask(ctx context.Context, task *models.Task) error {
+	if task.ID.IsZero() {
+		task.ID = ulid.Make()
+	}
+	s.tasks[task.ID] = task
 	return nil
 }
 
 func (s *Store) GetTask(ctx context.Context, id ulid.ULID) (*models.Task, error) {
-	return nil, nil
+	if task, exists := s.tasks[id]; exists {
+		return task, nil
+	}
+	return nil, errors.ErrNotFound
 }
 
 func (s *Store) ListTasks(ctx context.Context, agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error) {
