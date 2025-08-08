@@ -47,6 +47,10 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "pages/experiments/detail.html", ctx)
 }
 
+func (s *Server) ExperimentsGenerationsPage(c *gin.Context) {
+	c.HTML(http.StatusOK, "pages/experiments/generations.html", scene.New(c))
+}
+
 func (s *Server) TasksDetailPage(c *gin.Context) {
 	var (
 		err    error
