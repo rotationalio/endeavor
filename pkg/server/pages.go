@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -17,7 +18,18 @@ func (s *Server) AgentsPage(c *gin.Context) {
 }
 
 func (s *Server) AgentsDetailPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "pages/agents/detail.html", scene.New(c))
+	var (
+		err     error
+		agentID ulid.ULID
+	)
+
+	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
+		return
+	}
+
+	ctx := scene.New(c)
+	ctx["ID"] = agentID
+	c.HTML(http.StatusOK, "pages/agents/detail.html", ctx)
 }
 
 func (s *Server) ExperimentsPage(c *gin.Context) {
@@ -53,12 +65,12 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 		taskID ulid.ULID
 	)
 
-	if taskID, err = ulid.Parse(c.Param("taskID")); err != nil {
+	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
 		return
 	}
 
 	ctx := scene.New(c)
-	ctx["TaskID"] = taskID
+	ctx["ID"] = taskID
 	c.HTML(http.StatusOK, "pages/tasks/detail.html", ctx)
 }
 
@@ -82,5 +94,20 @@ func (s *Server) TasksPage(c *gin.Context) {
 }
 
 func (s *Server) TaskCreatePage(c *gin.Context) {
-	c.HTML(http.StatusOK, "pages/tasks/create.html", scene.New(c))
+	var (
+		err     error
+		agentID ulid.ULID
+	)
+
+	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
+		return
+	}
+
+	url := fmt.Sprintf("/v1/agents/%s/tasks", agentID)
+
+	ctx := scene.New(c)
+	ctx["ID"] = agentID
+	ctx["TasksURL"] = url
+
+	c.HTML(http.StatusOK, "pages/tasks/create.html", ctx)
 }

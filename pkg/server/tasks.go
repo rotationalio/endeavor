@@ -66,11 +66,18 @@ func (s *Server) ListTasks(c *gin.Context) {
 
 func (s *Server) CreateTask(c *gin.Context) {
 	var (
-		err  error
-		in   *api.Task
-		task *models.Task
-		out  *api.Task
+		err     error
+		in      *api.Task
+		task    *models.Task
+		out     *api.Task
+		agentID ulid.ULID
 	)
+
+	// Parse the agent ID from the URL parameters
+	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("agent not found"))
+		return
+	}
 
 	// Bind the request body to the task model
 	in = &api.Task{}
@@ -93,11 +100,12 @@ func (s *Server) CreateTask(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not convert task data"))
 		return
 	}
+	task.AgentID = agentID
 
 	// Create the task in the store
 	if err = s.store.CreateTask(c.Request.Context(), task); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+			c.JSON(http.StatusNotFound, api.Error("agent not found"))
 			return
 		}
 

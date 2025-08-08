@@ -297,19 +297,19 @@ func (s *APIv1) DeleteExperiment(ctx context.Context, id ulid.ULID) (err error) 
 // Task Methods
 //===========================================================================
 
-const experimentTaskEP = "tasks"
+const agentTaskEP = "tasks"
 const taskEP = "/v1/tasks"
 
 func (s *APIv1) ListTasks(ctx context.Context, experimentID ulid.ULID) (out *TaskList, err error) {
-	endpoint, _ := url.JoinPath(experimentEP, experimentID.String(), experimentTaskEP)
+	endpoint, _ := url.JoinPath(experimentEP, experimentID.String(), agentTaskEP)
 	if err = s.List(ctx, endpoint, nil, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (s *APIv1) CreateTask(ctx context.Context, experimentID ulid.ULID, in *Task) (out *Task, err error) {
-	endpoint, _ := url.JoinPath(experimentEP, experimentID.String(), experimentTaskEP)
+func (s *APIv1) CreateTask(ctx context.Context, agentID ulid.ULID, in *Task) (out *Task, err error) {
+	endpoint, _ := url.JoinPath(agentEP, agentID.String(), agentTaskEP)
 	if err = s.Create(ctx, endpoint, in, &out); err != nil {
 		return nil, err
 	}

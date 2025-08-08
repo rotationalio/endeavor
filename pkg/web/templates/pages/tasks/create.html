@@ -20,7 +20,7 @@ textarea {
 <div>
   <h1 class="h3 mb-3">Create a Task</h1>
 <div>
-  <form id="taskForm" class="needs-validation" hx-post="/v1/tasks" hx-ext="form-json" data-transform-task>
+  <form id="taskForm" class="needs-validation" hx-post="{{ .TasksURL }}" hx-ext="form-json" data-transform-task>
     <ul class="nav">
       <li class="nav-item"><a class="nav-link" href="#step-1"><div class="num">1</div>Define Task</a></li>
       <li class="nav-item"><a class="nav-link" href="#step-2"><div class="num">2</div>Evaluation Metrics</a></li>

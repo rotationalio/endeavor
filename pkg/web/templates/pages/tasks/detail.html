@@ -12,7 +12,7 @@
   <div class="mb-3">
     <h3>Task Detail</h3>
   </div>
-  <div hx-get="/v1/tasks/{{ .TaskID }}" hx-trigger="load, run-created from:body">
+  <div hx-get="/v1/tasks/{{ .ID }}" hx-trigger="load, run-created from:body">
     <div class="d-flex justify-content-center">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Loading...</span>

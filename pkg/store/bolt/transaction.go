@@ -282,7 +282,45 @@ func (t *Transaction) CreateTask(ctx context.Context, in *models.Task) (err erro
 	in.ID = ulid.Make()
 	in.Created = time.Now()
 	in.Modified = in.Created
-	return createTask(t.tx, in)
+
+	if err = createTask(t.tx, in); err != nil {
+		return err
+	}
+
+	// Create any metrics associated with the task
+	var metrics []*models.Metric
+	if metrics, err = in.Metrics(); err != nil {
+		return err
+	}
+
+	for _, metric := range metrics {
+		metric.TaskID = in.ID
+		if err = t.CreateMetric(ctx, metric); err != nil {
+			return err
+		}
+	}
+
+	// Create any test cases associated with the task
+	var testCases []*models.TestCase
+	if testCases, err = in.TestCases(); err != nil {
+		return err
+	}
+
+	for _, testCase := range testCases {
+		testCase.TaskID = in.ID
+		if err = t.CreateTestCase(ctx, testCase); err != nil {
+			return err
+		}
+	}
+
+	// Add a reference to the task in the agent
+	var agent *models.Agent
+	if agent, err = t.GetAgent(ctx, in.AgentID); err != nil {
+		return err
+	}
+	agent.TaskIDs = append(agent.TaskIDs, in.ID)
+
+	return t.UpdateAgent(ctx, agent)
 }
 
 func (t *Transaction) GetTask(ctx context.Context, id ulid.ULID) (out *models.Task, err error) {

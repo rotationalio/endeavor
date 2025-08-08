@@ -54,6 +54,16 @@ func (s *Store) Close() error {
 
 func (s *Store) Reset() {
 	s.documents = make(map[ulid.ULID]*models.Document)
+	s.agents = make(map[ulid.ULID]*models.Agent)
+	s.workflows = make(map[ulid.ULID]*models.Workflow)
+	s.experiments = make(map[ulid.ULID]*models.Experiment)
+	s.generations = make(map[ulid.ULID]*models.Generation)
+	s.llms = make(map[ulid.ULID]*models.LLM)
+	s.prompts = make(map[ulid.ULID]*models.PromptTemplate)
+	s.tasks = make(map[ulid.ULID]*models.Task)
+	s.testCases = make(map[ulid.ULID]*models.TestCase)
+	s.runs = make(map[ulid.ULID]*models.Run)
+	s.taskTemplates = make(map[ulid.ULID]*models.TaskTemplate)
 }
 
 //==========================================================
@@ -250,11 +260,18 @@ func (s *Store) DeleteWorkflow(ctx context.Context, id ulid.ULID) error {
 }
 
 func (s *Store) CreateTask(ctx context.Context, task *models.Task) error {
+	if task.ID.IsZero() {
+		task.ID = ulid.Make()
+	}
+	s.tasks[task.ID] = task
 	return nil
 }
 
 func (s *Store) GetTask(ctx context.Context, id ulid.ULID) (*models.Task, error) {
-	return nil, nil
+	if task, exists := s.tasks[id]; exists {
+		return task, nil
+	}
+	return nil, errors.ErrNotFound
 }
 
 func (s *Store) ListTasks(ctx context.Context, agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error) {

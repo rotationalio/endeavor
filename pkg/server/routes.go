@@ -68,6 +68,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			agents.GET("/", s.AgentsPage)
 			agents.GET("/:id", s.AgentsDetailPage)
+			agents.GET("/:id/tasks/new", s.TaskCreatePage)
 		}
 
 		experiments := ui.Group("/experiments")
@@ -85,7 +86,7 @@ func (s *Server) setupRoutes() (err error) {
 		tasks := ui.Group("/tasks")
 		{
 			tasks.GET("", s.TasksPage)
-			tasks.GET("/new", s.TaskCreatePage)
+			// tasks.GET("/new", s.TaskCreatePage)
 			tasks.GET("/:id", s.TasksDetailPage)
 		}
 	}

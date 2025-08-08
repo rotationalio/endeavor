@@ -32,10 +32,9 @@ func listTasks(tx *bolt.Tx, agentID ulid.ULID, page *models.ULIDCursor) (out *mo
 		}
 
 		numObjects++
-		if page != nil && numObjects <= page.PageSize() {
-			continue
+		if page != nil && numObjects >= page.PageSize() {
+			break
 		}
-
 		tasks = append(tasks, task)
 	}
 
@@ -87,7 +86,7 @@ func (s *Store) CreateTask(ctx context.Context, task *models.Task) (err error) {
 	}
 	defer tx.Rollback()
 
-	if err = createTask(tx.tx, task); err != nil {
+	if err = tx.CreateTask(ctx, task); err != nil {
 		return err
 	}
 
