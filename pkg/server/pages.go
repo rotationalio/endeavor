@@ -65,12 +65,12 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 		taskID ulid.ULID
 	)
 
-	if taskID, err = ulid.Parse(c.Param("taskID")); err != nil {
+	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
 		return
 	}
 
 	ctx := scene.New(c)
-	ctx["TaskID"] = taskID
+	ctx["ID"] = taskID
 	c.HTML(http.StatusOK, "pages/tasks/detail.html", ctx)
 }
 
