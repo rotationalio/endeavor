@@ -33,6 +33,8 @@ func (s *boltTestSuite) openStore() {
 
 func (s *boltTestSuite) resetStore() {
 	s.NoError(s.store.Close(), "failed to close Bolt store")
+
+	// FIXME: Why is this returning an error?
 	os.Remove(s.path)
 	s.openStore()
 }

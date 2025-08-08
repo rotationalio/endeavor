@@ -31,11 +31,11 @@ func listTasks(tx *bolt.Tx, agentID ulid.ULID, page *models.ULIDCursor) (out *mo
 			continue
 		}
 
-		tasks = append(tasks, task)
 		numObjects++
 		if page != nil && numObjects >= page.PageSize() {
 			break
 		}
+		tasks = append(tasks, task)
 	}
 
 	out = &models.TaskPage{
