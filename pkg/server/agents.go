@@ -1,11 +1,13 @@
 package server
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
+	dberr "go.rtnl.ai/endeavor/pkg/store/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -73,6 +75,13 @@ func (s *Server) CreateAgent(c *gin.Context) {
 		return
 	}
 
+	// Validate the create request
+	if err = in.Validate(true); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
 	// Convert the API type to the database model
 	if agent = in.ToModel(); agent == nil {
 		c.JSON(http.StatusBadRequest, api.Error("invalid agent data"))
@@ -115,7 +124,7 @@ func (s *Server) GetAgent(c *gin.Context) {
 	// Parse the agent ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("invalid agent ID"))
+		c.JSON(http.StatusBadRequest, api.Error("agent not found"))
 		return
 	}
 
@@ -171,6 +180,13 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 		return
 	}
 
+	// Validate the agent update
+	if err = in.Validate(false); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
 	// Convert the API type to the database model
 	if agent = in.ToModel(); agent == nil {
 		c.JSON(http.StatusBadRequest, api.Error("invalid agent data"))
@@ -208,12 +224,17 @@ func (s *Server) DeleteAgent(c *gin.Context) {
 	// Parse the agent ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("invalid agent ID"))
+		c.JSON(http.StatusBadRequest, api.Error("agent not found"))
 		return
 	}
 
 	// Delete the agent from the store
 	if err = s.store.DeleteAgent(c.Request.Context(), id); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("agent not found"))
+			return
+		}
+
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete agent"))
 		return

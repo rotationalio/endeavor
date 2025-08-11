@@ -40,6 +40,10 @@ func NewAgentList(page *models.AgentPage) (out *AgentList, err error) {
 		Agents: make([]*Agent, 0, len(page.Agents)),
 	}
 
+	if out.Page, err = NewPage(page.Page, len(page.Agents)); err != nil {
+		return nil, err
+	}
+
 	for _, a := range page.Agents {
 		var agent *Agent
 		if agent, err = NewAgent(a); err != nil {
