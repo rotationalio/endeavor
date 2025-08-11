@@ -451,7 +451,7 @@
       "put": {
         "summary": "Update Task",
         "description": "Update a task by its ID",
-        "operationId": "post-v1-tasks-taskID",
+        "operationId": "put-v1-tasks-taskID",
         "parameters": [
           {
             "name": "taskID",

@@ -168,7 +168,7 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 	// Parse the agent ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("invalid agent ID"))
+		c.JSON(http.StatusBadRequest, api.Error("agent not found"))
 		return
 	}
 
