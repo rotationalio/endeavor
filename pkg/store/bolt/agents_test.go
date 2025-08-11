@@ -48,6 +48,28 @@ func (s *boltTestSuite) TestListAgents() {
 
 	s.T().Run("MultiplePages", func(t *testing.T) {
 		// Test listing agents across multiple pages
+		cursor := models.NewULIDCursor(ulid.Null, ulid.Null, 1)
+		result, err := s.store.ListAgents(context.Background(), cursor)
+		require.NoError(t, err, "should list agents without error")
+		require.Len(t, result.Agents, 1, "should return one agent per page")
+		require.Equal(t, agents[0].ID, result.Agents[0].ID, "should return the first agent on the first page")
+		require.NotEmpty(t, result.Page.NextPage, "should have a next page cursor")
+
+		// Fetch the next page
+		cursor = result.Page.NextPage
+		result, err = s.store.ListAgents(context.Background(), cursor)
+		require.NoError(t, err, "should list page 2 without error")
+		require.Len(t, result.Agents, 1, "should return one agent on the second page")
+		require.Equal(t, agents[1].ID, result.Agents[0].ID, "should return the second agent on the second page")
+		require.Empty(t, result.Page.NextPage, "should not have a next page cursor on the last page")
+
+		// Fetch the previous page
+		cursor = result.Page.PrevPage
+		result, err = s.store.ListAgents(context.Background(), cursor)
+		require.NoError(t, err, "should list previous page without error")
+		require.Len(t, result.Agents, 1, "should return one agent on the previous page")
+		require.Equal(t, agents[0].ID, result.Agents[0].ID, "should return the first agent on the previous page")
+		require.NotEmpty(t, result.Page.NextPage, "should have a next page cursor")
 	})
 }
 
