@@ -475,7 +475,7 @@ paths:
                   type: string
                 model_id:
                   type: string
-                prompt_tempate_id:
+                prompt_template_id:
                   type: string
                 status:
                   type: string
