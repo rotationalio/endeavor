@@ -168,7 +168,7 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 	// Parse the agent ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("invalid agent ID"))
+		c.JSON(http.StatusBadRequest, api.Error("agent not found"))
 		return
 	}
 
@@ -177,6 +177,13 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 	if err = c.BindJSON(in); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("could not parse agent data"))
+		return
+	}
+
+	// ID in the request must match the URL parameter
+	if err = checkULIDMatch(in.ID, id); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error(err))
 		return
 	}
 
@@ -192,7 +199,6 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, api.Error("invalid agent data"))
 		return
 	}
-	agent.ID = id
 
 	// Update the agent in the store
 	if err = s.store.UpdateAgent(c.Request.Context(), agent); err != nil {

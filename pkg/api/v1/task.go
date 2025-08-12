@@ -115,6 +115,17 @@ func (t *Task) Validate(create bool) (err error) {
 		if !t.ID.IsZero() {
 			err = ValidationError(err, ReadOnlyField("id"))
 		}
+
+		// Should have at least one metric
+		if len(t.Metrics) == 0 {
+			err = ValidationError(err, MissingField("metrics"))
+		} else {
+			for i, m := range t.Metrics {
+				if verr := m.Validate(create); verr != nil {
+					err = ValidationError(err, IncorrectFieldAtIndex("metrics", i, verr.Error()))
+				}
+			}
+		}
 	}
 
 	if t.Name == "" {
@@ -123,17 +134,6 @@ func (t *Task) Validate(create bool) (err error) {
 
 	if t.Description == "" {
 		err = ValidationError(err, MissingField("description"))
-	}
-
-	// Should have at least one metric
-	if len(t.Metrics) == 0 {
-		err = ValidationError(err, MissingField("metrics"))
-	} else {
-		for i, m := range t.Metrics {
-			if verr := m.Validate(create); verr != nil {
-				err = ValidationError(err, IncorrectFieldAtIndex("metrics", i, verr.Error()))
-			}
-		}
 	}
 
 	return err

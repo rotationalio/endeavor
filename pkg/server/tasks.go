@@ -24,9 +24,9 @@ func (s *Server) ListTasks(c *gin.Context) {
 		cursor  *models.ULIDCursor
 	)
 
-	// Parse the experiment ID from the URL parameters
+	// Parse the agent ID from the URL parameters
 	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+		c.JSON(http.StatusNotFound, api.Error("agent not found"))
 		return
 	}
 
@@ -274,5 +274,5 @@ func (s *Server) DeleteTask(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, api.Reply{Success: true})
+	c.Status(http.StatusNoContent)
 }

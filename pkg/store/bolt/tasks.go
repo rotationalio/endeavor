@@ -32,7 +32,7 @@ func listTasks(tx *bolt.Tx, agentID ulid.ULID, page *models.ULIDCursor) (out *mo
 		}
 
 		numObjects++
-		if page != nil && numObjects >= page.PageSize() {
+		if page != nil && numObjects >= page.PageSize()+1 {
 			break
 		}
 		tasks = append(tasks, task)

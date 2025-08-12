@@ -329,6 +329,12 @@ func (t *Transaction) GetTask(ctx context.Context, id ulid.ULID) (out *models.Ta
 
 func (t *Transaction) UpdateTask(ctx context.Context, in *models.Task) (err error) {
 	in.Modified = time.Now()
+
+	// Ensure that the task exists before updating
+	if _, err = t.GetTask(ctx, in.ID); err != nil {
+		return err
+	}
+
 	return updateTask(t.tx, in)
 }
 
