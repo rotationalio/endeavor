@@ -366,7 +366,7 @@ func (s *Store) DeleteGeneration(ctx context.Context, id ulid.ULID) error {
 	return nil
 }
 
-func (s *Store) CreateModel(ctx context.Context, model *models.LLM) error {
+func (s *Store) CreateLLM(ctx context.Context, model *models.LLM) error {
 	if model.ID.IsZero() {
 		model.ID = ulid.Make()
 	}
@@ -374,22 +374,22 @@ func (s *Store) CreateModel(ctx context.Context, model *models.LLM) error {
 	return nil
 }
 
-func (s *Store) GetModel(ctx context.Context, id ulid.ULID) (*models.LLM, error) {
+func (s *Store) GetLLM(ctx context.Context, id ulid.ULID) (*models.LLM, error) {
 	if llm, exists := s.llms[id]; exists {
 		return llm, nil
 	}
 	return nil, errors.ErrNotFound
 }
 
-func (s *Store) ListModels(ctx context.Context, page *models.ULIDCursor) (*models.ModelPage, error) {
+func (s *Store) ListLLMs(ctx context.Context, page *models.ULIDCursor) (*models.LLMPage, error) {
 	return nil, nil
 }
 
-func (s *Store) UpdateModel(ctx context.Context, model *models.LLM) error {
+func (s *Store) UpdateLLM(ctx context.Context, model *models.LLM) error {
 	return nil
 }
 
-func (s *Store) DeleteModel(ctx context.Context, id ulid.ULID) error {
+func (s *Store) DeleteLLM(ctx context.Context, id ulid.ULID) error {
 	return nil
 }
 

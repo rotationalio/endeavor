@@ -20,8 +20,8 @@ type Experiment struct {
 	NumCompleted     int                   `json:"num_completed"`
 	NumFailed        int                   `json:"num_failed"`
 	NumResults       int                   `json:"num_results"`
-	Created          time.Time             `json:"created,omitempty"`
-	Modified         time.Time             `json:"modified,omitempty"`
+	Created          time.Time             `json:"created"`
+	Modified         time.Time             `json:"modified"`
 }
 
 type ExperimentListQuery struct {
@@ -39,6 +39,7 @@ func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 		ID:               e.ID,
 		Name:             e.Name,
 		Status:           e.Status,
+		ModelID:          e.ModelID,
 		PromptTemplateID: e.PromptTemplateID,
 		ModelParams:      e.ModelParams,
 		NumActive:        e.NumActive(),
@@ -65,6 +66,7 @@ func NewExperimentList(page *models.ExperimentPage) (out *ExperimentList, err er
 		out.Experiments = append(out.Experiments, &Experiment{
 			ID:               e.ID,
 			Name:             e.Name,
+			ModelID:          e.ModelID,
 			PromptTemplateID: e.PromptTemplateID,
 			ModelParams:      e.ModelParams,
 			Status:           e.Status,
@@ -88,8 +90,11 @@ func (e *Experiment) Model() (model *models.Experiment, err error) {
 			Created:  e.Created,
 			Modified: e.Modified,
 		},
-		Name:   e.Name,
-		Status: e.Status,
+		Name:             e.Name,
+		ModelID:          e.ModelID,
+		PromptTemplateID: e.PromptTemplateID,
+		ModelParams:      e.ModelParams,
+		Status:           e.Status,
 	}
 
 	return model, nil

@@ -108,14 +108,14 @@ func (s *Server) setupRoutes() (err error) {
 			documents.GET("/:id", s.GetDocument)
 		}
 
-		// Models endpoint
-		models := v1.Group("/models")
+		// LLMs endpoint
+		llms := v1.Group("/llms")
 		{
-			models.GET("/", s.ListModels)
-			models.POST("/", s.CreateModel)
-			models.GET("/:id", s.GetModel)
-			models.PUT("/:id", s.UpdateModel)
-			models.DELETE("/:id", s.DeleteModel)
+			llms.GET("/", s.ListLLMs)
+			llms.POST("/", s.CreateLLM)
+			llms.GET("/:id", s.GetLLM)
+			llms.PUT("/:id", s.UpdateLLM)
+			llms.DELETE("/:id", s.DeleteLLM)
 		}
 
 		// Agents endpoint

@@ -102,19 +102,18 @@ func listExperiments(tx *bolt.Tx, taskID ulid.ULID, page *models.ULIDCursor) (ou
 		}
 
 		numObjects++
-		if page != nil && numObjects <= page.PageSize() {
-			continue
+		if page != nil && numObjects >= page.PageSize()+1 {
+			break
 		}
-
 		experiments = append(experiments, experiment)
 	}
 
 	out = &models.ExperimentPage{
 		Experiments: experiments,
 	}
-	if cursor != nil {
-		if len(out.Experiments) > 0 {
-			out.Page = models.NewPage(page, out.Experiments[0].ID, out.Experiments[len(out.Experiments)-1].ID, numObjects)
+	if page != nil {
+		if len(experiments) > 0 {
+			out.Page = models.NewPage(page, experiments[0].ID, experiments[len(experiments)-1].ID, numObjects)
 		} else {
 			out.Page = models.NewPage(page, ulid.Null, ulid.Null, numObjects)
 		}

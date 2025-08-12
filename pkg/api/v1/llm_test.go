@@ -8,7 +8,7 @@ import (
 
 func TestValidateModel(t *testing.T) {
 	t.Run("Valid", func(t *testing.T) {
-		req := &Model{
+		req := &LLM{
 			Name:        "Valid Model",
 			Description: "This is a valid model description.",
 			Provider:    "Example Provider",
@@ -19,7 +19,7 @@ func TestValidateModel(t *testing.T) {
 	})
 
 	t.Run("MissingProvider", func(t *testing.T) {
-		req := &Model{
+		req := &LLM{
 			Name:        "Invalid Model",
 			Description: "This model has an invalid endpoint.",
 		}
