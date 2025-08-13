@@ -20,11 +20,11 @@ func TestBolt(t *testing.T) {
 }
 
 func (s *boltTestSuite) SetupSuite() {
+	s.path = s.T().TempDir() + "/endeavor.db"
 	s.openStore()
 }
 
 func (s *boltTestSuite) openStore() {
-	s.path = s.T().TempDir() + "/endeavor.db"
 	dsn, err := dsn.Parse("bolt:///" + s.path)
 	s.NoError(err, "should parse Bolt DSN")
 	s.store, err = bolt.Open(dsn)
@@ -33,8 +33,6 @@ func (s *boltTestSuite) openStore() {
 
 func (s *boltTestSuite) resetStore() {
 	s.NoError(s.store.Close(), "failed to close Bolt store")
-
-	// FIXME: Why is this returning an error?
-	os.Remove(s.path)
+	s.NoError(os.Remove(s.path))
 	s.openStore()
 }
