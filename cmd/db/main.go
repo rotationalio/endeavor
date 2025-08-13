@@ -92,7 +92,7 @@ func createDocument(ctx context.Context, tx txn.Txn, path string) (err error) {
 }
 
 func createModel(ctx context.Context, tx txn.Txn, data []byte) (err error) {
-	model := &api.Model{}
+	model := &api.LLM{}
 	if err = json.Unmarshal(data, model); err != nil {
 		return fmt.Errorf("error parsing model: %v", err)
 	}
@@ -101,7 +101,7 @@ func createModel(ctx context.Context, tx txn.Txn, data []byte) (err error) {
 		return fmt.Errorf("invalid model: %v", err)
 	}
 
-	if err = tx.CreateModel(ctx, model.Model()); err != nil {
+	if err = tx.CreateLLM(ctx, model.Model()); err != nil {
 		return fmt.Errorf("error creating model: %v", err)
 	}
 

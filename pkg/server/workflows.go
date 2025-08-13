@@ -182,5 +182,5 @@ func (s *Server) DeleteWorkflow(c *gin.Context) {
 		return
 	}
 
-	c.Status(http.StatusNoContent)
+	c.JSON(http.StatusNoContent, nil)
 }

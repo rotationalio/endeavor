@@ -303,10 +303,5 @@ func (s *Server) DeleteExperiment(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		HTMLData: scene.Scene{"ExperimentID": id.String()},
-		JSONData: api.Reply{Success: true},
-		HTMLName: "partials/experiments/delete.html",
-	})
+	c.JSON(http.StatusNoContent, nil)
 }

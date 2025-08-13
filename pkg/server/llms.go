@@ -14,17 +14,17 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-func (s *Server) ListModels(c *gin.Context) {
+func (s *Server) ListLLMs(c *gin.Context) {
 	var (
 		err    error
-		in     *api.ModelListQuery
+		in     *api.LLMListQuery
 		cursor *models.ULIDCursor
-		page   *models.ModelPage
-		out    *api.ModelList
+		page   *models.LLMPage
+		out    *api.LLMList
 	)
 
 	// Parse the URL parameters from the input request
-	in = &api.ModelListQuery{}
+	in = &api.LLMListQuery{}
 	if err = c.BindQuery(in); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("could not parse model list query"))
@@ -38,14 +38,14 @@ func (s *Server) ListModels(c *gin.Context) {
 	}
 
 	// Fetch the list of models from the store
-	if page, err = s.store.ListModels(c.Request.Context(), cursor); err != nil {
+	if page, err = s.store.ListLLMs(c.Request.Context(), cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list models"))
 		return
 	}
 
 	// Convert the model page to an API response
-	if out, err = api.NewModelList(page); err != nil {
+	if out, err = api.NewLLMList(page); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not process model list request"))
 		return
@@ -59,15 +59,15 @@ func (s *Server) ListModels(c *gin.Context) {
 	})
 }
 
-func (s *Server) CreateModel(c *gin.Context) {
+func (s *Server) CreateLLM(c *gin.Context) {
 	var (
 		err   error
-		in    *api.Model
+		in    *api.LLM
 		model *models.LLM
 	)
 
 	// Bind the request body to the model
-	in = &api.Model{}
+	in = &api.LLM{}
 	if err = c.BindJSON(in); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("could not parse model data"))
@@ -83,7 +83,7 @@ func (s *Server) CreateModel(c *gin.Context) {
 
 	// Create the model in the store
 	model = in.Model()
-	if err = s.store.CreateModel(c.Request.Context(), model); err != nil {
+	if err = s.store.CreateLLM(c.Request.Context(), model); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create model"))
 		return
@@ -94,15 +94,15 @@ func (s *Server) CreateModel(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, api.NewModel(model))
+	c.JSON(http.StatusCreated, api.NewLLM(model))
 }
 
-func (s *Server) GetModel(c *gin.Context) {
+func (s *Server) GetLLM(c *gin.Context) {
 	var (
 		err   error
 		id    ulid.ULID
 		model *models.LLM
-		out   *api.Model
+		out   *api.LLM
 	)
 
 	// Parse the model ID from the URL parameters
@@ -112,7 +112,7 @@ func (s *Server) GetModel(c *gin.Context) {
 	}
 
 	// Fetch the model from the store
-	if model, err = s.store.GetModel(c.Request.Context(), id); err != nil {
+	if model, err = s.store.GetLLM(c.Request.Context(), id); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("model not found"))
 			return
@@ -122,7 +122,7 @@ func (s *Server) GetModel(c *gin.Context) {
 		return
 	}
 
-	out = api.NewModel(model)
+	out = api.NewLLM(model)
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
@@ -131,11 +131,11 @@ func (s *Server) GetModel(c *gin.Context) {
 	})
 }
 
-func (s *Server) UpdateModel(c *gin.Context) {
+func (s *Server) UpdateLLM(c *gin.Context) {
 	var (
 		err   error
 		id    ulid.ULID
-		in    *api.Model
+		in    *api.LLM
 		model *models.LLM
 	)
 
@@ -146,7 +146,7 @@ func (s *Server) UpdateModel(c *gin.Context) {
 	}
 
 	// Bind the request body to the model input
-	in = &api.Model{}
+	in = &api.LLM{}
 	if err = c.BindJSON(in); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("could not parse model data"))
@@ -169,7 +169,7 @@ func (s *Server) UpdateModel(c *gin.Context) {
 
 	// Update the model in the store
 	model = in.Model()
-	if err = s.store.UpdateModel(c.Request.Context(), model); err != nil {
+	if err = s.store.UpdateLLM(c.Request.Context(), model); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("model not found"))
 			return
@@ -185,10 +185,10 @@ func (s *Server) UpdateModel(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, api.NewModel(model))
+	c.JSON(http.StatusOK, api.NewLLM(model))
 }
 
-func (s *Server) DeleteModel(c *gin.Context) {
+func (s *Server) DeleteLLM(c *gin.Context) {
 	var (
 		err error
 		id  ulid.ULID
@@ -201,7 +201,7 @@ func (s *Server) DeleteModel(c *gin.Context) {
 	}
 
 	// Delete the model from the store
-	if err = s.store.DeleteModel(c.Request.Context(), id); err != nil {
+	if err = s.store.DeleteLLM(c.Request.Context(), id); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("model not found"))
 			return

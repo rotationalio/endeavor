@@ -10,7 +10,7 @@ import (
 // Txn is an interface that allows multiple operations to be performed inside of a single
 // transaction.
 type Txn interface {
-	ModelTxn
+	LLMTxn
 	DocumentTxn
 	AgentTxn
 	WorkflowTxn
@@ -26,12 +26,12 @@ type Txn interface {
 	Rollback() error
 }
 
-type ModelTxn interface {
-	CreateModel(ctx context.Context, model *models.LLM) error
-	GetModel(ctx context.Context, id ulid.ULID) (*models.LLM, error)
-	ListModels(ctx context.Context, page *models.ULIDCursor) (*models.ModelPage, error)
-	UpdateModel(ctx context.Context, model *models.LLM) error
-	DeleteModel(ctx context.Context, id ulid.ULID) error
+type LLMTxn interface {
+	CreateLLM(ctx context.Context, model *models.LLM) error
+	GetLLM(ctx context.Context, id ulid.ULID) (*models.LLM, error)
+	ListLLMs(ctx context.Context, page *models.ULIDCursor) (*models.LLMPage, error)
+	UpdateLLM(ctx context.Context, model *models.LLM) error
+	DeleteLLM(ctx context.Context, id ulid.ULID) error
 }
 
 // DocumentTxn allows for multiple document operations to be performed inside of a

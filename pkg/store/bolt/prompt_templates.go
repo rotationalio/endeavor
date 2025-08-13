@@ -35,8 +35,8 @@ func listPromptTemplates(tx *bolt.Tx, taskID ulid.ULID, page *models.ULIDCursor)
 		}
 
 		numObjects++
-		if page != nil && numObjects <= page.PageSize() {
-			continue
+		if page != nil && numObjects >= page.PageSize()+1 {
+			break
 		}
 
 		out.PromptTemplates = append(out.PromptTemplates, template)

@@ -553,6 +553,577 @@
           }
         ]
       }
+    },
+    "/v1/tasks/{taskID}/experiments": {
+      "get": {
+        "summary": "List Experiments",
+        "description": "List experiments in the task",
+        "operationId": "get-v1-tasks-taskID-experiments",
+        "parameters": [
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "page size for pagination",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "next_page_token",
+            "in": "query",
+            "description": "next page token for pagination",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "page": {
+                      "$ref": "#/components/schemas/PageInfo"
+                    },
+                    "experiments": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Experiment"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity (WebDAV)"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create Experiment",
+        "description": "Create a new experiment for a task",
+        "operationId": "post-v1-tasks-taskID-experiments",
+        "parameters": [
+          {
+            "name": "taskID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "model_id": {
+                    "type": "string"
+                  },
+                  "prompt_template_id": {
+                    "type": "string"
+                  },
+                  "model_params": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Experiment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Unprocessable Entity (WebDAV)"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      }
+    },
+    "/v1/experiments/{experimentID}": {
+      "get": {
+        "summary": "Get Experiment",
+        "description": "Get an Experiment from its ID",
+        "operationId": "get-v1-experiments-experimentID",
+        "parameters": [
+          {
+            "name": "experimentID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Experiment"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      },
+      "put": {
+        "summary": "Update Experiment",
+        "description": "Update an experiment by its ID",
+        "operationId": "put-v1-experiments-experimentID",
+        "parameters": [
+          {
+            "name": "experimentID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "model_id": {
+                    "type": "string"
+                  },
+                  "prompt_template_id": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "model_params": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity (WebDAV)"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Delete Experiment",
+        "description": "Delete an experiment by its ID",
+        "operationId": "delete-v1-experiments-experimentID",
+        "parameters": [
+          {
+            "name": "experimentID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      }
+    },
+    "/v1/llms": {
+      "get": {
+        "summary": "List LLMs",
+        "description": "List available LLMs",
+        "operationId": "get-v1-llms",
+        "parameters": [
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "page size for pagination",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "next_page_token",
+            "in": "query",
+            "description": "next page token for pagination",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "page": {
+                      "$ref": "#/components/schemas/PageInfo"
+                    },
+                    "models": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LLM"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "422": {
+            "description": "Unprocessable Entity (WebDAV)"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create LLM",
+        "description": "Create an LLM",
+        "operationId": "post-v1-llms",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "provider": {
+                    "type": "string"
+                  },
+                  "author": {
+                    "type": "string"
+                  },
+                  "date_published": {
+                    "type": "string"
+                  },
+                  "license_terms": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  },
+                  "endpoint": {
+                    "type": "string"
+                  },
+                  "num_parameters": {
+                    "type": "string"
+                  },
+                  "vocab_size": {
+                    "type": "string"
+                  },
+                  "context_size": {
+                    "type": "string"
+                  },
+                  "input_cost": {
+                    "type": "number",
+                    "format": "float"
+                  },
+                  "output_cost": {
+                    "type": "number",
+                    "format": "float"
+                  },
+                  "tokens_per_minute": {
+                    "type": "integer"
+                  },
+                  "requests_per_minute": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "slug"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "422": {
+            "description": "Unprocessable Entity (WebDAV)"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      }
+    },
+    "/v1/tasks/{taskID}/prompts": {
+      "get": {
+        "summary": "List Prompt Templates",
+        "description": "List prompt templates for a task",
+        "operationId": "get-v1-tasks-taskID-prompts",
+        "parameters": [
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "page size for pagination",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "next_page_token",
+            "in": "query",
+            "description": "next page token for pagination",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "page": {
+                      "$ref": "#/components/schemas/PageInfo"
+                    },
+                    "prompt_templates": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PromptTemplate"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity (WebDAV)"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create prompt template",
+        "description": "Create a new prompt template for a task",
+        "operationId": "post-v1-tasks-taskID-prompts",
+        "parameters": [
+          {
+            "name": "taskID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "messages": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/MessageTemplate"
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "messages"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptTemplate"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity (WebDAV)"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -699,6 +1270,165 @@
         "required": [
           "name",
           "description",
+          "type"
+        ]
+      },
+      "Experiment": {
+        "type": "object",
+        "title": "Experiment",
+        "description": "An experiment is a single configuration used to test if a task can be automated. It is associated with a specific prompt, LLM, and LLM parameters.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "model_id": {
+            "type": "string"
+          },
+          "prompt_template_id": {
+            "type": "string"
+          },
+          "model_params": {
+            "type": "object"
+          },
+          "num_active": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "num_completed": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "num_failed": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "num_results": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "name",
+          "model_id",
+          "prompt_template_id"
+        ]
+      },
+      "LLM": {
+        "type": "object",
+        "title": "LLM",
+        "description": "LLMs are used to automate tasks, usually hosted by an external provider.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "date_published": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "license_terms": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "endpoint": {
+            "type": "string"
+          },
+          "num_parameters": {
+            "type": "string"
+          },
+          "vocab_size": {
+            "type": "string"
+          },
+          "context_size": {
+            "type": "string"
+          },
+          "input_cost": {
+            "type": "number",
+            "format": "float"
+          },
+          "output_cost": {
+            "type": "number",
+            "format": "float"
+          },
+          "tokens_per_minute": {
+            "type": "integer"
+          },
+          "requests_per_minute": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slug"
+        ]
+      },
+      "PromptTemplate": {
+        "type": "object",
+        "title": "PromptTemplate",
+        "description": "A prompt template is a string template for an LLM prompt. Prompt templates can be rendered into the actual prompts given a test case.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageTemplate"
+            }
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "MessageTemplate": {
+        "type": "object",
+        "title": "MessageTemplate",
+        "description": "A message template represents a single templated message in a conversation-style LLM prompt. This makes it possible to use different templates for the system prompt and the user prompt.",
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "content",
           "type"
         ]
       }

@@ -58,31 +58,31 @@ func (t *Transaction) Close() error {
 }
 
 //============================================================================
-// Model methods
+// LLM methods
 //============================================================================
 
-func (t *Transaction) ListModels(ctx context.Context, page *models.ULIDCursor) (out *models.ModelPage, err error) {
-	return listModels(t.tx, page)
+func (t *Transaction) ListLLMs(ctx context.Context, page *models.ULIDCursor) (out *models.LLMPage, err error) {
+	return listLLMs(t.tx, page)
 }
 
-func (t *Transaction) CreateModel(ctx context.Context, model *models.LLM) error {
+func (t *Transaction) CreateLLM(ctx context.Context, model *models.LLM) error {
 	model.ID = ulid.Make()
 	model.Created = time.Now()
 	model.Modified = model.Created
-	return createModel(t.tx, model)
+	return createLLM(t.tx, model)
 }
 
-func (t *Transaction) GetModel(ctx context.Context, id ulid.ULID) (*models.LLM, error) {
-	return getModel(t.tx, id)
+func (t *Transaction) GetLLM(ctx context.Context, id ulid.ULID) (*models.LLM, error) {
+	return getLLM(t.tx, id)
 }
 
-func (t *Transaction) UpdateModel(ctx context.Context, model *models.LLM) error {
+func (t *Transaction) UpdateLLM(ctx context.Context, model *models.LLM) error {
 	model.Modified = time.Now()
-	return updateModel(t.tx, model)
+	return updateLLM(t.tx, model)
 }
 
-func (t *Transaction) DeleteModel(ctx context.Context, id ulid.ULID) error {
-	return deleteModel(t.tx, id)
+func (t *Transaction) DeleteLLM(ctx context.Context, id ulid.ULID) error {
+	return deleteLLM(t.tx, id)
 }
 
 //============================================================================

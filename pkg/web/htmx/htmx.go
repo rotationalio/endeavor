@@ -76,7 +76,7 @@ const HXTrigger = "HX-Trigger" // the id of the triggered element if it exists i
 func Redirect(c *gin.Context, code int, location string) {
 	if IsHTMXRequest(c) {
 		c.Header(HXRedirect, location)
-		c.Status(http.StatusNoContent)
+		c.JSON(http.StatusNoContent, nil)
 		return
 	}
 
@@ -92,7 +92,7 @@ func IsHTMXRequest(c *gin.Context) bool {
 func Trigger(c *gin.Context, event string) bool {
 	if IsHTMXRequest(c) {
 		c.Header(HXTrigger, event)
-		c.Status(http.StatusNoContent)
+		c.JSON(http.StatusNoContent, nil)
 		return true
 	}
 	return false
