@@ -150,7 +150,7 @@ func (s *serverTestSuite) TestCreateTestCase() {
 		request := &api.TestCase{
 			InputContext:   "{\"input1\": \"value1\", \"input2\": \"value2\"}",
 			ExpectedOutput: "expected output",
-			OutputType:     enum.OutputTypeText.String(),
+			OutputType:     enum.MimeTypeTextPlain,
 		}
 
 		rep, err := s.client.CreateTestCase(ctx, ulid.Make(), request)
@@ -178,7 +178,7 @@ func (s *serverTestSuite) TestCreateTestCase() {
 		defer s.resetStore()
 		request := &api.TestCase{
 			InputContext: "{\"input1\": \"value1\", \"input2\": \"value2\"}",
-			OutputType:   enum.OutputTypeText.String(),
+			OutputType:   enum.MimeTypeTextPlain,
 		}
 
 		_, err := s.client.CreateTestCase(ctx, ulid.Make(), request)
@@ -255,7 +255,7 @@ func (s *serverTestSuite) TestUpdateTestCase() {
 	update := &api.TestCase{
 		InputContext:   "{\"input1\": \"updated value1\", \"input2\": \"updated value2\"}",
 		ExpectedOutput: "updated output",
-		OutputType:     enum.OutputTypeText.String(),
+		OutputType:     enum.MimeTypeTextPlain,
 	}
 
 	s.T().Run("Success", func(t *testing.T) {
@@ -305,7 +305,7 @@ func (s *serverTestSuite) TestUpdateTestCase() {
 		_, err := s.client.UpdateTestCase(ctx, &api.TestCase{
 			ID:           ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
 			InputContext: "{\"input1\": \"value1\", \"input2\": \"value2\"}",
-			OutputType:   enum.OutputTypeText.String(),
+			OutputType:   enum.MimeTypeApplicationJSON,
 		})
 		require.Error(t, err, "expected error when updating test case without output")
 		CheckStatusCode(t, err, http.StatusUnprocessableEntity)

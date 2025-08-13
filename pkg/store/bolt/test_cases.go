@@ -101,8 +101,8 @@ func listTestCases(tx *bolt.Tx, taskID ulid.ULID, page *models.ULIDCursor) (out 
 		}
 
 		numObjects++
-		if page != nil && numObjects <= page.PageSize() {
-			continue
+		if page != nil && numObjects >= page.PageSize()+1 {
+			break
 		}
 
 		testCases = append(testCases, testcase)

@@ -77,9 +77,6 @@ func (s *Server) createTaskRun(ctx context.Context, tx txn.Txn, taskID ulid.ULID
 	// Retrieve the task to create the run for
 	var task *models.Task
 	if task, err = tx.GetTask(ctx, taskID); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
-			return ErrNotFound
-		}
 		return err
 	}
 
@@ -87,9 +84,6 @@ func (s *Server) createTaskRun(ctx context.Context, tx txn.Txn, taskID ulid.ULID
 	for _, experimentID := range task.ExperimentIDs {
 		var experiment *models.Experiment
 		if experiment, err = tx.GetExperiment(ctx, experimentID); err != nil {
-			if errors.Is(err, dberr.ErrNotFound) {
-				return ErrNotFound
-			}
 			return err
 		}
 
