@@ -1050,6 +1050,7 @@ paths:
         - url: 'http://localhost:8000'
     delete:
       summary: Delete Prompt Template
+      description: Delete a prompt template by its ID
       operationId: delete-v1-prompts-promptID
       parameters:
         - name: promptID
