@@ -9,12 +9,12 @@ import (
 )
 
 type TestCase struct {
-	ID             ulid.ULID `json:"id,omitempty"`
-	InputContext   string    `json:"input_context"`
-	ExpectedOutput string    `json:"expected_output"`
-	OutputType     string    `json:"output_type"`
-	Created        time.Time `json:"created,omitempty"`
-	Modified       time.Time `json:"modified,omitempty"`
+	ID             ulid.ULID     `json:"id,omitempty"`
+	InputContext   string        `json:"input_context"`
+	ExpectedOutput string        `json:"expected_output"`
+	OutputType     enum.MimeType `json:"output_type"`
+	Created        time.Time     `json:"created"`
+	Modified       time.Time     `json:"modified"`
 }
 
 type TestCaseList struct {
@@ -30,7 +30,7 @@ func NewTestCase(t *models.TestCase) (testCase *TestCase, err error) {
 	testCase = &TestCase{
 		ID:             t.ID,
 		ExpectedOutput: t.ExpectedOutput,
-		OutputType:     t.OutputType.String(),
+		OutputType:     t.OutputType,
 		Created:        t.Created,
 		Modified:       t.Modified,
 	}
@@ -100,12 +100,8 @@ func (t *TestCase) Validate(create bool) (err error) {
 		err = ValidationError(err, MissingField("expected_output"))
 	}
 
-	if t.OutputType == "" {
+	if t.OutputType == enum.MimeTypeUnknown {
 		err = ValidationError(err, MissingField("output_type"))
-	}
-
-	if _, verr := enum.ParseOutputType(t.OutputType); verr != nil {
-		err = ValidationError(err, IncorrectField("output_type", verr.Error()))
 	}
 
 	return err

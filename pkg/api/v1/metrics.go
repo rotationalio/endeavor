@@ -13,11 +13,12 @@ type Metric struct {
 	Name        string    `json:"name"`
 	Description string    `json:"description"`
 	Type        string    `json:"type"`
-	Created     time.Time `json:"created,omitempty"`
-	Modified    time.Time `json:"modified,omitempty"`
+	Created     time.Time `json:"created"`
+	Modified    time.Time `json:"modified"`
 }
 
 type MetricList struct {
+	Page    *Page     `json:"page"`
 	Metrics []*Metric `json:"metrics"`
 }
 
@@ -27,24 +28,31 @@ type MetricListQuery struct {
 
 func NewMetric(m *models.Metric) *Metric {
 	return &Metric{
+		ID:          m.ID,
 		Name:        m.Name,
 		Description: m.Description,
 		Type:        m.Type.String(),
+		Created:     m.Created,
+		Modified:    m.Modified,
 	}
 }
 
-func NewMetricList(ms []*models.Metric) *MetricList {
-	out := &MetricList{
-		Metrics: make([]*Metric, 0, len(ms)),
+func NewMetricList(page *models.MetricPage) (out *MetricList, err error) {
+	out = &MetricList{
+		Metrics: make([]*Metric, 0, len(page.Metrics)),
 	}
 
-	for _, m := range ms {
+	if out.Page, err = NewPage(page.Page, len(page.Metrics)); err != nil {
+		return nil, err
+	}
+
+	for _, m := range page.Metrics {
 		if m == nil {
 			continue
 		}
 		out.Metrics = append(out.Metrics, NewMetric(m))
 	}
-	return out
+	return out, nil
 }
 
 func (m *Metric) Model() (out *models.Metric, err error) {

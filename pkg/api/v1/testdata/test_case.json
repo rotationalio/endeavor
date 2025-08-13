@@ -7,6 +7,6 @@
         }
     },
     "output": "This is a summary of the document",
-    "output_type": "text",
+    "output_type": "text/plain",
     "rendered_prompt": "<user>summarize the document below: This is a sample document that needs to be summarized.</user>"
 }
