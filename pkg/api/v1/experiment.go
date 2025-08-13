@@ -1,11 +1,11 @@
 package api
 
 import (
-	"reflect"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/utils"
 	"go.rtnl.ai/ulid"
 )
 
@@ -133,7 +133,7 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 	}
 
 	// Only editable in draft mode
-	if e.Status != enum.ExperimentStatusDraft {
+	if existing.Status != enum.ExperimentStatusDraft {
 		if e.LLMID.Compare(existing.LLMID) != 0 {
 			return ValidationError(err, IncorrectField("llm_id", "can only change llm_id in draft status"))
 		}
@@ -142,24 +142,26 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 			return ValidationError(err, IncorrectField("prompt_template_id", "can only change prompt_template_id in draft status"))
 		}
 
-		if !reflect.DeepEqual(e.ModelParams, existing.ModelParams) {
+		if !utils.MapsEqual(e.ModelParams, existing.ModelParams) {
 			return ValidationError(err, IncorrectField("model_params", "can only change model_params in draft status"))
 		}
 	}
 
 	// Ensure state transitions are valid
-	switch e.Status {
-	case enum.ExperimentStatusDraft:
-		if existing.Status != enum.ExperimentStatusDraft {
+	if e.Status != existing.Status {
+		switch e.Status {
+		case enum.ExperimentStatusDraft:
 			return ValidationError(err, IncorrectField("status", "cannot change status to draft"))
+		case enum.ExperimentStatusReady:
+			if existing.Status != enum.ExperimentStatusDraft {
+				return ValidationError(err, IncorrectField("status", "can only transition to ready from draft"))
+			}
+		case enum.ExperimentStatusActive:
+			return ValidationError(err, IncorrectField("status", "cannot change status to active"))
+		case enum.ExperimentStatusArchived:
+		default:
+			return ValidationError(err, IncorrectField("status", "invalid update for status"))
 		}
-	case enum.ExperimentStatusReady:
-		if existing.Status != enum.ExperimentStatusDraft {
-			return ValidationError(err, IncorrectField("status", "can only transition to ready from draft"))
-		}
-	case enum.ExperimentStatusArchived:
-	default:
-		return ValidationError(err, IncorrectField("status", "invalid update for status"))
 	}
 
 	existing.Name = e.Name

@@ -649,7 +649,7 @@
                   "name": {
                     "type": "string"
                   },
-                  "model_id": {
+                  "llm_id": {
                     "type": "string"
                   },
                   "prompt_template_id": {
@@ -661,7 +661,13 @@
                   "status": {
                     "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "name",
+                  "llm_id",
+                  "prompt_template_id",
+                  "status"
+                ]
               }
             }
           }
@@ -765,7 +771,7 @@
                   "name": {
                     "type": "string"
                   },
-                  "model_id": {
+                  "llm_id": {
                     "type": "string"
                   },
                   "prompt_template_id": {
@@ -2286,7 +2292,7 @@
           "status": {
             "type": "string"
           },
-          "model_id": {
+          "llm_id": {
             "type": "string"
           },
           "prompt_template_id": {
@@ -2324,7 +2330,7 @@
         },
         "required": [
           "name",
-          "model_id",
+          "llm_id",
           "prompt_template_id"
         ]
       },
