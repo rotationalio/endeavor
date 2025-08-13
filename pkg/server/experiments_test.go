@@ -180,7 +180,7 @@ func (s *serverTestSuite) TestUpdateExperiment() {
 
 	update := &api.Experiment{
 		Name:             "Updated Experiment",
-		ModelID:          ulid.Make(),
+		LLMID:            ulid.Make(),
 		PromptTemplateID: ulid.Make(),
 		Status:           enum.ExperimentStatusDraft,
 	}

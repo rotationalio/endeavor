@@ -116,40 +116,40 @@ func (s *APIv1) GetDocument(ctx context.Context, id string) (out *Document, err 
 // Model Methods
 //=========================================================================
 
-const modelEP = "/v1/models"
+const llmEP = "/v1/llms"
 
-func (s *APIv1) ListModels(ctx context.Context, in *ModelListQuery) (out *ModelList, err error) {
-	if err = s.List(ctx, modelEP, in, &out); err != nil {
+func (s *APIv1) ListLLMs(ctx context.Context, in *LLMListQuery) (out *LLMList, err error) {
+	if err = s.List(ctx, llmEP, in, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (s *APIv1) CreateModel(ctx context.Context, in *Model) (out *Model, err error) {
-	if err = s.Create(ctx, modelEP, in, &out); err != nil {
+func (s *APIv1) CreateLLM(ctx context.Context, in *LLM) (out *LLM, err error) {
+	if err = s.Create(ctx, llmEP, in, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (s *APIv1) GetModel(ctx context.Context, id ulid.ULID) (out *Model, err error) {
-	endpoint, _ := url.JoinPath(modelEP, id.String())
+func (s *APIv1) GetLLM(ctx context.Context, id ulid.ULID) (out *LLM, err error) {
+	endpoint, _ := url.JoinPath(llmEP, id.String())
 	if err = s.Detail(ctx, endpoint, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (s *APIv1) UpdateModel(ctx context.Context, in *Model) (out *Model, err error) {
-	endpoint, _ := url.JoinPath(modelEP, in.ID.String())
+func (s *APIv1) UpdateLLM(ctx context.Context, in *LLM) (out *LLM, err error) {
+	endpoint, _ := url.JoinPath(llmEP, in.ID.String())
 	if err = s.Update(ctx, endpoint, in, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (s *APIv1) DeleteModel(ctx context.Context, id ulid.ULID) (err error) {
-	endpoint, _ := url.JoinPath(modelEP, id.String())
+func (s *APIv1) DeleteLLM(ctx context.Context, id ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(llmEP, id.String())
 	if err = s.Delete(ctx, endpoint); err != nil {
 		return err
 	}

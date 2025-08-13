@@ -11,7 +11,7 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-func listModels(tx *bolt.Tx, page *models.ULIDCursor) (out *models.ModelPage, err error) {
+func listLLMs(tx *bolt.Tx, page *models.ULIDCursor) (out *models.LLMPage, err error) {
 	var bucket *bolt.Bucket
 	if bucket = tx.Bucket([]byte(namespace.LLMs)); bucket == nil {
 		return nil, dberr.ErrNotFound
@@ -34,8 +34,8 @@ func listModels(tx *bolt.Tx, page *models.ULIDCursor) (out *models.ModelPage, er
 		llms = append(llms, llm)
 	}
 
-	out = &models.ModelPage{
-		Models: llms,
+	out = &models.LLMPage{
+		LLMs: llms,
 	}
 	if page != nil {
 		if len(llms) > 0 {
@@ -47,14 +47,14 @@ func listModels(tx *bolt.Tx, page *models.ULIDCursor) (out *models.ModelPage, er
 	return out, nil
 }
 
-func (s *Store) ListModels(ctx context.Context, page *models.ULIDCursor) (out *models.ModelPage, err error) {
+func (s *Store) ListLLMs(ctx context.Context, page *models.ULIDCursor) (out *models.LLMPage, err error) {
 	var tx *Transaction
 	if tx, err = s.BeginTx(false); err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
 
-	if out, err = tx.ListModels(ctx, page); err != nil {
+	if out, err = tx.ListLLMs(ctx, page); err != nil {
 		return nil, err
 	}
 
@@ -64,7 +64,7 @@ func (s *Store) ListModels(ctx context.Context, page *models.ULIDCursor) (out *m
 	return out, nil
 }
 
-func createModel(tx *bolt.Tx, in *models.LLM) (err error) {
+func createLLM(tx *bolt.Tx, in *models.LLM) (err error) {
 	var bucket *bolt.Bucket
 	if bucket = tx.Bucket([]byte(namespace.LLMs)); bucket == nil {
 		return dberr.ErrNotFound
@@ -81,14 +81,14 @@ func createModel(tx *bolt.Tx, in *models.LLM) (err error) {
 	return nil
 }
 
-func (s *Store) CreateModel(ctx context.Context, in *models.LLM) (err error) {
+func (s *Store) CreateLLM(ctx context.Context, in *models.LLM) (err error) {
 	var tx *Transaction
 	if tx, err = s.BeginTx(true); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	if err = tx.CreateModel(ctx, in); err != nil {
+	if err = tx.CreateLLM(ctx, in); err != nil {
 		return err
 	}
 
@@ -98,7 +98,7 @@ func (s *Store) CreateModel(ctx context.Context, in *models.LLM) (err error) {
 	return nil
 }
 
-func getModel(tx *bolt.Tx, id ulid.ULID) (out *models.LLM, err error) {
+func getLLM(tx *bolt.Tx, id ulid.ULID) (out *models.LLM, err error) {
 	var bucket *bolt.Bucket
 	if bucket = tx.Bucket([]byte(namespace.LLMs)); bucket == nil {
 		return nil, dberr.ErrNotFound
@@ -116,14 +116,14 @@ func getModel(tx *bolt.Tx, id ulid.ULID) (out *models.LLM, err error) {
 	return out, nil
 }
 
-func (s *Store) GetModel(ctx context.Context, id ulid.ULID) (out *models.LLM, err error) {
+func (s *Store) GetLLM(ctx context.Context, id ulid.ULID) (out *models.LLM, err error) {
 	var tx *Transaction
 	if tx, err = s.BeginTx(false); err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
 
-	if out, err = tx.GetModel(ctx, id); err != nil {
+	if out, err = tx.GetLLM(ctx, id); err != nil {
 		return nil, err
 	}
 
@@ -133,7 +133,7 @@ func (s *Store) GetModel(ctx context.Context, id ulid.ULID) (out *models.LLM, er
 	return out, nil
 }
 
-func updateModel(tx *bolt.Tx, in *models.LLM) (err error) {
+func updateLLM(tx *bolt.Tx, in *models.LLM) (err error) {
 	var bucket *bolt.Bucket
 	if bucket = tx.Bucket([]byte(namespace.LLMs)); bucket == nil {
 		return dberr.ErrNotFound
@@ -150,14 +150,14 @@ func updateModel(tx *bolt.Tx, in *models.LLM) (err error) {
 	return nil
 }
 
-func (s *Store) UpdateModel(ctx context.Context, in *models.LLM) (err error) {
+func (s *Store) UpdateLLM(ctx context.Context, in *models.LLM) (err error) {
 	var tx *Transaction
 	if tx, err = s.BeginTx(true); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	if err = tx.UpdateModel(ctx, in); err != nil {
+	if err = tx.UpdateLLM(ctx, in); err != nil {
 		return err
 	}
 
@@ -167,7 +167,7 @@ func (s *Store) UpdateModel(ctx context.Context, in *models.LLM) (err error) {
 	return nil
 }
 
-func deleteModel(tx *bolt.Tx, id ulid.ULID) (err error) {
+func deleteLLM(tx *bolt.Tx, id ulid.ULID) (err error) {
 	var bucket *bolt.Bucket
 	if bucket = tx.Bucket([]byte(namespace.LLMs)); bucket == nil {
 		return dberr.ErrNotFound
@@ -179,14 +179,14 @@ func deleteModel(tx *bolt.Tx, id ulid.ULID) (err error) {
 	return nil
 }
 
-func (s *Store) DeleteModel(ctx context.Context, id ulid.ULID) (err error) {
+func (s *Store) DeleteLLM(ctx context.Context, id ulid.ULID) (err error) {
 	var tx *Transaction
 	if tx, err = s.BeginTx(true); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	if err = tx.DeleteModel(ctx, id); err != nil {
+	if err = tx.DeleteLLM(ctx, id); err != nil {
 		return err
 	}
 

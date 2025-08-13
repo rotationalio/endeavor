@@ -68,16 +68,16 @@ func (s *Server) ListPromptTemplates(c *gin.Context) {
 
 func (s *Server) CreatePromptTemplate(c *gin.Context) {
 	var (
-		err          error
-		in           *api.PromptTemplate
-		out          *api.PromptTemplate
-		experimentID ulid.ULID
-		prompt       *models.PromptTemplate
+		err    error
+		in     *api.PromptTemplate
+		out    *api.PromptTemplate
+		taskID ulid.ULID
+		prompt *models.PromptTemplate
 	)
 
-	// Parse the experiment ID from the URL parameters
-	if experimentID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+	// Parse the task ID from the URL parameters
+	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
 
@@ -102,7 +102,7 @@ func (s *Server) CreatePromptTemplate(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not convert prompt template to model"))
 		return
 	}
-	prompt.ExperimentID = experimentID
+	prompt.TaskID = taskID
 
 	// Create the prompt template in the store
 	if err = s.store.CreatePromptTemplate(c.Request.Context(), prompt); err != nil {

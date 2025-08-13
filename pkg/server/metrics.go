@@ -192,5 +192,5 @@ func (s *Server) DeleteMetric(c *gin.Context) {
 		return
 	}
 
-	c.Status(http.StatusNoContent)
+	c.JSON(http.StatusNoContent, nil)
 }

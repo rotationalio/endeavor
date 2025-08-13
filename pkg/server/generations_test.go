@@ -96,8 +96,8 @@ func (s *serverTestSuite) TestListModelResults() {
 		require.Len(t, rep.Generations, 3, "expected 3 model results")
 		for _, result := range rep.Generations {
 			require.NotEmpty(t, result.ID, "model result ID should not be empty")
-			require.Equal(t, llm.Name, result.ModelInfo.Name, "wrong model name returned")
-			require.Equal(t, llm.Provider, result.ModelInfo.Provider, "wrong model provider returned")
+			require.Equal(t, llm.Name, result.LLM.Name, "wrong model name returned")
+			require.Equal(t, llm.Provider, result.LLM.Provider, "wrong model provider returned")
 			require.NotEmpty(t, result.RenderedPrompt, "rendered prompt should not be empty")
 			require.NotEmpty(t, result.ModelParameters, "model parameters should not be empty")
 		}

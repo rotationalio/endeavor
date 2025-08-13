@@ -10,85 +10,103 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-type Model struct {
-	ID            ulid.ULID `json:"id,omitempty"`
-	Name          string    `json:"name,omitempty"`
-	Description   string    `json:"description,omitempty"`
-	Provider      string    `json:"provider,omitempty"`
-	Author        string    `json:"author,omitempty"`
-	Slug          string    `json:"slug"`
-	Endpoint      string    `json:"endpoint,omitempty"`
-	NumParameters string    `json:"num_parameters,omitempty"`
-	VocabSize     string    `json:"vocab_size,omitempty"`
-	ContextSize   string    `json:"context_size,omitempty"`
-	Created       time.Time `json:"created,omitempty"`
-	Modified      time.Time `json:"modified,omitempty"`
+type LLM struct {
+	ID                ulid.ULID `json:"id,omitempty"`
+	Name              string    `json:"name,omitempty"`
+	Description       string    `json:"description,omitempty"`
+	Provider          string    `json:"provider,omitempty"`
+	Author            string    `json:"author,omitempty"`
+	DatePublished     time.Time `json:"date_published"`
+	LicenseTerms      string    `json:"license_terms,omitempty"`
+	Slug              string    `json:"slug"`
+	Endpoint          string    `json:"endpoint,omitempty"`
+	NumParameters     string    `json:"num_parameters,omitempty"`
+	VocabSize         string    `json:"vocab_size,omitempty"`
+	ContextSize       string    `json:"context_size,omitempty"`
+	InputCost         float64   `json:"input_cost,omitempty"`
+	OutputCost        float64   `json:"output_cost,omitempty"`
+	TokensPerMinute   int64     `json:"tokens_per_minute,omitempty"`
+	RequestsPerMinute int64     `json:"requests_per_minute,omitempty"`
+	Created           time.Time `json:"created"`
+	Modified          time.Time `json:"modified"`
 }
 
-type ModelList struct {
-	Page   *Page    `json:"page"`
-	Models []*Model `json:"models"`
+type LLMList struct {
+	Page *Page  `json:"page"`
+	LLMs []*LLM `json:"llms"`
 }
 
-type ModelListQuery struct {
+type LLMListQuery struct {
 	PageQuery
 }
 
-func NewModel(m *models.LLM) *Model {
-	return &Model{
-		ID:            m.ID,
-		Name:          m.Name,
-		Description:   m.Description,
-		Provider:      m.Provider,
-		Author:        m.Author,
-		Slug:          m.Slug,
-		Endpoint:      m.Endpoint,
-		NumParameters: m.NumParameters,
-		VocabSize:     m.VocabSize,
-		ContextSize:   m.ContextSize,
-		Created:       m.Created,
-		Modified:      m.Modified,
+func NewLLM(m *models.LLM) *LLM {
+	return &LLM{
+		ID:                m.ID,
+		Name:              m.Name,
+		Description:       m.Description,
+		Provider:          m.Provider,
+		Author:            m.Author,
+		DatePublished:     m.DatePublished,
+		LicenseTerms:      m.LicenseTerms,
+		Slug:              m.Slug,
+		Endpoint:          m.Endpoint,
+		NumParameters:     m.NumParameters,
+		VocabSize:         m.VocabSize,
+		ContextSize:       m.ContextSize,
+		InputCost:         m.InputCost,
+		OutputCost:        m.OutputCost,
+		TokensPerMinute:   m.TokensPerMinute,
+		RequestsPerMinute: m.RequestsPerMinute,
+		Created:           m.Created,
+		Modified:          m.Modified,
 	}
 }
 
-func NewModelList(page *models.ModelPage) (out *ModelList, err error) {
-	out = &ModelList{
-		Models: make([]*Model, 0, len(page.Models)),
+func NewLLMList(page *models.LLMPage) (out *LLMList, err error) {
+	out = &LLMList{
+		LLMs: make([]*LLM, 0, len(page.LLMs)),
 	}
 
-	if out.Page, err = NewPage(page.Page, len(page.Models)); err != nil {
+	if out.Page, err = NewPage(page.Page, len(page.LLMs)); err != nil {
 		return nil, err
 	}
 
-	for _, m := range page.Models {
-		out.Models = append(out.Models, NewModel(m))
+	for _, m := range page.LLMs {
+		out.LLMs = append(out.LLMs, NewLLM(m))
 	}
 
 	return out, nil
 }
 
 // Convert the API type to the database model
-func (m *Model) Model() *models.LLM {
+func (m *LLM) Model() *models.LLM {
 	return &models.LLM{
 		BaseModel: models.BaseModel{
 			ID:       m.ID,
 			Created:  m.Created,
 			Modified: m.Modified,
 		},
-		Name:          m.Name,
-		Description:   m.Description,
-		Provider:      m.Provider,
-		Author:        m.Author,
-		Slug:          m.Slug,
-		Endpoint:      m.Endpoint,
-		NumParameters: m.NumParameters,
-		VocabSize:     m.VocabSize,
-		ContextSize:   m.ContextSize,
+		Name:              m.Name,
+		Description:       m.Description,
+		Provider:          m.Provider,
+		Author:            m.Author,
+		DatePublished:     m.DatePublished,
+		LicenseTerms:      m.LicenseTerms,
+		Slug:              m.Slug,
+		Endpoint:          m.Endpoint,
+		NumParameters:     m.NumParameters,
+		VocabSize:         m.VocabSize,
+		ContextSize:       m.ContextSize,
+		InputCost:         m.InputCost,
+		OutputCost:        m.OutputCost,
+		TokensPerMinute:   m.TokensPerMinute,
+		RequestsPerMinute: m.RequestsPerMinute,
 	}
 }
 
 // Validate a model
-func (m *Model) Validate(create bool) (err error) {
+func (m *LLM) Validate(create bool) (err error) {
 	if create && !m.ID.IsZero() {
 		err = ValidationError(err, ReadOnlyField("id"))
 	}
@@ -133,7 +151,7 @@ func (m *Model) Validate(create bool) (err error) {
 type Generation struct {
 	ID              ulid.ULID      `json:"id"`
 	Status          string         `json:"status"`
-	ModelInfo       *Model         `json:"model"`
+	LLM             *LLM           `json:"llm"`
 	ModelParameters map[string]any `json:"model_parameters,omitempty"`
 	RenderedPrompt  []ChatMessage  `json:"rendered_prompt"`
 	Output          string         `json:"output"`
@@ -250,10 +268,10 @@ func (g *Generation) Validate(create bool) (err error) {
 		err = ValidationError(err, ReadOnlyField("id"))
 	}
 
-	if g.ModelInfo == nil {
-		err = ValidationError(err, MissingField("model_info"))
-	} else if g.ModelInfo.ID.IsZero() {
-		err = ValidationError(err, MissingField("model_info.id"))
+	if g.LLM == nil {
+		err = ValidationError(err, MissingField("llm"))
+	} else if g.LLM.ID.IsZero() {
+		err = ValidationError(err, MissingField("llm.id"))
 	}
 
 	if len(g.RenderedPrompt) == 0 {
