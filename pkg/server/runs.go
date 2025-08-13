@@ -113,7 +113,7 @@ func (s *Server) createExperimentRun(ctx context.Context, tx txn.Txn, experiment
 
 	// Retrieve the model for the run
 	var llm *models.LLM
-	if llm, err = tx.GetLLM(ctx, experiment.ModelID); err != nil {
+	if llm, err = tx.GetLLM(ctx, experiment.LLMID); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
 			return ErrNotFound
 		}

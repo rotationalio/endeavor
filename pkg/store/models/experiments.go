@@ -18,7 +18,7 @@ type Experiment struct {
 	BaseModel
 	Name             string                `json:"name"`               // Name of the experiment
 	TaskID           ulid.ULID             `json:"task_id"`            // The ID of the task this experiment belongs to
-	ModelID          ulid.ULID             `json:"model_id"`           // The ID of the model used in this experiment
+	LLMID            ulid.ULID             `json:"llm_id"`             // The ID of the model used in this experiment
 	PromptTemplateID ulid.ULID             `json:"prompt_template_id"` // The ID of the prompt template used in this experiment
 	ModelParams      ModelParameters       `json:"model_params"`       // Parameters passed to the model
 	TestCaseIDs      []ulid.ULID           `json:"test_case_ids"`      // List of test case IDs associated with this experiment
@@ -26,7 +26,7 @@ type Experiment struct {
 	GenerationIDs    []ulid.ULID           `json:"generation_ids"`     // List of generation IDs associated with this experiment
 	Status           enum.ExperimentStatus `json:"status"`             // Status of the experiment (e.g. draft, ready, active, archived)
 	task             *Task                 // The task this experiment belongs to
-	model            *LLM                  // The model used in this experiment
+	llm              *LLM                  // The model used in this experiment
 	promptTemplate   *PromptTemplate       // The prompt template used in this experiment
 	testCases        []*TestCase           // List of test cases associated with this experiment
 	runs             []*Run                // List of runs associated with this experiment
@@ -55,18 +55,18 @@ func (e *Experiment) GetTask() (*Task, error) {
 	return e.task, nil
 }
 
-func (e *Experiment) SetModel(model *LLM) {
-	e.model = model
-	if model != nil {
-		e.ModelID = model.ID
+func (e *Experiment) SetLLM(llm *LLM) {
+	e.llm = llm
+	if llm != nil {
+		e.LLMID = llm.ID
 	}
 }
 
-func (e *Experiment) GetModel() (*LLM, error) {
-	if e.model == nil {
+func (e *Experiment) GetLLM() (*LLM, error) {
+	if e.llm == nil {
 		return nil, errors.ErrMissingAssociation
 	}
-	return e.model, nil
+	return e.llm, nil
 }
 
 func (e *Experiment) SetPromptTemplate(promptTemplate *PromptTemplate) {

@@ -13,7 +13,7 @@ type Experiment struct {
 	ID               ulid.ULID             `json:"id,omitempty"`
 	Name             string                `json:"name"`
 	Status           enum.ExperimentStatus `json:"status"`
-	ModelID          ulid.ULID             `json:"model_id"`
+	LLMID            ulid.ULID             `json:"llm_id"`
 	PromptTemplateID ulid.ULID             `json:"prompt_template_id"`
 	ModelParams      map[string]any        `json:"model_params"`
 	NumActive        int                   `json:"num_active"`
@@ -39,7 +39,7 @@ func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 		ID:               e.ID,
 		Name:             e.Name,
 		Status:           e.Status,
-		ModelID:          e.ModelID,
+		LLMID:            e.LLMID,
 		PromptTemplateID: e.PromptTemplateID,
 		ModelParams:      e.ModelParams,
 		NumActive:        e.NumActive(),
@@ -66,7 +66,7 @@ func NewExperimentList(page *models.ExperimentPage) (out *ExperimentList, err er
 		out.Experiments = append(out.Experiments, &Experiment{
 			ID:               e.ID,
 			Name:             e.Name,
-			ModelID:          e.ModelID,
+			LLMID:            e.LLMID,
 			PromptTemplateID: e.PromptTemplateID,
 			ModelParams:      e.ModelParams,
 			Status:           e.Status,
@@ -91,7 +91,7 @@ func (e *Experiment) Model() (model *models.Experiment, err error) {
 			Modified: e.Modified,
 		},
 		Name:             e.Name,
-		ModelID:          e.ModelID,
+		LLMID:            e.LLMID,
 		PromptTemplateID: e.PromptTemplateID,
 		ModelParams:      e.ModelParams,
 		Status:           e.Status,
@@ -124,8 +124,8 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 		return ValidationError(err, MissingField("name"))
 	}
 
-	if e.ModelID.IsZero() {
-		return ValidationError(err, MissingField("model_id"))
+	if e.LLMID.IsZero() {
+		return ValidationError(err, MissingField("llm_id"))
 	}
 
 	if e.PromptTemplateID.IsZero() {
@@ -134,8 +134,8 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 
 	// Only editable in draft mode
 	if e.Status != enum.ExperimentStatusDraft {
-		if e.ModelID.Compare(existing.ModelID) != 0 {
-			return ValidationError(err, IncorrectField("model_id", "can only change model_id in draft status"))
+		if e.LLMID.Compare(existing.LLMID) != 0 {
+			return ValidationError(err, IncorrectField("llm_id", "can only change llm_id in draft status"))
 		}
 
 		if e.PromptTemplateID.Compare(existing.PromptTemplateID) != 0 {
@@ -163,7 +163,7 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 	}
 
 	existing.Name = e.Name
-	existing.ModelID = e.ModelID
+	existing.LLMID = e.LLMID
 	existing.PromptTemplateID = e.PromptTemplateID
 	existing.ModelParams = e.ModelParams
 	existing.Status = e.Status
