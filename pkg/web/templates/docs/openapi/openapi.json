@@ -1124,6 +1124,1004 @@
           }
         ]
       }
+    },
+    "/v1/tasks/{taskID}/testcases": {
+      "get": {
+        "summary": "List Test Cases",
+        "description": "List test cases for a task",
+        "operationId": "get-v1-tasks-taskID-testcases",
+        "parameters": [
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "page size for pagination",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "next_page_token",
+            "in": "query",
+            "description": "next page token for pagination",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "page": {
+                      "$ref": "#/components/schemas/PageInfo"
+                    },
+                    "test_cases": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TestCase"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity (WebDAV)"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create Test Case",
+        "description": "Create test case for a task",
+        "operationId": "post-v1-tasks-taskID-testcases",
+        "parameters": [
+          {
+            "name": "taskID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input_context": {
+                    "type": "string"
+                  },
+                  "expected_output": {
+                    "type": "string"
+                  },
+                  "output_type": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "input_context"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestCase"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity (WebDAV)"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      }
+    },
+    "/v1/testcases/{testcaseID}": {
+      "get": {
+        "summary": "Get Test Case",
+        "description": "Get a test case by its ID",
+        "operationId": "get-v1-testcases-testcaseID",
+        "parameters": [
+          {
+            "name": "testcaseID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "",
+          "content": {}
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestCase"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      },
+      "put": {
+        "summary": "Update Test Case",
+        "description": "Update a test case by its ID",
+        "operationId": "put-v1-testcases-testcaseID",
+        "parameters": [
+          {
+            "name": "testcaseID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "input_context": {
+                    "type": "string"
+                  },
+                  "expected_output": {
+                    "type": "string"
+                  },
+                  "output_type": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "input_context"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestCase"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity (WebDAV)"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Delete Test Case",
+        "description": "Delete a test case by ID",
+        "operationId": "delete-v1-testcases-testcaseID",
+        "parameters": [
+          {
+            "name": "testcaseID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      }
+    },
+    "/v1/llms/{llmID}": {
+      "get": {
+        "summary": "Get LLM",
+        "description": "Get an LLM by its ID",
+        "operationId": "get-v1-llms-llmID",
+        "parameters": [
+          {
+            "name": "llmID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LLM"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      },
+      "put": {
+        "summary": "Update LLM",
+        "description": "Update an LLM by its ID",
+        "operationId": "put-v1-llms-llmID",
+        "parameters": [
+          {
+            "name": "llmID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "provider": {
+                    "type": "string"
+                  },
+                  "author": {
+                    "type": "string"
+                  },
+                  "date_published": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "license_terms": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  },
+                  "endpoint": {
+                    "type": "string"
+                  },
+                  "num_parameters": {
+                    "type": "string"
+                  },
+                  "vocab_size": {
+                    "type": "string"
+                  },
+                  "context_size": {
+                    "type": "string"
+                  },
+                  "input_cost": {
+                    "type": "number",
+                    "format": "float"
+                  },
+                  "output_cost": {
+                    "type": "number",
+                    "format": "float"
+                  },
+                  "tokens_per_minute": {
+                    "type": "integer"
+                  },
+                  "requests_per_minute": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LLM"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity (WebDAV)"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Delete LLM",
+        "description": "Delete an LLM by its ID",
+        "operationId": "delete-v1-llms-llmID",
+        "parameters": [
+          {
+            "name": "llmID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      }
+    },
+    "/v1/prompts/{promptID}": {
+      "get": {
+        "summary": "Get Prompt Template",
+        "description": "Get a prompt template by its ID",
+        "operationId": "get-v1-prompts-promptID",
+        "parameters": [
+          {
+            "name": "promptID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptTemplate"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      },
+      "put": {
+        "summary": "Update Prompt Template",
+        "description": "Update a prompt template by its ID",
+        "operationId": "put-v1-prompts-promptID",
+        "parameters": [
+          {
+            "name": "promptID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "messages": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/MessageTemplate"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptTemplate"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity (WebDAV)"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Delete Prompt Template",
+        "operationId": "delete-v1-prompts-promptID",
+        "parameters": [
+          {
+            "name": "promptID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      }
+    },
+    "/v1/tasks/{taskID}/metrics": {
+      "get": {
+        "summary": "List Metrics",
+        "description": "List metrics in a task",
+        "operationId": "get-v1-tasks-taskID-metrics",
+        "parameters": [
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "page size for pagination",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "next_page_token",
+            "in": "query",
+            "description": "next page token for pagination",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "page": {
+                      "$ref": "#/components/schemas/PageInfo"
+                    },
+                    "metrics": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Metric"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity (WebDAV)"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create Metric",
+        "description": "Create a new metric in a task",
+        "operationId": "post-v1-tasks-taskID-metrics",
+        "parameters": [
+          {
+            "name": "taskID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "description",
+                  "type"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metric"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity (WebDAV)"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      }
+    },
+    "/v1/metrics/{metricID}": {
+      "get": {
+        "summary": "Get Metric",
+        "description": "Get a metric by its ID",
+        "operationId": "get-v1-metrics-metricID",
+        "parameters": [
+          {
+            "name": "metricID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metric"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      },
+      "put": {
+        "summary": "Update Metric",
+        "description": "Update a metric by its ID",
+        "operationId": "put-v1-metrics-metricID",
+        "parameters": [
+          {
+            "name": "metricID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metric"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity (WebDAV)"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Delete Metric",
+        "description": "Delete a metric by its ID",
+        "operationId": "delete-v1-metrics-metricID",
+        "parameters": [
+          {
+            "name": "metricID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      }
+    },
+    "/v1/experiments/{experimentID}/generations": {
+      "get": {
+        "summary": "List Generations",
+        "description": "List generations created by an experiment",
+        "operationId": "get-v1-experiments-experimentID-generations",
+        "parameters": [
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "page size for pagination",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "next_page_token",
+            "in": "query",
+            "description": "next page token for pagination",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "experimentID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "page": {
+                      "$ref": "#/components/schemas/PageInfo"
+                    },
+                    "generations": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Generation"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity (WebDAV)"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      }
+    },
+    "/v1/generations/{generationID}": {
+      "get": {
+        "summary": "Get Generation",
+        "description": "Get a generation by its ID",
+        "operationId": "get-v1-generations-generationID",
+        "parameters": [
+          {
+            "name": "generationID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Generation"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1384,6 +2382,14 @@
           },
           "requests_per_minute": {
             "type": "integer"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
@@ -1431,6 +2437,67 @@
           "content",
           "type"
         ]
+      },
+      "Generation": {
+        "type": "object",
+        "title": "Generation",
+        "description": "A Generation is a single inference or result produced by an LLM.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "llm": {
+            "$ref": "#/components/schemas/LLM"
+          },
+          "model_params": {
+            "type": "object"
+          },
+          "rendered_prompt": {
+            "type": "string"
+          },
+          "output": {
+            "type": "object"
+          },
+          "error": {
+            "type": "string"
+          },
+          "input_tokens": {
+            "type": "integer"
+          },
+          "output_tokens": {
+            "type": "integer"
+          },
+          "total_tokens": {
+            "type": "integer"
+          },
+          "inference_start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "latency": {
+            "type": "string",
+            "format": "duration"
+          },
+          "api_cost": {
+            "type": "number",
+            "format": "float"
+          },
+          "energy_cost": {
+            "type": "number",
+            "format": "float"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       }
     }
   }

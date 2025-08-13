@@ -105,8 +105,8 @@ func listMetrics(tx *bolt.Tx, taskID ulid.ULID, prevPage *models.ULIDCursor) (ou
 		}
 
 		numObjects++
-		if prevPage != nil && numObjects <= prevPage.PageSize() {
-			continue
+		if prevPage != nil && numObjects >= prevPage.PageSize()+1 {
+			break
 		}
 
 		out.Metrics = append(out.Metrics, metric)
