@@ -8,6 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/inference/mock"
 	"go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
+	"go.rtnl.ai/endeavor/pkg/inference/options"
 	"go.rtnl.ai/endeavor/pkg/store/errors"
 )
 
@@ -30,17 +31,17 @@ func New(conf config.InferenceConfig) (_ Client, err error) {
 // Client is an interface for LLM inference using a remote service.
 type Client interface {
 	Models(ctx context.Context) ([]*ai.Model, error)
-	RemainingBalance(ctx context.Context) (float64, error)
+	RemainingBalance(ctx context.Context, opts ...options.InferenceOption) (float64, error)
 
 	// Text generation methods
-	Generate(ctx context.Context, model string, prompt string, options map[string]any) (*ai.TextResponse, error)
-	GenerateStream(ctx context.Context, model string, prompt string, options map[string]any) (chan *ai.TextResponse, error)
-	GenerateBatch(ctx context.Context, model string, prompts []string, options map[string]any) ([]*ai.TextResponse, error)
+	Generate(ctx context.Context, model string, prompt string, params map[string]any, opts ...options.InferenceOption) (*ai.TextResponse, error)
+	GenerateStream(ctx context.Context, model string, prompt string, params map[string]any, opts ...options.InferenceOption) (chan *ai.TextResponse, error)
+	GenerateBatch(ctx context.Context, model string, prompts []string, params map[string]any, opts ...options.InferenceOption) ([]*ai.TextResponse, error)
 
 	// Chat completion methods
-	ChatComplete(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (*ai.ChatResponse, error)
-	ChatCompleteStream(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (chan *ai.ChatResponse, error)
-	ChatCompleteBatch(ctx context.Context, model string, messages [][]*ai.ChatMessage, returnUsage bool, options map[string]any) ([]*ai.ChatResponse, error)
+	ChatComplete(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, params map[string]any, opts ...options.InferenceOption) (*ai.ChatResponse, error)
+	ChatCompleteStream(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, params map[string]any, opts ...options.InferenceOption) (chan *ai.ChatResponse, error)
+	ChatCompleteBatch(ctx context.Context, model string, messages [][]*ai.ChatMessage, returnUsage bool, params map[string]any, opts ...options.InferenceOption) ([]*ai.ChatResponse, error)
 }
 
 // Ensure that all clients implement the Client interface.

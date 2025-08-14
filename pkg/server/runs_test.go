@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	ai "go.rtnl.ai/endeavor/pkg/inference/ai"
+	"go.rtnl.ai/endeavor/pkg/inference/options"
 	"go.rtnl.ai/endeavor/pkg/pagination"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -219,7 +220,7 @@ func (s *serverTestSuite) TestCreateRun() {
 	docMock := s.getMockStore()
 
 	inferenceMock := s.getMockInference()
-	inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (*ai.ChatResponse, error) {
+	inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, params map[string]any, opts ...options.InferenceOption) (*ai.ChatResponse, error) {
 		return &ai.ChatResponse{
 			Choices: []ai.ChatChoice{
 				{
@@ -367,13 +368,6 @@ func (s *serverTestSuite) TestCreateRun() {
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},
-			Messages: models.MessageTemplateList{
-				{
-					Role:    enum.RoleTypeUser,
-					Content: "Summarize the following document: {{ .Document }}",
-					Type:    enum.TemplateFormatGo,
-				},
-			},
 		}
 
 		// Create a document object
@@ -475,7 +469,7 @@ func (s *serverTestSuite) TestCreateRun() {
 		defer s.resetTasks()
 
 		// Simulate a 400 error returned by the inference service
-		inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (*ai.ChatResponse, error) {
+		inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, params map[string]any, opts ...options.InferenceOption) (*ai.ChatResponse, error) {
 			return nil, ai.ErrInsufficientBalance
 		})
 
@@ -513,7 +507,7 @@ func (s *serverTestSuite) TestCreateRun() {
 		defer s.resetTasks()
 
 		// Simulate a 500 error returned by the inference service
-		inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (*ai.ChatResponse, error) {
+		inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, params map[string]any, opts ...options.InferenceOption) (*ai.ChatResponse, error) {
 			return nil, ai.ErrNotAvailable
 		})
 
