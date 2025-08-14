@@ -37,7 +37,7 @@ func (c *Client) Models(ctx context.Context) ([]*ai.Model, error) {
 
 func (c *Client) RemainingBalance(ctx context.Context, opts ...options.InferenceOption) (float64, error) {
 	if c.balanceFunc != nil {
-		return c.balanceFunc(ctx)
+		return c.balanceFunc(ctx, opts...)
 	}
 	return 0, ErrNotImplemented
 }

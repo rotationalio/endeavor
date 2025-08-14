@@ -225,11 +225,11 @@ func (m *LLM) GetParameters() ModelParameters {
 	return m.parameters
 }
 
-// Return the API key if it exists or retrieve it from the environment
+func (m *LLM) SetAPIKey() {
+	m.apiKey = os.Getenv(m.APIKeyRef)
+}
+
 func (m *LLM) APIKey() string {
-	if m.apiKey == "" {
-		m.apiKey = os.Getenv(m.APIKeyRef)
-	}
 	return m.apiKey
 }
 

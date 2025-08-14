@@ -12,7 +12,7 @@ import (
 // all parts of the Endeavor workflow.
 type Generation struct {
 	BaseModel
-	ModelID        ulid.ULID       `json:"model_id"`        // The ID of the model that generated this output
+	LLMID          ulid.ULID       `json:"llm_id"`          // The ID of the model that generated this output
 	ExperimentID   ulid.ULID       `json:"experiment_id"`   // The ID of the experiment this generation belongs to
 	RunID          ulid.ULID       `json:"run_id"`          // The ID of the run this generation belongs to
 	TestCaseID     ulid.ULID       `json:"test_case_id"`    // The ID of the test case this generation belongs to
@@ -29,19 +29,19 @@ type Generation struct {
 	Latency        time.Duration   `json:"latency"`         // Latency of the inference request
 	APICost        float64         `json:"api_cost"`        // Cost of the generation in USD
 	EnergyCost     float64         `json:"energy_cost"`     // Cost of the generation in kWh
-	model          *LLM            // The model that generated this result
+	llm            *LLM            // The model that generated this result
 }
 
-func (g *Generation) SetModel(model *LLM) {
-	g.model = model
-	if model != nil {
-		g.ModelID = model.ID
+func (g *Generation) SetLLM(llm *LLM) {
+	g.llm = llm
+	if llm != nil {
+		g.LLMID = llm.ID
 	}
 }
 
-func (g *Generation) Model() (*LLM, error) {
-	if g.model == nil {
+func (g *Generation) LLM() (*LLM, error) {
+	if g.llm == nil {
 		return nil, errors.ErrMissingAssociation
 	}
-	return g.model, nil
+	return g.llm, nil
 }
