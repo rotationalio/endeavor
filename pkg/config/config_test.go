@@ -14,20 +14,18 @@ var testEnv = map[string]string{
 	"ENDEAVOR_MODE":                       "debug",
 	"ENDEAVOR_LOG_LEVEL":                  "debug",
 	"ENDEAVOR_DATABASE_URL":               "bolt:///tmp/documents.db",
-	"ENDEAVOR_WEB_ENABLED":                "true",
-	"ENDEAVOR_WEB_API_ENABLED":            "true",
-	"ENDEAVOR_WEB_UI_ENABLED":             "true",
 	"ENDEAVOR_WEB_BIND_ADDR":              ":8000",
-	"ENDEAVOR_WEB_ORIGIN":                 "http://localhost:8000",
-	"ENDEAVOR_WEB_AUTH_KEYS":              `{"key1":"/path/to/key1", "key2":"/path/to/key2"}`,
-	"ENDEAVOR_WEB_AUTH_AUDIENCE":          "http://localhost:8000",
-	"ENDEAVOR_WEB_AUTH_ISSUER":            "http://localhost:8000",
-	"ENDEAVOR_WEB_AUTH_COOKIE_DOMAIN":     "localhost",
+	"ENDEAVOR_WEB_ORIGIN":                 "https://example.com",
+	"ENDEAVOR_WEB_ALLOW_ORIGINS":          "https://example.com,https://auth.example.com,https://db.example.com",
+	"ENDEAVOR_WEB_AUTH_KEYS":              `{"key1":"/path/to/key1.pem", "key2":"/path/to/key2.pem"}`,
+	"ENDEAVOR_WEB_AUTH_AUDIENCE":          "https://example.com",
+	"ENDEAVOR_WEB_AUTH_ISSUER":            "https://auth.example.com",
+	"ENDEAVOR_WEB_AUTH_COOKIE_DOMAIN":     "example.com",
 	"ENDEAVOR_WEB_AUTH_ACCESS_TOKEN_TTL":  "1h",
 	"ENDEAVOR_WEB_AUTH_REFRESH_TOKEN_TTL": "2h",
 	"ENDEAVOR_WEB_AUTH_TOKEN_OVERLAP":     "-15m",
 	"ENDEAVOR_WEB_DOCS_NAME":              "Endeavor API Docs",
-	"ENDEAVOR_INFERENCE_ENDPOINT_URL":     "http://localhost:8002",
+	"ENDEAVOR_INFERENCE_ENDPOINT_URL":     "http://openai.example.com",
 	"ENDEAVOR_INFERENCE_API_KEY":          "apikey",
 	"ENDEAVOR_RADISH_WORKERS":             "8",
 	"ENDEAVOR_RADISH_QUEUE_SIZE":          "100",
@@ -44,11 +42,9 @@ func TestConfig(t *testing.T) {
 	require.Equal(t, testEnv["ENDEAVOR_MODE"], conf.Mode)
 	require.Equal(t, testEnv["ENDEAVOR_LOG_LEVEL"], conf.LogLevel.String())
 	require.Equal(t, testEnv["ENDEAVOR_DATABASE_URL"], conf.DatabaseURL)
-	require.True(t, conf.Web.Enabled)
-	require.True(t, conf.Web.APIEnabled)
-	require.True(t, conf.Web.UIEnabled)
 	require.Equal(t, testEnv["ENDEAVOR_WEB_BIND_ADDR"], conf.Web.BindAddr)
 	require.Equal(t, testEnv["ENDEAVOR_WEB_ORIGIN"], conf.Web.Origin)
+	require.Equal(t, []string{"https://example.com", "https://auth.example.com", "https://db.example.com"}, conf.Web.AllowOrigins)
 	require.Len(t, conf.Web.Auth.Keys, 2)
 	require.Equal(t, testEnv["ENDEAVOR_WEB_AUTH_AUDIENCE"], conf.Web.Auth.Audience)
 	require.Equal(t, testEnv["ENDEAVOR_WEB_AUTH_ISSUER"], conf.Web.Auth.Issuer)

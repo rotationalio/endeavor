@@ -1,12 +1,12 @@
 package server
 
 import (
-	"time"
-
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
-	"go.rtnl.ai/endeavor/pkg/logger"
+	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/web"
+	"go.rtnl.ai/gimlet/logger"
+	"go.rtnl.ai/gimlet/o11y"
 )
 
 // Sets up the server's middleware and routes.
@@ -16,37 +16,28 @@ func (s *Server) setupRoutes() (err error) {
 		return err
 	}
 
-	// Create CORS configuration
-	corsConf := cors.Config{
-		AllowMethods:     []string{"GET", "HEAD"},
-		AllowHeaders:     []string{"Origin", "Content-Length", "Content-Type", "Authorization", "X-CSRF-TOKEN"},
-		AllowOrigins:     []string{s.conf.Web.Origin},
-		AllowCredentials: true,
-		MaxAge:           12 * time.Hour,
-	}
-
 	// Application Middleware
 	// NOTE: ordering is important to how middleware is handled
 	middlewares := []gin.HandlerFunc{
-		logger.GinLogger("web"),
+		// Logging should be on the outside so we can record the correct latency of requests
+		// NOTE: logging panics will not recover
+		logger.Logger(ServiceName, pkg.Version(true), true),
 
 		// Panic recovery middleware
 		gin.Recovery(),
 
 		// CORS configuration allows the front-end to make cross-origin requests
-		cors.New(corsConf),
-
-		// Enabled API middleware
-		s.APIEnabled(),
-
-		// Enabled UI middleware
-		s.UIEnabled(),
+		cors.New(s.conf.CORS()),
 	}
 
 	// Kubernetes liveness probes added before middleware.
 	s.router.GET("/healthz", s.Healthz)
 	s.router.GET("/livez", s.Healthz)
 	s.router.GET("/readyz", s.Readyz)
+
+	// Prometheus metrics handler added before middleware.
+	// Note metrics will be served at /metrics
+	o11y.Routes(s.router)
 
 	// Add the middleware to the router
 	for _, middleware := range middlewares {

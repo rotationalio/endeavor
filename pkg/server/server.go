@@ -19,6 +19,10 @@ import (
 	"go.rtnl.ai/x/radish"
 )
 
+const (
+	ServiceName = "endeavor"
+)
+
 // A Server that implements the Endeavor interface
 type Server struct {
 	sync.RWMutex
@@ -83,11 +87,6 @@ func New(conf config.Config) (s *Server, err error) {
 
 // Serve the compliance and administrative user interfaces in its own go routine.
 func (s *Server) Serve(errc chan<- error) (err error) {
-	if !s.conf.Web.Enabled {
-		log.Warn().Bool("enabled", s.conf.Web.Enabled).Msg("web API and UI are not enabled")
-		return nil
-	}
-
 	// Create a socket to listen on and infer the final URL.
 	// NOTE: if the bindaddr is 127.0.0.1:0 for testing, a random port will be assigned,
 	// manually creating the listener will allow us to determine which port.
