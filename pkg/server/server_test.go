@@ -74,10 +74,9 @@ func (s *serverTestSuite) SetupSuite() {
 	s.conf = config.Config{
 		Mode: gin.TestMode,
 		Web: config.WebConfig{
-			Enabled:    true,
-			BindAddr:   ":8080",
-			Origin:     "http://localhost:8080",
-			APIEnabled: true,
+			BindAddr:     ":8080",
+			Origin:       "http://localhost:8080",
+			AllowOrigins: []string{"http://localhost:8080"},
 		},
 		DatabaseURL: "mock:///",
 		Inference: config.InferenceConfig{

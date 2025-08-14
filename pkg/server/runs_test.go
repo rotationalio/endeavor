@@ -367,13 +367,6 @@ func (s *serverTestSuite) TestCreateRun() {
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},
-			Messages: models.MessageTemplateList{
-				{
-					Role:    enum.RoleTypeUser,
-					Content: "Summarize the following document: {{ .Document }}",
-					Type:    enum.TemplateFormatGo,
-				},
-			},
 		}
 
 		// Create a document object
