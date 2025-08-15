@@ -219,7 +219,7 @@ func (s *serverTestSuite) TestCreateRun() {
 	docMock := s.getMockStore()
 
 	inferenceMock := s.getMockInference()
-	inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (*ai.ChatResponse, error) {
+	inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []*ai.ChatMessage, opts ...ai.Option) (*ai.ChatResponse, error) {
 		return &ai.ChatResponse{
 			Choices: []ai.ChatChoice{
 				{
@@ -468,7 +468,7 @@ func (s *serverTestSuite) TestCreateRun() {
 		defer s.resetTasks()
 
 		// Simulate a 400 error returned by the inference service
-		inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (*ai.ChatResponse, error) {
+		inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []*ai.ChatMessage, opts ...ai.Option) (*ai.ChatResponse, error) {
 			return nil, ai.ErrInsufficientBalance
 		})
 
@@ -506,7 +506,7 @@ func (s *serverTestSuite) TestCreateRun() {
 		defer s.resetTasks()
 
 		// Simulate a 500 error returned by the inference service
-		inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (*ai.ChatResponse, error) {
+		inferenceMock.SetChatCompleteFunc(func(ctx context.Context, model string, messages []*ai.ChatMessage, opts ...ai.Option) (*ai.ChatResponse, error) {
 			return nil, ai.ErrNotAvailable
 		})
 

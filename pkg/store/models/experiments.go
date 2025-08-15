@@ -1,6 +1,7 @@
 package models
 
 import (
+	"os"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -201,6 +202,7 @@ type LLM struct {
 	LicenseTerms      string          `json:"license_terms,omitempty"`       // License terms for the model
 	Slug              string          `json:"slug"`                          // Slug name used to identify the model in the provider's API
 	Endpoint          string          `json:"endpoint,omitempty"`            // The endpoint for the model API for custom models
+	APIKeyRef         string          `json:"api_key_ref,omitempty"`         // Reference to the API key used to access the model
 	NumParameters     string          `json:"num_parameters,omitempty"`      // String representing the number of parameters in the model
 	VocabSize         string          `json:"vocab_size,omitempty"`          // String representing the size of the model's vocabulary
 	ContextSize       string          `json:"context_size,omitempty"`        // String representing the context size of the model
@@ -209,6 +211,7 @@ type LLM struct {
 	TokensPerMinute   int64           `json:"tokens_per_minute,omitempty"`   // Allowed tokens per minute for the model
 	RequestsPerMinute int64           `json:"requests_per_minute,omitempty"` // Allowed requests per minute for the model
 	parameters        ModelParameters // Cached generation parameters for the model
+	apiKey            *string         // Cached API key for accessing the model
 }
 
 func (m *LLM) SetParameters(params ModelParameters) {
@@ -220,6 +223,15 @@ func (m *LLM) GetParameters() ModelParameters {
 		return make(ModelParameters)
 	}
 	return m.parameters
+}
+
+func (m *LLM) APIKey() string {
+	if m.apiKey == nil {
+		if apiKey, ok := os.LookupEnv(m.APIKeyRef); ok {
+			m.apiKey = &apiKey
+		}
+	}
+	return *m.apiKey
 }
 
 type ModelParameters map[string]any

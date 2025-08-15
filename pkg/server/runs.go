@@ -114,6 +114,7 @@ func (s *Server) createExperimentRun(ctx context.Context, tx txn.Txn, experiment
 		return err
 	}
 	llm.SetParameters(experiment.ModelParams)
+	llm.APIKey()
 
 	// Retrieve the prompt template for the run
 	var template *models.PromptTemplate
@@ -216,13 +217,13 @@ func (s *Server) runInference(runID ulid.ULID, llm *models.LLM, template *models
 	for _, tc := range testCases {
 		s.tasks.Queue(radish.TaskFunc(func(ctx context.Context) (err error) {
 			gen := &models.Generation{
-				ModelID:      llm.ID,
 				ExperimentID: template.ExperimentID,
 				RunID:        runID,
 				TestCaseID:   tc.ID,
 				Status:       enum.TaskStatusRunning,
 				ModelParams:  llm.GetParameters(),
 			}
+			gen.SetLLM(llm)
 
 			// Ensure there is a generation in the store
 			if err = s.store.CreateGeneration(ctx, gen); err != nil {
@@ -298,13 +299,13 @@ func (s *Server) constructContext(ctx context.Context, gen *models.Generation, t
 // Perform inference for a single model result and store the results on the model.
 func (s *Server) doInference(ctx context.Context, result *models.Generation) (err error) {
 	var llm *models.LLM
-	if llm, err = result.Model(); err != nil {
+	if llm, err = result.LLM(); err != nil {
 		return err
 	}
 
 	// Do the inference and capture usage information
 	var response *ai.ChatResponse
-	if response, err = s.inference.ChatComplete(ctx, llm.Slug, result.RenderedPrompt.Messages(), true, result.ModelParams); err != nil {
+	if response, err = s.inference.ChatComplete(ctx, llm.Slug, result.RenderedPrompt.Messages(), ai.ReturnUsage(), ai.WithModelParams(result.ModelParams), ai.WithAPIKey(llm.APIKey())); err != nil {
 		return err
 	}
 

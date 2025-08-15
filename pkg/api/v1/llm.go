@@ -20,6 +20,7 @@ type LLM struct {
 	LicenseTerms      string    `json:"license_terms,omitempty"`
 	Slug              string    `json:"slug"`
 	Endpoint          string    `json:"endpoint,omitempty"`
+	APIKeyRef         string    `json:"api_key_ref,omitempty"`
 	NumParameters     string    `json:"num_parameters,omitempty"`
 	VocabSize         string    `json:"vocab_size,omitempty"`
 	ContextSize       string    `json:"context_size,omitempty"`
@@ -51,6 +52,7 @@ func NewLLM(m *models.LLM) *LLM {
 		LicenseTerms:      m.LicenseTerms,
 		Slug:              m.Slug,
 		Endpoint:          m.Endpoint,
+		APIKeyRef:         m.APIKeyRef,
 		NumParameters:     m.NumParameters,
 		VocabSize:         m.VocabSize,
 		ContextSize:       m.ContextSize,
@@ -95,6 +97,7 @@ func (m *LLM) Model() *models.LLM {
 		LicenseTerms:      m.LicenseTerms,
 		Slug:              m.Slug,
 		Endpoint:          m.Endpoint,
+		APIKeyRef:         m.APIKeyRef,
 		NumParameters:     m.NumParameters,
 		VocabSize:         m.VocabSize,
 		ContextSize:       m.ContextSize,

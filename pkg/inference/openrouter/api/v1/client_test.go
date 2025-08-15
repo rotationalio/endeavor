@@ -119,7 +119,7 @@ func TestChatCompletion(t *testing.T) {
 				Role:    enum.RoleTypeUser,
 				Content: "What is the meaning of life?",
 			},
-		}, true, nil)
+		}, ai.ReturnUsage())
 		require.NoError(t, err, "unexpected error")
 
 		// Verify latency fields are set
@@ -158,7 +158,33 @@ func TestChatCompletion(t *testing.T) {
 				Role:    enum.RoleTypeUser,
 				Content: "What is the meaning of life?",
 			},
-		}, true, options)
+		}, ai.ReturnUsage(), ai.WithModelParams(options))
+		require.NoError(t, err, "unexpected error")
+		require.NotNil(t, response, "response should not be nil")
+	})
+
+	t.Run("TestAPIKey", func(t *testing.T) {
+		// Test providing an API key in the request
+		fixture := &api.ChatCompletionResponse{}
+		err := loadFixture("testdata/chat_completion.json", fixture)
+		require.NoError(t, err, "could not load fixture")
+
+		apiKey := "apikey"
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPost,
+			expectedPath:   "/api/v1/chat/completions",
+			statusCode:     http.StatusOK,
+			fixture:        fixture,
+			accessToken:    apiKey,
+		})
+
+		// Call the API with the access token
+		response, err := client.ChatComplete(ctx, "openai/gpt-3.5-turbo", []*ai.ChatMessage{
+			{
+				Role:    enum.RoleTypeUser,
+				Content: "What is the meaning of life?",
+			},
+		}, ai.ReturnUsage(), ai.WithAPIKey(apiKey))
 		require.NoError(t, err, "unexpected error")
 		require.NotNil(t, response, "response should not be nil")
 	})
@@ -187,7 +213,7 @@ func TestChatCompletion(t *testing.T) {
 				Role:    enum.RoleTypeUser,
 				Content: "What is the meaning of life?",
 			},
-		}, true, options)
+		}, ai.ReturnUsage(), ai.WithModelParams(options))
 		require.Error(t, err, "expected an error for invalid option type")
 	})
 }
@@ -197,13 +223,20 @@ type testServerConfig struct {
 	expectedPath   string
 	statusCode     int
 	fixture        any
+	accessToken    string
 }
 
 func testServer(t *testing.T, conf *testServerConfig) (*httptest.Server, inference.Client) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Access token should be included in the request header
-		if r.Header.Get("Authorization") == "" {
+		authHeader := r.Header.Get("Authorization")
+		if authHeader == "" {
 			http.Error(w, "missing Authorization header", http.StatusUnauthorized)
+			return
+		}
+
+		if conf.accessToken != "" && authHeader != "Bearer "+conf.accessToken {
+			http.Error(w, fmt.Sprintf("expected auth token %q got %q", conf.accessToken, authHeader), http.StatusExpectationFailed)
 			return
 		}
 

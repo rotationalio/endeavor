@@ -168,7 +168,7 @@ type PromptTokensDetails struct {
 
 // Parse options onto the request struct. This ignores any options that are not
 // directly specified (or mispelled) in the provided options map.
-func (req *ChatCompletionRequest) ParseOptions(options map[string]any) (err error) {
+func (req *ChatCompletionRequest) ParseParams(options map[string]any) (err error) {
 	if options == nil {
 		return nil
 	}

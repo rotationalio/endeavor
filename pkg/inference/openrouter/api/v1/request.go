@@ -25,20 +25,27 @@ func userAgent() string {
 }
 
 // Create a new HTTP request object
-func (c *OpenRouterV1) NewRequest(ctx context.Context, method, path string, data any, params *url.Values) (req *http.Request, err error) {
+func (c *OpenRouterV1) NewRequest(ctx context.Context, method, path string, options ...RequestOption) (req *http.Request, err error) {
+	opts := &Options{}
+	for _, opt := range options {
+		if err = opt(opts); err != nil {
+			return nil, err
+		}
+	}
+
 	// Resolve the URL reference from the path
 	url := c.endpoint.ResolveReference(&url.URL{Path: path})
-	if params != nil && len(*params) > 0 {
-		url.RawQuery = params.Encode()
+	if opts.params != nil && len(*opts.params) > 0 {
+		url.RawQuery = opts.params.Encode()
 	}
 
 	var body io.ReadWriter
-	switch data {
+	switch opts.data {
 	case nil:
 		body = nil
 	default:
 		body = &bytes.Buffer{}
-		if err = json.NewEncoder(body).Encode(data); err != nil {
+		if err = json.NewEncoder(body).Encode(opts.data); err != nil {
 			return nil, fmt.Errorf("failed to serialize request body to JSON: %w", err)
 		}
 	}
@@ -55,12 +62,17 @@ func (c *OpenRouterV1) NewRequest(ctx context.Context, method, path string, data
 	req.Header.Set("Content-Type", contentType)
 
 	// Add authorization header
-	if c.creds != nil {
-		var token string
-		if token, err = c.creds.AccessToken(); err != nil {
+	var accessToken string
+	switch {
+	case opts.accessToken != "":
+		accessToken = opts.accessToken
+	case c.creds != nil:
+		if accessToken, err = c.creds.AccessToken(); err != nil {
 			return nil, err
 		}
-		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	if accessToken != "" {
+		req.Header.Set("Authorization", "Bearer "+accessToken)
 	}
 
 	return req, nil
