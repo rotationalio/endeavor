@@ -2,24 +2,80 @@
 <nav id="sidebar" class="sidebar flex-fill">
   <div class="sidebar-content js-simplebar">
     <a class="sidebar-brand" href="/">
-      <img src="/static/img/white-logo.png" alt="Logo" width="24" height="24"  />
+      <img src="/static/img/white-logo.png" alt="Logo" width="24" height="24" />
       <span class="align-middle me-5">Endeavor</span>
     </a>
 
     <ul class="sidebar-nav">
+      <li class="sidebar-header">Workspace</li>
       <li class="sidebar-item">
-        <a href="#" class="sidebar-link text-white">
-          <i class="align-middle fas fa-fw fa-brain"></i>
-          <span class="align-middle">Models</span>
+        <a href="/" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-sliders"></i>
+          <span class="align-middle">Dashboard</span>
         </a>
       </li>
       <li class="sidebar-item">
-        <a href="/agents" class="sidebar-link text-white">
+        <a href="/agents" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-robot"></i>
           <span class="align-middle">Agents</span>
         </a>
       </li>
+      <li class="sidebar-item">
+        <a href="#" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-brain"></i>
+          <span class="align-middle">Model Registry</span>
+        </a>
+      </li>
+
+      <li class="sidebar-header">Pinned Agents</li>
+
+      <li class="sidebar-header">Administration</li>
+      <li class="sidebar-item">
+        <a href="#" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-users-cog"></i>
+          <span class="align-middle">Team &amp; Access</span>
+        </a>
+      </li>
+      <li class="sidebar-item">
+        <a href="#" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-cog"></i>
+          <span class="align-middle">Workspace Settings</span>
+        </a>
+      </li>
+      <li class="sidebar-item">
+        <a href="#" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-gavel"></i>
+          <span class="align-middle">Governance</span>
+        </a>
+      </li>
+      <li class="sidebar-item">
+        <a href="#" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-business-time"></i>
+          <span class="align-middle">Activity</span>
+        </a>
+      </li>
+
+      <li class="sidebar-header">Documentation</li>
+      <li class="sidebar-item">
+        <a class="sidebar-link collapsed" data-bs-target="#help-center" data-bs-toggle="collapse" aria-expanded="false">
+          <i class="align-middle fas fa-fw fa-book-open"></i>
+          <span class="align-middle">Help Center</span>
+        </a>
+        <ul id="help-center" class="sidebar-dropdown list-unstyled collapse" data-bs-parent="#sidebar">
+          <li class="sidebar-item"><a class="sidebar-link" href="#">Documentation</a></li>
+          <li class="sidebar-item"><a class="sidebar-link" href="#">API Reference</a></li>
+          <li class="sidebar-item"><a class="sidebar-link" href="mailto:support@rotational.io">Support</a></li>
+        </ul>
+      </li>
+
     </ul>
+
+    <div class="sidebar-cta align-self-end">
+      <div class="sidebar-cta-content">
+        <strong class="d-inline-block">Endeavor v{{ .ShortVersion }}</strong>
+        <div><small>Revision</small> <code>{{ .Revision }}</code></div>
+      </div>
+    </div>
   </div>
 </nav>
 {{ end }}

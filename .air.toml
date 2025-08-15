@@ -5,7 +5,7 @@ tmp_dir = "tmp"
 [build]
   args_bin = ["serve"]
   bin = "./tmp/bin/endeavor"
-  cmd = "go build -o ./tmp/bin/endeavor ./cmd/endeavor"
+  cmd = "go build -ldflags=\"-X 'go.rtnl.ai/endeavor/pkg.GitVersion=$(git rev-parse --short HEAD)'\" -o ./tmp/bin/endeavor ./cmd/endeavor"
   delay = 1000
   exclude_dir = ["assets", "tmp", "vendor", "testdata"]
   exclude_file = []

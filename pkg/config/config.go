@@ -33,14 +33,11 @@ type Config struct {
 // WebConfig specifies the configuration for the web UI, which can be run independently
 // of the API server.
 type WebConfig struct {
-	Maintenance bool       `env:"ENDEAVOR_MAINTENANCE" desc:"if true sets the web UI to maintenance mode; inherited from parent"`
-	Enabled     bool       `default:"true" desc:"if false, the web UI server will not be run"`
-	APIEnabled  bool       `default:"true" split_words:"true" desc:"if false, the API server will return unavailable when accessed; subordinate to the enabled flag"`
-	UIEnabled   bool       `default:"true" split_words:"true" desc:"if false, the UI server will return unavailable when accessed; subordinate to the enabled flag"`
-	BindAddr    string     `default:":8000" split_words:"true" desc:"the ip address and port to bind the web server on"`
-	Origin      string     `default:"http://localhost:8000" desc:"origin (url) of the web ui for creating endpoints and CORS access"`
-	Auth        AuthConfig `split_words:"true" desc:"configuration for authenticating web UI requests"`
-	DocsName    string     `split_words:"true" default:"endeavor" desc:"the display name for the API docs server in the Swagger app"`
+	BindAddr     string     `default:":8000" split_words:"true" desc:"the ip address and port to bind the web server on"`
+	Origin       string     `default:"http://localhost:8000" desc:"origin (url) of the web ui for creating endpoints and CORS access"`
+	AllowOrigins []string   `split_words:"true" default:"http://localhost:8000" desc:"a list of allowed origins (domains including port) for CORS requests"`
+	Auth         AuthConfig `split_words:"true" desc:"configuration for authenticating web UI requests"`
+	DocsName     string     `split_words:"true" default:"endeavor" desc:"the display name for the API docs server in the Swagger app"`
 }
 
 // AuthConfig specifies the configuration for authenticating web UI requests
@@ -100,16 +97,6 @@ func (c Config) GetLogLevel() zerolog.Level {
 }
 
 func (c WebConfig) Validate() (err error) {
-	// If not enabled, do not validate the config.
-	if !c.Enabled {
-		return nil
-	}
-
-	// If enabled but neither UI or API is enabled, return a warning
-	if c.Enabled && !c.APIEnabled && !c.UIEnabled {
-		return errors.New("invalid configuration: if enabled, either the api, ui, or both need to be enabled")
-	}
-
 	if c.BindAddr == "" {
 		return errors.New("invalid configuration: bindaddr is required")
 	}
