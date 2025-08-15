@@ -211,7 +211,7 @@ type LLM struct {
 	TokensPerMinute   int64           `json:"tokens_per_minute,omitempty"`   // Allowed tokens per minute for the model
 	RequestsPerMinute int64           `json:"requests_per_minute,omitempty"` // Allowed requests per minute for the model
 	parameters        ModelParameters // Cached generation parameters for the model
-	apiKey            string          // Cached API key for accessing the model
+	apiKey            *string         // Cached API key for accessing the model
 }
 
 func (m *LLM) SetParameters(params ModelParameters) {
@@ -225,12 +225,13 @@ func (m *LLM) GetParameters() ModelParameters {
 	return m.parameters
 }
 
-func (m *LLM) SetAPIKey() {
-	m.apiKey = os.Getenv(m.APIKeyRef)
-}
-
 func (m *LLM) APIKey() string {
-	return m.apiKey
+	if m.apiKey == nil {
+		if apiKey, ok := os.LookupEnv(m.APIKeyRef); ok {
+			m.apiKey = &apiKey
+		}
+	}
+	return *m.apiKey
 }
 
 type ModelParameters map[string]any

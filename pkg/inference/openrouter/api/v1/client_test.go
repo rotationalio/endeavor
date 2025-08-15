@@ -16,7 +16,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
-	"go.rtnl.ai/endeavor/pkg/inference/options"
 )
 
 var (
@@ -120,7 +119,7 @@ func TestChatCompletion(t *testing.T) {
 				Role:    enum.RoleTypeUser,
 				Content: "What is the meaning of life?",
 			},
-		}, true, nil)
+		}, ai.ReturnUsage())
 		require.NoError(t, err, "unexpected error")
 
 		// Verify latency fields are set
@@ -159,7 +158,7 @@ func TestChatCompletion(t *testing.T) {
 				Role:    enum.RoleTypeUser,
 				Content: "What is the meaning of life?",
 			},
-		}, true, options)
+		}, ai.ReturnUsage(), ai.WithModelParams(options))
 		require.NoError(t, err, "unexpected error")
 		require.NotNil(t, response, "response should not be nil")
 	})
@@ -185,7 +184,7 @@ func TestChatCompletion(t *testing.T) {
 				Role:    enum.RoleTypeUser,
 				Content: "What is the meaning of life?",
 			},
-		}, true, nil, options.WithAPIKey(apiKey))
+		}, ai.ReturnUsage(), ai.WithAPIKey(apiKey))
 		require.NoError(t, err, "unexpected error")
 		require.NotNil(t, response, "response should not be nil")
 	})
@@ -214,7 +213,7 @@ func TestChatCompletion(t *testing.T) {
 				Role:    enum.RoleTypeUser,
 				Content: "What is the meaning of life?",
 			},
-		}, true, options)
+		}, ai.ReturnUsage(), ai.WithModelParams(options))
 		require.Error(t, err, "expected an error for invalid option type")
 	})
 }

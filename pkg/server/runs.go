@@ -12,7 +12,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	utilerr "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
-	"go.rtnl.ai/endeavor/pkg/inference/options"
 	dberr "go.rtnl.ai/endeavor/pkg/store/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -115,7 +114,7 @@ func (s *Server) createExperimentRun(ctx context.Context, tx txn.Txn, experiment
 		return err
 	}
 	llm.SetParameters(experiment.ModelParams)
-	llm.SetAPIKey()
+	llm.APIKey()
 
 	// Retrieve the prompt template for the run
 	var template *models.PromptTemplate
@@ -306,7 +305,7 @@ func (s *Server) doInference(ctx context.Context, result *models.Generation) (er
 
 	// Do the inference and capture usage information
 	var response *ai.ChatResponse
-	if response, err = s.inference.ChatComplete(ctx, llm.Slug, result.RenderedPrompt.Messages(), true, result.ModelParams, options.WithAPIKey(llm.APIKey())); err != nil {
+	if response, err = s.inference.ChatComplete(ctx, llm.Slug, result.RenderedPrompt.Messages(), ai.ReturnUsage(), ai.WithModelParams(result.ModelParams), ai.WithAPIKey(llm.APIKey())); err != nil {
 		return err
 	}
 
