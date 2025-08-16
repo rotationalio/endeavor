@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -34,42 +33,42 @@ func (s *boltTestSuite) TestListAgents() {
 	}
 	defer s.resetStore()
 
-	s.T().Run("ListAgents", func(t *testing.T) {
+	s.Run("ListAgents", func() {
 		// List all the agents in the store
 		cursor := models.NewULIDCursor(ulid.Null, ulid.Null, 10)
 		result, err := s.store.ListAgents(context.Background(), cursor)
-		require.NoError(t, err, "should list agents without error")
-		require.Len(t, result.Agents, len(agents), "should return correct number of agents")
+		s.NoError(err, "should list agents without error")
+		s.Len(result.Agents, len(agents), "should return correct number of agents")
 	})
 
-	s.T().Run("BucketNotFound", func(t *testing.T) {
+	s.Run("BucketNotFound", func() {
 		// Test that an error is returned if the agents bucket does not exist
 	})
 
-	s.T().Run("MultiplePages", func(t *testing.T) {
+	s.Run("MultiplePages", func() {
 		// Test listing agents across multiple pages
 		cursor := models.NewULIDCursor(ulid.Null, ulid.Null, 1)
 		result, err := s.store.ListAgents(context.Background(), cursor)
-		require.NoError(t, err, "should list agents without error")
-		require.Len(t, result.Agents, 1, "should return one agent per page")
-		require.Equal(t, agents[0].ID, result.Agents[0].ID, "should return the first agent on the first page")
-		require.NotEmpty(t, result.Page.NextPage, "should have a next page cursor")
+		s.NoError(err, "should list agents without error")
+		s.Len(result.Agents, 1, "should return one agent per page")
+		s.Equal(agents[0].ID, result.Agents[0].ID, "should return the first agent on the first page")
+		s.NotEmpty(result.Page.NextPage, "should have a next page cursor")
 
 		// Fetch the next page
 		cursor = result.Page.NextPage
 		result, err = s.store.ListAgents(context.Background(), cursor)
-		require.NoError(t, err, "should list page 2 without error")
-		require.Len(t, result.Agents, 1, "should return one agent on the second page")
-		require.Equal(t, agents[1].ID, result.Agents[0].ID, "should return the second agent on the second page")
-		require.Empty(t, result.Page.NextPage, "should not have a next page cursor on the last page")
+		s.NoError(err, "should list page 2 without error")
+		s.Len(result.Agents, 1, "should return one agent on the second page")
+		s.Equal(agents[1].ID, result.Agents[0].ID, "should return the second agent on the second page")
+		s.Empty(result.Page.NextPage, "should not have a next page cursor on the last page")
 
 		// Fetch the previous page
 		cursor = result.Page.PrevPage
 		result, err = s.store.ListAgents(context.Background(), cursor)
-		require.NoError(t, err, "should list previous page without error")
-		require.Len(t, result.Agents, 1, "should return one agent on the previous page")
-		require.Equal(t, agents[0].ID, result.Agents[0].ID, "should return the first agent on the previous page")
-		require.NotEmpty(t, result.Page.NextPage, "should have a next page cursor")
+		s.NoError(err, "should list previous page without error")
+		s.Len(result.Agents, 1, "should return one agent on the previous page")
+		s.Equal(agents[0].ID, result.Agents[0].ID, "should return the first agent on the previous page")
+		s.NotEmpty(result.Page.NextPage, "should have a next page cursor")
 	})
 }
 

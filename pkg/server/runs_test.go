@@ -3,10 +3,8 @@ package server_test
 import (
 	"context"
 	"net/http"
-	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	ai "go.rtnl.ai/endeavor/pkg/inference/ai"
@@ -49,76 +47,76 @@ func (s *serverTestSuite) TestListRuns() {
 		mock.SetRunFixture(run)
 	}
 
-	s.T().Run("NoRuns", func(t *testing.T) {
+	s.Run("NoRuns", func() {
 		rep, err := s.client.ListRuns(ctx, ulid.Make(), nil)
-		require.NoError(t, err, "could not list runs")
-		require.Empty(t, rep.Runs, "expected no runs in the response")
+		s.NoError(err, "could not list runs")
+		s.Empty(rep.Runs, "expected no runs in the response")
 	})
 
-	s.T().Run("BadToken", func(t *testing.T) {
+	s.Run("BadToken", func() {
 		query := &api.RunListQuery{
 			PageQuery: api.PageQuery{
 				NextPageToken: "this is not a page token",
 			},
 		}
 		_, err := s.client.ListRuns(ctx, ulid.Make(), query)
-		require.Error(t, err, "expected error when listing runs with bad token")
-		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
+		s.Error(err, "expected error when listing runs with bad token")
+		s.CheckStatusCode(err, http.StatusUnprocessableEntity)
 	})
 
-	s.T().Run("DefaultCursor", func(t *testing.T) {
+	s.Run("DefaultCursor", func() {
 		// Make a request with a default cursor
 		rep, err := s.client.ListRuns(ctx, task.ID, nil)
-		require.NoError(t, err, "could not list runs with default cursor")
-		require.Len(t, rep.Runs, 2, "expected two runs in the response")
+		s.NoError(err, "could not list runs with default cursor")
+		s.Len(rep.Runs, 2, "expected two runs in the response")
 		for i, run := range rep.Runs {
-			require.Equal(t, runs[i].ID, run.ID, "expected run ID to match fixture")
-			require.Equal(t, runs[i].Status.String(), run.Status, "expected run status to match fixture")
+			s.Equal(runs[i].ID, run.ID, "expected run ID to match fixture")
+			s.Equal(runs[i].Status.String(), run.Status, "expected run status to match fixture")
 		}
-		require.Empty(t, rep.Page.NextPageToken, "expected no next page token in the response")
-		require.Empty(t, rep.Page.PrevPageToken, "expected no previous page token in the response")
+		s.Empty(rep.Page.NextPageToken, "expected no next page token in the response")
+		s.Empty(rep.Page.PrevPageToken, "expected no previous page token in the response")
 	})
 
-	s.T().Run("SinglePageResponse", func(t *testing.T) {
+	s.Run("SinglePageResponse", func() {
 		query := &api.RunListQuery{
 			PageQuery: api.PageQuery{
 				PageSize: 2,
 			},
 		}
 		rep, err := s.client.ListRuns(ctx, task.ID, query)
-		require.NoError(t, err, "could not list runs with single page response")
-		require.Len(t, rep.Runs, 2, "expected two runs in the response")
-		require.Empty(t, rep.Page.NextPageToken, "expected no next page token in the response")
-		require.Empty(t, rep.Page.PrevPageToken, "expected no previous page token in the response")
+		s.NoError(err, "could not list runs with single page response")
+		s.Len(rep.Runs, 2, "expected two runs in the response")
+		s.Empty(rep.Page.NextPageToken, "expected no next page token in the response")
+		s.Empty(rep.Page.PrevPageToken, "expected no previous page token in the response")
 	})
 
-	s.T().Run("MultiplePageResponse", func(t *testing.T) {
+	s.Run("MultiplePageResponse", func() {
 		query := &api.RunListQuery{
 			PageQuery: api.PageQuery{
 				PageSize: 1,
 			},
 		}
 		rep, err := s.client.ListRuns(ctx, task.ID, query)
-		require.NoError(t, err, "could not list runs with multiple page response")
-		require.Len(t, rep.Runs, 1, "expected one run in the response")
-		require.NotEmpty(t, rep.Page.NextPageToken, "expected next page token in the response")
+		s.NoError(err, "could not list runs with multiple page response")
+		s.Len(rep.Runs, 1, "expected one run in the response")
+		s.NotEmpty(rep.Page.NextPageToken, "expected next page token in the response")
 
 		// Fetch the next page
 		query.NextPageToken = rep.Page.NextPageToken
 		rep2, err := s.client.ListRuns(ctx, task.ID, query)
-		require.NoError(t, err, "could not list runs with next page token")
-		require.Len(t, rep2.Runs, 1, "expected one run in the second page response")
-		require.Empty(t, rep2.Page.NextPageToken, "expected no next page token on the last page")
-		require.NotEmpty(t, rep2.Page.PrevPageToken, "expected previous page token in the second page response")
+		s.NoError(err, "could not list runs with next page token")
+		s.Len(rep2.Runs, 1, "expected one run in the second page response")
+		s.Empty(rep2.Page.NextPageToken, "expected no next page token on the last page")
+		s.NotEmpty(rep2.Page.PrevPageToken, "expected previous page token in the second page response")
 
 		// Fetch the previous page
 		query.NextPageToken = rep2.Page.PrevPageToken
 		rep3, err := s.client.ListRuns(ctx, task.ID, query)
-		require.NoError(t, err, "could not list runs with previous page token")
-		require.Len(t, rep3.Runs, 1, "expected one run in the previous page response")
-		require.Equal(t, rep.Runs[0].ID, rep3.Runs[0].ID, "expected run ID to match first page response")
-		require.NotEmpty(t, rep3.Page.NextPageToken, "expected a next page token on the first page")
-		require.Empty(t, rep3.Page.PrevPageToken, "expected no previous page token on the first page")
+		s.NoError(err, "could not list runs with previous page token")
+		s.Len(rep3.Runs, 1, "expected one run in the previous page response")
+		s.Equal(rep.Runs[0].ID, rep3.Runs[0].ID, "expected run ID to match first page response")
+		s.NotEmpty(rep3.Page.NextPageToken, "expected a next page token on the first page")
+		s.Empty(rep3.Page.PrevPageToken, "expected no previous page token on the first page")
 	})
 }
 
@@ -241,7 +239,7 @@ func (s *serverTestSuite) TestCreateRun() {
 		}, nil
 	})
 
-	s.T().Run("ModelExperiment", func(t *testing.T) {
+	s.Run("ModelExperiment", func() {
 		defer s.resetStore()
 		defer s.resetTasks()
 
@@ -252,39 +250,39 @@ func (s *serverTestSuite) TestCreateRun() {
 		}
 
 		rep, err := s.client.CreateRun(ctx, task.ID, req)
-		require.NoError(t, err, "could not create run")
-		require.NotNil(t, rep, "expected run response to be non-nil")
+		s.NoError(err, "could not create run")
+		s.NotNil(rep, "expected run response to be non-nil")
 
 		// Check that the run is in the database
 		run, err := s.client.GetRun(ctx, rep.ID)
-		require.NoError(t, err, "could not get created run")
-		require.Equal(t, rep.ID, run.ID, "expected run ID to match response")
+		s.NoError(err, "could not get created run")
+		s.Equal(rep.ID, run.ID, "expected run ID to match response")
 
 		// Wait for model results to be available
 		s.stopTasks()
 
 		// Retrieve the run from the database
 		run, err = s.client.GetRun(ctx, rep.ID)
-		require.NoError(t, err, "could not get created run")
-		require.Equal(t, enum.TaskStatusCompleted.String(), run.Status, "expected run status to be completed")
+		s.NoError(err, "could not get created run")
+		s.Equal(enum.TaskStatusCompleted.String(), run.Status, "expected run status to be completed")
 
 		cursor := models.NewULIDCursor(ulid.Null, ulid.Null, pagination.MaxPageSize)
 		page, err := s.getMockStore().ListGenerations(ctx, run.ID, cursor)
-		require.NoError(t, err, "could not list model results for run")
-		require.Len(t, page.Generations, 4, "expected 4 model results in the run")
+		s.NoError(err, "could not list model results for run")
+		s.Len(page.Generations, 4, "expected 4 model results in the run")
 		for _, result := range page.Generations {
-			require.Equal(t, "It's nice outside", result.Output, "wrong model result output")
-			require.Equal(t, int64(10), result.InputTokens, "expected 10 input tokens in model result")
-			require.Equal(t, int64(5), result.OutputTokens, "expected 5 output tokens in model result")
-			require.Equal(t, int64(15), result.TotalTokens, "expected 15 total tokens in model result")
-			require.NotEmpty(t, result.InferenceStart, "expected inference start time to be set")
-			require.Greater(t, result.Latency, result.Latency, "expected inference end time to be after start time")
-			require.Greater(t, result.APICost, 0.0, "expected API cost to be greater than 0")
-			require.Greater(t, result.EnergyCost, 0.0, "expected energy cost to be greater than 0")
+			s.Equal("It's nice outside", result.Output, "wrong model result output")
+			s.Equal(int64(10), result.InputTokens, "expected 10 input tokens in model result")
+			s.Equal(int64(5), result.OutputTokens, "expected 5 output tokens in model result")
+			s.Equal(int64(15), result.TotalTokens, "expected 15 total tokens in model result")
+			s.NotEmpty(result.InferenceStart, "expected inference start time to be set")
+			s.Greater(result.Latency, 0, "expected inference end time to be after start time")
+			s.Greater(result.APICost, 0.0, "expected API cost to be greater than 0")
+			s.Greater(result.EnergyCost, 0.0, "expected energy cost to be greater than 0")
 		}
 	})
 
-	s.T().Run("PromptEngineeringExperiment", func(t *testing.T) {
+	s.Run("PromptEngineeringExperiment", func() {
 		defer s.resetStore()
 		defer s.resetTasks()
 
@@ -294,32 +292,32 @@ func (s *serverTestSuite) TestCreateRun() {
 			ModelParameters:   []map[string]any{},
 		}
 		rep, err := s.client.CreateRun(ctx, task.ID, req)
-		require.NoError(t, err, "could not create run")
-		require.NotNil(t, rep, "expected run response to be non-nil")
+		s.NoError(err, "could not create run")
+		s.NotNil(rep, "expected run response to be non-nil")
 
 		// Check that the run is in the database
 		run, err := s.client.GetRun(ctx, rep.ID)
-		require.NoError(t, err, "could not get created run")
-		require.Equal(t, rep.ID, run.ID, "expected run ID to match response")
+		s.NoError(err, "could not get created run")
+		s.Equal(rep.ID, run.ID, "expected run ID to match response")
 
 		// Wait for model results to be available
 		s.stopTasks()
 
 		// Retrieve the run from the database
 		run, err = s.client.GetRun(ctx, rep.ID)
-		require.NoError(t, err, "could not get created run")
-		require.Equal(t, enum.TaskStatusCompleted.String(), run.Status, "expected run status to be completed")
+		s.NoError(err, "could not get created run")
+		s.Equal(enum.TaskStatusCompleted.String(), run.Status, "expected run status to be completed")
 
 		cursor := models.NewULIDCursor(ulid.Null, ulid.Null, pagination.MaxPageSize)
 		page, err := s.getMockStore().ListGenerations(ctx, run.ID, cursor)
-		require.NoError(t, err, "could not list model results for run")
-		require.Len(t, page.Generations, 4, "expected 4 model results in the run")
+		s.NoError(err, "could not list model results for run")
+		s.Len(page.Generations, 4, "expected 4 model results in the run")
 		for _, result := range page.Generations {
-			require.Equal(t, "It's nice outside", result.Output, "wrong model result output")
+			s.Equal("It's nice outside", result.Output, "wrong model result output")
 		}
 	})
 
-	s.T().Run("ParameterTuningExperiment", func(t *testing.T) {
+	s.Run("ParameterTuningExperiment", func() {
 		defer s.resetStore()
 		defer s.resetTasks()
 
@@ -333,32 +331,32 @@ func (s *serverTestSuite) TestCreateRun() {
 			},
 		}
 		rep, err := s.client.CreateRun(ctx, task.ID, req)
-		require.NoError(t, err, "could not create run")
-		require.NotNil(t, rep, "expected run response to be non-nil")
+		s.NoError(err, "could not create run")
+		s.NotNil(rep, "expected run response to be non-nil")
 
 		// Check that the run is in the database
 		run, err := s.client.GetRun(ctx, rep.ID)
-		require.NoError(t, err, "could not get created run")
-		require.Equal(t, rep.ID, run.ID, "expected run ID to match response")
+		s.NoError(err, "could not get created run")
+		s.Equal(rep.ID, run.ID, "expected run ID to match response")
 
 		// Wait for model results to be available
 		s.stopTasks()
 
 		// Retrieve the run from the database
 		run, err = s.client.GetRun(ctx, rep.ID)
-		require.NoError(t, err, "could not get created run")
-		require.Equal(t, enum.TaskStatusCompleted.String(), run.Status, "expected run status to be completed")
+		s.NoError(err, "could not get created run")
+		s.Equal(enum.TaskStatusCompleted.String(), run.Status, "expected run status to be completed")
 
 		cursor := models.NewULIDCursor(ulid.Null, ulid.Null, pagination.MaxPageSize)
 		page, err := s.getMockStore().ListGenerations(ctx, run.ID, cursor)
-		require.NoError(t, err, "could not list model results for run")
-		require.Len(t, page.Generations, 6, "expected 6 model results in the run")
+		s.NoError(err, "could not list model results for run")
+		s.Len(page.Generations, 6, "expected 6 model results in the run")
 		for _, result := range page.Generations {
-			require.Equal(t, "It's nice outside", result.Output, "wrong model result output")
+			s.Equal("It's nice outside", result.Output, "wrong model result output")
 		}
 	})
 
-	s.T().Run("RAGExperiment", func(t *testing.T) {
+	s.Run("RAGExperiment", func() {
 		defer s.resetStore()
 		defer s.resetTasks()
 
@@ -410,60 +408,60 @@ func (s *serverTestSuite) TestCreateRun() {
 		}
 
 		rep, err := s.client.CreateRun(ctx, task.ID, req)
-		require.NoError(t, err, "could not create run")
-		require.NotNil(t, rep, "expected run response to be non-nil")
+		s.NoError(err, "could not create run")
+		s.NotNil(rep, "expected run response to be non-nil")
 
 		// Wait for model results to be available
 		s.stopTasks()
 
 		// Retrieve the run from the database
 		run, err := s.client.GetRun(ctx, rep.ID)
-		require.NoError(t, err, "could not get created run")
-		require.Equal(t, enum.TaskStatusCompleted.String(), run.Status, "expected run status to be completed")
+		s.NoError(err, "could not get created run")
+		s.Equal(enum.TaskStatusCompleted.String(), run.Status, "expected run status to be completed")
 
 		cursor := models.NewULIDCursor(ulid.Null, ulid.Null, pagination.MaxPageSize)
 		page, err := s.getMockStore().ListGenerations(ctx, rep.ID, cursor)
-		require.NoError(t, err, "could not list model results for run")
-		require.Len(t, page.Generations, 3, "expected 3 model results in the run")
+		s.NoError(err, "could not list model results for run")
+		s.Len(page.Generations, 3, "expected 3 model results in the run")
 		for _, result := range page.Generations {
-			require.Equal(t, "It's nice outside", result.Output, "wrong model result output")
+			s.Equal("It's nice outside", result.Output, "wrong model result output")
 		}
 	})
 
-	s.T().Run("InvalidRequest", func(t *testing.T) {
+	s.Run("InvalidRequest", func() {
 		req := &api.CreateRunRequest{
 			ModelIDs:          []ulid.ULID{ulid.Make(), ulid.Make()},
 			PromptTemplateIDs: []ulid.ULID{ulid.Make(), ulid.Make()},
 			ModelParameters:   []map[string]any{},
 		}
 		_, err := s.client.CreateRun(ctx, task.ID, req)
-		require.Error(t, err, "expected error when creating run with invalid request")
-		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
+		s.Error(err, "expected error when creating run with invalid request")
+		s.CheckStatusCode(err, http.StatusUnprocessableEntity)
 	})
 
-	s.T().Run("ModelsNotFound", func(t *testing.T) {
+	s.Run("ModelsNotFound", func() {
 		req := &api.CreateRunRequest{
 			ModelIDs:          []ulid.ULID{ulid.Make(), ulid.Make()},
 			PromptTemplateIDs: []ulid.ULID{templates[0].ID},
 			ModelParameters:   []map[string]any{},
 		}
 		_, err := s.client.CreateRun(ctx, task.ID, req)
-		require.Error(t, err, "expected error when creating run with non-existent models")
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.Error(err, "expected error when creating run with non-existent models")
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 
-	s.T().Run("NoTestCases", func(t *testing.T) {
+	s.Run("NoTestCases", func() {
 		req := &api.CreateRunRequest{
 			ModelIDs:          []ulid.ULID{ulid.Make(), ulid.Make()},
 			PromptTemplateIDs: []ulid.ULID{templates[0].ID},
 			ModelParameters:   []map[string]any{},
 		}
 		_, err := s.client.CreateRun(ctx, task.ID, req)
-		require.Error(t, err, "expected error when creating run with no test cases")
-		CheckStatusCode(t, err, http.StatusPreconditionFailed)
+		s.Error(err, "expected error when creating run with no test cases")
+		s.CheckStatusCode(err, http.StatusPreconditionFailed)
 	})
 
-	s.T().Run("Inference400Error", func(t *testing.T) {
+	s.Run("Inference400Error", func() {
 		defer s.resetStore()
 		defer s.resetTasks()
 
@@ -481,27 +479,27 @@ func (s *serverTestSuite) TestCreateRun() {
 
 		// Create the run
 		run, err := s.client.CreateRun(ctx, task.ID, req)
-		require.NoError(t, err, "could not create run with valid parameters")
-		require.NotNil(t, run, "expected run response to be non-nil")
+		s.NoError(err, "could not create run with valid parameters")
+		s.NotNil(run, "expected run response to be non-nil")
 
 		// Wait for model results to be available
 		s.stopTasks()
 
 		// Retrieve the run from the database
 		run, err = s.client.GetRun(ctx, run.ID)
-		require.NoError(t, err, "could not get created run")
-		require.Equal(t, enum.TaskStatusCompleted.String(), run.Status, "expected run status to be completed")
+		s.NoError(err, "could not get created run")
+		s.Equal(enum.TaskStatusCompleted.String(), run.Status, "expected run status to be completed")
 
 		cursor := models.NewULIDCursor(ulid.Null, ulid.Null, pagination.MaxPageSize)
 		page, err := s.getMockStore().ListGenerations(ctx, run.ID, cursor)
-		require.NoError(t, err, "could not list model results for run")
-		require.Len(t, page.Generations, 4, "expected 4 model results for run")
+		s.NoError(err, "could not list model results for run")
+		s.Len(page.Generations, 4, "expected 4 model results for run")
 		for _, result := range page.Generations {
-			require.Empty(t, result.Output, "expected no output for failed model results")
+			s.Empty(result.Output, "expected no output for failed model results")
 		}
 	})
 
-	s.T().Run("Inference500Error", func(t *testing.T) {
+	s.Run("Inference500Error", func() {
 		defer s.resetStore()
 		defer s.resetTasks()
 
@@ -519,25 +517,25 @@ func (s *serverTestSuite) TestCreateRun() {
 
 		// Create the run
 		run, err := s.client.CreateRun(ctx, task.ID, req)
-		require.NoError(t, err, "could not create run with valid parameters")
-		require.NotNil(t, run, "expected run response to be non-nil")
+		s.NoError(err, "could not create run with valid parameters")
+		s.NotNil(run, "expected run response to be non-nil")
 
 		// Wait for model results to be available
 		s.stopTasks()
 
 		// Retrieve the run from the database
 		run, err = s.client.GetRun(ctx, run.ID)
-		require.NoError(t, err, "could not get created run")
-		require.Equal(t, enum.TaskStatusRunning.String(), run.Status, "expected run status to be running")
+		s.NoError(err, "could not get created run")
+		s.Equal(enum.TaskStatusRunning.String(), run.Status, "expected run status to be running")
 
 		cursor := models.NewULIDCursor(ulid.Null, ulid.Null, pagination.MaxPageSize)
 		page, err := s.getMockStore().ListGenerations(ctx, run.ID, cursor)
-		require.NoError(t, err, "could not list model results for run")
-		require.Len(t, page.Generations, 4, "expected 4 model results for run")
+		s.NoError(err, "could not list model results for run")
+		s.Len(page.Generations, 4, "expected 4 model results for run")
 		for _, result := range page.Generations {
 			// TODO: Status does not update after max retries so it will be in the
 			// running state for now.
-			require.Empty(t, result.Output, "expected no output for failed model results")
+			s.Empty(result.Output, "expected no output for failed model results")
 		}
 	})
 }
@@ -558,17 +556,17 @@ func (s *serverTestSuite) TestGetRun() {
 	mock := s.getMockStore()
 	mock.SetRunFixture(run)
 
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		rep, err := s.client.GetRun(ctx, run.ID)
-		require.NoError(t, err, "could not get run")
-		require.Equal(t, run.ID, rep.ID, "expected run ID to match fixture")
-		require.Equal(t, run.Status.String(), rep.Status, "expected run status to match fixture")
+		s.NoError(err, "could not get run")
+		s.Equal(run.ID, rep.ID, "expected run ID to match fixture")
+		s.Equal(run.Status.String(), rep.Status, "expected run status to match fixture")
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		_, err := s.client.GetRun(ctx, ulid.Make())
-		require.Error(t, err, "expected error when getting run that does not exist")
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.Error(err, "expected error when getting run that does not exist")
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 }
 
@@ -588,21 +586,21 @@ func (s *serverTestSuite) TestDeleteRun() {
 	mock := s.getMockStore()
 	mock.SetRunFixture(run)
 
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		defer s.resetStore()
 
 		err := s.client.DeleteRun(ctx, run.ID)
-		require.NoError(t, err, "could not delete run")
+		s.NoError(err, "could not delete run")
 
 		// Verify the run is deleted
 		_, err = s.client.GetRun(ctx, run.ID)
-		require.Error(t, err, "expected error when getting deleted run")
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.Error(err, "expected error when getting deleted run")
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		err := s.client.DeleteRun(ctx, ulid.Make())
-		require.Error(t, err, "expected error when deleting run that does not exist")
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.Error(err, "expected error when deleting run that does not exist")
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 }

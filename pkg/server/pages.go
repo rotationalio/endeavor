@@ -111,3 +111,7 @@ func (s *Server) TaskCreatePage(c *gin.Context) {
 
 	c.HTML(http.StatusOK, "pages/tasks/create.html", ctx)
 }
+
+func (s *Server) LoginPage(c *gin.Context) {
+	c.HTML(http.StatusOK, "auth/login.html", scene.New(c))
+}

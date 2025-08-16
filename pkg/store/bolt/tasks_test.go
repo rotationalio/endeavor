@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -36,7 +35,7 @@ func (s *boltTestSuite) TestCreateTask() {
 	s.NoError(err, "should create agent without error")
 	defer s.resetStore()
 
-	s.T().Run("CreateTask", func(t *testing.T) {
+	s.Run("CreateTask", func() {
 		// Test creating a new task in the store
 		task := &models.Task{
 			AgentID:     agent.ID,
@@ -65,11 +64,11 @@ func (s *boltTestSuite) TestCreateTask() {
 		})
 
 		err := s.store.CreateTask(context.Background(), task)
-		require.NoError(t, err, "should create task without error")
-		require.NotEmpty(t, task.ID, "task ID should be set")
+		s.NoError(err, "should create task without error")
+		s.NotEmpty(task.ID, "task ID should be set")
 	})
 
-	s.T().Run("BucketNotFound", func(t *testing.T) {
+	s.Run("BucketNotFound", func() {
 		// Test that an error is returned if the tasks bucket does not exist
 	})
 }
@@ -116,14 +115,14 @@ func (s *boltTestSuite) TestGetTask() {
 	s.NoError(err, "should create task without error")
 	defer s.resetStore()
 
-	s.T().Run("GetTask", func(t *testing.T) {
+	s.Run("GetTask", func() {
 		// Test retrieving a task by ID
 		rep, err := s.store.GetTask(context.Background(), task.ID)
-		require.NoError(t, err, "should get task without error")
-		require.Equal(t, task.ID, rep.ID, "task ID should match")
+		s.NoError(err, "should get task without error")
+		s.Equal(task.ID, rep.ID, "task ID should match")
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		// Test that an error is returned if the task does not exist
 	})
 }

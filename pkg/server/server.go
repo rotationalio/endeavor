@@ -7,14 +7,18 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/gimlet/auth/quarterdeck"
+	"go.rtnl.ai/gimlet/csrf"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/radish"
 )
@@ -32,30 +36,59 @@ type Server struct {
 	router    *gin.Engine
 	inference inference.Client
 	tasks     *radish.TaskManager
+	csrf      csrf.TokenHandler
+	auth      *quarterdeck.Quarterdeck
 	url       *url.URL
 	started   time.Time
+	errc      chan error
 	healthy   bool
 	ready     bool
 }
 
 // Create a new web server that serves the Endeavor API and UI.
 func New(conf config.Config) (s *Server, err error) {
-	if err = conf.Web.Validate(); err != nil {
-		return nil, err
+	// Load the default configuration from the environment
+	if conf.IsZero() {
+		if conf, err = config.New(); err != nil {
+			return nil, err
+		}
+	}
+
+	// Set the global level
+	zerolog.SetGlobalLevel(conf.GetLogLevel())
+
+	// Set human readable logging if configured
+	if conf.ConsoleLog {
+		console := zerolog.ConsoleWriter{Out: os.Stdout, TimeFormat: time.RFC3339}
+		log.Logger = zerolog.New(console).With().Timestamp().Logger()
 	}
 
 	s = &Server{
 		conf: conf,
+		errc: make(chan error, 1),
 	}
 
+	// Connect to the configured database store.
 	if s.store, err = store.Open(conf.DatabaseURL); err != nil {
 		return nil, err
 	}
 
+	// Initialize the claims issuer for JWT tokens.
+	if s.auth, err = quarterdeck.New(conf.Auth.ConfigURL(), conf.Auth.Audience, conf.Auth.Options()...); err != nil {
+		return nil, err
+	}
+
+	// Initialize the CSRF token handler if enabled.
+	if s.csrf, err = csrf.NewTokenHandler(s.conf.CSRF.CookieTTL, "/", s.conf.CookieDomains(), s.conf.CSRF.GetSecret()); err != nil {
+		return nil, err
+	}
+
+	// Connect to the inference server for LLM requests
 	if s.inference, err = inference.New(conf.Inference); err != nil {
 		return nil, err
 	}
 
+	// Create background tasks processor
 	if s.tasks, err = radish.New(conf.Radish.Options()...); err != nil {
 		return nil, err
 	}
@@ -74,7 +107,7 @@ func New(conf config.Config) (s *Server, err error) {
 
 	// Create the http server if enabled
 	s.srv = &http.Server{
-		Addr:              s.conf.Web.BindAddr,
+		Addr:              s.conf.BindAddr,
 		Handler:           s.router,
 		ErrorLog:          nil,
 		ReadHeaderTimeout: 20 * time.Second,

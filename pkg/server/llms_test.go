@@ -3,10 +3,8 @@ package server_test
 import (
 	"context"
 	"net/http"
-	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -44,32 +42,32 @@ func (s *serverTestSuite) TestListModels() {
 		mock.SetLLMFixture(m)
 	}
 
-	s.T().Run("BadToken", func(t *testing.T) {
+	s.Run("BadToken", func() {
 		query := &api.LLMListQuery{
 			PageQuery: api.PageQuery{
 				NextPageToken: "this is not a page token",
 			},
 		}
 		_, err := s.client.ListLLMs(ctx, query)
-		require.Error(t, err, "expected error for bad page token")
-		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
+		s.Error(err, "expected error for bad page token")
+		s.CheckStatusCode(err, http.StatusUnprocessableEntity)
 	})
 
-	s.T().Run("DefaultCursor", func(t *testing.T) {
+	s.Run("DefaultCursor", func() {
 		// Make a request with the default cursor
 		rep, err := s.client.ListLLMs(ctx, nil)
-		require.NoError(t, err, "expected no error when listing models with default cursor")
-		require.Len(t, rep.LLMs, 2, "expected two models in the response")
+		s.NoError(err, "expected no error when listing models with default cursor")
+		s.Len(rep.LLMs, 2, "expected two models in the response")
 		for i, m := range rep.LLMs {
-			require.Equal(t, llms[i].ID, m.ID, "expected model ID to match fixture")
-			require.Equal(t, llms[i].Name, m.Name, "expected model name to match fixture")
-			require.Equal(t, llms[i].Description, m.Description, "expected model description to match fixture")
-			require.Equal(t, llms[i].Provider, m.Provider, "expected model provider to match fixture")
-			require.Equal(t, llms[i].Endpoint, m.Endpoint, "expected model endpoint to match fixture")
+			s.Equal(llms[i].ID, m.ID, "expected model ID to match fixture")
+			s.Equal(llms[i].Name, m.Name, "expected model name to match fixture")
+			s.Equal(llms[i].Description, m.Description, "expected model description to match fixture")
+			s.Equal(llms[i].Provider, m.Provider, "expected model provider to match fixture")
+			s.Equal(llms[i].Endpoint, m.Endpoint, "expected model endpoint to match fixture")
 		}
 	})
 
-	s.T().Run("SinglePageResponse", func(t *testing.T) {
+	s.Run("SinglePageResponse", func() {
 		// Make a request with the default cursor
 		query := &api.LLMListQuery{
 			PageQuery: api.PageQuery{
@@ -77,14 +75,14 @@ func (s *serverTestSuite) TestListModels() {
 			},
 		}
 		rep, err := s.client.ListLLMs(ctx, query)
-		require.NoError(t, err, "expected no error when listing models with single page response")
+		s.NoError(err, "expected no error when listing models with single page response")
 
-		require.Len(t, rep.LLMs, 2, "expected two models in the response")
-		require.Empty(t, rep.Page.NextPageToken, "expected no next page token in the response")
-		require.Empty(t, rep.Page.PrevPageToken, "expected no previous page token in the response")
+		s.Len(rep.LLMs, 2, "expected two models in the response")
+		s.Empty(rep.Page.NextPageToken, "expected no next page token in the response")
+		s.Empty(rep.Page.PrevPageToken, "expected no previous page token in the response")
 	})
 
-	s.T().Run("MultiplePageResponse", func(t *testing.T) {
+	s.Run("MultiplePageResponse", func() {
 		// Make a request with a page size of 1 to force multiple pages
 		query := &api.LLMListQuery{
 			PageQuery: api.PageQuery{
@@ -92,28 +90,28 @@ func (s *serverTestSuite) TestListModels() {
 			},
 		}
 		rep, err := s.client.ListLLMs(ctx, query)
-		require.NoError(t, err, "expected no error when listing models with multiple page response")
+		s.NoError(err, "expected no error when listing models with multiple page response")
 
-		require.Len(t, rep.LLMs, 1, "expected one model in the response")
-		require.NotEmpty(t, rep.Page.NextPageToken, "expected next page token in the response")
+		s.Len(rep.LLMs, 1, "expected one model in the response")
+		s.NotEmpty(rep.Page.NextPageToken, "expected next page token in the response")
 
 		// Now request the next page
 		query.NextPageToken = rep.Page.NextPageToken
 		rep2, err := s.client.ListLLMs(ctx, query)
-		require.NoError(t, err, "expected no error when listing models with next page token")
-		require.Len(t, rep2.LLMs, 1, "expected one model in the response")
-		require.Empty(t, rep2.Page.NextPageToken, "expected no next page token in the response")
-		require.NotEmpty(t, rep2.Page.PrevPageToken, "expected previous page token in the response")
+		s.NoError(err, "expected no error when listing models with next page token")
+		s.Len(rep2.LLMs, 1, "expected one model in the response")
+		s.Empty(rep2.Page.NextPageToken, "expected no next page token in the response")
+		s.NotEmpty(rep2.Page.PrevPageToken, "expected previous page token in the response")
 
 		// Request the previous page using the previous page token
 		query.NextPageToken = rep2.Page.PrevPageToken
 		rep3, err := s.client.ListLLMs(ctx, query)
-		require.NoError(t, err, "expected no error when listing models with previous page token")
-		require.Len(t, rep3.LLMs, 1, "expected one model in the response")
-		require.Equal(t, llms[0].ID, rep3.LLMs[0].ID, "expected model ID to match first model in fixtures")
-		require.Equal(t, llms[0].Name, rep3.LLMs[0].Name, "expected model name to match first model in fixtures")
-		require.NotEmpty(t, rep3.Page.NextPageToken, "expected next page token in the response")
-		require.Empty(t, rep3.Page.PrevPageToken, "expected no prev page token in the response")
+		s.NoError(err, "expected no error when listing models with previous page token")
+		s.Len(rep3.LLMs, 1, "expected one model in the response")
+		s.Equal(llms[0].ID, rep3.LLMs[0].ID, "expected model ID to match first model in fixtures")
+		s.Equal(llms[0].Name, rep3.LLMs[0].Name, "expected model name to match first model in fixtures")
+		s.NotEmpty(rep3.Page.NextPageToken, "expected next page token in the response")
+		s.Empty(rep3.Page.PrevPageToken, "expected no prev page token in the response")
 	})
 }
 
@@ -121,7 +119,7 @@ func (s *serverTestSuite) TestCreateModel() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	s.T().Run("ValidModel", func(t *testing.T) {
+	s.Run("ValidModel", func() {
 		defer s.resetStore()
 
 		request := &api.LLM{
@@ -135,34 +133,34 @@ func (s *serverTestSuite) TestCreateModel() {
 			Slug:          "google/gemini-2-5",
 		}
 		model, err := s.client.CreateLLM(ctx, request)
-		require.NoError(t, err, "expected no error when creating model")
-		require.NotNil(t, model, "expected model to be returned")
-		require.Equal(t, request.Name, model.Name, "expected model name to match request")
-		require.Equal(t, request.Description, model.Description, "expected model description to match request")
-		require.Equal(t, request.Provider, model.Provider, "expected model provider to match request")
-		require.Equal(t, request.Endpoint, model.Endpoint, "expected model endpoint to match request")
-		require.Equal(t, request.NumParameters, model.NumParameters, "expected model num_parameters to match request")
-		require.Equal(t, request.VocabSize, model.VocabSize, "expected model vocab_size to match request")
-		require.Equal(t, request.ContextSize, model.ContextSize, "expected model context_size to match request")
-		require.NotEmpty(t, model.ID, "expected model ID to be generated")
+		s.NoError(err, "expected no error when creating model")
+		s.NotNil(model, "expected model to be returned")
+		s.Equal(request.Name, model.Name, "expected model name to match request")
+		s.Equal(request.Description, model.Description, "expected model description to match request")
+		s.Equal(request.Provider, model.Provider, "expected model provider to match request")
+		s.Equal(request.Endpoint, model.Endpoint, "expected model endpoint to match request")
+		s.Equal(request.NumParameters, model.NumParameters, "expected model num_parameters to match request")
+		s.Equal(request.VocabSize, model.VocabSize, "expected model vocab_size to match request")
+		s.Equal(request.ContextSize, model.ContextSize, "expected model context_size to match request")
+		s.NotEmpty(model.ID, "expected model ID to be generated")
 
 		// Test case should be created in the store
 		created, err := s.getMockStore().GetLLM(ctx, model.ID)
-		require.NoError(t, err, "expected no error when getting model from store")
-		require.NotNil(t, created, "expected model to be found in store")
-		require.Equal(t, request.Name, created.Name, "expected model name to match request in store")
-		require.Equal(t, request.Description, created.Description, "expected model description to match request in store")
-		require.Equal(t, request.Provider, created.Provider, "expected model provider to match request in store")
+		s.NoError(err, "expected no error when getting model from store")
+		s.NotNil(created, "expected model to be found in store")
+		s.Equal(request.Name, created.Name, "expected model name to match request in store")
+		s.Equal(request.Description, created.Description, "expected model description to match request in store")
+		s.Equal(request.Provider, created.Provider, "expected model provider to match request in store")
 	})
 
-	s.T().Run("MissingSlug", func(t *testing.T) {
+	s.Run("MissingSlug", func() {
 		request := &api.LLM{
 			Description: "A large language model by Google",
 			Provider:    "google",
 		}
 		_, err := s.client.CreateLLM(ctx, request)
-		require.Error(t, err, "expected error when creating model with missing slug")
-		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
+		s.Error(err, "expected error when creating model with missing slug")
+		s.CheckStatusCode(err, http.StatusUnprocessableEntity)
 	})
 }
 
@@ -172,7 +170,7 @@ func (s *serverTestSuite) TestGetModel() {
 
 	mock := s.getMockStore()
 
-	s.T().Run("ModelExists", func(t *testing.T) {
+	s.Run("ModelExists", func() {
 		defer s.resetStore()
 
 		// Set up a model fixture in the mock store
@@ -189,19 +187,19 @@ func (s *serverTestSuite) TestGetModel() {
 
 		// Fetch the model using the client
 		rep, err := s.client.GetLLM(ctx, model.ID)
-		require.NoError(t, err, "expected no error when getting existing model")
-		require.NotNil(t, rep, "expected model to be returned")
-		require.Equal(t, model.ID, rep.ID, "expected model ID to match fixture")
-		require.Equal(t, model.Name, rep.Name, "expected model name to match fixture")
-		require.Equal(t, model.Description, rep.Description, "expected model description to match fixture")
-		require.Equal(t, model.Provider, rep.Provider, "expected model provider to match fixture")
-		require.Equal(t, model.Endpoint, rep.Endpoint, "expected model endpoint to match fixture")
+		s.NoError(err, "expected no error when getting existing model")
+		s.NotNil(rep, "expected model to be returned")
+		s.Equal(model.ID, rep.ID, "expected model ID to match fixture")
+		s.Equal(model.Name, rep.Name, "expected model name to match fixture")
+		s.Equal(model.Description, rep.Description, "expected model description to match fixture")
+		s.Equal(model.Provider, rep.Provider, "expected model provider to match fixture")
+		s.Equal(model.Endpoint, rep.Endpoint, "expected model endpoint to match fixture")
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		_, err := s.client.GetLLM(ctx, ulid.Make())
-		require.Error(t, err, "expected error when getting non-existent model")
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.Error(err, "expected error when getting non-existent model")
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 }
 
@@ -220,7 +218,7 @@ func (s *serverTestSuite) TestUpdateModel() {
 
 	mock := s.getMockStore()
 
-	s.T().Run("ModelExists", func(t *testing.T) {
+	s.Run("ModelExists", func() {
 		defer s.resetStore()
 
 		// Set up a model fixture in the mock store
@@ -238,36 +236,36 @@ func (s *serverTestSuite) TestUpdateModel() {
 		// Update the model using the client
 		update.ID = model.ID
 		rep, err := s.client.UpdateLLM(ctx, update)
-		require.NoError(t, err, "expected no error when updating existing model")
-		require.NotNil(t, rep, "expected updated model to be returned")
-		require.Equal(t, update.ID, rep.ID, "expected model ID to match update request")
-		require.Equal(t, update.Name, rep.Name, "expected updated model name to match request")
-		require.Equal(t, update.Description, rep.Description, "expected updated model description to match request")
-		require.Equal(t, update.Provider, rep.Provider, "expected updated model provider to match request")
-		require.Equal(t, update.Endpoint, rep.Endpoint, "expected updated model endpoint to match request")
+		s.NoError(err, "expected no error when updating existing model")
+		s.NotNil(rep, "expected updated model to be returned")
+		s.Equal(update.ID, rep.ID, "expected model ID to match update request")
+		s.Equal(update.Name, rep.Name, "expected updated model name to match request")
+		s.Equal(update.Description, rep.Description, "expected updated model description to match request")
+		s.Equal(update.Provider, rep.Provider, "expected updated model provider to match request")
+		s.Equal(update.Endpoint, rep.Endpoint, "expected updated model endpoint to match request")
 
 		// Verify the model was updated in the store
 		storedModel, err := s.getMockStore().GetLLM(ctx, model.ID)
-		require.NoError(t, err, "expected no error when getting updated model from store")
-		require.Equal(t, update.Name, storedModel.Name, "expected stored model name to match update")
-		require.Equal(t, update.Description, storedModel.Description, "expected stored model description to match update")
+		s.NoError(err, "expected no error when getting updated model from store")
+		s.Equal(update.Name, storedModel.Name, "expected stored model name to match update")
+		s.Equal(update.Description, storedModel.Description, "expected stored model description to match update")
 	})
 
-	s.T().Run("MissingSlug", func(t *testing.T) {
+	s.Run("MissingSlug", func() {
 		_, err := s.client.UpdateLLM(ctx, &api.LLM{
 			ID:          ulid.Make(),
 			Description: "A large language model by Google",
 			Provider:    "google",
 		})
-		require.Error(t, err, "expected error when updating model with missing slug")
-		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
+		s.Error(err, "expected error when updating model with missing slug")
+		s.CheckStatusCode(err, http.StatusUnprocessableEntity)
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		update.ID = ulid.Make()
 		_, err := s.client.UpdateLLM(ctx, update)
-		require.Error(t, err, "expected error when updating non-existent model")
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.Error(err, "expected error when updating non-existent model")
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 }
 
@@ -278,7 +276,7 @@ func (s *serverTestSuite) TestDeleteModel() {
 
 	mock := s.getMockStore()
 
-	s.T().Run("ModelExists", func(t *testing.T) {
+	s.Run("ModelExists", func() {
 		defer s.resetStore()
 
 		// Set up a model fixture in the mock store
@@ -295,15 +293,15 @@ func (s *serverTestSuite) TestDeleteModel() {
 
 		// Delete the model using the client
 		err := s.client.DeleteLLM(ctx, model.ID)
-		require.NoError(t, err, "expected no error when deleting existing model")
+		s.NoError(err, "expected no error when deleting existing model")
 
 		// Verify the model was deleted from the store
 		_, err = s.getMockStore().GetLLM(ctx, model.ID)
-		require.Error(t, err, "expected error when getting deleted model from store")
+		s.Error(err, "expected error when getting deleted model from store")
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		err := s.client.DeleteLLM(ctx, ulid.Make())
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 }
