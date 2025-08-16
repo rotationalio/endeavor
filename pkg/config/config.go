@@ -1,13 +1,18 @@
 package config
 
 import (
-	"errors"
-	"fmt"
+	"crypto/rand"
+	"encoding/hex"
+	"net"
+	"net/url"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/confire"
 	"github.com/rs/zerolog"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/gimlet"
+	"go.rtnl.ai/gimlet/auth/quarterdeck"
 	"go.rtnl.ai/x/radish"
 )
 
@@ -19,36 +24,32 @@ const Prefix = "endeavor"
 // Config contains all of the configuration parameters for the Endeavor server which
 // are loaded from the environment and should be validated before use.
 type Config struct {
-	Maintenance bool            `default:"false" desc:"if true, the server will start in maintenance mode"`
-	Mode        string          `default:"release" desc:"specify the mode of the server (release, debug, testing)"`
-	LogLevel    zerolog.Level   `split_words:"true" default:"info" desc:"specify the verbosity of logging (trace, debug, info, warn, error, fatal panic)"`
-	ConsoleLog  bool            `split_words:"true" default:"false" desc:"if true logs colorized human readable output instead of json"`
-	DatabaseURL string          `split_words:"true" default:"bolt:///endeavor.db" desc:"dsn containing backend database configuration"`
-	Web         WebConfig       `desc:"configuration for the web server"`
-	Inference   InferenceConfig `split_words:"true" desc:"configuration for the inference client"`
-	Radish      RadishConfig    `split_words:"true" desc:"configuration for the radish async task client"`
-	processed   bool
-}
-
-// WebConfig specifies the configuration for the web UI, which can be run independently
-// of the API server.
-type WebConfig struct {
-	BindAddr     string     `default:":8000" split_words:"true" desc:"the ip address and port to bind the web server on"`
-	Origin       string     `default:"http://localhost:8000" desc:"origin (url) of the web ui for creating endpoints and CORS access"`
-	AllowOrigins []string   `split_words:"true" default:"http://localhost:8000" desc:"a list of allowed origins (domains including port) for CORS requests"`
-	Auth         AuthConfig `split_words:"true" desc:"configuration for authenticating web UI requests"`
-	DocsName     string     `split_words:"true" default:"endeavor" desc:"the display name for the API docs server in the Swagger app"`
+	Maintenance  bool          `default:"false" desc:"if true, the server will start in maintenance mode"`
+	Mode         string        `default:"release" desc:"specify the mode of the server (release, debug, testing)"`
+	LogLevel     zerolog.Level `split_words:"true" default:"info" desc:"specify the verbosity of logging (trace, debug, info, warn, error, fatal panic)"`
+	ConsoleLog   bool          `split_words:"true" default:"false" desc:"if true logs colorized human readable output instead of json"`
+	DatabaseURL  string        `split_words:"true" default:"bolt:///endeavor.db" desc:"dsn containing backend database configuration"`
+	BindAddr     string        `default:":8000" split_words:"true" desc:"the ip address and port to bind the web server on"`
+	Origin       string        `default:"http://localhost:8000" desc:"origin (url) of the web ui for creating endpoints and CORS access"`
+	AllowOrigins []string      `split_words:"true" default:"http://localhost:8000" desc:"a list of allowed origins (domains including port) for CORS requests"`
+	DocsName     string        `split_words:"true" default:"endeavor" desc:"the display name for the API docs server in the Swagger app"`
+	Auth         AuthConfig
+	CSRF         CSRFConfig
+	Inference    InferenceConfig
+	Radish       RadishConfig
+	processed    bool
 }
 
 // AuthConfig specifies the configuration for authenticating web UI requests
 type AuthConfig struct {
-	Keys            map[string]string `required:"false" desc:"optional static key configuration as a map of keyID to path on disk"`
-	Audience        string            `default:"http://localhost:8000" desc:"value for the aud jwt claim"`
-	Issuer          string            `default:"http://localhost:8000" desc:"value for the iss jwt claim"`
-	CookieDomain    string            `split_words:"true" default:"localhost" desc:"limit cookies to the specified domain (exclude port)"`
-	AccessTokenTTL  time.Duration     `split_words:"true" default:"1h" desc:"the amount of time before an access token expires"`
-	RefreshTokenTTL time.Duration     `split_words:"true" default:"2h" desc:"the amount of time before a refresh token expires"`
-	TokenOverlap    time.Duration     `split_words:"true" default:"-15m" desc:"the amount of overlap between the access and refresh token"`
+	QuarterdeckURL string `split_words:"true" default:"http://localhost:8888" desc:"the base authentication endpoint for quarterdeck"`
+	Audience       string `default:"http://localhost:8000" desc:"value for the aud jwt claim"`
+	baseURL        *url.URL
+}
+
+type CSRFConfig struct {
+	CookieTTL time.Duration `split_words:"true" default:"15m" desc:"the duration for which CSRF tokens are valid"`
+	Secret    string        `required:"false" desc:"a hexadecimal secret key for signing CSRF tokens; if omitted a random key will be generated"`
 }
 
 // InferenceConfig specifies the configuration for the inference client
@@ -68,10 +69,6 @@ func New() (conf Config, err error) {
 		return Config{}, err
 	}
 
-	if err = conf.Validate(); err != nil {
-		return Config{}, err
-	}
-
 	conf.processed = true
 	return conf, nil
 }
@@ -81,51 +78,161 @@ func (c Config) IsZero() bool {
 	return !c.processed
 }
 
+// Mark a manually constructed config as processed as long as it is valid.
+func (c Config) Mark() (_ Config, err error) {
+	if err = c.Validate(); err != nil {
+		return c, err
+	}
+
+	if err = c.Auth.Validate(); err != nil {
+		return c, err
+	}
+
+	if err = c.CSRF.Validate(); err != nil {
+		return c, err
+	}
+
+	if err = c.Inference.Validate(); err != nil {
+		return c, err
+	}
+
+	if err = c.Radish.Validate(); err != nil {
+		return c, err
+	}
+
+	c.processed = true
+	return c, nil
+}
+
 // Custom validations are added here, particularly validations that require one or more
 // fields to be processed before the validation occurs.
 // NOTE: ensure that all nested config validation methods are called here.
 func (c Config) Validate() (err error) {
 	if c.Mode != gin.ReleaseMode && c.Mode != gin.DebugMode && c.Mode != gin.TestMode {
-		return fmt.Errorf("invalid configuration: %q is not a valid gin mode", c.Mode)
+		err = errors.ConfigError(err, errors.InvalidConfig("", "mode", "%q is not a valid gin mode", c.Mode))
 	}
 
-	return nil
+	if c.BindAddr == "" {
+		err = errors.ConfigError(err, errors.RequiredConfig("", "bindAddr"))
+	} else {
+		if _, _, perr := net.SplitHostPort(c.BindAddr); perr != nil {
+			err = errors.ConfigError(err, errors.InvalidConfig("", "bindAddr", "must be a valid host:port address"))
+		}
+	}
+
+	if c.Origin == "" {
+		err = errors.ConfigError(err, errors.RequiredConfig("", "origin"))
+	} else {
+		if u, perr := url.Parse(c.Origin); perr != nil || u.Scheme == "" || u.Host == "" || u.Path != "" {
+			err = errors.ConfigError(err, errors.InvalidConfig("", "origin", "must be a a complete URL without a trailing slash"))
+		}
+	}
+
+	return err
 }
 
 func (c Config) GetLogLevel() zerolog.Level {
 	return zerolog.Level(c.LogLevel)
 }
 
-func (c WebConfig) Validate() (err error) {
-	if c.BindAddr == "" {
-		return errors.New("invalid configuration: bindaddr is required")
+func (c Config) CookieDomains() []string {
+	domains := make([]string, 0, len(c.AllowOrigins))
+	copy(domains, c.AllowOrigins)
+	return gimlet.CookieDomains(domains...)
+}
+
+func (c *AuthConfig) Validate() (err error) {
+	if c.QuarterdeckURL == "" {
+		err = errors.ConfigError(err, errors.RequiredConfig("auth", "quarterdeckURL"))
+	} else {
+		var perr error
+		if c.baseURL, perr = url.Parse(c.QuarterdeckURL); perr != nil {
+			err = errors.ConfigError(err, errors.ConfigParseError("auth", "quarterdeckURL", perr))
+		} else {
+			if c.baseURL.Host == "" || c.baseURL.Path != "" {
+				err = errors.ConfigError(err, errors.InvalidConfig("auth", "quarterdeckURL", "must be a valid URL"))
+			}
+		}
 	}
 
-	if c.Origin == "" {
-		return errors.New("invalid configuration: origin is required")
+	if c.Audience == "" {
+		err = errors.ConfigError(err, errors.RequiredConfig("auth", "audience"))
+	} else {
+		if audURL, perr := url.Parse(c.Audience); perr != nil || audURL.Host == "" {
+			err = errors.ConfigError(err, errors.InvalidConfig("auth", "audience", "must be a valid URL"))
+		}
 	}
 
-	return nil
+	return err
+}
+
+func (c AuthConfig) ConfigURL() string {
+	return c.baseURL.ResolveReference(&url.URL{
+		Path: "/.well-known/openid-configuration",
+	}).String()
+}
+
+func (c AuthConfig) LoginURL() url.URL {
+	return *c.baseURL.ResolveReference(&url.URL{
+		Path: "/login",
+	})
+}
+
+func (c AuthConfig) LogoutURL() string {
+	return c.baseURL.ResolveReference(&url.URL{
+		Path: "/logout",
+	}).String()
+}
+
+func (c AuthConfig) Options() (opts []quarterdeck.Option) {
+	return []quarterdeck.Option{
+		quarterdeck.WithLoginURL(c.LoginURL()),
+	}
+}
+
+func (c CSRFConfig) Validate() (err error) {
+	if c.CookieTTL <= 0 {
+		err = errors.ConfigError(err, errors.RequiredConfig("csrf", "cookieTTL"))
+	}
+
+	if c.Secret != "" {
+		if _, perr := hex.DecodeString(c.Secret); perr != nil {
+			err = errors.ConfigError(err, errors.ConfigParseError("csrf", "secret", perr))
+		}
+	}
+
+	return err
+}
+
+func (c CSRFConfig) GetSecret() []byte {
+	var secret []byte
+	if c.Secret != "" {
+		secret, _ = hex.DecodeString(c.Secret)
+	} else {
+		secret = make([]byte, 65)
+		rand.Read(secret)
+	}
+	return secret
 }
 
 func (c InferenceConfig) Validate() (err error) {
 	if c.EndpointURL == "" {
-		return errors.New("invalid configuration: endpoint url is required")
+		err = errors.ConfigError(err, errors.RequiredConfig("inference", "endpointURL"))
 	}
 
-	return nil
+	return err
 }
 
 func (c RadishConfig) Validate() (err error) {
 	if c.Workers < 1 {
-		return errors.New("invalid configuration: number of workers must be greater than 0")
+		err = errors.ConfigError(err, errors.InvalidConfig("radish", "workers", "must be greater than 0"))
 	}
 
 	if c.QueueSize < 0 {
-		return errors.New("invalid configuration: queue size must be greater than or equal to 0")
+		err = errors.ConfigError(err, errors.InvalidConfig("radish", "queueSize", "must be greater than or equal to 0"))
 	}
 
-	return nil
+	return err
 }
 
 func (c RadishConfig) Options() (opts []radish.Option) {

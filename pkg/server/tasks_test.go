@@ -3,10 +3,8 @@ package server_test
 import (
 	"context"
 	"net/http"
-	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -66,21 +64,21 @@ func (s *serverTestSuite) TestListTasks() {
 		mock.SetTaskFixture(task)
 	}
 
-	s.T().Run("NoTasks", func(t *testing.T) {
+	s.Run("NoTasks", func() {
 		rep, err := s.client.ListTasks(ctx, ulid.Make())
-		require.NoError(t, err, "could not list tasks")
-		require.Empty(t, rep.Tasks, "expected no tasks to be returned")
+		s.NoError(err, "could not list tasks")
+		s.Empty(rep.Tasks, "expected no tasks to be returned")
 	})
 
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		rep, err := s.client.ListTasks(ctx, tasks[0].AgentID)
-		require.NoError(t, err, "could not list tasks")
-		require.Len(t, rep.Tasks, 2, "expected two tasks to be returned")
+		s.NoError(err, "could not list tasks")
+		s.Len(rep.Tasks, 2, "expected two tasks to be returned")
 
 		for i, task := range rep.Tasks {
-			require.Equal(t, tasks[i].ID, task.ID, "task ID should match")
-			require.Equal(t, tasks[i].Name, task.Name, "task name should match")
-			require.Equal(t, tasks[i].Description, task.Description, "task description should match")
+			s.Equal(tasks[i].ID, task.ID, "task ID should match")
+			s.Equal(tasks[i].Name, task.Name, "task name should match")
+			s.Equal(tasks[i].Description, task.Description, "task description should match")
 		}
 	})
 }
@@ -101,7 +99,7 @@ func (s *serverTestSuite) TestCreateTask() {
 		},
 	}
 
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		agentID := ulid.Make()
 
 		// Create a mock agent to associate the task with
@@ -114,13 +112,13 @@ func (s *serverTestSuite) TestCreateTask() {
 		defer mock.Reset()
 
 		rep, err := s.client.CreateTask(ctx, agentID, validTask)
-		require.NoError(t, err, "could not create task")
-		require.NotEmpty(t, rep.ID, "task ID should be set in response")
-		require.Equal(t, validTask.Name, rep.Name, "task name should match")
-		require.Equal(t, validTask.Description, rep.Description, "task description should match")
+		s.NoError(err, "could not create task")
+		s.NotEmpty(rep.ID, "task ID should be set in response")
+		s.Equal(validTask.Name, rep.Name, "task name should match")
+		s.Equal(validTask.Description, rep.Description, "task description should match")
 	})
 
-	s.T().Run("MissingMetric", func(t *testing.T) {
+	s.Run("MissingMetric", func() {
 		task := &api.Task{
 			Name:        "Document Search",
 			Description: "Extracts relevant information from documents.",
@@ -128,15 +126,15 @@ func (s *serverTestSuite) TestCreateTask() {
 		experimentID := ulid.Make()
 
 		_, err := s.client.CreateTask(ctx, experimentID, task)
-		require.Error(t, err, "should return an error when metrics are missing")
-		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
+		s.Error(err, "should return an error when metrics are missing")
+		s.CheckStatusCode(err, http.StatusUnprocessableEntity)
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
-		t.Skip("This test needs a more comprehensive mock")
+	s.Run("NotFound", func() {
+		s.T().Skip("This test needs a more comprehensive mock")
 		_, err := s.client.CreateTask(ctx, ulid.Make(), validTask)
-		require.Error(t, err, "should return an error when creating task for non-existent agent")
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.Error(err, "should return an error when creating task for non-existent agent")
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 }
 
@@ -169,18 +167,18 @@ func (s *serverTestSuite) TestGetTask() {
 	})
 	mock.SetTaskFixture(task)
 
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		rep, err := s.client.GetTask(ctx, taskID)
-		require.NoError(t, err, "could not get task")
-		require.Equal(t, taskID, rep.ID, "task ID should match")
-		require.Equal(t, "Document Search", rep.Name, "task name should match")
-		require.Equal(t, "Extracts relevant information from documents.", rep.Description, "task description should match")
+		s.NoError(err, "could not get task")
+		s.Equal(taskID, rep.ID, "task ID should match")
+		s.Equal("Document Search", rep.Name, "task name should match")
+		s.Equal("Extracts relevant information from documents.", rep.Description, "task description should match")
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		_, err := s.client.GetTask(ctx, ulid.Make())
-		require.Error(t, err, "should return an error when task not found")
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.Error(err, "should return an error when task not found")
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 }
 
@@ -201,7 +199,7 @@ func (s *serverTestSuite) TestUpdateTask() {
 		},
 	}
 
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		defer s.resetStore()
 
 		// Set up a mock task to update
@@ -226,22 +224,22 @@ func (s *serverTestSuite) TestUpdateTask() {
 
 		update.ID = task.ID
 		rep, err := s.client.UpdateTask(ctx, update)
-		require.NoError(t, err, "could not update task")
-		require.Equal(t, task.ID, rep.ID, "task ID should match")
-		require.NotEqual(t, task.Description, rep.Description, "task description should be updated")
+		s.NoError(err, "could not update task")
+		s.Equal(task.ID, rep.ID, "task ID should match")
+		s.NotEqual(task.Description, rep.Description, "task description should be updated")
 	})
 
-	s.T().Run("InvalidTask", func(t *testing.T) {
+	s.Run("InvalidTask", func() {
 		task := &api.Task{
 			ID:          ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
 			Description: "Summarizes documents",
 		}
 		_, err := s.client.UpdateTask(ctx, task)
-		require.Error(t, err, "should return an error when task name is missing")
-		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
+		s.Error(err, "should return an error when task name is missing")
+		s.CheckStatusCode(err, http.StatusUnprocessableEntity)
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		_, err := s.client.UpdateTask(ctx, &api.Task{
 			ID:          ulid.Make(),
 			Name:        "Non-existent Task",
@@ -254,8 +252,8 @@ func (s *serverTestSuite) TestUpdateTask() {
 				},
 			},
 		})
-		require.Error(t, err, "should return an error when updating non-existent task")
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.Error(err, "should return an error when updating non-existent task")
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 }
 
@@ -276,19 +274,19 @@ func (s *serverTestSuite) TestDeleteTask() {
 		Description: "Extracts relevant information from documents.",
 	})
 
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		defer s.resetStore()
 
 		err := s.client.DeleteTask(ctx, taskID)
-		require.NoError(t, err, "could not delete task")
+		s.NoError(err, "could not delete task")
 
 		// Verify the task was deleted
 		_, err = s.getMockStore().GetTask(ctx, taskID)
-		require.Error(t, err, "should return an error when getting deleted task")
+		s.Error(err, "should return an error when getting deleted task")
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		err := s.client.DeleteTask(ctx, ulid.Make())
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 }

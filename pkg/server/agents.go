@@ -1,13 +1,12 @@
 package server
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	dberr "go.rtnl.ai/endeavor/pkg/store/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -236,7 +235,7 @@ func (s *Server) DeleteAgent(c *gin.Context) {
 
 	// Delete the agent from the store
 	if err = s.store.DeleteAgent(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("agent not found"))
 			return
 		}

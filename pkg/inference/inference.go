@@ -5,10 +5,10 @@ import (
 	"net/url"
 
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/inference/mock"
 	"go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
-	"go.rtnl.ai/endeavor/pkg/store/errors"
 )
 
 func New(conf config.InferenceConfig) (_ Client, err error) {

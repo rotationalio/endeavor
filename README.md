@@ -25,7 +25,7 @@ Self-hosted model support and orchestration integrations coming Summer 2025.
 
 ## Getting Started
 
-OpenRouter is the default inference service for Endeavor. To use Endedavor locally, you should first create an API key from [OpenRouter](https://openrouter.ai/). Then, create a `.env` file in the same directory as `docker-compose.yaml` and put your API key there.
+OpenRouter is the default inference service for Endeavor. To use Endeavor locally, you should first create an API key from [OpenRouter](https://openrouter.ai/). Then, create a `.env` file in the same directory as `docker-compose.yaml` and put your API key there.
 
 ```bash
 $ cp .env.template .env
@@ -38,16 +38,46 @@ ENDEAVOR_INFERENCE_ENDPOINT_URL=https://openrouter.ai
 ENDEAVOR_INFERENCE_API_KEY=your_api_key_here
 ```
 
-Endeavor can be run locally with [docker compose](https://docs.docker.com/compose/). The `docker-compose.yaml` file is configured with different profiles to enable multiple run modes. The most common case is to run the Endeavor studio.
+### Local Development
 
-```bash
-$ docker-compose -f docker-compose.yaml --profile studio build
-$ docker-compose -f docker-compose.yaml --profile studio up
+For local development, you'll need to run Endeavor's dependencies such as the Mock OpenAI server, Quarterdeck, and external databases. We've set up a `docker-compose.yaml` file to allow you to easily run the dependencies while working on Endeavor.
+
+First make sure that you have your `$GOPATH` environment variable set. The `docker-compose.yaml` depends on that environment variable. In your `$GOPATH/src` directory, create a directory called `go.rtnl.ai`, then clone the Endeavor and Quarterdeck repositories into it if you haven't already:
+
+```
+$ cd $GOPATH/src
+$ mkdir go.rtnl.ai && cd go.rtnl.ai
+$ git clone https://github.com/rotationalio/quarterdeck.git
+$ git clone https://github.com/rotationalio/endeavor.git
+$ cd endeavor
 ```
 
-Here are the available profiles:
-- `studio`: Runs the full Endeavor studio
-- `test`: Runs the Endeavor studio and a mock model server to enable integration testing without an OpenRouter API key
+Build the latest versions of the dependencies with docker compose:
+
+```
+$ docker compose build
+```
+
+Note that if changes are made to Quarterdeck or other dependencies, you should re-run this command to ensure you have the most up-to-date development code.
+
+Then you can run docker compose:
+
+```
+$ docker compose up
+```
+
+Make sure to have a terminal window running with the dependencies while you're developing or run docker compose in the background with `docker compose up -d`
+
+### Authenticating Locally
+
+When you first run the Quarterdeck service, you'll have to create a user locally in order to login and start using Endeavor. You can do this from the command line when the docker compose is running as follows:
+
+```
+$ docker compose exec quarterdeck \
+    quarterdeck createuser -n "Your Name" -e "you@example.com"
+```
+
+This command will prompt you to type in your password and confirm it; at which point you should be able to login to Endeavor when you open the UI in a browser!
 
 ## Database Management
 

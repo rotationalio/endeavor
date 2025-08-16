@@ -2,8 +2,8 @@ package bolt
 
 import (
 	bolt "go.etcd.io/bbolt"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
-	"go.rtnl.ai/endeavor/pkg/store/errors"
 	"go.rtnl.ai/endeavor/pkg/store/namespace"
 )
 

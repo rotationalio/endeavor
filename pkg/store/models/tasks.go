@@ -2,7 +2,7 @@ package models
 
 import (
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/store/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
 )
 

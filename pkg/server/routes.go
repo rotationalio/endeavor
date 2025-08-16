@@ -5,6 +5,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/web"
+	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/gimlet/o11y"
 )
@@ -46,15 +47,30 @@ func (s *Server) setupRoutes() (err error) {
 		}
 	}
 
+	// Instantiate per-route middleware
+	var authenticate gin.HandlerFunc
+	if authenticate, err = auth.Authenticate(s.auth); err != nil {
+		return err
+	}
+
+	// CSRF protection middleware
+	// csrf := csrf.DoubleCookie(s.csrf)
+
 	// TODO: Add error routes
 
 	// Static Files
 	s.router.StaticFS("/static", web.Static())
 
-	// Web UI routes
-	s.router.GET("/", s.Homepage)
-	ui := s.router.Group("/")
+	// Web UI Routes (Unauthenticated)
+	uio := s.router.Group("")
 	{
+		uio.GET("/login", s.LoginPage)
+	}
+
+	// Web UI routes (authenticated)
+	ui := s.router.Group("", authenticate)
+	{
+		ui.GET("/", s.Homepage)
 		agents := ui.Group("/agents")
 		{
 			agents.GET("/", s.AgentsPage)
@@ -82,16 +98,20 @@ func (s *Server) setupRoutes() (err error) {
 		}
 	}
 
-	// API Routes
-	v1 := s.router.Group("/v1")
+	// Unauthenticated API Routes
+	v1o := s.router.Group("/v1")
 	{
 		// Status/Heartbeat endpoint
-		v1.GET("/status", s.Status)
+		v1o.GET("/status", s.Status)
 
 		// Documentation routes
-		v1.GET("/docs/openapi.:ext", s.OpenAPI())
-		v1.GET("/docs", s.APIDocs)
+		v1o.GET("/docs/openapi.:ext", s.OpenAPI())
+		v1o.GET("/docs", s.APIDocs)
+	}
 
+	// Authenticated API Routes (Including Content Negotiated Partials)
+	v1 := s.router.Group("/v1", authenticate)
+	{
 		// Documents endpoint
 		documents := v1.Group("/documents")
 		{

@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"go.rtnl.ai/endeavor/pkg/store/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 )
 
 // Supported schemes by this package.

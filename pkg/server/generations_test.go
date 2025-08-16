@@ -2,10 +2,8 @@ package server_test
 
 import (
 	"context"
-	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -83,92 +81,92 @@ func (s *serverTestSuite) TestListModelResults() {
 		mock.SetGenerationFixture(result)
 	}
 
-	s.T().Run("NoModelResults", func(t *testing.T) {
+	s.Run("NoModelResults", func() {
 		rep, err := s.client.ListGenerations(ctx, ulid.Make(), nil)
-		require.NoError(t, err, "could not list model results")
-		require.Empty(t, rep.Generations, "expected no model results")
+		s.NoError(err, "could not list model results")
+		s.Empty(rep.Generations, "expected no model results")
 	})
 
-	s.T().Run("DefaultCursor", func(t *testing.T) {
+	s.Run("DefaultCursor", func() {
 		// Make a request to list model results
 		rep, err := s.client.ListGenerations(ctx, run.ID, nil)
-		require.NoError(t, err, "could not list model results")
-		require.Len(t, rep.Generations, 3, "expected 3 model results")
+		s.NoError(err, "could not list model results")
+		s.Len(rep.Generations, 3, "expected 3 model results")
 		for _, result := range rep.Generations {
-			require.NotEmpty(t, result.ID, "model result ID should not be empty")
-			require.Equal(t, llm.Name, result.LLM.Name, "wrong model name returned")
-			require.Equal(t, llm.Provider, result.LLM.Provider, "wrong model provider returned")
-			require.NotEmpty(t, result.RenderedPrompt, "rendered prompt should not be empty")
-			require.NotEmpty(t, result.ModelParameters, "model parameters should not be empty")
+			s.NotEmpty(result.ID, "model result ID should not be empty")
+			s.Equal(llm.Name, result.LLM.Name, "wrong model name returned")
+			s.Equal(llm.Provider, result.LLM.Provider, "wrong model provider returned")
+			s.NotEmpty(result.RenderedPrompt, "rendered prompt should not be empty")
+			s.NotEmpty(result.ModelParameters, "model parameters should not be empty")
 		}
-		require.Empty(t, rep.Page.NextPageToken, "should not return a next page token")
-		require.Empty(t, rep.Page.PrevPageToken, "should not return a previous page token")
+		s.Empty(rep.Page.NextPageToken, "should not return a next page token")
+		s.Empty(rep.Page.PrevPageToken, "should not return a previous page token")
 	})
 
-	s.T().Run("SinglePageResponse", func(t *testing.T) {
+	s.Run("SinglePageResponse", func() {
 		query := &api.GenerationtListQuery{
 			PageQuery: api.PageQuery{
 				PageSize: 3,
 			},
 		}
 		rep, err := s.client.ListGenerations(ctx, run.ID, query)
-		require.NoError(t, err, "could not list model results")
-		require.Len(t, rep.Generations, 3, "expected 3 model results")
-		require.Empty(t, rep.Page.NextPageToken, "should not return a next page token")
-		require.Empty(t, rep.Page.PrevPageToken, "should not return a previous page token")
+		s.NoError(err, "could not list model results")
+		s.Len(rep.Generations, 3, "expected 3 model results")
+		s.Empty(rep.Page.NextPageToken, "should not return a next page token")
+		s.Empty(rep.Page.PrevPageToken, "should not return a previous page token")
 	})
 
-	s.T().Run("MultiplePageResponse", func(t *testing.T) {
+	s.Run("MultiplePageResponse", func() {
 		query := &api.GenerationtListQuery{
 			PageQuery: api.PageQuery{
 				PageSize: 2,
 			},
 		}
 		rep, err := s.client.ListGenerations(ctx, run.ID, query)
-		require.NoError(t, err, "could not list model results")
-		require.Len(t, rep.Generations, 2, "expected 2 model results on first page")
-		require.NotEmpty(t, rep.Page.NextPageToken, "should return a next page token")
-		require.Empty(t, rep.Page.PrevPageToken, "should not return a previous page token")
+		s.NoError(err, "could not list model results")
+		s.Len(rep.Generations, 2, "expected 2 model results on first page")
+		s.NotEmpty(rep.Page.NextPageToken, "should return a next page token")
+		s.Empty(rep.Page.PrevPageToken, "should not return a previous page token")
 
 		// Fetch the next page using the next page token
 		query.NextPageToken = rep.Page.NextPageToken
 		rep2, err := s.client.ListGenerations(ctx, run.ID, query)
-		require.NoError(t, err, "could not list model results on second page")
-		require.Len(t, rep2.Generations, 1, "expected 1 model result on second page")
-		require.Empty(t, rep2.Page.NextPageToken, "should not return a next page token on last page")
-		require.NotEmpty(t, rep2.Page.PrevPageToken, "should return a previous page token")
+		s.NoError(err, "could not list model results on second page")
+		s.Len(rep2.Generations, 1, "expected 1 model result on second page")
+		s.Empty(rep2.Page.NextPageToken, "should not return a next page token on last page")
+		s.NotEmpty(rep2.Page.PrevPageToken, "should return a previous page token")
 
 		// Request the previous page using the previous page token
 		query.NextPageToken = rep2.Page.PrevPageToken
 		rep3, err := s.client.ListGenerations(ctx, run.ID, query)
-		require.NoError(t, err, "could not list model results on previous page")
-		require.Len(t, rep3.Generations, 2, "expected 2 model results on previous page")
-		require.Equal(t, rep.Generations[1].ID, rep3.Generations[0].ID, "first in the page should be the second result")
-		require.NotEmpty(t, rep3.Page.NextPageToken, "should return a next page token on previous page")
-		require.Empty(t, rep3.Page.PrevPageToken, "should not return a previous page token on first page")
+		s.NoError(err, "could not list model results on previous page")
+		s.Len(rep3.Generations, 2, "expected 2 model results on previous page")
+		s.Equal(rep.Generations[1].ID, rep3.Generations[0].ID, "first in the page should be the second result")
+		s.NotEmpty(rep3.Page.NextPageToken, "should return a next page token on previous page")
+		s.Empty(rep3.Page.PrevPageToken, "should not return a previous page token on first page")
 	})
 }
 
 func (s *serverTestSuite) TestGetGeneration() {
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		// Test retrieving a generation by ID
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		// Test retrieving a generation that does not exist
 	})
 }
 
 func (s *serverTestSuite) TestUpdateGeneration() {
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		// Test updating a generation successfully
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		// Test updating a generation that does not exist
 	})
 
-	s.T().Run("InvalidUpdate", func(t *testing.T) {
+	s.Run("InvalidUpdate", func() {
 		// Test updating a generation with invalid data
 	})
 }

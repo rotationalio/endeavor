@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
-	"go.rtnl.ai/endeavor/pkg/store/errors"
 )
 
 func TestParse(t *testing.T) {

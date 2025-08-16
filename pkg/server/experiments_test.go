@@ -2,10 +2,8 @@ package server_test
 
 import (
 	"net/http"
-	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -15,18 +13,18 @@ import (
 
 func (s *serverTestSuite) TestListExperiments() {
 	s.T().Skip("Skipping test due to models refactor")
+
+	mock := s.getMockStore()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	mock := s.getMockStore()
-
-	s.T().Run("NoExperiments", func(t *testing.T) {
+	s.Run("NoExperiments", func() {
 		rep, err := s.client.ListExperiments(ctx)
-		require.NoError(t, err, "could not list experiments")
-		require.Empty(t, rep.Experiments, "expected no experiments in the response")
+		s.NoError(err, "could not list experiments")
+		s.Empty(rep.Experiments, "expected no experiments in the response")
 	})
 
-	s.T().Run("MultipleExperiments", func(t *testing.T) {
+	s.Run("MultipleExperiments", func() {
 		defer s.resetStore()
 		experiments := []*models.Experiment{
 			{
@@ -63,13 +61,13 @@ func (s *serverTestSuite) TestListExperiments() {
 
 		// Make a request to list experiments
 		rep, err := s.client.ListExperiments(ctx)
-		require.NoError(t, err, "could not list experiments")
+		s.NoError(err, "could not list experiments")
 
 		// Check the response body
-		require.Len(t, rep.Experiments, 2, "expected 2 experiments in the response")
+		s.Len(rep.Experiments, 2, "expected 2 experiments in the response")
 		for i := range experiments {
-			require.NotEmpty(t, rep.Experiments[i].ID, "expected experiment ID to be set")
-			require.NotEmpty(t, rep.Experiments[i].Name, "expected experiment name to be set")
+			s.NotEmpty(rep.Experiments[i].ID, "expected experiment ID to be set")
+			s.NotEmpty(rep.Experiments[i].Name, "expected experiment name to be set")
 		}
 	})
 }
@@ -84,47 +82,47 @@ func (s *serverTestSuite) TestCreateExperiment() {
 		Name: "Test Experiment",
 	}
 
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		defer s.resetStore()
 
 		// Test creating an experiment
 		rep, err := s.client.CreateExperiment(ctx, exp)
-		require.NoError(t, err, "could not create experiment")
-		require.NotEmpty(t, rep.ID, "expected reply ID to be set")
-		require.Equal(t, exp.Name, rep.Name, "expected reply name to match request")
+		s.NoError(err, "could not create experiment")
+		s.NotEmpty(rep.ID, "expected reply ID to be set")
+		s.Equal(exp.Name, rep.Name, "expected reply name to match request")
 	})
 
-	s.T().Run("NoTestCases", func(t *testing.T) {
+	s.Run("NoTestCases", func() {
 		defer s.resetStore()
 
 		// Should be able to create an experiment without test cases
 		rep, err := s.client.CreateExperiment(ctx, exp)
-		require.NoError(t, err, "could not create experiment without test cases")
-		require.NotEmpty(t, rep.ID, "expected reply ID to be set")
-		require.Equal(t, exp.Name, rep.Name, "expected reply name to match request")
+		s.NoError(err, "could not create experiment without test cases")
+		s.NotEmpty(rep.ID, "expected reply ID to be set")
+		s.Equal(exp.Name, rep.Name, "expected reply name to match request")
 	})
 
-	s.T().Run("MissingTask", func(t *testing.T) {
+	s.Run("MissingTask", func() {
 		defer s.resetStore()
 		exp := &api.Experiment{
 			Name: "Test Experiment",
 		}
 
 		_, err := s.client.CreateExperiment(ctx, exp)
-		CheckStatusMessage(t, err, http.StatusUnprocessableEntity, "missing tasks: this field is required")
+		s.CheckStatusMessage(err, http.StatusUnprocessableEntity, "missing tasks: this field is required")
 	})
 
-	s.T().Run("InvalidTaskType", func(t *testing.T) {
+	s.Run("InvalidTaskType", func() {
 		defer s.resetStore()
 		exp := &api.Experiment{
 			Name: "Test Experiment",
 		}
 
 		_, err := s.client.CreateExperiment(ctx, exp)
-		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
+		s.CheckStatusCode(err, http.StatusUnprocessableEntity)
 	})
 
-	s.T().Run("NoExperimentRun", func(t *testing.T) {
+	s.Run("NoExperimentRun", func() {
 		// Should NOT create a run when in draft mode
 	})
 }
@@ -136,7 +134,7 @@ func (s *serverTestSuite) TestGetExperiment() {
 
 	mock := s.getMockStore()
 
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		defer s.resetStore()
 		exp := &models.Experiment{
 			BaseModel: models.BaseModel{
@@ -163,13 +161,13 @@ func (s *serverTestSuite) TestGetExperiment() {
 		mock.SetExperimentFixture(exp)
 
 		rep, err := s.client.GetExperiment(ctx, exp.ID)
-		require.NoError(t, err, "could not get experiment")
-		require.Equal(t, exp.ID.String(), rep.ID.String(), "expected reply ID to be equal to the fixture ID")
+		s.NoError(err, "could not get experiment")
+		s.Equal(exp.ID.String(), rep.ID.String(), "expected reply ID to be equal to the fixture ID")
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		_, err := s.client.GetExperiment(ctx, ulid.Make())
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 }
 
@@ -185,7 +183,7 @@ func (s *serverTestSuite) TestUpdateExperiment() {
 		Status:           enum.ExperimentStatusDraft,
 	}
 
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		defer s.resetStore()
 		exp := &models.Experiment{
 			BaseModel: models.BaseModel{
@@ -214,45 +212,45 @@ func (s *serverTestSuite) TestUpdateExperiment() {
 		update.ID = exp.ID
 
 		rep, err := s.client.UpdateExperiment(ctx, update)
-		require.NoError(t, err, "could not update experiment")
-		require.Equal(t, exp.ID.String(), rep.ID.String(), "expected reply ID to be equal to the fixture ID")
+		s.NoError(err, "could not update experiment")
+		s.Equal(exp.ID.String(), rep.ID.String(), "expected reply ID to be equal to the fixture ID")
 	})
 
-	s.T().Run("MissingName", func(t *testing.T) {
+	s.Run("MissingName", func() {
 		defer s.resetStore()
 		_, err := s.client.UpdateExperiment(ctx, &api.Experiment{
 			ID: ulid.Make(),
 		})
-		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
+		s.CheckStatusCode(err, http.StatusUnprocessableEntity)
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		update.ID = ulid.Make()
 		_, err := s.client.UpdateExperiment(ctx, update)
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 
-	s.T().Run("CannotChangeModelID", func(t *testing.T) {
+	s.Run("CannotChangeModelID", func() {
 		// Test cannot change model ID in non-draft status
 	})
 
-	s.T().Run("CannotChangePromptTemplateID", func(t *testing.T) {
+	s.Run("CannotChangePromptTemplateID", func() {
 		// Test cannot change prompt template ID in non-draft status
 	})
 
-	s.T().Run("CannotChangeModelParams", func(t *testing.T) {
+	s.Run("CannotChangeModelParams", func() {
 		// Test cannot change model params in non-draft status
 	})
 
-	s.T().Run("ChangeStatusToReady", func(t *testing.T) {
+	s.Run("ChangeStatusToReady", func() {
 		// Test changing status to ready from draft mode
 	})
 
-	s.T().Run("ChangeStatusToDraft", func(t *testing.T) {
+	s.Run("ChangeStatusToDraft", func() {
 		// Should NOT be able to change status to draft
 	})
 
-	s.T().Run("ChangeStatusToArchived", func(t *testing.T) {
+	s.Run("ChangeStatusToArchived", func() {
 		// Should be able to change status to archived
 	})
 }
@@ -262,7 +260,7 @@ func (s *serverTestSuite) TestDeleteExperiment() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		defer s.resetStore()
 		exp := &models.Experiment{
 			BaseModel: models.BaseModel{
@@ -274,12 +272,12 @@ func (s *serverTestSuite) TestDeleteExperiment() {
 		mock.SetExperimentFixture(exp)
 
 		err := s.client.DeleteExperiment(ctx, exp.ID)
-		require.NoError(t, err, "could not delete experiment")
+		s.NoError(err, "could not delete experiment")
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		defer s.resetStore()
 		err := s.client.DeleteExperiment(ctx, ulid.Make())
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 }

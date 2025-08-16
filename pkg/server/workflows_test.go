@@ -1,47 +1,45 @@
 package server_test
 
-import "testing"
-
 func (s *serverTestSuite) TestCreateWorkflow() {
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		// Should create a new workflow successfully
 	})
 
-	s.T().Run("MissingName", func(t *testing.T) {
+	s.Run("MissingName", func() {
 		// Should return an error if the name is missing
 	})
 }
 
 func (s *serverTestSuite) TestGetWorkflow() {
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		// Should return the workflow details for a valid ID
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		// Should return an error if the workflow does not exist
 	})
 }
 
 func (s *serverTestSuite) TestUpdateWorkflow() {
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		// Should update the workflow details successfully
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		// Should return an error if the workflow does not exist
 	})
 
-	s.T().Run("InvalidUpdate", func(t *testing.T) {
+	s.Run("InvalidUpdate", func() {
 		// Should return error if a field is not updatable
 	})
 }
 
 func (s *serverTestSuite) TestDeleteWorkflow() {
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		// Should delete the workflow successfully
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		// Should return an error if the workflow does not exist
 	})
 }

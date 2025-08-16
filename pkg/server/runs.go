@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"time"
 
@@ -10,9 +9,8 @@ import (
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	utilerr "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
-	dberr "go.rtnl.ai/endeavor/pkg/store/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -108,7 +106,7 @@ func (s *Server) createExperimentRun(ctx context.Context, tx txn.Txn, experiment
 	// Retrieve the model for the run
 	var llm *models.LLM
 	if llm, err = tx.GetLLM(ctx, experiment.LLMID); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			return ErrNotFound
 		}
 		return err
@@ -119,7 +117,7 @@ func (s *Server) createExperimentRun(ctx context.Context, tx txn.Txn, experiment
 	// Retrieve the prompt template for the run
 	var template *models.PromptTemplate
 	if template, err = tx.GetPromptTemplate(ctx, experiment.PromptTemplateID); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			return ErrNotFound
 		}
 		return err
@@ -196,7 +194,7 @@ func (s *Server) resolveReferences(ctx context.Context, testCase *models.TestCas
 		)
 		if doc, ok = documents[context.ID]; !ok {
 			if doc, err = tx.GetDocument(ctx, context.ID); err != nil {
-				if errors.Is(err, dberr.ErrNotFound) {
+				if errors.Is(err, errors.ErrNotFound) {
 					return ErrNotFound
 				}
 				return err
@@ -251,7 +249,7 @@ func (s *Server) runInference(runID ulid.ULID, llm *models.LLM, template *models
 			if err = s.doInference(ctx, gen); err != nil {
 				gen.Error = err.Error()
 				switch {
-				case utilerr.In(err, ai.ErrModelNotFound, ai.ErrBadRequest, ai.ErrUnauthorized, ai.ErrInsufficientBalance, ai.ErrNotSupported):
+				case errors.In(err, ai.ErrModelNotFound, ai.ErrBadRequest, ai.ErrUnauthorized, ai.ErrInsufficientBalance, ai.ErrNotSupported):
 					// These errors require manual intervention so they should not be
 					// retried automatically.
 					log.Error().Err(err).Str("generation_id", gen.ID.String()).
@@ -365,7 +363,7 @@ func (s *Server) GetRun(c *gin.Context) {
 
 	// Fetch the run from the store
 	if run, err = s.store.GetRun(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("run not found"))
 			return
 		}
@@ -404,7 +402,7 @@ func (s *Server) DeleteRun(c *gin.Context) {
 
 	// Delete the run from the store
 	if err = s.store.DeleteRun(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("run not found"))
 			return
 		}
