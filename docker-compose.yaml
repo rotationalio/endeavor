@@ -1,0 +1,25 @@
+services:
+  quarterdeck:
+    image: rotationalio/quarterdeck
+    build:
+      context: $GOPATH/src/go.rtnl.ai/quarterdeck
+      args:
+        GIT_REVISION: 72386cc
+        BUILD_DATE: 2021-01-21
+    restart: always
+    ports:
+    - "127.0.0.1:8888:8888"
+    environment:
+      QD_BIND_ADDR: ":8888"
+      QD_CONSOLE_LOG: "true"
+      QD_ALLOW_ORIGINS: "http://localhost:8000,http://localhost:8888"
+      QD_DATABASE_URL: "sqlite3:////data/quarterdeck.db"
+      QD_AUTH_AUDIENCE: "http://localhost:8000,http://localhost:8888"
+      QD_AUTH_ISSUER: "http://localhost:8888"
+      QD_AUTH_LOGIN_URL: "http://localhost:8888/login"
+      QD_AUTH_LOGIN_REDIRECT: "http://localhost:8000/"
+    volumes:
+    - quarterdeckData:/data
+
+volumes:
+  quarterdeckData:
