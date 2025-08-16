@@ -3,6 +3,7 @@ package config
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"net"
 	"net/url"
 	"time"
 
@@ -113,10 +114,18 @@ func (c Config) Validate() (err error) {
 
 	if c.BindAddr == "" {
 		err = errors.ConfigError(err, errors.RequiredConfig("", "bindAddr"))
+	} else {
+		if _, _, perr := net.SplitHostPort(c.BindAddr); perr != nil {
+			err = errors.ConfigError(err, errors.InvalidConfig("", "bindAddr", "must be a valid host:port address"))
+		}
 	}
 
 	if c.Origin == "" {
 		err = errors.ConfigError(err, errors.RequiredConfig("", "origin"))
+	} else {
+		if u, perr := url.Parse(c.Origin); perr != nil || u.Scheme == "" || u.Host == "" || u.Path != "" {
+			err = errors.ConfigError(err, errors.InvalidConfig("", "origin", "must be a a complete URL without a trailing slash"))
+		}
 	}
 
 	return err
@@ -176,8 +185,6 @@ func (c AuthConfig) LogoutURL() string {
 }
 
 func (c AuthConfig) Options() (opts []quarterdeck.Option) {
-	// TODO: these should be automatically fetched via the OpenID configuration
-	// and the work should be done in gimlet not here.
 	return []quarterdeck.Option{
 		quarterdeck.WithLoginURL(c.LoginURL()),
 	}
