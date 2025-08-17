@@ -11,6 +11,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/gimlet/auth"
 )
 
 var (
@@ -19,16 +21,20 @@ var (
 	shortVersion = pkg.Version(true)
 	revision     = pkg.GitVersion
 	buildDate    = pkg.BuildDate
+	logoutURL    = "#"
 )
 
 // Keys for default Scene context items
 const (
-	Version      = "Version"
-	ShortVersion = "ShortVersion"
-	Revision     = "Revision"
-	BuildDate    = "BuildDate"
-	Page         = "Page"
-	APIData      = "APIData"
+	Version         = "Version"
+	ShortVersion    = "ShortVersion"
+	Revision        = "Revision"
+	BuildDate       = "BuildDate"
+	Page            = "Page"
+	IsAuthenticated = "IsAuthenticated"
+	User            = "User"
+	LogoutURL       = "LogoutURL"
+	APIData         = "APIData"
 )
 
 type Scene map[string]any
@@ -40,6 +46,7 @@ func New(c *gin.Context) Scene {
 			ShortVersion: shortVersion,
 			Revision:     revision,
 			BuildDate:    buildDate,
+			LogoutURL:    logoutURL,
 		}
 	}
 
@@ -49,6 +56,16 @@ func New(c *gin.Context) Scene {
 		ShortVersion: shortVersion,
 		Revision:     revision,
 		BuildDate:    buildDate,
+		LogoutURL:    logoutURL,
+	}
+
+	// Does the user exist in the gin context?
+	if claims, err := auth.GetClaims(c); err != nil {
+		context[IsAuthenticated] = false
+		context[User] = nil
+	} else {
+		context[IsAuthenticated] = true
+		context[User] = claims
 	}
 
 	return context
@@ -67,6 +84,24 @@ func (s Scene) WithAPIData(data any) Scene {
 //===========================================================================
 // Scene API Data Related Helpers
 //===========================================================================
+
+func (s Scene) IsAuthenticated() bool {
+	if a, ok := s[IsAuthenticated]; ok {
+		return a.(bool)
+	}
+	return false
+}
+
+func (s Scene) User() *auth.Claims {
+	if s.IsAuthenticated() {
+		if claims, ok := s[User]; ok {
+			if user, ok := claims.(*auth.Claims); ok {
+				return user
+			}
+		}
+	}
+	return nil
+}
 
 func (s Scene) AgentList() *api.AgentList {
 	if data, ok := s[APIData]; ok {
@@ -165,4 +200,12 @@ func (s Scene) ModelResultList() *api.GenerationList {
 		}
 	}
 	return nil
+}
+
+//===========================================================================
+// Configure the Scene from the Environment
+//===========================================================================
+
+func Configure(c config.Config) {
+	logoutURL = c.Auth.LogoutURL()
 }

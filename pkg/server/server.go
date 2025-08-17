@@ -17,6 +17,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
 	"go.rtnl.ai/gimlet/csrf"
 	"go.rtnl.ai/ulid"
@@ -115,6 +116,8 @@ func New(conf config.Config) (s *Server, err error) {
 		IdleTimeout:       120 * time.Second,
 	}
 
+	// Configure the HTML template data
+	scene.Configure(s.conf)
 	return s, nil
 }
 
