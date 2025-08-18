@@ -33,6 +33,9 @@ var (
 
 	// Parsing errors
 	ErrBindJSON = errors.New("could not parse application/json request body")
+
+	// Session errors
+	ErrSessionNotFound = errors.New("session not found")
 )
 
 // In is a helper function to check if an error is in a list of errors.

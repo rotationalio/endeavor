@@ -1,6 +1,6 @@
 {{ define "sidebar" }}
 <nav id="sidebar" class="sidebar flex-fill">
-  <div class="sidebar-content js-simplebar">
+  <div class="sidebar-content js-simplebar simplebar-scrollable-y" data-simplebar="init">
     <a class="sidebar-brand" href="/">
       <img src="/static/img/white-logo.png" alt="Logo" width="24" height="24" />
       <span class="align-middle me-5">Endeavor</span>
@@ -28,6 +28,16 @@
       </li>
 
       <li class="sidebar-header">Pinned Agents</li>
+      {{ if and .Session.Pins .Session.Pins.Agents }}
+        {{ range $i, $pin := .Session.Pins.Agents }}
+          <li class="sidebar-item">
+            <a href="{{ $pin.Href }}" class="sidebar-link">
+              <i class="align-middle fas fa-fw fa-thumbtack"></i>
+              <span class="align-middle">{{ $pin.Title }}</span>
+            </a>
+          </li>
+        {{ end }}
+      {{ end }}
 
       <li class="sidebar-header">Administration</li>
       <li class="sidebar-item">
@@ -70,12 +80,13 @@
 
     </ul>
 
-    <div class="sidebar-cta align-self-end">
+    <div class="sidebar-cta mt-auto">
       <div class="sidebar-cta-content">
         <strong class="d-inline-block">Endeavor v{{ .ShortVersion }}</strong>
         <div><small>Revision</small> <code>{{ .Revision }}</code></div>
       </div>
     </div>
-  </div>
-</nav>
+
+  </div><!-- end sidebar-content js-simplebar -->
+</nav><!-- end sidebar -->
 {{ end }}

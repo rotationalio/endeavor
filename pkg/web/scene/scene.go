@@ -35,6 +35,7 @@ const (
 	User            = "User"
 	LogoutURL       = "LogoutURL"
 	APIData         = "APIData"
+	SessionData     = "SessionData"
 )
 
 type Scene map[string]any
@@ -47,6 +48,7 @@ func New(c *gin.Context) Scene {
 			Revision:     revision,
 			BuildDate:    buildDate,
 			LogoutURL:    logoutURL,
+			SessionData:  &Session{},
 		}
 	}
 
@@ -68,6 +70,8 @@ func New(c *gin.Context) Scene {
 		context[User] = claims
 	}
 
+	// Fetch any session data from the gin context
+	context[SessionData] = GetSession(c)
 	return context
 }
 
@@ -101,6 +105,15 @@ func (s Scene) User() *auth.Claims {
 		}
 	}
 	return nil
+}
+
+func (s Scene) Session() *Session {
+	if session, ok := s[SessionData]; ok {
+		if out, ok := session.(*Session); ok && out != nil {
+			return out
+		}
+	}
+	return &Session{}
 }
 
 func (s Scene) AgentList() *api.AgentList {

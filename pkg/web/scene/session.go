@@ -1,0 +1,54 @@
+package scene
+
+import (
+	"github.com/gin-gonic/gin"
+	"go.rtnl.ai/ulid"
+)
+
+// Session holds user-specific information for a single session of the web application
+// and is generally stored as a base64 encoded JSON blob inside of a cookie. The session
+// data is used to prevent extraneous database lookups when rendering server-side
+// templates for common views such as names or titles or sidebar pins.
+//
+// NOTE: session contains data that does not need to be secured and is accessible via
+// Javascript. It should not contain any sensitive information.
+type Session struct {
+	AgentID *ulid.ULID       `json:"agent_id,omitempty"` // The agent ID of the current view
+	Agent   string           `json:"agent,omitempty"`    // The agent name of the current view
+	Pins    map[string][]Pin `json:"pins,omitempty"`     // Pinned items for quick access in the sidebar
+}
+
+type Pin struct {
+	Href  string `json:"href,omitempty"`
+	Title string `json:"title,omitempty"`
+}
+
+func GetSession(c *gin.Context) *Session {
+	if val, ok := c.Get(SessionCookie); ok {
+		if val != nil {
+			if session, ok := val.(*Session); ok {
+				return session
+			}
+		}
+	}
+	return nil
+}
+
+func GetSessionDomain(c *gin.Context) string {
+	if val, ok := c.Get(SessionCookieDomain); ok {
+		if domain, ok := val.(string); ok {
+			return domain
+		}
+	}
+	return ""
+}
+
+func SetSession(c *gin.Context, session *Session) {
+	c.Set(SessionCookie, session)
+	SetSessionCookie(c, session, GetSessionDomain(c))
+}
+
+func ClearSession(c *gin.Context) {
+	c.Set(SessionCookie, nil)
+	ClearSessionCookie(c, GetSessionDomain(c))
+}
