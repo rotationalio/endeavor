@@ -1,0 +1,82 @@
+{{ define "sidebar" }}
+<nav id="sidebar" class="sidebar flex-fill">
+  <div class="sidebar-content d-flex flex-column">
+    <a class="sidebar-brand" href="/">
+      <img src="/static/img/white-logo.png" alt="Logo" width="24" height="24" />
+      <span class="align-middle me-5">Endeavor</span>
+    </a>
+
+    <ul class="sidebar-nav">
+      <li class="sidebar-header">Workspace</li>
+      <li class="sidebar-item">
+        <a href="/" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-long-arrow-alt-left"></i>
+          <span class="align-middle">Back to Workspace</span>
+        </a>
+      </li>
+      <li class="sidebar-item">
+        <a href="/agents" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-robot"></i>
+          <span class="align-middle">Agents</span>
+        </a>
+      </li>
+      <li class="sidebar-item">
+        <a href="#" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-brain"></i>
+          <span class="align-middle">Model Registry</span>
+        </a>
+      </li>
+
+
+      <li class="sidebar-header">Agent</li>
+      <li class="sidebar-item">
+        <a href="/agents/{{ .ID }}" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-sliders"></i>
+          <span class="align-middle">Dashboard</span>
+        </a>
+      </li>
+      <li class="sidebar-item">
+        <a href="/agents/{{ .ID }}/tasks" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-space-shuttle"></i>
+          <span class="align-middle">Tasks</span>
+        </a>
+      </li>
+       <li class="sidebar-item">
+        <a href="/agents/{{ .ID }}/experiments" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-flask"></i>
+          <span class="align-middle">Experiments</span>
+        </a>
+      </li>
+      <li class="sidebar-item">
+        <a href="/agents/{{ .ID }}/environments" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-warehouse"></i>
+          <span class="align-middle">Environments</span>
+        </a>
+      </li>
+
+      <li class="sidebar-header">Pinned Tasks</li>
+
+      <li class="sidebar-header">Documentation</li>
+      <li class="sidebar-item">
+        <a class="sidebar-link collapsed" data-bs-target="#help-center" data-bs-toggle="collapse" aria-expanded="false">
+          <i class="align-middle fas fa-fw fa-book-open"></i>
+          <span class="align-middle">Help Center</span>
+        </a>
+        <ul id="help-center" class="sidebar-dropdown list-unstyled collapse" data-bs-parent="#sidebar">
+          <li class="sidebar-item"><a class="sidebar-link" href="#">Documentation</a></li>
+          <li class="sidebar-item"><a class="sidebar-link" href="#">API Reference</a></li>
+          <li class="sidebar-item"><a class="sidebar-link" href="mailto:support@rotational.io">Support</a></li>
+        </ul>
+      </li>
+
+    </ul>
+
+    <div class="sidebar-cta mt-auto">
+      <div class="sidebar-cta-content">
+        <strong class="d-inline-block">Endeavor v{{ .ShortVersion }}</strong>
+        <div><small>Revision</small> <code>{{ .Revision }}</code></div>
+      </div>
+    </div>
+  </div>
+</nav>
+{{ end }}

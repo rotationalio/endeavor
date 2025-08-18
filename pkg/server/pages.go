@@ -10,11 +10,11 @@ import (
 )
 
 func (s *Server) Homepage(c *gin.Context) {
-	c.HTML(http.StatusOK, "pages/home/index.html", scene.New(c))
+	c.HTML(http.StatusOK, "workspace/dashboard/index.html", scene.New(c))
 }
 
 func (s *Server) AgentsPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "pages/agents/index.html", scene.New(c))
+	c.HTML(http.StatusOK, "workspace/agents/index.html", scene.New(c))
 }
 
 func (s *Server) AgentsDetailPage(c *gin.Context) {
@@ -29,16 +29,16 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 
 	ctx := scene.New(c)
 	ctx["ID"] = agentID
-	c.HTML(http.StatusOK, "pages/agents/detail.html", ctx)
+	c.HTML(http.StatusOK, "agent/dashboard/index.html", ctx)
 }
 
 func (s *Server) ExperimentsPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "pages/experiments/index.html", scene.New(c))
+	c.HTML(http.StatusOK, "agent/experiments/index.html", scene.New(c))
 }
 
 func (s *Server) ExperimentsCreate(c *gin.Context) {
 	ctx := scene.New(c)
-	c.HTML(http.StatusOK, "pages/experiments/create.html", ctx)
+	c.HTML(http.StatusOK, "agent/experiments/create.html", ctx)
 }
 
 func (s *Server) ExperimentsDetailPage(c *gin.Context) {
@@ -56,7 +56,7 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 	ctx := scene.New(c)
 	ctx["ID"] = experimentID
 
-	c.HTML(http.StatusOK, "pages/experiments/detail.html", ctx)
+	c.HTML(http.StatusOK, "agent/experiments/detail.html", ctx)
 }
 
 func (s *Server) TasksDetailPage(c *gin.Context) {
@@ -71,7 +71,7 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 
 	ctx := scene.New(c)
 	ctx["ID"] = taskID
-	c.HTML(http.StatusOK, "pages/tasks/detail.html", ctx)
+	c.HTML(http.StatusOK, "agent/tasks/detail.html", ctx)
 }
 
 func (s *Server) RunsResultsPage(c *gin.Context) {
@@ -86,11 +86,11 @@ func (s *Server) RunsResultsPage(c *gin.Context) {
 
 	ctx := scene.New(c)
 	ctx["ID"] = runID
-	c.HTML(http.StatusOK, "pages/runs/results.html", ctx)
+	c.HTML(http.StatusOK, "agent/runs/results.html", ctx)
 }
 
 func (s *Server) TasksPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "pages/tasks/index.html", scene.New(c))
+	c.HTML(http.StatusOK, "agent/tasks/index.html", scene.New(c))
 }
 
 func (s *Server) TaskCreatePage(c *gin.Context) {
@@ -109,7 +109,7 @@ func (s *Server) TaskCreatePage(c *gin.Context) {
 	ctx["ID"] = agentID
 	ctx["TasksURL"] = url
 
-	c.HTML(http.StatusOK, "pages/tasks/create.html", ctx)
+	c.HTML(http.StatusOK, "agent/tasks/create.html", ctx)
 }
 
 func (s *Server) LoginPage(c *gin.Context) {
