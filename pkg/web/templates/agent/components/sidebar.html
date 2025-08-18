@@ -1,6 +1,7 @@
 {{ define "sidebar" }}
-<nav id="sidebar" class="sidebar flex-fill">
-  <div class="sidebar-content d-flex flex-column">
+<nav id="sidebar" class="sidebar">
+  <div class="sidebar-content js-simplebar simplebar-scrollable-y" data-simplebar="init">
+    <div class="d-flex flex-column">
     <a class="sidebar-brand" href="/">
       <img src="/static/img/white-logo.png" alt="Logo" width="24" height="24" />
       <span class="align-middle me-5">Endeavor</span>
@@ -12,18 +13,6 @@
         <a href="/" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-long-arrow-alt-left"></i>
           <span class="align-middle">Back to Workspace</span>
-        </a>
-      </li>
-      <li class="sidebar-item">
-        <a href="/agents" class="sidebar-link">
-          <i class="align-middle fas fa-fw fa-robot"></i>
-          <span class="align-middle">Agents</span>
-        </a>
-      </li>
-      <li class="sidebar-item">
-        <a href="#" class="sidebar-link">
-          <i class="align-middle fas fa-fw fa-brain"></i>
-          <span class="align-middle">Model Registry</span>
         </a>
       </li>
 
@@ -40,10 +29,16 @@
           <span class="align-middle">Tasks</span>
         </a>
       </li>
-       <li class="sidebar-item">
+      <li class="sidebar-item">
         <a href="/agents/{{ .Session.AgentID }}/experiments" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-flask"></i>
           <span class="align-middle">Experiments</span>
+        </a>
+      </li>
+      <li class="sidebar-item">
+        <a href="/agents/{{ .Session.AgentID }}/test-cases" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-vials"></i>
+          <span class="align-middle">Test Cases</span>
         </a>
       </li>
       <li class="sidebar-item">
@@ -52,8 +47,24 @@
           <span class="align-middle">Environments</span>
         </a>
       </li>
+      <li class="sidebar-item">
+        <a href="#" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-brain"></i>
+          <span class="align-middle">Model Registry</span>
+        </a>
+      </li>
 
       <li class="sidebar-header">Pinned Tasks</li>
+      {{ if and .Session.Pins .Session.Pins.Tasks }}
+        {{ range $i, $pin := .Session.Pins.Tasks }}
+          <li class="sidebar-item">
+            <a href="{{ $pin.Href }}" class="sidebar-link">
+              <i class="align-middle fas fa-fw fa-thumbtack"></i>
+              <span class="align-middle">{{ $pin.Title }}</span>
+            </a>
+          </li>
+        {{ end }}
+      {{ end }}
 
       <li class="sidebar-header">Documentation</li>
       <li class="sidebar-item">
@@ -75,6 +86,8 @@
         <strong class="d-inline-block">Endeavor v{{ .ShortVersion }}</strong>
         <div><small>Revision</small> <code>{{ .Revision }}</code></div>
       </div>
+    </div>
+
     </div>
   </div>
 </nav>

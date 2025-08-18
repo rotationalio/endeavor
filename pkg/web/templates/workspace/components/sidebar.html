@@ -28,6 +28,16 @@
       </li>
 
       <li class="sidebar-header">Pinned Agents</li>
+      {{ if and .Session.Pins .Session.Pins.Agents }}
+        {{ range $i, $pin := .Session.Pins.Agents }}
+          <li class="sidebar-item">
+            <a href="{{ $pin.Href }}" class="sidebar-link">
+              <i class="align-middle fas fa-fw fa-thumbtack"></i>
+              <span class="align-middle">{{ $pin.Title }}</span>
+            </a>
+          </li>
+        {{ end }}
+      {{ end }}
 
       <li class="sidebar-header">Administration</li>
       <li class="sidebar-item">

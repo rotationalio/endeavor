@@ -13,8 +13,14 @@ import (
 // NOTE: session contains data that does not need to be secured and is accessible via
 // Javascript. It should not contain any sensitive information.
 type Session struct {
-	AgentID *ulid.ULID `json:"agent_id,omitempty"` // The agent ID of the current view
-	Agent   string     `json:"agent,omitempty"`    // The agent name of the current view
+	AgentID *ulid.ULID       `json:"agent_id,omitempty"` // The agent ID of the current view
+	Agent   string           `json:"agent,omitempty"`    // The agent name of the current view
+	Pins    map[string][]Pin `json:"pins,omitempty"`     // Pinned items for quick access in the sidebar
+}
+
+type Pin struct {
+	Href  string `json:"href,omitempty"`
+	Title string `json:"title,omitempty"`
 }
 
 func GetSession(c *gin.Context) *Session {
@@ -28,10 +34,21 @@ func GetSession(c *gin.Context) *Session {
 	return nil
 }
 
+func GetSessionDomain(c *gin.Context) string {
+	if val, ok := c.Get(SessionCookieDomain); ok {
+		if domain, ok := val.(string); ok {
+			return domain
+		}
+	}
+	return ""
+}
+
 func SetSession(c *gin.Context, session *Session) {
 	c.Set(SessionCookie, session)
+	SetSessionCookie(c, session, GetSessionDomain(c))
 }
 
 func ClearSession(c *gin.Context) {
 	c.Set(SessionCookie, nil)
+	ClearSessionCookie(c, GetSessionDomain(c))
 }

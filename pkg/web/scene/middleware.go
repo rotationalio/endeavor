@@ -10,9 +10,10 @@ import (
 )
 
 const (
-	SessionCookie = "session"
-	SessionPath   = "/"
-	SessionTTL    = 1200
+	SessionCookie       = "session"
+	SessionCookieDomain = "sessionDomain"
+	SessionPath         = "/"
+	SessionTTL          = 1200
 )
 
 // Scene middleware manages the session context across requests by loading the session
@@ -33,15 +34,10 @@ func Middleware(cookieDomain string) gin.HandlerFunc {
 		}
 
 		// Set the session on the gin Context (will be nil if not found)
+		// NOTE: cannot add cookie after request
 		c.Set(SessionCookie, session)
+		c.Set(SessionCookieDomain, cookieDomain)
 		c.Next()
-
-		// After processing save or clear the session cookie from the request
-		if session = GetSession(c); session != nil {
-			SetSessionCookie(c, session, cookieDomain)
-		} else {
-			ClearSessionCookie(c, cookieDomain)
-		}
 	}
 }
 

@@ -57,10 +57,8 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 		session = &scene.Session{}
 	}
 
-	// TODO: perform lookup for agent name
-	session.AgentID = &agentID
-	session.Agent = "Aurora"
-	scene.SetSession(c, session)
+	// Ensure the agent has been added to the session.
+	s.AgentSession(c, agentID)
 
 	ctx := scene.New(c)
 	ctx["ID"] = agentID
