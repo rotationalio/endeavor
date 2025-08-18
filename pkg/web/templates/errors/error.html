@@ -1,0 +1,25 @@
+{{ template "base" . }}
+{{ define "title" }}Page Not Found{{ end }}
+{{ define "container" -}}
+<div class="container mt-5">
+    <div class="text-center">
+        <h1 class="display-1 fw-bold">
+            {{ block "status" . }}404{{ end }}
+        </h1>
+
+        <p class="h2">
+            {{ block "heading" . }}There's no page here 🙈{{ end }}
+        </p>
+
+        <p class="lead fw-normal mt-3 mb-4">
+            {{ block "subheading" . }}Looks like you ended up here by accident?{{ end }}
+        </p>
+
+        {{ block "action" . }}
+        <a href="/" class="btn btn-primary btn-lg">
+            Return to Endeavor
+        </a>
+        {{ end }}
+    </div>
+</div>
+{{- end }}
