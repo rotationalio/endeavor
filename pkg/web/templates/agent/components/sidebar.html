@@ -27,28 +27,27 @@
         </a>
       </li>
 
-
-      <li class="sidebar-header">Agent</li>
+      <li class="sidebar-header">{{ if .Session.Agent }}{{ .Session.Agent }}{{ else }}Agent{{ end }} Studio</li>
       <li class="sidebar-item">
-        <a href="/agents/{{ .ID }}" class="sidebar-link">
+        <a href="/agents/{{ .Session.AgentID }}" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-sliders"></i>
           <span class="align-middle">Dashboard</span>
         </a>
       </li>
       <li class="sidebar-item">
-        <a href="/agents/{{ .ID }}/tasks" class="sidebar-link">
+        <a href="/agents/{{ .Session.AgentID }}/tasks" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-space-shuttle"></i>
           <span class="align-middle">Tasks</span>
         </a>
       </li>
        <li class="sidebar-item">
-        <a href="/agents/{{ .ID }}/experiments" class="sidebar-link">
+        <a href="/agents/{{ .Session.AgentID }}/experiments" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-flask"></i>
           <span class="align-middle">Experiments</span>
         </a>
       </li>
       <li class="sidebar-item">
-        <a href="/agents/{{ .ID }}/environments" class="sidebar-link">
+        <a href="/agents/{{ .Session.AgentID }}/environments" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-warehouse"></i>
           <span class="align-middle">Environments</span>
         </a>

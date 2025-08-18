@@ -37,6 +37,7 @@ type Config struct {
 	CSRF         CSRFConfig
 	Inference    InferenceConfig
 	Radish       RadishConfig
+	cookieDomain string
 	processed    bool
 }
 
@@ -135,6 +136,15 @@ func (c Config) GetLogLevel() zerolog.Level {
 	return zerolog.Level(c.LogLevel)
 }
 
+// Caches and returns the cookie domain for the origin for Endeavor-specific cookies.
+func (c *Config) CookieDomain() string {
+	if c.cookieDomain == "" {
+		c.cookieDomain = gimlet.CookieDomain(c.Origin)
+	}
+	return c.cookieDomain
+}
+
+// CookieDomains returns the list of cookie domains extracted from allow origins.
 func (c Config) CookieDomains() []string {
 	domains := make([]string, 0, len(c.AllowOrigins))
 	copy(domains, c.AllowOrigins)

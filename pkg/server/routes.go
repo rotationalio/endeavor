@@ -5,6 +5,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/web"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/gimlet/o11y"
@@ -29,6 +30,9 @@ func (s *Server) setupRoutes() (err error) {
 
 		// CORS configuration allows the front-end to make cross-origin requests
 		cors.New(s.conf.CORS()),
+
+		// Session middleware keeps track of application state in cookies
+		scene.Middleware(s.conf.CookieDomain()),
 	}
 
 	// Kubernetes liveness probes added before middleware.

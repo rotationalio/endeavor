@@ -9,13 +9,35 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+//===========================================================================
+// Authentication Pages
+//===========================================================================
+
+func (s *Server) LoginPage(c *gin.Context) {
+	c.HTML(http.StatusOK, "auth/login.html", scene.New(c))
+}
+
+//===========================================================================
+// Workspace Pages
+//===========================================================================
+
 func (s *Server) Homepage(c *gin.Context) {
+	// Clear the agent session
+	scene.ClearSession(c)
+
 	c.HTML(http.StatusOK, "workspace/dashboard/index.html", scene.New(c))
 }
 
 func (s *Server) AgentsPage(c *gin.Context) {
+	// Clear the agent session
+	scene.ClearSession(c)
+
 	c.HTML(http.StatusOK, "workspace/agents/index.html", scene.New(c))
 }
+
+//===========================================================================
+// Agent Pages
+//===========================================================================
 
 func (s *Server) AgentsDetailPage(c *gin.Context) {
 	var (
@@ -24,8 +46,21 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 	)
 
 	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
+		// TODO: redirect to the not found page using the error methods.
+		c.JSON(http.StatusNotFound, gin.H{})
 		return
 	}
+
+	// Set the agent ID in the session
+	session := scene.GetSession(c)
+	if session == nil {
+		session = &scene.Session{}
+	}
+
+	// TODO: perform lookup for agent name
+	session.AgentID = &agentID
+	session.Agent = "Aurora"
+	scene.SetSession(c, session)
 
 	ctx := scene.New(c)
 	ctx["ID"] = agentID
@@ -110,8 +145,4 @@ func (s *Server) TaskCreatePage(c *gin.Context) {
 	ctx["TasksURL"] = url
 
 	c.HTML(http.StatusOK, "agent/tasks/create.html", ctx)
-}
-
-func (s *Server) LoginPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "auth/login.html", scene.New(c))
 }
