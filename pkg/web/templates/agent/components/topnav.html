@@ -1,0 +1,4 @@
+{{ template "topnav" . }}
+{{ define "topbar" }}
+<h3 class="ms-3 mt-2">{{ if .Session.Agent }}{{ .Session.Agent }}{{ else }}Agent{{ end }} <span class="text-muted">Studio</span></h3>
+{{ end }}

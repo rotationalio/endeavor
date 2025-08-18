@@ -1,4 +1,4 @@
-{{ template "page.html" . }}
+{{ template "agent.html" . }}
 {{ define "content" }}
 <section>
   <div hx-get="/v1/experiments" hx-trigger="load, experiment-created from:body, experiment-updated from:body, experiment-deleted from:body">
