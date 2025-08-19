@@ -4,6 +4,7 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/docs"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
@@ -110,6 +111,9 @@ func (s *Server) setupRoutes() (err error) {
 			// tasks.GET("/new", s.TaskCreatePage)
 			tasks.GET("/:id", s.TasksDetailPage)
 		}
+
+		// Add documentation routes
+		docs.Routes(ui.Group("/docs"))
 	}
 
 	// Unauthenticated API Routes
