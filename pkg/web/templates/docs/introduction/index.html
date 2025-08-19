@@ -4,10 +4,19 @@
   <h2>Welcome to Endeavor!</h2>
   <p>We will add Endeavor introduction content here</p>
 </section>
-<section class="mb-5" id="table-of-contents">
+<section class="mb-3" id="table-of-contents">
   <h2>Table of Contents</h2>
   <ul>
-    <li><a href="#">Getting Started</a></li>
+    {{ range .Docs }}
+      <li class="mb-2"><a href="{{ .Href }}">{{ .Title }}</a></li>
+      {{ if .Pages }}
+        <ul class="mb-1">
+          {{ range .Pages }}
+            <li class="mb-1"><a href="{{ .Href }}">{{ .Title }}</a></li>
+          {{ end }}
+        </ul>
+      {{ end }}
+    {{ end }}
   </ul>
 </section>
 <section class="mb-5" id="additional-support">
