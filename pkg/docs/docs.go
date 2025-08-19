@@ -23,6 +23,7 @@ type SubPage struct {
 	Template string
 	Rel      string
 	parent   *DocsPage
+	href     string
 }
 
 // Add all new documentation pages here.
@@ -78,19 +79,30 @@ func Routes(g *gin.RouterGroup) {
 	}
 
 	for _, page := range docs {
+		// Ensure the page href has no / prefix or suffix
+		page.Href = strings.Trim(page.Href, "/")
+
 		// Add Top Level Page
 		g.GET(page.Href, page.Handler)
 
 		// Add any sub-pages
 		for _, subPage := range page.Pages {
+			// Ensure the subpage href has no / prefix or suffix
+			subPage.Rel = strings.Trim(subPage.Rel, "/")
 			subPage.parent = page
+
+			// Create the subpage route
 			g.GET(subPage.Href(), subPage.Handler())
+
+			// Update the internal href with the base path for sidebar processing.
+			if page.Href != "" {
+				subPage.href = basePath + page.Href + "/" + subPage.Rel
+			} else {
+				subPage.href = basePath + subPage.Rel
+			}
 		}
 
 		// Update the href with the base path for template handling.
-		if strings.HasPrefix(page.Href, "/") {
-			page.Href = strings.TrimPrefix(page.Href, "/")
-		}
 		page.Href = basePath + page.Href
 	}
 }
@@ -113,14 +125,10 @@ func (d *SubPage) Handler() gin.HandlerFunc {
 }
 
 func (d *SubPage) Href() string {
-	if strings.HasPrefix(d.Rel, "/") {
-		d.Rel = strings.TrimPrefix(d.Rel, "/")
+	if d.href == "" {
+		return d.parent.Href + "/" + d.Rel
 	}
-
-	if strings.HasSuffix(d.parent.Href, "/") {
-		return d.parent.Href + d.Rel
-	}
-	return d.parent.Href + "/" + d.Rel
+	return d.href
 }
 
 func (d *DocsPage) Active(p any) bool {
@@ -141,4 +149,9 @@ func (d *SubPage) Active(p any) bool {
 		return d == p
 	}
 	return false
+}
+
+// Return documentation for testing.
+func Docs() Documentation {
+	return docs
 }
