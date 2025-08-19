@@ -169,7 +169,7 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 		}
 
 		if !e.PromptTemplate.Equals(existing.PromptTemplate) {
-			return ValidationError(err, IncorrectField("prompt_template_id", "can only change prompt_template_id in draft status"))
+			return ValidationError(err, IncorrectField("prompt_template", "can only change prompt_template in draft status"))
 		}
 
 		if !utils.MapsEqual(e.ModelParams, existing.ModelParams) {
