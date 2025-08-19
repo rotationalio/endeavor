@@ -95,6 +95,7 @@ func TestAvailableMaintenance(t *testing.T) {
 	})
 
 	// Wait for 500ms to ensure the API server starts up
+	// TODO: Implement a more robust wait mechanism
 	time.Sleep(500 * time.Millisecond)
 
 	// Expect that we get a 503 in maintenance mode for any RPC query

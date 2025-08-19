@@ -27,5 +27,5 @@ func (s *Server) Maintenance() gin.HandlerFunc {
 			c.Abort()
 		}
 	}
-	return nil
+	return func(c *gin.Context) { c.Next() }
 }
