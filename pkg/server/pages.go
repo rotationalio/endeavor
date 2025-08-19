@@ -46,8 +46,7 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 	)
 
 	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
-		// TODO: redirect to the not found page using the error methods.
-		c.JSON(http.StatusNotFound, gin.H{})
+		s.NotFound(c)
 		return
 	}
 

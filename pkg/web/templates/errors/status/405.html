@@ -1,0 +1,10 @@
+{{ template "error.html" . }}
+{{ define "title" }}Not Allowed{{ end }}
+{{ define "status" }}405{{ end }}
+{{ define "heading" }}That action is not allowed or implemented! 🤐{{ end }}
+{{ define "subheading" }}Looks like you ended up here by accident?{{ end }}
+{{ define "action" }}
+<a href="/" class="btn btn-primary">
+    Return to Endeavor
+</a>
+{{ end }}

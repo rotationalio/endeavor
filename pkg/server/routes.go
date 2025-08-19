@@ -60,7 +60,14 @@ func (s *Server) setupRoutes() (err error) {
 	// CSRF protection middleware
 	// csrf := csrf.DoubleCookie(s.csrf)
 
-	// TODO: Add error routes
+	// NotFound and NotAllowed routes
+	s.router.NoRoute(s.NotFound)
+	s.router.NoMethod(s.NotAllowed)
+
+	// Error routes
+	s.router.GET("/not-found", s.NotFound)
+	s.router.GET("/not-allowed", s.NotAllowed)
+	s.router.GET("/error", s.InternalError)
 
 	// Static Files
 	s.router.StaticFS("/static", web.Static())

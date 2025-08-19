@@ -12,16 +12,10 @@ func (s *boltTestSuite) TestListAgents() {
 	// Create some agents in the store
 	agents := []*models.Agent{
 		{
-			BaseModel: models.BaseModel{
-				ID: ulid.Make(),
-			},
 			Name:        "Athena",
 			Description: "Information Retrieval",
 		},
 		{
-			BaseModel: models.BaseModel{
-				ID: ulid.Make(),
-			},
 			Name:        "Apollo",
 			Description: "Task Management",
 		},
