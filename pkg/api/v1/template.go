@@ -6,22 +6,21 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/templates"
 	"go.rtnl.ai/ulid"
 )
 
 type TaskTemplate struct {
-	ID              ulid.ULID          `json:"id,omitempty"`
-	Name            string             `json:"name"`
-	Description     string             `json:"description"`
-	Type            enum.TaskType      `json:"type"`
-	Messages        []*MessageTemplate `json:"messages"`
-	Metrics         []*Metric          `json:"metrics"`
-	ModelParameters map[string]any     `json:"model_parameters,omitempty"`
-	Created         time.Time          `json:"created,omitempty"`
-	Modified        time.Time          `json:"modified,omitempty"`
+	ID              ulid.ULID      `json:"id,omitempty"`
+	Name            string         `json:"name"`
+	Description     string         `json:"description"`
+	Type            enum.TaskType  `json:"type"`
+	Messages        PromptTemplate `json:"messages"`
+	Metrics         []*Metric      `json:"metrics"`
+	ModelParameters map[string]any `json:"model_parameters,omitempty"`
+	Created         time.Time      `json:"created,omitempty"`
+	Modified        time.Time      `json:"modified,omitempty"`
 }
 
 type TaskTemplateList struct {
@@ -39,10 +38,13 @@ func NewTaskTemplate(t *models.TaskTemplate) (task *TaskTemplate, err error) {
 		Name:            t.Name,
 		Description:     t.Description,
 		Type:            t.Type,
-		Messages:        NewMessageTemplateList(t.Messages),
 		ModelParameters: t.ModelParameters,
 		Created:         t.Created,
 		Modified:        t.Modified,
+	}
+
+	if task.Messages, err = NewPromptTemplate(t.Messages); err != nil {
+		return nil, err
 	}
 
 	for _, m := range t.Metrics {
@@ -75,22 +77,7 @@ func NewTaskTemplateList(page *models.TaskTemplatePage) (out *TaskTemplateList, 
 	return out, nil
 }
 
-type PromptTemplate struct {
-	ID       ulid.ULID          `json:"id,omitempty"`
-	Name     string             `json:"name"`
-	Messages []*MessageTemplate `json:"messages"`
-	Created  time.Time          `json:"created"`
-	Modified time.Time          `json:"modified"`
-}
-
-type PromptTemplateList struct {
-	Page            *Page             `json:"page,omitempty"`
-	PromptTemplates []*PromptTemplate `json:"prompt_templates"`
-}
-
-type PromptTemplateListQuery struct {
-	PageQuery
-}
+type PromptTemplate []*MessageTemplate
 
 type MessageTemplate struct {
 	Role    string `json:"role"`
@@ -98,34 +85,17 @@ type MessageTemplate struct {
 	Type    string `json:"type"`
 }
 
-func NewPromptTemplate(t *models.PromptTemplate) (prompt *PromptTemplate, err error) {
-	prompt = &PromptTemplate{
-		ID:       t.ID,
-		Name:     t.Name,
-		Messages: NewMessageTemplateList(t.Messages),
-		Created:  t.Created,
-		Modified: t.Modified,
+func NewPromptTemplate(t models.PromptTemplate) (prompt PromptTemplate, err error) {
+	if t == nil {
+		return nil, nil
 	}
+
+	prompt = make(PromptTemplate, 0, len(t))
+	for _, m := range t {
+		prompt = append(prompt, NewMessageTemplate(m))
+	}
+
 	return prompt, nil
-}
-
-func NewPromptTemplateList(page *models.PromptTemplatePage) (out *PromptTemplateList, err error) {
-	out = &PromptTemplateList{
-		PromptTemplates: make([]*PromptTemplate, 0, len(page.PromptTemplates)),
-	}
-
-	if out.Page, err = NewPage(page.Page, len(page.PromptTemplates)); err != nil {
-		return nil, err
-	}
-
-	for _, t := range page.PromptTemplates {
-		var prompt *PromptTemplate
-		if prompt, err = NewPromptTemplate(t); err != nil {
-			return nil, err
-		}
-		out.PromptTemplates = append(out.PromptTemplates, prompt)
-	}
-	return out, nil
 }
 
 func NewMessageTemplate(m *models.MessageTemplate) *MessageTemplate {
@@ -134,14 +104,6 @@ func NewMessageTemplate(m *models.MessageTemplate) *MessageTemplate {
 		Content: m.Content,
 		Type:    m.Type.String(),
 	}
-}
-
-func NewMessageTemplateList(ms []*models.MessageTemplate) []*MessageTemplate {
-	out := make([]*MessageTemplate, 0, len(ms))
-	for _, m := range ms {
-		out = append(out, NewMessageTemplate(m))
-	}
-	return out
 }
 
 func (m *MessageTemplate) Validate(create bool) (err error) {
@@ -188,6 +150,26 @@ func (m *MessageTemplate) Model() (model *models.MessageTemplate, err error) {
 	return model, nil
 }
 
+func (m *MessageTemplate) Equals(other *models.MessageTemplate) bool {
+	if m == nil || other == nil {
+		return m == nil && other == nil
+	}
+
+	if m.Role != other.Role.String() {
+		return false
+	}
+
+	if m.Content != other.Content {
+		return false
+	}
+
+	if m.Type != other.Type.String() {
+		return false
+	}
+
+	return true
+}
+
 // Render the message template with the provided data.
 func (m *MessageTemplate) Render(data map[string]any) (s string, err error) {
 	var templateFormat enum.TemplateFormat
@@ -215,63 +197,57 @@ func (m *MessageTemplate) Render(data map[string]any) (s string, err error) {
 	return fmt.Sprintf("<%s>%s</%s>", m.Role, content, m.Role), nil
 }
 
-func (p *PromptTemplate) Model() (model *models.PromptTemplate, err error) {
+func (p PromptTemplate) Model() (model models.PromptTemplate, err error) {
 	if p == nil {
 		return nil, nil
 	}
 
-	model = &models.PromptTemplate{
-		BaseModel: models.BaseModel{
-			ID:       p.ID,
-			Created:  p.Created,
-			Modified: p.Modified,
-		},
-		Name: p.Name,
-	}
-
-	if len(p.Messages) > 0 {
-		model.Messages = make([]*models.MessageTemplate, 0, len(p.Messages))
-		for _, m := range p.Messages {
-			if m, verr := m.Model(); verr != nil {
-				return nil, verr
-			} else {
-				model.Messages = append(model.Messages, m)
-			}
+	model = make(models.PromptTemplate, 0, len(p))
+	for _, m := range p {
+		if m, verr := m.Model(); verr != nil {
+			return nil, verr
+		} else {
+			model = append(model, m)
 		}
 	}
 
 	return model, nil
 }
 
-func (p *PromptTemplate) Validate(create bool) (err error) {
-	if p.Name == "" {
-		err = ValidationError(err, MissingField("name"))
-	}
-
-	if len(p.Messages) == 0 {
-		err = ValidationError(err, MissingField("messages"))
-	}
-
-	for i, m := range p.Messages {
+func (p PromptTemplate) Validate(create bool) (err error) {
+	for i, m := range p {
 		if verr := m.Validate(create); verr != nil {
-			err = ValidationError(err, IncorrectFieldAtIndex("messages", i, verr.Error()))
+			err = ValidationError(err, IncorrectFieldAtIndex("prompt_template", i, verr.Error()))
 		}
 	}
 
 	return err
 }
 
-func (p *PromptTemplate) Render(data map[string]any) (s string, err error) {
-	if p.Messages == nil {
-		return "", errors.ErrMissingAssociation
+// Return true if the prompt template is equal to a model from the database to support
+// update operations.
+func (p PromptTemplate) Equals(other models.PromptTemplate) bool {
+	if p == nil || other == nil {
+		return p == nil && other == nil
 	}
 
+	if len(p) != len(other) {
+		return false
+	}
+
+	for i, m := range p {
+		if !m.Equals(other[i]) {
+			return false
+		}
+	}
+
+	return true
+}
+
+func (p PromptTemplate) Render(data map[string]any) (s string, err error) {
 	// Render each message with the provided variables
 	var sb strings.Builder
-	for _, msg := range p.Messages {
-		if msg == nil {
-			return "", errors.ErrMissingAssociation
-		}
+	for _, msg := range p {
 		var message string
 		if message, err = msg.Render(data); err != nil {
 			return "", err
@@ -280,14 +256,6 @@ func (p *PromptTemplate) Render(data map[string]any) (s string, err error) {
 	}
 
 	return sb.String(), nil
-}
-
-func (q *PromptTemplateListQuery) Cursor() (cursor *models.ULIDCursor, err error) {
-	if q.NextPageToken != "" {
-		return models.ParseULIDCursor(q.NextPageToken)
-	}
-
-	return models.NewULIDCursor(ulid.Null, ulid.Null, uint32(q.PageSize)), nil
 }
 
 func (t *TaskTemplate) Model() (model *models.TaskTemplate, err error) {

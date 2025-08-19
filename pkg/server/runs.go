@@ -113,15 +113,7 @@ func (s *Server) createExperimentRun(ctx context.Context, tx txn.Txn, experiment
 	}
 	llm.SetParameters(experiment.ModelParams)
 	llm.APIKey()
-
-	// Retrieve the prompt template for the run
-	var template *models.PromptTemplate
-	if template, err = tx.GetPromptTemplate(ctx, experiment.PromptTemplateID); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
-			return ErrNotFound
-		}
-		return err
-	}
+	experiment.SetLLM(llm)
 
 	// Retrieve all test cases for the task
 	var page *models.TestCasePage
@@ -145,7 +137,7 @@ func (s *Server) createExperimentRun(ctx context.Context, tx txn.Txn, experiment
 	}
 
 	// Queue the inference tasks for the run in the background
-	if err = s.runInference(run.ID, llm, template, page.TestCases); err != nil {
+	if err = s.runInference(run.ID, experiment, page.TestCases); err != nil {
 		return err
 	}
 
@@ -209,13 +201,18 @@ func (s *Server) resolveReferences(ctx context.Context, testCase *models.TestCas
 }
 
 // This function queues inference tasks for each test case.
-func (s *Server) runInference(runID ulid.ULID, llm *models.LLM, template *models.PromptTemplate, testCases []*models.TestCase) (err error) {
+func (s *Server) runInference(runID ulid.ULID, experiment *models.Experiment, testCases []*models.TestCase) (err error) {
+	var llm *models.LLM
+	if llm, err = experiment.GetLLM(); err != nil {
+		return err
+	}
+
 	// Spawn inference tasks for each model result
 	// Retry up to 3 times with exponential backoff
 	for _, tc := range testCases {
 		s.tasks.Queue(radish.TaskFunc(func(ctx context.Context) (err error) {
 			gen := &models.Generation{
-				ExperimentID: template.ExperimentID,
+				ExperimentID: experiment.ID,
 				RunID:        runID,
 				TestCaseID:   tc.ID,
 				Status:       enum.TaskStatusRunning,
@@ -231,7 +228,7 @@ func (s *Server) runInference(runID ulid.ULID, llm *models.LLM, template *models
 			}
 
 			// Render the prompt for the test case
-			if err = s.constructContext(ctx, gen, template, tc); err != nil {
+			if err = s.constructContext(ctx, gen, experiment.PromptTemplate, tc); err != nil {
 				log.Error().Err(err).Str("test_case_id", tc.ID.String()).
 					Msg("error rendering prompt for test case")
 				gen.Status = enum.TaskStatusFailed
@@ -280,7 +277,7 @@ func (s *Server) runInference(runID ulid.ULID, llm *models.LLM, template *models
 }
 
 // Construct the context to prepare for inference.
-func (s *Server) constructContext(ctx context.Context, gen *models.Generation, template *models.PromptTemplate, testCase *models.TestCase) (err error) {
+func (s *Server) constructContext(ctx context.Context, gen *models.Generation, template models.PromptTemplate, testCase *models.TestCase) (err error) {
 	// Resolve any references in the test case inputs
 	if err = s.resolveReferences(ctx, testCase); err != nil {
 		return err

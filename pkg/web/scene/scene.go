@@ -179,15 +179,6 @@ func (s Scene) MetricList() *api.MetricList {
 	return nil
 }
 
-func (s Scene) PromptTemplateList() *api.PromptTemplateList {
-	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*api.PromptTemplateList); ok {
-			return out
-		}
-	}
-	return nil
-}
-
 func (s Scene) TestCaseList() *api.TestCaseList {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.TestCaseList); ok {

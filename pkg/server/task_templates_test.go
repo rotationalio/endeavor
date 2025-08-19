@@ -25,7 +25,7 @@ func (s *serverTestSuite) TestListTaskTemplates() {
 			Name:        "Summarization",
 			Description: "A task template for summarizing text.",
 			Type:        enum.TaskSummarization,
-			Messages: models.MessageTemplateList{
+			Messages: models.PromptTemplate{
 				{
 					Role:    enum.RoleTypeSystem,
 					Content: "You are a helpful assistant.",
@@ -56,7 +56,7 @@ func (s *serverTestSuite) TestListTaskTemplates() {
 			Name:        "Translation",
 			Description: "A task template for translating text.",
 			Type:        enum.TaskTranslation,
-			Messages: models.MessageTemplateList{
+			Messages: models.PromptTemplate{
 				{
 					Role:    enum.RoleTypeSystem,
 					Content: "You are a multilingual assistant.",
@@ -184,7 +184,7 @@ func (s *serverTestSuite) TestGetTaskTemplate() {
 			Name:        "Test Template",
 			Description: "A template for testing",
 			Type:        enum.TaskSummarization,
-			Messages: models.MessageTemplateList{
+			Messages: models.PromptTemplate{
 				{
 					Role:    enum.RoleTypeSystem,
 					Content: "You are a helpful assistant.",

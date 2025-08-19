@@ -12,25 +12,12 @@ import (
 // TaskTemplate is a predefined template for common AI tasks.
 type TaskTemplate struct {
 	BaseModel
-	Name            string              `json:"name"`             // Name of the task
-	Description     string              `json:"description"`      // Description of the task
-	Type            enum.TaskType       `json:"type"`             // Type of task (e.g. translation, summarization)
-	Messages        MessageTemplateList `json:"messages"`         // Prompt template as a list of messages
-	Metrics         Criteria            `json:"metrics"`          // List of metrics for evaluating the task
-	ModelParameters ModelParameters     `json:"model_parameters"` // Suggested parameters for the task
-}
-
-// PromptTemplate is a validated template for rendering prompts.
-type PromptTemplate struct {
-	BaseModel
-	Name         string              `json:"name"`          // Name of the prompt template
-	TaskID       ulid.ULID           `json:"task_id"`       // The ID of the task this prompt template belongs to
-	ExperimentID ulid.ULID           `json:"experiment_id"` // The ID of the experiment this prompt belongs to
-	Messages     MessageTemplateList `json:"messages"`      // List of messages in the prompt template
-}
-
-func (p *PromptTemplate) Render(context *TemplateContext) (messages MessagePrompt, err error) {
-	return p.Messages.Render(context)
+	Name            string          `json:"name"`             // Name of the task
+	Description     string          `json:"description"`      // Description of the task
+	Type            enum.TaskType   `json:"type"`             // Type of task (e.g. translation, summarization)
+	Messages        PromptTemplate  `json:"messages"`         // Prompt template as a list of messages
+	Metrics         Criteria        `json:"metrics"`          // List of metrics for evaluating the task
+	ModelParameters ModelParameters `json:"model_parameters"` // Suggested parameters for the task
 }
 
 // MessageTemplate defines a single message in a conversation-style prompt, templated
@@ -58,12 +45,12 @@ func (m *MessageTemplate) Render(context map[string]any) (message *ChatMessage, 
 	return message, nil
 }
 
-type MessageTemplateList []*MessageTemplate
+type PromptTemplate []*MessageTemplate
 
 // Render the messages using the provided data into OpenAI chat messages format.
-func (m MessageTemplateList) Render(context *TemplateContext) (messages MessagePrompt, err error) {
-	messages = make(MessagePrompt, 0, len(m))
-	for _, msg := range m {
+func (p PromptTemplate) Render(context *TemplateContext) (messages MessagePrompt, err error) {
+	messages = make(MessagePrompt, 0, len(p))
+	for _, msg := range p {
 		var rendered *ChatMessage
 
 		// TODO: Render RAG context if available

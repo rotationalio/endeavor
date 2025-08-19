@@ -341,53 +341,6 @@ func (s *APIv1) DeleteTask(ctx context.Context, taskID ulid.ULID) (err error) {
 }
 
 //===========================================================================
-// Prompt Template Methods
-//===========================================================================
-
-const taskPromptEP = "prompts"
-const promptEP = "/v1/prompts"
-
-func (s *APIv1) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, in *PromptTemplateListQuery) (out *PromptTemplateList, err error) {
-	endpoint, _ := url.JoinPath(taskEP, taskID.String(), taskPromptEP)
-	if err = s.List(ctx, endpoint, in, &out); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (s *APIv1) CreatePromptTemplate(ctx context.Context, taskID ulid.ULID, in *PromptTemplate) (out *PromptTemplate, err error) {
-	endpoint, _ := url.JoinPath(taskEP, taskID.String(), taskPromptEP)
-	if err = s.Create(ctx, endpoint, in, &out); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (s *APIv1) GetPromptTemplate(ctx context.Context, promptID ulid.ULID) (out *PromptTemplate, err error) {
-	endpoint, _ := url.JoinPath(promptEP, promptID.String())
-	if err = s.Detail(ctx, endpoint, &out); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (s *APIv1) UpdatePromptTemplate(ctx context.Context, in *PromptTemplate) (out *PromptTemplate, err error) {
-	endpoint, _ := url.JoinPath(promptEP, in.ID.String())
-	if err = s.Update(ctx, endpoint, in, &out); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (s *APIv1) DeletePromptTemplate(ctx context.Context, promptID ulid.ULID) (err error) {
-	endpoint, _ := url.JoinPath(promptEP, promptID.String())
-	if err = s.Delete(ctx, endpoint); err != nil {
-		return err
-	}
-	return nil
-}
-
-//===========================================================================
 // Test Case Methods
 //===========================================================================
 

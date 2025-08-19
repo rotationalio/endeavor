@@ -44,7 +44,6 @@ type Store interface {
 	GenerationStore
 	MetricStore
 	TestCaseStore
-	PromptTemplateStore
 	TaskTemplateStore
 	Begin(writeable bool) (txn.Txn, error)
 }
@@ -227,21 +226,6 @@ type TestCaseStore interface {
 
 	// Delete a test case by its ID.
 	DeleteTestCase(ctx context.Context, id ulid.ULID) error
-}
-
-// PromptTemplateStore is an interface for storing and retrieving prompt templates.
-type PromptTemplateStore interface {
-	// Create a new prompt template in the store.
-	CreatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error
-
-	// Get a prompt template by its ID.
-	GetPromptTemplate(ctx context.Context, id ulid.ULID) (*models.PromptTemplate, error)
-
-	// Update an existing prompt template in the store.
-	UpdatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error
-
-	// List prompt templates for a task
-	ListPromptTemplates(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.PromptTemplatePage, error)
 }
 
 // TaskTemplateStore is an interface for storing and retrieving task templates.

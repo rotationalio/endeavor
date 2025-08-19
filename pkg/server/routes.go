@@ -180,8 +180,6 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/testcases", s.ListTestCases)
 			tasks.POST("/:id/testcases", s.CreateTestCase)
 			tasks.GET("/:id/runs", s.ListRuns)
-			tasks.GET("/:id/prompts", s.ListPromptTemplates)
-			tasks.POST("/:id/prompts", s.CreatePromptTemplate)
 			tasks.GET("/:id/metrics", s.ListMetrics)
 			tasks.POST("/:id/metrics", s.CreateMetric)
 		}
@@ -193,13 +191,6 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.PUT("/:id", s.UpdateExperiment)
 			experiments.DELETE("/:id", s.DeleteExperiment)
 			experiments.GET("/:id/generations", s.ListGenerations)
-		}
-
-		// Prompt templates endpoint
-		prompts := v1.Group("/prompts")
-		{
-			prompts.GET("/:id", s.GetPromptTemplate)
-			prompts.PUT("/:id", s.UpdatePromptTemplate)
 		}
 
 		// Test cases endpoint

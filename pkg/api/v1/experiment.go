@@ -10,18 +10,18 @@ import (
 )
 
 type Experiment struct {
-	ID               ulid.ULID             `json:"id,omitempty"`
-	Name             string                `json:"name"`
-	Status           enum.ExperimentStatus `json:"status"`
-	LLMID            ulid.ULID             `json:"llm_id"`
-	PromptTemplateID ulid.ULID             `json:"prompt_template_id"`
-	ModelParams      map[string]any        `json:"model_params"`
-	NumActive        int                   `json:"num_active"`
-	NumCompleted     int                   `json:"num_completed"`
-	NumFailed        int                   `json:"num_failed"`
-	NumResults       int                   `json:"num_results"`
-	Created          time.Time             `json:"created"`
-	Modified         time.Time             `json:"modified"`
+	ID             ulid.ULID             `json:"id,omitempty"`
+	Name           string                `json:"name"`
+	Status         enum.ExperimentStatus `json:"status"`
+	LLMID          ulid.ULID             `json:"llm_id"`
+	PromptTemplate PromptTemplate        `json:"prompt_template,omitempty"`
+	ModelParams    map[string]any        `json:"model_params,omitempty"`
+	NumActive      int                   `json:"num_active,omitempty"`
+	NumCompleted   int                   `json:"num_completed,omitempty"`
+	NumFailed      int                   `json:"num_failed,omitempty"`
+	NumResults     int                   `json:"num_results,omitempty"`
+	Created        time.Time             `json:"created"`
+	Modified       time.Time             `json:"modified"`
 }
 
 type ExperimentListQuery struct {
@@ -36,18 +36,21 @@ type ExperimentList struct {
 // Convert the model to the API type
 func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 	experiment = &Experiment{
-		ID:               e.ID,
-		Name:             e.Name,
-		Status:           e.Status,
-		LLMID:            e.LLMID,
-		PromptTemplateID: e.PromptTemplateID,
-		ModelParams:      e.ModelParams,
-		NumActive:        e.NumActive(),
-		NumCompleted:     e.NumCompleted(),
-		NumFailed:        e.NumFailed(),
-		NumResults:       e.NumResults(),
-		Created:          e.Created,
-		Modified:         e.Modified,
+		ID:           e.ID,
+		Name:         e.Name,
+		Status:       e.Status,
+		LLMID:        e.LLMID,
+		ModelParams:  e.ModelParams,
+		NumActive:    e.NumActive(),
+		NumCompleted: e.NumCompleted(),
+		NumFailed:    e.NumFailed(),
+		NumResults:   e.NumResults(),
+		Created:      e.Created,
+		Modified:     e.Modified,
+	}
+
+	if experiment.PromptTemplate, err = NewPromptTemplate(e.PromptTemplate); err != nil {
+		return nil, err
 	}
 
 	return experiment, nil
@@ -63,16 +66,21 @@ func NewExperimentList(page *models.ExperimentPage) (out *ExperimentList, err er
 	}
 
 	for _, e := range page.Experiments {
-		out.Experiments = append(out.Experiments, &Experiment{
-			ID:               e.ID,
-			Name:             e.Name,
-			LLMID:            e.LLMID,
-			PromptTemplateID: e.PromptTemplateID,
-			ModelParams:      e.ModelParams,
-			Status:           e.Status,
-			Created:          e.Created,
-			Modified:         e.Modified,
-		})
+		experiment := &Experiment{
+			ID:          e.ID,
+			Name:        e.Name,
+			LLMID:       e.LLMID,
+			ModelParams: e.ModelParams,
+			Status:      e.Status,
+			Created:     e.Created,
+			Modified:    e.Modified,
+		}
+
+		if experiment.PromptTemplate, err = NewPromptTemplate(e.PromptTemplate); err != nil {
+			return nil, err
+		}
+
+		out.Experiments = append(out.Experiments, experiment)
 	}
 
 	return out, nil
@@ -90,11 +98,14 @@ func (e *Experiment) Model() (model *models.Experiment, err error) {
 			Created:  e.Created,
 			Modified: e.Modified,
 		},
-		Name:             e.Name,
-		LLMID:            e.LLMID,
-		PromptTemplateID: e.PromptTemplateID,
-		ModelParams:      e.ModelParams,
-		Status:           e.Status,
+		Name:        e.Name,
+		LLMID:       e.LLMID,
+		ModelParams: e.ModelParams,
+		Status:      e.Status,
+	}
+
+	if model.PromptTemplate, err = e.PromptTemplate.Model(); err != nil {
+		return nil, err
 	}
 
 	return model, nil
@@ -114,6 +125,25 @@ func (e *Experiment) ValidateCreate() (err error) {
 		err = ValidationError(err, MissingField("name"))
 	}
 
+	if e.PromptTemplate == nil {
+		err = ValidationError(err, MissingField("prompt_template"))
+	} else {
+		if verr := e.PromptTemplate.Validate(true); verr != nil {
+			err = ValidationError(err, IncorrectField("prompt_template", verr.Error()))
+		}
+	}
+
+	// Must have an LLM and a prompt template if this is ready
+	if e.Status == enum.ExperimentStatusReady {
+		if e.LLMID.IsZero() {
+			err = ValidationError(err, MissingField("llm_id"))
+		}
+
+		if e.PromptTemplate == nil {
+			err = ValidationError(err, MissingField("prompt_template"))
+		}
+	}
+
 	return err
 }
 
@@ -128,8 +158,8 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 		return ValidationError(err, MissingField("llm_id"))
 	}
 
-	if e.PromptTemplateID.IsZero() {
-		return ValidationError(err, MissingField("prompt_template_id"))
+	if e.PromptTemplate == nil {
+		return ValidationError(err, MissingField("prompt_template"))
 	}
 
 	// Only editable in draft mode
@@ -138,7 +168,7 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 			return ValidationError(err, IncorrectField("llm_id", "can only change llm_id in draft status"))
 		}
 
-		if e.PromptTemplateID.Compare(existing.PromptTemplateID) != 0 {
+		if !e.PromptTemplate.Equals(existing.PromptTemplate) {
 			return ValidationError(err, IncorrectField("prompt_template_id", "can only change prompt_template_id in draft status"))
 		}
 
@@ -164,9 +194,17 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 		}
 	}
 
+	// Validate the prompt template
+	if err = e.PromptTemplate.Validate(false); err != nil {
+		return ValidationError(err, IncorrectField("prompt_template", "invalid prompt template"))
+	}
+
+	if existing.PromptTemplate, err = e.PromptTemplate.Model(); err != nil {
+		return err
+	}
+
 	existing.Name = e.Name
 	existing.LLMID = e.LLMID
-	existing.PromptTemplateID = e.PromptTemplateID
 	existing.ModelParams = e.ModelParams
 	existing.Status = e.Status
 	return nil
