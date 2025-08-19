@@ -156,6 +156,13 @@ func (s *Server) Serve(errc chan<- error) (err error) {
 	return nil
 }
 
+func (s *Server) SetHealth(health bool) {
+	s.Lock()
+	defer s.Unlock()
+	s.healthy = health
+	log.Debug().Bool("health", health).Msg("server health set")
+}
+
 func (s *Server) GetStore() store.Store {
 	if s.conf.Mode == gin.TestMode {
 		return s.store

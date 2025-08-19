@@ -33,6 +33,9 @@ func (s *Server) setupRoutes() (err error) {
 
 		// Session middleware keeps track of application state in cookies
 		scene.Middleware(s.conf.CookieDomain()),
+
+		// Return unavailable if the server is in maintenance mode
+		s.Maintenance(),
 	}
 
 	// Kubernetes liveness probes added before middleware.
