@@ -86,6 +86,14 @@ func (s *Server) setupRoutes() (err error) {
 	ui := s.router.Group("", authenticate)
 	{
 		ui.GET("/", s.Homepage)
+
+		profile := ui.Group("/profile")
+		{
+			profile.GET("/", s.ProfilePage)
+			profile.GET("/account", s.AccountPage)
+			profile.GET("/delete", s.DeleteAccount)
+		}
+
 		agents := ui.Group("/agents")
 		{
 			agents.GET("/", s.AgentsPage)
