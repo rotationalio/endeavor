@@ -38,37 +38,65 @@
 
     <div class="card">
       <div class="card-header">
-        <h5 class="card-title mb-0">Public info</h5>
+        <h5 class="card-title mb-0">User info</h5>
       </div>
 
       <div class="card-body">
         <form>
           <div class="row">
-            <div class="col-md-8">
+            <div class="col-md-6">
               <div class="mb-3">
-                <label for="inputUsername" class="form-label">Username</label>
-                <input type="text" class="form-control" id="inputUsername" placeholder="Username">
-              </div>
-              <div class="mb-3">
-                <label for="inputUsername" class="form-label">Biography</label>
-                <textarea rows="2" class="form-control" id="inputBio" placeholder="Tell something about yourself"></textarea>
+                <label for="userID" class="form-label">User ID</label>
+                <input type="text" class="form-control" id="userID" name="userID" value="{{ .Subject }}" readonly>
+                <small class="form-text text-body-secondary mt-1">
+                  Your Endeavor user ID (not editable).
+                </small>
               </div>
             </div>
-            <div class="col-md-4">
-              <div class="text-center">
-                <img alt="Chris Wood" src="img/avatars/avatar.jpg" class="rounded-circle img-responsive mt-2" width="128" height="128">
-                <div class="mt-2">
-                  <span class="btn btn-primary"><i class="fas fa-upload"></i> Upload</span>
-                </div>
-                <small>For best results, use an image at least 128px by 128px in .jpg format</small>
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label for="role" class="form-label">Role</label>
+                <input type="text" class="form-control" id="role" name="role" value="Admin" readonly>
+                <small class="form-text text-body-secondary mt-1">
+                  Your Endeavor role (change on user management page).
+                </small>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label for="name" class="form-label">Name</label>
+                <input type="text" class="form-control" id="name" name="name" placeholder="Enter your Full Name" value="{{ .Name }}">
+                <small class="form-text text-body-secondary mt-1">
+                  Your name is used for display and addressing.
+                </small>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label for="email" class="form-label">Email Address</label>
+                <input type="text" class="form-control" id="email" name="email" placeholder="Enter your Email Address" value="{{ .Email }}">
+                <small class="form-text text-body-secondary mt-1">
+                  Your email address is used for login and notifications.
+                </small>
               </div>
             </div>
           </div>
 
-          <button type="submit" class="btn btn-primary">Save changes</button>
+          <button type="submit" class="btn btn-primary btn-lg mt-2" disabled>Save changes</button>
         </form>
       </div>
     </div>
+
+    <hr class="my-3">
+
+    <dl class="row">
+      <dt class="col-sm-3">Account Created On</dt>
+      <dd class="col-sm-9">&mdash;</dd>
+      <dt class="col-sm-3">Last Modified On</dt>
+      <dd class="col-sm-9">&mdash;</dd>
+    </dl>
 
   </div><!-- right column ends -->
   {{ end }}
