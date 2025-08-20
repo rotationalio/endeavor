@@ -85,6 +85,11 @@ func (s Scene) WithAPIData(data any) Scene {
 	return s
 }
 
+func (s Scene) ForPage(page string) Scene {
+	s[Page] = page
+	return s
+}
+
 //===========================================================================
 // Scene API Data Related Helpers
 //===========================================================================
