@@ -1,60 +1,20 @@
 {{ template "studio.html" . }}
-{{ define "content" }}
-<section class="mb-3">
-  <a href="/tasks/new" class="btn btn-primary float-end mt-n1">
+{{ define "actions" }}
+<a href="/agents/{{ .ID }}/tasks/new" class="btn btn-primary">
   <i class="fas fa-plus"></i> New Task
 </a>
-  <h2 class="h3 mb-3">Tasks</h2>
-  <div class="row">
-    {{ range .Tasks }}
-    <div class="col-12 col-md-6 col-lg-3">
-      <div class="card d-flex flex-column h-100" style="border-left: 4px solid #1F9BCF;">
+{{ end }}
 
-        <div class="card-header px-4 pt-4">
-          <div class="card-actions float-end">
-            <div class="dropdown position-relative">
-              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
-                <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
-              </a>
-              <!-- Card Actions -->
-              <div class="dropdown-menu dropdown-menu-end">
-                <a class="dropdown-item" href="/tasks/{{ .ID }}">
-                  <i class="align-middle far fa-fw fa-eye"></i>
-                  <span class="align-middle">View</span>
-                </a>
-                <a class="dropdown-item" hx-delete="">
-                  <i class="align-middle far fa-fw fa-trash-alt"></i>
-                  <span class="align-middle">Delete</span>
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <!-- Task name and type -->
-          <h5 class="card-title mb-0">{{ .Name }}</h5>
-        </div>
-
-        <!-- Task description -->
-        <div class="card-body px-4 pt-2 d-flex flex-column">
-          <p>{{ .Description }}</p>
-          <div class="d-flex align-items-center justify-content-between mt-auto h-100 text-muted">
-            <div>
-              <i class="align-middle far fa-fw fa-clock"></i>
-              <span class="align-middle">{{ moment .Modified }}</span>
-          </div>
-        </div>
+{{ define "content" }}
+{{ with .Session }}
+<section>
+  <div hx-get="/v1/agents/{{ .AgentID }}" hx-trigger="load, agent-created from:body, agent-updated from:body, agent-deleted from:body">
+    <div class="d-flex justify-content-center">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
       </div>
     </div>
-    {{ else }}
-    <div class="alert alert-primary alert-outline" role="alert">
-      <div class="alert-icon">
-        <i class="far fa-fw fa-bell"></i>
-      </div>
-      <div class="alert-message">
-        <p class="mb-0">This agent doesn't have any tasks. Create your first task to get started!</p>
-      </div>
-    </div>
-      {{ end }}
   </div>
 </section>
+{{ end }}
 {{ end }}

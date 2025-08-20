@@ -16,40 +16,40 @@
       </li>
 
       <li class="sidebar-header">{{ if .Session.Agent }}{{ .Session.Agent }}{{ else }}Agent{{ end }} Studio</li>
-      <li class="sidebar-item">
+      <li class='sidebar-item{{ if eq .Page "dashboard" }} active{{ end }}'>
         <a href="/agents/{{ .Session.AgentID }}" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-sliders"></i>
           <span class="align-middle">Dashboard</span>
         </a>
       </li>
-      <li class="sidebar-item">
-        <a href="/agents/{{ .Session.AgentID }}/tasks" class="sidebar-link">
+      <li class='sidebar-item{{ if eq .Page "tasks" }} active{{ end }}'>
+        <a href="/tasks" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-space-shuttle"></i>
           <span class="align-middle">Tasks</span>
         </a>
       </li>
-      <li class="sidebar-item">
-        <a href="/agents/{{ .Session.AgentID }}/experiments" class="sidebar-link">
+      <li class='sidebar-item{{ if eq .Page "experiments" }} active{{ end }}'>
+        <a href="/experiments" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-flask"></i>
           <span class="align-middle">Experiments</span>
         </a>
       </li>
-      <li class="sidebar-item">
-        <a href="/agents/{{ .Session.AgentID }}/test-cases" class="sidebar-link">
+      <li class='sidebar-item{{ if eq .Page "testcases" }} active{{ end }}'>
+        <a href="/test-cases" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-vials"></i>
           <span class="align-middle">Test Cases</span>
         </a>
       </li>
-      <li class="sidebar-item">
-        <a href="/agents/{{ .Session.AgentID }}/environments" class="sidebar-link">
-          <i class="align-middle fas fa-fw fa-warehouse"></i>
-          <span class="align-middle">Environments</span>
+      <li class='sidebar-item{{ if eq .Page "workflows" }} active{{ end }}'>
+        <a href="/workflows" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-share-alt"></i>
+          <span class="align-middle">Workflows</span>
         </a>
       </li>
-      <li class="sidebar-item">
-        <a href="#" class="sidebar-link">
-          <i class="align-middle fas fa-fw fa-brain"></i>
-          <span class="align-middle">Model Registry</span>
+      <li class='sidebar-item{{ if eq .Page "environments" }} active{{ end }}'>
+        <a href="/environments" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-warehouse"></i>
+          <span class="align-middle">Environments</span>
         </a>
       </li>
 

@@ -125,6 +125,10 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id", s.TasksDetailPage)
 		}
 
+		ui.GET("/test-cases", s.TestCasesPage)
+		ui.GET("/workflows", s.WorkflowsPage)
+		ui.GET("/environments", s.EnvironmentsPage)
+
 		// Add documentation routes
 		docs.Routes(ui.Group("/docs"))
 	}
