@@ -1,6 +1,7 @@
 package config_test
 
 import (
+	"bytes"
 	"os"
 	"testing"
 	"time"
@@ -10,27 +11,20 @@ import (
 )
 
 var testEnv = map[string]string{
-	"ENDEAVOR_MAINTENANCE":                "true",
-	"ENDEAVOR_MODE":                       "debug",
-	"ENDEAVOR_LOG_LEVEL":                  "debug",
-	"ENDEAVOR_DATABASE_URL":               "bolt:///tmp/documents.db",
-	"ENDEAVOR_WEB_ENABLED":                "true",
-	"ENDEAVOR_WEB_API_ENABLED":            "true",
-	"ENDEAVOR_WEB_UI_ENABLED":             "true",
-	"ENDEAVOR_WEB_BIND_ADDR":              ":8000",
-	"ENDEAVOR_WEB_ORIGIN":                 "http://localhost:8000",
-	"ENDEAVOR_WEB_AUTH_KEYS":              `{"key1":"/path/to/key1", "key2":"/path/to/key2"}`,
-	"ENDEAVOR_WEB_AUTH_AUDIENCE":          "http://localhost:8000",
-	"ENDEAVOR_WEB_AUTH_ISSUER":            "http://localhost:8000",
-	"ENDEAVOR_WEB_AUTH_COOKIE_DOMAIN":     "localhost",
-	"ENDEAVOR_WEB_AUTH_ACCESS_TOKEN_TTL":  "1h",
-	"ENDEAVOR_WEB_AUTH_REFRESH_TOKEN_TTL": "2h",
-	"ENDEAVOR_WEB_AUTH_TOKEN_OVERLAP":     "-15m",
-	"ENDEAVOR_WEB_DOCS_NAME":              "Endeavor API Docs",
-	"ENDEAVOR_INFERENCE_ENDPOINT_URL":     "http://localhost:8002",
-	"ENDEAVOR_INFERENCE_API_KEY":          "apikey",
-	"ENDEAVOR_RADISH_WORKERS":             "8",
-	"ENDEAVOR_RADISH_QUEUE_SIZE":          "100",
+	"ENDEAVOR_MAINTENANCE":            "true",
+	"ENDEAVOR_MODE":                   "debug",
+	"ENDEAVOR_LOG_LEVEL":              "debug",
+	"ENDEAVOR_DATABASE_URL":           "bolt:///tmp/documents.db",
+	"ENDEAVOR_BIND_ADDR":              ":8000",
+	"ENDEAVOR_ORIGIN":                 "https://example.com",
+	"ENDEAVOR_ALLOW_ORIGINS":          "https://example.com,https://auth.example.com,https://db.example.com",
+	"ENDEAVOR_DOCS_NAME":              "Endeavor API Docs",
+	"ENDEAVOR_AUTH_QUARTERDECK_URL":   "https://auth.example.com",
+	"ENDEAVOR_AUTH_AUDIENCE":          "https://example.com",
+	"ENDEAVOR_INFERENCE_ENDPOINT_URL": "http://openai.example.com",
+	"ENDEAVOR_INFERENCE_API_KEY":      "apikey",
+	"ENDEAVOR_RADISH_WORKERS":         "8",
+	"ENDEAVOR_RADISH_QUEUE_SIZE":      "100",
 }
 
 func TestConfig(t *testing.T) {
@@ -44,23 +38,159 @@ func TestConfig(t *testing.T) {
 	require.Equal(t, testEnv["ENDEAVOR_MODE"], conf.Mode)
 	require.Equal(t, testEnv["ENDEAVOR_LOG_LEVEL"], conf.LogLevel.String())
 	require.Equal(t, testEnv["ENDEAVOR_DATABASE_URL"], conf.DatabaseURL)
-	require.True(t, conf.Web.Enabled)
-	require.True(t, conf.Web.APIEnabled)
-	require.True(t, conf.Web.UIEnabled)
-	require.Equal(t, testEnv["ENDEAVOR_WEB_BIND_ADDR"], conf.Web.BindAddr)
-	require.Equal(t, testEnv["ENDEAVOR_WEB_ORIGIN"], conf.Web.Origin)
-	require.Len(t, conf.Web.Auth.Keys, 2)
-	require.Equal(t, testEnv["ENDEAVOR_WEB_AUTH_AUDIENCE"], conf.Web.Auth.Audience)
-	require.Equal(t, testEnv["ENDEAVOR_WEB_AUTH_ISSUER"], conf.Web.Auth.Issuer)
-	require.Equal(t, testEnv["ENDEAVOR_WEB_AUTH_COOKIE_DOMAIN"], conf.Web.Auth.CookieDomain)
-	require.Equal(t, time.Hour, conf.Web.Auth.AccessTokenTTL)
-	require.Equal(t, 2*time.Hour, conf.Web.Auth.RefreshTokenTTL)
-	require.Equal(t, -15*time.Minute, conf.Web.Auth.TokenOverlap)
-	require.Equal(t, testEnv["ENDEAVOR_WEB_DOCS_NAME"], conf.Web.DocsName)
+	require.Equal(t, testEnv["ENDEAVOR_BIND_ADDR"], conf.BindAddr)
+	require.Equal(t, testEnv["ENDEAVOR_ORIGIN"], conf.Origin)
+	require.Equal(t, []string{"https://example.com", "https://auth.example.com", "https://db.example.com"}, conf.AllowOrigins)
+	require.Equal(t, testEnv["ENDEAVOR_DOCS_NAME"], conf.DocsName)
+	require.Equal(t, testEnv["ENDEAVOR_AUTH_QUARTERDECK_URL"], conf.Auth.QuarterdeckURL)
+	require.Equal(t, testEnv["ENDEAVOR_AUTH_AUDIENCE"], conf.Auth.Audience)
 	require.Equal(t, testEnv["ENDEAVOR_INFERENCE_ENDPOINT_URL"], conf.Inference.EndpointURL)
 	require.Equal(t, testEnv["ENDEAVOR_INFERENCE_API_KEY"], conf.Inference.APIKey)
 	require.Equal(t, 8, conf.Radish.Workers)
 	require.Equal(t, 100, conf.Radish.QueueSize)
+
+	// A processed config should not be zero valued
+	require.False(t, conf.IsZero(), "processed config should not be zero valued")
+}
+
+func TestIsZero(t *testing.T) {
+	t.Run("Empty", func(t *testing.T) {
+		conf := config.Config{}
+		require.True(t, conf.IsZero(), "new config should be zero valued")
+	})
+
+	t.Run("Unprocessed", func(t *testing.T) {
+		// An unprocessed config should be zero-valued even with data
+	})
+
+	t.Run("Marked", func(t *testing.T) {
+		// A marked valid config should not be zero-valued
+	})
+}
+
+func TestMark(t *testing.T) {
+	// Ensure that only valid configs are markable without error and any errors return
+	// a config that is zero-valued.
+}
+
+func TestValidate(t *testing.T) {
+	// Create a set of test cases of populated configs (without nested configs) that
+	// have one field that is not valid, and test valid vs. invalid at the config level.
+}
+
+func TestCookieDomain(t *testing.T) {
+	// Test origins for http://example.com, https://example.com, https://auth.example.com
+	// http://localhost:8000, etc.
+}
+
+func TestCookieDomains(t *testing.T) {
+	// Test https://example.com, https://auth.example.com, https://db.example.com
+	// Test http://localhost:8000, http://localhost:8888, http://localhost:4444
+}
+
+func TestAuthConfigValidate(t *testing.T) {
+	// Create a valid test case and test it.
+
+	// Create a list of auth configs where only one field is invalid and test the error case is correct.
+}
+
+func TestAuthURLs(t *testing.T) {
+	t.Run("Config", func(t *testing.T) {
+		// Test AuthConfig.ConfigURL()
+	})
+
+	t.Run("LoginURL", func(t *testing.T) {
+		// Test AuthConfig.ConfigURL()
+	})
+
+	t.Run("LogoutURL", func(t *testing.T) {
+		// Test AuthConfig.ConfigURL()
+	})
+}
+
+func TestCSRFConfigValidate(t *testing.T) {
+	t.Run("Valid", func(t *testing.T) {
+		tests := []config.CSRFConfig{
+			{
+				CookieTTL: 20 * time.Minute,
+				Secret:    "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+			},
+			{
+				CookieTTL: 30 * time.Minute,
+				Secret:    "",
+			},
+		}
+
+		for i, conf := range tests {
+			require.NoError(t, conf.Validate(), "expected csrf config validation to pass on test case %d", i)
+		}
+	})
+
+	t.Run("Invalid", func(t *testing.T) {
+		tests := []struct {
+			conf config.CSRFConfig
+			errs string
+		}{
+			{
+				conf: config.CSRFConfig{
+					CookieTTL: 0,
+					Secret:    "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+				},
+				errs: "invalid configuration: csrf.cookieTTL is required but not set",
+			},
+			{
+				conf: config.CSRFConfig{
+					CookieTTL: 20 * time.Minute,
+					Secret:    "invalidhexstring",
+				},
+				errs: "invalid configuration: csrf.secret could not parse secret: encoding/hex: invalid byte: U+0069 'i'",
+			},
+		}
+
+		for i, test := range tests {
+			err := test.conf.Validate()
+			require.EqualError(t, err, test.errs, "expected csrf config validation error on test case %d", i)
+		}
+	})
+}
+
+func TestCSRFGetSecret(t *testing.T) {
+	t.Run("WithSecret", func(t *testing.T) {
+		conf := config.CSRFConfig{
+			CookieTTL: 20 * time.Minute,
+			Secret:    "000102030405060708090a0b0c0d0e0f",
+		}
+		require.NoError(t, conf.Validate(), "should be able to validate the csrf config with a secret")
+		require.Equal(t, []byte{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, conf.GetSecret())
+	})
+
+	t.Run("WithoutSecret", func(t *testing.T) {
+		conf := config.CSRFConfig{
+			CookieTTL: 20 * time.Minute,
+			Secret:    "",
+		}
+		require.NoError(t, conf.Validate(), "should be able to validate the csrf config without a secret")
+
+		// Require secret is 65 characters that aren't all zeros
+		secret := conf.GetSecret()
+		require.Len(t, secret, 65)
+		require.NotEqual(t, bytes.Repeat([]byte{0}, 65), secret)
+
+		// Require generating a new secret doesn't return the original
+		require.NotEqual(t, secret, conf.GetSecret())
+	})
+}
+
+func TestInferenceConfigValidate(t *testing.T) {
+	// Create a valid test case and test it.
+
+	// Create a list of Inference configs where only one field is invalid and test the error case is correct.
+}
+
+func TestRadishConfigValidate(t *testing.T) {
+	// Create a valid test case and test it.
+
+	// Create a list of Radish configs where only one field is invalid and test the error case is correct.
 }
 
 // Returns the current environment for the specified keys, or if no keys are specified

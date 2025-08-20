@@ -53,8 +53,8 @@ func (s *Server) OpenAPI() gin.HandlerFunc {
 	initialize.Do(func() {
 		data = gin.H{
 			keyVersion:     pkg.Version(false),
-			keyOrigin:      s.conf.Web.Origin,
-			keyDescription: s.conf.Web.DocsName,
+			keyOrigin:      s.conf.Origin,
+			keyDescription: s.conf.DocsName,
 		}
 
 		var files fs.FS

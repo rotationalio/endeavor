@@ -2,10 +2,8 @@ package server_test
 
 import (
 	"net/http"
-	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -62,81 +60,81 @@ func (s *serverTestSuite) TestListTestCases() {
 		mock.SetTestCaseFixture(tc)
 	}
 
-	s.T().Run("NoTestCases", func(t *testing.T) {
+	s.Run("NoTestCases", func() {
 		rep, err := s.client.ListTestCases(ctx, ulid.Make(), nil)
-		require.NoError(t, err, "could not list test cases")
-		require.Empty(t, rep.TestCases, "expected no test cases in the response")
+		s.NoError(err, "could not list test cases")
+		s.Empty(rep.TestCases, "expected no test cases in the response")
 	})
 
-	s.T().Run("BadToken", func(t *testing.T) {
+	s.Run("BadToken", func() {
 		query := &api.TestCaseListQuery{
 			PageQuery: api.PageQuery{
 				NextPageToken: "this is not a page token",
 			},
 		}
 		_, err := s.client.ListTestCases(ctx, ulid.Make(), query)
-		require.Error(t, err, "expected error when listing test cases with bad token")
-		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
+		s.Error(err, "expected error when listing test cases with bad token")
+		s.CheckStatusCode(err, http.StatusUnprocessableEntity)
 	})
 
-	s.T().Run("DefaultCursor", func(t *testing.T) {
+	s.Run("DefaultCursor", func() {
 		// Make a request to list test cases
 		rep, err := s.client.ListTestCases(ctx, task.ID, nil)
-		require.NoError(t, err, "could not list test cases")
-		require.Len(t, rep.TestCases, 2, "expected two test cases in the response")
+		s.NoError(err, "could not list test cases")
+		s.Len(rep.TestCases, 2, "expected two test cases in the response")
 		for i, tc := range rep.TestCases {
-			require.Equal(t, testCases[i].ID, tc.ID, "expected test case ID to match")
-			require.NotEmpty(t, tc.InputContext, "expected test case inputs to be set")
-			require.Equal(t, testCases[i].ExpectedOutput, tc.ExpectedOutput, "expected test case output to match")
-			require.Equal(t, testCases[i].OutputType.String(), tc.OutputType, "expected test case output type to match")
+			s.Equal(testCases[i].ID, tc.ID, "expected test case ID to match")
+			s.NotEmpty(tc.InputContext, "expected test case inputs to be set")
+			s.Equal(testCases[i].ExpectedOutput, tc.ExpectedOutput, "expected test case output to match")
+			s.Equal(testCases[i].OutputType.String(), tc.OutputType, "expected test case output type to match")
 		}
-		require.Empty(t, rep.Page.NextPageToken, "expected no next page token")
-		require.Empty(t, rep.Page.PrevPageToken, "expected no previous page token")
+		s.Empty(rep.Page.NextPageToken, "expected no next page token")
+		s.Empty(rep.Page.PrevPageToken, "expected no previous page token")
 	})
 
-	s.T().Run("SinglePageResponse", func(t *testing.T) {
+	s.Run("SinglePageResponse", func() {
 		query := &api.TestCaseListQuery{
 			PageQuery: api.PageQuery{
 				PageSize: 2,
 			},
 		}
 		rep, err := s.client.ListTestCases(ctx, task.ID, query)
-		require.NoError(t, err, "could not list test cases")
+		s.NoError(err, "could not list test cases")
 
-		require.Len(t, rep.TestCases, 2, "expected two test cases in the response")
-		require.Empty(t, rep.Page.NextPageToken, "expected no next page token")
-		require.Empty(t, rep.Page.PrevPageToken, "expected no previous page token")
+		s.Len(rep.TestCases, 2, "expected two test cases in the response")
+		s.Empty(rep.Page.NextPageToken, "expected no next page token")
+		s.Empty(rep.Page.PrevPageToken, "expected no previous page token")
 	})
 
-	s.T().Run("MultiplePagesResponse", func(t *testing.T) {
+	s.Run("MultiplePagesResponse", func() {
 		query := &api.TestCaseListQuery{
 			PageQuery: api.PageQuery{
 				PageSize: 1,
 			},
 		}
 		rep, err := s.client.ListTestCases(ctx, task.ID, query)
-		require.NoError(t, err, "could not list test cases")
+		s.NoError(err, "could not list test cases")
 
-		require.Len(t, rep.TestCases, 1, "expected one test case in the response")
-		require.NotEmpty(t, rep.Page, "expected next page token to be set")
+		s.Len(rep.TestCases, 1, "expected one test case in the response")
+		s.NotEmpty(rep.Page, "expected next page token to be set")
 
 		// Fetch the next page
 		query.NextPageToken = rep.Page.NextPageToken
 		rep2, err := s.client.ListTestCases(ctx, task.ID, query)
-		require.NoError(t, err, "could not list test cases on second page")
-		require.Len(t, rep2.TestCases, 1, "expected one test case on second page")
-		require.Equal(t, testCases[1].ID, rep2.TestCases[0].ID, "second page should have the second test case")
-		require.Empty(t, rep2.Page.NextPageToken, "expected no next page token on last page")
-		require.NotEmpty(t, rep2.Page.PrevPageToken, "expected previous page token to be set")
+		s.NoError(err, "could not list test cases on second page")
+		s.Len(rep2.TestCases, 1, "expected one test case on second page")
+		s.Equal(testCases[1].ID, rep2.TestCases[0].ID, "second page should have the second test case")
+		s.Empty(rep2.Page.NextPageToken, "expected no next page token on last page")
+		s.NotEmpty(rep2.Page.PrevPageToken, "expected previous page token to be set")
 
 		// Fetch the previous page
 		query.NextPageToken = rep2.Page.PrevPageToken
 		rep3, err := s.client.ListTestCases(ctx, task.ID, query)
-		require.NoError(t, err, "could not list test cases on previous page")
-		require.Len(t, rep3.TestCases, 1, "expected one test case on previous page")
-		require.Equal(t, testCases[0].ID, rep3.TestCases[0].ID, "previous page should have the first test case")
-		require.NotEmpty(t, rep3.Page.NextPageToken, "expected next page token on first page")
-		require.Empty(t, rep3.Page.PrevPageToken, "expected no previous page token on first page")
+		s.NoError(err, "could not list test cases on previous page")
+		s.Len(rep3.TestCases, 1, "expected one test case on previous page")
+		s.Equal(testCases[0].ID, rep3.TestCases[0].ID, "previous page should have the first test case")
+		s.NotEmpty(rep3.Page.NextPageToken, "expected next page token on first page")
+		s.Empty(rep3.Page.PrevPageToken, "expected no previous page token on first page")
 	})
 }
 
@@ -145,48 +143,48 @@ func (s *serverTestSuite) TestCreateTestCase() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		defer s.resetStore()
 		request := &api.TestCase{
 			InputContext:   "{\"input1\": \"value1\", \"input2\": \"value2\"}",
 			ExpectedOutput: "expected output",
-			OutputType:     enum.OutputTypeText.String(),
+			OutputType:     enum.MimeTypeTextPlain,
 		}
 
 		rep, err := s.client.CreateTestCase(ctx, ulid.Make(), request)
-		require.NoError(t, err, "could not create test case")
-		require.NotNil(t, rep, "expected a valid test case response")
-		require.NotEmpty(t, rep.ID, "expected test case ID to be set")
-		require.Equal(t, request.InputContext, rep.InputContext, "expected test case inputs to match")
-		require.Equal(t, request.ExpectedOutput, rep.ExpectedOutput, "expected test case output to match")
-		require.Equal(t, request.OutputType, rep.OutputType, "expected test case output type to match")
+		s.NoError(err, "could not create test case")
+		s.NotNil(rep, "expected a valid test case response")
+		s.NotEmpty(rep.ID, "expected test case ID to be set")
+		s.Equal(request.InputContext, rep.InputContext, "expected test case inputs to match")
+		s.Equal(request.ExpectedOutput, rep.ExpectedOutput, "expected test case output to match")
+		s.Equal(request.OutputType, rep.OutputType, "expected test case output type to match")
 
 		// Test case should be created in the store
 		tc, err := s.getMockStore().GetTestCase(ctx, rep.ID)
-		require.NoError(t, err, "could not retrieve created test case from store")
-		require.Equal(t, rep.ID, tc.ID, "retrieved test case ID should match created test case ID")
+		s.NoError(err, "could not retrieve created test case from store")
+		s.Equal(rep.ID, tc.ID, "retrieved test case ID should match created test case ID")
 
 		// Check the inputs and output
-		s, err := tc.InputContext.String()
-		require.NoError(t, err, "could not convert test case inputs to string")
-		require.Equal(t, request.InputContext, s, "retrieved test case inputs should match created test case inputs")
-		require.Equal(t, request.ExpectedOutput, tc.ExpectedOutput, "retrieved test case output should match created test case output")
-		require.Equal(t, enum.OutputTypeText, tc.OutputType, "retrieved test case output type should match created test case output type")
+		ic, err := tc.InputContext.String()
+		s.NoError(err, "could not convert test case inputs to string")
+		s.Equal(request.InputContext, ic, "retrieved test case inputs should match created test case inputs")
+		s.Equal(request.ExpectedOutput, tc.ExpectedOutput, "retrieved test case output should match created test case output")
+		s.Equal(enum.OutputTypeText, tc.OutputType, "retrieved test case output type should match created test case output type")
 	})
 
-	s.T().Run("MissingOutput", func(t *testing.T) {
+	s.Run("MissingOutput", func() {
 		defer s.resetStore()
 		request := &api.TestCase{
 			InputContext: "{\"input1\": \"value1\", \"input2\": \"value2\"}",
-			OutputType:   enum.OutputTypeText.String(),
+			OutputType:   enum.MimeTypeTextPlain,
 		}
 
 		_, err := s.client.CreateTestCase(ctx, ulid.Make(), request)
-		require.Error(t, err, "expected error when creating test case without output")
-		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
+		s.Require().Error(err, "expected error when creating test case without output")
+		s.CheckStatusCode(err, http.StatusUnprocessableEntity)
 	})
 
-	s.T().Run("MissingOutputType", func(t *testing.T) {
+	s.Run("MissingOutputType", func() {
 		defer s.resetStore()
 		request := &api.TestCase{
 			InputContext:   "{\"input1\": \"value1\", \"input2\": \"value2\"}",
@@ -194,8 +192,8 @@ func (s *serverTestSuite) TestCreateTestCase() {
 		}
 
 		_, err := s.client.CreateTestCase(ctx, ulid.Make(), request)
-		require.Error(t, err, "expected error when creating test case without output type")
-		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
+		s.Require().Error(err, "expected error when creating test case without output type")
+		s.CheckStatusCode(err, http.StatusUnprocessableEntity)
 	})
 }
 
@@ -206,7 +204,7 @@ func (s *serverTestSuite) TestGetTestCase() {
 
 	mock := s.getMockStore()
 
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		defer s.resetStore()
 
 		// Set up a test case fixture in the mock store
@@ -227,23 +225,23 @@ func (s *serverTestSuite) TestGetTestCase() {
 
 		testCaseID := ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0")
 		rep, err := s.client.GetTestCase(ctx, testCaseID)
-		require.NoError(t, err, "could not get test case")
-		require.NotNil(t, rep, "expected a valid test case response")
-		require.Equal(t, testCaseID, rep.ID, "expected test case ID to match")
+		s.NoError(err, "could not get test case")
+		s.Require().NotNil(rep, "expected a valid test case response")
+		s.Require().Equal(testCaseID, rep.ID, "expected test case ID to match")
 
 		// Check the inputs and output
-		s, err := testCase.InputContext.String()
-		require.NoError(t, err, "could not convert test case inputs to string")
-		require.Equal(t, s, rep.InputContext, "expected test case inputs to match")
-		require.Equal(t, testCase.ExpectedOutput, rep.ExpectedOutput, "expected test case output to match")
-		require.Equal(t, testCase.OutputType.String(), rep.OutputType, "expected test case output type to match")
+		ic, err := testCase.InputContext.String()
+		s.NoError(err, "could not convert test case inputs to string")
+		s.Equal(ic, rep.InputContext, "expected test case inputs to match")
+		s.Equal(testCase.ExpectedOutput, rep.ExpectedOutput, "expected test case output to match")
+		s.Equal(testCase.OutputType.String(), rep.OutputType, "expected test case output type to match")
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		testCaseID := ulid.Make()
 		_, err := s.client.GetTestCase(ctx, testCaseID)
-		require.Error(t, err, "expected error when getting non-existent test case")
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.Require().Error(err, "expected error when getting non-existent test case")
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 }
 
@@ -255,10 +253,10 @@ func (s *serverTestSuite) TestUpdateTestCase() {
 	update := &api.TestCase{
 		InputContext:   "{\"input1\": \"updated value1\", \"input2\": \"updated value2\"}",
 		ExpectedOutput: "updated output",
-		OutputType:     enum.OutputTypeText.String(),
+		OutputType:     enum.MimeTypeTextPlain,
 	}
 
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		defer s.resetStore()
 
 		// Set up a test case fixture in the mock store
@@ -280,41 +278,41 @@ func (s *serverTestSuite) TestUpdateTestCase() {
 
 		update.ID = testCase.ID
 		rep, err := s.client.UpdateTestCase(ctx, update)
-		require.NoError(t, err, "could not update test case")
-		require.NotNil(t, rep, "expected a valid test case response")
-		require.Equal(t, testCase.ID, rep.ID, "expected test case ID to match")
-		require.Equal(t, update.InputContext, rep.InputContext, "expected updated inputs to match")
-		require.Equal(t, update.ExpectedOutput, rep.ExpectedOutput, "expected updated output to match")
-		require.Equal(t, update.OutputType, rep.OutputType, "expected updated output type to match")
+		s.NoError(err, "could not update test case")
+		s.Require().NotNil(rep, "expected a valid test case response")
+		s.Require().Equal(testCase.ID, rep.ID, "expected test case ID to match")
+		s.Require().Equal(update.InputContext, rep.InputContext, "expected updated inputs to match")
+		s.Require().Equal(update.ExpectedOutput, rep.ExpectedOutput, "expected updated output to match")
+		s.Require().Equal(update.OutputType, rep.OutputType, "expected updated output type to match")
 
 		// Verify the test case was updated in the store
 		tc, err := s.getMockStore().GetTestCase(ctx, testCase.ID)
-		require.NoError(t, err, "could not retrieve updated test case from store")
-		require.Equal(t, testCase.ID, tc.ID, "retrieved test case ID should match updated test case ID")
+		s.Require().NoError(err, "could not retrieve updated test case from store")
+		s.Require().Equal(testCase.ID, tc.ID, "retrieved test case ID should match updated test case ID")
 
 		// Check the inputs and output
-		s, err := tc.InputContext.String()
-		require.NoError(t, err, "could not convert test case inputs to string")
-		require.Equal(t, update.InputContext, s, "retrieved test case inputs should match updated inputs")
-		require.Equal(t, update.ExpectedOutput, tc.ExpectedOutput, "retrieved test case output should match updated output")
-		require.Equal(t, enum.OutputTypeText, tc.OutputType, "retrieved test case output type should match updated output type")
+		ic, err := tc.InputContext.String()
+		s.NoError(err, "could not convert test case inputs to string")
+		s.Equal(ic, update.InputContext, "retrieved test case inputs should match updated inputs")
+		s.Equal(update.ExpectedOutput, tc.ExpectedOutput, "retrieved test case output should match updated output")
+		s.Equal(enum.OutputTypeText, tc.OutputType, "retrieved test case output type should match updated output type")
 	})
 
-	s.T().Run("MissingOutput", func(t *testing.T) {
+	s.Run("MissingOutput", func() {
 		defer s.resetStore()
 		_, err := s.client.UpdateTestCase(ctx, &api.TestCase{
 			ID:           ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
 			InputContext: "{\"input1\": \"value1\", \"input2\": \"value2\"}",
-			OutputType:   enum.OutputTypeText.String(),
+			OutputType:   enum.MimeTypeApplicationJSON,
 		})
-		require.Error(t, err, "expected error when updating test case without output")
-		CheckStatusCode(t, err, http.StatusUnprocessableEntity)
+		s.Require().Error(err, "expected error when updating test case without output")
+		s.CheckStatusCode(err, http.StatusUnprocessableEntity)
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		update.ID = ulid.Make()
 		_, err := s.client.UpdateTestCase(ctx, update)
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 }
 
@@ -323,7 +321,7 @@ func (s *serverTestSuite) TestDeleteTestCase() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	s.T().Run("Success", func(t *testing.T) {
+	s.Run("Success", func() {
 		defer s.resetStore()
 
 		// Set up a test case fixture in the mock store
@@ -344,15 +342,15 @@ func (s *serverTestSuite) TestDeleteTestCase() {
 		mock.SetTestCaseFixture(testCase)
 
 		err := s.client.DeleteTestCase(ctx, testCase.ID)
-		require.NoError(t, err, "could not delete test case")
+		s.Require().NoError(err, "could not delete test case")
 
 		// Verify the test case was deleted from the store
 		_, err = s.getMockStore().GetTestCase(ctx, testCase.ID)
-		require.Error(t, err, "expected error when retrieving deleted test case")
+		s.Require().Error(err, "expected error when retrieving deleted test case")
 	})
 
-	s.T().Run("NotFound", func(t *testing.T) {
+	s.Run("NotFound", func() {
 		err := s.client.DeleteTestCase(ctx, ulid.Make())
-		CheckStatusCode(t, err, http.StatusNotFound)
+		s.CheckStatusCode(err, http.StatusNotFound)
 	})
 }

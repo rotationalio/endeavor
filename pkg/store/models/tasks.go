@@ -2,7 +2,7 @@ package models
 
 import (
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/store/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
 )
 
@@ -58,7 +58,7 @@ func (t *Task) SetTestCases(testCases []*TestCase) {
 }
 
 func (t *Task) TestCases() ([]*TestCase, error) {
-	if len(t.TestCaseIDs) == 0 {
+	if t.testCases == nil {
 		return nil, errors.ErrMissingAssociation
 	}
 	return t.testCases, nil

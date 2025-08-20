@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -73,6 +74,13 @@ func (s *Server) CreateAgent(c *gin.Context) {
 		return
 	}
 
+	// Validate the create request
+	if err = in.Validate(true); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
 	// Convert the API type to the database model
 	if agent = in.ToModel(); agent == nil {
 		c.JSON(http.StatusBadRequest, api.Error("invalid agent data"))
@@ -115,14 +123,21 @@ func (s *Server) GetAgent(c *gin.Context) {
 	// Parse the agent ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("invalid agent ID"))
+		c.JSON(http.StatusBadRequest, api.Error("agent not found"))
 		return
 	}
+
+	modal := c.Query("modal")
 
 	// Fetch the agent from the store
 	if agent, err = s.store.GetAgent(c.Request.Context(), id); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not get agent"))
+		return
+	}
+
+	if modal != "" && modal == "delete" {
+		s.DeleteModalView(c, "agent", agent.Name, "/v1/agents/"+id.String())
 		return
 	}
 
@@ -136,6 +151,7 @@ func (s *Server) GetAgent(c *gin.Context) {
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "partials/agents/detail.html",
+		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
 
@@ -151,7 +167,7 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 	// Parse the agent ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("invalid agent ID"))
+		c.JSON(http.StatusBadRequest, api.Error("agent not found"))
 		return
 	}
 
@@ -163,17 +179,35 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 		return
 	}
 
+	// ID in the request must match the URL parameter
+	if err = checkULIDMatch(in.ID, id); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error(err))
+		return
+	}
+
+	// Validate the agent update
+	if err = in.Validate(false); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
 	// Convert the API type to the database model
 	if agent = in.ToModel(); agent == nil {
 		c.JSON(http.StatusBadRequest, api.Error("invalid agent data"))
 		return
 	}
-	agent.ID = id
 
 	// Update the agent in the store
 	if err = s.store.UpdateAgent(c.Request.Context(), agent); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update agent"))
+		return
+	}
+
+	// Handle HTMX requests
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXAgent) {
 		return
 	}
 
@@ -183,11 +217,7 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "partials/agents/detail.html",
-	})
+	c.JSON(http.StatusOK, out)
 }
 
 func (s *Server) DeleteAgent(c *gin.Context) {
@@ -199,16 +229,26 @@ func (s *Server) DeleteAgent(c *gin.Context) {
 	// Parse the agent ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("invalid agent ID"))
+		c.JSON(http.StatusBadRequest, api.Error("agent not found"))
 		return
 	}
 
 	// Delete the agent from the store
 	if err = s.store.DeleteAgent(c.Request.Context(), id); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("agent not found"))
+			return
+		}
+
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete agent"))
 		return
 	}
 
-	c.Status(http.StatusNoContent)
+	// Handle HTMX requests
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXAgent) {
+		return
+	}
+
+	c.JSON(http.StatusNoContent, nil)
 }

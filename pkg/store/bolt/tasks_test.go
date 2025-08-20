@@ -1,6 +1,13 @@
 package bolt_test
 
-import "testing"
+import (
+	"context"
+	"testing"
+
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
+)
 
 func TestListTasks(t *testing.T) {
 	t.Run("ListTasks", func(t *testing.T) {
@@ -16,22 +23,106 @@ func TestListTasks(t *testing.T) {
 	})
 }
 
-func TestCreateTask(t *testing.T) {
-	t.Run("CreateTask", func(t *testing.T) {
+func (s *boltTestSuite) TestCreateTask() {
+	agent := &models.Agent{
+		BaseModel: models.BaseModel{
+			ID: ulid.Make(),
+		},
+		Name:        "Athena",
+		Description: "Information Retrieval",
+	}
+	err := s.store.CreateAgent(context.Background(), agent)
+	s.NoError(err, "should create agent without error")
+	defer s.resetStore()
+
+	s.Run("CreateTask", func() {
 		// Test creating a new task in the store
+		task := &models.Task{
+			AgentID:     agent.ID,
+			Name:        "Document Search",
+			Description: "Extracts relevant information from documents.",
+		}
+
+		task.SetMetrics([]*models.Metric{
+			{
+				Criterion: models.Criterion{
+					Name:        "Precision",
+					Description: "Measures the relevance of retrieved documents.",
+					Type:        enum.MetricTypeNumeric,
+				},
+			},
+		})
+
+		task.SetTestCases([]*models.TestCase{
+			{
+				InputContext: &models.TemplateContext{
+					User: map[string]any{
+						"document": "Sample document content",
+					},
+				},
+			},
+		})
+
+		err := s.store.CreateTask(context.Background(), task)
+		s.NoError(err, "should create task without error")
+		s.NotEmpty(task.ID, "task ID should be set")
 	})
 
-	t.Run("BucketNotFound", func(t *testing.T) {
+	s.Run("BucketNotFound", func() {
 		// Test that an error is returned if the tasks bucket does not exist
 	})
 }
 
-func TestGetTask(t *testing.T) {
-	t.Run("GetTask", func(t *testing.T) {
-		// Test retrieving a task by ID
+func (s *boltTestSuite) TestGetTask() {
+	// Create an agent to associate the task with
+	agent := &models.Agent{
+		BaseModel: models.BaseModel{
+			ID: ulid.Make(),
+		},
+		Name:        "Athena",
+		Description: "Information Retrieval",
+	}
+	err := s.store.CreateAgent(context.Background(), agent)
+	s.NoError(err, "should create agent without error")
+
+	// Create a task to retrieve
+	task := &models.Task{
+		AgentID:     agent.ID,
+		Name:        "Document Search",
+		Description: "Extracts relevant information from documents.",
+	}
+
+	task.SetMetrics([]*models.Metric{
+		{
+			Criterion: models.Criterion{
+				Name:        "Precision",
+				Description: "Measures the relevance of retrieved documents.",
+				Type:        enum.MetricTypeNumeric,
+			},
+		},
 	})
 
-	t.Run("NotFound", func(t *testing.T) {
+	task.SetTestCases([]*models.TestCase{
+		{
+			InputContext: &models.TemplateContext{
+				User: map[string]any{
+					"document": "Sample document content",
+				},
+			},
+		},
+	})
+	err = s.store.CreateTask(context.Background(), task)
+	s.NoError(err, "should create task without error")
+	defer s.resetStore()
+
+	s.Run("GetTask", func() {
+		// Test retrieving a task by ID
+		rep, err := s.store.GetTask(context.Background(), task.ID)
+		s.NoError(err, "should get task without error")
+		s.Equal(task.ID, rep.ID, "task ID should match")
+	})
+
+	s.Run("NotFound", func() {
 		// Test that an error is returned if the task does not exist
 	})
 }

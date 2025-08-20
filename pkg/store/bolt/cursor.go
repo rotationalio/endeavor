@@ -8,12 +8,12 @@ import (
 // PageCursor returns a cursor for iterating over a single page of results in a Bolt
 // bucket.
 type PageCursor struct {
-	cursor   *bolt.Cursor
-	page     *models.ULIDCursor
-	key      []byte
-	value    []byte
-	seek     []byte
-	forwards bool
+	cursor  *bolt.Cursor
+	page    *models.ULIDCursor
+	key     []byte
+	value   []byte
+	seek    []byte
+	reverse bool
 }
 
 // Create a new PageCursor. The caller should provide an end index for forwards
@@ -25,30 +25,39 @@ func NewPageCursor(bucket *bolt.Bucket, page *models.ULIDCursor) *PageCursor {
 		cursor: bucket.Cursor(),
 	}
 
-	// If no page is provided then iterate over the entire bucket
+	if page == nil {
+		return pc
+	}
+
+	// Set pagination direction
 	switch {
-	case page == nil:
-		pc.forwards = true
 	case page.EndIndex.IsZero() && !page.StartIndex.IsZero():
 		pc.seek = page.StartIndex[:]
-		pc.forwards = false
-	default:
+		pc.reverse = true
+	case !page.EndIndex.IsZero():
 		pc.seek = page.EndIndex[:]
-		pc.forwards = true
 	}
 	return pc
 }
 
 // Advance the cursor and return true if there is a next object in the page.
 func (pc *PageCursor) Next() bool {
-	switch {
-	case pc.key == nil && pc.seek != nil:
-		// We need to seek to the first object
-		pc.key, pc.value = pc.cursor.Seek(pc.seek)
-	case pc.forwards:
-		pc.key, pc.value = pc.cursor.Next()
-	default:
+	// Check if we have to seek to the start of the page
+	if pc.key == nil {
+		if pc.seek != nil {
+			// The first object is after the seek index
+			pc.cursor.Seek(pc.seek)
+		} else {
+			// Return the first object in the bucket
+			pc.key, pc.value = pc.cursor.First()
+			return pc.key != nil
+		}
+	}
+
+	if pc.reverse {
 		pc.key, pc.value = pc.cursor.Prev()
+	} else {
+		pc.key, pc.value = pc.cursor.Next()
 	}
 
 	return pc.key != nil

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 
 	bolt "go.etcd.io/bbolt"
-	dberr "go.rtnl.ai/endeavor/pkg/store/errors"
+	dberr "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/namespace"
 	"go.rtnl.ai/ulid"
@@ -105,8 +105,8 @@ func listMetrics(tx *bolt.Tx, taskID ulid.ULID, prevPage *models.ULIDCursor) (ou
 		}
 
 		numObjects++
-		if prevPage != nil && numObjects <= prevPage.PageSize() {
-			continue
+		if prevPage != nil && numObjects >= prevPage.PageSize()+1 {
+			break
 		}
 
 		out.Metrics = append(out.Metrics, metric)

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 
 	bolt "go.etcd.io/bbolt"
-	dberr "go.rtnl.ai/endeavor/pkg/store/errors"
+	dberr "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/namespace"
 	"go.rtnl.ai/ulid"
@@ -92,11 +92,11 @@ func listAgents(tx *bolt.Tx, prevPage *models.ULIDCursor) (out *models.AgentPage
 			return nil, err
 		}
 
-		agents = append(agents, agent)
 		numObjects++
-		if prevPage != nil && numObjects >= prevPage.PageSize() {
+		if prevPage != nil && numObjects >= prevPage.PageSize()+1 {
 			break
 		}
+		agents = append(agents, agent)
 	}
 
 	// Create a cursor for the next page

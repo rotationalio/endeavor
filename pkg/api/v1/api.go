@@ -16,12 +16,12 @@ type Client interface {
 	ListDocuments(context.Context, *DocumentListQuery) (*DocumentList, error)
 	GetDocument(context.Context, string) (*Document, error)
 
-	// Models
-	ListModels(context.Context, *ModelListQuery) (*ModelList, error)
-	GetModel(context.Context, ulid.ULID) (*Model, error)
-	CreateModel(context.Context, *Model) (*Model, error)
-	UpdateModel(context.Context, *Model) (*Model, error)
-	DeleteModel(context.Context, ulid.ULID) error
+	// LLMs
+	ListLLMs(context.Context, *LLMListQuery) (*LLMList, error)
+	GetLLM(context.Context, ulid.ULID) (*LLM, error)
+	CreateLLM(context.Context, *LLM) (*LLM, error)
+	UpdateLLM(context.Context, *LLM) (*LLM, error)
+	DeleteLLM(context.Context, ulid.ULID) error
 
 	// Agents
 	ListAgents(context.Context, *AgentListQuery) (*AgentList, error)

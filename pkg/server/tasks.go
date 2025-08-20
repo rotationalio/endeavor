@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	dberr "go.rtnl.ai/endeavor/pkg/store/errors"
+	dberr "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -24,9 +24,9 @@ func (s *Server) ListTasks(c *gin.Context) {
 		cursor  *models.ULIDCursor
 	)
 
-	// Parse the experiment ID from the URL parameters
+	// Parse the agent ID from the URL parameters
 	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+		c.JSON(http.StatusNotFound, api.Error("agent not found"))
 		return
 	}
 
@@ -66,11 +66,18 @@ func (s *Server) ListTasks(c *gin.Context) {
 
 func (s *Server) CreateTask(c *gin.Context) {
 	var (
-		err  error
-		in   *api.Task
-		task *models.Task
-		out  *api.Task
+		err     error
+		in      *api.Task
+		task    *models.Task
+		out     *api.Task
+		agentID ulid.ULID
 	)
+
+	// Parse the agent ID from the URL parameters
+	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("agent not found"))
+		return
+	}
 
 	// Bind the request body to the task model
 	in = &api.Task{}
@@ -93,11 +100,12 @@ func (s *Server) CreateTask(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not convert task data"))
 		return
 	}
+	task.AgentID = agentID
 
 	// Create the task in the store
 	if err = s.store.CreateTask(c.Request.Context(), task); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+			c.JSON(http.StatusNotFound, api.Error("agent not found"))
 			return
 		}
 
@@ -266,5 +274,5 @@ func (s *Server) DeleteTask(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, api.Reply{Success: true})
+	c.JSON(http.StatusNoContent, nil)
 }

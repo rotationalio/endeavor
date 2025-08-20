@@ -1,11 +1,11 @@
 package api
 
 import (
-	"reflect"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/utils"
 	"go.rtnl.ai/ulid"
 )
 
@@ -13,15 +13,15 @@ type Experiment struct {
 	ID               ulid.ULID             `json:"id,omitempty"`
 	Name             string                `json:"name"`
 	Status           enum.ExperimentStatus `json:"status"`
-	ModelID          ulid.ULID             `json:"model_id"`
+	LLMID            ulid.ULID             `json:"llm_id"`
 	PromptTemplateID ulid.ULID             `json:"prompt_template_id"`
 	ModelParams      map[string]any        `json:"model_params"`
 	NumActive        int                   `json:"num_active"`
 	NumCompleted     int                   `json:"num_completed"`
 	NumFailed        int                   `json:"num_failed"`
 	NumResults       int                   `json:"num_results"`
-	Created          time.Time             `json:"created,omitempty"`
-	Modified         time.Time             `json:"modified,omitempty"`
+	Created          time.Time             `json:"created"`
+	Modified         time.Time             `json:"modified"`
 }
 
 type ExperimentListQuery struct {
@@ -39,6 +39,7 @@ func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 		ID:               e.ID,
 		Name:             e.Name,
 		Status:           e.Status,
+		LLMID:            e.LLMID,
 		PromptTemplateID: e.PromptTemplateID,
 		ModelParams:      e.ModelParams,
 		NumActive:        e.NumActive(),
@@ -65,6 +66,7 @@ func NewExperimentList(page *models.ExperimentPage) (out *ExperimentList, err er
 		out.Experiments = append(out.Experiments, &Experiment{
 			ID:               e.ID,
 			Name:             e.Name,
+			LLMID:            e.LLMID,
 			PromptTemplateID: e.PromptTemplateID,
 			ModelParams:      e.ModelParams,
 			Status:           e.Status,
@@ -88,8 +90,11 @@ func (e *Experiment) Model() (model *models.Experiment, err error) {
 			Created:  e.Created,
 			Modified: e.Modified,
 		},
-		Name:   e.Name,
-		Status: e.Status,
+		Name:             e.Name,
+		LLMID:            e.LLMID,
+		PromptTemplateID: e.PromptTemplateID,
+		ModelParams:      e.ModelParams,
+		Status:           e.Status,
 	}
 
 	return model, nil
@@ -119,8 +124,8 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 		return ValidationError(err, MissingField("name"))
 	}
 
-	if e.ModelID.IsZero() {
-		return ValidationError(err, MissingField("model_id"))
+	if e.LLMID.IsZero() {
+		return ValidationError(err, MissingField("llm_id"))
 	}
 
 	if e.PromptTemplateID.IsZero() {
@@ -128,37 +133,39 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 	}
 
 	// Only editable in draft mode
-	if e.Status != enum.ExperimentStatusDraft {
-		if e.ModelID.Compare(existing.ModelID) != 0 {
-			return ValidationError(err, IncorrectField("model_id", "can only change model_id in draft status"))
+	if existing.Status != enum.ExperimentStatusDraft {
+		if e.LLMID.Compare(existing.LLMID) != 0 {
+			return ValidationError(err, IncorrectField("llm_id", "can only change llm_id in draft status"))
 		}
 
 		if e.PromptTemplateID.Compare(existing.PromptTemplateID) != 0 {
 			return ValidationError(err, IncorrectField("prompt_template_id", "can only change prompt_template_id in draft status"))
 		}
 
-		if !reflect.DeepEqual(e.ModelParams, existing.ModelParams) {
+		if !utils.MapsEqual(e.ModelParams, existing.ModelParams) {
 			return ValidationError(err, IncorrectField("model_params", "can only change model_params in draft status"))
 		}
 	}
 
 	// Ensure state transitions are valid
-	switch e.Status {
-	case enum.ExperimentStatusDraft:
-		if existing.Status != enum.ExperimentStatusDraft {
+	if e.Status != existing.Status {
+		switch e.Status {
+		case enum.ExperimentStatusDraft:
 			return ValidationError(err, IncorrectField("status", "cannot change status to draft"))
+		case enum.ExperimentStatusReady:
+			if existing.Status != enum.ExperimentStatusDraft {
+				return ValidationError(err, IncorrectField("status", "can only transition to ready from draft"))
+			}
+		case enum.ExperimentStatusActive:
+			return ValidationError(err, IncorrectField("status", "cannot change status to active"))
+		case enum.ExperimentStatusArchived:
+		default:
+			return ValidationError(err, IncorrectField("status", "invalid update for status"))
 		}
-	case enum.ExperimentStatusReady:
-		if existing.Status != enum.ExperimentStatusDraft {
-			return ValidationError(err, IncorrectField("status", "can only transition to ready from draft"))
-		}
-	case enum.ExperimentStatusArchived:
-	default:
-		return ValidationError(err, IncorrectField("status", "invalid update for status"))
 	}
 
 	existing.Name = e.Name
-	existing.ModelID = e.ModelID
+	existing.LLMID = e.LLMID
 	existing.PromptTemplateID = e.PromptTemplateID
 	existing.ModelParams = e.ModelParams
 	existing.Status = e.Status

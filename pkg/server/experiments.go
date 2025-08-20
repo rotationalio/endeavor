@@ -8,7 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	dberr "go.rtnl.ai/endeavor/pkg/store/errors"
+	dberr "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -303,10 +303,5 @@ func (s *Server) DeleteExperiment(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		HTMLData: scene.Scene{"ExperimentID": id.String()},
-		JSONData: api.Reply{Success: true},
-		HTMLName: "partials/experiments/delete.html",
-	})
+	c.JSON(http.StatusNoContent, nil)
 }

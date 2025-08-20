@@ -45,7 +45,7 @@ const modelsEP = "/api/v1/models"
 
 func (c *OpenRouterV1) Models(ctx context.Context) (models []*ai.Model, err error) {
 	var req *http.Request
-	if req, err = c.NewRequest(ctx, http.MethodGet, modelsEP, nil, nil); err != nil {
+	if req, err = c.NewRequest(ctx, http.MethodGet, modelsEP); err != nil {
 		return nil, err
 	}
 
@@ -63,9 +63,9 @@ func (c *OpenRouterV1) Models(ctx context.Context) (models []*ai.Model, err erro
 
 const balanceEP = "/api/v1/credits"
 
-func (c *OpenRouterV1) RemainingBalance(ctx context.Context) (_ float64, err error) {
+func (c *OpenRouterV1) RemainingBalance(ctx context.Context, opts ...ai.Option) (_ float64, err error) {
 	var req *http.Request
-	if req, err = c.NewRequest(ctx, http.MethodGet, balanceEP, nil, nil); err != nil {
+	if req, err = c.NewRequest(ctx, http.MethodGet, balanceEP); err != nil {
 		return 0, err
 	}
 
@@ -81,7 +81,7 @@ func (c *OpenRouterV1) RemainingBalance(ctx context.Context) (_ float64, err err
 	return out.RemainingCredits(), nil
 }
 
-func (c *OpenRouterV1) Generate(ctx context.Context, model string, prompt string, options map[string]any) (*ai.TextResponse, error) {
+func (c *OpenRouterV1) Generate(ctx context.Context, model string, prompt string, opts ...ai.Option) (*ai.TextResponse, error) {
 	return nil, &ErrorResponse{
 		Details: ErrorDetails{
 			Code:    http.StatusNotImplemented,
@@ -90,7 +90,7 @@ func (c *OpenRouterV1) Generate(ctx context.Context, model string, prompt string
 	}
 }
 
-func (c *OpenRouterV1) GenerateStream(ctx context.Context, model string, prompt string, options map[string]any) (chan *ai.TextResponse, error) {
+func (c *OpenRouterV1) GenerateStream(ctx context.Context, model string, prompt string, opts ...ai.Option) (chan *ai.TextResponse, error) {
 	return nil, &ErrorResponse{
 		Details: ErrorDetails{
 			Code:    http.StatusNotImplemented,
@@ -99,7 +99,7 @@ func (c *OpenRouterV1) GenerateStream(ctx context.Context, model string, prompt 
 	}
 }
 
-func (c *OpenRouterV1) GenerateBatch(ctx context.Context, model string, prompts []string, options map[string]any) ([]*ai.TextResponse, error) {
+func (c *OpenRouterV1) GenerateBatch(ctx context.Context, model string, prompts []string, opts ...ai.Option) ([]*ai.TextResponse, error) {
 	return nil, &ErrorResponse{
 		Details: ErrorDetails{
 			Code:    http.StatusNotImplemented,
@@ -110,11 +110,16 @@ func (c *OpenRouterV1) GenerateBatch(ctx context.Context, model string, prompts 
 
 const chatCompletionsEP = "/api/v1/chat/completions"
 
-func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (response *ai.ChatResponse, err error) {
+func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages []*ai.ChatMessage, opts ...ai.Option) (response *ai.ChatResponse, err error) {
+	var options *ai.Options
+	if options, err = ai.ParseOptions(opts...); err != nil {
+		return nil, err
+	}
+
 	// Create request body from the parameters
 	in := &ChatCompletionRequest{
 		Model:    model,
-		Usage:    UsageRequest{Include: returnUsage},
+		Usage:    UsageRequest{Include: options.ReturnUsage()},
 		Messages: make([]Message, 0, len(messages)),
 	}
 
@@ -125,15 +130,13 @@ func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages 
 		})
 	}
 
-	if options != nil {
-		if err = in.ParseOptions(options); err != nil {
-			return nil, err
-		}
+	if err = in.ParseParams(options.Params()); err != nil {
+		return nil, err
 	}
 
 	var req *http.Request
 	start := time.Now()
-	if req, err = c.NewRequest(ctx, http.MethodPost, chatCompletionsEP, in, nil); err != nil {
+	if req, err = c.NewRequest(ctx, http.MethodPost, chatCompletionsEP, WithData(in), WithAccessToken(options.APIKey())); err != nil {
 		return nil, err
 	}
 	end := time.Now()
@@ -150,7 +153,7 @@ func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages 
 	return response, nil
 }
 
-func (c *OpenRouterV1) ChatCompleteStream(ctx context.Context, model string, messages []*ai.ChatMessage, returnUsage bool, options map[string]any) (chan *ai.ChatResponse, error) {
+func (c *OpenRouterV1) ChatCompleteStream(ctx context.Context, model string, messages []*ai.ChatMessage, opts ...ai.Option) (chan *ai.ChatResponse, error) {
 	return nil, &ErrorResponse{
 		Details: ErrorDetails{
 			Code:    http.StatusNotImplemented,
@@ -159,7 +162,7 @@ func (c *OpenRouterV1) ChatCompleteStream(ctx context.Context, model string, mes
 	}
 }
 
-func (c *OpenRouterV1) ChatCompleteBatch(ctx context.Context, model string, messages [][]*ai.ChatMessage, returnUsage bool, options map[string]any) ([]*ai.ChatResponse, error) {
+func (c *OpenRouterV1) ChatCompleteBatch(ctx context.Context, model string, messages [][]*ai.ChatMessage, opts ...ai.Option) ([]*ai.ChatResponse, error) {
 	return nil, &ErrorResponse{
 		Details: ErrorDetails{
 			Code:    http.StatusNotImplemented,

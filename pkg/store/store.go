@@ -34,7 +34,7 @@ func Open(databaseURL string) (s Store, err error) {
 // allows access to transaction methods.
 type Store interface {
 	io.Closer
-	ModelStore
+	LLMStore
 	DocumentStore
 	AgentStore
 	WorkflowStore
@@ -49,22 +49,22 @@ type Store interface {
 	Begin(writeable bool) (txn.Txn, error)
 }
 
-// ModelStore is an interface for storing and retrieving model results.
-type ModelStore interface {
-	// Create a new model in the store.
-	CreateModel(ctx context.Context, model *models.LLM) error
+// LLMStore is an interface for storing and retrieving models.
+type LLMStore interface {
+	// Create a new LLM in the store.
+	CreateLLM(ctx context.Context, model *models.LLM) error
 
-	// Get a model by its ID.
-	GetModel(ctx context.Context, id ulid.ULID) (*models.LLM, error)
+	// Get an LLM by its ID.
+	GetLLM(ctx context.Context, id ulid.ULID) (*models.LLM, error)
 
-	// ListModels retrieves all models in the store.
-	ListModels(ctx context.Context, page *models.ULIDCursor) (*models.ModelPage, error)
+	// ListLLMs retrieves all models in the store.
+	ListLLMs(ctx context.Context, page *models.ULIDCursor) (*models.LLMPage, error)
 
-	// Update an existing model in the store.
-	UpdateModel(ctx context.Context, model *models.LLM) error
+	// Update an existing LLM in the store.
+	UpdateLLM(ctx context.Context, model *models.LLM) error
 
-	// Delete a model by its ID.
-	DeleteModel(ctx context.Context, id ulid.ULID) error
+	// Delete an LLM by its ID.
+	DeleteLLM(ctx context.Context, id ulid.ULID) error
 }
 
 // DocumentStore is an interface for storing and retrieving documents.

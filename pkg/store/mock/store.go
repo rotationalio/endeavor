@@ -3,8 +3,8 @@ package mock
 import (
 	"context"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
-	"go.rtnl.ai/endeavor/pkg/store/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
@@ -54,6 +54,16 @@ func (s *Store) Close() error {
 
 func (s *Store) Reset() {
 	s.documents = make(map[ulid.ULID]*models.Document)
+	s.agents = make(map[ulid.ULID]*models.Agent)
+	s.workflows = make(map[ulid.ULID]*models.Workflow)
+	s.experiments = make(map[ulid.ULID]*models.Experiment)
+	s.generations = make(map[ulid.ULID]*models.Generation)
+	s.llms = make(map[ulid.ULID]*models.LLM)
+	s.prompts = make(map[ulid.ULID]*models.PromptTemplate)
+	s.tasks = make(map[ulid.ULID]*models.Task)
+	s.testCases = make(map[ulid.ULID]*models.TestCase)
+	s.runs = make(map[ulid.ULID]*models.Run)
+	s.taskTemplates = make(map[ulid.ULID]*models.TaskTemplate)
 }
 
 //==========================================================
@@ -250,11 +260,18 @@ func (s *Store) DeleteWorkflow(ctx context.Context, id ulid.ULID) error {
 }
 
 func (s *Store) CreateTask(ctx context.Context, task *models.Task) error {
+	if task.ID.IsZero() {
+		task.ID = ulid.Make()
+	}
+	s.tasks[task.ID] = task
 	return nil
 }
 
 func (s *Store) GetTask(ctx context.Context, id ulid.ULID) (*models.Task, error) {
-	return nil, nil
+	if task, exists := s.tasks[id]; exists {
+		return task, nil
+	}
+	return nil, errors.ErrNotFound
 }
 
 func (s *Store) ListTasks(ctx context.Context, agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error) {
@@ -349,7 +366,7 @@ func (s *Store) DeleteGeneration(ctx context.Context, id ulid.ULID) error {
 	return nil
 }
 
-func (s *Store) CreateModel(ctx context.Context, model *models.LLM) error {
+func (s *Store) CreateLLM(ctx context.Context, model *models.LLM) error {
 	if model.ID.IsZero() {
 		model.ID = ulid.Make()
 	}
@@ -357,22 +374,22 @@ func (s *Store) CreateModel(ctx context.Context, model *models.LLM) error {
 	return nil
 }
 
-func (s *Store) GetModel(ctx context.Context, id ulid.ULID) (*models.LLM, error) {
+func (s *Store) GetLLM(ctx context.Context, id ulid.ULID) (*models.LLM, error) {
 	if llm, exists := s.llms[id]; exists {
 		return llm, nil
 	}
 	return nil, errors.ErrNotFound
 }
 
-func (s *Store) ListModels(ctx context.Context, page *models.ULIDCursor) (*models.ModelPage, error) {
+func (s *Store) ListLLMs(ctx context.Context, page *models.ULIDCursor) (*models.LLMPage, error) {
 	return nil, nil
 }
 
-func (s *Store) UpdateModel(ctx context.Context, model *models.LLM) error {
+func (s *Store) UpdateLLM(ctx context.Context, model *models.LLM) error {
 	return nil
 }
 
-func (s *Store) DeleteModel(ctx context.Context, id ulid.ULID) error {
+func (s *Store) DeleteLLM(ctx context.Context, id ulid.ULID) error {
 	return nil
 }
 

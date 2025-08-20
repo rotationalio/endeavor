@@ -12,28 +12,23 @@ type Page struct {
 
 // Create a new Page with new pagination cursors derived from current page info.
 func NewPage(page *ULIDCursor, start, end ulid.ULID, numResults uint32) (p Page) {
-	p = Page{}
+	if numResults == 0 {
+		return p
+	}
+
 	if !page.EndIndex.IsZero() || page.StartIndex.IsZero() {
 		// Handle forwards pagination
-		if numResults > 0 {
-			if !page.StartIndex.IsZero() {
-				p.PrevPage = NewULIDCursor(start, ulid.Null, page.PageSize())
-			}
-			if numResults > page.PageSize() {
-				p.NextPage = NewULIDCursor(start, end, page.PageSize())
-			}
-		} else {
-			p.PrevPage = page
+		if !page.StartIndex.IsZero() {
+			p.PrevPage = NewULIDCursor(start, ulid.Null, page.PageSize())
+		}
+		if numResults > page.PageSize() {
+			p.NextPage = NewULIDCursor(start, end, page.PageSize())
 		}
 	} else {
 		// Handle backwards pagination
-		if numResults > 0 {
-			p.NextPage = NewULIDCursor(end, start, page.PageSize())
-			if numResults > page.PageSize() {
-				p.PrevPage = NewULIDCursor(end, ulid.Null, page.PageSize())
-			}
-		} else {
-			p.NextPage = page
+		p.NextPage = NewULIDCursor(end, start, page.PageSize())
+		if numResults > page.PageSize() {
+			p.PrevPage = NewULIDCursor(end, ulid.Null, page.PageSize())
 		}
 	}
 
@@ -85,9 +80,9 @@ type MetricPage struct {
 	Metrics []*Metric
 }
 
-type ModelPage struct {
+type LLMPage struct {
 	Page
-	Models []*LLM
+	LLMs []*LLM
 }
 
 type GenerationPage struct {

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	bolt "go.etcd.io/bbolt"
-	dberr "go.rtnl.ai/endeavor/pkg/store/errors"
+	dberr "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/namespace"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -58,31 +58,31 @@ func (t *Transaction) Close() error {
 }
 
 //============================================================================
-// Model methods
+// LLM methods
 //============================================================================
 
-func (t *Transaction) ListModels(ctx context.Context, page *models.ULIDCursor) (out *models.ModelPage, err error) {
-	return listModels(t.tx, page)
+func (t *Transaction) ListLLMs(ctx context.Context, page *models.ULIDCursor) (out *models.LLMPage, err error) {
+	return listLLMs(t.tx, page)
 }
 
-func (t *Transaction) CreateModel(ctx context.Context, model *models.LLM) error {
+func (t *Transaction) CreateLLM(ctx context.Context, model *models.LLM) error {
 	model.ID = ulid.Make()
 	model.Created = time.Now()
 	model.Modified = model.Created
-	return createModel(t.tx, model)
+	return createLLM(t.tx, model)
 }
 
-func (t *Transaction) GetModel(ctx context.Context, id ulid.ULID) (*models.LLM, error) {
-	return getModel(t.tx, id)
+func (t *Transaction) GetLLM(ctx context.Context, id ulid.ULID) (*models.LLM, error) {
+	return getLLM(t.tx, id)
 }
 
-func (t *Transaction) UpdateModel(ctx context.Context, model *models.LLM) error {
+func (t *Transaction) UpdateLLM(ctx context.Context, model *models.LLM) error {
 	model.Modified = time.Now()
-	return updateModel(t.tx, model)
+	return updateLLM(t.tx, model)
 }
 
-func (t *Transaction) DeleteModel(ctx context.Context, id ulid.ULID) error {
-	return deleteModel(t.tx, id)
+func (t *Transaction) DeleteLLM(ctx context.Context, id ulid.ULID) error {
+	return deleteLLM(t.tx, id)
 }
 
 //============================================================================
@@ -282,7 +282,45 @@ func (t *Transaction) CreateTask(ctx context.Context, in *models.Task) (err erro
 	in.ID = ulid.Make()
 	in.Created = time.Now()
 	in.Modified = in.Created
-	return createTask(t.tx, in)
+
+	if err = createTask(t.tx, in); err != nil {
+		return err
+	}
+
+	// Create any metrics associated with the task
+	var metrics []*models.Metric
+	if metrics, err = in.Metrics(); err != nil {
+		return err
+	}
+
+	for _, metric := range metrics {
+		metric.TaskID = in.ID
+		if err = t.CreateMetric(ctx, metric); err != nil {
+			return err
+		}
+	}
+
+	// Create any test cases associated with the task
+	var testCases []*models.TestCase
+	if testCases, err = in.TestCases(); err != nil {
+		return err
+	}
+
+	for _, testCase := range testCases {
+		testCase.TaskID = in.ID
+		if err = t.CreateTestCase(ctx, testCase); err != nil {
+			return err
+		}
+	}
+
+	// Add a reference to the task in the agent
+	var agent *models.Agent
+	if agent, err = t.GetAgent(ctx, in.AgentID); err != nil {
+		return err
+	}
+	agent.TaskIDs = append(agent.TaskIDs, in.ID)
+
+	return t.UpdateAgent(ctx, agent)
 }
 
 func (t *Transaction) GetTask(ctx context.Context, id ulid.ULID) (out *models.Task, err error) {
@@ -291,6 +329,12 @@ func (t *Transaction) GetTask(ctx context.Context, id ulid.ULID) (out *models.Ta
 
 func (t *Transaction) UpdateTask(ctx context.Context, in *models.Task) (err error) {
 	in.Modified = time.Now()
+
+	// Ensure that the task exists before updating
+	if _, err = t.GetTask(ctx, in.ID); err != nil {
+		return err
+	}
+
 	return updateTask(t.tx, in)
 }
 

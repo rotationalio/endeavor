@@ -9,15 +9,14 @@ import (
 )
 
 type Task struct {
-	ID              ulid.ULID         `json:"id,omitempty"`
-	Name            string            `json:"name"`
-	Description     string            `json:"description"`
-	Type            string            `json:"type"`
-	PromptTemplates []*PromptTemplate `json:"prompt_templates"`
-	TestCases       []*TestCase       `json:"test_cases"`
-	Metrics         []*Metric         `json:"metrics"`
-	Created         time.Time         `json:"created,omitempty"`
-	Modified        time.Time         `json:"modified,omitempty"`
+	ID          ulid.ULID   `json:"id,omitempty"`
+	Name        string      `json:"name"`
+	Slug        string      `json:"slug,omitempty"`
+	Description string      `json:"description"`
+	TestCases   []*TestCase `json:"test_cases"`
+	Metrics     []*Metric   `json:"metrics"`
+	Created     time.Time   `json:"created"`
+	Modified    time.Time   `json:"modified"`
 }
 
 type TaskList struct {
@@ -36,35 +35,6 @@ func NewTask(t *models.Task) (task *Task, err error) {
 		Description: t.Description,
 		Created:     t.Created,
 		Modified:    t.Modified,
-	}
-
-	var metrics []*models.Metric
-	if metrics, err = t.Metrics(); err != nil {
-		return nil, err
-	}
-
-	task.Metrics = make([]*Metric, 0, len(metrics))
-	for _, m := range metrics {
-		if m == nil {
-			continue
-		}
-		task.Metrics = append(task.Metrics, NewMetric(m))
-	}
-
-	var testCases []*models.TestCase
-	if testCases, err = t.TestCases(); err != nil {
-		return nil, err
-	}
-	task.TestCases = make([]*TestCase, 0, len(testCases))
-	for _, tc := range testCases {
-		if tc == nil {
-			continue
-		}
-		if m, verr := NewTestCase(tc); verr != nil {
-			return nil, verr
-		} else {
-			task.TestCases = append(task.TestCases, m)
-		}
 	}
 
 	return task, nil
@@ -145,6 +115,17 @@ func (t *Task) Validate(create bool) (err error) {
 		if !t.ID.IsZero() {
 			err = ValidationError(err, ReadOnlyField("id"))
 		}
+
+		// Should have at least one metric
+		if len(t.Metrics) == 0 {
+			err = ValidationError(err, MissingField("metrics"))
+		} else {
+			for i, m := range t.Metrics {
+				if verr := m.Validate(create); verr != nil {
+					err = ValidationError(err, IncorrectFieldAtIndex("metrics", i, verr.Error()))
+				}
+			}
+		}
 	}
 
 	if t.Name == "" {
@@ -153,28 +134,6 @@ func (t *Task) Validate(create bool) (err error) {
 
 	if t.Description == "" {
 		err = ValidationError(err, MissingField("description"))
-	}
-
-	// Should have at least one prompt template
-	if len(t.PromptTemplates) == 0 {
-		err = ValidationError(err, MissingField("prompt_templates"))
-	} else {
-		for i, p := range t.PromptTemplates {
-			if verr := p.Validate(create); verr != nil {
-				err = ValidationError(err, IncorrectFieldAtIndex("prompt_templates", i, verr.Error()))
-			}
-		}
-	}
-
-	// Should have at least one metric
-	if len(t.Metrics) == 0 {
-		err = ValidationError(err, MissingField("metrics"))
-	} else {
-		for i, m := range t.Metrics {
-			if verr := m.Validate(create); verr != nil {
-				err = ValidationError(err, IncorrectFieldAtIndex("metrics", i, verr.Error()))
-			}
-		}
 	}
 
 	return err

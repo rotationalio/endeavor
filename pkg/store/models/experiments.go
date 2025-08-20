@@ -1,11 +1,12 @@
 package models
 
 import (
+	"os"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
-	"go.rtnl.ai/endeavor/pkg/store/errors"
 	"go.rtnl.ai/ulid"
 )
 
@@ -18,7 +19,7 @@ type Experiment struct {
 	BaseModel
 	Name             string                `json:"name"`               // Name of the experiment
 	TaskID           ulid.ULID             `json:"task_id"`            // The ID of the task this experiment belongs to
-	ModelID          ulid.ULID             `json:"model_id"`           // The ID of the model used in this experiment
+	LLMID            ulid.ULID             `json:"llm_id"`             // The ID of the model used in this experiment
 	PromptTemplateID ulid.ULID             `json:"prompt_template_id"` // The ID of the prompt template used in this experiment
 	ModelParams      ModelParameters       `json:"model_params"`       // Parameters passed to the model
 	TestCaseIDs      []ulid.ULID           `json:"test_case_ids"`      // List of test case IDs associated with this experiment
@@ -26,7 +27,7 @@ type Experiment struct {
 	GenerationIDs    []ulid.ULID           `json:"generation_ids"`     // List of generation IDs associated with this experiment
 	Status           enum.ExperimentStatus `json:"status"`             // Status of the experiment (e.g. draft, ready, active, archived)
 	task             *Task                 // The task this experiment belongs to
-	model            *LLM                  // The model used in this experiment
+	llm              *LLM                  // The model used in this experiment
 	promptTemplate   *PromptTemplate       // The prompt template used in this experiment
 	testCases        []*TestCase           // List of test cases associated with this experiment
 	runs             []*Run                // List of runs associated with this experiment
@@ -55,18 +56,18 @@ func (e *Experiment) GetTask() (*Task, error) {
 	return e.task, nil
 }
 
-func (e *Experiment) SetModel(model *LLM) {
-	e.model = model
-	if model != nil {
-		e.ModelID = model.ID
+func (e *Experiment) SetLLM(llm *LLM) {
+	e.llm = llm
+	if llm != nil {
+		e.LLMID = llm.ID
 	}
 }
 
-func (e *Experiment) GetModel() (*LLM, error) {
-	if e.model == nil {
+func (e *Experiment) GetLLM() (*LLM, error) {
+	if e.llm == nil {
 		return nil, errors.ErrMissingAssociation
 	}
-	return e.model, nil
+	return e.llm, nil
 }
 
 func (e *Experiment) SetPromptTemplate(promptTemplate *PromptTemplate) {
@@ -201,6 +202,7 @@ type LLM struct {
 	LicenseTerms      string          `json:"license_terms,omitempty"`       // License terms for the model
 	Slug              string          `json:"slug"`                          // Slug name used to identify the model in the provider's API
 	Endpoint          string          `json:"endpoint,omitempty"`            // The endpoint for the model API for custom models
+	APIKeyRef         string          `json:"api_key_ref,omitempty"`         // Reference to the API key used to access the model
 	NumParameters     string          `json:"num_parameters,omitempty"`      // String representing the number of parameters in the model
 	VocabSize         string          `json:"vocab_size,omitempty"`          // String representing the size of the model's vocabulary
 	ContextSize       string          `json:"context_size,omitempty"`        // String representing the context size of the model
@@ -209,6 +211,7 @@ type LLM struct {
 	TokensPerMinute   int64           `json:"tokens_per_minute,omitempty"`   // Allowed tokens per minute for the model
 	RequestsPerMinute int64           `json:"requests_per_minute,omitempty"` // Allowed requests per minute for the model
 	parameters        ModelParameters // Cached generation parameters for the model
+	apiKey            *string         // Cached API key for accessing the model
 }
 
 func (m *LLM) SetParameters(params ModelParameters) {
@@ -220,6 +223,15 @@ func (m *LLM) GetParameters() ModelParameters {
 		return make(ModelParameters)
 	}
 	return m.parameters
+}
+
+func (m *LLM) APIKey() string {
+	if m.apiKey == nil {
+		if apiKey, ok := os.LookupEnv(m.APIKeyRef); ok {
+			m.apiKey = &apiKey
+		}
+	}
+	return *m.apiKey
 }
 
 type ModelParameters map[string]any

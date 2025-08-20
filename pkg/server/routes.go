@@ -1,12 +1,15 @@
 package server
 
 import (
-	"time"
-
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
-	"go.rtnl.ai/endeavor/pkg/logger"
+	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/docs"
 	"go.rtnl.ai/endeavor/pkg/web"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/gimlet/logger"
+	"go.rtnl.ai/gimlet/o11y"
 )
 
 // Sets up the server's middleware and routes.
@@ -16,37 +19,34 @@ func (s *Server) setupRoutes() (err error) {
 		return err
 	}
 
-	// Create CORS configuration
-	corsConf := cors.Config{
-		AllowMethods:     []string{"GET", "HEAD"},
-		AllowHeaders:     []string{"Origin", "Content-Length", "Content-Type", "Authorization", "X-CSRF-TOKEN"},
-		AllowOrigins:     []string{s.conf.Web.Origin},
-		AllowCredentials: true,
-		MaxAge:           12 * time.Hour,
-	}
-
 	// Application Middleware
 	// NOTE: ordering is important to how middleware is handled
 	middlewares := []gin.HandlerFunc{
-		logger.GinLogger("web"),
+		// Logging should be on the outside so we can record the correct latency of requests
+		// NOTE: logging panics will not recover
+		logger.Logger(ServiceName, pkg.Version(true), true),
 
 		// Panic recovery middleware
 		gin.Recovery(),
 
 		// CORS configuration allows the front-end to make cross-origin requests
-		cors.New(corsConf),
+		cors.New(s.conf.CORS()),
 
-		// Enabled API middleware
-		s.APIEnabled(),
+		// Session middleware keeps track of application state in cookies
+		scene.Middleware(s.conf.CookieDomain()),
 
-		// Enabled UI middleware
-		s.UIEnabled(),
+		// Return unavailable if the server is in maintenance mode
+		s.Maintenance(),
 	}
 
 	// Kubernetes liveness probes added before middleware.
 	s.router.GET("/healthz", s.Healthz)
 	s.router.GET("/livez", s.Healthz)
 	s.router.GET("/readyz", s.Readyz)
+
+	// Prometheus metrics handler added before middleware.
+	// Note metrics will be served at /metrics
+	o11y.Routes(s.router)
 
 	// Add the middleware to the router
 	for _, middleware := range middlewares {
@@ -55,19 +55,50 @@ func (s *Server) setupRoutes() (err error) {
 		}
 	}
 
-	// TODO: Add error routes
+	// Instantiate per-route middleware
+	var authenticate gin.HandlerFunc
+	if authenticate, err = auth.Authenticate(s.auth); err != nil {
+		return err
+	}
+
+	// CSRF protection middleware
+	// csrf := csrf.DoubleCookie(s.csrf)
+
+	// NotFound and NotAllowed routes
+	s.router.NoRoute(s.NotFound)
+	s.router.NoMethod(s.NotAllowed)
+
+	// Error routes
+	s.router.GET("/not-found", s.NotFound)
+	s.router.GET("/not-allowed", s.NotAllowed)
+	s.router.GET("/error", s.InternalError)
 
 	// Static Files
 	s.router.StaticFS("/static", web.Static())
 
-	// Web UI routes
-	s.router.GET("/", s.Homepage)
-	ui := s.router.Group("/")
+	// Web UI Routes (Unauthenticated)
+	uio := s.router.Group("")
 	{
+		uio.GET("/login", s.LoginPage)
+	}
+
+	// Web UI routes (authenticated)
+	ui := s.router.Group("", authenticate)
+	{
+		ui.GET("/", s.Homepage)
+
+		profile := ui.Group("/profile")
+		{
+			profile.GET("/", s.ProfilePage)
+			profile.GET("/account", s.AccountPage)
+			profile.GET("/delete", s.DeleteAccount)
+		}
+
 		agents := ui.Group("/agents")
 		{
 			agents.GET("/", s.AgentsPage)
 			agents.GET("/:id", s.AgentsDetailPage)
+			agents.GET("/:id/tasks/new", s.TaskCreatePage)
 		}
 
 		experiments := ui.Group("/experiments")
@@ -86,21 +117,28 @@ func (s *Server) setupRoutes() (err error) {
 		tasks := ui.Group("/tasks")
 		{
 			tasks.GET("", s.TasksPage)
-			tasks.GET("/new", s.TaskCreatePage)
+			// tasks.GET("/new", s.TaskCreatePage)
 			tasks.GET("/:id", s.TasksDetailPage)
 		}
+
+		// Add documentation routes
+		docs.Routes(ui.Group("/docs"))
 	}
 
-	// API Routes
-	v1 := s.router.Group("/v1")
+	// Unauthenticated API Routes
+	v1o := s.router.Group("/v1")
 	{
 		// Status/Heartbeat endpoint
-		v1.GET("/status", s.Status)
+		v1o.GET("/status", s.Status)
 
 		// Documentation routes
-		v1.GET("/docs/openapi.:ext", s.OpenAPI())
-		v1.GET("/docs", s.APIDocs)
+		v1o.GET("/docs/openapi.:ext", s.OpenAPI())
+		v1o.GET("/docs", s.APIDocs)
+	}
 
+	// Authenticated API Routes (Including Content Negotiated Partials)
+	v1 := s.router.Group("/v1", authenticate)
+	{
 		// Documents endpoint
 		documents := v1.Group("/documents")
 		{
@@ -108,14 +146,14 @@ func (s *Server) setupRoutes() (err error) {
 			documents.GET("/:id", s.GetDocument)
 		}
 
-		// Models endpoint
-		models := v1.Group("/models")
+		// LLMs endpoint
+		llms := v1.Group("/llms")
 		{
-			models.GET("/", s.ListModels)
-			models.POST("/", s.CreateModel)
-			models.GET("/:id", s.GetModel)
-			models.PUT("/:id", s.UpdateModel)
-			models.DELETE("/:id", s.DeleteModel)
+			llms.GET("/", s.ListLLMs)
+			llms.POST("/", s.CreateLLM)
+			llms.GET("/:id", s.GetLLM)
+			llms.PUT("/:id", s.UpdateLLM)
+			llms.DELETE("/:id", s.DeleteLLM)
 		}
 
 		// Agents endpoint

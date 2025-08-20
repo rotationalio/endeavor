@@ -2,58 +2,30 @@ package server
 
 import (
 	"net/http"
-	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
-	"go.rtnl.ai/endeavor/pkg/web/htmx"
+	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/api/v1"
 )
 
-// If the API is disabled, this middleware factory function returns a middleware that
-// returns 529 Unavailable on all API requests. If the API is enabled, it returns nil
-// and should not be used as a middleware function.
-func (s *Server) APIEnabled() gin.HandlerFunc {
-	if s.conf.Web.APIEnabled {
-		return nil
-	}
-
-	return func(c *gin.Context) {
-		// If this is an API request and the API is disabled, return unavailable.
-		if IsAPIRequest(c) {
-			c.AbortWithStatus(http.StatusServiceUnavailable)
-			return
+// If the server is in maintenance mode, aborts the current request and renders the
+// maintenance mode page instead. Returns nil if not in maintenance mode.
+func (s *Server) Maintenance() gin.HandlerFunc {
+	if s.conf.Maintenance {
+		return func(c *gin.Context) {
+			c.Negotiate(http.StatusServiceUnavailable, gin.Negotiate{
+				Offered: []string{binding.MIMEJSON, binding.MIMEHTML},
+				Data: &api.StatusReply{
+					Status:  "maintenance",
+					Version: pkg.Version(false),
+					Uptime:  time.Since(s.started).String(),
+				},
+				HTMLName: "errors/maintenance/index.html",
+			})
+			c.Abort()
 		}
-
-		// Otherwise serve the UI request.
-		c.Next()
 	}
-}
-
-// If the UI is disabled, this middleware factory function returrns a middleware that
-// returns 529 Unvailable on all UI requests. If the UI is enabled, it returns nil.
-func (s *Server) UIEnabled() gin.HandlerFunc {
-	if s.conf.Web.UIEnabled {
-		return nil
-	}
-
-	return func(c *gin.Context) {
-		// If this is not an API request, and the UI is disabled, return unavailable.
-		if !IsAPIRequest(c) {
-			c.AbortWithStatus(http.StatusServiceUnavailable)
-			return
-		}
-
-		// Otherwise serve the API request.
-		c.Next()
-	}
-}
-
-// Determines if the request being handled is an API request by inspecting the request
-// path and Accept header. If the request path starts in /v1 and the Accept header is
-// nil or json, then this function returns true.
-func IsAPIRequest(c *gin.Context) bool {
-	if strings.HasPrefix(c.Request.URL.RequestURI(), "/v1") {
-		return !htmx.IsHTMXRequest(c) && c.NegotiateFormat(binding.MIMEJSON, binding.MIMEHTML) == binding.MIMEJSON
-	}
-	return false
+	return func(c *gin.Context) { c.Next() }
 }

@@ -3,6 +3,7 @@ info:
   version: '1.0'
   title: Endeavor
   summary: ''
+  description: ''
 servers:
   - url: 'http://localhost:8000'
 paths:
@@ -76,6 +77,1242 @@ paths:
           description: Internal Server Error
       servers:
         - url: 'http://localhost:8000'
+  '/v1/agents/{agentID}':
+    get:
+      summary: Get Agent
+      description: Get an agent by its ID
+      operationId: 'get-v1-agents-:agentID'
+      parameters:
+        - name: agentID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+        '400':
+          description: Bad Request
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    put:
+      summary: Update Agent
+      description: Update an existing agent
+      operationId: 'put-v1-agents-:agentID'
+      parameters:
+        - name: agentID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                id:
+                  type: string
+              required:
+                - id
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+        '400':
+          description: Bad Request
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    delete:
+      summary: Delete Agent
+      description: Delete an agent by its ID
+      operationId: 'delete-v1-agents-:agentID'
+      parameters:
+        - name: agentID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content: {}
+      responses:
+        '204':
+          description: No Content
+        '400':
+          description: Bad Request
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+  '/v1/agents/{agentID}/tasks':
+    get:
+      summary: List Tasks
+      description: List tasks
+      operationId: get-v1-agents-agentID-tasks
+      parameters:
+        - name: page_size
+          in: query
+          description: Page size for pagination
+          schema:
+            type: integer
+        - name: next_page_token
+          in: query
+          description: Next page token for pagination
+          schema:
+            type: string
+        - name: agentID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content: {}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page:
+                    $ref: '#/components/schemas/PageInfo'
+                  tasks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Task'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    post:
+      summary: Create New Task
+      description: Create a new task for this agent
+      operationId: post-v1-agents-agentID-tasks
+      parameters:
+        - name: agentID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                slug:
+                  type: string
+                description:
+                  type: string
+                test_cases:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/TestCase'
+                metrics:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Metric'
+              required:
+                - name
+                - description
+                - metrics
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+      servers:
+        - url: 'http://localhost:8000'
+  '/v1/tasks/{taskID}':
+    get:
+      summary: Get Task
+      description: Get a task by its ID
+      operationId: get-v1-tasks-taskID
+      parameters:
+        - name: taskID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '404':
+          description: Not Found
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    put:
+      summary: Update Task
+      description: Update a task by its ID
+      operationId: put-v1-tasks-taskID
+      parameters:
+        - name: taskID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                id:
+                  type: string
+              required:
+                - id
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '422':
+          description: Unprocessable Entity (WebDAV)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    delete:
+      summary: Delete Task
+      description: Delete a task by its ID
+      operationId: delete-v1-tasks-taskID
+      parameters:
+        - name: taskID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: No Content
+        '404':
+          description: Not Found
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+  '/v1/tasks/{taskID}/experiments':
+    get:
+      summary: List Experiments
+      description: List experiments in the task
+      operationId: get-v1-tasks-taskID-experiments
+      parameters:
+        - name: page_size
+          in: query
+          description: page size for pagination
+          schema:
+            type: integer
+        - name: next_page_token
+          in: query
+          description: next page token for pagination
+          schema:
+            type: string
+        - name: taskID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page:
+                    $ref: '#/components/schemas/PageInfo'
+                  experiments:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Experiment'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    post:
+      summary: Create Experiment
+      description: Create a new experiment for a task
+      operationId: post-v1-tasks-taskID-experiments
+      parameters:
+        - name: taskID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                llm_id:
+                  type: string
+                prompt_template_id:
+                  type: string
+                model_params:
+                  type: string
+                status:
+                  type: string
+              required:
+                - name
+                - llm_id
+                - prompt_template_id
+                - status
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Experiment'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+  '/v1/experiments/{experimentID}':
+    get:
+      summary: Get Experiment
+      description: Get an Experiment from its ID
+      operationId: get-v1-experiments-experimentID
+      parameters:
+        - name: experimentID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Experiment'
+        '404':
+          description: Not Found
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    put:
+      summary: Update Experiment
+      description: Update an experiment by its ID
+      operationId: put-v1-experiments-experimentID
+      parameters:
+        - name: experimentID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                name:
+                  type: string
+                llm_id:
+                  type: string
+                prompt_template_id:
+                  type: string
+                status:
+                  type: string
+                model_params:
+                  type: string
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    delete:
+      summary: Delete Experiment
+      description: Delete an experiment by its ID
+      operationId: delete-v1-experiments-experimentID
+      parameters:
+        - name: experimentID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: No Content
+        '404':
+          description: Not Found
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+  /v1/llms:
+    get:
+      summary: List LLMs
+      description: List available LLMs
+      operationId: get-v1-llms
+      parameters:
+        - name: page_size
+          in: query
+          description: page size for pagination
+          schema:
+            type: integer
+        - name: next_page_token
+          in: query
+          description: next page token for pagination
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page:
+                    $ref: '#/components/schemas/PageInfo'
+                  models:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LLM'
+        '400':
+          description: Bad Request
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    post:
+      summary: Create LLM
+      description: Create an LLM
+      operationId: post-v1-llms
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                provider:
+                  type: string
+                author:
+                  type: string
+                date_published:
+                  type: string
+                license_terms:
+                  type: string
+                slug:
+                  type: string
+                endpoint:
+                  type: string
+                num_parameters:
+                  type: string
+                vocab_size:
+                  type: string
+                context_size:
+                  type: string
+                input_cost:
+                  type: number
+                  format: float
+                output_cost:
+                  type: number
+                  format: float
+                tokens_per_minute:
+                  type: integer
+                requests_per_minute:
+                  type: integer
+              required:
+                - slug
+      responses:
+        '201':
+          description: Created
+        '400':
+          description: Bad Request
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+  '/v1/tasks/{taskID}/prompts':
+    get:
+      summary: List Prompt Templates
+      description: List prompt templates for a task
+      operationId: get-v1-tasks-taskID-prompts
+      parameters:
+        - name: page_size
+          in: query
+          description: page size for pagination
+          schema:
+            type: integer
+        - name: next_page_token
+          in: query
+          description: next page token for pagination
+          schema:
+            type: string
+        - name: taskID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page:
+                    $ref: '#/components/schemas/PageInfo'
+                  prompt_templates:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PromptTemplate'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    post:
+      summary: Create prompt template
+      description: Create a new prompt template for a task
+      operationId: post-v1-tasks-taskID-prompts
+      parameters:
+        - name: taskID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                messages:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/MessageTemplate'
+              required:
+                - name
+                - messages
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptTemplate'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+  '/v1/tasks/{taskID}/testcases':
+    get:
+      summary: List Test Cases
+      description: List test cases for a task
+      operationId: get-v1-tasks-taskID-testcases
+      parameters:
+        - name: page_size
+          in: query
+          description: page size for pagination
+          schema:
+            type: integer
+        - name: next_page_token
+          in: query
+          description: next page token for pagination
+          schema:
+            type: string
+        - name: taskID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page:
+                    $ref: '#/components/schemas/PageInfo'
+                  test_cases:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TestCase'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    post:
+      summary: Create Test Case
+      description: Create test case for a task
+      operationId: post-v1-tasks-taskID-testcases
+      parameters:
+        - name: taskID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                input_context:
+                  type: string
+                expected_output:
+                  type: string
+                output_type:
+                  type: string
+              required:
+                - input_context
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestCase'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+  '/v1/testcases/{testcaseID}':
+    get:
+      summary: Get Test Case
+      description: Get a test case by its ID
+      operationId: get-v1-testcases-testcaseID
+      parameters:
+        - name: testcaseID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        description: ''
+        content: {}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestCase'
+        '404':
+          description: Not Found
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    put:
+      summary: Update Test Case
+      description: Update a test case by its ID
+      operationId: put-v1-testcases-testcaseID
+      parameters:
+        - name: testcaseID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                input_context:
+                  type: string
+                expected_output:
+                  type: string
+                output_type:
+                  type: string
+              required:
+                - input_context
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestCase'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    delete:
+      summary: Delete Test Case
+      description: Delete a test case by ID
+      operationId: delete-v1-testcases-testcaseID
+      parameters:
+        - name: testcaseID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: No Content
+        '404':
+          description: Not Found
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+  '/v1/llms/{llmID}':
+    get:
+      summary: Get LLM
+      description: Get an LLM by its ID
+      operationId: get-v1-llms-llmID
+      parameters:
+        - name: llmID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LLM'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    put:
+      summary: Update LLM
+      description: Update an LLM by its ID
+      operationId: put-v1-llms-llmID
+      parameters:
+        - name: llmID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                name:
+                  type: string
+                description:
+                  type: string
+                provider:
+                  type: string
+                author:
+                  type: string
+                date_published:
+                  type: string
+                  format: date-time
+                license_terms:
+                  type: string
+                slug:
+                  type: string
+                endpoint:
+                  type: string
+                num_parameters:
+                  type: string
+                vocab_size:
+                  type: string
+                context_size:
+                  type: string
+                input_cost:
+                  type: number
+                  format: float
+                output_cost:
+                  type: number
+                  format: float
+                tokens_per_minute:
+                  type: integer
+                requests_per_minute:
+                  type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LLM'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    delete:
+      summary: Delete LLM
+      description: Delete an LLM by its ID
+      operationId: delete-v1-llms-llmID
+      parameters:
+        - name: llmID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: No Content
+        '404':
+          description: Not Found
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+  '/v1/prompts/{promptID}':
+    get:
+      summary: Get Prompt Template
+      description: Get a prompt template by its ID
+      operationId: get-v1-prompts-promptID
+      parameters:
+        - name: promptID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptTemplate'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    put:
+      summary: Update Prompt Template
+      description: Update a prompt template by its ID
+      operationId: put-v1-prompts-promptID
+      parameters:
+        - name: promptID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                name:
+                  type: string
+                messages:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/MessageTemplate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptTemplate'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    delete:
+      summary: Delete Prompt Template
+      description: Delete a prompt template by its ID
+      operationId: delete-v1-prompts-promptID
+      parameters:
+        - name: promptID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: No Content
+        '404':
+          description: Not Found
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+  '/v1/tasks/{taskID}/metrics':
+    get:
+      summary: List Metrics
+      description: List metrics in a task
+      operationId: get-v1-tasks-taskID-metrics
+      parameters:
+        - name: page_size
+          in: query
+          description: page size for pagination
+          schema:
+            type: integer
+        - name: next_page_token
+          in: query
+          description: next page token for pagination
+          schema:
+            type: string
+        - name: taskID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page:
+                    $ref: '#/components/schemas/PageInfo'
+                  metrics:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Metric'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    post:
+      summary: Create Metric
+      description: Create a new metric in a task
+      operationId: post-v1-tasks-taskID-metrics
+      parameters:
+        - name: taskID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                type:
+                  type: string
+              required:
+                - name
+                - description
+                - type
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Metric'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+  '/v1/metrics/{metricID}':
+    get:
+      summary: Get Metric
+      description: Get a metric by its ID
+      operationId: get-v1-metrics-metricID
+      parameters:
+        - name: metricID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Metric'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    put:
+      summary: Update Metric
+      description: Update a metric by its ID
+      operationId: put-v1-metrics-metricID
+      parameters:
+        - name: metricID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                type:
+                  type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Metric'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+    delete:
+      summary: Delete Metric
+      description: Delete a metric by its ID
+      operationId: delete-v1-metrics-metricID
+      parameters:
+        - name: metricID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: No Content
+        '404':
+          description: Not Found
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+  '/v1/experiments/{experimentID}/generations':
+    get:
+      summary: List Generations
+      description: List generations created by an experiment
+      operationId: get-v1-experiments-experimentID-generations
+      parameters:
+        - name: page_size
+          in: query
+          description: page size for pagination
+          schema:
+            type: integer
+        - name: next_page_token
+          in: query
+          description: next page token for pagination
+          schema:
+            type: string
+        - name: experimentID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page:
+                    $ref: '#/components/schemas/PageInfo'
+                  generations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Generation'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
+  '/v1/generations/{generationID}':
+    get:
+      summary: Get Generation
+      description: Get a generation by its ID
+      operationId: get-v1-generations-generationID
+      parameters:
+        - name: generationID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Generation'
+        '404':
+          description: Not Found
+        '500':
+          description: Internal Server Error
+      servers:
+        - url: 'http://localhost:8000'
 components:
   schemas:
     Agent:
@@ -109,3 +1346,238 @@ components:
           type: string
         next_page_token:
           type: string
+    Task:
+      type: object
+      title: Task
+      description: 'Tasks are standard units of work that are performed by LLMs (e.g. summarization, translation, etc.).'
+      properties:
+        id:
+          type: string
+          readOnly: true
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+        - name
+        - description
+    TestCase:
+      type: object
+      title: TestCase
+      description: A TestCase represents a set of inputs to a Task and optionally the desired output.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        input_context:
+          type: string
+        expected_output:
+          type: string
+        output_type:
+          type: string
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+        - input_context
+    Metric:
+      type: object
+      title: Metric
+      description: Metrics are measurements used to compare results between experiments. Metrics can be user-defined or supplied by the Endeavor platform.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+        - name
+        - description
+        - type
+    Experiment:
+      type: object
+      title: Experiment
+      description: 'An experiment is a single configuration used to test if a task can be automated. It is associated with a specific prompt, LLM, and LLM parameters.'
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+        llm_id:
+          type: string
+        prompt_template_id:
+          type: string
+        model_params:
+          type: object
+        num_active:
+          type: integer
+          readOnly: true
+        num_completed:
+          type: integer
+          readOnly: true
+        num_failed:
+          type: integer
+          readOnly: true
+        num_results:
+          type: integer
+          readOnly: true
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+        - name
+        - llm_id
+        - prompt_template_id
+    LLM:
+      type: object
+      title: LLM
+      description: 'LLMs are used to automate tasks, usually hosted by an external provider.'
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        provider:
+          type: string
+        author:
+          type: string
+        date_published:
+          type: string
+          format: date-time
+        license_terms:
+          type: string
+        slug:
+          type: string
+        endpoint:
+          type: string
+        num_parameters:
+          type: string
+        vocab_size:
+          type: string
+        context_size:
+          type: string
+        input_cost:
+          type: number
+          format: float
+        output_cost:
+          type: number
+          format: float
+        tokens_per_minute:
+          type: integer
+        requests_per_minute:
+          type: integer
+        created:
+          type: string
+          format: date-time
+        modified:
+          type: string
+          format: date-time
+      required:
+        - slug
+    PromptTemplate:
+      type: object
+      title: PromptTemplate
+      description: A prompt template is a string template for an LLM prompt. Prompt templates can be rendered into the actual prompts given a test case.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageTemplate'
+      required:
+        - name
+    MessageTemplate:
+      type: object
+      title: MessageTemplate
+      description: A message template represents a single templated message in a conversation-style LLM prompt. This makes it possible to use different templates for the system prompt and the user prompt.
+      properties:
+        content:
+          type: string
+        type:
+          type: string
+        role:
+          type: string
+      required:
+        - content
+        - type
+    Generation:
+      type: object
+      title: Generation
+      description: A Generation is a single inference or result produced by an LLM.
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        llm:
+          $ref: '#/components/schemas/LLM'
+        model_params:
+          type: object
+        rendered_prompt:
+          type: string
+        output:
+          type: object
+        error:
+          type: string
+        input_tokens:
+          type: integer
+        output_tokens:
+          type: integer
+        total_tokens:
+          type: integer
+        inference_start:
+          type: string
+          format: date-time
+        latency:
+          type: string
+          format: duration
+        api_cost:
+          type: number
+          format: float
+        energy_cost:
+          type: number
+          format: float
+        created:
+          type: string
+          format: date-time
+        modified:
+          type: string
+          format: date-time

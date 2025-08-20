@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/store/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/templates"
 	"go.rtnl.ai/ulid"
@@ -79,8 +79,8 @@ type PromptTemplate struct {
 	ID       ulid.ULID          `json:"id,omitempty"`
 	Name     string             `json:"name"`
 	Messages []*MessageTemplate `json:"messages"`
-	Created  time.Time          `json:"created,omitempty"`
-	Modified time.Time          `json:"modified,omitempty"`
+	Created  time.Time          `json:"created"`
+	Modified time.Time          `json:"modified"`
 }
 
 type PromptTemplateList struct {
@@ -93,12 +93,9 @@ type PromptTemplateListQuery struct {
 }
 
 type MessageTemplate struct {
-	ID       ulid.ULID `json:"id,omitempty"`
-	Role     string    `json:"role"`
-	Content  string    `json:"content"`
-	Type     string    `json:"type"`
-	Created  time.Time `json:"created,omitempty"`
-	Modified time.Time `json:"modified,omitempty"`
+	Role    string `json:"role"`
+	Content string `json:"content"`
+	Type    string `json:"type"`
 }
 
 func NewPromptTemplate(t *models.PromptTemplate) (prompt *PromptTemplate, err error) {

@@ -117,7 +117,7 @@ func TestParseOptions(t *testing.T) {
 		}
 
 		req := &api.ChatCompletionRequest{}
-		err := req.ParseOptions(options)
+		err := req.ParseParams(options)
 		require.NoError(t, err, "could not parse options")
 		require.Equal(t, expectedParams, req.ModelParams, "parsed options do not match expected")
 	})
@@ -134,7 +134,7 @@ func TestParseOptions(t *testing.T) {
 		}
 
 		req := &api.ChatCompletionRequest{}
-		err := req.ParseOptions(options)
+		err := req.ParseParams(options)
 		require.NoError(t, err, "could not parse options with zero values")
 		require.Equal(t, expectedParams, req.ModelParams, "parsed options with zero values do not match expected")
 	})
@@ -146,7 +146,7 @@ func TestParseOptions(t *testing.T) {
 		}
 
 		req := &api.ChatCompletionRequest{}
-		err := req.ParseOptions(options)
+		err := req.ParseParams(options)
 		require.NoError(t, err, "expected no error for unsupported option")
 		require.Empty(t, req.ModelParams, "expected ModelParams to be empty for unsupported options")
 	})

@@ -23,24 +23,24 @@ func (t *Transaction) Close() error {
 	return nil
 }
 
-func (t *Transaction) CreateModel(ctx context.Context, model *models.LLM) error {
-	return t.s.CreateModel(ctx, model)
+func (t *Transaction) CreateLLM(ctx context.Context, model *models.LLM) error {
+	return t.s.CreateLLM(ctx, model)
 }
 
-func (t *Transaction) GetModel(ctx context.Context, id ulid.ULID) (*models.LLM, error) {
-	return t.s.GetModel(ctx, id)
+func (t *Transaction) GetLLM(ctx context.Context, id ulid.ULID) (*models.LLM, error) {
+	return t.s.GetLLM(ctx, id)
 }
 
-func (t *Transaction) ListModels(ctx context.Context, page *models.ULIDCursor) (*models.ModelPage, error) {
-	return t.s.ListModels(ctx, page)
+func (t *Transaction) ListLLMs(ctx context.Context, page *models.ULIDCursor) (*models.LLMPage, error) {
+	return t.s.ListLLMs(ctx, page)
 }
 
-func (t *Transaction) UpdateModel(ctx context.Context, model *models.LLM) error {
-	return t.s.UpdateModel(ctx, model)
+func (t *Transaction) UpdateLLM(ctx context.Context, model *models.LLM) error {
+	return t.s.UpdateLLM(ctx, model)
 }
 
-func (t *Transaction) DeleteModel(ctx context.Context, id ulid.ULID) error {
-	return t.s.DeleteModel(ctx, id)
+func (t *Transaction) DeleteLLM(ctx context.Context, id ulid.ULID) error {
+	return t.s.DeleteLLM(ctx, id)
 }
 
 func (t *Transaction) CreateDocument(ctx context.Context, doc *models.Document) error {

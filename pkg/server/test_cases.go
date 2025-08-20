@@ -6,7 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	dberr "go.rtnl.ai/endeavor/pkg/store/errors"
+	dberr "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -196,6 +196,7 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 		id       ulid.ULID
 		in       *api.TestCase
 		testCase *models.TestCase
+		existing *models.TestCase
 		out      *api.TestCase
 	)
 
@@ -242,6 +243,18 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 	}
 	defer tx.Rollback()
 
+	// Ensure the test case exists before updating
+	if existing, err = tx.GetTestCase(c.Request.Context(), testCase.ID); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("test case not found"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve test case for update"))
+		return
+	}
+	testCase.TaskID = existing.TaskID
+
 	// Update the test case in the store
 	if err = tx.UpdateTestCase(c.Request.Context(), testCase); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
@@ -255,6 +268,11 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 	}
 
 	if err = s.createTaskRun(c.Request.Context(), tx, testCase.TaskID); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("task not found"))
+			return
+		}
+
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create run for test case"))
 		return
@@ -304,5 +322,5 @@ func (s *Server) DeleteTestCase(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, api.Reply{Success: true})
+	c.JSON(http.StatusNoContent, nil)
 }

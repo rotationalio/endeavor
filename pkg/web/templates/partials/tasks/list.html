@@ -1,8 +1,5 @@
 {{ with .TaskList }}
 <section class="mb-3">
-  <a href="/tasks/new" class="btn btn-primary float-end mt-n1">
-  <i class="fas fa-plus"></i> New Tasks
-</a>
   <h2 class="h3 mb-3">Tasks</h2>
   <div class="row">
     {{ range .Tasks }}
@@ -21,10 +18,10 @@
                   <i class="align-middle far fa-fw fa-eye"></i>
                   <span class="align-middle">View</span>
                 </a>
-                <a class="dropdown-item" hx-delete="">
+                <button class="dropdown-item" hx-delete="/v1/tasks/{{ .ID }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
                   <i class="align-middle far fa-fw fa-trash-alt"></i>
                   <span class="align-middle">Delete</span>
-                </a>
+                </button>
               </div>
             </div>
           </div>

@@ -1,4 +1,5 @@
-{{ with .TaskDetail }} {{ $taskID := .ID }}
+{{ with .TaskDetail }} 
+{{ $taskID := .ID }}
 <section>
   <div class="card mb-4">
     <div class="card-header">
@@ -15,7 +16,7 @@
             <button
               class="dropdown-item"
               type="button"
-              hx-delete="/v1/tasks/{{ .ID }}"
+              hx-delete="/v1/tasks/{{ $taskID }}"
             >
               <i class="align-middle far fa-fw fa-trash-alt"></i>
               <span class="align-middle">Delete</span>

@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"time"
 
@@ -10,9 +9,8 @@ import (
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	utilerr "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
-	dberr "go.rtnl.ai/endeavor/pkg/store/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -77,9 +75,6 @@ func (s *Server) createTaskRun(ctx context.Context, tx txn.Txn, taskID ulid.ULID
 	// Retrieve the task to create the run for
 	var task *models.Task
 	if task, err = tx.GetTask(ctx, taskID); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
-			return ErrNotFound
-		}
 		return err
 	}
 
@@ -87,9 +82,6 @@ func (s *Server) createTaskRun(ctx context.Context, tx txn.Txn, taskID ulid.ULID
 	for _, experimentID := range task.ExperimentIDs {
 		var experiment *models.Experiment
 		if experiment, err = tx.GetExperiment(ctx, experimentID); err != nil {
-			if errors.Is(err, dberr.ErrNotFound) {
-				return ErrNotFound
-			}
 			return err
 		}
 
@@ -113,18 +105,19 @@ func (s *Server) createExperimentRun(ctx context.Context, tx txn.Txn, experiment
 
 	// Retrieve the model for the run
 	var llm *models.LLM
-	if llm, err = tx.GetModel(ctx, experiment.ModelID); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+	if llm, err = tx.GetLLM(ctx, experiment.LLMID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
 			return ErrNotFound
 		}
 		return err
 	}
 	llm.SetParameters(experiment.ModelParams)
+	llm.APIKey()
 
 	// Retrieve the prompt template for the run
 	var template *models.PromptTemplate
 	if template, err = tx.GetPromptTemplate(ctx, experiment.PromptTemplateID); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			return ErrNotFound
 		}
 		return err
@@ -201,7 +194,7 @@ func (s *Server) resolveReferences(ctx context.Context, testCase *models.TestCas
 		)
 		if doc, ok = documents[context.ID]; !ok {
 			if doc, err = tx.GetDocument(ctx, context.ID); err != nil {
-				if errors.Is(err, dberr.ErrNotFound) {
+				if errors.Is(err, errors.ErrNotFound) {
 					return ErrNotFound
 				}
 				return err
@@ -222,13 +215,13 @@ func (s *Server) runInference(runID ulid.ULID, llm *models.LLM, template *models
 	for _, tc := range testCases {
 		s.tasks.Queue(radish.TaskFunc(func(ctx context.Context) (err error) {
 			gen := &models.Generation{
-				ModelID:      llm.ID,
 				ExperimentID: template.ExperimentID,
 				RunID:        runID,
 				TestCaseID:   tc.ID,
 				Status:       enum.TaskStatusRunning,
 				ModelParams:  llm.GetParameters(),
 			}
+			gen.SetLLM(llm)
 
 			// Ensure there is a generation in the store
 			if err = s.store.CreateGeneration(ctx, gen); err != nil {
@@ -256,7 +249,7 @@ func (s *Server) runInference(runID ulid.ULID, llm *models.LLM, template *models
 			if err = s.doInference(ctx, gen); err != nil {
 				gen.Error = err.Error()
 				switch {
-				case utilerr.In(err, ai.ErrModelNotFound, ai.ErrBadRequest, ai.ErrUnauthorized, ai.ErrInsufficientBalance, ai.ErrNotSupported):
+				case errors.In(err, ai.ErrModelNotFound, ai.ErrBadRequest, ai.ErrUnauthorized, ai.ErrInsufficientBalance, ai.ErrNotSupported):
 					// These errors require manual intervention so they should not be
 					// retried automatically.
 					log.Error().Err(err).Str("generation_id", gen.ID.String()).
@@ -304,13 +297,13 @@ func (s *Server) constructContext(ctx context.Context, gen *models.Generation, t
 // Perform inference for a single model result and store the results on the model.
 func (s *Server) doInference(ctx context.Context, result *models.Generation) (err error) {
 	var llm *models.LLM
-	if llm, err = result.Model(); err != nil {
+	if llm, err = result.LLM(); err != nil {
 		return err
 	}
 
 	// Do the inference and capture usage information
 	var response *ai.ChatResponse
-	if response, err = s.inference.ChatComplete(ctx, llm.Slug, result.RenderedPrompt.Messages(), true, result.ModelParams); err != nil {
+	if response, err = s.inference.ChatComplete(ctx, llm.Slug, result.RenderedPrompt.Messages(), ai.ReturnUsage(), ai.WithModelParams(result.ModelParams), ai.WithAPIKey(llm.APIKey())); err != nil {
 		return err
 	}
 
@@ -370,7 +363,7 @@ func (s *Server) GetRun(c *gin.Context) {
 
 	// Fetch the run from the store
 	if run, err = s.store.GetRun(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("run not found"))
 			return
 		}
@@ -409,7 +402,7 @@ func (s *Server) DeleteRun(c *gin.Context) {
 
 	// Delete the run from the store
 	if err = s.store.DeleteRun(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("run not found"))
 			return
 		}

@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	dberr "go.rtnl.ai/endeavor/pkg/store/errors"
+	dberr "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -17,6 +17,7 @@ func (s *Server) ListMetrics(c *gin.Context) {
 		err    error
 		id     ulid.ULID
 		in     *api.MetricListQuery
+		out    *api.MetricList
 		page   *models.MetricPage
 		cursor *models.ULIDCursor
 	)
@@ -49,9 +50,16 @@ func (s *Server) ListMetrics(c *gin.Context) {
 		return
 	}
 
+	// Convert the metrics page to an API response
+	if out, err = api.NewMetricList(page); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process metric list request"))
+		return
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     api.NewMetricList(page.Metrics),
+		Data:     out,
 		HTMLName: "partials/metrics/list.html",
 	})
 }
@@ -88,8 +96,16 @@ func (s *Server) CreateMetric(c *gin.Context) {
 	var (
 		err    error
 		in     *api.Metric
+		taskID ulid.ULID
 		metric *models.Metric
 	)
+
+	// Parse the task ID from the URL parameters
+	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusNotFound, api.Error("task not found"))
+		return
+	}
 
 	// Bind the request body to the metric input
 	in = &api.Metric{}
@@ -112,6 +128,7 @@ func (s *Server) CreateMetric(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not convert metric data"))
 		return
 	}
+	metric.TaskID = taskID
 
 	if err = s.store.CreateMetric(c.Request.Context(), metric); err != nil {
 		c.Error(err)
@@ -192,5 +209,5 @@ func (s *Server) DeleteMetric(c *gin.Context) {
 		return
 	}
 
-	c.Status(http.StatusNoContent)
+	c.JSON(http.StatusNoContent, nil)
 }
