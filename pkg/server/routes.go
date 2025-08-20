@@ -85,7 +85,12 @@ func (s *Server) setupRoutes() (err error) {
 	// Web UI routes (authenticated)
 	ui := s.router.Group("", authenticate)
 	{
-		ui.GET("/", s.Homepage)
+		ui.GET("/", s.Dashboard)
+		ui.GET("/registry", s.LLMRegistryPage)
+		ui.GET("/team", s.TeamPage)
+		ui.GET("/settings", s.WorkspaceSettingsPage)
+		ui.GET("/governance", s.GovernancePage)
+		ui.GET("/activity", s.ActivityPage)
 
 		profile := ui.Group("/profile")
 		{
@@ -120,6 +125,10 @@ func (s *Server) setupRoutes() (err error) {
 			// tasks.GET("/new", s.TaskCreatePage)
 			tasks.GET("/:id", s.TasksDetailPage)
 		}
+
+		ui.GET("/test-cases", s.TestCasesPage)
+		ui.GET("/workflows", s.WorkflowsPage)
+		ui.GET("/environments", s.EnvironmentsPage)
 
 		// Add documentation routes
 		docs.Routes(ui.Group("/docs"))
