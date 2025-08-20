@@ -1,18 +1,19 @@
 {{ template "base" . }}
-{{ define "title" }}Page Not Found{{ end }}
+{{ define "title" }}Error Occurred{{ end }}
 {{ define "container" -}}
-<div class="container mt-5">
+<div class="auth-full-page d-flex">
+  <div class="auth-form p-3">
     <div class="text-center">
         <h1 class="display-1 fw-bold">
-            {{ block "status" . }}404{{ end }}
+            {{ block "status" . }}XXX{{ end }}
         </h1>
 
         <p class="h2">
-            {{ block "heading" . }}There's no page here 🙈{{ end }}
+            {{ block "heading" . }}{{ end }}
         </p>
 
         <p class="lead fw-normal mt-3 mb-4">
-            {{ block "subheading" . }}Looks like you ended up here by accident?{{ end }}
+            {{ block "subheading" . }}{{ end }}
         </p>
 
         {{ block "action" . }}
@@ -21,5 +22,6 @@
         </a>
         {{ end }}
     </div>
+  </div>
 </div>
 {{- end }}
