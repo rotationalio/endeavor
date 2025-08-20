@@ -1,0 +1,125 @@
+{{ define "gen_test_cases"}}
+<div class="mb-4">
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-body">
+          <div class="">
+            <div class="d-flex align-items-center justify-content-between">
+              <div>
+                <p class="mb-1">Essay Summarization</p>
+                <h4>Test Case 1</h4>
+              </div>
+              <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#input-context">Expand</button>
+            </div>
+            <div class="collapse mt-3" id="input-context">
+              <p>
+                Title: The Rise, Influence, and Ethical Dilemmas of Artificial Intelligence in Modern Society
+
+                In the early decades of the 21st century, artificial intelligence (AI) evolved from a niche research
+                field into one of the most transformative forces in global society. While the roots of AI can be traced
+                back to mid-20th-century computer science pioneers such as Alan Turing and John McCarthy, its modern
+                incarnation has been driven by the convergence of massive datasets, increased computational power, and
+                breakthroughs in machine learning algorithms. AI is no longer a speculative technology confined to
+                science fiction; it is embedded in our everyday lives, from voice assistants to fraud detection systems,
+                from predictive text to medical diagnostics.
+
+                The initial wave of AI adoption was largely invisible to the public. Search engines began using machine
+                learning to refine search results. Banks deployed AI to monitor transactions for suspicious patterns.
+                Streaming services recommended movies and music with uncanny accuracy. These early uses generated
+                relatively little controversy because they enhanced convenience without radically disrupting the status
+                quo. However, as AI systems grew more capable, their influence began to reshape economies, industries,
+                and even political discourse.
+
+                The economic effects of AI are profound. In manufacturing, robotics guided by AI vision systems have
+                increased efficiency and reduced workplace accidents. In logistics, algorithms optimize delivery routes
+                in real-time, saving fuel and reducing carbon emissions. But automation also carries the risk of job
+                displacement, particularly in sectors such as transportation, retail, and customer service. Some
+                analysts predict that AI will eliminate millions of jobs over the next two decades, while others argue
+                that it will create new roles requiring higher-order cognitive skills, creativity, and human
+                empathy—capabilities that machines still struggle to replicate.
+
+                Healthcare is another domain undergoing rapid transformation. AI systems can now analyze radiological
+                scans to detect early signs of diseases such as cancer, often with greater accuracy than human
+                specialists. Predictive models forecast disease outbreaks and identify at-risk populations, enabling
+                preventative measures before crises escalate. Yet these advances raise questions about patient privacy,
+                data ownership, and the risk of algorithmic bias. A medical AI trained predominantly on data from one
+                demographic may perform poorly on others, potentially exacerbating health inequalities.
+
+                Perhaps the most contentious arena for AI lies in its societal and political implications. Social media
+                platforms employ algorithms to personalize content feeds, a design choice intended to keep users
+                engaged. While this has increased convenience and user satisfaction, it has also contributed to the
+                spread of misinformation, the formation of echo chambers, and the polarization of political discourse.
+                The same tools that recommend songs or products can just as easily amplify extremist ideologies or
+                propagate falsehoods at unprecedented speed.
+
+                The ethical dilemmas of AI extend beyond media and politics. Facial recognition technology, powered by
+                deep learning, is increasingly used by law enforcement agencies. Proponents argue it enhances public
+                safety by identifying suspects quickly. Critics counter that such systems can misidentify individuals,
+                particularly those from minority communities, leading to wrongful arrests and reinforcing systemic
+                biases. Moreover, the mass deployment of surveillance technology raises fears of eroding civil
+                liberties, creating a society where individuals are constantly monitored.
+
+                Regulatory responses to AI vary widely across the globe. The European Union has taken a precautionary
+                approach, proposing strict regulations that classify AI systems based on their risk levels and impose
+                transparency requirements. In contrast, some countries prioritize rapid innovation over stringent
+                oversight, fearing that overregulation could stifle economic competitiveness. The challenge for
+                policymakers is to strike a balance between fostering technological progress and safeguarding public
+                welfare.
+
+                One proposed solution is the adoption of "ethical AI" principles—guidelines that ensure AI systems are
+                transparent, accountable, and aligned with human values. This includes explainable AI, where algorithms
+                are designed to make their decision-making processes understandable to humans, and bias mitigation
+                techniques that ensure fairness across demographic groups. Industry leaders, academic researchers, and
+                civil society organizations have all contributed to frameworks for ethical AI, though the implementation
+                remains inconsistent.
+
+                Looking to the future, AI's trajectory is both promising and uncertain. Advances in general AI—the
+                ability for machines to perform a wide range of intellectual tasks—could unlock innovations in science,
+                climate modeling, and education. However, these same capabilities could also be weaponized or misused in
+                ways that are difficult to predict. The dual-use nature of AI means that its benefits and risks are
+                intertwined, requiring ongoing vigilance and adaptive governance.
+
+                Ultimately, the story of AI is a microcosm of technological progress itself: a blend of human ingenuity,
+                unforeseen consequences, and ethical challenges. Whether AI becomes a tool for global prosperity or a
+                catalyst for inequality and instability depends not only on the engineers and scientists who build it,
+                but also on the societies that choose how to wield it.
+              </p>
+
+              <hr>
+              <div>
+                <h5>template-1</h5>
+                <p>
+                  You are tasked with summarizing a long, complex essay into a concise summary. 
+                  Focus on capturing the main points, key examples, and overall tone while 
+                  removing unnecessary detail. Preserve critical context such as ethical concerns, 
+                  social impact, and future implications.
+                  
+                  Essay:
+                  """
+                  [PASTE LONG ESSAY HERE]
+                  """
+                  
+                  Your task: Write a clear, accurate, and concise summary in no more than 200 words.
+                </p>
+                <div class="d-flex align-items-center justify-content-between">
+                  <div class="d-flex align-items-center gap-1">
+                    <i class="align-middle fas fa-fw fa-brain" data-bs-toggle="tooltip" data-bs-placement="top"
+                      title="LLM"></i>
+                    <span>gpt-4.1</span>
+                  </div>
+                  <div class="d-flex align-items-center gap-1">
+                    <i class="align-middle fas fa-fw fa-thermometer-half" data-bs-toggle="tooltip"
+                      data-bs-placement="top" title="Temperature"></i>
+                    <span>0.5</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}

@@ -14,8 +14,9 @@
     <div class="card-body">
       <div class="d-flex align-items-center gap-2">
         <h1>test-experiment</h1>
-        <span class="badge badge-subtle-info" data-bs-toggle="tooltip" data-bs-placement="top" title="Status">IN
-          PROGRESS</span>
+        <span class="badge badge-subtle-info" data-bs-toggle="tooltip" data-bs-placement="top" title="Status">
+          IN PROGRESS
+        </span>
       </div>
       <!-- Stat Cards Row -->
       <div class="d-flex flex-row align-items-center justify-content-between mb-3">
@@ -25,7 +26,7 @@
             <div class="card-body py-4">
               <div class="d-flex align-items-start">
                 <div class="flex-grow-1">
-                  <h3 class="mb-2">$ 24.300</h3>
+                  <h3 class="mb-2">$ 24.30</h3>
                   <p class="mb-2">Estimated Cost</p>
                 </div>
                 <div class="d-inline-block ms-3">
@@ -92,8 +93,32 @@
 <section>
   <div class="card">
     <div class="card-body">
+      <h3 class="card-title mb-4">GENERATIONS</h3>
+      <div class="float-end">
+        <a href="/experiments/detail/generations" class="btn btn-primary">
+          <i class="align-middle fas fa-fw fa-eye"></i>
+          <span class="align-middle">Review</span>
+        </a>
+      </div>
+      <div class="d-flex align-items-center gap-1 mb-3">
+        <span>01K2311F2JZJTCFJ9JFC9V58HF</span>
+        <span class="badge badge-subtle-info" data-bs-toggle="tooltip" data-bs-placement="top" title="Status">
+          IN PROGRESS
+        </span>
+      </div>
+      <div class="d-flex align-items-center gap-1">
+        <i class="align-middle fas fa-fw fa-brain"></i>
+        <span>gpt-4.1</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="card">
+    <div class="card-body">
       <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="card-title">Reviewers</h2>
+        <h2 class="card-title">REVIEWERS</h2>
         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addReviewerModal">
           <i class="fa-solid fa-plus"></i> Add Reviewer
         </button>
@@ -142,17 +167,22 @@
 <section>
   <div class="card">
     <div class="card-header">
-      <h3 class="card-title">Comments</h3>
+      <h3 class="card-title">COMMENTS</h3>
     </div>
     <div class="card-body">
       <div class="d-flex align-items-start gap-2">
         <img src="https://ui-avatars.com/api/?background=0D8ABC&color=fff&name=Sylvia+Fowles" class="img-fluid rounded-circle me-1" alt="" width="32"
           height="32" />
         <div class="flex-grow-1">
-          <p class="mb-2 fw-semibold">Sylvia Fowles</p>
-          <p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Ratione, blanditiis. Error veniam commodi
+          <div class="d-flex justify-content-between">
+            <p class="mb-2 fw-semibold">Sylvia Fowles</p>
+            <p class="mb-2 text-muted">2 hours ago</p>
+          </div>
+          <p class="mb-0">
+            Lorem ipsum dolor sit amet consectetur adipisicing elit. Ratione, blanditiis. Error veniam commodi
             distinctio quae repellat totam aliquid doloribus facere nihil! Est repudiandae dolore repellendus, aut
-            repellat saepe omnis harum.</p>
+            repellat saepe omnis harum.
+          </p>
         </div>
       </div>
     </div>
@@ -212,13 +242,13 @@
             },
             stacked: false,
             ticks: {
-              stepSize: 20
+              display: false
             }
           }],
           xAxes: [{
             stacked: false,
             gridLines: {
-              color: "transparent"
+              display: false
             }
           }]
         }
