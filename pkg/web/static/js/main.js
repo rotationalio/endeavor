@@ -26,8 +26,17 @@ document.body.addEventListener('htmx:responseError', (e) => {
       window.location.href = '/not-allowed';
       break;
     default:
-      const error = JSON.parse(e.detail.xhr.responseText);
-      notyf.error("Error: " + (error?.error || 'An unknown error occurred'));
+      try {
+        const error = JSON.parse(e.detail.xhr.responseText);
+        if (error?.error) {
+          notyf.error("Error: " + error.error);
+        } else {
+          notyf.error("An unknown error occurred");
+        }
+      } catch (err) {
+        console.error("Failed to parse error response:", err);
+        notyf.error("An unknown error occurred");
+      }
   }
 });
 
