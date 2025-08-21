@@ -15,11 +15,21 @@ const notyf = new Notyf({
   ripple: false,
 });
 
-// Listen for error responses and display the response text in a toast notification.
+// Ensure that all 500 errors redirect to the error page; otherwise display a toast
+// notification with the error message.
 document.body.addEventListener('htmx:responseError', (e) => {
-  const error = JSON.parse(e.detail.xhr.responseText);
-  notyf.error(error?.error)
-})
+  switch (e.detail.xhr.status) {
+    case 500:
+      window.location.href = '/error';
+      break;
+    case 501:
+      window.location.href = '/not-allowed';
+      break;
+    default:
+      const error = JSON.parse(e.detail.xhr.responseText);
+      notyf.error("Error: " + error?.error || 'An unknown error occurred');
+  }
+});
 
 // Listen for a successful post, put, or delete request and display a toast notification.
 document.body.addEventListener('htmx:afterRequest', (e) => {
