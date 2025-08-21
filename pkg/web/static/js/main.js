@@ -1,5 +1,12 @@
-document.body.addEventListener("htmx:configRequest", (e) => {
-  e.detail.headers["Accept"] = "text/html";
+document.body.addEventListener('htmx:configRequest', (e) => {
+  // Ensure the accept type for all HTMX requests is HTML partials.
+  e.detail.headers['Accept'] = 'text/html'
+
+  // Ensure that any CSRF token is included in HTMX requests.
+  const csrfToken = getCookie('csrf_token');
+  if (csrfToken) {
+    e.detail.headers['X-CSRF-Token'] = csrfToken;
+  }
 });
 
 // Initialize and set Notyf config to display toast notifications.
@@ -8,11 +15,30 @@ const notyf = new Notyf({
   ripple: false,
 });
 
-// Listen for error responses and display the response text in a toast notification.
+// Ensure that all 500 errors redirect to the error page; otherwise display a toast
+// notification with the error message.
 document.body.addEventListener('htmx:responseError', (e) => {
-  const error = JSON.parse(e.detail.xhr.responseText);
-  notyf.error(error?.error)
-})
+  switch (e.detail.xhr.status) {
+    case 500:
+      window.location.href = '/error';
+      break;
+    case 501:
+      window.location.href = '/not-allowed';
+      break;
+    default:
+      try {
+        const error = JSON.parse(e.detail.xhr.responseText);
+        if (error?.error) {
+          notyf.error("Error: " + error.error);
+        } else {
+          notyf.error("An unknown error occurred");
+        }
+      } catch (err) {
+        console.error("Failed to parse error response:", err);
+        notyf.error("An unknown error occurred");
+      }
+  }
+});
 
 // Listen for a successful post, put, or delete request and display a toast notification.
 document.body.addEventListener('htmx:afterRequest', (e) => {
@@ -170,4 +196,24 @@ export function initializeRepeater() {
       });
     },
   });
+}
+
+export function getCookie(name) {
+  const nameEQ = name + "=";
+  const cookies = document.cookie.split(';');
+
+  for (let cookie of cookies) {
+    // Remove leading whitespace
+    while (cookie.charAt(0) === ' ') {
+      cookie = cookie.substring(1);
+    }
+
+    // If cookie starts with the desired name, return its value, less the name part
+    if (cookie.indexOf(nameEQ) === 0) {
+      return cookie.substring(nameEQ.length, cookie.length);
+    }
+  }
+
+  // Cookie not found
+  return null;
 }

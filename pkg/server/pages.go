@@ -3,6 +3,7 @@ package server
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -14,7 +15,16 @@ import (
 //===========================================================================
 
 func (s *Server) LoginPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "auth/login.html", scene.New(c))
+	prepareURL := s.conf.Auth.PrepareLoginURL()
+	if next := c.Query("next"); next != "" {
+		params := url.Values{}
+		params.Set("next", next)
+		prepareURL.RawQuery = params.Encode()
+	}
+
+	ctx := scene.New(c)
+	ctx["PrepareLoginURL"] = prepareURL.String()
+	c.HTML(http.StatusOK, "auth/login/login.html", ctx)
 }
 
 //===========================================================================

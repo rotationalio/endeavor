@@ -3,7 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="description" content="Configure, evaluate, and extend LLMs for business workflows with rigor and speed.">
+	<meta name="author" content="Rotational Labs">
+
+  <!-- HTMX Configuration -->
+  {{- block "htmxConfig" . }}
+  <meta
+    name="htmx-config"
+    content='{
+      "selfRequestsOnly": false,
+      "withCredentials": true,
+      "responseHandling":[
+        {"code":"204", "swap": false},
+        {"code":"[23]..", "swap": true},
+        {"code":"422", "swap": true},
+        {"code":"[45]..", "swap": false, "error":true},
+        {"code":"...", "swap": true}
+      ]
+    }'
+  />
+  {{- end }}
+
   <title>{{ block "title" . }}Endeavor{{ end }}</title>
 
   <!-- Favicon -->
