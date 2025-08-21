@@ -85,7 +85,20 @@ func (s *Server) setupRoutes() (err error) {
 	// Web UI routes (authenticated)
 	ui := s.router.Group("", authenticate)
 	{
-		ui.GET("/", s.Homepage)
+		ui.GET("/", s.Dashboard)
+		ui.GET("/registry", s.LLMRegistryPage)
+		ui.GET("/team", s.TeamPage)
+		ui.GET("/settings", s.WorkspaceSettingsPage)
+		ui.GET("/governance", s.GovernancePage)
+		ui.GET("/activity", s.ActivityPage)
+
+		profile := ui.Group("/profile")
+		{
+			profile.GET("/", s.ProfilePage)
+			profile.GET("/account", s.AccountPage)
+			profile.GET("/delete", s.DeleteAccount)
+		}
+
 		agents := ui.Group("/agents")
 		{
 			agents.GET("/", s.AgentsPage)
@@ -98,6 +111,7 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("", s.ExperimentsPage)
 			experiments.GET("/new", s.ExperimentsCreate)
 			experiments.GET("/:id", s.ExperimentsDetailPage)
+			experiments.GET("/:id/generations", s.ExperimentsGenerationsPage)
 		}
 
 		runs := ui.Group("/runs")
@@ -111,6 +125,10 @@ func (s *Server) setupRoutes() (err error) {
 			// tasks.GET("/new", s.TaskCreatePage)
 			tasks.GET("/:id", s.TasksDetailPage)
 		}
+
+		ui.GET("/test-cases", s.TestCasesPage)
+		ui.GET("/workflows", s.WorkflowsPage)
+		ui.GET("/environments", s.EnvironmentsPage)
 
 		// Add documentation routes
 		docs.Routes(ui.Group("/docs"))
