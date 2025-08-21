@@ -16,7 +16,7 @@ type TaskTemplate struct {
 	Name            string         `json:"name"`
 	Description     string         `json:"description"`
 	Type            enum.TaskType  `json:"type"`
-	Messages        PromptTemplate `json:"messages"`
+	Prompts         Prompts        `json:"prompts"`
 	Metrics         []*Metric      `json:"metrics"`
 	ModelParameters map[string]any `json:"model_parameters,omitempty"`
 	Created         time.Time      `json:"created,omitempty"`
@@ -43,7 +43,7 @@ func NewTaskTemplate(t *models.TaskTemplate) (task *TaskTemplate, err error) {
 		Modified:        t.Modified,
 	}
 
-	if task.Messages, err = NewPromptTemplate(t.Messages); err != nil {
+	if task.Prompts, err = NewPrompts(t.Prompts); err != nil {
 		return nil, err
 	}
 
@@ -77,36 +77,38 @@ func NewTaskTemplateList(page *models.TaskTemplatePage) (out *TaskTemplateList, 
 	return out, nil
 }
 
-type PromptTemplate []*MessageTemplate
+type Prompts []*Prompt
 
-type MessageTemplate struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
-	Type    string `json:"type"`
+type Prompt struct {
+	Index    uint   `json:"index"`
+	Role     string `json:"role"`
+	Template string `json:"template"`
+	Renderer string `json:"renderer"`
 }
 
-func NewPromptTemplate(t models.PromptTemplate) (prompt PromptTemplate, err error) {
-	if t == nil {
+func NewPrompts(p models.Prompts) (prompts Prompts, err error) {
+	if p == nil {
 		return nil, nil
 	}
 
-	prompt = make(PromptTemplate, 0, len(t))
-	for _, m := range t {
-		prompt = append(prompt, NewMessageTemplate(m))
+	prompts = make(Prompts, 0, len(p))
+	for _, m := range p {
+		prompts = append(prompts, NewPrompt(m))
 	}
 
-	return prompt, nil
+	return prompts, nil
 }
 
-func NewMessageTemplate(m *models.MessageTemplate) *MessageTemplate {
-	return &MessageTemplate{
-		Role:    m.Role.String(),
-		Content: m.Content,
-		Type:    m.Type.String(),
+func NewPrompt(m *models.Prompt) *Prompt {
+	return &Prompt{
+		Index:    m.Index,
+		Role:     m.Role.String(),
+		Template: m.Template,
+		Renderer: m.Renderer.String(),
 	}
 }
 
-func (m *MessageTemplate) Validate(create bool) (err error) {
+func (m *Prompt) Validate(create bool) (err error) {
 	if m.Role == "" {
 		err = ValidationError(err, MissingField("role"))
 	}
@@ -115,55 +117,60 @@ func (m *MessageTemplate) Validate(create bool) (err error) {
 		err = ValidationError(err, IncorrectField("role", verr.Error()))
 	}
 
-	if m.Content == "" {
-		err = ValidationError(err, MissingField("content"))
+	if m.Template == "" {
+		err = ValidationError(err, MissingField("template"))
 	}
 
-	if m.Type == "" {
-		err = ValidationError(err, MissingField("format"))
+	if m.Renderer == "" {
+		err = ValidationError(err, MissingField("renderer"))
 	}
 
-	if _, verr := enum.ParseTemplateFormat(m.Type); verr != nil {
-		err = ValidationError(err, IncorrectField("format", verr.Error()))
+	if _, verr := enum.ParseTemplateFormat(m.Renderer); verr != nil {
+		err = ValidationError(err, IncorrectField("renderer", verr.Error()))
 	}
 
 	return err
 }
 
-func (m *MessageTemplate) Model() (model *models.MessageTemplate, err error) {
-	if m == nil {
+func (p *Prompt) Model() (model *models.Prompt, err error) {
+	if p == nil {
 		return nil, nil
 	}
 
-	model = &models.MessageTemplate{
-		Content: m.Content,
+	model = &models.Prompt{
+		Index:    p.Index,
+		Template: p.Template,
 	}
 
-	if model.Role, err = enum.ParseRoleType(m.Role); err != nil {
+	if model.Role, err = enum.ParseRoleType(p.Role); err != nil {
 		return nil, ValidationError(err, IncorrectField("role", err.Error()))
 	}
 
-	if model.Type, err = enum.ParseTemplateFormat(m.Type); err != nil {
-		return nil, ValidationError(err, IncorrectField("format", err.Error()))
+	if model.Renderer, err = enum.ParseTemplateFormat(p.Renderer); err != nil {
+		return nil, ValidationError(err, IncorrectField("renderer", err.Error()))
 	}
 
 	return model, nil
 }
 
-func (m *MessageTemplate) Equals(other *models.MessageTemplate) bool {
+func (m *Prompt) Equals(other *models.Prompt) bool {
 	if m == nil || other == nil {
 		return m == nil && other == nil
+	}
+
+	if m.Index != other.Index {
+		return false
 	}
 
 	if m.Role != other.Role.String() {
 		return false
 	}
 
-	if m.Content != other.Content {
+	if m.Template != other.Template {
 		return false
 	}
 
-	if m.Type != other.Type.String() {
+	if m.Renderer != other.Renderer.String() {
 		return false
 	}
 
@@ -171,10 +178,10 @@ func (m *MessageTemplate) Equals(other *models.MessageTemplate) bool {
 }
 
 // Render the message template with the provided data.
-func (m *MessageTemplate) Render(data map[string]any) (s string, err error) {
+func (m *Prompt) Render(data map[string]any) (s string, err error) {
 	var templateFormat enum.TemplateFormat
-	if templateFormat, err = enum.ParseTemplateFormat(m.Type); err != nil {
-		return "", ValidationError(err, IncorrectField("format", err.Error()))
+	if templateFormat, err = enum.ParseTemplateFormat(m.Renderer); err != nil {
+		return "", ValidationError(err, IncorrectField("renderer", err.Error()))
 	}
 
 	var formatter templates.Formatter
@@ -190,19 +197,19 @@ func (m *MessageTemplate) Render(data map[string]any) (s string, err error) {
 	}
 
 	var content string
-	if content, err = formatter.Render(m.Content, data); err != nil {
-		return "", ValidationError(err, IncorrectField("content", err.Error()))
+	if content, err = formatter.Render(m.Template, data); err != nil {
+		return "", ValidationError(err, IncorrectField("template", err.Error()))
 	}
 
 	return fmt.Sprintf("<%s>%s</%s>", m.Role, content, m.Role), nil
 }
 
-func (p PromptTemplate) Model() (model models.PromptTemplate, err error) {
+func (p Prompts) Model() (model models.Prompts, err error) {
 	if p == nil {
 		return nil, nil
 	}
 
-	model = make(models.PromptTemplate, 0, len(p))
+	model = make(models.Prompts, 0, len(p))
 	for _, m := range p {
 		if m, verr := m.Model(); verr != nil {
 			return nil, verr
@@ -214,10 +221,10 @@ func (p PromptTemplate) Model() (model models.PromptTemplate, err error) {
 	return model, nil
 }
 
-func (p PromptTemplate) Validate(create bool) (err error) {
+func (p Prompts) Validate(create bool) (err error) {
 	for i, m := range p {
 		if verr := m.Validate(create); verr != nil {
-			err = ValidationError(err, IncorrectFieldAtIndex("prompt_template", i, verr.Error()))
+			err = ValidationError(err, IncorrectFieldAtIndex("prompts", i, verr.Error()))
 		}
 	}
 
@@ -226,7 +233,7 @@ func (p PromptTemplate) Validate(create bool) (err error) {
 
 // Return true if the prompt template is equal to a model from the database to support
 // update operations.
-func (p PromptTemplate) Equals(other models.PromptTemplate) bool {
+func (p Prompts) Equals(other models.Prompts) bool {
 	if p == nil || other == nil {
 		return p == nil && other == nil
 	}
@@ -244,7 +251,7 @@ func (p PromptTemplate) Equals(other models.PromptTemplate) bool {
 	return true
 }
 
-func (p PromptTemplate) Render(data map[string]any) (s string, err error) {
+func (p Prompts) Render(data map[string]any) (s string, err error) {
 	// Render each message with the provided variables
 	var sb strings.Builder
 	for _, msg := range p {
@@ -271,16 +278,16 @@ func (t *TaskTemplate) Model() (model *models.TaskTemplate, err error) {
 		ModelParameters: t.ModelParameters,
 	}
 
-	if len(t.Messages) > 0 {
-		model.Messages = make([]*models.MessageTemplate, 0, len(t.Messages))
-		for _, m := range t.Messages {
+	if len(t.Prompts) > 0 {
+		model.Prompts = make(models.Prompts, 0, len(t.Prompts))
+		for _, m := range t.Prompts {
 			if m == nil {
 				continue
 			}
 			if msgModel, verr := m.Model(); verr != nil {
 				return nil, verr
 			} else {
-				model.Messages = append(model.Messages, msgModel)
+				model.Prompts = append(model.Prompts, msgModel)
 			}
 		}
 	}
@@ -314,13 +321,13 @@ func (t *TaskTemplate) Validate(create bool) (err error) {
 		err = ValidationError(err, IncorrectField("type", verr.Error()))
 	}
 
-	if len(t.Messages) == 0 {
-		err = ValidationError(err, MissingField("messages"))
+	if len(t.Prompts) == 0 {
+		err = ValidationError(err, MissingField("prompts"))
 	}
 
-	for i, m := range t.Messages {
+	for i, m := range t.Prompts {
 		if verr := m.Validate(create); verr != nil {
-			err = ValidationError(err, IncorrectFieldAtIndex("messages", i, verr.Error()))
+			err = ValidationError(err, IncorrectFieldAtIndex("prompts", i, verr.Error()))
 		}
 	}
 

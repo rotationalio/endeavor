@@ -316,26 +316,6 @@ func (s *Store) DeleteMetric(ctx context.Context, id ulid.ULID) error {
 	return nil
 }
 
-func (s *Store) CreatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error {
-	return nil
-}
-
-func (s *Store) GetPromptTemplate(ctx context.Context, id ulid.ULID) (*models.PromptTemplate, error) {
-	return nil, nil
-}
-
-func (s *Store) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.PromptTemplatePage, error) {
-	return nil, nil
-}
-
-func (s *Store) UpdatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error {
-	return nil
-}
-
-func (s *Store) DeletePromptTemplate(ctx context.Context, id ulid.ULID) error {
-	return nil
-}
-
 func (s *Store) CreateGeneration(ctx context.Context, generation *models.Generation) error {
 	return nil
 }

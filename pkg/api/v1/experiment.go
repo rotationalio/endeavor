@@ -10,18 +10,18 @@ import (
 )
 
 type Experiment struct {
-	ID             ulid.ULID             `json:"id,omitempty"`
-	Name           string                `json:"name"`
-	Status         enum.ExperimentStatus `json:"status"`
-	LLMID          ulid.ULID             `json:"llm_id"`
-	PromptTemplate PromptTemplate        `json:"prompt_template,omitempty"`
-	ModelParams    map[string]any        `json:"model_params,omitempty"`
-	NumActive      int                   `json:"num_active,omitempty"`
-	NumCompleted   int                   `json:"num_completed,omitempty"`
-	NumFailed      int                   `json:"num_failed,omitempty"`
-	NumResults     int                   `json:"num_results,omitempty"`
-	Created        time.Time             `json:"created"`
-	Modified       time.Time             `json:"modified"`
+	ID           ulid.ULID             `json:"id,omitempty"`
+	Name         string                `json:"name"`
+	Status       enum.ExperimentStatus `json:"status"`
+	LLMID        ulid.ULID             `json:"llm_id"`
+	Prompts      Prompts               `json:"prompts,omitempty"`
+	ModelParams  map[string]any        `json:"model_params,omitempty"`
+	NumActive    int                   `json:"num_active,omitempty"`
+	NumCompleted int                   `json:"num_completed,omitempty"`
+	NumFailed    int                   `json:"num_failed,omitempty"`
+	NumResults   int                   `json:"num_results,omitempty"`
+	Created      time.Time             `json:"created"`
+	Modified     time.Time             `json:"modified"`
 }
 
 type ExperimentListQuery struct {
@@ -49,7 +49,7 @@ func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 		Modified:     e.Modified,
 	}
 
-	if experiment.PromptTemplate, err = NewPromptTemplate(e.PromptTemplate); err != nil {
+	if experiment.Prompts, err = NewPrompts(e.Prompts); err != nil {
 		return nil, err
 	}
 
@@ -76,7 +76,7 @@ func NewExperimentList(page *models.ExperimentPage) (out *ExperimentList, err er
 			Modified:    e.Modified,
 		}
 
-		if experiment.PromptTemplate, err = NewPromptTemplate(e.PromptTemplate); err != nil {
+		if experiment.Prompts, err = NewPrompts(e.Prompts); err != nil {
 			return nil, err
 		}
 
@@ -104,7 +104,7 @@ func (e *Experiment) Model() (model *models.Experiment, err error) {
 		Status:      e.Status,
 	}
 
-	if model.PromptTemplate, err = e.PromptTemplate.Model(); err != nil {
+	if model.Prompts, err = e.Prompts.Model(); err != nil {
 		return nil, err
 	}
 
@@ -125,11 +125,11 @@ func (e *Experiment) ValidateCreate() (err error) {
 		err = ValidationError(err, MissingField("name"))
 	}
 
-	if e.PromptTemplate == nil {
-		err = ValidationError(err, MissingField("prompt_template"))
+	if e.Prompts == nil {
+		err = ValidationError(err, MissingField("prompts"))
 	} else {
-		if verr := e.PromptTemplate.Validate(true); verr != nil {
-			err = ValidationError(err, IncorrectField("prompt_template", verr.Error()))
+		if verr := e.Prompts.Validate(true); verr != nil {
+			err = ValidationError(err, IncorrectField("prompts", verr.Error()))
 		}
 	}
 
@@ -139,8 +139,8 @@ func (e *Experiment) ValidateCreate() (err error) {
 			err = ValidationError(err, MissingField("llm_id"))
 		}
 
-		if e.PromptTemplate == nil {
-			err = ValidationError(err, MissingField("prompt_template"))
+		if e.Prompts == nil {
+			err = ValidationError(err, MissingField("prompts"))
 		}
 	}
 
@@ -158,8 +158,8 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 		return ValidationError(err, MissingField("llm_id"))
 	}
 
-	if e.PromptTemplate == nil {
-		return ValidationError(err, MissingField("prompt_template"))
+	if e.Prompts == nil {
+		return ValidationError(err, MissingField("prompts"))
 	}
 
 	// Only editable in draft mode
@@ -168,7 +168,7 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 			return ValidationError(err, IncorrectField("llm_id", "can only change llm_id in draft status"))
 		}
 
-		if !e.PromptTemplate.Equals(existing.PromptTemplate) {
+		if !e.Prompts.Equals(existing.Prompts) {
 			return ValidationError(err, IncorrectField("prompt_template", "can only change prompt_template in draft status"))
 		}
 
@@ -194,12 +194,12 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 		}
 	}
 
-	// Validate the prompt template
-	if err = e.PromptTemplate.Validate(false); err != nil {
-		return ValidationError(err, IncorrectField("prompt_template", "invalid prompt template"))
+	// Validate the prompts
+	if err = e.Prompts.Validate(false); err != nil {
+		return ValidationError(err, IncorrectField("prompts", "invalid prompt template"))
 	}
 
-	if existing.PromptTemplate, err = e.PromptTemplate.Model(); err != nil {
+	if existing.Prompts, err = e.Prompts.Model(); err != nil {
 		return err
 	}
 

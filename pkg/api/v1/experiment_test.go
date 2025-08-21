@@ -34,11 +34,11 @@ func TestExperimentUpdate(t *testing.T) {
 		existing := &models.Experiment{
 			Name:  "Existing Experiment",
 			LLMID: ulid.Make(),
-			PromptTemplate: models.PromptTemplate{
+			Prompts: models.Prompts{
 				{
-					Role:    enum.RoleTypeSystem,
-					Content: "You are a helpful assistant.",
-					Type:    enum.TemplateFormatGo,
+					Role:     enum.RoleTypeSystem,
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo,
 				},
 			},
 			ModelParams: map[string]any{"max_tokens": 1000},
@@ -48,11 +48,11 @@ func TestExperimentUpdate(t *testing.T) {
 		req := &api.Experiment{
 			Name:  "Updated Experiment",
 			LLMID: ulid.Make(),
-			PromptTemplate: api.PromptTemplate{
+			Prompts: api.Prompts{
 				{
-					Role:    enum.RoleTypeSystem.String(),
-					Content: "You are a very helpful assistant.",
-					Type:    enum.TemplateFormatGo.String(),
+					Role:     enum.RoleTypeSystem.String(),
+					Template: "You are a very helpful assistant.",
+					Renderer: enum.TemplateFormatGo.String(),
 				},
 			},
 			ModelParams: map[string]any{"max_tokens": 1500},
@@ -61,7 +61,7 @@ func TestExperimentUpdate(t *testing.T) {
 		require.NoError(t, req.Update(existing), "should validate experiment update without error")
 		require.Equal(t, "Updated Experiment", existing.Name, "should update the name")
 		require.Equal(t, req.LLMID, existing.LLMID, "should update the LLM ID")
-		require.Equal(t, req.PromptTemplate[0].Content, existing.PromptTemplate[0].Content, "should update the prompt template content")
+		require.Equal(t, req.Prompts[0].Template, existing.Prompts[0].Template, "should update the prompt template content")
 		require.Equal(t, models.ModelParameters{"max_tokens": 1500}, existing.ModelParams, "should update the model params")
 		require.Equal(t, enum.ExperimentStatusReady, existing.Status, "should update the status")
 	})
@@ -71,11 +71,11 @@ func TestExperimentUpdate(t *testing.T) {
 		existing := &models.Experiment{
 			Name:  "Existing Experiment",
 			LLMID: ulid.Make(),
-			PromptTemplate: models.PromptTemplate{
+			Prompts: models.Prompts{
 				{
-					Role:    enum.RoleTypeSystem,
-					Content: "You are a helpful assistant.",
-					Type:    enum.TemplateFormatGo,
+					Role:     enum.RoleTypeSystem,
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo,
 				},
 			},
 			Status: enum.ExperimentStatusReady,
@@ -83,11 +83,11 @@ func TestExperimentUpdate(t *testing.T) {
 		req := &api.Experiment{
 			Name:  "Updated Experiment",
 			LLMID: existing.LLMID,
-			PromptTemplate: api.PromptTemplate{
+			Prompts: api.Prompts{
 				{
-					Role:    enum.RoleTypeSystem.String(),
-					Content: "You are a helpful assistant.",
-					Type:    enum.TemplateFormatGo.String(),
+					Role:     enum.RoleTypeSystem.String(),
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo.String(),
 				},
 			},
 			Status: enum.ExperimentStatusReady,
@@ -101,11 +101,11 @@ func TestExperimentUpdate(t *testing.T) {
 		existing := &models.Experiment{
 			Name:  "Existing Experiment",
 			LLMID: ulid.Make(),
-			PromptTemplate: models.PromptTemplate{
+			Prompts: models.Prompts{
 				{
-					Role:    enum.RoleTypeSystem,
-					Content: "You are a helpful assistant.",
-					Type:    enum.TemplateFormatGo,
+					Role:     enum.RoleTypeSystem,
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo,
 				},
 			},
 			Status: enum.ExperimentStatusDraft,
@@ -113,11 +113,11 @@ func TestExperimentUpdate(t *testing.T) {
 		req := &api.Experiment{
 			Name:  "Updated Experiment",
 			LLMID: existing.LLMID,
-			PromptTemplate: api.PromptTemplate{
+			Prompts: api.Prompts{
 				{
-					Role:    enum.RoleTypeSystem.String(),
-					Content: "You are a helpful assistant.",
-					Type:    enum.TemplateFormatGo.String(),
+					Role:     enum.RoleTypeSystem.String(),
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo.String(),
 				},
 			},
 			Status: enum.ExperimentStatusReady,
@@ -176,11 +176,11 @@ func TestExperimentUpdate(t *testing.T) {
 		existing := &models.Experiment{
 			Name:  "Existing Experiment",
 			LLMID: ulid.Make(),
-			PromptTemplate: models.PromptTemplate{
+			Prompts: models.Prompts{
 				{
-					Role:    enum.RoleTypeSystem,
-					Content: "You are a helpful assistant.",
-					Type:    enum.TemplateFormatGo,
+					Role:     enum.RoleTypeSystem,
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo,
 				},
 			},
 			ModelParams: map[string]any{"max_tokens": 1000},
@@ -189,11 +189,11 @@ func TestExperimentUpdate(t *testing.T) {
 		req := &api.Experiment{
 			Name:  "Updated Experiment",
 			LLMID: ulid.Make(),
-			PromptTemplate: api.PromptTemplate{
+			Prompts: api.Prompts{
 				{
-					Role:    enum.RoleTypeSystem.String(),
-					Content: "You are a helpful assistant.",
-					Type:    enum.TemplateFormatGo.String(),
+					Role:     enum.RoleTypeSystem.String(),
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo.String(),
 				},
 			},
 			ModelParams: map[string]any{"max_tokens": 1000},
@@ -204,12 +204,12 @@ func TestExperimentUpdate(t *testing.T) {
 
 		// Can only change prompt template in draft mode
 		req.LLMID = existing.LLMID
-		req.PromptTemplate[0].Content = "You are a very helpful assistant."
+		req.Prompts[0].Template = "You are a very helpful assistant."
 		err = req.Update(existing)
 		require.Error(t, err, "should return an error for changing prompt template in non-draft status")
 
 		// Can only change model params in draft mode
-		req.PromptTemplate[0].Content = "You are a helpful assistant."
+		req.Prompts[0].Template = "You are a helpful assistant."
 		req.ModelParams = map[string]any{"max_tokens": 1500}
 		err = req.Update(existing)
 		require.Error(t, err, "should return an error for changing model params in non-draft status")
@@ -220,11 +220,11 @@ func TestExperimentUpdate(t *testing.T) {
 		existing := &models.Experiment{
 			Name:  "Existing Experiment",
 			LLMID: ulid.Make(),
-			PromptTemplate: models.PromptTemplate{
+			Prompts: models.Prompts{
 				{
-					Role:    enum.RoleTypeSystem,
-					Content: "You are a helpful assistant.",
-					Type:    enum.TemplateFormatGo,
+					Role:     enum.RoleTypeSystem,
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo,
 				},
 			},
 			Status: enum.ExperimentStatusReady,
@@ -232,11 +232,11 @@ func TestExperimentUpdate(t *testing.T) {
 		req := &api.Experiment{
 			Name:  "Updated Experiment",
 			LLMID: existing.LLMID,
-			PromptTemplate: api.PromptTemplate{
+			Prompts: api.Prompts{
 				{
-					Role:    enum.RoleTypeSystem.String(),
-					Content: "You are a helpful assistant.",
-					Type:    enum.TemplateFormatGo.String(),
+					Role:     enum.RoleTypeSystem.String(),
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo.String(),
 				},
 			},
 			Status: enum.ExperimentStatusDraft,

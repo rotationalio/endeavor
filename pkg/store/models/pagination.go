@@ -70,11 +70,6 @@ type RunPage struct {
 	Runs []*Run
 }
 
-type PromptTemplatePage struct {
-	Page
-	PromptTemplates []*PromptTemplate
-}
-
 type MetricPage struct {
 	Page
 	Metrics []*Metric

@@ -15,40 +15,40 @@ type TaskTemplate struct {
 	Name            string          `json:"name"`             // Name of the task
 	Description     string          `json:"description"`      // Description of the task
 	Type            enum.TaskType   `json:"type"`             // Type of task (e.g. translation, summarization)
-	Messages        PromptTemplate  `json:"messages"`         // Prompt template as a list of messages
+	Prompts         Prompts         `json:"prompts"`          // Prompts for the task
 	Metrics         Criteria        `json:"metrics"`          // List of metrics for evaluating the task
 	ModelParameters ModelParameters `json:"model_parameters"` // Suggested parameters for the task
 }
 
-// MessageTemplate defines a single message in a conversation-style prompt, templated
-// to support different sets of input variables.
-type MessageTemplate struct {
-	Role    enum.RoleType       `json:"role"`    // The role of the message (e.g. user, assistant)
-	Content string              `json:"content"` // The templated content of the message
-	Type    enum.TemplateFormat `json:"type"`    // The format of the message (e.g. f-string, jinja, go)
+// Prompt represents a prompt template that can be rendered for an LLM.
+type Prompt struct {
+	Index    uint                `json:"index"`    // The order of the prompt in a prompt sequence
+	Role     enum.RoleType       `json:"role"`     // The role associated with the prompt (e.g. user, assistant)
+	Template string              `json:"template"` // The template to render
+	Renderer enum.TemplateFormat `json:"renderer"` // How the template should be rendered (e.g. f-string, jinja, go)
 }
 
-func (m *MessageTemplate) Render(context map[string]any) (message *ChatMessage, err error) {
+func (m *Prompt) Render(context map[string]any) (message *ChatMessage, err error) {
 	message = &ChatMessage{
 		Role: m.Role,
 	}
 
 	var tmpl templates.Formatter
-	if tmpl, err = templates.New(m.Type); err != nil {
+	if tmpl, err = templates.New(m.Renderer); err != nil {
 		return nil, err
 	}
 
-	if message.Content, err = tmpl.Render(m.Content, context); err != nil {
+	if message.Content, err = tmpl.Render(m.Template, context); err != nil {
 		return nil, err
 	}
 
 	return message, nil
 }
 
-type PromptTemplate []*MessageTemplate
+type Prompts []*Prompt
 
-// Render the messages using the provided data into OpenAI chat messages format.
-func (p PromptTemplate) Render(context *TemplateContext) (messages MessagePrompt, err error) {
+// Render the prompts using the provided data into OpenAI chat messages format.
+func (p Prompts) Render(context *TemplateContext) (messages MessagePrompt, err error) {
 	messages = make(MessagePrompt, 0, len(p))
 	for _, msg := range p {
 		var rendered *ChatMessage

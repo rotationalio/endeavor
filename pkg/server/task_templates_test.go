@@ -25,16 +25,16 @@ func (s *serverTestSuite) TestListTaskTemplates() {
 			Name:        "Summarization",
 			Description: "A task template for summarizing text.",
 			Type:        enum.TaskSummarization,
-			Messages: models.PromptTemplate{
+			Prompts: models.Prompts{
 				{
-					Role:    enum.RoleTypeSystem,
-					Content: "You are a helpful assistant.",
-					Type:    enum.TemplateFormatFString,
+					Role:     enum.RoleTypeSystem,
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatFString,
 				},
 				{
-					Role:    enum.RoleTypeUser,
-					Content: "Please summarize the following text: {{.text}}",
-					Type:    enum.TemplateFormatGo,
+					Role:     enum.RoleTypeUser,
+					Template: "Please summarize the following text: {{.text}}",
+					Renderer: enum.TemplateFormatGo,
 				},
 			},
 			Metrics: models.Criteria{
@@ -56,16 +56,16 @@ func (s *serverTestSuite) TestListTaskTemplates() {
 			Name:        "Translation",
 			Description: "A task template for translating text.",
 			Type:        enum.TaskTranslation,
-			Messages: models.PromptTemplate{
+			Prompts: models.Prompts{
 				{
-					Role:    enum.RoleTypeSystem,
-					Content: "You are a multilingual assistant.",
-					Type:    enum.TemplateFormatFString,
+					Role:     enum.RoleTypeSystem,
+					Template: "You are a multilingual assistant.",
+					Renderer: enum.TemplateFormatFString,
 				},
 				{
-					Role:    enum.RoleTypeUser,
-					Content: "Translate the following text to {{.language}}: {{.text}}",
-					Type:    enum.TemplateFormatGo,
+					Role:     enum.RoleTypeUser,
+					Template: "Translate the following text to {{.language}}: {{.text}}",
+					Renderer: enum.TemplateFormatGo,
 				},
 			},
 			Metrics: models.Criteria{
@@ -104,10 +104,10 @@ func (s *serverTestSuite) TestListTaskTemplates() {
 			s.Equal(templates[i].Description, template.Description, "task template description should match fixture")
 			s.Equal(templates[i].Type, template.Type, "task template type should match fixture")
 
-			for j, msg := range template.Messages {
-				s.Equal(templates[i].Messages[j].Role.String(), msg.Role, "task template message role should match fixture")
-				s.Equal(templates[i].Messages[j].Content, msg.Content, "task template message content should match fixture")
-				s.Equal(templates[i].Messages[j].Type.String(), msg.Type, "task template message type should match fixture")
+			for j, msg := range template.Prompts {
+				s.Equal(templates[i].Prompts[j].Role.String(), msg.Role, "task template message role should match fixture")
+				s.Equal(templates[i].Prompts[j].Template, msg.Template, "task template message content should match fixture")
+				s.Equal(templates[i].Prompts[j].Renderer.String(), msg.Renderer, "task template message type should match fixture")
 			}
 
 			for j, metric := range template.Metrics {
@@ -184,16 +184,16 @@ func (s *serverTestSuite) TestGetTaskTemplate() {
 			Name:        "Test Template",
 			Description: "A template for testing",
 			Type:        enum.TaskSummarization,
-			Messages: models.PromptTemplate{
+			Prompts: models.Prompts{
 				{
-					Role:    enum.RoleTypeSystem,
-					Content: "You are a helpful assistant.",
-					Type:    enum.TemplateFormatFString,
+					Role:     enum.RoleTypeSystem,
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatFString,
 				},
 				{
-					Role:    enum.RoleTypeUser,
-					Content: "Please summarize the following text: {{.text}}",
-					Type:    enum.TemplateFormatGo,
+					Role:     enum.RoleTypeUser,
+					Template: "Please summarize the following text: {{.text}}",
+					Renderer: enum.TemplateFormatGo,
 				},
 			},
 			Metrics: models.Criteria{
@@ -217,10 +217,10 @@ func (s *serverTestSuite) TestGetTaskTemplate() {
 		s.Equal(template.Description, rep.Description, "task template description should match")
 		s.Equal(template.Type, rep.Type, "task template type should match")
 
-		for i, msg := range rep.Messages {
-			s.Equal(template.Messages[i].Role.String(), msg.Role, "task template message role should match")
-			s.Equal(template.Messages[i].Content, msg.Content, "task template message content should match")
-			s.Equal(template.Messages[i].Type.String(), msg.Type, "task template message type should match")
+		for i, msg := range rep.Prompts {
+			s.Equal(template.Prompts[i].Role.String(), msg.Role, "task template message role should match")
+			s.Equal(template.Prompts[i].Template, msg.Template, "task template message content should match")
+			s.Equal(template.Prompts[i].Renderer.String(), msg.Renderer, "task template message type should match")
 		}
 
 		for i, metric := range rep.Metrics {

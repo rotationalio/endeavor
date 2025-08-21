@@ -132,7 +132,6 @@ type LLMCall struct {
 	PromptTemplateID ulid.ULID       `json:"prompt_template_id"` // The ID of the prompt template in the database
 	ModelParams      ModelParameters `json:"model_parameters"`   // Parameters to pass to the model
 	model            *LLM
-	promptTemplate   *PromptTemplate
 }
 
 // SetModel sets the model for the LLM call.
@@ -146,19 +145,6 @@ func (l *LLMCall) GetModel() (*LLM, error) {
 		return nil, errors.ErrMissingAssociation
 	}
 	return l.model, nil
-}
-
-// SetPromptTemplate sets the prompt template for the LLM call.
-func (l *LLMCall) SetPromptTemplate(prompt *PromptTemplate) {
-	l.promptTemplate = prompt
-}
-
-// GetPromptTemplate returns the prompt template for the LLM call.
-func (l *LLMCall) GetPromptTemplate() (*PromptTemplate, error) {
-	if l.promptTemplate == nil {
-		return nil, errors.ErrMissingAssociation
-	}
-	return l.promptTemplate, nil
 }
 
 // NodeResult contains the results of a node's execution in a DAG.

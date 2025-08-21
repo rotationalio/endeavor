@@ -228,7 +228,7 @@ func (s *Server) runInference(runID ulid.ULID, experiment *models.Experiment, te
 			}
 
 			// Render the prompt for the test case
-			if err = s.constructContext(ctx, gen, experiment.PromptTemplate, tc); err != nil {
+			if err = s.constructContext(ctx, gen, experiment.Prompts, tc); err != nil {
 				log.Error().Err(err).Str("test_case_id", tc.ID.String()).
 					Msg("error rendering prompt for test case")
 				gen.Status = enum.TaskStatusFailed
@@ -277,7 +277,7 @@ func (s *Server) runInference(runID ulid.ULID, experiment *models.Experiment, te
 }
 
 // Construct the context to prepare for inference.
-func (s *Server) constructContext(ctx context.Context, gen *models.Generation, template models.PromptTemplate, testCase *models.TestCase) (err error) {
+func (s *Server) constructContext(ctx context.Context, gen *models.Generation, template models.Prompts, testCase *models.TestCase) (err error) {
 	// Resolve any references in the test case inputs
 	if err = s.resolveReferences(ctx, testCase); err != nil {
 		return err
