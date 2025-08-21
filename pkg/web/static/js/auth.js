@@ -28,7 +28,7 @@ document.body.addEventListener('htmx:responseError', (e) => {
       break;
     default:
       const error = JSON.parse(e.detail.xhr.responseText);
-      notyf.error("Error: " + error?.error || 'An unknown error occurred');
+      notyf.error("Error: " + (error?.error || 'An unknown error occurred'));
   }
 });
 
