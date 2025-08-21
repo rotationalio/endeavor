@@ -31,7 +31,7 @@ type Config struct {
 	DatabaseURL  string        `split_words:"true" default:"bolt:///endeavor.db" desc:"dsn containing backend database configuration"`
 	BindAddr     string        `default:":8000" split_words:"true" desc:"the ip address and port to bind the web server on"`
 	Origin       string        `default:"http://localhost:8000" desc:"origin (url) of the web ui for creating endpoints and CORS access"`
-	AllowOrigins []string      `split_words:"true" default:"http://localhost:8000" desc:"a list of allowed origins (domains including port) for CORS requests"`
+	AllowOrigins []string      `split_words:"true" default:"http://localhost:8000,http://localhost:8888" desc:"a list of allowed origins (domains including port) for CORS requests"`
 	DocsName     string        `split_words:"true" default:"endeavor" desc:"the display name for the API docs server in the Swagger app"`
 	Auth         AuthConfig
 	CSRF         CSRFConfig
@@ -182,9 +182,9 @@ func (c AuthConfig) ConfigURL() string {
 	}).String()
 }
 
-func (c AuthConfig) LoginURL() url.URL {
-	return *c.baseURL.ResolveReference(&url.URL{
-		Path: "/login",
+func (c AuthConfig) PrepareLoginURL() *url.URL {
+	return c.baseURL.ResolveReference(&url.URL{
+		Path: "/v1/login",
 	})
 }
 
@@ -195,8 +195,13 @@ func (c AuthConfig) LogoutURL() string {
 }
 
 func (c AuthConfig) Options() (opts []quarterdeck.Option) {
+	loginURL, _ := url.Parse(c.Audience)
+	endpoint := loginURL.ResolveReference(&url.URL{
+		Path: "/login",
+	})
+
 	return []quarterdeck.Option{
-		quarterdeck.WithLoginURL(c.LoginURL()),
+		quarterdeck.WithLoginURL(*endpoint),
 	}
 }
 
