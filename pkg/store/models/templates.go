@@ -12,58 +12,45 @@ import (
 // TaskTemplate is a predefined template for common AI tasks.
 type TaskTemplate struct {
 	BaseModel
-	Name            string              `json:"name"`             // Name of the task
-	Description     string              `json:"description"`      // Description of the task
-	Type            enum.TaskType       `json:"type"`             // Type of task (e.g. translation, summarization)
-	Messages        MessageTemplateList `json:"messages"`         // Prompt template as a list of messages
-	Metrics         Criteria            `json:"metrics"`          // List of metrics for evaluating the task
-	ModelParameters ModelParameters     `json:"model_parameters"` // Suggested parameters for the task
+	Name            string          `json:"name"`             // Name of the task
+	Description     string          `json:"description"`      // Description of the task
+	Type            enum.TaskType   `json:"type"`             // Type of task (e.g. translation, summarization)
+	Prompts         Prompts         `json:"prompts"`          // Prompts for the task
+	Metrics         Criteria        `json:"metrics"`          // List of metrics for evaluating the task
+	ModelParameters ModelParameters `json:"model_parameters"` // Suggested parameters for the task
 }
 
-// PromptTemplate is a validated template for rendering prompts.
-type PromptTemplate struct {
-	BaseModel
-	Name         string              `json:"name"`          // Name of the prompt template
-	TaskID       ulid.ULID           `json:"task_id"`       // The ID of the task this prompt template belongs to
-	ExperimentID ulid.ULID           `json:"experiment_id"` // The ID of the experiment this prompt belongs to
-	Messages     MessageTemplateList `json:"messages"`      // List of messages in the prompt template
+// Prompt represents a prompt template that can be rendered for an LLM.
+type Prompt struct {
+	Index    uint                `json:"index"`    // The order of the prompt in a prompt sequence
+	Role     enum.RoleType       `json:"role"`     // The role associated with the prompt (e.g. user, assistant)
+	Template string              `json:"template"` // The template to render
+	Renderer enum.TemplateFormat `json:"renderer"` // How the template should be rendered (e.g. f-string, jinja, go)
 }
 
-func (p *PromptTemplate) Render(context *TemplateContext) (messages MessagePrompt, err error) {
-	return p.Messages.Render(context)
-}
-
-// MessageTemplate defines a single message in a conversation-style prompt, templated
-// to support different sets of input variables.
-type MessageTemplate struct {
-	Role    enum.RoleType       `json:"role"`    // The role of the message (e.g. user, assistant)
-	Content string              `json:"content"` // The templated content of the message
-	Type    enum.TemplateFormat `json:"type"`    // The format of the message (e.g. f-string, jinja, go)
-}
-
-func (m *MessageTemplate) Render(context map[string]any) (message *ChatMessage, err error) {
+func (m *Prompt) Render(context map[string]any) (message *ChatMessage, err error) {
 	message = &ChatMessage{
 		Role: m.Role,
 	}
 
 	var tmpl templates.Formatter
-	if tmpl, err = templates.New(m.Type); err != nil {
+	if tmpl, err = templates.New(m.Renderer); err != nil {
 		return nil, err
 	}
 
-	if message.Content, err = tmpl.Render(m.Content, context); err != nil {
+	if message.Content, err = tmpl.Render(m.Template, context); err != nil {
 		return nil, err
 	}
 
 	return message, nil
 }
 
-type MessageTemplateList []*MessageTemplate
+type Prompts []*Prompt
 
-// Render the messages using the provided data into OpenAI chat messages format.
-func (m MessageTemplateList) Render(context *TemplateContext) (messages MessagePrompt, err error) {
-	messages = make(MessagePrompt, 0, len(m))
-	for _, msg := range m {
+// Render the prompts using the provided data into OpenAI chat messages format.
+func (p Prompts) Render(context *TemplateContext) (messages MessagePrompt, err error) {
+	messages = make(MessagePrompt, 0, len(p))
+	for _, msg := range p {
 		var rendered *ChatMessage
 
 		// TODO: Render RAG context if available

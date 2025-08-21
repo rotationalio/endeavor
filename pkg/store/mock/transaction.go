@@ -223,26 +223,6 @@ func (t *Transaction) DeleteTestCase(ctx context.Context, id ulid.ULID) error {
 	return t.s.DeleteTestCase(ctx, id)
 }
 
-func (t *Transaction) CreatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error {
-	return t.s.CreatePromptTemplate(ctx, template)
-}
-
-func (t *Transaction) GetPromptTemplate(ctx context.Context, id ulid.ULID) (*models.PromptTemplate, error) {
-	return t.s.GetPromptTemplate(ctx, id)
-}
-
-func (t *Transaction) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.PromptTemplatePage, error) {
-	return t.s.ListPromptTemplates(ctx, taskID, page)
-}
-
-func (t *Transaction) UpdatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error {
-	return t.s.UpdatePromptTemplate(ctx, template)
-}
-
-func (t *Transaction) DeletePromptTemplate(ctx context.Context, id ulid.ULID) error {
-	return t.s.DeletePromptTemplate(ctx, id)
-}
-
 func (t *Transaction) CreateTaskTemplate(ctx context.Context, template *models.TaskTemplate) error {
 	return t.s.CreateTaskTemplate(ctx, template)
 }

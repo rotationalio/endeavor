@@ -51,13 +51,6 @@ type Client interface {
 	UpdateTask(context.Context, *Task) (*Task, error)
 	DeleteTask(context.Context, ulid.ULID) error
 
-	// Prompt Templates
-	ListPromptTemplates(context.Context, ulid.ULID, *PromptTemplateListQuery) (*PromptTemplateList, error)
-	GetPromptTemplate(context.Context, ulid.ULID) (*PromptTemplate, error)
-	CreatePromptTemplate(context.Context, ulid.ULID, *PromptTemplate) (*PromptTemplate, error)
-	UpdatePromptTemplate(context.Context, *PromptTemplate) (*PromptTemplate, error)
-	DeletePromptTemplate(context.Context, ulid.ULID) error
-
 	// Test Cases
 	ListTestCases(context.Context, ulid.ULID, *TestCaseListQuery) (*TestCaseList, error)
 	GetTestCase(context.Context, ulid.ULID) (*TestCase, error)

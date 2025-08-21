@@ -143,38 +143,6 @@ func (s *serverTestSuite) TestCreateRun() {
 		},
 	}
 
-	templates := []*models.PromptTemplate{
-		{
-			BaseModel: models.BaseModel{
-				ID: ulid.Make(),
-			},
-			Messages: models.MessageTemplateList{
-				{
-					Role:    enum.RoleTypeSystem,
-					Content: "You are a helpful assistant.",
-					Type:    enum.TemplateFormatFString,
-				},
-				{
-					Role:    enum.RoleTypeUser,
-					Content: "What is the weather like in {{ .City }}?",
-					Type:    enum.TemplateFormatGo,
-				},
-			},
-		},
-		{
-			BaseModel: models.BaseModel{
-				ID: ulid.Make(),
-			},
-			Messages: models.MessageTemplateList{
-				{
-					Role:    enum.RoleTypeUser,
-					Content: "Generate a weather report for {{ .City }}.",
-					Type:    enum.TemplateFormatGo,
-				},
-			},
-		},
-	}
-
 	testCases := []*models.TestCase{
 		{
 			BaseModel: models.BaseModel{
@@ -244,9 +212,8 @@ func (s *serverTestSuite) TestCreateRun() {
 		defer s.resetTasks()
 
 		req := &api.CreateRunRequest{
-			ModelIDs:          []ulid.ULID{llms[0].ID, llms[1].ID},
-			PromptTemplateIDs: []ulid.ULID{templates[0].ID},
-			ModelParameters:   []map[string]any{},
+			ModelIDs:        []ulid.ULID{llms[0].ID, llms[1].ID},
+			ModelParameters: []map[string]any{},
 		}
 
 		rep, err := s.client.CreateRun(ctx, task.ID, req)
@@ -287,9 +254,8 @@ func (s *serverTestSuite) TestCreateRun() {
 		defer s.resetTasks()
 
 		req := &api.CreateRunRequest{
-			ModelIDs:          []ulid.ULID{llms[0].ID},
-			PromptTemplateIDs: []ulid.ULID{templates[0].ID, templates[1].ID},
-			ModelParameters:   []map[string]any{},
+			ModelIDs:        []ulid.ULID{llms[0].ID},
+			ModelParameters: []map[string]any{},
 		}
 		rep, err := s.client.CreateRun(ctx, task.ID, req)
 		s.NoError(err, "could not create run")
@@ -322,8 +288,7 @@ func (s *serverTestSuite) TestCreateRun() {
 		defer s.resetTasks()
 
 		req := &api.CreateRunRequest{
-			ModelIDs:          []ulid.ULID{llms[0].ID},
-			PromptTemplateIDs: []ulid.ULID{templates[0].ID},
+			ModelIDs: []ulid.ULID{llms[0].ID},
 			ModelParameters: []map[string]any{
 				{"temperature": 0.5},
 				{"temperature": 0.7},
@@ -360,13 +325,6 @@ func (s *serverTestSuite) TestCreateRun() {
 		defer s.resetStore()
 		defer s.resetTasks()
 
-		// Create a template that uses a document
-		docTemplate := &models.PromptTemplate{
-			BaseModel: models.BaseModel{
-				ID: ulid.Make(),
-			},
-		}
-
 		// Create a document object
 		content := []byte("This is a weather report for Minneapolis. It is snowy with a high of 30°F.")
 		doc := &models.Document{
@@ -398,8 +356,7 @@ func (s *serverTestSuite) TestCreateRun() {
 		mock.SetTestCaseFixture(testCase)
 
 		req := &api.CreateRunRequest{
-			ModelIDs:          []ulid.ULID{llms[0].ID},
-			PromptTemplateIDs: []ulid.ULID{docTemplate.ID},
+			ModelIDs: []ulid.ULID{llms[0].ID},
 			ModelParameters: []map[string]any{
 				{"temperature": 0.5},
 				{"temperature": 0.7},
@@ -441,9 +398,8 @@ func (s *serverTestSuite) TestCreateRun() {
 
 	s.Run("ModelsNotFound", func() {
 		req := &api.CreateRunRequest{
-			ModelIDs:          []ulid.ULID{ulid.Make(), ulid.Make()},
-			PromptTemplateIDs: []ulid.ULID{templates[0].ID},
-			ModelParameters:   []map[string]any{},
+			ModelIDs:        []ulid.ULID{ulid.Make(), ulid.Make()},
+			ModelParameters: []map[string]any{},
 		}
 		_, err := s.client.CreateRun(ctx, task.ID, req)
 		s.Error(err, "expected error when creating run with non-existent models")
@@ -452,9 +408,8 @@ func (s *serverTestSuite) TestCreateRun() {
 
 	s.Run("NoTestCases", func() {
 		req := &api.CreateRunRequest{
-			ModelIDs:          []ulid.ULID{ulid.Make(), ulid.Make()},
-			PromptTemplateIDs: []ulid.ULID{templates[0].ID},
-			ModelParameters:   []map[string]any{},
+			ModelIDs:        []ulid.ULID{ulid.Make(), ulid.Make()},
+			ModelParameters: []map[string]any{},
 		}
 		_, err := s.client.CreateRun(ctx, task.ID, req)
 		s.Error(err, "expected error when creating run with no test cases")
@@ -472,9 +427,8 @@ func (s *serverTestSuite) TestCreateRun() {
 
 		// Create a run with valid parameters
 		req := &api.CreateRunRequest{
-			ModelIDs:          []ulid.ULID{llms[0].ID},
-			PromptTemplateIDs: []ulid.ULID{templates[0].ID, templates[1].ID},
-			ModelParameters:   []map[string]any{},
+			ModelIDs:        []ulid.ULID{llms[0].ID},
+			ModelParameters: []map[string]any{},
 		}
 
 		// Create the run
@@ -510,9 +464,8 @@ func (s *serverTestSuite) TestCreateRun() {
 
 		// Create a run with valid parameters
 		req := &api.CreateRunRequest{
-			ModelIDs:          []ulid.ULID{llms[0].ID},
-			PromptTemplateIDs: []ulid.ULID{templates[0].ID, templates[1].ID},
-			ModelParameters:   []map[string]any{},
+			ModelIDs:        []ulid.ULID{llms[0].ID},
+			ModelParameters: []map[string]any{},
 		}
 
 		// Create the run
