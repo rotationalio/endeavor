@@ -50,11 +50,7 @@
         <span class="align-middle">Metric</span>
       </button>
     </div>
-    {{ if .Metrics }}
     <div id="metrics" hx-get="/v1/tasks/{{ $taskID }}/metrics" hx-trigger="load, metric-created from:body, metric-deleted from:body, metric-updated from:body"></div>
-    {{ else }}
-    {{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No metrics found for this task." }}
-    {{ end }}
   </div>
 
   <!-- Test Cases -->
@@ -66,11 +62,7 @@
         <span class="align-middle">Test Case</span>
       </button>
     </div>
-    {{ if .TestCases }}
     <div id="testCases" hx-get="/v1/tasks/{{ $taskID }}/testcases" hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body"></div>
-    {{ else }}
-    {{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No test cases found for this task." }}
-    {{ end }}
   </div>
 </section>
 <section>
