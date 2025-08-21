@@ -15,7 +15,7 @@ import (
 //===========================================================================
 
 func (s *Server) LoginPage(c *gin.Context) {
-	prepareURL := s.conf.Auth.LoginURL()
+	prepareURL := s.conf.Auth.PrepareLoginURL()
 	if next := c.Query("next"); next != "" {
 		params := url.Values{}
 		params.Set("next", next)
