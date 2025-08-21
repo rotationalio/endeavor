@@ -18,7 +18,6 @@ type Store struct {
 	experiments   map[ulid.ULID]*models.Experiment
 	generations   map[ulid.ULID]*models.Generation
 	llms          map[ulid.ULID]*models.LLM
-	prompts       map[ulid.ULID]*models.PromptTemplate
 	tasks         map[ulid.ULID]*models.Task
 	testCases     map[ulid.ULID]*models.TestCase
 	runs          map[ulid.ULID]*models.Run
@@ -33,7 +32,6 @@ func Open(uri *dsn.DSN) (*Store, error) {
 		experiments:   make(map[ulid.ULID]*models.Experiment),
 		generations:   make(map[ulid.ULID]*models.Generation),
 		llms:          make(map[ulid.ULID]*models.LLM),
-		prompts:       make(map[ulid.ULID]*models.PromptTemplate),
 		tasks:         make(map[ulid.ULID]*models.Task),
 		testCases:     make(map[ulid.ULID]*models.TestCase),
 		runs:          make(map[ulid.ULID]*models.Run),
@@ -59,7 +57,6 @@ func (s *Store) Reset() {
 	s.experiments = make(map[ulid.ULID]*models.Experiment)
 	s.generations = make(map[ulid.ULID]*models.Generation)
 	s.llms = make(map[ulid.ULID]*models.LLM)
-	s.prompts = make(map[ulid.ULID]*models.PromptTemplate)
 	s.tasks = make(map[ulid.ULID]*models.Task)
 	s.testCases = make(map[ulid.ULID]*models.TestCase)
 	s.runs = make(map[ulid.ULID]*models.Run)
@@ -103,13 +100,6 @@ func (s *Store) SetLLMFixture(llm *models.LLM) {
 		llm.ID = ulid.Make()
 	}
 	s.llms[llm.ID] = llm
-}
-
-func (s *Store) SetPromptTemplateFixture(template *models.PromptTemplate) {
-	if template.ID.IsZero() {
-		template.ID = ulid.Make()
-	}
-	s.prompts[template.ID] = template
 }
 
 func (s *Store) SetTaskFixture(task *models.Task) {
@@ -323,26 +313,6 @@ func (s *Store) UpdateMetric(ctx context.Context, metric *models.Metric) error {
 }
 
 func (s *Store) DeleteMetric(ctx context.Context, id ulid.ULID) error {
-	return nil
-}
-
-func (s *Store) CreatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error {
-	return nil
-}
-
-func (s *Store) GetPromptTemplate(ctx context.Context, id ulid.ULID) (*models.PromptTemplate, error) {
-	return nil, nil
-}
-
-func (s *Store) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.PromptTemplatePage, error) {
-	return nil, nil
-}
-
-func (s *Store) UpdatePromptTemplate(ctx context.Context, template *models.PromptTemplate) error {
-	return nil
-}
-
-func (s *Store) DeletePromptTemplate(ctx context.Context, id ulid.ULID) error {
 	return nil
 }
 

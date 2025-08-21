@@ -381,34 +381,6 @@ func (t *Transaction) DeleteTask(ctx context.Context, id ulid.ULID) (err error) 
 }
 
 //============================================================================
-// Prompt template methods
-//============================================================================
-
-func (t *Transaction) CreatePromptTemplate(ctx context.Context, in *models.PromptTemplate) (err error) {
-	in.ID = ulid.Make()
-	in.Created = time.Now()
-	in.Modified = in.Created
-	return createPromptTemplate(t.tx, in)
-}
-
-func (t *Transaction) GetPromptTemplate(ctx context.Context, id ulid.ULID) (out *models.PromptTemplate, err error) {
-	return getPromptTemplate(t.tx, id)
-}
-
-func (t *Transaction) UpdatePromptTemplate(ctx context.Context, in *models.PromptTemplate) (err error) {
-	in.Modified = time.Now()
-	return updatePromptTemplate(t.tx, in)
-}
-
-func (t *Transaction) DeletePromptTemplate(ctx context.Context, id ulid.ULID) (err error) {
-	return deletePromptTemplate(t.tx, id)
-}
-
-func (t *Transaction) ListPromptTemplates(ctx context.Context, taskID ulid.ULID, cursor *models.ULIDCursor) (out *models.PromptTemplatePage, err error) {
-	return listPromptTemplates(t.tx, taskID, cursor)
-}
-
-//============================================================================
 // Metric methods
 //============================================================================
 
@@ -560,11 +532,6 @@ func (t *Transaction) DeleteExperiment(ctx context.Context, id ulid.ULID) (err e
 	}
 
 	if err = deleteExperiment(t.tx, id); err != nil {
-		return err
-	}
-
-	// Delete the prompt template
-	if err = t.DeletePromptTemplate(ctx, experiment.PromptTemplateID); err != nil {
 		return err
 	}
 

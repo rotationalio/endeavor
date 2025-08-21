@@ -32,24 +32,36 @@ func TestExperimentUpdate(t *testing.T) {
 	t.Run("Valid", func(t *testing.T) {
 		// Should return nil for a valid update
 		existing := &models.Experiment{
-			Name:             "Existing Experiment",
-			LLMID:            ulid.Make(),
-			PromptTemplateID: ulid.Make(),
-			ModelParams:      map[string]any{"max_tokens": 1000},
-			Status:           enum.ExperimentStatusDraft,
+			Name:  "Existing Experiment",
+			LLMID: ulid.Make(),
+			Prompts: models.Prompts{
+				{
+					Role:     enum.RoleTypeSystem,
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo,
+				},
+			},
+			ModelParams: map[string]any{"max_tokens": 1000},
+			Status:      enum.ExperimentStatusDraft,
 		}
 
 		req := &api.Experiment{
-			Name:             "Updated Experiment",
-			LLMID:            ulid.Make(),
-			PromptTemplateID: ulid.Make(),
-			ModelParams:      map[string]any{"max_tokens": 1500},
-			Status:           enum.ExperimentStatusReady,
+			Name:  "Updated Experiment",
+			LLMID: ulid.Make(),
+			Prompts: api.Prompts{
+				{
+					Role:     enum.RoleTypeSystem.String(),
+					Template: "You are a very helpful assistant.",
+					Renderer: enum.TemplateFormatGo.String(),
+				},
+			},
+			ModelParams: map[string]any{"max_tokens": 1500},
+			Status:      enum.ExperimentStatusReady,
 		}
 		require.NoError(t, req.Update(existing), "should validate experiment update without error")
 		require.Equal(t, "Updated Experiment", existing.Name, "should update the name")
 		require.Equal(t, req.LLMID, existing.LLMID, "should update the LLM ID")
-		require.Equal(t, req.PromptTemplateID, existing.PromptTemplateID, "should update the prompt template ID")
+		require.Equal(t, req.Prompts[0].Template, existing.Prompts[0].Template, "should update the prompt template content")
 		require.Equal(t, models.ModelParameters{"max_tokens": 1500}, existing.ModelParams, "should update the model params")
 		require.Equal(t, enum.ExperimentStatusReady, existing.Status, "should update the status")
 	})
@@ -57,16 +69,28 @@ func TestExperimentUpdate(t *testing.T) {
 	t.Run("UpdateName", func(t *testing.T) {
 		// Should be able to update the name for ready experiments
 		existing := &models.Experiment{
-			Name:             "Existing Experiment",
-			LLMID:            ulid.Make(),
-			PromptTemplateID: ulid.Make(),
-			Status:           enum.ExperimentStatusReady,
+			Name:  "Existing Experiment",
+			LLMID: ulid.Make(),
+			Prompts: models.Prompts{
+				{
+					Role:     enum.RoleTypeSystem,
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo,
+				},
+			},
+			Status: enum.ExperimentStatusReady,
 		}
 		req := &api.Experiment{
-			Name:             "Updated Experiment",
-			LLMID:            existing.LLMID,
-			PromptTemplateID: existing.PromptTemplateID,
-			Status:           enum.ExperimentStatusReady,
+			Name:  "Updated Experiment",
+			LLMID: existing.LLMID,
+			Prompts: api.Prompts{
+				{
+					Role:     enum.RoleTypeSystem.String(),
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo.String(),
+				},
+			},
+			Status: enum.ExperimentStatusReady,
 		}
 		require.NoError(t, req.Update(existing), "should validate name update without error")
 		require.Equal(t, "Updated Experiment", existing.Name, "should update the name")
@@ -75,16 +99,28 @@ func TestExperimentUpdate(t *testing.T) {
 	t.Run("UpdateStatus", func(t *testing.T) {
 		// Should be able to update the status to ready
 		existing := &models.Experiment{
-			Name:             "Existing Experiment",
-			LLMID:            ulid.Make(),
-			PromptTemplateID: ulid.Make(),
-			Status:           enum.ExperimentStatusDraft,
+			Name:  "Existing Experiment",
+			LLMID: ulid.Make(),
+			Prompts: models.Prompts{
+				{
+					Role:     enum.RoleTypeSystem,
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo,
+				},
+			},
+			Status: enum.ExperimentStatusDraft,
 		}
 		req := &api.Experiment{
-			Name:             "Updated Experiment",
-			LLMID:            existing.LLMID,
-			PromptTemplateID: existing.PromptTemplateID,
-			Status:           enum.ExperimentStatusReady,
+			Name:  "Updated Experiment",
+			LLMID: existing.LLMID,
+			Prompts: api.Prompts{
+				{
+					Role:     enum.RoleTypeSystem.String(),
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo.String(),
+				},
+			},
+			Status: enum.ExperimentStatusReady,
 		}
 		require.NoError(t, req.Update(existing), "should validate status update without error")
 		require.Equal(t, enum.ExperimentStatusReady, existing.Status, "should update the status to ready")
@@ -93,15 +129,13 @@ func TestExperimentUpdate(t *testing.T) {
 	t.Run("MissingName", func(t *testing.T) {
 		// Should return an error if the name is missing
 		existing := &models.Experiment{
-			Name:             "Existing Experiment",
-			LLMID:            ulid.Make(),
-			PromptTemplateID: ulid.Make(),
-			Status:           enum.ExperimentStatusDraft,
+			Name:   "Existing Experiment",
+			LLMID:  ulid.Make(),
+			Status: enum.ExperimentStatusDraft,
 		}
 		req := &api.Experiment{
-			LLMID:            existing.LLMID,
-			PromptTemplateID: existing.PromptTemplateID,
-			Status:           enum.ExperimentStatusDraft,
+			LLMID:  existing.LLMID,
+			Status: enum.ExperimentStatusDraft,
 		}
 		err := req.Update(existing)
 		require.Error(t, err, "should return an error for missing name")
@@ -110,21 +144,19 @@ func TestExperimentUpdate(t *testing.T) {
 	t.Run("NoLLM", func(t *testing.T) {
 		// Experiment update must have an associated LLM
 		existing := &models.Experiment{
-			Name:             "Existing Experiment",
-			PromptTemplateID: ulid.Make(),
-			Status:           enum.ExperimentStatusDraft,
+			Name:   "Existing Experiment",
+			Status: enum.ExperimentStatusDraft,
 		}
 		req := &api.Experiment{
-			Name:             "Updated Experiment",
-			PromptTemplateID: existing.PromptTemplateID,
-			Status:           enum.ExperimentStatusDraft,
+			Name:   "Updated Experiment",
+			Status: enum.ExperimentStatusDraft,
 		}
 		err := req.Update(existing)
 		require.Error(t, err, "should return an error for missing LLM ID")
 	})
 
 	t.Run("NoPromptTemplate", func(t *testing.T) {
-		// Experiment update must have an associated prompt template
+		// Experiment update must have a prompt template for ready status
 		existing := &models.Experiment{
 			Name:   "Existing Experiment",
 			LLMID:  ulid.Make(),
@@ -133,39 +165,51 @@ func TestExperimentUpdate(t *testing.T) {
 		req := &api.Experiment{
 			Name:   "Updated Experiment",
 			LLMID:  existing.LLMID,
-			Status: enum.ExperimentStatusDraft,
+			Status: enum.ExperimentStatusReady,
 		}
 		err := req.Update(existing)
-		require.Error(t, err, "should return an error for missing prompt template ID")
+		require.Error(t, err, "should return an error for missing prompt template")
 	})
 
 	t.Run("DraftMode", func(t *testing.T) {
 		// Can only change LLM in draft mode
 		existing := &models.Experiment{
-			Name:             "Existing Experiment",
-			LLMID:            ulid.Make(),
-			PromptTemplateID: ulid.Make(),
-			ModelParams:      map[string]any{"max_tokens": 1000},
-			Status:           enum.ExperimentStatusReady,
+			Name:  "Existing Experiment",
+			LLMID: ulid.Make(),
+			Prompts: models.Prompts{
+				{
+					Role:     enum.RoleTypeSystem,
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo,
+				},
+			},
+			ModelParams: map[string]any{"max_tokens": 1000},
+			Status:      enum.ExperimentStatusReady,
 		}
 		req := &api.Experiment{
-			Name:             "Updated Experiment",
-			LLMID:            ulid.Make(),
-			PromptTemplateID: existing.PromptTemplateID,
-			ModelParams:      map[string]any{"max_tokens": 1000},
-			Status:           enum.ExperimentStatusReady,
+			Name:  "Updated Experiment",
+			LLMID: ulid.Make(),
+			Prompts: api.Prompts{
+				{
+					Role:     enum.RoleTypeSystem.String(),
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo.String(),
+				},
+			},
+			ModelParams: map[string]any{"max_tokens": 1000},
+			Status:      enum.ExperimentStatusReady,
 		}
 		err := req.Update(existing)
 		require.Error(t, err, "should return an error for changing LLM in non-draft status")
 
 		// Can only change prompt template in draft mode
 		req.LLMID = existing.LLMID
-		req.PromptTemplateID = ulid.Make()
+		req.Prompts[0].Template = "You are a very helpful assistant."
 		err = req.Update(existing)
 		require.Error(t, err, "should return an error for changing prompt template in non-draft status")
 
 		// Can only change model params in draft mode
-		req.PromptTemplateID = existing.PromptTemplateID
+		req.Prompts[0].Template = "You are a helpful assistant."
 		req.ModelParams = map[string]any{"max_tokens": 1500}
 		err = req.Update(existing)
 		require.Error(t, err, "should return an error for changing model params in non-draft status")
@@ -174,16 +218,28 @@ func TestExperimentUpdate(t *testing.T) {
 	t.Run("InvalidStateTransition", func(t *testing.T) {
 		// Cannot change from anything to draft
 		existing := &models.Experiment{
-			Name:             "Existing Experiment",
-			LLMID:            ulid.Make(),
-			PromptTemplateID: ulid.Make(),
-			Status:           enum.ExperimentStatusReady,
+			Name:  "Existing Experiment",
+			LLMID: ulid.Make(),
+			Prompts: models.Prompts{
+				{
+					Role:     enum.RoleTypeSystem,
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo,
+				},
+			},
+			Status: enum.ExperimentStatusReady,
 		}
 		req := &api.Experiment{
-			Name:             "Updated Experiment",
-			LLMID:            existing.LLMID,
-			PromptTemplateID: existing.PromptTemplateID,
-			Status:           enum.ExperimentStatusDraft,
+			Name:  "Updated Experiment",
+			LLMID: existing.LLMID,
+			Prompts: api.Prompts{
+				{
+					Role:     enum.RoleTypeSystem.String(),
+					Template: "You are a helpful assistant.",
+					Renderer: enum.TemplateFormatGo.String(),
+				},
+			},
+			Status: enum.ExperimentStatusDraft,
 		}
 		err := req.Update(existing)
 		require.Error(t, err, "should return an error for invalid state transition to draft")
