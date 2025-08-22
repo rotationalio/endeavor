@@ -1,16 +1,19 @@
-import { formValidation, initializeRepeater, initializeSelect2 } from "./main.js";
+// import { formValidation, initializeRepeater, initializeSelect2 } from "./main.js";
 
 // Initialize jQuery form validator, select2, and repeater in the test cases modal.
 // Multiple swap events occur on the task detail page. To ensure that this only occurs once
 // we must check the target element's ID. 
-document.body.addEventListener("htmx:afterSettle", (e) => {
-  if (e.target.id === "testCases") {
+/* document.body.addEventListener("htmx:afterSettle", (e) => {
+  // TODO: If the testcase or metric form is visible, reinitialize the form and dependencies.
+  // TODO: Make modal wider
+  // TODO: Make it so that the collapse works as it does on the task form
     const formID = "createTestCaseForm";
     formValidation(formID);
     initializeSelect2();
     initializeRepeater();
-  }
 });
+
+// 
 
 document.body.addEventListener("htmx:configRequest", (e) => {
   if (!e.detail.target.hasAttribute("data-transform-testcase")) return;
@@ -61,4 +64,4 @@ document.body.addEventListener("htmx:afterRequest", (e) => {
       }
     }
   }
-});
+}); */

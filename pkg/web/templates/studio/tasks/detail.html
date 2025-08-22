@@ -20,6 +20,8 @@
     </div>
   </div>
 </div>
+{{ template "addMetricsModal" . }}
+{{ template "addTestCasesModal" . }}
   <!-- Create Run Modal -->
    <div id="createRunModal" class="modal fade" tabindex="-1" aria-labelledby="createRunModalLabel" aria-hidden="true" data-taskid="{{ .TaskID }}">
     {{ template "createRunForm" . }}
@@ -32,4 +34,5 @@
 <script src="/static/js/repeater.min.js"></script>
 <script src="/static/js/createRun.js" type="module"></script>
 <script src="/static/js/taskDetail.js" type="module"></script>
+<script src="/static/js/testCaseTabs.js" type="module"></script>
 {{ end }}
