@@ -1,0 +1,27 @@
+import { formValidation, initializeSelect2 } from "../main.js";
+
+// Initialize jQuery form validator and select2 for the modal forms.
+function validateForm(form) {
+  formValidation(form);
+  initializeSelect2();
+}
+
+const metricForm = "addMetricForm";
+const addMetricBttn = document.getElementById("addMetricBttn");
+addMetricBttn?.addEventListener("click", () => {
+  validateForm(metricForm);
+});
+
+const testCaseForm = "createTestCaseForm"
+const addTestCaseBttn = document.getElementById("addTestCaseBttn");
+addTestCaseBttn?.addEventListener("click", () => {
+  validateForm(testCaseForm);
+});
+
+// Reset forms after successful submission. Bootstrap doesn't reset forms by default,
+// so it must be done manually since the page won't be refreshed after test cases are added.
+document.body.addEventListener("htmx:afterRequest", (e) => {
+  if ((e.detail.target.id === metricForm || e.detail.target.id === testCaseForm) && e.detail.successful) {
+    e.detail.target.reset();
+  }
+});
