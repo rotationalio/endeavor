@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	dberr "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/ulid"
 )
 
@@ -136,6 +137,11 @@ func (s *Server) CreateMetric(c *gin.Context) {
 		return
 	}
 
+	// If this is an HTMX request, trigger the metric created event.
+	if htmx.TriggerCreateEvent(c, htmx.HTMXMetric) {
+		return
+	}
+
 	c.JSON(http.StatusCreated, api.NewMetric(metric))
 }
 
@@ -179,6 +185,11 @@ func (s *Server) UpdateMetric(c *gin.Context) {
 	if err = s.store.UpdateMetric(c.Request.Context(), metric); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update metric"))
+		return
+	}
+
+	// If this is an HTMX request, trigger the metric updated event.
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXMetric) {
 		return
 	}
 

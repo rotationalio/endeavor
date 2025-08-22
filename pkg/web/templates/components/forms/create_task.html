@@ -1,16 +1,16 @@
 {{ define "createTask" }}
 <!-- Phase One: Task Setup -->
 <div id="step-1" class="tab-pane" role="tabpanel">
- {{ template "tasksForm" }}
+ {{ template "tasksTab" }}
 </div>
 
 <div id="step-2" class="tab-pane" role="tabpanel">
   <!-- Phase Two: Custom Metrics -->
-  {{ template "metricsForm" }}
+  {{ template "metricsTab" }}
 </div>
 
 <div id="step-3" class="tab-pane" role="tabpanel">
   <!-- Phase Three: Test Cases -->
-  {{ template "testCases" }}
+  {{ template "testCasesTab" }}
 </div>
 {{ end }}

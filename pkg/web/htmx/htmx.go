@@ -61,6 +61,8 @@ const (
 	HTMXAgent          = "agent"
 	HTMXExperiment     = "experiment"
 	HTMXLLM            = "llm"
+	HTMXMetric         = "metric"
+	HTMXModel          = "model"
 	HTMXTask           = "task"
 	HTMXRun            = "run"
 	HTMXPromptTemplate = "prompt-template"
