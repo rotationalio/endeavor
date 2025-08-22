@@ -16,7 +16,7 @@ services:
       QD_DATABASE_URL: "sqlite3:////data/quarterdeck.db"
       QD_AUTH_AUDIENCE: "http://localhost:8000,http://localhost:8888"
       QD_AUTH_ISSUER: "http://localhost:8888"
-      QD_AUTH_LOGIN_URL: "http://localhost:8888/login"
+      QD_AUTH_LOGIN_URL: "http://localhost:8000/login"
       QD_AUTH_LOGIN_REDIRECT: "http://localhost:8000/"
     volumes:
     - quarterdeckData:/data

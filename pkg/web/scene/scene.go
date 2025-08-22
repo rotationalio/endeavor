@@ -85,6 +85,11 @@ func (s Scene) WithAPIData(data any) Scene {
 	return s
 }
 
+func (s Scene) ForPage(page string) Scene {
+	s[Page] = page
+	return s
+}
+
 //===========================================================================
 // Scene API Data Related Helpers
 //===========================================================================
@@ -173,15 +178,6 @@ func (s Scene) TaskDetail() *api.Task {
 func (s Scene) MetricList() *api.MetricList {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.MetricList); ok {
-			return out
-		}
-	}
-	return nil
-}
-
-func (s Scene) PromptTemplateList() *api.PromptTemplateList {
-	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*api.PromptTemplateList); ok {
 			return out
 		}
 	}

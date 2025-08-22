@@ -177,10 +177,9 @@ func (s *serverTestSuite) TestUpdateExperiment() {
 	defer cancel()
 
 	update := &api.Experiment{
-		Name:             "Updated Experiment",
-		LLMID:            ulid.Make(),
-		PromptTemplateID: ulid.Make(),
-		Status:           enum.ExperimentStatusDraft,
+		Name:   "Updated Experiment",
+		LLMID:  ulid.Make(),
+		Status: enum.ExperimentStatusDraft,
 	}
 
 	s.Run("Success", func() {

@@ -8,22 +8,22 @@
 
     <ul class="sidebar-nav">
       <li class="sidebar-header">Workspace</li>
-      <li class="sidebar-item">
+      <li class='sidebar-item{{ if eq .Page "dashboard"}} active{{ end }}'>
         <a href="/" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-sliders"></i>
           <span class="align-middle">Dashboard</span>
         </a>
       </li>
-      <li class="sidebar-item">
+      <li class='sidebar-item{{ if eq .Page "agents"}} active{{ end }}'>
         <a href="/agents" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-robot"></i>
           <span class="align-middle">Agents</span>
         </a>
       </li>
-      <li class="sidebar-item">
-        <a href="#" class="sidebar-link">
+      <li class='sidebar-item{{ if eq .Page "registry"}} active{{ end }}'>
+        <a href="/registry" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-brain"></i>
-          <span class="align-middle">Model Registry</span>
+          <span class="align-middle">LLM Registry</span>
         </a>
       </li>
 
@@ -40,26 +40,26 @@
       {{ end }}
 
       <li class="sidebar-header">Administration</li>
-      <li class="sidebar-item">
-        <a href="#" class="sidebar-link">
+      <li class='sidebar-item{{ if eq .Page "team"}} active{{ end }}'>
+        <a href="/team" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-users-cog"></i>
           <span class="align-middle">Team &amp; Access</span>
         </a>
       </li>
-      <li class="sidebar-item">
-        <a href="#" class="sidebar-link">
+      <li class='sidebar-item{{ if eq .Page "settings"}} active{{ end }}'>
+        <a href="/settings" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-cog"></i>
           <span class="align-middle">Workspace Settings</span>
         </a>
       </li>
-      <li class="sidebar-item">
-        <a href="#" class="sidebar-link">
+      <li class='sidebar-item{{ if eq .Page "governance"}} active{{ end }}'>
+        <a href="/governance" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-gavel"></i>
           <span class="align-middle">Governance</span>
         </a>
       </li>
-      <li class="sidebar-item">
-        <a href="#" class="sidebar-link">
+      <li class='sidebar-item{{ if eq .Page "activity"}} active{{ end }}'>
+        <a href="/activity" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-business-time"></i>
           <span class="align-middle">Activity</span>
         </a>

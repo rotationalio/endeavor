@@ -1,0 +1,104 @@
+{{ define "appstyles" }}
+<style>
+  .btn-outline-success-dark {
+    color: #2a9858;
+    border-color: #2a9858;
+  }
+  .btn-outline-success-dark:hover {
+    color: #fff;
+    background-color: #2a9858;
+    border-color: #2a9858;
+  }
+</style>
+{{ end }}
+
+
+{{ template "page.html" . }}
+{{ define "content" }}
+
+<section>
+  <div class="row">
+    <div class="col-12">
+      <div class="">
+        <ul class="nav nav-tabs mb-4" role="tablist">
+          <li class="nav-item">
+            <a class="nav-link active" href="#tab-1" data-bs-toggle="tab" role="tab">Review</a>
+          </li>
+
+          <li class="nav-item">
+            <a class="nav-link" href="#tab-2" data-bs-toggle="tab" role="tab">Statistics</a>
+          </li>
+        </ul>
+        <div class="tab-content">
+          <!-- Tab 1 -->
+          <div class="tab-pane active" id="tab-1" role="tabpanel">
+            <!-- Template and Test Cases -->
+            {{ template "gen_test_cases" . }}
+
+            <!-- Model Output -->
+            {{ template "gen_model_output" . }}
+
+            <!-- Comments -->
+            {{ template "gen_comments" . }}
+
+            <div class="d-flex align-items-center justify-content-between">
+              <button class="btn btn-primary">
+                Previous
+              </button>
+              <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-primary">
+                  Next
+                </button>
+                <button class="btn btn-secondary">
+                  Save & Quit
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2 -->
+          <div class="tab-pane" id="tab-2" role="tabpanel">
+            <!-- Statistics Cards -->
+            {{ template "gen_statistics_cards" . }}
+
+            <!-- Statistics Table -->
+            {{ template "gen_statistics_table" . }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{{ end }}
+
+{{ define "appcode" }}
+<script>
+  // Workaround for theme switch re-initialization issue per AppStack documentation.
+  let isQuillInitialized = false;
+  document.addEventListener("DOMContentLoaded", (e) => {
+    if (isQuillInitialized) return;
+
+    isQuillInitialized = true;
+
+    const toolbarOptions = [
+      [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+      ['bold', 'italic', 'underline', 'strike'],
+      ['blockquote', 'code-block'],
+      ['link'],
+      [{ 'list': 'ordered' }, { 'list': 'bullet' }, { 'list': 'check' }],
+      [{ 'indent': '-1' }, { 'indent': '+1' }],
+      ['clean']
+    ];
+
+    const editor = new Quill("#quill-editor", {
+      theme: "snow",
+      modules: {
+        toolbar: toolbarOptions
+      },
+      placeholder: "Add a comment...",
+      bounds: "#quill-editor"
+    })
+    editor.root.style.minHeight = "100px";
+  })
+</script>
+{{ end }}

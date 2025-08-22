@@ -3,6 +3,7 @@ package server
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -14,29 +15,73 @@ import (
 //===========================================================================
 
 func (s *Server) LoginPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "auth/login.html", scene.New(c))
+	prepareURL := s.conf.Auth.PrepareLoginURL()
+	if next := c.Query("next"); next != "" {
+		params := url.Values{}
+		params.Set("next", next)
+		prepareURL.RawQuery = params.Encode()
+	}
+
+	ctx := scene.New(c)
+	ctx["PrepareLoginURL"] = prepareURL.String()
+	c.HTML(http.StatusOK, "auth/login/login.html", ctx)
 }
 
 //===========================================================================
 // Workspace Pages
 //===========================================================================
 
-func (s *Server) Homepage(c *gin.Context) {
+func (s *Server) Dashboard(c *gin.Context) {
 	// Clear the agent session
 	scene.ClearSession(c)
 
-	c.HTML(http.StatusOK, "workspace/dashboard/index.html", scene.New(c))
+	c.HTML(http.StatusOK, "workspace/dashboard/index.html", scene.New(c).ForPage("dashboard"))
 }
 
 func (s *Server) AgentsPage(c *gin.Context) {
 	// Clear the agent session
 	scene.ClearSession(c)
 
-	c.HTML(http.StatusOK, "workspace/agents/index.html", scene.New(c))
+	c.HTML(http.StatusOK, "workspace/agents/index.html", scene.New(c).ForPage("agents"))
+}
+
+func (s *Server) LLMRegistryPage(c *gin.Context) {
+	// Clear the agent session
+	scene.ClearSession(c)
+
+	c.HTML(http.StatusOK, "workspace/registry/index.html", scene.New(c).ForPage("registry"))
+}
+
+func (s *Server) TeamPage(c *gin.Context) {
+	// Clear the agent session
+	scene.ClearSession(c)
+
+	c.HTML(http.StatusOK, "workspace/team/index.html", scene.New(c).ForPage("team"))
+}
+
+func (s *Server) WorkspaceSettingsPage(c *gin.Context) {
+	// Clear the agent session
+	scene.ClearSession(c)
+
+	c.HTML(http.StatusOK, "workspace/settings/index.html", scene.New(c).ForPage("settings"))
+}
+
+func (s *Server) GovernancePage(c *gin.Context) {
+	// Clear the agent session
+	scene.ClearSession(c)
+
+	c.HTML(http.StatusOK, "workspace/governance/index.html", scene.New(c).ForPage("governance"))
+}
+
+func (s *Server) ActivityPage(c *gin.Context) {
+	// Clear the agent session
+	scene.ClearSession(c)
+
+	c.HTML(http.StatusOK, "workspace/activity/index.html", scene.New(c).ForPage("activity"))
 }
 
 //===========================================================================
-// Agent Pages
+// Studio Pages
 //===========================================================================
 
 func (s *Server) AgentsDetailPage(c *gin.Context) {
@@ -59,17 +104,17 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 	// Ensure the agent has been added to the session.
 	s.AgentSession(c, agentID)
 
-	ctx := scene.New(c)
+	ctx := scene.New(c).ForPage("dashboard")
 	ctx["ID"] = agentID
 	c.HTML(http.StatusOK, "studio/dashboard/index.html", ctx)
 }
 
 func (s *Server) ExperimentsPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "studio/experiments/index.html", scene.New(c))
+	c.HTML(http.StatusOK, "studio/experiments/index.html", scene.New(c).ForPage("experiments"))
 }
 
 func (s *Server) ExperimentsCreate(c *gin.Context) {
-	ctx := scene.New(c)
+	ctx := scene.New(c).ForPage("experiments")
 	c.HTML(http.StatusOK, "studio/experiments/create.html", ctx)
 }
 
@@ -85,10 +130,14 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 	}
 
 	// Generate the scene and pass the experiment ID.
-	ctx := scene.New(c)
+	ctx := scene.New(c).ForPage("experiments")
 	ctx["ID"] = experimentID
 
 	c.HTML(http.StatusOK, "studio/experiments/detail.html", ctx)
+}
+
+func (s *Server) ExperimentsGenerationsPage(c *gin.Context) {
+	c.HTML(http.StatusOK, "pages/experiments/generations.html", scene.New(c))
 }
 
 func (s *Server) TasksDetailPage(c *gin.Context) {
@@ -101,7 +150,7 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 		return
 	}
 
-	ctx := scene.New(c)
+	ctx := scene.New(c).ForPage("tasks")
 	ctx["ID"] = taskID
 	c.HTML(http.StatusOK, "studio/tasks/detail.html", ctx)
 }
@@ -116,13 +165,13 @@ func (s *Server) RunsResultsPage(c *gin.Context) {
 		return
 	}
 
-	ctx := scene.New(c)
+	ctx := scene.New(c).ForPage("runs")
 	ctx["ID"] = runID
 	c.HTML(http.StatusOK, "studio/runs/results.html", ctx)
 }
 
 func (s *Server) TasksPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "studio/tasks/index.html", scene.New(c))
+	c.HTML(http.StatusOK, "studio/tasks/index.html", scene.New(c).ForPage("tasks"))
 }
 
 func (s *Server) TaskCreatePage(c *gin.Context) {
@@ -137,9 +186,25 @@ func (s *Server) TaskCreatePage(c *gin.Context) {
 
 	url := fmt.Sprintf("/v1/agents/%s/tasks", agentID)
 
-	ctx := scene.New(c)
+	ctx := scene.New(c).ForPage("tasks")
 	ctx["ID"] = agentID
 	ctx["TasksURL"] = url
 
 	c.HTML(http.StatusOK, "studio/tasks/create.html", ctx)
+}
+
+func (s *Server) TestCasesPage(c *gin.Context) {
+	c.HTML(http.StatusOK, "studio/testcases/index.html", scene.New(c).ForPage("testcases"))
+}
+
+func (s *Server) WorkflowsPage(c *gin.Context) {
+	c.HTML(http.StatusOK, "studio/workflows/index.html", scene.New(c).ForPage("workflows"))
+}
+
+func (s *Server) EnvironmentsPage(c *gin.Context) {
+	c.HTML(http.StatusOK, "studio/environments/index.html", scene.New(c).ForPage("environments"))
+}
+
+func (s *Server) RegistryPage(c *gin.Context) {
+	c.HTML(http.StatusOK, "studio/registry/index.html", scene.New(c).ForPage("registry"))
 }

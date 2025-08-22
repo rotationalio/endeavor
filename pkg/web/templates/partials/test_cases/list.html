@@ -1,7 +1,7 @@
 {{ with .TestCaseList }}
+{{ if .TestCases }}
 {{ range .TestCases }}
 {{ $testCaseID := .ID }}
-<div class="col-12">
 <div class="card mb-3">
   <div class="card-body">
     <div class="d-flex align-items-center justify-content-between">
@@ -39,35 +39,22 @@
     <!-- Collapse body -->
     <div class="collapse mt-4" id="test-case-{{ .ID }}">
       <div class="mb-3">
-        <span class="badge badge-subtle-primary mb-1">OUTPUT</span>
-        <p class="fs-3 mb-1">{{ .Output }}</p>
+        <span class="badge badge-subtle-primary mb-1">Input Context</span>
+        <p class="fs-3 mb-1">{{ .InputContext }}</p>
+        <span class="badge badge-subtle-primary mb-1">Expected Output</span>
+        {{ if .ExpectedOutput }}
+        <p class="fs-3 mb-1">{{ .ExpectedOutput }}</p>
+        {{ end }}
         <div class="d-flex align-items-center mb-1">
           <i class="align-middle far fa-fw fa-file"></i>
           <span class="align-middle" data-bs-toggle="tooltip" data-bs-placement="top" title="Output Type">{{ .OutputType }}</span>
         </div>
       </div>
-      <div class="table-responsive">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Input Key</th>
-              <th>Input Value</th>
-              <th>Input Type</th>
-            </tr>
-          </thead>
-          <tbody>
-            {{ range $key, $value := .Inputs }}
-            <tr>
-              <td>{{ $key }}</td>
-              <td>{{ $value.Value }}</td>
-              <td>{{ $value.Type }}</td>
-            </tr>
-            {{ end }}
-          </tbody>
-        </table>
-      </div>  
     </div>
   </div>
 </div>
+{{ end }}
+{{ else }}
+{{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No test cases found for this task." }}
 {{ end }}
 {{ end }}
