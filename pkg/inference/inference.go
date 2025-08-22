@@ -30,6 +30,7 @@ func New(conf config.InferenceConfig) (_ Client, err error) {
 // Client is an interface for LLM inference using a remote service.
 type Client interface {
 	Models(ctx context.Context) ([]*ai.Model, error)
+	ModelInfo(ctx context.Context, model string) (*ai.Model, error)
 	RemainingBalance(ctx context.Context, opts ...ai.Option) (float64, error)
 
 	// Text generation methods

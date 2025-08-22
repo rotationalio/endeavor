@@ -6,6 +6,7 @@ import (
 	"net/url"
 
 	"github.com/gin-gonic/gin"
+	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 )
@@ -50,6 +51,23 @@ func (s *Server) LLMRegistryPage(c *gin.Context) {
 	scene.ClearSession(c)
 
 	c.HTML(http.StatusOK, "workspace/registry/index.html", scene.New(c).ForPage("registry"))
+}
+
+func (s *Server) LLMDetailPage(c *gin.Context) {
+	var (
+		err   error
+		llmID ulid.ULID
+	)
+
+	// Parse the LLM ID from the URL parameters
+	if llmID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("LLM not found"))
+		return
+	}
+
+	ctx := scene.New(c).ForPage("llms")
+	ctx["ID"] = llmID
+	c.HTML(http.StatusOK, "workspace/registry/detail.html", ctx)
 }
 
 func (s *Server) TeamPage(c *gin.Context) {
