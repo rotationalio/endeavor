@@ -1,4 +1,4 @@
-import { formValidation, initializeSelect2 } from "./main.js";
+import { formValidation, initializeSelect2 } from "../main.js";
 
 // Initialize jQuery form validator and select2 for the modal forms.
 function validateForm(form) {
