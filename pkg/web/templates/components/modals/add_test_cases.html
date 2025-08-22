@@ -3,14 +3,14 @@
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header">
-        <h3 class="modal-title" id="createTestCaseModalLabel">Add Test Cases</h3>
+        <h3 class="modal-title" id="createTestCaseModalLabel">Add Test Case</h3>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <form id="createTestCaseForm" hx-post="/v1/tasks/{{ .ID }}/testcases" hx-ext="form-json" hx-swap="none" data-transform-testcase>
-          {{ template "testCasesBody" . }}
+          {{ template "testCasesForm" dict "ShowDeleteButton" false }}
           <div class="d-flex justify-content-end">
-            <button type="submit" class="btn btn-primary">Add Test Cases</button>
+            <button type="submit" class="btn btn-primary">Add Test Case</button>
           </div>
         </form>
       </div>

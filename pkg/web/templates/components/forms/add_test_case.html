@@ -1,4 +1,4 @@
-{{ define "testCasesForm" }}
+{{ define "testCasesTab" }}
 <div id="step-3" class="tab-pane" role="tabpanel">
   <div>
     <div class="repeater">
@@ -13,7 +13,7 @@
             </button>
           </div>
           <div class="collapse show" id="test-cases">
-            {{ template "testCasesBody" . }}
+            {{ template "testCasesForm" dict "ShowDeleteButton" true }}
           </div>
         </div>
       </div>

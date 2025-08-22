@@ -1,4 +1,4 @@
-{{ define "testCasesBody" }}
+{{ define "testCasesForm" }}
 
 <div class="card card-body">
   <div class="row g-0 align-items-stretch">
@@ -8,9 +8,15 @@
         <label class="input-group-text" for="file-input">Upload</label>
       </div>
       <div class="mb-4">
-        <label for="json-inputs" class="form-label fw-semibold">Input Context</label>
-        <!-- TODO: Display expected JSON format in placeholder -->
-        <textarea rows="10" id="json-inputs" class="form-control" name="input_context" placeholder="Paste input context in JSON format"></textarea>
+        <div>
+          <div>
+            <label for="input_context" class="form-label fw-semibold input-label">Input Context</label>
+            <div class="d-flex align-items-center gap-1">
+              <textarea id="input_context" name="input_context" class="form-control input-box"
+                placeholder="If I need surgery, do I have to use all my vacation time before taking leave?"></textarea>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
     <div class="col-auto">
@@ -42,12 +48,14 @@
           </select>
         </div>
       </div>
+      {{ if .ShowDeleteButton }}
       <div class="d-flex justify-content-end mt-auto">
         <button data-repeater-delete type="button" class="btn btn-secondary">
           <i class="align-middle fas fa-fw fa-trash-alt"></i>
           <span class="align-middle">Test Case</span>
         </button>
       </div>
+      {{ end }}
     </div>
   </div>
 </div>

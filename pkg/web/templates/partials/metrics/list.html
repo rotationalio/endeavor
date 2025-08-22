@@ -1,5 +1,6 @@
 {{ if .Metrics }}
-{{ range .Metrics}}
+<div class="row">
+  {{ range .Metrics}}
 <div class="col-sm-12 col-md-6 col-lg-4">
   <div class="card h-100">
     <div class="card-body">
@@ -17,6 +18,7 @@
   </div>
 </div>
 {{ end }}
+</div>
 {{ else }}
 {{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No metrics found for this task." }}
 {{ end }}

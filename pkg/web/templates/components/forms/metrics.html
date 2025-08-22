@@ -1,0 +1,31 @@
+{{ define "metricsForm" }}
+<div class="mb-4">
+  <label for="metric_name" class="form-label fw-semibold">Metric Name <span class="text-danger">*</span></label>
+  <input id="metric_name" type="text" name="name" class="form-control" required placeholder="clarity" />
+</div>
+<div class="mb-4">
+  <label for="metric_description" class="form-label fw-semibold">Metric Description <span
+      class="text-danger">*</span></label>
+  <div class="text-wrapper">
+    <input id="metric_description" type="text" name="description" class="form-control required" required
+      placeholder="Is the answer written in a clear and approachable way for a new employee?" />
+  </div>
+</div>
+<div class="mb-4">
+  <label for="metric_type" class="form-label fw-semibold">Metric Type <span
+      class="text-danger">*</span></label>
+  <div class="d-flex align-items-center gap-1">
+    <div class="flex-grow-1">
+      <select id="metric_type" name="type" required class="form-control select2 repeater-sel"
+        data-toggle="select2" data-placeholder="Select Metric Type">
+        <option value=""></option>
+        <option value="3-point-likert">3-point Likert</option>
+        <option value="5-point-likert">5-point Likert</option>
+        <option value="boolean">Boolean</option>
+        <option value="numeric">Numeric</option>
+        <option value="free-text">Free Text</option>
+      </select>
+    </div>
+  </div>
+</div>
+{{ end }}
