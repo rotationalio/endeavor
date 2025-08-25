@@ -2,7 +2,10 @@ package cache
 
 import "sync"
 
-// TODO: Implement proper LRU caching or use external library
+// TODO: Implement proper LRU caching or use external library.
+// This implementation does not have an eviction policy so it will grow indefinitely.
+// We could use Hashicorp's lru package if we need a more robust solution in the short
+// term.
 type LRU struct {
 	sync.RWMutex
 	objects map[string]Object
