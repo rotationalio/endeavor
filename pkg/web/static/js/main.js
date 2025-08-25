@@ -69,7 +69,7 @@ if (!e.detail.successful) {
   const openModal = document.querySelector('.modal.show')
 
   // Close the modal if the request is successful.
-  if (e.detail.requestConfig.verb === 'delete' && (deleteModal || openModal)) {
+  if ((e.detail.requestConfig.verb === 'delete' || e.detail.requestConfig.verb === 'put' || e.detail.requestConfig.verb === 'post') && (deleteModal || openModal)) {
     const closeModal = deleteModal ? document.getElementById('deleteModal') : openModal;
     if (closeModal) {
       const modalInstance = bootstrap.Modal.getInstance(closeModal);
