@@ -81,3 +81,5 @@ func (e *ExperimentStatus) UnmarshalJSON(data []byte) (err error) {
 	}
 	return nil
 }
+
+// TODO: Add a helper function to get the color of the status

@@ -10,6 +10,12 @@
 </div> -->
 
 <section class="mb-4">
+  <div class="d-flex justify-content-end mb-4">
+    <button class="btn btn-primary" hx-put="/v1/experiments/{{ .ID }}" hx-vals='{"status": "active"}' hx-ext="form-json" hx-swap="none">
+      <i class="align-middle fas fa-fw fa-cogs"></i>
+      Run Experiment
+    </button>
+  </div>
   <div class="card">
     <div class="card-body">
       <div class="d-flex align-items-center gap-2">
