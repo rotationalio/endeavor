@@ -146,8 +146,8 @@ func (c *Config) CookieDomain() string {
 
 // CookieDomains returns the list of cookie domains extracted from allow origins.
 func (c Config) CookieDomains() []string {
-	domains := make([]string, len(c.AllowOrigins))
-	copy(domains, c.AllowOrigins)
+	domains := make([]string, 0, len(c.AllowOrigins))
+	domains = append(domains, c.AllowOrigins...)
 	return gimlet.CookieDomains(domains...)
 }
 

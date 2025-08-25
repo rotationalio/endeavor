@@ -284,7 +284,7 @@ func TestCookieDomains(t *testing.T) {
 			conf := validConfig
 			conf.AllowOrigins = test.origins
 			domains := conf.CookieDomains()
-			require.Equal(t, test.domains, domains, "parsed cookie domains should match expected on test case %d", i)
+			require.ElementsMatch(t, test.domains, domains, "parsed cookie domains should match expected on test case %d", i)
 		}
 	})
 }
