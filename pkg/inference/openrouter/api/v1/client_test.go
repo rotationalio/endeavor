@@ -56,7 +56,7 @@ func TestModels(t *testing.T) {
 	require.NoError(t, err, "unexpected error")
 
 	// Validate the response
-	require.Equal(t, expected, rep, "response does not match expected")
+	require.EqualExportedValues(t, expected, rep, "response does not match expected")
 }
 
 func TestRemainingBalance(t *testing.T) {

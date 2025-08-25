@@ -1,0 +1,40 @@
+{{ define "appstyles" }}
+<style>
+textarea {
+    resize: none;
+};
+</style>
+{{ end }}
+
+{{ define "addLLMModal" }}
+<div class="modal fade" id="addLLMModal" tabindex="-1" aria-labelledby="addLLMModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="addLLMModalLabel">Add LLM</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="createLLMForm" hx-post="/v1/llms" hx-ext="form-json" data-bs-backdrop="static">
+          <div class="mb-4">
+            <label for="slug" class="form-label fw-semibold">Slug<span class="text-danger">*</span></label>
+            <input type="text" hx-get="/v1/providers/llms" hx-trigger="input changed delay:500ms" hx-target="#slugFeedback" hx-swap="innerHTML" class="form-control" id="slug" name="slug" required placeholder="openai/gpt-5">
+            <p class="form-text">The unique identifier for the LLM, typically in the format <span class="text-secondary">provider/model-name</span>.</p>
+            <div id="slugFeedback">
+              <label for="name" class="form-label fw-semibold mt-3">Name</label>
+              <input type="text" class="form-control" id="name" name="name" placeholder="GPT-5">
+              <div class="form-text">A human-readable name for the LLM.</div>
+              <label for="description" class="form-label fw-semibold mt-3">Description</label>
+              <textarea class="form-control" id="description" name="description" rows="3" placeholder="A language model by OpenAI."></textarea>
+              <div class="form-text">A brief description of the LLM.</div>
+            </div>
+          </div>
+          <div class="d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary">Create LLM</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}

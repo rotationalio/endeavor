@@ -121,6 +121,24 @@ func (s Scene) Session() *Session {
 	return &Session{}
 }
 
+func (s Scene) LLMList() *api.LLMList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.LLMList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) LLMDetail() *api.LLM {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.LLM); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) AgentList() *api.AgentList {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.AgentList); ok {

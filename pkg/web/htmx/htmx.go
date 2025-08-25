@@ -60,6 +60,7 @@ func (e HTMXEvent) String() string {
 const (
 	HTMXAgent          = "agent"
 	HTMXExperiment     = "experiment"
+	HTMXLLM            = "llm"
 	HTMXMetric         = "metric"
 	HTMXModel          = "model"
 	HTMXTask           = "task"

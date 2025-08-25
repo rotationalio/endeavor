@@ -91,6 +91,31 @@ func (s *APIv1) Status(ctx context.Context) (out *StatusReply, err error) {
 	return out, nil
 }
 
+//=============================================================================
+// Provider Methods
+//=============================================================================
+
+const providerLLMEP = "/v1/providers/llms"
+
+func (s *APIv1) GetProviderLLM(ctx context.Context, in *LLMSearchQuery) (out *LLM, err error) {
+	// Parse URL parameters
+	var params url.Values
+	if params, err = query.Values(in); err != nil {
+		return nil, err
+	}
+
+	var req *http.Request
+	if req, err = s.NewRequest(ctx, http.MethodGet, providerLLMEP, nil, &params); err != nil {
+		return nil, err
+	}
+
+	if _, err = s.Do(req, &out, true); err != nil {
+		return nil, err
+	}
+
+	return out, nil
+}
+
 //==========================================================================
 // Document Methods
 //==========================================================================
