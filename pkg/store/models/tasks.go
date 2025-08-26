@@ -36,6 +36,7 @@ func (t *Task) Experiments() ([]*Experiment, error) {
 }
 
 func (t *Task) SetMetrics(metrics []*Metric) {
+	t.metrics = metrics
 	t.MetricIDs = make([]ulid.ULID, len(metrics))
 	for i, metric := range metrics {
 		t.MetricIDs[i] = metric.ID
