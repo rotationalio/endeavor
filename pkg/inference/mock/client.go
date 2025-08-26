@@ -13,6 +13,7 @@ var (
 
 type Client struct {
 	modelsFunc             func(ctx context.Context) ([]*ai.Model, error)
+	modelInfoFunc          func(ctx context.Context, model string) (*ai.Model, error)
 	balanceFunc            func(ctx context.Context, opts ...ai.Option) (float64, error)
 	generateFunc           func(ctx context.Context, model string, prompt string, opts ...ai.Option) (*ai.TextResponse, error)
 	generateStreamFunc     func(ctx context.Context, model string, prompt string, opts ...ai.Option) (chan *ai.TextResponse, error)
@@ -30,6 +31,13 @@ func New() *Client {
 func (c *Client) Models(ctx context.Context) ([]*ai.Model, error) {
 	if c.modelsFunc != nil {
 		return c.modelsFunc(ctx)
+	}
+	return nil, ErrNotImplemented
+}
+
+func (c *Client) ModelInfo(ctx context.Context, model string) (*ai.Model, error) {
+	if c.modelInfoFunc != nil {
+		return c.modelInfoFunc(ctx, model)
 	}
 	return nil, ErrNotImplemented
 }

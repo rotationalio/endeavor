@@ -54,7 +54,7 @@ func (s *Server) ListLLMs(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/models/list.html",
+		HTMLName: "partials/llms/list.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
@@ -90,7 +90,7 @@ func (s *Server) CreateLLM(c *gin.Context) {
 	}
 
 	// Handle HTMX requests
-	if htmx.TriggerCreateEvent(c, htmx.HTMXModel) {
+	if htmx.TriggerCreateEvent(c, htmx.HTMXLLM) {
 		return
 	}
 
@@ -99,20 +99,20 @@ func (s *Server) CreateLLM(c *gin.Context) {
 
 func (s *Server) GetLLM(c *gin.Context) {
 	var (
-		err   error
-		id    ulid.ULID
-		model *models.LLM
-		out   *api.LLM
+		err error
+		id  ulid.ULID
+		llm *models.LLM
+		out *api.LLM
 	)
 
 	// Parse the model ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("model not found"))
+		c.JSON(http.StatusNotFound, api.Error("llm not found"))
 		return
 	}
 
 	// Fetch the model from the store
-	if model, err = s.store.GetLLM(c.Request.Context(), id); err != nil {
+	if llm, err = s.store.GetLLM(c.Request.Context(), id); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("model not found"))
 			return
@@ -122,11 +122,16 @@ func (s *Server) GetLLM(c *gin.Context) {
 		return
 	}
 
-	out = api.NewLLM(model)
+	if modal := c.Query("modal"); modal != "" && modal == "delete" {
+		s.DeleteModalView(c, "llm", llm.Name, "/v1/llms/"+llm.ID.String())
+		return
+	}
+
+	out = api.NewLLM(llm)
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/models/detail.html",
+		HTMLName: "partials/llms/detail.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
@@ -181,7 +186,7 @@ func (s *Server) UpdateLLM(c *gin.Context) {
 	}
 
 	// Handle HTMX requests
-	if htmx.TriggerUpdateEvent(c, htmx.HTMXModel) {
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXLLM) {
 		return
 	}
 
@@ -211,7 +216,7 @@ func (s *Server) DeleteLLM(c *gin.Context) {
 		return
 	}
 
-	if htmx.TriggerDeleteEvent(c, htmx.HTMXModel) {
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXLLM) {
 		return
 	}
 

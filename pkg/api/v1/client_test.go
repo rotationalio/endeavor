@@ -68,6 +68,12 @@ func TestStatus(t *testing.T) {
 	})
 }
 
+func TestProviderLLM(t *testing.T) {
+	t.Run("Get", func(t *testing.T) {
+		// Test the get method with a fixture
+	})
+}
+
 func TestDocuments(t *testing.T) {
 	t.Run("Get", func(t *testing.T) {
 		fixture := &api.Document{}

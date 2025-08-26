@@ -6,6 +6,10 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 )
 
+const (
+	expireModels = 24 * time.Hour
+)
+
 // A model contains metadata about a model hosted by a provider.
 type Model struct {
 	ID              string     // An identifier used to reference a model in the context of a provider.
@@ -19,6 +23,23 @@ type Model struct {
 	Context         int64      // The context length of the model in tokens.
 	InputCost       float64    // The cost of input tokens (usually per million) for the model in USD.
 	OutputCost      float64    // The cost of output tokens (usually per million) for the model in USD.
+	retrieved       time.Time
+}
+
+func (m *Model) Key() string {
+	return m.ID
+}
+
+func (m *Model) Value() any {
+	return m
+}
+
+func (m *Model) Touch() {
+	m.retrieved = time.Now()
+}
+
+func (m *Model) Expired() bool {
+	return time.Since(m.retrieved) > expireModels
 }
 
 // Provider contains metadata about a provider hosting a model.
