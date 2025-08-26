@@ -76,6 +76,10 @@ func (e *InvalidConfiguration) Error() string {
 	return fmt.Sprintf("invalid configuration: %s %s", field, e.issue)
 }
 
+func (e *InvalidConfiguration) Field() string {
+	return e.field
+}
+
 type ConfigurationErrors []*InvalidConfiguration
 
 func (e ConfigurationErrors) Error() string {
@@ -89,4 +93,8 @@ func (e ConfigurationErrors) Error() string {
 	}
 
 	return fmt.Sprintf("%d configuration errors occurred:\n  %s", len(e), strings.Join(errs, "\n  "))
+}
+
+func (e ConfigurationErrors) Errors() []*InvalidConfiguration {
+	return e
 }

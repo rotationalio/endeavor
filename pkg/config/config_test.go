@@ -6,14 +6,19 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/gimlet/auth/authtest"
+	"go.rtnl.ai/x/radish"
 )
 
 var testEnv = map[string]string{
 	"ENDEAVOR_MAINTENANCE":            "true",
 	"ENDEAVOR_MODE":                   "debug",
 	"ENDEAVOR_LOG_LEVEL":              "debug",
+	"ENDEAVOR_CONSOLE_LOG":            "true",
 	"ENDEAVOR_DATABASE_URL":           "bolt:///tmp/documents.db",
 	"ENDEAVOR_BIND_ADDR":              ":8000",
 	"ENDEAVOR_ORIGIN":                 "https://example.com",
@@ -21,10 +26,47 @@ var testEnv = map[string]string{
 	"ENDEAVOR_DOCS_NAME":              "Endeavor API Docs",
 	"ENDEAVOR_AUTH_QUARTERDECK_URL":   "https://auth.example.com",
 	"ENDEAVOR_AUTH_AUDIENCE":          "https://example.com",
+	"ENDEAVOR_CSRF_COOKIE_TTL":        "15m",
+	"ENDEAVOR_CSRF_SECRET":            "123abc",
 	"ENDEAVOR_INFERENCE_ENDPOINT_URL": "http://openai.example.com",
 	"ENDEAVOR_INFERENCE_API_KEY":      "apikey",
 	"ENDEAVOR_RADISH_WORKERS":         "8",
 	"ENDEAVOR_RADISH_QUEUE_SIZE":      "100",
+}
+
+// This config should always pass validation
+var validConfig = config.Config{
+	Mode:         gin.TestMode,
+	BindAddr:     ":8080",
+	Origin:       "http://localhost:8080",
+	AllowOrigins: []string{"http://localhost:8080"},
+	DatabaseURL:  "mock:///",
+	Auth: config.AuthConfig{
+		QuarterdeckURL: "http://localhost:8888",
+		Audience:       authtest.Audience,
+	},
+	CSRF: config.CSRFConfig{
+		CookieTTL: 15 * time.Minute,
+		Secret:    "",
+	},
+	Inference: config.InferenceConfig{
+		EndpointURL: "mock://",
+		APIKey:      "apikey",
+	},
+	Radish: config.RadishConfig{
+		Workers:   1,
+		QueueSize: 0,
+	},
+}
+
+// Test that a configuration error contains exactly one error with the expected field
+// for independent validation testing.
+func assertFieldError(t *testing.T, field string, err error) {
+	ce, ok := err.(errors.ConfigurationErrors)
+	require.True(t, ok, "expected error to be of type *ConfigurationErrors but got: %T", err)
+	errs := ce.Errors()
+	require.Len(t, errs, 1, "expected exactly one configuration error but got %s", errs)
+	require.Equal(t, field, errs[0].Field(), "expected error field to be %s but got %s", field, errs[0].Field())
 }
 
 func TestConfig(t *testing.T) {
@@ -37,6 +79,7 @@ func TestConfig(t *testing.T) {
 	require.True(t, conf.Maintenance)
 	require.Equal(t, testEnv["ENDEAVOR_MODE"], conf.Mode)
 	require.Equal(t, testEnv["ENDEAVOR_LOG_LEVEL"], conf.LogLevel.String())
+	require.Equal(t, true, conf.ConsoleLog)
 	require.Equal(t, testEnv["ENDEAVOR_DATABASE_URL"], conf.DatabaseURL)
 	require.Equal(t, testEnv["ENDEAVOR_BIND_ADDR"], conf.BindAddr)
 	require.Equal(t, testEnv["ENDEAVOR_ORIGIN"], conf.Origin)
@@ -44,6 +87,8 @@ func TestConfig(t *testing.T) {
 	require.Equal(t, testEnv["ENDEAVOR_DOCS_NAME"], conf.DocsName)
 	require.Equal(t, testEnv["ENDEAVOR_AUTH_QUARTERDECK_URL"], conf.Auth.QuarterdeckURL)
 	require.Equal(t, testEnv["ENDEAVOR_AUTH_AUDIENCE"], conf.Auth.Audience)
+	require.Equal(t, 15*time.Minute, conf.CSRF.CookieTTL)
+	require.Equal(t, testEnv["ENDEAVOR_CSRF_SECRET"], conf.CSRF.Secret)
 	require.Equal(t, testEnv["ENDEAVOR_INFERENCE_ENDPOINT_URL"], conf.Inference.EndpointURL)
 	require.Equal(t, testEnv["ENDEAVOR_INFERENCE_API_KEY"], conf.Inference.APIKey)
 	require.Equal(t, 8, conf.Radish.Workers)
@@ -61,50 +106,239 @@ func TestIsZero(t *testing.T) {
 
 	t.Run("Unprocessed", func(t *testing.T) {
 		// An unprocessed config should be zero-valued even with data
+		conf := config.Config{
+			Maintenance: true,
+		}
+		require.True(t, conf.IsZero(), "unprocessed config should be zero valued")
 	})
 
 	t.Run("Marked", func(t *testing.T) {
 		// A marked valid config should not be zero-valued
+		marked, err := validConfig.Mark()
+		require.NoError(t, err, "should be able to mark valid config")
+		require.False(t, marked.IsZero(), "marked config should not be zero valued")
 	})
 }
 
 func TestMark(t *testing.T) {
 	// Ensure that only valid configs are markable without error and any errors return
 	// a config that is zero-valued.
+	t.Run("Valid", func(t *testing.T) {
+		marked, err := validConfig.Mark()
+		require.NoError(t, err, "should be able to mark valid config")
+		require.False(t, marked.IsZero(), "marked config should not be zero valued")
+	})
+
+	t.Run("Invalid", func(t *testing.T) {
+		// Ensure we return a zero config for all validation paths
+		testCases := []config.Config{
+			{
+				Mode: "invalidmode",
+			},
+			{
+				Mode:         validConfig.Mode,
+				BindAddr:     validConfig.BindAddr,
+				Origin:       validConfig.Origin,
+				AllowOrigins: validConfig.AllowOrigins,
+				DatabaseURL:  validConfig.DatabaseURL,
+			},
+			{
+				Mode:         validConfig.Mode,
+				BindAddr:     validConfig.BindAddr,
+				Origin:       validConfig.Origin,
+				AllowOrigins: validConfig.AllowOrigins,
+				DatabaseURL:  validConfig.DatabaseURL,
+				Auth:         validConfig.Auth,
+			},
+			{
+				Mode:        validConfig.Mode,
+				BindAddr:    validConfig.BindAddr,
+				Origin:      validConfig.Origin,
+				DatabaseURL: validConfig.DatabaseURL,
+				Auth:        validConfig.Auth,
+				CSRF:        validConfig.CSRF,
+			},
+			{
+				Mode:        validConfig.Mode,
+				BindAddr:    validConfig.BindAddr,
+				Origin:      validConfig.Origin,
+				DatabaseURL: validConfig.DatabaseURL,
+				Auth:        validConfig.Auth,
+				CSRF:        validConfig.CSRF,
+				Inference:   validConfig.Inference,
+			},
+		}
+		for i, conf := range testCases {
+			marked, err := conf.Mark()
+			require.Error(t, err, "should not be able to mark invalid config on test case %d", i)
+			require.True(t, marked.IsZero(), "config returned from failed mark should be zero valued on test case %d", i)
+		}
+	})
 }
 
 func TestValidate(t *testing.T) {
 	// Create a set of test cases of populated configs (without nested configs) that
-	// have one field that is not valid, and test valid vs. invalid at the config level.
+	// have one field that is not valid, and test valid vs. invalid at the config level
+	t.Run("Valid", func(t *testing.T) {
+		require.NoError(t, validConfig.Validate(), "valid config should pass validation")
+	})
+
+	t.Run("Mode", func(t *testing.T) {
+		invalid := validConfig
+		invalid.Mode = "invalidmode"
+		err := invalid.Validate()
+		assertFieldError(t, "mode", err)
+	})
+
+	t.Run("BindAddr", func(t *testing.T) {
+		invalid := validConfig
+		invalid.BindAddr = ""
+		err := invalid.Validate()
+		assertFieldError(t, "bindAddr", err)
+
+		invalid = validConfig
+		invalid.BindAddr = "invalidhost"
+		err = invalid.Validate()
+		assertFieldError(t, "bindAddr", err)
+	})
+
+	t.Run("Origin", func(t *testing.T) {
+		invalid := validConfig
+		invalid.Origin = ""
+		err := invalid.Validate()
+		assertFieldError(t, "origin", err)
+
+		invalid = validConfig
+		invalid.Origin = "notauri"
+		err = invalid.Validate()
+		assertFieldError(t, "origin", err)
+	})
 }
 
 func TestCookieDomain(t *testing.T) {
 	// Test origins for http://example.com, https://example.com, https://auth.example.com
 	// http://localhost:8000, etc.
+	t.Run("ParseDomain", func(t *testing.T) {
+		tests := []struct {
+			origin string
+			domain string
+		}{
+			{
+				origin: "http://example.com",
+				domain: "example.com",
+			},
+			{
+				origin: "https://example.com",
+				domain: "example.com",
+			},
+			{
+				origin: "https://auth.example.com",
+				domain: "auth.example.com",
+			},
+			{
+				origin: "http://localhost:8000",
+				domain: "localhost",
+			},
+			{
+				origin: "http://localhost:8888",
+				domain: "localhost",
+			},
+			{
+				origin: "http://localhost:4444",
+				domain: "localhost",
+			},
+		}
+
+		for i, test := range tests {
+			conf := validConfig
+			conf.Origin = test.origin
+			domain := conf.CookieDomain()
+			require.Equal(t, test.domain, domain, "parsed cookie domain should match expected on test case %d", i)
+		}
+	})
 }
 
 func TestCookieDomains(t *testing.T) {
 	// Test https://example.com, https://auth.example.com, https://db.example.com
 	// Test http://localhost:8000, http://localhost:8888, http://localhost:4444
+	t.Run("ParseDomains", func(t *testing.T) {
+		tests := []struct {
+			origins []string
+			domains []string
+		}{
+			{
+				origins: []string{"https://example.com", "https://auth.example.com", "https://db.example.com"},
+				domains: []string{"example.com", "auth.example.com", "db.example.com"},
+			},
+			{
+				origins: []string{"http://localhost:8000", "http://localhost:8888", "http://localhost:4444"},
+				domains: []string{"localhost"},
+			},
+			{
+				origins: []string{"https://example.com", "https://auth.example.com", "https://db.example.com", "http://localhost:8000", "http://localhost:8888", "http://localhost:4444"},
+				domains: []string{"example.com", "auth.example.com", "db.example.com", "localhost"},
+			},
+		}
+
+		for i, test := range tests {
+			conf := validConfig
+			conf.AllowOrigins = test.origins
+			domains := conf.CookieDomains()
+			require.ElementsMatch(t, test.domains, domains, "parsed cookie domains should match expected on test case %d", i)
+		}
+	})
 }
 
 func TestAuthConfigValidate(t *testing.T) {
 	// Create a valid test case and test it.
+	t.Run("Valid", func(t *testing.T) {
+		conf := validConfig.Auth
+		require.NoError(t, conf.Validate(), "valid auth config should pass validation")
+	})
 
 	// Create a list of auth configs where only one field is invalid and test the error case is correct.
+	t.Run("QuarterdeckURL", func(t *testing.T) {
+		invalid := validConfig.Auth
+		invalid.QuarterdeckURL = ""
+		err := invalid.Validate()
+		assertFieldError(t, "quarterdeckURL", err)
+
+		invalid = validConfig.Auth
+		invalid.QuarterdeckURL = "notauri"
+		err = invalid.Validate()
+		assertFieldError(t, "quarterdeckURL", err)
+	})
+
+	t.Run("Audience", func(t *testing.T) {
+		invalid := validConfig.Auth
+		invalid.Audience = ""
+		err := invalid.Validate()
+		assertFieldError(t, "audience", err)
+
+		invalid = validConfig.Auth
+		invalid.Audience = "notauri"
+		err = invalid.Validate()
+		assertFieldError(t, "audience", err)
+	})
 }
 
 func TestAuthURLs(t *testing.T) {
+	conf := validConfig.Auth
+	require.NoError(t, conf.Validate(), "valid auth config should pass validation")
+
 	t.Run("Config", func(t *testing.T) {
 		// Test AuthConfig.ConfigURL()
+		require.Equal(t, "http://localhost:8888/.well-known/openid-configuration", conf.ConfigURL(), "AuthConfig.ConfigURL() should return the expected URL")
 	})
 
 	t.Run("LoginURL", func(t *testing.T) {
 		// Test AuthConfig.ConfigURL()
+		require.Equal(t, "http://localhost:8888/v1/login", conf.PrepareLoginURL().String(), "AuthConfig.PrepareLoginURL() should return the expected URL")
 	})
 
 	t.Run("LogoutURL", func(t *testing.T) {
 		// Test AuthConfig.ConfigURL()
+		require.Equal(t, "http://localhost:8888/logout", conf.LogoutURL(), "AuthConfig.LogoutURL() should return the expected URL")
 	})
 }
 
@@ -183,14 +417,59 @@ func TestCSRFGetSecret(t *testing.T) {
 
 func TestInferenceConfigValidate(t *testing.T) {
 	// Create a valid test case and test it.
+	t.Run("Valid", func(t *testing.T) {
+		conf := validConfig.Inference
+		require.NoError(t, conf.Validate(), "valid inference config should pass validation")
+	})
 
 	// Create a list of Inference configs where only one field is invalid and test the error case is correct.
+	t.Run("EndpointURL", func(t *testing.T) {
+		invalid := validConfig.Inference
+		invalid.EndpointURL = ""
+		err := invalid.Validate()
+		assertFieldError(t, "endpointURL", err)
+	})
 }
 
 func TestRadishConfigValidate(t *testing.T) {
 	// Create a valid test case and test it.
+	t.Run("Valid", func(t *testing.T) {
+		conf := validConfig.Radish
+		require.NoError(t, conf.Validate(), "valid radish config should pass validation")
+	})
 
 	// Create a list of Radish configs where only one field is invalid and test the error case is correct.
+	t.Run("Workers", func(t *testing.T) {
+		invalid := validConfig.Radish
+		invalid.Workers = 0
+		err := invalid.Validate()
+		assertFieldError(t, "workers", err)
+
+		invalid = validConfig.Radish
+		invalid.Workers = -1
+		err = invalid.Validate()
+		assertFieldError(t, "workers", err)
+	})
+
+	t.Run("QueueSize", func(t *testing.T) {
+		invalid := validConfig.Radish
+		invalid.QueueSize = -1
+		err := invalid.Validate()
+		assertFieldError(t, "queueSize", err)
+	})
+}
+
+func TestRadishOptions(t *testing.T) {
+	// Test creating a Radish manager from the config options
+	t.Run("Options", func(t *testing.T) {
+		conf := validConfig.Radish
+		opts := conf.Options()
+		require.Len(t, opts, 2, "expected two options to be returned from RadishConfig.Options()")
+
+		manager, err := radish.New(opts...)
+		require.NoError(t, err, "should be able to create a Radish manager from the config options")
+		require.NotNil(t, manager, "expected a non-nil Radish manager from the config options")
+	})
 }
 
 // Returns the current environment for the specified keys, or if no keys are specified
