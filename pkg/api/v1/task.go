@@ -126,6 +126,13 @@ func (t *Task) Validate(create bool) (err error) {
 				}
 			}
 		}
+
+		// Validate test cases if provided
+		for i, tc := range t.TestCases {
+			if verr := tc.Validate(create); verr != nil {
+				err = ValidationError(err, IncorrectFieldAtIndex("test_cases", i, verr.Error()))
+			}
+		}
 	}
 
 	if t.Name == "" {
