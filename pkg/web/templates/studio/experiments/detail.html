@@ -1,6 +1,7 @@
 {{ template "studio.html" . }}
 {{ define "content" }}
 
+{{ $status := "active" }}
 <!-- <div hx-get="/v1/experiments/{{ .ID }}" hx-trigger="load, experiment-updated from:body, task-created from:body, task-updated from:body, task-deleted from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
@@ -20,7 +21,7 @@
     <div class="card-body">
       <div class="d-flex align-items-center gap-2">
         <h1>test-experiment</h1>
-        <span class="badge badge-subtle-info" data-bs-toggle="tooltip" data-bs-placement="top" title="Status">
+        <span class="badge badge-subtle-{{ experimentstatus $status }}" data-bs-toggle="tooltip" data-bs-placement="top" title="Status">
           IN PROGRESS
         </span>
       </div>
