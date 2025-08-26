@@ -1,88 +1,206 @@
 {{ with .ExperimentDetail }}
 {{ $experimentID := .ID }}
-<div>
-  <h1 class="h4 mb-3">Experiment Details</h1>
-  <div class="row mb-3">
-    <!-- Experiment Details -->
-    <section class="mb-3">
-      <div class="card">
-        <div class="card-header">
-          <div class="card-actions float-end">
-            <div class="dropdown position-relative">
-              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
-                <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
-              </a>
-              <div class="dropdown-menu dropdown-menu-end">
-                <button class="dropdown-item" type="button">
-                  <i class="align-middle far fa-fw fa-edit"></i>
-                  <span class="align-middle">Edit</span>
-                </button>
-                <button class="dropdown-item" type="button" hx-delete="/v1/experiments/{{ .ID }}">
-                  <i class="align-middle far fa-fw fa-trash-alt"></i>
-                  <span class="align-middle">Delete</span>
-                </button>
-              </div>
-            </div>
-          </div>
-          <h1 class="card-title fs-3 mb-0">{{ .Name }}</h1>
-        </div>
-        <div class="card-body">
-          <p class="fs-4">{{ .Description }}</p>
-          <div class="d-flex align-items-center gap-1 text-muted mb-2">
-            <i class="align-middle far fa-fw fa-list-alt"></i>
-            {{ .NumRuns }} Runs
-          </div>
-          <div class="d-flex align-items-center gap-1 text-muted">
-            <i class="align-middle far fa-fw fa-calendar" data-bs-toggle="tooltip" data-bs-placement="top"
-              data-bs-original-title="Created Date"></i>
-            <span>{{ datetime .Created }}</span>
-          </div>
-        </div>
-      </div>
-    </section>
 
-    <section class="mb-3">
-      <div class="d-flex align-items-center justify-content-between mb-3">
-        <h2 class="h4 mb-3">Runs</h2>
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createRunModal">
-          <i class="align-middle fas fa-fw fa-plus"></i>
-          <span class="align-middle">Run</span>
-        </button>
+<section class="mb-4">
+  <div class="d-flex justify-content-end mb-4">
+    <button class="btn btn-primary" hx-put="/v1/experiments/{{ .ID }}" hx-vals='{"status": "active"}' hx-ext="form-json" hx-swap="none">
+      <i class="align-middle fas fa-fw fa-cogs"></i>
+      Run Experiment
+    </button>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <div class="d-flex align-items-center gap-2">
+        <h1>test-experiment</h1>
+        <span class="badge badge-subtle-info" data-bs-toggle="tooltip" data-bs-placement="top" title="Status">
+          IN PROGRESS
+        </span>
       </div>
-      {{ if .Runs }}
-      <div class="row">
-        {{ range .Runs }}
-        <div class="col-sm-12 col-md-6 col-lg-3 mb-3">
-          <div class="card d-flex flex-column h-100" style="border-left: 4px solid #1F9BCF;">
-            <div class="card-header">
-              <div class="card-actions float-end">
-                <div class="dropdown position-relative">
-                  <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
-                    <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
-                  </a>
-                  <!-- Card Actions -->
-                  <div class="dropdown-menu dropdown-menu-end">
-                    <a class="dropdown-item" href="">
-                      <i class="align-middle far fa-fw fa-eye"></i>
-                      <span class="align-middle">View</span>
-                    </a>
-                    <button class="dropdown-item" hx-get="/v1/runs/{{ .ID }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
-                      <i class="align-middle far fa-fw fa-trash-alt"></i>
-                      <span class="align-middle">Delete</span>
-                    </button>
+      <!-- Stat Cards Row -->
+      <div class="d-flex flex-row align-items-center justify-content-between mb-3">
+        <!-- Estimated Cost -->
+        <div class="flex-fill d-flex">
+          <div class="card flex-fill border-0 shadow-none">
+            <div class="card-body py-4">
+              <div class="d-flex align-items-start">
+                <div class="flex-grow-1">
+                  <h3 class="mb-2">$ 24.30</h3>
+                  <p class="mb-2">Estimated Cost</p>
+                </div>
+                <div class="d-inline-block ms-3">
+                  <div class="stat">
+                    <i class="align-middle text-success" data-lucide="dollar-sign"></i>
                   </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-        {{ end }}
+
+        <!-- Vertical Divider 1 -->
+        <div class="vr mx-3" style="height: 80px;"></div>
+
+        <!-- Run Duration -->
+        <div class="flex-fill d-flex">
+          <div class="card flex-fill border-0 shadow-none">
+            <div class="card-body py-4">
+              <div class="d-flex align-items-start">
+                <div class="flex-grow-1">
+                  <h3 class="mb-2">10m 30s</h3>
+                  <p class="mb-2">Run Duration</p>
+                </div>
+                <div class="d-inline-block ms-3">
+                  <div class="stat">
+                    <i class="align-middle text-success" data-lucide="clock"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vertical Divider 2 -->
+        <div class="vr mx-3" style="height: 80px;"></div>
+
+        <!-- # of Generations -->
+        <div class="flex-fill d-flex">
+          <div class="card flex-fill border-0 shadow-none">
+            <div class="card-body py-4">
+              <div class="d-flex align-items-start">
+                <div class="flex-grow-1">
+                  <h3 class="mb-2">100</h3>
+                  <p class="mb-2"># of Generations</p>
+                </div>
+                <div class="d-inline-block ms-3">
+                  <div class="stat">
+                    <i class="align-middle text-success" data-lucide="hash"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      {{ else }}
-      {{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No runs found for this experiment." }}
-      {{ end }}
-    </section>
+      <div class="chart" style="position: relative; height: 300px;">
+        <canvas id="chartjs-bar"></canvas>
+      </div>
+    </div>
   </div>
-</div>
-{{ template "addRunModal" . }}
+</section>
+
+<section>
+  <div class="card">
+    <div class="card-body">
+      <h3 class="card-title mb-4">GENERATIONS</h3>
+      <div class="float-end">
+        <a href="/experiments/detail/generations" class="btn btn-primary">
+          <i class="align-middle fas fa-fw fa-eye"></i>
+          <span class="align-middle">Review</span>
+        </a>
+      </div>
+      <div class="d-flex align-items-center gap-1 mb-3">
+        <span>01K2311F2JZJTCFJ9JFC9V58HF</span>
+        <span class="badge badge-subtle-info" data-bs-toggle="tooltip" data-bs-placement="top" title="Status">
+          IN PROGRESS
+        </span>
+      </div>
+      <div class="d-flex align-items-center gap-1">
+        <i class="align-middle fas fa-fw fa-brain"></i>
+        <span>gpt-4.1</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="card">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="card-title">REVIEWERS</h2>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addReviewerModal">
+          <i class="fa-solid fa-plus"></i> Add Reviewer
+        </button>
+      </div>
+      <div class="table-responsive">
+        <table class="table w-100" style="table-layout: fixed;">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+              <th scope="col" class="text-center">Status</th>
+              <th scope="col">% Complete</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-1">
+                  <img src="https://ui-avatars.com/api/?background=0D8ABC&color=fff&name=Sylvia+Fowles" class="img-fluid rounded-circle me-1" alt=""
+                    width="32" height="32" />
+                  <span>Sylvia Fowles</span>
+                </div>
+              </td>
+              <td>sfowles@gmail.com</td>
+              <td class="text-center">
+                <span class="badge badge-subtle-info" data-bs-toggle="tooltip" data-bs-placement="top"
+                  title="Review Status">IN PROGRESS</span>
+              </td>
+              <td>
+                <div class="progress">
+                  <div class="progress-bar bg-success" role="progressbar" aria-valuenow="75" aria-valuemin="0"
+                    aria-valuemax="100" style="width: 75%;">75%</div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Model and prompt template details -->
+<section></section>
+
+<section>
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">COMMENTS</h3>
+    </div>
+    <div class="card-body">
+      <div class="d-flex align-items-start gap-2">
+        <img src="https://ui-avatars.com/api/?background=0D8ABC&color=fff&name=Sylvia+Fowles" class="img-fluid rounded-circle me-1" alt="" width="32"
+          height="32" />
+        <div class="flex-grow-1">
+          <div class="d-flex justify-content-between">
+            <p class="mb-2 fw-semibold">Sylvia Fowles</p>
+            <p class="mb-2 text-muted">2 hours ago</p>
+          </div>
+          <p class="mb-0">
+            Lorem ipsum dolor sit amet consectetur adipisicing elit. Ratione, blanditiis. Error veniam commodi
+            distinctio quae repellat totam aliquid doloribus facere nihil! Est repudiandae dolore repellendus, aut
+            repellat saepe omnis harum.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Add a Comment</h3>
+    </div>
+    <div class="card-body">
+      <div id="quill-editor" class="mb-4"></div>
+      <div class="d-flex justify-content-end">
+        <button class="btn btn-primary">Comment</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+{{ template "addReviewerModal" }}
+
 {{ end }}
