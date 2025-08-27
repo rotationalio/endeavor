@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -15,7 +16,7 @@ type Experiment struct {
 	Status       enum.ExperimentStatus `json:"status"`
 	LLMID        ulid.ULID             `json:"llm_id"`
 	Prompts      Prompts               `json:"prompts,omitempty"`
-	ModelParams  map[string]any        `json:"model_params,omitempty"`
+	ModelParams  json.RawMessage       `json:"model_params,omitempty"`
 	NumActive    int                   `json:"num_active,omitempty"`
 	NumCompleted int                   `json:"num_completed,omitempty"`
 	NumFailed    int                   `json:"num_failed,omitempty"`
@@ -40,13 +41,16 @@ func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 		Name:         e.Name,
 		Status:       e.Status,
 		LLMID:        e.LLMID,
-		ModelParams:  e.ModelParams,
 		NumActive:    e.NumActive(),
 		NumCompleted: e.NumCompleted(),
 		NumFailed:    e.NumFailed(),
 		NumResults:   e.NumResults(),
 		Created:      e.Created,
 		Modified:     e.Modified,
+	}
+
+	if experiment.ModelParams, err = json.Marshal(e.ModelParams); err != nil {
+		return nil, err
 	}
 
 	if experiment.Prompts, err = NewPrompts(e.Prompts); err != nil {
@@ -66,20 +70,10 @@ func NewExperimentList(page *models.ExperimentPage) (out *ExperimentList, err er
 	}
 
 	for _, e := range page.Experiments {
-		experiment := &Experiment{
-			ID:          e.ID,
-			Name:        e.Name,
-			LLMID:       e.LLMID,
-			ModelParams: e.ModelParams,
-			Status:      e.Status,
-			Created:     e.Created,
-			Modified:    e.Modified,
-		}
-
-		if experiment.Prompts, err = NewPrompts(e.Prompts); err != nil {
+		var experiment *Experiment
+		if experiment, err = NewExperiment(e); err != nil {
 			return nil, err
 		}
-
 		out.Experiments = append(out.Experiments, experiment)
 	}
 
@@ -98,10 +92,17 @@ func (e *Experiment) Model() (model *models.Experiment, err error) {
 			Created:  e.Created,
 			Modified: e.Modified,
 		},
-		Name:        e.Name,
-		LLMID:       e.LLMID,
-		ModelParams: e.ModelParams,
-		Status:      e.Status,
+		Name:   e.Name,
+		LLMID:  e.LLMID,
+		Status: e.Status,
+	}
+
+	if len(e.ModelParams) > 0 {
+		// TODO: allow other JSON types to be marshaled here.
+		model.ModelParams = make(map[string]any)
+		if err = json.Unmarshal(e.ModelParams, &model.ModelParams); err != nil {
+			return nil, err
+		}
 	}
 
 	if model.Prompts, err = e.Prompts.Model(); err != nil {
@@ -162,6 +163,14 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 		return ValidationError(err, MissingField("prompts"))
 	}
 
+	var modelParams map[string]any
+	if len(e.ModelParams) > 0 {
+		modelParams = make(map[string]any)
+		if err = json.Unmarshal(e.ModelParams, &modelParams); err != nil {
+			return ValidationError(err, IncorrectField("model_params", "cannot unmarshal model params as JSON object"))
+		}
+	}
+
 	// Only editable in draft mode
 	if existing.Status != enum.ExperimentStatusDraft {
 		if e.LLMID.Compare(existing.LLMID) != 0 {
@@ -172,7 +181,7 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 			return ValidationError(err, IncorrectField("prompt_template", "can only change prompt_template in draft status"))
 		}
 
-		if !utils.MapsEqual(e.ModelParams, existing.ModelParams) {
+		if !utils.MapsEqual(modelParams, existing.ModelParams) {
 			return ValidationError(err, IncorrectField("model_params", "can only change model_params in draft status"))
 		}
 	}
@@ -205,7 +214,7 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 
 	existing.Name = e.Name
 	existing.LLMID = e.LLMID
-	existing.ModelParams = e.ModelParams
+	existing.ModelParams = modelParams
 	existing.Status = e.Status
 	return nil
 }
