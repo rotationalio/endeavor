@@ -7,13 +7,16 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v1/credentials"
+	"go.rtnl.ai/endeavor/pkg/cache"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 )
 
 // Create a new OpenRouter API v1 client from the configuration.
 func New(conf config.InferenceConfig) (_ *OpenRouterV1, err error) {
-	c := &OpenRouterV1{}
+	c := &OpenRouterV1{
+		cache: cache.NewLRU(),
+	}
 	if c.endpoint, err = url.Parse(conf.EndpointURL); err != nil {
 		return nil, err
 	}
@@ -35,6 +38,7 @@ type OpenRouterV1 struct {
 	endpoint *url.URL
 	client   *http.Client
 	creds    credentials.Credentials
+	cache    *cache.LRU
 }
 
 //===========================================================================
@@ -58,7 +62,36 @@ func (c *OpenRouterV1) Models(ctx context.Context) (models []*ai.Model, err erro
 	}
 	defer rep.Body.Close()
 
-	return out.Generic()
+	if models, err = out.Generic(); err != nil {
+		return nil, err
+	}
+
+	for _, m := range models {
+		c.cache.Add(m)
+	}
+
+	return models, nil
+}
+
+// TODO: OpenRouter does not have a dedicated model info endpoint so currently we have
+// to use the list endpoint to simulate it.
+func (c *OpenRouterV1) ModelInfo(ctx context.Context, model string) (out *ai.Model, err error) {
+	// Refresh cache if empty
+	if c.cache.Size() == 0 {
+		if _, err = c.Models(ctx); err != nil {
+			return nil, err
+		}
+	}
+
+	// Return model from cache
+	var obj any
+	if obj = c.cache.Get(model); obj != nil {
+		if out, ok := obj.(*ai.Model); ok {
+			return out, nil
+		}
+	}
+
+	return nil, ai.ErrModelNotFound
 }
 
 const balanceEP = "/api/v1/credits"

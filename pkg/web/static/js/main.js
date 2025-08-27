@@ -59,16 +59,16 @@ function getSuccessMessage (header) {
 
 // Close modals after form submission if hx-swap is set to none.
 document.body.addEventListener("htmx:afterRequest", (e) => {
-if (!e.detail.successful) {
-  return
-}
+  if (!e.detail.successful) {
+    return
+  }
 
   // Get the modal that contains the form.
   const deleteModal = e.detail.target.id === 'deleteModalContent';
   const openModal = document.querySelector('.modal.show')
 
   // Close the modal if the request is successful.
-  if (deleteModal || openModal) {
+  if ((e.detail.requestConfig.verb === 'delete' || e.detail.requestConfig.verb === 'put' || e.detail.requestConfig.verb === 'post') && (deleteModal || openModal)) {
     const closeModal = deleteModal ? document.getElementById('deleteModal') : openModal;
     if (closeModal) {
       const modalInstance = bootstrap.Modal.getInstance(closeModal);

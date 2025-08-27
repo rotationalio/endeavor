@@ -1,0 +1,32 @@
+{{ define "createExperimentForm" }}
+<form id="createExperimentForm" hx-post="/v1/tasks/{{ .TaskID }}/experiments" hx-ext="form-json" data-bs-backdrop="static">
+  <div class="mb-3">
+    <label for="name" class="form-label fw-semibold">Experiment Name<span class="text-danger ms-1">*</span></label>
+    <input type="text" class="form-control" id="name" name="name" required>
+  </div>
+  <div class="mb-3">
+    <label for="llm" class="form-label fw-semibold">Select LLM Model<span class="text-danger ms-1">*</span></label>
+    <input type="text" class="form-control" id="llm" name="llm" required>
+  </div>
+  <div class="mb-3">
+    <label for="prompts_system" class="form-label fw-semibold">System Prompt<span class="text-danger ms-1">*</span></label>
+    <textarea class="form-control" id="prompts_system" name="prompts.0.template" rows="3" required></textarea>
+    <input type="hidden" name="prompts.0.index" value="0" data-json-type="number">
+    <input type="hidden" name="prompts.0.role" value="system">
+    <input type="hidden" name="prompts.0.renderer" value="go">
+  </div>
+  <div class="mb-3">
+    <label for="prompts_task" class="form-label fw-semibold">Task Prompt<span class="text-danger ms-1">*</span></label>
+    <textarea class="form-control" id="prompts_task" name="prompts.1.template" rows="6" required></textarea>
+    <input type="hidden" name="prompts.1.index" value="1" data-json-type="number">
+    <input type="hidden" name="prompts.1.role" value="user">
+    <input type="hidden" name="prompts.1.renderer" value="go">
+  </div>
+  <div class="mb-3">
+    <label for="model_params" class="form-label fw-semibold">Model Params</label>
+    <textarea class="form-control" id="model_params" name="model_params" rows="3" placeholder="{}"></textarea>
+  </div>
+  <input type="hidden" name="status" value="draft">
+  <button type="submit" class="btn btn-primary btn-lg">Create Experiment</button>
+</form>
+{{ end }}

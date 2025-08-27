@@ -12,6 +12,9 @@ type Client interface {
 	// Status
 	Status(context.Context) (*StatusReply, error)
 
+	// Providers
+	GetProviderLLM(context.Context, *LLMSearchQuery) (*LLM, error)
+
 	// Documents
 	ListDocuments(context.Context, *DocumentListQuery) (*DocumentList, error)
 	GetDocument(context.Context, string) (*Document, error)

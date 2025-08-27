@@ -99,6 +99,11 @@ func (s *Server) setupRoutes() (err error) {
 			profile.GET("/delete", s.DeleteAccount)
 		}
 
+		llms := ui.Group("/llms")
+		{
+			llms.GET("/:id", s.LLMDetailPage)
+		}
+
 		agents := ui.Group("/agents")
 		{
 			agents.GET("/", s.AgentsPage)
@@ -149,6 +154,12 @@ func (s *Server) setupRoutes() (err error) {
 	// Authenticated API Routes (Including Content Negotiated Partials)
 	v1 := s.router.Group("/v1", authenticate)
 	{
+		// Providers endpoint
+		providers := v1.Group("/providers")
+		{
+			providers.GET("/llms", s.GetProviderLLM)
+		}
+
 		// Documents endpoint
 		documents := v1.Group("/documents")
 		{

@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -55,14 +56,14 @@ func TestExperimentUpdate(t *testing.T) {
 					Renderer: enum.TemplateFormatGo.String(),
 				},
 			},
-			ModelParams: map[string]any{"max_tokens": 1500},
+			ModelParams: json.RawMessage(`{"max_tokens": 1500}`),
 			Status:      enum.ExperimentStatusReady,
 		}
 		require.NoError(t, req.Update(existing), "should validate experiment update without error")
 		require.Equal(t, "Updated Experiment", existing.Name, "should update the name")
 		require.Equal(t, req.LLMID, existing.LLMID, "should update the LLM ID")
 		require.Equal(t, req.Prompts[0].Template, existing.Prompts[0].Template, "should update the prompt template content")
-		require.Equal(t, models.ModelParameters{"max_tokens": 1500}, existing.ModelParams, "should update the model params")
+		require.Equal(t, models.ModelParameters{"max_tokens": float64(1500)}, existing.ModelParams, "should update the model params")
 		require.Equal(t, enum.ExperimentStatusReady, existing.Status, "should update the status")
 	})
 
@@ -196,7 +197,7 @@ func TestExperimentUpdate(t *testing.T) {
 					Renderer: enum.TemplateFormatGo.String(),
 				},
 			},
-			ModelParams: map[string]any{"max_tokens": 1000},
+			ModelParams: json.RawMessage(`{"max_tokens": 1000}`),
 			Status:      enum.ExperimentStatusReady,
 		}
 		err := req.Update(existing)
@@ -210,7 +211,7 @@ func TestExperimentUpdate(t *testing.T) {
 
 		// Can only change model params in draft mode
 		req.Prompts[0].Template = "You are a helpful assistant."
-		req.ModelParams = map[string]any{"max_tokens": 1500}
+		req.ModelParams = json.RawMessage(`{"max_tokens": 1500}`)
 		err = req.Update(existing)
 		require.Error(t, err, "should return an error for changing model params in non-draft status")
 	})

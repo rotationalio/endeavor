@@ -85,6 +85,10 @@ func NewRender(fsys fs.FS) (render *Render, err error) {
 			patternInclude = append(patternInclude, components)
 		}
 
+		if components := fmt.Sprintf("%s/components/**/*.html", name); globExists(fsys, components) {
+			patternInclude = append(patternInclude, components)
+		}
+
 		// Ensure current layout is last in the template list.
 		patternInclude = append(patternInclude, fmt.Sprintf("%s/*.html", name))
 
