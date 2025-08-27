@@ -8,19 +8,14 @@
         <label class="input-group-text" for="file-input">Upload</label>
       </div>
       <div class="mb-4">
-        <div>
-          <div>
-            <label for="input_context" class="form-label fw-semibold input-label">Input Context
-              <span class="text-danger">*</span>
-            </label>
-            <div class="d-flex align-items-center gap-1">
-              <textarea id="input_context" required name="input_context" class="form-control input-box"
-                placeholder="If I need surgery, do I have to use all my vacation time before taking leave?"></textarea>
-            </div>
-          </div>
-        </div>
+        <label for="input_context" class="form-label fw-semibold input-label">Input Context
+          <span class="text-danger">*</span>
+        </label>
+        <textarea id="input_context" required name="input_context" class="form-control input-box"
+          placeholder="If I need surgery, do I have to use all my vacation time before taking leave?"></textarea>
       </div>
     </div>
+
     <div class="col-auto">
       <div class="vr h-100"></div>
     </div>
@@ -31,7 +26,8 @@
           <label for="output" class="form-label fw-semibold">Expected Output
             <span class="text-danger">*</span>
           </label>
-          <textarea id="output" class="form-control" required name="expected_output" placeholder="You may be eligible for up to 12 weeks of unpaid leave under the Family and Medical Leave Act (FMLA)."></textarea>
+          <textarea id="output" class="form-control" required name="expected_output"
+            placeholder="You may be eligible for up to 12 weeks of unpaid leave under the Family and Medical Leave Act (FMLA)."></textarea>
         </div>
         <div class="mb-4">
           <label for="output_type" class="form-label fw-semibold">Expected Output Type
