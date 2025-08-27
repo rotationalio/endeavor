@@ -214,6 +214,8 @@ func (m *LLM) APIKey() string {
 	if m.apiKey == nil {
 		if apiKey, ok := os.LookupEnv(m.APIKeyRef); ok {
 			m.apiKey = &apiKey
+		} else {
+			return ""
 		}
 	}
 	return *m.apiKey
