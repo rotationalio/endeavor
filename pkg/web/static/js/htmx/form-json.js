@@ -1,1 +1,123 @@
-(()=>{let api;function splitKey(key){return key.replace(/\[\s*\]/g,"[-1]").replace(/\]/g,"").split(/\[|\./)}htmx.defineExtension("form-json",{init:function(apiRef){api=apiRef},onEvent:function(name,evt){"htmx:configRequest"===name&&(evt.detail.headers["Content-Type"]="application/json")},encodeParameters:function(xhr,parameters,elt){let object={};xhr.overrideMimeType("text/json");for(var[key,value]of parameters.entries()){var input=elt.querySelector(`[name="${key}"]`),input=input?((input,value,inputType)=>"number"==inputType||"range"==inputType?Array.isArray(value)?value.map(Number):Number(value):"checkbox"===inputType?input.defaultValue||!0:value)(input,value,input.type):value;Object.hasOwn(object,key)?(Array.isArray(object[key])||(object[key]=[object[key]]),object[key].push(input)):object[key]=input}let vals=api.getExpressionVars(elt);return Object.keys(object).forEach(function(key){object[key]=(Object.hasOwn(vals,key)?vals:object)[key]}),api.hasAttribute(elt,"ignore-deep-key")||(xhr=(map=>{let flagMap={};for(var key in map){let parts=splitKey(key);parts.forEach((part,i)=>{var path=parts.slice(0,i+1).join("."),isLastPart=i===parts.length-1,i=!isLastPart&&!isNaN(Number(parts[i+1]));isLastPart?flagMap[path]="val":flagMap.hasOwnProperty(path)?"val"!==flagMap[path]&&i||(flagMap[path]="obj"):flagMap[path]=i?"arr":"obj"})}return flagMap})(object),object=((flagMap,map)=>{var out={};for(let key in map){let parts=splitKey(key),current=out;parts.forEach((part,i)=>{var path=parts.slice(0,i+1).join(".");i===parts.length-1?"obj"===flagMap[path]?current[part]={"":map[key]}:"-1"===part?(i=map[key],Array.isArray(i)?current.push(...i):current.push(i)):current[part]=map[key]:current.hasOwnProperty(part)||(current[part]="arr"===flagMap[path]?[]:{}),current=current[part]})}return out})(xhr,object)),JSON.stringify(object)}})})();
+(function() {
+  let api
+  const _ConfigIgnoreDeepKey_ = 'ignore-deep-key'
+  const _FlagObject_ = 'obj'
+  const _FlagArray_  = 'arr'
+  const _FlagValue_  = 'val'
+
+  htmx.defineExtension('form-json', {
+    init: function(apiRef) {
+      api = apiRef
+    },
+
+    onEvent: function(name, evt) {
+      if (name === 'htmx:configRequest') {
+        evt.detail.headers['Content-Type'] = 'application/json'
+      }
+    },
+
+    encodeParameters: function(xhr, parameters, elt) {
+      let object = {}
+      xhr.overrideMimeType('text/json')
+
+      for (const [key, value] of parameters.entries()) {
+        const input = elt.querySelector(`[name="${key}"]`)
+        const transformedValue = input ? convertValue(input, value, input.type) : value
+        if (Object.hasOwn(object, key)) {
+          if (!Array.isArray(object[key])) {
+            object[key] = [object[key]]
+          }
+          object[key].push(transformedValue)
+        } else {
+          object[key] = transformedValue
+        }
+      }
+
+      // FormData encodes values as strings, restore hx-vals/hx-vars with their initial types
+      const vals = api.getExpressionVars(elt)
+      Object.keys(object).forEach(function(key) {
+        object[key] = Object.hasOwn(vals, key) ? vals[key] : object[key]
+      })
+
+      if(!api.hasAttribute(elt, _ConfigIgnoreDeepKey_)){
+        const flagMap = getFlagMap(object)
+        object = buildNestedObject(flagMap, object)
+      }
+      return (JSON.stringify(object))
+    }
+  })
+
+  function convertValue(input, value, inputType) {
+    // If input type is hidden, then look for a data attribute
+    if (inputType == 'hidden' && input.dataset.jsonType) {
+      inputType = input.dataset.jsonType;
+    }
+
+    if (inputType == 'number' || inputType == 'range') {
+      return Array.isArray(value) ? value.map(Number) : Number(value)
+    } else if (inputType === 'checkbox') {
+      return input.defaultValue || true
+    }
+    return value
+  }
+
+  function splitKey(key) {
+    // Convert 'a.b[]'  to a.b[-1]
+    // and     'a.b[c]' to ['a', 'b', 'c']
+    return key.replace(/\[\s*\]/g, '[-1]').replace(/\]/g, '').split(/\[|\./)
+  }
+
+  function getFlagMap(map) {
+    const flagMap = {}
+
+    for (const key in map) {
+        const parts = splitKey(key)
+        parts.forEach((part, i) => {
+            const path = parts.slice(0, i+1).join('.')
+            const isLastPart = i === parts.length - 1
+            const nextIsNumeric = !isLastPart && !isNaN(Number(parts[i + 1]))
+
+            if (isLastPart) {
+                    flagMap[path]= _FlagValue_
+            } else {
+                if (!flagMap.hasOwnProperty(path)) {
+                    flagMap[path] = nextIsNumeric ? _FlagArray_ : _FlagObject_
+                }else if(flagMap[path]===_FlagValue_ || !nextIsNumeric){
+                    flagMap[path] = _FlagObject_
+                }
+            }
+        })
+    }
+
+    return flagMap
+  }
+
+  function buildNestedObject(flagMap, map) {
+      const out = {}
+
+      for (const key in map) {
+        const parts = splitKey(key)
+        let current = out
+        parts.forEach((part, i) => {
+            const path = parts.slice(0, i + 1).join('.')
+            const isLastPart = i === parts.length - 1
+
+            if (isLastPart){
+                if (flagMap[path] === _FlagObject_){
+                    current[part] = { '': map[key] }
+                } else if (part === '-1'){
+                  const val = map[key]
+                  Array.isArray(val) ? current.push(...val) : current.push(val)
+                } else {
+                  current[part] = map[key]
+                }
+            } else if(!current.hasOwnProperty(part)) {
+                current[part] = flagMap[path] === _FlagArray_ ? [] : {}
+            }
+
+            current = current[part]
+        })
+      }
+      return out
+  }
+})()

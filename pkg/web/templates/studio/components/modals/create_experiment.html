@@ -1,0 +1,21 @@
+{{ define "createExperimentModal" }}
+<div id="createExperimentModal" class="modal fade" tabindex="-1" aria-labelledby="createExperimentModalLabel" aria-hidden="true" data-taskid="{{ .TaskID }}">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="createExperimentModalLabel">Create Experiment</h3>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <!-- Create Experiment Modal -->
+        {{ template "createExperimentForm" . }}
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}
