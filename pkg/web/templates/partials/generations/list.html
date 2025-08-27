@@ -1,5 +1,4 @@
-{{ with .GenerationsList }}
-<div>{{ . }}</div>
+{{ with .GenerationList }}
 <section>
   <div class="card">
     <div class="card-body">
@@ -17,23 +16,25 @@
             </tr>
           </thead>
           <tbody>
+            {{ range .Generations }}
             <tr>
-              <td>01K3KV7XJB98Y5FETKEE55ZEKA</td>
-              <td>gpt-4.1</td>
+              <td>{{ .ID }}</td>
+              <td>{{ .LLM.Name }}</td>
               <td>
                 <span class="text-uppercase badge badge-subtle-success" data-bs-toggle="tooltip" data-bs-placement="top"
                   title="Generation Status">
-                  active
+                  {{ .Status }}
                 </span>
               </td>
-              <td>2025-08-26 12:00:00</td>
-              <td>2025-08-26 12:00:00</td>
+              <td>{{ .Created }}</td>
+              <td>{{ .Modified }}</td>
               <td>
                 <a class="btn btn-primary" href="/generations/{{ .ID }}">
                   <i class="align-middle fas fa-fw fa-eye text-white"></i>
                 </a>
               </td>
             </tr>
+            {{ end }}
           </tbody>
         </table>
       </div>

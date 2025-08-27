@@ -4,7 +4,7 @@
   <form hx-put="/v1/experiments/{{ .ID }}" hx-ext="form-json" hx-swap="none">
     <input type="hidden" name="id" value="{{ .ID }}">
     <input type="hidden" name="name" value="{{ .Name }}">
-    <input type="hidden" name="llm_id" value="01K3HGNCVCA63PE3JEJ18B5CW8">
+    <input type="hidden" name="llm_id" value="{{ .LLMID }}">
     <input type="hidden" name="status" value="ready">
 
     {{ range $index, $prompt := .Prompts }}
