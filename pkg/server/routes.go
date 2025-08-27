@@ -112,7 +112,8 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/new", s.ExperimentsCreate)
 			// TODO: Reverse change to /:id
 			experiments.GET("/detail", s.ExperimentsDetailPage)
-			experiments.GET("/:id/generations", s.ExperimentsGenerationsPage)
+			// Change link to /generations/:id?
+			experiments.GET("/:id/generations/:genID", s.ExperimentsGenerationsPage)
 		}
 
 		runs := ui.Group("/runs")
@@ -123,7 +124,6 @@ func (s *Server) setupRoutes() (err error) {
 		tasks := ui.Group("/tasks")
 		{
 			tasks.GET("", s.TasksPage)
-			// tasks.GET("/new", s.TaskCreatePage)
 			tasks.GET("/:id", s.TasksDetailPage)
 		}
 

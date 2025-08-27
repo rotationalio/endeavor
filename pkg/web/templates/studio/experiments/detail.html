@@ -2,7 +2,7 @@
 {{ define "content" }}
 
 {{ $status := "active" }}
-<!-- <div hx-get="/v1/experiments/{{ .ID }}" hx-trigger="load, experiment-updated from:body, task-created from:body, task-updated from:body, task-deleted from:body">
+<!-- <div hx-get="/v1/experiments/{{ .ID }}" hx-trigger="load, experiment-updated from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Loading...</span>
@@ -10,6 +10,16 @@
   </div>
 </div> -->
 
+<!-- <div hx-get="/v1/experiments/{{ .ID }}/generations" hx-trigger="load, experiment-updated from:body">
+  <div class="d-flex justify-content-center">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+</div> -->
+
+
+<!-- Beginning of Detail partial section -->
 <section class="mb-4">
   <div class="d-flex justify-content-end mb-4">
     <button class="btn btn-primary" hx-put="/v1/experiments/{{ .ID }}" hx-vals='{"status": "active"}' hx-ext="form-json" hx-swap="none">
@@ -97,29 +107,49 @@
   </div>
 </section>
 
+<!-- End of Detail partial section -->
+
+<!-- Beginning of Generations partial section -->
+
 <section>
   <div class="card">
     <div class="card-body">
       <h3 class="card-title mb-4">GENERATIONS</h3>
-      <div class="float-end">
-        <a href="/experiments/detail/generations" class="btn btn-primary">
-          <i class="align-middle fas fa-fw fa-eye"></i>
-          <span class="align-middle">Review</span>
-        </a>
+      <div class="table-responsive">
+        <table class="table w-100" style="table-layout: fixed;">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">LLM Name</th>
+              <th scope="col">Status</th>
+              <th scope="col">Created</th>
+              <th scope="col">Modified</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>01K3KV7XJB98Y5FETKEE55ZEKA</td>
+              <td>gpt-4.1</td>
+              <td>
+                <span class="text-uppercase badge badge-subtle-success" data-bs-toggle="tooltip" data-bs-placement="top" title="Generation Status">
+                  active
+                </span>
+              </td>
+              <td>2025-08-26 12:00:00</td>
+              <td>2025-08-26 12:00:00</td>
+              <td>
+                <a class="btn btn-primary" href="/generations/{{ .ID }}">
+                  <i class="align-middle fas fa-fw fa-eye text-white"></i>
+                </a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-      <div class="d-flex align-items-center gap-1 mb-3">
-        <span>01K2311F2JZJTCFJ9JFC9V58HF</span>
-        <span class="badge badge-subtle-info" data-bs-toggle="tooltip" data-bs-placement="top" title="Status">
-          IN PROGRESS
-        </span>
-      </div>
-      <div class="d-flex align-items-center gap-1">
-        <i class="align-middle fas fa-fw fa-brain"></i>
-        <span>gpt-4.1</span>
-      </div>
-    </div>
-  </div>
 </section>
+
+<!-- End of Generations partial section -->
 
 <section>
   <div class="card">
