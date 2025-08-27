@@ -1,155 +1,21 @@
 {{ template "studio.html" . }}
 {{ define "content" }}
 
-{{ $status := "active" }}
-<!-- <div hx-get="/v1/experiments/{{ .ID }}" hx-trigger="load, experiment-updated from:body">
+<div hx-get="/v1/experiments/{{ .ID }}" hx-trigger="load, experiment-updated from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Loading...</span>
     </div>
   </div>
-</div> -->
+</div>
 
-<!-- <div hx-get="/v1/experiments/{{ .ID }}/generations" hx-trigger="load, experiment-updated from:body">
+<div hx-get="/v1/experiments/{{ .ID }}/generations" hx-trigger="load, experiment-updated from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Loading...</span>
     </div>
   </div>
-</div> -->
-
-
-<!-- Beginning of Detail partial section -->
-<section class="mb-4">
-  <div class="d-flex justify-content-end mb-4">
-    <button class="btn btn-primary" hx-put="/v1/experiments/{{ .ID }}" hx-vals='{"status": "active"}' hx-ext="form-json" hx-swap="none">
-      <i class="align-middle fas fa-fw fa-cogs"></i>
-      Run Experiment
-    </button>
-  </div>
-  <div class="card">
-    <div class="card-body">
-      <div class="d-flex align-items-center gap-2">
-        <h1>test-experiment</h1>
-        <span class="badge badge-subtle-{{ experimentstatus $status }}" data-bs-toggle="tooltip" data-bs-placement="top" title="Status">
-          IN PROGRESS
-        </span>
-      </div>
-      <!-- Stat Cards Row -->
-      <div class="d-flex flex-row align-items-center justify-content-between mb-3">
-        <!-- Estimated Cost -->
-        <div class="flex-fill d-flex">
-          <div class="card flex-fill border-0 shadow-none">
-            <div class="card-body py-4">
-              <div class="d-flex align-items-start">
-                <div class="flex-grow-1">
-                  <h3 class="mb-2">$ 24.30</h3>
-                  <p class="mb-2">Estimated Cost</p>
-                </div>
-                <div class="d-inline-block ms-3">
-                  <div class="stat">
-                    <i class="align-middle text-success" data-lucide="dollar-sign"></i>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Vertical Divider 1 -->
-        <div class="vr mx-3" style="height: 80px;"></div>
-
-        <!-- Run Duration -->
-        <div class="flex-fill d-flex">
-          <div class="card flex-fill border-0 shadow-none">
-            <div class="card-body py-4">
-              <div class="d-flex align-items-start">
-                <div class="flex-grow-1">
-                  <h3 class="mb-2">10m 30s</h3>
-                  <p class="mb-2">Run Duration</p>
-                </div>
-                <div class="d-inline-block ms-3">
-                  <div class="stat">
-                    <i class="align-middle text-success" data-lucide="clock"></i>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Vertical Divider 2 -->
-        <div class="vr mx-3" style="height: 80px;"></div>
-
-        <!-- # of Generations -->
-        <div class="flex-fill d-flex">
-          <div class="card flex-fill border-0 shadow-none">
-            <div class="card-body py-4">
-              <div class="d-flex align-items-start">
-                <div class="flex-grow-1">
-                  <h3 class="mb-2">100</h3>
-                  <p class="mb-2"># of Generations</p>
-                </div>
-                <div class="d-inline-block ms-3">
-                  <div class="stat">
-                    <i class="align-middle text-success" data-lucide="hash"></i>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="chart" style="position: relative; height: 300px;">
-        <canvas id="chartjs-bar"></canvas>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- End of Detail partial section -->
-
-<!-- Beginning of Generations partial section -->
-
-<section>
-  <div class="card">
-    <div class="card-body">
-      <h3 class="card-title mb-4">GENERATIONS</h3>
-      <div class="table-responsive">
-        <table class="table w-100" style="table-layout: fixed;">
-          <thead>
-            <tr>
-              <th scope="col">ID</th>
-              <th scope="col">LLM Name</th>
-              <th scope="col">Status</th>
-              <th scope="col">Created</th>
-              <th scope="col">Modified</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>01K3KV7XJB98Y5FETKEE55ZEKA</td>
-              <td>gpt-4.1</td>
-              <td>
-                <span class="text-uppercase badge badge-subtle-success" data-bs-toggle="tooltip" data-bs-placement="top" title="Generation Status">
-                  active
-                </span>
-              </td>
-              <td>2025-08-26 12:00:00</td>
-              <td>2025-08-26 12:00:00</td>
-              <td>
-                <a class="btn btn-primary" href="/generations/{{ .ID }}">
-                  <i class="align-middle fas fa-fw fa-eye text-white"></i>
-                </a>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-</section>
-
-<!-- End of Generations partial section -->
+</div>
 
 <section>
   <div class="card">

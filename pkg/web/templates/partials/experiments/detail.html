@@ -1,10 +1,25 @@
 {{ with .ExperimentDetail }}
 
-{{ $status := "active" }}
-
 <section class="mb-4">
-  <div class="d-flex justify-content-end mb-4">
-    <button class="btn btn-primary" hx-put="/v1/experiments/{{ .ID }}" hx-vals='{"status": "active"}' hx-ext="form-json" hx-swap="none">
+  <form hx-put="/v1/experiments/{{ .ID }}" hx-ext="form-json" hx-swap="none">
+    <input type="hidden" name="id" value="{{ .ID }}">
+    <input type="hidden" name="name" value="{{ .Name }}">
+    <input type="hidden" name="llm_id" value="01K3HGNCVCA63PE3JEJ18B5CW8">
+    <input type="hidden" name="status" value="ready">
+
+    {{ range $index, $prompt := .Prompts }}
+
+    <input type="hidden" name="prompts.{{ $index }}.index" value="{{ $prompt.Index }}" data-json-type="number">
+    <input type="hidden" name="prompts.{{ $index }}.role" value="{{ $prompt.Role }}">
+    <input type="hidden" name="prompts.{{ $index }}.template" value="{{ $prompt.Template }}">
+    <input type="hidden" name="prompts.{{ $index }}.renderer" value="{{ $prompt.Renderer }}">
+
+    {{ end }}
+
+    <input type="hidden" name="model_params" value="{}" data-json-type="object">
+
+    <div class="d-flex justify-content-end mb-4">
+      <button class="btn btn-primary">
       <i class="align-middle fas fa-fw fa-cogs"></i>
       Run Experiment
     </button>
@@ -12,11 +27,14 @@
   <div class="card">
     <div class="card-body">
       <div class="d-flex align-items-center gap-2">
-        <h1>test-experiment</h1>
-        <span class="text-uppercase badge-subtle-{{ experimentstatus $status }}" data-bs-toggle="tooltip" data-bs-placement="top" title="Experiment Status">
-          {{ $status }}
+        <h1>{{ .Name }}</h1>
+        <!-- TODO: Fix the badge color function -->
+        <span class="text-uppercase badge-subtle-secondary" data-bs-toggle="tooltip" data-bs-placement="top" title="Experiment Status">
+          {{ .Status }}
         </span>
       </div>
+
+      <!-- Chart and icons likely not displaying because of the htmx swap -->
       <!-- Stat Cards Row -->
       <div class="d-flex flex-row align-items-center justify-content-between mb-3">
         <!-- Estimated Cost -->

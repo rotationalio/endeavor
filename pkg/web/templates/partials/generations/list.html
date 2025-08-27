@@ -1,5 +1,5 @@
 {{ with .GenerationsList }}
-{{ $status := "active" }}
+<div>{{ . }}</div>
 <section>
   <div class="card">
     <div class="card-body">
@@ -21,27 +21,21 @@
               <td>01K3KV7XJB98Y5FETKEE55ZEKA</td>
               <td>gpt-4.1</td>
               <td>
-                <span class="text-uppercase badge badge-subtle-success" data-bs-toggle="tooltip"
-                data-bs-placement="top" title="Generation Status">active</span>
+                <span class="text-uppercase badge badge-subtle-success" data-bs-toggle="tooltip" data-bs-placement="top"
+                  title="Generation Status">
+                  active
+                </span>
               </td>
               <td>2025-08-26 12:00:00</td>
               <td>2025-08-26 12:00:00</td>
               <td>
-                <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
-                  <i class="align-middle fas fa-fw fa-ellipsis-h text-muted"></i>
+                <a class="btn btn-primary" href="/generations/{{ .ID }}">
+                  <i class="align-middle fas fa-fw fa-eye text-white"></i>
                 </a>
-                <div class="dropdown-menu dropdown-menu-end">
-                  <a class="dropdown-item" href="experiments/01K3KV7XJB98Y5FETKEE55ZEKA/generation">
-                    <i class="align-middle far fa-fw fa-eye"></i>
-                    <span class="align-middle">View</span>
-                  </a>
-                </div>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-    </div>
-  </div>
 </section>
 {{ end }}

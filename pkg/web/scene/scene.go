@@ -229,6 +229,15 @@ func (s Scene) ModelResultList() *api.GenerationList {
 	return nil
 }
 
+func (s Scene) GenerationList() *api.GenerationList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.GenerationList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 //===========================================================================
 // Configure the Scene from the Environment
 //===========================================================================

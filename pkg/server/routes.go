@@ -115,8 +115,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			experiments.GET("", s.ExperimentsPage)
 			experiments.GET("/new", s.ExperimentsCreate)
-			// TODO: Reverse change to /:id
-			experiments.GET("/detail", s.ExperimentsDetailPage)
+			experiments.GET("/:id", s.ExperimentsDetailPage)
 			// Change link to /generations/:id?
 			experiments.GET("/:id/generations/:genID", s.ExperimentsGenerationsPage)
 		}
