@@ -98,10 +98,22 @@ func (e *Experiment) Model() (model *models.Experiment, err error) {
 	}
 
 	if len(e.ModelParams) > 0 {
-		// TODO: allow other JSON types to be marshaled here.
-		model.ModelParams = make(map[string]any)
-		if err = json.Unmarshal(e.ModelParams, &model.ModelParams); err != nil {
+		var modelParams any
+		if err = json.Unmarshal(e.ModelParams, &modelParams); err != nil {
 			return nil, err
+		}
+
+		switch v := modelParams.(type) {
+		case map[string]any:
+			model.ModelParams = v
+		case string:
+			if v != "" {
+				if err = json.Unmarshal([]byte(v), &model.ModelParams); err != nil {
+					return nil, ValidationError(err, IncorrectField("model_params", "must be a JSON object"))
+				}
+			}
+		default:
+			return nil, ValidationError(err, IncorrectField("model_params", "must be a JSON object"))
 		}
 	}
 
