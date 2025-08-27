@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	dberr "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -203,6 +204,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 		in         *api.Experiment
 		out        *api.Experiment
 		experiment *models.Experiment
+		status     enum.ExperimentStatus
 	)
 
 	// Parse the ID from the URL
@@ -244,6 +246,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 			return
 		}
 	}
+	status = experiment.Status
 
 	// Do the partial update
 	if err = in.Update(experiment); err != nil {
@@ -262,6 +265,20 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not update experiment"))
 		return
 	}
+
+	// If experiment was changed to ready then create a run for it
+	if status != enum.ExperimentStatusReady && experiment.Status == enum.ExperimentStatusReady {
+		if err = s.createExperimentRun(c.Request.Context(), tx, experiment); err != nil {
+			if errors.Is(err, dberr.ErrNotFound) {
+				c.JSON(http.StatusNotFound, api.Error("resource not found"))
+				return
+			}
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not update experiment"))
+			return
+		}
+	}
+
 	tx.Commit()
 
 	// Handle HTMX requests
