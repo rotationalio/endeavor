@@ -1,4 +1,4 @@
-{{ with .TaskDetail }} 
+{{ with .TaskDetail }}
 {{ $taskID := .ID }}
 <section>
   <div class="card mb-4">
@@ -40,7 +40,7 @@
       </div>
     </div>
   </div>
-  
+
   <!-- Metrics -->
   <div class="mb-4">
     <div class="mb-3 d-flex align-items-center justify-content-between">
@@ -74,8 +74,6 @@
         <span class="align-middle">Experiment</span>
       </button>
     </div>
-
-    {{ if .Experiments }}
     <div hx-get="/v1/tasks/{{ .ID }}/experiments" hx-trigger="load, experiment-created from:body, experiment-updated from:body, experiment-deleted from:body">
       <div class="d-flex justify-content-center">
         <div class="spinner-border text-primary" role="status">
@@ -83,9 +81,6 @@
         </div>
       </div>
     </div>
-    {{ else }}
-    {{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No experiments found for this task." }}
-    {{ end }}
   </div>
 </section>
 {{ end }}

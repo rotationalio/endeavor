@@ -133,7 +133,8 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	tx.Commit()
 
 	// If this is an HTMX request, trigger the experiment created event and redirect to the experiment detail page.
-	if htmx.TriggerCreateRedirect(c, htmx.HTMXExperiment, "/experiments/"+experiment.ID.String()) {
+	if htmx.IsHTMXRequest(c) {
+		htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.ID.String())
 		return
 	}
 
