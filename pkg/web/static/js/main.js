@@ -59,7 +59,6 @@ function getSuccessMessage (header) {
 
 // Close modals after form submission if hx-swap is set to none.
 document.body.addEventListener("htmx:afterRequest", (e) => {
-  console.log(e)
 if (!e.detail.successful) {
   return
 }
