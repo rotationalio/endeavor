@@ -187,6 +187,7 @@ type GenerationtListQuery struct {
 func NewGeneration(r *models.Generation) (out *Generation, err error) {
 	out = &Generation{
 		ID:              r.ID,
+		Status:          r.Status.String(),
 		ModelParameters: r.ModelParams,
 		Output:          r.Output,
 		Error:           r.Error,

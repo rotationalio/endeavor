@@ -170,7 +170,7 @@ func listGenerations(tx *bolt.Tx, experimentID, runID ulid.ULID, page *models.UL
 		}
 
 		numObjects++
-		if page != nil && numObjects <= page.PageSize() {
+		if page != nil && numObjects >= page.PageSize()+1 {
 			continue
 		}
 
