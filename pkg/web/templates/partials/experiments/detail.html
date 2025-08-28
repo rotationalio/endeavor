@@ -18,6 +18,7 @@
 
     <input type="hidden" name="model_params" value="{}" data-json-type="object">
 
+    <!-- TODO: Replace enum value with string -->
     {{ if eq .Status 1 }}
     <div class="d-flex justify-content-end mb-4">
       <button class="btn btn-primary">
@@ -35,7 +36,6 @@
       </span>
       <h1 class="mt-1">{{ .Name }}</h1>
 
-      <!-- Chart and icons likely not displaying because of the htmx swap -->
       <!-- Stat Cards Row -->
       <div class="d-flex flex-row align-items-center justify-content-between mb-3">
         <!-- Estimated Cost -->
