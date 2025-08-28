@@ -1,118 +1,23 @@
 {{ template "studio.html" . }}
 {{ define "content" }}
 
-<!-- <div hx-get="/v1/experiments/{{ .ID }}" hx-trigger="load, experiment-updated from:body, task-created from:body, task-updated from:body, task-deleted from:body">
+<!-- Experiment Details -->
+<div hx-get="/v1/experiments/{{ .ID }}" hx-trigger="load, experiment-updated from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Loading...</span>
     </div>
   </div>
-</div> -->
+</div>
 
-<section class="mb-4">
-  <div class="card">
-    <div class="card-body">
-      <div class="d-flex align-items-center gap-2">
-        <h1>test-experiment</h1>
-        <span class="badge badge-subtle-info" data-bs-toggle="tooltip" data-bs-placement="top" title="Status">
-          IN PROGRESS
-        </span>
-      </div>
-      <!-- Stat Cards Row -->
-      <div class="d-flex flex-row align-items-center justify-content-between mb-3">
-        <!-- Estimated Cost -->
-        <div class="flex-fill d-flex">
-          <div class="card flex-fill border-0 shadow-none">
-            <div class="card-body py-4">
-              <div class="d-flex align-items-start">
-                <div class="flex-grow-1">
-                  <h3 class="mb-2">$ 24.30</h3>
-                  <p class="mb-2">Estimated Cost</p>
-                </div>
-                <div class="d-inline-block ms-3">
-                  <div class="stat">
-                    <i class="align-middle text-success" data-lucide="dollar-sign"></i>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Vertical Divider 1 -->
-        <div class="vr mx-3" style="height: 80px;"></div>
-
-        <!-- Run Duration -->
-        <div class="flex-fill d-flex">
-          <div class="card flex-fill border-0 shadow-none">
-            <div class="card-body py-4">
-              <div class="d-flex align-items-start">
-                <div class="flex-grow-1">
-                  <h3 class="mb-2">10m 30s</h3>
-                  <p class="mb-2">Run Duration</p>
-                </div>
-                <div class="d-inline-block ms-3">
-                  <div class="stat">
-                    <i class="align-middle text-success" data-lucide="clock"></i>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Vertical Divider 2 -->
-        <div class="vr mx-3" style="height: 80px;"></div>
-
-        <!-- # of Generations -->
-        <div class="flex-fill d-flex">
-          <div class="card flex-fill border-0 shadow-none">
-            <div class="card-body py-4">
-              <div class="d-flex align-items-start">
-                <div class="flex-grow-1">
-                  <h3 class="mb-2">100</h3>
-                  <p class="mb-2"># of Generations</p>
-                </div>
-                <div class="d-inline-block ms-3">
-                  <div class="stat">
-                    <i class="align-middle text-success" data-lucide="hash"></i>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="chart" style="position: relative; height: 300px;">
-        <canvas id="chartjs-bar"></canvas>
-      </div>
+<!-- Generations List -->
+<div hx-get="/v1/experiments/{{ .ID }}/generations" hx-trigger="load, experiment-updated from:body">
+  <div class="d-flex justify-content-center">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
     </div>
   </div>
-</section>
-
-<section>
-  <div class="card">
-    <div class="card-body">
-      <h3 class="card-title mb-4">GENERATIONS</h3>
-      <div class="float-end">
-        <a href="/experiments/detail/generations" class="btn btn-primary">
-          <i class="align-middle fas fa-fw fa-eye"></i>
-          <span class="align-middle">Review</span>
-        </a>
-      </div>
-      <div class="d-flex align-items-center gap-1 mb-3">
-        <span>01K2311F2JZJTCFJ9JFC9V58HF</span>
-        <span class="badge badge-subtle-info" data-bs-toggle="tooltip" data-bs-placement="top" title="Status">
-          IN PROGRESS
-        </span>
-      </div>
-      <div class="d-flex align-items-center gap-1">
-        <i class="align-middle fas fa-fw fa-brain"></i>
-        <span>gpt-4.1</span>
-      </div>
-    </div>
-  </div>
-</section>
+</div>
 
 <section>
   <div class="card">
@@ -205,9 +110,8 @@
 
 {{ template "addReviewerModal" }}
 
-
-
 {{ end }}
+
 {{ define "appcode"}}
 <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script type="text/javascript"
@@ -215,9 +119,10 @@
 <script src="https://cdn.jsdelivr.net/npm/smartwizard@6/dist/js/jquery.smartWizard.min.js"></script>
 <script src="/static/js/vendor/repeater.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<script src="/static/js/experiments/experimentDetail.js"></script>
 <script>
-  document.addEventListener("DOMContentLoaded", function () {
-    // Bar chart
+  // Display chart after the DOM settles.
+  document.body.addEventListener("htmx:afterSettle", function () {
     new Chart(document.getElementById("chartjs-bar"), {
       type: "bar",
       data: {
@@ -255,33 +160,5 @@
       }
     });
   });
-</script>
-
-<script>
-  // Workaround for theme switch re-initialization issue per AppStack documentation.
-  let isQuillInitialized = false;
-  document.addEventListener("DOMContentLoaded", (e) => {
-    if (isQuillInitialized) return;
-
-    isQuillInitialized = true;
-
-    const toolbarOptions = [
-      [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
-      ['bold', 'italic', 'underline', 'strike'],
-      ['blockquote', 'code-block'],
-      ['link'],
-      [{ 'list': 'ordered' }, { 'list': 'bullet' }, { 'list': 'check' }],
-      [{ 'indent': '-1' }, { 'indent': '+1' }],
-      ['clean']
-    ];
-
-    const editor = new Quill("#quill-editor", {
-      theme: "snow",
-      modules: {
-        toolbar: toolbarOptions
-      },
-      placeholder: "Add a comment...",
-    })
-  })
 </script>
 {{ end}}

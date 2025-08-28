@@ -149,17 +149,18 @@ func (r *Render) FuncMap() template.FuncMap {
 
 	if r.funcs == nil {
 		r.funcs = template.FuncMap{
-			"titlecase":   titlecase,
-			"lowercase":   lowercase,
-			"uppercase":   uppercase,
-			"statuscolor": statuscolor,
-			"initials":    getinitials,
-			"moment":      humanize.Time,
-			"datetime":    datetime,
-			"metricicon":  enum.Icon,
-			"dict":        templateDict,
-			"taskstatus":  enum.BadgeColor,
-			"taskicon":    enum.TaskTypeIcon,
+			"titlecase":        titlecase,
+			"lowercase":        lowercase,
+			"uppercase":        uppercase,
+			"statuscolor":      statuscolor,
+			"initials":         getinitials,
+			"moment":           humanize.Time,
+			"datetime":         datetime,
+			"metricicon":       enum.Icon,
+			"dict":             templateDict,
+			"taskstatus":       enum.BadgeColor,
+			"taskicon":         enum.TaskTypeIcon,
+			"experimentstatus": enum.ExperimentBadgeColor,
 		}
 	}
 	return r.funcs

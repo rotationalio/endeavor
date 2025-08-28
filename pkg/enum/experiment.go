@@ -81,3 +81,37 @@ func (e *ExperimentStatus) UnmarshalJSON(data []byte) (err error) {
 	}
 	return nil
 }
+
+//============================================================================
+// Template Utilities
+//============================================================================
+
+type ExperimentStatusColor string
+
+const (
+	ExperimentStatusColorInfo      ExperimentStatusColor = "info"
+	ExperimentStatusColorPrimary   ExperimentStatusColor = "primary"
+	ExperimentStatusColorSuccess   ExperimentStatusColor = "success"
+	ExperimentStatusColorSecondary ExperimentStatusColor = "secondary"
+	ExperimentStatusColorWarning   ExperimentStatusColor = "warning"
+)
+
+var experimentStatusColorStrings = map[ExperimentStatus]ExperimentStatusColor{
+	ExperimentStatusDraft:    ExperimentStatusColorInfo,
+	ExperimentStatusReady:    ExperimentStatusColorPrimary,
+	ExperimentStatusActive:   ExperimentStatusColorSuccess,
+	ExperimentStatusArchived: ExperimentStatusColorSecondary,
+}
+
+func ExperimentBadgeColor(s ExperimentStatus) (ExperimentStatusColor, error) {
+	e, err := ParseExperimentStatus(s)
+	if err != nil {
+		return ExperimentStatusColorWarning, err
+	}
+
+	if c, ok := experimentStatusColorStrings[e]; ok {
+		return c, nil
+	}
+
+	return ExperimentStatusColorWarning, fmt.Errorf("invalid experiment status: %q", s.String())
+}

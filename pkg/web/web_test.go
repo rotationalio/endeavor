@@ -250,6 +250,15 @@ func TestBadgeColor(t *testing.T) {
 	}
 }
 
+func TestExperimentBadgeColor(t *testing.T) {
+	// TODO: Add tests for experiment status badge color
+	// Secondary color is returned for invalid or unknown statuses
+	// Primary color is returned for ready status
+	// Success color is returned for active status
+	// Danger color is returned for archived status
+	// Info color is returned for draft status
+}
+
 func TestTaskTypeIcon(t *testing.T) {
 	tests := []struct {
 		taskType string

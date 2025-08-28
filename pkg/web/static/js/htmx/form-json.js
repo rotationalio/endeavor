@@ -58,6 +58,11 @@
     } else if (inputType === 'checkbox') {
       return input.defaultValue || true
     }
+
+    if (inputType === 'object') {
+      return JSON.parse(value)
+    }
+
     return value
   }
 

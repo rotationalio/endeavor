@@ -1,0 +1,39 @@
+{{ with .GenerationList }}
+<section>
+  <div class="card">
+    <div class="card-body">
+      <h3 class="card-title mb-4">GENERATIONS</h3>
+      <div class="table-responsive">
+        <table class="table w-100" style="table-layout: fixed;">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col" class="text-center">Status</th>
+              <th scope="col">Created</th>
+              <th scope="col">Modified</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{ range .Generations }}
+            <tr>
+              <td class="text-nowrap">{{ .ID }}</td>
+              <td class="text-center">
+                <span class="text-uppercase badge badge-subtle-success">
+                  {{ .Status }}
+                </span>
+              </td>
+              <td>{{ datetime .Created }}</td>
+              <td>{{ moment .Modified }}</td>
+              <td>
+                <a class="btn btn-light" href="/generations/{{ .ID }}">
+                  View
+                </a>
+              </td>
+            </tr>
+            {{ end }}
+          </tbody>
+        </table>
+      </div>
+</section>
+{{ end }}
