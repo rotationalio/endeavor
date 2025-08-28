@@ -113,5 +113,5 @@ func ExperimentBadgeColor(s ExperimentStatus) (ExperimentStatusColor, error) {
 		return c, nil
 	}
 
-	return ExperimentStatusColorWarning, fmt.Errorf("invalid experiment status: %q", s)
+	return ExperimentStatusColorWarning, fmt.Errorf("invalid experiment status: %q", s.String())
 }

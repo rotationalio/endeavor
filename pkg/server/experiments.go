@@ -209,7 +209,6 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 
 	// Parse the ID from the URL
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		fmt.Println("error parsing id", err)
 		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 		return
 	}
@@ -217,7 +216,6 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 	// Bind the request body to the experiment model
 	in = &api.Experiment{}
 	if err = c.BindJSON(in); err != nil {
-		fmt.Println("error binding json", err)
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("could not parse experiment data"))
 		return
@@ -225,7 +223,6 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 
 	// ID in the request body should match the ID in the URL
 	if err = checkULIDMatch(in.ID, id); err != nil {
-		fmt.Println("error checking ulid match", err)
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error(err))
 		return
