@@ -1,5 +1,5 @@
 name: Feature Request
-description: Suggest an idea for this project
+description: Suggest an idea or improvement for Endeavor
 title: "[Feature Request]: "
 labels: ["feature-request"]
 
@@ -65,5 +65,5 @@ body:
           required: true
         - label: I understand this is only a request and may not be implemented immediately
           required: true
-        - label: I have verified that this feature does not already exist in newer releases of Endeavor (applicable only if you are not using the default version)
+        - label: I have confirmed this feature does not already exist in newer releases of Endeavor (if not using the default version)
           required: false
