@@ -1,6 +1,7 @@
 {{ template "studio.html" . }}
 {{ define "content" }}
 
+<!-- Experiment Details -->
 <div hx-get="/v1/experiments/{{ .ID }}" hx-trigger="load, experiment-updated from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
@@ -9,6 +10,7 @@
   </div>
 </div>
 
+<!-- Generations List -->
 <div hx-get="/v1/experiments/{{ .ID }}/generations" hx-trigger="load, experiment-updated from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
@@ -108,9 +110,8 @@
 
 {{ template "addReviewerModal" }}
 
-
-
 {{ end }}
+
 {{ define "appcode"}}
 <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script type="text/javascript"
@@ -118,9 +119,10 @@
 <script src="https://cdn.jsdelivr.net/npm/smartwizard@6/dist/js/jquery.smartWizard.min.js"></script>
 <script src="/static/js/vendor/repeater.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<script src="/static/js/experiments/experimentDetail.js"></script>
 <script>
-  document.addEventListener("DOMContentLoaded", function () {
-    // Bar chart
+  // Display chart after the DOM settles.
+  document.body.addEventListener("htmx:afterSettle", function () {
     new Chart(document.getElementById("chartjs-bar"), {
       type: "bar",
       data: {
@@ -158,33 +160,5 @@
       }
     });
   });
-</script>
-
-<script>
-  // Workaround for theme switch re-initialization issue per AppStack documentation.
-  let isQuillInitialized = false;
-  document.addEventListener("DOMContentLoaded", (e) => {
-    if (isQuillInitialized) return;
-
-    isQuillInitialized = true;
-
-    const toolbarOptions = [
-      [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
-      ['bold', 'italic', 'underline', 'strike'],
-      ['blockquote', 'code-block'],
-      ['link'],
-      [{ 'list': 'ordered' }, { 'list': 'bullet' }, { 'list': 'check' }],
-      [{ 'indent': '-1' }, { 'indent': '+1' }],
-      ['clean']
-    ];
-
-    const editor = new Quill("#quill-editor", {
-      theme: "snow",
-      modules: {
-        toolbar: toolbarOptions
-      },
-      placeholder: "Add a comment...",
-    })
-  })
 </script>
 {{ end}}

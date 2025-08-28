@@ -103,11 +103,7 @@ var experimentStatusColorStrings = map[ExperimentStatus]ExperimentStatusColor{
 	ExperimentStatusArchived: ExperimentStatusColorSecondary,
 }
 
-func ExperimentBadgeColor(s string) (ExperimentStatusColor, error) {
-	if s == "" {
-		return ExperimentStatusColorWarning, nil
-	}
-
+func ExperimentBadgeColor(s ExperimentStatus) (ExperimentStatusColor, error) {
 	e, err := ParseExperimentStatus(s)
 	if err != nil {
 		return ExperimentStatusColorWarning, err

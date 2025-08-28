@@ -116,8 +116,11 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("", s.ExperimentsPage)
 			experiments.GET("/new", s.ExperimentsCreate)
 			experiments.GET("/:id", s.ExperimentsDetailPage)
-			// Change link to /generations/:id?
-			experiments.GET("/:id/generations/:genID", s.ExperimentsGenerationsPage)
+		}
+
+		generations := ui.Group("/generations")
+		{
+			generations.GET("/:id", s.GenerationsDetailPage)
 		}
 
 		runs := ui.Group("/runs")

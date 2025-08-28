@@ -8,8 +8,7 @@
           <thead>
             <tr>
               <th scope="col">ID</th>
-              <th scope="col">LLM Name</th>
-              <th scope="col">Status</th>
+              <th scope="col" class="text-center">Status</th>
               <th scope="col">Created</th>
               <th scope="col">Modified</th>
               <th scope="col">Actions</th>
@@ -18,19 +17,17 @@
           <tbody>
             {{ range .Generations }}
             <tr>
-              <td>{{ .ID }}</td>
-              <td>{{ .LLM.Name }}</td>
-              <td>
-                <span class="text-uppercase badge badge-subtle-success" data-bs-toggle="tooltip" data-bs-placement="top"
-                  title="Generation Status">
+              <td class="text-nowrap">{{ .ID }}</td>
+              <td class="text-center">
+                <span class="text-uppercase badge badge-subtle-success">
                   {{ .Status }}
                 </span>
               </td>
-              <td>{{ .Created }}</td>
-              <td>{{ .Modified }}</td>
+              <td>{{ datetime .Created }}</td>
+              <td>{{ moment .Modified }}</td>
               <td>
-                <a class="btn btn-primary" href="/generations/{{ .ID }}">
-                  <i class="align-middle fas fa-fw fa-eye text-white"></i>
+                <a class="btn btn-light" href="/generations/{{ .ID }}">
+                  View
                 </a>
               </td>
             </tr>
