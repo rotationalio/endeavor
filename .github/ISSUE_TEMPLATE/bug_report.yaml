@@ -1,0 +1,64 @@
+name: Bug Report
+description: File a bug report.
+title: "[Bug]: "
+labels: ["bug"]
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to fill out this bug report!
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Also tell us, what page were you on or what functionality were you using? What did you expect to happen?
+      placeholder: Tell us what you see!
+      value: "A bug happened!"
+    validations:
+      required: true
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional Context
+      description: Provide any additional context that you think would be helpful.
+      placeholder: "I’ve tried using browser extensions for dark mode, but they break some UI elements."
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: If applicable, add screenshots of the bug. You can **drag and drop** images here, or paste them from your clipboard. Note: We recommend using https://www.awesomescreenshot.com/
+      validations:
+        required: false
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What version of Endeavor are you running?
+      placeholder: 0.5.0
+      validations:
+        required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      description: Please copy and paste any relevant log output. This will be automatically formatted into code, so no need for backticks.
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Confirmation
+      description: Please confirm that you have reviewed this bug report before submitting.
+      options:
+        - label: I have searched existing issues to make sure this bug report hasn’t been submitted already
+          required: true
+        - label: I have confirmed this bug has not already been fixed in the latest release of Endeavor
+          required: true
+        - label: I have provided enough detail for maintainers to reproduce the bug
+          required: true
+        - label: I have provided relevant logs and screenshots (if applicable)
+          required: false
