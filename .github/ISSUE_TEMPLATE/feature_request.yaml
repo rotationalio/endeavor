@@ -13,10 +13,8 @@ body:
       label: Version
       description: What version of Endeavor are you running?
       placeholder: 0.5.0
-      validations:
-        required: false
     validations:
-      required: true
+      required: false
   - type: textarea
     id: problem-statement
     attributes:
