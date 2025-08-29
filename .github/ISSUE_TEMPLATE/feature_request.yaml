@@ -1,0 +1,69 @@
+name: Feature Request
+description: Suggest an idea or improvement for Endeavor
+title: "[Feature Request]: "
+labels: ["feature-request"]
+
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to fill out this feature request for Endeavor!
+  - type: dropdown
+    id: version
+    attributes:
+      label: Version
+      description: What version of Endeavor are you running?
+      options:
+        - 0.5.0 (Default)
+        - 0.4.0
+        - 0.3.0
+        - 0.2.0
+        - 0.1.0
+      default: 0
+    validations:
+      required: true
+  - type: textarea
+    id: problem-statement
+    attributes:
+      label: Problem Statement
+      description: Tell us what you would like to see changed or improved.
+      placeholder: "The dashboard is always light mode, which causes eye strain for users working at night."
+    validations:
+      required: true
+  - type: textarea
+    id: proposed-solution
+    attributes:
+      label: Proposed Solution
+      description: Explain how you would like to see the problem solved.
+      placeholder: "I would like to see a dark mode option in the settings."
+    validations:
+      required: true
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional Context
+      description: Provide any additional context that you think would be helpful.
+      placeholder: "I’ve tried using browser extensions for dark mode, but they break some UI elements."
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots-mockups
+    attributes:
+      label: Screenshots / Mockups
+      description: If applicable, add screenshots or mockups. You can **drag and drop** images here, or paste them from your clipboard.
+      placeholder: Drag and drop or paste images here.
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Confirmation
+      description: Please confirm you have reviewed your request before submitting your request.
+      options:
+        - label: I have searched existing issues to make sure this request hasn’t been submitted already
+          required: true
+        - label: I have provided enough details for maintainers to understand the request
+          required: true
+        - label: I understand this is only a request and may not be implemented immediately
+          required: true
+        - label: I have confirmed this feature does not already exist in newer releases of Endeavor (if not using the default version)
+          required: false
