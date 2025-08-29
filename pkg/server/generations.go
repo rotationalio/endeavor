@@ -94,6 +94,7 @@ func (s *Server) GetGeneration(c *gin.Context) {
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "partials/generations/detail.html",
+		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
 

@@ -155,7 +155,19 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 }
 
 func (s *Server) GenerationsDetailPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "studio/generations/detail.html", scene.New(c))
+	var (
+		err   error
+		genID ulid.ULID
+	)
+
+	if genID, err = ulid.Parse(c.Param("id")); err != nil {
+		return
+	}
+
+	ctx := scene.New(c).ForPage("generations")
+	ctx["ID"] = genID
+
+	c.HTML(http.StatusOK, "studio/generations/detail.html", ctx)
 }
 
 func (s *Server) TasksDetailPage(c *gin.Context) {
