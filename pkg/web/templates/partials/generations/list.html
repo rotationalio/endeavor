@@ -1,8 +1,11 @@
 {{ with .GenerationList }}
+
+{{ if .Generations }}
 <section>
   <div class="card">
     <div class="card-body">
       <h3 class="card-title mb-4">GENERATIONS</h3>
+      {{ template "alert" dict "class" "alert-warning alert-outline" "icon" "fas fa-fw fa-shipping-fast" "msg" "Under Construction! Please refresh the page to view the updated generations status." }}
       <div class="table-responsive">
         <table class="table w-100" style="table-layout: fixed;">
           <thead>
@@ -35,5 +38,8 @@
           </tbody>
         </table>
       </div>
+    </div>
+  </div>
 </section>
+{{ end }}
 {{ end }}
