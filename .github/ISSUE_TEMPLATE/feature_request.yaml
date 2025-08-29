@@ -45,8 +45,8 @@ body:
     id: screenshots-mockups
     attributes:
       label: Screenshots / Mockups
-      description: If applicable, add screenshots or mockups. You can **drag and drop** images here, or paste them from your clipboard.
-      placeholder: Drag and drop or paste images here.
+      description: If applicable, add screenshots or mockups. It is recommended to use awesomescreenshot.com to create your screenshots.
+      placeholder: https://www.awesomescreenshot.com/<image-url>
     validations:
       required: false
   - type: checkboxes
