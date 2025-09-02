@@ -7,31 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to fill out this bug report!
-  - type: textarea
-    id: what-happened
-    attributes:
-      label: What happened?
-      description: Also tell us, what page were you on or what functionality were you using? What did you expect to happen?
-      placeholder: Tell us what you see!
-      value: "A bug happened!"
-    validations:
-      required: true
-  - type: textarea
-    id: additional-context
-    attributes:
-      label: Additional Context
-      description: Provide any additional context that you think would be helpful.
-      placeholder: "I've tried using browser extensions for dark mode, but they break some UI elements."
-    validations:
-      required: false
-  - type: textarea
-    id: screenshots
-    attributes:
-      label: Screenshots
-      description: If applicable, add screenshots of the bug. You can **drag and drop** images here, or paste them from your clipboard. Note - we recommend using https://www.awesomescreenshot.com/
-    validations:
-      required: false
+        Thanks for taking the time to make Endeavor better with this bug report!
   - type: input
     id: version
     attributes:
@@ -40,11 +16,31 @@ body:
       placeholder: 0.5.0
     validations:
       required: false
+  - type: dropdown
+    id: browsers
+    attributes:
+      label: What browsers are you seeing the problem on?
+      multiple: true
+      options:
+        - Firefox
+        - Chrome
+        - Safari
+        - Microsoft Edge
+        - Other (please specify in description)
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Tell us what is broken so we can fix it! Screenshots are extra helpful (https://www.awesomescreenshot.com/)
+      placeholder: Tell us what you see!
+      value: "A bug happened!"
+    validations:
+      required: true
   - type: textarea
     id: logs
     attributes:
-      label: Relevant log output
-      description: Please copy and paste any relevant log output. This will be automatically formatted into code, so no need for backticks.
+      label: Log output (optional)
+      description: You can paste any relevant log outputs here (no need for backticks, this will automatically format for you)
       render: shell
     validations:
       required: false
