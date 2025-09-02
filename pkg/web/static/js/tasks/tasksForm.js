@@ -1,13 +1,16 @@
-import { formValidation } from "./main.js";
-
-// TODO: Remove data from testcases object when submitted from the task detail page.
+import { formValidation, initializeSelect2, smartWizard } from "../main.js";
 
 $(document).ready(function () {
+  const formID = '#taskForm';
 
-  // Validate the test case form.
-  const formID = "createTestCaseForm";
+  // Validate create task form.
   formValidation(formID);
 
+  // Initialize form stepper.
+  smartWizard(formID);
+  initializeSelect2();
+
+  // TODO: Revert to using the initializeRepeater function once it has been updated to accept multiple repeater elements.
   const select2Options = {
     theme: "bootstrap-5",
     width: "100%",
@@ -99,3 +102,4 @@ function updateTestCaseTabs() {
     });
   });
 };
+
