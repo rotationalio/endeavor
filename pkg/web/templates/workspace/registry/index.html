@@ -12,7 +12,7 @@
 </section>
 
 <section>
-  <div hx-get="/v1/llms" hx-trigger="load, llm-created from:body, llm-updated from:body, llm-deleted from:body">
+  <div hx-get="/v1/llms?view=list" hx-trigger="load, llm-created from:body, llm-updated from:body, llm-deleted from:body">
     <div class="d-flex justify-content-center">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Loading...</span>

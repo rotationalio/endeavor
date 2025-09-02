@@ -1,0 +1,9 @@
+{{ with .LLMList }}
+    {{ if .LLMs }}
+        {{ range .LLMs }}
+        <option value="{{ .ID }}">{{ .Name }}</option>
+        {{ end }}
+    {{ else }}
+        <option value="" disabled>No LLMs available. Go to the LLM Registry to add one.</option>
+    {{ end }}
+{{ end }}
