@@ -77,12 +77,12 @@ func New(conf config.Config) (s *Server, err error) {
 	}
 
 	// Initialize the claims issuer for JWT tokens.
-	if s.auth, err = quarterdeck.New(s.conf.Auth.ConfigURL(), s.conf.Auth.Audience, s.conf.Auth.Options()...); err != nil {
+	if s.auth, err = quarterdeck.New(conf.Auth.ConfigURL(), conf.Auth.Audience, conf.Auth.Options()...); err != nil {
 		return nil, err
 	}
 
 	// Initialize the CSRF token handler if enabled.
-	if s.csrf, err = csrf.NewTokenHandler(s.conf.CSRF.CookieTTL, "/", s.conf.CookieDomains(), s.conf.CSRF.GetSecret()); err != nil {
+	if s.csrf, err = csrf.NewTokenHandler(conf.CSRF.CookieTTL, "/", conf.CookieDomains(), conf.CSRF.GetSecret()); err != nil {
 		return nil, err
 	}
 

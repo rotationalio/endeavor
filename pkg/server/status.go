@@ -93,7 +93,7 @@ func (s *Server) WaitForReady(ctx context.Context) (err error) {
 
 		wg.Wait()
 		err = errors.Readiness(errc...)
-		return err != nil, err
+		return err == nil, err
 	}
 
 	// Create a notification function to log readiness check failures
