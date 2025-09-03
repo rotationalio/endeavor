@@ -1,5 +1,4 @@
 {{ with .TestCaseList }}
-{{ if .TestCases }}
 <section>
   <div class="card">
     <div class="card-body">
@@ -10,6 +9,7 @@
           <span>Test Case</span>
         </button>
       </div>
+      {{ if .TestCases }}
       <div class="">
         <table id="responsive" class="table nowrap">
           <thead>
@@ -36,10 +36,10 @@
           </tbody>
         </table>
       </div>
+      {{ else }}
+      {{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No test cases found for this task. Add a test case before running your experiment." }}
+      {{ end }}
     </div>
   </div>
 </section>
-{{ else }}
-{{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No test cases found for this task." }}
-{{ end }}
 {{ end }}
