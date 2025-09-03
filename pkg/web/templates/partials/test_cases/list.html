@@ -1,59 +1,44 @@
 {{ with .TestCaseList }}
 {{ if .TestCases }}
-{{ range .TestCases }}
-{{ $testCaseID := .ID }}
-<div class="card mb-3">
-  <div class="card-body">
-    <div class="d-flex align-items-center justify-content-between">
-      <div class="d-flex align-items-center gap-2">
-        <a data-bs-toggle="collapse" data-bs-target="#test-case-{{ .ID }}">
-          <i class="align-middle fas fa-fw fa-chevron-down"></i>
-        </a>
-        <h5 class="card-title mb-0" style="font-family:'Roboto Mono', 'SF Mono', Monaco, 'Cascadia Code', Consolas, 'Courier New', monospace">{{ .ID }}</h5>
+<section>
+  <div class="card">
+    <div class="card-body">
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <h3 class="card-title">TEST CASES</h3>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTestCaseModal">
+          <i class="fas fa-fw fa-plus"></i>
+          <span>Test Case</span>
+        </button>
       </div>
-      <div class="d-flex align-items-center gap-2">
-        <div>
-          <i class="align-middle far fa-fw fa-clock"></i>
-          <span class="align-middle" data-bs-toggle="tooltip" data-bs-placement="top" title="Last Updated">{{ moment .Modified }}</span>
-        </div>
-        <div class="card-actions">
-          <div class="dropdown position-relative">
-            <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
-              <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
-            </a>
-            <!-- Card Actions -->
-            <div class="dropdown-menu dropdown-menu-end">
-              <a class="dropdown-item" href="/v1/testcases/{{ $testCaseID }}/edit">
-                <i class="align-middle far fa-fw fa-edit"></i>
-                <span class="align-middle">Edit</span>
-              </a>
-              <button class="dropdown-item" hx-get="/v1/testcases/{{ $testCaseID }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
-                <i class="align-middle far fa-fw fa-trash-alt"></i>
-                <span class="align-middle">Delete</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <!-- Collapse body -->
-    <div class="collapse mt-4" id="test-case-{{ .ID }}">
-      <div class="mb-3">
-        <span class="badge badge-subtle-primary mb-1">Input Context</span>
-        <p class="fs-3 mb-1">{{ .InputContext }}</p>
-        <span class="badge badge-subtle-primary mb-1">Expected Output</span>
-        {{ if .ExpectedOutput }}
-        <p class="fs-3 mb-1">{{ .ExpectedOutput }}</p>
-        {{ end }}
-        <div class="d-flex align-items-center mb-1">
-          <i class="align-middle far fa-fw fa-file"></i>
-          <span class="align-middle" data-bs-toggle="tooltip" data-bs-placement="top" title="Output Type">{{ .OutputType }}</span>
-        </div>
+      <div class="">
+        <table id="responsive" class="table nowrap">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Input Context</th>
+              <th scope="col">Created</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{ range .TestCases }}
+            <tr>
+              <td>{{ .ID }}</td>
+              <td>{{ .InputContext }}</td>
+              <td>{{ datetime .Created }}</td>
+              <td>
+                <button class="btn btn-danger" hx-get="/v1/testcases/{{ .ID }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
+                  Delete
+                </button>
+              </td>
+            </tr>
+            {{ end }}
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
-</div>
-{{ end }}
+</section>
 {{ else }}
 {{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No test cases found for this task." }}
 {{ end }}

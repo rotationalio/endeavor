@@ -21,6 +21,14 @@ addTestCaseBttn?.addEventListener("click", () => {
 // Reset forms after successful submission. Bootstrap doesn't reset forms by default,
 // so it must be done manually since the page won't be refreshed after test cases are added.
 document.body.addEventListener("htmx:afterRequest", (e) => {
+
+  new DataTable("#responsive", {
+    responsive: true,
+    searching: false,
+    lengthMenu: [5, 10, 20, 50, 100],
+    order: [[2, "desc"]],
+  })
+
   if ((e.detail.target.id === metricForm || e.detail.target.id === testCaseForm) && e.detail.successful) {
     e.detail.target.reset();
   }

@@ -16,7 +16,7 @@
             <button
               class="dropdown-item"
               type="button"
-              hx-delete="/v1/tasks/{{ $taskID }}"
+              hx-get="/v1/tasks/{{ $taskID }}?modal=delete"
             >
               <i class="align-middle far fa-fw fa-trash-alt"></i>
               <span class="align-middle">Delete</span>
@@ -55,13 +55,6 @@
 
   <!-- Test Cases -->
   <div class="mb-4">
-    <div class="mb-3 d-flex align-items-center justify-content-between">
-      <h2 class="h4">Test Cases</h2>
-      <button type="button" id="addTestCaseBttn" class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#createTestCaseModal">
-        <i class="align-middle fas fa-fw fa-plus"></i>
-        <span class="align-middle">Test Case</span>
-      </button>
-    </div>
     <div id="testCases" hx-get="/v1/tasks/{{ $taskID }}/testcases" hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body"></div>
   </div>
 </section>
