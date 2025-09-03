@@ -14,12 +14,14 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
 	"go.rtnl.ai/gimlet/csrf"
+	"go.rtnl.ai/gimlet/o11y"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/radish"
 )
@@ -75,7 +77,7 @@ func New(conf config.Config) (s *Server, err error) {
 	}
 
 	// Initialize the claims issuer for JWT tokens.
-	if s.auth, err = quarterdeck.New(conf.Auth.ConfigURL(), conf.Auth.Audience, conf.Auth.Options()...); err != nil {
+	if s.auth, err = quarterdeck.New(s.conf.Auth.ConfigURL(), s.conf.Auth.Audience, s.conf.Auth.Options()...); err != nil {
 		return nil, err
 	}
 
@@ -122,7 +124,15 @@ func New(conf config.Config) (s *Server, err error) {
 }
 
 // Serve the compliance and administrative user interfaces in its own go routine.
-func (s *Server) Serve(errc chan<- error) (err error) {
+func (s *Server) Serve() (err error) {
+	// If we're not in maintenance mode; prepare the service.
+	if !s.conf.Maintenance {
+		// Register prometheus metrics (ok to call multiple times)
+		if err = o11y.Setup(); err != nil {
+			return err
+		}
+	}
+
 	// Create a socket to listen on and infer the final URL.
 	// NOTE: if the bindaddr is 127.0.0.1:0 for testing, a random port will be assigned,
 	// manually creating the listener will allow us to determine which port.
@@ -134,26 +144,40 @@ func (s *Server) Serve(errc chan<- error) (err error) {
 	}
 
 	s.setURL(sock.Addr())
-	s.SetStatus(true, true)
 	s.started = time.Now()
+	s.SetStatus(true, false)
 
-	// Start the task manager
-	s.tasks.Start()
-
-	// Listen for HTTP requests and handle them.
+	// Listen for HTTP requests and handle them (liveness requests in particular)
 	go func() {
+		// Stop the task runner in this go routine because if it is part of shutdown,
+		// then the server will exit before all tasks have been completed.
 		defer s.StopTasks()
 
 		// Make sure we don't use the external err to avoid data races.
 		if serr := s.serve(sock); !errors.Is(serr, http.ErrServerClosed) {
-			errc <- serr
+			s.errc <- serr
 		}
 	}()
 
+	// At this point the server is live and healthy, but is not ready.
+	s.tasks.Start()
+
+	// Wait for Quarterdeck to start
+	if s.conf.Mode != gin.TestMode {
+		if err = s.WaitForReady(context.Background()); err != nil {
+			return err
+		}
+	}
+
+	// Now the server is live and ready
+	s.SetStatus(true, true)
+
 	log.Info().
 		Str("url", s.URL()).
+		Bool("maintenance", s.conf.Maintenance).
+		Str("version", pkg.Version(false)).
 		Msg("endeavor server started")
-	return nil
+	return <-s.errc
 }
 
 func (s *Server) SetHealth(health bool) {

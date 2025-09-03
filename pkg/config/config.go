@@ -194,6 +194,12 @@ func (c AuthConfig) LogoutURL() string {
 	}).String()
 }
 
+func (c AuthConfig) ProbeURL() string {
+	return c.baseURL.ResolveReference(&url.URL{
+		Path: "/readyz",
+	}).String()
+}
+
 func (c AuthConfig) Options() (opts []quarterdeck.Option) {
 	loginURL, _ := url.Parse(c.Audience)
 	endpoint := loginURL.ResolveReference(&url.URL{

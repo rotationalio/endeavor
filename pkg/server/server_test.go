@@ -115,13 +115,12 @@ func (s *serverTestSuite) SetupSuite() {
 	s.srv, err = server.New(s.conf)
 	s.NoError(err, "could not create web server")
 
-	err = s.srv.Serve(nil)
-	s.NoError(err, "could not serve web server")
+	go s.srv.Serve()
 
 	accessToken, err := s.auth.CreateAccessToken(&auth.Claims{})
 	s.NoError(err, "could not create access token")
 
-	s.client, err = api.New(s.srv.URL(), api.WithAccessToken(accessToken))
+	s.client, err = api.New("http://localhost:8080", api.WithAccessToken(accessToken))
 	s.NoError(err, "could not create http client")
 }
 

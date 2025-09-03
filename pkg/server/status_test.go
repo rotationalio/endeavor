@@ -21,7 +21,7 @@ func (s *serverTestSuite) TestStatus() {
 	rep, err := s.client.Status(context.Background())
 	require.NoError(err, "could not execute client request")
 	require.NotEmpty(rep, "expected a complete status reply")
-	require.Equal("OK", rep.Status, "expected status to be ok")
+	require.Equal("ok", rep.Status, "expected status to be ok")
 	require.NotEmpty(rep.Uptime, "expected some value for uptime")
 	require.NotEmpty(rep.Version, "expected some value for version")
 
@@ -31,7 +31,7 @@ func (s *serverTestSuite) TestStatus() {
 
 	rep, err = s.client.Status(context.Background())
 	require.NoError(err, "could not execute client request")
-	require.Equal("Unhealthy", rep.Status, "expected status to be ok")
+	require.Equal("unhealthy", rep.Status, "expected status to be ok")
 	require.NotEmpty(rep.Uptime, "expected some value for uptime")
 	require.NotEmpty(rep.Version, "expected some value for version")
 }
@@ -72,24 +72,15 @@ func TestAvailableMaintenance(t *testing.T) {
 	srv, err := server.New(conf)
 	require.NoError(t, err, "could not create server in maintenance mode")
 
-	stopped := make(chan bool)
 	logger.Discard()
-	t.Cleanup(func() {
-		<-stopped
-		logger.ResetLogger()
-	})
+	t.Cleanup(logger.ResetLogger)
 
 	// Note: There must be no failure point between the creation of the logger cleanup
 	// function and the creation of the server goroutine and its cleanup function.
 	// Otherwise, the tests will hang and it will be unclear where the failure
 	// originated.
 
-	go func() {
-		errc := make(chan error, 1)
-		srv.Serve(errc)
-		stopped <- true
-	}()
-
+	go srv.Serve()
 	t.Cleanup(func() {
 		srv.Shutdown()
 	})
