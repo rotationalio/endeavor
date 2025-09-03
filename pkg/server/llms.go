@@ -16,11 +16,12 @@ import (
 
 func (s *Server) ListLLMs(c *gin.Context) {
 	var (
-		err    error
-		in     *api.LLMListQuery
-		cursor *models.ULIDCursor
-		page   *models.LLMPage
-		out    *api.LLMList
+		err      error
+		in       *api.LLMListQuery
+		cursor   *models.ULIDCursor
+		page     *models.LLMPage
+		out      *api.LLMList
+		htmlName string
 	)
 
 	// Parse the URL parameters from the input request
@@ -51,10 +52,18 @@ func (s *Server) ListLLMs(c *gin.Context) {
 		return
 	}
 
+	// Return the appropriate HTML partial based on the view parameter
+	switch c.Query("view") {
+	case "options":
+		htmlName = "partials/llms/options.html"
+	default:
+		htmlName = "partials/llms/list.html"
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/llms/list.html",
+		HTMLName: htmlName,
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
