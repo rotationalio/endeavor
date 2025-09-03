@@ -67,14 +67,7 @@
 </section>
 <section>
   <div class="mb-4">
-    <div class="mb-3 d-flex align-items-center justify-content-between">
-      <h2 class="h4">Experiments</h2>
-      <button type="button" id="addExperimentBttn" class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#createExperimentModal">
-        <i class="align-middle fas fa-fw fa-plus"></i>
-        <span class="align-middle">Experiment</span>
-      </button>
-    </div>
-    <div hx-get="/v1/tasks/{{ .ID }}/experiments" hx-trigger="load, experiment-created from:body, experiment-updated from:body, experiment-deleted from:body">
+    <div id="experiments" hx-get="/v1/tasks/{{ .ID }}/experiments" hx-trigger="load, experiment-created from:body, experiment-updated from:body, experiment-deleted from:body">
       <div class="d-flex justify-content-center">
         <div class="spinner-border text-primary" role="status">
           <span class="visually-hidden">Loading...</span>
