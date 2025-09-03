@@ -6,8 +6,7 @@
   </div>
   <div class="mb-3">
     <label for="llm" class="form-label fw-semibold">Select LLM Model<span class="text-danger ms-1">*</span></label>
-    <select class="form-select select2" hx-get="/v1/llms?view=options" hx-trigger="load" hx-ext="form-json" id="llm" name="llm_id" data-toggle="select2" data-placeholder="Select LLM Model" required>
-    </select>
+    <div hx-get="/v1/llms?view=options" hx-trigger="load" hx-ext="form-json" hx-swap="outerHTML"></div>
   </div>
   <div class="mb-3">
     <label for="prompts_system" class="form-label fw-semibold">System Prompt<span class="text-danger ms-1">*</span></label>

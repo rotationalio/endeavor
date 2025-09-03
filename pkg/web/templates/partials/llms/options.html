@@ -1,9 +1,13 @@
 {{ with .LLMList }}
     {{ if .LLMs }}
+        <select class="form-select select2" id="llm" name="llm_id" data-toggle="select2" data-placeholder="Select an LLM" required>
         {{ range .LLMs }}
         <option value="{{ .ID }}">{{ .Name }}</option>
         {{ end }}
+        </select>
     {{ else }}
-        <option value="" disabled selected>No LLMs available. Go to the LLM Registry to add one.</option>
+        <div>
+            <span>No LLMs available. Go to your <a href="/registry">LLM Registry</a> to add one!</span>
+        </div>
     {{ end }}
 {{ end }}
