@@ -25,6 +25,9 @@ type serverTestSuite struct {
 }
 
 func TestServer(t *testing.T) {
+	logger.Discard()
+	t.Cleanup(logger.ResetLogger)
+
 	ts := &serverTestSuite{
 		Suite: suite.Suite{},
 	}
@@ -115,22 +118,14 @@ func (s *serverTestSuite) SetupSuite() {
 	s.srv, err = server.New(s.conf)
 	s.NoError(err, "could not create web server")
 
-	err = s.srv.Serve(nil)
-	s.NoError(err, "could not serve web server")
+	go s.srv.Serve()
+	time.Sleep(100 * time.Millisecond) // Give the server a moment to start
 
 	accessToken, err := s.auth.CreateAccessToken(&auth.Claims{})
 	s.NoError(err, "could not create access token")
 
-	s.client, err = api.New(s.srv.URL(), api.WithAccessToken(accessToken))
+	s.client, err = api.New("http://localhost:8080", api.WithAccessToken(accessToken))
 	s.NoError(err, "could not create http client")
-}
-
-func (s *serverTestSuite) BeforeTest(suiteName, testName string) {
-	logger.Testing(s.T())
-}
-
-func (s *serverTestSuite) AfterTest(suiteName, testName string) {
-	logger.ResetLogger()
 }
 
 func (s *serverTestSuite) TearDownSuite() {

@@ -14,13 +14,16 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
 	"go.rtnl.ai/gimlet/csrf"
+	"go.rtnl.ai/gimlet/o11y"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/probez"
 	"go.rtnl.ai/x/radish"
 )
 
@@ -31,6 +34,7 @@ const (
 // A Server that implements the Endeavor interface
 type Server struct {
 	sync.RWMutex
+	probez.Handler
 	conf      config.Config
 	store     store.Store
 	srv       *http.Server
@@ -42,8 +46,6 @@ type Server struct {
 	url       *url.URL
 	started   time.Time
 	errc      chan error
-	healthy   bool
-	ready     bool
 }
 
 // Create a new web server that serves the Endeavor API and UI.
@@ -80,7 +82,7 @@ func New(conf config.Config) (s *Server, err error) {
 	}
 
 	// Initialize the CSRF token handler if enabled.
-	if s.csrf, err = csrf.NewTokenHandler(s.conf.CSRF.CookieTTL, "/", s.conf.CookieDomains(), s.conf.CSRF.GetSecret()); err != nil {
+	if s.csrf, err = csrf.NewTokenHandler(conf.CSRF.CookieTTL, "/", conf.CookieDomains(), conf.CSRF.GetSecret()); err != nil {
 		return nil, err
 	}
 
@@ -122,7 +124,15 @@ func New(conf config.Config) (s *Server, err error) {
 }
 
 // Serve the compliance and administrative user interfaces in its own go routine.
-func (s *Server) Serve(errc chan<- error) (err error) {
+func (s *Server) Serve() (err error) {
+	// If we're not in maintenance mode; prepare the service.
+	if !s.conf.Maintenance {
+		// Register prometheus metrics (ok to call multiple times)
+		if err = o11y.Setup(); err != nil {
+			return err
+		}
+	}
+
 	// Create a socket to listen on and infer the final URL.
 	// NOTE: if the bindaddr is 127.0.0.1:0 for testing, a random port will be assigned,
 	// manually creating the listener will allow us to determine which port.
@@ -134,33 +144,129 @@ func (s *Server) Serve(errc chan<- error) (err error) {
 	}
 
 	s.setURL(sock.Addr())
-	s.SetStatus(true, true)
 	s.started = time.Now()
+	s.Healthy()
 
-	// Start the task manager
-	s.tasks.Start()
-
-	// Listen for HTTP requests and handle them.
+	// Listen for HTTP requests and handle them (liveness requests in particular)
 	go func() {
+		// Stop the task runner in this go routine because if it is part of shutdown,
+		// then the server will exit before all tasks have been completed.
 		defer s.StopTasks()
 
 		// Make sure we don't use the external err to avoid data races.
 		if serr := s.serve(sock); !errors.Is(serr, http.ErrServerClosed) {
-			errc <- serr
+			s.errc <- serr
 		}
 	}()
 
+	// At this point the server is live and healthy, but is not ready.
+	s.tasks.Start()
+
+	// Wait for Quarterdeck to start
+	if s.conf.Mode != gin.TestMode {
+		if err = s.WaitForReady(context.Background()); err != nil {
+			return err
+		}
+	}
+
+	// Sync the JWKS data now that Quarterdeck is up
+	if err = s.auth.Sync(); err != nil {
+		return err
+	}
+
+	// Run the background JWKS synchronization routine
+	s.auth.Run()
+
+	// Now the server is live and ready
+	s.Ready()
+
 	log.Info().
 		Str("url", s.URL()).
+		Bool("maintenance", s.conf.Maintenance).
+		Str("version", pkg.Version(false)).
 		Msg("endeavor server started")
+	return <-s.errc
+}
+
+// ServeTLS if a tls configuration is provided, otherwise Serve.
+func (s *Server) serve(sock net.Listener) error {
+	if s.srv.TLSConfig != nil {
+		return s.srv.ServeTLS(sock, "", "")
+	}
+	return s.srv.Serve(sock)
+}
+
+// Shutdown the web server gracefully.
+func (s *Server) Shutdown() (err error) {
+	log.Info().Msg("gracefully shutting down the endeavor server")
+	s.NotReady()
+	defer s.Unhealthy()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
+	defer cancel()
+
+	s.srv.SetKeepAlivesEnabled(false)
+	if err = s.srv.Shutdown(ctx); err != nil {
+		return err
+	}
+
 	return nil
 }
 
-func (s *Server) SetHealth(health bool) {
+// URL returns the endpoint of the server as determined by the configuration and the
+// socket address and port (if specified).
+func (s *Server) URL() string {
+	s.RLock()
+	defer s.RUnlock()
+	return s.url.String()
+}
+
+func (s *Server) setURL(addr net.Addr) {
 	s.Lock()
 	defer s.Unlock()
-	s.healthy = health
-	log.Debug().Bool("health", health).Msg("server health set")
+
+	s.url = &url.URL{
+		Scheme: "http",
+		Host:   addr.String(),
+	}
+
+	if s.srv.TLSConfig != nil {
+		s.url.Scheme = "https"
+	}
+
+	if tcp, ok := addr.(*net.TCPAddr); ok && tcp.IP.IsUnspecified() {
+		s.url.Host = fmt.Sprintf("127.0.0.1:%d", tcp.Port)
+	}
+}
+
+// Return an error if the two ULIDs do not match or are null.
+func checkULIDMatch(a, b ulid.ULID) error {
+	if a.Compare(ulid.Null) == 0 {
+		return ErrMissingID
+	}
+
+	if a.Compare(b) != 0 {
+		return ErrIDMismatch
+	}
+	return nil
+}
+
+//===========================================================================
+// Test Helpers
+//===========================================================================
+
+// Debug returns a server that uses the specified http server instead of creating one.
+// This function is primarily used to create test servers easily.
+func Debug(conf config.Config, srv *http.Server) (s *Server, err error) {
+	if s, err = New(conf); err != nil {
+		return nil, err
+	}
+
+	// Replace the http server with the one specified
+	s.srv = nil
+	s.srv = srv
+	s.srv.Handler = s.router
+	return s, nil
 }
 
 func (s *Server) GetStore() store.Store {
@@ -194,90 +300,4 @@ func (s *Server) StopTasks() {
 	if s.conf.Mode == gin.TestMode && s.tasks != nil {
 		s.tasks.Stop()
 	}
-}
-
-// ServeTLS if a tls configuration is provided, otherwise Serve.
-func (s *Server) serve(sock net.Listener) error {
-	if s.srv.TLSConfig != nil {
-		return s.srv.ServeTLS(sock, "", "")
-	}
-	return s.srv.Serve(sock)
-}
-
-// Shutdown the web server gracefully.
-func (s *Server) Shutdown() (err error) {
-	log.Info().Msg("gracefully shutting down the endeavor server")
-	s.SetStatus(false, false)
-
-	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
-	defer cancel()
-
-	s.srv.SetKeepAlivesEnabled(false)
-	if err = s.srv.Shutdown(ctx); err != nil {
-		return err
-	}
-
-	return nil
-}
-
-// SetStatus sets the health and ready status on the server, modifying the behavior of
-// the kubernetes probe responses.
-func (s *Server) SetStatus(health, ready bool) {
-	s.Lock()
-	s.healthy = health
-	s.ready = ready
-	s.Unlock()
-	log.Debug().Bool("health", health).Bool("ready", ready).Msg("server status set")
-}
-
-// URL returns the endpoint of the server as determined by the configuration and the
-// socket address and port (if specified).
-func (s *Server) URL() string {
-	s.RLock()
-	defer s.RUnlock()
-	return s.url.String()
-}
-
-func (s *Server) setURL(addr net.Addr) {
-	s.Lock()
-	defer s.Unlock()
-
-	s.url = &url.URL{
-		Scheme: "http",
-		Host:   addr.String(),
-	}
-
-	if s.srv.TLSConfig != nil {
-		s.url.Scheme = "https"
-	}
-
-	if tcp, ok := addr.(*net.TCPAddr); ok && tcp.IP.IsUnspecified() {
-		s.url.Host = fmt.Sprintf("127.0.0.1:%d", tcp.Port)
-	}
-}
-
-// Debug returns a server that uses the specified http server instead of creating one.
-// This function is primarily used to create test servers easily.
-func Debug(conf config.Config, srv *http.Server) (s *Server, err error) {
-	if s, err = New(conf); err != nil {
-		return nil, err
-	}
-
-	// Replace the http server with the one specified
-	s.srv = nil
-	s.srv = srv
-	s.srv.Handler = s.router
-	return s, nil
-}
-
-// Return an error if the two ULIDs do not match or are null.
-func checkULIDMatch(a, b ulid.ULID) error {
-	if a.Compare(ulid.Null) == 0 {
-		return ErrMissingID
-	}
-
-	if a.Compare(b) != 0 {
-		return ErrIDMismatch
-	}
-	return nil
 }
