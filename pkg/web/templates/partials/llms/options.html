@@ -1,5 +1,6 @@
 {{ with .LLMList }}
     {{ if .LLMs }}
+        <label for="llm" class="form-label fw-semibold">Select LLM Model<span class="text-danger ms-1">*</span></label>
         <select class="form-select select2" id="llm" name="llm_id" data-toggle="select2" data-placeholder="Select an LLM" required>
         {{ range .LLMs }}
         <option value="{{ .ID }}">{{ .Name }}</option>

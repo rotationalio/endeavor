@@ -123,11 +123,6 @@ func (s *Server) setupRoutes() (err error) {
 			generations.GET("/:id", s.GenerationsDetailPage)
 		}
 
-		runs := ui.Group("/runs")
-		{
-			runs.GET("/:id/results", s.RunsResultsPage)
-		}
-
 		tasks := ui.Group("/tasks")
 		{
 			tasks.GET("", s.TasksPage)
