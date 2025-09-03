@@ -26,8 +26,8 @@ func (s *serverTestSuite) TestStatus() {
 	require.NotEmpty(rep.Version, "expected some value for version")
 
 	// Ensure when server is stopping we get back a stopping status
-	s.srv.SetHealth(false)
-	defer s.srv.SetHealth(true)
+	s.srv.Unhealthy()
+	defer s.srv.Healthy()
 
 	rep, err = s.client.Status(context.Background())
 	require.NoError(err, "could not execute client request")

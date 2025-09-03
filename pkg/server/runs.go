@@ -16,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
 )
 
@@ -158,7 +159,7 @@ func (s *Server) createExperimentRun(ctx context.Context, tx txn.Txn, experiment
 		}
 
 		return nil
-	}), radish.WithRetries(1024), radish.WithBackOff(radish.NewConstantBackOff(5*time.Second)))
+	}), radish.WithRetries(1024), radish.WithBackOff(backoff.NewConstantBackOff(5*time.Second)))
 
 	return nil
 }
@@ -267,7 +268,7 @@ func (s *Server) runInference(runID ulid.ULID, experiment *models.Experiment, te
 			}
 
 			return nil
-		}), radish.WithRetries(3), radish.WithBackOff(radish.NewExponentialBackOff(radish.WithInitialInterval(1*time.Minute))))
+		}), radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 	}
 
 	return nil

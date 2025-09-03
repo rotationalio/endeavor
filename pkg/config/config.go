@@ -208,6 +208,8 @@ func (c AuthConfig) Options() (opts []quarterdeck.Option) {
 
 	return []quarterdeck.Option{
 		quarterdeck.WithLoginURL(*endpoint),
+		quarterdeck.NoSync(),
+		quarterdeck.NoRun(),
 	}
 }
 

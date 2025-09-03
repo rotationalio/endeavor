@@ -2,18 +2,17 @@ package server
 
 import (
 	"context"
-	"io"
 	"net/http"
 	"sync"
-	"sync/atomic"
 	"time"
 
-	"github.com/cenkalti/backoff/v4"
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	"go.rtnl.ai/gimlet/logger"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/x/backoff"
+	"go.rtnl.ai/x/probez"
 )
 
 //===========================================================================
@@ -29,51 +28,24 @@ const (
 
 // Status returns the status of the server.
 func (s *Server) Status(c *gin.Context) {
+	healthy := s.IsHealthy()
+	ready := s.IsReady()
+
 	var state string
-	s.RLock()
 	switch {
-	case s.healthy && s.ready:
+	case healthy && ready:
 		state = serverStatusOK
-	case s.healthy && !s.ready:
+	case healthy && !ready:
 		state = serverStatusNotReady
-	case !s.healthy:
+	case !healthy:
 		state = serverStatusUnhealthy
 	}
-	s.RUnlock()
 
 	c.JSON(http.StatusOK, &api.StatusReply{
 		Status:  state,
 		Version: pkg.Version(false),
 		Uptime:  time.Since(s.started).String(),
 	})
-}
-
-// Healthz is used to alert k8s to the health/liveness status of the server.
-func (s *Server) Healthz(c *gin.Context) {
-	s.RLock()
-	healthy := s.healthy
-	s.RUnlock()
-
-	if !healthy {
-		c.Data(http.StatusServiceUnavailable, "text/plain", []byte(serverStatusUnhealthy))
-		return
-	}
-
-	c.Data(http.StatusOK, "text/plain", []byte(serverStatusOK))
-}
-
-// Readyz is used to alert k8s to the readiness status of the server.
-func (s *Server) Readyz(c *gin.Context) {
-	s.RLock()
-	ready := s.ready
-	s.RUnlock()
-
-	if !ready {
-		c.Data(http.StatusServiceUnavailable, "text/plain", []byte(serverStatusNotReady))
-		return
-	}
-
-	c.Data(http.StatusOK, "text/plain", []byte(serverStatusOK))
 }
 
 //===========================================================================
@@ -90,139 +62,57 @@ func (s *Server) Readyz(c *gin.Context) {
 // NOTE: if external services return 503 Service Unavailable because of maintenance
 // mode, this method will continue to wait until the deadline for the service to exit
 // from maintenance mode and be ready again.
-func (s *Server) WaitForReady(ctx context.Context) error {
-	// If the context does not have a deadline, create with a default deadline.
-	if _, hasDeadline := ctx.Deadline(); !hasDeadline {
-		var cancel context.CancelFunc
-		ctx, cancel = context.WithDeadline(ctx, time.Now().Add(5*time.Minute))
-		defer cancel()
-	}
-
+func (s *Server) WaitForReady(ctx context.Context) (err error) {
 	// Compute the URLs for readyz endpoint(s)
 	// TODO: add HonuDB endpoint here
-	probeURLS := []string{
+	urls := []string{
 		s.conf.Auth.ProbeURL(),
 	}
 
-	// Create a closure to execute probes in parallel and return the status
-	checkReady := func() bool {
-		var (
-			wg    sync.WaitGroup
-			ready atomic.Bool
-		)
+	// Create http requests to execute against the URLs
+	reqs := make([]*http.Request, len(urls))
+	for i, url := range urls {
+		if reqs[i], err = probez.NewRequest(ctx, url); err != nil {
+			return err
+		}
+	}
 
-		// Assume ready is true until a probe failure -- a single failure means not ready.
-		ready.Store(true)
+	// Create a closure to execute probes in parallel and return the status
+	checkReady := func() (bool, error) {
+		errc := make([]error, len(reqs))
 
 		// In parallel execute probe requests
-		for _, url := range probeURLS {
+		var wg sync.WaitGroup
+		for i, req := range reqs {
 			wg.Add(1)
-			go func(url string) {
+			go func(req *http.Request, i int) {
 				defer wg.Done()
-				if err := Probe(ctx, url); err != nil {
-					// Handle probe error
-					log.Warn().Err(err).Str("url", url).Msg("readiness probe failed")
-					ready.Store(false)
-				}
-			}(url)
+				_, errc[i] = probez.Do(req)
+			}(req, i)
 		}
 
 		wg.Wait()
-		return ready.Load()
+		err = errors.Readiness(errc...)
+		return err != nil, err
 	}
 
-	// Create exponential backoff ticker for retries
-	ticker := backoff.NewExponentialBackOff()
+	// Create a notification function to log readiness check failures
+	notify := func(err error, delay time.Duration) {
+		logger := log.With().Dur("delay", delay)
 
-	// Keep checking readiness until all services report ready or the context expires.
-	for {
-		if ready := checkReady(); ready {
-			// Success! We're ready for requests.
-			return nil
-		}
-
-		// Warn that we're still waiting to connect
-		log.Trace().Msg("waiting for external services to become ready")
-		wait := time.After(ticker.NextBackOff())
-
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-wait:
-		}
-	}
-}
-
-//===========================================================================
-// Endeavor Probes
-//===========================================================================
-
-const (
-	probeAgent   = "Endeavor Readiness Probe/v1"
-	accept       = "text/plain"
-	acceptLang   = "en-US,en"
-	acceptEncode = "gzip, deflate, br"
-)
-
-var (
-	probeMu     sync.Once
-	probeClient *http.Client
-)
-
-// Probe returns no error if it gets a 200 response from the URL otherwise it returns an
-// HTTP error or a status error if the probe was not successful.
-func Probe(ctx context.Context, url string) (err error) {
-	probeMu.Do(func() {
-		probeClient = &http.Client{
-			Transport:     nil,
-			CheckRedirect: nil,
-			Timeout:       15 * time.Second,
-		}
-	})
-
-	var req *http.Request
-	if req, err = NewProbeRequest(ctx, url); err != nil {
-		return err
-	}
-
-	var rep *http.Response
-	if rep, err = probeClient.Do(req); err != nil {
-		return err
-	}
-	defer rep.Body.Close()
-
-	if rep.StatusCode < 200 || rep.StatusCode >= 300 {
-		var body string
-		if data, err := io.ReadAll(rep.Body); err != nil {
-			body = http.StatusText(rep.StatusCode)
+		var rerr errors.ReadinessError
+		if errors.As(err, &rerr) {
+			logger = logger.Errs("errors", rerr.Unwrap())
 		} else {
-			body = string(data)
+			logger = logger.Err(err)
 		}
 
-		err = &api.StatusError{
-			StatusCode: rep.StatusCode,
-			Reply: api.Reply{
-				Success: false,
-				Error:   body,
-			},
-		}
+		log := logger.Logger()
+		log.Warn().Msg("readiness check failed, retrying after delay")
+	}
+
+	if _, err = backoff.Retry(ctx, checkReady, backoff.WithNotify(notify)); err != nil {
+		return err
 	}
 	return nil
-}
-
-func NewProbeRequest(ctx context.Context, url string) (req *http.Request, err error) {
-	if req, err = http.NewRequestWithContext(ctx, http.MethodGet, url, nil); err != nil {
-		return nil, err
-	}
-
-	req.Header.Set("User-Agent", probeAgent)
-	req.Header.Set("Accept", accept)
-	req.Header.Set("Accept-Language", acceptLang)
-	req.Header.Set("Accept-Encoding", acceptEncode)
-
-	if requestID, _ := logger.RequestID(ctx); requestID != "" {
-		req.Header.Set("X-Request-ID", requestID)
-	}
-
-	return req, nil
 }
