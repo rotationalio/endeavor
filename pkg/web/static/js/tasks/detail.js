@@ -23,6 +23,7 @@ addTestCaseBttn?.addEventListener("click", () => {
 document.body.addEventListener("htmx:afterRequest", (e) => {
 
   new DataTable("#responsive", {
+    destroy: true, // Destroy the table before initializing it again.
     responsive: true,
     searching: false,
     lengthMenu: [5, 10, 20, 50, 100],
