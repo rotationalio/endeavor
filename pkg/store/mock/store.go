@@ -14,11 +14,14 @@ import (
 type Store struct {
 	documents     map[ulid.ULID]*models.Document
 	agents        map[ulid.ULID]*models.Agent
+	agentIDs      map[string]ulid.ULID
 	workflows     map[ulid.ULID]*models.Workflow
 	experiments   map[ulid.ULID]*models.Experiment
+	experimentIDs map[string]ulid.ULID
 	generations   map[ulid.ULID]*models.Generation
 	llms          map[ulid.ULID]*models.LLM
 	tasks         map[ulid.ULID]*models.Task
+	taskIDs       map[string]ulid.ULID
 	testCases     map[ulid.ULID]*models.TestCase
 	runs          map[ulid.ULID]*models.Run
 	taskTemplates map[ulid.ULID]*models.TaskTemplate
@@ -28,11 +31,14 @@ func Open(uri *dsn.DSN) (*Store, error) {
 	store := &Store{
 		documents:     make(map[ulid.ULID]*models.Document),
 		agents:        make(map[ulid.ULID]*models.Agent),
+		agentIDs:      make(map[string]ulid.ULID),
 		workflows:     make(map[ulid.ULID]*models.Workflow),
 		experiments:   make(map[ulid.ULID]*models.Experiment),
+		experimentIDs: make(map[string]ulid.ULID),
 		generations:   make(map[ulid.ULID]*models.Generation),
 		llms:          make(map[ulid.ULID]*models.LLM),
 		tasks:         make(map[ulid.ULID]*models.Task),
+		taskIDs:       make(map[string]ulid.ULID),
 		testCases:     make(map[ulid.ULID]*models.TestCase),
 		runs:          make(map[ulid.ULID]*models.Run),
 		taskTemplates: make(map[ulid.ULID]*models.TaskTemplate),
@@ -53,6 +59,7 @@ func (s *Store) Close() error {
 func (s *Store) Reset() {
 	s.documents = make(map[ulid.ULID]*models.Document)
 	s.agents = make(map[ulid.ULID]*models.Agent)
+	s.agentIDs = make(map[string]ulid.ULID)
 	s.workflows = make(map[ulid.ULID]*models.Workflow)
 	s.experiments = make(map[ulid.ULID]*models.Experiment)
 	s.generations = make(map[ulid.ULID]*models.Generation)
@@ -184,6 +191,13 @@ func (s *Store) GetAgent(ctx context.Context, id ulid.ULID) (*models.Agent, erro
 	return nil, errors.ErrNotFound
 }
 
+func (s *Store) GetAgentID(ctx context.Context, slug string) (ulid.ULID, error) {
+	if id, exists := s.agentIDs[slug]; exists {
+		return id, nil
+	}
+	return ulid.Null, errors.ErrNotFound
+}
+
 func (s *Store) ListAgents(ctx context.Context, page *models.ULIDCursor) (*models.AgentPage, error) {
 	agents := make([]*models.Agent, 0, len(s.agents))
 	for _, agent := range s.agents {
@@ -264,6 +278,13 @@ func (s *Store) GetTask(ctx context.Context, id ulid.ULID) (*models.Task, error)
 	return nil, errors.ErrNotFound
 }
 
+func (s *Store) GetTaskID(ctx context.Context, slug string) (ulid.ULID, error) {
+	if id, exists := s.taskIDs[slug]; exists {
+		return id, nil
+	}
+	return ulid.Null, errors.ErrNotFound
+}
+
 func (s *Store) ListTasks(ctx context.Context, agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error) {
 	return nil, nil
 }
@@ -282,6 +303,13 @@ func (s *Store) CreateExperiment(ctx context.Context, experiment *models.Experim
 
 func (s *Store) GetExperiment(ctx context.Context, id ulid.ULID) (*models.Experiment, error) {
 	return nil, nil
+}
+
+func (s *Store) GetExperimentID(ctx context.Context, slug string) (ulid.ULID, error) {
+	if id, exists := s.experimentIDs[slug]; exists {
+		return id, nil
+	}
+	return ulid.Null, errors.ErrNotFound
 }
 
 func (s *Store) ListExperiments(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error) {

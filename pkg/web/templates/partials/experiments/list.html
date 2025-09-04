@@ -25,7 +25,7 @@
           {{ range .Experiments }}
           <tr>
             <td>
-              <a href="/experiments/{{ .ID }}" class="text-decoration-none">{{ .Name }}</a>
+              <a href="/experiments/{{ if .Slug }}{{ .Slug }}{{ else }}{{ .ID }}{{ end }}" class="text-decoration-none">{{ .Name }}</a>
             </td>
             <!-- TODO: Display reviewers avatar -->
             <td></td>

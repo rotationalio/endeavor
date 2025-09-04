@@ -1,6 +1,9 @@
 package models
 
-import "go.rtnl.ai/ulid"
+import (
+	"go.rtnl.ai/endeavor/pkg/slug"
+	"go.rtnl.ai/ulid"
+)
 
 // Agents manage tasks directly and are the output of Endeavor. Agents are
 // not meant to be autonomous, but are instead more like coordinators or managers that
@@ -10,6 +13,13 @@ type Agent struct {
 	TaskIDs     []ulid.ULID `json:"task_ids"`    // List of task IDs associated with this agent
 	Name        string      `json:"name"`        // Name of the agent
 	Description string      `json:"description"` // Brief description of the agent
+	Slug        string      `json:"slug"`        // Slug for reference in URLs
+}
+
+// Create a readable slug that includes some randomness from the ID to reduce the
+// probability of collisions.
+func (a *Agent) MakeSlug() {
+	a.Slug = slug.Make(a.Name + "-" + a.ID.String()[22:26])
 }
 
 // Workflow refers to a specific business process or tasks that could be performed by

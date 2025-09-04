@@ -17,7 +17,7 @@
 
       <li class="sidebar-header">{{ if .Session.Agent }}{{ .Session.Agent }}{{ else }}Agent{{ end }} Studio</li>
       <li class='sidebar-item{{ if eq .Page "dashboard" }} active{{ end }}'>
-        <a href="/agents/{{ .Session.AgentID }}" class="sidebar-link">
+        <a href="/agents/{{ if .Session.AgentSlug }}{{ .Session.AgentSlug }}{{ else }}{{ .Session.AgentID }}{{ end }}" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-sliders"></i>
           <span class="align-middle">Dashboard</span>
         </a>

@@ -185,3 +185,55 @@ func (s *Store) DeleteAgent(ctx context.Context, id ulid.ULID) (err error) {
 
 	return tx.Commit()
 }
+
+func putAgentID(tx *bolt.Tx, in *models.Agent) (err error) {
+	// Store the slug in the index bucket
+	var bucket *bolt.Bucket
+	if bucket = tx.Bucket([]byte(namespace.AgentsIndex)); bucket == nil {
+		return dberr.ErrNotFound
+	}
+
+	return bucket.Put([]byte(in.Slug), in.ID[:])
+}
+
+func deleteAgentID(tx *bolt.Tx, slug string) (err error) {
+	var bucket *bolt.Bucket
+	if bucket = tx.Bucket([]byte(namespace.AgentsIndex)); bucket == nil {
+		return dberr.ErrNotFound
+	}
+
+	// Delete the slug index entry
+	if err = bucket.Delete([]byte(slug)); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func getAgentID(tx *bolt.Tx, slug string) (id ulid.ULID, err error) {
+	var bucket *bolt.Bucket
+	if bucket = tx.Bucket([]byte(namespace.AgentsIndex)); bucket == nil {
+		return ulid.Null, dberr.ErrNotFound
+	}
+
+	var data []byte
+	if data = bucket.Get([]byte(slug)); data == nil {
+		return ulid.Null, dberr.ErrNotFound
+	}
+
+	return ulid.Parse(data)
+}
+
+func (s *Store) GetAgentID(ctx context.Context, slug string) (id ulid.ULID, err error) {
+	var tx *Transaction
+	if tx, err = s.BeginTx(false); err != nil {
+		return ulid.Null, err
+	}
+	defer tx.Rollback()
+
+	if id, err = tx.GetAgentID(ctx, slug); err != nil {
+		return ulid.Null, err
+	}
+
+	return id, tx.Commit()
+}

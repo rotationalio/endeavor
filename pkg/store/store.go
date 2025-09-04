@@ -92,6 +92,9 @@ type AgentStore interface {
 	// Get an agent by its ID.
 	GetAgent(ctx context.Context, id ulid.ULID) (*models.Agent, error)
 
+	// Get an agent ID by its slug.
+	GetAgentID(ctx context.Context, slug string) (ulid.ULID, error)
+
 	// ListAgents retrieves all agents in the store.
 	ListAgents(ctx context.Context, page *models.ULIDCursor) (*models.AgentPage, error)
 
@@ -128,6 +131,9 @@ type TaskStore interface {
 	// Get a task by its ID.
 	GetTask(ctx context.Context, id ulid.ULID) (*models.Task, error)
 
+	// Get a task ID by its slug.
+	GetTaskID(ctx context.Context, slug string) (ulid.ULID, error)
+
 	// ListTasks retrieves all tasks for an agent.
 	ListTasks(ctx context.Context, agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error)
 
@@ -145,6 +151,9 @@ type ExperimentStore interface {
 
 	// Get an experiment by its ID.
 	GetExperiment(ctx context.Context, id ulid.ULID) (*models.Experiment, error)
+
+	// Get an experiment by its slug.
+	GetExperimentID(ctx context.Context, slug string) (ulid.ULID, error)
 
 	// ListExperiments retrieves all experiments in the store.
 	ListExperiments(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error)

@@ -116,7 +116,7 @@ func (s *Server) CreateTask(c *gin.Context) {
 
 	// If this is an HTMX request, redirect to the task detail page.
 	if htmx.IsHTMXRequest(c) {
-		htmx.Redirect(c, http.StatusSeeOther, "/tasks/"+task.ID.String())
+		htmx.Redirect(c, http.StatusSeeOther, "/tasks/"+task.Slug)
 		return
 	}
 

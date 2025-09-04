@@ -188,3 +188,53 @@ func (s *Store) DeleteTask(ctx context.Context, id ulid.ULID) (err error) {
 
 	return tx.Commit()
 }
+
+func putTaskID(tx *bolt.Tx, task *models.Task) (err error) {
+	var bucket *bolt.Bucket
+	if bucket = tx.Bucket([]byte(namespace.TasksIndex)); bucket == nil {
+		return dberr.ErrNotFound
+	}
+
+	return bucket.Put([]byte(task.Slug), task.ID[:])
+}
+
+func deleteTaskID(tx *bolt.Tx, slug string) (err error) {
+	var bucket *bolt.Bucket
+	if bucket = tx.Bucket([]byte(namespace.TasksIndex)); bucket == nil {
+		return dberr.ErrNotFound
+	}
+
+	if err = bucket.Delete([]byte(slug)); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func getTaskID(tx *bolt.Tx, slug string) (id ulid.ULID, err error) {
+	var bucket *bolt.Bucket
+	if bucket = tx.Bucket([]byte(namespace.TasksIndex)); bucket == nil {
+		return ulid.Null, dberr.ErrNotFound
+	}
+
+	var data []byte
+	if data = bucket.Get([]byte(slug)); data == nil {
+		return ulid.Null, dberr.ErrNotFound
+	}
+
+	return ulid.Parse(data)
+}
+
+func (s *Store) GetTaskID(ctx context.Context, slug string) (id ulid.ULID, err error) {
+	var tx *Transaction
+	if tx, err = s.BeginTx(false); err != nil {
+		return ulid.Null, err
+	}
+	defer tx.Rollback()
+
+	if id, err = tx.GetTaskID(ctx, slug); err != nil {
+		return ulid.Null, err
+	}
+
+	return id, tx.Commit()
+}
