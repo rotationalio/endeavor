@@ -18,20 +18,43 @@ addTestCaseBttn?.addEventListener("click", () => {
   validateForm(testCaseForm);
 });
 
-// Reset forms after successful submission. Bootstrap doesn't reset forms by default,
-// so it must be done manually since the page won't be refreshed after test cases are added.
 document.body.addEventListener("htmx:afterRequest", (e) => {
+  // Initialize the experiments table.
+  if (e.detail.requestConfig.verb === "get" && e.detail.target.id === "experiments") {
+    new DataTable("#experiments-table", {
+      destroy: true, // Destroy the table before initializing it again.
+      responsive: true,
+      searching: false,
+      lengthMenu: [5, 10, 20, 50, 100],
+      order: [[3, "desc"]],
+      layout: {
+        topStart: null,
+        bottom: "info",
+        bottomStart: "pageLength",
+        bottomEnd: "paging",
+      },
+    })
+  }
 
+  // Initialize the test cases table.
   if (e.detail.requestConfig.verb === "get" && e.detail.target.id === "testCases") {
-    new DataTable("#responsive", {
+    new DataTable("#testCases-table", {
       destroy: true, // Destroy the table before initializing it again.
       responsive: true,
       searching: false,
       lengthMenu: [5, 10, 20, 50, 100],
       order: [[2, "desc"]],
+      layout: {
+        topStart: null,
+        bottom: "info",
+        bottomStart: "pageLength",
+        bottomEnd: "paging",
+      },
     })
   }
 
+  // Reset forms after successful submission. Bootstrap doesn't reset forms by default,
+  // so it must be done manually since the page won't be refreshed after test cases are added.
   if ((e.detail.target.id === metricForm || e.detail.target.id === testCaseForm) && e.detail.successful) {
     e.detail.target.reset();
   }
