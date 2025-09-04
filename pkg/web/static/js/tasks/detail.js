@@ -27,6 +27,12 @@ document.body.addEventListener("htmx:afterRequest", (e) => {
       searching: false,
       lengthMenu: [5, 10, 20, 50, 100],
       order: [[3, "desc"]],
+      layout: {
+        topStart: null,
+        bottom: "info",
+        bottomStart: "pageLength",
+        bottomEnd: "paging",
+      },
     })
   }
 
@@ -38,6 +44,12 @@ document.body.addEventListener("htmx:afterRequest", (e) => {
       searching: false,
       lengthMenu: [5, 10, 20, 50, 100],
       order: [[2, "desc"]],
+      layout: {
+        topStart: null,
+        bottom: "info",
+        bottomStart: "pageLength",
+        bottomEnd: "paging",
+      },
     })
   }
 
