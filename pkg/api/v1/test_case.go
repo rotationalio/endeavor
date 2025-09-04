@@ -11,7 +11,7 @@ import (
 type TestCase struct {
 	ID             ulid.ULID     `json:"id,omitempty"`
 	InputContext   string        `json:"input_context"`
-	ExpectedOutput string        `json:"expected_output"`
+	ExpectedOutput string        `json:"expected_output,omitempty"`
 	OutputType     enum.MimeType `json:"output_type"`
 	Created        time.Time     `json:"created"`
 	Modified       time.Time     `json:"modified"`
@@ -94,10 +94,6 @@ func (t *TestCase) Validate(create bool) (err error) {
 	// TODO: If the user wants this to be JSON, should we validate the JSON?
 	if t.InputContext == "" {
 		err = ValidationError(err, MissingField("input_context"))
-	}
-
-	if t.ExpectedOutput == "" {
-		err = ValidationError(err, MissingField("expected_output"))
 	}
 
 	if t.OutputType == enum.MimeTypeUnknown {
