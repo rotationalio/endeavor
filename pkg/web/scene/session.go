@@ -13,9 +13,10 @@ import (
 // NOTE: session contains data that does not need to be secured and is accessible via
 // Javascript. It should not contain any sensitive information.
 type Session struct {
-	AgentID *ulid.ULID       `json:"agent_id,omitempty"` // The agent ID of the current view
-	Agent   string           `json:"agent,omitempty"`    // The agent name of the current view
-	Pins    map[string][]Pin `json:"pins,omitempty"`     // Pinned items for quick access in the sidebar
+	AgentID   *ulid.ULID       `json:"agent_id,omitempty"`   // The agent ID of the current view
+	AgentSlug string           `json:"agent_slug,omitempty"` // The agent slug of the current view
+	Agent     string           `json:"agent,omitempty"`      // The agent name of the current view
+	Pins      map[string][]Pin `json:"pins,omitempty"`       // Pinned items for quick access in the sidebar
 }
 
 type Pin struct {

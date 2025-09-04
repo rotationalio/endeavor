@@ -108,9 +108,13 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 		agentID ulid.ULID
 	)
 
-	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
-		s.NotFound(c)
-		return
+	// Parse the agent ID from the slug
+	param := c.Param("id")
+	if agentID, err = ulid.Parse(param); err != nil {
+		if agentID, err = s.store.GetAgentID(c.Request.Context(), param); err != nil {
+			s.NotFound(c)
+			return
+		}
 	}
 
 	// Set the agent ID in the session
@@ -142,9 +146,13 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 		experimentID ulid.ULID
 	)
 
-	// Parse the experiment ID from the URL.
-	if experimentID, err = ulid.Parse(c.Param("id")); err != nil {
-		return
+	// Parse the experiment ID from the slug
+	param := c.Param("id")
+	if experimentID, err = ulid.Parse(param); err != nil {
+		if experimentID, err = s.store.GetExperimentID(c.Request.Context(), param); err != nil {
+			s.NotFound(c)
+			return
+		}
 	}
 
 	// Generate the scene and pass the experiment ID.
@@ -176,8 +184,13 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 		taskID ulid.ULID
 	)
 
-	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
-		return
+	// Parse the task ID from the slug
+	param := c.Param("id")
+	if taskID, err = ulid.Parse(param); err != nil {
+		if taskID, err = s.store.GetTaskID(c.Request.Context(), param); err != nil {
+			s.NotFound(c)
+			return
+		}
 	}
 
 	ctx := scene.New(c).ForPage("tasks")

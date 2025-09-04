@@ -1,18 +1,21 @@
 package api
 
 import (
+	"strings"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/slug"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
 
 type Agent struct {
-	ID          ulid.ULID `json:"id"`          // Unique identifier for the agent
-	Name        string    `json:"name"`        // Name of the agent
-	Description string    `json:"description"` // Brief description of the agent
-	Created     time.Time `json:"created"`     // Creation timestamp
-	Modified    time.Time `json:"modified"`    // Last modification timestamp
+	ID          ulid.ULID `json:"id"`             // Unique identifier for the agent
+	Name        string    `json:"name"`           // Name of the agent
+	Description string    `json:"description"`    // Brief description of the agent
+	Slug        string    `json:"slug,omitempty"` // Slug for reference in URLs
+	Created     time.Time `json:"created"`        // Creation timestamp
+	Modified    time.Time `json:"modified"`       // Last modification timestamp
 }
 
 type AgentList struct {
@@ -30,6 +33,7 @@ func NewAgent(a *models.Agent) (*Agent, error) {
 		ID:          a.ID,
 		Name:        a.Name,
 		Description: a.Description,
+		Slug:        a.Slug,
 		Created:     a.Created,
 		Modified:    a.Modified,
 	}, nil
@@ -65,6 +69,7 @@ func (a *Agent) ToModel() *models.Agent {
 		},
 		Name:        a.Name,
 		Description: a.Description,
+		Slug:        a.Slug,
 	}
 }
 
@@ -73,12 +78,22 @@ func (a *Agent) Validate(create bool) (err error) {
 		err = ValidationError(err, ReadOnlyField("id"))
 	}
 
+	a.Name = strings.TrimSpace(a.Name)
 	if a.Name == "" {
 		err = ValidationError(err, MissingField("name"))
 	}
 
+	a.Description = strings.TrimSpace(a.Description)
 	if a.Description == "" {
 		err = ValidationError(err, MissingField("description"))
+	}
+
+	// Validate the slug if provided, otherwise it will be auto-generated
+	a.Slug = strings.TrimSpace(a.Slug)
+	if a.Slug != "" {
+		if verr := slug.Validate(a.Slug); verr != nil {
+			err = ValidationError(err, IncorrectField("slug", verr.Error()))
+		}
 	}
 
 	return err

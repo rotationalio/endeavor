@@ -32,6 +32,7 @@ func (s *Server) AgentSession(c *gin.Context, agentID ulid.ULID) {
 
 		// TODO: set user specific task pins
 		session.Agent = agent.Name
+		session.AgentSlug = agent.Slug
 		scene.SetSession(c, session)
 	}
 

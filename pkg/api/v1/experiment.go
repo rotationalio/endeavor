@@ -2,9 +2,11 @@ package api
 
 import (
 	"encoding/json"
+	"strings"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/slug"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/utils"
 	"go.rtnl.ai/ulid"
@@ -13,6 +15,7 @@ import (
 type Experiment struct {
 	ID           ulid.ULID             `json:"id,omitempty"`
 	Name         string                `json:"name"`
+	Slug         string                `json:"slug,omitempty"`
 	Status       enum.ExperimentStatus `json:"status"`
 	LLMID        ulid.ULID             `json:"llm_id"`
 	Prompts      Prompts               `json:"prompts,omitempty"`
@@ -39,6 +42,7 @@ func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 	experiment = &Experiment{
 		ID:           e.ID,
 		Name:         e.Name,
+		Slug:         e.Slug,
 		Status:       e.Status,
 		LLMID:        e.LLMID,
 		NumActive:    e.NumActive(),
@@ -93,6 +97,7 @@ func (e *Experiment) Model() (model *models.Experiment, err error) {
 			Modified: e.Modified,
 		},
 		Name:   e.Name,
+		Slug:   e.Slug,
 		LLMID:  e.LLMID,
 		Status: e.Status,
 	}
@@ -134,8 +139,17 @@ func (e *Experiment) ValidateCreate() (err error) {
 		err = ValidationError(err, IncorrectField("status", "must be draft or ready on creation"))
 	}
 
+	e.Name = strings.TrimSpace(e.Name)
 	if e.Name == "" {
 		err = ValidationError(err, MissingField("name"))
+	}
+
+	// Validate the slug if provided, otherwise it will be auto-generated
+	e.Slug = strings.TrimSpace(e.Slug)
+	if e.Slug != "" {
+		if verr := slug.Validate(e.Slug); verr != nil {
+			err = ValidationError(err, IncorrectField("slug", verr.Error()))
+		}
 	}
 
 	if e.Prompts == nil {
@@ -163,8 +177,16 @@ func (e *Experiment) ValidateCreate() (err error) {
 // Update an existing experiment using the API model. The update preserves values that
 // are not exposed to the frontend, such as foreign keys.
 func (e *Experiment) Update(existing *models.Experiment) (err error) {
+	e.Name = strings.TrimSpace(e.Name)
 	if e.Name == "" {
 		return ValidationError(err, MissingField("name"))
+	}
+
+	e.Slug = strings.TrimSpace(e.Slug)
+	if e.Slug != "" {
+		if verr := slug.Validate(e.Slug); verr != nil {
+			return ValidationError(err, IncorrectField("slug", verr.Error()))
+		}
 	}
 
 	if e.LLMID.IsZero() {
@@ -225,6 +247,7 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 	}
 
 	existing.Name = e.Name
+	existing.Slug = e.Slug
 	existing.LLMID = e.LLMID
 	existing.ModelParams = modelParams
 	existing.Status = e.Status

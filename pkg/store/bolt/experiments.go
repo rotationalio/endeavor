@@ -193,3 +193,51 @@ func (s *Store) DeleteExperiment(ctx context.Context, id ulid.ULID) (err error) 
 
 	return tx.Commit()
 }
+
+func putExperimentID(tx *bolt.Tx, in *models.Experiment) (err error) {
+	var bucket *bolt.Bucket
+	if bucket = tx.Bucket([]byte(namespace.ExperimentsIndex)); bucket == nil {
+		return dberr.ErrNotFound
+	}
+
+	// Store the slug to ID mapping
+	return bucket.Put([]byte(in.Slug), in.ID[:])
+}
+
+func deleteExperimentID(tx *bolt.Tx, slug string) (err error) {
+	var bucket *bolt.Bucket
+	if bucket = tx.Bucket([]byte(namespace.ExperimentsIndex)); bucket == nil {
+		return dberr.ErrNotFound
+	}
+
+	// Delete the slug from the index
+	return bucket.Delete([]byte(slug))
+}
+
+func getExperimentID(tx *bolt.Tx, slug string) (id ulid.ULID, err error) {
+	var bucket *bolt.Bucket
+	if bucket = tx.Bucket([]byte(namespace.ExperimentsIndex)); bucket == nil {
+		return ulid.Null, dberr.ErrNotFound
+	}
+
+	var data []byte
+	if data = bucket.Get([]byte(slug)); data == nil {
+		return ulid.Null, dberr.ErrNotFound
+	}
+
+	return ulid.Parse(data)
+}
+
+func (s *Store) GetExperimentID(ctx context.Context, slug string) (id ulid.ULID, err error) {
+	var tx *Transaction
+	if tx, err = s.BeginTx(false); err != nil {
+		return ulid.Null, err
+	}
+	defer tx.Rollback()
+
+	if id, err = tx.GetExperimentID(ctx, slug); err != nil {
+		return ulid.Null, err
+	}
+
+	return id, tx.Commit()
+}

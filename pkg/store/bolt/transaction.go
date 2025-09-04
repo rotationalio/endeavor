@@ -204,6 +204,22 @@ func (t *Transaction) CreateAgent(ctx context.Context, in *models.Agent) (err er
 	in.ID = ulid.Make()
 	in.Created = time.Now()
 	in.Modified = in.Created
+
+	// Ensure there is a slug
+	if in.Slug == "" {
+		in.MakeSlug()
+	}
+
+	// Ensure unique slugs
+	if _, err = getAgentID(t.tx, in.Slug); err == nil {
+		return dberr.ErrAlreadyExists
+	}
+
+	// Create the slug index entry
+	if err = putAgentID(t.tx, in); err != nil {
+		return err
+	}
+
 	return createAgent(t.tx, in)
 }
 
@@ -211,8 +227,37 @@ func (t *Transaction) GetAgent(ctx context.Context, id ulid.ULID) (out *models.A
 	return getAgent(t.tx, id)
 }
 
+func (t *Transaction) GetAgentID(ctx context.Context, slug string) (id ulid.ULID, err error) {
+	return getAgentID(t.tx, slug)
+}
+
 func (t *Transaction) UpdateAgent(ctx context.Context, in *models.Agent) (err error) {
 	in.Modified = time.Now()
+
+	// Ensure the agent exists before updating
+	var agent *models.Agent
+	if agent, err = t.GetAgent(ctx, in.ID); err != nil {
+		return err
+	}
+
+	// Ensure the slug index is updated
+	if agent.Slug != in.Slug {
+		// Does the new slug already exist?
+		if _, err = getAgentID(t.tx, in.Slug); err == nil {
+			return dberr.ErrAlreadyExists
+		}
+
+		// Delete the old slug index entry
+		if err = deleteAgentID(t.tx, agent.Slug); err != nil {
+			return err
+		}
+	}
+
+	// Update the slug index
+	if err = putAgentID(t.tx, in); err != nil {
+		return err
+	}
+
 	return updateAgent(t.tx, in)
 }
 
@@ -220,6 +265,11 @@ func (t *Transaction) DeleteAgent(ctx context.Context, id ulid.ULID) (err error)
 	// Check if the agent exists before deleting
 	var agent *models.Agent
 	if agent, err = t.GetAgent(ctx, id); err != nil {
+		return err
+	}
+
+	// Delete the slug index entry
+	if err = deleteAgentID(t.tx, agent.Slug); err != nil {
 		return err
 	}
 
@@ -283,6 +333,21 @@ func (t *Transaction) CreateTask(ctx context.Context, in *models.Task) (err erro
 	in.Created = time.Now()
 	in.Modified = in.Created
 
+	// Ensure there is a slug
+	if in.Slug == "" {
+		in.MakeSlug()
+	}
+
+	// Ensure unique slugs
+	if _, err = getTaskID(t.tx, in.Slug); err == nil {
+		return dberr.ErrAlreadyExists
+	}
+
+	// Create the slug index entry
+	if err = putTaskID(t.tx, in); err != nil {
+		return err
+	}
+
 	if err = createTask(t.tx, in); err != nil {
 		return err
 	}
@@ -327,11 +392,34 @@ func (t *Transaction) GetTask(ctx context.Context, id ulid.ULID) (out *models.Ta
 	return getTask(t.tx, id)
 }
 
+func (t *Transaction) GetTaskID(ctx context.Context, slug string) (id ulid.ULID, err error) {
+	return getTaskID(t.tx, slug)
+}
+
 func (t *Transaction) UpdateTask(ctx context.Context, in *models.Task) (err error) {
 	in.Modified = time.Now()
 
 	// Ensure that the task exists before updating
-	if _, err = t.GetTask(ctx, in.ID); err != nil {
+	var task *models.Task
+	if task, err = t.GetTask(ctx, in.ID); err != nil {
+		return err
+	}
+
+	// Ensure the slug index is updated
+	if task.Slug != in.Slug {
+		// Does the new slug already exist?
+		if _, err = getTaskID(t.tx, in.Slug); err == nil {
+			return dberr.ErrAlreadyExists
+		}
+
+		// Delete the old slug index entry
+		if err = deleteTaskID(t.tx, task.Slug); err != nil {
+			return err
+		}
+	}
+
+	// Update the slug index
+	if err = putTaskID(t.tx, in); err != nil {
 		return err
 	}
 
@@ -342,6 +430,11 @@ func (t *Transaction) DeleteTask(ctx context.Context, id ulid.ULID) (err error) 
 	// Check if the task exists before deleting
 	var task *models.Task
 	if task, err = t.GetTask(ctx, id); err != nil {
+		return err
+	}
+
+	// Update the slug index
+	if err = deleteTaskID(t.tx, task.Slug); err != nil {
 		return err
 	}
 
@@ -486,7 +579,27 @@ func (t *Transaction) CreateExperiment(ctx context.Context, in *models.Experimen
 	in.ID = ulid.Make()
 	in.Created = time.Now()
 	in.Modified = in.Created
+
+	// Ensure there is a slug
+	if in.Slug == "" {
+		in.MakeSlug()
+	}
+
+	// Ensure unique slugs
+	if _, err = getExperimentID(t.tx, in.Slug); err == nil {
+		return dberr.ErrAlreadyExists
+	}
+
+	// Create the slug index entry
+	if err = putExperimentID(t.tx, in); err != nil {
+		return err
+	}
+
 	return createExperiment(t.tx, in)
+}
+
+func (t *Transaction) GetExperimentID(ctx context.Context, slug string) (id ulid.ULID, err error) {
+	return getExperimentID(t.tx, slug)
 }
 
 func (t *Transaction) GetExperiment(ctx context.Context, id ulid.ULID) (out *models.Experiment, err error) {
@@ -521,6 +634,31 @@ func (t *Transaction) ListExperiments(ctx context.Context, id ulid.ULID, page *m
 
 func (t *Transaction) UpdateExperiment(ctx context.Context, in *models.Experiment) (err error) {
 	in.Modified = time.Now()
+
+	// Ensure that the task exists before updating
+	var experiment *models.Experiment
+	if experiment, err = t.GetExperiment(ctx, in.ID); err != nil {
+		return err
+	}
+
+	// Ensure the slug index is updated
+	if experiment.Slug != in.Slug {
+		// Does the new slug already exist?
+		if _, err = getExperimentID(t.tx, in.Slug); err == nil {
+			return dberr.ErrAlreadyExists
+		}
+
+		// Delete the old slug index entry
+		if err = deleteExperimentID(t.tx, experiment.Slug); err != nil {
+			return err
+		}
+	}
+
+	// Update the slug index
+	if err = putExperimentID(t.tx, in); err != nil {
+		return err
+	}
+
 	return updateExperiment(t.tx, in)
 }
 
@@ -528,6 +666,11 @@ func (t *Transaction) DeleteExperiment(ctx context.Context, id ulid.ULID) (err e
 	// Check if the experiment exists before deleting
 	var experiment *models.Experiment
 	if experiment, err = t.GetExperiment(ctx, id); err != nil {
+		return err
+	}
+
+	// Update the slug index
+	if err = deleteExperimentID(t.tx, experiment.Slug); err != nil {
 		return err
 	}
 

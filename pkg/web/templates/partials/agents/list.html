@@ -10,7 +10,7 @@
               <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
             </a>
             <div class="dropdown-menu dropdown-menu-end">
-              <a class="dropdown-item" href="/agents/{{ .ID }}">
+              <a class="dropdown-item" href="/agents/{{ if .Slug }}{{ .Slug }}{{ else }}{{ .ID }}{{ end }}">
                 <i class="align-middle far fa-fw fa-eye"></i>
                 <span class="align-middle">View</span>
               </a>

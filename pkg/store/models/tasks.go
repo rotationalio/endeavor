@@ -3,6 +3,7 @@ package models
 import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/slug"
 	"go.rtnl.ai/ulid"
 )
 
@@ -21,6 +22,10 @@ type Task struct {
 	metrics        []*Metric
 	testCases      []*TestCase
 	numExperiments int // Number of experiments associated with this task
+}
+
+func (t *Task) MakeSlug() {
+	t.Slug = slug.Make(t.Name + "-" + t.ID.String()[22:26])
 }
 
 func (t *Task) SetExperiments(exps []*Experiment) {

@@ -1,9 +1,11 @@
 package api
 
 import (
+	"strings"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/slug"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -33,6 +35,7 @@ func NewTask(t *models.Task) (task *Task, err error) {
 		ID:          t.ID,
 		Name:        t.Name,
 		Description: t.Description,
+		Slug:        t.Slug,
 		Created:     t.Created,
 		Modified:    t.Modified,
 	}
@@ -50,13 +53,11 @@ func NewTaskList(page *models.TaskPage) (out *TaskList, err error) {
 	}
 
 	for _, t := range page.Tasks {
-		out.Tasks = append(out.Tasks, &Task{
-			ID:          t.ID,
-			Name:        t.Name,
-			Description: t.Description,
-			Created:     t.Created,
-			Modified:    t.Modified,
-		})
+		var task *Task
+		if task, err = NewTask(t); err != nil {
+			return nil, err
+		}
+		out.Tasks = append(out.Tasks, task)
 	}
 	return out, nil
 }
@@ -72,6 +73,7 @@ func (t *Task) Model() (model *models.Task, err error) {
 		},
 		Name:        t.Name,
 		Description: t.Description,
+		Slug:        t.Slug,
 	}
 
 	metrics := make([]*models.Metric, 0, len(t.Metrics))
@@ -135,12 +137,22 @@ func (t *Task) Validate(create bool) (err error) {
 		}
 	}
 
+	t.Name = strings.TrimSpace(t.Name)
 	if t.Name == "" {
 		err = ValidationError(err, MissingField("name"))
 	}
 
+	t.Description = strings.TrimSpace(t.Description)
 	if t.Description == "" {
 		err = ValidationError(err, MissingField("description"))
+	}
+
+	// Validate the slug if provided, otherwise it will be auto-generated
+	t.Slug = strings.TrimSpace(t.Slug)
+	if t.Slug != "" {
+		if verr := slug.Validate(t.Slug); verr != nil {
+			err = ValidationError(err, IncorrectField("slug", verr.Error()))
+		}
 	}
 
 	return err
