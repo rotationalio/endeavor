@@ -11,14 +11,15 @@ import (
 )
 
 type Task struct {
-	ID          ulid.ULID   `json:"id,omitempty"`
-	Name        string      `json:"name"`
-	Slug        string      `json:"slug,omitempty"`
-	Description string      `json:"description"`
-	TestCases   []*TestCase `json:"test_cases"`
-	Metrics     []*Metric   `json:"metrics"`
-	Created     time.Time   `json:"created"`
-	Modified    time.Time   `json:"modified"`
+	ID          ulid.ULID     `json:"id,omitempty"`
+	Name        string        `json:"name"`
+	Slug        string        `json:"slug,omitempty"`
+	Description string        `json:"description"`
+	OutputType  enum.MimeType `json:"output_type"`
+	TestCases   []*TestCase   `json:"test_cases"`
+	Metrics     []*Metric     `json:"metrics"`
+	Created     time.Time     `json:"created"`
+	Modified    time.Time     `json:"modified"`
 }
 
 type TaskList struct {
@@ -36,6 +37,7 @@ func NewTask(t *models.Task) (task *Task, err error) {
 		Name:        t.Name,
 		Description: t.Description,
 		Slug:        t.Slug,
+		OutputType:  t.OutputType,
 		Created:     t.Created,
 		Modified:    t.Modified,
 	}
@@ -74,6 +76,7 @@ func (t *Task) Model() (model *models.Task, err error) {
 		Name:        t.Name,
 		Description: t.Description,
 		Slug:        t.Slug,
+		OutputType:  t.OutputType,
 	}
 
 	metrics := make([]*models.Metric, 0, len(t.Metrics))
@@ -131,6 +134,11 @@ func (t *Task) Validate(create bool) (err error) {
 
 		// Validate test cases if provided
 		for i, tc := range t.TestCases {
+			// Inherit output type from task if not set
+			if tc.OutputType == enum.MimeTypeUnknown {
+				tc.OutputType = t.OutputType
+			}
+
 			if verr := tc.Validate(create); verr != nil {
 				err = ValidationError(err, IncorrectFieldAtIndex("test_cases", i, verr.Error()))
 			}
@@ -153,6 +161,10 @@ func (t *Task) Validate(create bool) (err error) {
 		if verr := slug.Validate(t.Slug); verr != nil {
 			err = ValidationError(err, IncorrectField("slug", verr.Error()))
 		}
+	}
+
+	if t.OutputType == enum.MimeTypeUnknown {
+		err = ValidationError(err, MissingField("output_type"))
 	}
 
 	return err

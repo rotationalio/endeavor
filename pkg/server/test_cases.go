@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	dberr "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -71,6 +72,7 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 		err      error
 		in       *api.TestCase
 		out      *api.TestCase
+		task     *models.Task
 		taskID   ulid.ULID
 		testCase *models.TestCase
 	)
@@ -87,6 +89,22 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("could not parse test case data"))
 		return
+	}
+
+	// Retrieve the parent task details
+	if task, err = s.store.GetTask(c.Request.Context(), taskID); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("task not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create test case"))
+	}
+
+	// Set output type if not provided
+	if in.OutputType == enum.MimeTypeUnknown {
+		in.OutputType = task.OutputType
 	}
 
 	// Validate the test case input

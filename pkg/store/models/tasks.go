@@ -11,13 +11,14 @@ import (
 // correspond to the well-known AI tasks such as summarization, translation, etc.
 type Task struct {
 	BaseModel
-	AgentID        ulid.ULID   `json:"agent_id"`       // The ID of the agent this task belongs to
-	Name           string      `json:"name"`           // Name of the task
-	Slug           string      `json:"slug"`           // Slug for reference in URLs
-	Description    string      `json:"description"`    // Brief description of the task
-	ExperimentIDs  []ulid.ULID `json:"experiment_ids"` // List of experiment IDs associated with this task
-	MetricIDs      []ulid.ULID `json:"metric_ids"`     // List of metric IDs associated with this task
-	TestCaseIDs    []ulid.ULID `json:"test_case_ids"`  // List of test case IDs associated with this task
+	AgentID        ulid.ULID     `json:"agent_id"`       // The ID of the agent this task belongs to
+	Name           string        `json:"name"`           // Name of the task
+	Slug           string        `json:"slug"`           // Slug for reference in URLs
+	Description    string        `json:"description"`    // Brief description of the task
+	OutputType     enum.MimeType `json:"output_type"`    // The type of output expected from the task (e.g. text/plain)
+	ExperimentIDs  []ulid.ULID   `json:"experiment_ids"` // List of experiment IDs associated with this task
+	MetricIDs      []ulid.ULID   `json:"metric_ids"`     // List of metric IDs associated with this task
+	TestCaseIDs    []ulid.ULID   `json:"test_case_ids"`  // List of test case IDs associated with this task
 	experiments    []*Experiment
 	metrics        []*Metric
 	testCases      []*TestCase
