@@ -42,11 +42,10 @@
           </tr>
           {{ end }}
         </tbody>
-        </table>
+      </table>
         {{ else }}
         {{ template "alert" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No experiments found for this task. Create your first experiment to get started!" }}
         {{ end }}
-      </table>
       </div>
     </div>
   </div>
