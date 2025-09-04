@@ -98,8 +98,8 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 			return
 		}
 
-		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create test case"))
+		return
 	}
 
 	// Set output type if not provided
