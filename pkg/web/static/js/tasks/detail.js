@@ -33,7 +33,7 @@ document.body.addEventListener("htmx:afterRequest", (e) => {
 
    // Initialize the test cases table.
    if (e.detail.requestConfig.verb === "get" && e.detail.target.id === "testCases") {
-    new DataTable("#responsive", {
+    new DataTable("#testCases-table", {
       destroy: true, // Destroy the table before initializing it again.
       responsive: true,
       searching: false,
