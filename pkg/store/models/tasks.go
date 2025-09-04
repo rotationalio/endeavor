@@ -24,6 +24,8 @@ type Task struct {
 	numExperiments int // Number of experiments associated with this task
 }
 
+// Create a readable slug that includes some randomness from the ID to reduce the
+// probability of collisions.
 func (t *Task) MakeSlug() {
 	t.Slug = slug.Make(t.Name + "-" + t.ID.String()[22:26])
 }

@@ -433,7 +433,7 @@ func (t *Transaction) DeleteTask(ctx context.Context, id ulid.ULID) (err error) 
 		return err
 	}
 
-	// Update the slug index
+	// Delete the slug index
 	if err = deleteTaskID(t.tx, task.Slug); err != nil {
 		return err
 	}
@@ -635,7 +635,7 @@ func (t *Transaction) ListExperiments(ctx context.Context, id ulid.ULID, page *m
 func (t *Transaction) UpdateExperiment(ctx context.Context, in *models.Experiment) (err error) {
 	in.Modified = time.Now()
 
-	// Ensure that the task exists before updating
+	// Ensure that the experiment exists before updating
 	var experiment *models.Experiment
 	if experiment, err = t.GetExperiment(ctx, in.ID); err != nil {
 		return err
@@ -669,7 +669,7 @@ func (t *Transaction) DeleteExperiment(ctx context.Context, id ulid.ULID) (err e
 		return err
 	}
 
-	// Update the slug index
+	// Delete the slug index
 	if err = deleteExperimentID(t.tx, experiment.Slug); err != nil {
 		return err
 	}

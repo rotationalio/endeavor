@@ -16,8 +16,8 @@ type Agent struct {
 	Slug        string      `json:"slug"`        // Slug for reference in URLs
 }
 
-// Create a readable slug from the name and ID. The slug is not guaranteed to be unique
-// because we only use part of the ID.
+// Create a readable slug that includes some randomness from the ID to reduce the
+// probability of collisions.
 func (a *Agent) MakeSlug() {
 	a.Slug = slug.Make(a.Name + "-" + a.ID.String()[22:26])
 }
