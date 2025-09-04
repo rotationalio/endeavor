@@ -12,11 +12,11 @@ require (
 	github.com/stretchr/testify v1.10.0
 	github.com/urfave/cli/v2 v2.27.7
 	go.etcd.io/bbolt v1.4.2
-	go.rtnl.ai/gimlet v1.2.3
+	go.rtnl.ai/gimlet v1.2.4
 	go.rtnl.ai/ulid v1.2.0
-	go.rtnl.ai/x v1.6.1
+	go.rtnl.ai/x v1.7.0
 	golang.org/x/net v0.42.0
-	golang.org/x/text v0.27.0
+	golang.org/x/text v0.28.0
 )
 
 require (
