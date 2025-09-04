@@ -40,9 +40,9 @@ func (s *Server) setupRoutes() (err error) {
 	}
 
 	// Kubernetes liveness probes added before middleware.
-	s.router.GET("/healthz", s.Healthz)
-	s.router.GET("/livez", s.Healthz)
-	s.router.GET("/readyz", s.Readyz)
+	s.router.GET("/healthz", gin.WrapF(s.Healthz))
+	s.router.GET("/livez", gin.WrapF(s.Healthz))
+	s.router.GET("/readyz", gin.WrapF(s.Readyz))
 
 	// Prometheus metrics handler added before middleware.
 	// Note metrics will be served at /metrics
@@ -121,11 +121,6 @@ func (s *Server) setupRoutes() (err error) {
 		generations := ui.Group("/generations")
 		{
 			generations.GET("/:id", s.GenerationsDetailPage)
-		}
-
-		runs := ui.Group("/runs")
-		{
-			runs.GET("/:id/results", s.RunsResultsPage)
 		}
 
 		tasks := ui.Group("/tasks")
