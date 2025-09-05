@@ -26,7 +26,8 @@ $(document).ready(function () {
     // Reinitialize select2 for newly added elements.
     show: function () {
       $(this).slideDown();
-      updateTestCaseTitle();
+      updateRepeaterTitle(".metric-num");
+      updateRepeaterTitle(".testcase-num");
       updateTestCaseTabs();
 
       // Reinitialize Select2 for select elements added to the form.
@@ -46,7 +47,8 @@ $(document).ready(function () {
     hide: function (deleteElement) {
       $(this).slideUp(() => {
         deleteElement();
-        updateTestCaseTitle();
+        updateRepeaterTitle(".metric-num");
+        updateRepeaterTitle(".testcase-num");
         updateTestCaseTabs();
       })
     },
@@ -58,32 +60,26 @@ $(document).ready(function () {
         $(this).slideDown();
         $(".select2-container").remove();
         $(".repeater-sel").select2(select2Options);
-        // updateInputText($(this).closest('.test-cases-tabs'));
       },
       hide: function (deleteElement) {
         const $item = $(this);
-        const $container = $item.closest('.test-cases-tabs');
 
         $item.slideUp(() => {
           deleteElement.call(this);
-
-          // Ensure the input has been removed from the DOM before updating the label text.
-          requestAnimationFrame(() => {
-            // updateInputText($container);
-          });
         });
       },
     }],
   })
 });
 
-// Update the collapse component's title as users add and delete test cases.
-function updateTestCaseTitle() {
-  $(".testcase-num").each(function (index) {
+// Update the title of the repeater component.
+function updateRepeaterTitle(title) {
+  $(`${title}`).each(function (index) {
     $(this).text(index + 1);
   })
 };
 
+// TODO: Fix function to update label for attributes that are added dynamically.
 // Update the test case tabs to ensure unique IDs for each tab and tab pane.
 // This is necessary when multiple test cases are added to the form.
 function updateTestCaseTabs() {

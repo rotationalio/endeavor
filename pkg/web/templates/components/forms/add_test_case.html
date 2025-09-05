@@ -4,26 +4,35 @@
     <div class="repeater">
       <div data-repeater-list="test_cases">
         <div data-repeater-item class="mb-4">
-          <div class="d-flex justify-content-between align-items-center bg-info rounded-3 p-3">
-            <h4 id="testcase-title" class="mb-0 text-white">Test Case <span class="testcase-num"></span></h4>
-            <button type="button" class="bg-transparent border-0 text-white" data-bs-toggle="collapse"
-              data-bs-target="#test-cases" aria-expanded="true" aria-controls="test-cases">
-              <i class="align-middle" data-lucide="chevron-down"></i>
-              <span class="sr-only">Collapse to add test case</span>
-            </button>
-          </div>
-          <div class="collapse show" id="test-cases">
-            {{ template "testCasesForm" dict "ShowDeleteButton" true }}
+          <div class="card border-primary">
+            <div class="card-header bg-primary bg-opacity-10 border-bottom border-primary">
+              <div class="d-flex align-items-center justify-content-between">
+                <h6 class="card-title mb-0 text-primary fw-semibold">
+                  <i class="fas fa-vial me-2"></i>
+                  Test Case <span class="testcase-num"></span>
+                </h6>
+                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="collapse"
+                  data-bs-target="#test-cases" aria-expanded="true" aria-controls="test-cases">
+                  <i class="fas fa-chevron-down"></i>
+                  <span class="sr-only">Collapse test case</span>
+                </button>
+              </div>
+            </div>
+            <div class="collapse show" id="test-cases">
+              <div class="card-body">
+                {{ template "testCasesForm" dict "ShowDeleteButton" true }}
+              </div>
+            </div>
           </div>
         </div>
       </div>
       <div class="d-flex align-items-center gap-3">
         <button data-repeater-create type="button" class="btn btn-primary d-flex align-items-center">
           <i class="fas fa-fw fa-plus"></i>
-          <span>Test Case</span>
+          <span>Add Test Case</span>
         </button>
       </div>
     </div>
   </div>
 </div>
-  {{ end }}
+{{ end }}
