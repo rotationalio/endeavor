@@ -36,14 +36,10 @@
   <div class="card">
     <div class="card-body">
       <h2 class="h4 mb-3">Test Cases</h2>
-      <p class="mb-0">Add test cases to your task to help reviewers evaluate the output of your model. Test cases are used to evaluate the output of your model against the expected output. Test cases may be uploaded via a file or add them manually.</p>
+      <p class="mb-0">Add test cases to your task to help reviewers evaluate the output of your model. Test cases are used to evaluate the output of your model against the expected output. Test cases must be added either by file upload or manual input.</p>
     </div>
   </div>
   <!-- Phase Three: Test Cases -->
-  <div class="card">
-    <div class="card-body">
-      {{ template "testCasesTab" }}
-    </div>
-  </div>
+  {{ template "testCasesTab" }}
 </div>
 {{ end }}
