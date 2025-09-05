@@ -52,7 +52,6 @@ $(document).ready(function () {
         updateTestCaseTabs();
       })
     },
-    
     // Set configuration for nested repeater used to add/delete test case inputs.
     repeaters: [{
       selector: ".inner-repeater",
