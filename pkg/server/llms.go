@@ -99,7 +99,7 @@ func (s *Server) CreateLLM(c *gin.Context) {
 		return
 	}
 
-	// Conver the LLM info to the API type
+	// Convert the LLM info to the API type
 	if out, err = api.NewLLM(model); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not process model data"))
