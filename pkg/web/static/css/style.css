@@ -21,5 +21,6 @@ textarea {
 @supports (field-sizing: content) {
     textarea {
         resize: none;
+        min-height: 6rem !important;
     }
 }
