@@ -3,7 +3,10 @@
 <section>
     <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <h1 class="card-title fs-3 mb-0">{{ .Name }}</h1>
+            <div>
+                <h1 class="card-title fs-3">{{ .Name }}</h1>
+                <span class="text-code">{{ .Slug }}</span>
+            </div>
             <div class="card-actions">
                 <div class="dropdown position-relative">
                     <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
@@ -23,9 +26,6 @@
             </div>
         </div>
         <div class="card-body">
-            <div class="mb-3">
-                <code>{{ .Slug }}</code>
-            </div>
             <p class="fs-4">{{ .Description }}</p>
             <div class="d-flex align-items-center gap-1 text-muted">
                 <i class="align-middle far fa-fw fa-calendar" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="Created Date"></i>

@@ -24,3 +24,9 @@ textarea {
         min-height: 6rem !important;
     }
 }
+
+.text-code {
+    font-size: 0.656rem;
+    color: #e83e8c;
+    font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
