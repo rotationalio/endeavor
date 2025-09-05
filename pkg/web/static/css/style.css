@@ -14,7 +14,7 @@ main.documentation ul {
     line-height: 1.25;
 }
 
-.text-slug {
+.text-code {
     font-size: 10.5px;
     color: #e83e8c;
     font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
