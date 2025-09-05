@@ -30,12 +30,11 @@ func (s *Server) setupRoutes() (err error) {
 		// Panic recovery middleware
 		gin.Recovery(),
 
-		// Return unavailable if the server is in maintenance mode
-		s.Maintenance(),
-
 		// Security middleware sets security policy headers
 		secure.Secure(&s.conf.Secure),
 
+		// Return unavailable if the server is in maintenance mode
+		s.Maintenance(),
 		// CORS configuration allows the front-end to make cross-origin requests
 		cors.New(s.conf.CORS()),
 
