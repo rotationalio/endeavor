@@ -1,60 +1,38 @@
 {{ define "testCasesForm" }}
+<div class="row g-0 align-items-stretch">
+  <div class="col-md-6 pe-4">
+    <p class="mb-2 fw-semibold">Upload test cases via JSON file</p>
+    <div class="input-group">
+      <!-- TODO: Enable file upload functionality -->
+      <input disabled type="file" class="form-control" id="file-input" accept=".json">
+      <label class="input-group-text" for="file-input">Upload</label>
+    </div>
+  </div>
 
-<div class="card card-body">
-  <div class="row g-0 align-items-stretch">
-    <div class="col-md-6 pe-4">
-      <div class="input-group my-4">
-        <input type="file" class="form-control" id="file-input" accept=".json">
-        <label class="input-group-text" for="file-input">Upload</label>
-      </div>
+  <div class="col-auto d-flex flex-column align-items-center">
+    <div class="vr flex-grow-1"></div>
+    <span class="py-1 text-muted d-block" style="margin-left: -8px;">OR</span>
+    <div class="vr flex-grow-1"></div>
+  </div>
+
+  <div class="col ps-4 d-flex flex-column">
+    <div>
       <div class="mb-4">
-        <label for="input_context" class="form-label fw-semibold input-label">Input Context
-          <span class="text-danger">*</span>
+        <label for="input_context" class="form-label fw-semibold input-label">
+          Input Context <span class="text-danger">*</span>
         </label>
-        <textarea id="input_context" required name="input_context" class="form-control input-box"
+        <textarea id="input_context" name="input_context" class="form-control input-box" rows="6" required
           placeholder="If I need surgery, do I have to use all my vacation time before taking leave?"></textarea>
       </div>
     </div>
-
-    <div class="col-auto">
-      <div class="vr h-100"></div>
+    {{ if .ShowDeleteButton }}
+    <div class="d-flex justify-content-end mt-auto">
+      <button data-repeater-delete type="button" class="btn btn-sm btn-outline-danger">
+        <i class="align-middle fas fa-fw fa-trash-alt"></i>
+        <span class="align-middle">Delete</span>
+      </button>
     </div>
-
-    <div class="col ps-4 d-flex flex-column">
-      <div>
-        <div class="mb-4">
-          <label for="output" class="form-label fw-semibold">Expected Output
-            <span class="text-danger">*</span>
-          </label>
-          <textarea id="output" class="form-control" required name="expected_output"
-            placeholder="You may be eligible for up to 12 weeks of unpaid leave under the Family and Medical Leave Act (FMLA)."></textarea>
-        </div>
-        <div class="mb-4">
-          <label for="output_type" class="form-label fw-semibold">Expected Output Type
-            <span class="text-danger">*</span>
-          </label>
-          <select id="output_type" name="output_type" class="form-select select2 repeater-sel" required
-            data-toggle="select2" data-placeholder="Select Expected Output Type">
-            <option value=""></option>
-            <option value="text/csv">CSV</option>
-            <option value="text/html">HTML</option>
-            <option value="application/json">JSON</option>
-            <option value="text/markdown">Markdown</option>
-            <option value="text/plain">Text</option>
-            <option value="application/xml">XML</option>
-            <option value="text/yaml">YAML</option>
-          </select>
-        </div>
-      </div>
-      {{ if .ShowDeleteButton }}
-      <div class="d-flex justify-content-end mt-auto">
-        <button data-repeater-delete type="button" class="btn btn-secondary">
-          <i class="align-middle fas fa-fw fa-trash-alt"></i>
-          <span class="align-middle">Test Case</span>
-        </button>
-      </div>
-      {{ end }}
-    </div>
+    {{ end }}
   </div>
 </div>
 {{ end }}
