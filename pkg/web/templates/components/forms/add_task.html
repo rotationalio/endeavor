@@ -13,4 +13,15 @@
       placeholder="Answer policy questions using the HR handbook as the only reference."></textarea>
   </div>
 </div>
+<div class="mb-4">
+  <label for="output_type" class="form-label fw-semibold">
+    Task Output Type 
+    <span class="text-danger">*</span>
+  </label>
+  <select id="output_type" name="output_type" class="form-select select2 repeater-sel" required data-toggle="select2" data-placeholder="Select Output Type">
+    <option value=""></option>
+    <option value="application/json">JSON</option>
+    <option value="text/plain">Text</option>
+  </select>
+</div>
 {{ end }}

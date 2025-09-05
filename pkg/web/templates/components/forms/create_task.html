@@ -1,15 +1,44 @@
 {{ define "createTask" }}
 <!-- Phase One: Task Setup -->
 <div id="step-1" class="tab-pane" role="tabpanel">
- {{ template "tasksTab" }}
+  <div class="card">
+    <div class="card-body">
+      <h2 class="h4 mb-3">Task Setup</h2>
+      <p class="mb-0">Define the task that you want to evaluate.</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      {{ template "tasksTab" }}
+    </div>
+  </div>
 </div>
 
 <div id="step-2" class="tab-pane" role="tabpanel">
+  <div class="card">
+    <div class="card-body">
+      <h2 class="h4 mb-3">Evaluation Metrics</h2>
+      <p>Define the metrics that matter for your project — they'll guide reviewers and make the results meaningful for your evaluation.</p>
+      <p class="mb-0">These metrics capture qualities that automated checks can't measure, for instance:</p>
+      <ul>
+        <li><span class="fw-semibold">groundedness:</span> did the model avoid hallucinations and cite appropriate sources?</li>
+        <li><span class="fw-semibold">brand-alignment:</span> does the model's tone match your corporate brand?</li>
+        <li><span class="fw-semibold">sycophancy:</span> does the model provide dissenting evidence where appropriate or does it always agree with the user?</li>
+      </ul>
+      <p class="mb-0">You can configure metrics to have your reviewers score outputs on simple scales (binary, 1-3, or 1-5). Multiple reviewers' feedback is then aggregated to show you overall patterns across your experiment.</p>
+    </div>
+  </div>
   <!-- Phase Two: Custom Metrics -->
   {{ template "metricsTab" }}
 </div>
 
 <div id="step-3" class="tab-pane" role="tabpanel">
+  <div class="card">
+    <div class="card-body">
+      <h2 class="h4 mb-3">Test Cases</h2>
+      <p class="mb-0">Add test cases to your task to help reviewers evaluate the output of your model. Test cases are used to evaluate the output of your model against the expected output. Test cases must be added either by file upload or manual input.</p>
+    </div>
+  </div>
   <!-- Phase Three: Test Cases -->
   {{ template "testCasesTab" }}
 </div>

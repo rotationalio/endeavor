@@ -1,19 +1,29 @@
 {{ define "metricsTab" }}
 <div class="repeater">
   <div data-repeater-list="metrics">
-    <div data-repeater-item>
-      {{ template "metricsForm" . }}
-      <div class="d-flex justify-content-end">
-          <button data-repeater-delete type="button" class="btn btn-secondary flex-shrink-0">
-            <i class="align-middle fas fa-fw fa-trash-alt"></i>
-            <span class="align-middle">Delete Metric</span>
-          </button>
+    <div data-repeater-item class="mb-4">
+      <div class="card border-primary">
+        <div class="card-header bg-primary bg-opacity-10 border-bottom border-primary">
+          <div class="d-flex align-items-center justify-content-between">
+            <h6 class="card-title mb-0 text-primary fw-semibold">
+              <i class="fas fa-chart-line me-2"></i>
+              Metric <span class="metric-num"></span>
+            </h6>
+            <button data-repeater-delete type="button" class="btn btn-outline-danger btn-sm">
+              <i class="fas fa-trash-alt me-1"></i>
+              Delete
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          {{ template "metricsForm" . }}
+        </div>
       </div>
     </div>
   </div>
   <button data-repeater-create type="button" class="btn btn-primary d-flex align-items-center">
     <i class="align-middle fas fa-fw fa-plus"></i>
-    <span class="align middle">Metric</span>
+    <span class="align-middle">Add Metric</span>
   </button>
 </div>
 {{ end }}
