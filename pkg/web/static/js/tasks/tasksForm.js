@@ -26,6 +26,7 @@ $(document).ready(function () {
     // Reinitialize select2 for newly added elements.
     show: function () {
       $(this).slideDown();
+      updateMetricTitle();
       updateTestCaseTitle();
       updateTestCaseTabs();
 
@@ -46,6 +47,7 @@ $(document).ready(function () {
     hide: function (deleteElement) {
       $(this).slideUp(() => {
         deleteElement();
+        updateMetricTitle();
         updateTestCaseTitle();
         updateTestCaseTabs();
       })
@@ -76,6 +78,14 @@ $(document).ready(function () {
     }],
   })
 });
+
+
+// Update the collapse component's title as users add and delete metrics.
+function updateMetricTitle() {
+  $(".metric-num").each(function (index) {
+    $(this).text(index + 1);
+  })
+};
 
 // Update the collapse component's title as users add and delete test cases.
 function updateTestCaseTitle() {
