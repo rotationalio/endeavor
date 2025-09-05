@@ -1,10 +1,10 @@
 {{ with .LLMDetail }}
 <section>
     <label for="name" class="form-label fw-semibold mt-3">Name</label>
-    <input type="text" class="form-control" id="name" name="name" value="{{ .Name }}" readonly>
+    <input type="text" class="form-control-plaintext" id="name" name="name" value="{{ .Name }}" readonly>
     <div class="form-text">A human-readable name for the LLM.</div>
     <label for="description" class="form-label fw-semibold mt-3">Description</label>
-    <textarea class="form-control" id="description" name="description" rows="3" readonly>{{ .Description }}</textarea>
+    <textarea class="form-control-plaintext" id="description" name="description" rows="3" readonly>{{ .Description }}</textarea>
     <div class="form-text">A brief description of the LLM.</div>
 </section>
 {{ end }}

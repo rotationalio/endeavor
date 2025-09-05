@@ -1,5 +1,6 @@
  {{ define "alert" }}
- <div class="alert {{ .class }}" role="alert">
+<div class="col-12">
+  <div class="alert {{ .class }}" role="alert">
     <div class="alert-icon">
       <i class="{{ .icon }}"></i>
     </div>
@@ -7,4 +8,5 @@
       <p class="mb-0">{{ .msg }}</p>
     </div>
   </div>
-  {{ end }}
+</div>
+{{ end }}
