@@ -240,7 +240,14 @@ func (t *Transaction) UpdateAgent(ctx context.Context, in *models.Agent) (err er
 		return err
 	}
 
-	// Ensure the slug index is updated
+	// Generate the slug if we don't have one, otherwise use the provided slug
+	switch {
+	case in.Slug == "" && agent.Slug != "":
+		in.Slug = agent.Slug
+	case in.Slug == "" && agent.Slug == "":
+		in.MakeSlug()
+	}
+
 	if agent.Slug != in.Slug {
 		// Does the new slug already exist?
 		if _, err = getAgentID(t.tx, in.Slug); err == nil {
@@ -403,6 +410,14 @@ func (t *Transaction) UpdateTask(ctx context.Context, in *models.Task) (err erro
 	var task *models.Task
 	if task, err = t.GetTask(ctx, in.ID); err != nil {
 		return err
+	}
+
+	// Generate the slug if we don't have one, otherwise use the provided slug
+	switch {
+	case in.Slug == "" && task.Slug != "":
+		in.Slug = task.Slug
+	case in.Slug == "" && task.Slug == "":
+		in.MakeSlug()
 	}
 
 	// Ensure the slug index is updated
@@ -639,6 +654,14 @@ func (t *Transaction) UpdateExperiment(ctx context.Context, in *models.Experimen
 	var experiment *models.Experiment
 	if experiment, err = t.GetExperiment(ctx, in.ID); err != nil {
 		return err
+	}
+
+	// Generate the slug if we don't have one, otherwise use the provided slug
+	switch {
+	case in.Slug == "" && experiment.Slug != "":
+		in.Slug = experiment.Slug
+	case in.Slug == "" && experiment.Slug == "":
+		in.MakeSlug()
 	}
 
 	// Ensure the slug index is updated
