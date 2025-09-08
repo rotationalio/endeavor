@@ -657,6 +657,9 @@ func (t *Transaction) UpdateExperiment(ctx context.Context, in *models.Experimen
 	}
 
 	// Generate the slug if we don't have one, otherwise use the provided slug
+	// TODO: This logic is duplicated in other update methods so it could be refactored
+	// into a shared function in the models package along with the ID and timestamp
+	// handling.
 	switch {
 	case in.Slug == "" && experiment.Slug != "":
 		in.Slug = experiment.Slug
