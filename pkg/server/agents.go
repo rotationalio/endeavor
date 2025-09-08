@@ -114,10 +114,11 @@ func (s *Server) CreateAgent(c *gin.Context) {
 
 func (s *Server) GetAgent(c *gin.Context) {
 	var (
-		err   error
-		id    ulid.ULID
-		agent *models.Agent
-		out   *api.Agent
+		err      error
+		id       ulid.ULID
+		agent    *models.Agent
+		out      *api.Agent
+		htmlName string
 	)
 
 	// Parse the agent ID from the URL parameters
@@ -127,17 +128,10 @@ func (s *Server) GetAgent(c *gin.Context) {
 		return
 	}
 
-	modal := c.Query("modal")
-
 	// Fetch the agent from the store
 	if agent, err = s.store.GetAgent(c.Request.Context(), id); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not get agent"))
-		return
-	}
-
-	if modal != "" && modal == "delete" {
-		s.DeleteModalView(c, "agent", agent.Name, "/v1/agents/"+id.String())
 		return
 	}
 
@@ -147,10 +141,21 @@ func (s *Server) GetAgent(c *gin.Context) {
 		return
 	}
 
+	// Return the appropriate HTML view
+	switch c.Query("modal") {
+	case "delete":
+		s.DeleteModalView(c, "agent", agent.Name, "/v1/agents/"+id.String())
+		return
+	case "edit":
+		htmlName = "partials/agents/edit.html"
+	default:
+		htmlName = "partials/agents/detail.html"
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/agents/detail.html",
+		HTMLName: htmlName,
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
@@ -207,7 +212,10 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 	}
 
 	// Handle HTMX requests
-	if htmx.TriggerUpdateEvent(c, htmx.HTMXAgent) {
+	// TODO: We only need to redirect if the slug changed, but it's difficult to
+	// determine that from this context.
+	if htmx.IsHTMXRequest(c) {
+		htmx.Redirect(c, http.StatusSeeOther, "/agents/"+agent.Slug)
 		return
 	}
 

@@ -265,6 +265,7 @@ func (t *Transaction) UpdateAgent(ctx context.Context, in *models.Agent) (err er
 		return err
 	}
 
+	in.Created = agent.Created
 	return updateAgent(t.tx, in)
 }
 
@@ -275,9 +276,11 @@ func (t *Transaction) DeleteAgent(ctx context.Context, id ulid.ULID) (err error)
 		return err
 	}
 
-	// Delete the slug index entry
-	if err = deleteAgentID(t.tx, agent.Slug); err != nil {
-		return err
+	// Delete the slug index entry if it exists
+	if agent.Slug != "" {
+		if err = deleteAgentID(t.tx, agent.Slug); err != nil {
+			return err
+		}
 	}
 
 	if err = deleteAgent(t.tx, id); err != nil {
@@ -448,9 +451,11 @@ func (t *Transaction) DeleteTask(ctx context.Context, id ulid.ULID) (err error) 
 		return err
 	}
 
-	// Delete the slug index
-	if err = deleteTaskID(t.tx, task.Slug); err != nil {
-		return err
+	// Delete the slug index if it exists
+	if task.Slug != "" {
+		if err = deleteTaskID(t.tx, task.Slug); err != nil {
+			return err
+		}
 	}
 
 	if err = deleteTask(t.tx, id); err != nil {
@@ -695,9 +700,11 @@ func (t *Transaction) DeleteExperiment(ctx context.Context, id ulid.ULID) (err e
 		return err
 	}
 
-	// Delete the slug index
-	if err = deleteExperimentID(t.tx, experiment.Slug); err != nil {
-		return err
+	// Delete the slug index if it exists
+	if experiment.Slug != "" {
+		if err = deleteExperimentID(t.tx, experiment.Slug); err != nil {
+			return err
+		}
 	}
 
 	if err = deleteExperiment(t.tx, id); err != nil {

@@ -10,7 +10,7 @@
             <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
           </a>
           <div class="dropdown-menu dropdown-menu-end">
-            <button class="dropdown-item" hx-get="/v1/agents/{{ .ID }}/edit" data-bs-toggle="modal" data-bs-target="#editAgentModal">
+            <button class="dropdown-item" hx-get="/v1/agents/{{ .ID }}?modal=edit" data-bs-toggle="modal" data-bs-target="#editAgentModal" hx-target="#editAgentModalContent">
               <i class="align-middle far fa-fw fa-edit"></i>
               <span class="align-middle">Edit</span>
             </button>
