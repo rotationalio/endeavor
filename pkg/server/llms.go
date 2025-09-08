@@ -73,6 +73,7 @@ func (s *Server) CreateLLM(c *gin.Context) {
 		err   error
 		in    *api.LLM
 		model *models.LLM
+		out   *api.LLM
 	)
 
 	// Bind the request body to the model
@@ -98,12 +99,19 @@ func (s *Server) CreateLLM(c *gin.Context) {
 		return
 	}
 
+	// Convert the LLM info to the API type
+	if out, err = api.NewLLM(model); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process model data"))
+		return
+	}
+
 	// Handle HTMX requests
 	if htmx.TriggerCreateEvent(c, htmx.HTMXLLM) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, api.NewLLM(model))
+	c.JSON(http.StatusCreated, out)
 }
 
 func (s *Server) GetLLM(c *gin.Context) {
@@ -136,7 +144,12 @@ func (s *Server) GetLLM(c *gin.Context) {
 		return
 	}
 
-	out = api.NewLLM(llm)
+	if out, err = api.NewLLM(llm); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process model data"))
+		return
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
@@ -150,6 +163,7 @@ func (s *Server) UpdateLLM(c *gin.Context) {
 		err   error
 		id    ulid.ULID
 		in    *api.LLM
+		out   *api.LLM
 		model *models.LLM
 	)
 
@@ -194,12 +208,19 @@ func (s *Server) UpdateLLM(c *gin.Context) {
 		return
 	}
 
+	// Convert the LLM info to the API type
+	if out, err = api.NewLLM(model); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process model data"))
+		return
+	}
+
 	// Handle HTMX requests
 	if htmx.TriggerUpdateEvent(c, htmx.HTMXLLM) {
 		return
 	}
 
-	c.JSON(http.StatusOK, api.NewLLM(model))
+	c.JSON(http.StatusOK, out)
 }
 
 func (s *Server) DeleteLLM(c *gin.Context) {

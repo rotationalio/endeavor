@@ -26,7 +26,13 @@
             </div>
         </div>
         <div class="card-body">
+            {{ if .HTMLDescription }}
+            <div class="mb-3">
+                {{ .HTMLDescription }}
+            </div>
+            {{ else }}
             <p class="fs-4">{{ .Description }}</p>
+            {{ end }}
             <div class="d-flex align-items-center gap-1 text-muted">
                 <i class="align-middle far fa-fw fa-calendar" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="Created Date"></i>
                 <span>{{ datetime .Created }}</span>

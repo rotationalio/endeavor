@@ -1,35 +1,38 @@
 package api
 
 import (
+	"html/template"
 	"net/url"
 	"strings"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/markdown"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
 
 type LLM struct {
-	ID                ulid.ULID `json:"id,omitempty"`
-	Name              string    `json:"name,omitempty"`
-	Description       string    `json:"description,omitempty"`
-	Provider          string    `json:"provider,omitempty"`
-	Author            string    `json:"author,omitempty"`
-	DatePublished     time.Time `json:"date_published"`
-	LicenseTerms      string    `json:"license_terms,omitempty"`
-	Slug              string    `json:"slug"`
-	Endpoint          string    `json:"endpoint,omitempty"`
-	APIKeyRef         string    `json:"api_key_ref,omitempty"`
-	NumParameters     string    `json:"num_parameters,omitempty"`
-	VocabSize         string    `json:"vocab_size,omitempty"`
-	ContextSize       string    `json:"context_size,omitempty"`
-	InputCost         float64   `json:"input_cost,omitempty"`
-	OutputCost        float64   `json:"output_cost,omitempty"`
-	TokensPerMinute   int64     `json:"tokens_per_minute,omitempty"`
-	RequestsPerMinute int64     `json:"requests_per_minute,omitempty"`
-	Created           time.Time `json:"created"`
-	Modified          time.Time `json:"modified"`
+	ID                ulid.ULID     `json:"id,omitempty"`
+	Name              string        `json:"name,omitempty"`
+	Description       string        `json:"description,omitempty"`
+	HTMLDescription   template.HTML `json:"html_description,omitempty"`
+	Provider          string        `json:"provider,omitempty"`
+	Author            string        `json:"author,omitempty"`
+	DatePublished     time.Time     `json:"date_published"`
+	LicenseTerms      string        `json:"license_terms,omitempty"`
+	Slug              string        `json:"slug"`
+	Endpoint          string        `json:"endpoint,omitempty"`
+	APIKeyRef         string        `json:"api_key_ref,omitempty"`
+	NumParameters     string        `json:"num_parameters,omitempty"`
+	VocabSize         string        `json:"vocab_size,omitempty"`
+	ContextSize       string        `json:"context_size,omitempty"`
+	InputCost         float64       `json:"input_cost,omitempty"`
+	OutputCost        float64       `json:"output_cost,omitempty"`
+	TokensPerMinute   int64         `json:"tokens_per_minute,omitempty"`
+	RequestsPerMinute int64         `json:"requests_per_minute,omitempty"`
+	Created           time.Time     `json:"created"`
+	Modified          time.Time     `json:"modified"`
 }
 
 type LLMList struct {
@@ -41,8 +44,8 @@ type LLMListQuery struct {
 	PageQuery
 }
 
-func NewLLM(m *models.LLM) *LLM {
-	return &LLM{
+func NewLLM(m *models.LLM) (llm *LLM, err error) {
+	llm = &LLM{
 		ID:                m.ID,
 		Name:              m.Name,
 		Description:       m.Description,
@@ -63,6 +66,12 @@ func NewLLM(m *models.LLM) *LLM {
 		Created:           m.Created,
 		Modified:          m.Modified,
 	}
+
+	if llm.HTMLDescription, err = markdown.RenderHTMLWithDefaults(m.Description); err != nil {
+		return nil, err
+	}
+
+	return llm, nil
 }
 
 func NewLLMList(page *models.LLMPage) (out *LLMList, err error) {
@@ -75,7 +84,11 @@ func NewLLMList(page *models.LLMPage) (out *LLMList, err error) {
 	}
 
 	for _, m := range page.LLMs {
-		out.LLMs = append(out.LLMs, NewLLM(m))
+		var llm *LLM
+		if llm, err = NewLLM(m); err != nil {
+			return nil, err
+		}
+		out.LLMs = append(out.LLMs, llm)
 	}
 
 	return out, nil
