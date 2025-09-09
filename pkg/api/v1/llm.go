@@ -13,26 +13,25 @@ import (
 )
 
 type LLM struct {
-	ID                ulid.ULID     `json:"id,omitempty"`
-	Name              string        `json:"name,omitempty"`
-	Description       string        `json:"description,omitempty"`
-	HTMLDescription   template.HTML `json:"html_description,omitempty"`
-	Provider          string        `json:"provider,omitempty"`
-	Author            string        `json:"author,omitempty"`
-	DatePublished     time.Time     `json:"date_published"`
-	LicenseTerms      string        `json:"license_terms,omitempty"`
-	Slug              string        `json:"slug"`
-	Endpoint          string        `json:"endpoint,omitempty"`
-	APIKeyRef         string        `json:"api_key_ref,omitempty"`
-	NumParameters     string        `json:"num_parameters,omitempty"`
-	VocabSize         string        `json:"vocab_size,omitempty"`
-	ContextSize       string        `json:"context_size,omitempty"`
-	InputCost         float64       `json:"input_cost,omitempty"`
-	OutputCost        float64       `json:"output_cost,omitempty"`
-	TokensPerMinute   int64         `json:"tokens_per_minute,omitempty"`
-	RequestsPerMinute int64         `json:"requests_per_minute,omitempty"`
-	Created           time.Time     `json:"created"`
-	Modified          time.Time     `json:"modified"`
+	ID                ulid.ULID `json:"id,omitempty"`
+	Name              string    `json:"name,omitempty"`
+	Description       string    `json:"description,omitempty"`
+	Provider          string    `json:"provider,omitempty"`
+	Author            string    `json:"author,omitempty"`
+	DatePublished     time.Time `json:"date_published"`
+	LicenseTerms      string    `json:"license_terms,omitempty"`
+	Slug              string    `json:"slug"`
+	Endpoint          string    `json:"endpoint,omitempty"`
+	APIKeyRef         string    `json:"api_key_ref,omitempty"`
+	NumParameters     string    `json:"num_parameters,omitempty"`
+	VocabSize         string    `json:"vocab_size,omitempty"`
+	ContextSize       string    `json:"context_size,omitempty"`
+	InputCost         float64   `json:"input_cost,omitempty"`
+	OutputCost        float64   `json:"output_cost,omitempty"`
+	TokensPerMinute   int64     `json:"tokens_per_minute,omitempty"`
+	RequestsPerMinute int64     `json:"requests_per_minute,omitempty"`
+	Created           time.Time `json:"created"`
+	Modified          time.Time `json:"modified"`
 }
 
 type LLMList struct {
@@ -67,10 +66,6 @@ func NewLLM(m *models.LLM) (llm *LLM, err error) {
 		Modified:          m.Modified,
 	}
 
-	if llm.HTMLDescription, err = markdown.RenderHTMLWithDefaults(m.Description); err != nil {
-		return nil, err
-	}
-
 	return llm, nil
 }
 
@@ -92,6 +87,20 @@ func NewLLMList(page *models.LLMPage) (out *LLMList, err error) {
 	}
 
 	return out, nil
+}
+
+// Return the rich text version of the description
+func (m *LLM) HTMLDescription() template.HTML {
+	if m.Description == "" {
+		return ""
+	}
+
+	// Attempt to render the markdown to HTML
+	if html, err := markdown.RenderHTMLWithDefaults(m.Description); err == nil {
+		return html
+	}
+
+	return ""
 }
 
 // Convert the API type to the database model

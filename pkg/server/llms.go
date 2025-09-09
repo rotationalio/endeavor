@@ -116,10 +116,11 @@ func (s *Server) CreateLLM(c *gin.Context) {
 
 func (s *Server) GetLLM(c *gin.Context) {
 	var (
-		err error
-		id  ulid.ULID
-		llm *models.LLM
-		out *api.LLM
+		err      error
+		id       ulid.ULID
+		llm      *models.LLM
+		out      *api.LLM
+		htmlName string
 	)
 
 	// Parse the model ID from the URL parameters
@@ -144,6 +145,14 @@ func (s *Server) GetLLM(c *gin.Context) {
 		return
 	}
 
+	// Return the appropriate HTML partial based on the view parameter
+	switch c.Query("view") {
+	case "preview":
+		htmlName = "partials/llms/preview.html"
+	default:
+		htmlName = "partials/llms/detail.html"
+	}
+
 	if out, err = api.NewLLM(llm); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not process model data"))
@@ -153,7 +162,7 @@ func (s *Server) GetLLM(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/llms/detail.html",
+		HTMLName: htmlName,
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
