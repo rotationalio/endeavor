@@ -1,6 +1,6 @@
 {{ template "studio.html" . }}
 {{ define "actions" }}
-<a href="/agents/{{ if .Slug }}{{ .Slug }}{{ else }}{{ .ID }}{{ end }}/tasks/new" class="btn btn-primary">
+<a href="/agents/{{ if .AgentSlug }}{{ .AgentSlug }}{{ else }}{{ .AgentID }}{{ end }}/tasks/new" class="btn btn-primary">
   <i class="fas fa-plus"></i> New Task
 </a>
 {{ end }}
@@ -8,7 +8,7 @@
 {{ define "content" }}
 {{ with .Session }}
 <section>
-  <div hx-get="/v1/agents/{{ .AgentID }}" hx-trigger="load, agent-created from:body, agent-updated from:body, agent-deleted from:body">
+  <div hx-get="/v1/agents/{{ .AgentID }}/tasks" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body">
     <div class="d-flex justify-content-center">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Loading...</span>
