@@ -108,6 +108,64 @@
   </div>
 </section>
 
+<!-- Prompts -->
+<div id="prompts">
+  <div class="card">
+    <div class="card-body">
+      <div class="d-flex align-items-center justify-content-between">
+        <h3 class="card-title mb-4">PROMPTS</h3>
+        <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#promptData">Collapse</button>
+      </div>
+      {{ if .Prompts }}
+      <ul class="list-group list-group-flush">
+        {{ range $index, $prompt := .Prompts }}
+        <div class="collapse mb-4 show" id="promptData">
+          <div class="d-flex align-items-center gap-1">
+            {{ if eq $prompt.Role "user" }}
+            <i class="align-middle fas fa-fw fa-user text-muted"></i>
+            {{ else if eq $prompt.Role "system" }}
+            <i class="align-middle fas fa-fw fa-gear text-muted"></i>
+            {{ else if eq $prompt.Role "assistant" }}
+            <i class="align-middle fas fa-fw fa-robot text-muted"></i>
+            {{ else if eq $prompt.Role "tool" }}
+            <i class="align-middle fas fa-fw fa-toolbox text-muted"></i>
+            {{ end }}
+            <span class="text-uppercase fs-6 text-muted">{{ $prompt.Role }}</span>
+          </div>
+          <p class="mb-0 fs-4">{{ $prompt.Template }}</p>
+        </div>
+        {{ end }}
+      </ul>
+      {{ else }}
+      <p class="text-muted">No prompts added yet.</p>
+      {{ end }}
+    </div>
+  </div>
+</div>
+
+<!-- LLM -->
+<div id="llm" class="mt-4">
+  <div class="card">
+    <div class="card-body">
+      <div class="d-flex align-items-center justify-content-between">
+        <h3 class="card-title mb-4">LLM</h3>
+        <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#llmData">Collapse</button>
+      </div>
+      <div id="llmData" class="collapse show">
+        <div class="d-flex" hx-get="/v1/llms/{{ .LLMID }}?view=preview" hx-trigger="load, experiment-created: from:body, experiment-updated: from:body">
+          <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+          </div>
+        </div>
+        <div id="modelParams" class="mt-4">
+          <h4 class="mb-3">Generation Parameters</h4>
+          <pre><code class="language-json fs-5">{{ .ModelParamsString }}</code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="generations-list" hx-get="/v1/experiments/{{ .ID }}/generations" hx-trigger="load, experiment-created: from:body, experiment-updated: from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
