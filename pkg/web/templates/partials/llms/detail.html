@@ -13,10 +13,6 @@
                         <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
                     </a>
                     <div class="dropdown-menu dropdown-menu-end">
-                        <button class="dropdown-item" hx-get="/v1/llms/{{ $LLMID }}/edit" data-bs-toggle="modal" data-bs-target="#editLLMModal">
-                            <i class="align-middle far fa-fw fa-edit"></i>
-                            <span class="align-middle">Edit</span>
-                        </button>
                         <button class="dropdown-item" hx-get="/v1/llms/{{ $LLMID }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
                             <i class="align-middle far fa-fw fa-trash-alt"></i>
                             <span class="align-middle">Delete</span>
