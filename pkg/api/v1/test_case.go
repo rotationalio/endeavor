@@ -10,6 +10,7 @@ import (
 
 type TestCase struct {
 	ID             ulid.ULID     `json:"id,omitempty"`
+	Name           string        `json:"name,omitempty"`
 	InputContext   string        `json:"input_context"`
 	ExpectedOutput string        `json:"expected_output,omitempty"`
 	OutputType     enum.MimeType `json:"output_type"`
@@ -29,6 +30,7 @@ type TestCaseListQuery struct {
 func NewTestCase(t *models.TestCase) (testCase *TestCase, err error) {
 	testCase = &TestCase{
 		ID:             t.ID,
+		Name:           t.Name,
 		ExpectedOutput: t.ExpectedOutput,
 		OutputType:     t.OutputType,
 		Created:        t.Created,
@@ -74,6 +76,7 @@ func (t *TestCase) Model() (model *models.TestCase, err error) {
 			Created:  t.Created,
 			Modified: t.Modified,
 		},
+		Name:           t.Name,
 		InputContext:   models.ParseTemplateContext(t.InputContext),
 		ExpectedOutput: t.ExpectedOutput,
 	}

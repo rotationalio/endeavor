@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	"strings"
 	"time"
 
@@ -99,7 +100,7 @@ func (t *Task) Model() (model *models.Task, err error) {
 	model.SetMetrics(metrics)
 
 	testCases := make([]*models.TestCase, 0, len(t.TestCases))
-	for _, tc := range t.TestCases {
+	for i, tc := range t.TestCases {
 		if tc == nil {
 			continue
 		}
@@ -107,6 +108,10 @@ func (t *Task) Model() (model *models.Task, err error) {
 		var testCase *models.TestCase
 		if testCase, err = tc.Model(); err != nil {
 			return nil, err
+		}
+
+		if testCase.Name == "" {
+			testCase.Name = fmt.Sprintf("Test Case %d", i+1)
 		}
 		testCases = append(testCases, testCase)
 	}
