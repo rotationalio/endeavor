@@ -23,7 +23,7 @@
           <tbody>
             {{ range .TestCases }}
             <tr>
-              <td>{{ if .Name }}{{ .Name }}{{ else }}{{ .ID }}{{ end }}</td>
+              <td>{{ .Title }}</td>
               <td>{{ .InputContext }}</td>
               <td>{{ datetime .Created }}</td>
               <td>

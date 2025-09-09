@@ -64,6 +64,14 @@ func NewTestCaseList(page *models.TestCasePage) (out *TestCaseList, err error) {
 	return out, nil
 }
 
+// Return a human-readable title for the test case
+func (t *TestCase) Title() string {
+	if t.Name != "" {
+		return t.Name
+	}
+	return t.ID.String()
+}
+
 // Convert the API type to the database model
 func (t *TestCase) Model() (model *models.TestCase, err error) {
 	if t == nil {
