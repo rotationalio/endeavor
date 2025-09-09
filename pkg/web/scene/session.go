@@ -19,7 +19,7 @@ type Session struct {
 	TaskID         *ulid.ULID       `json:"task_id,omitempty"`         // The task ID of the current view
 	TaskSlug       string           `json:"task_slug,omitempty"`       // The task slug of the current view
 	ExperimentID   *ulid.ULID       `json:"experiment_id,omitempty"`   // The experiment ID of the current view
-	ExperimentSlug string           `json:"experiment_slug,omitempty"` // The experiment slug of the current
+	ExperimentSlug string           `json:"experiment_slug,omitempty"` // The experiment slug of the current view
 	Pins           map[string][]Pin `json:"pins,omitempty"`            // Pinned items for quick access in the sidebar
 }
 
