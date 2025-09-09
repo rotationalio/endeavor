@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"encoding/json"
 	"strings"
 	"time"
@@ -82,6 +83,26 @@ func NewExperimentList(page *models.ExperimentPage) (out *ExperimentList, err er
 	}
 
 	return out, nil
+}
+
+// Return model params as a human-readable string
+func (e *Experiment) ModelParamsString() (s string) {
+	if len(e.ModelParams) == 0 {
+		return "None"
+	}
+
+	// Prettify the JSON or return the raw string
+	var buf bytes.Buffer
+	if err := json.Indent(&buf, e.ModelParams, "", "  "); err != nil {
+		return string(e.ModelParams)
+	}
+
+	// Better display for empty values
+	switch s = buf.String(); s {
+	case "null", "{}", "[]":
+		return "None"
+	}
+	return s
 }
 
 // Convert the API type to the database model
