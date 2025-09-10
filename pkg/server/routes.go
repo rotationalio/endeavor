@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/gimlet/o11y"
+	"go.rtnl.ai/gimlet/secure"
 )
 
 // Sets up the server's middleware and routes.
@@ -29,14 +30,17 @@ func (s *Server) setupRoutes() (err error) {
 		// Panic recovery middleware
 		gin.Recovery(),
 
+		// Security middleware sets security policy headers
+		secure.Secure(&s.conf.Secure),
+
+		// Return unavailable if the server is in maintenance mode
+		s.Maintenance(),
+
 		// CORS configuration allows the front-end to make cross-origin requests
 		cors.New(s.conf.CORS()),
 
 		// Session middleware keeps track of application state in cookies
 		scene.Middleware(s.conf.CookieDomain()),
-
-		// Return unavailable if the server is in maintenance mode
-		s.Maintenance(),
 	}
 
 	// Kubernetes liveness probes added before middleware.

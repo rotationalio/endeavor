@@ -15,23 +15,33 @@ import (
 )
 
 var testEnv = map[string]string{
-	"ENDEAVOR_MAINTENANCE":            "true",
-	"ENDEAVOR_MODE":                   "debug",
-	"ENDEAVOR_LOG_LEVEL":              "debug",
-	"ENDEAVOR_CONSOLE_LOG":            "true",
-	"ENDEAVOR_DATABASE_URL":           "bolt:///tmp/documents.db",
-	"ENDEAVOR_BIND_ADDR":              ":8000",
-	"ENDEAVOR_ORIGIN":                 "https://example.com",
-	"ENDEAVOR_ALLOW_ORIGINS":          "https://example.com,https://auth.example.com,https://db.example.com",
-	"ENDEAVOR_DOCS_NAME":              "Endeavor API Docs",
-	"ENDEAVOR_AUTH_QUARTERDECK_URL":   "https://auth.example.com",
-	"ENDEAVOR_AUTH_AUDIENCE":          "https://example.com",
-	"ENDEAVOR_CSRF_COOKIE_TTL":        "15m",
-	"ENDEAVOR_CSRF_SECRET":            "123abc",
-	"ENDEAVOR_INFERENCE_ENDPOINT_URL": "http://openai.example.com",
-	"ENDEAVOR_INFERENCE_API_KEY":      "apikey",
-	"ENDEAVOR_RADISH_WORKERS":         "8",
-	"ENDEAVOR_RADISH_QUEUE_SIZE":      "100",
+	"ENDEAVOR_MAINTENANCE":                                "true",
+	"ENDEAVOR_MODE":                                       "debug",
+	"ENDEAVOR_LOG_LEVEL":                                  "debug",
+	"ENDEAVOR_CONSOLE_LOG":                                "true",
+	"ENDEAVOR_DATABASE_URL":                               "bolt:///tmp/documents.db",
+	"ENDEAVOR_BIND_ADDR":                                  ":8000",
+	"ENDEAVOR_ORIGIN":                                     "https://example.com",
+	"ENDEAVOR_ALLOW_ORIGINS":                              "https://example.com,https://auth.example.com,https://db.example.com",
+	"ENDEAVOR_DOCS_NAME":                                  "Endeavor API Docs",
+	"ENDEAVOR_AUTH_QUARTERDECK_URL":                       "https://auth.example.com",
+	"ENDEAVOR_AUTH_AUDIENCE":                              "https://example.com",
+	"ENDEAVOR_CSRF_COOKIE_TTL":                            "15m",
+	"ENDEAVOR_CSRF_SECRET":                                "123abc",
+	"ENDEAVOR_SECURE_CONTENT_TYPE_NOSNIFF":                "false",
+	"ENDEAVOR_SECURE_CROSS_ORIGIN_OPENER_POLICY":          "noopener-allow-popups",
+	"ENDEAVOR_SECURE_REFERRER_POLICY":                     "same-origin",
+	"ENDEAVOR_SECURE_CONTENT_SECURITY_POLICY_DEFAULT_SRC": "https:",
+	"ENDEAVOR_SECURE_CONTENT_SECURITY_POLICY_REPORT_ONLY_SCRIPT_SRC": "'self',*.cloudflare.com",
+	"ENDEAVOR_SECURE_CONTENT_SECURITY_POLICY_REPORT_ONLY_REPORT_TO":  "csp-endpoint",
+	"ENDEAVOR_SECURE_REPORTING_ENDPOINTS":                            `csp-endpoint://example.com/csp-reports`,
+	"ENDEAVOR_SECURE_HSTS_SECONDS":                                   "63244800",
+	"ENDEAVOR_SECURE_HSTS_INCLUDE_SUBDOMAINS":                        "true",
+	"ENDEAVOR_SECURE_HSTS_PRELOAD":                                   "true",
+	"ENDEAVOR_INFERENCE_ENDPOINT_URL":                                "http://openai.example.com",
+	"ENDEAVOR_INFERENCE_API_KEY":                                     "apikey",
+	"ENDEAVOR_RADISH_WORKERS":                                        "8",
+	"ENDEAVOR_RADISH_QUEUE_SIZE":                                     "100",
 }
 
 // This config should always pass validation
@@ -89,6 +99,15 @@ func TestConfig(t *testing.T) {
 	require.Equal(t, testEnv["ENDEAVOR_AUTH_AUDIENCE"], conf.Auth.Audience)
 	require.Equal(t, 15*time.Minute, conf.CSRF.CookieTTL)
 	require.Equal(t, testEnv["ENDEAVOR_CSRF_SECRET"], conf.CSRF.Secret)
+	require.False(t, conf.Secure.ContentTypeNosniff)
+	require.Equal(t, testEnv["ENDEAVOR_SECURE_CROSS_ORIGIN_OPENER_POLICY"], conf.Secure.CrossOriginOpenerPolicy)
+	require.Equal(t, testEnv["ENDEAVOR_SECURE_REFERRER_POLICY"], conf.Secure.ReferrerPolicy)
+	require.Equal(t, "default-src https:", conf.Secure.ContentSecurityPolicy.Directive())
+	require.Equal(t, "script-src 'self' *.cloudflare.com; report-to csp-endpoint", conf.Secure.ContentSecurityPolicyReportOnly.Directive())
+	require.Equal(t, map[string]string{"csp-endpoint": "//example.com/csp-reports"}, conf.Secure.ReportingEndpoints)
+	require.Equal(t, 63244800, conf.Secure.HSTS.Seconds)
+	require.True(t, conf.Secure.HSTS.IncludeSubdomains)
+	require.True(t, conf.Secure.HSTS.Preload)
 	require.Equal(t, testEnv["ENDEAVOR_INFERENCE_ENDPOINT_URL"], conf.Inference.EndpointURL)
 	require.Equal(t, testEnv["ENDEAVOR_INFERENCE_API_KEY"], conf.Inference.APIKey)
 	require.Equal(t, 8, conf.Radish.Workers)

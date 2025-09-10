@@ -38,3 +38,56 @@ func (s *Server) AgentSession(c *gin.Context, agentID ulid.ULID) {
 
 	scene.SetSessionCookie(c, session, s.conf.CookieDomain())
 }
+
+// Switch the current task on the session to the specified task ID.
+func (s *Server) SetSessionTask(c *gin.Context, taskID ulid.ULID) {
+	session := scene.GetSession(c)
+	if session == nil {
+		session = &scene.Session{}
+	}
+
+	if session.TaskID == nil || *session.TaskID != taskID {
+		session.TaskID = &taskID
+
+		var (
+			err  error
+			task *models.Task
+		)
+
+		if task, err = s.store.GetTask(c.Request.Context(), taskID); err != nil {
+			log.Warn().Err(err).Msg("could not retrieve task for session")
+			return
+		}
+
+		session.TaskSlug = task.Slug
+		scene.SetSession(c, session)
+	}
+
+	scene.SetSessionCookie(c, session, s.conf.CookieDomain())
+}
+
+func (s *Server) SetSessionExperiment(c *gin.Context, experimentID ulid.ULID) {
+	session := scene.GetSession(c)
+	if session == nil {
+		session = &scene.Session{}
+	}
+
+	if session.ExperimentID == nil || *session.ExperimentID != experimentID {
+		session.ExperimentID = &experimentID
+
+		var (
+			err        error
+			experiment *models.Experiment
+		)
+
+		if experiment, err = s.store.GetExperiment(c.Request.Context(), experimentID); err != nil {
+			log.Warn().Err(err).Msg("could not retrieve experiment for session")
+			return
+		}
+
+		session.ExperimentSlug = experiment.Slug
+		scene.SetSession(c, session)
+	}
+
+	scene.SetSessionCookie(c, session, s.conf.CookieDomain())
+}
