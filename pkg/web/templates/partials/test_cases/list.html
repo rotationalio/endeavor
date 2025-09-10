@@ -14,7 +14,7 @@
         <table id="testCases-table" class="table nowrap">
           <thead>
             <tr>
-              <th scope="col">ID</th>
+              <th scope="col">Name</th>
               <th scope="col">Input Context</th>
               <th scope="col">Created</th>
               <th scope="col">Actions</th>
@@ -23,7 +23,7 @@
           <tbody>
             {{ range .TestCases }}
             <tr>
-              <td>{{ .ID }}</td>
+              <td>{{ .Title }}</td>
               <td>{{ .InputContext }}</td>
               <td>{{ datetime .Created }}</td>
               <td>

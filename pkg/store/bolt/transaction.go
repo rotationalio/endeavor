@@ -550,7 +550,19 @@ func (t *Transaction) CreateTestCase(ctx context.Context, in *models.TestCase) (
 	in.ID = ulid.Make()
 	in.Created = time.Now()
 	in.Modified = in.Created
-	return createTestCase(t.tx, in)
+
+	if err = createTestCase(t.tx, in); err != nil {
+		return err
+	}
+
+	// Create foreign key reference on the task
+	var task *models.Task
+	if task, err = t.GetTask(ctx, in.TaskID); err != nil {
+		return err
+	}
+	task.TestCaseIDs = append(task.TestCaseIDs, in.ID)
+
+	return t.UpdateTask(ctx, task)
 }
 
 func (t *Transaction) GetTestCase(ctx context.Context, id ulid.ULID) (out *models.TestCase, err error) {
