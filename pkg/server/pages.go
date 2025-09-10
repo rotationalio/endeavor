@@ -117,22 +117,27 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 		}
 	}
 
-	// Set the agent ID in the session
-	session := scene.GetSession(c)
-	if session == nil {
-		session = &scene.Session{}
-	}
-
 	// Ensure the agent has been added to the session.
 	s.AgentSession(c, agentID)
 
 	ctx := scene.New(c).ForPage("dashboard")
 	ctx["ID"] = agentID
+	ctx["Slug"] = scene.GetSession(c).AgentSlug
 	c.HTML(http.StatusOK, "studio/dashboard/index.html", ctx)
 }
 
 func (s *Server) ExperimentsPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "studio/experiments/index.html", scene.New(c).ForPage("experiments"))
+	ctx := scene.New(c).ForPage("experiments")
+
+	// Set task ID to get the list of experiments
+	if session := scene.GetSession(c); session != nil {
+		ctx["AgentID"] = session.AgentID
+		ctx["AgentSlug"] = session.AgentSlug
+		ctx["TaskID"] = session.TaskID
+		ctx["TaskSlug"] = session.TaskSlug
+	}
+
+	c.HTML(http.StatusOK, "studio/experiments/index.html", ctx)
 }
 
 func (s *Server) ExperimentsCreate(c *gin.Context) {
@@ -155,10 +160,13 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 		}
 	}
 
+	// Ensure the experiment has been added to the session.
+	s.SetSessionExperiment(c, experimentID)
+
 	// Generate the scene and pass the experiment ID.
 	ctx := scene.New(c).ForPage("experiments")
 	ctx["ID"] = experimentID
-
+	ctx["Slug"] = scene.GetSession(c).ExperimentSlug
 	c.HTML(http.StatusOK, "studio/experiments/detail.html", ctx)
 }
 
@@ -193,13 +201,26 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 		}
 	}
 
+	// Ensure the task has been added to the session.
+	s.SetSessionTask(c, taskID)
+
+	// Generate the scene and pass the task ID.
 	ctx := scene.New(c).ForPage("tasks")
 	ctx["ID"] = taskID
+	ctx["Slug"] = scene.GetSession(c).TaskSlug
 	c.HTML(http.StatusOK, "studio/tasks/detail.html", ctx)
 }
 
 func (s *Server) TasksPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "studio/tasks/index.html", scene.New(c).ForPage("tasks"))
+	ctx := scene.New(c).ForPage("tasks")
+
+	// Set agent ID to get the list of tasks
+	if session := scene.GetSession(c); session != nil {
+		ctx["AgentID"] = session.AgentID
+		ctx["AgentSlug"] = session.AgentSlug
+	}
+
+	c.HTML(http.StatusOK, "studio/tasks/index.html", ctx)
 }
 
 func (s *Server) TaskCreatePage(c *gin.Context) {
@@ -208,8 +229,13 @@ func (s *Server) TaskCreatePage(c *gin.Context) {
 		agentID ulid.ULID
 	)
 
-	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
-		return
+	// Parse the agent ID from the slug
+	param := c.Param("id")
+	if agentID, err = ulid.Parse(param); err != nil {
+		if agentID, err = s.store.GetAgentID(c.Request.Context(), param); err != nil {
+			s.NotFound(c)
+			return
+		}
 	}
 
 	url := fmt.Sprintf("/v1/agents/%s/tasks", agentID)
@@ -222,7 +248,17 @@ func (s *Server) TaskCreatePage(c *gin.Context) {
 }
 
 func (s *Server) TestCasesPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "studio/testcases/index.html", scene.New(c).ForPage("testcases"))
+	ctx := scene.New(c).ForPage("testcases")
+
+	// Set task ID to get the list of test cases
+	if session := scene.GetSession(c); session != nil {
+		ctx["AgentID"] = session.AgentID
+		ctx["AgentSlug"] = session.AgentSlug
+		ctx["ID"] = session.TaskID
+		ctx["Slug"] = session.TaskSlug
+	}
+
+	c.HTML(http.StatusOK, "studio/testcases/index.html", ctx)
 }
 
 func (s *Server) WorkflowsPage(c *gin.Context) {
