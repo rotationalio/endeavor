@@ -240,7 +240,14 @@ func (t *Transaction) UpdateAgent(ctx context.Context, in *models.Agent) (err er
 		return err
 	}
 
-	// Ensure the slug index is updated
+	// Generate the slug if we don't have one, otherwise use the provided slug
+	switch {
+	case in.Slug == "" && agent.Slug != "":
+		in.Slug = agent.Slug
+	case in.Slug == "" && agent.Slug == "":
+		in.MakeSlug()
+	}
+
 	if agent.Slug != in.Slug {
 		// Does the new slug already exist?
 		if _, err = getAgentID(t.tx, in.Slug); err == nil {
@@ -258,6 +265,7 @@ func (t *Transaction) UpdateAgent(ctx context.Context, in *models.Agent) (err er
 		return err
 	}
 
+	in.Created = agent.Created
 	return updateAgent(t.tx, in)
 }
 
@@ -268,9 +276,11 @@ func (t *Transaction) DeleteAgent(ctx context.Context, id ulid.ULID) (err error)
 		return err
 	}
 
-	// Delete the slug index entry
-	if err = deleteAgentID(t.tx, agent.Slug); err != nil {
-		return err
+	// Delete the slug index entry if it exists
+	if agent.Slug != "" {
+		if err = deleteAgentID(t.tx, agent.Slug); err != nil {
+			return err
+		}
 	}
 
 	if err = deleteAgent(t.tx, id); err != nil {
@@ -405,6 +415,14 @@ func (t *Transaction) UpdateTask(ctx context.Context, in *models.Task) (err erro
 		return err
 	}
 
+	// Generate the slug if we don't have one, otherwise use the provided slug
+	switch {
+	case in.Slug == "" && task.Slug != "":
+		in.Slug = task.Slug
+	case in.Slug == "" && task.Slug == "":
+		in.MakeSlug()
+	}
+
 	// Ensure the slug index is updated
 	if task.Slug != in.Slug {
 		// Does the new slug already exist?
@@ -433,9 +451,11 @@ func (t *Transaction) DeleteTask(ctx context.Context, id ulid.ULID) (err error) 
 		return err
 	}
 
-	// Delete the slug index
-	if err = deleteTaskID(t.tx, task.Slug); err != nil {
-		return err
+	// Delete the slug index if it exists
+	if task.Slug != "" {
+		if err = deleteTaskID(t.tx, task.Slug); err != nil {
+			return err
+		}
 	}
 
 	if err = deleteTask(t.tx, id); err != nil {
@@ -530,7 +550,19 @@ func (t *Transaction) CreateTestCase(ctx context.Context, in *models.TestCase) (
 	in.ID = ulid.Make()
 	in.Created = time.Now()
 	in.Modified = in.Created
-	return createTestCase(t.tx, in)
+
+	if err = createTestCase(t.tx, in); err != nil {
+		return err
+	}
+
+	// Create foreign key reference on the task
+	var task *models.Task
+	if task, err = t.GetTask(ctx, in.TaskID); err != nil {
+		return err
+	}
+	task.TestCaseIDs = append(task.TestCaseIDs, in.ID)
+
+	return t.UpdateTask(ctx, task)
 }
 
 func (t *Transaction) GetTestCase(ctx context.Context, id ulid.ULID) (out *models.TestCase, err error) {
@@ -641,6 +673,17 @@ func (t *Transaction) UpdateExperiment(ctx context.Context, in *models.Experimen
 		return err
 	}
 
+	// Generate the slug if we don't have one, otherwise use the provided slug
+	// TODO: This logic is duplicated in other update methods so it could be refactored
+	// into a shared function in the models package along with the ID and timestamp
+	// handling.
+	switch {
+	case in.Slug == "" && experiment.Slug != "":
+		in.Slug = experiment.Slug
+	case in.Slug == "" && experiment.Slug == "":
+		in.MakeSlug()
+	}
+
 	// Ensure the slug index is updated
 	if experiment.Slug != in.Slug {
 		// Does the new slug already exist?
@@ -669,9 +712,11 @@ func (t *Transaction) DeleteExperiment(ctx context.Context, id ulid.ULID) (err e
 		return err
 	}
 
-	// Delete the slug index
-	if err = deleteExperimentID(t.tx, experiment.Slug); err != nil {
-		return err
+	// Delete the slug index if it exists
+	if experiment.Slug != "" {
+		if err = deleteExperimentID(t.tx, experiment.Slug); err != nil {
+			return err
+		}
 	}
 
 	if err = deleteExperiment(t.tx, id); err != nil {

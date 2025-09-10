@@ -10,6 +10,7 @@ import (
 
 type TestCase struct {
 	ID             ulid.ULID     `json:"id,omitempty"`
+	Name           string        `json:"name,omitempty"`
 	InputContext   string        `json:"input_context"`
 	ExpectedOutput string        `json:"expected_output,omitempty"`
 	OutputType     enum.MimeType `json:"output_type"`
@@ -29,6 +30,7 @@ type TestCaseListQuery struct {
 func NewTestCase(t *models.TestCase) (testCase *TestCase, err error) {
 	testCase = &TestCase{
 		ID:             t.ID,
+		Name:           t.Name,
 		ExpectedOutput: t.ExpectedOutput,
 		OutputType:     t.OutputType,
 		Created:        t.Created,
@@ -62,6 +64,15 @@ func NewTestCaseList(page *models.TestCasePage) (out *TestCaseList, err error) {
 	return out, nil
 }
 
+// Title returns a non-empty test case name to be rendered in templates
+// (e.g. {{ .Title }}) which displays the ID if the name is missing.
+func (t *TestCase) Title() string {
+	if t.Name != "" {
+		return t.Name
+	}
+	return t.ID.String()
+}
+
 // Convert the API type to the database model
 func (t *TestCase) Model() (model *models.TestCase, err error) {
 	if t == nil {
@@ -74,6 +85,7 @@ func (t *TestCase) Model() (model *models.TestCase, err error) {
 			Created:  t.Created,
 			Modified: t.Modified,
 		},
+		Name:           t.Name,
 		InputContext:   models.ParseTemplateContext(t.InputContext),
 		ExpectedOutput: t.ExpectedOutput,
 	}
