@@ -64,7 +64,8 @@ func NewTestCaseList(page *models.TestCasePage) (out *TestCaseList, err error) {
 	return out, nil
 }
 
-// Return a human-readable title for the test case
+// Title returns a non-empty test case name to be rendered in templates
+// (e.g. {{ .Title }}) which displays the ID if the name is missing.
 func (t *TestCase) Title() string {
 	if t.Name != "" {
 		return t.Name
