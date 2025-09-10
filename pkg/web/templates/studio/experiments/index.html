@@ -10,9 +10,18 @@
     </div>
   </div>
   {{ else }}
-  <alert class="alert alert-warning" role="alert">
-    No task selected. Please select a task to view its experiments.
-  </alert>
+  <div class="row my-3">
+    <div class="col-12">
+      <div class="alert alert-warning alert-outline" role="alert">
+        <div class="alert-icon">
+          <i class="far fa-fw fa-bell"></i>
+        </div>
+        <div class="alert-message">
+          No task selected. Please select a task to view its experiments.
+        </div>
+      </div>
+    </div>
+  </div>
   <div hx-get="/v1/agents/{{ .AgentID }}/tasks" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body">
     <div class="d-flex justify-content-center">
       <div class="spinner-border text-primary" role="status">
