@@ -2,6 +2,7 @@ package server
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -105,6 +106,11 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 	// Set output type if not provided
 	if in.OutputType == enum.MimeTypeUnknown {
 		in.OutputType = task.OutputType
+	}
+
+	// Generate a name if not provided
+	if in.Name == "" {
+		in.Name = fmt.Sprintf("Test Case %d", len(task.TestCaseIDs)+1)
 	}
 
 	// Validate the test case input
