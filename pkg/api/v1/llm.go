@@ -1,13 +1,11 @@
 package api
 
 import (
-	"html/template"
 	"net/url"
 	"strings"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/markdown"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -87,20 +85,6 @@ func NewLLMList(page *models.LLMPage) (out *LLMList, err error) {
 	}
 
 	return out, nil
-}
-
-// Return the rich text version of the description
-func (m *LLM) HTMLDescription() template.HTML {
-	if m.Description == "" {
-		return ""
-	}
-
-	// Attempt to render the markdown to HTML
-	if html, err := markdown.RenderHTMLWithDefaults(m.Description); err == nil {
-		return html
-	}
-
-	return ""
 }
 
 // Convert the API type to the database model

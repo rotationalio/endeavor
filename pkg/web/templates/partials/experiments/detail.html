@@ -133,7 +133,7 @@
               {{ end }}
               <span class="text-uppercase fs-6 text-muted">{{ $prompt.Role }}</span>
             </div>
-            <p class="mb-0 fs-4">{{ $prompt.Template }}</p>
+            <pre class="fs-5" style="font-family:'Poppins', sans-serif">{{ $prompt.Template }}</pre>
           </div>
           {{ end }}
         </ul>
@@ -161,7 +161,7 @@
         </div>
         <div id="modelParams" class="mt-4">
           <h4 class="mb-3">Generation Parameters</h4>
-          <pre><code class="language-json fs-5">{{ .ModelParamsString }}</code></pre>
+          <pre><code class="language-json fs-5">{{ indentjson .ModelParams }}</code></pre>
         </div>
       </div>
     </div>

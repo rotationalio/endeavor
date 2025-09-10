@@ -1,7 +1,9 @@
 package web
 
 import (
+	"bytes"
 	"embed"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"io/fs"
@@ -13,6 +15,7 @@ import (
 	"github.com/gin-gonic/gin/render"
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/markdown"
 	"go.rtnl.ai/x/humanize"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
@@ -155,6 +158,8 @@ func (r *Render) FuncMap() template.FuncMap {
 			"statuscolor":      statuscolor,
 			"initials":         getinitials,
 			"moment":           humanize.Time,
+			"richtext":         markdown.RenderHTMLWithDefaults,
+			"indentjson":       indentJSON,
 			"datetime":         datetime,
 			"metricicon":       enum.Icon,
 			"dict":             templateDict,
@@ -205,6 +210,21 @@ func getinitials(name string) string {
 
 func datetime(t time.Time) string {
 	return t.Format("January 2, 2006 3:04 PM")
+}
+
+func indentJSON(input json.RawMessage) (s string, err error) {
+	var buf bytes.Buffer
+	if err = json.Indent(&buf, input, "", "  "); err != nil {
+		return "", err
+	}
+
+	// Better display for empty values
+	switch s = buf.String(); s {
+	case "null", "{}", "[]":
+		return "None", nil
+	}
+
+	return s, nil
 }
 
 // ===========================================================================
