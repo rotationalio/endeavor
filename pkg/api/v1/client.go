@@ -12,9 +12,9 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/google/go-querystring/query"
 	"go.rtnl.ai/endeavor/pkg/api/v1/credentials"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/query"
 )
 
 // New creates a new APIv1 client that implements the Client interface.

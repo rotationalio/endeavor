@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
+	"go.rtnl.ai/gimlet/secure"
 	"go.rtnl.ai/x/radish"
 )
 
@@ -35,6 +36,7 @@ type Config struct {
 	DocsName     string        `split_words:"true" default:"endeavor" desc:"the display name for the API docs server in the Swagger app"`
 	Auth         AuthConfig
 	CSRF         CSRFConfig
+	Secure       secure.Config
 	Inference    InferenceConfig
 	Radish       RadishConfig
 	cookieDomain string
