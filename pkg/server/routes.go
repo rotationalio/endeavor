@@ -35,6 +35,7 @@ func (s *Server) setupRoutes() (err error) {
 
 		// Return unavailable if the server is in maintenance mode
 		s.Maintenance(),
+
 		// CORS configuration allows the front-end to make cross-origin requests
 		cors.New(s.conf.CORS()),
 
