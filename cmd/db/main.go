@@ -47,6 +47,20 @@ func main() {
 			},
 			Before: connectDB,
 		},
+		{
+			Name:   "migrateSlugs",
+			Usage:  "migrate existing objects to ensure they have slugs and are valid",
+			Action: migrateSlugs,
+			Flags: []cli.Flag{
+				&cli.StringFlag{
+					Name:     "db",
+					Usage:    "the database DSN to connect to",
+					EnvVars:  []string{"ENDEAVOR_DATABASE_URL"},
+					Required: true,
+				},
+			},
+			Before: connectDB,
+		},
 	}
 
 	app.Run(os.Args)
@@ -286,5 +300,85 @@ func importObjects(c *cli.Context) (err error) {
 		fmt.Printf("Successfully imported %d objects\n", total)
 	}
 
+	return nil
+}
+
+func migrateSlugs(c *cli.Context) (err error) {
+	var tx txn.Txn
+	if tx, err = db.Begin(true); err != nil {
+		return cli.Exit(fmt.Errorf("error starting transaction: %v", err), 1)
+	}
+
+	// Get the list of agents
+	var agents *models.AgentPage
+	if agents, err = tx.ListAgents(c.Context, nil); err != nil {
+		return cli.Exit(fmt.Errorf("error listing agents: %v", err), 1)
+	}
+
+	var (
+		updatedAgents      int
+		updatedTasks       int
+		updatedExperiments int
+	)
+	for _, agent := range agents.Agents {
+		// Ensure the agent has a slug
+		if agent.Slug == "" {
+			agent.MakeSlug()
+
+			// Update the agent in the database
+			if err = tx.UpdateAgent(c.Context, agent); err != nil {
+				return cli.Exit(fmt.Errorf("error updating agent %s: %v", agent.ID, err), 1)
+			}
+			updatedAgents++
+		}
+
+		// Get the tasks for this agent
+		var tasks *models.TaskPage
+		if tasks, err = tx.ListTasks(c.Context, agent.ID, nil); err != nil {
+			return cli.Exit(fmt.Errorf("error listing tasks for agent %s: %v", agent.ID, err), 1)
+		}
+
+		for _, task := range tasks.Tasks {
+			// Set default output type
+			if task.OutputType == enum.MimeTypeUnknown {
+				task.OutputType = enum.MimeTypeTextPlain
+			}
+
+			// Ensure the task has a slug
+			if task.Slug == "" {
+				task.MakeSlug()
+			}
+
+			// Update the task in the database
+			if err = tx.UpdateTask(c.Context, task); err != nil {
+				return cli.Exit(fmt.Errorf("error updating task %s: %v", task.ID, err), 1)
+			}
+			updatedTasks++
+
+			// Ensure all experiments for this task have slugs
+			var experiments *models.ExperimentPage
+			if experiments, err = tx.ListExperiments(c.Context, task.ID, nil); err != nil {
+				return cli.Exit(fmt.Errorf("error listing experiments for task %s: %v", task.ID, err), 1)
+			}
+
+			for _, experiment := range experiments.Experiments {
+				if experiment.Slug == "" {
+					experiment.MakeSlug()
+
+					// Update the experiment in the database
+					if err = tx.UpdateExperiment(c.Context, experiment); err != nil {
+						return cli.Exit(fmt.Errorf("error updating experiment %s: %v", experiment.ID, err), 1)
+					}
+					updatedExperiments++
+				}
+			}
+		}
+	}
+
+	if err = tx.Commit(); err != nil {
+		return cli.Exit(fmt.Errorf("error committing transaction: %v", err), 1)
+	}
+
+	fmt.Printf("Updated %d agents, %d tasks, and %d experiments\n", updatedAgents, updatedTasks, updatedExperiments)
 	return nil
 }
