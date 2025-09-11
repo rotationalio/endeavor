@@ -59,6 +59,7 @@ func (s *Server) SetSessionTask(c *gin.Context, taskID ulid.ULID) {
 			return
 		}
 
+		session.Task = task.Name
 		session.TaskSlug = task.Slug
 		scene.SetSession(c, session)
 	}
@@ -85,6 +86,7 @@ func (s *Server) SetSessionExperiment(c *gin.Context, experimentID ulid.ULID) {
 			return
 		}
 
+		session.Experiment = experiment.Name
 		session.ExperimentSlug = experiment.Slug
 		scene.SetSession(c, session)
 	}
