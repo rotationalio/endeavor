@@ -117,8 +117,8 @@ github.com/xrash/smetrics v0.0.0-20250705151800-55b8f293f342 h1:FnBeRrxr7OU4VvAz
 github.com/xrash/smetrics v0.0.0-20250705151800-55b8f293f342/go.mod h1:Ohn+xnUBiLI6FVj/9LpzZWtj1/D6lUovWYBkxHVV3aM=
 go.etcd.io/bbolt v1.4.3 h1:dEadXpI6G79deX5prL3QRNP6JB8UxVkqo4UPnHaNXJo=
 go.etcd.io/bbolt v1.4.3/go.mod h1:tKQlpPaYCVFctUIgFKFnAlvbmB3tpy1vkTnDWohtc0E=
-go.rtnl.ai/gimlet v1.3.0 h1:hTmX/Eg3L9Lfd8mo/pp9D/j4KmCwHZKrdbdS0WK89ek=
-go.rtnl.ai/gimlet v1.3.0/go.mod h1:/sPMCOcMa2g7DUH+P0Qm7L5TQlllChGSByzCKk4P0rM=
+go.rtnl.ai/gimlet v1.3.1 h1:44ZD9P8glsrd7d7NYZ7aTlRKVnZvIbq9gBW/TJYs68g=
+go.rtnl.ai/gimlet v1.3.1/go.mod h1:/sPMCOcMa2g7DUH+P0Qm7L5TQlllChGSByzCKk4P0rM=
 go.rtnl.ai/ulid v1.2.0 h1:EwIst7WZVdCmbtbDmIrRB15q03Qe9hmHHbxNej0V/wI=
 go.rtnl.ai/ulid v1.2.0/go.mod h1:F95yPYwEEZdz5sM4GC6buziff6xD+7XVcGZ/8n37Cn0=
 go.rtnl.ai/x v1.8.0 h1:9hutk9ErShC7Nkdi74yGfncWjL7q3/XCNWDE4C236ww=

@@ -13,7 +13,7 @@ require (
 	github.com/sym01/htmlsanitizer v1.1.0
 	github.com/urfave/cli/v2 v2.27.7
 	go.etcd.io/bbolt v1.4.3
-	go.rtnl.ai/gimlet v1.3.0
+	go.rtnl.ai/gimlet v1.3.1
 	go.rtnl.ai/ulid v1.2.0
 	go.rtnl.ai/x v1.8.0
 	golang.org/x/net v0.44.0
