@@ -22,6 +22,8 @@ paths:
                   type: string
                 description:
                   type: string
+                slug:
+                  type: string
               required:
                 - name
                 - description
@@ -123,8 +125,13 @@ paths:
                   type: string
                 id:
                   type: string
+                slug:
+                  type: string
               required:
+                - name
+                - description
                 - id
+                - slug
       responses:
         '200':
           description: OK
@@ -238,10 +245,13 @@ paths:
                   type: array
                   items:
                     $ref: '#/components/schemas/Metric'
+                output_type:
+                  type: string
               required:
                 - name
                 - description
                 - metrics
+                - output_type
       responses:
         '201':
           description: Created
@@ -297,8 +307,16 @@ paths:
                   type: string
                 id:
                   type: string
+                slug:
+                  type: string
+                output_type:
+                  type: string
               required:
+                - name
+                - description
                 - id
+                - slug
+                - output_type
       responses:
         '200':
           description: OK
@@ -404,17 +422,21 @@ paths:
                   type: string
                 llm_id:
                   type: string
-                prompt_template_id:
-                  type: string
                 model_params:
-                  type: string
+                  type: object
                 status:
                   type: string
+                slug:
+                  type: string
+                prompts:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Prompt'
               required:
                 - name
                 - llm_id
-                - prompt_template_id
                 - status
+                - prompts
       responses:
         '201':
           description: Created
@@ -480,12 +502,23 @@ paths:
                   type: string
                 llm_id:
                   type: string
-                prompt_template_id:
-                  type: string
                 status:
                   type: string
                 model_params:
+                  type: object
+                slug:
                   type: string
+                prompts:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Prompt'
+              required:
+                - id
+                - name
+                - llm_id
+                - status
+                - slug
+                - prompts
       responses:
         '200':
           description: OK
@@ -611,93 +644,6 @@ paths:
           description: Internal Server Error
       servers:
         - url: 'http://localhost:8000'
-  '/v1/tasks/{taskID}/prompts':
-    get:
-      summary: List Prompt Templates
-      description: List prompt templates for a task
-      operationId: get-v1-tasks-taskID-prompts
-      parameters:
-        - name: page_size
-          in: query
-          description: page size for pagination
-          schema:
-            type: integer
-        - name: next_page_token
-          in: query
-          description: next page token for pagination
-          schema:
-            type: string
-        - name: taskID
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  page:
-                    $ref: '#/components/schemas/PageInfo'
-                  prompt_templates:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/PromptTemplate'
-        '400':
-          description: Bad Request
-        '404':
-          description: Not Found
-        '422':
-          description: Unprocessable Entity (WebDAV)
-        '500':
-          description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
-    post:
-      summary: Create prompt template
-      description: Create a new prompt template for a task
-      operationId: post-v1-tasks-taskID-prompts
-      parameters:
-        - name: taskID
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                name:
-                  type: string
-                messages:
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/MessageTemplate'
-              required:
-                - name
-                - messages
-      responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PromptTemplate'
-        '400':
-          description: Bad Request
-        '404':
-          description: Not Found
-        '422':
-          description: Unprocessable Entity (WebDAV)
-        '500':
-          description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
   '/v1/tasks/{taskID}/testcases':
     get:
       summary: List Test Cases
@@ -764,6 +710,8 @@ paths:
                 expected_output:
                   type: string
                 output_type:
+                  type: string
+                name:
                   type: string
               required:
                 - input_context
@@ -835,8 +783,14 @@ paths:
                   type: string
                 output_type:
                   type: string
+                name:
+                  type: string
               required:
+                - id
                 - input_context
+                - expected_output
+                - output_type
+                - name
       responses:
         '200':
           description: OK
@@ -950,6 +904,11 @@ paths:
                   type: integer
                 requests_per_minute:
                   type: integer
+              required:
+                - id
+                - name
+                - description
+                - slug
       responses:
         '200':
           description: OK
@@ -973,92 +932,6 @@ paths:
       operationId: delete-v1-llms-llmID
       parameters:
         - name: llmID
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '204':
-          description: No Content
-        '404':
-          description: Not Found
-        '500':
-          description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
-  '/v1/prompts/{promptID}':
-    get:
-      summary: Get Prompt Template
-      description: Get a prompt template by its ID
-      operationId: get-v1-prompts-promptID
-      parameters:
-        - name: promptID
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PromptTemplate'
-        '400':
-          description: Bad Request
-        '404':
-          description: Not Found
-        '500':
-          description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
-    put:
-      summary: Update Prompt Template
-      description: Update a prompt template by its ID
-      operationId: put-v1-prompts-promptID
-      parameters:
-        - name: promptID
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id:
-                  type: string
-                name:
-                  type: string
-                messages:
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/MessageTemplate'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PromptTemplate'
-        '400':
-          description: Bad Request
-        '404':
-          description: Not Found
-        '422':
-          description: Unprocessable Entity (WebDAV)
-        '500':
-          description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
-    delete:
-      summary: Delete Prompt Template
-      description: Delete a prompt template by its ID
-      operationId: delete-v1-prompts-promptID
-      parameters:
-        - name: promptID
           in: path
           required: true
           schema:
@@ -1208,6 +1081,13 @@ paths:
                   type: string
                 type:
                   type: string
+                id:
+                  type: string
+              required:
+                - name
+                - description
+                - type
+                - id
       responses:
         '200':
           description: OK
@@ -1332,6 +1212,8 @@ components:
         modified:
           type: string
           format: date
+        slug:
+          type: string
       required:
         - name
         - description
@@ -1368,9 +1250,12 @@ components:
           type: string
           format: date-time
           readOnly: true
+        output_type:
+          type: string
       required:
         - name
         - description
+        - output_type
     TestCase:
       type: object
       title: TestCase
@@ -1433,8 +1318,10 @@ components:
           type: string
         llm_id:
           type: string
-        prompt_template_id:
-          type: string
+        prompts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Prompt'
         model_params:
           type: object
         num_active:
@@ -1457,10 +1344,29 @@ components:
           type: string
           format: date-time
           readOnly: true
+        slug:
+          type: string
       required:
         - name
         - llm_id
-        - prompt_template_id
+        - prompts
+    Prompt:
+      type: object
+      title: Prompt
+      description: A prompt is a string template for an LLM prompt. Prompt templates can be rendered into the actual prompts given a test case.
+      properties:
+        index:
+          type: integer
+        role:
+          type: string
+        template:
+          type: string
+        renderer:
+          type: string
+      required:
+        - role
+        - template
+        - renderer
     LLM:
       type: object
       title: LLM
@@ -1509,35 +1415,6 @@ components:
           format: date-time
       required:
         - slug
-    PromptTemplate:
-      type: object
-      title: PromptTemplate
-      description: A prompt template is a string template for an LLM prompt. Prompt templates can be rendered into the actual prompts given a test case.
-      properties:
-        id:
-          type: string
-        name:
-          type: string
-        messages:
-          type: array
-          items:
-            $ref: '#/components/schemas/MessageTemplate'
-      required:
-        - name
-    MessageTemplate:
-      type: object
-      title: MessageTemplate
-      description: A message template represents a single templated message in a conversation-style LLM prompt. This makes it possible to use different templates for the system prompt and the user prompt.
-      properties:
-        content:
-          type: string
-        type:
-          type: string
-        role:
-          type: string
-      required:
-        - content
-        - type
     Generation:
       type: object
       title: Generation
