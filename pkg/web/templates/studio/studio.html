@@ -6,6 +6,7 @@
     {{ template "topnav" . }}
     <main class="content">
       <div id="content-block" class="container-fluid p-0">
+        {{ template "breadcrumbs" . }}
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center">
             <h3><span class="text-primary">{{ if .Session.Agent }}{{ .Session.Agent }}{{ else }}Agent{{ end }}</span> Studio</h3>

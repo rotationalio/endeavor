@@ -1,0 +1,37 @@
+{{ define "breadcrumbs" }}
+<!-- Display breadcrumbs on the task, experiment, and generation detail pages. -->
+{{ $showBreadcrumbs := or (and (eq .Page "tasks") .ID) (and (eq .Page "experiments") .ID) (eq .Page "generations") }}
+{{ if $showBreadcrumbs }}
+<div>
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/agents/{{ .Session.AgentSlug }}">{{ .Session.Agent }}</a></li>
+      {{ if $showBreadcrumbs }}
+      <li class="breadcrumb-item{{ if and (eq .Page "tasks") .ID }} active{{ end }}">
+        {{ if and (eq .Page "tasks") .ID }}
+          {{ .Session.Task }}
+        {{ else }}
+          <a href="/tasks/{{ .Session.TaskSlug }}">{{ .Session.Task }}</a>
+        {{ end }}
+      </li>
+      {{ end }}
+      
+      {{ if or (and (eq .Page "experiments") .ID) (eq .Page "generations") }}
+      <li class="breadcrumb-item{{ if and (eq .Page "experiments") .ID }} active{{ end }}">
+        {{ if and (eq .Page "experiments") .ID }}
+          {{ .Session.Experiment }}
+        {{ else }}
+          <a href="/experiments/{{ .Session.ExperimentSlug }}">{{ .Session.Experiment }}</a>
+        {{ end }}
+      </li>
+      {{ end }}
+      
+      {{ if eq .Page "generations" }}
+      <!-- Get the generation ID from the URL. -->
+      <li class="breadcrumb-item active">{{ .ID }}</li>
+      {{ end }}
+    </ol>
+  </nav>
+</div>
+{{ end }}
+{{ end }}
