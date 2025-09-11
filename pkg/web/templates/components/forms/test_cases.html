@@ -1,10 +1,13 @@
 {{ define "testCasesForm" }}
 <div class="row g-0 align-items-stretch">
   <div class="col-md-6 pe-4">
-    <p class="mb-2 fw-semibold">Upload test cases via JSON file</p>
+    <div class="mb-2 d-flex align-items-center gap-1">
+      <p class="mb-0 fw-semibold">Upload Test Case</p>
+      <i class="fas fa-circle-info" data-bs-toggle="tooltip" data-bs-placement="top" title="Each file should contain a single test case (not a batch, a nested dictionary, or a multi-row spreadsheet). Accepted formats: .json, .txt, .csv"></i>
+    </div>
     <div class="input-group">
       <!-- TODO: Enable file upload functionality -->
-      <input disabled type="file" class="form-control" id="file-input" accept=".json">
+      <input disabled type="file" class="form-control" id="file-input" accept=".json,.txt,.csv" placeholder="Upload a file with a single test case">
       <label class="input-group-text" for="file-input">Upload</label>
     </div>
   </div>
@@ -22,9 +25,12 @@
         <input type="text" id="name" name="name" class="form-control input-box" placeholder="Test Case 1">
       </div>
       <div class="mb-4">
-        <label for="input_context" class="form-label fw-semibold input-label">
-          Input Context <span class="text-danger">*</span>
-        </label>
+        <div class="mb-2 d-flex align-items-center gap-1">
+          <label for="input_context" class="mb-0 form-label fw-semibold input-label">
+            Input Context
+          </label>         
+          <i class="fas fa-circle-info" data-bs-toggle="tooltip" data-bs-placement="top" title="Enter a single test case you expect the agent to handle."></i>
+        </div>
         <textarea id="input_context" name="input_context" class="form-control input-box" rows="6" required
           placeholder="If I need surgery, do I have to use all my vacation time before taking leave?"></textarea>
       </div>
