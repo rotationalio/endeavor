@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"time"
 
 	bolt "go.etcd.io/bbolt"
 	dberr "go.rtnl.ai/endeavor/pkg/errors"
@@ -66,9 +65,7 @@ func (t *Transaction) ListLLMs(ctx context.Context, page *models.ULIDCursor) (ou
 }
 
 func (t *Transaction) CreateLLM(ctx context.Context, model *models.LLM) error {
-	model.ID = ulid.Make()
-	model.Created = time.Now()
-	model.Modified = model.Created
+	model.Create()
 	return createLLM(t.tx, model)
 }
 
@@ -76,9 +73,15 @@ func (t *Transaction) GetLLM(ctx context.Context, id ulid.ULID) (*models.LLM, er
 	return getLLM(t.tx, id)
 }
 
-func (t *Transaction) UpdateLLM(ctx context.Context, model *models.LLM) error {
-	model.Modified = time.Now()
-	return updateLLM(t.tx, model)
+func (t *Transaction) UpdateLLM(ctx context.Context, in *models.LLM) (err error) {
+	// Ensure that the LLM exists before updating
+	var llm *models.LLM
+	if llm, err = t.GetLLM(ctx, in.ID); err != nil {
+		return err
+	}
+
+	in.Update(llm.BaseModel)
+	return updateLLM(t.tx, in)
 }
 
 func (t *Transaction) DeleteLLM(ctx context.Context, id ulid.ULID) error {
@@ -111,9 +114,7 @@ func (t *Transaction) ListDocuments(ctx context.Context) (out []*models.Document
 }
 
 func (t *Transaction) CreateDocument(ctx context.Context, in *models.Document) (err error) {
-	in.ID = ulid.Make()
-	in.Created = time.Now()
-	in.Modified = in.Created
+	in.Create()
 
 	// Marshal the document into bytes
 	var data []byte
@@ -153,7 +154,12 @@ func (t *Transaction) GetDocument(ctx context.Context, id ulid.ULID) (out *model
 }
 
 func (t *Transaction) UpdateDocument(ctx context.Context, in *models.Document) (err error) {
-	in.Modified = time.Now()
+	// Ensure that the document exists before updating
+	var doc *models.Document
+	if doc, err = t.GetDocument(ctx, in.ID); err != nil {
+		return err
+	}
+	in.Update(doc.BaseModel)
 
 	// Marshal the document into bytes
 	var data []byte
@@ -201,9 +207,7 @@ func (t *Transaction) ListAgents(ctx context.Context, page *models.ULIDCursor) (
 }
 
 func (t *Transaction) CreateAgent(ctx context.Context, in *models.Agent) (err error) {
-	in.ID = ulid.Make()
-	in.Created = time.Now()
-	in.Modified = in.Created
+	in.Create()
 
 	// Ensure there is a slug
 	if in.Slug == "" {
@@ -232,8 +236,6 @@ func (t *Transaction) GetAgentID(ctx context.Context, slug string) (id ulid.ULID
 }
 
 func (t *Transaction) UpdateAgent(ctx context.Context, in *models.Agent) (err error) {
-	in.Modified = time.Now()
-
 	// Ensure the agent exists before updating
 	var agent *models.Agent
 	if agent, err = t.GetAgent(ctx, in.ID); err != nil {
@@ -265,7 +267,7 @@ func (t *Transaction) UpdateAgent(ctx context.Context, in *models.Agent) (err er
 		return err
 	}
 
-	in.Created = agent.Created
+	in.Update(agent.BaseModel)
 	return updateAgent(t.tx, in)
 }
 
@@ -306,9 +308,7 @@ func (t *Transaction) ListWorkflows(ctx context.Context, page *models.ULIDCursor
 }
 
 func (t *Transaction) CreateWorkflow(ctx context.Context, in *models.Workflow) (err error) {
-	in.ID = ulid.Make()
-	in.Created = time.Now()
-	in.Modified = in.Created
+	in.Create()
 	return createWorkflow(t.tx, in)
 }
 
@@ -317,7 +317,13 @@ func (t *Transaction) GetWorkflow(ctx context.Context, id ulid.ULID) (out *model
 }
 
 func (t *Transaction) UpdateWorkflow(ctx context.Context, in *models.Workflow) (err error) {
-	in.Modified = time.Now()
+	// Ensure that the workflow exists before updating
+	var workflow *models.Workflow
+	if workflow, err = t.GetWorkflow(ctx, in.ID); err != nil {
+		return err
+	}
+
+	in.Update(workflow.BaseModel)
 	return updateWorkflow(t.tx, in)
 }
 
@@ -339,9 +345,7 @@ func (t *Transaction) ListTasks(ctx context.Context, id ulid.ULID, cursor *model
 }
 
 func (t *Transaction) CreateTask(ctx context.Context, in *models.Task) (err error) {
-	in.ID = ulid.Make()
-	in.Created = time.Now()
-	in.Modified = in.Created
+	in.Create()
 
 	// Ensure there is a slug
 	if in.Slug == "" {
@@ -407,8 +411,6 @@ func (t *Transaction) GetTaskID(ctx context.Context, slug string) (id ulid.ULID,
 }
 
 func (t *Transaction) UpdateTask(ctx context.Context, in *models.Task) (err error) {
-	in.Modified = time.Now()
-
 	// Ensure that the task exists before updating
 	var task *models.Task
 	if task, err = t.GetTask(ctx, in.ID); err != nil {
@@ -441,6 +443,7 @@ func (t *Transaction) UpdateTask(ctx context.Context, in *models.Task) (err erro
 		return err
 	}
 
+	in.Update(task.BaseModel)
 	return updateTask(t.tx, in)
 }
 
@@ -498,9 +501,7 @@ func (t *Transaction) DeleteTask(ctx context.Context, id ulid.ULID) (err error) 
 //============================================================================
 
 func (t *Transaction) CreateMetric(ctx context.Context, in *models.Metric) (err error) {
-	in.ID = ulid.Make()
-	in.Created = time.Now()
-	in.Modified = in.Created
+	in.Create()
 	return createMetric(t.tx, in)
 }
 
@@ -513,7 +514,13 @@ func (t *Transaction) ListMetrics(ctx context.Context, id ulid.ULID, cursor *mod
 }
 
 func (t *Transaction) UpdateMetric(ctx context.Context, in *models.Metric) (err error) {
-	in.Modified = time.Now()
+	// Ensure that the metric exists before updating
+	var metric *models.Metric
+	if metric, err = t.GetMetric(ctx, in.ID); err != nil {
+		return err
+	}
+
+	in.Update(metric.BaseModel)
 	return updateMetric(t.tx, in)
 }
 
@@ -547,9 +554,7 @@ func (t *Transaction) DeleteMetric(ctx context.Context, id ulid.ULID) (err error
 //============================================================================
 
 func (t *Transaction) CreateTestCase(ctx context.Context, in *models.TestCase) (err error) {
-	in.ID = ulid.Make()
-	in.Created = time.Now()
-	in.Modified = in.Created
+	in.Create()
 
 	if err = createTestCase(t.tx, in); err != nil {
 		return err
@@ -574,7 +579,12 @@ func (t *Transaction) ListTestCases(ctx context.Context, id ulid.ULID, cursor *m
 }
 
 func (t *Transaction) UpdateTestCase(ctx context.Context, in *models.TestCase) (err error) {
-	in.Modified = time.Now()
+	var testCase *models.TestCase
+	if testCase, err = t.GetTestCase(ctx, in.ID); err != nil {
+		return err
+	}
+
+	in.Update(testCase.BaseModel)
 	return updateTestCase(t.tx, in)
 }
 
@@ -608,9 +618,7 @@ func (t *Transaction) DeleteTestCase(ctx context.Context, id ulid.ULID) (err err
 //============================================================================
 
 func (t *Transaction) CreateExperiment(ctx context.Context, in *models.Experiment) (err error) {
-	in.ID = ulid.Make()
-	in.Created = time.Now()
-	in.Modified = in.Created
+	in.Create()
 
 	// Ensure there is a slug
 	if in.Slug == "" {
@@ -665,8 +673,6 @@ func (t *Transaction) ListExperiments(ctx context.Context, id ulid.ULID, page *m
 }
 
 func (t *Transaction) UpdateExperiment(ctx context.Context, in *models.Experiment) (err error) {
-	in.Modified = time.Now()
-
 	// Ensure that the experiment exists before updating
 	var experiment *models.Experiment
 	if experiment, err = t.GetExperiment(ctx, in.ID); err != nil {
@@ -702,6 +708,7 @@ func (t *Transaction) UpdateExperiment(ctx context.Context, in *models.Experimen
 		return err
 	}
 
+	in.Update(experiment.BaseModel)
 	return updateExperiment(t.tx, in)
 }
 
@@ -749,9 +756,7 @@ func (t *Transaction) DeleteExperiment(ctx context.Context, id ulid.ULID) (err e
 //============================================================================
 
 func (t *Transaction) CreateRun(ctx context.Context, in *models.Run) (err error) {
-	in.ID = ulid.Make()
-	in.Created = time.Now()
-	in.Modified = in.Created
+	in.Create()
 	return createRun(t.tx, in)
 }
 
@@ -764,7 +769,12 @@ func (t *Transaction) ListRuns(ctx context.Context, id ulid.ULID, page *models.U
 }
 
 func (t *Transaction) UpdateRun(ctx context.Context, in *models.Run) (err error) {
-	in.Modified = time.Now()
+	var run *models.Run
+	if run, err = t.GetRun(ctx, in.ID); err != nil {
+		return err
+	}
+
+	in.Update(run.BaseModel)
 	return updateRun(t.tx, in)
 }
 
@@ -805,9 +815,7 @@ func (t *Transaction) DeleteRun(ctx context.Context, id ulid.ULID) (err error) {
 //============================================================================
 
 func (t *Transaction) CreateGeneration(ctx context.Context, in *models.Generation) (err error) {
-	in.ID = ulid.Make()
-	in.Created = time.Now()
-	in.Modified = in.Created
+	in.Create()
 	return createGeneration(t.tx, in)
 }
 
@@ -816,7 +824,12 @@ func (t *Transaction) GetGeneration(ctx context.Context, id ulid.ULID) (out *mod
 }
 
 func (t *Transaction) UpdateGeneration(ctx context.Context, in *models.Generation) (err error) {
-	in.Modified = time.Now()
+	var generation *models.Generation
+	if generation, err = t.GetGeneration(ctx, in.ID); err != nil {
+		return err
+	}
+
+	in.Update(generation.BaseModel)
 	return updateGeneration(t.tx, in)
 }
 
