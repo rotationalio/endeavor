@@ -625,9 +625,6 @@
                         "$ref": "#/components/schemas/Experiment"
                       }
                     }
-                  },
-                  "__errors__": {
-                    "#/components/schemas/PromptTemplate": "No foreign doc with id components found"
                   }
                 }
               }
@@ -710,10 +707,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Experiment",
-                  "__errors__": {
-                    "#/components/schemas/PromptTemplate": "No foreign doc with id components found"
-                  }
+                  "$ref": "#/components/schemas/Experiment"
                 }
               }
             }
@@ -762,10 +756,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Experiment",
-                  "__errors__": {
-                    "#/components/schemas/PromptTemplate": "No foreign doc with id components found"
-                  }
+                  "$ref": "#/components/schemas/Experiment"
                 }
               }
             }
@@ -2100,7 +2091,7 @@
           "prompts": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PromptTemplate"
+              "$ref": "#/components/schemas/Prompt"
             }
           },
           "model_params": {

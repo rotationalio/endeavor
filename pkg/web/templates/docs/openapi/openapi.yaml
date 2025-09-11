@@ -392,8 +392,6 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Experiment'
-                __errors__:
-                  '#/components/schemas/PromptTemplate': No foreign doc with id components found
         '400':
           description: Bad Request
         '404':
@@ -446,8 +444,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Experiment'
-                __errors__:
-                  '#/components/schemas/PromptTemplate': No foreign doc with id components found
         '400':
           description: Bad Request
         '404':
@@ -478,8 +474,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Experiment'
-                __errors__:
-                  '#/components/schemas/PromptTemplate': No foreign doc with id components found
         '404':
           description: Not Found
         '500':
@@ -1327,7 +1321,7 @@ components:
         prompts:
           type: array
           items:
-            $ref: '#/components/schemas/PromptTemplate'
+            $ref: '#/components/schemas/Prompt'
         model_params:
           type: object
         num_active:
