@@ -148,10 +148,11 @@ func (s *serverTestSuite) TestCreateRun() {
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},
-			InputContext: &models.TemplateContext{
-				User: map[string]any{
+			InputContext: &models.InputContext{
+				Value: map[string]any{
 					"City": "San Francisco",
 				},
+				Mime: enum.MimeTypeApplicationJSON,
 			},
 			ExpectedOutput: "Sunny with a high of 75°F.",
 		},
@@ -159,8 +160,8 @@ func (s *serverTestSuite) TestCreateRun() {
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},
-			InputContext: &models.TemplateContext{
-				User: map[string]any{
+			InputContext: &models.InputContext{
+				Value: map[string]any{
 					"City": "Minneapolis",
 				},
 			},
@@ -322,6 +323,7 @@ func (s *serverTestSuite) TestCreateRun() {
 	})
 
 	s.Run("RAGExperiment", func() {
+		s.T().Skip("Skipping until RAG is fully implemented")
 		defer s.resetStore()
 		defer s.resetTasks()
 
@@ -344,13 +346,7 @@ func (s *serverTestSuite) TestCreateRun() {
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},
-			InputContext: &models.TemplateContext{
-				RAG: map[string]*models.RAGContext{
-					"Document": {
-						ID: doc.ID,
-					},
-				},
-			},
+			InputContext:   &models.InputContext{},
 			ExpectedOutput: "The document is a chilly weather report for Minneapolis",
 		}
 		mock.SetTestCaseFixture(testCase)

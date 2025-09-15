@@ -55,10 +55,11 @@ func (s *boltTestSuite) TestCreateTask() {
 
 		task.SetTestCases([]*models.TestCase{
 			{
-				InputContext: &models.TemplateContext{
-					User: map[string]any{
+				InputContext: &models.InputContext{
+					Value: map[string]any{
 						"document": "Sample document content",
 					},
+					Mime: enum.MimeTypeApplicationJSON,
 				},
 			},
 		})
@@ -104,10 +105,11 @@ func (s *boltTestSuite) TestGetTask() {
 
 	task.SetTestCases([]*models.TestCase{
 		{
-			InputContext: &models.TemplateContext{
-				User: map[string]any{
+			InputContext: &models.InputContext{
+				Value: map[string]any{
 					"document": "Sample document content",
 				},
+				Mime: enum.MimeTypeApplicationJSON,
 			},
 		},
 	})

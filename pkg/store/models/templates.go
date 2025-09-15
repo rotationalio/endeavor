@@ -48,26 +48,18 @@ func (m *Prompt) Render(context map[string]any) (message *ChatMessage, err error
 type Prompts []*Prompt
 
 // Render the prompts using the provided data into OpenAI chat messages format.
-func (p Prompts) Render(context *TemplateContext) (messages MessagePrompt, err error) {
+func (p Prompts) Render(context *InputContext) (messages MessagePrompt, err error) {
+	var values map[string]any
+	if values, err = context.Context(); err != nil {
+		return nil, err
+	}
+
 	messages = make(MessagePrompt, 0, len(p))
 	for _, msg := range p {
+		// TODO: Return validation errors
 		var rendered *ChatMessage
-
-		// TODO: Render RAG context if available
-		switch msg.Role {
-		case enum.RoleTypeSystem:
-			if rendered, err = msg.Render(context.System); err != nil {
-				return nil, err
-			}
-		case enum.RoleTypeUser:
-			if rendered, err = msg.Render(context.User); err != nil {
-				return nil, err
-			}
-		default:
-			// No context is provided for assistant or other roles
-			if rendered, err = msg.Render(map[string]any{}); err != nil {
-				return nil, err
-			}
+		if rendered, err = msg.Render(values); err != nil {
+			return nil, err
 		}
 		messages = append(messages, rendered)
 	}
@@ -76,11 +68,34 @@ func (p Prompts) Render(context *TemplateContext) (messages MessagePrompt, err e
 
 const DefaultContextKey = "context"
 
-// TemplateContext represents values that can be used to render prompt templates.
-type TemplateContext struct {
-	System map[string]any         `json:"system,omitempty"` // System context for the prompt
-	User   map[string]any         `json:"user"`             // User context for the prompt
-	RAG    map[string]*RAGContext `json:"rag,omitempty"`    // RAG context for the prompt
+// InputContext contains a typed context value to be rendered into prompts.
+type InputContext struct {
+	Value any           `json:"value"` // The context values to be filled into the prompt
+	Mime  enum.MimeType `json:"mime"`  // The MIME type of the context value (e.g. text/plain, application/json)
+}
+
+// Return the context as a map[string]any for rendering into templates.
+func (c *InputContext) Context() (context map[string]any, err error) {
+	switch c.Mime {
+	case enum.MimeTypeTextPlain:
+		context = map[string]any{
+			DefaultContextKey: c.Value,
+		}
+	case enum.MimeTypeApplicationJSON:
+		switch v := c.Value.(type) {
+		case map[string]any:
+			context = v
+		case string:
+			if err = json.Unmarshal([]byte(v), &context); err != nil {
+				return nil, err
+			}
+		default:
+			return nil, errors.New("invalid JSON context format")
+		}
+	default:
+		return nil, errors.New("unsupported context MIME type")
+	}
+	return context, nil
 }
 
 type RAGContext struct {
@@ -98,44 +113,31 @@ func (r *RAGContext) Value() any {
 
 // Parse the input context from a string, which can be JSON objects, a map of key-value
 // pairs, or even template code.
-func ParseTemplateContext(s string) (context *TemplateContext) {
-	context = &TemplateContext{}
+func ParseTemplateContext(s string) (context *InputContext) {
+	context = &InputContext{}
 
 	// Try to parse as a map[string]any
-	if err := json.Unmarshal([]byte(s), &context.User); err == nil {
+	if err := json.Unmarshal([]byte(s), &context.Value); err == nil {
+		context.Mime = enum.MimeTypeApplicationJSON
 		return context
 	}
 
 	// Otherwise, treat this as a single context value
-	context.User = map[string]any{
-		DefaultContextKey: s,
-	}
+	context.Value = s
+	context.Mime = enum.MimeTypeTextPlain
 	return context
 }
 
 // Marshal the TemplateContext as a human-readable string.
-func (c *TemplateContext) String() (_ string, err error) {
+func (c *InputContext) String() (_ string, err error) {
 	var data []byte
-	if len(c.User) == 1 {
-		if value, ok := c.User[DefaultContextKey]; ok {
-			// Attempt to marshal the value as JSON
-			if data, err = json.MarshalIndent(value, "", "  "); err == nil {
-				return string(data), nil
-			}
 
-			// Otherwise, assume this value is a non-JSON string
-			var str string
-			if str, ok = value.(string); ok {
-				return str, nil
-			}
-
-			return "", errors.ErrContextNotRenderable
+	// TODO: Handle other MIME types
+	switch c.Mime {
+	case enum.MimeTypeApplicationJSON:
+		if data, err = json.MarshalIndent(c.Value, "", "  "); err != nil {
+			return "", err
 		}
-	}
-
-	// Otherwise, marshal the context to JSON
-	if data, err = json.MarshalIndent(c.User, "", "  "); err != nil {
-		return "", err
 	}
 
 	return string(data), nil
