@@ -18,6 +18,9 @@ services:
       QD_AUTH_ISSUER: "http://localhost:8888"
       QD_AUTH_LOGIN_URL: "http://localhost:8000/login"
       QD_AUTH_LOGIN_REDIRECT: "http://localhost:8000/"
+      QD_AUTH_ACCESS_TOKEN_TTL: "24h"
+      QD_AUTH_REFRESH_TOKEN_TTL: "48h"
+      QD_AUTH_TOKEN_OVERLAP: "-12h"
     volumes:
     - quarterdeckData:/data
 
