@@ -15,6 +15,7 @@ type Task struct {
 	Name           string        `json:"name"`           // Name of the task
 	Slug           string        `json:"slug"`           // Slug for reference in URLs
 	Description    string        `json:"description"`    // Brief description of the task
+	InputType      enum.MimeType `json:"input_type"`     // The type of input expected for the task (e.g. text/plain)
 	OutputType     enum.MimeType `json:"output_type"`    // The type of output expected from the task (e.g. text/plain)
 	ExperimentIDs  []ulid.ULID   `json:"experiment_ids"` // List of experiment IDs associated with this task
 	MetricIDs      []ulid.ULID   `json:"metric_ids"`     // List of metric IDs associated with this task
@@ -78,29 +79,6 @@ func (e *Task) NumExperiments() int {
 		return len(e.experiments)
 	}
 	return e.numExperiments
-}
-
-// A TestCase consists of a set of inputs filled into a prompt template and the
-// expected output.
-type TestCase struct {
-	BaseModel
-	TaskID         ulid.ULID     `json:"task_id"`                   // The ID of the task this test case belongs to
-	Name           string        `json:"name"`                      // Name of the test case
-	InputContext   *InputContext `json:"input_context"`             // Input context to be filled into the prompt
-	ExpectedOutput string        `json:"expected_output,omitempty"` // Expected output from the prompt in string format
-	OutputType     enum.MimeType `json:"output_type,omitempty"`     // The type of output (e.g. text, json, etc.)
-	task           *Task         // The task this test case belongs to
-}
-
-func (t *TestCase) SetTask(task *Task) {
-	t.TaskID = task.ID
-}
-
-func (t *TestCase) Task() (*Task, error) {
-	if t.TaskID.IsZero() {
-		return nil, errors.ErrMissingAssociation
-	}
-	return t.task, nil
 }
 
 // A single evaluation criterion to assess the output of a task.

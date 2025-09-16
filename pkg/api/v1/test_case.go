@@ -5,6 +5,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/values"
 	"go.rtnl.ai/ulid"
 )
 
@@ -86,7 +87,7 @@ func (t *TestCase) Model() (model *models.TestCase, err error) {
 			Modified: t.Modified,
 		},
 		Name:           t.Name,
-		InputContext:   models.ParseTemplateContext(t.InputContext),
+		InputContext:   values.ParseContext(t.InputContext),
 		ExpectedOutput: t.ExpectedOutput,
 	}
 

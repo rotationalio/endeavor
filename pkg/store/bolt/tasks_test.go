@@ -6,6 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/values"
 	"go.rtnl.ai/ulid"
 )
 
@@ -55,11 +56,8 @@ func (s *boltTestSuite) TestCreateTask() {
 
 		task.SetTestCases([]*models.TestCase{
 			{
-				InputContext: &models.InputContext{
-					Value: map[string]any{
-						"document": "Sample document content",
-					},
-					Mime: enum.MimeTypeApplicationJSON,
+				InputContext: values.Context{
+					"document": "Sample document content",
 				},
 			},
 		})
@@ -105,11 +103,8 @@ func (s *boltTestSuite) TestGetTask() {
 
 	task.SetTestCases([]*models.TestCase{
 		{
-			InputContext: &models.InputContext{
-				Value: map[string]any{
-					"document": "Sample document content",
-				},
-				Mime: enum.MimeTypeApplicationJSON,
+			InputContext: values.Context{
+				"document": "Sample document content",
 			},
 		},
 	})
