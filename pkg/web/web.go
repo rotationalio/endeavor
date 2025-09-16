@@ -155,14 +155,14 @@ func (r *Render) FuncMap() template.FuncMap {
 			"titlecase":        titlecase,
 			"lowercase":        lowercase,
 			"uppercase":        uppercase,
-			"statuscolor":      statuscolor,
 			"initials":         getinitials,
+			"truncate":         truncate,
 			"moment":           humanize.Time,
 			"richtext":         markdown.RenderHTMLWithDefaults,
 			"indentjson":       indentJSON,
 			"datetime":         datetime,
-			"metricicon":       enum.Icon,
 			"dict":             templateDict,
+			"metricicon":       enum.Icon,
 			"taskstatus":       enum.BadgeColor,
 			"taskicon":         enum.TaskTypeIcon,
 			"experimentstatus": enum.ExperimentBadgeColor,
@@ -208,6 +208,13 @@ func getinitials(name string) string {
 	return strings.ToUpper(initials)
 }
 
+func truncate(s string, n int) string {
+	if len(s) > n {
+		return s[:n] + "..."
+	}
+	return s
+}
+
 func datetime(t time.Time) string {
 	return t.Format("January 2, 2006 3:04 PM")
 }
@@ -228,91 +235,8 @@ func indentJSON(input json.RawMessage) (s string, err error) {
 }
 
 // ===========================================================================
-// Status Helpers
+// Template Helpers
 // ===========================================================================
-
-type EvaluationStatus uint8
-
-const (
-	EvaluationStatusUnknown EvaluationStatus = iota
-	EvaluationStatusDraft
-	EvaluationStatusReady
-	EvaluationStatusRunning
-	EvaluationStatusAwaiting
-	EvaluationStatusPartial
-	EvaluationStatusCompleted
-	EvaluationStatusArchived
-)
-
-var evaluationStatusStrings = map[string]EvaluationStatus{
-	"unknown":             EvaluationStatusUnknown,
-	"draft":               EvaluationStatusDraft,
-	"ready":               EvaluationStatusReady,
-	"running":             EvaluationStatusRunning,
-	"awaiting evaluation": EvaluationStatusAwaiting,
-	"partially evaluated": EvaluationStatusPartial,
-	"completed":           EvaluationStatusCompleted,
-	"archived":            EvaluationStatusArchived,
-}
-
-func ParseEvaluationStatus(s any) (EvaluationStatus, error) {
-	switch v := s.(type) {
-	case string:
-		s = strings.ToLower(v)
-		if s == "" {
-			return EvaluationStatusUnknown, nil
-		}
-
-		if e, ok := evaluationStatusStrings[v]; ok {
-			return e, nil
-		}
-		return EvaluationStatusUnknown, fmt.Errorf("invalid status format: %q", s)
-
-	case uint8:
-		return EvaluationStatus(v), nil
-	case EvaluationStatus:
-		return v, nil
-	default:
-		return EvaluationStatusUnknown, fmt.Errorf("cannot parse %T to EvaluationStatus", s)
-	}
-}
-
-type BadgeColor string
-
-const (
-	BadgeColorDraft     BadgeColor = "secondary"
-	BadgeColorReady     BadgeColor = "warning"
-	BadgeColorRunning   BadgeColor = "primary"
-	BadgeColorAwaiting  BadgeColor = "danger"
-	BadgeColorPartial   BadgeColor = "info"
-	BadgeColorCompleted BadgeColor = "success"
-	BadgeColorArchived  BadgeColor = "dark-subtle"
-	BadgeColorUnknown   BadgeColor = "secondary"
-)
-
-var badgeColorStrings = map[EvaluationStatus]BadgeColor{
-	EvaluationStatusDraft:     BadgeColorDraft,
-	EvaluationStatusReady:     BadgeColorReady,
-	EvaluationStatusRunning:   BadgeColorRunning,
-	EvaluationStatusAwaiting:  BadgeColorAwaiting,
-	EvaluationStatusPartial:   BadgeColorPartial,
-	EvaluationStatusCompleted: BadgeColorCompleted,
-	EvaluationStatusArchived:  BadgeColorArchived,
-	EvaluationStatusUnknown:   BadgeColorUnknown,
-}
-
-func statuscolor(text string) (BadgeColor, error) {
-	var status EvaluationStatus
-	var err error
-	if status, err = ParseEvaluationStatus(text); err != nil {
-		return BadgeColorUnknown, err
-	}
-
-	if color, ok := badgeColorStrings[status]; ok {
-		return color, nil
-	}
-	return BadgeColorUnknown, nil
-}
 
 func templateDict(values ...interface{}) map[string]interface{} {
 	if len(values)%2 != 0 {
