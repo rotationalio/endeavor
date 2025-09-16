@@ -164,40 +164,6 @@ func (s *Server) createExperimentRun(ctx context.Context, tx txn.Txn, experiment
 	return nil
 }
 
-// This function does the retrieval part of generation and resolves any references to
-// external documents in test cases by replacing the input values with the document
-// content.
-func (s *Server) resolveReferences(ctx context.Context, testCase *models.TestCase) (err error) {
-	// Retrieve documents in a read-only transaction
-	var tx txn.Txn
-	if tx, err = s.store.Begin(false); err != nil {
-		return err
-	}
-	defer tx.Rollback()
-
-	documents := make(map[ulid.ULID]*models.Document, 0)
-	for _, context := range testCase.InputContext.RAG {
-		// Retrieve referenced documents
-		var (
-			doc *models.Document
-			ok  bool
-		)
-		if doc, ok = documents[context.ID]; !ok {
-			if doc, err = tx.GetDocument(ctx, context.ID); err != nil {
-				if errors.Is(err, errors.ErrNotFound) {
-					return ErrNotFound
-				}
-				return err
-			}
-			documents[doc.ID] = doc
-		}
-
-		// Replace test case content with the document content
-		context.SetValue(doc.Content)
-	}
-	return nil
-}
-
 // This function queues inference tasks for each test case.
 func (s *Server) runInference(runID ulid.ULID, experiment *models.Experiment, testCases []*models.TestCase) (err error) {
 	var llm *models.LLM
@@ -276,11 +242,6 @@ func (s *Server) runInference(runID ulid.ULID, experiment *models.Experiment, te
 
 // Construct the context to prepare for inference.
 func (s *Server) constructContext(ctx context.Context, gen *models.Generation, template models.Prompts, testCase *models.TestCase) (err error) {
-	// Resolve any references in the test case inputs
-	if err = s.resolveReferences(ctx, testCase); err != nil {
-		return err
-	}
-
 	// Render the prompt template with the test case inputs
 	if gen.RenderedPrompt, err = template.Render(testCase.InputContext); err != nil {
 		return err
