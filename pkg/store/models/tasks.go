@@ -53,7 +53,7 @@ func (t *Task) SetMetrics(metrics []*Metric) {
 }
 
 func (t *Task) Metrics() ([]*Metric, error) {
-	if len(t.MetricIDs) == 0 {
+	if t.metrics == nil {
 		return nil, errors.ErrMissingAssociation
 	}
 	return t.metrics, nil
