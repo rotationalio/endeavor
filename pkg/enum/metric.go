@@ -99,10 +99,13 @@ type MetricIcon string
 
 const (
 	MetricIconUnknown          MetricIcon = "far fa-fw fa-question-circle"
-	MetricIconBoolean          MetricIcon = "far fa-fw fa-thumbs-up"
+	MetricIconBoolean          MetricIcon = "far fa-fw fa-lightbulb"
 	MetricIconThreePointLikert MetricIcon = "fas fa-fw fa-balance-scale"
-	MetricIconFivePointLikert  MetricIcon = "fas fa-fw fa-sliders-h"
+	MetricIconFivePointLikert  MetricIcon = "fas fa-fw fa-star-half-alt"
+	MetricIconCategorical      MetricIcon = "fas fa-fw fa-tags"
 	MetricIconNumeric          MetricIcon = "fas fa-fw fa-hashtag"
+	MetricIconComputed         MetricIcon = "fas fa-fw fa-calculator"
+	MetricIconRanking          MetricIcon = "fas fa-fw fa-list-ol"
 )
 
 var metricIconStrings = map[MetricType]MetricIcon{
@@ -110,7 +113,10 @@ var metricIconStrings = map[MetricType]MetricIcon{
 	MetricTypeBoolean:          MetricIconBoolean,
 	MetricTypeThreePointLikert: MetricIconThreePointLikert,
 	MetricTypeFivePointLikert:  MetricIconFivePointLikert,
+	MetricTypeCategorical:      MetricIconCategorical,
 	MetricTypeNumeric:          MetricIconNumeric,
+	MetricTypeComputed:         MetricIconComputed,
+	MetricTypeRanking:          MetricIconRanking,
 }
 
 func Icon(t string) (MetricIcon, error) {
