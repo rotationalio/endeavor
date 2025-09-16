@@ -16,20 +16,35 @@
             <tr>
               <th scope="col">Name</th>
               <th scope="col">Input Context</th>
-              <th scope="col">Created</th>
+              <th scope="col">Last Updated</th>
               <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
             {{ range .TestCases }}
             <tr>
-              <td>{{ .Title }}</td>
-              <td>{{ .InputContext }}</td>
-              <td>{{ datetime .Created }}</td>
+              <td>{{ truncate .Title 50 }}</td>
+              <!-- TODO: Give users option to view full input context -->
+              <td>{{ truncate .InputContext 100 }}</td>
+              <td>{{ moment .Modified }}</td>
               <td>
-                <button class="btn btn-danger" hx-get="/v1/testcases/{{ .ID }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
-                  Delete
-                </button>
+                <div class="card-actions">
+                  <div class="dropdown position-relative">
+                    <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                      <i class="fas fa-fw fa-ellipsis-h"></i>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-end">
+                      <button class="dropdown-item" hx-get="/v1/testcases/{{ .ID }}?modal=edit" data-bs-toggle="modal" data-bs-target="#editModal" hx-target="#editModalContent">
+                        <i class="align-middle far fa-fw fa-edit"></i>
+                        <span class="align-middle">Edit</span>
+                      </button>
+                      <button class="dropdown-item" hx-get="/v1/testcases/{{ .ID }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
+                        <i class="align-middle far fa-fw fa-trash-alt"></i>
+                        <span class="align-middle">Delete</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </td>
             </tr>
             {{ end }}

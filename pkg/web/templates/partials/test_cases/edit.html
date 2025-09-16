@@ -1,0 +1,23 @@
+{{ with .TestCaseDetail }}
+<div class="modal-header">
+  <h3 class="modal-title">Edit Test Case</h3>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+  <form id="editTestCaseForm" hx-put="/v1/testcases/{{ .ID }}" hx-ext="form-json" data-bs-backdrop="static">
+    <input type="hidden" name="id" value="{{ .ID }}">
+    <input type="hidden" name="output_type" value="{{ .OutputType }}">
+    <div class="mb-4">
+      <label for="name" class="form-label fw-semibold">Name</label>
+      <input type="text" class="form-control" id="name" name="name" value="{{ .Name }}">
+    </div>
+    <div class="mb-4">
+      <label for="input_context" class="form-label fw-semibold">Input Context<span class="text-danger ms-1">*</span></label>
+      <textarea class="form-control" id="input_context" name="input_context" rows="6" required>{{ .InputContext }}</textarea>
+    </div>
+    <div class="d-flex justify-content-end">
+      <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form>
+</div>
+{{ end }}
