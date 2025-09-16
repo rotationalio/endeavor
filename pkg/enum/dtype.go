@@ -17,31 +17,39 @@ const (
 	DataTypeString
 	DataTypeDate
 	DataTypeDocument
+
+	// The terminator is used to determine the last value of the enum. It should be
+	// the last value in the list and is automatically incremented when enums are
+	// added above it.
+	// NOTE: you should not reorder the enums, just append them to the list above
+	// to add new values.
+	dataTypeTerminator
 )
 
-var DataTypeStrings = map[string]DataType{
-	"unknown":  DataTypeUnknown,
-	"boolean":  DataTypeBoolean,
-	"uint":     DataTypeUInt,
-	"int":      DataTypeInt,
-	"float":    DataTypeFloat,
-	"string":   DataTypeString,
-	"date":     DataTypeDate,
-	"document": DataTypeDocument,
+var dataTypeNames = [8]string{
+	"unknown", "boolean", "uint", "int", "float", "string", "date", "document",
 }
 
 func ParseDataType(s any) (DataType, error) {
 	switch v := s.(type) {
 	case string:
-		s = strings.ToLower(v)
+		s = strings.TrimSpace(strings.ToLower(v))
 		if s == "" {
 			return DataTypeUnknown, nil
 		}
 
-		if dt, ok := DataTypeStrings[v]; ok {
-			return dt, nil
+		for i, name := range dataTypeNames {
+			if name == s {
+				return DataType(i), nil
+			}
 		}
+
 		return DataTypeUnknown, fmt.Errorf("invalid data type: %q", s)
+	case float64:
+		if v < 0 || v > float64(^uint8(0)) || v != float64(uint8(v)) {
+			return DataTypeUnknown, fmt.Errorf("cannot parse %v to DataType", v)
+		}
+		return DataType(uint8(v)), nil
 	case uint8:
 		return DataType(v), nil
 	case DataType:
@@ -52,24 +60,14 @@ func ParseDataType(s any) (DataType, error) {
 }
 
 func (d DataType) String() string {
-	switch d {
-	case DataTypeBoolean:
-		return "boolean"
-	case DataTypeUInt:
-		return "uint"
-	case DataTypeInt:
-		return "int"
-	case DataTypeFloat:
-		return "float"
-	case DataTypeString:
-		return "string"
-	case DataTypeDate:
-		return "date"
-	case DataTypeDocument:
-		return "document"
-	default:
-		return "unknown"
+	if d >= dataTypeTerminator {
+		return dataTypeNames[0]
 	}
+	return dataTypeNames[d]
+}
+
+func (d DataType) Value() uint8 {
+	return uint8(d)
 }
 
 //============================================================================
@@ -81,12 +79,12 @@ func (d DataType) MarshalJSON() ([]byte, error) {
 }
 
 func (d *DataType) UnmarshalJSON(data []byte) (err error) {
-	var s string
-	if err = json.Unmarshal(data, &s); err != nil {
+	var v any
+	if err = json.Unmarshal(data, &v); err != nil {
 		return err
 	}
 
-	if *d, err = ParseDataType(s); err != nil {
+	if *d, err = ParseDataType(v); err != nil {
 		return err
 	}
 	return nil

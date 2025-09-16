@@ -3,7 +3,6 @@ package bolt
 import (
 	"context"
 	"encoding/json"
-	"errors"
 
 	bolt "go.etcd.io/bbolt"
 	dberr "go.rtnl.ai/endeavor/pkg/errors"
@@ -868,28 +867,4 @@ func (t *Transaction) DeleteGeneration(ctx context.Context, id ulid.ULID) (err e
 
 func (t *Transaction) ListGenerations(ctx context.Context, experimentID ulid.ULID, cursor *models.ULIDCursor) (out *models.GenerationPage, err error) {
 	return listGenerations(t.tx, experimentID, ulid.ULID{}, cursor)
-}
-
-//============================================================================
-// Task template methods
-//============================================================================
-
-func (t *Transaction) CreateTaskTemplate(ctx context.Context, template *models.TaskTemplate) (err error) {
-	return errors.ErrUnsupported
-}
-
-func (t *Transaction) GetTaskTemplate(ctx context.Context, id ulid.ULID) (out *models.TaskTemplate, err error) {
-	return nil, errors.ErrUnsupported
-}
-
-func (t *Transaction) ListTaskTemplates(ctx context.Context, page *models.ULIDCursor) (out *models.TaskTemplatePage, err error) {
-	return nil, errors.ErrUnsupported
-}
-
-func (t *Transaction) UpdateTaskTemplate(ctx context.Context, template *models.TaskTemplate) (err error) {
-	return errors.ErrUnsupported
-}
-
-func (t *Transaction) DeleteTaskTemplate(ctx context.Context, id ulid.ULID) (err error) {
-	return errors.ErrUnsupported
 }

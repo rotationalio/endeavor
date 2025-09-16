@@ -85,11 +85,6 @@ type GenerationPage struct {
 	Generations []*Generation
 }
 
-type TaskTemplatePage struct {
-	Page
-	TaskTemplates []*TaskTemplate
-}
-
 // ULIDCursor embeds a pagination cursor in order to access ULIDs instead of strings
 // for pagination.
 // TODO: Create a cursor interface to avoid duplicating the indices.

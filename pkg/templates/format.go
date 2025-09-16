@@ -15,7 +15,7 @@ type Formatter interface {
 
 func New(format enum.TemplateFormat) (Formatter, error) {
 	switch format {
-	case enum.TemplateFormatFString:
+	case enum.TemplateFormatSprintf:
 		return NewFString(), nil
 	case enum.TemplateFormatJinja:
 		return NewJinja(), nil

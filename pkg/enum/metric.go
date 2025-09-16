@@ -13,31 +13,44 @@ const (
 	MetricTypeBoolean
 	MetricTypeThreePointLikert
 	MetricTypeFivePointLikert
+	MetricTypeCategorical
 	MetricTypeNumeric
-	MetricTypeFreeText
+	MetricTypeComputed
+	MetricTypeRanking
+
+	// The terminator is used to determine the last value of the enum. It should be
+	// the last value in the list and is automatically incremented when enums are
+	// added above it.
+	// NOTE: you should not reorder the enums, just append them to the list above
+	// to add new values.
+	metricTypeTerminator
 )
 
-var MetricTypeStrings = map[string]MetricType{
-	"unknown":        MetricTypeUnknown,
-	"boolean":        MetricTypeBoolean,
-	"3-point-likert": MetricTypeThreePointLikert,
-	"5-point-likert": MetricTypeFivePointLikert,
-	"numeric":        MetricTypeNumeric,
-	"free-text":      MetricTypeFreeText,
+var metricTypeNames = [8]string{
+	"unknown", "boolean", "3-point-likert", "5-point-likert",
+	"categorical", "numeric", "computed", "ranking",
 }
 
 func ParseMetricType(s any) (MetricType, error) {
 	switch v := s.(type) {
 	case string:
-		s = strings.ToLower(v)
+		s = strings.TrimSpace(strings.ToLower(v))
 		if s == "" {
 			return MetricTypeUnknown, nil
 		}
 
-		if mt, ok := MetricTypeStrings[v]; ok {
-			return mt, nil
+		for i, name := range metricTypeNames {
+			if name == s {
+				return MetricType(i), nil
+			}
 		}
+
 		return MetricTypeUnknown, fmt.Errorf("invalid metric type: %q", s)
+	case float64:
+		if v < 0 || v > float64(^uint8(0)) || v != float64(uint8(v)) {
+			return MetricTypeUnknown, fmt.Errorf("cannot parse %v to MetricType", v)
+		}
+		return MetricType(uint8(v)), nil
 	case uint8:
 		return MetricType(v), nil
 	case MetricType:
@@ -48,20 +61,14 @@ func ParseMetricType(s any) (MetricType, error) {
 }
 
 func (m MetricType) String() string {
-	switch m {
-	case MetricTypeBoolean:
-		return "boolean"
-	case MetricTypeThreePointLikert:
-		return "3-point-likert"
-	case MetricTypeFivePointLikert:
-		return "5-point-likert"
-	case MetricTypeNumeric:
-		return "numeric"
-	case MetricTypeFreeText:
-		return "free-text"
-	default:
-		return "unknown"
+	if m >= metricTypeTerminator {
+		return metricTypeNames[0]
 	}
+	return metricTypeNames[m]
+}
+
+func (m MetricType) Value() uint8 {
+	return uint8(m)
 }
 
 //============================================================================
@@ -73,12 +80,12 @@ func (m MetricType) MarshalJSON() ([]byte, error) {
 }
 
 func (m *MetricType) UnmarshalJSON(data []byte) (err error) {
-	var s string
-	if err = json.Unmarshal(data, &s); err != nil {
+	var v any
+	if err = json.Unmarshal(data, &v); err != nil {
 		return err
 	}
 
-	if *m, err = ParseMetricType(s); err != nil {
+	if *m, err = ParseMetricType(v); err != nil {
 		return err
 	}
 	return nil
@@ -96,7 +103,6 @@ const (
 	MetricIconThreePointLikert MetricIcon = "fas fa-fw fa-balance-scale"
 	MetricIconFivePointLikert  MetricIcon = "fas fa-fw fa-sliders-h"
 	MetricIconNumeric          MetricIcon = "fas fa-fw fa-hashtag"
-	MetricIconFreeText         MetricIcon = "fas fa-fw fa-file-alt"
 )
 
 var metricIconStrings = map[MetricType]MetricIcon{
@@ -105,7 +111,6 @@ var metricIconStrings = map[MetricType]MetricIcon{
 	MetricTypeThreePointLikert: MetricIconThreePointLikert,
 	MetricTypeFivePointLikert:  MetricIconFivePointLikert,
 	MetricTypeNumeric:          MetricIconNumeric,
-	MetricTypeFreeText:         MetricIconFreeText,
 }
 
 func Icon(t string) (MetricIcon, error) {

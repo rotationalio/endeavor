@@ -5,6 +5,8 @@ type ReviewStatus uint8
 const (
 	ReviewStatusUnknown ReviewStatus = iota
 	ReviewStatusInvited
-	ReviewStatusPending
+	ReviewStatusStarted
+	ReviewStatusInProgress
 	ReviewStatusCompleted
+	ReviewStatusArchived
 )

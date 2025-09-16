@@ -14,29 +14,38 @@ const (
 	ExperimentStatusReady
 	ExperimentStatusActive
 	ExperimentStatusArchived
+
+	// The terminator is used to determine the last value of the enum. It should be
+	// the last value in the list and is automatically incremented when enums are
+	// added above it.
+	// NOTE: you should not reorder the enums, just append them to the list above
+	// to add new values.
+	experimentStatusTerminator
 )
 
-var experimentStatusStrings = map[string]ExperimentStatus{
-	"unknown":  ExperimentStatusUnknown,
-	"draft":    ExperimentStatusDraft,
-	"ready":    ExperimentStatusReady,
-	"active":   ExperimentStatusActive,
-	"archived": ExperimentStatusArchived,
-}
+var experimentStatusNames = [5]string{"unknown", "draft", "ready", "active", "archived"}
 
 // ParseExperimentStatus converts a string or numeric value to an ExperimentStatus.
 func ParseExperimentStatus(s any) (ExperimentStatus, error) {
 	switch v := s.(type) {
 	case string:
-		s = strings.ToLower(v)
+		s = strings.TrimSpace(strings.ToLower(v))
 		if s == "" {
 			return ExperimentStatusUnknown, nil
 		}
 
-		if es, ok := experimentStatusStrings[v]; ok {
-			return es, nil
+		for i, name := range experimentStatusNames {
+			if name == s {
+				return ExperimentStatus(i), nil
+			}
 		}
+
 		return ExperimentStatusUnknown, fmt.Errorf("invalid experiment status: %q", s)
+	case float64:
+		if v < 0 || v > float64(^uint8(0)) || v != float64(uint8(v)) {
+			return ExperimentStatusUnknown, fmt.Errorf("cannot parse %v to ExperimentStatus", v)
+		}
+		return ExperimentStatus(uint8(v)), nil
 	case uint8:
 		return ExperimentStatus(v), nil
 	case ExperimentStatus:
@@ -48,18 +57,10 @@ func ParseExperimentStatus(s any) (ExperimentStatus, error) {
 
 // String returns the string representation of the ExperimentStatus.
 func (s ExperimentStatus) String() string {
-	switch s {
-	case ExperimentStatusDraft:
-		return "draft"
-	case ExperimentStatusReady:
-		return "ready"
-	case ExperimentStatusActive:
-		return "active"
-	case ExperimentStatusArchived:
-		return "archived"
-	default:
-		return "unknown"
+	if s >= experimentStatusTerminator {
+		return experimentStatusNames[0]
 	}
+	return experimentStatusNames[s]
 }
 
 //============================================================================
@@ -71,15 +72,19 @@ func (e ExperimentStatus) MarshalJSON() ([]byte, error) {
 }
 
 func (e *ExperimentStatus) UnmarshalJSON(data []byte) (err error) {
-	var s string
-	if err = json.Unmarshal(data, &s); err != nil {
+	var v any
+	if err = json.Unmarshal(data, &v); err != nil {
 		return err
 	}
 
-	if *e, err = ParseExperimentStatus(s); err != nil {
+	if *e, err = ParseExperimentStatus(v); err != nil {
 		return err
 	}
 	return nil
+}
+
+func (e ExperimentStatus) Value() uint8 {
+	return uint8(e)
 }
 
 //============================================================================
