@@ -3,7 +3,7 @@ package models
 import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/values"
+	"go.rtnl.ai/endeavor/pkg/prompts"
 	"go.rtnl.ai/ulid"
 )
 
@@ -11,13 +11,13 @@ import (
 // expected output.
 type TestCase struct {
 	BaseModel
-	TaskID         ulid.ULID      `json:"task_id"`                   // The ID of the task this test case belongs to
-	Name           string         `json:"name"`                      // Name of the test case
-	InputContext   values.Context `json:"input_context"`             // Input context to be filled into the prompt
-	Attachments    []*File        `json:"attachments,omitempty"`     // Attachments to be included with the test case
-	ExpectedOutput string         `json:"expected_output,omitempty"` // Expected output from the prompt in string format
-	OutputType     enum.MimeType  `json:"output_type,omitempty"`     // The type of output (e.g. text, json, etc.)
-	task           *Task          // The task this test case belongs to
+	TaskID         ulid.ULID       `json:"task_id"`                   // The ID of the task this test case belongs to
+	Name           string          `json:"name"`                      // Name of the test case
+	InputContext   prompts.Context `json:"input_context"`             // Input context to be filled into the prompt
+	Attachments    []*File         `json:"attachments,omitempty"`     // Attachments to be included with the test case
+	ExpectedOutput string          `json:"expected_output,omitempty"` // Expected output from the prompt in string format
+	OutputType     enum.MimeType   `json:"output_type,omitempty"`     // The type of output (e.g. text, json, etc.)
+	task           *Task           // The task this test case belongs to
 }
 
 func (t *TestCase) SetTask(task *Task) {

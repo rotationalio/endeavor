@@ -9,8 +9,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	ai "go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/pagination"
+	"go.rtnl.ai/endeavor/pkg/prompts"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/values"
 	"go.rtnl.ai/ulid"
 )
 
@@ -149,7 +149,7 @@ func (s *serverTestSuite) TestCreateRun() {
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},
-			InputContext: values.Context{
+			InputContext: prompts.Context{
 				"City": "San Francisco",
 			},
 			ExpectedOutput: "Sunny with a high of 75°F.",
@@ -158,7 +158,7 @@ func (s *serverTestSuite) TestCreateRun() {
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},
-			InputContext: values.Context{
+			InputContext: prompts.Context{
 				"City": "Minneapolis",
 			},
 			ExpectedOutput: "Snowy with a high of 30°F.",
@@ -342,7 +342,7 @@ func (s *serverTestSuite) TestCreateRun() {
 			BaseModel: models.BaseModel{
 				ID: ulid.Make(),
 			},
-			InputContext:   values.Context{},
+			InputContext:   prompts.Context{},
 			ExpectedOutput: "The document is a chilly weather report for Minneapolis",
 		}
 		mock.SetTestCaseFixture(testCase)

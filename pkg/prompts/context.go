@@ -1,4 +1,4 @@
-package values
+package prompts
 
 import "encoding/json"
 

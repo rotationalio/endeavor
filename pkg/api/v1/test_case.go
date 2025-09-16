@@ -4,8 +4,8 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/prompts"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/values"
 	"go.rtnl.ai/ulid"
 )
 
@@ -87,7 +87,7 @@ func (t *TestCase) Model() (model *models.TestCase, err error) {
 			Modified: t.Modified,
 		},
 		Name:           t.Name,
-		InputContext:   values.ParseContext(t.InputContext),
+		InputContext:   prompts.ParseContext(t.InputContext),
 		ExpectedOutput: t.ExpectedOutput,
 	}
 
