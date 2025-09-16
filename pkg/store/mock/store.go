@@ -24,7 +24,6 @@ type Store struct {
 	taskIDs       map[string]ulid.ULID
 	testCases     map[ulid.ULID]*models.TestCase
 	runs          map[ulid.ULID]*models.Run
-	taskTemplates map[ulid.ULID]*models.TaskTemplate
 }
 
 func Open(uri *dsn.DSN) (*Store, error) {
@@ -41,7 +40,6 @@ func Open(uri *dsn.DSN) (*Store, error) {
 		taskIDs:       make(map[string]ulid.ULID),
 		testCases:     make(map[ulid.ULID]*models.TestCase),
 		runs:          make(map[ulid.ULID]*models.Run),
-		taskTemplates: make(map[ulid.ULID]*models.TaskTemplate),
 	}
 	return store, nil
 }
@@ -67,7 +65,6 @@ func (s *Store) Reset() {
 	s.tasks = make(map[ulid.ULID]*models.Task)
 	s.testCases = make(map[ulid.ULID]*models.TestCase)
 	s.runs = make(map[ulid.ULID]*models.Run)
-	s.taskTemplates = make(map[ulid.ULID]*models.TaskTemplate)
 }
 
 //==========================================================
@@ -128,13 +125,6 @@ func (s *Store) SetRunFixture(run *models.Run) {
 		run.ID = ulid.Make()
 	}
 	s.runs[run.ID] = run
-}
-
-func (s *Store) SetTaskTemplateFixture(template *models.TaskTemplate) {
-	if template.ID.IsZero() {
-		template.ID = ulid.Make()
-	}
-	s.taskTemplates[template.ID] = template
 }
 
 //==========================================================
@@ -429,45 +419,4 @@ func (s *Store) UpdateTestCase(ctx context.Context, testCase *models.TestCase) e
 
 func (s *Store) DeleteTestCase(ctx context.Context, id ulid.ULID) error {
 	return nil
-}
-
-func (s *Store) CreateTaskTemplate(ctx context.Context, template *models.TaskTemplate) error {
-	if template.ID.IsZero() {
-		template.ID = ulid.Make()
-	}
-	s.taskTemplates[template.ID] = template
-	return nil
-}
-
-func (s *Store) GetTaskTemplate(ctx context.Context, id ulid.ULID) (*models.TaskTemplate, error) {
-	if template, exists := s.taskTemplates[id]; exists {
-		return template, nil
-	}
-	return nil, errors.ErrNotFound
-}
-
-func (s *Store) UpdateTaskTemplate(ctx context.Context, template *models.TaskTemplate) error {
-	if _, exists := s.taskTemplates[template.ID]; !exists {
-		return errors.ErrNotFound
-	}
-	s.taskTemplates[template.ID] = template
-	return nil
-}
-
-func (s *Store) DeleteTaskTemplate(ctx context.Context, id ulid.ULID) error {
-	if _, exists := s.taskTemplates[id]; !exists {
-		return errors.ErrNotFound
-	}
-	delete(s.taskTemplates, id)
-	return nil
-}
-
-func (s *Store) ListTaskTemplates(ctx context.Context, page *models.ULIDCursor) (*models.TaskTemplatePage, error) {
-	templates := make([]*models.TaskTemplate, 0, len(s.taskTemplates))
-	for _, template := range s.taskTemplates {
-		templates = append(templates, template)
-	}
-	return &models.TaskTemplatePage{
-		TaskTemplates: templates,
-	}, nil
 }

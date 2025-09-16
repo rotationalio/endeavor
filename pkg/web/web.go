@@ -164,7 +164,6 @@ func (r *Render) FuncMap() template.FuncMap {
 			"dict":             templateDict,
 			"metricicon":       enum.Icon,
 			"taskstatus":       enum.BadgeColor,
-			"taskicon":         enum.TaskTypeIcon,
 			"experimentstatus": enum.ExperimentBadgeColor,
 		}
 	}

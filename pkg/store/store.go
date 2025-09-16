@@ -44,7 +44,6 @@ type Store interface {
 	GenerationStore
 	MetricStore
 	TestCaseStore
-	TaskTemplateStore
 	Begin(writeable bool) (txn.Txn, error)
 }
 
@@ -235,21 +234,6 @@ type TestCaseStore interface {
 
 	// Delete a test case by its ID.
 	DeleteTestCase(ctx context.Context, id ulid.ULID) error
-}
-
-// TaskTemplateStore is an interface for storing and retrieving task templates.
-type TaskTemplateStore interface {
-	// Create a new task template in the store.
-	CreateTaskTemplate(ctx context.Context, template *models.TaskTemplate) error
-
-	// Get a task template by its ID.
-	GetTaskTemplate(ctx context.Context, id ulid.ULID) (*models.TaskTemplate, error)
-
-	// Update an existing task template in the store.
-	UpdateTaskTemplate(ctx context.Context, template *models.TaskTemplate) error
-
-	// List task templates for a task
-	ListTaskTemplates(ctx context.Context, page *models.ULIDCursor) (*models.TaskTemplatePage, error)
 }
 
 var (

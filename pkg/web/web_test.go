@@ -73,10 +73,6 @@ func TestMetricIcon(t *testing.T) {
 			expected: enum.MetricIconNumeric,
 		},
 		{
-			mt:       enum.MetricTypeFreeText.String(),
-			expected: enum.MetricIconFreeText,
-		},
-		{
 			mt:       "invalid",
 			expected: enum.MetricIconUnknown,
 			err:      fmt.Errorf("invalid metric type: %q", "invalid"),
@@ -202,62 +198,4 @@ func TestExperimentBadgeColor(t *testing.T) {
 	// Success color is returned for active status
 	// Danger color is returned for archived status
 	// Info color is returned for draft status
-}
-
-func TestTaskTypeIcon(t *testing.T) {
-	tests := []struct {
-		taskType string
-		expected enum.TaskIcon
-		err      error
-	}{
-		{
-			taskType: enum.TaskUnknown.String(),
-			expected: enum.TaskIconUnknown,
-		},
-		{
-			taskType: enum.TaskCustom.String(),
-			expected: enum.TaskIconCustom,
-		},
-		{
-			taskType: enum.TaskClassification.String(),
-			expected: enum.TaskIconClassification,
-		},
-		{
-			taskType: enum.TaskGeneration.String(),
-			expected: enum.TaskIconGeneration,
-		},
-		{
-			taskType: enum.TaskQuestionAnswering.String(),
-			expected: enum.TaskIconQuestionAnswering,
-		},
-		{
-			taskType: enum.TaskSummarization.String(),
-			expected: enum.TaskIconSummarization,
-		},
-		{
-			taskType: enum.TaskTranslation.String(),
-			expected: enum.TaskIconTranslation,
-		},
-		{
-			taskType: "invalid",
-			expected: enum.TaskIconUnknown,
-			err:      fmt.Errorf("invalid task type: %q", "invalid"),
-		},
-		{
-			taskType: "",
-			expected: enum.TaskIconUnknown,
-		},
-	}
-	for i, tc := range tests {
-		t.Run(fmt.Sprintf("Test Case %d", i), func(t *testing.T) {
-			icon, err := enum.TaskTypeIcon(tc.taskType)
-			if tc.err != nil {
-				require.Error(t, err)
-				require.Equal(t, tc.err.Error(), err.Error())
-			} else {
-				require.NoError(t, err)
-				require.Equal(t, tc.expected, icon)
-			}
-		})
-	}
 }
