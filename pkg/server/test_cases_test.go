@@ -6,6 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/prompts"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 	"golang.org/x/net/context"
@@ -22,11 +23,9 @@ func (s *serverTestSuite) TestListTestCases() {
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
 			},
-			InputContext: &models.TemplateContext{
-				User: map[string]any{
-					"input":    "Generate an example JSON object",
-					"num_keys": uint(1),
-				},
+			InputContext: prompts.Context{
+				"input":    "Generate an example JSON object",
+				"num_keys": uint(1),
 			},
 			ExpectedOutput: "expected output",
 			OutputType:     enum.MimeTypeTextPlain,
@@ -35,10 +34,8 @@ func (s *serverTestSuite) TestListTestCases() {
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBXV5WGMPM1HSP1RRVB0H"),
 			},
-			InputContext: &models.TemplateContext{
-				User: map[string]any{
-					"input": "Generate an example JSON object",
-				},
+			InputContext: prompts.Context{
+				"input": "Generate an example JSON object",
 			},
 			ExpectedOutput: "{\"key\": \"value\"}",
 			OutputType:     enum.MimeTypeApplicationJSON,
@@ -212,11 +209,9 @@ func (s *serverTestSuite) TestGetTestCase() {
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
 			},
-			InputContext: &models.TemplateContext{
-				User: map[string]any{
-					"input1": "value1",
-					"input2": "value2",
-				},
+			InputContext: prompts.Context{
+				"input1": "value1",
+				"input2": "value2",
 			},
 			ExpectedOutput: "expected output",
 			OutputType:     enum.MimeTypeTextPlain,
@@ -264,11 +259,9 @@ func (s *serverTestSuite) TestUpdateTestCase() {
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
 			},
-			InputContext: &models.TemplateContext{
-				User: map[string]any{
-					"input1": "value1",
-					"input2": "value2",
-				},
+			InputContext: prompts.Context{
+				"input1": "value1",
+				"input2": "value2",
 			},
 			ExpectedOutput: "expected output",
 			OutputType:     enum.MimeTypeTextPlain,
@@ -329,11 +322,9 @@ func (s *serverTestSuite) TestDeleteTestCase() {
 			BaseModel: models.BaseModel{
 				ID: ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
 			},
-			InputContext: &models.TemplateContext{
-				User: map[string]any{
-					"input1": "value1",
-					"input2": "value2",
-				},
+			InputContext: prompts.Context{
+				"input1": "value1",
+				"input2": "value2",
 			},
 			ExpectedOutput: "expected output",
 			OutputType:     enum.MimeTypeTextPlain,
