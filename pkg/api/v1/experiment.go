@@ -20,10 +20,10 @@ type Experiment struct {
 	LLMID        ulid.ULID             `json:"llm_id"`
 	Prompts      Prompts               `json:"prompts,omitempty"`
 	ModelParams  json.RawMessage       `json:"model_params,omitempty"`
-	NumActive    int                   `json:"num_active,omitempty"`
-	NumCompleted int                   `json:"num_completed,omitempty"`
-	NumFailed    int                   `json:"num_failed,omitempty"`
-	NumResults   int                   `json:"num_results,omitempty"`
+	NumActive    int64                 `json:"num_active,omitempty"`
+	NumCompleted int64                 `json:"num_completed,omitempty"`
+	NumFailed    int64                 `json:"num_failed,omitempty"`
+	NumResults   int64                 `json:"num_results,omitempty"`
 	Created      time.Time             `json:"created"`
 	Modified     time.Time             `json:"modified"`
 }

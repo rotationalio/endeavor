@@ -102,34 +102,3 @@ func (t *TestCase) Task() (*Task, error) {
 	}
 	return t.task, nil
 }
-
-// A single evaluation criterion to assess the output of a task.
-type Criterion struct {
-	Name        string          `json:"name"`        // Name of the evaluation criterion provided by the user
-	Description string          `json:"description"` // Brief description of the evaluation criterion
-	Type        enum.MetricType `json:"type"`        // How the metric is measured (e.g. boolean, likert)
-}
-
-// Metric defines a single metric for evaluating the output of a task.
-type Metric struct {
-	BaseModel
-	Criterion
-	TaskID ulid.ULID `json:"task_id"` // The ID of the task this metric belongs to
-	task   *Task     // The task this metric belongs to
-}
-
-func (m *Metric) SetTask(task *Task) {
-	m.task = task
-	if task != nil {
-		m.TaskID = task.ID
-	}
-}
-
-func (m *Metric) Task() (*Task, error) {
-	if m.task == nil {
-		return nil, errors.ErrMissingAssociation
-	}
-	return m.task, nil
-}
-
-type Criteria []*Criterion
