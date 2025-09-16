@@ -1,0 +1,36 @@
+package enum_test
+
+import (
+	"testing"
+
+	"go.rtnl.ai/endeavor/pkg/enum"
+)
+
+func TestResultType(t *testing.T) {
+	testCase := &TestCase{
+		Name: "ResultType",
+		Values: []TestEnum{
+			enum.ResultUnknown,
+			enum.ResultUnexecuted,
+			enum.ResultCancelled,
+			enum.ResultFailure,
+			enum.ResultSuccess,
+		},
+		Strings:  []string{"unknown", "unexecuted", "cancelled", "failure", "success"},
+		Unknowns: "unknown",
+		ICase:    true,
+		ISpace:   true,
+		New: func(v uint8) Serializable {
+			val := enum.ResultType(v)
+			return &val
+		},
+		Parse: func(v any) (TestEnum, error) {
+			return enum.ParseResultType(v)
+		},
+	}
+
+	t.Run("String", testCase.TestString)
+	t.Run("StringBounds", testCase.TestStringBounds)
+	t.Run("Parse", testCase.TestParse)
+	t.Run("JSON", testCase.TestJSON)
+}
