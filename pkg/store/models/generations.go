@@ -16,6 +16,7 @@ type Generation struct {
 	ExperimentID   ulid.ULID       `json:"experiment_id"`   // The ID of the experiment this generation belongs to
 	RunID          ulid.ULID       `json:"run_id"`          // The ID of the run this generation belongs to
 	TestCaseID     ulid.ULID       `json:"test_case_id"`    // The ID of the test case this generation belongs to
+	Name           string          `json:"name"`            // A human-readable name for the generation -- defaults to Test Case name
 	Status         enum.TaskStatus `json:"status"`          // The status of the generation (e.g. pending, running, completed, failed)
 	ModelParams    ModelParameters `json:"model_params"`    // Parameters passed to the model
 	RenderedPrompt MessagePrompt   `json:"rendered_prompt"` // The rendered prompt sent to the model
