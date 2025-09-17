@@ -1,0 +1,32 @@
+{{ with .TaskList }}
+{{ if .Tasks }}
+  <div class="row g-0">
+    <div class="col-12 list-group">
+      <div class="px-4 d-none d-md-block">
+        <div class="d-flex align-items-start align-items-center">
+          <div class="flex-grow-1">
+            <h4 class="my-4">Tasks</h4>
+          </div>
+        </div>
+      </div>
+        {{ range $index, $task := .Tasks }}
+        <button type="button" class="list-group-item list-group-item-action border-0" 
+                hx-get="/v1/tasks/{{ $task.ID }}/testcases" 
+                hx-trigger="click{{ if eq $index 0 }}, load{{ end }}" 
+                hx-target="#testCasesTable"
+                >
+          <span>{{ truncate $task.Name 100 }}</span>
+        </button>
+        {{ end }}
+    </div>
+  </div>
+  {{ else }}
+        <div class="px-4 py-3">
+          <div class="text-center text-muted">
+            <i class="fas fa-fw fa-tasks mb-2"></i>
+            <p class="mb-0">No tasks found</p>
+            <p>Create a task to get started with test cases</p>
+          </div>
+        </div>
+{{ end }}
+{{ end }}
