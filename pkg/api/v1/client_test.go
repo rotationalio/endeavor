@@ -593,26 +593,6 @@ func TestRuns(t *testing.T) {
 	})
 }
 
-func TestTaskTemplates(t *testing.T) {
-	t.Run("List", func(t *testing.T) {
-		fixture := &api.TaskTemplateList{}
-		err := loadFixture("testdata/task_template_list.json", fixture)
-		require.NoError(t, err, "could not load task template list fixture")
-
-		_, client := testServer(t, &testServerConfig{
-			expectedMethod: http.MethodGet,
-			expectedPath:   "/v1/tasktemplates",
-			fixture:        fixture,
-			statusCode:     http.StatusOK,
-		})
-
-		query := &api.TaskTemplateListQuery{}
-		rep, err := client.ListTaskTemplates(ctx, query)
-		require.NoError(t, err, "could not execute list task templates request")
-		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
-	})
-}
-
 type testServerConfig struct {
 	expectedMethod string
 	expectedPath   string

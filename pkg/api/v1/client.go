@@ -520,28 +520,6 @@ func (s *APIv1) ListGenerations(ctx context.Context, runID ulid.ULID, in *Genera
 }
 
 //===========================================================================
-// Task Template Methods
-//===========================================================================
-
-const taskTemplateEP = "/v1/tasktemplates"
-
-func (s *APIv1) ListTaskTemplates(ctx context.Context, in *TaskTemplateListQuery) (out *TaskTemplateList, err error) {
-	endpoint := taskTemplateEP
-	if err = s.List(ctx, endpoint, in, &out); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (s *APIv1) GetTaskTemplate(ctx context.Context, id ulid.ULID) (out *TaskTemplate, err error) {
-	endpoint, _ := url.JoinPath(taskTemplateEP, id.String())
-	if err = s.Detail(ctx, endpoint, &out); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-//===========================================================================
 // REST Resource Methods
 //===========================================================================
 

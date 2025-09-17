@@ -7,6 +7,7 @@ import (
 	"strings"
 )
 
+// TODO: Use Honu MIME Types
 type MimeType uint8
 
 const (

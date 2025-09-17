@@ -14,7 +14,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store"
-	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 )
 
@@ -108,28 +107,6 @@ func createModel(ctx context.Context, tx txn.Txn, data []byte) (err error) {
 	return nil
 }
 
-func createTaskTemplate(ctx context.Context, tx txn.Txn, data []byte) (err error) {
-	req := &api.TaskTemplate{}
-	if err = json.Unmarshal(data, req); err != nil {
-		return fmt.Errorf("error parsing task template: %v", err)
-	}
-
-	if err = req.Validate(true); err != nil {
-		return fmt.Errorf("invalid task template: %v", err)
-	}
-
-	var template *models.TaskTemplate
-	if template, err = req.Model(); err != nil {
-		return fmt.Errorf("error converting task template to model: %v", err)
-	}
-
-	if err = tx.CreateTaskTemplate(ctx, template); err != nil {
-		return fmt.Errorf("error creating task template: %v", err)
-	}
-
-	return nil
-}
-
 func createObject(ctx context.Context, tx txn.Txn, data []byte, path string) (t string, err error) {
 	var obj map[string]any
 	if err = json.Unmarshal(data, &obj); err != nil {
@@ -150,8 +127,6 @@ func createObject(ctx context.Context, tx txn.Txn, data []byte, path string) (t 
 		return "document", createDocument(ctx, tx, path)
 	case "model":
 		return "model", createModel(ctx, tx, data)
-	case "task_template":
-		return "task_template", createTaskTemplate(ctx, tx, data)
 	default:
 		return "", fmt.Errorf("unknown object type: %s", objType)
 	}

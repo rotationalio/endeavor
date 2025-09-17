@@ -18,32 +18,40 @@ const (
 	OutputTypeCSV
 	OutputTypeHTML
 	OutputTypeYAML
+
+	// The terminator is used to determine the last value of the enum. It should be
+	// the last value in the list and is automatically incremented when enums are
+	// added above it.
+	// NOTE: you should not reorder the enums, just append them to the list above
+	// to add new values.
+	outputTypeTerminator
 )
 
-var outputTypeStrings = map[string]OutputType{
-	"unknown":  OutputTypeUnknown,
-	"text":     OutputTypeText,
-	"markdown": OutputTypeMarkdown,
-	"json":     OutputTypeJSON,
-	"xml":      OutputTypeXML,
-	"csv":      OutputTypeCSV,
-	"html":     OutputTypeHTML,
-	"yaml":     OutputTypeYAML,
+var outputTypeNames = [8]string{
+	"unknown", "text", "markdown", "json", "xml", "csv", "html", "yaml",
 }
 
 // ParseOutputType parses the given value into an OutputType.
 func ParseOutputType(s any) (OutputType, error) {
 	switch v := s.(type) {
 	case string:
-		s = strings.ToLower(v)
+		s = strings.TrimSpace(strings.ToLower(v))
 		if s == "" {
 			return OutputTypeUnknown, nil
 		}
 
-		if ot, ok := outputTypeStrings[v]; ok {
-			return ot, nil
+		for i, name := range outputTypeNames {
+			if name == s {
+				return OutputType(i), nil
+			}
 		}
+
 		return OutputTypeUnknown, fmt.Errorf("invalid output type: %q", s)
+	case float64:
+		if v < 0 || v > float64(^uint8(0)) || v != float64(uint8(v)) {
+			return OutputTypeUnknown, fmt.Errorf("cannot parse %v to OutputType", v)
+		}
+		return OutputType(uint8(v)), nil
 	case uint8:
 		return OutputType(v), nil
 	case OutputType:
@@ -55,24 +63,14 @@ func ParseOutputType(s any) (OutputType, error) {
 
 // String returns the string representation of the OutputType.
 func (o OutputType) String() string {
-	switch o {
-	case OutputTypeText:
-		return "text"
-	case OutputTypeMarkdown:
-		return "markdown"
-	case OutputTypeJSON:
-		return "json"
-	case OutputTypeXML:
-		return "xml"
-	case OutputTypeCSV:
-		return "csv"
-	case OutputTypeHTML:
-		return "html"
-	case OutputTypeYAML:
-		return "yaml"
-	default:
-		return "unknown"
+	if o >= outputTypeTerminator {
+		return outputTypeNames[0]
 	}
+	return outputTypeNames[o]
+}
+
+func (o OutputType) Value() uint8 {
+	return uint8(o)
 }
 
 //============================================================================
@@ -84,12 +82,12 @@ func (m OutputType) MarshalJSON() ([]byte, error) {
 }
 
 func (m *OutputType) UnmarshalJSON(data []byte) (err error) {
-	var s string
-	if err = json.Unmarshal(data, &s); err != nil {
+	var v any
+	if err = json.Unmarshal(data, &v); err != nil {
 		return err
 	}
 
-	if *m, err = ParseOutputType(s); err != nil {
+	if *m, err = ParseOutputType(v); err != nil {
 		return err
 	}
 	return nil

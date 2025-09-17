@@ -20,7 +20,6 @@ type Txn interface {
 	GenerationTxn
 	MetricTxn
 	TestCaseTxn
-	TaskTemplateTxn
 	Commit() error
 	Rollback() error
 }
@@ -105,12 +104,4 @@ type TestCaseTxn interface {
 	ListTestCases(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.TestCasePage, error)
 	UpdateTestCase(ctx context.Context, testCase *models.TestCase) error
 	DeleteTestCase(ctx context.Context, id ulid.ULID) error
-}
-
-type TaskTemplateTxn interface {
-	CreateTaskTemplate(ctx context.Context, template *models.TaskTemplate) error
-	GetTaskTemplate(ctx context.Context, id ulid.ULID) (*models.TaskTemplate, error)
-	ListTaskTemplates(ctx context.Context, page *models.ULIDCursor) (*models.TaskTemplatePage, error)
-	UpdateTaskTemplate(ctx context.Context, template *models.TaskTemplate) error
-	DeleteTaskTemplate(ctx context.Context, id ulid.ULID) error
 }

@@ -222,23 +222,3 @@ func (t *Transaction) UpdateTestCase(ctx context.Context, testCase *models.TestC
 func (t *Transaction) DeleteTestCase(ctx context.Context, id ulid.ULID) error {
 	return t.s.DeleteTestCase(ctx, id)
 }
-
-func (t *Transaction) CreateTaskTemplate(ctx context.Context, template *models.TaskTemplate) error {
-	return t.s.CreateTaskTemplate(ctx, template)
-}
-
-func (t *Transaction) GetTaskTemplate(ctx context.Context, id ulid.ULID) (*models.TaskTemplate, error) {
-	return t.s.GetTaskTemplate(ctx, id)
-}
-
-func (t *Transaction) ListTaskTemplates(ctx context.Context, page *models.ULIDCursor) (*models.TaskTemplatePage, error) {
-	return t.s.ListTaskTemplates(ctx, page)
-}
-
-func (t *Transaction) UpdateTaskTemplate(ctx context.Context, template *models.TaskTemplate) error {
-	return t.s.UpdateTaskTemplate(ctx, template)
-}
-
-func (t *Transaction) DeleteTaskTemplate(ctx context.Context, id ulid.ULID) error {
-	return t.s.DeleteTaskTemplate(ctx, id)
-}

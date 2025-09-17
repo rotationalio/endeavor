@@ -15,29 +15,38 @@ const (
 	RoleTypeUser
 	RoleTypeAssistant
 	RoleTypeTool
+
+	// The terminator is used to determine the last value of the enum. It should be
+	// the last value in the list and is automatically incremented when enums are
+	// added above it.
+	// NOTE: you should not reorder the enums, just append them to the list above
+	// to add new values.
+	roleTypeTerminator
 )
 
-var roleTypeStrings = map[string]RoleType{
-	"unknown":   RoleTypeUnknown,
-	"system":    RoleTypeSystem,
-	"user":      RoleTypeUser,
-	"assistant": RoleTypeAssistant,
-	"tool":      RoleTypeTool,
-}
+var roleTypeNames = [5]string{"unknown", "system", "user", "assistant", "tool"}
 
 // ParseRoleType parses the given value into a RoleType.
 func ParseRoleType(s any) (RoleType, error) {
 	switch v := s.(type) {
 	case string:
-		s = strings.ToLower(v)
+		s = strings.TrimSpace(strings.ToLower(v))
 		if s == "" {
 			return RoleTypeUnknown, nil
 		}
 
-		if rt, ok := roleTypeStrings[v]; ok {
-			return rt, nil
+		for i, name := range roleTypeNames {
+			if name == s {
+				return RoleType(i), nil
+			}
 		}
+
 		return RoleTypeUnknown, fmt.Errorf("invalid role type: %q", s)
+	case float64:
+		if v < 0 || v > float64(^uint8(0)) || v != float64(uint8(v)) {
+			return RoleTypeUnknown, fmt.Errorf("cannot parse %v to RoleType", v)
+		}
+		return RoleType(uint8(v)), nil
 	case uint8:
 		return RoleType(v), nil
 	case RoleType:
@@ -49,18 +58,14 @@ func ParseRoleType(s any) (RoleType, error) {
 
 // String returns the string representation of the RoleType.
 func (r RoleType) String() string {
-	switch r {
-	case RoleTypeSystem:
-		return "system"
-	case RoleTypeUser:
-		return "user"
-	case RoleTypeAssistant:
-		return "assistant"
-	case RoleTypeTool:
-		return "tool"
-	default:
-		return "unknown"
+	if r >= roleTypeTerminator {
+		return roleTypeNames[0]
 	}
+	return roleTypeNames[r]
+}
+
+func (r RoleType) Value() uint8 {
+	return uint8(r)
 }
 
 //============================================================================
@@ -72,12 +77,12 @@ func (m RoleType) MarshalJSON() ([]byte, error) {
 }
 
 func (m *RoleType) UnmarshalJSON(data []byte) (err error) {
-	var s string
-	if err = json.Unmarshal(data, &s); err != nil {
+	var v any
+	if err = json.Unmarshal(data, &v); err != nil {
 		return err
 	}
 
-	if *m, err = ParseRoleType(s); err != nil {
+	if *m, err = ParseRoleType(v); err != nil {
 		return err
 	}
 	return nil

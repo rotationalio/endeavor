@@ -14,28 +14,39 @@ const (
 	ResultCancelled
 	ResultFailure
 	ResultSuccess
+
+	// The terminator is used to determine the last value of the enum. It should be
+	// the last value in the list and is automatically incremented when enums are
+	// added above it.
+	// NOTE: you should not reorder the enums, just append them to the list above
+	// to add new values.
+	resultTypeTerminator
 )
 
-var resultTypeStrings = map[string]ResultType{
-	"unknown":    ResultUnknown,
-	"unexecuted": ResultUnexecuted,
-	"cancelled":  ResultCancelled,
-	"failure":    ResultFailure,
-	"success":    ResultSuccess,
+var resultTypeNames = [5]string{
+	"unknown", "unexecuted", "cancelled", "failure", "success",
 }
 
 func ParseResultType(s any) (ResultType, error) {
 	switch v := s.(type) {
 	case string:
-		s = strings.ToLower(v)
+		s = strings.TrimSpace(strings.ToLower(v))
 		if s == "" {
 			return ResultUnknown, nil
 		}
 
-		if rt, ok := resultTypeStrings[v]; ok {
-			return rt, nil
+		for i, name := range resultTypeNames {
+			if name == s {
+				return ResultType(i), nil
+			}
 		}
+
 		return ResultUnknown, fmt.Errorf("invalid result type: %q", s)
+	case float64:
+		if v < 0 || v > float64(^uint8(0)) || v != float64(uint8(v)) {
+			return ResultUnknown, fmt.Errorf("cannot parse %v to ResultType", v)
+		}
+		return ResultType(uint8(v)), nil
 	case uint8:
 		return ResultType(v), nil
 	case ResultType:
@@ -47,18 +58,14 @@ func ParseResultType(s any) (ResultType, error) {
 
 // String returns the string representation of the ResultType.
 func (t ResultType) String() string {
-	switch t {
-	case ResultUnexecuted:
-		return "unexecuted"
-	case ResultCancelled:
-		return "cancelled"
-	case ResultFailure:
-		return "failure"
-	case ResultSuccess:
-		return "success"
-	default:
-		return "unknown"
+	if t >= resultTypeTerminator {
+		return resultTypeNames[0]
 	}
+	return resultTypeNames[t]
+}
+
+func (t ResultType) Value() uint8 {
+	return uint8(t)
 }
 
 //============================================================================
@@ -70,12 +77,12 @@ func (m ResultType) MarshalJSON() ([]byte, error) {
 }
 
 func (m *ResultType) UnmarshalJSON(data []byte) (err error) {
-	var s string
-	if err = json.Unmarshal(data, &s); err != nil {
+	var v any
+	if err = json.Unmarshal(data, &v); err != nil {
 		return err
 	}
 
-	if *m, err = ParseResultType(s); err != nil {
+	if *m, err = ParseResultType(v); err != nil {
 		return err
 	}
 	return nil

@@ -247,13 +247,6 @@ func (s *Server) setupRoutes() (err error) {
 			generations.GET("/:id", s.GetGeneration)
 			generations.PUT("/:id", s.UpdateGeneration)
 		}
-
-		// Task templates endpoint
-		taskTemplates := v1.Group("/tasktemplates")
-		{
-			taskTemplates.GET("/", s.ListTaskTemplates)
-			taskTemplates.GET("/:id", s.GetTaskTemplate)
-		}
 	}
 
 	return nil

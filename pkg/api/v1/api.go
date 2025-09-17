@@ -77,10 +77,6 @@ type Client interface {
 
 	// Generations
 	ListGenerations(context.Context, ulid.ULID, *GenerationtListQuery) (*GenerationList, error)
-
-	// Task Templates
-	ListTaskTemplates(context.Context, *TaskTemplateListQuery) (*TaskTemplateList, error)
-	GetTaskTemplate(context.Context, ulid.ULID) (*TaskTemplate, error)
 }
 
 // Reply contains standard fields for generic API replies.

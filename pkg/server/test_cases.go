@@ -172,6 +172,7 @@ func (s *Server) GetTestCase(c *gin.Context) {
 		id       ulid.ULID
 		testCase *models.TestCase
 		out      *api.TestCase
+		htmlName string
 	)
 
 	// Parse the test case ID from the URL parameters
@@ -179,8 +180,6 @@ func (s *Server) GetTestCase(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("test case not found"))
 		return
 	}
-
-	modal := c.Query("modal")
 
 	// Fetch the test case from the store
 	if testCase, err = s.store.GetTestCase(c.Request.Context(), id); err != nil {
@@ -194,11 +193,6 @@ func (s *Server) GetTestCase(c *gin.Context) {
 		return
 	}
 
-	if modal != "" && modal == "delete" {
-		s.DeleteModalView(c, "test case", testCase.ID.String(), "/v1/testcases/"+id.String())
-		return
-	}
-
 	// Convert the test case to API format for response
 	if out, err = api.NewTestCase(testCase); err != nil {
 		c.Error(err)
@@ -206,10 +200,21 @@ func (s *Server) GetTestCase(c *gin.Context) {
 		return
 	}
 
+	// Return the appropriate HTML view.
+	switch c.Query("modal") {
+	case "delete":
+		s.DeleteModalView(c, "test case", testCase.ID.String(), "/v1/testcases/"+id.String())
+		return
+	case "edit":
+		htmlName = "partials/test_cases/edit.html"
+	default:
+		htmlName = "partials/test_cases/detail.html"
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/test_cases/detail.html",
+		HTMLName: htmlName,
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }

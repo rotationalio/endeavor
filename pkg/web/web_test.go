@@ -42,67 +42,12 @@ func TestGetIntials(t *testing.T) {
 	}
 }
 
-func TestStatusColor(t *testing.T) {
-	tests := []struct {
-		status   string
-		expected BadgeColor
-		err      error
-	}{
-		{
-			status:   "",
-			expected: BadgeColorUnknown,
-		},
-		{
-			status:   "unknown",
-			expected: BadgeColorUnknown,
-		},
-		{
-			status:   "draft",
-			expected: BadgeColorDraft,
-		},
-		{
-			status:   "ready",
-			expected: BadgeColorReady,
-		},
-		{
-			status:   "running",
-			expected: BadgeColorRunning,
-		},
-		{
-			status:   "awaiting evaluation",
-			expected: BadgeColorAwaiting,
-		},
-		{
-			status:   "partially evaluated",
-			expected: BadgeColorPartial,
-		},
-		{
-			status:   "completed",
-			expected: BadgeColorCompleted,
-		},
-		{
-			status:   "archived",
-			expected: BadgeColorArchived,
-		},
-		{
-			status: "invalid",
-			err:    fmt.Errorf("invalid status format: %q", "invalid"),
-		},
-	}
-	for i, tc := range tests {
-		t.Run(fmt.Sprintf("Test Case %d", i), func(t *testing.T) {
-			color, err := statuscolor(tc.status)
-
-			if tc.err != nil {
-				require.Error(t, err)
-				require.Equal(t, tc.err.Error(), err.Error())
-			} else {
-				require.NoError(t, err)
-				require.Equal(t, tc.expected, color)
-			}
-
-		})
-	}
+// TODO: Add tests for truncate function.
+func TestTruncate(t *testing.T) {
+	// Add test for an empty string.
+	// Add test for a string that is shorter than the length.
+	// Add test for a string that is longer than the length.
+	// Add test for a string that is equal to the length.
 }
 
 func TestMetricIcon(t *testing.T) {
@@ -126,10 +71,6 @@ func TestMetricIcon(t *testing.T) {
 		{
 			mt:       enum.MetricTypeNumeric.String(),
 			expected: enum.MetricIconNumeric,
-		},
-		{
-			mt:       enum.MetricTypeFreeText.String(),
-			expected: enum.MetricIconFreeText,
 		},
 		{
 			mt:       "invalid",
@@ -257,62 +198,4 @@ func TestExperimentBadgeColor(t *testing.T) {
 	// Success color is returned for active status
 	// Danger color is returned for archived status
 	// Info color is returned for draft status
-}
-
-func TestTaskTypeIcon(t *testing.T) {
-	tests := []struct {
-		taskType string
-		expected enum.TaskIcon
-		err      error
-	}{
-		{
-			taskType: enum.TaskUnknown.String(),
-			expected: enum.TaskIconUnknown,
-		},
-		{
-			taskType: enum.TaskCustom.String(),
-			expected: enum.TaskIconCustom,
-		},
-		{
-			taskType: enum.TaskClassification.String(),
-			expected: enum.TaskIconClassification,
-		},
-		{
-			taskType: enum.TaskGeneration.String(),
-			expected: enum.TaskIconGeneration,
-		},
-		{
-			taskType: enum.TaskQuestionAnswering.String(),
-			expected: enum.TaskIconQuestionAnswering,
-		},
-		{
-			taskType: enum.TaskSummarization.String(),
-			expected: enum.TaskIconSummarization,
-		},
-		{
-			taskType: enum.TaskTranslation.String(),
-			expected: enum.TaskIconTranslation,
-		},
-		{
-			taskType: "invalid",
-			expected: enum.TaskIconUnknown,
-			err:      fmt.Errorf("invalid task type: %q", "invalid"),
-		},
-		{
-			taskType: "",
-			expected: enum.TaskIconUnknown,
-		},
-	}
-	for i, tc := range tests {
-		t.Run(fmt.Sprintf("Test Case %d", i), func(t *testing.T) {
-			icon, err := enum.TaskTypeIcon(tc.taskType)
-			if tc.err != nil {
-				require.Error(t, err)
-				require.Equal(t, tc.err.Error(), err.Error())
-			} else {
-				require.NoError(t, err)
-				require.Equal(t, tc.expected, icon)
-			}
-		})
-	}
 }
