@@ -15,7 +15,7 @@
         {{ end }}
       </li>
       {{ end }}
-      
+
       {{ if or (and (eq .Page "experiments") .ID) (eq .Page "generations") }}
       <li class="breadcrumb-item{{ if and (eq .Page "experiments") .ID }} active{{ end }}">
         {{ if and (eq .Page "experiments") .ID }}
@@ -25,10 +25,10 @@
         {{ end }}
       </li>
       {{ end }}
-      
+
       {{ if eq .Page "generations" }}
       <!-- Get the generation ID from the URL. -->
-      <li class="breadcrumb-item active">{{ .ID }}</li>
+      <li class="breadcrumb-item active">{{ if .Name }}{{ .Name }}{{ else }}{{ .ID }}{{ end }}</li>
       {{ end }}
     </ol>
   </nav>

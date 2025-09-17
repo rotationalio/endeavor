@@ -159,6 +159,7 @@ func (m *LLM) Validate(create bool) (err error) {
 
 type Generation struct {
 	ID              ulid.ULID      `json:"id"`
+	Name            string         `json:"name,omitempty"`
 	Status          string         `json:"status"`
 	LLM             *LLM           `json:"llm"`
 	ModelParameters map[string]any `json:"model_parameters,omitempty"`
@@ -193,6 +194,7 @@ type GenerationtListQuery struct {
 func NewGeneration(r *models.Generation) (out *Generation, err error) {
 	out = &Generation{
 		ID:              r.ID,
+		Name:            r.Name,
 		Status:          r.Status.String(),
 		ModelParameters: r.ModelParams,
 		Output:          r.Output,
@@ -247,6 +249,7 @@ func (g *Generation) Model() (out *models.Generation, err error) {
 			Created:  g.Created,
 			Modified: g.Modified,
 		},
+		Name:           g.Name,
 		ModelParams:    g.ModelParameters,
 		RenderedPrompt: make([]*models.ChatMessage, 0, len(g.RenderedPrompt)),
 		Output:         g.Output,

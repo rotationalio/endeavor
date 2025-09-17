@@ -179,6 +179,7 @@ func (s *Server) runInference(runID ulid.ULID, experiment *models.Experiment, te
 				ExperimentID: experiment.ID,
 				RunID:        runID,
 				TestCaseID:   tc.ID,
+				Name:         tc.Name,
 				Status:       enum.TaskStatusRunning,
 				ModelParams:  llm.GetParameters(),
 			}
