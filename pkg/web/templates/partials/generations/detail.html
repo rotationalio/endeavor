@@ -2,54 +2,63 @@
 <section>
   <div class="row">
     <div class="col-12">
-      <div class="">
-        <ul class="nav nav-tabs mb-4" role="tablist">
-          <li class="nav-item">
-            <a class="nav-link active" href="#tab-1" data-bs-toggle="tab" role="tab">Review</a>
-          </li>
+      <!-- tab content area -->
 
-          <li class="nav-item">
-            <a class="nav-link" href="#tab-2" data-bs-toggle="tab" role="tab">Statistics</a>
-          </li>
-        </ul>
-        <div class="tab-content">
-          <!-- Tab 1 -->
-          <div class="tab-pane active" id="tab-1" role="tabpanel">
-            <!-- Template and Test Cases -->
-            {{ template "gen_test_cases" . }}
+      <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item">
+          <a class="nav-link active" href="#tab-review" data-bs-toggle="tab" role="tab">Review</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#tab-prompt" data-bs-toggle="tab" role="tab">Prompt</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#tab-info" data-bs-toggle="tab" role="tab">Info</a>
+        </li>
+      </ul>
 
-            <!-- Model Output -->
-            {{ template "gen_model_output" . }}
+      <div class="tab-content">
+        <!-- Tab 1 -->
+        <div class="tab-pane active" id="tab-review" role="tabpanel">
+          <!-- Model Output -->
+          {{ template "gen_model_output" . }}
+        </div><!-- end review tab -->
 
-            <!-- Comments -->
-            {{ template "gen_comments" . }}
+        <!-- Prompt Tab -->
+        <div class="tab-pane" id="tab-prompt" role="tabpanel">
+          <!-- Rendered Prompt -->
+          {{ template "gen_rendered_prompt" . }}
+        </div>
 
-            <div class="d-flex align-items-center justify-content-between">
-              <button class="btn btn-primary">
-                Previous
-              </button>
-              <div class="d-flex align-items-center gap-2">
-                <button class="btn btn-primary">
-                  Next
-                </button>
-                <button class="btn btn-secondary">
-                  Save & Quit
-                </button>
-              </div>
-            </div>
-          </div>
+        <!-- Info Tab -->
+        <div class="tab-pane" id="tab-info" role="tabpanel">
 
-          <!-- Tab 2 -->
-          <div class="tab-pane" id="tab-2" role="tabpanel">
-            <!-- Statistics Cards -->
-            {{ template "gen_statistics_cards" . }}
+        </div>
 
-            <!-- Statistics Table -->
-            {{ template "gen_statistics_table" . }}
-          </div>
+      </div><!-- end tab content -->
+    <!-- end tab content area -->
+    </div>
+  </div>
+
+  <!-- comments and navigation -->
+  <div class="row">
+    <div class="col-12">
+      <!-- Comments -->
+      {{ template "gen_comments" . }}
+
+      <div class="d-flex align-items-center justify-content-between">
+        <button class="btn btn-primary">
+          Previous
+        </button>
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-primary">
+            Next
+          </button>
+          <button class="btn btn-secondary">
+            Save & Quit
+          </button>
         </div>
       </div>
     </div>
-  </div>
+  </div><!-- end comments and navigation -->
 </section>
 {{ end }}

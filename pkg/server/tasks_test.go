@@ -94,7 +94,7 @@ func (s *serverTestSuite) TestCreateTask() {
 			{
 				Name:        "Precision",
 				Description: "Measures the relevance of retrieved documents.",
-				Type:        enum.MetricTypeNumeric.String(),
+				Type:        enum.MetricTypeNumeric,
 			},
 		},
 		OutputType: enum.MimeTypeTextPlain,
@@ -195,7 +195,7 @@ func (s *serverTestSuite) TestUpdateTask() {
 			{
 				Name:        "Readability Score",
 				Description: "Measures the readability of the summary.",
-				Type:        enum.MetricTypeNumeric.String(),
+				Type:        enum.MetricTypeNumeric,
 			},
 		},
 	}
@@ -249,7 +249,7 @@ func (s *serverTestSuite) TestUpdateTask() {
 				{
 					Name:        "Readability Score",
 					Description: "Measures the readability of the summary.",
-					Type:        enum.MetricTypeNumeric.String(),
+					Type:        enum.MetricTypeNumeric,
 				},
 			},
 		})
