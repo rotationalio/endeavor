@@ -116,7 +116,7 @@ func (m *Metric) Model() (out *models.Metric, err error) {
 }
 
 func (m *Metric) Validate(create bool) (err error) {
-	if !m.Created.IsZero() {
+	if !m.ID.IsZero() {
 		err = ValidationError(err, ReadOnlyField("id"))
 	}
 
