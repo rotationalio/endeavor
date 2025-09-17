@@ -1,0 +1,7 @@
+{{ with .MetricList }}
+<ul>
+{{ range .Metrics }}
+  <li>{{ .Name }}: {{ .Value }}</li>
+{{ end }}
+</ul>
+{{ end }}

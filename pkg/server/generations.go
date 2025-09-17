@@ -1,13 +1,18 @@
 package server
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/ulid"
 )
 
@@ -23,7 +28,7 @@ func (s *Server) ListGenerations(c *gin.Context) {
 
 	// Parse the experiment ID from the URL parameters
 	if experimentID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("run not found"))
+		c.JSON(http.StatusNotFound, api.Error("experiment run not found"))
 		return
 	}
 
@@ -73,7 +78,7 @@ func (s *Server) GetGeneration(c *gin.Context) {
 
 	// Parse the generation ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+		c.JSON(http.StatusNotFound, api.Error("generation not found"))
 		return
 	}
 
@@ -157,4 +162,98 @@ func (s *Server) UpdateGeneration(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, out)
+}
+
+// GenerationMetrics is a front-end only handler that serves the generation metrics view.
+// It renders the metrics as HTML controls inside of a form, including setting the
+// values of the feedback from the currently logged in user. If the request is not an
+// HTMX request then a Not Acceptable response is returned.
+func (s *Server) GenerationMetrics(c *gin.Context) {
+	if !htmx.IsHTMXRequest(c) {
+		c.JSON(http.StatusNotAcceptable, api.Error("only HTMX requests are accepted"))
+		return
+	}
+
+	var (
+		err          error
+		tx           txn.Txn
+		userID       ulid.ULID
+		generationID ulid.ULID
+		generation   *models.Generation
+		experiment   *models.Experiment
+		metrics      *models.MetricPage
+		feedback     *models.Feedback
+		out          *api.MetricList
+	)
+
+	// Parse the generation ID from the URL parameters
+	if generationID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("generation not found"))
+		return
+	}
+
+	// Open a read-only transaction to perform database interactions
+	// TODO: we need foreign-key indexes in Honu to optimize this query
+	if tx, err = s.store.Begin(false); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not handle generation metrics request"))
+		return
+	}
+	defer tx.Rollback()
+
+	ctx := c.Request.Context()
+	if generation, err = tx.GetGeneration(ctx, generationID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("generation not found"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not get generation"))
+		return
+	}
+
+	// Fetch the experiment to get the task ID ...
+	// TODO: we need to be able to join on these fields!
+	if experiment, err = tx.GetExperiment(ctx, generation.ExperimentID); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list metrics for generation"))
+		return
+	}
+
+	// Fetch the list of metrics for the specified task
+	if metrics, err = tx.ListMetrics(ctx, experiment.TaskID, nil); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list metrics for generation"))
+		return
+	}
+
+	// Convert the metric page to an API response
+	if out, err = api.NewMetricList(metrics); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process generation metrics request"))
+		return
+	}
+
+	// If we have a userID then fetch their existing feedback for the metrics
+	if userID, err = s.subjectFor(c, auth.SubjectUser); err != nil {
+		c.Error(fmt.Errorf("could not identify user for generation metrics request: %w", err))
+		return
+	} else {
+		// Fetch the feedback for this user and generation
+		if feedback, err = tx.GenerationFeedback(generationID, userID); err != nil {
+			if !errors.Is(err, errors.ErrNotFound) {
+				c.Error(fmt.Errorf("could not retrieve user feedback for generation: %w", err))
+			}
+		} else {
+			// Associate the feedback scores with the metrics
+			for _, metric := range out.Metrics {
+				if score, ok := feedback.Scores[metric.ID]; ok {
+					metric.Value = &score
+				}
+			}
+		}
+	}
+
+	tx.Commit()
+	c.HTML(http.StatusOK, "partials/generations/metrics.html", scene.New(c).WithAPIData(out))
 }

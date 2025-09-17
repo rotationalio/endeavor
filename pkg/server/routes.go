@@ -246,6 +246,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			generations.GET("/:id", s.GetGeneration)
 			generations.PUT("/:id", s.UpdateGeneration)
+			generations.GET("/:id/metrics", s.GenerationMetrics)
 		}
 
 		// Reviews endpoint

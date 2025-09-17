@@ -449,6 +449,10 @@ func (s *Store) GetFeedback(ctx context.Context, id ulid.ULID) (*models.Feedback
 	return nil, nil
 }
 
+func (s *Store) GenerationFeedback(ctx context.Context, generationID, userID ulid.ULID) (out *models.Feedback, err error) {
+	return nil, nil
+}
+
 func (s *Store) ListFeedback(ctx context.Context, generationID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error) {
 	return nil, nil
 }

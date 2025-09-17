@@ -251,6 +251,10 @@ func (t *Transaction) GetFeedback(id ulid.ULID) (*models.Feedback, error) {
 	return t.s.GetFeedback(context.Background(), id)
 }
 
+func (t *Transaction) GenerationFeedback(generationID, userID ulid.ULID) (*models.Feedback, error) {
+	return t.s.GenerationFeedback(context.Background(), generationID, userID)
+}
+
 func (t *Transaction) ListFeedback(generationID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error) {
 	return t.s.ListFeedback(context.Background(), generationID, page)
 }

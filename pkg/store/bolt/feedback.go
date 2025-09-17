@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 
 	"go.etcd.io/bbolt"
-	dberr "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/namespace"
 	"go.rtnl.ai/ulid"
@@ -22,7 +22,7 @@ func (t *Transaction) CreateReview(review *models.Review) (err error) {
 	var bucket *bbolt.Bucket
 	if bucket = t.tx.Bucket([]byte(namespace.Reviews)); bucket == nil {
 		// TODO: this should be a stricter error to cause a 500 instead of a 404
-		return dberr.ErrNotFound
+		return errors.ErrNotFound
 	}
 
 	// Create the ID and audit timestamps
@@ -58,12 +58,12 @@ func (s *Store) CreateReview(ctx context.Context, review *models.Review) (err er
 func (t *Transaction) GetReview(id ulid.ULID) (out *models.Review, err error) {
 	var bucket *bbolt.Bucket
 	if bucket = t.tx.Bucket([]byte(namespace.Reviews)); bucket == nil {
-		return nil, dberr.ErrNotFound
+		return nil, errors.ErrNotFound
 	}
 
 	var data []byte
 	if data = bucket.Get(id[:]); data == nil {
-		return nil, dberr.ErrNotFound
+		return nil, errors.ErrNotFound
 	}
 
 	out = &models.Review{}
@@ -94,7 +94,7 @@ func (s *Store) GetReview(ctx context.Context, id ulid.ULID) (out *models.Review
 func (t *Transaction) ListReviews(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.ReviewPage, err error) {
 	var bucket *bbolt.Bucket
 	if bucket = t.tx.Bucket([]byte(namespace.Reviews)); bucket == nil {
-		return nil, dberr.ErrNotFound
+		return nil, errors.ErrNotFound
 	}
 
 	out = &models.ReviewPage{
@@ -151,7 +151,7 @@ func (s *Store) ListReviews(ctx context.Context, experimentID ulid.ULID, page *m
 func (t *Transaction) UpdateReview(review *models.Review) (err error) {
 	var bucket *bbolt.Bucket
 	if bucket = t.tx.Bucket([]byte(namespace.Reviews)); bucket == nil {
-		return dberr.ErrNotFound
+		return errors.ErrNotFound
 	}
 
 	// Retrieve the existing review to preserve foreign keys relationships
@@ -196,7 +196,7 @@ func (s *Store) UpdateReview(ctx context.Context, review *models.Review) (err er
 func (t *Transaction) DeleteReview(id ulid.ULID) (err error) {
 	var bucket *bbolt.Bucket
 	if bucket = t.tx.Bucket([]byte(namespace.Reviews)); bucket == nil {
-		return dberr.ErrNotFound
+		return errors.ErrNotFound
 	}
 
 	if err = bucket.Delete(id[:]); err != nil {
@@ -226,7 +226,7 @@ func (s *Store) DeleteReview(ctx context.Context, id ulid.ULID) (err error) {
 func (t *Transaction) CreateFeedback(feedback *models.Feedback) (err error) {
 	var bucket *bbolt.Bucket
 	if bucket = t.tx.Bucket([]byte(namespace.Feedback)); bucket == nil {
-		return dberr.ErrNotFound
+		return errors.ErrNotFound
 	}
 
 	// Create the ID and audit timestamps
@@ -260,12 +260,12 @@ func (s *Store) CreateFeedback(ctx context.Context, feedback *models.Feedback) (
 func (t *Transaction) GetFeedback(id ulid.ULID) (out *models.Feedback, err error) {
 	var bucket *bbolt.Bucket
 	if bucket = t.tx.Bucket([]byte(namespace.Feedback)); bucket == nil {
-		return nil, dberr.ErrNotFound
+		return nil, errors.ErrNotFound
 	}
 
 	var data []byte
 	if data = bucket.Get(id[:]); data == nil {
-		return nil, dberr.ErrNotFound
+		return nil, errors.ErrNotFound
 	}
 
 	out = &models.Feedback{}
@@ -293,10 +293,50 @@ func (s *Store) GetFeedback(ctx context.Context, id ulid.ULID) (out *models.Feed
 	return out, nil
 }
 
+func (t *Transaction) GenerationFeedback(generationID, userID ulid.ULID) (out *models.Feedback, err error) {
+	var bucket *bbolt.Bucket
+	if bucket = t.tx.Bucket([]byte(namespace.Feedback)); bucket == nil {
+		return nil, errors.ErrNotFound
+	}
+
+	// TODO: this searches the entire feedback bucket which is inefficient. We need
+	// to add indexes to Honu so that we can look up feedback by generationID and userID.
+	cursor := NewPageCursor(bucket, nil)
+	for cursor.Next() {
+		feedback := &models.Feedback{}
+		if err = json.Unmarshal(cursor.Value(), feedback); err != nil {
+			return nil, err
+		}
+
+		if generationID.Compare(feedback.GenerationID) == 0 && userID.Compare(feedback.UserID) == 0 {
+			return feedback, nil
+		}
+	}
+
+	return nil, errors.ErrNotFound
+}
+
+func (s *Store) GenerationFeedback(ctx context.Context, generationID, userID ulid.ULID) (out *models.Feedback, err error) {
+	var tx *Transaction
+	if tx, err = s.BeginTx(false); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.GenerationFeedback(generationID, userID); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (t *Transaction) ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error) {
 	var bucket *bbolt.Bucket
 	if bucket = t.tx.Bucket([]byte(namespace.Feedback)); bucket == nil {
-		return nil, dberr.ErrNotFound
+		return nil, errors.ErrNotFound
 	}
 
 	out := &models.FeedbackPage{
@@ -354,7 +394,7 @@ func (s *Store) ListFeedback(ctx context.Context, experimentID ulid.ULID, page *
 func (t *Transaction) UpdateFeedback(feedback *models.Feedback) (err error) {
 	var bucket *bbolt.Bucket
 	if bucket = t.tx.Bucket([]byte(namespace.Feedback)); bucket == nil {
-		return dberr.ErrNotFound
+		return errors.ErrNotFound
 	}
 
 	// Retrieve the existing feedback to preserve foreign keys relationships
@@ -398,7 +438,7 @@ func (s *Store) UpdateFeedback(ctx context.Context, feedback *models.Feedback) (
 func (t *Transaction) DeleteFeedback(id ulid.ULID) (err error) {
 	var bucket *bbolt.Bucket
 	if bucket = t.tx.Bucket([]byte(namespace.Feedback)); bucket == nil {
-		return dberr.ErrNotFound
+		return errors.ErrNotFound
 	}
 
 	if err = bucket.Delete(id[:]); err != nil {

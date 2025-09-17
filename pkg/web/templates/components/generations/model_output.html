@@ -19,6 +19,11 @@
           <div class="d-flex align-items-center justify-content-between">
             <h4>Review</h4>
           </div>
+          <div hx-get="/v1/generations/{{ .ID }}/metrics" hx-trigger="load, feedback-updated from:body">
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">Loading...</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
