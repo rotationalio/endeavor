@@ -183,6 +183,11 @@ func (s *Server) GenerationsDetailPage(c *gin.Context) {
 	ctx := scene.New(c).ForPage("generations")
 	ctx["ID"] = genID
 
+	// TODO: this would be better as a projection lookup
+	if generation, err := s.store.GetGeneration(c.Request.Context(), genID); err == nil {
+		ctx["Name"] = generation.Name
+	}
+
 	c.HTML(http.StatusOK, "studio/generations/detail.html", ctx)
 }
 
