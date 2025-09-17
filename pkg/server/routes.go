@@ -230,6 +230,7 @@ func (s *Server) setupRoutes() (err error) {
 			testCases.GET("/:id", s.GetTestCase)
 			testCases.PUT("/:id", s.UpdateTestCase)
 			testCases.DELETE("/:id", s.DeleteTestCase)
+			testCases.POST("/:id/preview", s.PreviewTestCase)
 		}
 
 		// Metrics endpoint
