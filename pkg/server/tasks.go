@@ -132,10 +132,11 @@ func (s *Server) CreateTask(c *gin.Context) {
 
 func (s *Server) GetTask(c *gin.Context) {
 	var (
-		err  error
-		id   ulid.ULID
-		task *models.Task
-		out  *api.Task
+		err      error
+		id       ulid.ULID
+		task     *models.Task
+		out      *api.Task
+		htmlName string
 	)
 
 	// Parse the task ID from the URL parameters
@@ -143,8 +144,6 @@ func (s *Server) GetTask(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
-
-	modal := c.Query("modal")
 
 	// Get the task from the store
 	if task, err = s.store.GetTask(c.Request.Context(), id); err != nil {
@@ -157,11 +156,6 @@ func (s *Server) GetTask(c *gin.Context) {
 		return
 	}
 
-	if modal != "" && modal == "delete" {
-		s.DeleteModalView(c, "task", task.Name, "/v1/tasks/"+id.String())
-		return
-	}
-
 	// Convert the task to the API type
 	if out, err = api.NewTask(task); err != nil {
 		c.Error(err)
@@ -169,10 +163,21 @@ func (s *Server) GetTask(c *gin.Context) {
 		return
 	}
 
+	// Return the appropriate HTML view.
+	switch c.Query("modal") {
+	case "edit":
+		htmlName = "partials/tasks/edit.html"
+	case "delete":
+		s.DeleteModalView(c, "task", task.Name, "/v1/tasks/"+id.String())
+		return
+	default:
+		htmlName = "partials/tasks/detail.html"
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/tasks/detail.html",
+		HTMLName: htmlName,
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }

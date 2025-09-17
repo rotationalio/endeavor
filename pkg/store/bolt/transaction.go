@@ -266,6 +266,8 @@ func (t *Transaction) UpdateAgent(ctx context.Context, in *models.Agent) (err er
 		return err
 	}
 
+	// Preserve ID references and timestamps
+	in.TaskIDs = agent.TaskIDs
 	in.Update(agent.BaseModel)
 	return updateAgent(t.tx, in)
 }
@@ -442,6 +444,11 @@ func (t *Transaction) UpdateTask(ctx context.Context, in *models.Task) (err erro
 		return err
 	}
 
+	// Preserve ID references and timestamps
+	in.AgentID = task.AgentID
+	in.ExperimentIDs = task.ExperimentIDs
+	in.MetricIDs = task.MetricIDs
+	in.TestCaseIDs = task.TestCaseIDs
 	in.Update(task.BaseModel)
 	return updateTask(t.tx, in)
 }
@@ -519,6 +526,8 @@ func (t *Transaction) UpdateMetric(ctx context.Context, in *models.Metric) (err 
 		return err
 	}
 
+	// Preserve ID references and timestamps
+	in.TaskID = metric.TaskID
 	in.Update(metric.BaseModel)
 	return updateMetric(t.tx, in)
 }
@@ -583,6 +592,8 @@ func (t *Transaction) UpdateTestCase(ctx context.Context, in *models.TestCase) (
 		return err
 	}
 
+	// Preserve ID references and timestamps
+	in.TaskID = testCase.TaskID
 	in.Update(testCase.BaseModel)
 	return updateTestCase(t.tx, in)
 }
@@ -707,6 +718,10 @@ func (t *Transaction) UpdateExperiment(ctx context.Context, in *models.Experimen
 		return err
 	}
 
+	// Preserve ID references and timestamps
+	in.TaskID = experiment.TaskID
+	in.RunIDs = experiment.RunIDs
+	in.GenerationIDs = experiment.GenerationIDs
 	in.Update(experiment.BaseModel)
 	return updateExperiment(t.tx, in)
 }
@@ -773,6 +788,10 @@ func (t *Transaction) UpdateRun(ctx context.Context, in *models.Run) (err error)
 		return err
 	}
 
+	// Preserve ID references and timestamps
+	in.ExperimentID = run.ExperimentID
+	in.GenerationsIDs = run.GenerationsIDs
+	in.TestCaseIDs = run.TestCaseIDs
 	in.Update(run.BaseModel)
 	return updateRun(t.tx, in)
 }
@@ -828,6 +847,10 @@ func (t *Transaction) UpdateGeneration(ctx context.Context, in *models.Generatio
 		return err
 	}
 
+	// Preserve ID references and timestamps
+	in.ExperimentID = generation.ExperimentID
+	in.RunID = generation.RunID
+	in.TestCaseID = generation.TestCaseID
 	in.Update(generation.BaseModel)
 	return updateGeneration(t.tx, in)
 }
