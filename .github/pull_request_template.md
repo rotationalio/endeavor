@@ -1,6 +1,6 @@
 <!--
 NOTE: we use conventional commits to describe the type of change for at-a-glance
-reviews and change notes generations. Pleae make sure the PR title is prefixed with a
+reviews and change notes generations. Please make sure the PR title is prefixed with a
 [FEAT] or [FIX] tag or any tag as described by:
 
 https://www.conventionalcommits.org/en/v1.0.0-beta.2/
