@@ -1,13 +1,11 @@
 package api
 
 import (
-	"fmt"
-	"strings"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/prompts"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/templates"
 	"go.rtnl.ai/ulid"
 )
 
@@ -80,10 +78,10 @@ func NewTaskTemplateList(page *models.TaskTemplatePage) (out *TaskTemplateList, 
 type Prompts []*Prompt
 
 type Prompt struct {
-	Index    uint   `json:"index"`
-	Role     string `json:"role"`
-	Template string `json:"template"`
-	Renderer string `json:"renderer"`
+	Index    uint                `json:"index"`
+	Role     string              `json:"role"`
+	Template string              `json:"template"`
+	Renderer enum.TemplateFormat `json:"renderer"`
 }
 
 func NewPrompts(p models.Prompts) (prompts Prompts, err error) {
@@ -104,7 +102,7 @@ func NewPrompt(m *models.Prompt) *Prompt {
 		Index:    m.Index,
 		Role:     m.Role.String(),
 		Template: m.Template,
-		Renderer: m.Renderer.String(),
+		Renderer: m.Renderer,
 	}
 }
 
@@ -119,10 +117,6 @@ func (m *Prompt) Validate(create bool) (err error) {
 
 	if m.Template == "" {
 		err = ValidationError(err, MissingField("template"))
-	}
-
-	if m.Renderer == "" {
-		err = ValidationError(err, MissingField("renderer"))
 	}
 
 	if _, verr := enum.ParseTemplateFormat(m.Renderer); verr != nil {
@@ -170,38 +164,11 @@ func (m *Prompt) Equals(other *models.Prompt) bool {
 		return false
 	}
 
-	if m.Renderer != other.Renderer.String() {
+	if m.Renderer != other.Renderer {
 		return false
 	}
 
 	return true
-}
-
-// Render the message template with the provided data.
-func (m *Prompt) Render(data map[string]any) (s string, err error) {
-	var templateFormat enum.TemplateFormat
-	if templateFormat, err = enum.ParseTemplateFormat(m.Renderer); err != nil {
-		return "", ValidationError(err, IncorrectField("renderer", err.Error()))
-	}
-
-	var formatter templates.Formatter
-	switch templateFormat {
-	case enum.TemplateFormatFString:
-		formatter = templates.NewFString()
-	case enum.TemplateFormatJinja:
-		formatter = templates.NewJinja()
-	case enum.TemplateFormatGo:
-		formatter = templates.NewGoTemplate()
-	default:
-		panic(fmt.Sprintf("invalid template format: %s", templateFormat))
-	}
-
-	var content string
-	if content, err = formatter.Render(m.Template, data); err != nil {
-		return "", ValidationError(err, IncorrectField("template", err.Error()))
-	}
-
-	return fmt.Sprintf("<%s>%s</%s>", m.Role, content, m.Role), nil
 }
 
 func (p Prompts) Model() (model models.Prompts, err error) {
@@ -251,18 +218,20 @@ func (p Prompts) Equals(other models.Prompts) bool {
 	return true
 }
 
-func (p Prompts) Render(data map[string]any) (s string, err error) {
-	// Render each message with the provided variables
-	var sb strings.Builder
-	for _, msg := range p {
-		var message string
-		if message, err = msg.Render(data); err != nil {
-			return "", err
+func (p Prompts) Render(data map[string]any) (messages []*ChatMessage, err error) {
+	messages = make([]*ChatMessage, 0, len(p))
+	for _, m := range p {
+		msg := &ChatMessage{
+			Role: m.Role,
 		}
-		sb.WriteString(message)
+		if msg.Content, err = prompts.Render(m.Template, m.Renderer, data); err != nil {
+			err = ValidationError(err, IncorrectField("template", err.Error()))
+			return nil, err
+		}
+		messages = append(messages, msg)
 	}
 
-	return sb.String(), nil
+	return messages, nil
 }
 
 func (t *TaskTemplate) Model() (model *models.TaskTemplate, err error) {

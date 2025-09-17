@@ -1915,6 +1915,100 @@
           }
         ]
       }
+    },
+    "/v1/testcases/{testCaseID}/preview": {
+      "get": {
+        "summary": "Get Preview",
+        "operationId": "get-v1-testcases-testCaseID-preview",
+        "parameters": [
+          {
+            "name": "testCaseID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Prompt"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RenderedPrompt"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create Preview",
+        "operationId": "post-v1-testcases-testCaseID-preview",
+        "parameters": [
+          {
+            "name": "testCaseID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Prompt"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RenderedPrompt"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://localhost:8000"
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2284,6 +2378,18 @@
           "modified": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "RenderedPrompt": {
+        "type": "object",
+        "title": "RenderedPrompt",
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
           }
         }
       }
