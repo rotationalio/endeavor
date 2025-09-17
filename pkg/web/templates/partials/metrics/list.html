@@ -6,12 +6,12 @@
     <div class="card-body">
       <div class="row align-items-center">
         <div class="col-md-3 text-center">
-          <i class="align-middle fs-1 {{ metricicon .Type }}"></i>
+          <i class="align-middle fs-1 {{ .Icon }}"></i>
         </div>
         <div class="col-md-9">
           <h3>{{ .Name }}</h3>
           <p class="mb-0">{{ .Description }}</p>
-          <span class="text-muted">{{ titlecase .Type }}</span>
+          <span class="text-muted">{{ titlecase .Type.String }}</span>
         </div>
       </div>
     </div>

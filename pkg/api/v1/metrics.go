@@ -9,12 +9,25 @@ import (
 )
 
 type Metric struct {
-	ID          ulid.ULID `json:"id,omitempty"`
-	Name        string    `json:"name"`
-	Description string    `json:"description"`
-	Type        string    `json:"type"`
-	Created     time.Time `json:"created"`
-	Modified    time.Time `json:"modified"`
+	ID          ulid.ULID       `json:"id,omitempty"`
+	Name        string          `json:"name"`
+	Description string          `json:"description"`
+	Type        enum.MetricType `json:"type"`
+	Icon        string          `json:"icon,omitempty"`
+	Widget      enum.Widget     `json:"widget,omitempty"`
+	Options     []*Option       `json:"options,omitempty"`
+	MaxScore    float64         `json:"max_score,omitempty"`
+	MinScore    float64         `json:"min_score,omitempty"`
+	Step        float64         `json:"step,omitempty"`
+	Value       *float64        `json:"value,omitempty"`
+	Created     time.Time       `json:"created"`
+	Modified    time.Time       `json:"modified"`
+}
+
+type Option struct {
+	Label string  `json:"label"` // The label to display for this option
+	Value float64 `json:"value"` // The value associated with this option
+	Icon  string  `json:"icon"`  // An optional icon to display instead of a label
 }
 
 type MetricList struct {
@@ -27,14 +40,33 @@ type MetricListQuery struct {
 }
 
 func NewMetric(m *models.Metric) *Metric {
-	return &Metric{
+	metric := &Metric{
 		ID:          m.ID,
 		Name:        m.Name,
 		Description: m.Description,
-		Type:        m.Type.String(),
+		Type:        m.Type,
+		Widget:      m.Widget,
+		Icon:        m.Type.Icon(),
+		MaxScore:    m.MaxScore,
+		MinScore:    m.MinScore,
+		Step:        m.Step,
+		Value:       nil, // This needs to come from feedback, not the metric itself
 		Created:     m.Created,
 		Modified:    m.Modified,
 	}
+
+	if len(m.Options) > 0 {
+		metric.Options = make([]*Option, 0, len(m.Options))
+		for _, o := range m.Options {
+			metric.Options = append(metric.Options, &Option{
+				Label: o.Label,
+				Value: o.Value,
+				Icon:  o.Icon,
+			})
+		}
+	}
+
+	return metric
 }
 
 func NewMetricList(page *models.MetricPage) (out *MetricList, err error) {
@@ -57,25 +89,37 @@ func NewMetricList(page *models.MetricPage) (out *MetricList, err error) {
 
 func (m *Metric) Model() (out *models.Metric, err error) {
 	out = &models.Metric{
-		BaseModel: models.BaseModel{
-			ID:       m.ID,
-			Created:  m.Created,
-			Modified: m.Modified,
-		},
+		BaseModel: models.BaseModel{ID: m.ID},
 		Criterion: models.Criterion{
 			Name:        m.Name,
 			Description: m.Description,
+			Type:        m.Type,
+			Widget:      m.Widget,
+			MaxScore:    m.MaxScore,
+			MinScore:    m.MinScore,
+			Step:        m.Step,
 		},
 	}
 
-	if out.Type, err = enum.ParseMetricType(m.Type); err != nil {
-		return nil, err
+	if len(m.Options) > 0 {
+		out.Options = make([]models.Option, 0, len(m.Options))
+		for _, o := range m.Options {
+			out.Options = append(out.Options, models.Option{
+				Label: o.Label,
+				Value: o.Value,
+				Icon:  o.Icon,
+			})
+		}
 	}
 
 	return out, nil
 }
 
 func (m *Metric) Validate(create bool) (err error) {
+	if !m.Created.IsZero() {
+		err = ValidationError(err, ReadOnlyField("id"))
+	}
+
 	if m.Name == "" {
 		err = ValidationError(err, MissingField("name"))
 	}
@@ -84,12 +128,20 @@ func (m *Metric) Validate(create bool) (err error) {
 		err = ValidationError(err, MissingField("description"))
 	}
 
-	if m.Type == "" {
+	if m.Type == enum.MetricTypeUnknown {
 		err = ValidationError(err, MissingField("type"))
 	}
 
-	if _, verr := enum.ParseMetricType(m.Type); verr != nil {
-		err = ValidationError(err, IncorrectField("type", verr.Error()))
+	if m.Value != nil {
+		err = ValidationError(err, ReadOnlyField("value"))
+	}
+
+	if !m.Created.IsZero() {
+		err = ValidationError(err, ReadOnlyField("created"))
+	}
+
+	if !m.Modified.IsZero() {
+		err = ValidationError(err, ReadOnlyField("modified"))
 	}
 
 	return err
