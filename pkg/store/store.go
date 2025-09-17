@@ -44,6 +44,8 @@ type Store interface {
 	GenerationStore
 	MetricStore
 	TestCaseStore
+	ReviewStore
+	FeedbackStore
 	Begin(writeable bool) (txn.Txn, error)
 }
 
@@ -234,6 +236,42 @@ type TestCaseStore interface {
 
 	// Delete a test case by its ID.
 	DeleteTestCase(ctx context.Context, id ulid.ULID) error
+}
+
+// ReviewStore is an interface for storing and retrieving reviews.
+type ReviewStore interface {
+	// Create a new review in the store.
+	CreateReview(ctx context.Context, review *models.Review) error
+
+	// Get a review by its ID.
+	GetReview(ctx context.Context, id ulid.ULID) (*models.Review, error)
+
+	// ListReviews retrieves all reviews for an experiment.
+	ListReviews(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.ReviewPage, error)
+
+	// Update an existing review in the store.
+	UpdateReview(ctx context.Context, review *models.Review) error
+
+	// Delete a review by its ID.
+	DeleteReview(ctx context.Context, id ulid.ULID) error
+}
+
+// FeedbackStore is an interface for storing and retrieving feedback.
+type FeedbackStore interface {
+	// Create a new feedback in the store.
+	CreateFeedback(ctx context.Context, feedback *models.Feedback) error
+
+	// Get a feedback by its ID.
+	GetFeedback(ctx context.Context, id ulid.ULID) (*models.Feedback, error)
+
+	// ListFeedback retrieves all feedback for an experiment.
+	ListFeedback(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
+
+	// Update an existing feedback in the store.
+	UpdateFeedback(ctx context.Context, feedback *models.Feedback) error
+
+	// Delete a feedback by its ID.
+	DeleteFeedback(ctx context.Context, id ulid.ULID) error
 }
 
 var (
