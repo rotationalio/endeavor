@@ -3,7 +3,6 @@ package bolt
 import (
 	"context"
 	"encoding/json"
-	"time"
 
 	"go.etcd.io/bbolt"
 	dberr "go.rtnl.ai/endeavor/pkg/errors"
@@ -26,11 +25,8 @@ func (t *Transaction) CreateReview(review *models.Review) (err error) {
 		return dberr.ErrNotFound
 	}
 
-	// TODO: I'm not sure where the model assignment of these fields go in the other
-	// models, but I believe it should happen in the store so we can use directly.
-	review.ID = ulid.MakeSecure()
-	review.Created = time.Now()
-	review.Modified = review.Created
+	// Create the ID and audit timestamps
+	review.Create()
 
 	// TODO: I'd prefer to use MarshalBinary here, updating the models so that we
 	// can change our serialization method in one place.
@@ -158,7 +154,19 @@ func (t *Transaction) UpdateReview(review *models.Review) (err error) {
 		return dberr.ErrNotFound
 	}
 
-	review.Modified = time.Now()
+	// Retrieve the existing review to preserve foreign keys relationships
+	// NOTE: using the transaction makes this simpler but that's also why we should
+	// cache the buckets on the transaction object because this will cause extra seeks
+	// on the database cursor when GetReview allocates its own bucket.
+	var existing *models.Review
+	if existing, err = t.GetReview(review.ID); err != nil {
+		return err
+	}
+
+	// Update the review timestamps
+	review.Update(existing.BaseModel)
+	review.ExperimentID = existing.ExperimentID
+	review.UserID = existing.UserID
 
 	var data []byte
 	if data, err = json.Marshal(review); err != nil {
@@ -221,9 +229,8 @@ func (t *Transaction) CreateFeedback(feedback *models.Feedback) (err error) {
 		return dberr.ErrNotFound
 	}
 
-	feedback.ID = ulid.MakeSecure()
-	feedback.Created = time.Now()
-	feedback.Modified = feedback.Created
+	// Create the ID and audit timestamps
+	feedback.Create()
 
 	var data []byte
 	if data, err = json.Marshal(feedback); err != nil {
@@ -350,7 +357,18 @@ func (t *Transaction) UpdateFeedback(feedback *models.Feedback) (err error) {
 		return dberr.ErrNotFound
 	}
 
-	feedback.Modified = time.Now()
+	// Retrieve the existing feedback to preserve foreign keys relationships
+	var existing *models.Feedback
+	if existing, err = t.GetFeedback(feedback.ID); err != nil {
+		return err
+	}
+
+	// Update the feedback timestamps
+	feedback.Update(existing.BaseModel)
+	feedback.GenerationID = existing.GenerationID
+	feedback.UserID = existing.UserID
+	feedback.ExperimentID = existing.ExperimentID
+	feedback.TestCaseID = existing.TestCaseID
 
 	var data []byte
 	if data, err = json.Marshal(feedback); err != nil {
