@@ -1,0 +1,29 @@
+{{ with .TaskDetail }}
+<div class="modal-header">
+  <h3 class="modal-title">Edit Task</h3>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+  <form id="editTaskFor" hx-put="/v1/tasks/{{ .ID }}" hx-ext="form-json" data-bs-backdrop="static">
+    <input type="hidden" name="id" value="{{ .ID }}">
+    <div class="mb-4">
+      <label for="name" class="form-label fw-semibold">Name<span class="text-danger ms-1">*</span></label>
+      <input type="text" class="form-control" id="name" name="name" value="{{ .Name }}" required>
+    </div>
+    <div class="mb-4">
+      <label for="description" class="form-label fw-semibold">Description</label>
+      <textarea class="form-control" id="description" name="description" rows="3">{{ .Description }}</textarea>
+    </div>
+    <div class="mb-4">
+      <label for="output_type" class="form-label fw-semibold">Output Type<span class="text-danger ms-1">*</span></label>
+      <select class="form-select" id="output_type" name="output_type" required>
+        <option value="application/json" {{ if eq (printf "%s" .OutputType) "application/json" }}selected{{ end }}>JSON</option>
+        <option value="text/plain" {{ if eq (printf "%s" .OutputType) "text/plain" }}selected{{ end }}>Text</option>
+      </select>
+    </div>
+    <div class="d-flex justify-content-end">
+      <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form>
+</div>
+{{ end }}
