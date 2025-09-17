@@ -187,7 +187,7 @@ type GenerationList struct {
 	Generations []*Generation `json:"generations"`
 }
 
-type GenerationtListQuery struct {
+type GenerationListQuery struct {
 	PageQuery
 }
 

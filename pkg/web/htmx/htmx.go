@@ -67,6 +67,8 @@ const (
 	HTMXRun            = "run"
 	HTMXPromptTemplate = "prompt-template"
 	HTMXTestCase       = "test-case"
+	HTMXReview         = "review"
+	HTMXFeedback       = "feedback"
 )
 
 // HXTrigger is both a request and a response header

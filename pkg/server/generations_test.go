@@ -104,7 +104,7 @@ func (s *serverTestSuite) TestListModelResults() {
 	})
 
 	s.Run("SinglePageResponse", func() {
-		query := &api.GenerationtListQuery{
+		query := &api.GenerationListQuery{
 			PageQuery: api.PageQuery{
 				PageSize: 3,
 			},
@@ -117,7 +117,7 @@ func (s *serverTestSuite) TestListModelResults() {
 	})
 
 	s.Run("MultiplePageResponse", func() {
-		query := &api.GenerationtListQuery{
+		query := &api.GenerationListQuery{
 			PageQuery: api.PageQuery{
 				PageSize: 2,
 			},
