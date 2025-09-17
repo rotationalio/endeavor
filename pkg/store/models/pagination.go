@@ -85,6 +85,16 @@ type GenerationPage struct {
 	Generations []*Generation
 }
 
+type ReviewPage struct {
+	Page
+	Reviews []*Review
+}
+
+type FeedbackPage struct {
+	Page
+	Feedback []*Feedback
+}
+
 // ULIDCursor embeds a pagination cursor in order to access ULIDs instead of strings
 // for pagination.
 // TODO: Create a cursor interface to avoid duplicating the indices.
