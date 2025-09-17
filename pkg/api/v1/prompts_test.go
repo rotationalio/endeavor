@@ -14,12 +14,12 @@ func TestValidatePromptTemplate(t *testing.T) {
 			{
 				Role:     "system",
 				Template: "You are a helpful assistant.",
-				Renderer: enum.TemplateFormatSprintf.String(),
+				Renderer: enum.TemplateFormatSprintf,
 			},
 			{
 				Role:     "user",
 				Template: "What is the weather like today?",
-				Renderer: enum.TemplateFormatSprintf.String(),
+				Renderer: enum.TemplateFormatSprintf,
 			},
 		}
 		require.NoError(t, req.Validate(true), "expected valid prompt template to pass validation")
@@ -29,7 +29,7 @@ func TestValidatePromptTemplate(t *testing.T) {
 		req := &api.Prompts{
 			{
 				Role:     "user",
-				Renderer: enum.TemplateFormatGo.String(),
+				Renderer: enum.TemplateFormatGo,
 			},
 		}
 		err := req.Validate(true)
