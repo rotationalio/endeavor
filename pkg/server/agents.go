@@ -94,22 +94,20 @@ func (s *Server) CreateAgent(c *gin.Context) {
 		return
 	}
 
-	// Handle HTMX requests
-	if htmx.TriggerCreateEvent(c, htmx.HTMXAgent) {
+	// If this is an HTMX request, redirect to the agent detail page.
+	if htmx.IsHTMXRequest(c) {
+		htmx.Redirect(c, http.StatusSeeOther, "/agents/"+agent.Slug)
 		return
 	}
 
+	// Else, convert the agent back to the API type.
 	if out, err = api.NewAgent(agent); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not process created agent"))
 		return
 	}
 
-	c.Negotiate(http.StatusCreated, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "partials/agents/detail.html",
-	})
+	c.JSON(http.StatusCreated, out)
 }
 
 func (s *Server) GetAgent(c *gin.Context) {
