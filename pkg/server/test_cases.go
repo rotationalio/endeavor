@@ -403,5 +403,7 @@ func (s *Server) PreviewTestCase(c *gin.Context) {
 		return
 	}
 
+	// TODO: Return HTMX response if needed
+
 	c.JSON(http.StatusOK, out)
 }

@@ -1194,35 +1194,9 @@ paths:
       servers:
         - url: 'http://localhost:8000'
   '/v1/testcases/{testCaseID}/preview':
-    get:
-      summary: Get Preview
-      operationId: get-v1-testcases-testCaseID-preview
-      parameters:
-        - name: testCaseID
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: array
-              items:
-                $ref: '#/components/schemas/Prompt'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/RenderedPrompt'
-      servers:
-        - url: 'http://localhost:8000'
     post:
-      summary: Create Preview
+      summary: Create Test Case Preview
+      description: Create a test case preview using the information on the test case and the provided prompt. This endpoint returns the rendered prompt without actually executing it.
       operationId: post-v1-testcases-testCaseID-preview
       parameters:
         - name: testCaseID
@@ -1246,6 +1220,14 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/RenderedPrompt'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '422':
+          description: Unprocessable Entity (WebDAV)
+        '500':
+          description: Internal Server Error
       servers:
         - url: 'http://localhost:8000'
 components:
