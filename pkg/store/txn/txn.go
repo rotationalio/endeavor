@@ -20,6 +20,8 @@ type Txn interface {
 	GenerationTxn
 	MetricTxn
 	TestCaseTxn
+	ReviewTxn
+	FeedbackTxn
 	Commit() error
 	Rollback() error
 }
@@ -104,4 +106,20 @@ type TestCaseTxn interface {
 	ListTestCases(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.TestCasePage, error)
 	UpdateTestCase(ctx context.Context, testCase *models.TestCase) error
 	DeleteTestCase(ctx context.Context, id ulid.ULID) error
+}
+
+type ReviewTxn interface {
+	CreateReview(review *models.Review) error
+	GetReview(id ulid.ULID) (*models.Review, error)
+	ListReviews(experimentID ulid.ULID, page *models.ULIDCursor) (*models.ReviewPage, error)
+	UpdateReview(review *models.Review) error
+	DeleteReview(id ulid.ULID) error
+}
+
+type FeedbackTxn interface {
+	CreateFeedback(feedback *models.Feedback) error
+	GetFeedback(id ulid.ULID) (*models.Feedback, error)
+	ListFeedback(generationID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
+	UpdateFeedback(feedback *models.Feedback) error
+	DeleteFeedback(id ulid.ULID) error
 }

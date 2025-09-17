@@ -222,3 +222,43 @@ func (t *Transaction) UpdateTestCase(ctx context.Context, testCase *models.TestC
 func (t *Transaction) DeleteTestCase(ctx context.Context, id ulid.ULID) error {
 	return t.s.DeleteTestCase(ctx, id)
 }
+
+func (t *Transaction) CreateReview(review *models.Review) error {
+	return t.s.CreateReview(context.Background(), review)
+}
+
+func (t *Transaction) GetReview(id ulid.ULID) (*models.Review, error) {
+	return t.s.GetReview(context.Background(), id)
+}
+
+func (t *Transaction) ListReviews(experimentID ulid.ULID, page *models.ULIDCursor) (*models.ReviewPage, error) {
+	return t.s.ListReviews(context.Background(), experimentID, page)
+}
+
+func (t *Transaction) UpdateReview(review *models.Review) error {
+	return t.s.UpdateReview(context.Background(), review)
+}
+
+func (t *Transaction) DeleteReview(id ulid.ULID) error {
+	return t.s.DeleteReview(context.Background(), id)
+}
+
+func (t *Transaction) CreateFeedback(feedback *models.Feedback) error {
+	return t.s.CreateFeedback(context.Background(), feedback)
+}
+
+func (t *Transaction) GetFeedback(id ulid.ULID) (*models.Feedback, error) {
+	return t.s.GetFeedback(context.Background(), id)
+}
+
+func (t *Transaction) ListFeedback(generationID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error) {
+	return t.s.ListFeedback(context.Background(), generationID, page)
+}
+
+func (t *Transaction) UpdateFeedback(feedback *models.Feedback) error {
+	return t.s.UpdateFeedback(context.Background(), feedback)
+}
+
+func (t *Transaction) DeleteFeedback(id ulid.ULID) error {
+	return t.s.DeleteFeedback(context.Background(), id)
+}
