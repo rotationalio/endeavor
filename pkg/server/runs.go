@@ -242,12 +242,11 @@ func (s *Server) runInference(runID ulid.ULID, experiment *models.Experiment, te
 }
 
 // Construct the context to prepare for inference.
-func (s *Server) constructContext(ctx context.Context, gen *models.Generation, template models.Prompts, testCase *models.TestCase) (err error) {
+func (s *Server) constructContext(_ context.Context, gen *models.Generation, template models.Prompts, testCase *models.TestCase) (err error) {
 	// Render the prompt template with the test case inputs
 	if gen.RenderedPrompt, err = template.Render(testCase.InputContext); err != nil {
 		return err
 	}
-
 	return nil
 }
 

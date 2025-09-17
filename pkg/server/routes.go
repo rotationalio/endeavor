@@ -247,6 +247,26 @@ func (s *Server) setupRoutes() (err error) {
 			generations.GET("/:id", s.GetGeneration)
 			generations.PUT("/:id", s.UpdateGeneration)
 		}
+
+		// Reviews endpoint
+		reviews := v1.Group("/reviews")
+		{
+			reviews.GET("/", s.ListReviews)
+			reviews.POST("/", s.CreateReview)
+			reviews.GET("/:id", s.GetReview)
+			reviews.PUT("/:id", s.UpdateReview)
+			reviews.DELETE("/:id", s.DeleteReview)
+		}
+
+		// Feedback endpoint
+		feedback := v1.Group("/feedback")
+		{
+			feedback.GET("/", s.ListFeedback)
+			feedback.POST("/", s.CreateFeedback)
+			feedback.GET("/:id", s.GetFeedback)
+			feedback.PUT("/:id", s.UpdateFeedback)
+			feedback.DELETE("/:id", s.DeleteFeedback)
+		}
 	}
 
 	return nil
