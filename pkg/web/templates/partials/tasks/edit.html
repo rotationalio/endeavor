@@ -4,7 +4,7 @@
   <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <div class="modal-body">
-  <form id="editTaskFor" hx-put="/v1/tasks/{{ .ID }}" hx-ext="form-json" data-bs-backdrop="static">
+  <form id="editTaskForm" hx-put="/v1/tasks/{{ .ID }}" hx-ext="form-json" data-bs-backdrop="static">
     <input type="hidden" name="id" value="{{ .ID }}">
     <div class="mb-4">
       <label for="name" class="form-label fw-semibold">Name<span class="text-danger ms-1">*</span></label>
