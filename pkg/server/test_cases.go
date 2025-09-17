@@ -353,3 +353,57 @@ func (s *Server) DeleteTestCase(c *gin.Context) {
 
 	c.JSON(http.StatusNoContent, nil)
 }
+
+func (s *Server) PreviewTestCase(c *gin.Context) {
+	var (
+		id       ulid.ULID
+		testCase *models.TestCase
+		in       api.Prompts
+		out      []*api.ChatMessage
+		err      error
+	)
+
+	// Parse the test case ID from the URL parameters
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("test case not found"))
+		return
+	}
+
+	// Parse the request body
+	in = api.Prompts{}
+	if err = c.BindJSON(&in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse prompt preview request"))
+		return
+	}
+
+	// Validate the request
+	if err = in.Validate(true); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// Fetch the test case from the store
+	if testCase, err = s.store.GetTestCase(c.Request.Context(), id); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("test case not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve test case"))
+		return
+	}
+
+	// Generate the prompt preview
+	if out, err = in.Render(testCase.InputContext); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// TODO: Return HTMX response if needed
+
+	c.JSON(http.StatusOK, out)
+}

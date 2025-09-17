@@ -53,7 +53,7 @@ func TestExperimentUpdate(t *testing.T) {
 				{
 					Role:     enum.RoleTypeSystem.String(),
 					Template: "You are a very helpful assistant.",
-					Renderer: enum.TemplateFormatGo.String(),
+					Renderer: enum.TemplateFormatGo,
 				},
 			},
 			ModelParams: json.RawMessage(`{"max_tokens": 1500}`),
@@ -88,7 +88,7 @@ func TestExperimentUpdate(t *testing.T) {
 				{
 					Role:     enum.RoleTypeSystem.String(),
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo.String(),
+					Renderer: enum.TemplateFormatGo,
 				},
 			},
 			Status: enum.ExperimentStatusReady,
@@ -118,7 +118,7 @@ func TestExperimentUpdate(t *testing.T) {
 				{
 					Role:     enum.RoleTypeSystem.String(),
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo.String(),
+					Renderer: enum.TemplateFormatGo,
 				},
 			},
 			Status: enum.ExperimentStatusReady,
@@ -194,7 +194,7 @@ func TestExperimentUpdate(t *testing.T) {
 				{
 					Role:     enum.RoleTypeSystem.String(),
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo.String(),
+					Renderer: enum.TemplateFormatGo,
 				},
 			},
 			ModelParams: json.RawMessage(`{"max_tokens": 1000}`),
@@ -237,7 +237,7 @@ func TestExperimentUpdate(t *testing.T) {
 				{
 					Role:     enum.RoleTypeSystem.String(),
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo.String(),
+					Renderer: enum.TemplateFormatGo,
 				},
 			},
 			Status: enum.ExperimentStatusDraft,
