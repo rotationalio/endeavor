@@ -12,6 +12,8 @@ const (
 	Documents   = "documents"
 	Agents      = "agents"
 	Workflows   = "workflows"
+	Reviews     = "reviews"
+	Feedback    = "feedback"
 
 	// Indexes
 	AgentsIndex      = "agents_index"
@@ -30,6 +32,8 @@ var AllNamespaces = map[string]struct{}{
 	Documents:        {},
 	Agents:           {},
 	Workflows:        {},
+	Reviews:          {},
+	Feedback:         {},
 	AgentsIndex:      {},
 	TasksIndex:       {},
 	ExperimentsIndex: {},

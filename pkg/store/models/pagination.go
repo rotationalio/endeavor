@@ -92,7 +92,7 @@ type ReviewPage struct {
 
 type FeedbackPage struct {
 	Page
-	Feedbacks []*Feedback
+	Feedback []*Feedback
 }
 
 // ULIDCursor embeds a pagination cursor in order to access ULIDs instead of strings

@@ -119,7 +119,7 @@ type ReviewTxn interface {
 type FeedbackTxn interface {
 	CreateFeedback(feedback *models.Feedback) error
 	GetFeedback(id ulid.ULID) (*models.Feedback, error)
-	ListFeedback(generationID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
+	ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
 	UpdateFeedback(feedback *models.Feedback) error
 	DeleteFeedback(id ulid.ULID) error
 }

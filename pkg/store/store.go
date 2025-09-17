@@ -264,8 +264,8 @@ type FeedbackStore interface {
 	// Get a feedback by its ID.
 	GetFeedback(ctx context.Context, id ulid.ULID) (*models.Feedback, error)
 
-	// ListFeedback retrieves all feedback for a generation.
-	ListFeedback(ctx context.Context, generationID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
+	// ListFeedback retrieves all feedback for an experiment.
+	ListFeedback(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
 
 	// Update an existing feedback in the store.
 	UpdateFeedback(ctx context.Context, feedback *models.Feedback) error
