@@ -50,8 +50,8 @@ func (m *Prompt) Validate(create bool) (err error) {
 		err = ValidationError(err, MissingField("template"))
 	}
 
-	if _, verr := enum.ParseTemplateFormat(m.Renderer); verr != nil {
-		err = ValidationError(err, IncorrectField("renderer", verr.Error()))
+	if m.Renderer == enum.TemplateFormatUnknown {
+		err = ValidationError(err, MissingField("renderer"))
 	}
 
 	return err
@@ -155,6 +155,7 @@ func (p Prompts) Render(data map[string]any) (messages []*ChatMessage, err error
 		msg := &ChatMessage{
 			Role: m.Role,
 		}
+
 		if msg.Content, err = prompts.Render(m.Template, m.Renderer, data); err != nil {
 			err = ValidationError(err, IncorrectField("template", err.Error()))
 			return nil, err
