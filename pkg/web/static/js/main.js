@@ -59,7 +59,7 @@ document.body.addEventListener('htmx:responseError', (e) => {
 document.body.addEventListener('htmx:afterRequest', (e) => {
   const stayopen = document.querySelector('[data-stayopen="true"]');
   if (stayopen) {
-    return
+    return;
   }
 
   if ((e?.detail.requestConfig.verb === "post" || e?.detail.requestConfig.verb === "put" || e?.detail.requestConfig.verb === "delete") && e?.detail?.successful) {
@@ -86,7 +86,7 @@ document.body.addEventListener("htmx:afterRequest", (e) => {
 
   const stayopen = document.querySelector('[data-stayopen="true"]');
   if (stayopen) {
-    return
+    return;
   }
 
   // Get the modal that contains the form.
@@ -100,6 +100,12 @@ document.body.addEventListener("htmx:afterRequest", (e) => {
       const modalInstance = bootstrap.Modal.getInstance(closeModal);
       if (modalInstance) {
         modalInstance.hide();
+
+        // Reset the form.
+        const form = e.detail.target.closest('form');
+        if (form) {
+          form.reset();
+        }
       }
     }
   }
