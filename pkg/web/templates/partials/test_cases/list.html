@@ -24,8 +24,8 @@
             {{ range .TestCases }}
             <tr>
               <td>{{ truncate .Title 50 }}</td>
-              <!-- TODO: Give users option to view full input context -->
-              <td>{{ truncate .InputContext 100 }}</td>
+              <!-- TODO: Truncate with toggle to view full input context -->
+              <td>{{ .InputContext }}</td>
               <td>{{ moment .Modified }}</td>
               <td>
                 <div class="card-actions">

@@ -74,6 +74,12 @@ document.body.addEventListener("htmx:afterRequest", (e) => {
       const modalInstance = bootstrap.Modal.getInstance(closeModal);
       if (modalInstance) {
         modalInstance.hide();
+
+        // Reset the form.
+        const form = e.detail.target.closest('form');
+        if (form) {
+          form.reset();
+        }
       }
     }
   }
