@@ -37,6 +37,10 @@
     <div hx-get="/v1/llms?view=options&page_size=1000" hx-trigger="load" hx-ext="form-json"></div>
   </div>
   <div class="mb-3">
+    <label for="model_params" class="form-label fw-semibold">Generation Parameters</label>
+    <textarea class="form-control" id="model_params" name="model_params" rows="3" placeholder="{}"></textarea>
+  </div>
+  <div class="mb-3">
     <label for="prompts_system" class="form-label fw-semibold">System Prompt<span class="text-danger ms-1">*</span></label>
     <i class="fas fa-circle-info" data-bs-toggle="tooltip" data-bs-placement="top" title="Each file should contain a single test case (not a batch, a nested dictionary, or a multi-row spreadsheet). Accepted formats: .json, .txt, .csv"></i>
     <textarea class="form-control" id="prompts_system" name="prompts.0.template" rows="3" required></textarea>
@@ -45,15 +49,13 @@
     <input type="hidden" name="prompts.0.renderer" value="go">
   </div>
   <div class="mb-3">
-    <label for="prompts_task" class="form-label fw-semibold">Task Prompt<span class="text-danger ms-1">*</span></label>
+    <label for="prompts_task" class="form-label fw-semibold">User Prompt<span class="text-danger ms-1">*</span></label>
     <textarea class="form-control" id="prompts_task" name="prompts.1.template" rows="6" required></textarea>
     <input type="hidden" name="prompts.1.index" value="1" data-json-type="number">
     <input type="hidden" name="prompts.1.role" value="user">
     <input type="hidden" name="prompts.1.renderer" value="go">
   </div>
-  <div class="mb-3">
-    <label for="model_params" class="form-label fw-semibold">Model Params</label>
-    <textarea class="form-control" id="model_params" name="model_params" rows="3" placeholder="{}"></textarea>
+  <div id="testCasePreview" hx-get="/v1/tasks/{{ .TaskID }}/testcases?page_size=1&view=preview" class="mb-3" hx-trigger="load">
   </div>
   <input type="hidden" name="status" value="draft">
   <div class="d-flex justify-content-end">

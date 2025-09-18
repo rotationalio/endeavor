@@ -223,7 +223,7 @@ func datetime(t time.Time) string {
 func indentJSON(input json.RawMessage) (s string, err error) {
 	var buf bytes.Buffer
 	if err = json.Indent(&buf, input, "", "  "); err != nil {
-		return "", err
+		return s, err
 	}
 
 	// Better display for empty values
