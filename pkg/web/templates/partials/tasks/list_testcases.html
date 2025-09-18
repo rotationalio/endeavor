@@ -9,18 +9,18 @@
             <div class="px-4 d-none d-md-block">
               <div class="d-flex align-items-start align-items-center">
                 <div class="flex-grow-1">
-                  <h4 class="my-4">Tasks</h4>
+                  <h3 class="card-title my-4">TASKS</h3>
                 </div>
               </div>
             </div>
-              {{ range .Tasks }}
+              {{ range $index, $task := .Tasks }}
               <button type="button" class="list-group-item list-group-item-action border-0" 
-                      hx-get="/v1/tasks/{{ .ID }}/testcases" 
-                      hx-trigger="click" 
+                      hx-get="/v1/tasks/{{ $task.ID }}/testcases" 
+                      hx-trigger="{{ if eq $index 0 }}click, load{{ else }}click{{ end }}" 
                       hx-target="#testCasesTable"
-                      hx-vals='{"taskID": "{{ .ID }}"}'
+                      data-task-id="{{ $task.ID }}"
                       >
-                <span>{{ truncate .Name 100 }}</span>
+                <span>{{ truncate $task.Name 100 }}</span>
               </button>
               {{ end }}
           </div>
@@ -29,19 +29,28 @@
     </div>
     <div class="col-10">
       <div class="card h-100" style="min-height: 70vh; transition: height 0.3s ease;">
+        <!-- TODO: Display a default message encouraging the user to select a task. Delete message after user selects a task. -->
         <div id="testCasesTable" hx-trigger="test-case-created from:body, test-case-deleted from:body, test-case-updated from:body"></div>
       </div>
     </div>
   </div>
 </section>
-<!-- TODO: Replace with an alert message -->
-  {{ else }}
-        <div class="px-4 py-3">
-          <div class="text-center text-muted">
-            <i class="fas fa-fw fa-tasks mb-2"></i>
-            <p class="mb-0">No tasks found.</p>
-            <p>Create a task to get started with test cases</p>
-          </div>
-        </div>
+{{ else }}
+<div class="row">
+  <div class="col-12">
+    <div class="alert alert-primary alert-outline" role="alert">
+      <div class="alert-icon pb-0">
+        <i class="far fa-fw fa-bell pb-0"></i>
+      </div>
+      <div class="alert-message d-flex justify-content-between align-items-center">
+          <p class="mb-0"><span class="fw-bold">No tasks found</span> for this agent. Create a task and then add test cases to get started.</p>
+          <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTaskModal">
+            <i class="fas fa-fw fa-plus"></i>
+            <span>Add Task</span>
+          </button>
+      </div>
+    </div>
+  </div>
+</div>
 {{ end }}
 {{ end }}

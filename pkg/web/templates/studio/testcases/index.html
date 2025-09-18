@@ -3,45 +3,10 @@
 <section>
   <div hx-get="/v1/agents/{{ .AgentID }}/tasks?view=testcases" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body"></div>
   {{ template "addTestCasesModal" . }}
+  {{ template "createTaskModal" dict "AgentID" .AgentID }}
 </section>
 {{ end }}
+
 {{ define "appcode"}}
-<script>
-// Store the current task ID globally
-let currentTaskId = null;
-
-document.addEventListener('htmx:beforeRequest', function(event) {
-  if (event.detail.pathInfo.requestPath.includes('/testcases')) {
-      // Extract task ID from the request path
-      currentTaskId = event.detail.pathInfo.requestPath.match(/\/tasks\/([^\/]+)\/testcases/)[1];
-      
-      // Update the modal form action
-      const form = document.getElementById('createTestCaseForm');
-      if (form) {
-          form.setAttribute('hx-post', `/v1/tasks/${currentTaskId}/testcases`);
-          htmx.process(form);
-      }
-      
-      // Update the testCasesTable hx-get attribute
-      const testCasesTable = document.getElementById('testCasesTable');
-      if (testCasesTable) {
-          testCasesTable.setAttribute('hx-get', `/v1/tasks/${currentTaskId}/testcases`);
-          htmx.process(testCasesTable);
-      }
-  }
-});
-
-// Listen for test-case-created events and refresh the table
-document.addEventListener('htmx:trigger', function(event) {
-  if (event.detail === 'test-case-created' && currentTaskId) {
-      const testCasesTable = document.getElementById('testCasesTable');
-      if (testCasesTable) {
-          // Make sure it has the right hx-get attribute
-          testCasesTable.setAttribute('hx-get', `/v1/tasks/${currentTaskId}/testcases`);
-          // Trigger the refresh
-          htmx.trigger(testCasesTable, 'test-case-created');
-      }
-  }
-});
-</script>
+<script src="/static/js/testCases/testCaseManagement.js" type="module"></script>
 {{ end }}
