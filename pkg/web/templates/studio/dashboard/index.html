@@ -1,8 +1,8 @@
 {{ template "studio.html" . }}
 {{ define "actions" }}
-<a href="/agents/{{ if .Slug }}{{ .Slug }}{{ else }}{{ .ID }}{{ end }}/tasks/new" class="btn btn-primary">
+<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTaskModal">
   <i class="fas fa-plus"></i> New Task
-</a>
+</button>
 {{ end }}
 
 {{ define "content" }}
@@ -17,4 +17,5 @@
 </section>
 
 {{ template "editAgentModal" . }}
+{{ template "createTaskModal" dict "AgentID" .ID }}
 {{ end }}
