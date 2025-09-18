@@ -1,23 +1,47 @@
 {{ template "studio.html" . }}
 {{ define "content" }}
 <section>
-  <div class="row">
-    <!-- Tasks -->
-    <div class="col-2">
-      <div class="card h-100" style="min-height: 70vh; transition: height 0.3s ease;">
-        <div hx-get="/v1/agents/{{ .AgentID }}/tasks?view=testcases" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body"></div>
-      </div>
-    </div>
-
-    <!-- Test Cases -->
-    <div class="col-10">
-      <div class="card h-100" style="min-height: 70vh; transition: height 0.3s ease;">
-        <div id="testCasesTable">
-          <p>Select a task to view its test cases.</p>
-        </div>
-      </div>
-    </div>
-  </div>
+  <div hx-get="/v1/agents/{{ .AgentID }}/tasks?view=testcases" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body"></div>
+  {{ template "addTestCasesModal" . }}
 </section>
-{{ template "addTestCasesModal" . }}
+{{ end }}
+{{ define "appcode"}}
+<script>
+// Store the current task ID globally
+let currentTaskId = null;
+
+document.addEventListener('htmx:beforeRequest', function(event) {
+  if (event.detail.pathInfo.requestPath.includes('/testcases')) {
+      // Extract task ID from the request path
+      currentTaskId = event.detail.pathInfo.requestPath.match(/\/tasks\/([^\/]+)\/testcases/)[1];
+      
+      // Update the modal form action
+      const form = document.getElementById('createTestCaseForm');
+      if (form) {
+          form.setAttribute('hx-post', `/v1/tasks/${currentTaskId}/testcases`);
+          htmx.process(form);
+      }
+      
+      // Update the testCasesTable hx-get attribute
+      const testCasesTable = document.getElementById('testCasesTable');
+      if (testCasesTable) {
+          testCasesTable.setAttribute('hx-get', `/v1/tasks/${currentTaskId}/testcases`);
+          htmx.process(testCasesTable);
+      }
+  }
+});
+
+// Listen for test-case-created events and refresh the table
+document.addEventListener('htmx:trigger', function(event) {
+  if (event.detail === 'test-case-created' && currentTaskId) {
+      const testCasesTable = document.getElementById('testCasesTable');
+      if (testCasesTable) {
+          // Make sure it has the right hx-get attribute
+          testCasesTable.setAttribute('hx-get', `/v1/tasks/${currentTaskId}/testcases`);
+          // Trigger the refresh
+          htmx.trigger(testCasesTable, 'test-case-created');
+      }
+  }
+});
+</script>
 {{ end }}

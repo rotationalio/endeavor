@@ -1,30 +1,45 @@
 {{ with .TaskList }}
 {{ if .Tasks }}
-  <div class="row g-0">
-    <div class="col-12 list-group">
-      <div class="px-4 d-none d-md-block">
-        <div class="d-flex align-items-start align-items-center">
-          <div class="flex-grow-1">
-            <h4 class="my-4">Tasks</h4>
+<section>
+  <div class="row">
+    <div class="col-2">
+      <div class="card h-100" style="min-height: 70vh; transition: height 0.3s ease;">
+        <div class="row g-0">
+          <div class="col-12 list-group">
+            <div class="px-4 d-none d-md-block">
+              <div class="d-flex align-items-start align-items-center">
+                <div class="flex-grow-1">
+                  <h4 class="my-4">Tasks</h4>
+                </div>
+              </div>
+            </div>
+              {{ range .Tasks }}
+              <button type="button" class="list-group-item list-group-item-action border-0" 
+                      hx-get="/v1/tasks/{{ .ID }}/testcases" 
+                      hx-trigger="click" 
+                      hx-target="#testCasesTable"
+                      hx-vals='{"taskID": "{{ .ID }}"}'
+                      >
+                <span>{{ truncate .Name 100 }}</span>
+              </button>
+              {{ end }}
           </div>
         </div>
       </div>
-        {{ range $index, $task := .Tasks }}
-        <button type="button" class="list-group-item list-group-item-action border-0" 
-                hx-get="/v1/tasks/{{ $task.ID }}/testcases" 
-                hx-trigger="click{{ if eq $index 0 }}, load{{ end }}" 
-                hx-target="#testCasesTable"
-                >
-          <span>{{ truncate $task.Name 100 }}</span>
-        </button>
-        {{ end }}
+    </div>
+    <div class="col-10">
+      <div class="card h-100" style="min-height: 70vh; transition: height 0.3s ease;">
+        <div id="testCasesTable" hx-trigger="test-case-created from:body, test-case-deleted from:body, test-case-updated from:body"></div>
+      </div>
     </div>
   </div>
+</section>
+<!-- TODO: Replace with an alert message -->
   {{ else }}
         <div class="px-4 py-3">
           <div class="text-center text-muted">
             <i class="fas fa-fw fa-tasks mb-2"></i>
-            <p class="mb-0">No tasks found</p>
+            <p class="mb-0">No tasks found.</p>
             <p>Create a task to get started with test cases</p>
           </div>
         </div>

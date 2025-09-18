@@ -59,6 +59,7 @@ function getSuccessMessage (header) {
 
 // Close modals after form submission if hx-swap is set to none.
 document.body.addEventListener("htmx:afterRequest", (e) => {
+  console.log(e.detail);
   if (!e.detail.successful) {
     return
   }
@@ -74,6 +75,11 @@ document.body.addEventListener("htmx:afterRequest", (e) => {
       const modalInstance = bootstrap.Modal.getInstance(closeModal);
       if (modalInstance) {
         modalInstance.hide();
+
+        const form = e.detail.target.closest('form');
+        if (form) {
+          form.reset();
+        }
       }
     }
   }
