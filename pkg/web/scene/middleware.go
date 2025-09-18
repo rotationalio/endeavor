@@ -13,7 +13,7 @@ const (
 	SessionCookie       = "session"
 	SessionCookieDomain = "sessionDomain"
 	SessionPath         = "/"
-	SessionTTL          = 1200
+	SessionTTL          = 172800
 )
 
 // Scene middleware manages the session context across requests by loading the session

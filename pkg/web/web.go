@@ -162,7 +162,6 @@ func (r *Render) FuncMap() template.FuncMap {
 			"indentjson":       indentJSON,
 			"datetime":         datetime,
 			"dict":             templateDict,
-			"metricicon":       enum.Icon,
 			"taskstatus":       enum.BadgeColor,
 			"experimentstatus": enum.ExperimentBadgeColor,
 		}
