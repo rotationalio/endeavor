@@ -145,47 +145,6 @@ export function formValidation(formID) {
   });
 }
 
-export function smartWizard(formID) {
-  $(formID)
-    .smartWizard({
-      theme: "dots",
-      justified: true,
-      autoAdjustHeight: false,
-      toolbar: {
-        extraHtml:
-          '<button type="submit" class="btn btn-success" id="submitBtn">Submit</button>',
-      },
-    })
-    .on(
-      "leaveStep",
-      function (
-        e,
-        anchorObject,
-        currentStepIndex,
-        nextStepIndex,
-        stepDirection
-      ) {
-        if (stepDirection === "backward") {
-          return true;
-        }
-
-        const isValid = $(formID).valid();
-        if (!isValid) {
-          return false;
-        }
-        return true;
-      }
-    )
-    .on("showStep", function (e, anchorObject, stepIndex, stepDirection) {
-      const stepCount = $(formID).smartWizard("getStepInfo");
-      if (stepIndex === stepCount.totalSteps - 1) {
-        $("#submitBtn").show();
-      } else {
-        $("#submitBtn").hide();
-      }
-    });
-}
-
 const select2Options = {
   theme: "bootstrap-5",
   width: "100%",

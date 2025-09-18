@@ -11,6 +11,10 @@ import (
 // generation. This allows us to easily capture the feedback from a single user in a
 // single place and allow aggregations over multiple users for an experiment.
 // The unique key for feedback is a combination of generation_id and user_id.
+//
+// NOTE: to look up the review associated with the feedback, use the experiment_id,
+// user_id composite key. We're not going to store the review_id directly since these
+// data objects are managed independently.
 type Feedback struct {
 	BaseModel
 	GenerationID ulid.ULID `json:"generation_id"` // The ID of the generation this feedback refers to
@@ -32,6 +36,7 @@ type Review struct {
 	UserID       ulid.ULID         `json:"user_id"`       // The ID of the user this review is for
 	Status       enum.ReviewStatus `json:"status"`        // The status of the review (e.g. pending, completed)
 	NextCase     ulid.ULID         `json:"next_case"`     // The ID of the next test case the user should review
+	feedback     []*Feedback       // The feedback items associated with this review
 	testCases    int64             // Number of test cases in the experiment
 	completed    int64             // Number of test cases the user has provided feedback for
 }
@@ -53,4 +58,12 @@ func (r *Review) Completed() int64 {
 
 func (r *Review) Total() int64 {
 	return r.testCases
+}
+
+func (r *Review) Feedback() []*Feedback {
+	return r.feedback
+}
+
+func (r *Review) SetFeedback(feedback []*Feedback) {
+	r.feedback = feedback
 }

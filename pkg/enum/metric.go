@@ -26,9 +26,16 @@ const (
 	metricTypeTerminator
 )
 
-var metricTypeNames = [8]string{
-	"unknown", "boolean", "3-point-likert", "5-point-likert",
-	"categorical", "numeric", "computed", "ranking",
+// Metric names and icons for front end display, associated to metrics by index.
+var metricTypeNames = [8][2]string{
+	{"unknown", "far fa-fw fa-question-circle"},
+	{"boolean", "far fa-fw fa-lightbulb"},
+	{"3-point-likert", "fas fa-fw fa-balance-scale"},
+	{"5-point-likert", "fas fa-fw fa-star-half-alt"},
+	{"categorical", "fas fa-fw fa-tags"},
+	{"numeric", "fas fa-fw fa-hashtag"},
+	{"computed", "fas fa-fw fa-calculator"},
+	{"ranking", "fas fa-fw fa-list-ol"},
 }
 
 func ParseMetricType(s any) (MetricType, error) {
@@ -40,7 +47,7 @@ func ParseMetricType(s any) (MetricType, error) {
 		}
 
 		for i, name := range metricTypeNames {
-			if name == s {
+			if name[0] == s {
 				return MetricType(i), nil
 			}
 		}
@@ -62,9 +69,16 @@ func ParseMetricType(s any) (MetricType, error) {
 
 func (m MetricType) String() string {
 	if m >= metricTypeTerminator {
-		return metricTypeNames[0]
+		return metricTypeNames[0][0]
 	}
-	return metricTypeNames[m]
+	return metricTypeNames[m][0]
+}
+
+func (m MetricType) Icon() string {
+	if m >= metricTypeTerminator {
+		return metricTypeNames[0][1]
+	}
+	return metricTypeNames[m][1]
 }
 
 func (m MetricType) Value() uint8 {
@@ -89,44 +103,4 @@ func (m *MetricType) UnmarshalJSON(data []byte) (err error) {
 		return err
 	}
 	return nil
-}
-
-//============================================================================
-// Icon Mapping
-//============================================================================
-
-type MetricIcon string
-
-const (
-	MetricIconUnknown          MetricIcon = "far fa-fw fa-question-circle"
-	MetricIconBoolean          MetricIcon = "far fa-fw fa-lightbulb"
-	MetricIconThreePointLikert MetricIcon = "fas fa-fw fa-balance-scale"
-	MetricIconFivePointLikert  MetricIcon = "fas fa-fw fa-star-half-alt"
-	MetricIconCategorical      MetricIcon = "fas fa-fw fa-tags"
-	MetricIconNumeric          MetricIcon = "fas fa-fw fa-hashtag"
-	MetricIconComputed         MetricIcon = "fas fa-fw fa-calculator"
-	MetricIconRanking          MetricIcon = "fas fa-fw fa-list-ol"
-)
-
-var metricIconStrings = map[MetricType]MetricIcon{
-	MetricTypeUnknown:          MetricIconUnknown,
-	MetricTypeBoolean:          MetricIconBoolean,
-	MetricTypeThreePointLikert: MetricIconThreePointLikert,
-	MetricTypeFivePointLikert:  MetricIconFivePointLikert,
-	MetricTypeCategorical:      MetricIconCategorical,
-	MetricTypeNumeric:          MetricIconNumeric,
-	MetricTypeComputed:         MetricIconComputed,
-	MetricTypeRanking:          MetricIconRanking,
-}
-
-func Icon(t string) (MetricIcon, error) {
-	mt, err := ParseMetricType(t)
-	if err != nil {
-		return MetricIconUnknown, err
-	}
-
-	if icon, ok := metricIconStrings[mt]; ok {
-		return icon, nil
-	}
-	return metricIconStrings[MetricTypeUnknown], nil
 }

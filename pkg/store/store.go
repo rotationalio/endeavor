@@ -200,6 +200,15 @@ type GenerationStore interface {
 
 	// Delete a generation by its ID.
 	DeleteGeneration(ctx context.Context, id ulid.ULID) error
+
+	// Create a new review note on a generation.
+	CreateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) error
+
+	// Update an existing review note on a generation.
+	UpdateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) error
+
+	// Delete a review note on a generation.
+	DeleteGenerationComment(ctx context.Context, generationID, commentID ulid.ULID) error
 }
 
 // MetricStore is an interface for storing and retrieving metrics.
@@ -263,6 +272,9 @@ type FeedbackStore interface {
 
 	// Get a feedback by its ID.
 	GetFeedback(ctx context.Context, id ulid.ULID) (*models.Feedback, error)
+
+	// Get user feedback for a specific generation.
+	GenerationFeedback(ctx context.Context, generationID, userID ulid.ULID) (*models.Feedback, error)
 
 	// ListFeedback retrieves all feedback for an experiment.
 	ListFeedback(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)

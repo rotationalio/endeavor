@@ -160,12 +160,13 @@ func (r *Render) FuncMap() template.FuncMap {
 			"moment":           humanize.Time,
 			"richtext":         markdown.RenderHTMLWithDefaults,
 			"indentjson":       indentJSON,
-			"parsejson":        parseJSON,
 			"datetime":         datetime,
 			"dict":             templateDict,
-			"metricicon":       enum.Icon,
 			"taskstatus":       enum.BadgeColor,
 			"experimentstatus": enum.ExperimentBadgeColor,
+			"isNil":            isNil,
+			"scoreEq":          scoreEq,
+			"astype":           asType,
 		}
 	}
 	return r.funcs
@@ -234,8 +235,30 @@ func indentJSON(input json.RawMessage) (s string, err error) {
 	return s, nil
 }
 
-func parseJSON(input string) (s string, err error) {
-	return indentJSON(json.RawMessage(input))
+func isNil(v any) bool {
+	return v == nil
+}
+
+func scoreEq(val *float64, cmp float64) bool {
+	if val == nil {
+		return false
+	}
+	return *val == cmp
+}
+
+func asType(s, mime string) any {
+	switch mime {
+	case enum.MimeTypeTextMarkdown.String():
+		if md, err := markdown.RenderHTMLWithDefaults(s); err == nil {
+			return md
+		}
+	case enum.MimeTypeApplicationJSON.String():
+		if data, err := indentJSON(json.RawMessage(s)); err == nil {
+			return data
+		}
+	}
+
+	return s
 }
 
 // ===========================================================================

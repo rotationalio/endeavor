@@ -175,6 +175,8 @@ func (s *Server) runInference(runID ulid.ULID, experiment *models.Experiment, te
 	// Retry up to 3 times with exponential backoff
 	for _, tc := range testCases {
 		s.tasks.Queue(radish.TaskFunc(func(ctx context.Context) (err error) {
+			// TODO: Should the output type be set from the task or inferred from the
+			// output?
 			gen := &models.Generation{
 				ExperimentID: experiment.ID,
 				RunID:        runID,
@@ -182,6 +184,7 @@ func (s *Server) runInference(runID ulid.ULID, experiment *models.Experiment, te
 				Name:         tc.Name,
 				Status:       enum.TaskStatusRunning,
 				ModelParams:  llm.GetParameters(),
+				OutputType:   tc.OutputType,
 			}
 			gen.SetLLM(llm)
 
@@ -242,12 +245,11 @@ func (s *Server) runInference(runID ulid.ULID, experiment *models.Experiment, te
 }
 
 // Construct the context to prepare for inference.
-func (s *Server) constructContext(ctx context.Context, gen *models.Generation, template models.Prompts, testCase *models.TestCase) (err error) {
+func (s *Server) constructContext(_ context.Context, gen *models.Generation, template models.Prompts, testCase *models.TestCase) (err error) {
 	// Render the prompt template with the test case inputs
 	if gen.RenderedPrompt, err = template.Render(testCase.InputContext); err != nil {
 		return err
 	}
-
 	return nil
 }
 

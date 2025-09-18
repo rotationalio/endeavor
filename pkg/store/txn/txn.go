@@ -90,6 +90,9 @@ type GenerationTxn interface {
 	ListGenerations(ctx context.Context, runID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error)
 	UpdateGeneration(ctx context.Context, generation *models.Generation) error
 	DeleteGeneration(ctx context.Context, id ulid.ULID) error
+	CreateGenerationComment(id ulid.ULID, comment *models.Comment) error
+	UpdateGenerationComment(id ulid.ULID, comment *models.Comment) error
+	DeleteGenerationComment(generationID, commentID ulid.ULID) error
 }
 
 type MetricTxn interface {
@@ -119,6 +122,7 @@ type ReviewTxn interface {
 type FeedbackTxn interface {
 	CreateFeedback(feedback *models.Feedback) error
 	GetFeedback(id ulid.ULID) (*models.Feedback, error)
+	GenerationFeedback(generationID, userID ulid.ULID) (*models.Feedback, error)
 	ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
 	UpdateFeedback(feedback *models.Feedback) error
 	DeleteFeedback(id ulid.ULID) error

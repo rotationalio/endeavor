@@ -183,6 +183,18 @@ func (t *Transaction) DeleteGeneration(ctx context.Context, id ulid.ULID) error 
 	return t.s.DeleteGeneration(ctx, id)
 }
 
+func (t *Transaction) CreateGenerationComment(id ulid.ULID, comment *models.Comment) error {
+	return nil
+}
+
+func (t *Transaction) UpdateGenerationComment(id ulid.ULID, comment *models.Comment) error {
+	return nil
+}
+
+func (t *Transaction) DeleteGenerationComment(generationID, commentID ulid.ULID) error {
+	return nil
+}
+
 func (t *Transaction) CreateMetric(ctx context.Context, metric *models.Metric) error {
 	return t.s.CreateMetric(ctx, metric)
 }
@@ -249,6 +261,10 @@ func (t *Transaction) CreateFeedback(feedback *models.Feedback) error {
 
 func (t *Transaction) GetFeedback(id ulid.ULID) (*models.Feedback, error) {
 	return t.s.GetFeedback(context.Background(), id)
+}
+
+func (t *Transaction) GenerationFeedback(generationID, userID ulid.ULID) (*models.Feedback, error) {
+	return t.s.GenerationFeedback(context.Background(), generationID, userID)
 }
 
 func (t *Transaction) ListFeedback(generationID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error) {
