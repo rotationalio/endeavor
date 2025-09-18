@@ -15,7 +15,13 @@
       </div>
     </div>
   </div>
+  {{ template "createTaskModal" dict "AgentID" .AgentID }}
 </section>
-{{ template "createTaskModal" dict "AgentID" .AgentID }}
 {{ end }}
+{{ end }}
+
+{{ define "appcode"}}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="/static/js/tasks/tasksForm.js" type="module"></script>
 {{ end }}

@@ -1,7 +1,6 @@
 package server
 
 import (
-	"fmt"
 	"net/http"
 	"net/url"
 
@@ -226,30 +225,6 @@ func (s *Server) TasksPage(c *gin.Context) {
 	}
 
 	c.HTML(http.StatusOK, "studio/tasks/index.html", ctx)
-}
-
-func (s *Server) TaskCreatePage(c *gin.Context) {
-	var (
-		err     error
-		agentID ulid.ULID
-	)
-
-	// Parse the agent ID from the slug
-	param := c.Param("id")
-	if agentID, err = ulid.Parse(param); err != nil {
-		if agentID, err = s.store.GetAgentID(c.Request.Context(), param); err != nil {
-			s.NotFound(c)
-			return
-		}
-	}
-
-	url := fmt.Sprintf("/v1/agents/%s/tasks", agentID)
-
-	ctx := scene.New(c).ForPage("tasks")
-	ctx["ID"] = agentID
-	ctx["TasksURL"] = url
-
-	c.HTML(http.StatusOK, "studio/tasks/create.html", ctx)
 }
 
 func (s *Server) TestCasesPage(c *gin.Context) {
