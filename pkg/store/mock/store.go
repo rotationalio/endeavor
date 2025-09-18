@@ -354,6 +354,18 @@ func (s *Store) DeleteGeneration(ctx context.Context, id ulid.ULID) error {
 	return nil
 }
 
+func (s *Store) CreateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) error {
+	return nil
+}
+
+func (s *Store) UpdateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) error {
+	return nil
+}
+
+func (s *Store) DeleteGenerationComment(ctx context.Context, generationID, commentID ulid.ULID) error {
+	return nil
+}
+
 func (s *Store) CreateLLM(ctx context.Context, model *models.LLM) error {
 	if model.ID.IsZero() {
 		model.ID = ulid.Make()
@@ -446,6 +458,10 @@ func (s *Store) CreateFeedback(ctx context.Context, feedback *models.Feedback) e
 }
 
 func (s *Store) GetFeedback(ctx context.Context, id ulid.ULID) (*models.Feedback, error) {
+	return nil, nil
+}
+
+func (s *Store) GenerationFeedback(ctx context.Context, generationID, userID ulid.ULID) (out *models.Feedback, err error) {
 	return nil, nil
 }
 

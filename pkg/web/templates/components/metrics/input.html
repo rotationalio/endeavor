@@ -1,0 +1,34 @@
+<!-- TODO: Replace these with user configured widgets -->
+{{ define "metric_input" }}
+{{ if eq .Type.String "boolean" }}
+<select class="form-select" id="metric-{{ .ID }}" name="scores.{{ .ID }}" data-json-type="number">
+  <option value="" {{ if isNil .Value }}selected{{ end }}>Select an option</option>
+  <option value="1" {{ if scoreEq .Value 1.0 }}selected{{ end }}>Yes</option>
+  <option value="0" {{ if scoreEq .Value 0.0 }}selected{{ end }}>No</option>
+</select>
+{{ else if eq .Type.String "3-point-likert" }}
+<select class="form-select" id="metric-{{ .ID }}" name="scores.{{ .ID }}" data-json-type="number">
+  <option value="" {{ if isNil .Value }}selected{{ end }}>Select an option</option>
+  <option value="-1" {{ if scoreEq .Value -1.0 }}selected{{ end }}>Negative</option>
+  <option value="0" {{ if scoreEq .Value 0.0 }}selected{{ end }}>Neutral</option>
+  <option value="1" {{ if scoreEq .Value 1.0 }}selected{{ end }}>Positive</option>
+</select>
+{{ else if eq .Type.String "5-point-likert" }}
+<select class="form-select" id="metric-{{ .ID }}" name="scores.{{ .ID }}" data-json-type="number">
+  <option value="" {{ if isNil .Value }}selected{{ end }}>Select an option</option>
+  <option value="-2" {{ if scoreEq .Value -2.0 }}selected{{ end }}>Very Negative</option>
+  <option value="-1" {{ if scoreEq .Value -1.0 }}selected{{ end }}>Negative</option>
+  <option value="0" {{ if scoreEq .Value 0.0 }}selected{{ end }}>Neutral</option>
+  <option value="1" {{ if scoreEq .Value 1.0 }}selected{{ end }}>Positive</option>
+  <option value="2" {{ if scoreEq .Value 2.0 }}selected{{ end }}>Very Positive</option>
+</select>
+{{ else }}
+<!-- Default to a generic number input for other types -->
+<input type="number" class="form-control"
+    id="metric-{{ .ID }}" name="scores.{{ .ID }}" value="{{ .Value }}"
+    step="{{ if .Step }}{{ .Step }}{{ else }}0.1{{ end }}"
+    min="{{ if .MinScore }}{{ .MinScore }}{{ else }}0{{ end }}"
+    max="{{ if .MaxScore }}{{ .MaxScore }}{{ else }}1{{ end }}"
+  />
+{{ end }}
+{{ end }}
