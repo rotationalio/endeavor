@@ -173,6 +173,7 @@ type Generation struct {
 	Latency         time.Duration  `json:"latency"`
 	APICost         float64        `json:"api_cost"`
 	EnergyCost      float64        `json:"energy_cost"`
+	Comments        []Comment      `json:"comments"`
 	Created         time.Time      `json:"created"`
 	Modified        time.Time      `json:"modified"`
 }
@@ -197,6 +198,7 @@ func NewGeneration(r *models.Generation) (out *Generation, err error) {
 		Name:            r.Name,
 		Status:          r.Status.String(),
 		ModelParameters: r.ModelParams,
+		RenderedPrompt:  make([]ChatMessage, 0, len(r.RenderedPrompt)),
 		Output:          r.Output,
 		Error:           r.Error,
 		InputTokens:     r.InputTokens,
@@ -206,6 +208,7 @@ func NewGeneration(r *models.Generation) (out *Generation, err error) {
 		Latency:         r.Latency,
 		APICost:         r.APICost,
 		EnergyCost:      r.EnergyCost,
+		Comments:        make([]Comment, 0, len(r.Comments)),
 		Created:         r.Created,
 		Modified:        r.Modified,
 	}
@@ -215,6 +218,10 @@ func NewGeneration(r *models.Generation) (out *Generation, err error) {
 			Role:    msg.Role.String(),
 			Content: msg.Content,
 		})
+	}
+
+	for _, c := range r.Comments {
+		out.Comments = append(out.Comments, NewComment(&c))
 	}
 
 	// TODO: Populate model info

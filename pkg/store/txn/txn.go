@@ -90,6 +90,9 @@ type GenerationTxn interface {
 	ListGenerations(ctx context.Context, runID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error)
 	UpdateGeneration(ctx context.Context, generation *models.Generation) error
 	DeleteGeneration(ctx context.Context, id ulid.ULID) error
+	CreateGenerationComment(id ulid.ULID, comment *models.Comment) error
+	UpdateGenerationComment(id ulid.ULID, comment *models.Comment) error
+	DeleteGenerationComment(generationID, commentID ulid.ULID) error
 }
 
 type MetricTxn interface {

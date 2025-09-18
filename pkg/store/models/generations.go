@@ -30,6 +30,7 @@ type Generation struct {
 	Latency        time.Duration   `json:"latency"`         // Latency of the inference request
 	APICost        float64         `json:"api_cost"`        // Cost of the generation in USD
 	EnergyCost     float64         `json:"energy_cost"`     // Cost of the generation in kWh
+	Comments       []Comment       `json:"comments"`        // Comments associated with this generation
 
 	llm      *LLM        // The model that generated this result
 	feedback []*Feedback // Feedback associated with this generation

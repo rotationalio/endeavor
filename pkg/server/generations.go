@@ -282,3 +282,191 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 	tx.Commit()
 	c.HTML(http.StatusOK, "partials/generations/metrics.html", data)
 }
+
+// ListGenerationComments lists all review notes/comments associated with a specific
+// generation. Note that this is a bit redundant with the GetGeneration endpoint since
+// the comments are included with the generation, however, this endpoint makes it easy
+// to refresh the comments only for HTMX requests. As a result, this is only available
+// as an HTMX endpoint and will return a Not Acceptable response for non-HTMX requests.
+func (s *Server) ListGenerationComments(c *gin.Context) {
+	if !htmx.IsHTMXRequest(c) {
+		c.JSON(http.StatusNotAcceptable, api.Error("only HTMX requests are accepted"))
+		return
+	}
+
+	var (
+		err          error
+		generationID ulid.ULID
+		generation   *models.Generation
+		out          *api.Generation
+	)
+
+	// Parse the generation ID from the URL parameters
+	if generationID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("generation not found"))
+		return
+	}
+
+	// Fetch the generation from the store
+	if generation, err = s.store.GetGeneration(c.Request.Context(), generationID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("generation not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not get generation"))
+		return
+	}
+
+	if out, err = api.NewGeneration(generation); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process generation request"))
+		return
+	}
+
+	c.HTML(http.StatusOK, "components/generations/comments.html", scene.New(c).WithAPIData(out))
+}
+
+// CreateGenerationComment allows users to add review notes/comments to a generation in order
+// to assist with the qualitative evaluation of experiment performance.
+func (s *Server) CreateGenerationComment(c *gin.Context) {
+	var (
+		err          error
+		generationID ulid.ULID
+		in           *api.Comment
+		comment      *models.Comment
+		out          api.Comment
+	)
+
+	// Parse the generation ID from the URL parameters
+	if generationID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("generation not found"))
+		return
+	}
+
+	// Bind the request body to the comment input
+	in = &api.Comment{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse comment data"))
+		return
+	}
+
+	// Validate the comment input
+	if err = in.Validate(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// Begin a database transaction to fetch the comment and update it
+	comment = in.Model()
+	if err = s.store.CreateGenerationComment(c.Request.Context(), generationID, comment); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("generation not found"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not add comment to generation"))
+		return
+	}
+
+	// If this is an HTMX request, then trigger an event
+
+	out = api.NewComment(comment)
+	c.JSON(http.StatusCreated, out)
+}
+
+func (s *Server) UpdateGenerationComment(c *gin.Context) {
+	var (
+		err          error
+		generationID ulid.ULID
+		commentID    ulid.ULID
+		in           *api.Comment
+		comment      *models.Comment
+		out          api.Comment
+	)
+
+	// Parse the generation ID from the URL parameters
+	if generationID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("generation not found"))
+		return
+	}
+
+	// Parse the comment ID from the URL parameters
+	if commentID, err = ulid.Parse(c.Param("commentID")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("comment not found"))
+		return
+	}
+
+	// Bind the request body to the comment input
+	in = &api.Comment{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse comment data"))
+		return
+	}
+
+	// Validate the request body
+	if err = in.Validate(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// Set the ID on the model to ensure it matches the URL parameter
+	in.ID = commentID
+
+	// Update the comment in the database
+	comment = in.Model()
+	if err = s.store.UpdateGenerationComment(c.Request.Context(), generationID, comment); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("comment or generation not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not update comment on generation"))
+		return
+	}
+
+	// If this is an HTMX request, then trigger an event
+
+	out = api.NewComment(comment)
+	c.JSON(http.StatusOK, out)
+}
+
+func (s *Server) DeleteGenerationComment(c *gin.Context) {
+	var (
+		err          error
+		generationID ulid.ULID
+		commentID    ulid.ULID
+	)
+
+	// Parse the generation ID from the URL parameters
+	if generationID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("generation not found"))
+		return
+	}
+
+	// Parse the comment ID from the URL parameters
+	if commentID, err = ulid.Parse(c.Param("commentID")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("comment not found"))
+		return
+	}
+
+	// Delete the comment from the database
+	if err = s.store.DeleteGenerationComment(c.Request.Context(), generationID, commentID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("comment or generation not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not delete comment on generation"))
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+}

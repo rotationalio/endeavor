@@ -247,6 +247,14 @@ func (s *Server) setupRoutes() (err error) {
 			generations.GET("/:id", s.GetGeneration)
 			generations.PUT("/:id", s.UpdateGeneration)
 			generations.GET("/:id/metrics", s.GenerationMetrics)
+
+			comments := generations.Group("/:id/comments")
+			{
+				comments.GET("/", s.ListGenerationComments)
+				comments.POST("/", s.CreateGenerationComment)
+				comments.PUT("/:commentID", s.UpdateGenerationComment)
+				comments.DELETE("/:commentID", s.DeleteGenerationComment)
+			}
 		}
 
 		// Reviews endpoint
