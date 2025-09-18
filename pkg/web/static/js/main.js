@@ -28,6 +28,21 @@ document.body.addEventListener('htmx:responseError', (e) => {
     default:
       try {
         const error = JSON.parse(e.detail.xhr.responseText);
+
+        // Populate error details into the data-error attribute
+        const target = document.querySelector('[data-error]');
+        if (target) {
+          if (error?.error_detail) {
+            target.innerHTML = error.error_detail[0].error;
+            return;
+          }
+
+          if (error?.error) {
+            target.innerHTML = error.error;
+            return;
+          }
+        }
+
         if (error?.error) {
           notyf.error("Error: " + error.error);
         } else {
@@ -42,6 +57,11 @@ document.body.addEventListener('htmx:responseError', (e) => {
 
 // Listen for a successful post, put, or delete request and display a toast notification.
 document.body.addEventListener('htmx:afterRequest', (e) => {
+  const stayopen = document.querySelector('[data-stayopen="true"]');
+  if (stayopen) {
+    return;
+  }
+
   if ((e?.detail.requestConfig.verb === "post" || e?.detail.requestConfig.verb === "put" || e?.detail.requestConfig.verb === "delete") && e?.detail?.successful) {
     const xhr = e.detail.xhr;
     const triggerHeader = xhr.getResponseHeader('HX-Trigger');
@@ -50,7 +70,7 @@ document.body.addEventListener('htmx:afterRequest', (e) => {
 })
 
 // Generate toast success message from the HX-Trigger header.
-function getSuccessMessage (header) {
+function getSuccessMessage(header) {
   const headerArray = header.split('-');
   const resource = headerArray.slice(0, headerArray.length - 1).join(' ');
   const action = headerArray[headerArray.length - 1];
@@ -61,6 +81,12 @@ function getSuccessMessage (header) {
 document.body.addEventListener("htmx:afterRequest", (e) => {
   if (!e.detail.successful) {
     return
+  }
+
+
+  const stayopen = document.querySelector('[data-stayopen="true"]');
+  if (stayopen) {
+    return;
   }
 
   // Get the modal that contains the form.
@@ -136,8 +162,8 @@ const select2Options = {
 export function initializeSelect2() {
   $(".select2").each(function () {
     $(this).wrap(
-        "<div class='select2-custom-wrapper' style='position:relative;'></div>"
-      ).select2(select2Options);
+      "<div class='select2-custom-wrapper' style='position:relative;'></div>"
+    ).select2(select2Options);
   });
 }
 

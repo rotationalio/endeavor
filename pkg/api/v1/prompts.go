@@ -15,6 +15,14 @@ type Prompt struct {
 	Renderer enum.TemplateFormat `json:"renderer"`
 }
 
+type PromptPreviewRequest struct {
+	Prompts Prompts `json:"prompts"`
+}
+
+type RenderedPrompt struct {
+	Prompts []*ChatMessage `json:"prompts"`
+}
+
 func NewPrompts(p models.Prompts) (prompts Prompts, err error) {
 	if p == nil {
 		return nil, nil
@@ -164,4 +172,8 @@ func (p Prompts) Render(data map[string]any) (messages []*ChatMessage, err error
 	}
 
 	return messages, nil
+}
+
+func (p *PromptPreviewRequest) Validate() (err error) {
+	return p.Prompts.Validate(true)
 }

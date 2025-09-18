@@ -18,12 +18,13 @@ import (
 
 func (s *Server) ListTestCases(c *gin.Context) {
 	var (
-		err    error
-		in     *api.TestCaseListQuery
-		taskID ulid.ULID
-		cursor *models.ULIDCursor
-		page   *models.TestCasePage
-		out    *api.TestCaseList
+		err      error
+		in       *api.TestCaseListQuery
+		taskID   ulid.ULID
+		cursor   *models.ULIDCursor
+		page     *models.TestCasePage
+		out      *api.TestCaseList
+		htmlName string
 	)
 
 	// Parse the task ID from the URL parameters
@@ -60,10 +61,18 @@ func (s *Server) ListTestCases(c *gin.Context) {
 		return
 	}
 
+	switch c.Query("view") {
+	case "preview":
+		htmlName = "partials/test_cases/preview.html"
+		out.TaskID = taskID
+	default:
+		htmlName = "partials/test_cases/list.html"
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/test_cases/list.html",
+		HTMLName: htmlName,
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
@@ -358,8 +367,8 @@ func (s *Server) PreviewTestCase(c *gin.Context) {
 	var (
 		id       ulid.ULID
 		testCase *models.TestCase
-		in       api.Prompts
-		out      []*api.ChatMessage
+		in       *api.PromptPreviewRequest
+		out      *api.RenderedPrompt
 		err      error
 	)
 
@@ -370,15 +379,15 @@ func (s *Server) PreviewTestCase(c *gin.Context) {
 	}
 
 	// Parse the request body
-	in = api.Prompts{}
-	if err = c.BindJSON(&in); err != nil {
+	in = &api.PromptPreviewRequest{}
+	if err = c.BindJSON(in); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("could not parse prompt preview request"))
 		return
 	}
 
 	// Validate the request
-	if err = in.Validate(true); err != nil {
+	if err = in.Validate(); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
 		return
@@ -397,13 +406,18 @@ func (s *Server) PreviewTestCase(c *gin.Context) {
 	}
 
 	// Generate the prompt preview
-	if out, err = in.Render(testCase.InputContext); err != nil {
+	out = &api.RenderedPrompt{}
+	if out.Prompts, err = in.Prompts.Render(testCase.InputContext); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
 		return
 	}
 
 	// TODO: Return HTMX response if needed
-
-	c.JSON(http.StatusOK, out)
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
+		Data:     out,
+		HTMLName: "partials/prompts/rendered.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 }
