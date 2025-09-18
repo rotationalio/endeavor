@@ -10,12 +10,11 @@ import (
 )
 
 const (
-	DefaultExtensions = parser.CommonExtensions | parser.AutoHeadingIDs | parser.Footnotes
-	DefaultHTMLOpts   = html.CommonFlags | html.HrefTargetBlank
+	DefaultHTMLOpts = html.CommonFlags | html.HrefTargetBlank
 )
 
 func RenderHTMLWithDefaults(md string) (template.HTML, error) {
-	return RenderHTML(md, DefaultExtensions, html.RendererOptions{Flags: DefaultHTMLOpts})
+	return RenderHTML(md, parser.CommonExtensions, html.RendererOptions{Flags: DefaultHTMLOpts})
 }
 
 func RenderHTML(md string, extensions parser.Extensions, htmlOpts html.RendererOptions) (_ template.HTML, err error) {

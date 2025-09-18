@@ -3,6 +3,7 @@ package bolt
 import (
 	"context"
 	"encoding/json"
+	"errors"
 
 	bolt "go.etcd.io/bbolt"
 	dberr "go.rtnl.ai/endeavor/pkg/errors"
@@ -206,4 +207,62 @@ func (s *Store) ListGenerations(ctx context.Context, experimentID ulid.ULID, pag
 		return nil, err
 	}
 	return out, nil
+}
+
+//===========================================================================
+// Generation Review Notes
+//===========================================================================
+
+func (t *Transaction) CreateGenerationComment(id ulid.ULID, comment *models.Comment) (err error) {
+	return errors.New("not implemented")
+}
+
+func (s *Store) CreateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) (err error) {
+	var tx *Transaction
+	if tx, err = s.BeginTx(true); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.CreateGenerationComment(generationID, comment); err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func (t *Transaction) UpdateGenerationComment(id ulid.ULID, comment *models.Comment) (err error) {
+	return errors.New("not implemented")
+}
+
+func (s *Store) UpdateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) (err error) {
+	var tx *Transaction
+	if tx, err = s.BeginTx(true); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.UpdateGenerationComment(generationID, comment); err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func (t *Transaction) DeleteGenerationComment(generationID, commentID ulid.ULID) (err error) {
+	return errors.New("not implemented")
+}
+
+func (s *Store) DeleteGenerationComment(ctx context.Context, generationID, commentID ulid.ULID) (err error) {
+	var tx *Transaction
+	if tx, err = s.BeginTx(true); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.DeleteGenerationComment(generationID, commentID); err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }

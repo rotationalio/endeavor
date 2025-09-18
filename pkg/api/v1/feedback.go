@@ -1,6 +1,8 @@
 package api
 
 import (
+	"encoding/json"
+	"strconv"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -9,12 +11,12 @@ import (
 )
 
 type Feedback struct {
-	ID           ulid.ULID             `json:"id,omitempty"`
-	GenerationID ulid.ULID             `json:"generation_id,omitempty"`
-	UserID       ulid.ULID             `json:"user_id,omitempty"`
-	Scores       map[ulid.ULID]float64 `json:"scores"`
-	Created      time.Time             `json:"created,omitempty"`
-	Modified     time.Time             `json:"modified,omitempty"`
+	ID           ulid.ULID                 `json:"id,omitempty"`
+	GenerationID ulid.ULID                 `json:"generation_id,omitempty"`
+	UserID       ulid.ULID                 `json:"user_id,omitempty"`
+	Scores       map[ulid.ULID]json.Number `json:"scores"`
+	Created      time.Time                 `json:"created,omitempty"`
+	Modified     time.Time                 `json:"modified,omitempty"`
 }
 
 type Review struct {
@@ -59,14 +61,20 @@ type ReviewList struct {
 //===========================================================================
 
 func NewFeedback(f *models.Feedback) (*Feedback, error) {
-	return &Feedback{
+	feedback := &Feedback{
 		ID:           f.ID,
 		GenerationID: f.GenerationID,
 		UserID:       f.UserID,
-		Scores:       f.Scores,
+		Scores:       make(map[ulid.ULID]json.Number, len(f.Scores)),
 		Created:      f.Created,
 		Modified:     f.Modified,
-	}, nil
+	}
+
+	for k, v := range f.Scores {
+		feedback.Scores[k] = json.Number(strconv.FormatFloat(v, 'f', -1, 64))
+	}
+
+	return feedback, nil
 }
 
 func NewFeedbackList(page *models.FeedbackPage) (out *FeedbackList, err error) {
@@ -94,12 +102,20 @@ func (f *Feedback) Model() (model *models.Feedback, err error) {
 		return nil, nil
 	}
 
-	return &models.Feedback{
+	model = &models.Feedback{
 		BaseModel:    models.BaseModel{ID: f.ID},
 		GenerationID: f.GenerationID,
 		UserID:       f.UserID,
-		Scores:       f.Scores,
-	}, nil
+		Scores:       make(models.Scores, len(f.Scores)),
+	}
+
+	for k, v := range f.Scores {
+		if model.Scores[k], err = v.Float64(); err != nil {
+			return nil, err
+		}
+	}
+
+	return model, nil
 }
 
 func (r *Feedback) Validate() (err error) {

@@ -48,8 +48,8 @@
   })
 
   function convertValue(input, value, inputType) {
-    // If input type is hidden, then look for a data attribute
-    if (inputType == 'hidden' && input.dataset.jsonType) {
+    // If input type is hidden or select, then look for a data attribute
+    if ((inputType == 'hidden' || inputType == 'select-one') && input.dataset.jsonType) {
       inputType = input.dataset.jsonType;
     }
 
