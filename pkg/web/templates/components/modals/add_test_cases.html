@@ -7,6 +7,20 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
+        <div class="mb-4">
+          <div class="alert alert-info alert-outline" role="alert">
+            <div class="alert-icon">
+              <i class="fas fa-info-circle"></i>
+            </div>
+            <div class="alert-message">
+              <div class="d-flex align-items-center gap-1 mb-2">
+                <h5 class="mb-0 fw-semibold">What Are Test Cases?</h5>
+              </div>
+              <p>Test cases capture the kinds of input you expect the <span class="fw-bold">{{ .Session.Agent }}</span> agent to handle, such as specific questions or sample data. Adding a few test cases now will help you check whether the agent responds in ways that make sense for your use case.</p>
+              <p class="mb-0">Test cases may be added either by file upload or they may be typed directly into the form's input context field.</p>
+            </div>
+          </div>
+        </div>
         <form id="createTestCaseForm" hx-post="/v1/tasks/{{ .ID }}/testcases" hx-ext="form-json" hx-swap="none" data-transform-testcase>
           {{ template "testCasesForm" dict "ShowDeleteButton" false }}
           <div class="d-flex justify-content-end">
