@@ -165,6 +165,7 @@ type Generation struct {
 	ModelParameters map[string]any `json:"model_parameters,omitempty"`
 	RenderedPrompt  []ChatMessage  `json:"rendered_prompt"`
 	Output          string         `json:"output"`
+	OutputType      string         `json:"output_type"`
 	Error           string         `json:"error,omitempty"`
 	InputTokens     int64          `json:"input_tokens"`
 	OutputTokens    int64          `json:"output_tokens"`
@@ -200,6 +201,7 @@ func NewGeneration(r *models.Generation) (out *Generation, err error) {
 		ModelParameters: r.ModelParams,
 		RenderedPrompt:  make([]ChatMessage, 0, len(r.RenderedPrompt)),
 		Output:          r.Output,
+		OutputType:      r.OutputType.String(),
 		Error:           r.Error,
 		InputTokens:     r.InputTokens,
 		OutputTokens:    r.OutputTokens,
@@ -268,6 +270,10 @@ func (g *Generation) Model() (out *models.Generation, err error) {
 		Latency:        g.Latency,
 		APICost:        g.APICost,
 		EnergyCost:     g.EnergyCost,
+	}
+
+	if out.OutputType, err = enum.ParseMimeType(g.OutputType); err != nil {
+		return nil, err
 	}
 
 	for _, msg := range g.RenderedPrompt {
