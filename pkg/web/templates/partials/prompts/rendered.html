@@ -1,0 +1,15 @@
+{{ with .RenderedPrompt }}
+{{ range .Prompts }}
+<div class="mb-3">
+    <div class="d-flex align-items-center gap-1">
+        {{ if eq .Role "user" }}
+        <i class="align-middle fas fa-fw fa-user text-muted"></i>
+        {{ else if eq .Role "system" }}
+        <i class="align-middle fas fa-fw fa-gear text-muted"></i>
+        {{ end }}
+        <span class="text-uppercase fs-6 text-muted">{{ .Role }}</span>
+    </div>
+    <pre class="fs-5" style="white-space: pre-wrap; font-family:'Poppins', sans-serif">{{ .Content }}</pre>
+</div>
+{{ end }}
+{{ end }}

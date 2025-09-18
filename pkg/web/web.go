@@ -160,6 +160,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"moment":           humanize.Time,
 			"richtext":         markdown.RenderHTMLWithDefaults,
 			"indentjson":       indentJSON,
+			"parsejson":        parseJSON,
 			"datetime":         datetime,
 			"dict":             templateDict,
 			"metricicon":       enum.Icon,
@@ -221,7 +222,7 @@ func datetime(t time.Time) string {
 func indentJSON(input json.RawMessage) (s string, err error) {
 	var buf bytes.Buffer
 	if err = json.Indent(&buf, input, "", "  "); err != nil {
-		return "", err
+		return s, err
 	}
 
 	// Better display for empty values
@@ -231,6 +232,10 @@ func indentJSON(input json.RawMessage) (s string, err error) {
 	}
 
 	return s, nil
+}
+
+func parseJSON(input string) (s string, err error) {
+	return indentJSON(json.RawMessage(input))
 }
 
 // ===========================================================================

@@ -20,6 +20,7 @@ type TestCase struct {
 }
 
 type TestCaseList struct {
+	TaskID    ulid.ULID   `json:"task_id,omitempty"`
 	Page      *Page       `json:"page"`
 	TestCases []*TestCase `json:"test_cases"`
 }

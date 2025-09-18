@@ -256,6 +256,15 @@ func (s Scene) GenerationDetail() *api.Generation {
 	return nil
 }
 
+func (s Scene) RenderedPrompt() *api.RenderedPrompt {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.RenderedPrompt); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 //===========================================================================
 // Configure the Scene from the Environment
 //===========================================================================
