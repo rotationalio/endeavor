@@ -14,6 +14,7 @@
               </div>
             </div>
               {{ range $index, $task := .Tasks }}
+              <!-- Load the test cases for the first task by default. -->
               <button type="button" class="list-group-item list-group-item-action border-0" 
                       hx-get="/v1/tasks/{{ $task.ID }}/testcases" 
                       hx-trigger="{{ if eq $index 0 }}click, load{{ else }}click{{ end }}" 
@@ -29,7 +30,6 @@
     </div>
     <div class="col-10">
       <div class="card h-100" style="min-height: 70vh; transition: height 0.3s ease;">
-        <!-- TODO: Display a default message encouraging the user to select a task. Delete message after user selects a task. -->
         <div id="testCasesTable" hx-trigger="test-case-created from:body, test-case-deleted from:body, test-case-updated from:body"></div>
       </div>
     </div>
