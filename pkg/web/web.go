@@ -164,6 +164,8 @@ func (r *Render) FuncMap() template.FuncMap {
 			"dict":             templateDict,
 			"taskstatus":       enum.BadgeColor,
 			"experimentstatus": enum.ExperimentBadgeColor,
+			"isNil":            isNil,
+			"scoreEq":          scoreEq,
 		}
 	}
 	return r.funcs
@@ -230,6 +232,17 @@ func indentJSON(input json.RawMessage) (s string, err error) {
 	}
 
 	return s, nil
+}
+
+func isNil(v any) bool {
+	return v == nil
+}
+
+func scoreEq(val *float64, cmp float64) bool {
+	if val == nil {
+		return false
+	}
+	return *val == cmp
 }
 
 // ===========================================================================

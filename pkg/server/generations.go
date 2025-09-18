@@ -194,7 +194,7 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 
 	// Open a read-only transaction to perform database interactions
 	// TODO: we need foreign-key indexes in Honu to optimize this query
-	if tx, err = s.store.Begin(false); err != nil {
+	if tx, err = s.store.Begin(true); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not handle generation metrics request"))
 		return
@@ -237,23 +237,48 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 	// If we have a userID then fetch their existing feedback for the metrics
 	if userID, err = s.subjectFor(c, auth.SubjectUser); err != nil {
 		c.Error(fmt.Errorf("could not identify user for generation metrics request: %w", err))
+		c.JSON(http.StatusInternalServerError, api.Error("could not process generation metrics request"))
 		return
-	} else {
-		// Fetch the feedback for this user and generation
-		if feedback, err = tx.GenerationFeedback(generationID, userID); err != nil {
-			if !errors.Is(err, errors.ErrNotFound) {
-				c.Error(fmt.Errorf("could not retrieve user feedback for generation: %w", err))
+	}
+
+	// Fetch the feedback for this user and generation
+	if feedback, err = tx.GenerationFeedback(generationID, userID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			// Create a new feedback object if one does not exist
+			feedback = &models.Feedback{
+				GenerationID: generationID,
+				UserID:       userID,
+				Scores:       make(models.Scores),
 			}
+
+			if err = tx.CreateFeedback(feedback); err != nil {
+				c.Error(err)
+				c.JSON(http.StatusInternalServerError, api.Error("could not create user feedback for generation"))
+				return
+			}
+
 		} else {
-			// Associate the feedback scores with the metrics
-			for _, metric := range out.Metrics {
-				if score, ok := feedback.Scores[metric.ID]; ok {
-					metric.Value = &score
-				}
+			c.Error(fmt.Errorf("could not retrieve user feedback for generation: %w", err))
+			c.JSON(http.StatusInternalServerError, api.Error("could not process generation metrics request"))
+			return
+		}
+	}
+
+	// Associate the feedback scores with the metrics
+	if len(feedback.Scores) > 0 {
+		for _, metric := range out.Metrics {
+			if score, ok := feedback.Scores[metric.ID]; ok {
+				metric.Value = &score
 			}
 		}
 	}
 
+	// Provide enough context that the form can successfully submit the feedback
+	data := scene.New(c).WithAPIData(out)
+	data["FeedbackID"] = feedback.ID
+	data["GenerationID"] = generation.ID
+	data["UserID"] = userID
+
 	tx.Commit()
-	c.HTML(http.StatusOK, "partials/generations/metrics.html", scene.New(c).WithAPIData(out))
+	c.HTML(http.StatusOK, "partials/generations/metrics.html", data)
 }

@@ -1,7 +1,17 @@
-{{ with .MetricList }}
-<ul>
-{{ range .Metrics }}
-  <li>{{ .Name }}: {{ .Value }}</li>
-{{ end }}
-</ul>
-{{ end }}
+<form method="POST" hx-put="/v1/feedback/{{ .FeedbackID }}" hx-ext="form-json">
+  <!-- add the generation ID and the user ID as hidden fields -->
+  <input type="hidden" name="generation_id" value="{{ .GenerationID }}">
+  <input type="hidden" name="user_id" value="{{ .UserID }}">
+
+  <!-- Iterate over the metrics and create an input for each -->
+  {{ with .MetricList }}
+  {{ range .Metrics }}
+  <div class="mb-3">
+    <label for="metric-{{ .ID }}" class="form-label">{{ .Name }}</label>
+    {{ template "metric_input" . }}
+    {{ if .Description }}<div class="form-text text-muted">{{ .Description }}</div>{{ end }}
+  </div>
+  {{ end }}
+  {{ end }}
+  <button type="submit" class="btn btn-primary w-100">Submit</button>
+</form>
