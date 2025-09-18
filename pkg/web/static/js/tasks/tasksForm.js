@@ -7,6 +7,7 @@ $(document).ready(function () {
   initializeSelect2();
 });
 
+// TODO: Verify if this function is needed in the metrics or test cases forms.
 // Update the title of the repeater component.
 /* function updateRepeaterTitle(title) {
   $(`${title}`).each(function (index) {
