@@ -3,7 +3,7 @@
 {{ $showBreadcrumbs := or (and (eq .Page "tasks") .ID) (and (eq .Page "experiments") .ID) (eq .Page "generations") }}
 {{ if $showBreadcrumbs }}
 <div>
-  <nav aria-label="breadcrumb">
+  <nav style="--bs-breadcrumb-divider: '»';" aria-label="breadcrumb">
     <ol class="breadcrumb">
       <li class="breadcrumb-item"><a href="/agents/{{ .Session.AgentSlug }}">{{ .Session.Agent }}</a></li>
       {{ if $showBreadcrumbs }}
@@ -15,7 +15,7 @@
         {{ end }}
       </li>
       {{ end }}
-      
+
       {{ if or (and (eq .Page "experiments") .ID) (eq .Page "generations") }}
       <li class="breadcrumb-item{{ if and (eq .Page "experiments") .ID }} active{{ end }}">
         {{ if and (eq .Page "experiments") .ID }}
@@ -25,10 +25,10 @@
         {{ end }}
       </li>
       {{ end }}
-      
+
       {{ if eq .Page "generations" }}
       <!-- Get the generation ID from the URL. -->
-      <li class="breadcrumb-item active">{{ .ID }}</li>
+      <li class="breadcrumb-item active">{{ if .Name }}{{ .Name }}{{ else }}{{ .ID }}{{ end }}</li>
       {{ end }}
     </ol>
   </nav>

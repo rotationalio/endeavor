@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -16,9 +15,11 @@ import (
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
 	"go.rtnl.ai/gimlet/csrf"
 	"go.rtnl.ai/gimlet/o11y"
@@ -300,4 +301,25 @@ func (s *Server) StopTasks() {
 	if s.conf.Mode == gin.TestMode && s.tasks != nil {
 		s.tasks.Stop()
 	}
+}
+
+// Returns the authenticated entity from the claims, enforcing the specified subject type.
+// If there are no claims on the request, an unauthorized error is returned. If the
+// subject type doesn't match the expected type, a forbidden error is returned.
+func (s *Server) subjectFor(c *gin.Context, subject auth.SubjectType) (id ulid.ULID, err error) {
+	var claims *auth.Claims
+	if claims, err = auth.GetClaims(c); err != nil {
+		return ulid.Null, err
+	}
+
+	var claimsType auth.SubjectType
+	if claimsType, id, err = claims.SubjectID(); err != nil {
+		return ulid.Null, err
+	}
+
+	if claimsType != subject {
+		return ulid.Null, errors.ErrWrongSubjectType
+	}
+
+	return id, nil
 }

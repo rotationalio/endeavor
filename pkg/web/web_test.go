@@ -50,49 +50,6 @@ func TestTruncate(t *testing.T) {
 	// Add test for a string that is equal to the length.
 }
 
-func TestMetricIcon(t *testing.T) {
-	tests := []struct {
-		mt       string
-		expected enum.MetricIcon
-		err      error
-	}{
-		{
-			mt:       enum.MetricTypeBoolean.String(),
-			expected: enum.MetricIconBoolean,
-		},
-		{
-			mt:       enum.MetricTypeThreePointLikert.String(),
-			expected: enum.MetricIconThreePointLikert,
-		},
-		{
-			mt:       enum.MetricTypeFivePointLikert.String(),
-			expected: enum.MetricIconFivePointLikert,
-		},
-		{
-			mt:       enum.MetricTypeNumeric.String(),
-			expected: enum.MetricIconNumeric,
-		},
-		{
-			mt:       "invalid",
-			expected: enum.MetricIconUnknown,
-			err:      fmt.Errorf("invalid metric type: %q", "invalid"),
-		},
-	}
-	for i, tc := range tests {
-		t.Run(fmt.Sprintf("Test Case %d", i), func(t *testing.T) {
-			icon, err := enum.Icon(tc.mt)
-
-			if tc.err != nil {
-				require.Error(t, err)
-				require.Equal(t, tc.err.Error(), err.Error())
-			} else {
-				require.NoError(t, err)
-				require.Equal(t, tc.expected, icon)
-			}
-		})
-	}
-}
-
 func TestTemplateDict(t *testing.T) {
 	tests := []struct {
 		values   []interface{}

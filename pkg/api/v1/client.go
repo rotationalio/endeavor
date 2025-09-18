@@ -511,12 +511,104 @@ func (s *APIv1) DeleteRun(ctx context.Context, runID ulid.ULID) (err error) {
 
 const modelResultEP = "results"
 
-func (s *APIv1) ListGenerations(ctx context.Context, runID ulid.ULID, in *GenerationtListQuery) (out *GenerationList, err error) {
+func (s *APIv1) ListGenerations(ctx context.Context, runID ulid.ULID, in *GenerationListQuery) (out *GenerationList, err error) {
 	endpoint, _ := url.JoinPath("/v1/runs", runID.String(), modelResultEP)
 	if err = s.List(ctx, endpoint, in, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
+}
+
+//===========================================================================
+// Review Methods
+//===========================================================================
+
+const reviewEP = "/v1/reviews"
+
+func (s *APIv1) ListReviews(ctx context.Context, in *ReviewListQuery) (out *ReviewList, err error) {
+	if err = s.List(ctx, reviewEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateReview(ctx context.Context, in *Review) (out *Review, err error) {
+	if err = s.Create(ctx, reviewEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetReview(ctx context.Context, reviewID ulid.ULID) (out *Review, err error) {
+	endpoint, _ := url.JoinPath(reviewEP, reviewID.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateReview(ctx context.Context, in *Review) (out *Review, err error) {
+	endpoint, _ := url.JoinPath(reviewEP, in.ID.String())
+	in.ID = ulid.ULID{} // ID is passed in the URL path, ignore any value in the body
+
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteReview(ctx context.Context, reviewID ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(reviewEP, reviewID.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
+// Feedback Methods
+//===========================================================================
+
+const feedbackEP = "/v1/feedback"
+
+func (s *APIv1) ListFeedback(ctx context.Context, in *FeedbackListQuery) (out *FeedbackList, err error) {
+	if err = s.List(ctx, feedbackEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateFeedback(ctx context.Context, in *Feedback) (out *Feedback, err error) {
+	if err = s.Create(ctx, feedbackEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetFeedback(ctx context.Context, feedbackID ulid.ULID) (out *Feedback, err error) {
+	endpoint, _ := url.JoinPath(feedbackEP, feedbackID.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateFeedback(ctx context.Context, in *Feedback) (out *Feedback, err error) {
+	endpoint, _ := url.JoinPath(feedbackEP, in.ID.String())
+	in.ID = ulid.ULID{} // ID is passed in the URL path, ignore any value in the body
+
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteFeedback(ctx context.Context, feedbackID ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(feedbackEP, feedbackID.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
 }
 
 //===========================================================================

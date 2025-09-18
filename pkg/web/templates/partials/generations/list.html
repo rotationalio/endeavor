@@ -10,7 +10,7 @@
         <table class="table w-100" style="table-layout: fixed;">
           <thead>
             <tr>
-              <th scope="col">ID</th>
+              <th scope="col">Name</th>
               <th scope="col" class="text-center">Status</th>
               <th scope="col">Created</th>
               <th scope="col">Modified</th>
@@ -20,7 +20,7 @@
           <tbody>
             {{ range .Generations }}
             <tr>
-              <td class="text-nowrap">{{ .ID }}</td>
+              <td class="text-nowrap"><a href="/generations/{{ .ID }}">{{ if .Name }}{{ .Name }}{{ else }}{{ .ID }}{{ end }}</a></td>
               <td class="text-center">
                 <span class="text-uppercase badge badge-subtle-success">
                   {{ .Status }}

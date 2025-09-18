@@ -76,7 +76,21 @@ type Client interface {
 	DeleteMetric(context.Context, ulid.ULID) error
 
 	// Generations
-	ListGenerations(context.Context, ulid.ULID, *GenerationtListQuery) (*GenerationList, error)
+	ListGenerations(context.Context, ulid.ULID, *GenerationListQuery) (*GenerationList, error)
+
+	// Reviews
+	ListReviews(context.Context, *ReviewListQuery) (*ReviewList, error)
+	CreateReview(context.Context, *Review) (*Review, error)
+	GetReview(context.Context, ulid.ULID) (*Review, error)
+	UpdateReview(context.Context, *Review) (*Review, error)
+	DeleteReview(context.Context, ulid.ULID) error
+
+	// Feedback
+	ListFeedback(context.Context, *FeedbackListQuery) (*FeedbackList, error)
+	CreateFeedback(context.Context, *Feedback) (*Feedback, error)
+	GetFeedback(context.Context, ulid.ULID) (*Feedback, error)
+	UpdateFeedback(context.Context, *Feedback) (*Feedback, error)
+	DeleteFeedback(context.Context, ulid.ULID) error
 }
 
 // Reply contains standard fields for generic API replies.

@@ -112,7 +112,6 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			agents.GET("/", s.AgentsPage)
 			agents.GET("/:id", s.AgentsDetailPage)
-			agents.GET("/:id/tasks/new", s.TaskCreatePage)
 		}
 
 		experiments := ui.Group("/experiments")
@@ -230,6 +229,7 @@ func (s *Server) setupRoutes() (err error) {
 			testCases.GET("/:id", s.GetTestCase)
 			testCases.PUT("/:id", s.UpdateTestCase)
 			testCases.DELETE("/:id", s.DeleteTestCase)
+			testCases.POST("/:id/preview", s.PreviewTestCase)
 		}
 
 		// Metrics endpoint
@@ -245,6 +245,26 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			generations.GET("/:id", s.GetGeneration)
 			generations.PUT("/:id", s.UpdateGeneration)
+		}
+
+		// Reviews endpoint
+		reviews := v1.Group("/reviews")
+		{
+			reviews.GET("/", s.ListReviews)
+			reviews.POST("/", s.CreateReview)
+			reviews.GET("/:id", s.GetReview)
+			reviews.PUT("/:id", s.UpdateReview)
+			reviews.DELETE("/:id", s.DeleteReview)
+		}
+
+		// Feedback endpoint
+		feedback := v1.Group("/feedback")
+		{
+			feedback.GET("/", s.ListFeedback)
+			feedback.POST("/", s.CreateFeedback)
+			feedback.GET("/:id", s.GetFeedback)
+			feedback.PUT("/:id", s.UpdateFeedback)
+			feedback.DELETE("/:id", s.DeleteFeedback)
 		}
 	}
 

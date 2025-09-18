@@ -1,0 +1,228 @@
+package api
+
+import (
+	"time"
+
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
+)
+
+type Feedback struct {
+	ID           ulid.ULID             `json:"id,omitempty"`
+	GenerationID ulid.ULID             `json:"generation_id,omitempty"`
+	UserID       ulid.ULID             `json:"user_id,omitempty"`
+	Scores       map[ulid.ULID]float64 `json:"scores"`
+	Created      time.Time             `json:"created,omitempty"`
+	Modified     time.Time             `json:"modified,omitempty"`
+}
+
+type Review struct {
+	ID           ulid.ULID         `json:"id,omitempty"`
+	ExperimentID ulid.ULID         `json:"experiment_id,omitempty"`
+	UserID       ulid.ULID         `json:"user_id"`
+	Status       enum.ReviewStatus `json:"status"`
+	NextCase     ulid.ULID         `json:"next_case"`
+	Progress     string            `json:"progress,omitempty"`
+	Percent      float64           `json:"percent,omitempty"`
+	Completed    int64             `json:"completed,omitempty"`
+	Total        int64             `json:"total,omitempty"`
+	Created      time.Time         `json:"created,omitempty"`
+	Modified     time.Time         `json:"modified,omitempty"`
+}
+
+type FeedbackListQuery struct {
+	PageQuery
+	ExperimentID ulid.ULID
+	GenerationID ulid.ULID
+	UserID       ulid.ULID
+}
+
+type FeedbackList struct {
+	Page     *Page       `json:"page,omitempty"`
+	Feedback []*Feedback `json:"feedback"`
+}
+
+type ReviewListQuery struct {
+	PageQuery
+	ExperimentID ulid.ULID
+	UserID       ulid.ULID
+}
+
+type ReviewList struct {
+	Page    *Page     `json:"page,omitempty"`
+	Reviews []*Review `json:"reviews"`
+}
+
+//===========================================================================
+// Feedback Methods
+//===========================================================================
+
+func NewFeedback(f *models.Feedback) (*Feedback, error) {
+	return &Feedback{
+		ID:           f.ID,
+		GenerationID: f.GenerationID,
+		UserID:       f.UserID,
+		Scores:       f.Scores,
+		Created:      f.Created,
+		Modified:     f.Modified,
+	}, nil
+}
+
+func NewFeedbackList(page *models.FeedbackPage) (out *FeedbackList, err error) {
+	out = &FeedbackList{
+		Feedback: make([]*Feedback, 0, len(page.Feedback)),
+	}
+
+	if out.Page, err = NewPage(page.Page, len(page.Feedback)); err != nil {
+		return nil, err
+	}
+
+	for _, f := range page.Feedback {
+		var feedback *Feedback
+		if feedback, err = NewFeedback(f); err != nil {
+			return nil, err
+		}
+		out.Feedback = append(out.Feedback, feedback)
+	}
+
+	return out, nil
+}
+
+func (f *Feedback) Model() (model *models.Feedback, err error) {
+	if f == nil {
+		return nil, nil
+	}
+
+	return &models.Feedback{
+		BaseModel:    models.BaseModel{ID: f.ID},
+		GenerationID: f.GenerationID,
+		UserID:       f.UserID,
+		Scores:       f.Scores,
+	}, nil
+}
+
+func (r *Feedback) Validate() (err error) {
+	if !r.ID.IsZero() {
+		err = ValidationError(err, ReadOnlyField("id"))
+	}
+
+	if r.GenerationID.IsZero() {
+		err = ValidationError(err, MissingField("generation_id"))
+	}
+
+	if r.UserID.IsZero() {
+		err = ValidationError(err, MissingField("user_id"))
+	}
+
+	if len(r.Scores) == 0 {
+		err = ValidationError(err, MissingField("scores"))
+	}
+
+	if !r.Created.IsZero() {
+		err = ValidationError(err, ReadOnlyField("created"))
+	}
+
+	if !r.Modified.IsZero() {
+		err = ValidationError(err, ReadOnlyField("modified"))
+	}
+
+	return err
+}
+
+//===========================================================================
+// Review Methods
+//===========================================================================
+
+func NewReview(r *models.Review) (*Review, error) {
+	return &Review{
+		ID:           r.ID,
+		ExperimentID: r.ExperimentID,
+		UserID:       r.UserID,
+		Status:       r.Status,
+		NextCase:     r.NextCase,
+		Progress:     r.ProgressString(),
+		Percent:      r.Progress(),
+		Completed:    r.Completed(),
+		Total:        r.Total(),
+		Created:      r.Created,
+		Modified:     r.Modified,
+	}, nil
+}
+
+func NewReviewList(page *models.ReviewPage) (out *ReviewList, err error) {
+	out = &ReviewList{
+		Reviews: make([]*Review, 0, len(page.Reviews)),
+	}
+
+	if out.Page, err = NewPage(page.Page, len(page.Reviews)); err != nil {
+		return nil, err
+	}
+
+	for _, r := range page.Reviews {
+		var review *Review
+		if review, err = NewReview(r); err != nil {
+			return nil, err
+		}
+		out.Reviews = append(out.Reviews, review)
+	}
+
+	return out, nil
+}
+
+func (r *Review) Model() (model *models.Review, err error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	return &models.Review{
+		BaseModel:    models.BaseModel{ID: r.ID},
+		ExperimentID: r.ExperimentID,
+		UserID:       r.UserID,
+		Status:       r.Status,
+		NextCase:     r.NextCase,
+	}, nil
+}
+
+func (r *Review) Validate() (err error) {
+	if !r.ID.IsZero() {
+		err = ValidationError(err, ReadOnlyField("id"))
+	}
+
+	if r.ExperimentID.IsZero() {
+		err = ValidationError(err, MissingField("experiment_id"))
+	}
+
+	if r.UserID.IsZero() {
+		err = ValidationError(err, MissingField("user_id"))
+	}
+
+	// Status and NextCase can be set by the system or by the user so we don't validate
+	// them beyond unmarshaling.
+
+	if r.Progress != "" {
+		err = ValidationError(err, ReadOnlyField("progress"))
+	}
+
+	if r.Percent != 0.0 {
+		err = ValidationError(err, ReadOnlyField("percent"))
+	}
+
+	if r.Completed != 0 {
+		err = ValidationError(err, ReadOnlyField("completed"))
+	}
+
+	if r.Total != 0 {
+		err = ValidationError(err, ReadOnlyField("total"))
+	}
+
+	if !r.Created.IsZero() {
+		err = ValidationError(err, ReadOnlyField("created"))
+	}
+
+	if !r.Modified.IsZero() {
+		err = ValidationError(err, ReadOnlyField("modified"))
+	}
+
+	return err
+}

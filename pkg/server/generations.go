@@ -14,7 +14,7 @@ import (
 func (s *Server) ListGenerations(c *gin.Context) {
 	var (
 		err          error
-		in           *api.GenerationtListQuery
+		in           *api.GenerationListQuery
 		experimentID ulid.ULID
 		cursor       *models.ULIDCursor
 		page         *models.GenerationPage
@@ -28,7 +28,7 @@ func (s *Server) ListGenerations(c *gin.Context) {
 	}
 
 	// Parse the URL parameters from the input request
-	in = &api.GenerationtListQuery{}
+	in = &api.GenerationListQuery{}
 	if err = c.BindQuery(in); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("could not parse model result list query"))
