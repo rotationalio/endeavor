@@ -16,12 +16,13 @@ import (
 
 func (s *Server) ListTasks(c *gin.Context) {
 	var (
-		err     error
-		agentID ulid.ULID
-		tasks   *models.TaskPage
-		in      *api.TaskListQuery
-		out     *api.TaskList
-		cursor  *models.ULIDCursor
+		err      error
+		agentID  ulid.ULID
+		tasks    *models.TaskPage
+		in       *api.TaskListQuery
+		out      *api.TaskList
+		cursor   *models.ULIDCursor
+		htmlName string
 	)
 
 	// Parse the agent ID from the URL parameters
@@ -56,10 +57,17 @@ func (s *Server) ListTasks(c *gin.Context) {
 		return
 	}
 
+	switch c.Query("view") {
+	case "testcases":
+		htmlName = "partials/tasks/list_testcases.html"
+	default:
+		htmlName = "partials/tasks/list.html"
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/tasks/list.html",
+		HTMLName: htmlName,
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
