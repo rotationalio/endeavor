@@ -438,7 +438,7 @@ func (s *APIv1) DownloadTestCases(ctx context.Context, taskID ulid.ULID, format,
 		return err
 	}
 
-	return os.WriteFile(destination, data, 0644)
+	return os.WriteFile(destination, data, 0600)
 }
 
 //===========================================================================
