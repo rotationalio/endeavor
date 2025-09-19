@@ -349,15 +349,15 @@ func TestTasks(t *testing.T) {
 		err := loadFixture("testdata/task_list.json", fixture)
 		require.NoError(t, err, "could not load task list fixture")
 
-		experimentID := ulid.Make()
+		agentID := ulid.Make()
 		_, client := testServer(t, &testServerConfig{
 			expectedMethod: http.MethodGet,
-			expectedPath:   "/v1/experiments/" + experimentID.String() + "/tasks",
+			expectedPath:   "/v1/agents/" + agentID.String() + "/tasks",
 			fixture:        fixture,
 			statusCode:     http.StatusOK,
 		})
 
-		rep, err := client.ListTasks(ctx, experimentID)
+		rep, err := client.ListTasks(ctx, agentID)
 		require.NoError(t, err, "could not execute list tasks request")
 		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
 	})

@@ -7,6 +7,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/store/bolt"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
+	"go.rtnl.ai/endeavor/pkg/store/honu"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -23,6 +24,8 @@ func Open(databaseURL string) (s Store, err error) {
 	switch uri.Scheme {
 	case dsn.Bolt:
 		return bolt.Open(uri)
+	case dsn.Honu:
+		return honu.Open(uri)
 	case dsn.Mock:
 		return mock.Open(uri)
 	default:
@@ -35,7 +38,6 @@ func Open(databaseURL string) (s Store, err error) {
 type Store interface {
 	io.Closer
 	LLMStore
-	DocumentStore
 	AgentStore
 	WorkflowStore
 	TaskStore
@@ -65,24 +67,6 @@ type LLMStore interface {
 
 	// Delete an LLM by its ID.
 	DeleteLLM(ctx context.Context, id ulid.ULID) error
-}
-
-// DocumentStore is an interface for storing and retrieving documents.
-type DocumentStore interface {
-	// Create a new document in the store.
-	CreateDocument(ctx context.Context, doc *models.Document) error
-
-	// Get a document by its ID.
-	GetDocument(ctx context.Context, id ulid.ULID) (*models.Document, error)
-
-	// ListDocuments retrieves all documents in the store.
-	ListDocuments(ctx context.Context) ([]*models.Document, error)
-
-	// Update an existing document in the store.
-	UpdateDocument(ctx context.Context, doc *models.Document) error
-
-	// Delete a document by its ID.
-	DeleteDocument(ctx context.Context, id ulid.ULID) error
 }
 
 // AgentStore is an interface for storing and retrieving agents.

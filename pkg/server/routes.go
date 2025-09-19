@@ -160,13 +160,6 @@ func (s *Server) setupRoutes() (err error) {
 			providers.GET("/llms", s.GetProviderLLM)
 		}
 
-		// Documents endpoint
-		documents := v1.Group("/documents")
-		{
-			documents.GET("/", s.ListDocuments)
-			documents.GET("/:id", s.GetDocument)
-		}
-
 		// LLMs endpoint
 		llms := v1.Group("/llms")
 		{

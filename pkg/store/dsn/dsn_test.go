@@ -27,19 +27,27 @@ func TestParse(t *testing.T) {
 			dsn: "postgres://user:pass@localhost/dbname?readonly=true",
 			expected: &dsn.DSN{
 				Scheme:   "postgres",
+				Host:     "localhost",
 				Path:     "dbname",
 				ReadOnly: true,
 			},
 		},
 		{
+			dsn: "honu://trtl.time.rtnl.ai",
+			expected: &dsn.DSN{
+				Scheme: "honu",
+				Host:   "trtl.time.rtnl.ai",
+			},
+		},
+		{
 			dsn:      "foo",
 			expected: nil,
-			err:      errors.ErrInvalidDSN,
+			err:      errors.ErrMissingScheme,
 		},
 		{
 			dsn:      "bolt://",
 			expected: nil,
-			err:      errors.ErrInvalidDSN,
+			err:      errors.ErrMissingHostOrPath,
 		},
 		{
 			dsn:      "cache_object:foo/bar",
