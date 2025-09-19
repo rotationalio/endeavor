@@ -38,7 +38,10 @@ func (s *Store) Begin(writeable bool) (txn.Txn, error) {
 
 func (s *Store) BeginTx(writeable bool) (tx *Transaction, err error) {
 	// TODO: Implement Honu transactions
-	return nil, nil
+	return &Transaction{
+		tx:        nil,
+		writeable: writeable,
+	}, nil
 }
 
 func (s *Store) Close() error {
