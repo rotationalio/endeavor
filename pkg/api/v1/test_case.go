@@ -1,6 +1,8 @@
 package api
 
 import (
+	"encoding/csv"
+	"io"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -64,6 +66,30 @@ func NewTestCaseList(page *models.TestCasePage) (out *TestCaseList, err error) {
 	}
 
 	return out, nil
+}
+
+func (t *TestCaseList) WriteCSV(writer io.Writer) (err error) {
+	w := csv.NewWriter(writer)
+	defer w.Flush()
+
+	// Write CSV header
+	if err = w.Write([]string{"Name", "Input Context", "Expected Output", "Output Type"}); err != nil {
+		return err
+	}
+
+	for _, tc := range t.TestCases {
+		record := []string{
+			tc.Name,
+			tc.InputContext,
+			tc.ExpectedOutput,
+			tc.OutputType.String(),
+		}
+		if err = w.Write(record); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // Title returns a non-empty test case name to be rendered in templates

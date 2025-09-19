@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"os"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v1/credentials"
@@ -410,6 +411,34 @@ func (s *APIv1) DeleteTestCase(ctx context.Context, testCaseID ulid.ULID) (err e
 		return err
 	}
 	return nil
+}
+
+func (s *APIv1) DownloadTestCases(ctx context.Context, taskID ulid.ULID, format, destination string) (err error) {
+	endpoint, _ := url.JoinPath(taskEP, taskID.String(), taskTestCaseEP, "download")
+	params := url.Values{}
+	params.Set("format", format)
+
+	var req *http.Request
+	if req, err = s.NewRequest(ctx, http.MethodGet, endpoint, nil, &params); err != nil {
+		return err
+	}
+
+	var rep *http.Response
+	var data []byte
+	if rep, err = s.client.Do(req); err != nil {
+		return err
+	}
+	defer rep.Body.Close()
+
+	if rep.StatusCode != http.StatusOK {
+		return &StatusError{StatusCode: rep.StatusCode, Reply: Reply{Error: http.StatusText(rep.StatusCode)}}
+	}
+
+	if data, err = io.ReadAll(rep.Body); err != nil {
+		return err
+	}
+
+	return os.WriteFile(destination, data, 0644)
 }
 
 //===========================================================================

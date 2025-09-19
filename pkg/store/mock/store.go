@@ -2,6 +2,7 @@ package mock
 
 import (
 	"context"
+	"sort"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
@@ -421,8 +422,24 @@ func (s *Store) GetTestCase(ctx context.Context, id ulid.ULID) (*models.TestCase
 	return nil, nil
 }
 
-func (s *Store) ListTestCases(ctx context.Context, runID ulid.ULID, page *models.ULIDCursor) (*models.TestCasePage, error) {
-	return nil, nil
+func (s *Store) ListTestCases(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (out *models.TestCasePage, err error) {
+	out = &models.TestCasePage{
+		TestCases: make([]*models.TestCase, 0, len(s.testCases)),
+	}
+
+	for _, tc := range s.testCases {
+		if tc.TaskID != taskID {
+			continue
+		}
+		out.TestCases = append(out.TestCases, tc)
+	}
+
+	// Sort by ID for consistency
+	sort.Slice(out.TestCases, func(i, j int) bool {
+		return out.TestCases[i].ID.Compare(out.TestCases[j].ID) < 0
+	})
+
+	return out, nil
 }
 
 func (s *Store) UpdateTestCase(ctx context.Context, testCase *models.TestCase) error {
