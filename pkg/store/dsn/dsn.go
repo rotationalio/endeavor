@@ -13,6 +13,7 @@ import (
 const (
 	Mock = "mock"
 	Bolt = "bolt"
+	Honu = "honu"
 )
 
 // Supported options by this package.
@@ -25,6 +26,7 @@ const (
 // TODO: add support for PostgreSQL and other server databases.
 type DSN struct {
 	Scheme   string
+	Host     string
 	Path     string
 	ReadOnly bool
 	Options  map[string]string
@@ -32,45 +34,51 @@ type DSN struct {
 
 // Parse a string based DSN into its constituent parts, creating a structured
 // representation that can be used to make an actual database connection.
-func Parse(uri string) (out *DSN, err error) {
-	dsn, err := url.Parse(uri)
-	if err != nil {
+func Parse(uri string) (dsn *DSN, err error) {
+	var u *url.URL
+	if u, err = url.Parse(uri); err != nil {
 		return nil, fmt.Errorf("%w: %w", errors.ErrDSNParse, err)
 	}
 
-	if dsn.Scheme == "" || dsn.Path == "" {
-		return nil, errors.ErrInvalidDSN
+	if u.Scheme == "" {
+		return nil, errors.ErrMissingScheme
 	}
 
-	out = &DSN{
-		Scheme: dsn.Scheme,
-		Path:   strings.TrimPrefix(dsn.Path, "/"),
+	if u.Host == "" && u.Path == "" {
+		return nil, errors.ErrMissingHostOrPath
+	}
+
+	dsn = &DSN{
+		Scheme: u.Scheme,
+		Host:   u.Host,
+		Path:   strings.TrimPrefix(u.Path, "/"),
 	}
 
 	// Add any options represented as query parameters.
-	if params := dsn.Query(); len(params) > 0 {
-		out.Options = make(map[string]string, len(params))
+	if params := u.Query(); len(params) > 0 {
+		dsn.Options = make(map[string]string, len(params))
 		for k, v := range params {
 			switch strings.ToLower(k) {
 			case ReadOnly:
-				if out.ReadOnly, err = strconv.ParseBool(v[0]); err != nil {
+				if dsn.ReadOnly, err = strconv.ParseBool(v[0]); err != nil {
 					return nil, fmt.Errorf("could not parse read only option: %w", err)
 				}
 			default:
-				out.Options[k] = v[0]
+				dsn.Options[k] = v[0]
 			}
 		}
-		if len(out.Options) == 0 {
-			out.Options = nil
+		if len(dsn.Options) == 0 {
+			dsn.Options = nil
 		}
 	}
 
-	return out, nil
+	return dsn, nil
 }
 
 func (d *DSN) String() string {
 	u := &url.URL{
 		Scheme: d.Scheme,
+		Host:   d.Host,
 		Path:   "/" + d.Path,
 	}
 	return u.String()

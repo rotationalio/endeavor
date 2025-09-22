@@ -7,10 +7,11 @@ import (
 
 var (
 	// Database DSN errors
-	ErrDSNParse      = errors.New("could not parse dsn")
-	ErrInvalidDSN    = errors.New("invalid dsn, missing scheme or path")
-	ErrUnknownScheme = errors.New("unknown database scheme")
-	ErrPathRequired  = errors.New("database path is required")
+	ErrDSNParse          = errors.New("could not parse dsn")
+	ErrMissingScheme     = errors.New("invalid dsn, missing scheme")
+	ErrMissingHostOrPath = errors.New("invalid dsn, missing host or path")
+	ErrUnknownScheme     = errors.New("unknown database scheme")
+	ErrPathRequired      = errors.New("database path is required")
 
 	// Database constraint errors
 	ErrReadOnly              = errors.New("database is read-only")

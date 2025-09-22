@@ -12,7 +12,6 @@ import (
 	"github.com/urfave/cli/v2"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 )
@@ -64,32 +63,6 @@ func connectDB(c *cli.Context) (err error) {
 	return nil
 }
 
-func createDocument(ctx context.Context, tx txn.Txn, path string) (err error) {
-	in := &api.Document{
-		Name:     filepath.Base(path),
-		MimeType: enum.ParseFileExt(path),
-	}
-
-	// Read the file content
-	var data []byte
-	if data, err = os.ReadFile(path); err != nil {
-		return fmt.Errorf("error reading file %q: %v", path, err)
-	}
-
-	in.Size = int64(len(data))
-	in.Content = string(data)
-
-	if err = in.Validate(true); err != nil {
-		return fmt.Errorf("invalid document: %v", err)
-	}
-
-	if err = tx.CreateDocument(ctx, in.Model()); err != nil {
-		return fmt.Errorf("error creating document %q: %v", in.Name, err)
-	}
-
-	return nil
-}
-
 func createModel(ctx context.Context, tx txn.Txn, data []byte) (err error) {
 	model := &api.LLM{}
 	if err = json.Unmarshal(data, model); err != nil {
@@ -107,7 +80,7 @@ func createModel(ctx context.Context, tx txn.Txn, data []byte) (err error) {
 	return nil
 }
 
-func createObject(ctx context.Context, tx txn.Txn, data []byte, path string) (t string, err error) {
+func createObject(ctx context.Context, tx txn.Txn, data []byte) (t string, err error) {
 	var obj map[string]any
 	if err = json.Unmarshal(data, &obj); err != nil {
 		return "", fmt.Errorf("error parsing object: %v", err)
@@ -123,8 +96,6 @@ func createObject(ctx context.Context, tx txn.Txn, data []byte, path string) (t 
 	}
 
 	switch objType {
-	case "document":
-		return "document", createDocument(ctx, tx, path)
 	case "model":
 		return "model", createModel(ctx, tx, data)
 	default:
@@ -154,7 +125,7 @@ func importJSONL(ctx context.Context, tx txn.Txn, path string) (counts map[strin
 
 		lines++
 		var objType string
-		if objType, err = createObject(ctx, tx, line, path); err != nil {
+		if objType, err = createObject(ctx, tx, line); err != nil {
 			return nil, fmt.Errorf("error importing model from file %s on line %d: %v", file.Name(), lines, err)
 		}
 		counts[objType]++
@@ -168,7 +139,7 @@ func importJSON(ctx context.Context, tx txn.Txn, path string) (objType string, e
 		return "", fmt.Errorf("error reading file %s: %v", path, err)
 	}
 
-	if objType, err = createObject(ctx, tx, data, path); err != nil {
+	if objType, err = createObject(ctx, tx, data); err != nil {
 		return "", fmt.Errorf("error importing object from file %s: %v", path, err)
 	}
 
