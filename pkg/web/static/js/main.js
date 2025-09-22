@@ -29,8 +29,9 @@ document.body.addEventListener('htmx:responseError', (e) => {
       try {
         const error = JSON.parse(e.detail.xhr.responseText);
 
-        // Populate error details into the data-error attribute
-        const target = document.querySelector('[data-error]');
+        // Locate the target element for the error, which should have a data-error
+        // attribute within the HTMX target.
+        const target = e.detail.target.querySelector('[data-error]');
         if (target) {
           if (error?.error_detail) {
             target.innerHTML = error.error_detail[0].error;
@@ -43,6 +44,7 @@ document.body.addEventListener('htmx:responseError', (e) => {
           }
         }
 
+        // Otherwise, display a notification.
         if (error?.error) {
           notyf.error("Error: " + error.error);
         } else {

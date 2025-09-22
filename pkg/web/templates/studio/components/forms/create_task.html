@@ -14,6 +14,17 @@
       </div>
     </div>
     <div class="mb-4">
+      <label for="input_type" class="form-label fw-semibold">
+        Input Type 
+        <span class="text-danger">*</span>
+      </label>
+      <select id="input_type" name="input_type" class="form-select select2 repeater-sel" required data-toggle="select2" data-placeholder="Select Input Type">
+        <option value=""></option>
+        <option value="application/json">JSON</option>
+        <option value="text/plain">Text</option>
+      </select>
+    </div>
+    <div class="mb-4">
       <label for="output_type" class="form-label fw-semibold">
         Output Type 
         <span class="text-danger">*</span>

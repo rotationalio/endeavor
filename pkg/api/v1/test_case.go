@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/csv"
+	"encoding/json"
 	"io"
 	"time"
 
@@ -12,13 +13,15 @@ import (
 )
 
 type TestCase struct {
-	ID             ulid.ULID     `json:"id,omitempty"`
-	Name           string        `json:"name,omitempty"`
-	InputContext   string        `json:"input_context"`
-	ExpectedOutput string        `json:"expected_output,omitempty"`
-	OutputType     enum.MimeType `json:"output_type"`
-	Created        time.Time     `json:"created"`
-	Modified       time.Time     `json:"modified"`
+	ID             ulid.ULID       `json:"id,omitempty"`
+	Name           string          `json:"name,omitempty"`
+	InputContext   json.RawMessage `json:"input_context"`
+	InputType      enum.MimeType   `json:"input_type,omitempty"`
+	ExpectedOutput string          `json:"expected_output,omitempty"`
+	OutputType     enum.MimeType   `json:"output_type"`
+	Created        time.Time       `json:"created"`
+	Modified       time.Time       `json:"modified"`
+	context        prompts.Context
 }
 
 type TestCaseList struct {
@@ -35,13 +38,15 @@ func NewTestCase(t *models.TestCase) (testCase *TestCase, err error) {
 	testCase = &TestCase{
 		ID:             t.ID,
 		Name:           t.Name,
+		InputType:      t.InputType,
 		ExpectedOutput: t.ExpectedOutput,
 		OutputType:     t.OutputType,
 		Created:        t.Created,
 		Modified:       t.Modified,
+		context:        t.InputContext,
 	}
 
-	if testCase.InputContext, err = t.InputContext.String(); err != nil {
+	if testCase.InputContext, err = json.Marshal(t.InputContext); err != nil {
 		return nil, err
 	}
 
@@ -73,32 +78,30 @@ func (t *TestCaseList) WriteCSV(writer io.Writer) (err error) {
 	defer w.Flush()
 
 	// Write CSV header
-	if err = w.Write([]string{"Name", "Input Context", "Expected Output", "Output Type"}); err != nil {
+	if err = w.Write([]string{"Name", "Input Context", "Input Type", "Expected Output", "Output Type"}); err != nil {
 		return err
 	}
 
 	for _, tc := range t.TestCases {
+		var context string
+		if context, err = tc.ContextString(); err != nil {
+			return err
+		}
+
 		record := []string{
 			tc.Name,
-			tc.InputContext,
+			context,
+			tc.InputType.String(),
 			tc.ExpectedOutput,
 			tc.OutputType.String(),
 		}
+
 		if err = w.Write(record); err != nil {
 			return err
 		}
 	}
 
 	return nil
-}
-
-// Title returns a non-empty test case name to be rendered in templates
-// (e.g. {{ .Title }}) which displays the ID if the name is missing.
-func (t *TestCase) Title() string {
-	if t.Name != "" {
-		return t.Name
-	}
-	return t.ID.String()
 }
 
 // Convert the API type to the database model
@@ -114,11 +117,12 @@ func (t *TestCase) Model() (model *models.TestCase, err error) {
 			Modified: t.Modified,
 		},
 		Name:           t.Name,
-		InputContext:   prompts.ParseContext(t.InputContext),
+		InputType:      t.InputType,
 		ExpectedOutput: t.ExpectedOutput,
+		OutputType:     t.OutputType,
 	}
 
-	if model.OutputType, err = enum.ParseMimeType(t.OutputType); err != nil {
+	if model.InputContext, err = t.Context(); err != nil {
 		return nil, err
 	}
 
@@ -131,9 +135,17 @@ func (t *TestCase) Validate(create bool) (err error) {
 		err = ValidationError(err, ReadOnlyField("id"))
 	}
 
-	// TODO: If the user wants this to be JSON, should we validate the JSON?
-	if t.InputContext == "" {
+	if len(t.InputContext) == 0 {
 		err = ValidationError(err, MissingField("input_context"))
+	}
+
+	if t.InputType == enum.MimeTypeUnknown {
+		err = ValidationError(err, MissingField("input_type"))
+	}
+
+	// Parse the input context as the provided type
+	if _, verr := t.Context(); verr != nil {
+		err = ValidationError(err, IncorrectField("input_context", verr.Error()))
 	}
 
 	if t.OutputType == enum.MimeTypeUnknown {
@@ -143,10 +155,65 @@ func (t *TestCase) Validate(create bool) (err error) {
 	return err
 }
 
+func (t *TestCase) Context() (context prompts.Context, err error) {
+	if t.context != nil {
+		return t.context, nil
+	}
+
+	switch t.InputType {
+	case enum.MimeTypeApplicationJSON:
+		if context, err = prompts.JSONContext(t.InputContext); err != nil {
+			return nil, err
+		}
+	default:
+		// Assume text string if not JSON
+		var data string
+		if err = json.Unmarshal(t.InputContext, &data); err != nil {
+			return nil, err
+		}
+		context = prompts.StringContext(data)
+	}
+
+	t.context = context
+	return t.context, nil
+}
+
 func (q *TestCaseListQuery) Cursor() (cursor *models.ULIDCursor, err error) {
 	if q.NextPageToken != "" {
 		return models.ParseULIDCursor(q.NextPageToken)
 	}
 
 	return models.NewULIDCursor(ulid.Null, ulid.Null, uint32(q.PageSize)), nil
+}
+
+//===========================================================================
+// Template Functions
+//===========================================================================
+
+// Title returns a non-empty test case name to be rendered in templates
+// (e.g. {{ .Title }}) which displays the ID if the name is missing.
+func (t *TestCase) Title() string {
+	if t.Name != "" {
+		return t.Name
+	}
+	return t.ID.String()
+}
+
+// ContextString returns the input context as a human-readable string for editing
+// purposes.
+func (t *TestCase) ContextString() (s string, err error) {
+	var context prompts.Context
+	if context, err = t.Context(); err != nil {
+		return "", err
+	}
+
+	// For plain text, return the text without the context key
+	if t.InputType == enum.MimeTypeTextPlain {
+		if text := context.TextString(); text != "" {
+			return text, nil
+		}
+	}
+
+	// Otherwise render the context as a JSON string
+	return context.JSONString()
 }

@@ -147,7 +147,7 @@ func (s *serverTestSuite) TestCreateTestCase() {
 	s.Run("Success", func() {
 		defer s.resetStore()
 		request := &api.TestCase{
-			InputContext:   "{\"input1\": \"value1\", \"input2\": \"value2\"}",
+			InputContext:   []byte("{\"input1\": \"value1\", \"input2\": \"value2\"}"),
 			ExpectedOutput: "expected output",
 			OutputType:     enum.MimeTypeTextPlain,
 		}
@@ -166,7 +166,7 @@ func (s *serverTestSuite) TestCreateTestCase() {
 		s.Equal(rep.ID, tc.ID, "retrieved test case ID should match created test case ID")
 
 		// Check the inputs and output
-		ic, err := tc.InputContext.String()
+		ic, err := tc.InputContext.JSONString()
 		s.NoError(err, "could not convert test case inputs to string")
 		s.Equal(request.InputContext, ic, "retrieved test case inputs should match created test case inputs")
 		s.Equal(request.ExpectedOutput, tc.ExpectedOutput, "retrieved test case output should match created test case output")
@@ -176,7 +176,7 @@ func (s *serverTestSuite) TestCreateTestCase() {
 	s.Run("MissingOutput", func() {
 		defer s.resetStore()
 		request := &api.TestCase{
-			InputContext: "{\"input1\": \"value1\", \"input2\": \"value2\"}",
+			InputContext: []byte("{\"input1\": \"value1\", \"input2\": \"value2\"}"),
 			OutputType:   enum.MimeTypeTextPlain,
 		}
 
@@ -188,7 +188,7 @@ func (s *serverTestSuite) TestCreateTestCase() {
 	s.Run("MissingOutputType", func() {
 		defer s.resetStore()
 		request := &api.TestCase{
-			InputContext:   "{\"input1\": \"value1\", \"input2\": \"value2\"}",
+			InputContext:   []byte("{\"input1\": \"value1\", \"input2\": \"value2\"}"),
 			ExpectedOutput: "expected output",
 		}
 
@@ -229,7 +229,7 @@ func (s *serverTestSuite) TestGetTestCase() {
 		s.Require().Equal(testCaseID, rep.ID, "expected test case ID to match")
 
 		// Check the inputs and output
-		ic, err := testCase.InputContext.String()
+		ic, err := testCase.InputContext.JSONString()
 		s.NoError(err, "could not convert test case inputs to string")
 		s.Equal(ic, rep.InputContext, "expected test case inputs to match")
 		s.Equal(testCase.ExpectedOutput, rep.ExpectedOutput, "expected test case output to match")
@@ -250,7 +250,7 @@ func (s *serverTestSuite) TestUpdateTestCase() {
 	defer cancel()
 
 	update := &api.TestCase{
-		InputContext:   "{\"input1\": \"updated value1\", \"input2\": \"updated value2\"}",
+		InputContext:   []byte("{\"input1\": \"updated value1\", \"input2\": \"updated value2\"}"),
 		ExpectedOutput: "updated output",
 		OutputType:     enum.MimeTypeTextPlain,
 	}
@@ -288,7 +288,7 @@ func (s *serverTestSuite) TestUpdateTestCase() {
 		s.Require().Equal(testCase.ID, tc.ID, "retrieved test case ID should match updated test case ID")
 
 		// Check the inputs and output
-		ic, err := tc.InputContext.String()
+		ic, err := tc.InputContext.JSONString()
 		s.NoError(err, "could not convert test case inputs to string")
 		s.Equal(ic, update.InputContext, "retrieved test case inputs should match updated inputs")
 		s.Equal(update.ExpectedOutput, tc.ExpectedOutput, "retrieved test case output should match updated output")
@@ -299,7 +299,7 @@ func (s *serverTestSuite) TestUpdateTestCase() {
 		defer s.resetStore()
 		_, err := s.client.UpdateTestCase(ctx, &api.TestCase{
 			ID:           ulid.MustParse("01JWCDBF6SNW0JNP31BKGEK2B0"),
-			InputContext: "{\"input1\": \"value1\", \"input2\": \"value2\"}",
+			InputContext: []byte("{\"input1\": \"value1\", \"input2\": \"value2\"}"),
 			OutputType:   enum.MimeTypeApplicationJSON,
 		})
 		s.Require().Error(err, "expected error when updating test case without output")
@@ -410,9 +410,12 @@ func (s *serverTestSuite) TestDownloadTestCases() {
 		s.Len(downloaded, 2, "expected two test cases in downloaded JSON")
 		for i, tc := range downloaded {
 			s.Equal(testCases[i].ID, tc.ID, "expected test case ID to match")
-			ic, err := testCases[i].InputContext.String()
+			ic, err := testCases[i].InputContext.JSONString()
 			s.NoError(err, "could not convert test case inputs to string")
-			s.Equal(ic, tc.InputContext, "expected test case inputs to match")
+			sc, err := json.MarshalIndent(tc.InputContext, "", "  ")
+			s.NoError(err, "could not marshal downloaded test case inputs")
+			s.Equal(ic, string(sc), "expected test case inputs to match")
+			s.Equal(testCases[i].InputType.String(), tc.InputType.String(), "expected test case input type to match")
 			s.Equal(testCases[i].ExpectedOutput, tc.ExpectedOutput, "expected test case output to match")
 			s.Equal(testCases[i].OutputType.String(), tc.OutputType.String(), "expected test case output type to match")
 		}
@@ -435,16 +438,17 @@ func (s *serverTestSuite) TestDownloadTestCases() {
 
 		// Check CSV header
 		header := records[0]
-		s.Equal([]string{"Name", "Input Context", "Expected Output", "Output Type"}, header, "CSV header should match")
+		s.Equal([]string{"Name", "Input Context", "Input Type", "Expected Output", "Output Type"}, header, "CSV header should match")
 
 		// Check each test case is represented in the CSV
 		for i, tc := range records[1:] {
 			s.Equal(testCases[i].Name, tc[0], "expected test case name to match")
-			ic, err := testCases[i].InputContext.String()
+			ic, err := testCases[i].InputContext.JSONString()
 			s.NoError(err, "could not convert test case inputs to string")
 			s.Equal(ic, tc[1], "expected test case inputs to match")
-			s.Equal(testCases[i].ExpectedOutput, tc[2], "expected test case output to match")
-			s.Equal(testCases[i].OutputType.String(), tc[3], "expected test case output type to match")
+			s.Equal(testCases[i].InputType.String(), tc[2], "expected test case input type to match")
+			s.Equal(testCases[i].ExpectedOutput, tc[3], "expected test case output to match")
+			s.Equal(testCases[i].OutputType.String(), tc[4], "expected test case output type to match")
 		}
 	})
 

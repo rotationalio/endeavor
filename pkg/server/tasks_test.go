@@ -97,6 +97,7 @@ func (s *serverTestSuite) TestCreateTask() {
 				Type:        enum.MetricTypeNumeric,
 			},
 		},
+		InputType:  enum.MimeTypeTextPlain,
 		OutputType: enum.MimeTypeTextPlain,
 	}
 
