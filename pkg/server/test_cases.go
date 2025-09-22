@@ -421,3 +421,75 @@ func (s *Server) PreviewTestCase(c *gin.Context) {
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
+
+func (s *Server) DownloadTestCases(c *gin.Context) {
+	var (
+		err       error
+		taskID    ulid.ULID
+		task      *models.Task
+		page      *models.TestCasePage
+		format    string
+		fileName  string
+		tx        txn.Txn
+		testCases *api.TestCaseList
+	)
+
+	// Parse the task ID from the URL parameters
+	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("task not found"))
+		return
+	}
+
+	// Get the format type from the query parameters
+	if format = c.DefaultQuery("format", "json"); format != "json" && format != "csv" {
+		c.JSON(http.StatusBadRequest, api.Error("invalid format type, expected json or csv"))
+		return
+	}
+
+	// Start a read-only transaction to retrieve the task and its test cases
+	if tx, err = s.store.Begin(false); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not download test cases"))
+		return
+	}
+	defer tx.Rollback()
+
+	// Retrieve the parent task details
+	if task, err = tx.GetTask(c.Request.Context(), taskID); err != nil {
+		if errors.Is(err, dberr.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("task not found"))
+			return
+		}
+
+		c.JSON(http.StatusInternalServerError, api.Error("could not download test cases"))
+		return
+	}
+
+	// Retrieve test cases for download
+	if page, err = tx.ListTestCases(c.Request.Context(), taskID, nil); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not download test cases"))
+		return
+	}
+	tx.Commit()
+
+	// Convert test cases to API format
+	if testCases, err = api.NewTestCaseList(page); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process test case data"))
+		return
+	}
+
+	// Set the file name for the download
+	fileName = fmt.Sprintf("%s_test_cases.%s", task.Slug, format)
+
+	// Return the test cases in the requested format
+	c.Header("Content-Disposition", "attachment; filename="+fileName)
+	if format == "json" {
+		c.Header("Content-Type", "application/json")
+		c.JSON(http.StatusOK, testCases.TestCases)
+	} else {
+		c.Header("Content-Type", "text/csv")
+		testCases.WriteCSV(c.Writer)
+	}
+}

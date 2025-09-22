@@ -202,6 +202,7 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.POST("/:id/experiments", s.CreateExperiment)
 			tasks.GET("/:id/testcases", s.ListTestCases)
 			tasks.POST("/:id/testcases", s.CreateTestCase)
+			tasks.GET("/:id/testcases/download", s.DownloadTestCases)
 			tasks.GET("/:id/runs", s.ListRuns)
 			tasks.GET("/:id/metrics", s.ListMetrics)
 			tasks.POST("/:id/metrics", s.CreateMetric)
