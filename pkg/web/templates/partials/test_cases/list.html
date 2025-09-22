@@ -4,10 +4,20 @@
     <div class="card-body">
       <div class="mb-3 d-flex align-items-center justify-content-between">
         <h3 class="card-title">TEST CASES</h3>
-        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTestCaseModal">
-          <i class="fas fa-fw fa-plus"></i>
-          <span>Test Case</span>
-        </button>
+        <div class="d-flex align-items center gap-2">
+          <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTestCaseModal">
+            <i class="fas fa-fw fa-plus"></i>
+            <span>Test Case</span>
+          </button>
+          <button type="button" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+            <i class="fas fa-fw fa-download"></i>
+            <span>Download</span>
+          </button>
+            <div class="dropdown-menu">
+              <a class="dropdown-item" href="/v1/tasks/{{ .TaskID }}/testcases/download?format=csv" download target="_blank">CSV</a>
+              <a class="dropdown-item" href="/v1/tasks/{{.TaskID }}/testcases/download?format=json" download target="_blank">JSON</a>
+            </div>
+        </div>
       </div>
       {{ if .TestCases }}
       <div class="">
