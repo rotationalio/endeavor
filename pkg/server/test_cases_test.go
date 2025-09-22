@@ -1,7 +1,11 @@
 package server_test
 
 import (
+	"bytes"
+	"encoding/csv"
+	"encoding/json"
 	"net/http"
+	"os"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v1"
@@ -343,5 +347,111 @@ func (s *serverTestSuite) TestDeleteTestCase() {
 	s.Run("NotFound", func() {
 		err := s.client.DeleteTestCase(ctx, ulid.Make())
 		s.CheckStatusCode(err, http.StatusNotFound)
+	})
+}
+
+func (s *serverTestSuite) TestDownloadTestCases() {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	// Set up test case fixtures in the mock store
+	testCases := []*models.TestCase{
+		{
+			BaseModel: models.BaseModel{
+				ID: ulid.Make(),
+			},
+			InputContext: prompts.Context{
+				"question": "What is the capital of France?",
+			},
+			ExpectedOutput: "Paris",
+			OutputType:     enum.MimeTypeTextPlain,
+		},
+		{
+			BaseModel: models.BaseModel{
+				ID: ulid.Make(),
+			},
+			InputContext: prompts.Context{
+				"question": "Write a JSON object with a weather forecast.",
+			},
+			ExpectedOutput: "{\"forecast\": \"sunny\"}",
+			OutputType:     enum.MimeTypeApplicationJSON,
+		},
+	}
+	task := &models.Task{
+		BaseModel: models.BaseModel{
+			ID: ulid.Make(),
+		},
+		Name:        "General Knowledge Task",
+		Description: "A task to answer general knowledge questions",
+	}
+	for _, tc := range testCases {
+		tc.SetTask(task)
+	}
+
+	mock := s.getMockStore()
+	mock.SetTaskFixture(task)
+	for _, tc := range testCases {
+		mock.SetTestCaseFixture(tc)
+	}
+	defer s.resetStore()
+
+	s.Run("DownloadJSON", func() {
+		path := s.T().TempDir() + "/test_cases.json"
+		err := s.client.DownloadTestCases(ctx, task.ID, "json", path)
+		s.NoError(err, "could not download test cases")
+
+		// Verify file contents
+		data, err := os.ReadFile(path)
+		s.NoError(err, "could not read downloaded JSON file")
+
+		var downloaded []*api.TestCase
+		err = json.Unmarshal(data, &downloaded)
+		s.NoError(err, "could not unmarshal downloaded JSON data")
+		s.Len(downloaded, 2, "expected two test cases in downloaded JSON")
+		for i, tc := range downloaded {
+			s.Equal(testCases[i].ID, tc.ID, "expected test case ID to match")
+			ic, err := testCases[i].InputContext.String()
+			s.NoError(err, "could not convert test case inputs to string")
+			s.Equal(ic, tc.InputContext, "expected test case inputs to match")
+			s.Equal(testCases[i].ExpectedOutput, tc.ExpectedOutput, "expected test case output to match")
+			s.Equal(testCases[i].OutputType.String(), tc.OutputType.String(), "expected test case output type to match")
+		}
+	})
+
+	s.Run("DownloadCSV", func() {
+		path := s.T().TempDir() + "/test_cases.csv"
+		err := s.client.DownloadTestCases(ctx, task.ID, "csv", path)
+		s.NoError(err, "could not download test cases")
+
+		// Verify file contents
+		data, err := os.ReadFile(path)
+		s.NoError(err, "could not read downloaded CSV file")
+
+		// Parse CSV content
+		reader := csv.NewReader(bytes.NewReader(data))
+		records, err := reader.ReadAll()
+		s.NoError(err, "could not parse CSV data")
+		s.Len(records, 3, "expected three rows in CSV (header + 2 test cases)")
+
+		// Check CSV header
+		header := records[0]
+		s.Equal([]string{"Name", "Input Context", "Expected Output", "Output Type"}, header, "CSV header should match")
+
+		// Check each test case is represented in the CSV
+		for i, tc := range records[1:] {
+			s.Equal(testCases[i].Name, tc[0], "expected test case name to match")
+			ic, err := testCases[i].InputContext.String()
+			s.NoError(err, "could not convert test case inputs to string")
+			s.Equal(ic, tc[1], "expected test case inputs to match")
+			s.Equal(testCases[i].ExpectedOutput, tc[2], "expected test case output to match")
+			s.Equal(testCases[i].OutputType.String(), tc[3], "expected test case output type to match")
+		}
+	})
+
+	s.Run("UnsupportedFormat", func() {
+		path := s.T().TempDir() + "/test_cases.txt"
+		err := s.client.DownloadTestCases(ctx, task.ID, "txt", path)
+		s.Require().Error(err, "expected error when downloading test cases with unsupported format")
+		s.CheckStatusCode(err, http.StatusBadRequest)
 	})
 }
