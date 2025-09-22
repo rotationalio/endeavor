@@ -11,7 +11,6 @@ import (
 // transaction.
 type Txn interface {
 	LLMTxn
-	DocumentTxn
 	AgentTxn
 	WorkflowTxn
 	TaskTxn
@@ -32,16 +31,6 @@ type LLMTxn interface {
 	ListLLMs(ctx context.Context, page *models.ULIDCursor) (*models.LLMPage, error)
 	UpdateLLM(ctx context.Context, model *models.LLM) error
 	DeleteLLM(ctx context.Context, id ulid.ULID) error
-}
-
-// DocumentTxn allows for multiple document operations to be performed inside of a
-// single transaction.
-type DocumentTxn interface {
-	CreateDocument(ctx context.Context, doc *models.Document) error
-	GetDocument(ctx context.Context, id ulid.ULID) (*models.Document, error)
-	ListDocuments(ctx context.Context) ([]*models.Document, error)
-	UpdateDocument(ctx context.Context, doc *models.Document) error
-	DeleteDocument(ctx context.Context, id ulid.ULID) error
 }
 
 type AgentTxn interface {

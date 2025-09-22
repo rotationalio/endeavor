@@ -19,11 +19,11 @@ func TestTransaction(t *testing.T) {
 	db, err := bolt.Open(d)
 	require.NoError(t, err, "failed to open BoltDB for testing")
 
-	doc := &models.Document{
-		Name:    "Test Document",
-		Content: []byte("This is a test document."),
+	agent := &models.Agent{
+		Name:        "Agent",
+		Description: "A test agent",
 	}
-	err = db.CreateDocument(ctx, doc)
+	err = db.CreateAgent(ctx, agent)
 	require.NoError(t, err, "failed to create test document")
 
 	t.Run("ReadOnly", func(t *testing.T) {
@@ -31,8 +31,8 @@ func TestTransaction(t *testing.T) {
 		require.NoError(t, err, "failed to begin read-only transaction")
 		defer tx.Rollback()
 
-		retrieved, err := tx.GetDocument(context.Background(), doc.ID)
-		require.NoError(t, err, "failed to list documents in read-only transaction")
-		require.Equal(t, retrieved.Content, doc.Content, "retrieved document content does not match original")
+		retrieved, err := tx.GetAgent(context.Background(), agent.ID)
+		require.NoError(t, err, "failed to get agent in read-only transaction")
+		require.Equal(t, agent.Name, retrieved.Name, "retrieved agent name does not match")
 	})
 }

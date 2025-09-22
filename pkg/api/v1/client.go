@@ -326,8 +326,8 @@ func (s *APIv1) DeleteExperiment(ctx context.Context, id ulid.ULID) (err error) 
 const agentTaskEP = "tasks"
 const taskEP = "/v1/tasks"
 
-func (s *APIv1) ListTasks(ctx context.Context, experimentID ulid.ULID) (out *TaskList, err error) {
-	endpoint, _ := url.JoinPath(experimentEP, experimentID.String(), agentTaskEP)
+func (s *APIv1) ListTasks(ctx context.Context, taskID ulid.ULID) (out *TaskList, err error) {
+	endpoint, _ := url.JoinPath(agentEP, taskID.String(), agentTaskEP)
 	if err = s.List(ctx, endpoint, nil, &out); err != nil {
 		return nil, err
 	}
