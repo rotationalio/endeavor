@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/csv"
 	"encoding/json"
+	"fmt"
 	"io"
 	"time"
 
@@ -102,6 +103,54 @@ func (t *TestCaseList) WriteCSV(writer io.Writer) (err error) {
 	}
 
 	return nil
+}
+
+func (t *TestCaseList) ReadCSV(reader io.Reader) (err error) {
+	t.TestCases = make([]*TestCase, 0)
+	r := csv.NewReader(reader)
+
+	// Read CSV header
+	var header []string
+	if header, err = r.Read(); err != nil {
+		return err
+	}
+
+	fields := make(map[string]int, len(header))
+	for i, field := range header {
+		fields[field] = i
+	}
+
+	for {
+		var record []string
+		if record, err = r.Read(); err != nil {
+			if err == io.EOF {
+				return nil
+			}
+			return err
+		}
+
+		tc := &TestCase{}
+		for i, v := range record {
+			switch header[i] {
+			case "Name":
+				tc.Name = v
+			case "Input Context":
+				tc.InputContext = json.RawMessage(v)
+			case "Input Type":
+				if tc.InputType, err = enum.ParseMimeType(v); err != nil {
+					return fmt.Errorf("invalid input type on line %d: %w", len(t.TestCases)+2, err)
+				}
+			case "Output Type":
+				if tc.OutputType, err = enum.ParseMimeType(v); err != nil {
+					return fmt.Errorf("invalid output type on line %d: %w", len(t.TestCases)+2, err)
+				}
+			case "Expected Output":
+				tc.ExpectedOutput = v
+			}
+		}
+
+		t.TestCases = append(t.TestCases, tc)
+	}
 }
 
 // Convert the API type to the database model
