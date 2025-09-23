@@ -20,6 +20,7 @@
                       hx-trigger="{{ if eq $index 0 }}click, load{{ else }}click{{ end }}" 
                       hx-target="#testCasesTable"
                       data-task-id="{{ $task.ID }}"
+                      data-input-type="{{ $task.InputType }}"
                       >
                 <span>{{ truncate $task.Name 100 }}</span>
               </button>
