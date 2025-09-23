@@ -22,7 +22,7 @@
           </div>
         </div>
         <form id="createTestCaseForm" hx-post="/v1/tasks/{{ .ID }}/testcases" hx-ext="form-json" hx-swap="none" data-transform-testcase>
-          {{ template "testCasesForm" dict "ShowDeleteButton" false "InputType" .InputType }}
+          {{ template "testCasesForm" dict "ShowDeleteButton" false "InputType" .Session.InputType }}
           <div class="d-flex justify-content-end">
             <button type="submit" class="btn btn-primary">Add Test Case</button>
           </div>
