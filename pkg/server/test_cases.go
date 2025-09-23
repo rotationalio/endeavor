@@ -113,6 +113,11 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 		return
 	}
 
+	// Set input type if not provided
+	if in.InputType == enum.MimeTypeUnknown {
+		in.InputType = task.InputType
+	}
+
 	// Set output type if not provided
 	if in.OutputType == enum.MimeTypeUnknown {
 		in.OutputType = task.OutputType

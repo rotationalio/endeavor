@@ -1,11 +1,6 @@
 {
     "id": "01JWC8A02VFZB1Q3JPRK1AY0A5",
-    "inputs": {
-        "document": {
-            "type": "string",
-            "value": "This is a sample document that needs to be summarized."
-        }
-    },
+    "input_context": "This is a sample document that needs to be summarized.",
     "output": "This is a summary of the document",
     "output_type": "text/plain",
     "rendered_prompt": "<user>summarize the document below: This is a sample document that needs to be summarized.</user>"

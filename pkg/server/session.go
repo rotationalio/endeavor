@@ -61,6 +61,7 @@ func (s *Server) SetSessionTask(c *gin.Context, taskID ulid.ULID) {
 
 		session.Task = task.Name
 		session.TaskSlug = task.Slug
+		session.InputType = task.InputType.String()
 		scene.SetSession(c, session)
 	}
 

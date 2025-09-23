@@ -16,6 +16,7 @@ type Task struct {
 	Name        string        `json:"name"`
 	Slug        string        `json:"slug,omitempty"`
 	Description string        `json:"description"`
+	InputType   enum.MimeType `json:"input_type"`
 	OutputType  enum.MimeType `json:"output_type"`
 	TestCases   []*TestCase   `json:"test_cases"`
 	Metrics     []*Metric     `json:"metrics"`
@@ -38,6 +39,7 @@ func NewTask(t *models.Task) (task *Task, err error) {
 		Name:        t.Name,
 		Description: t.Description,
 		Slug:        t.Slug,
+		InputType:   t.InputType,
 		OutputType:  t.OutputType,
 		Created:     t.Created,
 		Modified:    t.Modified,
@@ -77,6 +79,7 @@ func (t *Task) Model() (model *models.Task, err error) {
 		Name:        t.Name,
 		Description: t.Description,
 		Slug:        t.Slug,
+		InputType:   t.InputType,
 		OutputType:  t.OutputType,
 	}
 
@@ -162,6 +165,10 @@ func (t *Task) Validate(create bool) (err error) {
 		if verr := slug.Validate(t.Slug); verr != nil {
 			err = ValidationError(err, IncorrectField("slug", verr.Error()))
 		}
+	}
+
+	if t.InputType == enum.MimeTypeUnknown {
+		err = ValidationError(err, MissingField("input_type"))
 	}
 
 	if t.OutputType == enum.MimeTypeUnknown {

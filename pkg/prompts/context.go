@@ -1,28 +1,45 @@
 package prompts
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"errors"
+)
 
 const DefaultKey = "context"
 
 // Context represents a generic JSON context that can be easily manipulated and
-// rendered into templates.
+// rendered into templates. This ensures that the context is always a key-value map
+// that can be rendered into prompts.
 type Context map[string]any
 
-// Parse the context from a string or JSON string.
-func ParseContext(s string) (context Context) {
-	context = Context{}
-
-	// Try to parse as a JSON string
-	if err := json.Unmarshal([]byte(s), &context); err == nil {
-		return context
+// Create a new context from unparsed JSON data.
+func JSONContext(m json.RawMessage) (context Context, err error) {
+	var data any
+	if err = json.Unmarshal(m, &data); err != nil {
+		return nil, err
 	}
 
-	// Otherwise, treat the string as a single value
+	switch v := data.(type) {
+	case map[string]any:
+		return Context(v), nil
+	case string:
+		if err = json.Unmarshal([]byte(v), &context); err != nil {
+			return nil, err
+		}
+	default:
+		return nil, errors.New("context must be a JSON object")
+	}
+
+	return context, nil
+}
+
+// Create a new context from a plain text string.
+func StringContext(s string) Context {
 	return Context{DefaultKey: s}
 }
 
-// Render the context as a human-readable string.
-func (c Context) String() (_ string, err error) {
+// Render the context as a human-readable JSON string.
+func (c Context) JSONString() (_ string, err error) {
 	var data []byte
 
 	// Marshal as pretty-printed JSON
@@ -31,4 +48,14 @@ func (c Context) String() (_ string, err error) {
 	}
 
 	return string(data), nil
+}
+
+// Render the context as a plain text string.
+func (c Context) TextString() (s string) {
+	var ok bool
+	if s, ok = c[DefaultKey].(string); !ok {
+		return ""
+	}
+
+	return s
 }

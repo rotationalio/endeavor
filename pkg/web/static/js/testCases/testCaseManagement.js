@@ -1,5 +1,6 @@
 // Store the current task ID.
 let currentTaskId = null;
+let currentInputType = null;
 
 document.addEventListener('htmx:beforeRequest', function (evt) {
   if (evt.detail.pathInfo.requestPath.endsWith('/testcases')) {
@@ -21,6 +22,12 @@ document.addEventListener('htmx:beforeRequest', function (evt) {
       }
     }
 
+    // Update the input type if the element has a data-input-type attribute.
+    const inputType = evt.detail.elt.getAttribute('data-input-type');
+    if (inputType) {
+      currentInputType = inputType;
+    }
+
     // Update the task ID in the form.
     const form = document.getElementById('createTestCaseForm');
     if (form && currentTaskId) {
@@ -35,6 +42,35 @@ document.addEventListener('htmx:beforeRequest', function (evt) {
       testCasesTable.setAttribute('hx-get', `/v1/tasks/${currentTaskId}/testcases`);
       // Process is necessary to ensure the table hx-get attribute is updated.
       htmx.process(testCasesTable);
+    }
+
+    // Update the input type in the form.
+    const inputTypeField = document.getElementById('input_type');
+    if (inputTypeField && currentInputType) {
+      inputTypeField.value = currentInputType;
+      inputTypeField.placeholder = currentInputType;
+      // Process is necessary to ensure the input type field is updated.
+      htmx.process(inputTypeField);
+    }
+
+    // Update placeholder based on input type.
+    const inputContextField = document.getElementById('input_context');
+    if (inputContextField && currentInputType) {
+      if (currentInputType === 'application/json') {
+        inputContextField.placeholder = '{ "question": "What is the company\'s remote work policy?" }';
+      } else {
+        inputContextField.placeholder = 'What is the company\'s remote work policy?';
+      }
+    }
+
+    // Update help text based on input type.
+    const inputHelpText = document.getElementById('input_help_text');
+    if (inputHelpText && currentInputType) {
+      if (currentInputType === 'application/json') {
+        inputHelpText.textContent = 'Enter a valid JSON object';
+      } else {
+        inputHelpText.textContent = 'Enter a plain text string';
+      }
     }
   }
 });

@@ -28,6 +28,7 @@
             <tr>
               <th scope="col">Name</th>
               <th scope="col">Input Context</th>
+              <th scope="col">Input Type</th>
               <th scope="col">Last Updated</th>
               <th scope="col">Actions</th>
             </tr>
@@ -37,7 +38,8 @@
             <tr>
               <td>{{ truncate .Title 50 }}</td>
               <!-- TODO: Truncate with toggle to view full input context -->
-              <td>{{ .InputContext }}</td>
+              <td>{{ .ContextString }}</td>
+              <td>{{ .InputType }}</td>
               <td>{{ moment .Modified }}</td>
               <td>
                 <div class="card-actions">

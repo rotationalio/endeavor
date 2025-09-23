@@ -25,14 +25,25 @@
         <input type="text" id="name" name="name" class="form-control input-box" placeholder="Test Case 1">
       </div>
       <div class="mb-4">
+        <input type="hidden" id="input_type" name="input_type" class="form-control input-box" value="{{ .InputType }}" placeholder="{{ .InputType }}">
+      </div>
+      <div class="mb-4">
         <div class="mb-2 d-flex align-items-center gap-1">
           <label for="input_context" class="mb-0 form-label fw-semibold input-label">
             Input Context
           </label>         
           <i class="fas fa-circle-info" data-bs-toggle="tooltip" data-bs-placement="top" title="Enter a single test case you expect the agent to handle."></i>
         </div>
+        {{ if eq .InputType "application/json" }}
         <textarea id="input_context" name="input_context" class="form-control input-box" rows="6" required
-          placeholder="If I need surgery, do I have to use all my vacation time before taking leave?"></textarea>
+          placeholder="{ &#34;question&#34;: &#34;What is the company&#39;s remote work policy?&#34; }"></textarea>
+        <p id="input_help_text" class="form-text">Enter a valid JSON object</p>
+        {{ else }}
+        <textarea id="input_context" name="input_context" class="form-control input-box" rows="6" required
+          placeholder="What is the company&#39;s remote work policy?"></textarea>
+        <p id="input_help_text" class="form-text">Enter a plain text string</p>
+        {{ end }}
+        <p class="error text-danger mt-1" data-error></p>
       </div>
     </div>
     {{ if .ShowDeleteButton }}

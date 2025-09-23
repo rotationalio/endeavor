@@ -207,11 +207,13 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 
 	// Ensure the task has been added to the session.
 	s.SetSessionTask(c, taskID)
+	session := scene.GetSession(c)
 
 	// Generate the scene and pass the task ID.
 	ctx := scene.New(c).ForPage("tasks")
 	ctx["ID"] = taskID
-	ctx["Slug"] = scene.GetSession(c).TaskSlug
+	ctx["Slug"] = session.TaskSlug
+	ctx["InputType"] = session.InputType
 	c.HTML(http.StatusOK, "studio/tasks/detail.html", ctx)
 }
 
