@@ -62,5 +62,15 @@ document.addEventListener('htmx:beforeRequest', function (evt) {
         inputContextField.placeholder = 'What is the company\'s remote work policy?';
       }
     }
+
+    // Update help text based on input type.
+    const inputHelpText = document.getElementById('input_help_text');
+    if (inputHelpText && currentInputType) {
+      if (currentInputType === 'application/json') {
+        inputHelpText.textContent = 'Enter a valid JSON object';
+      } else {
+        inputHelpText.textContent = 'Enter a plain text string';
+      }
+    }
   }
 });
