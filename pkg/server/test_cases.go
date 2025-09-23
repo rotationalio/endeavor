@@ -67,6 +67,7 @@ func (s *Server) ListTestCases(c *gin.Context) {
 		out.TaskID = taskID
 	default:
 		htmlName = "partials/test_cases/list.html"
+		out.TaskID = taskID
 	}
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
