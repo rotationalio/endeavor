@@ -131,6 +131,10 @@ func (t *TestCaseList) ReadCSV(reader io.Reader) (err error) {
 
 		tc := &TestCase{}
 		for i, v := range record {
+			if i >= len(header) {
+				continue
+			}
+
 			switch header[i] {
 			case "Name":
 				tc.Name = v

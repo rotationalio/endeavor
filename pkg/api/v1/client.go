@@ -457,7 +457,7 @@ func (s *APIv1) UploadTestCases(ctx context.Context, taskID ulid.ULID, path stri
 	}
 	defer file.Close()
 
-	// Get the file extension for setting the context type
+	// Get the file extension for setting the content type
 	contentType := mime.TypeByExtension(filepath.Ext(file.Name()))
 
 	// Add the content details
