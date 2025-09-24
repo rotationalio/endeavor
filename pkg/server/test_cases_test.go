@@ -459,3 +459,48 @@ func (s *serverTestSuite) TestDownloadTestCases() {
 		s.CheckStatusCode(err, http.StatusBadRequest)
 	})
 }
+
+func (s *serverTestSuite) TestUploadTestCases() {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	task := &models.Task{
+		BaseModel: models.BaseModel{
+			ID: ulid.Make(),
+		},
+		Name:        "General Knowledge Task",
+		Description: "A task to answer general knowledge questions",
+	}
+
+	mock := s.getMockStore()
+	mock.SetTaskFixture(task)
+	defer s.resetStore()
+
+	s.Run("UploadJSON", func() {
+		path := "testdata/test_cases.json"
+		rep, err := s.client.UploadTestCases(ctx, task.ID, path)
+		s.NoError(err, "could not upload test cases")
+		s.Len(rep, 3, "expected three test cases to be uploaded, have the fixtures changed?")
+
+		// Verify that the test cases were created in the store
+		for _, tc := range rep {
+			s.NotEmpty(tc.ID, "expected uploaded test case to have an ID")
+			_, err := mock.GetTestCase(ctx, tc.ID)
+			s.NoError(err, "could not retrieve uploaded test case from store")
+		}
+	})
+
+	s.Run("UploadCSV", func() {
+		path := "testdata/test_cases.csv"
+		rep, err := s.client.UploadTestCases(ctx, task.ID, path)
+		s.NoError(err, "could not upload test cases")
+		s.Len(rep, 3, "expected three test cases to be uploaded, have the fixtures changed?")
+
+		// Verify that the test cases were created in the store
+		for _, tc := range rep {
+			s.NotEmpty(tc.ID, "expected uploaded test case to have an ID")
+			_, err := mock.GetTestCase(ctx, tc.ID)
+			s.NoError(err, "could not retrieve uploaded test case from store")
+		}
+	})
+}

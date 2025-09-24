@@ -61,6 +61,7 @@ type Client interface {
 	UpdateTestCase(context.Context, *TestCase) (*TestCase, error)
 	DeleteTestCase(context.Context, ulid.ULID) error
 	DownloadTestCases(context.Context, ulid.ULID, string, string) error
+	UploadTestCases(context.Context, ulid.ULID, string) ([]*TestCase, error)
 
 	// Runs
 	ListRuns(context.Context, ulid.ULID, *RunListQuery) (*RunList, error)

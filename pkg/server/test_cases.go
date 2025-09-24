@@ -1,9 +1,12 @@
 package server
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"mime/multipart"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
@@ -498,4 +501,137 @@ func (s *Server) DownloadTestCases(c *gin.Context) {
 		c.Header("Content-Type", "text/csv")
 		testCases.WriteCSV(c.Writer)
 	}
+}
+
+func (s *Server) UploadTestCases(c *gin.Context) {
+	var (
+		err    error
+		taskID ulid.ULID
+		tx     txn.Txn
+		in     []*api.TestCase
+		out    []*api.TestCase
+		file   *multipart.FileHeader
+	)
+
+	// Parse the task ID from the URL parameters
+	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("task not found"))
+		return
+	}
+
+	// Process the uploaded file
+	if file, err = c.FormFile("file"); err != nil {
+		c.JSON(http.StatusBadRequest, api.Error("could not process uploaded file"))
+		return
+	}
+
+	ct := file.Header.Get("Content-Type")
+	switch {
+	case strings.Contains(ct, "application/json"):
+		if in, err = s.readJSONTestCases(file); err != nil {
+			c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+			return
+		}
+	case strings.Contains(ct, "text/csv"):
+		if in, err = s.readCSVTestCases(file); err != nil {
+			c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+			return
+		}
+	default:
+		c.JSON(http.StatusBadRequest, api.Error("unsupported file type, expected application/json or text/csv"))
+		return
+	}
+
+	// Validate the test cases
+	for i, tc := range in {
+		if err = tc.Validate(true); err != nil {
+			c.JSON(http.StatusUnprocessableEntity, api.Error(fmt.Errorf("test case %d: %w", i+1, err)))
+			return
+		}
+	}
+
+	// Start a read-write transaction to upload test cases
+	if tx, err = s.store.Begin(true); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not upload test cases"))
+		return
+	}
+	defer tx.Rollback()
+
+	// Create each test case in the store
+	out = make([]*api.TestCase, 0, len(in))
+	for _, tc := range in {
+		var testCase *models.TestCase
+		if testCase, err = tc.Model(); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not convert test case data"))
+			return
+		}
+		testCase.TaskID = taskID
+
+		if err = tx.CreateTestCase(c.Request.Context(), testCase); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not create test case"))
+			return
+		}
+
+		// Create a run for the test case
+		if err = s.createTaskRun(c.Request.Context(), tx, taskID); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not create run for test case"))
+			return
+		}
+
+		var created *api.TestCase
+		if created, err = api.NewTestCase(testCase); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not process created test case"))
+			return
+		}
+		out = append(out, created)
+	}
+
+	tx.Commit()
+
+	// If this is an HTMX request, trigger the test case update event
+	if htmx.TriggerCreateEvent(c, htmx.HTMXTestCase) {
+		return
+	}
+
+	c.JSON(http.StatusCreated, out)
+}
+
+// Read test cases from a JSON file
+func (s *Server) readJSONTestCases(file *multipart.FileHeader) (testCases []*api.TestCase, err error) {
+	var f multipart.File
+	if f, err = file.Open(); err != nil {
+		return nil, err
+	}
+	defer f.Close()
+
+	decoder := json.NewDecoder(f)
+	if err = decoder.Decode(&testCases); err != nil {
+		return nil, err
+	}
+
+	for _, tc := range testCases {
+		// These fields are readonly
+		tc.ID = ulid.Null
+	}
+	return testCases, nil
+}
+
+// Read test cases from a CSV file
+func (s *Server) readCSVTestCases(file *multipart.FileHeader) (testCases []*api.TestCase, err error) {
+	var f multipart.File
+	if f, err = file.Open(); err != nil {
+		return nil, err
+	}
+	defer f.Close()
+
+	t := &api.TestCaseList{}
+	if err = t.ReadCSV(f); err != nil {
+		return nil, err
+	}
+	return t.TestCases, nil
 }

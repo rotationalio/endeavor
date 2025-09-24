@@ -415,6 +415,10 @@ func (s *Store) DeleteRun(ctx context.Context, id ulid.ULID) error {
 }
 
 func (s *Store) CreateTestCase(ctx context.Context, testCase *models.TestCase) error {
+	if testCase.ID.IsZero() {
+		testCase.ID = ulid.Make()
+	}
+	s.testCases[testCase.ID] = testCase
 	return nil
 }
 

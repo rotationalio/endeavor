@@ -7,10 +7,13 @@ import (
 	"fmt"
 	"io"
 	"mime"
+	"mime/multipart"
 	"net/http"
 	"net/http/cookiejar"
+	"net/textproto"
 	"net/url"
 	"os"
+	"path/filepath"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v1/credentials"
@@ -439,6 +442,68 @@ func (s *APIv1) DownloadTestCases(ctx context.Context, taskID ulid.ULID, format,
 	}
 
 	return os.WriteFile(destination, data, 0600)
+}
+
+func (s *APIv1) UploadTestCases(ctx context.Context, taskID ulid.ULID, path string) (out []*TestCase, err error) {
+	endpoint, _ := url.JoinPath(taskEP, taskID.String(), taskTestCaseEP, "upload")
+	url := s.endpoint.ResolveReference(&url.URL{Path: endpoint})
+
+	var b bytes.Buffer
+	w := multipart.NewWriter(&b)
+
+	var file *os.File
+	if file, err = os.Open(path); err != nil {
+		return nil, err
+	}
+	defer file.Close()
+
+	// Get the file extension for setting the content type
+	contentType := mime.TypeByExtension(filepath.Ext(file.Name()))
+
+	// Add the content details
+	h := make(textproto.MIMEHeader)
+	h.Set("Content-Disposition", fmt.Sprintf(`form-data; name="file"; filename="%s"`, file.Name()))
+	h.Set("Content-Type", contentType)
+
+	var fw io.Writer
+	if fw, err = w.CreatePart(h); err != nil {
+		return nil, err
+	}
+
+	if _, err = io.Copy(fw, file); err != nil {
+		return nil, err
+	}
+	w.Close()
+
+	var req *http.Request
+	if req, err = http.NewRequestWithContext(ctx, http.MethodPost, url.String(), &b); err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", w.FormDataContentType())
+
+	// Add authentication and authorization header.
+	if s.creds != nil {
+		var token string
+		if token, err = s.creds.AccessToken(); err != nil {
+			return nil, err
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+
+	var rep *http.Response
+	if rep, err = s.client.Do(req); err != nil {
+		return nil, err
+	}
+	defer rep.Body.Close()
+
+	if rep.StatusCode != http.StatusCreated {
+		return nil, &StatusError{StatusCode: rep.StatusCode, Reply: Reply{Error: http.StatusText(rep.StatusCode)}}
+	}
+
+	if err = json.NewDecoder(rep.Body).Decode(&out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 //===========================================================================
