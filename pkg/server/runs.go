@@ -155,6 +155,7 @@ func (s *Server) createExperimentRun(ctx context.Context, tx txn.Txn, experiment
 
 		// If we are still waiting for model results then retry the task
 		if run.Status == enum.TaskStatusRunning {
+			log.Debug().Str("run_id", run.ID.String()).Msg("run is still active")
 			return errors.New("run is still active")
 		}
 
@@ -288,22 +289,65 @@ func (s *Server) doInference(ctx context.Context, result *models.Generation) (er
 }
 
 // Update the status of a run based on the model results.
+// TODO: we need a better mechanism of statefully managing runs without polling.
 func (s *Server) updateRunStatus(ctx context.Context, id ulid.ULID) (err error) {
+	var tx txn.Txn
+	if tx, err = s.store.Begin(true); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
 	// Get the latest version from the store
 	var run *models.Run
-	if run, err = s.store.GetRun(ctx, id); err != nil {
+	if run, err = tx.GetRun(ctx, id); err != nil {
 		return err
 	}
 
-	// Check the status of each model result and update the run status accordingly
-	var numActive int
+	// If the number of generations matches the number of test cases then we can check
+	// the generations to see if the run is complete or still active.
+	if len(run.TestCaseIDs) == len(run.GenerationsIDs) {
+		complete := true
+		for _, genID := range run.GenerationsIDs {
+			var gen *models.Generation
+			if gen, err = tx.GetGeneration(ctx, genID); err != nil {
+				return err
+			}
 
-	if numActive == 0 {
-		run.Status = enum.TaskStatusCompleted
+			if gen.Status != enum.TaskStatusCompleted && gen.Status != enum.TaskStatusCancelled {
+				complete = false
+				break
+			}
+		}
+
+		if complete {
+			run.Status = enum.TaskStatusCompleted
+		}
 	} else {
-		run.Status = enum.TaskStatusRunning
+		if len(run.TestCaseIDs) > 0 {
+			run.Status = enum.TaskStatusRunning
+		}
 	}
-	return s.store.UpdateRun(ctx, run)
+
+	if err = tx.UpdateRun(ctx, run); err != nil {
+		return err
+	}
+
+	if run.Status == enum.TaskStatusCompleted {
+		var experiment *models.Experiment
+		if experiment, err = tx.GetExperiment(ctx, run.ExperimentID); err != nil {
+			return err
+		}
+
+		experiment.Status = enum.ExperimentStatusReview
+		if err = tx.UpdateExperiment(ctx, experiment); err != nil {
+			return err
+		}
+	}
+
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+	return nil
 }
 
 func (s *Server) GetRun(c *gin.Context) {

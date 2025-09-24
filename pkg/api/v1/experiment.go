@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"net/http"
 	"strings"
 	"time"
 
@@ -26,6 +27,9 @@ type Experiment struct {
 	NumResults   int64                 `json:"num_results,omitempty"`
 	Created      time.Time             `json:"created"`
 	Modified     time.Time             `json:"modified"`
+
+	// Internal fields not exposed via the API
+	cachedParams map[string]any
 }
 
 type ExperimentListQuery struct {
@@ -102,24 +106,8 @@ func (e *Experiment) Model() (model *models.Experiment, err error) {
 		Status: e.Status,
 	}
 
-	if len(e.ModelParams) > 0 {
-		var modelParams any
-		if err = json.Unmarshal(e.ModelParams, &modelParams); err != nil {
-			return nil, err
-		}
-
-		switch v := modelParams.(type) {
-		case map[string]any:
-			model.ModelParams = v
-		case string:
-			if v != "" {
-				if err = json.Unmarshal([]byte(v), &model.ModelParams); err != nil {
-					return nil, ValidationError(err, IncorrectField("model_params", "must be a JSON object"))
-				}
-			}
-		default:
-			return nil, ValidationError(err, IncorrectField("model_params", "must be a JSON object"))
-		}
+	if model.ModelParams, err = e.modelParams(); err != nil {
+		return nil, err
 	}
 
 	if model.Prompts, err = e.Prompts.Model(); err != nil {
@@ -129,127 +117,221 @@ func (e *Experiment) Model() (model *models.Experiment, err error) {
 	return model, nil
 }
 
-// Validate an experiment on creation
-func (e *Experiment) ValidateCreate() (err error) {
+// Validate an experiment given the specified mode (POST assumes create, PUT assumes
+// a full update and PATCH assumes a partial update).
+func (e *Experiment) Validate(method string) (err error) {
 	if !e.ID.IsZero() {
 		err = ValidationError(err, ReadOnlyField("id"))
 	}
 
-	if e.Status != enum.ExperimentStatusDraft && e.Status != enum.ExperimentStatusReady {
-		err = ValidationError(err, IncorrectField("status", "must be draft or ready on creation"))
+	if !e.Created.IsZero() {
+		err = ValidationError(err, ReadOnlyField("created"))
+	}
+
+	if !e.Modified.IsZero() {
+		err = ValidationError(err, ReadOnlyField("modified"))
 	}
 
 	e.Name = strings.TrimSpace(e.Name)
-	if e.Name == "" {
-		err = ValidationError(err, MissingField("name"))
-	}
-
-	// Validate the slug if provided, otherwise it will be auto-generated
 	e.Slug = strings.TrimSpace(e.Slug)
-	if e.Slug != "" {
-		if verr := slug.Validate(e.Slug); verr != nil {
-			err = ValidationError(err, IncorrectField("slug", verr.Error()))
-		}
-	}
 
-	if e.Prompts == nil {
-		err = ValidationError(err, MissingField("prompts"))
-	} else {
-		if verr := e.Prompts.Validate(true); verr != nil {
-			err = ValidationError(err, IncorrectField("prompts", verr.Error()))
+	switch method {
+	case http.MethodPost, http.MethodPut:
+		if errs := e.validateFields(); errs != nil {
+			err = ValidationError(err, errs...)
 		}
-	}
-
-	// Must have an LLM and a prompt template if this is ready
-	if e.Status == enum.ExperimentStatusReady {
-		if e.LLMID.IsZero() {
-			err = ValidationError(err, MissingField("llm_id"))
-		}
-
-		if e.Prompts == nil {
-			err = ValidationError(err, MissingField("prompts"))
+	case http.MethodPatch:
+		if errs := e.validatePatch(); errs != nil {
+			err = ValidationError(err, errs...)
 		}
 	}
 
 	return err
 }
 
+func (e *Experiment) validateFields() (err ValidationErrors) {
+	if (e.Status < enum.ExperimentStatusDraft || e.Status > enum.ExperimentStatusReady) && e.Status != enum.ExperimentStatusArchived {
+		err = append(err, IncorrectField("status", "status can only be set to draft, ready, or archived by user"))
+	}
+
+	if e.Name == "" {
+		err = append(err, MissingField("name"))
+	}
+
+	// Validate the slug if provided, otherwise it will be auto-generated
+	if e.Slug != "" {
+		if verr := slug.Validate(e.Slug); verr != nil {
+			err = append(err, IncorrectField("slug", verr.Error()))
+		}
+	}
+
+	if e.Prompts != nil {
+		if verr := e.Prompts.Validate(true); verr != nil {
+			err = append(err, IncorrectField("prompts", verr.Error()))
+		}
+	}
+
+	if _, ferr := e.modelParams(); ferr != nil {
+		err = append(err, ferr.(*FieldError))
+	}
+
+	// Must have an LLM and a prompt template if this is ready
+	if e.Status >= enum.ExperimentStatusReady {
+		if len(e.Prompts) == 0 {
+			err = append(err, MissingField("prompts"))
+		}
+
+		if e.LLMID.IsZero() {
+			err = append(err, MissingField("llm_id"))
+		}
+	}
+
+	return err
+}
+
+func (e *Experiment) validatePatch() (err ValidationErrors) {
+	if e.Status != enum.ExperimentStatusUnknown && e.Status != enum.ExperimentStatusArchived {
+		if e.Status < enum.ExperimentStatusDraft || e.Status > enum.ExperimentStatusReady {
+			err = append(err, IncorrectField("status", "status can only be set to draft, ready, or archived by user"))
+		}
+	}
+
+	if e.Slug != "" {
+		if verr := slug.Validate(e.Slug); verr != nil {
+			err = append(err, IncorrectField("slug", verr.Error()))
+		}
+	}
+
+	if e.Prompts != nil {
+		if verr := e.Prompts.Validate(true); verr != nil {
+			err = append(err, IncorrectField("prompts", verr.Error()))
+		}
+	}
+
+	if _, ferr := e.modelParams(); ferr != nil {
+		err = append(err, ferr.(*FieldError))
+	}
+	return err
+}
+
 // Update an existing experiment using the API model. The update preserves values that
 // are not exposed to the frontend, such as foreign keys.
 func (e *Experiment) Update(existing *models.Experiment) (err error) {
-	e.Name = strings.TrimSpace(e.Name)
-	if e.Name == "" {
-		return ValidationError(err, MissingField("name"))
-	}
-
-	e.Slug = strings.TrimSpace(e.Slug)
-	if e.Slug != "" {
-		if verr := slug.Validate(e.Slug); verr != nil {
-			return ValidationError(err, IncorrectField("slug", verr.Error()))
-		}
-	}
-
-	if e.LLMID.IsZero() {
-		return ValidationError(err, MissingField("llm_id"))
-	}
-
-	if e.Prompts == nil {
-		return ValidationError(err, MissingField("prompts"))
-	}
-
+	// Parse the model params if provided
 	var modelParams map[string]any
-	if len(e.ModelParams) > 0 {
-		modelParams = make(map[string]any)
-		if err = json.Unmarshal(e.ModelParams, &modelParams); err != nil {
-			return ValidationError(err, IncorrectField("model_params", "cannot unmarshal model params as JSON object"))
-		}
-	}
-
-	// Only editable in draft mode
-	if existing.Status != enum.ExperimentStatusDraft {
-		if e.LLMID.Compare(existing.LLMID) != 0 {
-			return ValidationError(err, IncorrectField("llm_id", "can only change llm_id in draft status"))
-		}
-
-		if !e.Prompts.Equals(existing.Prompts) {
-			return ValidationError(err, IncorrectField("prompt_template", "can only change prompt_template in draft status"))
-		}
-
-		if !utils.MapsEqual(modelParams, existing.ModelParams) {
-			return ValidationError(err, IncorrectField("model_params", "can only change model_params in draft status"))
-		}
-	}
-
-	// Ensure state transitions are valid
-	if e.Status != existing.Status {
-		switch e.Status {
-		case enum.ExperimentStatusDraft:
-			return ValidationError(err, IncorrectField("status", "cannot change status to draft"))
-		case enum.ExperimentStatusReady:
-			if existing.Status != enum.ExperimentStatusDraft {
-				return ValidationError(err, IncorrectField("status", "can only transition to ready from draft"))
-			}
-		case enum.ExperimentStatusActive:
-			return ValidationError(err, IncorrectField("status", "cannot change status to active"))
-		case enum.ExperimentStatusArchived:
-		default:
-			return ValidationError(err, IncorrectField("status", "invalid update for status"))
-		}
-	}
-
-	// Validate the prompts
-	if err = e.Prompts.Validate(false); err != nil {
-		return ValidationError(err, IncorrectField("prompts", "invalid prompt template"))
-	}
-
-	if existing.Prompts, err = e.Prompts.Model(); err != nil {
+	if modelParams, err = e.modelParams(); err != nil {
 		return err
 	}
 
+	// Check fields that are only editable in certain draft mode remain unchanged.
+	// NOTE: it is possible to go back to draft mode when an experiment has been run.
+	if existing.Status != enum.ExperimentStatusDraft {
+		if !e.LLMID.IsZero() && e.LLMID.Compare(existing.LLMID) != 0 {
+			err = ValidationError(err, IncorrectField("llm_id", "can only change llm_id in draft status"))
+		}
+
+		if e.Prompts != nil && !e.Prompts.Equals(existing.Prompts) {
+			err = ValidationError(err, IncorrectField("prompt_template", "can only change prompt_template in draft status"))
+		}
+
+		if modelParams != nil && !utils.MapsEqual(modelParams, existing.ModelParams) {
+			err = ValidationError(err, IncorrectField("model_params", "can only change model_params in draft status"))
+		}
+	}
+
+	// If any of the update-specific validation fails, return an error.
+	if err != nil {
+		return err
+	}
+
+	// Update all fields provided in the API model
 	existing.Name = e.Name
 	existing.Slug = e.Slug
 	existing.LLMID = e.LLMID
 	existing.ModelParams = modelParams
 	existing.Status = e.Status
+
+	if existing.Prompts, err = e.Prompts.Model(); err != nil {
+		return err
+	}
 	return nil
+}
+
+// Patch updates an existing experiment using only the fields provided in the API model.
+// Any zero-valued fields in the API struct are ignored.
+func (e *Experiment) Patch(existing *models.Experiment) (err error) {
+	// Check fields that are only editable in certain draft mode remain unchanged.
+	if existing.Status != enum.ExperimentStatusDraft {
+		if !e.LLMID.IsZero() {
+			err = ValidationError(err, IncorrectField("llm_id", "can only change llm_id in draft status"))
+		}
+
+		if e.Prompts != nil {
+			err = ValidationError(err, IncorrectField("prompt_template", "can only change prompt_template in draft status"))
+		}
+
+		if len(e.ModelParams) > 0 {
+			err = ValidationError(err, IncorrectField("model_params", "can only change model_params in draft status"))
+		}
+	}
+
+	// If any of the update-specific validation fails, return an error.
+	if err != nil {
+		return err
+	}
+
+	// Update fields only if they are non-zero in the API data
+	if e.Name != "" {
+		existing.Name = e.Name
+	}
+
+	if e.Slug != "" {
+		existing.Slug = e.Slug
+	}
+
+	if !e.LLMID.IsZero() {
+		existing.LLMID = e.LLMID
+	}
+
+	// Parse the model params if provided
+	if existing.ModelParams, err = e.modelParams(); err != nil {
+		return err
+	}
+
+	if e.Status != enum.ExperimentStatusUnknown {
+		existing.Status = e.Status
+	}
+
+	if e.Prompts != nil {
+		if existing.Prompts, err = e.Prompts.Model(); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (e *Experiment) modelParams() (map[string]any, error) {
+	if e.cachedParams == nil {
+		if len(e.ModelParams) > 0 {
+			var msg any
+			if err := json.Unmarshal(e.ModelParams, &msg); err != nil {
+				return nil, IncorrectField("model_params", "model params must be valid JSON data")
+			}
+
+			switch v := msg.(type) {
+			case map[string]any:
+				e.cachedParams = v
+			case string:
+				if v != "" {
+					if err := json.Unmarshal([]byte(v), &e.cachedParams); err != nil {
+						return nil, IncorrectField("model_params", "must be a JSON object")
+					}
+				}
+			default:
+				return nil, IncorrectField("model_params", "must be a JSON object")
+			}
+		}
+	}
+	return e.cachedParams, nil
 }

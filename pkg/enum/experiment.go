@@ -13,6 +13,8 @@ const (
 	ExperimentStatusDraft
 	ExperimentStatusReady
 	ExperimentStatusActive
+	ExperimentStatusReview
+	ExperimentStatusCompleted
 	ExperimentStatusArchived
 
 	// The terminator is used to determine the last value of the enum. It should be
@@ -23,7 +25,9 @@ const (
 	experimentStatusTerminator
 )
 
-var experimentStatusNames = [5]string{"unknown", "draft", "ready", "active", "archived"}
+var experimentStatusNames = [7]string{
+	"unknown", "draft", "ready", "active", "review", "completed", "archived",
+}
 
 // ParseExperimentStatus converts a string or numeric value to an ExperimentStatus.
 func ParseExperimentStatus(s any) (ExperimentStatus, error) {

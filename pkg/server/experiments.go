@@ -91,7 +91,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 		return
 	}
 
-	if err = in.ValidateCreate(); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
 		return
@@ -199,13 +199,18 @@ func (s *Server) GetExperiment(c *gin.Context) {
 
 func (s *Server) UpdateExperiment(c *gin.Context) {
 	var (
-		err        error
-		id         ulid.ULID
-		in         *api.Experiment
-		out        *api.Experiment
-		experiment *models.Experiment
-		status     enum.ExperimentStatus
+		err       error
+		tx        txn.Txn
+		id        ulid.ULID
+		in        *api.Experiment
+		out       *api.Experiment
+		model     *models.Experiment
+		createRun bool
 	)
+
+	// Get the method and context from the request
+	ctx := c.Request.Context()
+	method := c.Request.Method
 
 	// Parse the ID from the URL
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
@@ -221,14 +226,14 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 		return
 	}
 
-	// ID in the request body should match the ID in the URL
-	if err = checkULIDMatch(in.ID, id); err != nil {
+	// Validate the input data
+	if err = in.Validate(method); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error(err))
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
 		return
 	}
 
-	var tx txn.Txn
+	// Start a database transaction to begin the update operation
 	if tx, err = s.store.Begin(true); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update experiment"))
@@ -237,22 +242,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 	defer tx.Rollback()
 
 	// Fetch the existing experiment from the store
-	if experiment, err = tx.GetExperiment(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
-			return
-		}
-	}
-	status = experiment.Status
-
-	// Do the partial update
-	if err = in.Update(experiment); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
-		return
-	}
-
-	if err = tx.UpdateExperiment(c.Request.Context(), experiment); err != nil {
+	if model, err = tx.GetExperiment(ctx, id); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 			return
@@ -263,20 +253,54 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 		return
 	}
 
+	// Check if the state has changed to ready from a non-ready state, requiring an
+	// experiment run to be created after the patch operation is complete.
+	createRun = in.Status == enum.ExperimentStatusReady && model.Status != enum.ExperimentStatusReady
+
+	// Either perform a full update of all model fields (PUT) or a partial update
+	// of only the fields provided in the request (PATCH).
+	// NOTE: Update will zero-out fields not provided in the request whereas Patch
+	// ignores any zero-valued fields in the request.
+	switch method {
+	case http.MethodPut:
+		err = in.Update(model)
+	case http.MethodPatch:
+		err = in.Patch(model)
+	default:
+		err = fmt.Errorf("unsupported method: %s", method)
+	}
+
+	if err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error("could not update experiment"))
+		return
+	}
+
+	// Update the experiment in the store
+	if err = tx.UpdateExperiment(ctx, model); err != nil {
+		// NOTE: we should have already encountered the NotFound error above, so
+		// ignoring it here because that would be an internal error.
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not update experiment"))
+		return
+	}
+
 	// If experiment was changed to ready then create a run for it
-	if status != enum.ExperimentStatusReady && experiment.Status == enum.ExperimentStatusReady {
-		if err = s.createExperimentRun(c.Request.Context(), tx, experiment); err != nil {
-			if errors.Is(err, dberr.ErrNotFound) {
-				c.JSON(http.StatusNotFound, api.Error("resource not found"))
-				return
-			}
+	// If the experiment requires a run to be created, do so now
+	if createRun {
+		if err = s.createExperimentRun(ctx, tx, model); err != nil {
 			c.Error(err)
 			c.JSON(http.StatusInternalServerError, api.Error("could not update experiment"))
 			return
 		}
 	}
 
-	tx.Commit()
+	// Commit the patched record back to the database
+	if err = tx.Commit(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not update experiment"))
+		return
+	}
 
 	// Handle HTMX requests
 	if htmx.TriggerUpdateEvent(c, htmx.HTMXExperiment) {
@@ -284,9 +308,9 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 	}
 
 	// Convert the experiment back to the API type
-	if out, err = api.NewExperiment(experiment); err != nil {
+	if out, err = api.NewExperiment(model); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not serialize experiment"))
+		c.JSON(http.StatusInternalServerError, api.Error("could not update experiment"))
 		return
 	}
 
