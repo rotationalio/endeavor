@@ -266,6 +266,14 @@ func (t *GenerationTask) generationFailed(ctx context.Context, genErr error) (er
 	return nil
 }
 
+// This method uses the Check methodology on the CheckExperimentStatusTask to update
+// the status of the run and experiment based on the current state of the generations.
+// It does not re-enqueue the check task, since this is part of the generation task
+// and is not a stand alone run status check.
 func (t *GenerationTask) updateRunStatus(ctx context.Context) (err error) {
-	return nil
+	checkTask := &CheckExperimentStatusTask{
+		RunID: t.run.ID,
+		flask: t.flask,
+	}
+	return checkTask.Check(ctx)
 }
