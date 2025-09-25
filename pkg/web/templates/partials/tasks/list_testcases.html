@@ -16,7 +16,7 @@
               {{ range $index, $task := .Tasks }}
               <!-- Load the test cases for the first task by default. -->
               <button type="button" class="list-group-item list-group-item-action border-0" 
-                      hx-get="/v1/tasks/{{ $task.ID }}/testcases" 
+                      hx-get="/v1/tasks/{{ $task.ID }}/testcases?page_size=1000"
                       hx-trigger="{{ if eq $index 0 }}click, load{{ else }}click{{ end }}" 
                       hx-target="#testCasesTable"
                       data-task-id="{{ $task.ID }}"

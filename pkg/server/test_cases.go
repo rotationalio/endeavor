@@ -221,7 +221,7 @@ func (s *Server) GetTestCase(c *gin.Context) {
 	// Return the appropriate HTML view.
 	switch c.Query("modal") {
 	case "delete":
-		s.DeleteModalView(c, "test case", testCase.ID.String(), "/v1/testcases/"+id.String())
+		s.DeleteModalView(c, "test case", testCase.Name, "/v1/testcases/"+id.String())
 		return
 	case "edit":
 		htmlName = "partials/test_cases/edit.html"
