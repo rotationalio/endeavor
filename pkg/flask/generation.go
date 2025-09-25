@@ -43,6 +43,8 @@ var _ radish.Task = (*GenerationTask)(nil)
 // according to the retry policy defined when the task was enqueued. If the task does
 // not return an error, it is assumed to have completed successfully, even though it
 // could mean that the generation is in an error state.
+//
+// TODO: if we get to max retries we need to mark the generation as cancelled.
 func (t *GenerationTask) Do(ctx context.Context) (err error) {
 	// Fetch the run, testCase, and experiment from the database
 	if err = t.fetchAssociations(ctx); err != nil {
@@ -201,7 +203,7 @@ func (t *GenerationTask) createGeneration(ctx context.Context) (err error) {
 
 	// Add the generation to the run and experiment.
 	// NOTE: because ULIDs are time sortable, appending to the slice maintains sorted order.
-	t.run.GenerationsIDs = append(t.run.GenerationsIDs, t.generation.ID)
+	t.run.GenerationIDs = append(t.run.GenerationIDs, t.generation.ID)
 	if err = tx.UpdateRun(ctx, t.run); err != nil {
 		return errors.Fmt("could not update run with new generation: %w", err)
 	}

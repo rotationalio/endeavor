@@ -800,7 +800,7 @@ func (t *Transaction) UpdateRun(ctx context.Context, in *models.Run) (err error)
 
 	// Preserve ID references and timestamps
 	in.ExperimentID = run.ExperimentID
-	in.GenerationsIDs = run.GenerationsIDs
+	in.GenerationIDs = run.GenerationIDs
 	in.TestCaseIDs = run.TestCaseIDs
 	in.Update(run.BaseModel)
 	return updateRun(t.tx, in)
@@ -818,7 +818,7 @@ func (t *Transaction) DeleteRun(ctx context.Context, id ulid.ULID) (err error) {
 	}
 
 	// Delete associated generations
-	for _, generationID := range run.GenerationsIDs {
+	for _, generationID := range run.GenerationIDs {
 		if err = deleteGeneration(t.tx, generationID); err != nil {
 			return err
 		}
@@ -893,7 +893,7 @@ func (t *Transaction) DeleteGeneration(ctx context.Context, id ulid.ULID) (err e
 	if run, err = t.GetRun(ctx, generation.RunID); err != nil {
 		return err
 	}
-	run.GenerationsIDs = utils.RemoveULID(run.GenerationsIDs, generation.ID)
+	run.GenerationIDs = utils.RemoveULID(run.GenerationIDs, generation.ID)
 
 	return t.UpdateRun(ctx, run)
 }

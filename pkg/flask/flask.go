@@ -128,6 +128,12 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (err error) {
 		f.queue.Queue(task, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 	}
 
+	// Enqueue a task to check the status of the experiment run.
+	f.queue.Queue(&CheckExperimentStatusTask{
+		RunID: run.ID,
+		flask: f,
+	}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
+
 	return nil
 }
 
