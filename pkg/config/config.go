@@ -178,6 +178,13 @@ func (c *AuthConfig) Validate() (err error) {
 	return err
 }
 
+func (c AuthConfig) ProxyURL() *url.URL {
+	return &url.URL{
+		Scheme: c.baseURL.Scheme,
+		Host:   c.baseURL.Host,
+	}
+}
+
 func (c AuthConfig) ConfigURL() string {
 	return c.baseURL.ResolveReference(&url.URL{
 		Path: "/.well-known/openid-configuration",
