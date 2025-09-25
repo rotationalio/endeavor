@@ -178,6 +178,20 @@ func (c *AuthConfig) Validate() (err error) {
 	return err
 }
 
+func (c AuthConfig) ProxyURL() *url.URL {
+	// This will only happen if the config is invalid; but will cause a 503 error
+	// to be returned by the proxy rather than a panic.
+	if c.baseURL == nil {
+		return nil
+	}
+
+	// Create the Proxy URL to allow Quarterdeck to handle authentication requests.
+	return &url.URL{
+		Scheme: c.baseURL.Scheme,
+		Host:   c.baseURL.Host,
+	}
+}
+
 func (c AuthConfig) ConfigURL() string {
 	return c.baseURL.ResolveReference(&url.URL{
 		Path: "/.well-known/openid-configuration",

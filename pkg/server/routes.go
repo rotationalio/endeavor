@@ -149,6 +149,10 @@ func (s *Server) setupRoutes() (err error) {
 		// Documentation routes
 		v1o.GET("/docs/openapi.:ext", s.OpenAPI())
 		v1o.GET("/docs", s.APIDocs)
+
+		// Authentication proxy endpoint
+		v1o.Any("/authenticate", s.QuarterdeckProxy())
+		v1o.Any("/reauthenticate", s.QuarterdeckProxy())
 	}
 
 	// Authenticated API Routes (Including Content Negotiated Partials)
