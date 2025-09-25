@@ -4,7 +4,7 @@
     <input type="text" class="form-control-plaintext" id="name" name="name" value="{{ .Name }}" readonly>
     <label for="description" class="form-label fw-semibold mt-3">Description</label>
     <textarea class="form-control-plaintext" id="description" name="description" rows="3" readonly>{{ .Description }}</textarea>
-    <div class="modal-footer d-flex justify-content-end">
+    <div class="form-footer d-flex justify-content-end">
         <span id="loader" class="htmx-indicator spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
         <button id="createLLMButton" type="submit" class="btn btn-primary">Create LLM</button>
     </div>
