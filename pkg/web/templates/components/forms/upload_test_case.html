@@ -1,13 +1,5 @@
 {{ define "uploadForm" }}
-<div class="mb-2 d-flex align-items-center gap-1">
-  <p class="mb-0 fw-semibold">Upload Test Case</p>
-  <i
-    class="fas fa-circle-info"
-    data-bs-toggle="tooltip"
-    data-bs-placement="top"
-    title="Accepted file formats: .json, .txt, .csv"
-  ></i>
-</div>
+<p class="mb-0 fw-semibold">Upload Test Cases</p>
 <form
   id="createTestCaseForm"
   hx-post="/v1/tasks/{{ .ID }}/testcases"
@@ -22,7 +14,7 @@
         type="file"
         class="form-control"
         id="file-input"
-        accept=".json,.txt,.csv"
+        accept=".json,.csv"
         placeholder="Upload a file with a single test case"
       />
       <label class="input-group-text" for="file-input">Upload</label>
