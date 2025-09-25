@@ -1,0 +1,164 @@
+package flask
+
+import (
+	"context"
+
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/gimlet/logger"
+	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/backoff"
+	"go.rtnl.ai/x/radish"
+)
+
+// Flask is a handler for managing experiment runs. It is constructed with the same
+// store and queue as the server, but does not depend on the server itself. The server
+// can then request that this object handle requests for experiment runs and it manages
+// the experiment run lifecycle.
+type Flask struct {
+	store store.Store
+	queue *radish.TaskManager
+}
+
+// Create a new Flask handler.
+func New(store store.Store, queue *radish.TaskManager) (*Flask, error) {
+	return &Flask{
+		store: store,
+		queue: queue,
+	}, nil
+}
+
+// Run checks the state of an experiment and determine is if can be run. If so it
+// creates an experimental run record in the database and enqueues the required
+// inference tasks needed to finish the execution of the experiment.
+func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
+	log := logger.Tracing(ctx)
+
+	var tx txn.Txn
+	if tx, err = f.store.Begin(true); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var experiment *models.Experiment
+	if experiment, err = tx.GetExperiment(ctx, experimentID); err != nil {
+		return err
+	}
+
+	// Can we run this experiment?
+	if experiment.Status == enum.ExperimentStatusReady {
+		if err = f.run(tx, experiment); err != nil {
+			log.Error().Err(err).Str("experiment_id", experiment.ID.String()).Msg("could not run experiment")
+			return err
+		}
+	}
+
+	return tx.Commit()
+}
+
+func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (err error) {
+	// Check if the experiment is runnable.
+	if _, err = experiment.IsRunnable(); err != nil {
+		return err
+	}
+
+	// Update the experiment with the test case IDs that are going to be generated.
+	var testCasesPage *models.TestCasePage
+	if testCasesPage, err = tx.ListTestCases(context.TODO(), experiment.TaskID, nil); err != nil {
+		return err
+	}
+
+	if len(testCasesPage.TestCases) == 0 {
+		return errors.ErrNoTestCases
+	}
+
+	// NOTE: this will overwrite any existing test case IDs on the experiment and
+	// create a new version of the experiment.
+	experiment.TestCaseIDs = make([]ulid.ULID, 0, len(testCasesPage.TestCases))
+	for _, tc := range testCasesPage.TestCases {
+		experiment.TestCaseIDs = append(experiment.TestCaseIDs, tc.ID)
+	}
+
+	// Fetch the LLM to be used for the experiment.
+	// NOTE: the LLM is fetched into memory and remains in memory until all generations
+	// are complete; this is to ensure changes to the LLM model do not affect the run.
+	// However, this does represent a potential memory leak since the pointer to this
+	// LLM is shared across go routines. Tasks must enure that they nil out their LLM
+	// pointer when they are done with it so the garbage collector can reclaim the memory.
+	var llm *models.LLM
+	if llm, err = tx.GetLLM(context.TODO(), experiment.LLMID); err != nil {
+		return err
+	}
+
+	// Activate the LLM by setting the model parameters and retrieving the API key from the environment.
+	llm.SetParameters(experiment.ModelParams)
+	llm.APIKey()
+
+	// Create the database record for the experimental run
+	run := &models.Run{
+		ExperimentID: experiment.ID,
+		Status:       enum.TaskStatusRunning,
+		TestCaseIDs:  experiment.TestCaseIDs,
+	}
+
+	if err = tx.CreateRun(context.TODO(), run); err != nil {
+		return err
+	}
+
+	// Update the experiment status and the experiment
+	experiment.Status = enum.ExperimentStatusActive
+	if err = tx.UpdateExperiment(context.TODO(), experiment); err != nil {
+		return err
+	}
+
+	// Enqueue the tasks needed to complete the experiment run.
+	for _, testCaseID := range run.TestCaseIDs {
+		task := &GenerationTask{
+			RunID:      run.ID,
+			TestCaseID: testCaseID,
+			LLM:        llm,
+		}
+		f.queue.Queue(task, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
+	}
+
+	return nil
+}
+
+// RunAll runs all ready experiments that have been defined for a specific task.
+func (f *Flask) RunAll(ctx context.Context, taskID ulid.ULID) (err error) {
+	log := logger.Tracing(ctx)
+
+	var tx txn.Txn
+	if tx, err = f.store.Begin(true); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var task *models.Task
+	if task, err = tx.GetTask(ctx, taskID); err != nil {
+		return err
+	}
+
+	// Create a new run for each experiment that is in the ready state.
+	for _, experimentID := range task.ExperimentIDs {
+		var experiment *models.Experiment
+		if experiment, err = tx.GetExperiment(ctx, experimentID); err != nil {
+			return err
+		}
+
+		if experiment.Status == enum.ExperimentStatusReady {
+			if err = f.run(tx, experiment); err != nil {
+				// Log the error and continue with the next experiment.
+				// NOTE: if the experiment is ready but not runable, we do not return an
+				// error since the experiment was created successfully, just not run. The
+				// user will have to mark the experiment as a draft and re-run it again.
+				log.Error().Err(err).Str("experiment_id", experiment.ID.String()).Msg("could not run experiment")
+			}
+		}
+	}
+
+	return tx.Commit()
+}

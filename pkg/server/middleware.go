@@ -18,7 +18,7 @@ func (s *Server) Maintenance() gin.HandlerFunc {
 			c.Negotiate(http.StatusServiceUnavailable, gin.Negotiate{
 				Offered: []string{binding.MIMEJSON, binding.MIMEHTML},
 				Data: &api.StatusReply{
-					Status:  "maintenance",
+					Status:  serverStatusMaintenance,
 					Version: pkg.Version(false),
 					Uptime:  time.Since(s.started).String(),
 				},

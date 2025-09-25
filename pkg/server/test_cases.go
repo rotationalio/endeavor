@@ -146,28 +146,11 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 	}
 	testCase.TaskID = taskID
 
-	// Create the test case in the store
-	var tx txn.Txn
-	if tx, err = s.store.Begin(true); err != nil {
+	if err = s.store.CreateTestCase(c.Request.Context(), testCase); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create test case"))
 		return
 	}
-	defer tx.Rollback()
-
-	if err = tx.CreateTestCase(c.Request.Context(), testCase); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not create test case"))
-		return
-	}
-
-	// Create run(s) for the test case
-	if err = s.createTaskRun(c.Request.Context(), tx, taskID); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not create run for test case"))
-		return
-	}
-	tx.Commit()
 
 	// If this is an HTMX request, trigger the test case update event
 	if htmx.TriggerCreateEvent(c, htmx.HTMXTestCase) {
@@ -314,17 +297,11 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 		return
 	}
 
-	if err = s.createTaskRun(c.Request.Context(), tx, testCase.TaskID); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("task not found"))
-			return
-		}
-
+	if err = tx.Commit(); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not create run for test case"))
+		c.JSON(http.StatusInternalServerError, api.Error("could not update test case"))
 		return
 	}
-	tx.Commit()
 
 	// Handle HTMX requests
 	if htmx.TriggerUpdateEvent(c, htmx.HTMXTestCase) {
@@ -575,13 +552,6 @@ func (s *Server) UploadTestCases(c *gin.Context) {
 			return
 		}
 
-		// Create a run for the test case
-		if err = s.createTaskRun(c.Request.Context(), tx, taskID); err != nil {
-			c.Error(err)
-			c.JSON(http.StatusInternalServerError, api.Error("could not create run for test case"))
-			return
-		}
-
 		var created *api.TestCase
 		if created, err = api.NewTestCase(testCase); err != nil {
 			c.Error(err)
@@ -591,7 +561,11 @@ func (s *Server) UploadTestCases(c *gin.Context) {
 		out = append(out, created)
 	}
 
-	tx.Commit()
+	if err = tx.Commit(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not upload test cases"))
+		return
+	}
 
 	// If this is an HTMX request, trigger the test case update event
 	if htmx.TriggerCreateEvent(c, htmx.HTMXTestCase) {

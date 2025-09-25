@@ -16,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/flask"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -42,6 +43,7 @@ type Server struct {
 	router    *gin.Engine
 	inference inference.Client
 	tasks     *radish.TaskManager
+	flask     *flask.Flask
 	csrf      csrf.TokenHandler
 	auth      *quarterdeck.Quarterdeck
 	url       *url.URL
@@ -94,6 +96,11 @@ func New(conf config.Config) (s *Server, err error) {
 
 	// Create background tasks processor
 	if s.tasks, err = radish.New(conf.Radish.Options()...); err != nil {
+		return nil, err
+	}
+
+	// Create the experiment run handler
+	if s.flask, err = flask.New(s.store, s.tasks); err != nil {
 		return nil, err
 	}
 

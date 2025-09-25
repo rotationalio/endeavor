@@ -72,35 +72,13 @@ func (s *Server) ListRuns(c *gin.Context) {
 	})
 }
 
-func (s *Server) createTaskRun(ctx context.Context, tx txn.Txn, taskID ulid.ULID) (err error) {
-	// Retrieve the task to create the run for
-	var task *models.Task
-	if task, err = tx.GetTask(ctx, taskID); err != nil {
-		return err
-	}
-
-	// Create a new run for each experiment
-	for _, experimentID := range task.ExperimentIDs {
-		var experiment *models.Experiment
-		if experiment, err = tx.GetExperiment(ctx, experimentID); err != nil {
-			return err
-		}
-
-		if err = s.createExperimentRun(ctx, tx, experiment); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
 // This function handles the process of creating a run using the experiment data,
 // including all necessary database writes and async task creation. Creating a run
 // always happens within a transaction because they are caused by changes to database
 // state (e.g. creating an experiment).
 func (s *Server) createExperimentRun(ctx context.Context, tx txn.Txn, experiment *models.Experiment) (err error) {
 	// Can we run this experiment?
-	if !experiment.IsRunnable() {
+	if runnable, _ := experiment.IsRunnable(); !runnable {
 		return nil
 	}
 

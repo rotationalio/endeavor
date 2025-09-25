@@ -47,8 +47,28 @@ func (e *Experiment) MakeSlug() {
 	e.Slug = slug.Make(e.Name + "-" + e.ID.String()[22:26])
 }
 
-func (e *Experiment) IsRunnable() bool {
-	return e.Status == enum.ExperimentStatusReady || e.Status == enum.ExperimentStatusActive
+// IsRunnable returns true if the experiment is in a state that allows it to be run and
+// if it has the required properties set to execute a run. If an experiment is not runnable,
+// an error is returned that describes why the experiment cannot be run.
+func (e *Experiment) IsRunnable() (bool, error) {
+	if e.Status != enum.ExperimentStatusReady {
+		return false, errors.ErrNotRunnableState
+	}
+
+	if e.LLMID.IsZero() {
+		return false, errors.ErrMissingLLM
+	}
+
+	// TODO: process prompts to determine if they wil work with test case context.
+	if len(e.Prompts) == 0 {
+		return false, errors.ErrMissingPrompts
+	}
+
+	if len(e.TestCaseIDs) == 0 {
+		return false, errors.ErrNoTestCases
+	}
+
+	return true, nil
 }
 
 func (e *Experiment) SetTask(task *Task) {

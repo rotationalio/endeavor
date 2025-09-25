@@ -14,6 +14,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/ulid"
 )
 
@@ -106,15 +107,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	experiment.TaskID = taskID
 
 	// Create the experiment in the store
-	var tx txn.Txn
-	if tx, err = s.store.Begin(true); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not create experiment"))
-		return
-	}
-	defer tx.Rollback()
-
-	if err = tx.CreateExperiment(c.Request.Context(), experiment); err != nil {
+	if err = s.store.CreateExperiment(c.Request.Context(), experiment); err != nil {
 		if errors.Is(err, dberr.ErrAlreadyExists) {
 			c.JSON(http.StatusConflict, api.Error("experiment already exists"))
 			return
@@ -125,13 +118,19 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 		return
 	}
 
-	// Create the run for the experiment
-	if err = s.createExperimentRun(c.Request.Context(), tx, experiment); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not create run for experiment"))
-		return
+	// If the experiment is marked as ready, create the run for the experiment.
+	// NOTE: there is a potential race condition here if the experiment is created and
+	// then modified again before the run is created. The Flask run method checks for
+	// this and handles it by returning an error which is simply logged here.
+	if experiment.Status == enum.ExperimentStatusReady {
+		if err = s.flask.Run(c.Request.Context(), experiment.ID); err != nil {
+			// NOTE: if the experiment is ready but not runable, we do not return an
+			// error since the experiment was created successfully, just not run. The
+			// user will have to mark the experiment as a draft and re-run it again.
+			log := logger.Tracing(c)
+			log.Error().Err(err).Msg("could not run experiment after update")
+		}
 	}
-	tx.Commit()
 
 	// If this is an HTMX request, trigger the experiment created event and redirect to the experiment detail page.
 	if htmx.IsHTMXRequest(c) {
@@ -199,13 +198,13 @@ func (s *Server) GetExperiment(c *gin.Context) {
 
 func (s *Server) UpdateExperiment(c *gin.Context) {
 	var (
-		err       error
-		tx        txn.Txn
-		id        ulid.ULID
-		in        *api.Experiment
-		out       *api.Experiment
-		model     *models.Experiment
-		createRun bool
+		err        error
+		tx         txn.Txn
+		id         ulid.ULID
+		in         *api.Experiment
+		out        *api.Experiment
+		experiment *models.Experiment
+		createRun  bool
 	)
 
 	// Get the method and context from the request
@@ -242,7 +241,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 	defer tx.Rollback()
 
 	// Fetch the existing experiment from the store
-	if model, err = tx.GetExperiment(ctx, id); err != nil {
+	if experiment, err = tx.GetExperiment(ctx, id); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 			return
@@ -255,7 +254,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 
 	// Check if the state has changed to ready from a non-ready state, requiring an
 	// experiment run to be created after the patch operation is complete.
-	createRun = in.Status == enum.ExperimentStatusReady && model.Status != enum.ExperimentStatusReady
+	createRun = in.Status == enum.ExperimentStatusReady && experiment.Status != enum.ExperimentStatusReady
 
 	// Either perform a full update of all model fields (PUT) or a partial update
 	// of only the fields provided in the request (PATCH).
@@ -263,9 +262,9 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 	// ignores any zero-valued fields in the request.
 	switch method {
 	case http.MethodPut:
-		err = in.Update(model)
+		err = in.Update(experiment)
 	case http.MethodPatch:
-		err = in.Patch(model)
+		err = in.Patch(experiment)
 	default:
 		err = fmt.Errorf("unsupported method: %s", method)
 	}
@@ -277,22 +276,12 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 	}
 
 	// Update the experiment in the store
-	if err = tx.UpdateExperiment(ctx, model); err != nil {
+	if err = tx.UpdateExperiment(ctx, experiment); err != nil {
 		// NOTE: we should have already encountered the NotFound error above, so
 		// ignoring it here because that would be an internal error.
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update experiment"))
 		return
-	}
-
-	// If experiment was changed to ready then create a run for it
-	// If the experiment requires a run to be created, do so now
-	if createRun {
-		if err = s.createExperimentRun(ctx, tx, model); err != nil {
-			c.Error(err)
-			c.JSON(http.StatusInternalServerError, api.Error("could not update experiment"))
-			return
-		}
 	}
 
 	// Commit the patched record back to the database
@@ -302,13 +291,29 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 		return
 	}
 
+	// If experiment was changed to ready then create a run for it.
+	// NOTE: this has to happen outside of the database transaction to avoid a write
+	// deadlock on the database. There is a potential race condition here if the
+	// experiment is created and then modified again before the run is created. The
+	// Flask run method checks for this and handles it by returning an error which is
+	// simply logged here.
+	if createRun {
+		if err = s.flask.Run(c.Request.Context(), experiment.ID); err != nil {
+			// NOTE: if the experiment is ready but not runable, we do not return an
+			// error since the experiment was updated successfully, just not run. The
+			// user will have to mark the experiment as a draft and re-run it again.
+			log := logger.Tracing(c)
+			log.Error().Err(err).Msg("could not run experiment after update")
+		}
+	}
+
 	// Handle HTMX requests
 	if htmx.TriggerUpdateEvent(c, htmx.HTMXExperiment) {
 		return
 	}
 
 	// Convert the experiment back to the API type
-	if out, err = api.NewExperiment(model); err != nil {
+	if out, err = api.NewExperiment(experiment); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update experiment"))
 		return
