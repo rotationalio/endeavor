@@ -1,7 +1,7 @@
 {{ define "uploadForm" }}
 <p class="mb-0 fw-semibold">Upload Test Cases</p>
 <form
-  id="createTestCaseForm"
+  id="testCaseUploadForm"
   hx-post="/v1/tasks/{{ .ID }}/testcases"
   hx-ext="form-json"
   hx-swap="none"
