@@ -14,7 +14,9 @@
             </div>
             <div class="alert-message">
               <h5 class="fw-semibold">What's an Agent?</h5>
-              <p class="mb-0">An agent is a configured AI helper: a set of prompts, models, and tests bundled together to perform a task on your behalf.</p>
+              <p class="mb-0">
+                An agent is a high level AI construct that performs a set of related tasks and automations on your behalf. You can think of it as a project where tasks and environments are defined, permissions are granted, and team members can collaborate. Create a new agent when there is a separation of concerns about who, what, or where the agent will operate for your business.
+                </p>
             </div>
           </div>
         </div>
@@ -22,14 +24,14 @@
           <div class="mb-4">
             <label for="name" class="form-label fw-semibold">
               Name<span class="text-danger">*</span>
-              <i class="fas fa-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="A unique, memorable name"></i>
+              <i class="fas fa-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="A unique name that also suggests the responsibility of the agent."></i>
             </label>
             <input type="text" class="form-control" id="name" name="name" required placeholder='e.g. "High Risk Ticket Classifier" or "Project Athena"'>
           </div>
           <div class="mb-4">
             <label for="description" class="form-label fw-semibold">
               Description<span class="text-danger">*</span>
-              <i class="fas fa-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="1-2 sentences on what this agent does"></i>
+              <i class="fas fa-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="Describe what the agent does and how it should be used, including some examples of tasks or data it will operate on. This description is consumed by the Endeavor agent to make agent-specific suggestions and to automate the accountability and development process."></i>
             </label>
             <textarea class="form-control" id="description" name="description" rows="3" placeholder='e.g. "Flags urgent support issues in incoming customer chats and performs automated triage where appropriate."'></textarea>
           </div>
