@@ -74,3 +74,6 @@ document.addEventListener('htmx:beforeRequest', function (evt) {
     }
   }
 });
+
+/* const formID = "createTestCaseForm";
+formValidation(formID); */
