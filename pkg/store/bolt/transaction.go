@@ -404,7 +404,17 @@ func (t *Transaction) CreateTask(ctx context.Context, in *models.Task) (err erro
 }
 
 func (t *Transaction) GetTask(ctx context.Context, id ulid.ULID) (out *models.Task, err error) {
-	return getTask(t.tx, id)
+	if out, err = getTask(t.tx, id); err != nil {
+		return nil, err
+	}
+
+	// Retrieve test cases for the task
+	var page *models.TestCasePage
+	if page, err = t.ListTestCases(ctx, id, nil); err != nil {
+		return nil, err
+	}
+	out.SetTestCases(page.TestCases)
+	return out, nil
 }
 
 func (t *Transaction) GetTaskID(ctx context.Context, slug string) (id ulid.ULID, err error) {
