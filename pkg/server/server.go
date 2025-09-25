@@ -100,7 +100,7 @@ func New(conf config.Config) (s *Server, err error) {
 	}
 
 	// Create the experiment run handler
-	if s.flask, err = flask.New(s.store, s.tasks); err != nil {
+	if s.flask, err = flask.New(s.store, s.tasks, s.inference); err != nil {
 		return nil, err
 	}
 

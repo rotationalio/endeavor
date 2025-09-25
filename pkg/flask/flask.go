@@ -5,6 +5,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -19,15 +20,17 @@ import (
 // can then request that this object handle requests for experiment runs and it manages
 // the experiment run lifecycle.
 type Flask struct {
-	store store.Store
-	queue *radish.TaskManager
+	store  store.Store
+	queue  *radish.TaskManager
+	router inference.Client
 }
 
 // Create a new Flask handler.
-func New(store store.Store, queue *radish.TaskManager) (*Flask, error) {
+func New(store store.Store, queue *radish.TaskManager, router inference.Client) (*Flask, error) {
 	return &Flask{
-		store: store,
-		queue: queue,
+		store:  store,
+		queue:  queue,
+		router: router,
 	}, nil
 }
 
@@ -120,6 +123,7 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (err error) {
 			RunID:      run.ID,
 			TestCaseID: testCaseID,
 			LLM:        llm,
+			flask:      f,
 		}
 		f.queue.Queue(task, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 	}
