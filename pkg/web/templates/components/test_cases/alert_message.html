@@ -1,0 +1,21 @@
+{{ define "testCasesAlertMessage" }}
+<div class="alert alert-info alert-outline" role="alert">
+  <div class="alert-icon">
+    <i class="fas fa-info-circle"></i>
+  </div>
+  <div class="alert-message">
+    <div class="d-flex align-items-center gap-1 mb-2">
+      <h5 class="mb-0 fw-semibold">What Are Test Cases?</h5>
+    </div>
+    <p>Test cases capture the kinds of input you expect the <span class="fw-bold">{{ .Session.Agent }}</span> agent to handle, such as specific questions or sample data. Adding a few test cases now will help you check whether the agent responds in ways that make sense for your use case.</p>
+    {{ if .UploadForm }}
+    <p>Only one file may be uploaded at a time. Each file should contain a single test case (not a batch, a nested dictionary, or a multi-row spreadsheet).</p>
+    <p class="mb-0">Accepted File Formats:</p>
+    <ul>
+      <li><span class="fw-bold">.csv</span>: Each row will represent one test case <a href="/static/templates/test_case_csv_template.csv" download target="_blank">(Download CSV Template)</a></li>
+      <li><span class="fw-bold">.json</span>: An array of test case objects <a href="/static/templates/test_case_json_template.json" download target="_blank">(Download JSON Template)</a></li>
+    </ul>
+    {{ end }}
+  </div>
+</div>
+{{ end }}

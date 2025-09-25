@@ -29,7 +29,7 @@ document.addEventListener('htmx:beforeRequest', function (evt) {
     }
 
     // Update the task ID in the form.
-    const form = document.getElementById('createTestCaseForm');
+    const form = document.getElementById('testCaseForm');
     if (form && currentTaskId) {
       form.setAttribute('hx-post', `/v1/tasks/${currentTaskId}/testcases`);
       // Process is necessary to ensure the form hx-post attribute is updated.
