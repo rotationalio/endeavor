@@ -40,7 +40,7 @@ document.body.addEventListener("htmx:afterRequest", (e) => {
   if (e.detail.requestConfig.verb === "get" && e.detail.target.id === "testCases") {
     new DataTable("#testCases-table", {
       destroy: true, // Destroy the table before initializing it again.
-      responsive: true,
+      // responsive: true,
       searching: false,
       lengthMenu: [5, 10, 20, 50, 100],
       order: [[2, "desc"]],
