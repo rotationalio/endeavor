@@ -17,7 +17,7 @@ import (
 )
 
 var (
-	queueDelay = 1200 * time.Millisecond
+	queueDelay = 600 * time.Millisecond
 	checkDelay = 150 * time.Second
 )
 

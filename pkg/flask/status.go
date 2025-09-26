@@ -74,9 +74,13 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 		return nil
 	}
 
-	// Determine if all the generations for the run are completed.
-	cases := make(map[ulid.ULID]struct{})
+	// Track failures, unique test cases (in case there are multiple generations for the same test case),
+	// and the generations we've checked in the first process, to reduce processing later.
 	failures := 0
+	cases := make(map[ulid.ULID]struct{})
+	checked := make(map[ulid.ULID]struct{})
+
+	// Determine if all the generations for the run are completed.
 	for _, generationID := range t.run.GenerationIDs {
 		var generation *models.Generation
 		if generation, err = t.tx.GetGeneration(ctx, generationID); err != nil {
@@ -94,12 +98,14 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 
 		// Track the test cases we've seen and count failures.
 		cases[generation.TestCaseID] = struct{}{}
+		checked[generation.ID] = struct{}{}
 		if generation.Status == enum.TaskStatusFailed {
 			failures++
 		}
 	}
 
 	// The run is complete if we have completed/failed/canceled generations for all test cases
+	// The run is failed if all test cases have failed, if at least one succeeded, the run is completed.
 	if len(cases) == len(t.run.TestCaseIDs) {
 		if failures == len(t.run.TestCaseIDs) {
 			t.run.Status = enum.TaskStatusFailed
@@ -126,7 +132,7 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 		// Mark all incomplete generations as canceled.
 		for _, generationID := range t.run.GenerationIDs {
 			// Skip any generations we've already seen; if we've seen it, it's either completed or failed.
-			if _, ok := cases[generationID]; ok {
+			if _, ok := checked[generationID]; ok {
 				continue
 			}
 

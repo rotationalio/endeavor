@@ -294,8 +294,10 @@ func (e *Experiment) Patch(existing *models.Experiment) (err error) {
 	}
 
 	// Parse the model params if provided
-	if existing.ModelParams, err = e.modelParams(); err != nil {
-		return err
+	if len(e.ModelParams) > 0 {
+		if existing.ModelParams, err = e.modelParams(); err != nil {
+			return err
+		}
 	}
 
 	if e.Status != enum.ExperimentStatusUnknown {
