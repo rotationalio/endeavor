@@ -225,7 +225,7 @@ type Run struct {
 	BaseModel
 	ExperimentID  ulid.ULID       `json:"experiment_id"` // The ID of the experiment this run belongs to
 	TestCaseIDs   []ulid.ULID     `json:"test_case_ids"` // List of test case IDs associated with this run
-	GenerationIDs []ulid.ULID     `json:"generations"`   // Results of each test case in the run
+	GenerationIDs []ulid.ULID     `json:"generation_ids"`   // Results of each test case in the run
 	Status        enum.TaskStatus `json:"status"`        // Status of the run (e.g. created, running, completed)
 	experiment    *Experiment
 	testCases     []*TestCase
