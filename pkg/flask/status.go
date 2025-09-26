@@ -58,6 +58,7 @@ func (t *CheckExperimentStatusTask) Do(ctx context.Context) (err error) {
 // the GenerationTask when they complete; however this method assumes that the check is
 // being run in an external task context and does not manage retries itself.
 func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
+	log.Debug().Str("run_id", t.RunID.String()).Msg("checking experiment run status")
 	if t.tx, err = t.flask.store.Begin(true); err != nil {
 		return err
 	}
@@ -69,6 +70,7 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 
 	if t.run.Status >= enum.TaskStatusCompleted {
 		// The run is already completed, nothing to do.
+		log.Debug().Str("run_id", t.run.ID.String()).Msg("run is already completed, nothing to do")
 		return nil
 	}
 
@@ -83,6 +85,10 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 
 		// If we find at least one generation that is not completed, the run is still active.
 		if generation.Status < enum.TaskStatusCompleted {
+			log.Debug().
+				Str("generation_id", generation.ID.String()).
+				Str("status", generation.Status.String()).
+				Msg("generation is not complete")
 			break
 		}
 
@@ -101,6 +107,15 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 			t.run.Status = enum.TaskStatusCompleted
 		}
 	}
+
+	log.Debug().
+		Str("run_id", t.run.ID.String()).
+		Str("status", t.run.Status.String()).
+		Int("total_test_cases", len(t.run.TestCaseIDs)).
+		Int("total_generation_ids", len(t.run.GenerationIDs)).
+		Int("completed_test_cases", len(cases)).
+		Int("failed_test_cases", failures).
+		Msg("checked run status")
 
 	// If the run is still not complete and we've reached max processing time,
 	// mark the run as canceled including all generations that are not completed.

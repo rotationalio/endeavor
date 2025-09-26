@@ -52,6 +52,10 @@ func (t *GenerationTask) Do(ctx context.Context) (err error) {
 		return ErrRetryGenerationTask
 	}
 
+	if len(t.experiment.RunIDs) == 0 {
+		panic("experiment has no runs")
+	}
+
 	// Get or create a generation record to indicate that the generation is procesing.
 	// TODO: need get or create store method when we have Honu.
 	// TODO: where do we get the output type from, the task or the test case?
@@ -187,6 +191,11 @@ func (t *GenerationTask) createGeneration(ctx context.Context) (err error) {
 	}
 	defer tx.Rollback()
 
+	// Create the generation record in the database.
+	if err = tx.CreateGeneration(ctx, t.generation); err != nil {
+		return errors.Fmt("could not create generation: %w", err)
+	}
+
 	// Refresh the experiment and run to ensure we have the latest data.
 	if t.run, err = tx.GetRun(ctx, t.RunID); err != nil {
 		return errors.Fmt("could not refresh run %s: %w", t.run.ID, err)
@@ -194,11 +203,6 @@ func (t *GenerationTask) createGeneration(ctx context.Context) (err error) {
 
 	if t.experiment, err = tx.GetExperiment(ctx, t.experiment.ID); err != nil {
 		return errors.Fmt("could not refresh experiment %s: %w", t.experiment.ID, err)
-	}
-
-	// Create the generation record in the database.
-	if err = tx.CreateGeneration(ctx, t.generation); err != nil {
-		return errors.Fmt("could not create generation: %w", err)
 	}
 
 	// Add the generation to the run and experiment.

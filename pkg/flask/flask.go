@@ -2,9 +2,9 @@ package flask
 
 import (
 	"context"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -13,6 +13,11 @@ import (
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
+)
+
+var (
+	queueDelay = 800 * time.Millisecond
+	checkDelay = 150 * time.Second
 )
 
 // Flask is a handler for managing experiment runs. It is constructed with the same
@@ -39,6 +44,7 @@ func New(store store.Store, queue *radish.TaskManager, router inference.Client) 
 // inference tasks needed to finish the execution of the experiment.
 func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
 	log := logger.Tracing(ctx)
+	log.Debug().Str("experiment_id", experimentID.String()).Msg("starting experiment run")
 
 	var tx txn.Txn
 	if tx, err = f.store.Begin(true); err != nil {
@@ -63,26 +69,19 @@ func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
 }
 
 func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (err error) {
-	// Check if the experiment is runnable.
-	if _, err = experiment.IsRunnable(); err != nil {
-		return err
-	}
-
 	// Update the experiment with the test case IDs that are going to be generated.
-	var testCasesPage *models.TestCasePage
-	if testCasesPage, err = tx.ListTestCases(context.TODO(), experiment.TaskID, nil); err != nil {
+	var task *models.Task
+	if task, err = tx.GetTask(context.TODO(), experiment.TaskID); err != nil {
 		return err
-	}
-
-	if len(testCasesPage.TestCases) == 0 {
-		return errors.ErrNoTestCases
 	}
 
 	// NOTE: this will overwrite any existing test case IDs on the experiment and
 	// create a new version of the experiment.
-	experiment.TestCaseIDs = make([]ulid.ULID, 0, len(testCasesPage.TestCases))
-	for _, tc := range testCasesPage.TestCases {
-		experiment.TestCaseIDs = append(experiment.TestCaseIDs, tc.ID)
+	experiment.TestCaseIDs = task.TestCaseIDs
+
+	// Check if the experiment is runnable.
+	if _, err = experiment.IsRunnable(); err != nil {
+		return err
 	}
 
 	// Fetch the LLM to be used for the experiment.
@@ -113,6 +112,9 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (err error) {
 
 	// Update the experiment status and the experiment
 	experiment.Status = enum.ExperimentStatusActive
+	experiment.RunIDs = append([]ulid.ULID{run.ID}, experiment.RunIDs...)
+	experiment.GenerationIDs = nil
+
 	if err = tx.UpdateExperiment(context.TODO(), experiment); err != nil {
 		return err
 	}
@@ -125,11 +127,11 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (err error) {
 			LLM:        llm,
 			flask:      f,
 		}
-		f.queue.Queue(task, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
+		f.queue.Delay(queueDelay, task, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 	}
 
 	// Enqueue a task to check the status of the experiment run.
-	f.queue.Queue(&CheckExperimentStatusTask{
+	f.queue.Delay(checkDelay, &CheckExperimentStatusTask{
 		RunID: run.ID,
 		flask: f,
 	}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))

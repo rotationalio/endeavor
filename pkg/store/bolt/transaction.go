@@ -899,5 +899,19 @@ func (t *Transaction) DeleteGeneration(ctx context.Context, id ulid.ULID) (err e
 }
 
 func (t *Transaction) ListGenerations(ctx context.Context, experimentID ulid.ULID, cursor *models.ULIDCursor) (out *models.GenerationPage, err error) {
-	return listGenerations(t.tx, experimentID, ulid.ULID{}, cursor)
+	// List all generations for the given experiment ID
+	var experiment *models.Experiment
+	if experiment, err = t.GetExperiment(ctx, experimentID); err != nil {
+		return nil, err
+	}
+
+	// If there are no runs, return an empty page
+	if len(experiment.RunIDs) == 0 {
+		return &models.GenerationPage{
+			Generations: nil,
+			Page:        models.Page{},
+		}, nil
+	}
+
+	return listGenerations(t.tx, experimentID, experiment.RunIDs[0], cursor)
 }
