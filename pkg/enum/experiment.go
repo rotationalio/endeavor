@@ -13,6 +13,9 @@ const (
 	ExperimentStatusDraft
 	ExperimentStatusReady
 	ExperimentStatusActive
+	ExperimentStatusReview
+	ExperimentStatusCompleted
+	ExperimentStatusError
 	ExperimentStatusArchived
 
 	// The terminator is used to determine the last value of the enum. It should be
@@ -23,7 +26,17 @@ const (
 	experimentStatusTerminator
 )
 
-var experimentStatusNames = [5]string{"unknown", "draft", "ready", "active", "archived"}
+// Experiment status names and colors for front-end display, associated to statuses by index.
+var experimentStatusNames = [8][2]string{
+	{"unknown", "secondary"},
+	{"draft", "info"},
+	{"ready", "primary"},
+	{"active", "success"},
+	{"review", "primary"},
+	{"completed", "success"},
+	{"error", "danger"},
+	{"archived", "secondary"},
+}
 
 // ParseExperimentStatus converts a string or numeric value to an ExperimentStatus.
 func ParseExperimentStatus(s any) (ExperimentStatus, error) {
@@ -35,7 +48,7 @@ func ParseExperimentStatus(s any) (ExperimentStatus, error) {
 		}
 
 		for i, name := range experimentStatusNames {
-			if name == s {
+			if name[0] == s {
 				return ExperimentStatus(i), nil
 			}
 		}
@@ -58,9 +71,20 @@ func ParseExperimentStatus(s any) (ExperimentStatus, error) {
 // String returns the string representation of the ExperimentStatus.
 func (s ExperimentStatus) String() string {
 	if s >= experimentStatusTerminator {
-		return experimentStatusNames[0]
+		return experimentStatusNames[0][0]
 	}
-	return experimentStatusNames[s]
+	return experimentStatusNames[s][0]
+}
+
+func (s ExperimentStatus) Color() string {
+	if s >= experimentStatusTerminator {
+		return experimentStatusNames[0][1]
+	}
+	return experimentStatusNames[s][1]
+}
+
+func (e ExperimentStatus) Value() uint8 {
+	return uint8(e)
 }
 
 //============================================================================
@@ -81,42 +105,4 @@ func (e *ExperimentStatus) UnmarshalJSON(data []byte) (err error) {
 		return err
 	}
 	return nil
-}
-
-func (e ExperimentStatus) Value() uint8 {
-	return uint8(e)
-}
-
-//============================================================================
-// Template Utilities
-//============================================================================
-
-type ExperimentStatusColor string
-
-const (
-	ExperimentStatusColorInfo      ExperimentStatusColor = "info"
-	ExperimentStatusColorPrimary   ExperimentStatusColor = "primary"
-	ExperimentStatusColorSuccess   ExperimentStatusColor = "success"
-	ExperimentStatusColorSecondary ExperimentStatusColor = "secondary"
-	ExperimentStatusColorWarning   ExperimentStatusColor = "warning"
-)
-
-var experimentStatusColorStrings = map[ExperimentStatus]ExperimentStatusColor{
-	ExperimentStatusDraft:    ExperimentStatusColorInfo,
-	ExperimentStatusReady:    ExperimentStatusColorPrimary,
-	ExperimentStatusActive:   ExperimentStatusColorSuccess,
-	ExperimentStatusArchived: ExperimentStatusColorSecondary,
-}
-
-func ExperimentBadgeColor(s ExperimentStatus) (ExperimentStatusColor, error) {
-	e, err := ParseExperimentStatus(s)
-	if err != nil {
-		return ExperimentStatusColorWarning, err
-	}
-
-	if c, ok := experimentStatusColorStrings[e]; ok {
-		return c, nil
-	}
-
-	return ExperimentStatusColorWarning, fmt.Errorf("invalid experiment status: %q", s.String())
 }

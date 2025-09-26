@@ -218,6 +218,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			experiments.GET("/:id", s.GetExperiment)
 			experiments.PUT("/:id", s.UpdateExperiment)
+			experiments.PATCH("/:id", s.UpdateExperiment)
 			experiments.DELETE("/:id", s.DeleteExperiment)
 			experiments.GET("/:id/generations", s.ListGenerations)
 		}

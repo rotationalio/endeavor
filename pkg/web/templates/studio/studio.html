@@ -6,9 +6,13 @@
     {{ template "topnav" . }}
     <main class="content">
       <div id="content-block" class="container-fluid p-0">
-        {{ template "breadcrumbs" . }}
-        <div class="mb-4">
-          <div class="d-flex justify-content-between align-items-center">
+        <div class="row my-0">
+          <div class="col">
+            {{ template "breadcrumbs" . }}
+          </div>
+        </div>
+        <div class="row mb-4">
+          <div class="col d-flex justify-content-between align-items-center">
             <h3><span class="text-primary">{{ if .Session.Agent }}{{ .Session.Agent }}{{ else }}Agent{{ end }}</span> Studio</h3>
             {{ block "actions" . }}{{ end }}
           </div>

@@ -60,6 +60,15 @@ func getExperiment(tx *bolt.Tx, id ulid.ULID) (out *models.Experiment, err error
 		return nil, err
 	}
 
+	// Get the last run for the experiment to populate the current run field
+	if len(out.RunIDs) > 0 {
+		var run *models.Run
+		if run, err = getRun(tx, out.RunIDs[0]); err != nil {
+			return nil, err
+		}
+		out.SetRuns([]*models.Run{run})
+	}
+
 	return out, nil
 }
 

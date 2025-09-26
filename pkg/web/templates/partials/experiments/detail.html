@@ -1,55 +1,100 @@
 {{ with .ExperimentDetail }}
 
-<section class="mb-4">
-  <form hx-put="/v1/experiments/{{ .ID }}" hx-ext="form-json" hx-swap="none">
-    <input type="hidden" name="id" value="{{ .ID }}">
-    <input type="hidden" name="name" value="{{ .Name }}">
-    <input type="hidden" name="llm_id" value="{{ .LLMID }}">
-    <input type="hidden" name="status" value="ready">
-
-    {{ range $index, $prompt := .Prompts }}
-
-    <input type="hidden" name="prompts.{{ $index }}.index" value="{{ $prompt.Index }}" data-json-type="number">
-    <input type="hidden" name="prompts.{{ $index }}.role" value="{{ $prompt.Role }}">
-    <input type="hidden" name="prompts.{{ $index }}.template" value="{{ $prompt.Template }}">
-    <input type="hidden" name="prompts.{{ $index }}.renderer" value="{{ $prompt.Renderer }}">
-
-    {{ end }}
-
-    <input type="hidden" name="model_params" value="{}" data-json-type="object">
-
-    <!-- TODO: Replace enum value with string -->
-    {{ if eq .Status 1 }}
-    <div class="d-flex justify-content-end mb-4">
-      <button class="btn btn-primary">
-        <i class="align-middle fas fa-fw fa-cogs"></i>
-        Run Experiment
-      </button>
+<!-- If the experiment has not been run yet, alert the user and provide a form -->
+<!-- NOTE: Experiment statuses: 1 = draft, 2 = ready, 3 = active, 4 = review, 5 = completed, 6 = error, 7 = archived -->
+{{ if eq .Status 1 }}
+<div class="row">
+  <div class="col">
+    <div class="alert alert-info alert-outline" role="alert">
+      <div class="alert-icon py-0 d-flex align-items-center">
+        <i class="far fa-fw fa-pause-circle"></i>
+      </div>
+      <div class="alert-message d-flex justify-content-between align-items-center">
+        <p class="my-0 fs-5">
+        This experiment is in <strong>{{ .Status.String | titlecase }}</strong>
+        status<span class="d-none d-sm-inline"> and has not been run yet</span>.
+        </p>
+        <button class="btn btn-info my-0" type="submit" form="runExperimentForm">
+          <i class="align-middle far fa-fw fa-play-circle"></i>
+          <span class="d-none d-sm-inline">
+            Run <span class="d-none d-md-inline">Experiment</span>
+          </span>
+        </button>
+      </div>
     </div>
-    {{ end }}
-  </form>
 
+    <!-- Right now the way we run an experiment is by updating the status to "ready" -->
+    <form class="d-none" id="runExperimentForm" hx-patch="/v1/experiments/{{ .ID }}" hx-ext="form-json" hx-swap="none">
+      <input type="hidden" name="status" value="ready">
+    </form>
+
+  </div>
+</div>
+{{ end }}
+<!-- end experiment is draft alert -->
+
+<!-- if the experiment is ready, generations are waiting to be finalized, so show pending alert -->
+{{ if or (eq .Status 2) (eq .Status 3) }}
+<div class="row">
+  <div class="col">
+    <div class="alert alert-info alert-outline" role="alert">
+      <div class="alert-icon">
+        <i class="fas fa-fw fa-spinner fa-spin"></i>
+      </div>
+      <div class="alert-message">
+        <p class="my-0 fs-5">
+        This experiment is in <strong>{{ .Status.String | titlecase }}</strong>
+        status<span class="d-none d-sm-inline"> and is waiting for generations to be finalized</span>.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}
+
+<!-- if the experiment has failed, show a a failure alert -->
+{{ if eq .Status 6 }}
+<div class="row">
+  <div class="col">
+    <div class="alert alert-danger alert-outline" role="alert">
+      <div class="alert-icon">
+        <i class="fas fa-fw fa-exclamation-triangle"></i>
+      </div>
+      <div class="alert-message">
+        <p class="my-0 fs-5">
+        This experiment is in <strong>{{ .Status.String | titlecase }}</strong>
+        status<span class="d-none d-sm-inline"> because no generations could be produced</span>.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}
+
+<section class="mb-4">
   <div class="card">
     <div class="card-body">
-      <span class="text-uppercase badge badge-subtle-{{ experimentstatus .Status }}" data-bs-toggle="tooltip" data-bs-placement="top" title="Experiment Status">
+      <span class="text-uppercase badge badge-subtle-{{ .Status.Color }}" data-bs-toggle="tooltip" data-bs-placement="top" title="Experiment Status">
         {{ .Status }}
       </span>
       <h1 class="mt-1">{{ .Name }}</h1>
 
       <!-- Stat Cards Row -->
-      <div class="d-flex flex-row align-items-center justify-content-between mb-3">
+      {{ if gt .Status 3 }}
+      {{ with .RunSummary }}
+      <div class="d-flex flex-row align-items-center justify-content-between">
         <!-- Estimated Cost -->
         <div class="flex-fill d-flex">
           <div class="card flex-fill border-0 shadow-none">
             <div class="card-body py-4">
               <div class="d-flex align-items-start">
                 <div class="flex-grow-1">
-                  <h3 class="mb-2">$ 24.30</h3>
+                  <h3 class="mb-2">$ {{ .TotalCost }}</h3>
                   <p class="mb-2">Estimated Cost</p>
                 </div>
                 <div class="d-inline-block ms-3">
                   <div class="stat">
-                    <i class="align-middle text-success" data-lucide="dollar-sign"></i>
+                    <i class="align-middle text-primary fas fa-fw fa-dollar-sign"></i>
                   </div>
                 </div>
               </div>
@@ -66,12 +111,12 @@
             <div class="card-body py-4">
               <div class="d-flex align-items-start">
                 <div class="flex-grow-1">
-                  <h3 class="mb-2">10m 30s</h3>
+                  <h3 class="mb-2">{{ .InferenceLatency }}</h3>
                   <p class="mb-2">Run Duration</p>
                 </div>
                 <div class="d-inline-block ms-3">
                   <div class="stat">
-                    <i class="align-middle text-success" data-lucide="clock"></i>
+                    <i class="align-middle text-primary fas fa-fw fa-stopwatch"></i>
                   </div>
                 </div>
               </div>
@@ -88,12 +133,34 @@
             <div class="card-body py-4">
               <div class="d-flex align-items-start">
                 <div class="flex-grow-1">
-                  <h3 class="mb-2">100</h3>
+                  <h3 class="mb-2">{{ .GenerationCounts.Total }}</h3>
                   <p class="mb-2"># of Generations</p>
                 </div>
                 <div class="d-inline-block ms-3">
                   <div class="stat">
-                    <i class="align-middle text-success" data-lucide="hash"></i>
+                    <i class="align-middle text-primary fas fa-fw fa-pen-nib"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vertical Divider 2 -->
+        <div class="vr mx-3" style="height: 80px;"></div>
+
+        <!-- # of Tokens -->
+        <div class="flex-fill d-flex">
+          <div class="card flex-fill border-0 shadow-none">
+            <div class="card-body py-4">
+              <div class="d-flex align-items-start">
+                <div class="flex-grow-1">
+                  <h3 class="mb-2">{{ .TokenCount }}</h3>
+                  <p class="mb-2"># of Tokens</p>
+                </div>
+                <div class="d-inline-block ms-3">
+                  <div class="stat">
+                    <i class="align-middle text-primary fas fa-fw fa-font"></i>
                   </div>
                 </div>
               </div>
@@ -101,7 +168,11 @@
           </div>
         </div>
       </div>
-      <div class="chart" style="position: relative; height: 300px;">
+      {{ end }}
+      {{ end }}
+      <!-- end Stat Cards Row -->
+
+      <div class="chart mt-3" style="position: relative; height: 300px;">
         <canvas id="chartjs-bar"></canvas>
       </div>
     </div>

@@ -31,6 +31,7 @@ type Generation struct {
 	APICost        float64         `json:"api_cost"`        // Cost of the generation in USD
 	EnergyCost     float64         `json:"energy_cost"`     // Cost of the generation in kWh
 	Comments       []Comment       `json:"comments"`        // Comments associated with this generation
+	Scores         Scores          `json:"scores"`          // Computed metric scores that aren't feedback (e.g. automated evaluation metrics)
 
 	llm      *LLM        // The model that generated this result
 	feedback []*Feedback // Feedback associated with this generation

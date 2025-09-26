@@ -38,6 +38,12 @@ var (
 	// Session errors
 	ErrSessionNotFound  = errors.New("session not found")
 	ErrWrongSubjectType = errors.New("wrong claims subject type for this operation")
+
+	// Experiment Run Errors
+	ErrNotRunnableState = errors.New("experiment must be marked as ready to be run")
+	ErrMissingLLM       = errors.New("no LLM configured for experiment")
+	ErrMissingPrompts   = errors.New("no prompts configured for experiment")
+	ErrNoTestCases      = errors.New("no test cases available for experiment")
 )
 
 // In is a helper function to check if an error is in a list of errors.
