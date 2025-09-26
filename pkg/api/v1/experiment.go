@@ -14,19 +14,16 @@ import (
 )
 
 type Experiment struct {
-	ID           ulid.ULID             `json:"id,omitempty"`
-	Name         string                `json:"name"`
-	Slug         string                `json:"slug,omitempty"`
-	Status       enum.ExperimentStatus `json:"status"`
-	LLMID        ulid.ULID             `json:"llm_id"`
-	Prompts      Prompts               `json:"prompts,omitempty"`
-	ModelParams  json.RawMessage       `json:"model_params,omitempty"`
-	NumActive    int64                 `json:"num_active,omitempty"`
-	NumCompleted int64                 `json:"num_completed,omitempty"`
-	NumFailed    int64                 `json:"num_failed,omitempty"`
-	NumResults   int64                 `json:"num_results,omitempty"`
-	Created      time.Time             `json:"created"`
-	Modified     time.Time             `json:"modified"`
+	ID          ulid.ULID             `json:"id,omitempty"`
+	Name        string                `json:"name"`
+	Slug        string                `json:"slug,omitempty"`
+	Status      enum.ExperimentStatus `json:"status"`
+	LLMID       ulid.ULID             `json:"llm_id"`
+	Prompts     Prompts               `json:"prompts,omitempty"`
+	ModelParams json.RawMessage       `json:"model_params,omitempty"`
+	RunSummary  *RunSummary           `json:"run_summary,omitempty"`
+	Created     time.Time             `json:"created"`
+	Modified    time.Time             `json:"modified"`
 
 	// Internal fields not exposed via the API
 	cachedParams map[string]any
@@ -44,17 +41,13 @@ type ExperimentList struct {
 // Convert the model to the API type
 func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 	experiment = &Experiment{
-		ID:           e.ID,
-		Name:         e.Name,
-		Slug:         e.Slug,
-		Status:       e.Status,
-		LLMID:        e.LLMID,
-		NumActive:    e.NumActive(),
-		NumCompleted: e.NumCompleted(),
-		NumFailed:    e.NumFailed(),
-		NumResults:   e.NumResults(),
-		Created:      e.Created,
-		Modified:     e.Modified,
+		ID:       e.ID,
+		Name:     e.Name,
+		Slug:     e.Slug,
+		Status:   e.Status,
+		LLMID:    e.LLMID,
+		Created:  e.Created,
+		Modified: e.Modified,
 	}
 
 	if experiment.ModelParams, err = json.Marshal(e.ModelParams); err != nil {
@@ -63,6 +56,26 @@ func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 
 	if experiment.Prompts, err = NewPrompts(e.Prompts); err != nil {
 		return nil, err
+	}
+
+	if e.Status >= enum.ExperimentStatusActive {
+		if run := e.CurrentRun(); run != nil {
+			experiment.RunSummary = &RunSummary{
+				Status:           run.Status,
+				InputTokens:      run.InputTokens,
+				OutputTokens:     run.OutputTokens,
+				TotalCost:        run.TotalCost,
+				EnergyCost:       run.EnergyCost,
+				InferenceLatency: run.InferenceLatency,
+				GenerationCounts: &GenerationCounts{
+					Total:     run.TotalGenerations,
+					Active:    0, // TODO: run.ActiveGenerations is not currently being computed.
+					Completed: run.TotalGenerations,
+					Failed:    run.FailedGenerations,
+					Canceled:  run.CanceledGenerations,
+				},
+			}
+		}
 	}
 
 	return experiment, nil

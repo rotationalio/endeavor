@@ -173,5 +173,22 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 		return errors.Fmt("could not update experiment %s: %w", t.experiment.ID, err)
 	}
 
-	return t.tx.Commit()
+	if err = t.tx.Commit(); err != nil {
+		return err
+	}
+
+	// Enqueue follow-on tasks for completed runs.
+	// TODO: @ChrisOkuda -- this is where we'd enqueue a task to compute NLP metrics.
+	if t.run.Status == enum.TaskStatusCompleted {
+		t.flask.queue.Queue(&AggregateGenerationsTask{
+			RunID: t.run.ID,
+			flask: t.flask,
+		}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
+
+		t.flask.queue.Queue(&NLPMetricsTask{
+			RunID: t.run.ID,
+			flask: t.flask,
+		}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
+	}
+	return nil
 }

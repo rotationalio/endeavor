@@ -17,6 +17,24 @@ type Run struct {
 	Modified  time.Time   `json:"modified,omitempty"`
 }
 
+type RunSummary struct {
+	Status           enum.TaskStatus   `json:"status"`                      // Status of the run (e.g. created, running, completed)
+	InputTokens      int64             `json:"input_tokens,omitempty"`      // Number of input tokens used in the run
+	OutputTokens     int64             `json:"output_tokens,omitempty"`     // Number of output tokens generated in the run
+	TotalCost        float64           `json:"total_cost,omitempty"`        // Total cost of the run in USD
+	EnergyCost       float64           `json:"energy_cost,omitempty"`       // Total energy cost of the run in kWh
+	InferenceLatency time.Duration     `json:"inference_latency,omitempty"` // Latency of the inference process
+	GenerationCounts *GenerationCounts `json:"generation_counts,omitempty"` // Counts of generations by status
+}
+
+type GenerationCounts struct {
+	Total     int64 `json:"total"`
+	Active    int64 `json:"active"`
+	Completed int64 `json:"completed"`
+	Failed    int64 `json:"failed"`
+	Canceled  int64 `json:"canceled"`
+}
+
 // CreateRunRequest is the request body for creating a new run. The client should
 // specify the model, model params, and prompt templates for the experiment run.
 // Generally, a single experiment run will only change one of these variables, so only
@@ -188,4 +206,8 @@ func (q *RunListQuery) Cursor() (cursor *models.ULIDCursor, err error) {
 	}
 
 	return models.NewULIDCursor(ulid.Null, ulid.Null, uint32(q.PageSize)), nil
+}
+
+func (s *RunSummary) TokenCount() int64 {
+	return s.InputTokens + s.OutputTokens
 }
