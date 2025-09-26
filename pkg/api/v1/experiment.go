@@ -267,7 +267,7 @@ func (e *Experiment) Patch(existing *models.Experiment) (err error) {
 		}
 
 		if e.Prompts != nil {
-			err = ValidationError(err, IncorrectField("prompt_template", "can only change prompt_template in draft status"))
+			err = ValidationError(err, IncorrectField("prompt", "can only change prompt in draft status"))
 		}
 
 		if len(e.ModelParams) > 0 {
