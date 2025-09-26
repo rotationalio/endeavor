@@ -1,0 +1,10 @@
+[
+  {
+    "name": "Test Case 1",
+    "context": "Calculate total net revenue by month and display as a bar chart."
+  },
+  {
+    "name": "Test Case 2",
+    "context": "Calculate the net revenue divided by the total number of products sold to get the average revenue/sales unit."
+  }
+]

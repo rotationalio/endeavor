@@ -7,26 +7,40 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <div class="mb-4">
-          <div class="alert alert-info alert-outline" role="alert">
-            <div class="alert-icon">
-              <i class="fas fa-info-circle"></i>
-            </div>
-            <div class="alert-message">
-              <div class="d-flex align-items-center gap-1 mb-2">
-                <h5 class="mb-0 fw-semibold">What Are Test Cases?</h5>
+        <div class="">
+          <div class="">
+            <div class="tab">
+              <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item">
+                  <a class="nav-link active" href="#tab-1" data-bs-toggle="tab" role="tab">
+                    <i class="fas fa-fw fa-keyboard"></i>
+                    Form
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="#tab-2" data-bs-toggle="tab" role="tab">
+                    <i class="fas fa-fw fa-upload"></i>
+                    Upload
+                  </a>
+                </li>
+              </ul>
+              <div class="tab-content">
+                <div class="tab-pane active" id="tab-1" role="tabpanel">
+                  <div class="mb-4">
+                    {{ template "testCasesAlertMessage" dict "UploadForm" false }}
+                  </div>
+                  {{ template "textForm" dict "ID" .ID "InputType" .Session.InputType }}
+                </div>
+                <div class="tab-pane" id="tab-2" role="tabpanel">
+                  <div class="mb-4">
+                    {{ template "testCasesAlertMessage" dict "UploadForm" true }}
+                  </div>
+                  {{ template "uploadForm" dict "ID" .ID }}
+                </div>
               </div>
-              <p>Test cases capture the kinds of input you expect the <span class="fw-bold">{{ .Session.Agent }}</span> agent to handle, such as specific questions or sample data. Adding a few test cases now will help you check whether the agent responds in ways that make sense for your use case.</p>
-              <p class="mb-0">Test cases may be added either by file upload or they may be typed directly into the form's input context field.</p>
             </div>
           </div>
         </div>
-        <form id="createTestCaseForm" hx-post="/v1/tasks/{{ .ID }}/testcases" hx-ext="form-json" hx-swap="none" data-transform-testcase>
-          {{ template "testCasesForm" dict "ShowDeleteButton" false "InputType" .Session.InputType }}
-          <div class="d-flex justify-content-end">
-            <button type="submit" class="btn btn-primary">Add Test Case</button>
-          </div>
-        </form>
       </div>
     </div>
   </div>
