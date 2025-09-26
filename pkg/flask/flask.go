@@ -2,6 +2,7 @@ package flask
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -16,7 +17,7 @@ import (
 )
 
 var (
-	queueDelay = 800 * time.Millisecond
+	queueDelay = 1200 * time.Millisecond
 	checkDelay = 150 * time.Second
 )
 
@@ -58,21 +59,43 @@ func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
 	}
 
 	// Can we run this experiment?
+	var tasks []radish.Task
 	if experiment.Status == enum.ExperimentStatusReady {
-		if err = f.run(tx, experiment); err != nil {
+		if tasks, err = f.run(tx, experiment); err != nil {
 			log.Error().Err(err).Str("experiment_id", experiment.ID.String()).Msg("could not run experiment")
 			return err
 		}
 	}
 
-	return tx.Commit()
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+
+	// Ensure that we enqueue the tasks after the transaction has been committed.
+	for _, task := range tasks {
+		switch task.(type) {
+		case *GenerationTask:
+			if err = f.queue.Delay(queueDelay, task, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff())); err != nil {
+				return err
+			}
+		case *CheckExperimentStatusTask:
+			if err = f.queue.Delay(checkDelay, task, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff())); err != nil {
+				return err
+			}
+		default:
+			return fmt.Errorf("unknown task type: %T", task)
+		}
+	}
+
+	log.Debug().Str("experiment_id", experiment.ID.String()).Msg("experiment run started")
+	return nil
 }
 
-func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (err error) {
+func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (out []radish.Task, err error) {
 	// Update the experiment with the test case IDs that are going to be generated.
 	var task *models.Task
 	if task, err = tx.GetTask(context.TODO(), experiment.TaskID); err != nil {
-		return err
+		return nil, err
 	}
 
 	// NOTE: this will overwrite any existing test case IDs on the experiment and
@@ -81,7 +104,7 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (err error) {
 
 	// Check if the experiment is runnable.
 	if _, err = experiment.IsRunnable(); err != nil {
-		return err
+		return nil, err
 	}
 
 	// Fetch the LLM to be used for the experiment.
@@ -92,7 +115,7 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (err error) {
 	// pointer when they are done with it so the garbage collector can reclaim the memory.
 	var llm *models.LLM
 	if llm, err = tx.GetLLM(context.TODO(), experiment.LLMID); err != nil {
-		return err
+		return nil, err
 	}
 
 	// Activate the LLM by setting the model parameters and retrieving the API key from the environment.
@@ -107,7 +130,7 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (err error) {
 	}
 
 	if err = tx.CreateRun(context.TODO(), run); err != nil {
-		return err
+		return nil, err
 	}
 
 	// Update the experiment status and the experiment
@@ -116,10 +139,11 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (err error) {
 	experiment.GenerationIDs = nil
 
 	if err = tx.UpdateExperiment(context.TODO(), experiment); err != nil {
-		return err
+		return nil, err
 	}
 
 	// Enqueue the tasks needed to complete the experiment run.
+	out = make([]radish.Task, 0, len(run.TestCaseIDs)+1)
 	for _, testCaseID := range run.TestCaseIDs {
 		task := &GenerationTask{
 			RunID:      run.ID,
@@ -127,21 +151,21 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (err error) {
 			LLM:        llm,
 			flask:      f,
 		}
-		f.queue.Delay(queueDelay, task, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
+		out = append(out, task)
 	}
 
 	// Enqueue a task to check the status of the experiment run.
-	f.queue.Delay(checkDelay, &CheckExperimentStatusTask{
+	out = append(out, &CheckExperimentStatusTask{
 		RunID: run.ID,
 		flask: f,
-	}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
-
-	return nil
+	})
+	return out, nil
 }
 
 // RunAll runs all ready experiments that have been defined for a specific task.
 func (f *Flask) RunAll(ctx context.Context, taskID ulid.ULID) (err error) {
 	log := logger.Tracing(ctx)
+	log.Debug().Str("task_id", taskID.String()).Msg("running all ready experiments for task")
 
 	var tx txn.Txn
 	if tx, err = f.store.Begin(true); err != nil {
@@ -155,6 +179,7 @@ func (f *Flask) RunAll(ctx context.Context, taskID ulid.ULID) (err error) {
 	}
 
 	// Create a new run for each experiment that is in the ready state.
+	var tasks []radish.Task
 	for _, experimentID := range task.ExperimentIDs {
 		var experiment *models.Experiment
 		if experiment, err = tx.GetExperiment(ctx, experimentID); err != nil {
@@ -162,15 +187,38 @@ func (f *Flask) RunAll(ctx context.Context, taskID ulid.ULID) (err error) {
 		}
 
 		if experiment.Status == enum.ExperimentStatusReady {
-			if err = f.run(tx, experiment); err != nil {
+			var subtasks []radish.Task
+			if subtasks, err = f.run(tx, experiment); err != nil {
 				// Log the error and continue with the next experiment.
 				// NOTE: if the experiment is ready but not runable, we do not return an
 				// error since the experiment was created successfully, just not run. The
 				// user will have to mark the experiment as a draft and re-run it again.
 				log.Error().Err(err).Str("experiment_id", experiment.ID.String()).Msg("could not run experiment")
 			}
+			tasks = append(tasks, subtasks...)
 		}
 	}
 
-	return tx.Commit()
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+
+	// Ensure that we enqueue the tasks after the transaction has been committed.
+	for _, task := range tasks {
+		switch task.(type) {
+		case *GenerationTask:
+			if err = f.queue.Delay(queueDelay, task, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff())); err != nil {
+				return err
+			}
+		case *CheckExperimentStatusTask:
+			if err = f.queue.Delay(checkDelay, task, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff())); err != nil {
+				return err
+			}
+		default:
+			return fmt.Errorf("unknown task type: %T", task)
+		}
+	}
+
+	log.Debug().Str("task_id", taskID.String()).Str("task", task.Name).Msg("started all ready experiments for task")
+	return nil
 }

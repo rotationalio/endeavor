@@ -30,7 +30,7 @@
             <!-- TODO: Display reviewers avatar -->
             <td></td>
             <td>
-              <span class="badge badge-subtle-{{ experimentstatus .Status }} text-uppercase">{{  .Status }}</span>
+              <span class="badge badge-subtle-{{ .Status.Color }} text-uppercase">{{  .Status }}</span>
             </td>
             <td>{{ datetime .Created }}</td>
             <td>{{ moment .Modified }}</td>

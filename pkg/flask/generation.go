@@ -52,10 +52,6 @@ func (t *GenerationTask) Do(ctx context.Context) (err error) {
 		return ErrRetryGenerationTask
 	}
 
-	if len(t.experiment.RunIDs) == 0 {
-		panic("experiment has no runs")
-	}
-
 	// Get or create a generation record to indicate that the generation is procesing.
 	// TODO: need get or create store method when we have Honu.
 	// TODO: where do we get the output type from, the task or the test case?

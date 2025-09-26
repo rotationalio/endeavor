@@ -729,9 +729,24 @@ func (t *Transaction) UpdateExperiment(ctx context.Context, in *models.Experimen
 	}
 
 	// Preserve ID references and timestamps
-	in.TaskID = experiment.TaskID
-	in.RunIDs = experiment.RunIDs
-	in.GenerationIDs = experiment.GenerationIDs
+	// TODO: this logic works with the API endpoints but does not allow us to update
+	// an experiment to add runs or generations. We need to refactor this when we have
+	// HonuDB since this logic is inconsistent. For now, we just update the experiment
+	// with the existing TaskID, RunIDs, and GenerationIDs if they are not provided.
+	// A better approach would be to have dedicated methods to add/remove runs and
+	// generations from an experiment.
+	if in.TaskID.IsZero() {
+		in.TaskID = experiment.TaskID
+	}
+
+	if in.RunIDs == nil {
+		in.RunIDs = experiment.RunIDs
+	}
+
+	if in.GenerationIDs == nil {
+		in.GenerationIDs = experiment.GenerationIDs
+	}
+
 	in.Update(experiment.BaseModel)
 	return updateExperiment(t.tx, in)
 }
@@ -799,9 +814,24 @@ func (t *Transaction) UpdateRun(ctx context.Context, in *models.Run) (err error)
 	}
 
 	// Preserve ID references and timestamps
-	in.ExperimentID = run.ExperimentID
-	in.GenerationIDs = run.GenerationIDs
-	in.TestCaseIDs = run.TestCaseIDs
+	// TODO: this logic works with the API endpoints but does not allow us to update
+	// an run to add test cases or generations. We need to refactor this when we have
+	// HonuDB since this logic is inconsistent. For now, we just update the experiment
+	// with the existing TaskID, RunIDs, and GenerationIDs if they are not provided.
+	// A better approach would be to have dedicated methods to add/remove runs and
+	// generations from an experiment.
+	if in.ExperimentID.IsZero() {
+		in.ExperimentID = run.ExperimentID
+	}
+
+	if in.GenerationIDs == nil {
+		in.GenerationIDs = run.GenerationIDs
+	}
+
+	if in.TestCaseIDs == nil {
+		in.TestCaseIDs = run.TestCaseIDs
+	}
+
 	in.Update(run.BaseModel)
 	return updateRun(t.tx, in)
 }

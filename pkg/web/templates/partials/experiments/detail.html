@@ -54,7 +54,7 @@
 <section class="mb-4">
   <div class="card">
     <div class="card-body">
-      <span class="text-uppercase badge badge-subtle-{{ experimentstatus .Status }}" data-bs-toggle="tooltip" data-bs-placement="top" title="Experiment Status">
+      <span class="text-uppercase badge badge-subtle-{{ .Status.Color }}" data-bs-toggle="tooltip" data-bs-placement="top" title="Experiment Status">
         {{ .Status }}
       </span>
       <h1 class="mt-1">{{ .Name }}</h1>
