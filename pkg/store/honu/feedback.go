@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/honu/pkg/errors"
 	"go.rtnl.ai/ulid"
 )
 
@@ -12,27 +13,27 @@ import (
 //===========================================================================
 
 func (t *Tx) ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (t *Tx) CreateFeedback(*models.Feedback) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (t *Tx) RetrieveFeedback(ulid.ULID) (*models.Feedback, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (t *Tx) GenerationFeedback(generationID, userID ulid.ULID) (*models.Feedback, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (t *Tx) UpdateFeedback(*models.Feedback) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (t *Tx) DeleteFeedback(ulid.ULID) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 //===========================================================================
@@ -40,25 +41,25 @@ func (t *Tx) DeleteFeedback(ulid.ULID) error {
 //===========================================================================
 
 func (s *Store) ListFeedback(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (s *Store) CreateFeedback(context.Context, *models.Feedback) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (s *Store) RetrieveFeedback(context.Context, ulid.ULID) (*models.Feedback, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (s *Store) GenerationFeedback(ctx context.Context, generationID, userID ulid.ULID) (*models.Feedback, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (s *Store) UpdateFeedback(context.Context, *models.Feedback) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (s *Store) DeleteFeedback(context.Context, ulid.ULID) error {
-	return nil
+	return errors.ErrNotImplemented
 }

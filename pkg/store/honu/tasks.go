@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/honu/pkg/errors"
 	"go.rtnl.ai/ulid"
 )
 
@@ -40,25 +41,25 @@ func (t *Tx) DeleteTask(ulid.ULID) error {
 //===========================================================================
 
 func (s *Store) ListTasks(ctx context.Context, agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (s *Store) CreateTask(context.Context, *models.Task) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (s *Store) TaskExists(context.Context, any) (ulid.ULID, error) {
-	return ulid.ULID{}, nil
+	return ulid.ULID{}, errors.ErrNotImplemented
 }
 
 func (s *Store) RetrieveTask(context.Context, any) (*models.Task, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (s *Store) UpdateTask(context.Context, *models.Task) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (s *Store) DeleteTask(context.Context, ulid.ULID) error {
-	return nil
+	return errors.ErrNotImplemented
 }

@@ -10,7 +10,7 @@ BEGIN;
 CREATE TABLE IF NOT EXISTS migrations (
     id      SERIAL PRIMARY KEY,
     name    VARCHAR(255) NOT NULL,
-    version VARCHAR(32) UNIQUE NOT NULL,
+    version VARCHAR(32) NOT NULL,
     created TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

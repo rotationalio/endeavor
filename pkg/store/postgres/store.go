@@ -6,6 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
+	"go.rtnl.ai/endeavor/pkg/store/txn"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -68,8 +69,7 @@ func (s *Store) Close() error {
 	return nil
 }
 
-// TODO: change to return txn.Txn
-func (s *Store) Begin(ctx context.Context, opts *sql.TxOptions) (*Tx, error) {
+func (s *Store) Begin(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error) {
 	// Enforce read-only constraint if store is read-only and options are passed in.
 	if s.readonly && (opts != nil && !opts.ReadOnly) {
 		return nil, errors.ErrReadOnly

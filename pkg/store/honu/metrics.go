@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/honu/pkg/errors"
 	"go.rtnl.ai/ulid"
 )
 
@@ -12,23 +13,23 @@ import (
 //===========================================================================
 
 func (t *Tx) ListMetrics(taskID ulid.ULID, page *models.ULIDCursor) (*models.MetricPage, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (t *Tx) CreateMetric(*models.Metric) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (t *Tx) RetrieveMetric(ulid.ULID) (*models.Metric, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (t *Tx) UpdateMetric(*models.Metric) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (t *Tx) DeleteMetric(ulid.ULID) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 //===========================================================================
@@ -36,21 +37,21 @@ func (t *Tx) DeleteMetric(ulid.ULID) error {
 //===========================================================================
 
 func (s *Store) ListMetrics(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.MetricPage, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (s *Store) CreateMetric(context.Context, *models.Metric) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (s *Store) RetrieveMetric(context.Context, ulid.ULID) (*models.Metric, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (s *Store) UpdateMetric(context.Context, *models.Metric) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (s *Store) DeleteMetric(context.Context, ulid.ULID) error {
-	return nil
+	return errors.ErrNotImplemented
 }

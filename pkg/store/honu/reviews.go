@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/honu/pkg/errors"
 	"go.rtnl.ai/ulid"
 )
 
@@ -12,23 +13,23 @@ import (
 //===========================================================================
 
 func (t *Tx) ListReviews(experimentID ulid.ULID, page *models.ULIDCursor) (*models.ReviewPage, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (t *Tx) CreateReview(*models.Review) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (t *Tx) RetrieveReview(ulid.ULID) (*models.Review, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (t *Tx) UpdateReview(*models.Review) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (t *Tx) DeleteReview(ulid.ULID) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 //===========================================================================
@@ -36,21 +37,21 @@ func (t *Tx) DeleteReview(ulid.ULID) error {
 //===========================================================================
 
 func (s *Store) ListReviews(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.ReviewPage, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (s *Store) CreateReview(context.Context, *models.Review) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (s *Store) RetrieveReview(context.Context, ulid.ULID) (*models.Review, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (s *Store) UpdateReview(context.Context, *models.Review) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (s *Store) DeleteReview(context.Context, ulid.ULID) error {
-	return nil
+	return errors.ErrNotImplemented
 }

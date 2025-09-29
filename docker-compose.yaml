@@ -36,27 +36,6 @@ services:
     volumes:
     - quarterdeckData:/data
 
-  honu:
-    image: rotationalio/honu
-    build:
-      context: $GOPATH/src/go.rtnl.ai/honu
-      args:
-        GIT_REVISION: 72386cc
-        BUILD_DATE: "2021-01-21"
-    restart: always
-    ports:
-    - "127.0.0.1:3264:3264"
-    environment:
-      HONU_PID: 8
-      HONU_LOG_LEVEL: "info"
-      HONU_CONSOLE_LOG: "true"
-      HONU_BIND_ADDR: ":3264"
-      HONU_STORE_READONLY: "false"
-      HONU_STORE_DATA_PATH: "/data/honu.db"
-    volumes:
-    - honuData:/data
-
 volumes:
   quarterdeckData:
-  honuData:
   postgresData:

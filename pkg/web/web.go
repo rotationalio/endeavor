@@ -15,7 +15,7 @@ import (
 	"github.com/gin-gonic/gin/render"
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/markdown"
+	"go.rtnl.ai/endeavor/pkg/web/markdown"
 	"go.rtnl.ai/x/humanize"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"

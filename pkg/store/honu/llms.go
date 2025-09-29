@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/honu/pkg/errors"
 	"go.rtnl.ai/ulid"
 )
 
@@ -12,23 +13,23 @@ import (
 //===========================================================================
 
 func (t *Tx) ListLLMs(*models.ULIDCursor) (*models.LLMPage, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (t *Tx) CreateLLM(*models.LLM) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (t *Tx) RetrieveLLM(any) (*models.LLM, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (t *Tx) UpdateLLM(*models.LLM) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (t *Tx) DeleteLLM(ulid.ULID) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 //===========================================================================
@@ -36,21 +37,21 @@ func (t *Tx) DeleteLLM(ulid.ULID) error {
 //===========================================================================
 
 func (s *Store) ListLLMs(context.Context, *models.ULIDCursor) (*models.LLMPage, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (s *Store) CreateLLM(context.Context, *models.LLM) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (s *Store) RetrieveLLM(context.Context, any) (*models.LLM, error) {
-	return nil, nil
+	return nil, errors.ErrNotImplemented
 }
 
 func (s *Store) UpdateLLM(context.Context, *models.LLM) error {
-	return nil
+	return errors.ErrNotImplemented
 }
 
 func (s *Store) DeleteLLM(context.Context, ulid.ULID) error {
-	return nil
+	return errors.ErrNotImplemented
 }

@@ -23,11 +23,12 @@ const (
 
 // DSN (data source name) represents the parsed components of an embedded database or
 // database management service and is used to easily establish a connection to the db.
-// TODO: add support for PostgreSQL and other server databases.
 type DSN struct {
 	Scheme   string
 	Host     string
 	Path     string
+	Username string
+	Password string
 	ReadOnly bool
 	Options  map[string]string
 }
@@ -52,6 +53,13 @@ func Parse(uri string) (dsn *DSN, err error) {
 		Scheme: u.Scheme,
 		Host:   u.Host,
 		Path:   strings.TrimPrefix(u.Path, "/"),
+	}
+
+	if u.User != nil {
+		dsn.Username = u.User.Username()
+		if dsn.Password, _ = u.User.Password(); dsn.Password == "" {
+			dsn.Password = ""
+		}
 	}
 
 	// Add any options represented as query parameters.
@@ -81,5 +89,18 @@ func (d *DSN) String() string {
 		Host:   d.Host,
 		Path:   "/" + d.Path,
 	}
+
+	if d.Username != "" || d.Password != "" {
+		u.User = url.UserPassword(d.Username, d.Password)
+	}
+
+	if len(d.Options) > 0 {
+		q := u.Query()
+		for k, v := range d.Options {
+			q.Set(k, v)
+		}
+		u.RawQuery = q.Encode()
+	}
+
 	return u.String()
 }
