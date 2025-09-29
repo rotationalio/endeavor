@@ -1,4 +1,16 @@
 services:
+  postgres:
+    image: postgres:18
+    restart: always
+    ports:
+    - "127.0.0.1:6543:5432"
+    environment:
+      POSTGRES_USER: rotational
+      POSTGRES_PASSWORD: theeaglefliesatdawn
+      POSTGRES_DB: endeavor
+    volumes:
+    - postgresData:/var/lib/postgresql/data
+
   quarterdeck:
     image: rotationalio/quarterdeck
     build:
@@ -47,3 +59,4 @@ services:
 volumes:
   quarterdeckData:
   honuData:
+  postgresData:
