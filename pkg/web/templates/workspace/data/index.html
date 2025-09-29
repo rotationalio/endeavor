@@ -1,0 +1,152 @@
+{{ template "workspace.html" . }}
+{{ define "content" }}
+<h1 class="h3 mb-3">Data Repository</h1>
+<p class="text-muted">Manage your data sources, connections, and monitor their usage across agents</p>
+<div class="card">
+  <div class="card-body">
+    <!-- TODO: Load this data from an HTML partial -->
+    <table id="data-repo-table" class="table nowrap">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Update Cadence</th>
+          <th>Status</th>
+          <th>Used By</th>
+          <th>Last Updated</th>
+          <th>Size</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            Customer Support Transcripts
+          </td>
+          <td>
+            <i class="fas fa-fw fa-file-alt"></i>
+            Text
+          </td>
+          <td>
+            <i class="fas fa-fw fa-calendar-alt"></i>
+            Weekly
+          </td>
+          <td>
+            <span class="badge badge-subtle-success">Connected</span>
+          </td>
+          <td>
+            <span class="badge badge-subtle-secondary">RFP Assistant</span>
+            <span class="badge badge-subtle-secondary">Aurora</span>
+          </td>
+          <td>
+            <span class="text-muted">2 hours ago</span>
+          </td>
+          <td>
+            <span class="text-muted">2.3 GB</span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            Product Images Database
+          </td>
+          <td>
+            <i class="fas fa-fw fa-file-image"></i>
+            Image
+          </td>
+          <td>
+            <i class="fas fa-fw fa-bolt"></i>
+            Real-time
+          </td>
+          <td>
+            <span class="badge badge-subtle-success">Connected</span>
+          </td>
+          <td>
+            <span class="badge badge-subtle-secondary">Product Catalog Agent</span>
+          </td>
+          <td>
+            <span class="text-muted">15 minutes ago</span>
+          </td>
+          <td>
+            <span class="text-muted">8.7 GB</span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            Training Videos
+          </td>
+          <td>
+            <i class="fas fa-fw fa-video"></i>
+            Video
+          </td>
+          <td>
+            <i class="fas fa-fw fa-gears"></i>
+            Manual
+          </td>
+          <td>
+            <span class="badge badge-subtle-success">Connected</span>
+          </td>
+          <td>
+            <span class="badge badge-subtle-secondary">Onboarding Assistant</span>
+          </td>
+          <td>
+            <span class="text-muted">1 day ago</span>
+          </td>
+          <td>
+            <span class="text-muted">12.1 GB</span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            Salesforce CRM
+          </td>
+          <td>
+            <i class="fas fa-fw fa-database"></i>
+            Database
+          </td>
+          <td>
+            <i class="fas fa-fw fa-calendar-alt"></i>
+            Quarterly
+          </td>
+          <td>
+            <span class="badge badge-subtle-warning">Syncing</span>
+          </td>
+          <td>
+            <span class="badge badge-subtle-secondary">RFP Assistant</span>
+            <span class="badge badge-subtle-secondary">Sales Agent</span>
+          </td>
+          <td>
+            <span class="text-muted">5 minutes ago</span>
+          </td>
+          <td>
+            <span class="text-muted">--</span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            Weather API Feed
+          </td>
+          <td>
+            <i class="fas fa-fw fa-cloud"></i>
+            API
+          </td>
+          <td>
+            <i class="fas fa-fw fa-bolt"></i>
+            Real-time
+          </td>
+          <td>
+            <span class="badge badge-subtle-danger">Disconnected</span>
+          </td>
+          <td>
+            <span class="badge badge-subtle-secondary">Weather Bot</span>
+          </td>
+          <td>
+            <span class="text-muted">1 week ago</span>
+          </td>
+          <td>
+            <span class="text-muted">456 MB</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{{ end }}
