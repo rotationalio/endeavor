@@ -1,8 +1,9 @@
 package models
 
 import (
-	"go.rtnl.ai/endeavor/pkg/slug"
-	"go.rtnl.ai/ulid"
+	"database/sql"
+
+	"go.rtnl.ai/endeavor/pkg/errors"
 )
 
 // Agents manage tasks directly and are the output of Endeavor. Agents are
@@ -10,14 +11,54 @@ import (
 // perform high level tasks in an application context.
 type Agent struct {
 	BaseModel
-	TaskIDs     []ulid.ULID `json:"task_ids"`    // List of task IDs associated with this agent
-	Name        string      `json:"name"`        // Name of the agent
-	Description string      `json:"description"` // Brief description of the agent
-	Slug        string      `json:"slug"`        // Slug for reference in URLs
+	Name        string  // Name of the agent
+	Description string  // Brief description of the agent
+	Slug        string  // Slug for reference in URLs
+	tasks       []*Task // Tasks managed by this agent
 }
 
-// Create a readable slug that includes some randomness from the ID to reduce the
-// probability of collisions.
-func (a *Agent) MakeSlug() {
-	a.Slug = slug.Make(a.Name + "-" + a.ID.String()[22:26])
+type AgentPage struct {
+	Page
+	Agents []*Agent
+}
+
+//===========================================================================
+// Scanning and Params
+//===========================================================================
+
+func (k *Agent) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&k.ID,
+		&k.Name,
+		&k.Description,
+		&k.Slug,
+		&k.Created,
+		&k.Modified,
+	)
+}
+
+func (k *Agent) Params() []any {
+	return []any{
+		sql.Named("id", k.ID),
+		sql.Named("name", k.Name),
+		sql.Named("description", k.Description),
+		sql.Named("slug", k.Slug),
+		sql.Named("created", k.Created),
+		sql.Named("modified", k.Modified),
+	}
+}
+
+//===========================================================================
+// Associations
+//===========================================================================
+
+func (k *Agent) Tasks() ([]*Task, error) {
+	if k.tasks == nil {
+		return nil, errors.ErrMissingAssociation
+	}
+	return k.tasks, nil
+}
+
+func (k *Agent) SetTasks(tasks []*Task) {
+	k.tasks = tasks
 }

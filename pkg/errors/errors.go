@@ -15,6 +15,9 @@ var (
 
 	// Database constraint errors
 	ErrReadOnly           = errors.New("database or transaction is read-only")
+	ErrNoIDOnCreate       = errors.New("cannot create a record with an existing id")
+	ErrInvalidIdentifier  = errors.New("identifier must be a ulid.ULID or string slug")
+	ErrMissingID          = errors.New("non-zero identifier is required")
 	ErrAlreadyExists      = errors.New("record already exists in the database")
 	ErrNotFound           = errors.New("record not found in the database")
 	ErrMissingAssociation = errors.New("associated records are not cached on the model")

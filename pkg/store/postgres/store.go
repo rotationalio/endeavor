@@ -13,6 +13,20 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+var (
+	ReadOpts = pgx.TxOptions{
+		AccessMode:     pgx.ReadOnly,
+		IsoLevel:       pgx.ReadCommitted,
+		DeferrableMode: pgx.NotDeferrable,
+	}
+
+	WriteOpts = pgx.TxOptions{
+		AccessMode:     pgx.ReadWrite,
+		IsoLevel:       pgx.ReadCommitted,
+		DeferrableMode: pgx.NotDeferrable,
+	}
+)
+
 // Store implements the store.Store interface for a Postgres backend.
 type Store struct {
 	readonly bool
@@ -110,6 +124,10 @@ func (s *Store) Begin(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error)
 }
 
 func (s *Store) BeginTx(ctx context.Context, opts pgx.TxOptions) (_ *Tx, err error) {
+	if s.readonly && opts.AccessMode == pgx.ReadWrite {
+		return nil, errors.ErrReadOnly
+	}
+
 	var tx pgx.Tx
 	if tx, err = s.conn.BeginTx(ctx, opts); err != nil {
 		return nil, err
@@ -131,10 +149,7 @@ func (t *Tx) Rollback() error {
 }
 
 func (t *Tx) Query(query string, args ...any) (rows pgx.Rows, err error) {
-	if rows, err = t.tx.Query(t.ctx, query, args...); err != nil {
-		return nil, dbe(err)
-	}
-	return rows, nil
+	return t.tx.Query(t.ctx, query, args...)
 }
 
 func (t *Tx) QueryRow(query string, args ...any) pgx.Row {
@@ -142,10 +157,7 @@ func (t *Tx) QueryRow(query string, args ...any) pgx.Row {
 }
 
 func (t *Tx) Exec(query string, args ...any) (result pgconn.CommandTag, err error) {
-	if result, err = t.tx.Exec(t.ctx, query, args...); err != nil {
-		return result, dbe(err)
-	}
-	return result, nil
+	return t.tx.Exec(t.ctx, query, args...)
 }
 
 // ===========================================================================

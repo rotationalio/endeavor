@@ -14,15 +14,8 @@ type BaseModel struct {
 	Modified time.Time `json:"modified"`
 }
 
-// Initialize a new BaseModel to prepare for creation in the database.
-func (m *BaseModel) Create() {
-	m.ID = ulid.Make()
-	m.Created = time.Now()
-	m.Modified = m.Created
-}
-
-// Update timestamps using an existing BaseModel.
-func (m *BaseModel) Update(existing BaseModel) {
-	m.Created = existing.Created
-	m.Modified = time.Now()
+// Scanner is an interface for *sql.Rows and *sql.Row so that models can implement how
+// they scan fields into their struct without having to specify every field every time.
+type Scanner interface {
+	Scan(dest ...any) error
 }

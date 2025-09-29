@@ -35,11 +35,6 @@ func NewPage(page *ULIDCursor, start, end ulid.ULID, numResults uint32) (p Page)
 	return p
 }
 
-type AgentPage struct {
-	Page
-	Agents []*Agent
-}
-
 type TaskPage struct {
 	Page
 	Tasks []*Task
