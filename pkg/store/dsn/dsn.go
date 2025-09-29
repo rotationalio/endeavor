@@ -11,9 +11,10 @@ import (
 
 // Supported schemes by this package.
 const (
-	Mock = "mock"
-	Bolt = "bolt"
-	Honu = "honu"
+	Mock     = "mock"
+	Bolt     = "bolt"
+	Honu     = "honu"
+	Postgres = "postgres"
 )
 
 // Supported options by this package.

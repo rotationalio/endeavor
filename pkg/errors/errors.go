@@ -14,26 +14,14 @@ var (
 	ErrPathRequired      = errors.New("database path is required")
 
 	// Database constraint errors
-	ErrReadOnly              = errors.New("database is read-only")
-	ErrAlreadyExists         = errors.New("record already exists in the database")
-	ErrNotFound              = errors.New("record not found in the database")
-	ErrMissingResults        = errors.New("missing results in the database query")
-	ErrNoTransaction         = errors.New("no transaction in progress")
-	ErrMissingAssociation    = errors.New("associated records are not cached on the model")
-	ErrMissingReference      = errors.New("missing id of foreign key reference")
-	ErrIDOnCreate            = errors.New("id is not allowed on create")
-	ErrInvalidTemplateFormat = errors.New("invalid template format")
-	ErrNoMessages            = errors.New("prompt template has no messages to render")
-	ErrInvalidModel          = errors.New("could not create database model")
-	ErrContextNotRenderable  = errors.New("could not render context as string")
-
-	// Server related errors
-	ErrNotAccepted = errors.New("the accepted formats are not offered by the server")
-	ErrNotAllowed  = errors.New("the requested action is not allowed")
-	ErrInternal    = errors.New("could not complete request due to an internal error: admins have been notified")
-
-	// Parsing errors
-	ErrBindJSON = errors.New("could not parse application/json request body")
+	ErrReadOnly           = errors.New("database or transaction is read-only")
+	ErrAlreadyExists      = errors.New("record already exists in the database")
+	ErrNotFound           = errors.New("record not found in the database")
+	ErrMissingAssociation = errors.New("associated records are not cached on the model")
+	ErrDBReference        = errors.New("missing id of foreign key reference")
+	ErrNotNull            = errors.New("cannot set a required field to null")
+	ErrConstraint         = errors.New("a database constraint was violated")
+	ErrDeleteRestricted   = errors.New("cannot delete record because other records depend on it")
 
 	// Session errors
 	ErrSessionNotFound  = errors.New("session not found")
