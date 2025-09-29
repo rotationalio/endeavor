@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/slugify"
 )
 
 //===========================================================================
@@ -55,9 +56,14 @@ func (t *Tx) CreateAgent(in *models.Agent) (err error) {
 		return errors.ErrNoIDOnCreate
 	}
 
+	// This might not be the right place to do this work ...
 	in.ID = ulid.MakeSecure()
 	in.Created = time.Now()
 	in.Modified = in.Created
+
+	if in.Slug == "" {
+		in.Slug = slugify.Slugify(in.Name)
+	}
 
 	if _, err = t.Exec(createAgentSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -151,7 +157,12 @@ func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
 		return errors.ErrMissingID
 	}
 
+	// TODO: is this the right place to make data changes?
 	in.Modified = time.Now()
+
+	if in.Slug == "" {
+		in.Slug = slugify.Slugify(in.Name)
+	}
 
 	var result pgconn.CommandTag
 	if result, err = t.Exec(updateAgentSQL, in.Params()...); err != nil {

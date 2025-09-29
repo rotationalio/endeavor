@@ -54,7 +54,7 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 	defer cancel()
 
 	s := &Store{readonly: uri.ReadOnly}
-	if s.conn, err = pgxpool.New(ctx, uri.String()); err != nil {
+	if s.conn, err = pgxpool.New(context.Background(), uri.String()); err != nil {
 		return nil, errors.Fmt("could not connect to postgres: %w", err)
 	}
 
@@ -133,7 +133,7 @@ func (s *Store) BeginTx(ctx context.Context, opts pgx.TxOptions) (_ *Tx, err err
 		return nil, err
 	}
 
-	return &Tx{tx: tx, opts: opts}, nil
+	return &Tx{tx: tx, ctx: ctx, opts: opts}, nil
 }
 
 //===========================================================================
