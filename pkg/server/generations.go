@@ -47,6 +47,7 @@ func (s *Server) ListGenerations(c *gin.Context) {
 	}
 
 	// Fetch the list of model results from the store
+	// TODO: need to be able to filter generations by the experiment ID.
 	if page, err = s.store.ListGenerations(c.Request.Context(), experimentID, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list model results"))
@@ -83,7 +84,7 @@ func (s *Server) GetGeneration(c *gin.Context) {
 	}
 
 	// Fetch the generation from the store
-	if generation, err = s.store.GetGeneration(c.Request.Context(), id); err != nil {
+	if generation, err = s.store.RetrieveGeneration(c.Request.Context(), id); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not get generation"))
 		return
@@ -194,15 +195,15 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 
 	// Open a read-only transaction to perform database interactions
 	// TODO: we need foreign-key indexes in Honu to optimize this query
-	if tx, err = s.store.Begin(true); err != nil {
+	ctx := c.Request.Context()
+	if tx, err = s.store.Begin(ctx, nil); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not handle generation metrics request"))
 		return
 	}
 	defer tx.Rollback()
 
-	ctx := c.Request.Context()
-	if generation, err = tx.GetGeneration(ctx, generationID); err != nil {
+	if generation, err = tx.RetrieveGeneration(generationID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("generation not found"))
 			return
@@ -214,14 +215,14 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 
 	// Fetch the experiment to get the task ID ...
 	// TODO: we need to be able to join on these fields!
-	if experiment, err = tx.GetExperiment(ctx, generation.ExperimentID); err != nil {
+	if experiment, err = tx.RetrieveExperiment(generation.ExperimentID); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list metrics for generation"))
 		return
 	}
 
 	// Fetch the list of metrics for the specified task
-	if metrics, err = tx.ListMetrics(ctx, experiment.TaskID, nil); err != nil {
+	if metrics, err = tx.ListMetrics(experiment.TaskID, nil); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list metrics for generation"))
 		return
@@ -308,7 +309,8 @@ func (s *Server) ListGenerationComments(c *gin.Context) {
 	}
 
 	// Fetch the generation from the store
-	if generation, err = s.store.GetGeneration(c.Request.Context(), generationID); err != nil {
+	// TODO: this will not work as expected, we need to retrieve the generation comments.
+	if generation, err = s.store.RetrieveGeneration(c.Request.Context(), generationID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("generation not found"))
 			return

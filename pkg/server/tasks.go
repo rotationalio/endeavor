@@ -154,7 +154,7 @@ func (s *Server) GetTask(c *gin.Context) {
 	}
 
 	// Get the task from the store
-	if task, err = s.store.GetTask(c.Request.Context(), id); err != nil {
+	if task, err = s.store.RetrieveTask(c.Request.Context(), id); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("task not found"))
 			return

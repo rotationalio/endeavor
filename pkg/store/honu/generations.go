@@ -7,70 +7,90 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-func (t *Transaction) CreateGeneration(ctx context.Context, in *models.Generation) (err error) {
-	return nil
-}
+//===========================================================================
+// Generations Transaction Methods
+//===========================================================================
 
-func (s *Store) CreateGeneration(ctx context.Context, in *models.Generation) (err error) {
-	return nil
-}
-
-func (t *Transaction) GetGeneration(ctx context.Context, id ulid.ULID) (out *models.Generation, err error) {
+func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error) {
 	return nil, nil
 }
 
-func (s *Store) GetGeneration(ctx context.Context, id ulid.ULID) (out *models.Generation, err error) {
-	return nil, nil
-}
-
-func (t *Transaction) ListGenerations(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (out *models.GenerationPage, err error) {
-	return nil, nil
-}
-
-func (s *Store) ListGenerations(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (out *models.GenerationPage, err error) {
-	return nil, nil
-}
-
-func (t *Transaction) UpdateGeneration(ctx context.Context, in *models.Generation) (err error) {
+func (t *Tx) CreateGeneration(*models.Generation) error {
 	return nil
 }
 
-func (s *Store) UpdateGeneration(ctx context.Context, in *models.Generation) (err error) {
+func (t *Tx) RetrieveGeneration(ulid.ULID) (*models.Generation, error) {
+	return nil, nil
+}
+
+func (t *Tx) UpdateGeneration(*models.Generation) error {
 	return nil
 }
 
-func (t *Transaction) DeleteGeneration(ctx context.Context, id ulid.ULID) (err error) {
-	return nil
-}
-
-func (s *Store) DeleteGeneration(ctx context.Context, id ulid.ULID) (err error) {
+func (t *Tx) DeleteGeneration(ulid.ULID) error {
 	return nil
 }
 
 //===========================================================================
-// Generation Review Notes
+// Generation Comments Transaction Methods
 //===========================================================================
 
-func (t *Transaction) CreateGenerationComment(id ulid.ULID, comment *models.Comment) (err error) {
+func (t *Tx) ListGenerationComments(generationID ulid.ULID, page *models.ULIDCursor) (*models.CommentPage, error) {
+	return nil, nil
+}
+
+func (t *Tx) CreateGenerationComment(generationID ulid.ULID, comment *models.Comment) error {
 	return nil
 }
 
-func (s *Store) CreateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) (err error) {
+func (t *Tx) UpdateGenerationComment(generationID ulid.ULID, comment *models.Comment) error {
 	return nil
 }
 
-func (t *Transaction) UpdateGenerationComment(id ulid.ULID, comment *models.Comment) (err error) {
+func (t *Tx) DeleteGenerationComment(generationID, commentID ulid.ULID) error {
 	return nil
 }
 
-func (s *Store) UpdateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) (err error) {
+//===========================================================================
+// Generations Store Methods
+//===========================================================================
+
+func (s *Store) ListGenerations(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error) {
+	return nil, nil
+}
+
+func (s *Store) CreateGeneration(context.Context, *models.Generation) error {
 	return nil
 }
 
-func (t *Transaction) DeleteGenerationComment(id ulid.ULID, commentID ulid.ULID) (err error) {
+func (s *Store) RetrieveGeneration(context.Context, ulid.ULID) (*models.Generation, error) {
+	return nil, nil
+}
+
+func (s *Store) UpdateGeneration(context.Context, *models.Generation) error {
 	return nil
 }
 
-func (s *Store) DeleteGenerationComment(ctx context.Context, generationID, commentID ulid.ULID) (err error) {
+func (s *Store) DeleteGeneration(context.Context, ulid.ULID) error {
+	return nil
+}
+
+//===========================================================================
+// Generation Comments Store Methods
+//===========================================================================
+
+func (s *Store) ListGenerationComments(ctx context.Context, generationID ulid.ULID, page *models.ULIDCursor) (*models.CommentPage, error) {
+	return nil, nil
+}
+
+func (s *Store) CreateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) error {
+	return nil
+}
+
+func (s *Store) UpdateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) error {
+	return nil
+}
+
+func (s *Store) DeleteGenerationComment(ctx context.Context, generationID, commentID ulid.ULID) error {
 	return nil
 }

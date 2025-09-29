@@ -28,12 +28,12 @@ var _ radish.Task = (*AggregateGenerationsTask)(nil)
 // Execute the aggregate generations task.
 func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 	t.Log().Debug().Msg("aggregating generations for run")
-	if t.tx, err = t.flask.store.Begin(true); err != nil {
+	if t.tx, err = t.flask.store.Begin(ctx, nil); err != nil {
 		return err
 	}
 	defer t.tx.Rollback()
 
-	if t.run, err = t.tx.GetRun(ctx, t.RunID); err != nil {
+	if t.run, err = t.tx.RetrieveRun(t.RunID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			// Run must have been deleted so do not retry this task anymore.
 			return nil
@@ -57,7 +57,7 @@ func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 	// Fetch all generations for the run and aggregate their statistics
 	for _, generationID := range t.run.GenerationIDs {
 		var generation *models.Generation
-		if generation, err = t.tx.GetGeneration(ctx, generationID); err != nil {
+		if generation, err = t.tx.RetrieveGeneration(generationID); err != nil {
 			if errors.Is(err, errors.ErrNotFound) {
 				// Generation must have been deleted so skip it
 				t.Log().Warn().Str("generation_id", generationID.String()).Msg("generation not found, skipping")
@@ -84,7 +84,7 @@ func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 		t.run.InferenceLatency += generation.Latency
 	}
 
-	if err = t.tx.UpdateRun(ctx, t.run); err != nil {
+	if err = t.tx.UpdateRun(t.run); err != nil {
 		t.Log().Error().Err(err).Msg("could not update run with aggregated generation statistics")
 		return ErrRetryCheckAggregateGenerations
 	}

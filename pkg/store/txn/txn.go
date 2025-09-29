@@ -1,118 +1,157 @@
 package txn
 
 import (
-	"context"
-
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
 
-// Txn is an interface that allows multiple operations to be performed inside of a single
-// transaction.
+// Txn is a storage interface for executing multiple operations against the database so
+// that if all operations succeed, the transaction can be committed. If any operation
+// fails, the transaction can be rolled back to ensure that the database is not left in
+// an inconsistent state. Txn should have similar methods to the Store interface, but
+// without requiring the context (this is passed to the transaction when it is created).
 type Txn interface {
+	Commit() error
+	Rollback() error
+
 	LLMTxn
 	AgentTxn
-	WorkflowTxn
 	TaskTxn
+	MetricTxn
+	TestCaseTxn
 	ExperimentTxn
 	RunTxn
 	GenerationTxn
-	MetricTxn
-	TestCaseTxn
 	ReviewTxn
 	FeedbackTxn
-	Commit() error
-	Rollback() error
 }
 
+// LLMTxn handles storing and retrieving metadata about available LLMs that can be
+// used to execute generations. LLMS can be identified either with their ULID or a
+// slug representation of their name.
 type LLMTxn interface {
-	CreateLLM(ctx context.Context, model *models.LLM) error
-	GetLLM(ctx context.Context, id ulid.ULID) (*models.LLM, error)
-	ListLLMs(ctx context.Context, page *models.ULIDCursor) (*models.LLMPage, error)
-	UpdateLLM(ctx context.Context, model *models.LLM) error
-	DeleteLLM(ctx context.Context, id ulid.ULID) error
+	ListLLMs(*models.ULIDCursor) (*models.LLMPage, error)
+	CreateLLM(*models.LLM) error
+	RetrieveLLM(any) (*models.LLM, error)
+	UpdateLLM(*models.LLM) error
+	DeleteLLM(ulid.ULID) error
 }
 
+// AgentTxn handles storing and retrieving agents from the database backend. Agents
+// can be identified either with their ULID or a slug representation of their name.
 type AgentTxn interface {
-	CreateAgent(ctx context.Context, agent *models.Agent) error
-	GetAgent(ctx context.Context, id ulid.ULID) (*models.Agent, error)
-	ListAgents(ctx context.Context, page *models.ULIDCursor) (*models.AgentPage, error)
-	UpdateAgent(ctx context.Context, agent *models.Agent) error
-	DeleteAgent(ctx context.Context, id ulid.ULID) error
+	ListAgents(*models.ULIDCursor) (*models.AgentPage, error)
+	CreateAgent(*models.Agent) error
+	AgentExists(any) (ulid.ULID, error)
+	RetrieveAgent(any) (*models.Agent, error)
+	UpdateAgent(*models.Agent) error
+	DeleteAgent(ulid.ULID) error
 }
 
-type WorkflowTxn interface {
-	CreateWorkflow(ctx context.Context, workflow *models.Workflow) error
-	GetWorkflow(ctx context.Context, id ulid.ULID) (*models.Workflow, error)
-	ListWorkflows(ctx context.Context, page *models.ULIDCursor) (*models.WorkflowPage, error)
-	UpdateWorkflow(ctx context.Context, workflow *models.Workflow) error
-	DeleteWorkflow(ctx context.Context, id ulid.ULID) error
-}
-
+// TaskTxn handles storing and retrieving tasks. Tasks are always associated with an
+// agent; and are generally interacted with at a high level from an Agent context.
 type TaskTxn interface {
-	CreateTask(ctx context.Context, task *models.Task) error
-	GetTask(ctx context.Context, id ulid.ULID) (*models.Task, error)
-	ListTasks(ctx context.Context, agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error)
-	UpdateTask(ctx context.Context, task *models.Task) error
-	DeleteTask(ctx context.Context, id ulid.ULID) error
+	ListTasks(agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error)
+	CreateTask(*models.Task) error
+	TaskExists(any) (ulid.ULID, error)
+	RetrieveTask(any) (*models.Task, error)
+	UpdateTask(*models.Task) error
+	DeleteTask(ulid.ULID) error
 }
 
+// MetricTxn handles storing and retrieving metric definitions. Metrics are always
+// associated with a task and are generally interacted with at a high level from the
+// Task context.
+type MetricTxn interface {
+	ListMetrics(taskID ulid.ULID, page *models.ULIDCursor) (*models.MetricPage, error)
+	CreateMetric(*models.Metric) error
+	RetrieveMetric(ulid.ULID) (*models.Metric, error)
+	UpdateMetric(*models.Metric) error
+	DeleteMetric(ulid.ULID) error
+}
+
+// TestCaseTxn is an interface for storing and retrieving test cases. TestCases are a
+// special form of LLM input that is used in experiments to validate the behavior of an
+// LLM, prompt, and set of parameters. TestCases are always associated with a task and
+// are usually interacted with at a high level from the Task context (though in some
+// cases they may be managed independently).
+type TestCaseTxn interface {
+	ListTestCases(taskID ulid.ULID, page *models.ULIDCursor) (*models.TestCasePage, error)
+	CreateTestCase(*models.TestCase) error
+	RetrieveTestCase(ulid.ULID) (*models.TestCase, error)
+	UpdateTestCase(*models.TestCase) error
+	DeleteTestCase(ulid.ULID) error
+}
+
+// ExperimentTxn handles storing and retrieving experiments. Experiments are always
+// associated with tasks and are generally interacted at a high level from the Task
+// context.
 type ExperimentTxn interface {
-	CreateExperiment(ctx context.Context, experiment *models.Experiment) error
-	GetExperiment(ctx context.Context, id ulid.ULID) (*models.Experiment, error)
-	ListExperiments(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error)
-	UpdateExperiment(ctx context.Context, experiment *models.Experiment) error
-	DeleteExperiment(ctx context.Context, id ulid.ULID) error
+	ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error)
+	CreateExperiment(*models.Experiment) error
+	RetrieveExperiment(any) (*models.Experiment, error)
+	UpdateExperiment(*models.Experiment) error
+	DeleteExperiment(ulid.ULID) error
 }
 
+// RunTxn handles storing and retrieving runs. Runs are always associated with an
+// experiment and are generally interacted at a high level from the Experiment context.
 type RunTxn interface {
-	CreateRun(ctx context.Context, run *models.Run) error
-	GetRun(ctx context.Context, id ulid.ULID) (*models.Run, error)
-	ListRuns(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (*models.RunPage, error)
-	UpdateRun(ctx context.Context, run *models.Run) error
-	DeleteRun(ctx context.Context, id ulid.ULID) error
+	ListRuns(experimentID ulid.ULID, page *models.ULIDCursor) (*models.RunPage, error)
+	CreateRun(*models.Run) error
+	RetrieveRun(ulid.ULID) (*models.Run, error)
+	UpdateRun(*models.Run) error
+	DeleteRun(ulid.ULID) error
 }
 
+// GenerationTxn handles storing and retrieving generations created by an LLM,
+// including text and images and collects any associated metadata with the generation.
+// A generation can be associated with a Run or can be created independently by the user
+// as part of a requested task. Because generations are generic, they are treated as a
+// standalone resource and are not scoped to a parent resource like Runs or Experiments.
+//
+// TODO: right now generations are associated with an experiment in the list context;
+// we should instead return an iterable that can filter by experiment, task, or run.
 type GenerationTxn interface {
-	CreateGeneration(ctx context.Context, generation *models.Generation) error
-	GetGeneration(ctx context.Context, id ulid.ULID) (*models.Generation, error)
-	ListGenerations(ctx context.Context, runID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error)
-	UpdateGeneration(ctx context.Context, generation *models.Generation) error
-	DeleteGeneration(ctx context.Context, id ulid.ULID) error
-	CreateGenerationComment(id ulid.ULID, comment *models.Comment) error
-	UpdateGenerationComment(id ulid.ULID, comment *models.Comment) error
+	GenerationCommentTxn
+	ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error)
+	CreateGeneration(*models.Generation) error
+	RetrieveGeneration(ulid.ULID) (*models.Generation, error)
+	UpdateGeneration(*models.Generation) error
+	DeleteGeneration(ulid.ULID) error
+}
+
+// GenerationCommentTxn is an interface for storing and retrieving comments on
+// generations. Generation comments are used for reviews and feedback and are
+// specifically tied to the generation model.
+type GenerationCommentTxn interface {
+	ListGenerationComments(generationID ulid.ULID, page *models.ULIDCursor) (*models.CommentPage, error)
+	CreateGenerationComment(generationID ulid.ULID, comment *models.Comment) error
+	UpdateGenerationComment(generationID ulid.ULID, comment *models.Comment) error
 	DeleteGenerationComment(generationID, commentID ulid.ULID) error
 }
 
-type MetricTxn interface {
-	CreateMetric(ctx context.Context, metric *models.Metric) error
-	GetMetric(ctx context.Context, id ulid.ULID) (*models.Metric, error)
-	ListMetrics(ctx context.Context, runID ulid.ULID, page *models.ULIDCursor) (*models.MetricPage, error)
-	UpdateMetric(ctx context.Context, metric *models.Metric) error
-	DeleteMetric(ctx context.Context, id ulid.ULID) error
-}
-
-type TestCaseTxn interface {
-	CreateTestCase(ctx context.Context, testCase *models.TestCase) error
-	GetTestCase(ctx context.Context, id ulid.ULID) (*models.TestCase, error)
-	ListTestCases(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.TestCasePage, error)
-	UpdateTestCase(ctx context.Context, testCase *models.TestCase) error
-	DeleteTestCase(ctx context.Context, id ulid.ULID) error
-}
-
+// ReviewTxn handles storing and retrieving reviews on experiments, which define a
+// request for a user to perform a review of a set of generations associated with the
+// experiment. Reviews are always associated with an experiment and a user and are
+// primarily used to keep track of the status of a user's progress on a review.
 type ReviewTxn interface {
-	CreateReview(review *models.Review) error
-	GetReview(id ulid.ULID) (*models.Review, error)
 	ListReviews(experimentID ulid.ULID, page *models.ULIDCursor) (*models.ReviewPage, error)
-	UpdateReview(review *models.Review) error
-	DeleteReview(id ulid.ULID) error
+	CreateReview(*models.Review) error
+	RetrieveReview(ulid.ULID) (*models.Review, error)
+	UpdateReview(*models.Review) error
+	DeleteReview(ulid.ULID) error
 }
 
+// FeedbackTxn is an interface for storing and retrieving feedback. Feedback maps a
+// user's responses about the quality of generations to specific metrics defined on the
+// experiment. Feedback is always associated with an experiment and is the primary
+// aggregation container for all metrics related to the experiment.
 type FeedbackTxn interface {
-	CreateFeedback(feedback *models.Feedback) error
-	GetFeedback(id ulid.ULID) (*models.Feedback, error)
-	GenerationFeedback(generationID, userID ulid.ULID) (*models.Feedback, error)
 	ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
-	UpdateFeedback(feedback *models.Feedback) error
-	DeleteFeedback(id ulid.ULID) error
+	CreateFeedback(*models.Feedback) error
+	RetrieveFeedback(ulid.ULID) (*models.Feedback, error)
+	GenerationFeedback(generationID, userID ulid.ULID) (*models.Feedback, error)
+	UpdateFeedback(*models.Feedback) error
+	DeleteFeedback(ulid.ULID) error
 }

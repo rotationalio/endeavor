@@ -59,12 +59,12 @@ func (t *CheckExperimentStatusTask) Do(ctx context.Context) (err error) {
 // being run in an external task context and does not manage retries itself.
 func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 	log.Debug().Str("run_id", t.RunID.String()).Msg("checking experiment run status")
-	if t.tx, err = t.flask.store.Begin(true); err != nil {
+	if t.tx, err = t.flask.store.Begin(ctx, nil); err != nil {
 		return err
 	}
 	defer t.tx.Rollback()
 
-	if t.run, err = t.tx.GetRun(ctx, t.RunID); err != nil {
+	if t.run, err = t.tx.RetrieveRun(t.RunID); err != nil {
 		return errors.Fmt("could not retrieve run %s: %w", t.RunID, err)
 	}
 
@@ -83,7 +83,7 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 	// Determine if all the generations for the run are completed.
 	for _, generationID := range t.run.GenerationIDs {
 		var generation *models.Generation
-		if generation, err = t.tx.GetGeneration(ctx, generationID); err != nil {
+		if generation, err = t.tx.RetrieveGeneration(generationID); err != nil {
 			return errors.Fmt("could not retrieve generation %s: %w", generationID, err)
 		}
 
@@ -137,14 +137,14 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 			}
 
 			var generation *models.Generation
-			if generation, err = t.tx.GetGeneration(ctx, generationID); err != nil {
+			if generation, err = t.tx.RetrieveGeneration(generationID); err != nil {
 				return errors.Fmt("could not retrieve generation %s: %w", generationID, err)
 			}
 
 			// If the generation is not yet completed, mark it as canceled.
 			if generation.Status < enum.TaskStatusCompleted {
 				generation.Status = enum.TaskStatusCancelled
-				if err = t.tx.UpdateGeneration(ctx, generation); err != nil {
+				if err = t.tx.UpdateGeneration(generation); err != nil {
 					return errors.Fmt("could not update generation %s: %w", generation.ID, err)
 				}
 			}
@@ -152,7 +152,7 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 	}
 
 	// Update the experiment status based on the run status.
-	if t.experiment, err = t.tx.GetExperiment(ctx, t.run.ExperimentID); err != nil {
+	if t.experiment, err = t.tx.RetrieveExperiment(t.run.ExperimentID); err != nil {
 		return errors.Fmt("could not retrieve experiment %s: %w", t.run.ExperimentID, err)
 	}
 
@@ -165,11 +165,11 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 		t.experiment.Status = enum.ExperimentStatusActive
 	}
 
-	if err = t.tx.UpdateRun(ctx, t.run); err != nil {
+	if err = t.tx.UpdateRun(t.run); err != nil {
 		return errors.Fmt("could not update run %s: %w", t.run.ID, err)
 	}
 
-	if err = t.tx.UpdateExperiment(ctx, t.experiment); err != nil {
+	if err = t.tx.UpdateExperiment(t.experiment); err != nil {
 		return errors.Fmt("could not update experiment %s: %w", t.experiment.ID, err)
 	}
 

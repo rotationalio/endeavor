@@ -64,6 +64,7 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 
 func (s *Store) Close() error {
 	s.conn.Close()
+	s.conn = nil
 	return nil
 }
 

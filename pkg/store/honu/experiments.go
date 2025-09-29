@@ -7,46 +7,58 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-func (t *Transaction) CreateExperiment(ctx context.Context, in *models.Experiment) (err error) {
-	return nil
-}
+//===========================================================================
+// Experiment Transaction Methods
+//===========================================================================
 
-func (s *Store) CreateExperiment(ctx context.Context, in *models.Experiment) (err error) {
-	return nil
-}
-
-func (t *Transaction) GetExperiment(ctx context.Context, id ulid.ULID) (out *models.Experiment, err error) {
+func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error) {
 	return nil, nil
 }
 
-func (s *Store) GetExperiment(ctx context.Context, id ulid.ULID) (out *models.Experiment, err error) {
-	return nil, nil
+func (t *Tx) CreateExperiment(*models.Experiment) error {
+	return nil
 }
 
-func (s *Store) GetExperimentID(ctx context.Context, slug string) (id ulid.ULID, err error) {
+func (t *Tx) ExperimentExists(any) (ulid.ULID, error) {
 	return ulid.ULID{}, nil
 }
 
-func (t *Transaction) ListExperiments(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (out *models.ExperimentPage, err error) {
+func (t *Tx) RetrieveExperiment(any) (*models.Experiment, error) {
 	return nil, nil
 }
 
-func (s *Store) ListExperiments(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (out *models.ExperimentPage, err error) {
+func (t *Tx) UpdateExperiment(*models.Experiment) error {
+	return nil
+}
+
+func (t *Tx) DeleteExperiment(ulid.ULID) error {
+	return nil
+}
+
+//===========================================================================
+// Experiment Store Methods
+//===========================================================================
+
+func (s *Store) ListExperiments(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error) {
 	return nil, nil
 }
 
-func (t *Transaction) UpdateExperiment(ctx context.Context, in *models.Experiment) (err error) {
+func (s *Store) CreateExperiment(context.Context, *models.Experiment) error {
 	return nil
 }
 
-func (s *Store) UpdateExperiment(ctx context.Context, in *models.Experiment) (err error) {
+func (s *Store) ExperimentExists(context.Context, any) (ulid.ULID, error) {
+	return ulid.ULID{}, nil
+}
+
+func (s *Store) RetrieveExperiment(context.Context, any) (*models.Experiment, error) {
+	return nil, nil
+}
+
+func (s *Store) UpdateExperiment(context.Context, *models.Experiment) error {
 	return nil
 }
 
-func (t *Transaction) DeleteExperiment(ctx context.Context, id ulid.ULID) (err error) {
-	return nil
-}
-
-func (s *Store) DeleteExperiment(ctx context.Context, id ulid.ULID) (err error) {
+func (s *Store) DeleteExperiment(context.Context, ulid.ULID) error {
 	return nil
 }

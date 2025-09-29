@@ -159,20 +159,20 @@ func (t *GenerationTask) fetchAssociations(ctx context.Context) (err error) {
 	t.experiment = nil
 
 	var tx txn.Txn
-	if tx, err = t.flask.store.Begin(false); err != nil {
+	if tx, err = t.flask.store.Begin(ctx, nil); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	if t.run, err = tx.GetRun(ctx, t.RunID); err != nil {
+	if t.run, err = tx.RetrieveRun(t.RunID); err != nil {
 		return errors.Fmt("could not retrieve run %s: %w", t.RunID, err)
 	}
 
-	if t.testCase, err = tx.GetTestCase(ctx, t.TestCaseID); err != nil {
+	if t.testCase, err = tx.RetrieveTestCase(t.TestCaseID); err != nil {
 		return errors.Fmt("could not retrieve test case %s: %w", t.TestCaseID, err)
 	}
 
-	if t.experiment, err = tx.GetExperiment(ctx, t.run.ExperimentID); err != nil {
+	if t.experiment, err = tx.RetrieveExperiment(t.run.ExperimentID); err != nil {
 		return errors.Fmt("could not retrieve experiment %s: %w", t.run.ExperimentID, err)
 	}
 
@@ -182,34 +182,34 @@ func (t *GenerationTask) fetchAssociations(ctx context.Context) (err error) {
 // Create generation and update all foreign key references for the generation.
 func (t *GenerationTask) createGeneration(ctx context.Context) (err error) {
 	var tx txn.Txn
-	if tx, err = t.flask.store.Begin(true); err != nil {
+	if tx, err = t.flask.store.Begin(ctx, nil); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
 	// Create the generation record in the database.
-	if err = tx.CreateGeneration(ctx, t.generation); err != nil {
+	if err = tx.CreateGeneration(t.generation); err != nil {
 		return errors.Fmt("could not create generation: %w", err)
 	}
 
 	// Refresh the experiment and run to ensure we have the latest data.
-	if t.run, err = tx.GetRun(ctx, t.RunID); err != nil {
+	if t.run, err = tx.RetrieveRun(t.RunID); err != nil {
 		return errors.Fmt("could not refresh run %s: %w", t.run.ID, err)
 	}
 
-	if t.experiment, err = tx.GetExperiment(ctx, t.experiment.ID); err != nil {
+	if t.experiment, err = tx.RetrieveExperiment(t.experiment.ID); err != nil {
 		return errors.Fmt("could not refresh experiment %s: %w", t.experiment.ID, err)
 	}
 
 	// Add the generation to the run and experiment.
 	// NOTE: because ULIDs are time sortable, appending to the slice maintains sorted order.
 	t.run.GenerationIDs = append(t.run.GenerationIDs, t.generation.ID)
-	if err = tx.UpdateRun(ctx, t.run); err != nil {
+	if err = tx.UpdateRun(t.run); err != nil {
 		return errors.Fmt("could not update run with new generation: %w", err)
 	}
 
 	t.experiment.GenerationIDs = append(t.experiment.GenerationIDs, t.generation.ID)
-	if err = tx.UpdateExperiment(ctx, t.experiment); err != nil {
+	if err = tx.UpdateExperiment(t.experiment); err != nil {
 		return errors.Fmt("could not update experiment with new generation: %w", err)
 	}
 

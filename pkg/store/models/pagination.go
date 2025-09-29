@@ -35,19 +35,9 @@ func NewPage(page *ULIDCursor, start, end ulid.ULID, numResults uint32) (p Page)
 	return p
 }
 
-type DocumentPage struct {
-	Page
-	Documents []*Document
-}
-
 type AgentPage struct {
 	Page
 	Agents []*Agent
-}
-
-type WorkflowPage struct {
-	Page
-	Workflows []*Workflow
 }
 
 type TaskPage struct {
@@ -83,6 +73,11 @@ type LLMPage struct {
 type GenerationPage struct {
 	Page
 	Generations []*Generation
+}
+
+type CommentPage struct {
+	Page
+	Comments []*Comment
 }
 
 type ReviewPage struct {

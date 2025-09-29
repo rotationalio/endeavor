@@ -21,13 +21,3 @@ type Agent struct {
 func (a *Agent) MakeSlug() {
 	a.Slug = slug.Make(a.Name + "-" + a.ID.String()[22:26])
 }
-
-// Workflow refers to a specific business process or tasks that could be performed by
-// humans but are instead performed by agents. Workflows contain a collection of Tasks
-// that have to be completed to achieve the desired outcome.
-type Workflow struct {
-	BaseModel
-	Name        string `json:"name"`        // Name of the workflow
-	Description string `json:"description"` // Brief description of the workflow
-	Steps       *DAG   `json:"steps"`       // Steps in the workflow
-}

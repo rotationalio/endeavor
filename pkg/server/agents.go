@@ -127,7 +127,7 @@ func (s *Server) GetAgent(c *gin.Context) {
 	}
 
 	// Fetch the agent from the store
-	if agent, err = s.store.GetAgent(c.Request.Context(), id); err != nil {
+	if agent, err = s.store.RetrieveAgent(c.Request.Context(), id); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not get agent"))
 		return

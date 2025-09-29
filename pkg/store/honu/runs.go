@@ -7,42 +7,50 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-func (t *Transaction) CreateRun(ctx context.Context, in *models.Run) (err error) {
-	return nil
-}
+//===========================================================================
+// Runs Transaction Methods
+//===========================================================================
 
-func (s *Store) CreateRun(ctx context.Context, in *models.Run) (err error) {
-	return nil
-}
-
-func (t *Transaction) GetRun(ctx context.Context, id ulid.ULID) (out *models.Run, err error) {
+func (t *Tx) ListRuns(experimentID ulid.ULID, page *models.ULIDCursor) (*models.RunPage, error) {
 	return nil, nil
 }
 
-func (s *Store) GetRun(ctx context.Context, id ulid.ULID) (out *models.Run, err error) {
-	return nil, nil
-}
-
-func (t *Transaction) ListRuns(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (out *models.RunPage, err error) {
-	return nil, nil
-}
-
-func (s *Store) ListRuns(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (out *models.RunPage, err error) {
-	return nil, nil
-}
-
-func (t *Transaction) UpdateRun(ctx context.Context, in *models.Run) (err error) {
+func (t *Tx) CreateRun(*models.Run) error {
 	return nil
 }
 
-func (s *Store) UpdateRun(ctx context.Context, in *models.Run) (err error) {
+func (t *Tx) RetrieveRun(ulid.ULID) (*models.Run, error) {
+	return nil, nil
+}
+
+func (t *Tx) UpdateRun(*models.Run) error {
 	return nil
 }
 
-func (t *Transaction) DeleteRun(ctx context.Context, id ulid.ULID) (err error) {
+func (t *Tx) DeleteRun(ulid.ULID) error {
 	return nil
 }
 
-func (s *Store) DeleteRun(ctx context.Context, id ulid.ULID) (err error) {
+//===========================================================================
+// Runs Store Methods
+//===========================================================================
+
+func (s *Store) ListRuns(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.RunPage, error) {
+	return nil, nil
+}
+
+func (s *Store) CreateRun(context.Context, *models.Run) error {
+	return nil
+}
+
+func (s *Store) RetrieveRun(context.Context, ulid.ULID) (*models.Run, error) {
+	return nil, nil
+}
+
+func (s *Store) UpdateRun(context.Context, *models.Run) error {
+	return nil
+}
+
+func (s *Store) DeleteRun(context.Context, ulid.ULID) error {
 	return nil
 }

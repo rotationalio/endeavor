@@ -186,16 +186,6 @@ func (s *Server) setupRoutes() (err error) {
 			agents.POST("/:id/tasks", s.CreateTask)
 		}
 
-		// Workflows endpoint
-		workflows := v1.Group("/workflows")
-		{
-			workflows.GET("/", s.ListWorkflows)
-			workflows.POST("/", s.CreateWorkflow)
-			workflows.GET("/:id", s.GetWorkflow)
-			workflows.PUT("/:id", s.UpdateWorkflow)
-			workflows.DELETE("/:id", s.DeleteWorkflow)
-		}
-
 		// Tasks endpoint
 		tasks := v1.Group("/tasks")
 		{

@@ -7,42 +7,50 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-func (t *Transaction) CreateMetric(ctx context.Context, in *models.Metric) (err error) {
-	return nil
-}
+//===========================================================================
+// Metrics Transaction Methods
+//===========================================================================
 
-func (s *Store) CreateMetric(ctx context.Context, in *models.Metric) (err error) {
-	return nil
-}
-
-func (t *Transaction) GetMetric(ctx context.Context, id ulid.ULID) (out *models.Metric, err error) {
+func (t *Tx) ListMetrics(taskID ulid.ULID, page *models.ULIDCursor) (*models.MetricPage, error) {
 	return nil, nil
 }
 
-func (s *Store) GetMetric(ctx context.Context, id ulid.ULID) (out *models.Metric, err error) {
-	return nil, nil
-}
-
-func (t *Transaction) ListMetrics(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (out *models.MetricPage, err error) {
-	return nil, nil
-}
-
-func (s *Store) ListMetrics(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (out *models.MetricPage, err error) {
-	return nil, nil
-}
-
-func (t *Transaction) UpdateMetric(ctx context.Context, in *models.Metric) (err error) {
+func (t *Tx) CreateMetric(*models.Metric) error {
 	return nil
 }
 
-func (s *Store) UpdateMetric(ctx context.Context, in *models.Metric) (err error) {
+func (t *Tx) RetrieveMetric(ulid.ULID) (*models.Metric, error) {
+	return nil, nil
+}
+
+func (t *Tx) UpdateMetric(*models.Metric) error {
 	return nil
 }
 
-func (t *Transaction) DeleteMetric(ctx context.Context, id ulid.ULID) (err error) {
+func (t *Tx) DeleteMetric(ulid.ULID) error {
 	return nil
 }
 
-func (s *Store) DeleteMetric(ctx context.Context, id ulid.ULID) (err error) {
+//===========================================================================
+// Metrics Store Methods
+//===========================================================================
+
+func (s *Store) ListMetrics(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.MetricPage, error) {
+	return nil, nil
+}
+
+func (s *Store) CreateMetric(context.Context, *models.Metric) error {
+	return nil
+}
+
+func (s *Store) RetrieveMetric(context.Context, ulid.ULID) (*models.Metric, error) {
+	return nil, nil
+}
+
+func (s *Store) UpdateMetric(context.Context, *models.Metric) error {
+	return nil
+}
+
+func (s *Store) DeleteMetric(context.Context, ulid.ULID) error {
 	return nil
 }

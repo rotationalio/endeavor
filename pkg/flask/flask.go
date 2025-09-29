@@ -48,13 +48,13 @@ func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
 	log.Debug().Str("experiment_id", experimentID.String()).Msg("starting experiment run")
 
 	var tx txn.Txn
-	if tx, err = f.store.Begin(true); err != nil {
+	if tx, err = f.store.Begin(ctx, nil); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
 	var experiment *models.Experiment
-	if experiment, err = tx.GetExperiment(ctx, experimentID); err != nil {
+	if experiment, err = tx.RetrieveExperiment(experimentID); err != nil {
 		return err
 	}
 
@@ -94,7 +94,7 @@ func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
 func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (out []radish.Task, err error) {
 	// Update the experiment with the test case IDs that are going to be generated.
 	var task *models.Task
-	if task, err = tx.GetTask(context.TODO(), experiment.TaskID); err != nil {
+	if task, err = tx.RetrieveTask(experiment.TaskID); err != nil {
 		return nil, err
 	}
 
@@ -114,7 +114,7 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (out []radish.Tas
 	// LLM is shared across go routines. Tasks must enure that they nil out their LLM
 	// pointer when they are done with it so the garbage collector can reclaim the memory.
 	var llm *models.LLM
-	if llm, err = tx.GetLLM(context.TODO(), experiment.LLMID); err != nil {
+	if llm, err = tx.RetrieveLLM(experiment.LLMID); err != nil {
 		return nil, err
 	}
 
@@ -129,7 +129,7 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (out []radish.Tas
 		TestCaseIDs:  experiment.TestCaseIDs,
 	}
 
-	if err = tx.CreateRun(context.TODO(), run); err != nil {
+	if err = tx.CreateRun(run); err != nil {
 		return nil, err
 	}
 
@@ -138,7 +138,7 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (out []radish.Tas
 	experiment.RunIDs = append([]ulid.ULID{run.ID}, experiment.RunIDs...)
 	experiment.GenerationIDs = nil
 
-	if err = tx.UpdateExperiment(context.TODO(), experiment); err != nil {
+	if err = tx.UpdateExperiment(experiment); err != nil {
 		return nil, err
 	}
 
@@ -168,13 +168,13 @@ func (f *Flask) RunAll(ctx context.Context, taskID ulid.ULID) (err error) {
 	log.Debug().Str("task_id", taskID.String()).Msg("running all ready experiments for task")
 
 	var tx txn.Txn
-	if tx, err = f.store.Begin(true); err != nil {
+	if tx, err = f.store.Begin(ctx, nil); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
 	var task *models.Task
-	if task, err = tx.GetTask(ctx, taskID); err != nil {
+	if task, err = tx.RetrieveTask(taskID); err != nil {
 		return err
 	}
 
@@ -182,7 +182,7 @@ func (f *Flask) RunAll(ctx context.Context, taskID ulid.ULID) (err error) {
 	var tasks []radish.Task
 	for _, experimentID := range task.ExperimentIDs {
 		var experiment *models.Experiment
-		if experiment, err = tx.GetExperiment(ctx, experimentID); err != nil {
+		if experiment, err = tx.RetrieveExperiment(experimentID); err != nil {
 			return err
 		}
 

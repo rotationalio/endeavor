@@ -73,7 +73,7 @@ func createModel(ctx context.Context, tx txn.Txn, data []byte) (err error) {
 		return fmt.Errorf("invalid model: %v", err)
 	}
 
-	if err = tx.CreateLLM(ctx, model.Model()); err != nil {
+	if err = tx.CreateLLM(model.Model()); err != nil {
 		return fmt.Errorf("error creating model: %v", err)
 	}
 
@@ -178,7 +178,7 @@ func importObjects(c *cli.Context) (err error) {
 	}
 
 	var tx txn.Txn
-	if tx, err = db.Begin(true); err != nil {
+	if tx, err = db.Begin(context.Background(), nil); err != nil {
 		return cli.Exit(fmt.Errorf("error starting transaction: %v", err), 1)
 	}
 
