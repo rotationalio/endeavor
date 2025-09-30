@@ -1,6 +1,6 @@
 {{ template "workspace.html" . }}
 {{ define "content" }}
-<div class="row mb-2 mb-xl-3">
+<div class="row mb-3">
   <div class="col-12 col-xl-auto order-1 order-xl-1">
     <h1>Dashboard Overview</h1>
     <p class="fs-4 text-muted">Monitor your AI agents and track their performance</p>
@@ -10,6 +10,20 @@
       <i class="fas fa-plus"></i>
       Create Agent
     </button>
+  </div>
+</div>
+<div class="row mb-3">
+  <div class="col-12">
+    <div class="alert alert-primary-subtle d-flex align-items-start" role="alert">
+      <div class="alert-icon">
+        <i class="fas fa-fw fa-exclamation-triangle text-primary fs-1"></i>
+      </div>
+      <div class="alert-message">
+        <p class="fs-4 fw-bold text-primary mb-1">Complete your workspace setup</p>
+        <p class="text-muted" style="font-size: 0.9rem;">Configure your LLM providers and team access to get the most from your agents</p>
+      </div>
+      <a href="#" class="btn btn-success mt-3 me-3 text-nowrap">Setup Now</a>
+    </div>
   </div>
 </div>
 <div class="row">
