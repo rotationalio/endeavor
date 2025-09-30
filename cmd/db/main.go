@@ -1,18 +1,24 @@
 package main
 
 import (
+	"archive/zip"
 	"bufio"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
 	"github.com/joho/godotenv"
 	"github.com/urfave/cli/v2"
+	"go.etcd.io/bbolt"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/dsn"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/namespace"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 )
 
@@ -44,6 +50,25 @@ func main() {
 				},
 			},
 			Before: connectDB,
+		},
+		{
+			Name:   "export",
+			Usage:  "export database objects to a zip file of JSONL files",
+			Action: exportObjects,
+			Flags: []cli.Flag{
+				&cli.StringFlag{
+					Name:     "db",
+					Usage:    "the bolt DB to connect to (e.g. bolt://path/to/db.bolt)",
+					EnvVars:  []string{"ENDEAVOR_DATABASE_URL"},
+					Required: true,
+				},
+				&cli.StringFlag{
+					Name:     "file",
+					Aliases:  []string{"f"},
+					Usage:    "the path to the output zip file",
+					Required: true,
+				},
+			},
 		},
 	}
 
@@ -232,5 +257,268 @@ func importObjects(c *cli.Context) (err error) {
 		fmt.Printf("Successfully imported %d objects\n", total)
 	}
 
+	return nil
+}
+
+func addJSONL(writer *zip.Writer, objects []any, name string) (err error) {
+	var file io.Writer
+	if file, err = writer.Create(name); err != nil {
+		return fmt.Errorf("error creating file %s in zip: %v", name, err)
+	}
+
+	w := bufio.NewWriter(file)
+	for _, obj := range objects {
+		var data []byte
+		if data, err = json.Marshal(obj); err != nil {
+			return fmt.Errorf("error marshaling object to JSON: %v", err)
+		}
+
+		if _, err = w.Write(data); err != nil {
+			return fmt.Errorf("error writing object to file %s in zip: %v", name, err)
+		}
+
+		if _, err = w.Write([]byte("\n")); err != nil {
+			return fmt.Errorf("error writing newline to file %s in zip: %v", name, err)
+		}
+	}
+
+	if err = w.Flush(); err != nil {
+		return fmt.Errorf("error flushing data to file %s in zip: %v", name, err)
+	}
+
+	return nil
+}
+
+func writeLLMs(tx *bbolt.Tx, writer *zip.Writer) (err error) {
+	var objects []any
+	if err = tx.Bucket([]byte(namespace.LLMs)).ForEach(func(k, v []byte) error {
+		var model models.LLM
+		if err = json.Unmarshal(v, &model); err != nil {
+			return fmt.Errorf("error unmarshaling model %s: %v", k, err)
+		}
+		objects = append(objects, &model)
+		return nil
+	}); err != nil {
+		return fmt.Errorf("error reading models from database: %v", err)
+	}
+
+	if err = addJSONL(writer, objects, "llms.jsonl"); err != nil {
+		return fmt.Errorf("error adding models to zip: %v", err)
+	}
+	return nil
+}
+
+func writeAgents(tx *bbolt.Tx, writer *zip.Writer) (err error) {
+	var objects []any
+	if err = tx.Bucket([]byte(namespace.Agents)).ForEach(func(k, v []byte) error {
+		var agent models.Agent
+		if err = json.Unmarshal(v, &agent); err != nil {
+			return fmt.Errorf("error unmarshaling agent %s: %v", k, err)
+		}
+		objects = append(objects, &agent)
+		return nil
+	}); err != nil {
+		return fmt.Errorf("error reading agents from database: %v", err)
+	}
+
+	if err = addJSONL(writer, objects, "agents.jsonl"); err != nil {
+		return fmt.Errorf("error adding agents to zip: %v", err)
+	}
+	return nil
+}
+
+func writeTasks(tx *bbolt.Tx, writer *zip.Writer) (err error) {
+	var objects []any
+	if err = tx.Bucket([]byte(namespace.Tasks)).ForEach(func(k, v []byte) error {
+		var task models.Task
+		if err = json.Unmarshal(v, &task); err != nil {
+			return fmt.Errorf("error unmarshaling task %s: %v", k, err)
+		}
+		objects = append(objects, &task)
+		return nil
+	}); err != nil {
+		return fmt.Errorf("error reading tasks from database: %v", err)
+	}
+
+	if err = addJSONL(writer, objects, "tasks.jsonl"); err != nil {
+		return fmt.Errorf("error adding tasks to zip: %v", err)
+	}
+	return nil
+}
+
+func writeExperiments(tx *bbolt.Tx, writer *zip.Writer) (err error) {
+	var objects []any
+	if err = tx.Bucket([]byte(namespace.Experiments)).ForEach(func(k, v []byte) error {
+		var exp models.Experiment
+		if err = json.Unmarshal(v, &exp); err != nil {
+			return fmt.Errorf("error unmarshaling experiment %s: %v", k, err)
+		}
+		objects = append(objects, &exp)
+		return nil
+	}); err != nil {
+		return fmt.Errorf("error reading experiments from database: %v", err)
+	}
+
+	if err = addJSONL(writer, objects, "experiments.jsonl"); err != nil {
+		return fmt.Errorf("error adding experiments to zip: %v", err)
+	}
+	return nil
+}
+
+func writeGenerations(tx *bbolt.Tx, writer *zip.Writer) (err error) {
+	var objects []any
+	if err = tx.Bucket([]byte(namespace.Generations)).ForEach(func(k, v []byte) error {
+		var gen models.Generation
+		if err = json.Unmarshal(v, &gen); err != nil {
+			return fmt.Errorf("error unmarshaling generation %s: %v", k, err)
+		}
+		objects = append(objects, &gen)
+		return nil
+	}); err != nil {
+		return fmt.Errorf("error reading generations from database: %v", err)
+	}
+
+	if err = addJSONL(writer, objects, "generations.jsonl"); err != nil {
+		return fmt.Errorf("error adding generations to zip: %v", err)
+	}
+	return nil
+}
+
+func writeMetrics(tx *bbolt.Tx, writer *zip.Writer) (err error) {
+	var objects []any
+	if err = tx.Bucket([]byte(namespace.Metrics)).ForEach(func(k, v []byte) error {
+		var metric models.Metric
+		if err = json.Unmarshal(v, &metric); err != nil {
+			return fmt.Errorf("error unmarshaling metric %s: %v", k, err)
+		}
+		objects = append(objects, &metric)
+		return nil
+	}); err != nil {
+		return fmt.Errorf("error reading metrics from database: %v", err)
+	}
+
+	if err = addJSONL(writer, objects, "metrics.jsonl"); err != nil {
+		return fmt.Errorf("error adding metrics to zip: %v", err)
+	}
+	return nil
+}
+
+func writeTestCases(tx *bbolt.Tx, writer *zip.Writer) (err error) {
+	var objects []any
+	if err = tx.Bucket([]byte(namespace.TestCases)).ForEach(func(k, v []byte) error {
+		var tc models.TestCase
+		if err = json.Unmarshal(v, &tc); err != nil {
+			return fmt.Errorf("error unmarshaling test case %s: %v", k, err)
+		}
+		objects = append(objects, &tc)
+		return nil
+	}); err != nil {
+		return fmt.Errorf("error reading test cases from database: %v", err)
+	}
+
+	if err = addJSONL(writer, objects, "test_cases.jsonl"); err != nil {
+		return fmt.Errorf("error adding test cases to zip: %v", err)
+	}
+	return nil
+}
+
+func writeReviews(tx *bbolt.Tx, writer *zip.Writer) (err error) {
+	var objects []any
+	if err = tx.Bucket([]byte(namespace.Reviews)).ForEach(func(k, v []byte) error {
+		var review models.Review
+		if err = json.Unmarshal(v, &review); err != nil {
+			return fmt.Errorf("error unmarshaling review %s: %v", k, err)
+		}
+		objects = append(objects, &review)
+		return nil
+	}); err != nil {
+		return fmt.Errorf("error reading reviews from database: %v", err)
+	}
+
+	if err = addJSONL(writer, objects, "reviews.jsonl"); err != nil {
+		return fmt.Errorf("error adding reviews to zip: %v", err)
+	}
+	return nil
+}
+
+func writeFeedback(tx *bbolt.Tx, writer *zip.Writer) (err error) {
+	var objects []any
+	if err = tx.Bucket([]byte(namespace.Feedback)).ForEach(func(k, v []byte) error {
+		var fb models.Feedback
+		if err = json.Unmarshal(v, &fb); err != nil {
+			return fmt.Errorf("error unmarshaling feedback %s: %v", k, err)
+		}
+		objects = append(objects, &fb)
+		return nil
+	}); err != nil {
+		return fmt.Errorf("error reading feedback from database: %v", err)
+	}
+
+	if err = addJSONL(writer, objects, "feedback.jsonl"); err != nil {
+		return fmt.Errorf("error adding feedback to zip: %v", err)
+	}
+	return nil
+}
+
+func exportObjects(c *cli.Context) (err error) {
+	path := c.String("file")
+
+	// Create the zip file
+	var f *os.File
+	if f, err = os.Create(path); err != nil {
+		return fmt.Errorf("error creating file %s: %v", path, err)
+	}
+	defer f.Close()
+
+	writer := zip.NewWriter(f)
+	defer writer.Close()
+
+	// Open the bolt database directly
+	var u *dsn.DSN
+	if u, err = dsn.Parse(c.String("db")); err != nil {
+		return cli.Exit(fmt.Errorf("error parsing database DSN: %v", err), 1)
+	}
+
+	var db *bbolt.DB
+	if db, err = bbolt.Open(u.Path, 0600, nil); err != nil {
+		return cli.Exit(fmt.Errorf("error opening database: %v", err), 1)
+	}
+	defer db.Close()
+
+	if err = db.View(func(tx *bbolt.Tx) error {
+		if err = writeLLMs(tx, writer); err != nil {
+			return err
+		}
+		if err = writeAgents(tx, writer); err != nil {
+			return err
+		}
+		if err = writeTasks(tx, writer); err != nil {
+			return err
+		}
+		if err = writeExperiments(tx, writer); err != nil {
+			return err
+		}
+		if err = writeGenerations(tx, writer); err != nil {
+			return err
+		}
+		if err = writeMetrics(tx, writer); err != nil {
+			return err
+		}
+		if err = writeTestCases(tx, writer); err != nil {
+			return err
+		}
+		if err = writeReviews(tx, writer); err != nil {
+			return err
+		}
+		if err = writeFeedback(tx, writer); err != nil {
+			return err
+		}
+
+		return nil
+	}); err != nil {
+		return cli.Exit(fmt.Errorf("error exporting objects: %v", err), 1)
+	}
+
+	fmt.Printf("Successfully exported objects to %s\n", path)
 	return nil
 }
