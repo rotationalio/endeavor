@@ -95,6 +95,7 @@ func (s *Server) setupRoutes() (err error) {
 		ui.GET("/settings", s.WorkspaceSettingsPage)
 		ui.GET("/governance", s.GovernancePage)
 		ui.GET("/activity", s.ActivityPage)
+		ui.GET("/data", s.DataPage)
 
 		profile := ui.Group("/profile")
 		{
