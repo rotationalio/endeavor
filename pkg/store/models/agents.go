@@ -1,8 +1,6 @@
 package models
 
 import (
-	"database/sql"
-
 	"go.rtnl.ai/endeavor/pkg/errors"
 )
 
@@ -39,12 +37,12 @@ func (k *Agent) Scan(scanner Scanner) error {
 
 func (k *Agent) Params() []any {
 	return []any{
-		sql.Named("id", k.ID),
-		sql.Named("name", k.Name),
-		sql.Named("description", k.Description),
-		sql.Named("slug", k.Slug),
-		sql.Named("created", k.Created),
-		sql.Named("modified", k.Modified),
+		k.ID,
+		k.Name,
+		k.Description,
+		k.Slug,
+		k.Created,
+		k.Modified,
 	}
 }
 

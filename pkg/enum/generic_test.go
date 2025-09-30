@@ -31,7 +31,7 @@ type TestCase struct {
 
 type TestEnum interface {
 	fmt.Stringer
-	Value() uint8
+	Uint8() uint8
 }
 
 type Serializable interface {
@@ -82,8 +82,8 @@ func (tc *TestCase) TestParse(t *testing.T) {
 		makeTestCases := func(i int, enum TestEnum) []any {
 			tests := make([]any, 0, 8)
 			tests = append(tests, tc.Strings[i])
-			tests = append(tests, enum.Value())
-			tests = append(tests, float64(enum.Value()))
+			tests = append(tests, enum.Uint8())
+			tests = append(tests, float64(enum.Uint8()))
 			tests = append(tests, enum)
 
 			if tc.ICase {
@@ -119,7 +119,7 @@ func (tc *TestCase) TestParse(t *testing.T) {
 		for _, str := range testCases {
 			actual, err := tc.Parse(str)
 			require.Error(t, err, "expected parsing invalid %s value %q to error", tc.Name, str)
-			require.Equal(t, uint8(0), actual.Value(), "expected parsing invalid %s value %q to return zero value, got %d", tc.Name, str, actual.Value())
+			require.Equal(t, uint8(0), actual.Uint8(), "expected parsing invalid %s value %q to return zero value, got %d", tc.Name, str, actual.Uint8())
 		}
 	})
 }
@@ -127,7 +127,7 @@ func (tc *TestCase) TestParse(t *testing.T) {
 func (tc *TestCase) TestJSON(t *testing.T) {
 	t.Run("Serialization", func(t *testing.T) {
 		for _, enum := range tc.Values {
-			orig := tc.New(enum.Value())
+			orig := tc.New(enum.Uint8())
 			data, err := json.Marshal(orig)
 			require.NoError(t, err, "failed to marshal %s value %q", tc.Name, orig.String())
 
@@ -160,7 +160,7 @@ func (tc *TestCase) TestJSON(t *testing.T) {
 			cmp := tc.New(0)
 			err := json.Unmarshal(data, cmp)
 			require.Error(t, err, "expected unmarshaling invalid %s JSON value %q to error", tc.Name, string(data))
-			require.Equal(t, uint8(0), cmp.Value(), "expected unmarshaling invalid %s JSON value %q to return zero value, got %d", tc.Name, string(data), cmp.Value())
+			require.Equal(t, uint8(0), cmp.Uint8(), "expected unmarshaling invalid %s JSON value %q to return zero value, got %d", tc.Name, string(data), cmp.Uint8())
 		}
 	})
 }

@@ -3,7 +3,6 @@ package models
 import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/slug"
 	"go.rtnl.ai/ulid"
 )
 
@@ -11,25 +10,19 @@ import (
 // correspond to the well-known AI tasks such as summarization, translation, etc.
 type Task struct {
 	BaseModel
-	AgentID        ulid.ULID     `json:"agent_id"`       // The ID of the agent this task belongs to
-	Name           string        `json:"name"`           // Name of the task
-	Slug           string        `json:"slug"`           // Slug for reference in URLs
-	Description    string        `json:"description"`    // Brief description of the task
-	InputType      enum.MimeType `json:"input_type"`     // The type of input expected for the task (e.g. text/plain)
-	OutputType     enum.MimeType `json:"output_type"`    // The type of output expected from the task (e.g. text/plain)
-	ExperimentIDs  []ulid.ULID   `json:"experiment_ids"` // List of experiment IDs associated with this task
-	MetricIDs      []ulid.ULID   `json:"metric_ids"`     // List of metric IDs associated with this task
-	TestCaseIDs    []ulid.ULID   `json:"test_case_ids"`  // List of test case IDs associated with this task
+	AgentID        ulid.ULID     // The ID of the agent this task belongs to
+	Name           string        // Name of the task
+	Slug           string        // Slug for reference in URLs
+	Description    string        // Brief description of the task
+	InputType      enum.MimeType // The type of input expected for the task (e.g. text/plain)
+	OutputType     enum.MimeType // The type of output expected from the task (e.g. text/plain)
+	ExperimentIDs  []ulid.ULID   // List of experiment IDs associated with this task
+	MetricIDs      []ulid.ULID   // List of metric IDs associated with this task
+	TestCaseIDs    []ulid.ULID   // List of test case IDs associated with this task
 	experiments    []*Experiment
 	metrics        []*Metric
 	testCases      []*TestCase
 	numExperiments int // Number of experiments associated with this task
-}
-
-// Create a readable slug that includes some randomness from the ID to reduce the
-// probability of collisions.
-func (t *Task) MakeSlug() {
-	t.Slug = slug.Make(t.Name + "-" + t.ID.String()[22:26])
 }
 
 func (t *Task) SetExperiments(exps []*Experiment) {

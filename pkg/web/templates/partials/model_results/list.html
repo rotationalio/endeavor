@@ -6,7 +6,7 @@
       <div class="d-flex justify-content-between align-items-center">
         <div class="d-flex align-items-center gap-2">
           <h2 class="card-title fs-4 mb-0" style="font-family:'Roboto Mono', 'SF Mono', Monaco, 'Cascadia Code', Consolas, 'Courier New', monospace">{{ .ID }}</h2>
-          <span class="align-middle badge badge-subtle-{{ taskstatus .Status }}" data-bs-toggle="tooltip" data-bs-placement="top"
+          <span class="align-middle badge badge-subtle-{{ .Status.BadgeColor }}" data-bs-toggle="tooltip" data-bs-placement="top"
           title="Status">{{ uppercase .Status }}</span>
         </div>
         <a data-bs-toggle="collapse" data-bs-target="#model-details-{{ .ID }}">

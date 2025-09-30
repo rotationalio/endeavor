@@ -10,8 +10,8 @@ import "go.rtnl.ai/ulid"
 // before we can implement it properly.
 type Comment struct {
 	BaseModel
-	Content string    `json:"content"` // The content of the comment (usually in Markdown)
-	UserID  ulid.ULID `json:"user_id"` // The ID of the user who made the comment
-	Author  string    `json:"author"`  // The name of the user who made the comment
-	Avatar  string    `json:"avatar"`  // The avatar URL of the user who made the comment
+	Content string    // The content of the comment (usually in Markdown)
+	UserID  ulid.ULID // The ID of the user who made the comment
+	Author  string    // The name of the user who made the comment
+	Avatar  string    // The avatar URL of the user who made the comment
 }
