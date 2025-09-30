@@ -97,6 +97,13 @@ func (s *Server) ActivityPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/activity/index.html", scene.New(c).ForPage("activity"))
 }
 
+func (s *Server) DataPage(c *gin.Context) {
+	// Clear the agent session
+	scene.ClearSession(c)
+
+	c.HTML(http.StatusOK, "workspace/data/index.html", scene.New(c).ForPage("data"))
+}
+
 //===========================================================================
 // Studio Pages
 //===========================================================================
