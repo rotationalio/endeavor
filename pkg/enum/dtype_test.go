@@ -36,4 +36,5 @@ func TestDataType(t *testing.T) {
 	t.Run("StringBounds", testCase.TestStringBounds)
 	t.Run("Parse", testCase.TestParse)
 	t.Run("JSON", testCase.TestJSON)
+	t.Run("Database", testCase.TestDatabase)
 }

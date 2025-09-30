@@ -15,6 +15,10 @@ var (
 	defaultInvalid = []any{"foo", "123", "INVALID", 257, -1, 3.14, struct{}{}, true, false}
 )
 
+const (
+	dbVarcharLimit = 16
+)
+
 type TestCase struct {
 	Name     string     // name of the enum
 	Values   []TestEnum // the ordered enum values
@@ -161,6 +165,16 @@ func (tc *TestCase) TestJSON(t *testing.T) {
 			err := json.Unmarshal(data, cmp)
 			require.Error(t, err, "expected unmarshaling invalid %s JSON value %q to error", tc.Name, string(data))
 			require.Equal(t, uint8(0), cmp.Uint8(), "expected unmarshaling invalid %s JSON value %q to return zero value, got %d", tc.Name, string(data), cmp.Uint8())
+		}
+	})
+}
+
+func (tc *TestCase) TestDatabase(t *testing.T) {
+	// TODO: implement scan and value tests
+	t.Run("VARCHAR", func(t *testing.T) {
+		// Ensure that all string representations are less than or equal to the db VARCHAR limit
+		for _, enum := range tc.Values {
+			require.LessOrEqual(t, len(enum.String()), dbVarcharLimit, "expected %s value %q to be less than or equal to %d characters", tc.Name, enum.String(), dbVarcharLimit)
 		}
 	})
 }
