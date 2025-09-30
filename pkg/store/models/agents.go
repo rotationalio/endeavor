@@ -2,6 +2,7 @@ package models
 
 import (
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/x/slugify"
 )
 
 // Agents manage tasks directly and are the output of Endeavor. Agents are
@@ -19,6 +20,8 @@ type AgentPage struct {
 	Page
 	Agents []*Agent
 }
+
+var _ Model = (*Agent)(nil)
 
 //===========================================================================
 // Scanning and Params
@@ -44,6 +47,14 @@ func (k *Agent) Params() []any {
 		k.Created,
 		k.Modified,
 	}
+}
+
+// Prepare updates the ID and timestamps of the base model and also updates the slug.
+func (k *Agent) Prepare() (created bool, err error) {
+	if k.Slug == "" && k.Name != "" {
+		k.Slug = slugify.Slugify(k.Name)
+	}
+	return k.BaseModel.Prepare()
 }
 
 //===========================================================================

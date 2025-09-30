@@ -29,6 +29,73 @@ type Run struct {
 	generationsCount *int64
 }
 
+type RunPage struct {
+	Page
+	Runs []*Run
+}
+
+var _ Model = (*Run)(nil)
+
+//===========================================================================
+// Scanning and Params
+//===========================================================================
+
+func (r *Run) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&r.ID,
+		&r.ExperimentID,
+		&r.Status,
+		&r.InputTokens,
+		&r.OutputTokens,
+		&r.TotalCost,
+		&r.EnergyCost,
+		&r.InferenceLatency,
+		&r.Completed,
+		&r.Failed,
+		&r.Canceled,
+		&r.Scores,
+		&r.Created,
+		&r.Modified,
+	)
+}
+
+func (r *Run) Params() []any {
+	return []any{
+		r.ID,
+		r.ExperimentID,
+		r.Status,
+		r.InputTokens,
+		r.OutputTokens,
+		r.TotalCost,
+		r.EnergyCost,
+		r.InferenceLatency,
+		r.Completed,
+		r.Failed,
+		r.Canceled,
+		r.Scores,
+		r.Created,
+		r.Modified,
+	}
+}
+
+//===========================================================================
+// Helper Methods
+//===========================================================================
+
+func (r *Run) CountGenerations() int64 {
+	// TODO: execute this from the database
+	if r.generationsCount != nil {
+		return *r.generationsCount
+	}
+	count := int64(len(r.GenerationIDs))
+	r.generationsCount = &count
+	return count
+}
+
+//===========================================================================
+// Associations
+//===========================================================================
+
 func (r *Run) SetExperiment(exp *Experiment) {
 	r.experiment = exp
 	if exp != nil {
@@ -58,14 +125,4 @@ func (r *Run) GetTestCases() ([]*TestCase, error) {
 		return nil, errors.ErrMissingAssociation
 	}
 	return r.testCases, nil
-}
-
-func (r *Run) CountGenerations() int64 {
-	// TODO: execute this from the database
-	if r.generationsCount != nil {
-		return *r.generationsCount
-	}
-	count := int64(len(r.GenerationIDs))
-	r.generationsCount = &count
-	return count
 }

@@ -20,6 +20,49 @@ type TestCase struct {
 	task         *Task           // The task this test case belongs to
 }
 
+type TestCasePage struct {
+	Page
+	TestCases []*TestCase
+}
+
+var _ Model = (*TestCase)(nil)
+
+//===========================================================================
+// Scanning and Params
+//===========================================================================
+
+func (t *TestCase) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&t.ID,
+		&t.TaskID,
+		&t.Name,
+		&t.InputContext,
+		&t.InputType,
+		&t.Expected,
+		&t.OutputType,
+		&t.Created,
+		&t.Modified,
+	)
+}
+
+func (t *TestCase) Params() []any {
+	return []any{
+		t.ID,
+		t.TaskID,
+		t.Name,
+		t.InputContext,
+		t.InputType,
+		t.Expected,
+		t.OutputType,
+		t.Created,
+		t.Modified,
+	}
+}
+
+//===========================================================================
+// Associations
+//===========================================================================
+
 func (t *TestCase) SetTask(task *Task) {
 	t.TaskID = task.ID
 }

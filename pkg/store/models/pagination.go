@@ -35,56 +35,6 @@ func NewPage(page *ULIDCursor, start, end ulid.ULID, numResults uint32) (p Page)
 	return p
 }
 
-type TaskPage struct {
-	Page
-	Tasks []*Task
-}
-
-type ExperimentPage struct {
-	Page
-	Experiments []*Experiment
-}
-
-type TestCasePage struct {
-	Page
-	TestCases []*TestCase
-}
-
-type RunPage struct {
-	Page
-	Runs []*Run
-}
-
-type MetricPage struct {
-	Page
-	Metrics []*Metric
-}
-
-type LLMPage struct {
-	Page
-	LLMs []*LLM
-}
-
-type GenerationPage struct {
-	Page
-	Generations []*Generation
-}
-
-type CommentPage struct {
-	Page
-	Comments []*Comment
-}
-
-type ReviewPage struct {
-	Page
-	Reviews []*Review
-}
-
-type FeedbackPage struct {
-	Page
-	Feedback []*Feedback
-}
-
 // ULIDCursor embeds a pagination cursor in order to access ULIDs instead of strings
 // for pagination.
 // TODO: Create a cursor interface to avoid duplicating the indices.

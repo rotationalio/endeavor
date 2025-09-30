@@ -6,6 +6,9 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+// Scores is a mapping of metric ID to the score value provided by the user.
+type Scores map[ulid.ULID]float64
+
 // A single evaluation criterion to assess the output of a task.
 type Criterion struct {
 	Name        string          // Name of the evaluation criterion provided by the user
@@ -33,6 +36,55 @@ type Metric struct {
 	TaskID ulid.ULID // The ID of the task this metric belongs to
 	task   *Task     // The task this metric belongs to
 }
+
+type MetricPage struct {
+	Page
+	Metrics []*Metric
+}
+
+var _ Model = (*Metric)(nil)
+
+//===========================================================================
+// Scanning and Params
+//===========================================================================
+
+func (m *Metric) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&m.ID,
+		&m.Name,
+		&m.Description,
+		&m.Type,
+		&m.Widget,
+		&m.Options,
+		&m.MaxScore,
+		&m.MinScore,
+		&m.Step,
+		&m.TaskID,
+		&m.Created,
+		&m.Modified,
+	)
+}
+
+func (m *Metric) Params() []any {
+	return []any{
+		m.ID,
+		m.Name,
+		m.Description,
+		m.Type,
+		m.Widget,
+		m.Options,
+		m.MaxScore,
+		m.MinScore,
+		m.Step,
+		m.TaskID,
+		m.Created,
+		m.Modified,
+	}
+}
+
+//===========================================================================
+// Associations
+//===========================================================================
 
 func (m *Metric) SetTask(task *Task) {
 	m.task = task

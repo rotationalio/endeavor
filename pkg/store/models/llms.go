@@ -31,6 +31,69 @@ type LLM struct {
 	apiKey            *string         // Cached API key for accessing the model
 }
 
+type LLMPage struct {
+	Page
+	LLMs []*LLM
+}
+
+var _ Model = (*LLM)(nil)
+
+//===========================================================================
+// Scanning and Params
+//===========================================================================
+
+func (m *LLM) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&m.ID,
+		&m.Name,
+		&m.Slug,
+		&m.Description,
+		&m.Provider,
+		&m.Author,
+		&m.DatePublished,
+		&m.License,
+		&m.Endpoint,
+		&m.APIKeyRef,
+		&m.Size,
+		&m.VocabSize,
+		&m.ContextSize,
+		&m.InputCost,
+		&m.OutputCost,
+		&m.TokensPerMinute,
+		&m.RequestsPerMinute,
+		&m.Created,
+		&m.Modified,
+	)
+}
+
+func (m *LLM) Params() []any {
+	return []any{
+		m.ID,
+		m.Name,
+		m.Slug,
+		m.Description,
+		m.Provider,
+		m.Author,
+		m.DatePublished,
+		m.License,
+		m.Endpoint,
+		m.APIKeyRef,
+		m.Size,
+		m.VocabSize,
+		m.ContextSize,
+		m.InputCost,
+		m.OutputCost,
+		m.TokensPerMinute,
+		m.RequestsPerMinute,
+		m.Created,
+		m.Modified,
+	}
+}
+
+//===========================================================================
+// Associations
+//===========================================================================
+
 func (m *LLM) SetParameters(params ModelParameters) {
 	m.parameters = params
 }

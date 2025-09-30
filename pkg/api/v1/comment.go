@@ -22,8 +22,6 @@ func NewComment(c *models.Comment) Comment {
 		ID:       c.ID,
 		Content:  c.Content,
 		UserID:   c.UserID,
-		Author:   c.Author,
-		Avatar:   c.Avatar,
 		Created:  c.Created,
 		Modified: c.Modified,
 	}
@@ -34,8 +32,6 @@ func (c *Comment) Model() *models.Comment {
 		BaseModel: models.BaseModel{ID: c.ID},
 		Content:   c.Content,
 		UserID:    c.UserID,
-		Author:    c.Author,
-		Avatar:    c.Avatar,
 	}
 }
 

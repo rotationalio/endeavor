@@ -37,6 +37,75 @@ type Generation struct {
 	feedback []*Feedback // Feedback associated with this generation
 }
 
+type GenerationPage struct {
+	Page
+	Generations []*Generation
+}
+
+var _ Model = (*Generation)(nil)
+
+//===========================================================================
+// Scanning and Params
+//===========================================================================
+
+func (g *Generation) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&g.ID,
+		&g.LLMID,
+		&g.ExperimentID,
+		&g.RunID,
+		&g.TestCaseID,
+		&g.Name,
+		&g.Status,
+		&g.ModelParams,
+		&g.RenderedPrompt,
+		&g.Output,
+		&g.OutputType,
+		&g.Error,
+		&g.InputTokens,
+		&g.OutputTokens,
+		&g.TotalTokens,
+		&g.InferenceStart,
+		&g.Latency,
+		&g.APICost,
+		&g.EnergyCost,
+		&g.Scores,
+		&g.Created,
+		&g.Modified,
+	)
+}
+
+func (g *Generation) Params() []any {
+	return []any{
+		g.ID,
+		g.LLMID,
+		g.ExperimentID,
+		g.RunID,
+		g.TestCaseID,
+		g.Name,
+		g.Status,
+		g.ModelParams,
+		g.RenderedPrompt,
+		g.Output,
+		g.OutputType,
+		g.Error,
+		g.InputTokens,
+		g.OutputTokens,
+		g.TotalTokens,
+		g.InferenceStart,
+		g.Latency,
+		g.APICost,
+		g.EnergyCost,
+		g.Scores,
+		g.Created,
+		g.Modified,
+	}
+}
+
+//===========================================================================
+// Associations
+//===========================================================================
+
 func (g *Generation) SetLLM(llm *LLM) {
 	g.llm = llm
 	if llm != nil {

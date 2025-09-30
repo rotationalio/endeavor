@@ -3,8 +3,8 @@ package models
 import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/slug"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/slugify"
 )
 
 // An Experiment is a fixed configuration of prompt templates, model, and parameters
@@ -34,11 +34,58 @@ type Experiment struct {
 	feedback    []*Feedback   // List of feedback associated with this experiment
 }
 
-// Create a readable slug that includes some randomness from the ID to reduce the
-// probability of collisions.
-func (e *Experiment) MakeSlug() {
-	e.Slug = slug.Make(e.Name + "-" + e.ID.String()[22:26])
+type ExperimentPage struct {
+	Page
+	Experiments []*Experiment
 }
+
+var _ Model = (*Experiment)(nil)
+
+//===========================================================================
+// Scanning and Params
+//===========================================================================
+
+func (e *Experiment) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&e.ID,
+		&e.Name,
+		&e.Slug,
+		&e.Status,
+		&e.TaskID,
+		&e.LLMID,
+		&e.Prompts,
+		&e.ModelParams,
+		&e.Created,
+		&e.Modified,
+	)
+}
+
+func (e *Experiment) Params() []any {
+	return []any{
+		e.ID,
+		e.Name,
+		e.Slug,
+		e.Status,
+		e.TaskID,
+		e.LLMID,
+		e.Prompts,
+		e.ModelParams,
+		e.Created,
+		e.Modified,
+	}
+}
+
+// Prepare updates the ID and timestamps of the base model and also updates the slug.
+func (e *Experiment) Prepare() (created bool, err error) {
+	if e.Slug == "" && e.Name != "" {
+		e.Slug = slugify.Slugify(e.Name)
+	}
+	return e.BaseModel.Prepare()
+}
+
+//===========================================================================
+// Helper Methods
+//===========================================================================
 
 // IsRunnable returns true if the experiment is in a state that allows it to be run and
 // if it has the required properties set to execute a run. If an experiment is not runnable,
@@ -63,6 +110,10 @@ func (e *Experiment) IsRunnable() (bool, error) {
 
 	return true, nil
 }
+
+//===========================================================================
+// Associations
+//===========================================================================
 
 func (e *Experiment) SetTask(task *Task) {
 	e.task = task

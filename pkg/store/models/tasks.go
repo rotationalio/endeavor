@@ -4,6 +4,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/slugify"
 )
 
 // A Task is a granular unit of work that can be performed by an LLM. These directly
@@ -24,6 +25,68 @@ type Task struct {
 	testCases      []*TestCase
 	numExperiments int // Number of experiments associated with this task
 }
+
+type TaskPage struct {
+	Page
+	Tasks []*Task
+}
+
+var _ Model = (*Task)(nil)
+
+//===========================================================================
+// Scanning and Params
+//===========================================================================
+
+func (e *Task) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&e.ID,
+		&e.AgentID,
+		&e.Name,
+		&e.Slug,
+		&e.Description,
+		&e.InputType,
+		&e.OutputType,
+		&e.Created,
+		&e.Modified,
+	)
+}
+
+func (e *Task) Params() []any {
+	return []any{
+		e.ID,
+		e.AgentID,
+		e.Name,
+		e.Slug,
+		e.Description,
+		e.InputType,
+		e.OutputType,
+		e.Created,
+		e.Modified,
+	}
+}
+
+// Prepare updates the ID and timestamps of the base model and also updates the slug.
+func (e *Task) Prepare() (created bool, err error) {
+	if e.Slug == "" && e.Name != "" {
+		e.Slug = slugify.Slugify(e.Name)
+	}
+	return e.BaseModel.Prepare()
+}
+
+//===========================================================================
+// Helper Methods
+//===========================================================================
+
+func (e *Task) NumExperiments() int {
+	if len(e.experiments) > 0 {
+		return len(e.experiments)
+	}
+	return e.numExperiments
+}
+
+//===========================================================================
+// Associations
+//===========================================================================
 
 func (t *Task) SetExperiments(exps []*Experiment) {
 	t.experiments = exps
@@ -65,11 +128,4 @@ func (t *Task) TestCases() ([]*TestCase, error) {
 		return nil, errors.ErrMissingAssociation
 	}
 	return t.testCases, nil
-}
-
-func (e *Task) NumExperiments() int {
-	if len(e.experiments) > 0 {
-		return len(e.experiments)
-	}
-	return e.numExperiments
 }

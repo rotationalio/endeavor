@@ -26,6 +26,9 @@ var (
 	ErrConstraint         = errors.New("a database constraint was violated")
 	ErrDeleteRestricted   = errors.New("cannot delete record because other records depend on it")
 
+	// Model errors
+	ErrInvalidBaseModel = errors.New("base model should either have an ID and created timestamp, or neither")
+
 	// Session errors
 	ErrSessionNotFound  = errors.New("session not found")
 	ErrWrongSubjectType = errors.New("wrong claims subject type for this operation")
