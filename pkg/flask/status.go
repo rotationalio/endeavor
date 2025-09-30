@@ -126,8 +126,8 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 	// If the run is still not complete and we've reached max processing time,
 	// mark the run as canceled including all generations that are not completed.
 	if time.Now().After(t.run.Created.Add(MaxRunProcessingTime)) && t.run.Status < enum.TaskStatusCompleted {
-		log.Warn().Str("run_id", t.run.ID.String()).Msg("run has exceeded maximum processing time, marking as cancelled")
-		t.run.Status = enum.TaskStatusCancelled
+		log.Warn().Str("run_id", t.run.ID.String()).Msg("run has exceeded maximum processing time, marking as canceled")
+		t.run.Status = enum.TaskStatusCanceled
 
 		// Mark all incomplete generations as canceled.
 		for _, generationID := range t.run.GenerationIDs {
@@ -143,7 +143,7 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 
 			// If the generation is not yet completed, mark it as canceled.
 			if generation.Status < enum.TaskStatusCompleted {
-				generation.Status = enum.TaskStatusCancelled
+				generation.Status = enum.TaskStatusCanceled
 				if err = t.tx.UpdateGeneration(generation); err != nil {
 					return errors.Fmt("could not update generation %s: %w", generation.ID, err)
 				}
@@ -159,7 +159,7 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 	switch t.run.Status {
 	case enum.TaskStatusCompleted:
 		t.experiment.Status = enum.ExperimentStatusReview
-	case enum.TaskStatusFailed, enum.TaskStatusCancelled:
+	case enum.TaskStatusFailed, enum.TaskStatusCanceled:
 		t.experiment.Status = enum.ExperimentStatusError
 	default:
 		t.experiment.Status = enum.ExperimentStatusActive

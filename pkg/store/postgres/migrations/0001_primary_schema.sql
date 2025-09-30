@@ -5,6 +5,19 @@ BEGIN;
  * Entities and Relationships
  */
 
+ -- Users are an Endeavor-specific profile table that is used to store user-specific
+ -- settings and reviewer information. Users are not used for authentication, but are
+ -- cached and updated with authentication information from Quarterdeck, particularly
+ -- with the user's ID, name, and email address.
+CREATE TABLE IF NOT EXISTS users (
+    id              BYTEA PRIMARY KEY,
+    name            VARCHAR(255) NOT NULL,
+    email           VARCHAR(255) UNIQUE NOT NULL,
+    cached          TIMESTAMPTZ DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- LLMs are high-level API configurations that can be used by the inference system to
 -- execute AI generations and requests. LLMs do not contain prompts or parameter
 -- information, just the configuration for accessing the model.
@@ -20,9 +33,10 @@ CREATE TABLE IF NOT EXISTS llms (
     endpoint        VARCHAR(2000) NOT NULL,
     apikey_ref      VARCHAR(255) DEFAULT NULL,
     size            VARCHAR(255) DEFAULT NULL,
-    vocab           VARCHAR(255) DEFAULT NULL,
-    input_cost      NUMERIC(20,10) DEFAULT NULL,
-    output_cost     NUMERIC(20,10) DEFAULT NULL,
+    vocab_size      VARCHAR(255) DEFAULT NULL,
+    context_size    VARCHAR(255) DEFAULT NULL,
+    input_cost      NUMERIC(15,4) DEFAULT NULL,
+    output_cost     NUMERIC(15,4) DEFAULT NULL,
     tokens_rate     INTEGER DEFAULT NULL,
     requests_rate   INTEGER DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -45,6 +59,12 @@ CREATE TABLE IF NOT EXISTS agents (
 -- evaluate different approaches or configurations.
 CREATE TABLE IF NOT EXISTS tasks (
     id              BYTEA PRIMARY KEY,
+    agent_id        BYTEA NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+    name            VARCHAR(255) NOT NULL,
+    slug            VARCHAR(255) UNIQUE NOT NULL,
+    description     TEXT DEFAULT '',
+    input_type      VARCHAR(16) NOT NULL,
+    output_type     VARCHAR(16) NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -53,6 +73,15 @@ CREATE TABLE IF NOT EXISTS tasks (
 -- metrics to define how to score and evaluate results.
 CREATE TABLE IF NOT EXISTS metrics (
     id              BYTEA PRIMARY KEY,
+    task_id         BYTEA NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    name            VARCHAR(255) NOT NULL,
+    description     TEXT DEFAULT '',
+    type            VARCHAR(16) NOT NULL,
+    widget          VARCHAR(16) NOT NULL,
+    options         JSONB DEFAULT NULL,
+    max_score       NUMERIC(20,10) DEFAULT NULL,
+    min_score       NUMERIC(20,10) DEFAULT NULL,
+    step            NUMERIC(20,10) DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -61,6 +90,12 @@ CREATE TABLE IF NOT EXISTS metrics (
 -- consistent evaluation and comparison of different experiments and configurations.
 CREATE TABLE IF NOT EXISTS testcases (
     id              BYTEA PRIMARY KEY,
+    task_id         BYTEA NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    name            VARCHAR(255) NOT NULL,
+    input_context   JSONB DEFAULT NULL,
+    input_type      VARCHAR(16) NOT NULL,
+    output_type     VARCHAR(16) NOT NULL,
+    expected        TEXT DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -73,6 +108,7 @@ CREATE TABLE IF NOT EXISTS experiments (
     slug            VARCHAR(255) NOT NULL,
     status          VARCHAR(16)  NOT NULL,
     task_id         BYTEA NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    llm_id          BYTEA NOT NULL REFERENCES llms(id) ON DELETE CASCADE,
     prompts         JSONB DEFAULT '[]'::JSONB,
     model_params    JSONB DEFAULT '{}'::JSONB,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -83,10 +119,30 @@ CREATE TABLE IF NOT EXISTS experiments (
 -- test cases and their versions. Runs belong to experiments and although an experiment
 -- can have multiple runs, generally only the last run is used by the experiment.
 CREATE TABLE IF NOT EXISTS experiment_runs (
-    id              BYTEA PRIMARY KEY,
-    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
-)
+    id                  BYTEA PRIMARY KEY,
+    experiment_id       BYTEA NOT NULL REFERENCES experiments(id) ON DELETE CASCADE,
+    status              VARCHAR(16) NOT NULL,
+    input_tokens        BIGINT DEFAULT NULL,
+    output_tokens       BIGINT DEFAULT NULL,
+    total_cost          NUMERIC(15,4) DEFAULT NULL,
+    energy_cost         NUMERIC(15,4) DEFAULT NULL,
+    inference_latency   BIGINT DEFAULT NULL,
+    completed           INTEGER DEFAULT NULL,
+    failed              INTEGER DEFAULT NULL,
+    canceled            INTEGER DEFAULT NULL,
+    scores              JSONB DEFAULT '{}'::JSONB,
+    created             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified            TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- TestCases can be associated with multiple runs and runs can have multiple
+-- test cases. This table captures that many-to-many relationship.
+CREATE TABLE IF NOT EXISTS experiment_run_testcases (
+    run_id          BYTEA NOT NULL REFERENCES experiment_runs(id) ON DELETE CASCADE,
+    testcase_id     BYTEA NOT NULL REFERENCES testcases(id) ON DELETE CASCADE,
+    generation_id   BYTEA DEFAULT NULL REFERENCES generations(id) ON DELETE SET NULL,
+    PRIMARY KEY (run_id, testcase_id)
+);
 
 -- A generation is the output produced by an LLM. It can be text or an image, or
 -- any other type of content that an LLM can generate. Generations are created from
@@ -94,6 +150,33 @@ CREATE TABLE IF NOT EXISTS experiment_runs (
 -- tasks are promoted to production.
 CREATE TABLE IF NOT EXISTS generations (
     id              BYTEA PRIMARY KEY,
+    task_id         BYTEA NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    experiment_id   BYTEA DEFAULT NULL REFERENCES experiments(id) ON DELETE CASCADE,
+    name            VARCHAR(255) NOT NULL,
+    status          VARCHAR(16) NOT NULL,
+    model_params    JSONB DEFAULT '{}'::JSONB,
+    rendered_prompt JSONB DEFAULT '[]'::JSONB,
+    output          TEXT DEFAULT NULL,
+    output_type     VARCHAR(16) NOT NULL,
+    error           VARCHAR(255) DEFAULT NULL,
+    input_tokens    BIGINT DEFAULT NULL,
+    output_tokens   BIGINT DEFAULT NULL,
+    total_tokens    BIGINT DEFAULT NULL,
+    inference_start TIMESTAMPTZ DEFAULT NULL,
+    latency         BIGINT DEFAULT NULL,
+    api_cost        NUMERIC(15,4) DEFAULT NULL,
+    energy_cost     NUMERIC(15,4) DEFAULT NULL,
+    scores          JSONB DEFAULT '{}'::JSONB,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Generation comments are user provided notes and feedback on a specific generation.
+CREATE TABLE IF NOT EXISTS generation_comments (
+    id              BYTEA PRIMARY KEY,
+    generation_id   BYTEA NOT NULL REFERENCES generations(id) ON DELETE CASCADE,
+    user_id         BYTEA NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    content         TEXT NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -103,7 +186,7 @@ CREATE TABLE IF NOT EXISTS generations (
 CREATE TABLE IF NOT EXISTS reviews (
     id              BYTEA PRIMARY KEY,
     experiment_id   BYTEA NOT NULL REFERENCES experiments(id) ON DELETE CASCADE,
-    user_id         BYTEA NOT NULL,
+    user_id         BYTEA NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     status          VARCHAR(16) NOT NULL,
     next_case       BYTEA DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -115,12 +198,12 @@ CREATE TABLE IF NOT EXISTS reviews (
 -- generation in a stand alone fashion, or can be part of a review, experiment, or run.
 CREATE TABLE IF NOT EXISTS feedback (
     id              BYTEA PRIMARY KEY,
-    generation_id   BYTEA NOT NULL,
-    user_id         BYTEA NOT NULL,
-    experiment_id   BYTEA DEFAULT NULL REFERENCES experiments(id) ON DELETE CASCADE,
+    generation_id   BYTEA NOT NULL REFERENCES generations(id) ON DELETE CASCADE,
+    user_id         BYTEA NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    experiment_id   BYTEA DEFAULT NULL REFERENCES experiments(id) ON DELETE SET NULL,
     testcase_id     BYTEA DEFAULT NULL,
-    review_id       BYTEA DEFAULT NULL REFERENCES reviews(id) ON DELETE CASCADE,
-    run_id          BYTEA DEFAULT NULL REFERENCES experiment_runs(id) ON DELETE CASCADE,
+    review_id       BYTEA DEFAULT NULL REFERENCES reviews(id) ON DELETE SET NULL,
+    run_id          BYTEA DEFAULT NULL REFERENCES experiment_runs(id) ON DELETE SET NULL,
     scores          JSONB DEFAULT '{}'::JSONB,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()

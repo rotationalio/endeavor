@@ -125,7 +125,7 @@ func TestBadgeColor(t *testing.T) {
 			expected: "danger",
 		},
 		{
-			status:   enum.TaskStatusCancelled,
+			status:   enum.TaskStatusCanceled,
 			expected: "secondary",
 		},
 	}

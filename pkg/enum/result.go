@@ -12,7 +12,7 @@ type ResultType uint8
 const (
 	ResultUnknown ResultType = iota
 	ResultUnexecuted
-	ResultCancelled
+	ResultCanceled
 	ResultFailure
 	ResultSuccess
 
@@ -25,7 +25,7 @@ const (
 )
 
 var resultTypeNames = [5]string{
-	"unknown", "unexecuted", "cancelled", "failure", "success",
+	"unknown", "unexecuted", "canceled", "failure", "success",
 }
 
 func ParseResultType(s any) (ResultType, error) {

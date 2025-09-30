@@ -50,9 +50,9 @@ func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 	t.run.TotalCost = 0.0
 	t.run.EnergyCost = 0.0
 	t.run.InferenceLatency = 0
-	t.run.TotalGenerations = 0
-	t.run.FailedGenerations = 0
-	t.run.CanceledGenerations = 0
+	t.run.Completed = 0
+	t.run.Failed = 0
+	t.run.Canceled = 0
 
 	// Fetch all generations for the run and aggregate their statistics
 	for _, generationID := range t.run.GenerationIDs {
@@ -68,13 +68,13 @@ func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 			return ErrRetryCheckAggregateGenerations
 		}
 
-		t.run.TotalGenerations++
-
 		switch generation.Status {
+		case enum.TaskStatusCompleted:
+			t.run.Completed++
 		case enum.TaskStatusFailed:
-			t.run.FailedGenerations++
-		case enum.TaskStatusCancelled:
-			t.run.CanceledGenerations++
+			t.run.Failed++
+		case enum.TaskStatusCanceled:
+			t.run.Canceled++
 		}
 
 		t.run.InputTokens += generation.InputTokens

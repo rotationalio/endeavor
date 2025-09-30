@@ -1,6 +1,7 @@
 package api
 
 import (
+	"database/sql"
 	"net/url"
 	"strings"
 	"time"
@@ -11,25 +12,25 @@ import (
 )
 
 type LLM struct {
-	ID                ulid.ULID `json:"id,omitempty"`
-	Name              string    `json:"name,omitempty"`
-	Description       string    `json:"description,omitempty"`
-	Provider          string    `json:"provider,omitempty"`
-	Author            string    `json:"author,omitempty"`
-	DatePublished     time.Time `json:"date_published"`
-	LicenseTerms      string    `json:"license_terms,omitempty"`
-	Slug              string    `json:"slug"`
-	Endpoint          string    `json:"endpoint,omitempty"`
-	APIKeyRef         string    `json:"api_key_ref,omitempty"`
-	NumParameters     string    `json:"num_parameters,omitempty"`
-	VocabSize         string    `json:"vocab_size,omitempty"`
-	ContextSize       string    `json:"context_size,omitempty"`
-	InputCost         float64   `json:"input_cost,omitempty"`
-	OutputCost        float64   `json:"output_cost,omitempty"`
-	TokensPerMinute   int64     `json:"tokens_per_minute,omitempty"`
-	RequestsPerMinute int64     `json:"requests_per_minute,omitempty"`
-	Created           time.Time `json:"created"`
-	Modified          time.Time `json:"modified"`
+	ID                ulid.ULID  `json:"id,omitempty"`
+	Name              string     `json:"name"`
+	Slug              string     `json:"slug"`
+	Description       string     `json:"description,omitempty"`
+	Provider          string     `json:"provider,omitempty"`
+	Author            string     `json:"author,omitempty"`
+	DatePublished     *time.Time `json:"published,omitempty"`
+	License           string     `json:"license,omitempty"`
+	Endpoint          string     `json:"endpoint,omitempty"`
+	APIKeyRef         string     `json:"apikey_ref,omitempty"`
+	Size              string     `json:"size,omitempty"`
+	VocabSize         string     `json:"vocab_size,omitempty"`
+	ContextSize       string     `json:"context_size,omitempty"`
+	InputCost         float64    `json:"input_cost,omitempty"`
+	OutputCost        float64    `json:"output_cost,omitempty"`
+	TokensPerMinute   int64      `json:"tokens_per_minute,omitempty"`
+	RequestsPerMinute int64      `json:"requests_per_minute,omitempty"`
+	Created           time.Time  `json:"created"`
+	Modified          time.Time  `json:"modified"`
 }
 
 type LLMList struct {
@@ -46,22 +47,25 @@ func NewLLM(m *models.LLM) (llm *LLM, err error) {
 		ID:                m.ID,
 		Name:              m.Name,
 		Description:       m.Description,
-		Provider:          m.Provider,
-		Author:            m.Author,
-		DatePublished:     m.DatePublished,
-		LicenseTerms:      m.LicenseTerms,
+		Provider:          m.Provider.String,
+		Author:            m.Author.String,
+		License:           m.License.String,
 		Slug:              m.Slug,
 		Endpoint:          m.Endpoint,
-		APIKeyRef:         m.APIKeyRef,
-		NumParameters:     m.NumParameters,
-		VocabSize:         m.VocabSize,
-		ContextSize:       m.ContextSize,
-		InputCost:         m.InputCost,
-		OutputCost:        m.OutputCost,
-		TokensPerMinute:   m.TokensPerMinute,
-		RequestsPerMinute: m.RequestsPerMinute,
+		APIKeyRef:         m.APIKeyRef.String,
+		Size:              m.Size.String,
+		VocabSize:         m.VocabSize.String,
+		ContextSize:       m.ContextSize.String,
+		InputCost:         m.InputCost.Float64,
+		OutputCost:        m.OutputCost.Float64,
+		TokensPerMinute:   m.TokensPerMinute.Int64,
+		RequestsPerMinute: m.RequestsPerMinute.Int64,
 		Created:           m.Created,
 		Modified:          m.Modified,
+	}
+
+	if m.DatePublished.Valid {
+		llm.DatePublished = &m.DatePublished.Time
 	}
 
 	return llm, nil
@@ -96,21 +100,21 @@ func (m *LLM) Model() *models.LLM {
 			Modified: m.Modified,
 		},
 		Name:              m.Name,
-		Description:       m.Description,
-		Provider:          m.Provider,
-		Author:            m.Author,
-		DatePublished:     m.DatePublished,
-		LicenseTerms:      m.LicenseTerms,
 		Slug:              m.Slug,
+		Description:       m.Description,
+		Provider:          sql.NullString{String: m.Provider, Valid: m.Provider != ""},
+		Author:            sql.NullString{String: m.Author, Valid: m.Author != ""},
+		DatePublished:     sql.NullTime{Time: *m.DatePublished, Valid: m.DatePublished != nil},
+		License:           sql.NullString{String: m.License, Valid: m.License != ""},
 		Endpoint:          m.Endpoint,
-		APIKeyRef:         m.APIKeyRef,
-		NumParameters:     m.NumParameters,
-		VocabSize:         m.VocabSize,
-		ContextSize:       m.ContextSize,
-		InputCost:         m.InputCost,
-		OutputCost:        m.OutputCost,
-		TokensPerMinute:   m.TokensPerMinute,
-		RequestsPerMinute: m.RequestsPerMinute,
+		APIKeyRef:         sql.NullString{String: m.APIKeyRef, Valid: m.APIKeyRef != ""},
+		Size:              sql.NullString{String: m.Size, Valid: m.Size != ""},
+		VocabSize:         sql.NullString{String: m.VocabSize, Valid: m.VocabSize != ""},
+		ContextSize:       sql.NullString{String: m.ContextSize, Valid: m.ContextSize != ""},
+		InputCost:         sql.NullFloat64{Float64: m.InputCost, Valid: m.InputCost != 0},
+		OutputCost:        sql.NullFloat64{Float64: m.OutputCost, Valid: m.OutputCost != 0},
+		TokensPerMinute:   sql.NullInt64{Int64: m.TokensPerMinute, Valid: m.TokensPerMinute != 0},
+		RequestsPerMinute: sql.NullInt64{Int64: m.RequestsPerMinute, Valid: m.RequestsPerMinute != 0},
 	}
 }
 

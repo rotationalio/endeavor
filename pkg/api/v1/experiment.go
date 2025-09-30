@@ -68,11 +68,11 @@ func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 				EnergyCost:       run.EnergyCost,
 				InferenceLatency: run.InferenceLatency,
 				GenerationCounts: &GenerationCounts{
-					Total:     run.TotalGenerations,
+					Total:     run.CountGenerations(),
 					Active:    0, // TODO: run.ActiveGenerations is not currently being computed.
-					Completed: run.TotalGenerations,
-					Failed:    run.FailedGenerations,
-					Canceled:  run.CanceledGenerations,
+					Completed: run.Completed,
+					Failed:    run.Failed,
+					Canceled:  run.Canceled,
 				},
 			}
 		}

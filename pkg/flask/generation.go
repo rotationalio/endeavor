@@ -44,7 +44,7 @@ var _ radish.Task = (*GenerationTask)(nil)
 // not return an error, it is assumed to have completed successfully, even though it
 // could mean that the generation is in an error state.
 //
-// TODO: if we get to max retries we need to mark the generation as cancelled.
+// TODO: if we get to max retries we need to mark the generation as canceled.
 func (t *GenerationTask) Do(ctx context.Context) (err error) {
 	// Fetch the run, testCase, and experiment from the database
 	if err = t.fetchAssociations(ctx); err != nil {

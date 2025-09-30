@@ -14,15 +14,15 @@ import (
 )
 
 type TestCase struct {
-	ID             ulid.ULID       `json:"id,omitempty"`
-	Name           string          `json:"name,omitempty"`
-	InputContext   json.RawMessage `json:"input_context"`
-	InputType      enum.MimeType   `json:"input_type,omitempty"`
-	ExpectedOutput string          `json:"expected_output,omitempty"`
-	OutputType     enum.MimeType   `json:"output_type"`
-	Created        time.Time       `json:"created"`
-	Modified       time.Time       `json:"modified"`
-	context        prompts.Context
+	ID           ulid.ULID       `json:"id,omitempty"`
+	Name         string          `json:"name,omitempty"`
+	InputContext json.RawMessage `json:"input_context"`
+	InputType    enum.MimeType   `json:"input_type,omitempty"`
+	Expected     string          `json:"expected,omitempty"`
+	OutputType   enum.MimeType   `json:"output_type"`
+	Created      time.Time       `json:"created"`
+	Modified     time.Time       `json:"modified"`
+	context      prompts.Context
 }
 
 type TestCaseList struct {
@@ -37,14 +37,14 @@ type TestCaseListQuery struct {
 
 func NewTestCase(t *models.TestCase) (testCase *TestCase, err error) {
 	testCase = &TestCase{
-		ID:             t.ID,
-		Name:           t.Name,
-		InputType:      t.InputType,
-		ExpectedOutput: t.ExpectedOutput,
-		OutputType:     t.OutputType,
-		Created:        t.Created,
-		Modified:       t.Modified,
-		context:        t.InputContext,
+		ID:         t.ID,
+		Name:       t.Name,
+		InputType:  t.InputType,
+		Expected:   t.Expected,
+		OutputType: t.OutputType,
+		Created:    t.Created,
+		Modified:   t.Modified,
+		context:    t.InputContext,
 	}
 
 	if testCase.InputContext, err = json.Marshal(t.InputContext); err != nil {
@@ -93,7 +93,7 @@ func (t *TestCaseList) WriteCSV(writer io.Writer) (err error) {
 			tc.Name,
 			context,
 			tc.InputType.String(),
-			tc.ExpectedOutput,
+			tc.Expected,
 			tc.OutputType.String(),
 		}
 
@@ -149,7 +149,7 @@ func (t *TestCaseList) ReadCSV(reader io.Reader) (err error) {
 					return fmt.Errorf("invalid output type on line %d: %w", len(t.TestCases)+2, err)
 				}
 			case "Expected Output":
-				tc.ExpectedOutput = v
+				tc.Expected = v
 			}
 		}
 
@@ -169,10 +169,10 @@ func (t *TestCase) Model() (model *models.TestCase, err error) {
 			Created:  t.Created,
 			Modified: t.Modified,
 		},
-		Name:           t.Name,
-		InputType:      t.InputType,
-		ExpectedOutput: t.ExpectedOutput,
-		OutputType:     t.OutputType,
+		Name:       t.Name,
+		InputType:  t.InputType,
+		Expected:   t.Expected,
+		OutputType: t.OutputType,
 	}
 
 	if model.InputContext, err = t.Context(); err != nil {

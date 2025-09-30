@@ -12,11 +12,11 @@ func TestResultType(t *testing.T) {
 		Values: []TestEnum{
 			enum.ResultUnknown,
 			enum.ResultUnexecuted,
-			enum.ResultCancelled,
+			enum.ResultCanceled,
 			enum.ResultFailure,
 			enum.ResultSuccess,
 		},
-		Strings:  []string{"unknown", "unexecuted", "cancelled", "failure", "success"},
+		Strings:  []string{"unknown", "unexecuted", "canceled", "failure", "success"},
 		Unknowns: "unknown",
 		ICase:    true,
 		ISpace:   true,

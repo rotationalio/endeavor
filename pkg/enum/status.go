@@ -17,7 +17,7 @@ const (
 	TaskStatusRunning
 	TaskStatusCompleted
 	TaskStatusFailed
-	TaskStatusCancelled
+	TaskStatusCanceled
 
 	// The terminator is used to determine the last value of the enum. It should be
 	// the last value in the list and is automatically incremented when enums are
@@ -33,7 +33,7 @@ var taskStatusNames = [6][2]string{
 	{"running", "primary"},
 	{"completed", "success"},
 	{"failed", "danger"},
-	{"cancelled", "secondary"},
+	{"canceled", "secondary"},
 }
 
 // ParseTaskStatus parses the given value into a TaskStatus.

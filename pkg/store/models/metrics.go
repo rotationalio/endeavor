@@ -8,14 +8,14 @@ import (
 
 // A single evaluation criterion to assess the output of a task.
 type Criterion struct {
-	Name        string          `json:"name"`                // Name of the evaluation criterion provided by the user
-	Description string          `json:"description"`         // Brief description of the evaluation criterion (often used as help text)
-	Type        enum.MetricType `json:"type"`                // How the metric is measured (e.g. boolean, likert)
-	Widget      enum.Widget     `json:"widget"`              // The type of widget to use for collecting feedback (e.g. stars, thumbs, dropdown, radio buttons, etc)
-	Options     []Option        `json:"options,omitempty"`   // The options available for this criterion (if applicable) a map of name to score value
-	MaxScore    float64         `json:"max_score,omitempty"` // The maximum score possible for this criterion (if applicable)
-	MinScore    float64         `json:"min_score,omitempty"` // The minimum score possible for this criterion (if applicable)
-	Step        float64         `json:"step,omitempty"`      // The step value for this criterion (if applicable)
+	Name        string          // Name of the evaluation criterion provided by the user
+	Description string          // Brief description of the evaluation criterion (often used as help text)
+	Type        enum.MetricType // How the metric is measured (e.g. boolean, likert)
+	Widget      enum.Widget     // The type of widget to use for collecting feedback (e.g. stars, thumbs, dropdown, radio buttons, etc)
+	Options     []Option        // The options available for this criterion (if applicable) a map of name to score value
+	MaxScore    float64         // The maximum score possible for this criterion (if applicable)
+	MinScore    float64         // The minimum score possible for this criterion (if applicable)
+	Step        float64         // The step value for this criterion (if applicable)
 }
 
 type Criteria []*Criterion
@@ -30,7 +30,7 @@ type Option struct {
 type Metric struct {
 	BaseModel
 	Criterion
-	TaskID ulid.ULID `json:"task_id"` // The ID of the task this metric belongs to
+	TaskID ulid.ULID // The ID of the task this metric belongs to
 	task   *Task     // The task this metric belongs to
 }
 
