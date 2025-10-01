@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
 )
 
@@ -119,6 +120,13 @@ func (t *GenerationTask) Do(ctx context.Context) (err error) {
 	if err = t.updateRunStatus(ctx); err != nil {
 		t.Log().Error().Err(err).Msg("could not update run status after generation")
 	}
+
+	// Enqueue an NLP metrics task to score this Generation.
+	t.flask.queue.Queue(&NLPMetricsGenerationTask{
+		RunID:      t.run.ID,
+		flask:      t.flask,
+		generation: t.generation,
+	}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 
 	// Success! Cleanup the task to free up memory.
 	// NOTE: do not cleanup if the task has to be retried.
