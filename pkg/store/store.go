@@ -2,14 +2,15 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"io"
 
-	"go.rtnl.ai/endeavor/pkg/store/bolt"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/honu"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/postgres"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
 )
@@ -22,8 +23,8 @@ func Open(databaseURL string) (s Store, err error) {
 	}
 
 	switch uri.Scheme {
-	case dsn.Bolt:
-		return bolt.Open(uri)
+	case dsn.Postgres:
+		return postgres.Open(uri)
 	case dsn.Honu:
 		return honu.Open(uri)
 	case dsn.Mock:
@@ -33,243 +34,164 @@ func Open(databaseURL string) (s Store, err error) {
 	}
 }
 
-// Store is an interface to support key-value storage operations. The BeginTx method
-// allows access to transaction methods.
+// Store is a high-level interface to access and manipulate data in varying underlying
+// data stores. Store methods must be safe for concurrent use by multiple goroutines
+// and wrapped in a transaction. For more granular control over multiple operations, use
+// the Txn interface, which can be started with the Begin method.
 type Store interface {
+	Begin(context.Context, *sql.TxOptions) (txn.Txn, error)
+
 	io.Closer
 	LLMStore
 	AgentStore
-	WorkflowStore
 	TaskStore
+	MetricStore
+	TestCaseStore
 	ExperimentStore
 	RunStore
 	GenerationStore
-	MetricStore
-	TestCaseStore
 	ReviewStore
 	FeedbackStore
-	Begin(writeable bool) (txn.Txn, error)
 }
 
-// LLMStore is an interface for storing and retrieving models.
+// LLMStore handles storing and retrieving metadata about available LLMs that can be
+// used to execute generations. LLMS can be identified either with their ULID or a
+// slug representation of their name.
 type LLMStore interface {
-	// Create a new LLM in the store.
-	CreateLLM(ctx context.Context, model *models.LLM) error
-
-	// Get an LLM by its ID.
-	GetLLM(ctx context.Context, id ulid.ULID) (*models.LLM, error)
-
-	// ListLLMs retrieves all models in the store.
-	ListLLMs(ctx context.Context, page *models.ULIDCursor) (*models.LLMPage, error)
-
-	// Update an existing LLM in the store.
-	UpdateLLM(ctx context.Context, model *models.LLM) error
-
-	// Delete an LLM by its ID.
-	DeleteLLM(ctx context.Context, id ulid.ULID) error
+	ListLLMs(context.Context, *models.ULIDCursor) (*models.LLMPage, error)
+	CreateLLM(context.Context, *models.LLM) error
+	RetrieveLLM(context.Context, any) (*models.LLM, error)
+	UpdateLLM(context.Context, *models.LLM) error
+	DeleteLLM(context.Context, ulid.ULID) error
 }
 
-// AgentStore is an interface for storing and retrieving agents.
+// AgentStore handles storing and retrieving agents from the database backend. Agents
+// can be identified either with their ULID or a slug representation of their name.
 type AgentStore interface {
-	// Create a new agent in the store.
-	CreateAgent(ctx context.Context, agent *models.Agent) error
-
-	// Get an agent by its ID.
-	GetAgent(ctx context.Context, id ulid.ULID) (*models.Agent, error)
-
-	// Get an agent ID by its slug.
-	GetAgentID(ctx context.Context, slug string) (ulid.ULID, error)
-
-	// ListAgents retrieves all agents in the store.
-	ListAgents(ctx context.Context, page *models.ULIDCursor) (*models.AgentPage, error)
-
-	// Update an existing agent in the store.
-	UpdateAgent(ctx context.Context, agent *models.Agent) error
-
-	// Delete an agent by its ID.
-	DeleteAgent(ctx context.Context, id ulid.ULID) error
+	ListAgents(context.Context, *models.ULIDCursor) (*models.AgentPage, error)
+	CreateAgent(context.Context, *models.Agent) error
+	AgentExists(context.Context, any) (ulid.ULID, error)
+	RetrieveAgent(context.Context, any) (*models.Agent, error)
+	UpdateAgent(context.Context, *models.Agent) error
+	DeleteAgent(context.Context, ulid.ULID) error
 }
 
-// WorkflowStore is an interface for storing and retrieving workflows.
-type WorkflowStore interface {
-	// Create a new workflow in the store.
-	CreateWorkflow(ctx context.Context, workflow *models.Workflow) error
-
-	// Get a workflow by its ID.
-	GetWorkflow(ctx context.Context, id ulid.ULID) (*models.Workflow, error)
-
-	// ListWorkflows retrieves all workflows.
-	ListWorkflows(ctx context.Context, page *models.ULIDCursor) (*models.WorkflowPage, error)
-
-	// Update an existing workflow in the store.
-	UpdateWorkflow(ctx context.Context, workflow *models.Workflow) error
-
-	// Delete a workflow by its ID.
-	DeleteWorkflow(ctx context.Context, id ulid.ULID) error
-}
-
-// TaskStore is an interface for storing and retrieving tasks.
+// TaskStore handles storing and retrieving tasks. Tasks are always associated with an
+// agent; and are generally interacted with at a high level from an Agent context.
 type TaskStore interface {
-	// Create a new task in the store.
-	CreateTask(ctx context.Context, task *models.Task) error
-
-	// Get a task by its ID.
-	GetTask(ctx context.Context, id ulid.ULID) (*models.Task, error)
-
-	// Get a task ID by its slug.
-	GetTaskID(ctx context.Context, slug string) (ulid.ULID, error)
-
-	// ListTasks retrieves all tasks for an agent.
 	ListTasks(ctx context.Context, agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error)
-
-	// Update an existing task in the store.
-	UpdateTask(ctx context.Context, task *models.Task) error
-
-	// Delete a task by its ID.
-	DeleteTask(ctx context.Context, id ulid.ULID) error
+	CreateTask(context.Context, *models.Task) error
+	TaskExists(context.Context, any) (ulid.ULID, error)
+	RetrieveTask(context.Context, any) (*models.Task, error)
+	UpdateTask(context.Context, *models.Task) error
+	DeleteTask(context.Context, ulid.ULID) error
 }
 
-// ExperimentStore is an interface for storing and retrieving experiments.
+// MetricStore handles storing and retrieving metric definitions. Metrics are always
+// associated with a task and are generally interacted with at a high level from the
+// Task context.
+type MetricStore interface {
+	ListMetrics(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.MetricPage, error)
+	CreateMetric(context.Context, *models.Metric) error
+	RetrieveMetric(context.Context, ulid.ULID) (*models.Metric, error)
+	UpdateMetric(context.Context, *models.Metric) error
+	DeleteMetric(context.Context, ulid.ULID) error
+}
+
+// TestCaseStore is an interface for storing and retrieving test cases. TestCases are a
+// special form of LLM input that is used in experiments to validate the behavior of an
+// LLM, prompt, and set of parameters. TestCases are always associated with a task and
+// are usually interacted with at a high level from the Task context (though in some
+// cases they may be managed independently).
+type TestCaseStore interface {
+	ListTestCases(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.TestCasePage, error)
+	CreateTestCase(context.Context, *models.TestCase) error
+	RetrieveTestCase(context.Context, ulid.ULID) (*models.TestCase, error)
+	UpdateTestCase(context.Context, *models.TestCase) error
+	DeleteTestCase(context.Context, ulid.ULID) error
+}
+
+// ExperimentStore handles storing and retrieving experiments. Experiments are always
+// associated with tasks and are generally interacted at a high level from the Task
+// context.
 type ExperimentStore interface {
-	// Create a new experiment in the store.
-	CreateExperiment(ctx context.Context, experiment *models.Experiment) error
-
-	// Get an experiment by its ID.
-	GetExperiment(ctx context.Context, id ulid.ULID) (*models.Experiment, error)
-
-	// Get an experiment by its slug.
-	GetExperimentID(ctx context.Context, slug string) (ulid.ULID, error)
-
-	// ListExperiments retrieves all experiments in the store.
-	ListExperiments(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error)
-
-	// Update an existing experiment in the store.
-	UpdateExperiment(ctx context.Context, experiment *models.Experiment) error
-
-	// Delete an experiment by its ID.
-	DeleteExperiment(ctx context.Context, id ulid.ULID) error
+	ListExperiments(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error)
+	CreateExperiment(context.Context, *models.Experiment) error
+	ExperimentExists(context.Context, any) (ulid.ULID, error)
+	RetrieveExperiment(context.Context, any) (*models.Experiment, error)
+	UpdateExperiment(context.Context, *models.Experiment) error
+	DeleteExperiment(context.Context, ulid.ULID) error
 }
 
-// RunStore is an interface for storing and retrieving runs.
+// RunStore handles storing and retrieving runs. Runs are always associated with an
+// experiment and are generally interacted at a high level from the Experiment context.
 type RunStore interface {
-	// Create a new run in the store.
-	CreateRun(ctx context.Context, run *models.Run) error
-
-	// Get a run by its ID.
-	GetRun(ctx context.Context, id ulid.ULID) (*models.Run, error)
-
-	// ListRuns retrieves all runs for an experiment.
+	RunTaskStore
 	ListRuns(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.RunPage, error)
-
-	// Update an existing run in the store.
-	UpdateRun(ctx context.Context, run *models.Run) error
-
-	// Delete a run by its ID.
-	DeleteRun(ctx context.Context, id ulid.ULID) error
+	CreateRun(context.Context, *models.Run) error
+	RetrieveRun(context.Context, ulid.ULID) (*models.Run, error)
+	UpdateRun(context.Context, *models.Run) error
+	DeleteRun(context.Context, ulid.ULID) error
 }
 
-// GenerationStore is an interface for storing and retrieving generations.
+// RunTaskStore handles storing and retrieving the association of runs to test cases
+// and generations as well as the status aggregation of all underlying tasks in the run.
+type RunTaskStore interface {
+	ListRunTasks(ctx context.Context, runID ulid.ULID) ([]*models.RunTask, error)
+	CreateRunTask(context.Context, *models.RunTask) error
+	RetrieveRunTask(ctx context.Context, runID, testCaseID ulid.ULID) (*models.RunTask, error)
+	UpdateRunTask(context.Context, *models.RunTask) error
+	DeleteRunTask(ctx context.Context, runID, testCaseID ulid.ULID) error
+}
+
+// GenerationStore handles storing and retrieving generations created by an LLM,
+// including text and images and collects any associated metadata with the generation.
+// A generation can be associated with a Run or can be created independently by the user
+// as part of a requested task. Because generations are generic, they are treated as a
+// standalone resource and are not scoped to a parent resource like Runs or Experiments.
+//
+// TODO: right now generations are associated with an experiment in the list context;
+// we should instead return an iterable that can filter by experiment, task, or run.
 type GenerationStore interface {
-	// Create a new generation in the store.
-	CreateGeneration(ctx context.Context, generation *models.Generation) error
+	GenerationCommentStore
+	ListGenerations(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error)
+	CreateGeneration(context.Context, *models.Generation) error
+	RetrieveGeneration(context.Context, ulid.ULID) (*models.Generation, error)
+	UpdateGeneration(context.Context, *models.Generation) error
+	DeleteGeneration(context.Context, ulid.ULID) error
+}
 
-	// Get a generation by its ID.
-	GetGeneration(ctx context.Context, id ulid.ULID) (*models.Generation, error)
-
-	// ListGenerations retrieves all generations for a run.
-	ListGenerations(ctx context.Context, runID ulid.ULID, prevPage *models.ULIDCursor) (*models.GenerationPage, error)
-
-	// Update an existing generation in the store.
-	UpdateGeneration(ctx context.Context, generation *models.Generation) error
-
-	// Delete a generation by its ID.
-	DeleteGeneration(ctx context.Context, id ulid.ULID) error
-
-	// Create a new review note on a generation.
+// GenerationCommentStore is an interface for storing and retrieving comments on
+// generations. Generation comments are used for reviews and feedback and are
+// specifically tied to the generation model.
+type GenerationCommentStore interface {
+	ListGenerationComments(ctx context.Context, generationID ulid.ULID, page *models.ULIDCursor) (*models.CommentPage, error)
 	CreateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) error
-
-	// Update an existing review note on a generation.
 	UpdateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) error
-
-	// Delete a review note on a generation.
 	DeleteGenerationComment(ctx context.Context, generationID, commentID ulid.ULID) error
 }
 
-// MetricStore is an interface for storing and retrieving metrics.
-type MetricStore interface {
-	// Create a new metric in the store.
-	CreateMetric(ctx context.Context, metric *models.Metric) error
-
-	// Get a metric by its ID.
-	GetMetric(ctx context.Context, id ulid.ULID) (*models.Metric, error)
-
-	// ListMetrics retrieves all metrics for an experiment.
-	ListMetrics(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (*models.MetricPage, error)
-
-	// Update an existing metric in the store.
-	UpdateMetric(ctx context.Context, metric *models.Metric) error
-
-	// Delete a metric by its ID.
-	DeleteMetric(ctx context.Context, id ulid.ULID) error
-}
-
-// TestCaseStore is an interface for storing and retrieving test cases.
-type TestCaseStore interface {
-	// Create a new test case in the store.
-	CreateTestCase(ctx context.Context, testCase *models.TestCase) error
-
-	// Get a test case by its ID.
-	GetTestCase(ctx context.Context, id ulid.ULID) (*models.TestCase, error)
-
-	// ListTestCases retrieves all test cases for a run.
-	ListTestCases(ctx context.Context, runID ulid.ULID, page *models.ULIDCursor) (*models.TestCasePage, error)
-
-	// Update an existing test case in the store.
-	UpdateTestCase(ctx context.Context, testCase *models.TestCase) error
-
-	// Delete a test case by its ID.
-	DeleteTestCase(ctx context.Context, id ulid.ULID) error
-}
-
-// ReviewStore is an interface for storing and retrieving reviews.
+// ReviewStore handles storing and retrieving reviews on experiments, which define a
+// request for a user to perform a review of a set of generations associated with the
+// experiment. Reviews are always associated with an experiment and a user and are
+// primarily used to keep track of the status of a user's progress on a review.
 type ReviewStore interface {
-	// Create a new review in the store.
-	CreateReview(ctx context.Context, review *models.Review) error
-
-	// Get a review by its ID.
-	GetReview(ctx context.Context, id ulid.ULID) (*models.Review, error)
-
-	// ListReviews retrieves all reviews for an experiment.
 	ListReviews(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.ReviewPage, error)
-
-	// Update an existing review in the store.
-	UpdateReview(ctx context.Context, review *models.Review) error
-
-	// Delete a review by its ID.
-	DeleteReview(ctx context.Context, id ulid.ULID) error
+	CreateReview(context.Context, *models.Review) error
+	RetrieveReview(context.Context, ulid.ULID) (*models.Review, error)
+	UpdateReview(context.Context, *models.Review) error
+	DeleteReview(context.Context, ulid.ULID) error
 }
 
-// FeedbackStore is an interface for storing and retrieving feedback.
+// FeedbackStore is an interface for storing and retrieving feedback. Feedback maps a
+// user's responses about the quality of generations to specific metrics defined on the
+// experiment. Feedback is always associated with an experiment and is the primary
+// aggregation container for all metrics related to the experiment.
 type FeedbackStore interface {
-	// Create a new feedback in the store.
-	CreateFeedback(ctx context.Context, feedback *models.Feedback) error
-
-	// Get a feedback by its ID.
-	GetFeedback(ctx context.Context, id ulid.ULID) (*models.Feedback, error)
-
-	// Get user feedback for a specific generation.
-	GenerationFeedback(ctx context.Context, generationID, userID ulid.ULID) (*models.Feedback, error)
-
-	// ListFeedback retrieves all feedback for an experiment.
 	ListFeedback(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
-
-	// Update an existing feedback in the store.
-	UpdateFeedback(ctx context.Context, feedback *models.Feedback) error
-
-	// Delete a feedback by its ID.
-	DeleteFeedback(ctx context.Context, id ulid.ULID) error
+	CreateFeedback(context.Context, *models.Feedback) error
+	RetrieveFeedback(context.Context, ulid.ULID) (*models.Feedback, error)
+	GenerationFeedback(ctx context.Context, generationID, userID ulid.ULID) (*models.Feedback, error)
+	UpdateFeedback(context.Context, *models.Feedback) error
+	DeleteFeedback(context.Context, ulid.ULID) error
 }
-
-var (
-	_ txn.Txn = &bolt.Transaction{}
-)

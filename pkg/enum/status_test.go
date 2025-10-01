@@ -15,9 +15,9 @@ func TestTaskStatus(t *testing.T) {
 			enum.TaskStatusRunning,
 			enum.TaskStatusCompleted,
 			enum.TaskStatusFailed,
-			enum.TaskStatusCancelled,
+			enum.TaskStatusCanceled,
 		},
-		Strings:  []string{"unknown", "created", "running", "completed", "failed", "cancelled"},
+		Strings:  []string{"unknown", "created", "running", "completed", "failed", "canceled"},
 		Unknowns: "unknown",
 		ICase:    true,
 		ISpace:   true,
@@ -34,4 +34,5 @@ func TestTaskStatus(t *testing.T) {
 	t.Run("StringBounds", testCase.TestStringBounds)
 	t.Run("Parse", testCase.TestParse)
 	t.Run("JSON", testCase.TestJSON)
+	t.Run("Database", testCase.TestDatabase)
 }

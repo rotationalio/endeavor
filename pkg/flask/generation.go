@@ -2,6 +2,7 @@ package flask
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
@@ -10,7 +11,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
-	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/radish"
 )
 
@@ -25,8 +25,7 @@ var aiFailureErrors = []error{
 // saves the result to the database. After the inference is successfully completed,
 // the experiment is updated with the current status of the run.
 type GenerationTask struct {
-	RunID      ulid.ULID
-	TestCaseID ulid.ULID
+	Task       *models.RunTask
 	LLM        *models.LLM
 	flask      *Flask
 	run        *models.Run
@@ -44,7 +43,7 @@ var _ radish.Task = (*GenerationTask)(nil)
 // not return an error, it is assumed to have completed successfully, even though it
 // could mean that the generation is in an error state.
 //
-// TODO: if we get to max retries we need to mark the generation as cancelled.
+// TODO: if we get to max retries we need to mark the generation as canceled.
 func (t *GenerationTask) Do(ctx context.Context) (err error) {
 	// Fetch the run, testCase, and experiment from the database
 	if err = t.fetchAssociations(ctx); err != nil {
@@ -52,26 +51,23 @@ func (t *GenerationTask) Do(ctx context.Context) (err error) {
 		return ErrRetryGenerationTask
 	}
 
-	// Get or create a generation record to indicate that the generation is procesing.
-	// TODO: need get or create store method when we have Honu.
-	// TODO: where do we get the output type from, the task or the test case?
+	// Check the task status
+	if t.Task.Status >= enum.TaskStatusCompleted {
+		t.Log().Info().
+			Str("status", t.Task.Status.String()).
+			Str("run_id", t.Task.RunID.String()).
+			Str("testcase_id", t.Task.TestCaseID.String()).
+			Msg("task is already completed, skipping")
+		return nil
+	}
+
 	t.generation = &models.Generation{
 		ExperimentID: t.experiment.ID,
-		RunID:        t.run.ID,
-		TestCaseID:   t.testCase.ID,
 		Name:         t.testCase.Name,
-		Status:       enum.TaskStatusRunning,
 		ModelParams:  t.LLM.GetParameters(),
 		OutputType:   t.testCase.OutputType,
 	}
 	t.generation.SetLLM(t.LLM)
-
-	// Create the generation and close the writeable transaction.
-	// This method will also update the run and experiment statuses.
-	if err = t.createGeneration(ctx); err != nil {
-		t.Log().Error().Err(err).Msg("could not create generation")
-		return ErrRetryGenerationTask
-	}
 
 	// Render the prompt for the test case.
 	// If the prompt cannot be rendered, then mark the generation as failed and do not
@@ -104,12 +100,21 @@ func (t *GenerationTask) Do(ctx context.Context) (err error) {
 		return ErrRetryGenerationTask
 	}
 
-	// Update the generation in the database and mark its status as completed.
-	t.generation.Status = enum.TaskStatusCompleted
-	if err = t.flask.store.UpdateGeneration(ctx, t.generation); err != nil {
+	// Update the generation in the database with the results of the inference.
+	if err = t.flask.store.CreateGeneration(ctx, t.generation); err != nil {
 		// NOTE: if the generation cannot be updated, we retry the task in hopes that
 		// another inference will update the generation record.
 		t.Log().Error().Err(err).Msg("could not update generation after inference")
+		return ErrRetryGenerationTask
+	}
+
+	// Update the run task to mark it as completed successfully.
+	t.Task.Status = enum.TaskStatusCompleted
+	t.Task.GenerationID = t.generation.ID
+	if err = t.flask.store.UpdateRunTask(ctx, t.Task); err != nil {
+		// NOTE: if the run task cannot be updated, we retry the task in hopes that
+		// another inference will update the run task record.
+		t.Log().Error().Err(err).Msg("could not update run task after generation")
 		return ErrRetryGenerationTask
 	}
 
@@ -133,8 +138,8 @@ func (t *GenerationTask) Log() *zerolog.Logger {
 	}
 
 	logger := log.With().
-		Str("run_id", t.RunID.String()).
-		Str("test_case_id", t.TestCaseID.String()).
+		Str("run_id", t.Task.RunID.String()).
+		Str("test_case_id", t.Task.TestCaseID.String()).
 		Str("generation_id", generationID).
 		Str("task", "generation").
 		Logger()
@@ -159,58 +164,27 @@ func (t *GenerationTask) fetchAssociations(ctx context.Context) (err error) {
 	t.experiment = nil
 
 	var tx txn.Txn
-	if tx, err = t.flask.store.Begin(false); err != nil {
+	if tx, err = t.flask.store.Begin(ctx, nil); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	if t.run, err = tx.GetRun(ctx, t.RunID); err != nil {
-		return errors.Fmt("could not retrieve run %s: %w", t.RunID, err)
+	// Refresh the task status from the database in case it has changed.
+	if t.Task, err = tx.RetrieveRunTask(t.Task.RunID, t.Task.TestCaseID); err != nil {
+		return errors.Fmt("could not retrieve run task for run %s and test case %s: %w",
+			t.Task.RunID, t.Task.TestCaseID, err)
 	}
 
-	if t.testCase, err = tx.GetTestCase(ctx, t.TestCaseID); err != nil {
-		return errors.Fmt("could not retrieve test case %s: %w", t.TestCaseID, err)
+	if t.run, err = tx.RetrieveRun(t.Task.RunID); err != nil {
+		return errors.Fmt("could not retrieve run %s: %w", t.Task.RunID, err)
 	}
 
-	if t.experiment, err = tx.GetExperiment(ctx, t.run.ExperimentID); err != nil {
+	if t.testCase, err = tx.RetrieveTestCase(t.Task.TestCaseID); err != nil {
+		return errors.Fmt("could not retrieve test case %s: %w", t.Task.TestCaseID, err)
+	}
+
+	if t.experiment, err = tx.RetrieveExperiment(t.run.ExperimentID); err != nil {
 		return errors.Fmt("could not retrieve experiment %s: %w", t.run.ExperimentID, err)
-	}
-
-	return tx.Commit()
-}
-
-// Create generation and update all foreign key references for the generation.
-func (t *GenerationTask) createGeneration(ctx context.Context) (err error) {
-	var tx txn.Txn
-	if tx, err = t.flask.store.Begin(true); err != nil {
-		return err
-	}
-	defer tx.Rollback()
-
-	// Create the generation record in the database.
-	if err = tx.CreateGeneration(ctx, t.generation); err != nil {
-		return errors.Fmt("could not create generation: %w", err)
-	}
-
-	// Refresh the experiment and run to ensure we have the latest data.
-	if t.run, err = tx.GetRun(ctx, t.RunID); err != nil {
-		return errors.Fmt("could not refresh run %s: %w", t.run.ID, err)
-	}
-
-	if t.experiment, err = tx.GetExperiment(ctx, t.experiment.ID); err != nil {
-		return errors.Fmt("could not refresh experiment %s: %w", t.experiment.ID, err)
-	}
-
-	// Add the generation to the run and experiment.
-	// NOTE: because ULIDs are time sortable, appending to the slice maintains sorted order.
-	t.run.GenerationIDs = append(t.run.GenerationIDs, t.generation.ID)
-	if err = tx.UpdateRun(ctx, t.run); err != nil {
-		return errors.Fmt("could not update run with new generation: %w", err)
-	}
-
-	t.experiment.GenerationIDs = append(t.experiment.GenerationIDs, t.generation.ID)
-	if err = tx.UpdateExperiment(ctx, t.experiment); err != nil {
-		return errors.Fmt("could not update experiment with new generation: %w", err)
 	}
 
 	return tx.Commit()
@@ -254,10 +228,11 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 // If the generation failed, mark it as such in the database and update the experiment
 // and run statuses since there won't be a retry, the run can be marked complete.
 func (t *GenerationTask) generationFailed(ctx context.Context, genErr error) (err error) {
-	t.generation.Status = enum.TaskStatusFailed
-	t.generation.Error = genErr.Error()
+	t.Task.Status = enum.TaskStatusFailed
+	t.Task.Error = sql.NullString{String: genErr.Error(), Valid: true}
+	t.generation.Error = t.Task.Error
 
-	if err = t.flask.store.UpdateGeneration(ctx, t.generation); err != nil {
+	if err = t.flask.store.CreateGeneration(ctx, t.generation); err != nil {
 		return err
 	}
 

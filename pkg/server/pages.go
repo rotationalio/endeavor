@@ -115,12 +115,16 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 	)
 
 	// Parse the agent ID from the slug
-	param := c.Param("id")
-	if agentID, err = ulid.Parse(param); err != nil {
-		if agentID, err = s.store.GetAgentID(c.Request.Context(), param); err != nil {
-			s.NotFound(c)
-			return
-		}
+	var identifier any
+	if agentID, err = ulid.Parse(c.Param("id")); err == nil {
+		identifier = agentID
+	} else {
+		identifier = c.Param("id")
+	}
+
+	if agentID, err = s.store.AgentExists(c.Request.Context(), identifier); err != nil {
+		s.NotFound(c)
+		return
 	}
 
 	// Ensure the agent has been added to the session.
@@ -157,13 +161,16 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 		experimentID ulid.ULID
 	)
 
-	// Parse the experiment ID from the slug
-	param := c.Param("id")
-	if experimentID, err = ulid.Parse(param); err != nil {
-		if experimentID, err = s.store.GetExperimentID(c.Request.Context(), param); err != nil {
-			s.NotFound(c)
-			return
-		}
+	var identifier any
+	if experimentID, err = ulid.Parse(c.Param("id")); err == nil {
+		identifier = experimentID
+	} else {
+		identifier = c.Param("id")
+	}
+
+	if experimentID, err = s.store.ExperimentExists(c.Request.Context(), identifier); err != nil {
+		s.NotFound(c)
+		return
 	}
 
 	// Ensure the experiment has been added to the session.
@@ -190,7 +197,7 @@ func (s *Server) GenerationsDetailPage(c *gin.Context) {
 	ctx["ID"] = genID
 
 	// TODO: this would be better as a projection lookup
-	if generation, err := s.store.GetGeneration(c.Request.Context(), genID); err == nil {
+	if generation, err := s.store.RetrieveGeneration(c.Request.Context(), genID); err == nil {
 		ctx["Name"] = generation.Name
 	}
 
@@ -204,12 +211,16 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 	)
 
 	// Parse the task ID from the slug
-	param := c.Param("id")
-	if taskID, err = ulid.Parse(param); err != nil {
-		if taskID, err = s.store.GetTaskID(c.Request.Context(), param); err != nil {
-			s.NotFound(c)
-			return
-		}
+	var identifier any
+	if taskID, err = ulid.Parse(c.Param("id")); err == nil {
+		identifier = taskID
+	} else {
+		identifier = c.Param("id")
+	}
+
+	if taskID, err = s.store.TaskExists(c.Request.Context(), identifier); err != nil {
+		s.NotFound(c)
+		return
 	}
 
 	// Ensure the task has been added to the session.

@@ -11,7 +11,7 @@
       <input type="text" class="form-control" id="name" name="name" value="{{ .Name }}" required>
     </div>
     <div class="mb-4">
-      <label for="slug" class="form-label fw-semibold">Slug<span class="text-danger ms-1">*</span></label> 
+      <label for="slug" class="form-label fw-semibold">Slug<span class="text-danger ms-1">*</span></label>
       <input type="text" class="form-control" id="slug" name="slug" value="{{ .Slug }}" required>
     </div>
     <div class="mb-4">
@@ -25,6 +25,7 @@
         <option value="text/plain" {{ if eq (printf "%s" .OutputType) "text/plain" }}selected{{ end }}>Text</option>
       </select>
     </div>
+    <input type="hidden" name="input_type" value="{{ .InputType.String }}">
     <div class="d-flex justify-content-end">
       <button type="submit" class="btn btn-primary">Save</button>
     </div>

@@ -1,8 +1,8 @@
 package models
 
 import (
-	"go.rtnl.ai/endeavor/pkg/slug"
-	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/x/slugify"
 )
 
 // Agents manage tasks directly and are the output of Endeavor. Agents are
@@ -10,24 +10,64 @@ import (
 // perform high level tasks in an application context.
 type Agent struct {
 	BaseModel
-	TaskIDs     []ulid.ULID `json:"task_ids"`    // List of task IDs associated with this agent
-	Name        string      `json:"name"`        // Name of the agent
-	Description string      `json:"description"` // Brief description of the agent
-	Slug        string      `json:"slug"`        // Slug for reference in URLs
+	Name        string  // Name of the agent
+	Description string  // Brief description of the agent
+	Slug        string  // Slug for reference in URLs
+	tasks       []*Task // Tasks managed by this agent
 }
 
-// Create a readable slug that includes some randomness from the ID to reduce the
-// probability of collisions.
-func (a *Agent) MakeSlug() {
-	a.Slug = slug.Make(a.Name + "-" + a.ID.String()[22:26])
+type AgentPage struct {
+	Page
+	Agents []*Agent
 }
 
-// Workflow refers to a specific business process or tasks that could be performed by
-// humans but are instead performed by agents. Workflows contain a collection of Tasks
-// that have to be completed to achieve the desired outcome.
-type Workflow struct {
-	BaseModel
-	Name        string `json:"name"`        // Name of the workflow
-	Description string `json:"description"` // Brief description of the workflow
-	Steps       *DAG   `json:"steps"`       // Steps in the workflow
+var _ Model = (*Agent)(nil)
+
+//===========================================================================
+// Scanning and Params
+//===========================================================================
+
+func (k *Agent) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&k.ID,
+		&k.Name,
+		&k.Description,
+		&k.Slug,
+		&k.Created,
+		&k.Modified,
+	)
+}
+
+func (k *Agent) Params() []any {
+	return []any{
+		k.ID,
+		k.Name,
+		k.Description,
+		k.Slug,
+		k.Created,
+		k.Modified,
+	}
+}
+
+// Prepare updates the ID and timestamps of the base model and also updates the slug.
+func (k *Agent) Prepare() (created bool, err error) {
+	if k.Slug == "" && k.Name != "" {
+		k.Slug = slugify.Slugify(k.Name)
+	}
+	return k.BaseModel.Prepare()
+}
+
+//===========================================================================
+// Associations
+//===========================================================================
+
+func (k *Agent) Tasks() ([]*Task, error) {
+	if k.tasks == nil {
+		return nil, errors.ErrMissingAssociation
+	}
+	return k.tasks, nil
+}
+
+func (k *Agent) SetTasks(tasks []*Task) {
+	k.tasks = tasks
 }

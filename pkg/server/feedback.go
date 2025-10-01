@@ -137,7 +137,7 @@ func (s *Server) GetReview(c *gin.Context) {
 	}
 
 	// Get the review from the store
-	if review, err = s.store.GetReview(c.Request.Context(), reviewID); err != nil {
+	if review, err = s.store.RetrieveReview(c.Request.Context(), reviewID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("review not found"))
 			return
@@ -376,7 +376,7 @@ func (s *Server) GetFeedback(c *gin.Context) {
 	}
 
 	// Get the feedback from the store
-	if feedback, err = s.store.GetFeedback(c.Request.Context(), feedbackID); err != nil {
+	if feedback, err = s.store.RetrieveFeedback(c.Request.Context(), feedbackID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("feedback not found"))
 			return

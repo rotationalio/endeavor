@@ -80,7 +80,7 @@ func (s *Server) GetMetric(c *gin.Context) {
 	}
 
 	// Fetch the metric from the store
-	if out, err = s.store.GetMetric(c.Request.Context(), id); err != nil {
+	if out, err = s.store.RetrieveMetric(c.Request.Context(), id); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve metric"))
 		return
@@ -176,7 +176,7 @@ func (s *Server) UpdateMetric(c *gin.Context) {
 	}
 
 	// Fetch the existing metric from the store
-	if metric, err = s.store.GetMetric(c.Request.Context(), id); err != nil {
+	if metric, err = s.store.RetrieveMetric(c.Request.Context(), id); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve metric"))
 		return

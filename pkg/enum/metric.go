@@ -1,6 +1,7 @@
 package enum
 
 import (
+	"database/sql/driver"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -81,7 +82,7 @@ func (m MetricType) Icon() string {
 	return metricTypeNames[m][1]
 }
 
-func (m MetricType) Value() uint8 {
+func (m MetricType) Uint8() uint8 {
 	return uint8(m)
 }
 
@@ -103,4 +104,27 @@ func (m *MetricType) UnmarshalJSON(data []byte) (err error) {
 		return err
 	}
 	return nil
+}
+
+//===========================================================================
+// Database Interaction
+//===========================================================================
+
+func (s *MetricType) Scan(src interface{}) (err error) {
+	switch x := src.(type) {
+	case nil:
+		return nil
+	case string:
+		*s, err = ParseMetricType(x)
+		return err
+	case []byte:
+		*s, err = ParseMetricType(string(x))
+		return err
+	}
+
+	return fmt.Errorf("cannot scan %T into a metric type", src)
+}
+
+func (s MetricType) Value() (driver.Value, error) {
+	return s.String(), nil
 }
