@@ -2,9 +2,8 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -24,7 +23,7 @@ func (t *Tx) ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (out 
 		Feedback: make([]*models.Feedback, 0),
 	}
 
-	var rows pgx.Rows
+	var rows *sql.Rows
 	if rows, err = t.Query(listFeedbackSQL, experimentID); err != nil {
 		return nil, dbe(err)
 	}
@@ -90,7 +89,7 @@ func (t *Tx) GenerationFeedback(generationID, userID ulid.ULID) (out *models.Fee
 }
 
 const (
-	updateFeedbackSQL = "UPDATE feedback SET user_id=$3, experiment_id=$4, testcase_id=$5, scores=$6, modified=$8 WHERE id=$1 and generation_id=$2"
+	updateFeedbackSQL = "UPDATE feedback SET user_id=$3, experiment_id=$4, testcase_id=$5, scores=$6, modified=$8 WHERE id=$1"
 )
 
 func (t *Tx) UpdateFeedback(in *models.Feedback) (err error) {
@@ -98,20 +97,16 @@ func (t *Tx) UpdateFeedback(in *models.Feedback) (err error) {
 		return errors.ErrMissingID
 	}
 
-	if in.GenerationID.IsZero() {
-		return errors.ErrMissingAssociation
-	}
-
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
 
-	var result pgconn.CommandTag
+	var result sql.Result
 	if result, err = t.Exec(updateFeedbackSQL, in.Params()...); err != nil {
 		return dbe(err)
 	}
 
-	if result.RowsAffected() == 0 {
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
 	}
 
@@ -127,12 +122,12 @@ func (t *Tx) DeleteFeedback(feedbackID ulid.ULID) (err error) {
 		return errors.ErrMissingID
 	}
 
-	var result pgconn.CommandTag
+	var result sql.Result
 	if result, err = t.Exec(deleteFeedbackSQL, feedbackID); err != nil {
 		return dbe(err)
 	}
 
-	if result.RowsAffected() == 0 {
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
 	}
 

@@ -2,9 +2,8 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -24,7 +23,7 @@ func (t *Tx) ListRuns(experimentID ulid.ULID, page *models.ULIDCursor) (out *mod
 		Runs: make([]*models.Run, 0),
 	}
 
-	var rows pgx.Rows
+	var rows *sql.Rows
 	if rows, err = t.Query(listRunsSQL, experimentID); err != nil {
 		return nil, dbe(err)
 	}
@@ -82,16 +81,12 @@ func (t *Tx) RetrieveRun(runID ulid.ULID) (out *models.Run, err error) {
 }
 
 const (
-	updateRunSQL = "UPDATE experiment_runs SET status=$3, input_tokens=$4, output_tokens=$5, total_cost=$6, energy_cost=$7, inference_latency=$8, completed=$9, failed=$10, canceled=$11, scores=$12, modified=$14 WHERE id=$1 AND experiment_id=$2"
+	updateRunSQL = "UPDATE experiment_runs SET status=$3, input_tokens=$4, output_tokens=$5, total_cost=$6, energy_cost=$7, inference_latency=$8, completed=$9, failed=$10, canceled=$11, scores=$12, modified=$14 WHERE id=$1"
 )
 
 func (t *Tx) UpdateRun(in *models.Run) (err error) {
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
-	}
-
-	if in.ExperimentID.IsZero() {
-		return errors.ErrMissingAssociation
 	}
 
 	if _, err = in.Prepare(); err != nil {
@@ -114,12 +109,12 @@ func (t *Tx) DeleteRun(runID ulid.ULID) (err error) {
 		return errors.ErrMissingID
 	}
 
-	var result pgconn.CommandTag
+	var result sql.Result
 	if result, err = t.Exec(deleteRunSQL, runID); err != nil {
 		return dbe(err)
 	}
 
-	if result.RowsAffected() == 0 {
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
 	}
 

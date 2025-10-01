@@ -33,7 +33,7 @@ func (s *Store) InitializeSchema(ctx context.Context) (err error) {
 	lastApplied := -1
 
 	// Fetch the latest migration applied to the database
-	if err = s.conn.QueryRow(ctx, lastAppliedSQL).Scan(&lastApplied); err != nil {
+	if err = s.conn.QueryRowContext(ctx, lastAppliedSQL).Scan(&lastApplied); err != nil {
 		log.Debug().Err(err).Msg("could not fetch last applied migration, assuming empty database")
 		lastApplied = -1
 	}
@@ -50,11 +50,11 @@ func (s *Store) InitializeSchema(ctx context.Context) (err error) {
 				return err
 			}
 
-			if _, err = s.conn.Exec(ctx, query); err != nil {
+			if _, err = s.conn.ExecContext(ctx, query); err != nil {
 				return errors.Fmt("could not apply schema %d: %s", migration.ID, err)
 			}
 
-			if _, err = s.conn.Exec(ctx, insertMigrationSQL, migration.ID, migration.Name, pkg.Version(true)); err != nil {
+			if _, err = s.conn.ExecContext(ctx, insertMigrationSQL, migration.ID, migration.Name, pkg.Version(true)); err != nil {
 				return errors.Fmt("could not insert migration record for %d: %s", migration.ID, err)
 			}
 		}

@@ -2,9 +2,8 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -23,7 +22,7 @@ func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (o
 		Generations: make([]*models.Generation, 0),
 	}
 
-	var rows pgx.Rows
+	var rows *sql.Rows
 	if rows, err = t.Query(listGenerationsSQL, experimentID); err != nil {
 		return nil, dbe(err)
 	}
@@ -89,12 +88,12 @@ func (t *Tx) UpdateGeneration(in *models.Generation) (err error) {
 		return err
 	}
 
-	var result pgconn.CommandTag
+	var result sql.Result
 	if result, err = t.Exec(updateGenerationsSQL, in.Params()...); err != nil {
 		return dbe(err)
 	}
 
-	if result.RowsAffected() == 0 {
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
 	}
 
@@ -110,12 +109,12 @@ func (t *Tx) DeleteGeneration(generationID ulid.ULID) (err error) {
 		return errors.ErrMissingID
 	}
 
-	var result pgconn.CommandTag
+	var result sql.Result
 	if result, err = t.Exec(deleteGenerationSQL, generationID); err != nil {
 		return dbe(err)
 	}
 
-	if result.RowsAffected() == 0 {
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
 	}
 
@@ -135,7 +134,7 @@ func (t *Tx) ListGenerationComments(generationID ulid.ULID, page *models.ULIDCur
 		Comments: make([]*models.Comment, 0),
 	}
 
-	var rows pgx.Rows
+	var rows *sql.Rows
 	if rows, err = t.Query(listGenerationCommentsSQL, generationID); err != nil {
 		return nil, dbe(err)
 	}
@@ -200,12 +199,12 @@ func (t *Tx) UpdateGenerationComment(generationID ulid.ULID, comment *models.Com
 
 	params := append([]any{generationID}, comment.Params()...)
 
-	var result pgconn.CommandTag
+	var result sql.Result
 	if result, err = t.Exec(updateGenerationCommentSQL, params...); err != nil {
 		return dbe(err)
 	}
 
-	if result.RowsAffected() == 0 {
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
 	}
 
@@ -225,12 +224,12 @@ func (t *Tx) DeleteGenerationComment(generationID, commentID ulid.ULID) (err err
 		return errors.ErrMissingID
 	}
 
-	var result pgconn.CommandTag
+	var result sql.Result
 	if result, err = t.Exec(deleteGenerationCommentSQL, commentID, generationID); err != nil {
 		return dbe(err)
 	}
 
-	if result.RowsAffected() == 0 {
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
 	}
 

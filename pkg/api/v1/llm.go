@@ -93,7 +93,7 @@ func NewLLMList(page *models.LLMPage) (out *LLMList, err error) {
 
 // Convert the API type to the database model
 func (m *LLM) Model() *models.LLM {
-	return &models.LLM{
+	model := &models.LLM{
 		BaseModel: models.BaseModel{
 			ID:       m.ID,
 			Created:  m.Created,
@@ -104,7 +104,6 @@ func (m *LLM) Model() *models.LLM {
 		Description:       m.Description,
 		Provider:          sql.NullString{String: m.Provider, Valid: m.Provider != ""},
 		Author:            sql.NullString{String: m.Author, Valid: m.Author != ""},
-		DatePublished:     sql.NullTime{Time: *m.DatePublished, Valid: m.DatePublished != nil},
 		License:           sql.NullString{String: m.License, Valid: m.License != ""},
 		Endpoint:          m.Endpoint,
 		APIKeyRef:         sql.NullString{String: m.APIKeyRef, Valid: m.APIKeyRef != ""},
@@ -116,6 +115,14 @@ func (m *LLM) Model() *models.LLM {
 		TokensPerMinute:   sql.NullInt64{Int64: m.TokensPerMinute, Valid: m.TokensPerMinute != 0},
 		RequestsPerMinute: sql.NullInt64{Int64: m.RequestsPerMinute, Valid: m.RequestsPerMinute != 0},
 	}
+
+	if m.DatePublished != nil {
+		model.DatePublished = sql.NullTime{Time: *m.DatePublished, Valid: true}
+	} else {
+		model.DatePublished = sql.NullTime{Valid: false}
+	}
+
+	return model
 }
 
 // Validate a model

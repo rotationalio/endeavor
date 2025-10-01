@@ -51,6 +51,7 @@ var _ Model = (*Metric)(nil)
 func (m *Metric) Scan(scanner Scanner) error {
 	return scanner.Scan(
 		&m.ID,
+		&m.TaskID,
 		&m.Name,
 		&m.Description,
 		&m.Type,
@@ -59,7 +60,6 @@ func (m *Metric) Scan(scanner Scanner) error {
 		&m.MaxScore,
 		&m.MinScore,
 		&m.Step,
-		&m.TaskID,
 		&m.Created,
 		&m.Modified,
 	)
@@ -68,6 +68,7 @@ func (m *Metric) Scan(scanner Scanner) error {
 func (m *Metric) Params() []any {
 	return []any{
 		m.ID,
+		m.TaskID,
 		m.Name,
 		m.Description,
 		m.Type,
@@ -76,7 +77,6 @@ func (m *Metric) Params() []any {
 		m.MaxScore,
 		m.MinScore,
 		m.Step,
-		m.TaskID,
 		m.Created,
 		m.Modified,
 	}

@@ -2,9 +2,8 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -24,7 +23,7 @@ func (t *Tx) ListLLMs(page *models.ULIDCursor) (out *models.LLMPage, err error) 
 		LLMs: make([]*models.LLM, 0),
 	}
 
-	var rows pgx.Rows
+	var rows *sql.Rows
 	if rows, err = t.Query(listLLMsSQL); err != nil {
 		return nil, dbe(err)
 	}
@@ -46,7 +45,7 @@ func (t *Tx) ListLLMs(page *models.ULIDCursor) (out *models.LLMPage, err error) 
 }
 
 const (
-	createLLMSQL = "INSERT INTO llms (id, name, slug, description, provider, author, published, license, endpoint, apikey_ref, size, vocab_size, context_size, input_cost, output_cost, tokens_rate, request_rate, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)"
+	createLLMSQL = "INSERT INTO llms (id, name, slug, description, provider, author, published, license, endpoint, apikey_ref, size, vocab_size, context_size, input_cost, output_cost, tokens_rate, requests_rate, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)"
 )
 
 func (t *Tx) CreateLLM(in *models.LLM) (err error) {
@@ -66,8 +65,8 @@ func (t *Tx) CreateLLM(in *models.LLM) (err error) {
 }
 
 const (
-	retrieveLLMByIDSQL   = "SELECT id, name, slug, description, provider, author, published, license, endpoint, apikey_ref, size, vocab_size, context_size, input_cost, output_cost, tokens_rate, request_rate, created, modified FROM llms WHERE id=$1"
-	retrieveLLMBySlugSQL = "SELECT id, name, slug, description, provider, author, published, license, endpoint, apikey_ref, size, vocab_size, context_size, input_cost, output_cost, tokens_rate, request_rate, created, modified FROM llms WHERE slug=$1"
+	retrieveLLMByIDSQL   = "SELECT id, name, slug, description, provider, author, published, license, endpoint, apikey_ref, size, vocab_size, context_size, input_cost, output_cost, tokens_rate, requests_rate, created, modified FROM llms WHERE id=$1"
+	retrieveLLMBySlugSQL = "SELECT id, name, slug, description, provider, author, published, license, endpoint, apikey_ref, size, vocab_size, context_size, input_cost, output_cost, tokens_rate, requests_rate, created, modified FROM llms WHERE slug=$1"
 )
 
 func (t *Tx) RetrieveLLM(identifier any) (out *models.LLM, err error) {
@@ -104,7 +103,7 @@ func (t *Tx) RetrieveLLM(identifier any) (out *models.LLM, err error) {
 }
 
 const (
-	updateLLMSQL = "UPDATE llms SET name=$2, slug=$3, description=$4, provider=$5, author=$6, published=$7, license=$8, endpoint=$9, apikey_ref=$10, size=$11, vocab_size=$12, context_size=$13, input_cost=$14, output_cost=$15, tokens_rate=$16, request_rate=$17, modified=$19 WHERE id=$1"
+	updateLLMSQL = "UPDATE llms SET name=$2, slug=$3, description=$4, provider=$5, author=$6, published=$7, license=$8, endpoint=$9, apikey_ref=$10, size=$11, vocab_size=$12, context_size=$13, input_cost=$14, output_cost=$15, tokens_rate=$16, requests_rate=$17, modified=$19 WHERE id=$1"
 )
 
 func (t *Tx) UpdateLLM(in *models.LLM) (err error) {
@@ -116,12 +115,12 @@ func (t *Tx) UpdateLLM(in *models.LLM) (err error) {
 		return err
 	}
 
-	var result pgconn.CommandTag
+	var result sql.Result
 	if result, err = t.Exec(updateLLMSQL, in.Params()...); err != nil {
 		return dbe(err)
 	}
 
-	if result.RowsAffected() == 0 {
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
 	}
 
@@ -137,12 +136,12 @@ func (t *Tx) DeleteLLM(llmID ulid.ULID) (err error) {
 		return errors.ErrMissingID
 	}
 
-	var result pgconn.CommandTag
+	var result sql.Result
 	if result, err = t.Exec(deleteLLMSQL, llmID); err != nil {
 		return dbe(err)
 	}
 
-	if result.RowsAffected() == 0 {
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
 	}
 

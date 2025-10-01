@@ -2,9 +2,8 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -24,7 +23,7 @@ func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (out *mo
 		Experiments: make([]*models.Experiment, 0),
 	}
 
-	var rows pgx.Rows
+	var rows *sql.Rows
 	if rows, err = t.Query(listExperimentsSQL, taskID); err != nil {
 		return nil, dbe(err)
 	}
@@ -50,7 +49,7 @@ const (
 )
 
 func (t *Tx) CreateExperiment(in *models.Experiment) (err error) {
-	if in.ID.IsZero() {
+	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
 
@@ -128,6 +127,7 @@ func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err err
 		return nil, errors.ErrInvalidIdentifier
 	}
 
+	out = &models.Experiment{}
 	if err = out.Scan(t.QueryRow(stmt, arg)); err != nil {
 		return nil, dbe(err)
 	}
@@ -136,7 +136,7 @@ func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err err
 }
 
 const (
-	updateExperimentSQL = "UPDATE experiments SET name=$2, slug=$3, status=$4, llm_id=$6, prompts=$7, model_params=$8, modified=$10 WHERE id=$1 and task_id=$5"
+	updateExperimentSQL = "UPDATE experiments SET name=$2, slug=$3, status=$4, llm_id=$6, prompts=$7, model_params=$8, modified=$10 WHERE id=$1"
 )
 
 func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
@@ -144,20 +144,16 @@ func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
 		return errors.ErrMissingID
 	}
 
-	if in.TaskID.IsZero() {
-		return errors.ErrMissingAssociation
-	}
-
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
 
-	var result pgconn.CommandTag
+	var result sql.Result
 	if result, err = t.Exec(updateExperimentSQL, in.Params()...); err != nil {
 		return dbe(err)
 	}
 
-	if result.RowsAffected() == 0 {
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
 	}
 
@@ -173,12 +169,12 @@ func (t *Tx) DeleteExperiment(experimentID ulid.ULID) (err error) {
 		return errors.ErrMissingID
 	}
 
-	var result pgconn.CommandTag
+	var result sql.Result
 	if result, err = t.Exec(deleteExperimentSQL, experimentID); err != nil {
 		return dbe(err)
 	}
 
-	if result.RowsAffected() == 0 {
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
 	}
 

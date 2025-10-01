@@ -3,7 +3,6 @@ package models
 import (
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
 )
 
@@ -39,18 +38,10 @@ type Preparer interface {
 
 func (b *BaseModel) Prepare() (created bool, err error) {
 	if b.ID.IsZero() {
-		if !b.Created.IsZero() {
-			return true, errors.ErrInvalidBaseModel
-		}
-
 		b.ID = ulid.MakeSecure()
 		b.Created = time.Now().UTC()
 		b.Modified = b.Created
 		return true, nil
-	}
-
-	if b.Created.IsZero() {
-		return false, errors.ErrInvalidBaseModel
 	}
 
 	b.Modified = time.Now().UTC()

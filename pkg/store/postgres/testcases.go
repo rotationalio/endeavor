@@ -2,9 +2,8 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -24,7 +23,7 @@ func (t *Tx) ListTestCases(taskID ulid.ULID, page *models.ULIDCursor) (out *mode
 		TestCases: make([]*models.TestCase, 0),
 	}
 
-	var rows pgx.Rows
+	var rows *sql.Rows
 	if rows, err = t.Query(listTestCasesSQL, taskID); err != nil {
 		return nil, dbe(err)
 	}
@@ -83,7 +82,7 @@ func (t *Tx) RetrieveTestCase(testcaseID ulid.ULID) (out *models.TestCase, err e
 }
 
 const (
-	updateTestCaseSQL = "UPDATE testcases SET name=$3, input_context=$4, input_type=$5, output_type=$6, expected=$7, modified=$9 WHERE id=$1 and task_id=$2"
+	updateTestCaseSQL = "UPDATE testcases SET name=$3, input_context=$4, input_type=$5, output_type=$6, expected=$7, modified=$9 WHERE id=$1"
 )
 
 func (t *Tx) UpdateTestCase(in *models.TestCase) (err error) {
@@ -91,19 +90,15 @@ func (t *Tx) UpdateTestCase(in *models.TestCase) (err error) {
 		return errors.ErrMissingID
 	}
 
-	if in.TaskID.IsZero() {
-		return errors.ErrMissingAssociation
-	}
-
 	if _, err = in.Prepare(); err != nil {
 		return dbe(err)
 	}
 
-	var result pgconn.CommandTag
+	var result sql.Result
 	if result, err = t.Exec(updateTestCaseSQL, in.Params()...); err != nil {
 		return dbe(err)
 	}
-	if result.RowsAffected() == 0 {
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
 	}
 
@@ -119,11 +114,11 @@ func (t *Tx) DeleteTestCase(testcaseID ulid.ULID) (err error) {
 		return errors.ErrMissingID
 	}
 
-	var result pgconn.CommandTag
+	var result sql.Result
 	if result, err = t.Exec(deleteTestCaseSQL, testcaseID); err != nil {
 		return dbe(err)
 	}
-	if result.RowsAffected() == 0 {
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
 	}
 

@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS agents (
 -- evaluate different approaches or configurations.
 CREATE TABLE IF NOT EXISTS tasks (
     id              BYTEA PRIMARY KEY,
-    agent_id        BYTEA NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+    agent_id        BYTEA NOT NULL,
     name            VARCHAR(255) NOT NULL,
     slug            VARCHAR(255) UNIQUE NOT NULL,
     description     TEXT DEFAULT '',
@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 -- metrics to define how to score and evaluate results.
 CREATE TABLE IF NOT EXISTS metrics (
     id              BYTEA PRIMARY KEY,
-    task_id         BYTEA NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    task_id         BYTEA NOT NULL,
     name            VARCHAR(255) NOT NULL,
     description     TEXT DEFAULT '',
     type            VARCHAR(16) NOT NULL,
@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS metrics (
 -- consistent evaluation and comparison of different experiments and configurations.
 CREATE TABLE IF NOT EXISTS testcases (
     id              BYTEA PRIMARY KEY,
-    task_id         BYTEA NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    task_id         BYTEA NOT NULL,
     name            VARCHAR(255) NOT NULL,
     input_context   JSONB DEFAULT NULL,
     input_type      VARCHAR(16) NOT NULL,
@@ -107,8 +107,8 @@ CREATE TABLE IF NOT EXISTS experiments (
     name            VARCHAR(255) NOT NULL,
     slug            VARCHAR(255) NOT NULL,
     status          VARCHAR(16)  NOT NULL,
-    task_id         BYTEA NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
-    llm_id          BYTEA NOT NULL REFERENCES llms(id) ON DELETE CASCADE,
+    task_id         BYTEA NOT NULL,
+    llm_id          BYTEA NOT NULL,
     prompts         JSONB DEFAULT '[]'::JSONB,
     model_params    JSONB DEFAULT '{}'::JSONB,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -120,7 +120,7 @@ CREATE TABLE IF NOT EXISTS experiments (
 -- can have multiple runs, generally only the last run is used by the experiment.
 CREATE TABLE IF NOT EXISTS experiment_runs (
     id                  BYTEA PRIMARY KEY,
-    experiment_id       BYTEA NOT NULL REFERENCES experiments(id) ON DELETE CASCADE,
+    experiment_id       BYTEA NOT NULL,
     status              VARCHAR(16) NOT NULL,
     input_tokens        BIGINT DEFAULT NULL,
     output_tokens       BIGINT DEFAULT NULL,
@@ -138,9 +138,9 @@ CREATE TABLE IF NOT EXISTS experiment_runs (
 -- TestCases can be associated with multiple runs and runs can have multiple
 -- test cases. This table captures that many-to-many relationship.
 CREATE TABLE IF NOT EXISTS experiment_run_testcases (
-    run_id          BYTEA NOT NULL REFERENCES experiment_runs(id) ON DELETE CASCADE,
-    testcase_id     BYTEA NOT NULL REFERENCES testcases(id) ON DELETE CASCADE,
-    generation_id   BYTEA DEFAULT NULL REFERENCES generations(id) ON DELETE SET NULL,
+    run_id          BYTEA NOT NULL,
+    testcase_id     BYTEA NOT NULL,
+    generation_id   BYTEA DEFAULT NULL,
     PRIMARY KEY (run_id, testcase_id)
 );
 
@@ -150,8 +150,8 @@ CREATE TABLE IF NOT EXISTS experiment_run_testcases (
 -- tasks are promoted to production.
 CREATE TABLE IF NOT EXISTS generations (
     id              BYTEA PRIMARY KEY,
-    task_id         BYTEA NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
-    experiment_id   BYTEA DEFAULT NULL REFERENCES experiments(id) ON DELETE CASCADE,
+    task_id         BYTEA NOT NULL,
+    experiment_id   BYTEA DEFAULT NULL,
     name            VARCHAR(255) NOT NULL,
     status          VARCHAR(16) NOT NULL,
     model_params    JSONB DEFAULT '{}'::JSONB,
@@ -174,8 +174,8 @@ CREATE TABLE IF NOT EXISTS generations (
 -- Generation comments are user provided notes and feedback on a specific generation.
 CREATE TABLE IF NOT EXISTS generation_comments (
     id              BYTEA PRIMARY KEY,
-    generation_id   BYTEA NOT NULL REFERENCES generations(id) ON DELETE CASCADE,
-    user_id         BYTEA NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    generation_id   BYTEA NOT NULL,
+    user_id         BYTEA NOT NULL,
     content         TEXT NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -185,8 +185,8 @@ CREATE TABLE IF NOT EXISTS generation_comments (
 -- contain feedback, but are used to track the status of a review request.
 CREATE TABLE IF NOT EXISTS reviews (
     id              BYTEA PRIMARY KEY,
-    experiment_id   BYTEA NOT NULL REFERENCES experiments(id) ON DELETE CASCADE,
-    user_id         BYTEA NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    experiment_id   BYTEA NOT NULL,
+    user_id         BYTEA NOT NULL,
     status          VARCHAR(16) NOT NULL,
     next_case       BYTEA DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -199,16 +199,85 @@ CREATE TABLE IF NOT EXISTS reviews (
 -- generation in a stand alone fashion, or can be part of a review, experiment, or run.
 CREATE TABLE IF NOT EXISTS feedback (
     id              BYTEA PRIMARY KEY,
-    generation_id   BYTEA NOT NULL REFERENCES generations(id) ON DELETE CASCADE,
-    user_id         BYTEA NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    experiment_id   BYTEA DEFAULT NULL REFERENCES experiments(id) ON DELETE SET NULL,
+    generation_id   BYTEA NOT NULL,
+    user_id         BYTEA NOT NULL,
+    experiment_id   BYTEA DEFAULT NULL,
     testcase_id     BYTEA DEFAULT NULL,
-    review_id       BYTEA DEFAULT NULL REFERENCES reviews(id) ON DELETE SET NULL,
-    run_id          BYTEA DEFAULT NULL REFERENCES experiment_runs(id) ON DELETE SET NULL,
+    review_id       BYTEA DEFAULT NULL,
+    run_id          BYTEA DEFAULT NULL,
     scores          JSONB DEFAULT '{}'::JSONB,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE(generation_id, user_id)
 );
+
+
+/*
+ * Add Foreign Key Relationships
+ * Added after table creation to avoid circular dependency issues.
+ */
+
+ALTER TABLE tasks ADD CONSTRAINT fk_tasks_agent
+    FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE;
+
+ALTER TABLE metrics ADD CONSTRAINT fk_metrics_task
+    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE;
+
+ALTER TABLE testcases ADD CONSTRAINT fk_testcases_task
+    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE;
+
+ALTER TABLE experiments ADD CONSTRAINT fk_experiments_task
+    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE;
+
+ALTER TABLE experiments ADD CONSTRAINT fk_experiments_llm
+    FOREIGN KEY (llm_id) REFERENCES llms(id) ON DELETE CASCADE;
+
+ALTER TABLE experiment_runs ADD CONSTRAINT fk_experiment_runs_experiment
+    FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE;
+
+ALTER TABLE experiment_run_testcases ADD CONSTRAINT fk_experiment_run_testcases_run
+    FOREIGN KEY (run_id) REFERENCES experiment_runs(id) ON DELETE CASCADE;
+
+ALTER TABLE experiment_run_testcases ADD CONSTRAINT fk_experiment_run_testcases_testcase
+    FOREIGN KEY (testcase_id) REFERENCES testcases(id) ON DELETE CASCADE;
+
+ALTER TABLE experiment_run_testcases ADD CONSTRAINT fk_experiment_run_testcases_generation
+    FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE SET NULL;
+
+ALTER TABLE generations ADD CONSTRAINT fk_generations_task
+    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE;
+
+ALTER TABLE generations ADD CONSTRAINT fk_generations_experiment
+    FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE;
+
+ALTER TABLE generation_comments ADD CONSTRAINT fk_generation_comments_generation
+    FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE CASCADE;
+
+ALTER TABLE generation_comments ADD CONSTRAINT fk_generation_comments_user
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+
+ALTER TABLE reviews ADD CONSTRAINT fk_reviews_experiment
+    FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE;
+
+ALTER TABLE reviews ADD CONSTRAINT fk_reviews_user
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+
+ALTER TABLE feedback ADD CONSTRAINT fk_feedback_generation
+    FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE CASCADE;
+
+ALTER TABLE feedback ADD CONSTRAINT fk_feedback_user
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+
+ALTER TABLE feedback ADD CONSTRAINT fk_feedback_experiment
+    FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE SET NULL;
+
+ALTER TABLE feedback ADD CONSTRAINT fk_feedback_testcase
+    FOREIGN KEY (testcase_id) REFERENCES testcases(id) ON DELETE SET NULL;
+
+ALTER TABLE feedback ADD CONSTRAINT fk_feedback_review
+    FOREIGN KEY (review_id) REFERENCES reviews(id) ON DELETE SET NULL;
+
+ALTER TABLE feedback ADD CONSTRAINT fk_feedback_run
+    FOREIGN KEY (run_id) REFERENCES experiment_runs(id) ON DELETE SET NULL;
 
 COMMIT;

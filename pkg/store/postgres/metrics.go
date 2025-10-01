@@ -2,9 +2,8 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -24,7 +23,7 @@ func (t *Tx) ListMetrics(taskID ulid.ULID, page *models.ULIDCursor) (out *models
 		Metrics: make([]*models.Metric, 0),
 	}
 
-	var rows pgx.Rows
+	var rows *sql.Rows
 	if rows, err = t.Query(listMetricsSQL, taskID); err != nil {
 		return nil, dbe(err)
 	}
@@ -83,7 +82,7 @@ func (t *Tx) RetrieveMetric(metricID ulid.ULID) (out *models.Metric, err error) 
 }
 
 const (
-	updateMetricSQL = "UPDATE metrics SET name=$3, description=$4, type=$5, widget=$6, options=$7, max_score=$8, min_score=$9, step=$10, modified=$12 WHERE id=$1 AND task_id=$2"
+	updateMetricSQL = "UPDATE metrics SET name=$3, description=$4, type=$5, widget=$6, options=$7, max_score=$8, min_score=$9, step=$10, modified=$12 WHERE id=$1"
 )
 
 func (t *Tx) UpdateMetric(in *models.Metric) (err error) {
@@ -91,20 +90,16 @@ func (t *Tx) UpdateMetric(in *models.Metric) (err error) {
 		return errors.ErrMissingID
 	}
 
-	if in.TaskID.IsZero() {
-		return errors.ErrMissingAssociation
-	}
-
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
 
-	var result pgconn.CommandTag
+	var result sql.Result
 	if result, err = t.Exec(updateMetricSQL, in.Params()...); err != nil {
 		return dbe(err)
 	}
 
-	if result.RowsAffected() == 0 {
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
 	}
 
@@ -120,12 +115,12 @@ func (t *Tx) DeleteMetric(metricID ulid.ULID) (err error) {
 		return errors.ErrMissingID
 	}
 
-	var result pgconn.CommandTag
+	var result sql.Result
 	if result, err = t.Exec(deleteMetricSQL, metricID); err != nil {
 		return dbe(err)
 	}
 
-	if result.RowsAffected() == 0 {
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
 	}
 
