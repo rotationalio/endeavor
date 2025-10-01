@@ -1,0 +1,109 @@
+{{ define "policies" }}
+<div class="tab-pane active" id="policies" role="tabpanel">
+  <table class="table">
+    <thead>
+      <tr>
+        <th style="width: 40%; font-size: 0.85rem;">Policy Name</th>
+        <th style="font-size: 0.85rem;">Category</th>
+        <th style="font-size: 0.85rem;">Status</th>
+        <th style="font-size: 0.85rem;">Criticality</th>
+        <th style="font-size: 0.85rem;">Owner</th>
+        <th style="font-size: 0.85rem;">Last Updated</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <p class="fw-semibold mb-0">PII Data Protection</p>
+          <p class="text-muted">Ensures all personally identifiable information is properly handled and protected</p>
+        </td>
+        <td>
+          <i class="fas fa-fw fa-shield-alt"></i>
+          <span class="badge badge-subtle-info">Privacy</span></td>
+        <td><span class="badge badge-subtle-success">Active</span></td>
+        <td><span class="badge badge-subtle-danger">High</span></td>
+        <td>Privacy Team</td>
+        <td>Feb 15, 2025</td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <p class="fw-semibold mb-0">Content Moderation</p>
+          <p class="text-muted">Automatic filtering of inappropriate or harmful content in AI responses</p>
+        </td>
+        <td>
+          <i class="fas fa-fw fa-filter"></i>
+          <span class="badge badge-subtle-secondary">Content</span>
+        </td>
+        <td><span class="badge badge-subtle-success">Active</span></td>
+        <td><span class="badge badge-subtle-danger">High</span></td>
+        <td>Compliance Team</td>
+        <td>Mar 10, 2025</td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <p class="fw-semibold mb-0">Data Retention Policy</p>
+          <p class="text-muted">Specifies how long user data and interactions are stored</p>
+        </td>
+        <td>
+          <i class="fas fa-fw fa-shield-alt"></i> 
+          <span class="badge badge-subtle-info">Privacy</span>
+        </td>
+        <td><span class="badge badge-subtle-warning">Pending</span></td>
+        <td><span class="badge badge-subtle-danger">High</span></td>
+        <td>Legal Team</td>
+        <td>Apr 5, 2025</td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <p class="fw-semibold mb-0">Third-Party Integration Security</p>
+          <p class="text-muted">Security requirements for external service integrations</p>
+        </td>
+        <td>
+          <i class="fas fa-fw fa-lock"></i>
+          <span class="badge badge-subtle-danger">Security</span>
+        </td>
+        <td><span class="badge badge-subtle-success">Active</span></td>
+        <td><span class="badge badge-subtle-secondary">Medium</span></td>
+        <td>Security Team</td>
+        <td>May 20, 2025</td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+            </div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+{{ end }}
