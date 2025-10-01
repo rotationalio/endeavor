@@ -1,6 +1,8 @@
 package models
 
 import (
+	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
@@ -17,9 +19,9 @@ type Task struct {
 	Description    string        // Brief description of the task
 	InputType      enum.MimeType // The type of input expected for the task (e.g. text/plain)
 	OutputType     enum.MimeType // The type of output expected from the task (e.g. text/plain)
-	numExperiments int64         // Number of experiments associated with this task
-	numTestCases   int64         // Number of test cases associated with this task
-	numMetrics     int64         // Number of metrics associated with this task
+	numExperiments sql.NullInt64 // Number of experiments associated with this task
+	numTestCases   sql.NullInt64 // Number of test cases associated with this task
+	numMetrics     sql.NullInt64 // Number of metrics associated with this task
 	metrics        []*Metric     // Metrics associated with this task
 	testcases      []*TestCase   // Test cases associated with this task
 }
@@ -101,15 +103,15 @@ func (e *Task) Prepare() (created bool, err error) {
 //===========================================================================
 
 func (e *Task) CountExperiments() int64 {
-	return e.numExperiments
+	return e.numExperiments.Int64
 }
 
 func (e *Task) CountTestCases() int64 {
-	return e.numTestCases
+	return e.numTestCases.Int64
 }
 
 func (e *Task) CountMetrics() int64 {
-	return e.numMetrics
+	return e.numMetrics.Int64
 }
 
 //===========================================================================

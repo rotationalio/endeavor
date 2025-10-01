@@ -120,25 +120,25 @@ const (
 	retrieveTaskSQL   = `WITH experiment_counts AS (
 		SELECT task_id, COUNT(*) AS experiment_count
 			FROM experiments
-		GROUP BY task_id
 		WHERE task_id=$1
+		GROUP BY task_id
 	), testcase_counts AS (
 		SELECT task_id, COUNT(*) AS testcase_count
-		FROM testcases
-		GROUP BY task_id
+			FROM testcases
 		WHERE task_id=$1
+		GROUP BY task_id
 	), metric_counts AS (
 		SELECT task_id, COUNT(*) AS metric_count
-		FROM metrics
-		GROUP BY task_id
+			FROM metrics
 		WHERE task_id=$1
+		GROUP BY task_id
 	)
 	SELECT t.id, t.agent_id, t.name, t.slug, t.description, t.input_type, t.output_type, t.created, t.modified, ec.experiment_count, tc.testcase_count, mc.metric_count
-	FROM tasks t
+		FROM tasks t
 	LEFT JOIN experiment_counts ec ON t.id = ec.task_id
 	LEFT JOIN testcase_counts tc ON t.id = tc.task_id
 	LEFT JOIN metric_counts mc ON t.id = mc.task_id
-	WHERE t.id=$1`
+		WHERE t.id=$1`
 )
 
 func (t *Tx) RetrieveTask(identifier any) (out *models.Task, err error) {
