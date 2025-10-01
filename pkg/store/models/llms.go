@@ -66,6 +66,19 @@ func (m *LLM) Scan(scanner Scanner) error {
 	)
 }
 
+func (m *LLM) ScanSummary(scanner Scanner) error {
+	return scanner.Scan(
+		&m.ID,
+		&m.Name,
+		&m.Slug,
+		&m.Description,
+		&m.Provider,
+		&m.Size,
+		&m.Created,
+		&m.Modified,
+	)
+}
+
 func (m *LLM) Params() []any {
 	return []any{
 		m.ID,

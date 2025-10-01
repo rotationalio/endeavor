@@ -190,7 +190,8 @@ CREATE TABLE IF NOT EXISTS reviews (
     status          VARCHAR(16) NOT NULL,
     next_case       BYTEA DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE(experiment_id, user_id)
 );
 
 -- Feedback is the core of the evaluation system in Endeavor and represents user scores
@@ -206,7 +207,8 @@ CREATE TABLE IF NOT EXISTS feedback (
     run_id          BYTEA DEFAULT NULL REFERENCES experiment_runs(id) ON DELETE SET NULL,
     scores          JSONB DEFAULT '{}'::JSONB,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE(generation_id, user_id)
 );
 
 COMMIT;

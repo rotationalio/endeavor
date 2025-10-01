@@ -90,12 +90,16 @@ func (t *Tx) GenerationFeedback(generationID, userID ulid.ULID) (out *models.Fee
 }
 
 const (
-	updateFeedbackSQL = "UPDATE feedback SET generation_id=$2, user_id=$3, experiment_id=$4, testcase_id=$5, scores=$6, modified=$8 WHERE id=$1"
+	updateFeedbackSQL = "UPDATE feedback SET user_id=$3, experiment_id=$4, testcase_id=$5, scores=$6, modified=$8 WHERE id=$1 and generation_id=$2"
 )
 
 func (t *Tx) UpdateFeedback(in *models.Feedback) (err error) {
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
+	}
+
+	if in.GenerationID.IsZero() {
+		return errors.ErrMissingAssociation
 	}
 
 	if _, err = in.Prepare(); err != nil {

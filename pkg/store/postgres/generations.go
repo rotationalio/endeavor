@@ -157,7 +157,7 @@ func (t *Tx) ListGenerationComments(generationID ulid.ULID, page *models.ULIDCur
 }
 
 const (
-	createGenerationCommentSQL = "INSERT INTO generation_comments (id, generation_id, user_id, content, created, modified) VALUES ($1, $2, $3, $4, $5, $6)"
+	createGenerationCommentSQL = "INSERT INTO generation_comments (id, generation_id, user_id, content, created, modified) VALUES ($2, $1, $3, $4, $5, $6)"
 )
 
 func (t *Tx) CreateGenerationComment(generationID ulid.ULID, comment *models.Comment) (err error) {
@@ -173,19 +173,67 @@ func (t *Tx) CreateGenerationComment(generationID ulid.ULID, comment *models.Com
 		return err
 	}
 
-	// TODO: handle generation id
-	if _, err = t.Exec(createGenerationCommentSQL, comment.Params()...); err != nil {
+	params := append([]any{generationID}, comment.Params()...)
+	if _, err = t.Exec(createGenerationCommentSQL, params...); err != nil {
 		return dbe(err)
 	}
 
 	return nil
 }
 
-func (t *Tx) UpdateGenerationComment(generationID ulid.ULID, comment *models.Comment) error {
+const (
+	updateGenerationCommentSQL = "UPDATE generation_comments SET user_id=$3, content=$4, modified=$6 WHERE id=$1 AND generation_id=$5"
+)
+
+func (t *Tx) UpdateGenerationComment(generationID ulid.ULID, comment *models.Comment) (err error) {
+	if generationID.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	if comment.ID.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	if _, err = comment.Prepare(); err != nil {
+		return err
+	}
+
+	params := append([]any{generationID}, comment.Params()...)
+
+	var result pgconn.CommandTag
+	if result, err = t.Exec(updateGenerationCommentSQL, params...); err != nil {
+		return dbe(err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return errors.ErrNotFound
+	}
+
 	return nil
 }
 
-func (t *Tx) DeleteGenerationComment(generationID, commentID ulid.ULID) error {
+const (
+	deleteGenerationCommentSQL = "DELETE FROM generation_comments WHERE id=$1 AND generation_id=$2"
+)
+
+func (t *Tx) DeleteGenerationComment(generationID, commentID ulid.ULID) (err error) {
+	if generationID.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	if commentID.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	var result pgconn.CommandTag
+	if result, err = t.Exec(deleteGenerationCommentSQL, commentID, generationID); err != nil {
+		return dbe(err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return errors.ErrNotFound
+	}
+
 	return nil
 }
 

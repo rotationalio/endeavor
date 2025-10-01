@@ -70,7 +70,7 @@ const (
 	agentExistsBySlugSQL = "SELECT id FROM agents WHERE slug = $1"
 )
 
-func (t *Tx) AgentExists(identifier any) (out ulid.ULID, err error) {
+func (t *Tx) AgentExists(identifier any) (agentID ulid.ULID, err error) {
 	var (
 		stmt string
 		arg  any
@@ -79,27 +79,27 @@ func (t *Tx) AgentExists(identifier any) (out ulid.ULID, err error) {
 	switch v := identifier.(type) {
 	case ulid.ULID:
 		if v.IsZero() {
-			return out, errors.ErrMissingID
+			return agentID, errors.ErrMissingID
 		}
 
 		stmt = agentExistsByIDSQL
 		arg = v
 	case string:
 		if v == "" {
-			return out, errors.ErrMissingID
+			return agentID, errors.ErrMissingID
 		}
 
 		stmt = agentExistsBySlugSQL
 		arg = v
 	default:
-		return out, errors.ErrInvalidIdentifier
+		return agentID, errors.ErrInvalidIdentifier
 	}
 
-	if err = t.QueryRow(stmt, arg).Scan(&out); err != nil {
-		return out, dbe(err)
+	if err = t.QueryRow(stmt, arg).Scan(&agentID); err != nil {
+		return agentID, dbe(err)
 	}
 
-	return out, nil
+	return agentID, nil
 }
 
 const (

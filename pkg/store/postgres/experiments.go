@@ -136,12 +136,16 @@ func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err err
 }
 
 const (
-	updateExperimentSQL = "UPDATE experiments SET name=$2, slug=$3, status=$4, task_id=$5, llm_id=$6, prompts=$7, model_params=$8, modified=$10 WHERE id=$1"
+	updateExperimentSQL = "UPDATE experiments SET name=$2, slug=$3, status=$4, llm_id=$6, prompts=$7, model_params=$8, modified=$10 WHERE id=$1 and task_id=$5"
 )
 
 func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
+	}
+
+	if in.TaskID.IsZero() {
+		return errors.ErrMissingAssociation
 	}
 
 	if _, err = in.Prepare(); err != nil {

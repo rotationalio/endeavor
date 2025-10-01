@@ -3,6 +3,9 @@ package postgres
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -11,27 +14,178 @@ import (
 // Task Transaction Methods
 //===========================================================================
 
-func (t *Tx) ListTasks(agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error) {
-	return nil, nil
+const (
+	listTasksSQL = "SELECT id, agent_id, name, slug, description, input_type, output_type, created, modified FROM tasks WHERE agent_id=$1"
+)
+
+func (t *Tx) ListTasks(agentID ulid.ULID, page *models.ULIDCursor) (out *models.TaskPage, err error) {
+	// TODO: handle pagination
+	out = &models.TaskPage{
+		Tasks: make([]*models.Task, 0),
+	}
+
+	var rows pgx.Rows
+	if rows, err = t.Query(listTasksSQL, agentID); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		task := &models.Task{}
+		if err = task.Scan(rows); err != nil {
+			return nil, dbe(err)
+		}
+		out.Tasks = append(out.Tasks, task)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, dbe(err)
+	}
+	return out, nil
 }
 
-func (t *Tx) CreateTask(*models.Task) error {
+const (
+	createTaskSQL = "INSERT INTO tasks (id, agent_id, name, slug, description, input_type, output_type, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"
+)
+
+func (t *Tx) CreateTask(in *models.Task) (err error) {
+	if !in.ID.IsZero() {
+		return errors.ErrNoIDOnCreate
+	}
+
+	if _, err = in.Prepare(); err != nil {
+		return err
+	}
+
+	if _, err = t.Exec(createTaskSQL, in.Params()...); err != nil {
+		return dbe(err)
+	}
+
 	return nil
 }
 
-func (t *Tx) TaskExists(any) (ulid.ULID, error) {
-	return ulid.ULID{}, nil
+const (
+	taskExistsByIDSQL   = "SELECT id FROM tasks WHERE id=$1"
+	taskExistsBySlugSQL = "SELECT id FROM tasks WHERE slug=$1"
+)
+
+func (t *Tx) TaskExists(identifier any) (taskID ulid.ULID, err error) {
+	var (
+		stmt string
+		arg  any
+	)
+
+	switch v := identifier.(type) {
+	case ulid.ULID:
+		if v.IsZero() {
+			return taskID, errors.ErrMissingID
+		}
+
+		stmt = taskExistsByIDSQL
+		arg = v
+	case string:
+		if v == "" {
+			return taskID, errors.ErrMissingID
+		}
+
+		stmt = taskExistsBySlugSQL
+		arg = v
+	default:
+		return taskID, errors.ErrInvalidIdentifier
+	}
+
+	if err = t.QueryRow(stmt, arg).Scan(&taskID); err != nil {
+		return taskID, dbe(err)
+	}
+
+	return taskID, nil
 }
 
-func (t *Tx) RetrieveTask(any) (*models.Task, error) {
-	return nil, nil
+const (
+	retrieveTaskByIDSQL   = "SELECT id, agent_id, name, slug, description, input_type, output_type, created, modified FROM tasks WHERE id=$1"
+	retrieveTaskBySlugSQL = "SELECT id, agent_id, name, slug, description, input_type, output_type, created, modified FROM tasks WHERE slug=$1"
+)
+
+func (t *Tx) RetrieveTask(identifier any) (out *models.Task, err error) {
+	var (
+		stmt string
+		arg  any
+	)
+
+	switch v := identifier.(type) {
+	case ulid.ULID:
+		if v.IsZero() {
+			return nil, errors.ErrMissingID
+		}
+
+		stmt = retrieveTaskByIDSQL
+		arg = v
+	case string:
+		if v == "" {
+			return nil, errors.ErrMissingID
+		}
+
+		stmt = retrieveTaskBySlugSQL
+		arg = v
+	default:
+		return nil, errors.ErrInvalidIdentifier
+	}
+
+	out = &models.Task{}
+	if err = out.Scan(t.QueryRow(stmt, arg)); err != nil {
+		return nil, dbe(err)
+	}
+
+	return out, nil
 }
 
-func (t *Tx) UpdateTask(*models.Task) error {
+const (
+	updateTaskSQL = "UPDATE tasks SET name=$3, slug=$4, description=$5, input_type=$6, output_type=$7, modified=$9 WHERE id=$1 AND agent_id=$2"
+)
+
+func (t *Tx) UpdateTask(in *models.Task) (err error) {
+	if in.ID.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	if in.AgentID.IsZero() {
+		return errors.ErrMissingAssociation
+	}
+
+	if _, err = in.Prepare(); err != nil {
+		return err
+	}
+
+	var result pgconn.CommandTag
+	if result, err = t.Exec(updateTaskSQL, in.Params()...); err != nil {
+		return dbe(err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return errors.ErrNotFound
+	}
+
 	return nil
 }
 
-func (t *Tx) DeleteTask(ulid.ULID) error {
+const (
+	deleteTaskSQL = "DELETE FROM tasks WHERE id=$1"
+)
+
+func (t *Tx) DeleteTask(taskID ulid.ULID) (err error) {
+	if taskID.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	var result pgconn.CommandTag
+	if result, err = t.Exec(deleteTaskSQL, taskID); err != nil {
+		return dbe(err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return errors.ErrNotFound
+	}
+
 	return nil
 }
 
@@ -39,26 +193,95 @@ func (t *Tx) DeleteTask(ulid.ULID) error {
 // Task Store Methods
 //===========================================================================
 
-func (s *Store) ListTasks(ctx context.Context, agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error) {
-	return nil, nil
+func (s *Store) ListTasks(ctx context.Context, agentID ulid.ULID, page *models.ULIDCursor) (out *models.TaskPage, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.ListTasks(agentID, page); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
-func (s *Store) CreateTask(context.Context, *models.Task) error {
-	return nil
+func (s *Store) CreateTask(ctx context.Context, in *models.Task) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.CreateTask(in); err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
 
-func (s *Store) TaskExists(context.Context, any) (ulid.ULID, error) {
-	return ulid.ULID{}, nil
+func (s *Store) TaskExists(ctx context.Context, identifier any) (taskID ulid.ULID, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return ulid.ULID{}, err
+	}
+	defer tx.Rollback()
+
+	if taskID, err = tx.TaskExists(identifier); err != nil {
+		return ulid.ULID{}, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return ulid.ULID{}, err
+	}
+	return taskID, nil
 }
 
-func (s *Store) RetrieveTask(context.Context, any) (*models.Task, error) {
-	return nil, nil
+func (s *Store) RetrieveTask(ctx context.Context, identifier any) (out *models.Task, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.RetrieveTask(identifier); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
-func (s *Store) UpdateTask(context.Context, *models.Task) error {
-	return nil
+func (s *Store) UpdateTask(ctx context.Context, in *models.Task) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.UpdateTask(in); err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
 
-func (s *Store) DeleteTask(context.Context, ulid.ULID) error {
-	return nil
+func (s *Store) DeleteTask(ctx context.Context, taskID ulid.ULID) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.DeleteTask(taskID); err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
