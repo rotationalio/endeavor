@@ -2,6 +2,9 @@ package models
 
 import (
 	"database/sql"
+	"database/sql/driver"
+	"encoding/json"
+	"fmt"
 	"os"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -146,4 +149,38 @@ func (m MessagePrompt) Messages() []*ai.ChatMessage {
 type ChatMessage struct {
 	Role    enum.RoleType `json:"role"`    // The role of the message (e.g. user, assistant)
 	Content string        `json:"content"` // The content of the message
+}
+
+func (p ModelParameters) Scan(src interface{}) (err error) {
+	switch v := src.(type) {
+	case nil:
+		return nil
+	case string:
+		return json.Unmarshal([]byte(v), &p)
+	case []byte:
+		return json.Unmarshal(v, &p)
+	}
+
+	return fmt.Errorf("cannot scan %T into model parameters", src)
+}
+
+func (p ModelParameters) Value() (driver.Value, error) {
+	return json.Marshal(p)
+}
+
+func (m *MessagePrompt) Scan(src interface{}) (err error) {
+	switch v := src.(type) {
+	case nil:
+		return nil
+	case string:
+		return json.Unmarshal([]byte(v), &m)
+	case []byte:
+		return json.Unmarshal(v, &m)
+	}
+
+	return fmt.Errorf("cannot scan %T into message prompt", src)
+}
+
+func (m MessagePrompt) Value() (driver.Value, error) {
+	return json.Marshal(m)
 }

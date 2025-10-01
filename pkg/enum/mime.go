@@ -1,6 +1,7 @@
 package enum
 
 import (
+	"database/sql/driver"
 	"encoding/json"
 	"fmt"
 	"path/filepath"
@@ -152,6 +153,6 @@ func (d *MimeType) Scan(src any) (err error) {
 	return fmt.Errorf("cannot scan %T into MimeType", src)
 }
 
-func (d MimeType) Value() (any, error) {
+func (d MimeType) Value() (driver.Value, error) {
 	return d.String(), nil
 }

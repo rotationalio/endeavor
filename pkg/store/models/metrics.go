@@ -1,6 +1,10 @@
 package models
 
 import (
+	"database/sql/driver"
+	"encoding/json"
+	"fmt"
+
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
@@ -15,7 +19,7 @@ type Criterion struct {
 	Description string          // Brief description of the evaluation criterion (often used as help text)
 	Type        enum.MetricType // How the metric is measured (e.g. boolean, likert)
 	Widget      enum.Widget     // The type of widget to use for collecting feedback (e.g. stars, thumbs, dropdown, radio buttons, etc)
-	Options     []Option        // The options available for this criterion (if applicable) a map of name to score value
+	Options     Options         // The options available for this criterion (if applicable) a map of name to score value
 	MaxScore    float64         // The maximum score possible for this criterion (if applicable)
 	MinScore    float64         // The minimum score possible for this criterion (if applicable)
 	Step        float64         // The step value for this criterion (if applicable)
@@ -28,6 +32,8 @@ type Option struct {
 	Value float64 `json:"value"` // The value associated with this option
 	Icon  string  `json:"icon"`  // An optional icon to display instead of a label
 }
+
+type Options []Option
 
 // Metric defines a single metric for evaluating the output of a task.
 type Metric struct {
@@ -98,4 +104,42 @@ func (m *Metric) Task() (*Task, error) {
 		return nil, errors.ErrMissingAssociation
 	}
 	return m.task, nil
+}
+
+//===========================================================================
+// Serialization
+//===========================================================================
+
+func (o *Options) Scan(src interface{}) (err error) {
+	switch v := src.(type) {
+	case nil:
+		return nil
+	case string:
+		return json.Unmarshal([]byte(v), &o)
+	case []byte:
+		return json.Unmarshal(v, &o)
+	}
+
+	return fmt.Errorf("cannot scan %T into options", src)
+}
+
+func (o Options) Value() (driver.Value, error) {
+	return json.Marshal(o)
+}
+
+func (s *Scores) Scan(src interface{}) (err error) {
+	switch v := src.(type) {
+	case nil:
+		return nil
+	case string:
+		return json.Unmarshal([]byte(v), &s)
+	case []byte:
+		return json.Unmarshal(v, &s)
+	}
+
+	return fmt.Errorf("cannot scan %T into scores", src)
+}
+
+func (s Scores) Value() (driver.Value, error) {
+	return json.Marshal(s)
 }

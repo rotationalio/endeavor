@@ -14,7 +14,7 @@ import (
 //===========================================================================
 
 const (
-	listTestCasesSQL = "SELECT id, task_id, name, input_context, input_type, output_type, expected, created, modified FROM testcases WHERE task_id=$1"
+	listTestCasesSQL = "SELECT id, task_id, name, input_context, input_type, expected, output_type, created, modified FROM testcases WHERE task_id=$1"
 )
 
 func (t *Tx) ListTestCases(taskID ulid.ULID, page *models.ULIDCursor) (out *models.TestCasePage, err error) {
@@ -45,7 +45,7 @@ func (t *Tx) ListTestCases(taskID ulid.ULID, page *models.ULIDCursor) (out *mode
 }
 
 const (
-	createTestCaseSQL = "INSERT INTO testcases (id, task_id, name, input_context, input_type, output_type, expected, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"
+	createTestCaseSQL = "INSERT INTO testcases (id, task_id, name, input_context, input_type, expected, output_type, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"
 )
 
 func (t *Tx) CreateTestCase(in *models.TestCase) (err error) {
@@ -65,7 +65,7 @@ func (t *Tx) CreateTestCase(in *models.TestCase) (err error) {
 }
 
 const (
-	retrieveTestCaseByIDSQL = "SELECT id, task_id, name, input_context, input_type, output_type, expected, created, modified FROM testcases WHERE id=$1"
+	retrieveTestCaseByIDSQL = "SELECT id, task_id, name, input_context, input_type, expected, output_type, created, modified FROM testcases WHERE id=$1"
 )
 
 func (t *Tx) RetrieveTestCase(testcaseID ulid.ULID) (out *models.TestCase, err error) {
@@ -82,7 +82,7 @@ func (t *Tx) RetrieveTestCase(testcaseID ulid.ULID) (out *models.TestCase, err e
 }
 
 const (
-	updateTestCaseSQL = "UPDATE testcases SET name=$3, input_context=$4, input_type=$5, output_type=$6, expected=$7, modified=$9 WHERE id=$1"
+	updateTestCaseSQL = "UPDATE testcases SET name=$3, input_context=$4, input_type=$5, expected=$6, output_type=$7, modified=$9 WHERE id=$1"
 )
 
 func (t *Tx) UpdateTestCase(in *models.TestCase) (err error) {
