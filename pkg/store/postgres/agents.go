@@ -2,14 +2,12 @@ package postgres
 
 import (
 	"context"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/slugify"
 )
 
 //===========================================================================
@@ -56,13 +54,8 @@ func (t *Tx) CreateAgent(in *models.Agent) (err error) {
 		return errors.ErrNoIDOnCreate
 	}
 
-	// This might not be the right place to do this work ...
-	in.ID = ulid.MakeSecure()
-	in.Created = time.Now()
-	in.Modified = in.Created
-
-	if in.Slug == "" {
-		in.Slug = slugify.Slugify(in.Name)
+	if _, err = in.Prepare(); err != nil {
+		return err
 	}
 
 	if _, err = t.Exec(createAgentSQL, in.Params()...); err != nil {
@@ -149,7 +142,7 @@ func (t *Tx) RetrieveAgent(identifier any) (out *models.Agent, err error) {
 }
 
 const (
-	updateAgentSQL = "UPDATE agents SET name=$2, description=$3, slug=$4, modified=$5 WHERE id=$1"
+	updateAgentSQL = "UPDATE agents SET name=$2, description=$3, slug=$4, modified=$6 WHERE id=$1"
 )
 
 func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
@@ -157,11 +150,8 @@ func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
 		return errors.ErrMissingID
 	}
 
-	// TODO: is this the right place to make data changes?
-	in.Modified = time.Now()
-
-	if in.Slug == "" {
-		in.Slug = slugify.Slugify(in.Name)
+	if _, err = in.Prepare(); err != nil {
+		return err
 	}
 
 	var result pgconn.CommandTag

@@ -3,6 +3,9 @@ package postgres
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -11,23 +14,111 @@ import (
 // Generations Transaction Methods
 //===========================================================================
 
-func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error) {
-	return nil, nil
+const (
+	listGenerationsSQL = "SELECT id, llm_id, experiment_id, run_id, testcase_id, name, status, model_params, rendered_prompt, output, output_type error, input_tokens, output_tokens, total_tokens, inference_start, latency, api_cost, energy_cost, scores, created, modified FROM generations WHERE experiment_id=$1"
+)
+
+func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.GenerationPage, err error) {
+	out = &models.GenerationPage{
+		Generations: make([]*models.Generation, 0),
+	}
+
+	var rows pgx.Rows
+	if rows, err = t.Query(listGenerationsSQL, experimentID); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		generation := &models.Generation{}
+		if err = generation.Scan(rows); err != nil {
+			return nil, dbe(err)
+		}
+		out.Generations = append(out.Generations, generation)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, dbe(err)
+	}
+
+	return out, nil
 }
 
-func (t *Tx) CreateGeneration(*models.Generation) error {
+const (
+	createGenerationSQL = "INSERT INTO generations (id, llm_id, experiment_id, run_id, testcase_id, name, status, model_params, rendered_prompt, output, output_type, error, input_tokens, output_tokens, total_tokens, inference_start, latency, api_cost, energy_cost, scores, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)"
+)
+
+func (t *Tx) CreateGeneration(in *models.Generation) (err error) {
+	if !in.ID.IsZero() {
+		return errors.ErrNoIDOnCreate
+	}
+
+	if _, err = in.Prepare(); err != nil {
+		return err
+	}
+
+	if _, err = t.Exec(createGenerationSQL, in.Params()...); err != nil {
+		return dbe(err)
+	}
+
 	return nil
 }
 
-func (t *Tx) RetrieveGeneration(ulid.ULID) (*models.Generation, error) {
-	return nil, nil
+const (
+	retrieveGenerationSQL = "SELECT * FROM generations WHERE id=$1"
+)
+
+func (t *Tx) RetrieveGeneration(generationID ulid.ULID) (out *models.Generation, err error) {
+	out = &models.Generation{}
+	if err = out.Scan(t.QueryRow(retrieveGenerationSQL, generationID)); err != nil {
+		return nil, dbe(err)
+	}
+	return out, nil
 }
 
-func (t *Tx) UpdateGeneration(*models.Generation) error {
+const (
+	updateGenerationsSQL = "UPDATE generations SET llm_id=$2, experiment_id=$3, run_id=$4, testcase_id=$5, name=$6, status=$7, model_params=$8, rendered_prompt=$9, output=$10, output_type=$11, error=$12, input_tokens=$13, output_tokens=$14, total_tokens=$15, inference_start=$16, latency=$17, api_cost=$18, energy_cost=$19, scores=$20, modified=$22 WHERE id=$1"
+)
+
+func (t *Tx) UpdateGeneration(in *models.Generation) (err error) {
+	if in.ID.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	if _, err = in.Prepare(); err != nil {
+		return err
+	}
+
+	var result pgconn.CommandTag
+	if result, err = t.Exec(updateGenerationsSQL, in.Params()...); err != nil {
+		return dbe(err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return errors.ErrNotFound
+	}
+
 	return nil
 }
 
-func (t *Tx) DeleteGeneration(ulid.ULID) error {
+const (
+	deleteGenerationSQL = "DELETE FROM generations WHERE id=$1"
+)
+
+func (t *Tx) DeleteGeneration(generationID ulid.ULID) (err error) {
+	if generationID.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	var result pgconn.CommandTag
+	if result, err = t.Exec(deleteGenerationSQL, generationID); err != nil {
+		return dbe(err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return errors.ErrNotFound
+	}
+
 	return nil
 }
 
@@ -35,11 +126,58 @@ func (t *Tx) DeleteGeneration(ulid.ULID) error {
 // Generation Comments Transaction Methods
 //===========================================================================
 
-func (t *Tx) ListGenerationComments(generationID ulid.ULID, page *models.ULIDCursor) (*models.CommentPage, error) {
-	return nil, nil
+const (
+	listGenerationCommentsSQL = "SELECT id, user_id, content, created, modified FROM generation_comments WHERE generation_id=$1"
+)
+
+func (t *Tx) ListGenerationComments(generationID ulid.ULID, page *models.ULIDCursor) (out *models.CommentPage, err error) {
+	out = &models.CommentPage{
+		Comments: make([]*models.Comment, 0),
+	}
+
+	var rows pgx.Rows
+	if rows, err = t.Query(listGenerationCommentsSQL, generationID); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		comment := &models.Comment{}
+		if err = comment.Scan(rows); err != nil {
+			return nil, dbe(err)
+		}
+		out.Comments = append(out.Comments, comment)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, dbe(err)
+	}
+
+	return out, nil
 }
 
-func (t *Tx) CreateGenerationComment(generationID ulid.ULID, comment *models.Comment) error {
+const (
+	createGenerationCommentSQL = "INSERT INTO generation_comments (id, generation_id, user_id, content, created, modified) VALUES ($1, $2, $3, $4, $5, $6)"
+)
+
+func (t *Tx) CreateGenerationComment(generationID ulid.ULID, comment *models.Comment) (err error) {
+	if !comment.ID.IsZero() {
+		return errors.ErrNoIDOnCreate
+	}
+
+	if generationID.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	if _, err = comment.Prepare(); err != nil {
+		return err
+	}
+
+	// TODO: handle generation id
+	if _, err = t.Exec(createGenerationCommentSQL, comment.Params()...); err != nil {
+		return dbe(err)
+	}
+
 	return nil
 }
 
@@ -55,42 +193,141 @@ func (t *Tx) DeleteGenerationComment(generationID, commentID ulid.ULID) error {
 // Generations Store Methods
 //===========================================================================
 
-func (s *Store) ListGenerations(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error) {
-	return nil, nil
+func (s *Store) ListGenerations(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (out *models.GenerationPage, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.ListGenerations(experimentID, page); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
-func (s *Store) CreateGeneration(context.Context, *models.Generation) error {
-	return nil
+func (s *Store) CreateGeneration(ctx context.Context, in *models.Generation) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.CreateGeneration(in); err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
 
-func (s *Store) RetrieveGeneration(context.Context, ulid.ULID) (*models.Generation, error) {
-	return nil, nil
+func (s *Store) RetrieveGeneration(ctx context.Context, generationID ulid.ULID) (out *models.Generation, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.RetrieveGeneration(generationID); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
-func (s *Store) UpdateGeneration(context.Context, *models.Generation) error {
-	return nil
+func (s *Store) UpdateGeneration(ctx context.Context, in *models.Generation) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.UpdateGeneration(in); err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
 
-func (s *Store) DeleteGeneration(context.Context, ulid.ULID) error {
-	return nil
+func (s *Store) DeleteGeneration(ctx context.Context, generationID ulid.ULID) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.DeleteGeneration(generationID); err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
 
 //===========================================================================
 // Generation Comments Store Methods
 //===========================================================================
 
-func (s *Store) ListGenerationComments(ctx context.Context, generationID ulid.ULID, page *models.ULIDCursor) (*models.CommentPage, error) {
-	return nil, nil
+func (s *Store) ListGenerationComments(ctx context.Context, generationID ulid.ULID, page *models.ULIDCursor) (out *models.CommentPage, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.ListGenerationComments(generationID, page); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
-func (s *Store) CreateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) error {
-	return nil
+func (s *Store) CreateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.CreateGenerationComment(generationID, comment); err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
 
-func (s *Store) UpdateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) error {
-	return nil
+func (s *Store) UpdateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.UpdateGenerationComment(generationID, comment); err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
 
-func (s *Store) DeleteGenerationComment(ctx context.Context, generationID, commentID ulid.ULID) error {
-	return nil
+func (s *Store) DeleteGenerationComment(ctx context.Context, generationID, commentID ulid.ULID) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.DeleteGenerationComment(generationID, commentID); err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
