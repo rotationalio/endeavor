@@ -32,6 +32,30 @@ func (t *Tx) DeleteRun(ulid.ULID) error {
 }
 
 //===========================================================================
+// Run Tasks Transaction Methods
+//===========================================================================
+
+func (t *Tx) ListRunTasks(runID ulid.ULID) (out []*models.RunTask, err error) {
+	return nil, nil
+}
+
+func (t *Tx) CreateRunTask(in *models.RunTask) (err error) {
+	return nil
+}
+
+func (t *Tx) RetrieveRunTask(runID, testCaseID ulid.ULID) (out *models.RunTask, err error) {
+	return nil, nil
+}
+
+func (t *Tx) UpdateRunTask(in *models.RunTask) (err error) {
+	return nil
+}
+
+func (t *Tx) DeleteRunTask(runID, testCaseID ulid.ULID) (err error) {
+	return nil
+}
+
+//===========================================================================
 // Runs Store Methods
 //===========================================================================
 
@@ -52,5 +76,29 @@ func (s *Store) UpdateRun(context.Context, *models.Run) error {
 }
 
 func (s *Store) DeleteRun(context.Context, ulid.ULID) error {
+	return nil
+}
+
+//===========================================================================
+// Run Tasks Store Methods
+//===========================================================================
+
+func (s *Store) ListRunTasks(ctx context.Context, runID ulid.ULID) (out []*models.RunTask, err error) {
+	return nil, nil
+}
+
+func (s *Store) CreateRunTask(ctx context.Context, in *models.RunTask) (err error) {
+	return nil
+}
+
+func (s *Store) RetrieveRunTask(ctx context.Context, runID, testCaseID ulid.ULID) (out *models.RunTask, err error) {
+	return nil, nil
+}
+
+func (s *Store) UpdateRunTask(ctx context.Context, in *models.RunTask) (err error) {
+	return nil
+}
+
+func (s *Store) DeleteRunTask(ctx context.Context, runID, testCaseID ulid.ULID) (err error) {
 	return nil
 }

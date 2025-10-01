@@ -55,26 +55,46 @@ func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 	t.run.Canceled = 0
 
 	// Fetch all generations for the run and aggregate their statistics
-	for _, generationID := range t.run.GenerationIDs {
-		var generation *models.Generation
-		if generation, err = t.tx.RetrieveGeneration(generationID); err != nil {
-			if errors.Is(err, errors.ErrNotFound) {
-				// Generation must have been deleted so skip it
-				t.Log().Warn().Str("generation_id", generationID.String()).Msg("generation not found, skipping")
-				continue
-			}
+	// TODO: handle pagination if there are many generations
+	var tasks []*models.RunTask
+	if tasks, err = t.tx.ListRunTasks(t.run.ID); err != nil {
+		t.Log().Error().Err(err).Msg("could not list run tasks for run")
+		return ErrRetryCheckAggregateGenerations
+	}
 
-			t.Log().Error().Err(err).Str("generation_id", generationID.String()).Msg("could not retrieve generation from the database")
-			return ErrRetryCheckAggregateGenerations
-		}
-
-		switch generation.Status {
+	for _, task := range tasks {
+		switch task.Status {
 		case enum.TaskStatusCompleted:
 			t.run.Completed++
 		case enum.TaskStatusFailed:
 			t.run.Failed++
 		case enum.TaskStatusCanceled:
 			t.run.Canceled++
+		}
+
+		if task.GenerationID.IsZero() {
+			if task.Status == enum.TaskStatusCompleted {
+				// There should have been a generation created for this task
+				t.Log().Error().
+					Str("run_id", task.RunID.String()).
+					Str("test_case_id", task.TestCaseID.String()).
+					Msg("run task marked completed but no generation found")
+			}
+
+			// No generation was created for this task yet, so continue
+			continue
+		}
+
+		var generation *models.Generation
+		if generation, err = t.tx.RetrieveGeneration(task.GenerationID); err != nil {
+			if errors.Is(err, errors.ErrNotFound) {
+				// Generation must have been deleted so skip it
+				t.Log().Warn().Str("generation_id", task.GenerationID.String()).Msg("generation not found, skipping")
+				continue
+			}
+
+			t.Log().Error().Err(err).Str("generation_id", task.GenerationID.String()).Msg("could not retrieve generation from the database")
+			return ErrRetryCheckAggregateGenerations
 		}
 
 		t.run.InputTokens += generation.InputTokens

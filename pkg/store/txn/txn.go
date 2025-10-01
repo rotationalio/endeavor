@@ -97,11 +97,22 @@ type ExperimentTxn interface {
 // RunTxn handles storing and retrieving runs. Runs are always associated with an
 // experiment and are generally interacted at a high level from the Experiment context.
 type RunTxn interface {
+	RunTaskTxn
 	ListRuns(experimentID ulid.ULID, page *models.ULIDCursor) (*models.RunPage, error)
 	CreateRun(*models.Run) error
 	RetrieveRun(ulid.ULID) (*models.Run, error)
 	UpdateRun(*models.Run) error
 	DeleteRun(ulid.ULID) error
+}
+
+// RunTaskTxn handles storing and retrieving the association of runs to test cases
+// and generations as well as the status aggregation of all underlying tasks in the run.
+type RunTaskTxn interface {
+	ListRunTasks(runID ulid.ULID) ([]*models.RunTask, error)
+	CreateRunTask(*models.RunTask) error
+	RetrieveRunTask(runID, testCaseID ulid.ULID) (*models.RunTask, error)
+	UpdateRunTask(*models.RunTask) error
+	DeleteRunTask(runID, testCaseID ulid.ULID) error
 }
 
 // GenerationTxn handles storing and retrieving generations created by an LLM,

@@ -208,12 +208,11 @@ func NewGeneration(r *models.Generation) (out *Generation, err error) {
 	out = &Generation{
 		ID:              r.ID,
 		Name:            r.Name,
-		Status:          r.Status.String(),
 		ModelParameters: r.ModelParams,
 		RenderedPrompt:  make([]ChatMessage, 0, len(r.RenderedPrompt)),
 		Output:          r.Output,
 		OutputType:      r.OutputType.String(),
-		Error:           r.Error,
+		Error:           r.Error.String,
 		InputTokens:     r.InputTokens,
 		OutputTokens:    r.OutputTokens,
 		TotalTokens:     r.TotalTokens,
@@ -221,7 +220,6 @@ func NewGeneration(r *models.Generation) (out *Generation, err error) {
 		Latency:         r.Latency,
 		APICost:         r.APICost,
 		EnergyCost:      r.EnergyCost,
-		Comments:        make([]Comment, 0, len(r.Comments)),
 		Created:         r.Created,
 		Modified:        r.Modified,
 	}
@@ -233,12 +231,7 @@ func NewGeneration(r *models.Generation) (out *Generation, err error) {
 		})
 	}
 
-	for _, c := range r.Comments {
-		out.Comments = append(out.Comments, NewComment(&c))
-	}
-
 	// TODO: Populate model info
-
 	return out, nil
 }
 
@@ -273,7 +266,7 @@ func (g *Generation) Model() (out *models.Generation, err error) {
 		ModelParams:    g.ModelParameters,
 		RenderedPrompt: make([]*models.ChatMessage, 0, len(g.RenderedPrompt)),
 		Output:         g.Output,
-		Error:          g.Error,
+		Error:          sql.NullString{String: g.Error, Valid: g.Error != ""},
 		InputTokens:    g.InputTokens,
 		OutputTokens:   g.OutputTokens,
 		TotalTokens:    g.TotalTokens,

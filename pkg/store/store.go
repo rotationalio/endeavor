@@ -126,11 +126,22 @@ type ExperimentStore interface {
 // RunStore handles storing and retrieving runs. Runs are always associated with an
 // experiment and are generally interacted at a high level from the Experiment context.
 type RunStore interface {
+	RunTaskStore
 	ListRuns(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.RunPage, error)
 	CreateRun(context.Context, *models.Run) error
 	RetrieveRun(context.Context, ulid.ULID) (*models.Run, error)
 	UpdateRun(context.Context, *models.Run) error
 	DeleteRun(context.Context, ulid.ULID) error
+}
+
+// RunTaskStore handles storing and retrieving the association of runs to test cases
+// and generations as well as the status aggregation of all underlying tasks in the run.
+type RunTaskStore interface {
+	ListRunTasks(ctx context.Context, runID ulid.ULID) ([]*models.RunTask, error)
+	CreateRunTask(context.Context, *models.RunTask) error
+	RetrieveRunTask(ctx context.Context, runID, testCaseID ulid.ULID) (*models.RunTask, error)
+	UpdateRunTask(context.Context, *models.RunTask) error
+	DeleteRunTask(ctx context.Context, runID, testCaseID ulid.ULID) error
 }
 
 // GenerationStore handles storing and retrieving generations created by an LLM,

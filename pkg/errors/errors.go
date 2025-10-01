@@ -25,6 +25,7 @@ var (
 	ErrNotNull            = errors.New("cannot set a required field to null")
 	ErrConstraint         = errors.New("a database constraint was violated")
 	ErrDeleteRestricted   = errors.New("cannot delete record because other records depend on it")
+	ErrUpdateAssociations = errors.New("cannot update record with associated records loaded")
 
 	// Model errors
 	ErrInvalidBaseModel = errors.New("base model should either have an ID and created timestamp, or neither")

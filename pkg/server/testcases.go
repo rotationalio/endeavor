@@ -129,7 +129,7 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 
 	// Generate a name if not provided
 	if in.Name == "" {
-		in.Name = fmt.Sprintf("Test Case %d", len(task.TestCaseIDs)+1)
+		in.Name = fmt.Sprintf("Test Case %d", task.CountTestCases()+1)
 	}
 
 	// Validate the test case input

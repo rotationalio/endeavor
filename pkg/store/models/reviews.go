@@ -33,6 +33,7 @@ var _ Model = (*Review)(nil)
 //===========================================================================
 
 func (r *Review) Scan(scanner Scanner) error {
+	// TODO: load the number of test cases and completed feedback from the database
 	return scanner.Scan(
 		&r.ID,
 		&r.ExperimentID,

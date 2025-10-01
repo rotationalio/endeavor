@@ -14,7 +14,7 @@ import (
 //===========================================================================
 
 const (
-	listGenerationsSQL = "SELECT id, llm_id, experiment_id, run_id, testcase_id, name, status, model_params, rendered_prompt, output, output_type error, input_tokens, output_tokens, total_tokens, inference_start, latency, api_cost, energy_cost, scores, created, modified FROM generations WHERE experiment_id=$1"
+	listGenerationsSQL = "SELECT id, task_id, experiment_id, name, llm_slug, model_params, rendered_prompt, output, output_type error, input_tokens, output_tokens, total_tokens, inference_start, latency, api_cost, energy_cost, scores, created, modified FROM generations WHERE experiment_id=$1"
 )
 
 func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.GenerationPage, err error) {
@@ -44,7 +44,7 @@ func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (o
 }
 
 const (
-	createGenerationSQL = "INSERT INTO generations (id, llm_id, experiment_id, run_id, testcase_id, name, status, model_params, rendered_prompt, output, output_type, error, input_tokens, output_tokens, total_tokens, inference_start, latency, api_cost, energy_cost, scores, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)"
+	createGenerationSQL = "INSERT INTO generations (id, task_id, experiment_id, name, llm_slug, model_params, rendered_prompt, output, output_type, error, input_tokens, output_tokens, total_tokens, inference_start, latency, api_cost, energy_cost, scores, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)"
 )
 
 func (t *Tx) CreateGeneration(in *models.Generation) (err error) {
@@ -76,7 +76,7 @@ func (t *Tx) RetrieveGeneration(generationID ulid.ULID) (out *models.Generation,
 }
 
 const (
-	updateGenerationsSQL = "UPDATE generations SET llm_id=$2, experiment_id=$3, run_id=$4, testcase_id=$5, name=$6, status=$7, model_params=$8, rendered_prompt=$9, output=$10, output_type=$11, error=$12, input_tokens=$13, output_tokens=$14, total_tokens=$15, inference_start=$16, latency=$17, api_cost=$18, energy_cost=$19, scores=$20, modified=$22 WHERE id=$1"
+	updateGenerationsSQL = "UPDATE generations SET task_id=$2, experiment_id=$3, name=$4, llm_slug=$5, model_params=$6, rendered_prompt=$7, output=$8, output_type=$9, error=$10, input_tokens=$11, output_tokens=$12, total_tokens=$13, inference_start=$14, latency=$15, api_cost=$16, energy_cost=$17, scores=$18, modified=$20 WHERE id=$1"
 )
 
 func (t *Tx) UpdateGeneration(in *models.Generation) (err error) {

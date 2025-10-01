@@ -17,13 +17,11 @@ type Task struct {
 	Description    string        // Brief description of the task
 	InputType      enum.MimeType // The type of input expected for the task (e.g. text/plain)
 	OutputType     enum.MimeType // The type of output expected from the task (e.g. text/plain)
-	ExperimentIDs  []ulid.ULID   // List of experiment IDs associated with this task
-	MetricIDs      []ulid.ULID   // List of metric IDs associated with this task
-	TestCaseIDs    []ulid.ULID   // List of test case IDs associated with this task
-	experiments    []*Experiment
-	metrics        []*Metric
-	testCases      []*TestCase
-	numExperiments int // Number of experiments associated with this task
+	numExperiments int64         // Number of experiments associated with this task
+	numTestCases   int64         // Number of test cases associated with this task
+	numMetrics     int64         // Number of metrics associated with this task
+	metrics        []*Metric     // Metrics associated with this task
+	testcases      []*TestCase   // Test cases associated with this task
 }
 
 type TaskPage struct {
@@ -38,6 +36,23 @@ var _ Model = (*Task)(nil)
 //===========================================================================
 
 func (e *Task) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&e.ID,
+		&e.AgentID,
+		&e.Name,
+		&e.Slug,
+		&e.Description,
+		&e.InputType,
+		&e.OutputType,
+		&e.Created,
+		&e.Modified,
+		&e.numExperiments,
+		&e.numTestCases,
+		&e.numMetrics,
+	)
+}
+
+func (e *Task) ScanSummary(scanner Scanner) error {
 	return scanner.Scan(
 		&e.ID,
 		&e.AgentID,
@@ -70,62 +85,49 @@ func (e *Task) Prepare() (created bool, err error) {
 	if e.Slug == "" && e.Name != "" {
 		e.Slug = slugify.Slugify(e.Name)
 	}
-	return e.BaseModel.Prepare()
+
+	if created, err = e.BaseModel.Prepare(); err != nil {
+		return created, err
+	}
+
+	if !created && (len(e.metrics) > 0 || len(e.testcases) > 0) {
+		return created, errors.ErrUpdateAssociations
+	}
+	return created, nil
 }
 
 //===========================================================================
 // Helper Methods
 //===========================================================================
 
-func (e *Task) NumExperiments() int {
-	if len(e.experiments) > 0 {
-		return len(e.experiments)
-	}
+func (e *Task) CountExperiments() int64 {
 	return e.numExperiments
+}
+
+func (e *Task) CountTestCases() int64 {
+	return e.numTestCases
+}
+
+func (e *Task) CountMetrics() int64 {
+	return e.numMetrics
 }
 
 //===========================================================================
 // Associations
 //===========================================================================
 
-func (t *Task) SetExperiments(exps []*Experiment) {
-	t.experiments = exps
-	t.numExperiments = len(exps)
+func (e *Task) SetMetrics(metrics []*Metric) {
+	e.metrics = metrics
 }
 
-func (t *Task) Experiments() ([]*Experiment, error) {
-	if t.experiments == nil {
-		return nil, errors.ErrMissingAssociation
-	}
-	return t.experiments, nil
+func (e *Task) Metrics() []*Metric {
+	return e.metrics
 }
 
-func (t *Task) SetMetrics(metrics []*Metric) {
-	t.metrics = metrics
-	t.MetricIDs = make([]ulid.ULID, len(metrics))
-	for i, metric := range metrics {
-		t.MetricIDs[i] = metric.ID
-	}
+func (e *Task) SetTestCases(testcases []*TestCase) {
+	e.testcases = testcases
 }
 
-func (t *Task) Metrics() ([]*Metric, error) {
-	if t.metrics == nil {
-		return nil, errors.ErrMissingAssociation
-	}
-	return t.metrics, nil
-}
-
-func (t *Task) SetTestCases(testCases []*TestCase) {
-	t.testCases = testCases
-	t.TestCaseIDs = make([]ulid.ULID, len(testCases))
-	for i, tc := range testCases {
-		t.TestCaseIDs[i] = tc.ID
-	}
-}
-
-func (t *Task) TestCases() ([]*TestCase, error) {
-	if t.testCases == nil {
-		return nil, errors.ErrMissingAssociation
-	}
-	return t.testCases, nil
+func (e *Task) TestCases() []*TestCase {
+	return e.testcases
 }

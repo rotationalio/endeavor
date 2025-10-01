@@ -31,7 +31,7 @@ func (t *Tx) ListTasks(agentID ulid.ULID, page *models.ULIDCursor) (out *models.
 
 	for rows.Next() {
 		task := &models.Task{}
-		if err = task.Scan(rows); err != nil {
+		if err = task.ScanSummary(rows); err != nil {
 			return nil, dbe(err)
 		}
 		out.Tasks = append(out.Tasks, task)
@@ -58,6 +58,21 @@ func (t *Tx) CreateTask(in *models.Task) (err error) {
 
 	if _, err = t.Exec(createTaskSQL, in.Params()...); err != nil {
 		return dbe(err)
+	}
+
+	// Create any metrics or test cases associated with the task
+	for _, metric := range in.Metrics() {
+		metric.TaskID = in.ID
+		if err = t.CreateMetric(metric); err != nil {
+			return err
+		}
+	}
+
+	for _, testcase := range in.TestCases() {
+		testcase.TaskID = in.ID
+		if err = t.CreateTestCase(testcase); err != nil {
+			return err
+		}
 	}
 
 	return nil
@@ -101,37 +116,54 @@ func (t *Tx) TaskExists(identifier any) (taskID ulid.ULID, err error) {
 }
 
 const (
-	retrieveTaskByIDSQL   = "SELECT id, agent_id, name, slug, description, input_type, output_type, created, modified FROM tasks WHERE id=$1"
-	retrieveTaskBySlugSQL = "SELECT id, agent_id, name, slug, description, input_type, output_type, created, modified FROM tasks WHERE slug=$1"
+	retrieveTaskIDSQL = "SELECT id FROM tasks WHERE slug=$1"
+	retrieveTaskSQL   = `WITH experiment_counts AS (
+		SELECT task_id, COUNT(*) AS experiment_count
+			FROM experiments
+		GROUP BY task_id
+		WHERE task_id=$1
+	), testcase_counts AS (
+		SELECT task_id, COUNT(*) AS testcase_count
+		FROM testcases
+		GROUP BY task_id
+		WHERE task_id=$1
+	), metric_counts AS (
+		SELECT task_id, COUNT(*) AS metric_count
+		FROM metrics
+		GROUP BY task_id
+		WHERE task_id=$1
+	)
+	SELECT t.id, t.agent_id, t.name, t.slug, t.description, t.input_type, t.output_type, t.created, t.modified, ec.experiment_count, tc.testcase_count, mc.metrics_count
+	FROM tasks t
+	LEFT JOIN experiment_counts ec ON t.id = ec.task_id
+	LEFT JOIN testcase_counts tc ON t.id = tc.task_id
+	LEFT JOIN metric_counts mc ON t.id = mc.task_id
+	WHERE t.id=$1`
 )
 
 func (t *Tx) RetrieveTask(identifier any) (out *models.Task, err error) {
-	var (
-		stmt string
-		arg  any
-	)
-
+	var taskID ulid.ULID
 	switch v := identifier.(type) {
 	case ulid.ULID:
 		if v.IsZero() {
 			return nil, errors.ErrMissingID
 		}
 
-		stmt = retrieveTaskByIDSQL
-		arg = v
+		taskID = v
 	case string:
 		if v == "" {
 			return nil, errors.ErrMissingID
 		}
 
-		stmt = retrieveTaskBySlugSQL
-		arg = v
+		if err = t.QueryRow(retrieveTaskIDSQL, v).Scan(&taskID); err != nil {
+			return nil, dbe(err)
+		}
 	default:
 		return nil, errors.ErrInvalidIdentifier
 	}
 
 	out = &models.Task{}
-	if err = out.Scan(t.QueryRow(stmt, arg)); err != nil {
+	if err = out.Scan(t.QueryRow(retrieveTaskSQL, taskID)); err != nil {
 		return nil, dbe(err)
 	}
 
