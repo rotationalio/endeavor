@@ -15,6 +15,7 @@ require (
 	go.etcd.io/bbolt v1.4.3
 	go.rtnl.ai/gimlet v1.3.1
 	go.rtnl.ai/honu v0.5.0
+	go.rtnl.ai/nlp v0.1.0
 	go.rtnl.ai/ulid v1.2.0
 	go.rtnl.ai/x v1.8.0
 	golang.org/x/net v0.44.0
