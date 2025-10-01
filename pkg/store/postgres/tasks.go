@@ -133,7 +133,7 @@ const (
 		GROUP BY task_id
 		WHERE task_id=$1
 	)
-	SELECT t.id, t.agent_id, t.name, t.slug, t.description, t.input_type, t.output_type, t.created, t.modified, ec.experiment_count, tc.testcase_count, mc.metrics_count
+	SELECT t.id, t.agent_id, t.name, t.slug, t.description, t.input_type, t.output_type, t.created, t.modified, ec.experiment_count, tc.testcase_count, mc.metric_count
 	FROM tasks t
 	LEFT JOIN experiment_counts ec ON t.id = ec.task_id
 	LEFT JOIN testcase_counts tc ON t.id = tc.task_id

@@ -14,7 +14,7 @@ import (
 //===========================================================================
 
 const (
-	listGenerationsSQL = "SELECT id, task_id, experiment_id, name, llm_slug, model_params, rendered_prompt, output, output_type error, input_tokens, output_tokens, total_tokens, inference_start, latency, api_cost, energy_cost, scores, created, modified FROM generations WHERE experiment_id=$1"
+	listGenerationsSQL = "SELECT id, task_id, experiment_id, name, llm_slug, model_params, rendered_prompt, output, output_type, error, input_tokens, output_tokens, total_tokens, inference_start, latency, api_cost, energy_cost, scores, created, modified FROM generations WHERE experiment_id=$1"
 )
 
 func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.GenerationPage, err error) {

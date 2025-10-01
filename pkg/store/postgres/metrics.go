@@ -18,7 +18,7 @@ const (
 )
 
 func (t *Tx) ListMetrics(taskID ulid.ULID, page *models.ULIDCursor) (out *models.MetricPage, err error) {
-	// TDOO: Handle pagination
+	// TODO: Handle pagination
 	out = &models.MetricPage{
 		Metrics: make([]*models.Metric, 0),
 	}

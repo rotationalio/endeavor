@@ -239,7 +239,7 @@ ALTER TABLE experiments ADD CONSTRAINT fk_experiments_llm
 ALTER TABLE experiment_runs ADD CONSTRAINT fk_experiment_runs_experiment
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE;
 
-ALTER TABLE experiment_run_testcases ADD CONSTRAINT fk_experiment_run_testcases_run
+ALTER TABLE experiment_run_tasks ADD CONSTRAINT fk_experiment_run_tasks_run
     FOREIGN KEY (run_id) REFERENCES experiment_runs(id) ON DELETE CASCADE;
 
 ALTER TABLE experiment_run_tasks ADD CONSTRAINT fk_experiment_run_tasks_testcase
