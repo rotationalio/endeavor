@@ -1,6 +1,7 @@
 package enum
 
 import (
+	"database/sql/driver"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -11,7 +12,7 @@ type ResultType uint8
 const (
 	ResultUnknown ResultType = iota
 	ResultUnexecuted
-	ResultCancelled
+	ResultCanceled
 	ResultFailure
 	ResultSuccess
 
@@ -24,7 +25,7 @@ const (
 )
 
 var resultTypeNames = [5]string{
-	"unknown", "unexecuted", "cancelled", "failure", "success",
+	"unknown", "unexecuted", "canceled", "failure", "success",
 }
 
 func ParseResultType(s any) (ResultType, error) {
@@ -64,7 +65,7 @@ func (t ResultType) String() string {
 	return resultTypeNames[t]
 }
 
-func (t ResultType) Value() uint8 {
+func (t ResultType) Uint8() uint8 {
 	return uint8(t)
 }
 
@@ -86,4 +87,27 @@ func (m *ResultType) UnmarshalJSON(data []byte) (err error) {
 		return err
 	}
 	return nil
+}
+
+//===========================================================================
+// Database Interaction
+//===========================================================================
+
+func (s *ResultType) Scan(src interface{}) (err error) {
+	switch x := src.(type) {
+	case nil:
+		return nil
+	case string:
+		*s, err = ParseResultType(x)
+		return err
+	case []byte:
+		*s, err = ParseResultType(string(x))
+		return err
+	}
+
+	return fmt.Errorf("cannot scan %T into a result type", src)
+}
+
+func (s ResultType) Value() (driver.Value, error) {
+	return s.String(), nil
 }

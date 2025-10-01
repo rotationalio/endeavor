@@ -1,8 +1,10 @@
 package prompts
 
 import (
+	"database/sql/driver"
 	"encoding/json"
 	"errors"
+	"fmt"
 )
 
 const DefaultKey = "context"
@@ -58,4 +60,21 @@ func (c Context) TextString() (s string) {
 	}
 
 	return s
+}
+
+func (c *Context) Scan(src interface{}) (err error) {
+	switch v := src.(type) {
+	case nil:
+		return nil
+	case string:
+		return json.Unmarshal([]byte(v), &c)
+	case []byte:
+		return json.Unmarshal(v, &c)
+	}
+
+	return fmt.Errorf("cannot scan %T into context", src)
+}
+
+func (c Context) Value() (driver.Value, error) {
+	return json.Marshal(c)
 }

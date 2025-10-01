@@ -1,6 +1,9 @@
 package honu
 
 import (
+	"context"
+	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -19,10 +22,6 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 		return nil, errors.ErrUnknownScheme
 	}
 
-	if uri.Path == "" {
-		return nil, errors.ErrPathRequired
-	}
-
 	// Create the Honu client
 	s := &Store{}
 	if s.db, err = api.New(uri.Host); err != nil {
@@ -32,15 +31,15 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 	return s, nil
 }
 
-func (s *Store) Begin(writeable bool) (txn.Txn, error) {
-	return s.BeginTx(writeable)
+func (s *Store) Begin(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error) {
+	return s.BeginTx(ctx, opts)
 }
 
-func (s *Store) BeginTx(writeable bool) (tx *Transaction, err error) {
+func (s *Store) BeginTx(ctx context.Context, opts *sql.TxOptions) (tx *Tx, err error) {
 	// TODO: Implement Honu transactions
-	return &Transaction{
-		tx:        nil,
-		writeable: writeable,
+	return &Tx{
+		tx:   nil,
+		opts: opts,
 	}, nil
 }
 
@@ -49,20 +48,20 @@ func (s *Store) Close() error {
 }
 
 // Transaction implements the store.Tx interface using a Honu client.
-type Transaction struct {
-	tx        *store.Tx
-	writeable bool
+type Tx struct {
+	tx   *store.Tx
+	opts *sql.TxOptions
 }
 
-func (t *Transaction) Commit() error {
+func (t *Tx) Commit() error {
 	return nil
 }
 
-func (t *Transaction) Rollback() error {
+func (t *Tx) Rollback() error {
 	return nil
 }
 
-func (t *Transaction) Close() error {
+func (t *Tx) Close() error {
 	t.tx = nil
 	return nil
 }

@@ -1,21 +1,28 @@
 package models
 
 import (
+	"database/sql/driver"
+	"encoding/json"
+	"fmt"
+
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
 )
 
+// Scores is a mapping of metric ID to the score value provided by the user.
+type Scores map[ulid.ULID]float64
+
 // A single evaluation criterion to assess the output of a task.
 type Criterion struct {
-	Name        string          `json:"name"`                // Name of the evaluation criterion provided by the user
-	Description string          `json:"description"`         // Brief description of the evaluation criterion (often used as help text)
-	Type        enum.MetricType `json:"type"`                // How the metric is measured (e.g. boolean, likert)
-	Widget      enum.Widget     `json:"widget"`              // The type of widget to use for collecting feedback (e.g. stars, thumbs, dropdown, radio buttons, etc)
-	Options     []Option        `json:"options,omitempty"`   // The options available for this criterion (if applicable) a map of name to score value
-	MaxScore    float64         `json:"max_score,omitempty"` // The maximum score possible for this criterion (if applicable)
-	MinScore    float64         `json:"min_score,omitempty"` // The minimum score possible for this criterion (if applicable)
-	Step        float64         `json:"step,omitempty"`      // The step value for this criterion (if applicable)
+	Name        string          // Name of the evaluation criterion provided by the user
+	Description string          // Brief description of the evaluation criterion (often used as help text)
+	Type        enum.MetricType // How the metric is measured (e.g. boolean, likert)
+	Widget      enum.Widget     // The type of widget to use for collecting feedback (e.g. stars, thumbs, dropdown, radio buttons, etc)
+	Options     Options         // The options available for this criterion (if applicable) a map of name to score value
+	MaxScore    float64         // The maximum score possible for this criterion (if applicable)
+	MinScore    float64         // The minimum score possible for this criterion (if applicable)
+	Step        float64         // The step value for this criterion (if applicable)
 }
 
 type Criteria []*Criterion
@@ -26,13 +33,64 @@ type Option struct {
 	Icon  string  `json:"icon"`  // An optional icon to display instead of a label
 }
 
+type Options []Option
+
 // Metric defines a single metric for evaluating the output of a task.
 type Metric struct {
 	BaseModel
 	Criterion
-	TaskID ulid.ULID `json:"task_id"` // The ID of the task this metric belongs to
+	TaskID ulid.ULID // The ID of the task this metric belongs to
 	task   *Task     // The task this metric belongs to
 }
+
+type MetricPage struct {
+	Page
+	Metrics []*Metric
+}
+
+var _ Model = (*Metric)(nil)
+
+//===========================================================================
+// Scanning and Params
+//===========================================================================
+
+func (m *Metric) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&m.ID,
+		&m.TaskID,
+		&m.Name,
+		&m.Description,
+		&m.Type,
+		&m.Widget,
+		&m.Options,
+		&m.MaxScore,
+		&m.MinScore,
+		&m.Step,
+		&m.Created,
+		&m.Modified,
+	)
+}
+
+func (m *Metric) Params() []any {
+	return []any{
+		m.ID,
+		m.TaskID,
+		m.Name,
+		m.Description,
+		m.Type,
+		m.Widget,
+		m.Options,
+		m.MaxScore,
+		m.MinScore,
+		m.Step,
+		m.Created,
+		m.Modified,
+	}
+}
+
+//===========================================================================
+// Associations
+//===========================================================================
 
 func (m *Metric) SetTask(task *Task) {
 	m.task = task
@@ -46,4 +104,42 @@ func (m *Metric) Task() (*Task, error) {
 		return nil, errors.ErrMissingAssociation
 	}
 	return m.task, nil
+}
+
+//===========================================================================
+// Serialization
+//===========================================================================
+
+func (o *Options) Scan(src interface{}) (err error) {
+	switch v := src.(type) {
+	case nil:
+		return nil
+	case string:
+		return json.Unmarshal([]byte(v), &o)
+	case []byte:
+		return json.Unmarshal(v, &o)
+	}
+
+	return fmt.Errorf("cannot scan %T into options", src)
+}
+
+func (o Options) Value() (driver.Value, error) {
+	return json.Marshal(o)
+}
+
+func (s *Scores) Scan(src interface{}) (err error) {
+	switch v := src.(type) {
+	case nil:
+		return nil
+	case string:
+		return json.Unmarshal([]byte(v), &s)
+	case []byte:
+		return json.Unmarshal(v, &s)
+	}
+
+	return fmt.Errorf("cannot scan %T into scores", src)
+}
+
+func (s Scores) Value() (driver.Value, error) {
+	return json.Marshal(s)
 }

@@ -25,7 +25,7 @@ func (s *Server) AgentSession(c *gin.Context, agentID ulid.ULID) {
 			agent *models.Agent
 		)
 
-		if agent, err = s.store.GetAgent(c.Request.Context(), agentID); err != nil {
+		if agent, err = s.store.RetrieveAgent(c.Request.Context(), agentID); err != nil {
 			log.Warn().Err(err).Msg("could not retrieve agent for session")
 			return
 		}
@@ -54,7 +54,7 @@ func (s *Server) SetSessionTask(c *gin.Context, taskID ulid.ULID) {
 			task *models.Task
 		)
 
-		if task, err = s.store.GetTask(c.Request.Context(), taskID); err != nil {
+		if task, err = s.store.RetrieveTask(c.Request.Context(), taskID); err != nil {
 			log.Warn().Err(err).Msg("could not retrieve task for session")
 			return
 		}
@@ -82,7 +82,7 @@ func (s *Server) SetSessionExperiment(c *gin.Context, experimentID ulid.ULID) {
 			experiment *models.Experiment
 		)
 
-		if experiment, err = s.store.GetExperiment(c.Request.Context(), experimentID); err != nil {
+		if experiment, err = s.store.RetrieveExperiment(c.Request.Context(), experimentID); err != nil {
 			log.Warn().Err(err).Msg("could not retrieve experiment for session")
 			return
 		}

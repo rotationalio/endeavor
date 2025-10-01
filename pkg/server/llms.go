@@ -130,7 +130,7 @@ func (s *Server) GetLLM(c *gin.Context) {
 	}
 
 	// Fetch the model from the store
-	if llm, err = s.store.GetLLM(c.Request.Context(), id); err != nil {
+	if llm, err = s.store.RetrieveLLM(c.Request.Context(), id); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("model not found"))
 			return

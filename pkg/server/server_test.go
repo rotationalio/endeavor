@@ -8,9 +8,7 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/config"
-	infmock "go.rtnl.ai/endeavor/pkg/inference/mock"
 	"go.rtnl.ai/endeavor/pkg/server"
-	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/auth/authtest"
 	"go.rtnl.ai/gimlet/logger"
@@ -35,50 +33,50 @@ func TestServer(t *testing.T) {
 	suite.Run(t, ts)
 }
 
-func (s *serverTestSuite) resetStore() {
-	// Reset the store to its initial state
-	if s.srv != nil {
-		store := s.srv.GetStore()
-		if store != nil {
-			switch db := store.(type) {
-			case *mock.Store:
-				db.Reset()
-			default:
-				s.FailNowf("could not reset mock store", "unexpected store type: %T", db)
-			}
-		}
-	}
-}
+// func (s *serverTestSuite) resetStore() {
+// 	// Reset the store to its initial state
+// 	if s.srv != nil {
+// 		store := s.srv.GetStore()
+// 		if store != nil {
+// 			switch db := store.(type) {
+// 			case *mock.Store:
+// 				db.Reset()
+// 			default:
+// 				s.FailNowf("could not reset mock store", "unexpected store type: %T", db)
+// 			}
+// 		}
+// 	}
+// }
 
-func (s *serverTestSuite) stopTasks() {
-	if s.srv != nil {
-		s.srv.StopTasks()
-	}
-}
+// func (s *serverTestSuite) stopTasks() {
+// 	if s.srv != nil {
+// 		s.srv.StopTasks()
+// 	}
+// }
 
-func (s *serverTestSuite) resetTasks() {
-	if s.srv != nil {
-		s.NoError(s.srv.ResetTasks())
-	}
-}
+// func (s *serverTestSuite) resetTasks() {
+// 	if s.srv != nil {
+// 		s.NoError(s.srv.ResetTasks())
+// 	}
+// }
 
-func (s *serverTestSuite) getMockStore() *mock.Store {
-	// Get the mock store from the server in order to set fixtures
-	if store, ok := s.srv.GetStore().(*mock.Store); ok && store != nil {
-		return store
-	}
-	s.FailNow("store is not a mock store or is not initialized")
-	return nil
-}
+// func (s *serverTestSuite) getMockStore() *mock.Store {
+// 	// Get the mock store from the server in order to set fixtures
+// 	if store, ok := s.srv.GetStore().(*mock.Store); ok && store != nil {
+// 		return store
+// 	}
+// 	s.FailNow("store is not a mock store or is not initialized")
+// 	return nil
+// }
 
-func (s *serverTestSuite) getMockInference() *infmock.Client {
-	// Get the mock inference client from the server
-	if inference, ok := s.srv.GetInference().(*infmock.Client); ok && inference != nil {
-		return inference
-	}
-	s.FailNow("inference client is not a mock client or is not initialized")
-	return nil
-}
+// func (s *serverTestSuite) getMockInference() *infmock.Client {
+// 	// Get the mock inference client from the server
+// 	if inference, ok := s.srv.GetInference().(*infmock.Client); ok && inference != nil {
+// 		return inference
+// 	}
+// 	s.FailNow("inference client is not a mock client or is not initialized")
+// 	return nil
+// }
 
 func (s *serverTestSuite) SetupSuite() {
 	// Setup the server in test mode
