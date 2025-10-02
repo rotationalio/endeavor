@@ -193,19 +193,19 @@ func (e *Experiment) computeReviewProgress() {
 // A Run represents the execution of an experiment with respect to test cases.
 type Run struct {
 	BaseModel
-	ExperimentID        ulid.ULID       `json:"experiment_id"`                  // The ID of the experiment this run belongs to
-	TestCaseIDs         []ulid.ULID     `json:"test_case_ids"`                  // List of test case IDs associated with this run
-	GenerationIDs       []ulid.ULID     `json:"generation_ids"`                 // Results of each test case in the run
-	Status              enum.TaskStatus `json:"status"`                         // Status of the run (e.g. created, running, completed)
-	InputTokens         int64           `json:"input_tokens,omitempty"`         // Number of input tokens used in the run
-	OutputTokens        int64           `json:"output_tokens,omitempty"`        // Number of output tokens generated in the run
-	TotalCost           float64         `json:"total_cost,omitempty"`           // Total cost of the run in USD
-	EnergyCost          float64         `json:"energy_cost,omitempty"`          // Total energy cost of the run in kWh
-	InferenceLatency    time.Duration   `json:"inference_latency,omitempty"`    // Latency of the inference process
-	TotalGenerations    int64           `json:"total_generations,omitempty"`    // Total number of successful generations in the run
-	FailedGenerations   int64           `json:"failed_generations,omitempty"`   // Total number of failed generations in the run
-	CanceledGenerations int64           `json:"canceled_generations,omitempty"` // The total number of canceled generations in the run
-	Scores              Scores          `json:"scores,omitempty"`               // Aggregated computed metrics for the run (by metric) including NLP tasks
+	ExperimentID        ulid.ULID            `json:"experiment_id"`                  // The ID of the experiment this run belongs to
+	TestCaseIDs         []ulid.ULID          `json:"test_case_ids"`                  // List of test case IDs associated with this run
+	GenerationIDs       []ulid.ULID          `json:"generation_ids"`                 // Results of each test case in the run
+	Status              enum.TaskStatus      `json:"status"`                         // Status of the run (e.g. created, running, completed)
+	InputTokens         int64                `json:"input_tokens,omitempty"`         // Number of input tokens used in the run
+	OutputTokens        int64                `json:"output_tokens,omitempty"`        // Number of output tokens generated in the run
+	TotalCost           float64              `json:"total_cost,omitempty"`           // Total cost of the run in USD
+	EnergyCost          float64              `json:"energy_cost,omitempty"`          // Total energy cost of the run in kWh
+	InferenceLatency    time.Duration        `json:"inference_latency,omitempty"`    // Latency of the inference process
+	TotalGenerations    int64                `json:"total_generations,omitempty"`    // Total number of successful generations in the run
+	FailedGenerations   int64                `json:"failed_generations,omitempty"`   // Total number of failed generations in the run
+	CanceledGenerations int64                `json:"canceled_generations,omitempty"` // The total number of canceled generations in the run
+	Scores              StatsScores[float64] `json:"scores,omitempty"`               // Aggregated computed metrics for the run (by metric) including NLP tasks
 	experiment          *Experiment
 	testCases           []*TestCase
 }

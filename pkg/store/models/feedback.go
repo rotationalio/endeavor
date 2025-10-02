@@ -5,6 +5,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/stats"
 )
 
 // Feedback collects all of the user supplied values for all metrics for a single
@@ -26,6 +27,9 @@ type Feedback struct {
 
 // Scores is a mapping of metric ID to the score value provided by the user.
 type Scores map[ulid.ULID]float64
+
+// StatsScores is a mapping of metric ID to a [stats.Statistics].
+type StatsScores[T stats.Number] map[ulid.ULID]stats.Statistics[T]
 
 // Review is a progress report of a user's feedback on a particular experiment. It
 // does not capture individual feedback items, but provides a view to the user and
