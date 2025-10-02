@@ -1,3 +1,4 @@
+{{ $compassURL := .CompassURL }}
 {{ with .AgentDetail }}
 <section>
   <!-- Agent detail data -->
@@ -31,6 +32,37 @@
       <div class="d-flex align-items-center gap-1 text-muted mt-2">
         <i class="align-middle far fa-fw fa-clock" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="Last Updated"></i>
         <span>{{ moment .Modified }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Business-Aligned Objective Alert -->
+  <div class="row mb-3">
+    <div class="col-12">
+      <div class="alert alert-primary-subtle d-flex align-items-start" role="alert">
+        <div class="alert-icon">
+          <i class="far fa-fw fa-lightbulb text-primary fs-1 mt-1"></i>
+        </div>
+        <div class="alert-message">
+          <p class="fs-4 fw-bold text-primary mb-1">Pro Tip: Adding a Business-Aligned Objective Increases the Success Rate of AI Projects</p>
+          <p class="text-primary" style="font-size: 0.9rem;">Define clear objectives and success criteria to align your AI initiative with business goals</p>
+        </div>
+        <div class="mt-3 me-3 text-nowrap">
+          <button type="button" class="btn btn-success dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+            <i class="far fa-fw fa-file-alt"></i>
+            <span>Add Objective</span>
+          </button>
+          <ul class="dropdown-menu">
+            <li class="dropdown-item">
+              <i class="fas fa-fw fa-wand-magic-sparkles align-middle"></i>
+              <a href="{{ $compassURL }}" class="text-secondary text-decoration-none">AI Assisted</a>
+            </li>
+            <li class="dropdown-item">
+              <i class="fas fa-fw fa-pen-to-square align-middle"></i>
+              <button type="button" class="btn btn-link p-0 text-secondary text-decoration-none">Manual Entry</button>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
   </div>
