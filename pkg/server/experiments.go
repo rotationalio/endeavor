@@ -279,6 +279,10 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 	if err = tx.UpdateExperiment(experiment); err != nil {
 		// NOTE: we should have already encountered the NotFound error above, so
 		// ignoring it here because that would be an internal error.
+		if errors.Is(err, dberr.ErrAlreadyExists) {
+			c.JSON(http.StatusConflict, api.Error("experiment already exists"))
+			return
+		}
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update experiment"))
 		return

@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	dberr "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -89,6 +90,10 @@ func (s *Server) CreateAgent(c *gin.Context) {
 
 	// Create the agent in the store
 	if err = s.store.CreateAgent(c.Request.Context(), agent); err != nil {
+		if errors.Is(err, dberr.ErrAlreadyExists) {
+			c.JSON(http.StatusConflict, api.Error("agent already exists"))
+			return
+		}
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create agent"))
 		return
@@ -204,8 +209,15 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 
 	// Update the agent in the store
 	if err = s.store.UpdateAgent(c.Request.Context(), agent); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not update agent"))
+		switch {
+		case errors.Is(err, dberr.ErrNotFound):
+			c.JSON(http.StatusNotFound, api.Error("agent not found"))
+		case errors.Is(err, dberr.ErrAlreadyExists):
+			c.JSON(http.StatusConflict, api.Error("agent already exists"))
+		default:
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not update agent"))
+		}
 		return
 	}
 

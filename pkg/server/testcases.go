@@ -227,7 +227,6 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 		id       ulid.ULID
 		in       *api.TestCase
 		testCase *models.TestCase
-		existing *models.TestCase
 		out      *api.TestCase
 	)
 
@@ -260,45 +259,19 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 	}
 
 	// Convert the API test case to a store model
+	in.ID = id
 	if testCase, err = in.Model(); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not convert test case data"))
 		return
 	}
 
-	var tx txn.Txn
-	if tx, err = s.store.Begin(c.Request.Context(), nil); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not update test case"))
-		return
-	}
-	defer tx.Rollback()
-
-	// Ensure the test case exists before updating
-	if existing, err = tx.RetrieveTestCase(testCase.ID); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("test case not found"))
-			return
-		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve test case for update"))
-		return
-	}
-	testCase.TaskID = existing.TaskID
-
 	// Update the test case in the store
-	if err = tx.UpdateTestCase(testCase); err != nil {
+	if err = s.store.UpdateTestCase(c.Request.Context(), testCase); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("test case not found"))
 			return
 		}
-
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not update test case"))
-		return
-	}
-
-	if err = tx.Commit(); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update test case"))
 		return

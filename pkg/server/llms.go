@@ -94,8 +94,15 @@ func (s *Server) CreateLLM(c *gin.Context) {
 	// Create the model in the store
 	model = in.Model()
 	if err = s.store.CreateLLM(c.Request.Context(), model); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not create model"))
+		switch {
+		case errors.Is(err, dberr.ErrNotFound):
+			c.JSON(http.StatusNotFound, api.Error("LLM not found"))
+		case errors.Is(err, dberr.ErrAlreadyExists):
+			c.JSON(http.StatusConflict, api.Error("LLM already exists"))
+		default:
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not create LLM"))
+		}
 		return
 	}
 
@@ -132,11 +139,11 @@ func (s *Server) GetLLM(c *gin.Context) {
 	// Fetch the model from the store
 	if llm, err = s.store.RetrieveLLM(c.Request.Context(), id); err != nil {
 		if errors.Is(err, dberr.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("model not found"))
+			c.JSON(http.StatusNotFound, api.Error("LLM not found"))
 			return
 		}
 		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve model"))
+		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve LLM"))
 		return
 	}
 
@@ -207,13 +214,15 @@ func (s *Server) UpdateLLM(c *gin.Context) {
 	// Update the model in the store
 	model = in.Model()
 	if err = s.store.UpdateLLM(c.Request.Context(), model); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("model not found"))
-			return
+		switch {
+		case errors.Is(err, dberr.ErrNotFound):
+			c.JSON(http.StatusNotFound, api.Error("LLM not found"))
+		case errors.Is(err, dberr.ErrAlreadyExists):
+			c.JSON(http.StatusConflict, api.Error("LLM already exists"))
+		default:
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not update LLM"))
 		}
-
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not update model"))
 		return
 	}
 

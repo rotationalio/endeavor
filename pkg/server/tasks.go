@@ -112,11 +112,10 @@ func (s *Server) CreateTask(c *gin.Context) {
 
 	// Create the task in the store
 	if err = s.store.CreateTask(c.Request.Context(), task); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("agent not found"))
+		if errors.Is(err, dberr.ErrAlreadyExists) {
+			c.JSON(http.StatusConflict, api.Error("task already exists"))
 			return
 		}
-
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create task"))
 		return
@@ -236,12 +235,15 @@ func (s *Server) UpdateTask(c *gin.Context) {
 
 	// Update the task in the store
 	if err = s.store.UpdateTask(c.Request.Context(), task); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		switch {
+		case errors.Is(err, dberr.ErrNotFound):
 			c.JSON(http.StatusNotFound, api.Error("task not found"))
-			return
+		case errors.Is(err, dberr.ErrAlreadyExists):
+			c.JSON(http.StatusConflict, api.Error("task already exists"))
+		default:
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not update task"))
 		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not update task"))
 		return
 	}
 
