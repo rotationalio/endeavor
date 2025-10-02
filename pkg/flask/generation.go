@@ -124,7 +124,6 @@ func (t *GenerationTask) Do(ctx context.Context) (err error) {
 	// Enqueue an NLP metrics task to score this Generation.
 	t.flask.queue.Queue(&NLPGenerationMetricsTask{
 		GenerationID: t.generation.ID,
-		RunID:        t.RunID,
 		flask:        t.flask,
 	}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 
