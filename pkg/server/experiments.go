@@ -1,7 +1,6 @@
 package server
 
 import (
-	"errors"
 	"fmt"
 	"net/http"
 
@@ -9,7 +8,7 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	dberr "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -108,7 +107,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 
 	// Create the experiment in the store
 	if err = s.store.CreateExperiment(c.Request.Context(), experiment); err != nil {
-		if errors.Is(err, dberr.ErrAlreadyExists) {
+		if errors.Is(err, errors.ErrAlreadyExists) {
 			c.JSON(http.StatusConflict, api.Error("experiment already exists"))
 			return
 		}
@@ -166,7 +165,7 @@ func (s *Server) GetExperiment(c *gin.Context) {
 
 	// Fetch the experiment from the store
 	if experiment, err = s.store.RetrieveExperiment(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 			return
 		}
@@ -242,7 +241,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 
 	// Fetch the existing experiment from the store
 	if experiment, err = tx.RetrieveExperiment(id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 			return
 		}
@@ -279,8 +278,8 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 	if err = tx.UpdateExperiment(experiment); err != nil {
 		// NOTE: we should have already encountered the NotFound error above, so
 		// ignoring it here because that would be an internal error.
-		if errors.Is(err, dberr.ErrAlreadyExists) {
-			c.JSON(http.StatusConflict, api.Error("experiment already exists"))
+		if errors.Is(err, errors.ErrAlreadyExists) {
+			c.JSON(http.StatusConflict, api.Error("could not update experiment, changes conflict with an existing experiment"))
 			return
 		}
 		c.Error(err)
@@ -339,7 +338,7 @@ func (s *Server) DeleteExperiment(c *gin.Context) {
 	}
 
 	if err = s.store.DeleteExperiment(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 			return
 		}

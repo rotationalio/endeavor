@@ -3,7 +3,6 @@ package server
 import (
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"mime/multipart"
 	"net/http"
@@ -12,7 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	dberr "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -108,7 +107,7 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 
 	// Retrieve the parent task details
 	if task, err = s.store.RetrieveTask(c.Request.Context(), taskID); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("task not found"))
 			return
 		}
@@ -185,7 +184,7 @@ func (s *Server) GetTestCase(c *gin.Context) {
 
 	// Fetch the test case from the store
 	if testCase, err = s.store.RetrieveTestCase(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("test case not found"))
 			return
 		}
@@ -268,7 +267,7 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 
 	// Update the test case in the store
 	if err = s.store.UpdateTestCase(c.Request.Context(), testCase); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("test case not found"))
 			return
 		}
@@ -306,7 +305,7 @@ func (s *Server) DeleteTestCase(c *gin.Context) {
 
 	// Delete the test case from the store
 	if err = s.store.DeleteTestCase(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("test case not found"))
 			return
 		}
@@ -355,7 +354,7 @@ func (s *Server) PreviewTestCase(c *gin.Context) {
 
 	// Fetch the test case from the store
 	if testCase, err = s.store.RetrieveTestCase(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("test case not found"))
 			return
 		}
@@ -416,7 +415,7 @@ func (s *Server) DownloadTestCases(c *gin.Context) {
 
 	// Retrieve the parent task details
 	if task, err = tx.RetrieveTask(taskID); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("task not found"))
 			return
 		}

@@ -1,13 +1,12 @@
 package server
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	dberr "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/ulid"
@@ -81,7 +80,7 @@ func (s *Server) GetMetric(c *gin.Context) {
 
 	// Fetch the metric from the store
 	if out, err = s.store.RetrieveMetric(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("metric not found"))
 			return
 		}
@@ -178,7 +177,7 @@ func (s *Server) UpdateMetric(c *gin.Context) {
 	// Set the ID from the URL parameter
 	in.ID = id
 	if err = s.store.UpdateMetric(c.Request.Context(), in.Model()); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("metric not found"))
 			return
 		}
@@ -210,7 +209,7 @@ func (s *Server) DeleteMetric(c *gin.Context) {
 
 	// Delete the metric from the store
 	if err = s.store.DeleteMetric(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("metric not found"))
 			return
 		}

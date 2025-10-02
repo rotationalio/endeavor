@@ -212,7 +212,7 @@ func (s *Server) UpdateReview(c *gin.Context) {
 		case errors.Is(err, errors.ErrNotFound):
 			c.JSON(http.StatusNotFound, api.Error("review not found"))
 		case errors.Is(err, errors.ErrAlreadyExists):
-			c.JSON(http.StatusConflict, api.Error("review already exists"))
+			c.JSON(http.StatusConflict, api.Error("could not update review, changes conflict with an existing review"))
 		default:
 			c.Error(err)
 			c.JSON(http.StatusInternalServerError, api.Error("could not update review"))
@@ -472,7 +472,7 @@ func (s *Server) UpdateFeedback(c *gin.Context) {
 		case errors.Is(err, errors.ErrNotFound):
 			c.JSON(http.StatusNotFound, api.Error("feedback not found"))
 		case errors.Is(err, errors.ErrAlreadyExists):
-			c.JSON(http.StatusConflict, api.Error("feedback already exists"))
+			c.JSON(http.StatusConflict, api.Error("could not update feedback, changes conflict with an existing feedback"))
 		default:
 			c.Error(err)
 			c.JSON(http.StatusInternalServerError, api.Error("could not update feedback"))

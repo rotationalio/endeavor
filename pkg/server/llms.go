@@ -1,12 +1,12 @@
 package server
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	dberr "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -95,9 +95,9 @@ func (s *Server) CreateLLM(c *gin.Context) {
 	model = in.Model()
 	if err = s.store.CreateLLM(c.Request.Context(), model); err != nil {
 		switch {
-		case errors.Is(err, dberr.ErrNotFound):
+		case errors.Is(err, errors.ErrNotFound):
 			c.JSON(http.StatusNotFound, api.Error("LLM not found"))
-		case errors.Is(err, dberr.ErrAlreadyExists):
+		case errors.Is(err, errors.ErrAlreadyExists):
 			c.JSON(http.StatusConflict, api.Error("LLM already exists"))
 		default:
 			c.Error(err)
@@ -138,7 +138,7 @@ func (s *Server) GetLLM(c *gin.Context) {
 
 	// Fetch the model from the store
 	if llm, err = s.store.RetrieveLLM(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("LLM not found"))
 			return
 		}
@@ -215,10 +215,10 @@ func (s *Server) UpdateLLM(c *gin.Context) {
 	model = in.Model()
 	if err = s.store.UpdateLLM(c.Request.Context(), model); err != nil {
 		switch {
-		case errors.Is(err, dberr.ErrNotFound):
+		case errors.Is(err, errors.ErrNotFound):
 			c.JSON(http.StatusNotFound, api.Error("LLM not found"))
-		case errors.Is(err, dberr.ErrAlreadyExists):
-			c.JSON(http.StatusConflict, api.Error("LLM already exists"))
+		case errors.Is(err, errors.ErrAlreadyExists):
+			c.JSON(http.StatusConflict, api.Error("could not update LLM, changes conflict with an existing LLM"))
 		default:
 			c.Error(err)
 			c.JSON(http.StatusInternalServerError, api.Error("could not update LLM"))

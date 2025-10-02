@@ -1,13 +1,12 @@
 package server
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	dberr "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -90,7 +89,7 @@ func (s *Server) CreateAgent(c *gin.Context) {
 
 	// Create the agent in the store
 	if err = s.store.CreateAgent(c.Request.Context(), agent); err != nil {
-		if errors.Is(err, dberr.ErrAlreadyExists) {
+		if errors.Is(err, errors.ErrAlreadyExists) {
 			c.JSON(http.StatusConflict, api.Error("agent already exists"))
 			return
 		}
@@ -210,10 +209,10 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 	// Update the agent in the store
 	if err = s.store.UpdateAgent(c.Request.Context(), agent); err != nil {
 		switch {
-		case errors.Is(err, dberr.ErrNotFound):
+		case errors.Is(err, errors.ErrNotFound):
 			c.JSON(http.StatusNotFound, api.Error("agent not found"))
-		case errors.Is(err, dberr.ErrAlreadyExists):
-			c.JSON(http.StatusConflict, api.Error("agent already exists"))
+		case errors.Is(err, errors.ErrAlreadyExists):
+			c.JSON(http.StatusConflict, api.Error("could not update agent, changes conflict with an existing agent"))
 		default:
 			c.Error(err)
 			c.JSON(http.StatusInternalServerError, api.Error("could not update agent"))
@@ -253,7 +252,7 @@ func (s *Server) DeleteAgent(c *gin.Context) {
 
 	// Delete the agent from the store
 	if err = s.store.DeleteAgent(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("agent not found"))
 			return
 		}
