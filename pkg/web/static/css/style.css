@@ -31,6 +31,28 @@ textarea {
     font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
+/* Agent Card Custom Left Border Colors */
+.border-quill {
+    border-left-color: #667EEA !important;
+}
+
+.border-forecaster {
+    border-left-color: #E67E22 !important;
+}
+
+.border-prior-auth {
+    border-left-color: #A1887F !important;
+}
+
+.border-default {
+    border-left-color: #1D65A6 !important;
+}
+
+/* Border Left Styles */
+.border-start-4 {
+    border-left-width: 4px !important;
+}
+
 /* Styles the input/output for prompts e.g. model output and rendered prompts */
 pre.llm-io {
     white-space: pre-wrap;
