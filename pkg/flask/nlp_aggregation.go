@@ -5,6 +5,7 @@ import (
 
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -47,8 +48,9 @@ func (t *NLPRunMetricsAggregationTask) Do(ctx context.Context) (err error) {
 		t.Log().Error().Err(err).Msg("could not retrieve run from the database")
 		return ErrRetryNLPMetricsRunAggregation
 	}
+
 	// Fetch all generations for the run and aggregate their NLP metrics
-	metrics := make(map[ulid.ULID]*models.Metric, 0)
+	metrics := make(map[string]*models.Metric, 0)
 	for _, generationID := range t.run.GenerationIDs {
 		var generation *models.Generation
 		if generation, err = t.tx.GetGeneration(ctx, generationID); err != nil {
@@ -63,26 +65,45 @@ func (t *NLPRunMetricsAggregationTask) Do(ctx context.Context) (err error) {
 		}
 
 		// For each metric on the generation, aggregate it on the run
-		for metricID, score := range generation.Scores {
-			// Load the metric if we haven't already loaded it
-			if _, ok := metrics[metricID]; !ok {
-				if metrics[metricID], err = t.tx.GetMetric(ctx, metricID); err != nil {
-					if errors.Is(err, errors.ErrNotFound) {
-						// Metric must have been deleted so skip it
-						t.Log().Warn().Str("generation_id", generation.ID.String()).Str("metric_id", metricID.String()).Msg("metric from generation scores not found, skipping")
-						continue
-					}
+		for genMetricID, score := range generation.Scores {
+			// Load the generation metric
+			var genMetric *models.Metric
+			if genMetric, err = t.tx.GetMetric(ctx, genMetricID); err != nil {
+				if errors.Is(err, errors.ErrNotFound) {
+					// Metric must have been deleted so skip it
+					t.Log().Warn().Str("generation_id", generation.ID.String()).Str("metric_id", genMetricID.String()).Msg("metric from generation scores not found, skipping")
+					continue
+				}
 
+				return err
+			}
+
+			// Get or create the associated run metric
+			var (
+				runMetric *models.Metric
+				ok        bool
+			)
+			if runMetric, ok = metrics[genMetric.Name]; !ok {
+				runMetric = &models.Metric{
+					Criterion: models.Criterion{
+						Name:        genMetric.Name,
+						Description: genMetric.Description,
+						Type:        enum.MetricTypeComputed,
+					},
+					TaskID: t.RunID,
+				}
+
+				if err = t.tx.CreateMetric(ctx, runMetric); err != nil {
 					return err
 				}
 			}
 
 			// Get or create the associated stats scores on the run
 			var scores stats.Statistics[float64]
-			if scores, ok := t.run.Scores[metricID]; !ok {
+			if scores, ok := t.run.Scores[runMetric.ID]; !ok {
 				// Create statistics for the metric
 				scores = *new(stats.Statistics[float64])
-				t.run.Scores[metricID] = scores
+				t.run.Scores[runMetric.ID] = scores
 			}
 
 			// Update the score aggregation

@@ -19,7 +19,6 @@ var ErrRetryNLPMetrics = errors.New("retry nlp generation metrics task")
 // Adds NLP metrics to a [models.Generation].
 type NLPGenerationMetricsTask struct {
 	GenerationID ulid.ULID
-	RunID        ulid.ULID
 	flask        *Flask
 	ctx          context.Context
 	tx           txn.Txn
@@ -40,6 +39,7 @@ func (t *NLPGenerationMetricsTask) Do(ctx context.Context) (err error) {
 	}
 	defer t.tx.Rollback()
 
+	// Get the generation
 	if t.generation, err = t.tx.GetGeneration(ctx, t.GenerationID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			// Generation must have been deleted, do not retry
@@ -48,13 +48,15 @@ func (t *NLPGenerationMetricsTask) Do(ctx context.Context) (err error) {
 		}
 
 		t.Log().Error().Err(err).Str("generation_id", t.GenerationID.String()).Msg("could not retrieve generation from the database")
-		return ErrRetryCheckAggregateGenerations
+		return ErrRetryNLPMetrics
 	}
 
+	// Create a Text for the generation output
 	if t.text, err = text.New(t.generation.Output); err != nil {
 		return err
 	}
 
+	// Save the context
 	t.ctx = ctx
 
 	// Compute metrics
@@ -62,12 +64,13 @@ func (t *NLPGenerationMetricsTask) Do(ctx context.Context) (err error) {
 		return err
 	}
 
-	// Store the updated generation
+	// Update the generation
 	if err = t.tx.UpdateGeneration(ctx, t.generation); err != nil {
 		t.Log().Error().Err(err).Msg("could not update generation with nlp metrics")
 		return ErrRetryNLPMetrics
 	}
 
+	// Commit the transaction
 	if err = t.tx.Commit(); err != nil {
 		t.Log().Error().Err(err).Msg("could not commit transaction")
 		return ErrRetryNLPMetrics
@@ -101,14 +104,14 @@ func (t *NLPGenerationMetricsTask) readabilityFKGL() (err error) {
 	// Compute score
 	fkreScore := t.text.FleschKincaidGradeLevel()
 
-	// Create metric (use the RunID)
+	// Create metric
 	fkreMetric := &models.Metric{
 		Criterion: models.Criterion{
 			Name:        "FKGL",
 			Description: "Flesch-Kincaid grade level",
 			Type:        enum.MetricTypeComputed,
 		},
-		TaskID: t.RunID,
+		TaskID: t.GenerationID,
 	}
 
 	if err = t.tx.CreateMetric(t.ctx, fkreMetric); err != nil {
@@ -126,14 +129,14 @@ func (t *NLPGenerationMetricsTask) readabilityFRE() (err error) {
 	// Compute score
 	freScore := t.text.FleschKincaidReadingEase()
 
-	// Create metric (use the RunID)
+	// Create metric
 	freMetric := &models.Metric{
 		Criterion: models.Criterion{
 			Name:        "FRE",
 			Description: "Flesch reading ease",
 			Type:        enum.MetricTypeComputed,
 		},
-		TaskID: t.RunID,
+		TaskID: t.GenerationID,
 	}
 
 	if err = t.tx.CreateMetric(t.ctx, freMetric); err != nil {
