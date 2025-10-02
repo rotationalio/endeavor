@@ -1,26 +1,28 @@
 {{ template "workspace.html" . }}
 {{ define "content" }}
-<h1 class="h3 mb-3">Data Repository</h1>
-<p class="text-muted">Manage your data sources, connections, and monitor their usage across agents</p>
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <ul class="nav nav-pills" id="data-repo-tabs" role="tablist">
-    <li class="nav-item" role="presentation">
-      <a class="nav-link active" id="data-repo-list-tab" data-toggle="tab" href="#data-repo-list" role="tab" aria-controls="data-repo-list" aria-selected="true">
-        All Sources
-      </a>
-    </li>
-    <li class="nav-item" role="presentation" disabled>
-      <a class="nav-link disabled" id="data-repo-connect-tab" data-toggle="tab" href="#data-repo-upload" role="tab" aria-controls="data-repo-connect" aria-selected="false">
-        Uploaded Data
-      </a>
-    </li>
-    <li class="nav-item" role="presentation">
-      <a class="nav-link disabled" id="data-repo-api-tab" data-toggle="tab" href="#data-repo-api" role="tab" aria-controls="data-repo-api" aria-selected="false">
-        Data Connections
-      </a>
-    </li>
-  </ul>
-</div>
+<h1>Data Repository</h1>
+<p class="fs-4 text-muted">Manage your data sources, connections, and monitor their usage across agents</p>
+<div class="row">
+  <div class="col-12">
+    <div class="tab">
+    <ul class="nav nav-pills nav-fill mb-3 border rounded" role="tablist">
+      <li class="nav-item" role="presentation">
+        <a class="nav-link active" style="font-size: 0.85rem;" id="data-repo-list-tab" data-toggle="tab" href="#data-repo-list" role="tab" aria-controls="data-repo-list" aria-selected="true">
+          All Sources
+        </a>
+      </li>
+      <li class="nav-item" role="presentation">
+        <a class="nav-link disabled" style="font-size: 0.85rem;" id="data-repo-connect-tab" data-toggle="tab" href="#data-repo-upload" role="tab" aria-controls="data-repo-connect" aria-selected="false">
+          Uploaded Data
+        </a>
+      </li>
+      <li class="nav-item" role="presentation">
+        <a class="nav-link disabled" style="font-size: 0.85rem;" id="data-repo-api-tab" data-toggle="tab" href="#data-repo-api" role="tab" aria-controls="data-repo-api" aria-selected="false">
+          Data Connections
+        </a>
+      </li>
+    </ul>
+  </div>
 <div class="card">
   <div class="card-body">
     <div class="tab-content" id="data-repo-tabs-content">
