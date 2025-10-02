@@ -145,14 +145,17 @@ func (m *LLM) GetParameters() ModelParameters {
 }
 
 func (m *LLM) APIKey() string {
-	if m.apiKey == nil && m.APIKeyRef.Valid {
+	if m.apiKey != nil {
+		return *m.apiKey
+	}
+
+	if m.APIKeyRef.Valid {
 		if apiKey, ok := os.LookupEnv(m.APIKeyRef.String); ok {
 			m.apiKey = &apiKey
-		} else {
-			return ""
+			return *m.apiKey
 		}
 	}
-	return *m.apiKey
+	return ""
 }
 
 type ModelParameters map[string]any
