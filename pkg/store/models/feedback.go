@@ -29,7 +29,7 @@ type FeedbackPage struct {
 var _ Model = (*Feedback)(nil)
 
 //===========================================================================
-// Scanning and Params
+// Database Methods
 //===========================================================================
 
 func (f *Feedback) Scan(scanner Scanner) error {
@@ -55,5 +55,16 @@ func (f *Feedback) Params() []any {
 		f.Scores,
 		f.Created,
 		f.Modified,
+	}
+}
+
+func (f *Feedback) UpdateParams() []any {
+	return []any{
+		f.UserID,
+		f.ExperimentID,
+		f.TestCaseID,
+		f.Scores,
+		f.Modified,
+		f.ID,
 	}
 }

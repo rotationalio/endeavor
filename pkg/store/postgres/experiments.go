@@ -136,7 +136,7 @@ func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err err
 }
 
 const (
-	updateExperimentSQL = "UPDATE experiments SET name=$2, slug=$3, status=$4, llm_id=$6, prompts=$7, model_params=$8, modified=$10 WHERE id=$1"
+	updateExperimentSQL = "UPDATE experiments SET name=$1, slug=$2, status=$3, llm_id=$4, prompts=$5, model_params=$6, modified=$7 WHERE id=$8"
 )
 
 func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
@@ -149,7 +149,7 @@ func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
 	}
 
 	var result sql.Result
-	if result, err = t.Exec(updateExperimentSQL, in.Params()...); err != nil {
+	if result, err = t.Exec(updateExperimentSQL, in.UpdateParams()...); err != nil {
 		return dbe(err)
 	}
 

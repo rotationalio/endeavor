@@ -24,8 +24,16 @@ type AgentPage struct {
 var _ Model = (*Agent)(nil)
 
 //===========================================================================
-// Scanning and Params
+// Database Methods
 //===========================================================================
+
+// Prepare updates the ID and timestamps of the base model and also updates the slug.
+func (k *Agent) Prepare() (created bool, err error) {
+	if k.Slug == "" && k.Name != "" {
+		k.Slug = slugify.Slugify(k.Name)
+	}
+	return k.BaseModel.Prepare()
+}
 
 func (k *Agent) Scan(scanner Scanner) error {
 	return scanner.Scan(
@@ -49,12 +57,14 @@ func (k *Agent) Params() []any {
 	}
 }
 
-// Prepare updates the ID and timestamps of the base model and also updates the slug.
-func (k *Agent) Prepare() (created bool, err error) {
-	if k.Slug == "" && k.Name != "" {
-		k.Slug = slugify.Slugify(k.Name)
+func (k *Agent) UpdateParams() []any {
+	return []any{
+		k.Name,
+		k.Description,
+		k.Slug,
+		k.Modified,
+		k.ID,
 	}
-	return k.BaseModel.Prepare()
 }
 
 //===========================================================================

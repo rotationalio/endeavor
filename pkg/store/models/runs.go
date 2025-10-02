@@ -52,7 +52,7 @@ var _ Model = (*Run)(nil)
 var _ Model = (*RunTask)(nil)
 
 //===========================================================================
-// Scanning and Params
+// Database Methods
 //===========================================================================
 
 func (r *Run) Scan(scanner Scanner) error {
@@ -104,6 +104,35 @@ func (r *Run) Params() []any {
 	}
 }
 
+func (r *Run) UpdateParams() []any {
+	return []any{
+		r.Status,
+		r.InputTokens,
+		r.OutputTokens,
+		r.TotalCost,
+		r.EnergyCost,
+		r.InferenceLatency,
+		r.Completed,
+		r.Failed,
+		r.Canceled,
+		r.Scores,
+		r.Modified,
+		r.ID,
+	}
+}
+
+func (rt *RunTask) Prepare() (bool, error) {
+	if rt.Created.IsZero() {
+		rt.Created = time.Now().UTC()
+		rt.Modified = rt.Created
+		rt.Status = enum.TaskStatusCreated
+		return true, nil
+	}
+
+	rt.Modified = time.Now().UTC()
+	return false, nil
+}
+
 func (rt *RunTask) Scan(scanner Scanner) error {
 	return scanner.Scan(
 		&rt.RunID,
@@ -128,16 +157,15 @@ func (rt *RunTask) Params() []any {
 	}
 }
 
-func (rt *RunTask) Prepare() (bool, error) {
-	if rt.Created.IsZero() {
-		rt.Created = time.Now().UTC()
-		rt.Modified = rt.Created
-		rt.Status = enum.TaskStatusCreated
-		return true, nil
+func (rt *RunTask) UpdateParams() []any {
+	return []any{
+		rt.GenerationID,
+		rt.Status,
+		rt.Error,
+		rt.Modified,
+		rt.RunID,
+		rt.TestCaseID,
 	}
-
-	rt.Modified = time.Now().UTC()
-	return false, nil
 }
 
 //===========================================================================

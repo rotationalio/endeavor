@@ -91,7 +91,7 @@ func (t *Tx) RetrieveRun(runID ulid.ULID) (out *models.Run, err error) {
 }
 
 const (
-	updateRunSQL = "UPDATE experiment_runs SET status=$3, input_tokens=$4, output_tokens=$5, total_cost=$6, energy_cost=$7, inference_latency=$8, completed=$9, failed=$10, canceled=$11, scores=$12, modified=$14 WHERE id=$1"
+	updateRunSQL = "UPDATE experiment_runs SET status=$1, input_tokens=$2, output_tokens=$3, total_cost=$4, energy_cost=$5, inference_latency=$6, completed=$7, failed=$8, canceled=$9, scores=$10, modified=$11 WHERE id=$12"
 )
 
 func (t *Tx) UpdateRun(in *models.Run) (err error) {
@@ -104,7 +104,7 @@ func (t *Tx) UpdateRun(in *models.Run) (err error) {
 	}
 
 	var result sql.Result
-	if result, err = t.Exec(updateRunSQL, in.Params()...); err != nil {
+	if result, err = t.Exec(updateRunSQL, in.UpdateParams()...); err != nil {
 		return dbe(err)
 	}
 
@@ -205,7 +205,7 @@ func (t *Tx) RetrieveRunTask(runID, testCaseID ulid.ULID) (out *models.RunTask, 
 }
 
 const (
-	updateRunTaskSQL = "UPDATE experiment_run_tasks SET generation_id=$3, status=$4, error=$5, modified=$7 WHERE run_id=$1 AND testcase_id=$2"
+	updateRunTaskSQL = "UPDATE experiment_run_tasks SET generation_id=$1, status=$2, error=$3, modified=$4 WHERE run_id=$5 AND testcase_id=$6"
 )
 
 func (t *Tx) UpdateRunTask(in *models.RunTask) (err error) {
@@ -218,7 +218,7 @@ func (t *Tx) UpdateRunTask(in *models.RunTask) (err error) {
 	}
 
 	var result sql.Result
-	if result, err = t.Exec(updateRunTaskSQL, in.Params()...); err != nil {
+	if result, err = t.Exec(updateRunTaskSQL, in.UpdateParams()...); err != nil {
 		return dbe(err)
 	}
 

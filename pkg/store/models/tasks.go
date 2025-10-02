@@ -34,8 +34,24 @@ type TaskPage struct {
 var _ Model = (*Task)(nil)
 
 //===========================================================================
-// Scanning and Params
+// Database Methods
 //===========================================================================
+
+// Prepare updates the ID and timestamps of the base model and also updates the slug.
+func (e *Task) Prepare() (created bool, err error) {
+	if e.Slug == "" && e.Name != "" {
+		e.Slug = slugify.Slugify(e.Name)
+	}
+
+	if created, err = e.BaseModel.Prepare(); err != nil {
+		return created, err
+	}
+
+	if !created && (len(e.metrics) > 0 || len(e.testcases) > 0) {
+		return created, errors.ErrUpdateAssociations
+	}
+	return created, nil
+}
 
 func (e *Task) Scan(scanner Scanner) error {
 	return scanner.Scan(
@@ -82,20 +98,16 @@ func (e *Task) Params() []any {
 	}
 }
 
-// Prepare updates the ID and timestamps of the base model and also updates the slug.
-func (e *Task) Prepare() (created bool, err error) {
-	if e.Slug == "" && e.Name != "" {
-		e.Slug = slugify.Slugify(e.Name)
+func (e *Task) UpdateParams() []any {
+	return []any{
+		e.Name,
+		e.Slug,
+		e.Description,
+		e.InputType,
+		e.OutputType,
+		e.Modified,
+		e.ID,
 	}
-
-	if created, err = e.BaseModel.Prepare(); err != nil {
-		return created, err
-	}
-
-	if !created && (len(e.metrics) > 0 || len(e.testcases) > 0) {
-		return created, errors.ErrUpdateAssociations
-	}
-	return created, nil
 }
 
 //===========================================================================

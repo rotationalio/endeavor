@@ -42,7 +42,7 @@ type LLMPage struct {
 var _ Model = (*LLM)(nil)
 
 //===========================================================================
-// Scanning and Params
+// Database Methods
 //===========================================================================
 
 func (m *LLM) Scan(scanner Scanner) error {
@@ -103,6 +103,29 @@ func (m *LLM) Params() []any {
 		m.RequestsPerMinute,
 		m.Created,
 		m.Modified,
+	}
+}
+
+func (m *LLM) UpdateParams() []any {
+	return []any{
+		m.Name,
+		m.Slug,
+		m.Description,
+		m.Provider,
+		m.Author,
+		m.DatePublished,
+		m.License,
+		m.Endpoint,
+		m.APIKeyRef,
+		m.Size,
+		m.VocabSize,
+		m.ContextSize,
+		m.InputCost,
+		m.OutputCost,
+		m.TokensPerMinute,
+		m.RequestsPerMinute,
+		m.Modified,
+		m.ID,
 	}
 }
 

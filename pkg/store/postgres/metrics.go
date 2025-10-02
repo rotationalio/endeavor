@@ -82,7 +82,7 @@ func (t *Tx) RetrieveMetric(metricID ulid.ULID) (out *models.Metric, err error) 
 }
 
 const (
-	updateMetricSQL = "UPDATE metrics SET name=$3, description=$4, type=$5, widget=$6, options=$7, max_score=$8, min_score=$9, step=$10, modified=$12 WHERE id=$1"
+	updateMetricSQL = "UPDATE metrics SET name=$1, description=$2, type=$3, widget=$4, options=$5, max_score=$6, min_score=$7, step=$8, modified=$9 WHERE id=$10"
 )
 
 func (t *Tx) UpdateMetric(in *models.Metric) (err error) {
@@ -95,7 +95,7 @@ func (t *Tx) UpdateMetric(in *models.Metric) (err error) {
 	}
 
 	var result sql.Result
-	if result, err = t.Exec(updateMetricSQL, in.Params()...); err != nil {
+	if result, err = t.Exec(updateMetricSQL, in.UpdateParams()...); err != nil {
 		return dbe(err)
 	}
 

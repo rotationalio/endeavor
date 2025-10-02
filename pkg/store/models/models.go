@@ -19,6 +19,7 @@ type Model interface {
 	Preparer
 	Scan(Scanner) error
 	Params() []any
+	UpdateParams() []any
 }
 
 // Scanner is an interface for *sql.Rows and *sql.Row so that models can implement how

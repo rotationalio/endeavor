@@ -141,7 +141,7 @@ func (t *Tx) RetrieveAgent(identifier any) (out *models.Agent, err error) {
 }
 
 const (
-	updateAgentSQL = "UPDATE agents SET name=$2, description=$3, slug=$4, modified=$6 WHERE id=$1"
+	updateAgentSQL = "UPDATE agents SET name=$1, description=$2, slug=$3, modified=$4 WHERE id=$5"
 )
 
 func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
@@ -154,7 +154,7 @@ func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
 	}
 
 	var result sql.Result
-	if result, err = t.Exec(updateAgentSQL, in.Params()...); err != nil {
+	if result, err = t.Exec(updateAgentSQL, in.UpdateParams()...); err != nil {
 		return dbe(err)
 	}
 
