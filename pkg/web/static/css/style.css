@@ -64,3 +64,15 @@ pre.llm-io {
     max-height: 768px;
     overflow-y: auto;
 }
+
+/* Avatar styles */
+.avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 12px;
+}
