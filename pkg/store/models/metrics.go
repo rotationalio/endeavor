@@ -51,7 +51,7 @@ type MetricPage struct {
 var _ Model = (*Metric)(nil)
 
 //===========================================================================
-// Scanning and Params
+// Database Methods
 //===========================================================================
 
 func (m *Metric) Scan(scanner Scanner) error {
@@ -85,6 +85,21 @@ func (m *Metric) Params() []any {
 		m.Step,
 		m.Created,
 		m.Modified,
+	}
+}
+
+func (m *Metric) UpdateParams() []any {
+	return []any{
+		m.Name,
+		m.Description,
+		m.Type,
+		m.Widget,
+		m.Options,
+		m.MaxScore,
+		m.MinScore,
+		m.Step,
+		m.Modified,
+		m.ID,
 	}
 }
 

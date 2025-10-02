@@ -43,7 +43,7 @@ type GenerationPage struct {
 var _ Model = (*Generation)(nil)
 
 //===========================================================================
-// Scanning and Params
+// Database Methods
 //===========================================================================
 
 func (g *Generation) Scan(scanner Scanner) error {
@@ -93,6 +93,30 @@ func (g *Generation) Params() []any {
 		g.Scores,
 		g.Created,
 		g.Modified,
+	}
+}
+
+func (g *Generation) UpdateParams() []any {
+	return []any{
+		g.TaskID,
+		g.ExperimentID,
+		g.Name,
+		g.LLMSlug,
+		g.ModelParams,
+		g.RenderedPrompt,
+		g.Output,
+		g.OutputType,
+		g.Error,
+		g.InputTokens,
+		g.OutputTokens,
+		g.TotalTokens,
+		g.InferenceStart,
+		g.Latency,
+		g.APICost,
+		g.EnergyCost,
+		g.Scores,
+		g.Modified,
+		g.ID,
 	}
 }
 

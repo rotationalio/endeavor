@@ -82,7 +82,7 @@ func (t *Tx) RetrieveReview(reviewID ulid.ULID) (out *models.Review, err error) 
 }
 
 const (
-	updateReviewSQL = "UPDATE reviews SET user_id=$3, status=$4, next_case=$5, modified=$7 WHERE id=$1"
+	updateReviewSQL = "UPDATE reviews SET user_id=$1, status=$2, next_case=$3, modified=$4 WHERE id=$5"
 )
 
 func (t *Tx) UpdateReview(in *models.Review) (err error) {
@@ -94,7 +94,7 @@ func (t *Tx) UpdateReview(in *models.Review) (err error) {
 		return err
 	}
 
-	if _, err = t.Exec(updateReviewSQL, in.Params()...); err != nil {
+	if _, err = t.Exec(updateReviewSQL, in.UpdateParams()...); err != nil {
 		return dbe(err)
 	}
 

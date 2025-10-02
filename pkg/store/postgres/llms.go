@@ -103,7 +103,7 @@ func (t *Tx) RetrieveLLM(identifier any) (out *models.LLM, err error) {
 }
 
 const (
-	updateLLMSQL = "UPDATE llms SET name=$2, slug=$3, description=$4, provider=$5, author=$6, published=$7, license=$8, endpoint=$9, apikey_ref=$10, size=$11, vocab_size=$12, context_size=$13, input_cost=$14, output_cost=$15, tokens_rate=$16, requests_rate=$17, modified=$19 WHERE id=$1"
+	updateLLMSQL = "UPDATE llms SET name=$1, slug=$2, description=$3, provider=$4, author=$5, published=$6, license=$7, endpoint=$8, apikey_ref=$9, size=$10, vocab_size=$11, context_size=$12, input_cost=$13, output_cost=$14, tokens_rate=$15, requests_rate=$16, modified=$17 WHERE id=$18"
 )
 
 func (t *Tx) UpdateLLM(in *models.LLM) (err error) {
@@ -116,7 +116,7 @@ func (t *Tx) UpdateLLM(in *models.LLM) (err error) {
 	}
 
 	var result sql.Result
-	if result, err = t.Exec(updateLLMSQL, in.Params()...); err != nil {
+	if result, err = t.Exec(updateLLMSQL, in.UpdateParams()...); err != nil {
 		return dbe(err)
 	}
 

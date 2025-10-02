@@ -32,8 +32,16 @@ type ExperimentPage struct {
 var _ Model = (*Experiment)(nil)
 
 //===========================================================================
-// Scanning and Params
+// Database Methods
 //===========================================================================
+
+// Prepare updates the ID and timestamps of the base model and also updates the slug.
+func (e *Experiment) Prepare() (created bool, err error) {
+	if e.Slug == "" && e.Name != "" {
+		e.Slug = slugify.Slugify(e.Name)
+	}
+	return e.BaseModel.Prepare()
+}
 
 func (e *Experiment) Scan(scanner Scanner) error {
 	return scanner.Scan(
@@ -65,12 +73,17 @@ func (e *Experiment) Params() []any {
 	}
 }
 
-// Prepare updates the ID and timestamps of the base model and also updates the slug.
-func (e *Experiment) Prepare() (created bool, err error) {
-	if e.Slug == "" && e.Name != "" {
-		e.Slug = slugify.Slugify(e.Name)
+func (e *Experiment) UpdateParams() []any {
+	return []any{
+		e.Name,
+		e.Slug,
+		e.Status,
+		e.LLMID,
+		e.Prompts,
+		e.ModelParams,
+		e.Modified,
+		e.ID,
 	}
-	return e.BaseModel.Prepare()
 }
 
 //===========================================================================

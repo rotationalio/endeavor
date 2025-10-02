@@ -28,7 +28,7 @@ type TestCasePage struct {
 var _ Model = (*TestCase)(nil)
 
 //===========================================================================
-// Scanning and Params
+// Database Methods
 //===========================================================================
 
 func (t *TestCase) Scan(scanner Scanner) error {
@@ -56,6 +56,18 @@ func (t *TestCase) Params() []any {
 		t.OutputType,
 		t.Created,
 		t.Modified,
+	}
+}
+
+func (t *TestCase) UpdateParams() []any {
+	return []any{
+		t.Name,
+		t.InputContext,
+		t.InputType,
+		t.Expected,
+		t.OutputType,
+		t.Modified,
+		t.ID,
 	}
 }
 
