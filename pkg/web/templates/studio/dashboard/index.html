@@ -6,7 +6,6 @@
 {{ end }}
 
 {{ define "content" }}
-{{ $compassURL := .CompassURL }}
 <section>
   <div hx-get="/v1/agents/{{ .ID }}" hx-trigger="load, agent-created from:body, agent-updated from:body, agent-deleted from:body">
     <div class="d-flex justify-content-center">
