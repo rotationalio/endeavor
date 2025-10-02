@@ -59,7 +59,7 @@
             </li>
             <li class="dropdown-item">
               <i class="fas fa-fw fa-pen-to-square align-middle"></i>
-              <button type="button" class="btn btn-link p-0 text-secondary text-decoration-none">Manual Entry</button>
+              <button type="button" data-bs-toggle="modal" data-bs-target="#addObjectiveModal" class="btn btn-link p-0 text-secondary text-decoration-none">Manual Entry</button>
             </li>
           </ul>
         </div>
@@ -78,4 +78,5 @@
     </div>
   </div>
 </section>
+{{ template "addObjectiveModal" }}
 {{ end }}

@@ -1,0 +1,37 @@
+{{ define "addObjectiveModal" }}
+<div class="modal fade" id="addObjectiveModal" tabindex="-1" aria-labelledby="addObjectiveModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="addObjectiveModalLabel">Add Business-Aligned Objective</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="createObjectiveForm" hx-post="/v1/agents/{{ .ID }}/objectives" hx-ext="form-json" hx-swap="none">
+          <div class="mb-4">
+            <label for="objective" class="form-label fw-semibold">Business-Aligned Objective<span class="text-danger">*</span></label>
+            <textarea type="text" class="form-control" id="objective" name="objective" required rows="4"
+            placeholder="What business goal will this agent help achieve? (e.g. Reduce time to insight for business analysts from 2 hours to 30 minutes when analyzing CSV data by Q2 2024)"></textarea>
+          </div>
+          <div class="mb-4">
+            <label for="sponsor" class="form-label fw-semibold">Business Sponsor Name<span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="sponsor" name="sponsor" required placeholder="Name of business sponsor">
+          </div>
+          <div class="mb-4">
+            <label for="kpis">Success Criteria</label>
+            <textarea type="text" class="form-control" id="kpis" name="kpis" rows="4"
+            placeholder="How will you measure success? (e.g. Reduce time by 50%, increase accuracy by 25%, save 10 hours/week, improve customer satisfaction by 2 points)"></textarea>
+          </div>
+          <div class="mb-4">
+            <label for="end_users">Target End Users</label>
+            <input type="text" class="form-control" id="end_users" name="end_users" placeholder="Who will use this agent? (e.g. Sales Team, Customer Support, Analysts)">
+          </div>
+          <div class="d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary">Save Objective</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}
