@@ -85,6 +85,10 @@ func (s *Server) GetGeneration(c *gin.Context) {
 
 	// Fetch the generation from the store
 	if generation, err = s.store.RetrieveGeneration(c.Request.Context(), id); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("generation not found"))
+			return
+		}
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not get generation"))
 		return
@@ -150,6 +154,10 @@ func (s *Server) UpdateGeneration(c *gin.Context) {
 
 	// Update the generation in the store
 	if err = s.store.UpdateGeneration(c.Request.Context(), generation); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("generation not found"))
+			return
+		}
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update generation"))
 		return
