@@ -187,6 +187,17 @@ func (e *FieldError) SubfieldArray(parent string, index int) *FieldError {
 
 type ValidationErrors []*FieldError
 
+func (e ValidationErrors) Prefix(prefix string) ValidationErrors {
+	if prefix == "" {
+		return e
+	}
+
+	for _, err := range e {
+		err.field = fmt.Sprintf("%s.%s", prefix, err.field)
+	}
+	return e
+}
+
 func (e ValidationErrors) Error() string {
 	if len(e) == 1 {
 		return e[0].Error()

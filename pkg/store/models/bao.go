@@ -14,9 +14,9 @@ type BAO struct {
 	TaskID    ulid.NullULID   // The ID of the task this BAO belongs to (if any)
 	Objective string          // The business aligned objective
 	Status    enum.TaskStatus // The status of the objective (e.g. proposed, in-progress, completed)
-	KPIs      sql.NullByte    // Key performance indicators to measure success
+	KPIs      sql.RawBytes    // Key performance indicators to measure success
 	EndUsers  []string        // Description of the end users or customers
-	Sponsor   sql.NullByte    // The sponsor or stakeholder for this objective
+	Sponsor   sql.RawBytes    // The sponsor or stakeholder for this objective
 }
 
 var _ Model = (*BAO)(nil)
