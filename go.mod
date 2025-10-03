@@ -18,8 +18,6 @@ require (
 	go.rtnl.ai/nlp v0.1.0
 	go.rtnl.ai/ulid v1.2.0
 	go.rtnl.ai/x v1.9.0
-	golang.org/x/net v0.44.0
-	go.rtnl.ai/x v1.9.0
 	golang.org/x/text v0.29.0
 )
 
