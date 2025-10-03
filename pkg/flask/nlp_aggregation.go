@@ -120,7 +120,7 @@ func (t *NLPRunMetricsAggregationTask) Do(ctx context.Context) (err error) {
 
 			// Get or create the associated stats scores on the run
 			var scores stats.Statistics[float64]
-			if scores, ok := t.run.Scores[runMetric.ID]; !ok {
+			if scores, ok = t.run.Scores[runMetric.ID]; !ok {
 				// Create statistics for the metric
 				scores = *new(stats.Statistics[float64])
 				t.run.Scores[runMetric.ID] = scores
