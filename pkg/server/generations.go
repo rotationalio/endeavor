@@ -10,9 +10,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/utils"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
-	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/ulid"
 )
 
@@ -186,8 +186,8 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 	var (
 		err          error
 		tx           txn.Txn
-		userID       ulid.ULID
 		generationID ulid.ULID
+		user         *models.User
 		generation   *models.Generation
 		experiment   *models.Experiment
 		metrics      *models.MetricPage
@@ -243,20 +243,21 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 		return
 	}
 
-	// If we have a userID then fetch their existing feedback for the metrics
-	if userID, err = s.subjectFor(c, auth.SubjectUser); err != nil {
+	// Create the cached user record if it does not exist
+	if user, err = s.getOrCreateUser(c, tx); err != nil {
 		c.Error(fmt.Errorf("could not identify user for generation metrics request: %w", err))
 		c.JSON(http.StatusInternalServerError, api.Error("could not process generation metrics request"))
 		return
 	}
 
 	// Fetch the feedback for this user and generation
-	if feedback, err = tx.GenerationFeedback(generationID, userID); err != nil {
+	if feedback, err = tx.GenerationFeedback(generationID, user.ID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			// Create a new feedback object if one does not exist
 			feedback = &models.Feedback{
 				GenerationID: generationID,
-				UserID:       userID,
+				UserID:       user.ID,
+				ExperimentID: utils.NullULID{ULID: generation.ExperimentID, Valid: true},
 				Scores:       make(models.Scores),
 			}
 
@@ -286,7 +287,7 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 	data := scene.New(c).WithAPIData(out)
 	data["FeedbackID"] = feedback.ID
 	data["GenerationID"] = generation.ID
-	data["UserID"] = userID
+	data["UserID"] = user.ID
 
 	tx.Commit()
 	c.HTML(http.StatusOK, "partials/generations/metrics.html", data)

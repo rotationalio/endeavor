@@ -6,6 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/utils"
 	"go.rtnl.ai/ulid"
 )
 
@@ -36,7 +37,7 @@ type Run struct {
 type RunTask struct {
 	RunID        ulid.ULID       // The ID of the run this task belongs to
 	TestCaseID   ulid.ULID       // The ID of the test case this task is for
-	GenerationID ulid.ULID       // The ID of the generation produced by this task (if any)
+	GenerationID utils.NullULID  // The ID of the generation produced by this task (if any)
 	Status       enum.TaskStatus // Status of the task (e.g. created, running, completed)
 	Error        sql.NullString  // Error message if the task failed or was canceled
 	Created      time.Time       // Timestamp when the task was created
