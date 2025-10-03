@@ -105,6 +105,11 @@ func (s *Server) CreateReview(c *gin.Context) {
 
 	// Create the review in the store.
 	if err = s.store.CreateReview(c.Request.Context(), review); err != nil {
+		if errors.Is(err, errors.ErrAlreadyExists) {
+			c.JSON(http.StatusConflict, api.Error("review already exists"))
+			return
+		}
+
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create review"))
 		return
@@ -137,7 +142,7 @@ func (s *Server) GetReview(c *gin.Context) {
 	}
 
 	// Get the review from the store
-	if review, err = s.store.GetReview(c.Request.Context(), reviewID); err != nil {
+	if review, err = s.store.RetrieveReview(c.Request.Context(), reviewID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("review not found"))
 			return
@@ -203,12 +208,15 @@ func (s *Server) UpdateReview(c *gin.Context) {
 
 	// Update the review in the store.
 	if err = s.store.UpdateReview(c.Request.Context(), review); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
+		switch {
+		case errors.Is(err, errors.ErrNotFound):
 			c.JSON(http.StatusNotFound, api.Error("review not found"))
-			return
+		case errors.Is(err, errors.ErrAlreadyExists):
+			c.JSON(http.StatusConflict, api.Error("could not update review, changes conflict with an existing review"))
+		default:
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not update review"))
 		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not update review"))
 		return
 	}
 
@@ -344,6 +352,10 @@ func (s *Server) CreateFeedback(c *gin.Context) {
 
 	// Create the feedback in the store.
 	if err = s.store.CreateFeedback(c.Request.Context(), feedback); err != nil {
+		if errors.Is(err, errors.ErrAlreadyExists) {
+			c.JSON(http.StatusConflict, api.Error("feedback already exists"))
+			return
+		}
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create feedback"))
 		return
@@ -376,7 +388,7 @@ func (s *Server) GetFeedback(c *gin.Context) {
 	}
 
 	// Get the feedback from the store
-	if feedback, err = s.store.GetFeedback(c.Request.Context(), feedbackID); err != nil {
+	if feedback, err = s.store.RetrieveFeedback(c.Request.Context(), feedbackID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("feedback not found"))
 			return
@@ -456,12 +468,15 @@ func (s *Server) UpdateFeedback(c *gin.Context) {
 
 	// Update the feedback in the store.
 	if err = s.store.UpdateFeedback(c.Request.Context(), feedback); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
+		switch {
+		case errors.Is(err, errors.ErrNotFound):
 			c.JSON(http.StatusNotFound, api.Error("feedback not found"))
-			return
+		case errors.Is(err, errors.ErrAlreadyExists):
+			c.JSON(http.StatusConflict, api.Error("could not update feedback, changes conflict with an existing feedback"))
+		default:
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not update feedback"))
 		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not update feedback"))
 		return
 	}
 

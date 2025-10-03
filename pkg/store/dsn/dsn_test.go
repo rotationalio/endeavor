@@ -29,7 +29,21 @@ func TestParse(t *testing.T) {
 				Scheme:   "postgres",
 				Host:     "localhost",
 				Path:     "dbname",
+				Username: "user",
+				Password: "pass",
 				ReadOnly: true,
+			},
+		},
+		{
+			dsn: "postgres://tester:secret@localhost:6543/testdb?readonly=true&sslmode=disable",
+			expected: &dsn.DSN{
+				Scheme:   "postgres",
+				Host:     "localhost:6543",
+				Path:     "testdb",
+				Username: "tester",
+				Password: "secret",
+				ReadOnly: true,
+				Options:  map[string]string{"sslmode": "disable"},
 			},
 		},
 		{
@@ -84,6 +98,18 @@ func TestString(t *testing.T) {
 				Options: map[string]string{},
 			},
 			expected: "bolt:////tmp/test.db",
+		},
+		{
+			dsn: &dsn.DSN{
+				Scheme:   "postgres",
+				Host:     "localhost",
+				Path:     "dbname",
+				Username: "user",
+				Password: "pass",
+				ReadOnly: true,
+				Options:  map[string]string{"sslmode": "disable"},
+			},
+			expected: "postgres://user:pass@localhost/dbname?sslmode=disable",
 		},
 	}
 

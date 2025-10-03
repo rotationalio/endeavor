@@ -1,13 +1,12 @@
 package server
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	dberr "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -94,8 +93,15 @@ func (s *Server) CreateLLM(c *gin.Context) {
 	// Create the model in the store
 	model = in.Model()
 	if err = s.store.CreateLLM(c.Request.Context(), model); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not create model"))
+		switch {
+		case errors.Is(err, errors.ErrNotFound):
+			c.JSON(http.StatusNotFound, api.Error("LLM not found"))
+		case errors.Is(err, errors.ErrAlreadyExists):
+			c.JSON(http.StatusConflict, api.Error("LLM already exists"))
+		default:
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not create LLM"))
+		}
 		return
 	}
 
@@ -130,13 +136,13 @@ func (s *Server) GetLLM(c *gin.Context) {
 	}
 
 	// Fetch the model from the store
-	if llm, err = s.store.GetLLM(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("model not found"))
+	if llm, err = s.store.RetrieveLLM(c.Request.Context(), id); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("LLM not found"))
 			return
 		}
 		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve model"))
+		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve LLM"))
 		return
 	}
 
@@ -207,13 +213,15 @@ func (s *Server) UpdateLLM(c *gin.Context) {
 	// Update the model in the store
 	model = in.Model()
 	if err = s.store.UpdateLLM(c.Request.Context(), model); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("model not found"))
-			return
+		switch {
+		case errors.Is(err, errors.ErrNotFound):
+			c.JSON(http.StatusNotFound, api.Error("LLM not found"))
+		case errors.Is(err, errors.ErrAlreadyExists):
+			c.JSON(http.StatusConflict, api.Error("could not update LLM, changes conflict with an existing LLM"))
+		default:
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not update LLM"))
 		}
-
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not update model"))
 		return
 	}
 
@@ -246,7 +254,7 @@ func (s *Server) DeleteLLM(c *gin.Context) {
 
 	// Delete the model from the store
 	if err = s.store.DeleteLLM(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("model not found"))
 			return
 		}

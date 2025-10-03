@@ -79,7 +79,7 @@ func (s *Server) GetRun(c *gin.Context) {
 	}
 
 	// Fetch the run from the store
-	if run, err = s.store.GetRun(c.Request.Context(), id); err != nil {
+	if run, err = s.store.RetrieveRun(c.Request.Context(), id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("run not found"))
 			return

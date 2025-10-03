@@ -2,6 +2,7 @@ package flask
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
@@ -32,13 +33,13 @@ func (t *NLPRunMetricsAggregationTask) Do(ctx context.Context) (err error) {
 	t.Log().Debug().Msg("running nlp metrics aggregation for run")
 
 	// Initialize txn
-	if t.tx, err = t.flask.store.Begin(true); err != nil {
+	if t.tx, err = t.flask.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
 		return err
 	}
 	defer t.tx.Rollback()
 
 	// Get the run
-	if t.run, err = t.tx.GetRun(ctx, t.RunID); err != nil {
+	if t.run, err = t.tx.RetrieveRun(t.RunID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			// Run must have been deleted so do not retry this task anymore
 			return nil
@@ -50,17 +51,36 @@ func (t *NLPRunMetricsAggregationTask) Do(ctx context.Context) (err error) {
 	}
 
 	// Fetch all generations for the run and aggregate their NLP metrics
+	// TODO: handle pagination if there are many generations
+	var tasks []*models.RunTask
+	if tasks, err = t.tx.ListRunTasks(t.run.ID); err != nil {
+		t.Log().Error().Err(err).Msg("could not list run tasks for run")
+		return ErrRetryCheckAggregateGenerations
+	}
+
 	metrics := make(map[string]*models.Metric, 0)
-	for _, generationID := range t.run.GenerationIDs {
+	for _, task := range tasks {
+		if task.GenerationID.IsZero() {
+			if task.Status == enum.TaskStatusCompleted {
+				// There should have been a generation created for this task
+				t.Log().Error().
+					Str("test_case_id", task.TestCaseID.String()).
+					Msg("run task marked completed but no generation found")
+			}
+
+			// No generation was created for this task yet, so continue
+			continue
+		}
+
 		var generation *models.Generation
-		if generation, err = t.tx.GetGeneration(ctx, generationID); err != nil {
+		if generation, err = t.tx.RetrieveGeneration(task.GenerationID); err != nil {
 			if errors.Is(err, errors.ErrNotFound) {
 				// Generation must have been deleted so skip it
-				t.Log().Warn().Str("generation_id", generationID.String()).Msg("generation not found, skipping")
+				t.Log().Warn().Str("generation_id", task.GenerationID.String()).Msg("generation not found, skipping")
 				continue
 			}
 
-			t.Log().Error().Err(err).Str("generation_id", generationID.String()).Msg("could not retrieve generation from the database")
+			t.Log().Error().Err(err).Str("generation_id", task.GenerationID.String()).Msg("could not retrieve generation from the database")
 			return ErrRetryNLPMetricsRunAggregation
 		}
 
@@ -68,7 +88,7 @@ func (t *NLPRunMetricsAggregationTask) Do(ctx context.Context) (err error) {
 		for genMetricID, score := range generation.Scores {
 			// Load the generation metric
 			var genMetric *models.Metric
-			if genMetric, err = t.tx.GetMetric(ctx, genMetricID); err != nil {
+			if genMetric, err = t.tx.RetrieveMetric(genMetricID); err != nil {
 				if errors.Is(err, errors.ErrNotFound) {
 					// Metric must have been deleted so skip it
 					t.Log().Warn().Str("generation_id", generation.ID.String()).Str("metric_id", genMetricID.String()).Msg("metric from generation scores not found, skipping")
@@ -93,7 +113,7 @@ func (t *NLPRunMetricsAggregationTask) Do(ctx context.Context) (err error) {
 					TaskID: t.RunID,
 				}
 
-				if err = t.tx.CreateMetric(ctx, runMetric); err != nil {
+				if err = t.tx.CreateMetric(runMetric); err != nil {
 					return err
 				}
 			}
@@ -112,7 +132,7 @@ func (t *NLPRunMetricsAggregationTask) Do(ctx context.Context) (err error) {
 	}
 
 	// Store the updated run
-	if err = t.tx.UpdateRun(ctx, t.run); err != nil {
+	if err = t.tx.UpdateRun(t.run); err != nil {
 		t.Log().Error().Err(err).Msg("could not update run with aggregated nlp metrics")
 		return ErrRetryNLPMetricsRunAggregation
 	}

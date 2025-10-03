@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -48,13 +49,13 @@ func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
 	log.Debug().Str("experiment_id", experimentID.String()).Msg("starting experiment run")
 
 	var tx txn.Txn
-	if tx, err = f.store.Begin(true); err != nil {
+	if tx, err = f.store.Begin(ctx, nil); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
 	var experiment *models.Experiment
-	if experiment, err = tx.GetExperiment(ctx, experimentID); err != nil {
+	if experiment, err = tx.RetrieveExperiment(experimentID); err != nil {
 		return err
 	}
 
@@ -92,16 +93,6 @@ func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
 }
 
 func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (out []radish.Task, err error) {
-	// Update the experiment with the test case IDs that are going to be generated.
-	var task *models.Task
-	if task, err = tx.GetTask(context.TODO(), experiment.TaskID); err != nil {
-		return nil, err
-	}
-
-	// NOTE: this will overwrite any existing test case IDs on the experiment and
-	// create a new version of the experiment.
-	experiment.TestCaseIDs = task.TestCaseIDs
-
 	// Check if the experiment is runnable.
 	if _, err = experiment.IsRunnable(); err != nil {
 		return nil, err
@@ -114,7 +105,7 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (out []radish.Tas
 	// LLM is shared across go routines. Tasks must enure that they nil out their LLM
 	// pointer when they are done with it so the garbage collector can reclaim the memory.
 	var llm *models.LLM
-	if llm, err = tx.GetLLM(context.TODO(), experiment.LLMID); err != nil {
+	if llm, err = tx.RetrieveLLM(experiment.LLMID); err != nil {
 		return nil, err
 	}
 
@@ -126,30 +117,47 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (out []radish.Tas
 	run := &models.Run{
 		ExperimentID: experiment.ID,
 		Status:       enum.TaskStatusRunning,
-		TestCaseIDs:  experiment.TestCaseIDs,
 	}
 
-	if err = tx.CreateRun(context.TODO(), run); err != nil {
+	if err = tx.CreateRun(run); err != nil {
 		return nil, err
 	}
 
 	// Update the experiment status and the experiment
 	experiment.Status = enum.ExperimentStatusActive
-	experiment.RunIDs = append([]ulid.ULID{run.ID}, experiment.RunIDs...)
-	experiment.GenerationIDs = nil
-
-	if err = tx.UpdateExperiment(context.TODO(), experiment); err != nil {
+	if err = tx.UpdateExperiment(experiment); err != nil {
 		return nil, err
 	}
 
 	// Enqueue the tasks needed to complete the experiment run.
-	out = make([]radish.Task, 0, len(run.TestCaseIDs)+1)
-	for _, testCaseID := range run.TestCaseIDs {
-		task := &GenerationTask{
+	// TODO: handle pagination if there are a lot of test cases.
+	var testcases *models.TestCasePage
+	if testcases, err = tx.ListTestCases(experiment.TaskID, nil); err != nil {
+		return nil, err
+	}
+
+	// If there are no test cases, this experiment is not runable.
+	if len(testcases.TestCases) == 0 {
+		return nil, errors.ErrNoTestCases
+	}
+
+	out = make([]radish.Task, 0, len(testcases.TestCases)+1)
+	for _, testcase := range testcases.TestCases {
+		// Create the run task record in the database.
+		runTask := &models.RunTask{
 			RunID:      run.ID,
-			TestCaseID: testCaseID,
-			LLM:        llm,
-			flask:      f,
+			TestCaseID: testcase.ID,
+			Status:     enum.TaskStatusRunning,
+		}
+		if err = tx.CreateRunTask(runTask); err != nil {
+			return nil, err
+		}
+
+		// Create a task to generate the output for this test case.
+		task := &GenerationTask{
+			Task:  runTask,
+			LLM:   llm,
+			flask: f,
 		}
 		out = append(out, task)
 	}
@@ -168,24 +176,25 @@ func (f *Flask) RunAll(ctx context.Context, taskID ulid.ULID) (err error) {
 	log.Debug().Str("task_id", taskID.String()).Msg("running all ready experiments for task")
 
 	var tx txn.Txn
-	if tx, err = f.store.Begin(true); err != nil {
+	if tx, err = f.store.Begin(ctx, nil); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
 	var task *models.Task
-	if task, err = tx.GetTask(ctx, taskID); err != nil {
+	if task, err = tx.RetrieveTask(taskID); err != nil {
 		return err
 	}
 
 	// Create a new run for each experiment that is in the ready state.
+	// TODO: deal with pagination if there are a lot of experiments.
 	var tasks []radish.Task
-	for _, experimentID := range task.ExperimentIDs {
-		var experiment *models.Experiment
-		if experiment, err = tx.GetExperiment(ctx, experimentID); err != nil {
-			return err
-		}
+	var experiments *models.ExperimentPage
+	if experiments, err = tx.ListExperiments(task.ID, nil); err != nil {
+		return err
+	}
 
+	for _, experiment := range experiments.Experiments {
 		if experiment.Status == enum.ExperimentStatusReady {
 			var subtasks []radish.Task
 			if subtasks, err = f.run(tx, experiment); err != nil {

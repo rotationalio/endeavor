@@ -1,13 +1,12 @@
 package server
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	dberr "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -112,11 +111,10 @@ func (s *Server) CreateTask(c *gin.Context) {
 
 	// Create the task in the store
 	if err = s.store.CreateTask(c.Request.Context(), task); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("agent not found"))
+		if errors.Is(err, errors.ErrAlreadyExists) {
+			c.JSON(http.StatusConflict, api.Error("task already exists"))
 			return
 		}
-
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create task"))
 		return
@@ -154,8 +152,8 @@ func (s *Server) GetTask(c *gin.Context) {
 	}
 
 	// Get the task from the store
-	if task, err = s.store.GetTask(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+	if task, err = s.store.RetrieveTask(c.Request.Context(), id); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("task not found"))
 			return
 		}
@@ -236,12 +234,15 @@ func (s *Server) UpdateTask(c *gin.Context) {
 
 	// Update the task in the store
 	if err = s.store.UpdateTask(c.Request.Context(), task); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		switch {
+		case errors.Is(err, errors.ErrNotFound):
 			c.JSON(http.StatusNotFound, api.Error("task not found"))
-			return
+		case errors.Is(err, errors.ErrAlreadyExists):
+			c.JSON(http.StatusConflict, api.Error("could not update task, changes conflict with an existing task"))
+		default:
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not update task"))
 		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not update task"))
 		return
 	}
 
@@ -274,7 +275,7 @@ func (s *Server) DeleteTask(c *gin.Context) {
 
 	// Delete the task from the store
 	if err = s.store.DeleteTask(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("task not found"))
 			return
 		}

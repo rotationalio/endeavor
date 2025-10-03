@@ -1,11 +1,7 @@
 package models
 
 import (
-	"fmt"
-
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/stats"
 )
 
 // Feedback collects all of the user supplied values for all metrics for a single
@@ -25,49 +21,50 @@ type Feedback struct {
 	Scores       Scores    `json:"scores"`        // The scores provided by the user for this generation
 }
 
-// Scores is a mapping of metric ID to the score value provided by the user.
-type Scores map[ulid.ULID]float64
-
-// StatsScores is a mapping of metric ID to a [stats.Statistics].
-type StatsScores[T stats.Number] map[ulid.ULID]stats.Statistics[T]
-
-// Review is a progress report of a user's feedback on a particular experiment. It
-// does not capture individual feedback items, but provides a view to the user and
-// the experiment of who is required to provide feedback and who has completed it.
-type Review struct {
-	BaseModel
-	ExperimentID ulid.ULID         `json:"experiment_id"` // The ID of the experiment this review belongs to
-	UserID       ulid.ULID         `json:"user_id"`       // The ID of the user this review is for
-	Status       enum.ReviewStatus `json:"status"`        // The status of the review (e.g. pending, completed)
-	NextCase     ulid.ULID         `json:"next_case"`     // The ID of the next test case the user should review
-	feedback     []*Feedback       // The feedback items associated with this review
-	testCases    int64             // Number of test cases in the experiment
-	completed    int64             // Number of test cases the user has provided feedback for
+type FeedbackPage struct {
+	Page
+	Feedback []*Feedback
 }
 
-func (r *Review) Progress() float64 {
-	if r.testCases == 0 {
-		return 0.0
+var _ Model = (*Feedback)(nil)
+
+//===========================================================================
+// Database Methods
+//===========================================================================
+
+func (f *Feedback) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&f.ID,
+		&f.GenerationID,
+		&f.UserID,
+		&f.ExperimentID,
+		&f.TestCaseID,
+		&f.Scores,
+		&f.Created,
+		&f.Modified,
+	)
+}
+
+func (f *Feedback) Params() []any {
+	return []any{
+		f.ID,
+		f.GenerationID,
+		f.UserID,
+		f.ExperimentID,
+		f.TestCaseID,
+		f.Scores,
+		f.Created,
+		f.Modified,
 	}
-	return float64(r.completed) / float64(r.testCases)
 }
 
-func (r *Review) ProgressString() string {
-	return fmt.Sprintf("%0.2f%%", r.Progress()*100)
-}
-
-func (r *Review) Completed() int64 {
-	return r.completed
-}
-
-func (r *Review) Total() int64 {
-	return r.testCases
-}
-
-func (r *Review) Feedback() []*Feedback {
-	return r.feedback
-}
-
-func (r *Review) SetFeedback(feedback []*Feedback) {
-	r.feedback = feedback
+func (f *Feedback) UpdateParams() []any {
+	return []any{
+		f.UserID,
+		f.ExperimentID,
+		f.TestCaseID,
+		f.Scores,
+		f.Modified,
+		f.ID,
+	}
 }

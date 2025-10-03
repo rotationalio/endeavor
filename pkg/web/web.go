@@ -15,7 +15,7 @@ import (
 	"github.com/gin-gonic/gin/render"
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/markdown"
+	"go.rtnl.ai/endeavor/pkg/web/markdown"
 	"go.rtnl.ai/x/humanize"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
@@ -162,7 +162,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"indentjson": indentJSON,
 			"datetime":   datetime,
 			"dict":       templateDict,
-			"taskstatus": enum.BadgeColor,
+			"agentcolor": agentColor,
 			"isNil":      isNil,
 			"scoreEq":    scoreEq,
 			"astype":     asType,
@@ -281,4 +281,27 @@ func templateDict(values ...interface{}) map[string]interface{} {
 		}
 	}
 	return dict
+}
+
+func agentColor(name string) string {
+	switch strings.ToLower(name) {
+	case "quill":
+		return "border-quill"
+	case "triage assistant":
+		return "border-warning"
+	case "compliance monitor":
+		return "border-success"
+	case "grant matcher":
+		return "border-secondary"
+	case "maintenance forecaster":
+		return "border-forecaster"
+	case "prior auth assistant":
+		return "border-prior-auth"
+	case "voice of the customer":
+		return "border-primary"
+	case "brandguard":
+		return "border-info"
+	default:
+		return "border-default"
+	}
 }

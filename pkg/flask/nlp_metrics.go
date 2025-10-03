@@ -2,6 +2,7 @@ package flask
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
@@ -20,7 +21,6 @@ var ErrRetryNLPMetrics = errors.New("retry nlp generation metrics task")
 type NLPGenerationMetricsTask struct {
 	GenerationID ulid.ULID
 	flask        *Flask
-	ctx          context.Context
 	tx           txn.Txn
 	generation   *models.Generation
 	text         *text.Text
@@ -34,13 +34,13 @@ func (t *NLPGenerationMetricsTask) Do(ctx context.Context) (err error) {
 	t.Log().Debug().Msg("running nlp metrics for generation")
 
 	// Initializations
-	if t.tx, err = t.flask.store.Begin(true); err != nil {
+	if t.tx, err = t.flask.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
 		return err
 	}
 	defer t.tx.Rollback()
 
 	// Get the generation
-	if t.generation, err = t.tx.GetGeneration(ctx, t.GenerationID); err != nil {
+	if t.generation, err = t.tx.RetrieveGeneration(t.GenerationID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			// Generation must have been deleted, do not retry
 			t.Log().Warn().Msg("generation not found")
@@ -56,16 +56,13 @@ func (t *NLPGenerationMetricsTask) Do(ctx context.Context) (err error) {
 		return err
 	}
 
-	// Save the context
-	t.ctx = ctx
-
 	// Compute metrics
 	if err = t.readabilityMetrics(); err != nil {
 		return err
 	}
 
 	// Update the generation
-	if err = t.tx.UpdateGeneration(ctx, t.generation); err != nil {
+	if err = t.tx.UpdateGeneration(t.generation); err != nil {
 		t.Log().Error().Err(err).Msg("could not update generation with nlp metrics")
 		return ErrRetryNLPMetrics
 	}
@@ -114,7 +111,7 @@ func (t *NLPGenerationMetricsTask) readabilityFKGL() (err error) {
 		TaskID: t.GenerationID,
 	}
 
-	if err = t.tx.CreateMetric(t.ctx, fkreMetric); err != nil {
+	if err = t.tx.CreateMetric(fkreMetric); err != nil {
 		return err
 	}
 
@@ -139,7 +136,7 @@ func (t *NLPGenerationMetricsTask) readabilityFRE() (err error) {
 		TaskID: t.GenerationID,
 	}
 
-	if err = t.tx.CreateMetric(t.ctx, freMetric); err != nil {
+	if err = t.tx.CreateMetric(freMetric); err != nil {
 		return err
 	}
 

@@ -27,6 +27,7 @@ type CheckExperimentStatusTask struct {
 	RunID      ulid.ULID
 	flask      *Flask
 	tx         txn.Txn
+	tasks      []*models.RunTask
 	run        *models.Run
 	experiment *models.Experiment
 }
@@ -59,12 +60,12 @@ func (t *CheckExperimentStatusTask) Do(ctx context.Context) (err error) {
 // being run in an external task context and does not manage retries itself.
 func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 	log.Debug().Str("run_id", t.RunID.String()).Msg("checking experiment run status")
-	if t.tx, err = t.flask.store.Begin(true); err != nil {
+	if t.tx, err = t.flask.store.Begin(ctx, nil); err != nil {
 		return err
 	}
 	defer t.tx.Rollback()
 
-	if t.run, err = t.tx.GetRun(ctx, t.RunID); err != nil {
+	if t.run, err = t.tx.RetrieveRun(t.RunID); err != nil {
 		return errors.Fmt("could not retrieve run %s: %w", t.RunID, err)
 	}
 
@@ -78,36 +79,35 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 	// and the generations we've checked in the first process, to reduce processing later.
 	failures := 0
 	cases := make(map[ulid.ULID]struct{})
-	checked := make(map[ulid.ULID]struct{})
+
+	// Get all of the tasks for the run.
+	if t.tasks, err = t.tx.ListRunTasks(t.run.ID); err != nil {
+		return errors.Fmt("could not list tasks for run %s: %w", t.run.ID, err)
+	}
 
 	// Determine if all the generations for the run are completed.
-	for _, generationID := range t.run.GenerationIDs {
-		var generation *models.Generation
-		if generation, err = t.tx.GetGeneration(ctx, generationID); err != nil {
-			return errors.Fmt("could not retrieve generation %s: %w", generationID, err)
-		}
-
+	for _, task := range t.tasks {
 		// If we find at least one generation that is not completed, the run is still active.
-		if generation.Status < enum.TaskStatusCompleted {
+		if task.Status < enum.TaskStatusCompleted {
 			log.Debug().
-				Str("generation_id", generation.ID.String()).
-				Str("status", generation.Status.String()).
-				Msg("generation is not complete")
+				Str("run_id", task.RunID.String()).
+				Str("testcase_id", task.TestCaseID.String()).
+				Str("status", task.Status.String()).
+				Msg("run task is not complete")
 			break
 		}
 
 		// Track the test cases we've seen and count failures.
-		cases[generation.TestCaseID] = struct{}{}
-		checked[generation.ID] = struct{}{}
-		if generation.Status == enum.TaskStatusFailed {
+		cases[task.TestCaseID] = struct{}{}
+		if task.Status == enum.TaskStatusFailed {
 			failures++
 		}
 	}
 
-	// The run is complete if we have completed/failed/canceled generations for all test cases
+	// The run is complete if we have completed/failed/canceled tasks for all test cases
 	// The run is failed if all test cases have failed, if at least one succeeded, the run is completed.
-	if len(cases) == len(t.run.TestCaseIDs) {
-		if failures == len(t.run.TestCaseIDs) {
+	if len(cases) == len(t.tasks) {
+		if failures == len(t.tasks) {
 			t.run.Status = enum.TaskStatusFailed
 		} else {
 			t.run.Status = enum.TaskStatusCompleted
@@ -117,8 +117,7 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 	log.Debug().
 		Str("run_id", t.run.ID.String()).
 		Str("status", t.run.Status.String()).
-		Int("total_test_cases", len(t.run.TestCaseIDs)).
-		Int("total_generation_ids", len(t.run.GenerationIDs)).
+		Int("total_test_cases", len(t.tasks)).
 		Int("completed_test_cases", len(cases)).
 		Int("failed_test_cases", failures).
 		Msg("checked run status")
@@ -126,50 +125,42 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 	// If the run is still not complete and we've reached max processing time,
 	// mark the run as canceled including all generations that are not completed.
 	if time.Now().After(t.run.Created.Add(MaxRunProcessingTime)) && t.run.Status < enum.TaskStatusCompleted {
-		log.Warn().Str("run_id", t.run.ID.String()).Msg("run has exceeded maximum processing time, marking as cancelled")
-		t.run.Status = enum.TaskStatusCancelled
+		log.Warn().Str("run_id", t.run.ID.String()).Msg("run has exceeded maximum processing time, marking as canceled")
+		t.run.Status = enum.TaskStatusCanceled
 
-		// Mark all incomplete generations as canceled.
-		for _, generationID := range t.run.GenerationIDs {
-			// Skip any generations we've already seen; if we've seen it, it's either completed or failed.
-			if _, ok := checked[generationID]; ok {
+		// Mark all incomplete tasks as canceled.
+		for _, task := range t.tasks {
+			if task.Status >= enum.TaskStatusCompleted {
 				continue
 			}
 
-			var generation *models.Generation
-			if generation, err = t.tx.GetGeneration(ctx, generationID); err != nil {
-				return errors.Fmt("could not retrieve generation %s: %w", generationID, err)
-			}
-
-			// If the generation is not yet completed, mark it as canceled.
-			if generation.Status < enum.TaskStatusCompleted {
-				generation.Status = enum.TaskStatusCancelled
-				if err = t.tx.UpdateGeneration(ctx, generation); err != nil {
-					return errors.Fmt("could not update generation %s: %w", generation.ID, err)
-				}
+			task.Status = enum.TaskStatusCanceled
+			if err = t.tx.UpdateRunTask(task); err != nil {
+				return errors.Fmt("could not update run task for run %s and test case %s: %w",
+					task.RunID, task.TestCaseID, err)
 			}
 		}
 	}
 
 	// Update the experiment status based on the run status.
-	if t.experiment, err = t.tx.GetExperiment(ctx, t.run.ExperimentID); err != nil {
+	if t.experiment, err = t.tx.RetrieveExperiment(t.run.ExperimentID); err != nil {
 		return errors.Fmt("could not retrieve experiment %s: %w", t.run.ExperimentID, err)
 	}
 
 	switch t.run.Status {
 	case enum.TaskStatusCompleted:
 		t.experiment.Status = enum.ExperimentStatusReview
-	case enum.TaskStatusFailed, enum.TaskStatusCancelled:
+	case enum.TaskStatusFailed, enum.TaskStatusCanceled:
 		t.experiment.Status = enum.ExperimentStatusError
 	default:
 		t.experiment.Status = enum.ExperimentStatusActive
 	}
 
-	if err = t.tx.UpdateRun(ctx, t.run); err != nil {
+	if err = t.tx.UpdateRun(t.run); err != nil {
 		return errors.Fmt("could not update run %s: %w", t.run.ID, err)
 	}
 
-	if err = t.tx.UpdateExperiment(ctx, t.experiment); err != nil {
+	if err = t.tx.UpdateExperiment(t.experiment); err != nil {
 		return errors.Fmt("could not update experiment %s: %w", t.experiment.ID, err)
 	}
 
