@@ -15,22 +15,23 @@ import (
 	"go.rtnl.ai/x/stats"
 )
 
-var ErrRetryNLPMetricsRunAggregation = errors.New("retry nlp metrics run aggregation task")
+var ErrRetryAutomatedMetricsAggregation = errors.New("retry metrics aggregation task")
 
-// Aggregates NLP metrics on the [models.Generation]s for a [models.Run].
-type NLPRunMetricsAggregationTask struct {
-	RunID ulid.ULID
-	flask *Flask
-	tx    txn.Txn
-	run   *models.Run
+// Aggregates metrics for a [models.Run] from its [models.Generation]s.
+type AutomatedMetricsAggregationTask struct {
+	RunID  ulid.ULID
+	TaskID ulid.ULID
+	flask  *Flask
+	tx     txn.Txn
+	run    *models.Run
 }
 
-// Ensure NLPMetricsRunAggregationTask implements the [radish.Task] interface.
-var _ radish.Task = (*NLPRunMetricsAggregationTask)(nil)
+// Ensure MetricsAggregationTask implements the [radish.Task] interface.
+var _ radish.Task = (*AutomatedMetricsAggregationTask)(nil)
 
-// Runs NLP metrics for a [models.Generation].
-func (t *NLPRunMetricsAggregationTask) Do(ctx context.Context) (err error) {
-	t.Log().Debug().Msg("running nlp metrics aggregation for run")
+// Aggregates metrics for a [models.Run]. This method is idempotent and can be re-run.
+func (t *AutomatedMetricsAggregationTask) Do(ctx context.Context) (err error) {
+	t.Log().Debug().Msg("computing metrics aggregations")
 
 	// Initialize txn
 	if t.tx, err = t.flask.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
@@ -47,18 +48,30 @@ func (t *NLPRunMetricsAggregationTask) Do(ctx context.Context) (err error) {
 
 		// Probably a database error so retry the run
 		t.Log().Error().Err(err).Msg("could not retrieve run from the database")
-		return ErrRetryNLPMetricsRunAggregation
+		return ErrRetryAutomatedMetricsAggregation
 	}
 
-	// Fetch all generations for the run and aggregate their NLP metrics
+	// Load the metrics for the TaskID
+	var metrics *models.MetricPage
+	if metrics, err = t.tx.ListMetrics(t.TaskID, &models.ULIDCursor{}); err != nil {
+		t.Log().Error().Str("task_id", t.TaskID.String()).Err(err).Msg("could not list metrics for task")
+		return ErrRetryAutomatedMetricsAggregation
+	}
+
+	// Create new stats for each metric, which clears previous values
+	for _, metric := range metrics.Metrics {
+		t.run.Scores[metric.ID] = *new(stats.Statistics[float64])
+	}
+
+	// Fetch all generations for the run
 	// TODO: handle pagination if there are many generations
 	var tasks []*models.RunTask
 	if tasks, err = t.tx.ListRunTasks(t.run.ID); err != nil {
 		t.Log().Error().Err(err).Msg("could not list run tasks for run")
-		return ErrRetryCheckAggregateGenerations
+		return ErrRetryAutomatedMetricsAggregation
 	}
 
-	metrics := make(map[string]*models.Metric, 0)
+	// Aggregate the metrics for each generation
 	for _, task := range tasks {
 		if task.GenerationID.IsZero() {
 			if task.Status == enum.TaskStatusCompleted {
@@ -81,49 +94,20 @@ func (t *NLPRunMetricsAggregationTask) Do(ctx context.Context) (err error) {
 			}
 
 			t.Log().Error().Err(err).Str("generation_id", task.GenerationID.String()).Msg("could not retrieve generation from the database")
-			return ErrRetryNLPMetricsRunAggregation
+			return ErrRetryAutomatedMetricsAggregation
 		}
 
 		// For each metric on the generation, aggregate it on the run
-		for genMetricID, score := range generation.Scores {
-			// Load the generation metric
-			var genMetric *models.Metric
-			if genMetric, err = t.tx.RetrieveMetric(genMetricID); err != nil {
-				if errors.Is(err, errors.ErrNotFound) {
-					// Metric must have been deleted so skip it
-					t.Log().Warn().Str("generation_id", generation.ID.String()).Str("metric_id", genMetricID.String()).Msg("metric from generation scores not found, skipping")
-					continue
-				}
-
-				return err
-			}
-
-			// Get or create the associated run metric
-			var (
-				runMetric *models.Metric
-				ok        bool
-			)
-			if runMetric, ok = metrics[genMetric.Name]; !ok {
-				runMetric = &models.Metric{
-					Criterion: models.Criterion{
-						Name:        genMetric.Name,
-						Description: genMetric.Description,
-						Type:        enum.MetricTypeComputed,
-					},
-					TaskID: t.RunID,
-				}
-
-				if err = t.tx.CreateMetric(runMetric); err != nil {
-					return err
-				}
-			}
-
+		for metricID, score := range generation.Scores {
 			// Get or create the associated stats scores on the run
-			var scores stats.Statistics[float64]
-			if scores, ok = t.run.Scores[runMetric.ID]; !ok {
+			var (
+				scores stats.Statistics[float64]
+				ok     bool
+			)
+			if scores, ok = t.run.Scores[metricID]; !ok {
 				// Create statistics for the metric
 				scores = *new(stats.Statistics[float64])
-				t.run.Scores[runMetric.ID] = scores
+				t.run.Scores[metricID] = scores
 			}
 
 			// Update the score aggregation
@@ -134,15 +118,15 @@ func (t *NLPRunMetricsAggregationTask) Do(ctx context.Context) (err error) {
 	// Store the updated run
 	if err = t.tx.UpdateRun(t.run); err != nil {
 		t.Log().Error().Err(err).Msg("could not update run with aggregated nlp metrics")
-		return ErrRetryNLPMetricsRunAggregation
+		return ErrRetryAutomatedMetricsAggregation
 	}
 
 	if err = t.tx.Commit(); err != nil {
 		t.Log().Error().Err(err).Msg("could not commit transaction")
-		return ErrRetryNLPMetricsRunAggregation
+		return ErrRetryAutomatedMetricsAggregation
 	}
 
-	t.Log().Debug().Msg("completed nlp metrics aggregation for run")
+	t.Log().Debug().Msg("completed computing metrics aggregations")
 	return nil
 }
 
@@ -151,7 +135,7 @@ func (t *NLPRunMetricsAggregationTask) Do(ctx context.Context) (err error) {
 // ############################################################################
 
 // Logging helper
-func (t *NLPRunMetricsAggregationTask) Log() *zerolog.Logger {
+func (t *AutomatedMetricsAggregationTask) Log() *zerolog.Logger {
 	logger := log.With().Str("run_id", t.RunID.String()).Logger()
 	return &logger
 }

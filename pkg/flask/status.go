@@ -175,9 +175,10 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 			flask: t.flask,
 		}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 
-		t.flask.queue.Queue(&NLPRunMetricsAggregationTask{
-			RunID: t.run.ID,
-			flask: t.flask,
+		t.flask.queue.Queue(&AutomatedMetricsAggregationTask{
+			RunID:  t.run.ID,
+			TaskID: t.experiment.TaskID,
+			flask:  t.flask,
 		}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 	}
 	return nil
