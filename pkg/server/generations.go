@@ -10,7 +10,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
-	"go.rtnl.ai/endeavor/pkg/utils"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
@@ -257,7 +256,7 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 			feedback = &models.Feedback{
 				GenerationID: generationID,
 				UserID:       user.ID,
-				ExperimentID: utils.NullULID{ULID: generation.ExperimentID, Valid: true},
+				ExperimentID: ulid.NullULID{ULID: generation.ExperimentID, Valid: true},
 				Scores:       make(models.Scores),
 			}
 

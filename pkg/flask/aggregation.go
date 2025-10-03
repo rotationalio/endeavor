@@ -89,11 +89,11 @@ func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 		if generation, err = t.tx.RetrieveGeneration(task.GenerationID.ULID); err != nil {
 			if errors.Is(err, errors.ErrNotFound) {
 				// Generation must have been deleted so skip it
-				t.Log().Warn().Str("generation_id", task.GenerationID.String()).Msg("generation not found, skipping")
+				t.Log().Warn().Str("generation_id", task.GenerationID.ULID.String()).Msg("generation not found, skipping")
 				continue
 			}
 
-			t.Log().Error().Err(err).Str("generation_id", task.GenerationID.String()).Msg("could not retrieve generation from the database")
+			t.Log().Error().Err(err).Str("generation_id", task.GenerationID.ULID.String()).Msg("could not retrieve generation from the database")
 			return ErrRetryCheckAggregateGenerations
 		}
 
