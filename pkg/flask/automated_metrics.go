@@ -106,7 +106,7 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 
 	// Update the generation
 	if err = t.tx.UpdateGeneration(t.generation); err != nil {
-		t.Log().Error().Err(err).Msg("could not update generation with nlp metrics")
+		t.Log().Error().Err(err).Msg("could not update generation with automated metrics")
 		return ErrRetryAutomatedMetrics
 	}
 

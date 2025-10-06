@@ -117,7 +117,7 @@ func (t *AutomatedMetricsAggregationTask) Do(ctx context.Context) (err error) {
 
 	// Store the updated run
 	if err = t.tx.UpdateRun(t.run); err != nil {
-		t.Log().Error().Err(err).Msg("could not update run with aggregated nlp metrics")
+		t.Log().Error().Err(err).Msg("could not update run with metrics aggregations")
 		return ErrRetryAutomatedMetricsAggregation
 	}
 

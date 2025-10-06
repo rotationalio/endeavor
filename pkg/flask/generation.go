@@ -128,7 +128,7 @@ func (t *GenerationTask) Do(ctx context.Context) (err error) {
 		t.Log().Error().Err(err).Msg("could not update run status after generation")
 	}
 
-	// Enqueue an NLP metrics task to score this Generation.
+	// Enqueue an automated metrics task to score this Generation.
 	t.flask.queue.Queue(&AutomatedMetricsTask{
 		GenerationID: t.generation.ID,
 		TaskID:       t.experiment.TaskID,
