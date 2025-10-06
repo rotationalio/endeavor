@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/radish"
 )
 
@@ -62,6 +63,7 @@ func (t *GenerationTask) Do(ctx context.Context) (err error) {
 	}
 
 	t.generation = &models.Generation{
+		TaskID:       t.experiment.TaskID,
 		ExperimentID: t.experiment.ID,
 		Name:         t.testCase.Name,
 		ModelParams:  t.LLM.GetParameters(),
@@ -110,7 +112,7 @@ func (t *GenerationTask) Do(ctx context.Context) (err error) {
 
 	// Update the run task to mark it as completed successfully.
 	t.Task.Status = enum.TaskStatusCompleted
-	t.Task.GenerationID = t.generation.ID
+	t.Task.GenerationID = ulid.NullULID{ULID: t.generation.ID, Valid: true}
 	if err = t.flask.store.UpdateRunTask(ctx, t.Task); err != nil {
 		// NOTE: if the run task cannot be updated, we retry the task in hopes that
 		// another inference will update the run task record.
