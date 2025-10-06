@@ -24,6 +24,7 @@ type Txn interface {
 	GenerationTxn
 	ReviewTxn
 	FeedbackTxn
+	UserTxn
 }
 
 // LLMTxn handles storing and retrieving metadata about available LLMs that can be
@@ -165,4 +166,11 @@ type FeedbackTxn interface {
 	GenerationFeedback(generationID, userID ulid.ULID) (*models.Feedback, error)
 	UpdateFeedback(*models.Feedback) error
 	DeleteFeedback(ulid.ULID) error
+}
+
+// UserTxn is an interface for storing and retrieving users. Users are cached records
+// from Quarterdeck used to associate feedback and reviews with specific user info.
+type UserTxn interface {
+	CreateUser(*models.User) error
+	RetrieveUser(ulid.ULID) (*models.User, error)
 }
