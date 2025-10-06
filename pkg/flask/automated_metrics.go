@@ -67,49 +67,39 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 	// Process each metric
 	for _, metric := range metrics.Metrics {
 		var (
-			score       float64
-			computation enum.Computation
-			err         error
+			score float64
+			err   error
 		)
 
-		// Parse the metric name to see if it is an automated metric
-		// TODO (after sc-35322): use the [models.Criterion] "Computation" field to dispatch this when it is available
-		if computation, err = enum.ParseComputation(metric.Name); err != nil {
-			// This is not an automated metric, skip it
-			t.Log().Debug().Str("metric_id", metric.ID.String()).Msg("the metric is not an automated metric, skipping it")
+		// Check if the generation already has a computed score
+		if _, ok := t.generation.Scores[metric.ID]; ok {
 			continue
 		}
 
-		// Run the automated metric
-		//
-		// NOTE: When adding a new Metric computation, consider if it will be
-		// long-running. If so, it is best to create and queue a new Task to do
-		// the computation instead of running it directly in this task.
-		switch computation {
-
-		case enum.ComputationFKGL:
-			if score, err = t.readabilityFKGL(); err != nil {
-				t.Log().Warn().Str("metric_id", metric.ID.String()).Msg("could not compute the FKGL automated metric")
-				// Errors returned from this function will not be fixed by a retry; ignore this metric for now
+		// Handle computed metrics
+		if metric.Type == enum.MetricTypeComputed {
+			// Compute the score using the configured computation
+			switch metric.Computation {
+			case enum.ComputationFKGL:
+				if score, err = t.readabilityFKGL(); err != nil {
+					t.Log().Warn().Str("metric_id", metric.ID.String()).Msg("could not compute the FKGL automated metric")
+					// Errors returned from this function will not be fixed by a retry; ignore this metric for now
+					continue
+				}
+			case enum.ComputationFRE:
+				if score, err = t.readabilityFRE(); err != nil {
+					t.Log().Warn().Str("metric_id", metric.ID.String()).Msg("could not compute the FRE automated metric")
+					// Errors returned from this function will not be fixed by a retry; ignore this metric for now
+					continue
+				}
+			default:
+				t.Log().Warn().Str("metric_id", metric.ID.String()).Str("computation", metric.Computation.String()).Msg("unhandled computation for automated metric")
 				continue
 			}
-
-		case enum.ComputationFRE:
-			if score, err = t.readabilityFRE(); err != nil {
-				t.Log().Warn().Str("metric_id", metric.ID.String()).Msg("could not compute the FRE automated metric")
-				// Errors returned from this function will not be fixed by a retry; ignore this metric for now
-				continue
-			}
-
-		default:
-			t.Log().Warn().Str("metric_id", metric.ID.String()).Str("metric_name", metric.Name).Msg("automated metric has no computation case")
-			continue
 		}
 
 		// Add the score to the generation
 		t.generation.Scores[metric.ID] = score
-
-		t.Log().Debug().Str("metric_id", metric.ID.String()).Str("computation", enum.ComputationFKGL.String()).Float64("score", score).Msgf("finished computing scores for metric '%s'", metric.Name)
 	}
 
 	// Update the generation
@@ -124,7 +114,7 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 		return ErrRetryAutomatedMetrics
 	}
 
-	t.Log().Debug().Msg("completed computing automated metrics")
+	t.Log().Debug().Str("task_id", t.TaskID.String()).Str("generation_id", t.GenerationID.String()).Msg("computed generation metrics")
 	return nil
 }
 

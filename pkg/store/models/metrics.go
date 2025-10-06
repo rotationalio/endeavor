@@ -19,14 +19,15 @@ type StatsScores[T stats.Number] map[ulid.ULID]*stats.Statistics[T]
 
 // A single evaluation criterion to assess the output of a task.
 type Criterion struct {
-	Name        string          // Name of the evaluation criterion provided by the user
-	Description string          // Brief description of the evaluation criterion (often used as help text)
-	Type        enum.MetricType // How the metric is measured (e.g. boolean, likert)
-	Widget      enum.Widget     // The type of widget to use for collecting feedback (e.g. stars, thumbs, dropdown, radio buttons, etc)
-	Options     Options         // The options available for this criterion (if applicable) a map of name to score value
-	MaxScore    float64         // The maximum score possible for this criterion (if applicable)
-	MinScore    float64         // The minimum score possible for this criterion (if applicable)
-	Step        float64         // The step value for this criterion (if applicable)
+	Name        string           // Name of the evaluation criterion provided by the user
+	Description string           // Brief description of the evaluation criterion (often used as help text)
+	Type        enum.MetricType  // How the metric is measured (e.g. boolean, likert)
+	Computation enum.Computation // The kind of computation for automated metrics (if applicable)
+	Widget      enum.Widget      // The type of widget to use for collecting feedback (e.g. stars, thumbs, dropdown, radio buttons, etc)
+	Options     Options          // The options available for this criterion (if applicable) a map of name to score value
+	MaxScore    float64          // The maximum score possible for this criterion (if applicable)
+	MinScore    float64          // The minimum score possible for this criterion (if applicable)
+	Step        float64          // The step value for this criterion (if applicable)
 }
 
 type Criteria []*Criterion
@@ -65,6 +66,7 @@ func (m *Metric) Scan(scanner Scanner) error {
 		&m.Name,
 		&m.Description,
 		&m.Type,
+		&m.Computation,
 		&m.Widget,
 		&m.Options,
 		&m.MaxScore,
@@ -82,6 +84,7 @@ func (m *Metric) Params() []any {
 		m.Name,
 		m.Description,
 		m.Type,
+		m.Computation,
 		m.Widget,
 		m.Options,
 		m.MaxScore,

@@ -88,17 +88,7 @@ func (t *Task) Model() (model *models.Task, err error) {
 		if m == nil {
 			continue
 		}
-
-		metric := &models.Metric{
-			Criterion: models.Criterion{
-				Name:        m.Name,
-				Description: m.Description,
-			},
-		}
-		if metric.Type, err = enum.ParseMetricType(m.Type); err != nil {
-			return nil, ValidationError(err, IncorrectField("type", err.Error()))
-		}
-		metrics = append(metrics, metric)
+		metrics = append(metrics, m.Model())
 	}
 	model.SetMetrics(metrics)
 
@@ -176,4 +166,9 @@ func (t *Task) Validate(create bool) (err error) {
 	}
 
 	return err
+}
+
+// Set defaults for the task
+func (t *Task) SetDefaults() {
+	t.Metrics = append(t.Metrics, DefaultMetrics...)
 }

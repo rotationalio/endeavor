@@ -94,6 +94,9 @@ func (s *Server) CreateTask(c *gin.Context) {
 		return
 	}
 
+	// Set default metrics
+	in.SetDefaults()
+
 	// Validate the task input
 	if err = in.Validate(true); err != nil {
 		c.Error(err)
