@@ -6,7 +6,6 @@ import (
 
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -74,12 +73,10 @@ func (t *AutomatedMetricsAggregationTask) Do(ctx context.Context) (err error) {
 	// Aggregate the metrics for each generation
 	for _, task := range tasks {
 		if !task.GenerationID.Valid {
-			if task.Status == enum.TaskStatusCompleted {
-				// There should have been a generation created for this task
-				t.Log().Error().
-					Str("test_case_id", task.TestCaseID.String()).
-					Msg("run task marked completed but no generation found")
-			}
+			// There should have been a generation created for this task
+			t.Log().Error().
+				Str("test_case_id", task.TestCaseID.String()).
+				Msg("run task marked completed but no generation found")
 
 			// No generation was created for this task yet, so continue
 			continue
