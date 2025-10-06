@@ -18,7 +18,7 @@
         <button class="btn btn-info my-0" type="submit" form="runExperimentForm">
           <i class="align-middle far fa-fw fa-play-circle"></i>
           <span class="d-none d-sm-inline">
-            Run <span class="d-none d-md-inline">Experiment ({{ .TestCases }} test cases)</span>
+            Run <span class="d-none d-md-inline">Experiment ({{ .TestCases }} {{ if eq .TestCases 1 }}test case{{ else }}test cases{{ end }})</span>
           </span>
         </button>
         {{ else }}

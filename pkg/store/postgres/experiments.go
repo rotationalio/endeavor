@@ -14,7 +14,7 @@ import (
 //===========================================================================
 
 const (
-	listExperimentsSQL = "SELECT id, name, slug, status, task_id, llm_id, prompts, model_params, created, modified, (SELECT count(1) FROM testcases WHERE task_id = experiments.task_id) AS test_cases FROM experiments WHERE task_id=$1"
+	listExperimentsSQL = "SELECT e.id, e.name, e.slug, e.status, e.task_id, e.llm_id, e.prompts, e.model_params, e.created, e.modified, COUNT(tc.id) AS testcases FROM experiments e LEFT JOIN testcases tc ON e.task_id = tc.task_id WHERE e.task_id=$1 GROUP BY e.id"
 )
 
 func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (out *models.ExperimentPage, err error) {
