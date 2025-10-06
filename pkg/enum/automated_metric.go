@@ -8,7 +8,7 @@ import (
 )
 
 // Each AutomatedMetric value is associated to a single computational function
-// in the
+// in the [flask.AutomatedMetricsTask].
 type AutomatedMetric uint8
 
 const (
