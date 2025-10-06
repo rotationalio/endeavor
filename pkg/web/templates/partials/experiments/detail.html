@@ -14,12 +14,22 @@
         This experiment is in <strong>{{ .Status.String | titlecase }}</strong>
         status<span class="d-none d-sm-inline"> and has not been run yet</span>.
         </p>
+        {{ if gt .TestCases 0 }}
         <button class="btn btn-info my-0" type="submit" form="runExperimentForm">
           <i class="align-middle far fa-fw fa-play-circle"></i>
           <span class="d-none d-sm-inline">
-            Run <span class="d-none d-md-inline">Experiment</span>
+            Run <span class="d-none d-md-inline">Experiment ({{ .TestCases }} {{ if eq .TestCases 1 }}test case{{ else }}test cases{{ end }})</span>
           </span>
         </button>
+        {{ else }}
+        <div class="d-flex align-items-center">
+          <span class="text-muted me-2">Add test cases to run this experiment</span>
+          <button class="btn btn-info my-0" data-bs-toggle="modal" data-bs-target="#createTestCaseModal">
+            <i class="align-middle fas fa-fw fa-plus"></i>
+            <span class="d-none d-sm-inline">Add Test Case</span>
+          </button>
+        </div>
+        {{ end }}
       </div>
     </div>
 
