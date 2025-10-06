@@ -14,10 +14,10 @@ import (
 	"go.rtnl.ai/x/stats"
 )
 
-var ErrRetryAutomatedMetricsAggregation = errors.New("retry metrics aggregation task")
+var ErrRetryMetricsAggregation = errors.New("retry metrics aggregation task")
 
 // Aggregates metrics for a [models.Run] from its [models.Generation]s.
-type AutomatedMetricsAggregationTask struct {
+type MetricsAggregationTask struct {
 	RunID  ulid.ULID
 	TaskID ulid.ULID
 	flask  *Flask
@@ -26,10 +26,10 @@ type AutomatedMetricsAggregationTask struct {
 }
 
 // Ensure MetricsAggregationTask implements the [radish.Task] interface.
-var _ radish.Task = (*AutomatedMetricsAggregationTask)(nil)
+var _ radish.Task = (*MetricsAggregationTask)(nil)
 
 // Aggregates metrics for a [models.Run]. This method is idempotent and can be re-run.
-func (t *AutomatedMetricsAggregationTask) Do(ctx context.Context) (err error) {
+func (t *MetricsAggregationTask) Do(ctx context.Context) (err error) {
 	t.Log().Debug().Msg("computing metrics aggregations")
 
 	// Initialize txn
@@ -47,19 +47,26 @@ func (t *AutomatedMetricsAggregationTask) Do(ctx context.Context) (err error) {
 
 		// Probably a database error so retry the run
 		t.Log().Error().Err(err).Msg("could not retrieve run from the database")
-		return ErrRetryAutomatedMetricsAggregation
+		return ErrRetryMetricsAggregation
 	}
 
 	// Load the metrics for the TaskID
 	var metrics *models.MetricPage
 	if metrics, err = t.tx.ListMetrics(t.TaskID, &models.ULIDCursor{}); err != nil {
 		t.Log().Error().Str("task_id", t.TaskID.String()).Err(err).Msg("could not list metrics for task")
-		return ErrRetryAutomatedMetricsAggregation
+		return ErrRetryMetricsAggregation
+	}
+
+	// Ensure there is a Scores map
+	if t.run.Scores == nil {
+		t.run.Scores = make(models.StatsScores[float64], len(metrics.Metrics))
 	}
 
 	// Create new stats for each metric, which clears previous values
+	metricNames := make(map[ulid.ULID]string)
 	for _, metric := range metrics.Metrics {
-		t.run.Scores[metric.ID] = *new(stats.Statistics[float64])
+		t.run.Scores[metric.ID] = new(stats.Statistics[float64])
+		metricNames[metric.ID] = metric.Name
 	}
 
 	// Fetch all generations for the run
@@ -67,7 +74,7 @@ func (t *AutomatedMetricsAggregationTask) Do(ctx context.Context) (err error) {
 	var tasks []*models.RunTask
 	if tasks, err = t.tx.ListRunTasks(t.run.ID); err != nil {
 		t.Log().Error().Err(err).Msg("could not list run tasks for run")
-		return ErrRetryAutomatedMetricsAggregation
+		return ErrRetryMetricsAggregation
 	}
 
 	// Aggregate the metrics for each generation
@@ -91,36 +98,41 @@ func (t *AutomatedMetricsAggregationTask) Do(ctx context.Context) (err error) {
 			}
 
 			t.Log().Error().Err(err).Str("generation_id", task.GenerationID.ULID.String()).Msg("could not retrieve generation from the database")
-			return ErrRetryAutomatedMetricsAggregation
+			return ErrRetryMetricsAggregation
 		}
 
 		// For each metric on the generation, aggregate it on the run
 		for metricID, score := range generation.Scores {
-			// Get or create the associated stats scores on the run
+			// Get or create the associated stats statsScores on the run
 			var (
-				scores stats.Statistics[float64]
-				ok     bool
+				statsScores *stats.Statistics[float64]
+				ok          bool
 			)
-			if scores, ok = t.run.Scores[metricID]; !ok {
+			if statsScores, ok = t.run.Scores[metricID]; !ok {
 				// Create statistics for the metric
-				scores = *new(stats.Statistics[float64])
-				t.run.Scores[metricID] = scores
+				statsScores = new(stats.Statistics[float64])
+				t.run.Scores[metricID] = statsScores
 			}
 
 			// Update the score aggregation
-			scores.Update(score)
+			statsScores.Update(score)
 		}
+	}
+
+	// Debug logging for each metric's completed aggregation
+	for metricID, statsScores := range t.run.Scores {
+		t.Log().Debug().Str("metric_id", metricID.String()).Str("scores", statsScores.String()).Msgf("finished aggregating scores for metric '%s", metricNames[metricID])
 	}
 
 	// Store the updated run
 	if err = t.tx.UpdateRun(t.run); err != nil {
 		t.Log().Error().Err(err).Msg("could not update run with metrics aggregations")
-		return ErrRetryAutomatedMetricsAggregation
+		return ErrRetryMetricsAggregation
 	}
 
 	if err = t.tx.Commit(); err != nil {
 		t.Log().Error().Err(err).Msg("could not commit transaction")
-		return ErrRetryAutomatedMetricsAggregation
+		return ErrRetryMetricsAggregation
 	}
 
 	t.Log().Debug().Msg("completed computing metrics aggregations")
@@ -132,7 +144,7 @@ func (t *AutomatedMetricsAggregationTask) Do(ctx context.Context) (err error) {
 // ############################################################################
 
 // Logging helper
-func (t *AutomatedMetricsAggregationTask) Log() *zerolog.Logger {
+func (t *MetricsAggregationTask) Log() *zerolog.Logger {
 	logger := log.With().Str("run_id", t.RunID.String()).Logger()
 	return &logger
 }

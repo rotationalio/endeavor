@@ -175,7 +175,7 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 			flask: t.flask,
 		}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 
-		t.flask.queue.Queue(&AutomatedMetricsAggregationTask{
+		t.flask.queue.Queue(&MetricsAggregationTask{
 			RunID:  t.run.ID,
 			TaskID: t.experiment.TaskID,
 			flask:  t.flask,

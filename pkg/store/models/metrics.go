@@ -15,7 +15,7 @@ import (
 type Scores map[ulid.ULID]float64
 
 // StatsScores is a mapping of metric ID to a [stats.Statistics].
-type StatsScores[T stats.Number] map[ulid.ULID]stats.Statistics[T]
+type StatsScores[T stats.Number] map[ulid.ULID]*stats.Statistics[T]
 
 // A single evaluation criterion to assess the output of a task.
 type Criterion struct {

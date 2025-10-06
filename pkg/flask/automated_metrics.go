@@ -59,6 +59,11 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 		return ErrRetryAutomatedMetrics
 	}
 
+	// Ensure there is a Scores map
+	if t.generation.Scores == nil {
+		t.generation.Scores = make(models.Scores, len(metrics.Metrics))
+	}
+
 	// Process each metric
 	for _, metric := range metrics.Metrics {
 		var (
@@ -103,6 +108,8 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 
 		// Add the score to the generation
 		t.generation.Scores[metric.ID] = score
+
+		t.Log().Debug().Str("metric_id", metric.ID.String()).Str("computation", enum.ComputationFKGL.String()).Float64("score", score).Msgf("finished computing scores for metric '%s'", metric.Name)
 	}
 
 	// Update the generation
