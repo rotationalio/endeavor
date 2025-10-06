@@ -2,20 +2,20 @@
 {{ define "metric_input" }}
 {{ if eq .Type.String "boolean" }}
 <select class="form-select" id="metric-{{ .ID }}" name="scores.{{ .ID }}" data-json-type="number">
-  <option value="" {{ if isNil .Value }}selected{{ end }}>Select an option</option>
+  <option value="null" {{ if isNil .Value }}selected{{ end }}>Select an option</option>
   <option value="1" {{ if scoreEq .Value 1.0 }}selected{{ end }}>Yes</option>
   <option value="0" {{ if scoreEq .Value 0.0 }}selected{{ end }}>No</option>
 </select>
 {{ else if eq .Type.String "3-point-likert" }}
 <select class="form-select" id="metric-{{ .ID }}" name="scores.{{ .ID }}" data-json-type="number">
-  <option value="" {{ if isNil .Value }}selected{{ end }}>Select an option</option>
+  <option value="null" {{ if isNil .Value }}selected{{ end }}>Select an option</option>
   <option value="-1" {{ if scoreEq .Value -1.0 }}selected{{ end }}>Negative</option>
   <option value="0" {{ if scoreEq .Value 0.0 }}selected{{ end }}>Neutral</option>
   <option value="1" {{ if scoreEq .Value 1.0 }}selected{{ end }}>Positive</option>
 </select>
 {{ else if eq .Type.String "5-point-likert" }}
 <select class="form-select" id="metric-{{ .ID }}" name="scores.{{ .ID }}" data-json-type="number">
-  <option value="" {{ if isNil .Value }}selected{{ end }}>Select an option</option>
+  <option value="null" {{ if isNil .Value }}selected{{ end }}>Select an option</option>
   <option value="-2" {{ if scoreEq .Value -2.0 }}selected{{ end }}>Very Negative</option>
   <option value="-1" {{ if scoreEq .Value -1.0 }}selected{{ end }}>Negative</option>
   <option value="0" {{ if scoreEq .Value 0.0 }}selected{{ end }}>Neutral</option>

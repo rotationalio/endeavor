@@ -160,6 +160,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"moment":     humanize.Time,
 			"richtext":   markdown.RenderHTMLWithDefaults,
 			"indentjson": indentJSON,
+			"autoformat": autoFormat,
 			"datetime":   datetime,
 			"dict":       templateDict,
 			"agentcolor": agentColor,
@@ -255,6 +256,20 @@ func asType(s, mime string) any {
 		if data, err := indentJSON(json.RawMessage(s)); err == nil {
 			return data
 		}
+	}
+
+	return s
+}
+
+func autoFormat(s string) any {
+	if strings.HasPrefix(s, "{") || strings.HasPrefix(s, "[") {
+		if data, err := indentJSON(json.RawMessage(s)); err == nil {
+			return data
+		}
+	}
+
+	if html, err := markdown.RenderHTMLWithDefaults(s); err == nil {
+		return html
 	}
 
 	return s

@@ -50,6 +50,20 @@ CREATE TABLE IF NOT EXISTS agents (
     name            VARCHAR(255) NOT NULL,
     slug            VARCHAR(255) UNIQUE NOT NULL,
     description     TEXT DEFAULT '',
+    bao_id          BYTEA DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS business_aligned_objectives (
+    id              BYTEA PRIMARY KEY,
+    agent_id        BYTEA DEFAULT NULL,
+    task_id         BYTEA DEFAULT NULL,
+    objectives      VARCHAR(512) NOT NULL,
+    status          VARCHAR(16) NOT NULL,
+    kpis            JSONB DEFAULT NULL,
+    end_users       TEXT[] DEFAULT NULL,
+    sponsor         JSONB DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -221,6 +235,13 @@ CREATE TABLE IF NOT EXISTS feedback (
  * Added after table creation to avoid circular dependency issues.
  */
 
+ALTER TABLE agents ADD CONSTRAINT fk_agents_bao
+    FOREIGN KEY (bao_id) REFERENCES business_aligned_objectives(id) ON DELETE SET NULL;
+
+ALTER TABLE business_aligned_objectives
+    ADD CONSTRAINT fk_bao_agent FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_bao_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE;
+
 ALTER TABLE tasks ADD CONSTRAINT fk_tasks_agent
     FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE;
 
@@ -230,58 +251,36 @@ ALTER TABLE metrics ADD CONSTRAINT fk_metrics_task
 ALTER TABLE testcases ADD CONSTRAINT fk_testcases_task
     FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE;
 
-ALTER TABLE experiments ADD CONSTRAINT fk_experiments_task
-    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE;
-
-ALTER TABLE experiments ADD CONSTRAINT fk_experiments_llm
-    FOREIGN KEY (llm_id) REFERENCES llms(id) ON DELETE RESTRICT;
+ALTER TABLE experiments
+    ADD CONSTRAINT fk_experiments_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_experiments_llm FOREIGN KEY (llm_id) REFERENCES llms(id) ON DELETE RESTRICT;
 
 ALTER TABLE experiment_runs ADD CONSTRAINT fk_experiment_runs_experiment
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE;
 
-ALTER TABLE experiment_run_tasks ADD CONSTRAINT fk_experiment_run_tasks_run
-    FOREIGN KEY (run_id) REFERENCES experiment_runs(id) ON DELETE CASCADE;
+ALTER TABLE experiment_run_tasks
+    ADD CONSTRAINT fk_experiment_run_tasks_run FOREIGN KEY (run_id) REFERENCES experiment_runs(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_experiment_run_tasks_testcase FOREIGN KEY (testcase_id) REFERENCES testcases(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_experiment_run_tasks_generation FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE SET NULL;
 
-ALTER TABLE experiment_run_tasks ADD CONSTRAINT fk_experiment_run_tasks_testcase
-    FOREIGN KEY (testcase_id) REFERENCES testcases(id) ON DELETE CASCADE;
+ALTER TABLE generations
+    ADD CONSTRAINT fk_generations_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_generations_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE;
 
-ALTER TABLE experiment_run_tasks ADD CONSTRAINT fk_experiment_run_tasks_generation
-    FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE SET NULL;
+ALTER TABLE generation_comments
+    ADD CONSTRAINT fk_generation_comments_generation FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_generation_comments_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT;
 
-ALTER TABLE generations ADD CONSTRAINT fk_generations_task
-    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE;
+ALTER TABLE reviews
+    ADD CONSTRAINT fk_reviews_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_reviews_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
 
-ALTER TABLE generations ADD CONSTRAINT fk_generations_experiment
-    FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE;
-
-ALTER TABLE generation_comments ADD CONSTRAINT fk_generation_comments_generation
-    FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE CASCADE;
-
-ALTER TABLE generation_comments ADD CONSTRAINT fk_generation_comments_user
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT;
-
-ALTER TABLE reviews ADD CONSTRAINT fk_reviews_experiment
-    FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE;
-
-ALTER TABLE reviews ADD CONSTRAINT fk_reviews_user
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
-
-ALTER TABLE feedback ADD CONSTRAINT fk_feedback_generation
-    FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE CASCADE;
-
-ALTER TABLE feedback ADD CONSTRAINT fk_feedback_user
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT;
-
-ALTER TABLE feedback ADD CONSTRAINT fk_feedback_experiment
-    FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE SET NULL;
-
-ALTER TABLE feedback ADD CONSTRAINT fk_feedback_testcase
-    FOREIGN KEY (testcase_id) REFERENCES testcases(id) ON DELETE SET NULL;
-
-ALTER TABLE feedback ADD CONSTRAINT fk_feedback_review
-    FOREIGN KEY (review_id) REFERENCES reviews(id) ON DELETE SET NULL;
-
-ALTER TABLE feedback ADD CONSTRAINT fk_feedback_run
-    FOREIGN KEY (run_id) REFERENCES experiment_runs(id) ON DELETE SET NULL;
+ALTER TABLE feedback
+    ADD CONSTRAINT fk_feedback_generation FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_feedback_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_feedback_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE SET NULL,
+    ADD CONSTRAINT fk_feedback_testcase FOREIGN KEY (testcase_id) REFERENCES testcases(id) ON DELETE SET NULL,
+    ADD CONSTRAINT fk_feedback_review FOREIGN KEY (review_id) REFERENCES reviews(id) ON DELETE SET NULL,
+    ADD CONSTRAINT fk_feedback_run FOREIGN KEY (run_id) REFERENCES experiment_runs(id) ON DELETE SET NULL;
 
 COMMIT;
