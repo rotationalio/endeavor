@@ -162,3 +162,20 @@ func (s *Scores) Scan(src interface{}) (err error) {
 func (s Scores) Value() (driver.Value, error) {
 	return json.Marshal(s)
 }
+
+func (s *StatsScores[T]) Scan(src any) (err error) {
+	switch v := src.(type) {
+	case nil:
+		return nil
+	case string:
+		return json.Unmarshal([]byte(v), &s)
+	case []byte:
+		return json.Unmarshal(v, &s)
+	}
+
+	return fmt.Errorf("cannot scan %T into stats scores", src)
+}
+
+func (s StatsScores[T]) Value() (driver.Value, error) {
+	return json.Marshal(s)
+}
