@@ -62,13 +62,14 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 	// Process each metric
 	for _, metric := range metrics.Metrics {
 		var (
-			score           float64
-			automatedMetric enum.AutomatedMetric
-			err             error
+			score       float64
+			computation enum.Computation
+			err         error
 		)
 
 		// Parse the metric name to see if it is an automated metric
-		if automatedMetric, err = enum.ParseAutomatedMetric(metric.Name); err != nil {
+		// TODO (after sc-35322): use the [models.Criterion] "Computation" field to dispatch this when it is available
+		if computation, err = enum.ParseComputation(metric.Name); err != nil {
 			// This is not an automated metric, skip it
 			t.Log().Debug().Str("metric_id", metric.ID.String()).Msg("the metric is not an automated metric, skipping it")
 			continue
@@ -79,16 +80,16 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 		// NOTE: When adding a new Metric computation, consider if it will be
 		// long-running. If so, it is best to create and queue a new Task to do
 		// the computation instead of running it directly in this task.
-		switch automatedMetric {
+		switch computation {
 
-		case enum.AutomatedMetricFKGL:
+		case enum.ComputationFKGL:
 			if score, err = t.readabilityFKGL(); err != nil {
 				t.Log().Warn().Str("metric_id", metric.ID.String()).Msg("could not compute the FKGL automated metric")
 				// Errors returned from this function will not be fixed by a retry; ignore this metric for now
 				continue
 			}
 
-		case enum.AutomatedMetricFRE:
+		case enum.ComputationFRE:
 			if score, err = t.readabilityFRE(); err != nil {
 				t.Log().Warn().Str("metric_id", metric.ID.String()).Msg("could not compute the FRE automated metric")
 				// Errors returned from this function will not be fixed by a retry; ignore this metric for now

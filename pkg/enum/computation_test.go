@@ -6,13 +6,13 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 )
 
-func TestAutomatedMetric(t *testing.T) {
+func TestComputation(t *testing.T) {
 	testCase := &TestCase{
-		Name: "AutomatedMetric",
+		Name: "Computation",
 		Values: []TestEnum{
-			enum.AutomatedMetricUnknown,
-			enum.AutomatedMetricFKGL,
-			enum.AutomatedMetricFRE,
+			enum.ComputationUnknown,
+			enum.ComputationFKGL,
+			enum.ComputationFRE,
 		},
 		Strings: []string{
 			"unknown",
@@ -23,11 +23,11 @@ func TestAutomatedMetric(t *testing.T) {
 		ICase:    false,
 		ISpace:   false,
 		New: func(v uint8) Serializable {
-			val := enum.AutomatedMetric(v)
+			val := enum.Computation(v)
 			return &val
 		},
 		Parse: func(v any) (TestEnum, error) {
-			return enum.ParseAutomatedMetric(v)
+			return enum.ParseComputation(v)
 		},
 	}
 
