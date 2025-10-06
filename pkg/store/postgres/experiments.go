@@ -14,7 +14,7 @@ import (
 //===========================================================================
 
 const (
-	listExperimentsSQL = "SELECT id, name, slug, status, task_id, llm_id, prompts, model_params, created, modified FROM experiments WHERE task_id = $1"
+	listExperimentsSQL = "SELECT id, name, slug, status, task_id, llm_id, prompts, model_params, created, modified, (SELECT count(1) FROM testcases WHERE task_id = experiments.task_id) AS test_cases FROM experiments WHERE task_id=$1"
 )
 
 func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (out *models.ExperimentPage, err error) {
@@ -99,9 +99,10 @@ func (t *Tx) ExperimentExists(identifier any) (out ulid.ULID, err error) {
 	return out, nil
 }
 
+// select the experiment and count of test cases
 const (
-	retrieveExperimentByIDSQL   = "SELECT * FROM experiments WHERE id = $1"
-	retrieveExperimentBySlugSQL = "SELECT * FROM experiments WHERE slug = $1"
+	retrieveExperimentByIDSQL   = "SELECT *, (SELECT count(1) FROM testcases WHERE task_id = experiments.task_id) AS test_cases FROM experiments WHERE id=$1"
+	retrieveExperimentBySlugSQL = "SELECT *, (SELECT count(1) FROM testcases WHERE task_id = experiments.task_id) AS test_cases FROM experiments WHERE slug=$1"
 )
 
 func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err error) {

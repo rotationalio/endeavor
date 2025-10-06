@@ -21,6 +21,7 @@ type Experiment struct {
 	LLMID       ulid.ULID             // The ID of the model used in this experiment
 	Prompts     Prompts               // Prompts used for the experiment
 	ModelParams ModelParameters       // Parameters passed to the model
+	TestCases   int64                 // The number of test cases associated with the experiment
 	runs        []*Run                // The runs associated with this experiment
 }
 
@@ -55,6 +56,7 @@ func (e *Experiment) Scan(scanner Scanner) error {
 		&e.ModelParams,
 		&e.Created,
 		&e.Modified,
+		&e.TestCases,
 	)
 }
 

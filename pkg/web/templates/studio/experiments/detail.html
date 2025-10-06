@@ -2,7 +2,7 @@
 {{ define "content" }}
 
 <!-- Experiment Details -->
-<section id="experiment-details" hx-get="/v1/experiments/{{ .ID }}" hx-trigger="load, experiment-created: from:body, experiment-updated from:body">
+<section id="experiment-details" hx-get="/v1/experiments/{{ .ID }}" hx-trigger="load, experiment-created: from:body, experiment-updated from:body, test-case-created from:body">
   <div class="d-flex justify-content-center my-4">
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Loading...</span>
@@ -99,6 +99,7 @@
 </section>
 
 {{ template "addReviewerModal" }}
+{{ template "addTestCasesModal" dict "ID" .Session.TaskID }}
 
 {{ end }}
 
