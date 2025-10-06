@@ -12,9 +12,13 @@ import (
 type Computation uint8
 
 const (
+	// Unknown or not specified
 	ComputationUnknown Computation = iota
-	ComputationFKGL                // Flesch-Kincaid grade level
-	ComputationFRE                 // Flesch reading ease
+
+	// Flesch-Kincaid grade level
+	ComputationFKGL
+	// Flesch reading ease
+	ComputationFRE
 
 	// The terminator is used to determine the last value of the enum. It should be
 	// the last value in the list and is automatically incremented when enums are
