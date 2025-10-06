@@ -8,10 +8,14 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/stats"
 )
 
 // Scores is a mapping of metric ID to the score value provided by the user.
 type Scores map[ulid.ULID]float64
+
+// StatsScores is a mapping of metric ID to a [stats.Statistics].
+type StatsScores[T stats.Number] map[ulid.ULID]*stats.Statistics[T]
 
 // A single evaluation criterion to assess the output of a task.
 type Criterion struct {
@@ -156,5 +160,22 @@ func (s *Scores) Scan(src interface{}) (err error) {
 }
 
 func (s Scores) Value() (driver.Value, error) {
+	return json.Marshal(s)
+}
+
+func (s *StatsScores[T]) Scan(src any) (err error) {
+	switch v := src.(type) {
+	case nil:
+		return nil
+	case string:
+		return json.Unmarshal([]byte(v), &s)
+	case []byte:
+		return json.Unmarshal(v, &s)
+	}
+
+	return fmt.Errorf("cannot scan %T into stats scores", src)
+}
+
+func (s StatsScores[T]) Value() (driver.Value, error) {
 	return json.Marshal(s)
 }

@@ -15,6 +15,7 @@ require (
 	github.com/urfave/cli/v2 v2.27.7
 	go.rtnl.ai/gimlet v1.3.1
 	go.rtnl.ai/honu v0.5.0
+	go.rtnl.ai/nlp v0.1.0
 	go.rtnl.ai/ulid v1.2.0
 	go.rtnl.ai/x v1.9.0
 	golang.org/x/text v0.29.0

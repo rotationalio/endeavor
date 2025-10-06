@@ -169,16 +169,16 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 	}
 
 	// Enqueue follow-on tasks for completed runs.
-	// TODO: @ChrisOkuda -- this is where we'd enqueue a task to compute NLP metrics.
 	if t.run.Status == enum.TaskStatusCompleted {
 		t.flask.queue.Queue(&AggregateGenerationsTask{
 			RunID: t.run.ID,
 			flask: t.flask,
 		}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 
-		t.flask.queue.Queue(&NLPMetricsTask{
-			RunID: t.run.ID,
-			flask: t.flask,
+		t.flask.queue.Queue(&MetricsAggregationTask{
+			RunID:  t.run.ID,
+			TaskID: t.experiment.TaskID,
+			flask:  t.flask,
 		}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 	}
 	return nil
