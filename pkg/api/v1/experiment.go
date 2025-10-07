@@ -22,6 +22,7 @@ type Experiment struct {
 	Prompts     Prompts               `json:"prompts,omitempty"`
 	ModelParams json.RawMessage       `json:"model_params,omitempty"`
 	RunSummary  *RunSummary           `json:"run_summary,omitempty"`
+	TestCases   int64                 `json:"test_cases,omitempty"`
 	Created     time.Time             `json:"created"`
 	Modified    time.Time             `json:"modified"`
 
@@ -41,13 +42,14 @@ type ExperimentList struct {
 // Convert the model to the API type
 func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 	experiment = &Experiment{
-		ID:       e.ID,
-		Name:     e.Name,
-		Slug:     e.Slug,
-		Status:   e.Status,
-		LLMID:    e.LLMID,
-		Created:  e.Created,
-		Modified: e.Modified,
+		ID:        e.ID,
+		Name:      e.Name,
+		Slug:      e.Slug,
+		Status:    e.Status,
+		LLMID:     e.LLMID,
+		Created:   e.Created,
+		Modified:  e.Modified,
+		TestCases: e.TestCases,
 	}
 
 	if experiment.ModelParams, err = json.Marshal(e.ModelParams); err != nil {

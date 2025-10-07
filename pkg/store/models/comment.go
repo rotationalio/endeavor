@@ -18,7 +18,7 @@ type CommentPage struct {
 var _ Model = (*Comment)(nil)
 
 //===========================================================================
-// Scanning and Params
+// Database Methods
 //===========================================================================
 
 func (c *Comment) Scan(scanner Scanner) error {
@@ -38,5 +38,14 @@ func (c *Comment) Params() []any {
 		c.UserID,
 		c.Created,
 		c.Modified,
+	}
+}
+
+func (c *Comment) UpdateParams() []any {
+	return []any{
+		c.UserID,
+		c.Content,
+		c.Modified,
+		c.ID,
 	}
 }

@@ -82,7 +82,7 @@ func (t *Tx) RetrieveTestCase(testcaseID ulid.ULID) (out *models.TestCase, err e
 }
 
 const (
-	updateTestCaseSQL = "UPDATE testcases SET name=$3, input_context=$4, input_type=$5, expected=$6, output_type=$7, modified=$9 WHERE id=$1"
+	updateTestCaseSQL = "UPDATE testcases SET name=$1, input_context=$2, input_type=$3, expected=$4, output_type=$5, modified=$6 WHERE id=$7"
 )
 
 func (t *Tx) UpdateTestCase(in *models.TestCase) (err error) {
@@ -95,7 +95,7 @@ func (t *Tx) UpdateTestCase(in *models.TestCase) (err error) {
 	}
 
 	var result sql.Result
-	if result, err = t.Exec(updateTestCaseSQL, in.Params()...); err != nil {
+	if result, err = t.Exec(updateTestCaseSQL, in.UpdateParams()...); err != nil {
 		return dbe(err)
 	}
 	if nRows, _ := result.RowsAffected(); nRows == 0 {

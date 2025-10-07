@@ -12,17 +12,17 @@ import (
 // A Run represents the execution of an experiment with respect to test cases.
 type Run struct {
 	BaseModel
-	ExperimentID     ulid.ULID       // The ID of the experiment this run belongs to
-	Status           enum.TaskStatus // Status of the run (e.g. created, running, completed)
-	InputTokens      int64           // Number of input tokens used in the run
-	OutputTokens     int64           // Number of output tokens generated in the run
-	TotalCost        float64         // Total cost of the run in USD
-	EnergyCost       float64         // Total energy cost of the run in kWh
-	InferenceLatency time.Duration   // Latency of the inference process
-	Completed        int64           // Total number of successful generations in the run
-	Failed           int64           // Total number of failed generations in the run
-	Canceled         int64           // The total number of canceled generations in the run
-	Scores           Scores          // Aggregated computed metrics for the run (by metric) including NLP tasks
+	ExperimentID     ulid.ULID            // The ID of the experiment this run belongs to
+	Status           enum.TaskStatus      // Status of the run (e.g. created, running, completed)
+	InputTokens      int64                // Number of input tokens used in the run
+	OutputTokens     int64                // Number of output tokens generated in the run
+	TotalCost        float64              // Total cost of the run in USD
+	EnergyCost       float64              // Total energy cost of the run in kWh
+	InferenceLatency time.Duration        // Latency of the inference process
+	Completed        int64                // Total number of successful generations in the run
+	Failed           int64                // Total number of failed generations in the run
+	Canceled         int64                // The total number of canceled generations in the run
+	Scores           StatsScores[float64] // Aggregated computed metrics for the run (by metric) including NLP tasks
 	experiment       *Experiment
 	taskCount        int64
 }
@@ -36,7 +36,7 @@ type Run struct {
 type RunTask struct {
 	RunID        ulid.ULID       // The ID of the run this task belongs to
 	TestCaseID   ulid.ULID       // The ID of the test case this task is for
-	GenerationID ulid.ULID       // The ID of the generation produced by this task (if any)
+	GenerationID ulid.NullULID   // The ID of the generation produced by this task (if any)
 	Status       enum.TaskStatus // Status of the task (e.g. created, running, completed)
 	Error        sql.NullString  // Error message if the task failed or was canceled
 	Created      time.Time       // Timestamp when the task was created
@@ -52,7 +52,7 @@ var _ Model = (*Run)(nil)
 var _ Model = (*RunTask)(nil)
 
 //===========================================================================
-// Scanning and Params
+// Database Methods
 //===========================================================================
 
 func (r *Run) Scan(scanner Scanner) error {
@@ -104,6 +104,35 @@ func (r *Run) Params() []any {
 	}
 }
 
+func (r *Run) UpdateParams() []any {
+	return []any{
+		r.Status,
+		r.InputTokens,
+		r.OutputTokens,
+		r.TotalCost,
+		r.EnergyCost,
+		r.InferenceLatency,
+		r.Completed,
+		r.Failed,
+		r.Canceled,
+		r.Scores,
+		r.Modified,
+		r.ID,
+	}
+}
+
+func (rt *RunTask) Prepare() (bool, error) {
+	if rt.Created.IsZero() {
+		rt.Created = time.Now().UTC()
+		rt.Modified = rt.Created
+		rt.Status = enum.TaskStatusCreated
+		return true, nil
+	}
+
+	rt.Modified = time.Now().UTC()
+	return false, nil
+}
+
 func (rt *RunTask) Scan(scanner Scanner) error {
 	return scanner.Scan(
 		&rt.RunID,
@@ -128,16 +157,15 @@ func (rt *RunTask) Params() []any {
 	}
 }
 
-func (rt *RunTask) Prepare() (bool, error) {
-	if rt.Created.IsZero() {
-		rt.Created = time.Now().UTC()
-		rt.Modified = rt.Created
-		rt.Status = enum.TaskStatusCreated
-		return true, nil
+func (rt *RunTask) UpdateParams() []any {
+	return []any{
+		rt.GenerationID,
+		rt.Status,
+		rt.Error,
+		rt.Modified,
+		rt.RunID,
+		rt.TestCaseID,
 	}
-
-	rt.Modified = time.Now().UTC()
-	return false, nil
 }
 
 //===========================================================================
@@ -157,8 +185,4 @@ func (r *Run) Experiment() (*Experiment, error) {
 		return nil, errors.ErrMissingAssociation
 	}
 	return r.experiment, nil
-}
-
-func (r *Run) SetExperiment(experiment *Experiment) {
-	r.experiment = experiment
 }

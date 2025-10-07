@@ -11,12 +11,12 @@ import (
 )
 
 type Feedback struct {
-	ID           ulid.ULID                 `json:"id,omitempty"`
-	GenerationID ulid.ULID                 `json:"generation_id,omitempty"`
-	UserID       ulid.ULID                 `json:"user_id,omitempty"`
-	Scores       map[ulid.ULID]json.Number `json:"scores"`
-	Created      time.Time                 `json:"created,omitempty"`
-	Modified     time.Time                 `json:"modified,omitempty"`
+	ID           ulid.ULID                  `json:"id,omitempty"`
+	GenerationID ulid.ULID                  `json:"generation_id,omitempty"`
+	UserID       ulid.ULID                  `json:"user_id,omitempty"`
+	Scores       map[ulid.ULID]*json.Number `json:"scores"`
+	Created      time.Time                  `json:"created,omitempty"`
+	Modified     time.Time                  `json:"modified,omitempty"`
 }
 
 type Review struct {
@@ -65,13 +65,14 @@ func NewFeedback(f *models.Feedback) (*Feedback, error) {
 		ID:           f.ID,
 		GenerationID: f.GenerationID,
 		UserID:       f.UserID,
-		Scores:       make(map[ulid.ULID]json.Number, len(f.Scores)),
+		Scores:       make(map[ulid.ULID]*json.Number, len(f.Scores)),
 		Created:      f.Created,
 		Modified:     f.Modified,
 	}
 
 	for k, v := range f.Scores {
-		feedback.Scores[k] = json.Number(strconv.FormatFloat(v, 'f', -1, 64))
+		num := json.Number(strconv.FormatFloat(v, 'f', -1, 64))
+		feedback.Scores[k] = &num
 	}
 
 	return feedback, nil
@@ -110,8 +111,10 @@ func (f *Feedback) Model() (model *models.Feedback, err error) {
 	}
 
 	for k, v := range f.Scores {
-		if model.Scores[k], err = v.Float64(); err != nil {
-			return nil, err
+		if v != nil {
+			if model.Scores[k], err = v.Float64(); err != nil {
+				return nil, err
+			}
 		}
 	}
 

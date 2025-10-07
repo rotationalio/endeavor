@@ -14,7 +14,7 @@ import (
 //===========================================================================
 
 const (
-	listExperimentsSQL = "SELECT id, name, slug, status, task_id, llm_id, prompts, model_params, created, modified FROM experiments WHERE task_id = $1"
+	listExperimentsSQL = "SELECT e.id, e.name, e.slug, e.status, e.task_id, e.llm_id, e.prompts, e.model_params, e.created, e.modified, COUNT(tc.id) AS testcases FROM experiments e LEFT JOIN testcases tc ON e.task_id = tc.task_id WHERE e.task_id=$1 GROUP BY e.id"
 )
 
 func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (out *models.ExperimentPage, err error) {
@@ -99,9 +99,10 @@ func (t *Tx) ExperimentExists(identifier any) (out ulid.ULID, err error) {
 	return out, nil
 }
 
+// select the experiment and count of test cases
 const (
-	retrieveExperimentByIDSQL   = "SELECT * FROM experiments WHERE id = $1"
-	retrieveExperimentBySlugSQL = "SELECT * FROM experiments WHERE slug = $1"
+	retrieveExperimentByIDSQL   = "SELECT *, (SELECT count(1) FROM testcases WHERE task_id = experiments.task_id) AS test_cases FROM experiments WHERE id=$1"
+	retrieveExperimentBySlugSQL = "SELECT *, (SELECT count(1) FROM testcases WHERE task_id = experiments.task_id) AS test_cases FROM experiments WHERE slug=$1"
 )
 
 func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err error) {
@@ -136,7 +137,7 @@ func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err err
 }
 
 const (
-	updateExperimentSQL = "UPDATE experiments SET name=$2, slug=$3, status=$4, llm_id=$6, prompts=$7, model_params=$8, modified=$10 WHERE id=$1"
+	updateExperimentSQL = "UPDATE experiments SET name=$1, slug=$2, status=$3, llm_id=$4, prompts=$5, model_params=$6, modified=$7 WHERE id=$8"
 )
 
 func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
@@ -149,7 +150,7 @@ func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
 	}
 
 	var result sql.Result
-	if result, err = t.Exec(updateExperimentSQL, in.Params()...); err != nil {
+	if result, err = t.Exec(updateExperimentSQL, in.UpdateParams()...); err != nil {
 		return dbe(err)
 	}
 

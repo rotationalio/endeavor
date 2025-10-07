@@ -14,11 +14,13 @@ import (
 // data objects are managed independently.
 type Feedback struct {
 	BaseModel
-	GenerationID ulid.ULID `json:"generation_id"` // The ID of the generation this feedback refers to
-	UserID       ulid.ULID `json:"user_id"`       // The ID of the user who provided this feedback
-	ExperimentID ulid.ULID `json:"experiment_id"` // The ID of the experiment this feedback belongs to (for aggregation reference)
-	TestCaseID   ulid.ULID `json:"test_case_id"`  // The ID of the test case this feedback belongs to (for aggregation reference)
-	Scores       Scores    `json:"scores"`        // The scores provided by the user for this generation
+	GenerationID ulid.ULID     `json:"generation_id"` // The ID of the generation this feedback refers to
+	UserID       ulid.ULID     `json:"user_id"`       // The ID of the user who provided this feedback
+	ExperimentID ulid.NullULID `json:"experiment_id"` // The ID of the experiment this feedback belongs to (for aggregation reference)
+	TestCaseID   ulid.NullULID `json:"test_case_id"`  // The ID of the test case this feedback belongs to (for aggregation reference)
+	ReviewID     ulid.NullULID `json:"review_id"`     // The ID of the review associated with this feedback (if any)
+	RunID        ulid.NullULID `json:"run_id"`        // The ID of the run associated with this feedback (if any)
+	Scores       Scores        `json:"scores"`        // The scores provided by the user for this generation
 }
 
 type FeedbackPage struct {
@@ -29,7 +31,7 @@ type FeedbackPage struct {
 var _ Model = (*Feedback)(nil)
 
 //===========================================================================
-// Scanning and Params
+// Database Methods
 //===========================================================================
 
 func (f *Feedback) Scan(scanner Scanner) error {
@@ -39,6 +41,8 @@ func (f *Feedback) Scan(scanner Scanner) error {
 		&f.UserID,
 		&f.ExperimentID,
 		&f.TestCaseID,
+		&f.ReviewID,
+		&f.RunID,
 		&f.Scores,
 		&f.Created,
 		&f.Modified,
@@ -55,5 +59,16 @@ func (f *Feedback) Params() []any {
 		f.Scores,
 		f.Created,
 		f.Modified,
+	}
+}
+
+func (f *Feedback) UpdateParams() []any {
+	return []any{
+		f.UserID,
+		f.ExperimentID,
+		f.TestCaseID,
+		f.Scores,
+		f.Modified,
+		f.ID,
 	}
 }

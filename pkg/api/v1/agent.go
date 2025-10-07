@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"strings"
 	"time"
 
@@ -14,6 +15,7 @@ type Agent struct {
 	Name        string    `json:"name"`           // Name of the agent
 	Description string    `json:"description"`    // Brief description of the agent
 	Slug        string    `json:"slug,omitempty"` // Slug for reference in URLs
+	BAO         *BAO      `json:"bao,omitempty"`  // Business Aligned Objective (if any)
 	Created     time.Time `json:"created"`        // Creation timestamp
 	Modified    time.Time `json:"modified"`       // Last modification timestamp
 }
@@ -28,15 +30,26 @@ type AgentListQuery struct {
 }
 
 // Convert the model to the API type
-func NewAgent(a *models.Agent) (*Agent, error) {
-	return &Agent{
+func NewAgent(a *models.Agent) (out *Agent, err error) {
+	out = &Agent{
 		ID:          a.ID,
 		Name:        a.Name,
 		Description: a.Description,
 		Slug:        a.Slug,
 		Created:     a.Created,
 		Modified:    a.Modified,
-	}, nil
+	}
+
+	if a.BAOID.Valid {
+		var bao *models.BAO
+		if bao, _ = a.BAO(); bao != nil {
+			if out.BAO, err = NewBAO(bao); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	return out, nil
 }
 
 func NewAgentList(page *models.AgentPage) (out *AgentList, err error) {
@@ -61,7 +74,7 @@ func NewAgentList(page *models.AgentPage) (out *AgentList, err error) {
 
 // Convert the API type to the database model
 func (a *Agent) ToModel() *models.Agent {
-	return &models.Agent{
+	out := &models.Agent{
 		BaseModel: models.BaseModel{
 			ID:       a.ID,
 			Created:  a.Created,
@@ -71,6 +84,16 @@ func (a *Agent) ToModel() *models.Agent {
 		Description: a.Description,
 		Slug:        a.Slug,
 	}
+
+	if a.BAO != nil {
+		var bao *models.BAO
+		bao, _ = a.BAO.ToModel()
+		if bao != nil {
+			out.SetBAO(bao)
+		}
+	}
+
+	return out
 }
 
 func (a *Agent) Validate(create bool) (err error) {
@@ -93,6 +116,18 @@ func (a *Agent) Validate(create bool) (err error) {
 	if a.Slug != "" {
 		if verr := slug.Validate(a.Slug); verr != nil {
 			err = ValidationError(err, IncorrectField("slug", verr.Error()))
+		}
+	}
+
+	// Validate the BAO if provided
+	if a.BAO != nil {
+		if verr := a.BAO.Validate(); verr != nil {
+			var errs ValidationErrors
+			if errors.As(verr, &errs) {
+				err = ValidationError(err, errs.Prefix("bao")...)
+			} else {
+				err = ValidationError(err, IncorrectField("bao", verr.Error()))
+			}
 		}
 	}
 

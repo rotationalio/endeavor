@@ -14,7 +14,7 @@ import (
 //===========================================================================
 
 const (
-	listAgentsSQL = "SELECT id, name, description, slug, created, modified FROM agents"
+	listAgentsSQL = "SELECT id, name, description, slug, bao_id, created, modified FROM agents"
 )
 
 func (t *Tx) ListAgents(page *models.ULIDCursor) (out *models.AgentPage, err error) {
@@ -45,7 +45,7 @@ func (t *Tx) ListAgents(page *models.ULIDCursor) (out *models.AgentPage, err err
 }
 
 const (
-	createAgentSQL = "INSERT INTO agents (id, name, description, slug, created, modified) VALUES ($1, $2, $3, $4, $5, $6)"
+	createAgentSQL = "INSERT INTO agents (id, name, description, slug, bao_id, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7)"
 )
 
 func (t *Tx) CreateAgent(in *models.Agent) (err error) {
@@ -102,8 +102,8 @@ func (t *Tx) AgentExists(identifier any) (agentID ulid.ULID, err error) {
 }
 
 const (
-	retrieveAgentByIDSQL   = "SELECT id, name, description, slug, created, modified FROM agents WHERE id = $1"
-	retrieveAgentBySlugSQL = "SELECT id, name, description, slug, created, modified FROM agents WHERE slug = $1"
+	retrieveAgentByIDSQL   = "SELECT id, name, description, slug, bao_id, created, modified FROM agents WHERE id = $1"
+	retrieveAgentBySlugSQL = "SELECT id, name, description, slug, bao_id, created, modified FROM agents WHERE slug = $1"
 )
 
 func (t *Tx) RetrieveAgent(identifier any) (out *models.Agent, err error) {
@@ -141,7 +141,7 @@ func (t *Tx) RetrieveAgent(identifier any) (out *models.Agent, err error) {
 }
 
 const (
-	updateAgentSQL = "UPDATE agents SET name=$2, description=$3, slug=$4, modified=$6 WHERE id=$1"
+	updateAgentSQL = "UPDATE agents SET name=$1, description=$2, slug=$3, bao_id=$4, modified=$5 WHERE id=$6"
 )
 
 func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
@@ -154,7 +154,7 @@ func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
 	}
 
 	var result sql.Result
-	if result, err = t.Exec(updateAgentSQL, in.Params()...); err != nil {
+	if result, err = t.Exec(updateAgentSQL, in.UpdateParams()...); err != nil {
 		return dbe(err)
 	}
 

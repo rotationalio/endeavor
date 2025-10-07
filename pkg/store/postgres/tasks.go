@@ -171,7 +171,7 @@ func (t *Tx) RetrieveTask(identifier any) (out *models.Task, err error) {
 }
 
 const (
-	updateTaskSQL = "UPDATE tasks SET name=$3, slug=$4, description=$5, input_type=$6, output_type=$7, modified=$9 WHERE id=$1"
+	updateTaskSQL = "UPDATE tasks SET name=$1, slug=$2, description=$3, input_type=$4, output_type=$5, modified=$6 WHERE id=$7"
 )
 
 func (t *Tx) UpdateTask(in *models.Task) (err error) {
@@ -184,7 +184,7 @@ func (t *Tx) UpdateTask(in *models.Task) (err error) {
 	}
 
 	var result sql.Result
-	if result, err = t.Exec(updateTaskSQL, in.Params()...); err != nil {
+	if result, err = t.Exec(updateTaskSQL, in.UpdateParams()...); err != nil {
 		return dbe(err)
 	}
 

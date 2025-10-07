@@ -76,7 +76,7 @@ func (t *Tx) RetrieveGeneration(generationID ulid.ULID) (out *models.Generation,
 }
 
 const (
-	updateGenerationsSQL = "UPDATE generations SET task_id=$2, experiment_id=$3, name=$4, llm_slug=$5, model_params=$6, rendered_prompt=$7, output=$8, output_type=$9, error=$10, input_tokens=$11, output_tokens=$12, total_tokens=$13, inference_start=$14, latency=$15, api_cost=$16, energy_cost=$17, scores=$18, modified=$20 WHERE id=$1"
+	updateGenerationsSQL = "UPDATE generations SET task_id=$1, experiment_id=$2, name=$3, llm_slug=$4, model_params=$5, rendered_prompt=$6, output=$7, output_type=$8, error=$9, input_tokens=$10, output_tokens=$11, total_tokens=$12, inference_start=$13, latency=$14, api_cost=$15, energy_cost=$16, scores=$17, modified=$18 WHERE id=$19"
 )
 
 func (t *Tx) UpdateGeneration(in *models.Generation) (err error) {
@@ -89,7 +89,7 @@ func (t *Tx) UpdateGeneration(in *models.Generation) (err error) {
 	}
 
 	var result sql.Result
-	if result, err = t.Exec(updateGenerationsSQL, in.Params()...); err != nil {
+	if result, err = t.Exec(updateGenerationsSQL, in.UpdateParams()...); err != nil {
 		return dbe(err)
 	}
 
@@ -181,7 +181,7 @@ func (t *Tx) CreateGenerationComment(generationID ulid.ULID, comment *models.Com
 }
 
 const (
-	updateGenerationCommentSQL = "UPDATE generation_comments SET user_id=$3, content=$4, modified=$6 WHERE id=$1 AND generation_id=$5"
+	updateGenerationCommentSQL = "UPDATE generation_comments SET user_id=$1, content=$2, modified=$3 WHERE id=$4 AND generation_id=$5"
 )
 
 func (t *Tx) UpdateGenerationComment(generationID ulid.ULID, comment *models.Comment) (err error) {
@@ -197,7 +197,7 @@ func (t *Tx) UpdateGenerationComment(generationID ulid.ULID, comment *models.Com
 		return err
 	}
 
-	params := append([]any{generationID}, comment.Params()...)
+	params := append(comment.UpdateParams(), generationID)
 
 	var result sql.Result
 	if result, err = t.Exec(updateGenerationCommentSQL, params...); err != nil {

@@ -29,7 +29,7 @@ type ReviewPage struct {
 var _ Model = (*Review)(nil)
 
 //===========================================================================
-// Scanning and Params
+// Database Methods
 //===========================================================================
 
 func (r *Review) Scan(scanner Scanner) error {
@@ -54,6 +54,16 @@ func (r *Review) Params() []any {
 		r.NextCase,
 		r.Created,
 		r.Modified,
+	}
+}
+
+func (r *Review) UpdateParams() []any {
+	return []any{
+		r.UserID,
+		r.Status,
+		r.NextCase,
+		r.Modified,
+		r.ID,
 	}
 }
 
