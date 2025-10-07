@@ -17,10 +17,12 @@ func TestMetricType(t *testing.T) {
 			enum.MetricTypeCategorical,
 			enum.MetricTypeNumeric,
 			enum.MetricTypeRanking,
+			enum.MetricTypeGradeLevel,
+			enum.MetricTypeReadingEase,
 		},
 		Strings: []string{
 			"unknown", "boolean", "3-point-likert", "5-point-likert",
-			"categorical", "numeric", "computed", "ranking",
+			"categorical", "numeric", "ranking", "grade-level", "reading-ease",
 		},
 		Unknowns: "unknown",
 		ICase:    true,

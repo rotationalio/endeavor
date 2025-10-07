@@ -18,11 +18,14 @@ const (
 	MetricTypeCategorical
 	MetricTypeNumeric
 	MetricTypeRanking
+
+	// Terminator for user defined metrics
+	metricTypeUserTerminator
 )
 
 // Computed metrics
 const (
-	MetricTypeComputed = iota + 64
+	MetricTypeComputed MetricType = iota + 64
 	MetricTypeGradeLevel
 	MetricTypeReadingEase
 
@@ -31,11 +34,11 @@ const (
 	// added above it.
 	// NOTE: you should not reorder the enums, just append them to the list above
 	// to add new values.
-	metricTypeTerminator
+	metricTypeComputedTerminator
 )
 
 // Metric names and icons for front end display, associated to metrics by index.
-var metricTypeNames = [9][2]string{
+var userMetricNames = [7][2]string{
 	{"unknown", "far fa-fw fa-question-circle"},
 	{"boolean", "far fa-fw fa-lightbulb"},
 	{"3-point-likert", "fas fa-fw fa-balance-scale"},
@@ -43,8 +46,12 @@ var metricTypeNames = [9][2]string{
 	{"categorical", "fas fa-fw fa-tags"},
 	{"numeric", "fas fa-fw fa-hashtag"},
 	{"ranking", "fas fa-fw fa-list-ol"},
+}
+
+var computedMetricNames = [3][2]string{
+	{"computed", "fas fa-fw fa-calculator"},
 	{"grade-level", "fas fa-fw fa-graduation-cap"},
-	{"reading-ease", "fas fa-fw fa-book"},
+	{"reading-ease", "fas fa-fw fa-book-open"},
 }
 
 func ParseMetricType(s any) (MetricType, error) {
@@ -55,9 +62,15 @@ func ParseMetricType(s any) (MetricType, error) {
 			return MetricTypeUnknown, nil
 		}
 
-		for i, name := range metricTypeNames {
+		for i, name := range userMetricNames {
 			if name[0] == s {
 				return MetricType(i), nil
+			}
+		}
+
+		for i, name := range computedMetricNames {
+			if name[0] == s {
+				return MetricType(i + 64), nil
 			}
 		}
 
@@ -76,18 +89,23 @@ func ParseMetricType(s any) (MetricType, error) {
 	}
 }
 
-func (m MetricType) String() string {
-	if m >= metricTypeTerminator {
-		return metricTypeNames[0][0]
+func (m MetricType) names() [2]string {
+	switch {
+	case m < metricTypeUserTerminator:
+		return userMetricNames[m]
+	case m >= MetricTypeComputed && m < metricTypeComputedTerminator:
+		return computedMetricNames[m-MetricTypeComputed]
+	default:
+		return userMetricNames[0]
 	}
-	return metricTypeNames[m][0]
+}
+
+func (m MetricType) String() string {
+	return m.names()[0]
 }
 
 func (m MetricType) Icon() string {
-	if m >= metricTypeTerminator {
-		return metricTypeNames[0][1]
-	}
-	return metricTypeNames[m][1]
+	return m.names()[1]
 }
 
 func (m MetricType) Uint8() uint8 {
