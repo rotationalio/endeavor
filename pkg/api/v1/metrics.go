@@ -9,20 +9,19 @@ import (
 )
 
 type Metric struct {
-	ID          ulid.ULID        `json:"id,omitempty"`
-	Name        string           `json:"name"`
-	Description string           `json:"description"`
-	Type        enum.MetricType  `json:"type"`
-	Computation enum.Computation `json:"computation,omitempty"`
-	Icon        string           `json:"icon,omitempty"`
-	Widget      enum.Widget      `json:"widget,omitempty"`
-	Options     []*Option        `json:"options,omitempty"`
-	MaxScore    float64          `json:"max_score,omitempty"`
-	MinScore    float64          `json:"min_score,omitempty"`
-	Step        float64          `json:"step,omitempty"`
-	Value       *float64         `json:"value,omitempty"`
-	Created     time.Time        `json:"created"`
-	Modified    time.Time        `json:"modified"`
+	ID          ulid.ULID       `json:"id,omitempty"`
+	Name        string          `json:"name"`
+	Description string          `json:"description"`
+	Type        enum.MetricType `json:"type"`
+	Icon        string          `json:"icon,omitempty"`
+	Widget      enum.Widget     `json:"widget,omitempty"`
+	Options     []*Option       `json:"options,omitempty"`
+	MaxScore    float64         `json:"max_score,omitempty"`
+	MinScore    float64         `json:"min_score,omitempty"`
+	Step        float64         `json:"step,omitempty"`
+	Value       *float64        `json:"value,omitempty"`
+	Created     time.Time       `json:"created"`
+	Modified    time.Time       `json:"modified"`
 }
 
 type Option struct {
@@ -46,7 +45,6 @@ func NewMetric(m *models.Metric) *Metric {
 		Name:        m.Name,
 		Description: m.Description,
 		Type:        m.Type,
-		Computation: m.Computation,
 		Widget:      m.Widget,
 		Icon:        m.Type.Icon(),
 		MaxScore:    m.MaxScore,
@@ -96,7 +94,6 @@ func (m *Metric) Model() (out *models.Metric) {
 			Name:        m.Name,
 			Description: m.Description,
 			Type:        m.Type,
-			Computation: m.Computation,
 			Widget:      m.Widget,
 			MaxScore:    m.MaxScore,
 			MinScore:    m.MinScore,
@@ -135,10 +132,6 @@ func (m *Metric) Validate(create bool) (err error) {
 		err = ValidationError(err, MissingField("type"))
 	}
 
-	if m.Type == enum.MetricTypeComputed && m.Computation == enum.ComputationUnknown {
-		err = ValidationError(err, MissingField("computation"))
-	}
-
 	if m.Value != nil {
 		err = ValidationError(err, ReadOnlyField("value"))
 	}
@@ -152,20 +145,4 @@ func (m *Metric) Validate(create bool) (err error) {
 	}
 
 	return err
-}
-
-// Default metrics to add to new tasks
-var DefaultMetrics = []*Metric{
-	{
-		Name:        "Grade Level",
-		Description: "The Flesch-Kincaid Grade Level of the response, which indicates the U.S. school grade level required to understand the text.",
-		Type:        enum.MetricTypeComputed,
-		Computation: enum.ComputationFKGL,
-	},
-	{
-		Name:        "Reading Ease",
-		Description: "The Flesch Reading Ease score of the response, which indicates how easy the text is to read. Higher scores indicate easier readability.",
-		Type:        enum.MetricTypeComputed,
-		Computation: enum.ComputationFRE,
-	},
 }

@@ -9,6 +9,7 @@ import (
 
 type MetricType uint8
 
+// User defined metrics
 const (
 	MetricTypeUnknown MetricType = iota
 	MetricTypeBoolean
@@ -16,8 +17,14 @@ const (
 	MetricTypeFivePointLikert
 	MetricTypeCategorical
 	MetricTypeNumeric
-	MetricTypeComputed
 	MetricTypeRanking
+)
+
+// Computed metrics
+const (
+	MetricTypeComputed = iota + 64
+	MetricTypeGradeLevel
+	MetricTypeReadingEase
 
 	// The terminator is used to determine the last value of the enum. It should be
 	// the last value in the list and is automatically incremented when enums are
@@ -28,15 +35,16 @@ const (
 )
 
 // Metric names and icons for front end display, associated to metrics by index.
-var metricTypeNames = [8][2]string{
+var metricTypeNames = [9][2]string{
 	{"unknown", "far fa-fw fa-question-circle"},
 	{"boolean", "far fa-fw fa-lightbulb"},
 	{"3-point-likert", "fas fa-fw fa-balance-scale"},
 	{"5-point-likert", "fas fa-fw fa-star-half-alt"},
 	{"categorical", "fas fa-fw fa-tags"},
 	{"numeric", "fas fa-fw fa-hashtag"},
-	{"computed", "fas fa-fw fa-calculator"},
 	{"ranking", "fas fa-fw fa-list-ol"},
+	{"grade-level", "fas fa-fw fa-graduation-cap"},
+	{"reading-ease", "fas fa-fw fa-book"},
 }
 
 func ParseMetricType(s any) (MetricType, error) {

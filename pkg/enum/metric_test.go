@@ -16,7 +16,6 @@ func TestMetricType(t *testing.T) {
 			enum.MetricTypeFivePointLikert,
 			enum.MetricTypeCategorical,
 			enum.MetricTypeNumeric,
-			enum.MetricTypeComputed,
 			enum.MetricTypeRanking,
 		},
 		Strings: []string{

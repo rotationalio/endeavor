@@ -167,8 +167,3 @@ func (t *Task) Validate(create bool) (err error) {
 
 	return err
 }
-
-// Set defaults for the task
-func (t *Task) SetDefaults() {
-	t.Metrics = append(t.Metrics, DefaultMetrics...)
-}

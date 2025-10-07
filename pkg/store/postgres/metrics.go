@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -14,7 +15,7 @@ import (
 //===========================================================================
 
 const (
-	listMetricsSQL = "SELECT id, task_id, name, description, type, computation, widget, options, max_score, min_score, step, created, modified FROM metrics WHERE task_id=$1"
+	listMetricsSQL = "SELECT id, task_id, name, description, type, widget, options, max_score, min_score, step, created, modified FROM metrics WHERE task_id=$1"
 )
 
 func (t *Tx) ListMetrics(taskID ulid.ULID, page *models.ULIDCursor) (out *models.MetricPage, err error) {
@@ -45,7 +46,7 @@ func (t *Tx) ListMetrics(taskID ulid.ULID, page *models.ULIDCursor) (out *models
 }
 
 const (
-	createMetricSQL = "INSERT INTO metrics (id, task_id, name, description, type, computation, widget, options, max_score, min_score, step, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)"
+	createMetricSQL = "INSERT INTO metrics (id, task_id, name, description, type, widget, options, max_score, min_score, step, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)"
 )
 
 func (t *Tx) CreateMetric(in *models.Metric) (err error) {
@@ -65,7 +66,7 @@ func (t *Tx) CreateMetric(in *models.Metric) (err error) {
 }
 
 const (
-	retrieveMetricByIDSQL = "SELECT id, task_id, name, description, type, computation, widget, options, max_score, min_score, step, created, modified FROM metrics WHERE id=$1"
+	retrieveMetricByIDSQL = "SELECT id, task_id, name, description, type, widget, options, max_score, min_score, step, created, modified FROM metrics WHERE id=$1"
 )
 
 func (t *Tx) RetrieveMetric(metricID ulid.ULID) (out *models.Metric, err error) {
@@ -82,7 +83,7 @@ func (t *Tx) RetrieveMetric(metricID ulid.ULID) (out *models.Metric, err error) 
 }
 
 const (
-	updateMetricSQL = "UPDATE metrics SET name=$1, description=$2, type=$3, computation=$4, widget=$5, options=$6, max_score=$7, min_score=$8, step=$9, modified=$10 WHERE id=$11"
+	updateMetricSQL = "UPDATE metrics SET name=$1, description=$2, type=$3, widget=$4, options=$5, max_score=$6, min_score=$7, step=$8, modified=$9 WHERE id=$10"
 )
 
 func (t *Tx) UpdateMetric(in *models.Metric) (err error) {
@@ -205,4 +206,94 @@ func (s *Store) DeleteMetric(ctx context.Context, metricID ulid.ULID) (err error
 	}
 
 	return tx.Commit()
+}
+
+//===========================================================================
+// Computed Metrics Transaction Methods
+//===========================================================================
+
+const (
+	listComputedMetricsSQL = "SELECT name, description, type, widget FROM computed_metrics"
+)
+
+func (t *Tx) ListComputedMetrics(page *models.ULIDCursor) (out *models.MetricPage, err error) {
+	// TODO: Handle pagination
+	out = &models.MetricPage{
+		Metrics: make([]*models.Metric, 0),
+	}
+
+	var rows *sql.Rows
+	if rows, err = t.Query(listComputedMetricsSQL); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		metric := &models.Metric{}
+		if err = metric.ScanComputed(rows); err != nil {
+			return nil, dbe(err)
+		}
+		out.Metrics = append(out.Metrics, metric)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, dbe(err)
+	}
+
+	return out, nil
+}
+
+const (
+	retrieveComputedMetricByIDSQL = "SELECT name, description, type, widget FROM computed_metrics WHERE type=$1"
+)
+
+func (t *Tx) RetrieveComputedMetric(mtype enum.MetricType) (out *models.Metric, err error) {
+	if mtype < enum.MetricTypeComputed {
+		return nil, errors.ErrInvalidIdentifier
+	}
+
+	out = &models.Metric{}
+	if err = out.ScanComputed(t.QueryRow(retrieveComputedMetricByIDSQL, mtype)); err != nil {
+		return nil, dbe(err)
+	}
+
+	return out, nil
+}
+
+//===========================================================================
+// Computed Metrics Store Methods
+//===========================================================================
+
+func (s *Store) ListComputedMetrics(ctx context.Context, page *models.ULIDCursor) (out *models.MetricPage, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.ListComputedMetrics(page); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *Store) RetrieveComputedMetric(ctx context.Context, mtype enum.MetricType) (out *models.Metric, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.RetrieveComputedMetric(mtype); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }

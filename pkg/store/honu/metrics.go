@@ -3,6 +3,7 @@ package honu
 import (
 	"context"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/honu/pkg/errors"
 	"go.rtnl.ai/ulid"
@@ -54,4 +55,28 @@ func (s *Store) UpdateMetric(context.Context, *models.Metric) error {
 
 func (s *Store) DeleteMetric(context.Context, ulid.ULID) error {
 	return errors.ErrNotImplemented
+}
+
+//===========================================================================
+// ComputedMetric Transaction Methods
+//===========================================================================
+
+func (t *Tx) ListComputedMetrics(page *models.ULIDCursor) (*models.MetricPage, error) {
+	return nil, errors.ErrNotImplemented
+}
+
+func (t *Tx) RetrieveComputedMetric(mtype enum.MetricType) (*models.Metric, error) {
+	return nil, errors.ErrNotImplemented
+}
+
+//===========================================================================
+// ComputedMetric Store Methods
+//===========================================================================
+
+func (s *Store) ListComputedMetrics(ctx context.Context, page *models.ULIDCursor) (*models.MetricPage, error) {
+	return nil, errors.ErrNotImplemented
+}
+
+func (s *Store) RetrieveComputedMetric(ctx context.Context, mtype enum.MetricType) (*models.Metric, error) {
+	return nil, errors.ErrNotImplemented
 }

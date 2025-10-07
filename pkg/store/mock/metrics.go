@@ -3,6 +3,7 @@ package mock
 import (
 	"context"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -53,4 +54,28 @@ func (s *Store) UpdateMetric(context.Context, *models.Metric) error {
 
 func (s *Store) DeleteMetric(context.Context, ulid.ULID) error {
 	return nil
+}
+
+//===========================================================================
+// ComputedMetric Transaction Methods
+//===========================================================================
+
+func (t *Tx) ListComputedMetrics(page *models.ULIDCursor) (*models.MetricPage, error) {
+	return nil, nil
+}
+
+func (t *Tx) RetrieveComputedMetric(mtype enum.MetricType) (*models.Metric, error) {
+	return nil, nil
+}
+
+//===========================================================================
+// ComputedMetric Store Methods
+//===========================================================================
+
+func (s *Store) ListComputedMetrics(ctx context.Context, page *models.ULIDCursor) (*models.MetricPage, error) {
+	return nil, nil
+}
+
+func (s *Store) RetrieveComputedMetric(ctx context.Context, mytype enum.MetricType) (*models.Metric, error) {
+	return nil, nil
 }

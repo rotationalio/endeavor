@@ -1,6 +1,7 @@
 package server
 
 import (
+	"database/sql"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -8,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
@@ -78,7 +80,11 @@ func (s *Server) CreateTask(c *gin.Context) {
 		task    *models.Task
 		out     *api.Task
 		agentID ulid.ULID
+		tx      txn.Txn
+		page    *models.MetricPage
 	)
+
+	ctx := c.Request.Context()
 
 	// Parse the agent ID from the URL parameters
 	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
@@ -93,9 +99,6 @@ func (s *Server) CreateTask(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, api.Error("could not parse task data"))
 		return
 	}
-
-	// Set default metrics
-	in.SetDefaults()
 
 	// Validate the task input
 	if err = in.Validate(true); err != nil {
@@ -112,12 +115,35 @@ func (s *Server) CreateTask(c *gin.Context) {
 	}
 	task.AgentID = agentID
 
+	// Create a read-write transaction for the task creation
+	if tx, err = s.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create task"))
+		return
+	}
+	defer tx.Rollback()
+
+	// Load computed metrics for the task
+	// TODO: Allow users to specify computed metrics when creating tasks
+	if page, err = tx.ListComputedMetrics(nil); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not load computed metrics"))
+		return
+	}
+	task.SetMetrics(page.Metrics)
+
 	// Create the task in the store
-	if err = s.store.CreateTask(c.Request.Context(), task); err != nil {
+	if err = tx.CreateTask(task); err != nil {
 		if errors.Is(err, errors.ErrAlreadyExists) {
 			c.JSON(http.StatusConflict, api.Error("task already exists"))
 			return
 		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create task"))
+		return
+	}
+
+	if err = tx.Commit(); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create task"))
 		return
