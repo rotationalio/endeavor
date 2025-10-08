@@ -24,8 +24,8 @@ var _ Model = (*Comment)(nil)
 func (c *Comment) Scan(scanner Scanner) error {
 	return scanner.Scan(
 		&c.ID,
-		&c.Content,
 		&c.UserID,
+		&c.Content,
 		&c.Created,
 		&c.Modified,
 	)
@@ -34,8 +34,8 @@ func (c *Comment) Scan(scanner Scanner) error {
 func (c *Comment) Params() []any {
 	return []any{
 		c.ID,
-		c.Content,
 		c.UserID,
+		c.Content,
 		c.Created,
 		c.Modified,
 	}

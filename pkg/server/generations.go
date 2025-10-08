@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/ulid"
 )
 
@@ -308,6 +309,9 @@ func (s *Server) ListGenerationComments(c *gin.Context) {
 		generationID ulid.ULID
 		generation   *models.Generation
 		out          *api.Generation
+		page         *models.CommentPage
+		tx           txn.Txn
+		users        map[ulid.ULID]*models.User
 	)
 
 	// Parse the generation ID from the URL parameters
@@ -316,9 +320,18 @@ func (s *Server) ListGenerationComments(c *gin.Context) {
 		return
 	}
 
+	// Start a read-only transaction
+	ctx := c.Request.Context()
+	if tx, err = s.store.Begin(ctx, nil); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not handle generation comments request"))
+		return
+	}
+	defer tx.Rollback()
+
 	// Fetch the generation from the store
 	// TODO: this will not work as expected, we need to retrieve the generation comments.
-	if generation, err = s.store.RetrieveGeneration(c.Request.Context(), generationID); err != nil {
+	if generation, err = tx.RetrieveGeneration(generationID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("generation not found"))
 			return
@@ -329,13 +342,49 @@ func (s *Server) ListGenerationComments(c *gin.Context) {
 		return
 	}
 
+	// Retrieve the comments for the generation
+	if page, err = tx.ListGenerationComments(generation.ID, nil); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list generation comments"))
+		return
+	}
+
+	// Add user info to the comments
+	users = make(map[ulid.ULID]*models.User)
+	for _, comment := range page.Comments {
+		if _, ok := users[comment.UserID]; !ok {
+			if users[comment.UserID], err = tx.RetrieveUser(comment.UserID); err != nil {
+				// Ignore not found errors
+				if errors.Is(err, errors.ErrNotFound) {
+					continue
+				}
+
+				c.Error(err)
+				c.JSON(http.StatusInternalServerError, api.Error("could not list generation comments"))
+				return
+			}
+		}
+	}
+
+	if err = tx.Commit(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not handle generation comments request"))
+		return
+	}
+
 	if out, err = api.NewGeneration(generation); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not process generation request"))
 		return
 	}
 
-	c.HTML(http.StatusOK, "components/generations/comments.html", scene.New(c).WithAPIData(out))
+	if out.Comments, err = api.NewComments(page); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process generation comments"))
+		return
+	}
+
+	c.HTML(http.StatusOK, "partials/comments/list.html", scene.New(c).WithAPIData(out))
 }
 
 // CreateGenerationComment allows users to add review notes/comments to a generation in order
@@ -370,6 +419,18 @@ func (s *Server) CreateGenerationComment(c *gin.Context) {
 		return
 	}
 
+	// Ensure the user ID is set from the claims and not the request body
+	if in.UserID, err = s.subjectFor(c, auth.SubjectUser); err != nil {
+		c.Error(err)
+		if errors.Is(err, errors.ErrWrongSubjectType) {
+			c.JSON(http.StatusBadRequest, api.Error("only users can submit generation comments; authenticate as a user"))
+			return
+		}
+
+		c.JSON(http.StatusForbidden, api.Error("authentication and authorization failed"))
+		return
+	}
+
 	// Begin a database transaction to fetch the comment and update it
 	comment = in.Model()
 	if err = s.store.CreateGenerationComment(c.Request.Context(), generationID, comment); err != nil {
@@ -383,8 +444,15 @@ func (s *Server) CreateGenerationComment(c *gin.Context) {
 	}
 
 	// If this is an HTMX request, then trigger an event
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerCreateEvent(c, htmx.HTMXComment)
+	}
 
-	out = api.NewComment(comment)
+	if out, err = api.NewComment(comment); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process new comment"))
+		return
+	}
 	c.JSON(http.StatusCreated, out)
 }
 
@@ -442,8 +510,16 @@ func (s *Server) UpdateGenerationComment(c *gin.Context) {
 	}
 
 	// If this is an HTMX request, then trigger an event
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerUpdateEvent(c, htmx.HTMXComment)
+	}
 
-	out = api.NewComment(comment)
+	if out, err = api.NewComment(comment); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process updated comment"))
+		return
+	}
+
 	c.JSON(http.StatusOK, out)
 }
 

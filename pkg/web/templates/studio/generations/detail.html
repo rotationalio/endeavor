@@ -28,7 +28,8 @@
 <script>
   // Workaround for theme switch re-initialization issue per AppStack documentation.
   let isQuillInitialized = false;
-  document.addEventListener("htmx:afterSettle", (e) => {
+  let editor;
+  document.addEventListener("htmx:afterSwap", (e) => {
     if (isQuillInitialized) return;
 
     isQuillInitialized = true;
@@ -43,7 +44,7 @@
       ['clean']
     ];
 
-    const editor = new Quill("#quill-editor", {
+    editor = new Quill("#quill-editor", {
       theme: "snow",
       modules: {
         toolbar: toolbarOptions
@@ -52,6 +53,14 @@
       bounds: "#quill-editor"
     })
     editor.root.style.minHeight = "100px";
-  })
+  });
+
+  document.body.addEventListener("htmx:configRequest", function (e) {
+    const form = e.detail.parameters;
+    const commentInput = document.getElementById("comment-input");
+    if (commentInput) {
+      form.content = editor.root.innerHTML;
+    }
+  });
 </script>
 {{ end }}
