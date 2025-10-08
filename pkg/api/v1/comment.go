@@ -68,8 +68,8 @@ func (c *Comment) Validate() (err error) {
 	if c.Content == "" {
 		err = ValidationError(err, MissingField("content"))
 	}
-	if _, err = markdown.RenderHTMLWithDefaults(string(c.Content)); err != nil {
-		err = ValidationError(err, IncorrectField("content", "could not parse comment content"))
+	if _, verr := markdown.RenderHTMLWithDefaults(string(c.Content)); verr != nil {
+		err = ValidationError(err, IncorrectField("content", "invalid markdown content"))
 	}
 	if !c.Created.IsZero() {
 		err = ValidationError(err, ReadOnlyField("created"))

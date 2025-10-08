@@ -571,6 +571,7 @@ func (s *Server) DeleteGenerationComment(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete comment on generation"))
 		return
 	}
+	defer tx.Rollback()
 
 	// Retrieve the comment to ensure it belongs to the user
 	if comment, err = tx.RetrieveGenerationComment(commentID); err != nil {
@@ -590,12 +591,18 @@ func (s *Server) DeleteGenerationComment(c *gin.Context) {
 	}
 
 	// Delete the comment from the database
-	if err = s.store.DeleteGenerationComment(c.Request.Context(), generationID, commentID); err != nil {
+	if err = tx.DeleteGenerationComment(generationID, commentID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("comment or generation not found"))
 			return
 		}
 
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not delete comment on generation"))
+		return
+	}
+
+	if err = tx.Commit(); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete comment on generation"))
 		return
