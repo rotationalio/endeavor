@@ -10,8 +10,8 @@ import (
 )
 
 type Comment struct {
-	User
 	ID       ulid.ULID     `json:"id,omitempty"`
+	User     *User         `json:"user"`
 	Content  template.HTML `json:"content"`
 	Created  time.Time     `json:"created"`
 	Modified time.Time     `json:"modified"`
@@ -19,13 +19,16 @@ type Comment struct {
 
 func NewComment(c *models.Comment) (comment Comment, err error) {
 	comment = Comment{
-		User: User{
-			UserID: c.UserID,
-		},
 		ID:       c.ID,
 		Created:  c.Created,
 		Modified: c.Modified,
 	}
+
+	var user *models.User
+	if user, err = c.User(); err != nil {
+		return comment, err
+	}
+	comment.User = NewUser(user)
 
 	if comment.Content, err = markdown.RenderHTMLWithDefaults(c.Content); err != nil {
 		return comment, err
@@ -51,7 +54,7 @@ func (c *Comment) Model() *models.Comment {
 	return &models.Comment{
 		BaseModel: models.BaseModel{ID: c.ID},
 		Content:   string(c.Content),
-		UserID:    c.UserID,
+		UserID:    c.User.ID,
 	}
 }
 
@@ -59,20 +62,14 @@ func (c *Comment) Validate() (err error) {
 	if !c.ID.IsZero() {
 		err = ValidationError(err, ReadOnlyField("id"))
 	}
+	if c.User != nil && !c.User.IsZero() {
+		err = ValidationError(err, ReadOnlyField("user"))
+	}
 	if c.Content == "" {
 		err = ValidationError(err, MissingField("content"))
 	}
 	if _, err = markdown.RenderHTMLWithDefaults(string(c.Content)); err != nil {
 		err = ValidationError(err, IncorrectField("content", "could not parse comment content"))
-	}
-	if c.UserID.IsZero() {
-		err = ValidationError(err, MissingField("user_id"))
-	}
-	if c.Author == "" {
-		err = ValidationError(err, MissingField("author"))
-	}
-	if c.Avatar == "" {
-		err = ValidationError(err, MissingField("avatar"))
 	}
 	if !c.Created.IsZero() {
 		err = ValidationError(err, ReadOnlyField("created"))

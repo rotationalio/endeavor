@@ -62,5 +62,11 @@
       form.content = editor.root.innerHTML;
     }
   });
+
+  document.body.addEventListener("htmx:afterRequest", function (e) {
+    if (e.detail.target.id === "comment-form" && e.detail.successful) {
+      editor.root.innerHTML = "";
+    }
+  });
 </script>
 {{ end }}

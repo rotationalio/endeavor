@@ -170,6 +170,7 @@ type GenerationStore interface {
 type GenerationCommentStore interface {
 	ListGenerationComments(ctx context.Context, generationID ulid.ULID, page *models.ULIDCursor) (*models.CommentPage, error)
 	CreateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) error
+	RetrieveGenerationComment(ctx context.Context, commentID ulid.ULID) (*models.Comment, error)
 	UpdateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) error
 	DeleteGenerationComment(ctx context.Context, generationID, commentID ulid.ULID) error
 }

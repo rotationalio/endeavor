@@ -353,7 +353,8 @@ func (s *Server) ListGenerationComments(c *gin.Context) {
 	users = make(map[ulid.ULID]*models.User)
 	for _, comment := range page.Comments {
 		if _, ok := users[comment.UserID]; !ok {
-			if users[comment.UserID], err = tx.RetrieveUser(comment.UserID); err != nil {
+			var user *models.User
+			if user, err = tx.RetrieveUser(comment.UserID); err != nil {
 				// Ignore not found errors
 				if errors.Is(err, errors.ErrNotFound) {
 					continue
@@ -363,7 +364,11 @@ func (s *Server) ListGenerationComments(c *gin.Context) {
 				c.JSON(http.StatusInternalServerError, api.Error("could not list generation comments"))
 				return
 			}
+
+			users[comment.UserID] = user
 		}
+
+		comment.SetUser(users[comment.UserID])
 	}
 
 	if err = tx.Commit(); err != nil {
@@ -420,7 +425,8 @@ func (s *Server) CreateGenerationComment(c *gin.Context) {
 	}
 
 	// Ensure the user ID is set from the claims and not the request body
-	if in.UserID, err = s.subjectFor(c, auth.SubjectUser); err != nil {
+	in.User = &api.User{}
+	if in.User.ID, err = s.subjectFor(c, auth.SubjectUser); err != nil {
 		c.Error(err)
 		if errors.Is(err, errors.ErrWrongSubjectType) {
 			c.JSON(http.StatusBadRequest, api.Error("only users can submit generation comments; authenticate as a user"))
@@ -528,7 +534,11 @@ func (s *Server) DeleteGenerationComment(c *gin.Context) {
 		err          error
 		generationID ulid.ULID
 		commentID    ulid.ULID
+		tx           txn.Txn
+		comment      *models.Comment
 	)
+
+	ctx := c.Request.Context()
 
 	// Parse the generation ID from the URL parameters
 	if generationID, err = ulid.Parse(c.Param("id")); err != nil {
@@ -542,6 +552,43 @@ func (s *Server) DeleteGenerationComment(c *gin.Context) {
 		return
 	}
 
+	// Users can only delete their own comments
+	var userID ulid.ULID
+	if userID, err = s.subjectFor(c, auth.SubjectUser); err != nil {
+		c.Error(err)
+		if errors.Is(err, errors.ErrWrongSubjectType) {
+			c.JSON(http.StatusBadRequest, api.Error("only users can delete generation comments; authenticate as a user"))
+			return
+		}
+
+		c.JSON(http.StatusForbidden, api.Error("authentication and authorization failed"))
+		return
+	}
+
+	// Start a read-write transaction
+	if tx, err = s.store.Begin(ctx, nil); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not delete comment on generation"))
+		return
+	}
+
+	// Retrieve the comment to ensure it belongs to the user
+	if comment, err = tx.RetrieveGenerationComment(commentID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("comment not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not delete comment on generation"))
+		return
+	}
+
+	if userID.Compare(comment.UserID) != 0 {
+		c.JSON(http.StatusForbidden, api.Error("operation not allowed"))
+		return
+	}
+
 	// Delete the comment from the database
 	if err = s.store.DeleteGenerationComment(c.Request.Context(), generationID, commentID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
@@ -552,6 +599,11 @@ func (s *Server) DeleteGenerationComment(c *gin.Context) {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete comment on generation"))
 		return
+	}
+
+	// Trigger an HTMX event if this is an HTMX request
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerDeleteEvent(c, htmx.HTMXComment)
 	}
 
 	c.Status(http.StatusNoContent)
