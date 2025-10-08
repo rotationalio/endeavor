@@ -133,6 +133,7 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 	ctx := scene.New(c).ForPage("dashboard")
 	ctx["ID"] = agentID
 	ctx["Slug"] = scene.GetSession(c).AgentSlug
+	ctx["CompassURL"] = s.conf.CompassURL
 	c.HTML(http.StatusOK, "studio/dashboard/index.html", ctx)
 }
 

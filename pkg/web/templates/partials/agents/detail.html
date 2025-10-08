@@ -49,22 +49,18 @@
         <div class="alert-message">
           <p class="fs-4 fw-bold text-primary mb-1">Pro Tip: Adding a Business-Aligned Objective Increases the Success Rate of AI Projects</p>
           <p class="text-primary" style="font-size: 0.9rem;">Define clear objectives and success criteria to align your AI initiative with business goals</p>
+          <p>
+            <a href="{{ $compassURL }}">
+              <i class="fas fa-fw fa-wand-magic-sparkles"></i>
+              <span>Skip the data entry and let Endeavor's AI assist you.</span>
+            </a>
+          </p>
         </div>
         <div class="mt-3 me-3 text-nowrap">
-          <button type="button" class="btn btn-success dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+          <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addObjectiveModal">
             <i class="far fa-fw fa-file-alt"></i>
             <span>Add Objective</span>
           </button>
-          <ul class="dropdown-menu">
-            <li class="dropdown-item">
-              <i class="fas fa-fw fa-wand-magic-sparkles align-middle"></i>
-              <a href="{{ $compassURL }}" class="text-secondary text-decoration-none">AI Assisted</a>
-            </li>
-            <li class="dropdown-item">
-              <i class="fas fa-fw fa-pen-to-square align-middle"></i>
-              <button type="button" data-bs-toggle="modal" data-bs-target="#addObjectiveModal" class="btn btn-link p-0 text-secondary text-decoration-none">Manual Entry</button>
-            </li>
-          </ul>
         </div>
       </div>
     </div>
