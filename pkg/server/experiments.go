@@ -107,13 +107,17 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 
 	// Create the experiment in the store
 	if err = s.store.CreateExperiment(c.Request.Context(), experiment); err != nil {
-		if errors.Is(err, errors.ErrAlreadyExists) {
+		switch {
+		case errors.Is(err, errors.ErrAlreadyExists):
 			c.JSON(http.StatusConflict, api.Error("experiment already exists"))
-			return
+		case errors.Is(err, errors.ErrDBReference):
+			// TODO: We assume the error occurs on the LLM ID, but the error could also
+			// originate from the Task ID constraint
+			c.JSON(http.StatusNotFound, api.Error("LLM not found; could not create experiment"))
+		default:
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not create experiment"))
 		}
-
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not create experiment"))
 		return
 	}
 

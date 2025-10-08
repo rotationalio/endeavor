@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/honu"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
@@ -53,6 +54,7 @@ type Store interface {
 	ReviewStore
 	FeedbackStore
 	UserStore
+	ComputedMetricStore
 }
 
 // LLMStore handles storing and retrieving metadata about available LLMs that can be
@@ -202,4 +204,11 @@ type FeedbackStore interface {
 type UserStore interface {
 	CreateUser(context.Context, *models.User) error
 	RetrieveUser(context.Context, ulid.ULID) (*models.User, error)
+}
+
+// ComputedMetricStore is an interface for retrieving computed metric configurations
+// that are stored in the database rather than in memory.
+type ComputedMetricStore interface {
+	ListComputedMetrics(ctx context.Context, page *models.ULIDCursor) (*models.MetricPage, error)
+	RetrieveComputedMetric(context.Context, enum.MetricType) (*models.Metric, error)
 }
