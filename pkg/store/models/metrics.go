@@ -75,6 +75,15 @@ func (m *Metric) Scan(scanner Scanner) error {
 	)
 }
 
+func (m *Metric) ScanComputed(scanner Scanner) error {
+	return scanner.Scan(
+		&m.Name,
+		&m.Description,
+		&m.Type,
+		&m.Widget,
+	)
+}
+
 func (m *Metric) Params() []any {
 	return []any{
 		m.ID,
