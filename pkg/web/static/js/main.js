@@ -29,10 +29,10 @@ document.body.addEventListener('htmx:responseError', (e) => {
       try {
         const error = JSON.parse(e.detail.xhr.responseText);
 
-        // Locate the target element for the error, which should have a data-error
-        // attribute within the HTMX target.
+        // For validation errors, check if there is an HTMX target element to dispatch
+        // the error to, which should have a data-error attribute
         const target = e.detail.target.querySelector('[data-error]');
-        if (target) {
+        if (target && e.detail.xhr.status === 400) {
           if (error?.error_detail) {
             target.innerHTML = error.error_detail[0].error;
             return;
