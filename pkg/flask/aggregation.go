@@ -28,12 +28,12 @@ var _ radish.Task = (*AggregateGenerationsTask)(nil)
 // Execute the aggregate generations task.
 func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 	t.Log().Debug().Msg("aggregating generations for run")
-	if t.tx, err = t.flask.store.Begin(true); err != nil {
+	if t.tx, err = t.flask.store.Begin(ctx, nil); err != nil {
 		return err
 	}
 	defer t.tx.Rollback()
 
-	if t.run, err = t.tx.GetRun(ctx, t.RunID); err != nil {
+	if t.run, err = t.tx.RetrieveRun(t.RunID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			// Run must have been deleted so do not retry this task anymore.
 			return nil
@@ -50,31 +50,51 @@ func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 	t.run.TotalCost = 0.0
 	t.run.EnergyCost = 0.0
 	t.run.InferenceLatency = 0
-	t.run.TotalGenerations = 0
-	t.run.FailedGenerations = 0
-	t.run.CanceledGenerations = 0
+	t.run.Completed = 0
+	t.run.Failed = 0
+	t.run.Canceled = 0
 
 	// Fetch all generations for the run and aggregate their statistics
-	for _, generationID := range t.run.GenerationIDs {
+	// TODO: handle pagination if there are many generations
+	var tasks []*models.RunTask
+	if tasks, err = t.tx.ListRunTasks(t.run.ID); err != nil {
+		t.Log().Error().Err(err).Msg("could not list run tasks for run")
+		return ErrRetryCheckAggregateGenerations
+	}
+
+	for _, task := range tasks {
+		switch task.Status {
+		case enum.TaskStatusCompleted:
+			t.run.Completed++
+		case enum.TaskStatusFailed:
+			t.run.Failed++
+		case enum.TaskStatusCanceled:
+			t.run.Canceled++
+		}
+
+		if !task.GenerationID.Valid {
+			if task.Status == enum.TaskStatusCompleted {
+				// There should have been a generation created for this task
+				t.Log().Error().
+					Str("run_id", task.RunID.String()).
+					Str("test_case_id", task.TestCaseID.String()).
+					Msg("run task marked completed but no generation found")
+			}
+
+			// No generation was created for this task yet, so continue
+			continue
+		}
+
 		var generation *models.Generation
-		if generation, err = t.tx.GetGeneration(ctx, generationID); err != nil {
+		if generation, err = t.tx.RetrieveGeneration(task.GenerationID.ULID); err != nil {
 			if errors.Is(err, errors.ErrNotFound) {
 				// Generation must have been deleted so skip it
-				t.Log().Warn().Str("generation_id", generationID.String()).Msg("generation not found, skipping")
+				t.Log().Warn().Str("generation_id", task.GenerationID.ULID.String()).Msg("generation not found, skipping")
 				continue
 			}
 
-			t.Log().Error().Err(err).Str("generation_id", generationID.String()).Msg("could not retrieve generation from the database")
+			t.Log().Error().Err(err).Str("generation_id", task.GenerationID.ULID.String()).Msg("could not retrieve generation from the database")
 			return ErrRetryCheckAggregateGenerations
-		}
-
-		t.run.TotalGenerations++
-
-		switch generation.Status {
-		case enum.TaskStatusFailed:
-			t.run.FailedGenerations++
-		case enum.TaskStatusCancelled:
-			t.run.CanceledGenerations++
 		}
 
 		t.run.InputTokens += generation.InputTokens
@@ -84,7 +104,7 @@ func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 		t.run.InferenceLatency += generation.Latency
 	}
 
-	if err = t.tx.UpdateRun(ctx, t.run); err != nil {
+	if err = t.tx.UpdateRun(t.run); err != nil {
 		t.Log().Error().Err(err).Msg("could not update run with aggregated generation statistics")
 		return ErrRetryCheckAggregateGenerations
 	}

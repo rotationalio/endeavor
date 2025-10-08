@@ -1,82 +1,147 @@
 package models
 
 import (
+	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/slug"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/slugify"
 )
 
 // A Task is a granular unit of work that can be performed by an LLM. These directly
 // correspond to the well-known AI tasks such as summarization, translation, etc.
 type Task struct {
 	BaseModel
-	AgentID        ulid.ULID     `json:"agent_id"`       // The ID of the agent this task belongs to
-	Name           string        `json:"name"`           // Name of the task
-	Slug           string        `json:"slug"`           // Slug for reference in URLs
-	Description    string        `json:"description"`    // Brief description of the task
-	InputType      enum.MimeType `json:"input_type"`     // The type of input expected for the task (e.g. text/plain)
-	OutputType     enum.MimeType `json:"output_type"`    // The type of output expected from the task (e.g. text/plain)
-	ExperimentIDs  []ulid.ULID   `json:"experiment_ids"` // List of experiment IDs associated with this task
-	MetricIDs      []ulid.ULID   `json:"metric_ids"`     // List of metric IDs associated with this task
-	TestCaseIDs    []ulid.ULID   `json:"test_case_ids"`  // List of test case IDs associated with this task
-	experiments    []*Experiment
-	metrics        []*Metric
-	testCases      []*TestCase
-	numExperiments int // Number of experiments associated with this task
+	AgentID        ulid.ULID     // The ID of the agent this task belongs to
+	Name           string        // Name of the task
+	Slug           string        // Slug for reference in URLs
+	Description    string        // Brief description of the task
+	InputType      enum.MimeType // The type of input expected for the task (e.g. text/plain)
+	OutputType     enum.MimeType // The type of output expected from the task (e.g. text/plain)
+	numExperiments sql.NullInt64 // Number of experiments associated with this task
+	numTestCases   sql.NullInt64 // Number of test cases associated with this task
+	numMetrics     sql.NullInt64 // Number of metrics associated with this task
+	metrics        []*Metric     // Metrics associated with this task
+	testcases      []*TestCase   // Test cases associated with this task
 }
 
-// Create a readable slug that includes some randomness from the ID to reduce the
-// probability of collisions.
-func (t *Task) MakeSlug() {
-	t.Slug = slug.Make(t.Name + "-" + t.ID.String()[22:26])
+type TaskPage struct {
+	Page
+	Tasks []*Task
 }
 
-func (t *Task) SetExperiments(exps []*Experiment) {
-	t.experiments = exps
-	t.numExperiments = len(exps)
-}
+var _ Model = (*Task)(nil)
 
-func (t *Task) Experiments() ([]*Experiment, error) {
-	if t.experiments == nil {
-		return nil, errors.ErrMissingAssociation
+//===========================================================================
+// Database Methods
+//===========================================================================
+
+// Prepare updates the ID and timestamps of the base model and also updates the slug.
+func (e *Task) Prepare() (created bool, err error) {
+	if e.Slug == "" && e.Name != "" {
+		e.Slug = slugify.Slugify(e.Name)
 	}
-	return t.experiments, nil
+
+	if created, err = e.BaseModel.Prepare(); err != nil {
+		return created, err
+	}
+
+	if !created && (len(e.metrics) > 0 || len(e.testcases) > 0) {
+		return created, errors.ErrUpdateAssociations
+	}
+	return created, nil
 }
 
-func (t *Task) SetMetrics(metrics []*Metric) {
-	t.metrics = metrics
-	t.MetricIDs = make([]ulid.ULID, len(metrics))
-	for i, metric := range metrics {
-		t.MetricIDs[i] = metric.ID
+func (e *Task) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&e.ID,
+		&e.AgentID,
+		&e.Name,
+		&e.Slug,
+		&e.Description,
+		&e.InputType,
+		&e.OutputType,
+		&e.Created,
+		&e.Modified,
+		&e.numExperiments,
+		&e.numTestCases,
+		&e.numMetrics,
+	)
+}
+
+func (e *Task) ScanSummary(scanner Scanner) error {
+	return scanner.Scan(
+		&e.ID,
+		&e.AgentID,
+		&e.Name,
+		&e.Slug,
+		&e.Description,
+		&e.InputType,
+		&e.OutputType,
+		&e.Created,
+		&e.Modified,
+	)
+}
+
+func (e *Task) Params() []any {
+	return []any{
+		e.ID,
+		e.AgentID,
+		e.Name,
+		e.Slug,
+		e.Description,
+		e.InputType,
+		e.OutputType,
+		e.Created,
+		e.Modified,
 	}
 }
 
-func (t *Task) Metrics() ([]*Metric, error) {
-	if t.metrics == nil {
-		return nil, errors.ErrMissingAssociation
-	}
-	return t.metrics, nil
-}
-
-func (t *Task) SetTestCases(testCases []*TestCase) {
-	t.testCases = testCases
-	t.TestCaseIDs = make([]ulid.ULID, len(testCases))
-	for i, tc := range testCases {
-		t.TestCaseIDs[i] = tc.ID
+func (e *Task) UpdateParams() []any {
+	return []any{
+		e.Name,
+		e.Slug,
+		e.Description,
+		e.InputType,
+		e.OutputType,
+		e.Modified,
+		e.ID,
 	}
 }
 
-func (t *Task) TestCases() ([]*TestCase, error) {
-	if t.testCases == nil {
-		return nil, errors.ErrMissingAssociation
-	}
-	return t.testCases, nil
+//===========================================================================
+// Helper Methods
+//===========================================================================
+
+func (e *Task) CountExperiments() int64 {
+	return e.numExperiments.Int64
 }
 
-func (e *Task) NumExperiments() int {
-	if len(e.experiments) > 0 {
-		return len(e.experiments)
-	}
-	return e.numExperiments
+func (e *Task) CountTestCases() int64 {
+	return e.numTestCases.Int64
+}
+
+func (e *Task) CountMetrics() int64 {
+	return e.numMetrics.Int64
+}
+
+//===========================================================================
+// Associations
+//===========================================================================
+
+func (e *Task) SetMetrics(metrics []*Metric) {
+	e.metrics = metrics
+}
+
+func (e *Task) Metrics() []*Metric {
+	return e.metrics
+}
+
+func (e *Task) SetTestCases(testcases []*TestCase) {
+	e.testcases = testcases
+}
+
+func (e *Task) TestCases() []*TestCase {
+	return e.testcases
 }

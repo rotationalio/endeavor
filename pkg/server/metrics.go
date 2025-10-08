@@ -1,13 +1,12 @@
 package server
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	dberr "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/ulid"
@@ -80,7 +79,11 @@ func (s *Server) GetMetric(c *gin.Context) {
 	}
 
 	// Fetch the metric from the store
-	if out, err = s.store.GetMetric(c.Request.Context(), id); err != nil {
+	if out, err = s.store.RetrieveMetric(c.Request.Context(), id); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("metric not found"))
+			return
+		}
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve metric"))
 		return
@@ -124,11 +127,7 @@ func (s *Server) CreateMetric(c *gin.Context) {
 	}
 
 	// Create the metric in the store
-	if metric, err = in.Model(); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not convert metric data"))
-		return
-	}
+	metric = in.Model()
 	metric.TaskID = taskID
 
 	if err = s.store.CreateMetric(c.Request.Context(), metric); err != nil {
@@ -175,14 +174,13 @@ func (s *Server) UpdateMetric(c *gin.Context) {
 		return
 	}
 
-	// Fetch the existing metric from the store
-	if metric, err = s.store.GetMetric(c.Request.Context(), id); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve metric"))
-		return
-	}
-
-	if err = s.store.UpdateMetric(c.Request.Context(), metric); err != nil {
+	// Set the ID from the URL parameter
+	in.ID = id
+	if err = s.store.UpdateMetric(c.Request.Context(), in.Model()); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("metric not found"))
+			return
+		}
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update metric"))
 		return
@@ -211,7 +209,7 @@ func (s *Server) DeleteMetric(c *gin.Context) {
 
 	// Delete the metric from the store
 	if err = s.store.DeleteMetric(c.Request.Context(), id); err != nil {
-		if errors.Is(err, dberr.ErrNotFound) {
+		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("metric not found"))
 			return
 		}

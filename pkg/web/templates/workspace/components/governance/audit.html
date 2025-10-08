@@ -1,0 +1,94 @@
+{{ define "audit" }}
+<div class="tab-pane" id="audit" role="tabpanel">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Action</th>
+        <th>Policy/Item</th>
+        <th>User</th>
+        <th class="w-25">Details</th>
+        <th>Impact</th>
+        <th>Timestamp</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="fw-semibold">Policy Updated</td>
+        <td>PII Data Protection</td>
+        <td>Sarah Chen</td>
+        <td>Updated data retention period from 30 to 90 days</td>
+        <td>
+          <span class="badge badge-subtle-danger">High</span>
+        </td>
+        <td>2 hours ago</td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="fw-semibold">Policy Created</td>
+        <td>Content Moderation</td>
+        <td>Mike Wilson</td>
+        <td>Created new content filtering rules for sensitive topics</td>
+        <td>
+          <span class="badge badge-subtle-warning">Medium</span>
+        </td>
+        <td>1 day ago</td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="fw-semibold">Compliance Review</td>
+        <td>GDPR Compliance</td>
+        <td>Legal Team</td>
+        <td>Quarterly compliance review completed</td>
+        <td>
+          <span class="badge badge-subtle-secondary">Low</span>
+        </td>
+        <td>3 days ago</td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="fw-semibold">Policy Disabled</td>
+        <td>Legal Security Policy</td>
+        <td>Security Team</td>
+        <td>Deprecated outdated security requirements</td>
+        <td>
+          <span class="badge badge-subtle-warning">Medium</span>
+        </td>
+        <td>1 week ago</td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+            </div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+{{ end }}

@@ -1,14 +1,176 @@
 {{ template "workspace.html" . }}
 {{ define "content" }}
-<h1 class="h3 mb-3">Team &amp; Access</h1>
-<div class="row my-3">
+<div class="row mb-3">
+  <div class="col-12 col-xl-auto order-1 order-xl-1">
+    <h1>Team &amp; Access Management</h1>
+    <p class="fs-4 text-muted">Manage team members and their access permissions</p>
+  </div>
+  <div class="col-12 col-xl-auto order-2 order-xl-2 ms-xl-auto text-xl-end mb-3 mb-xl-0">
+    <button class="btn btn-primary">
+      <i class="fas fa-plus"></i>
+      Add User
+    </button>
+  </div>
+</div>
+<div class="row mb-3">
   <div class="col-12">
-    <div class="alert alert-warning alert-outline" role="alert">
-      <div class="alert-icon">
-        <i class="fas fa-fw fa-shipping-fast"></i>
-      </div>
-      <div class="alert-message">
-        <strong>Under Construction!</strong> This page has not been implemented quite yet.
+    <div class="tab">
+      <ul class="nav nav-pills nav-fill mb-3 border rounded" role="tablist">
+        <li class="nav-item">
+          <a class="nav-link active" href="#all" data-bs-toggle="tab" role="tab">All Users</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#" data-bs-toggle="tab" role="tab">Admins</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#" data-bs-toggle="tab" role="tab">Principal Investigators</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#" data-bs-toggle="tab" role="tab">Domain Experts</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#" data-bs-toggle="tab" role="tab">Compliance Users</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#" data-bs-toggle="tab" role="tab">Observers</a>
+        </li>
+      </ul>
+      <div class="tab-content">
+        <div class="tab-pane active" id="all" role="tabpanel">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Date Joined</th>
+                <th>Last Login</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #84aef2; color: #19335e;">SC</div>
+                    Sarah Chen
+                  </div>
+                </td>
+                <td>schen@acme.com</td>
+                <td>Platform Administrator</td>
+                <td>January 15, 2024</td>
+                <td>2 hours ago</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #90d8a7; color: #2d5f2a;">MW</div>
+                    Mike Wilson
+                  </div>
+                </td>
+                <td>wilsonm@acme.com</td>
+                <td>AI Operations Manager</td>
+                <td>January 21, 2024</td>
+                <td>1 day ago</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #f5b3b3; color: #8b2635;">EZ</div>
+                    Emily Zhang
+                  </div>
+                </td>
+                <td>ezhang@acme.com</td>
+                <td>Compliance Officer</td>
+                <td>March 4, 2024</td>
+                <td>3 days ago</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #f5c078; color: #d35400;">DP</div>
+                    David Patel
+                  </div>
+                </td>
+                <td>dpatel@acme.com</td>
+                <td>Security Analyst</td>
+                <td>February 14, 2024</td>
+                <td>5 days ago</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                   <div class="avatar me-2" style="background-color: #c7a3d7; color: #7d3a96;">MG</div>
+                    Maria Gonzalez
+                  </div>
+                </td>
+                <td>mgonzalez@acme.com</td>
+                <td>Data Scientist</td>
+                <td>April 23, 2024</td>
+                <td>1 week ago</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #7fd6a8; color: #2d5f2a;">JT</div>
+                    James Thompson
+                  </div>
+                </td>
+                <td>jthompson@acme.com</td>
+                <td>DevOps Engineer</td>
+                <td>May 16, 2024</td>
+                <td>2 days ago</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #f5a3c4; color: #c2185b;">LK</div>
+                    Lisa Kim
+                  </div>
+                </td>
+                <td>lkim@acme.com</td>
+                <td>Compliance Specialist</td>
+                <td>June 3, 2024</td>
+                <td>4 hours ago</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #c0c8cb; color: #5d6e7a;">RJ</div>
+                    Robert Johnson
+                  </div>
+                </td>
+                <td>rjohnson@acme.com</td>
+                <td>Security Observer</td>
+                <td>October 1, 2025</td>
+                <td>Never logged in</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #7bb7df; color: #2c5282;">TL</div>
+                    Teresa Lee
+                  </div>
+                </td>
+                <td>tlee@acme.com</td>
+                <td>Principal AI Researcher</td>
+                <td>August 9, 2024</td>
+                <td>3 days ago</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                   <div class="avatar me-2" style="background-color: #f5d96e; color: #8b6914;">MB</div>
+                    Mark Brown
+                  </div>
+                </td>
+                <td>mbrown@acme.com</td>
+                <td>Domain Expert - Finance</td>
+                <td>September 23, 2024</td>
+                <td>1 day ago</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>

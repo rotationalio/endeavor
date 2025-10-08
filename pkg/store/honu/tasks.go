@@ -4,49 +4,62 @@ import (
 	"context"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/honu/pkg/errors"
 	"go.rtnl.ai/ulid"
 )
 
-func (t *Transaction) CreateTask(ctx context.Context, in *models.Task) (err error) {
-	return nil
-}
+//===========================================================================
+// Task Transaction Methods
+//===========================================================================
 
-func (s *Store) CreateTask(ctx context.Context, in *models.Task) (err error) {
-	return nil
-}
-
-func (t *Transaction) GetTask(ctx context.Context, id ulid.ULID) (out *models.Task, err error) {
+func (t *Tx) ListTasks(agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error) {
 	return nil, nil
 }
 
-func (s *Store) GetTask(ctx context.Context, id ulid.ULID) (out *models.Task, err error) {
-	return nil, nil
+func (t *Tx) CreateTask(*models.Task) error {
+	return nil
 }
 
-func (s *Store) GetTaskID(ctx context.Context, slug string) (id ulid.ULID, err error) {
+func (t *Tx) TaskExists(any) (ulid.ULID, error) {
 	return ulid.ULID{}, nil
 }
 
-func (t *Transaction) ListTasks(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (out *models.TaskPage, err error) {
+func (t *Tx) RetrieveTask(any) (*models.Task, error) {
 	return nil, nil
 }
 
-func (s *Store) ListTasks(ctx context.Context, id ulid.ULID, page *models.ULIDCursor) (out *models.TaskPage, err error) {
-	return nil, nil
-}
-
-func (t *Transaction) UpdateTask(ctx context.Context, in *models.Task) (err error) {
+func (t *Tx) UpdateTask(*models.Task) error {
 	return nil
 }
 
-func (s *Store) UpdateTask(ctx context.Context, in *models.Task) (err error) {
+func (t *Tx) DeleteTask(ulid.ULID) error {
 	return nil
 }
 
-func (t *Transaction) DeleteTask(ctx context.Context, id ulid.ULID) (err error) {
-	return nil
+//===========================================================================
+// Task Store Methods
+//===========================================================================
+
+func (s *Store) ListTasks(ctx context.Context, agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error) {
+	return nil, errors.ErrNotImplemented
 }
 
-func (s *Store) DeleteTask(ctx context.Context, id ulid.ULID) (err error) {
-	return nil
+func (s *Store) CreateTask(context.Context, *models.Task) error {
+	return errors.ErrNotImplemented
+}
+
+func (s *Store) TaskExists(context.Context, any) (ulid.ULID, error) {
+	return ulid.ULID{}, errors.ErrNotImplemented
+}
+
+func (s *Store) RetrieveTask(context.Context, any) (*models.Task, error) {
+	return nil, errors.ErrNotImplemented
+}
+
+func (s *Store) UpdateTask(context.Context, *models.Task) error {
+	return errors.ErrNotImplemented
+}
+
+func (s *Store) DeleteTask(context.Context, ulid.ULID) error {
+	return errors.ErrNotImplemented
 }

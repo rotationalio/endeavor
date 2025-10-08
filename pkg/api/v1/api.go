@@ -15,10 +15,6 @@ type Client interface {
 	// Providers
 	GetProviderLLM(context.Context, *LLMSearchQuery) (*LLM, error)
 
-	// Documents
-	ListDocuments(context.Context, *DocumentListQuery) (*DocumentList, error)
-	GetDocument(context.Context, string) (*Document, error)
-
 	// LLMs
 	ListLLMs(context.Context, *LLMListQuery) (*LLMList, error)
 	GetLLM(context.Context, ulid.ULID) (*LLM, error)
@@ -32,13 +28,6 @@ type Client interface {
 	CreateAgent(context.Context, *Agent) (*Agent, error)
 	UpdateAgent(context.Context, *Agent) (*Agent, error)
 	DeleteAgent(context.Context, ulid.ULID) error
-
-	// Workflows
-	ListWorkflows(context.Context, ulid.ULID, *WorkflowListQuery) (*WorkflowList, error)
-	GetWorkflow(context.Context, ulid.ULID) (*Workflow, error)
-	CreateWorkflow(context.Context, *Workflow) (*Workflow, error)
-	UpdateWorkflow(context.Context, *Workflow) (*Workflow, error)
-	DeleteWorkflow(context.Context, ulid.ULID) error
 
 	// Experiments
 	ListExperiments(context.Context) (*ExperimentList, error)

@@ -12,7 +12,7 @@
             {{ if eq .OutputType "text/markdown" }}
             <div id="outputRich">{{ richtext .Output }}</div>
             {{ else }}
-            <pre id="outputRich" class="llm-io">{{ astype .Output .OutputType }}</pre>
+            <pre id="outputRich" class="llm-io">{{ autoformat .Output }}</pre>
             {{ end }}
             <pre id="outputRaw" class="llm-io d-none">{{ .Output }}</pre>
           </div>

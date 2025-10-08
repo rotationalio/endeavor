@@ -12,7 +12,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
-	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/ulid"
 )
 
@@ -47,6 +46,7 @@ func (s *Server) ListGenerations(c *gin.Context) {
 	}
 
 	// Fetch the list of model results from the store
+	// TODO: need to be able to filter generations by the experiment ID.
 	if page, err = s.store.ListGenerations(c.Request.Context(), experimentID, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list model results"))
@@ -83,7 +83,11 @@ func (s *Server) GetGeneration(c *gin.Context) {
 	}
 
 	// Fetch the generation from the store
-	if generation, err = s.store.GetGeneration(c.Request.Context(), id); err != nil {
+	if generation, err = s.store.RetrieveGeneration(c.Request.Context(), id); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("generation not found"))
+			return
+		}
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not get generation"))
 		return
@@ -149,6 +153,10 @@ func (s *Server) UpdateGeneration(c *gin.Context) {
 
 	// Update the generation in the store
 	if err = s.store.UpdateGeneration(c.Request.Context(), generation); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("generation not found"))
+			return
+		}
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update generation"))
 		return
@@ -177,8 +185,8 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 	var (
 		err          error
 		tx           txn.Txn
-		userID       ulid.ULID
 		generationID ulid.ULID
+		user         *models.User
 		generation   *models.Generation
 		experiment   *models.Experiment
 		metrics      *models.MetricPage
@@ -194,15 +202,15 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 
 	// Open a read-only transaction to perform database interactions
 	// TODO: we need foreign-key indexes in Honu to optimize this query
-	if tx, err = s.store.Begin(true); err != nil {
+	ctx := c.Request.Context()
+	if tx, err = s.store.Begin(ctx, nil); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not handle generation metrics request"))
 		return
 	}
 	defer tx.Rollback()
 
-	ctx := c.Request.Context()
-	if generation, err = tx.GetGeneration(ctx, generationID); err != nil {
+	if generation, err = tx.RetrieveGeneration(generationID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("generation not found"))
 			return
@@ -214,14 +222,14 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 
 	// Fetch the experiment to get the task ID ...
 	// TODO: we need to be able to join on these fields!
-	if experiment, err = tx.GetExperiment(ctx, generation.ExperimentID); err != nil {
+	if experiment, err = tx.RetrieveExperiment(generation.ExperimentID); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list metrics for generation"))
 		return
 	}
 
 	// Fetch the list of metrics for the specified task
-	if metrics, err = tx.ListMetrics(ctx, experiment.TaskID, nil); err != nil {
+	if metrics, err = tx.ListMetrics(experiment.TaskID, nil); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list metrics for generation"))
 		return
@@ -234,20 +242,21 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 		return
 	}
 
-	// If we have a userID then fetch their existing feedback for the metrics
-	if userID, err = s.subjectFor(c, auth.SubjectUser); err != nil {
+	// Create the cached user record if it does not exist
+	if user, err = s.getOrCreateUser(c, tx); err != nil {
 		c.Error(fmt.Errorf("could not identify user for generation metrics request: %w", err))
 		c.JSON(http.StatusInternalServerError, api.Error("could not process generation metrics request"))
 		return
 	}
 
 	// Fetch the feedback for this user and generation
-	if feedback, err = tx.GenerationFeedback(generationID, userID); err != nil {
+	if feedback, err = tx.GenerationFeedback(generationID, user.ID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			// Create a new feedback object if one does not exist
 			feedback = &models.Feedback{
 				GenerationID: generationID,
-				UserID:       userID,
+				UserID:       user.ID,
+				ExperimentID: ulid.NullULID{ULID: generation.ExperimentID, Valid: true},
 				Scores:       make(models.Scores),
 			}
 
@@ -277,7 +286,7 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 	data := scene.New(c).WithAPIData(out)
 	data["FeedbackID"] = feedback.ID
 	data["GenerationID"] = generation.ID
-	data["UserID"] = userID
+	data["UserID"] = user.ID
 
 	tx.Commit()
 	c.HTML(http.StatusOK, "partials/generations/metrics.html", data)
@@ -308,7 +317,8 @@ func (s *Server) ListGenerationComments(c *gin.Context) {
 	}
 
 	// Fetch the generation from the store
-	if generation, err = s.store.GetGeneration(c.Request.Context(), generationID); err != nil {
+	// TODO: this will not work as expected, we need to retrieve the generation comments.
+	if generation, err = s.store.RetrieveGeneration(c.Request.Context(), generationID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("generation not found"))
 			return

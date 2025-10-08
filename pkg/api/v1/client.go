@@ -120,27 +120,6 @@ func (s *APIv1) GetProviderLLM(ctx context.Context, in *LLMSearchQuery) (out *LL
 	return out, nil
 }
 
-//==========================================================================
-// Document Methods
-//==========================================================================
-
-const documentEP = "/v1/documents"
-
-func (s *APIv1) ListDocuments(ctx context.Context, in *DocumentListQuery) (out *DocumentList, err error) {
-	if err = s.List(ctx, documentEP, in, &out); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (s *APIv1) GetDocument(ctx context.Context, id string) (out *Document, err error) {
-	endpoint, _ := url.JoinPath(documentEP, id)
-	if err = s.Detail(ctx, endpoint, &out); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 //=========================================================================
 // Model Methods
 //=========================================================================
@@ -226,55 +205,6 @@ func (s *APIv1) DeleteAgent(ctx context.Context, id ulid.ULID) (err error) {
 	if err = s.Delete(ctx, endpoint); err != nil {
 		return err
 	}
-	return nil
-}
-
-//===========================================================================
-// Workflow Methods
-//===========================================================================
-
-const workflowEP = "/v1/workflows"
-
-func (s *APIv1) ListWorkflows(ctx context.Context, id ulid.ULID, in *WorkflowListQuery) (out *WorkflowList, err error) {
-	if err = s.List(ctx, workflowEP, in, &out); err != nil {
-		return nil, err
-	}
-
-	return out, nil
-}
-
-func (s *APIv1) CreateWorkflow(ctx context.Context, in *Workflow) (out *Workflow, err error) {
-	if err = s.Create(ctx, workflowEP, in, &out); err != nil {
-		return nil, err
-	}
-
-	return out, nil
-}
-
-func (s *APIv1) GetWorkflow(ctx context.Context, id ulid.ULID) (out *Workflow, err error) {
-	endpoint, _ := url.JoinPath(workflowEP, id.String())
-	if err = s.Detail(ctx, endpoint, &out); err != nil {
-		return nil, err
-	}
-
-	return out, nil
-}
-
-func (s *APIv1) UpdateWorkflow(ctx context.Context, in *Workflow) (out *Workflow, err error) {
-	endpoint, _ := url.JoinPath(workflowEP, in.ID.String())
-	if err = s.Update(ctx, endpoint, in, &out); err != nil {
-		return nil, err
-	}
-
-	return out, nil
-}
-
-func (s *APIv1) DeleteWorkflow(ctx context.Context, id ulid.ULID) (err error) {
-	endpoint, _ := url.JoinPath(workflowEP, id.String())
-	if err = s.Delete(ctx, endpoint); err != nil {
-		return err
-	}
-
 	return nil
 }
 

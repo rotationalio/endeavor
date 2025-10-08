@@ -87,7 +87,7 @@ func NewMetricList(page *models.MetricPage) (out *MetricList, err error) {
 	return out, nil
 }
 
-func (m *Metric) Model() (out *models.Metric, err error) {
+func (m *Metric) Model() (out *models.Metric) {
 	out = &models.Metric{
 		BaseModel: models.BaseModel{ID: m.ID},
 		Criterion: models.Criterion{
@@ -112,7 +112,7 @@ func (m *Metric) Model() (out *models.Metric, err error) {
 		}
 	}
 
-	return out, nil
+	return out
 }
 
 func (m *Metric) Validate(create bool) (err error) {

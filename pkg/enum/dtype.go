@@ -1,6 +1,7 @@
 package enum
 
 import (
+	"database/sql/driver"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -66,7 +67,7 @@ func (d DataType) String() string {
 	return dataTypeNames[d]
 }
 
-func (d DataType) Value() uint8 {
+func (d DataType) Uint8() uint8 {
 	return uint8(d)
 }
 
@@ -88,4 +89,27 @@ func (d *DataType) UnmarshalJSON(data []byte) (err error) {
 		return err
 	}
 	return nil
+}
+
+//===========================================================================
+// Database Interaction
+//===========================================================================
+
+func (s *DataType) Scan(src interface{}) (err error) {
+	switch x := src.(type) {
+	case nil:
+		return nil
+	case string:
+		*s, err = ParseDataType(x)
+		return err
+	case []byte:
+		*s, err = ParseDataType(string(x))
+		return err
+	}
+
+	return fmt.Errorf("cannot scan %T into a data type", src)
+}
+
+func (s DataType) Value() (driver.Value, error) {
+	return s.String(), nil
 }

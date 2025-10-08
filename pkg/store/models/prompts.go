@@ -1,6 +1,10 @@
 package models
 
 import (
+	"database/sql/driver"
+	"encoding/json"
+	"fmt"
+
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/prompts"
 )
@@ -30,4 +34,21 @@ func (p Prompts) Render(context map[string]any) (messages MessagePrompt, err err
 		messages = append(messages, rendered)
 	}
 	return messages, nil
+}
+
+func (p *Prompts) Scan(src interface{}) (err error) {
+	switch v := src.(type) {
+	case nil:
+		return nil
+	case string:
+		return json.Unmarshal([]byte(v), &p)
+	case []byte:
+		return json.Unmarshal(v, &p)
+	}
+
+	return fmt.Errorf("cannot scan %T into prompts", src)
+}
+
+func (p Prompts) Value() (driver.Value, error) {
+	return json.Marshal(p)
 }

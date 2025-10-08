@@ -89,6 +89,10 @@ func (s *Server) CreateAgent(c *gin.Context) {
 
 	// Create the agent in the store
 	if err = s.store.CreateAgent(c.Request.Context(), agent); err != nil {
+		if errors.Is(err, errors.ErrAlreadyExists) {
+			c.JSON(http.StatusConflict, api.Error("agent already exists"))
+			return
+		}
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create agent"))
 		return
@@ -127,7 +131,7 @@ func (s *Server) GetAgent(c *gin.Context) {
 	}
 
 	// Fetch the agent from the store
-	if agent, err = s.store.GetAgent(c.Request.Context(), id); err != nil {
+	if agent, err = s.store.RetrieveAgent(c.Request.Context(), id); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not get agent"))
 		return
@@ -150,11 +154,14 @@ func (s *Server) GetAgent(c *gin.Context) {
 		htmlName = "partials/agents/detail.html"
 	}
 
+	ctx := scene.New(c).WithAPIData(out)
+	ctx["CompassURL"] = s.conf.CompassURL
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: htmlName,
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: ctx,
 	})
 }
 
@@ -204,8 +211,15 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 
 	// Update the agent in the store
 	if err = s.store.UpdateAgent(c.Request.Context(), agent); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not update agent"))
+		switch {
+		case errors.Is(err, errors.ErrNotFound):
+			c.JSON(http.StatusNotFound, api.Error("agent not found"))
+		case errors.Is(err, errors.ErrAlreadyExists):
+			c.JSON(http.StatusConflict, api.Error("could not update agent, changes conflict with an existing agent"))
+		default:
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not update agent"))
+		}
 		return
 	}
 

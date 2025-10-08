@@ -1,6 +1,7 @@
 package enum
 
 import (
+	"database/sql/driver"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -83,7 +84,7 @@ func (s ExperimentStatus) Color() string {
 	return experimentStatusNames[s][1]
 }
 
-func (e ExperimentStatus) Value() uint8 {
+func (e ExperimentStatus) Uint8() uint8 {
 	return uint8(e)
 }
 
@@ -105,4 +106,27 @@ func (e *ExperimentStatus) UnmarshalJSON(data []byte) (err error) {
 		return err
 	}
 	return nil
+}
+
+//===========================================================================
+// Database Interaction
+//===========================================================================
+
+func (s *ExperimentStatus) Scan(src interface{}) (err error) {
+	switch x := src.(type) {
+	case nil:
+		return nil
+	case string:
+		*s, err = ParseExperimentStatus(x)
+		return err
+	case []byte:
+		*s, err = ParseExperimentStatus(string(x))
+		return err
+	}
+
+	return fmt.Errorf("cannot scan %T into an experiment status", src)
+}
+
+func (s ExperimentStatus) Value() (driver.Value, error) {
+	return s.String(), nil
 }

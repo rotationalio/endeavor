@@ -1,6 +1,7 @@
 package enum
 
 import (
+	"database/sql/driver"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -16,7 +17,7 @@ const (
 	TaskStatusRunning
 	TaskStatusCompleted
 	TaskStatusFailed
-	TaskStatusCancelled
+	TaskStatusCanceled
 
 	// The terminator is used to determine the last value of the enum. It should be
 	// the last value in the list and is automatically incremented when enums are
@@ -26,7 +27,14 @@ const (
 	taskStatusTerminator
 )
 
-var taskStatusNames = []string{"unknown", "created", "running", "completed", "failed", "cancelled"}
+var taskStatusNames = [6][2]string{
+	{"unknown", "muted"},
+	{"created", "info"},
+	{"running", "primary"},
+	{"completed", "success"},
+	{"failed", "danger"},
+	{"canceled", "secondary"},
+}
 
 // ParseTaskStatus parses the given value into a TaskStatus.
 func ParseTaskStatus(s any) (TaskStatus, error) {
@@ -38,7 +46,7 @@ func ParseTaskStatus(s any) (TaskStatus, error) {
 		}
 
 		for i, name := range taskStatusNames {
-			if name == s {
+			if name[0] == s {
 				return TaskStatus(i), nil
 			}
 		}
@@ -61,12 +69,19 @@ func ParseTaskStatus(s any) (TaskStatus, error) {
 // String returns the string representation of the TaskStatus.
 func (s TaskStatus) String() string {
 	if s >= taskStatusTerminator {
-		return taskStatusNames[0]
+		return taskStatusNames[0][0]
 	}
-	return taskStatusNames[s]
+	return taskStatusNames[s][0]
 }
 
-func (s TaskStatus) Value() uint8 {
+func (s TaskStatus) BadgeColor() string {
+	if s >= taskStatusTerminator {
+		return taskStatusNames[0][1]
+	}
+	return taskStatusNames[s][1]
+}
+
+func (s TaskStatus) Uint8() uint8 {
 	return uint8(s)
 }
 
@@ -90,40 +105,25 @@ func (m *TaskStatus) UnmarshalJSON(data []byte) (err error) {
 	return nil
 }
 
-//============================================================================
-// Template Utilities
-//============================================================================
+//===========================================================================
+// Database Interaction
+//===========================================================================
 
-type TaskStatusColor string
+func (s *TaskStatus) Scan(src interface{}) (err error) {
+	switch x := src.(type) {
+	case nil:
+		return nil
+	case string:
+		*s, err = ParseTaskStatus(x)
+		return err
+	case []byte:
+		*s, err = ParseTaskStatus(string(x))
+		return err
+	}
 
-const (
-	TaskStatusColorInfo      TaskStatusColor = "info"
-	TaskStatusColorPrimary   TaskStatusColor = "primary"
-	TaskStatusColorSuccess   TaskStatusColor = "success"
-	TaskStatusColorDanger    TaskStatusColor = "danger"
-	TaskStatusColorSecondary TaskStatusColor = "secondary"
-)
-
-var taskStatusColorStrings = map[TaskStatus]TaskStatusColor{
-	TaskStatusCreated:   TaskStatusColorInfo,
-	TaskStatusRunning:   TaskStatusColorPrimary,
-	TaskStatusCompleted: TaskStatusColorSuccess,
-	TaskStatusFailed:    TaskStatusColorDanger,
-	TaskStatusCancelled: TaskStatusColorSecondary,
+	return fmt.Errorf("cannot scan %T into a task status", src)
 }
 
-func BadgeColor(s string) (TaskStatusColor, error) {
-	if s == "" {
-		return TaskStatusColorSecondary, nil
-	}
-
-	t, err := ParseTaskStatus(s)
-	if err != nil {
-		return TaskStatusColorSecondary, err
-	}
-
-	if c, ok := taskStatusColorStrings[t]; ok {
-		return c, nil
-	}
-	return TaskStatusColorSecondary, fmt.Errorf("invalid task status: %q", s)
+func (s TaskStatus) Value() (driver.Value, error) {
+	return s.String(), nil
 }
