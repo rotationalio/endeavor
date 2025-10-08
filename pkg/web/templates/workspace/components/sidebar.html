@@ -27,6 +27,13 @@
         </a>
       </li>
 
+      <li class='sidebar-item{{ if eq .Page "tools"}} active{{ end }}'>
+        <a href="/tools" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-toolbox"></i>
+          <span class="align-middle">Tools</span>
+        </a>
+      </li>
+
       <li class="sidebar-header">Pinned Agents</li>
       {{ if and .Session.Pins .Session.Pins.Agents }}
         {{ range $i, $pin := .Session.Pins.Agents }}
