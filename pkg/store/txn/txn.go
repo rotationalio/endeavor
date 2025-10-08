@@ -140,6 +140,7 @@ type GenerationTxn interface {
 // specifically tied to the generation model.
 type GenerationCommentTxn interface {
 	ListGenerationComments(generationID ulid.ULID, page *models.ULIDCursor) (*models.CommentPage, error)
+	RetrieveGenerationComment(commentID ulid.ULID) (*models.Comment, error)
 	CreateGenerationComment(generationID ulid.ULID, comment *models.Comment) error
 	UpdateGenerationComment(generationID ulid.ULID, comment *models.Comment) error
 	DeleteGenerationComment(generationID, commentID ulid.ULID) error

@@ -156,6 +156,18 @@ func (t *Tx) ListGenerationComments(generationID ulid.ULID, page *models.ULIDCur
 }
 
 const (
+	retrieveGenerationCommentSQL = "SELECT id, user_id, content, created, modified FROM generation_comments WHERE id=$1"
+)
+
+func (t *Tx) RetrieveGenerationComment(commentID ulid.ULID) (out *models.Comment, err error) {
+	out = &models.Comment{}
+	if err = out.Scan(t.QueryRow(retrieveGenerationCommentSQL, commentID)); err != nil {
+		return nil, dbe(err)
+	}
+	return out, nil
+}
+
+const (
 	createGenerationCommentSQL = "INSERT INTO generation_comments (id, generation_id, user_id, content, created, modified) VALUES ($2, $1, $3, $4, $5, $6)"
 )
 
@@ -328,6 +340,23 @@ func (s *Store) ListGenerationComments(ctx context.Context, generationID ulid.UL
 	defer tx.Rollback()
 
 	if out, err = tx.ListGenerationComments(generationID, page); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *Store) RetrieveGenerationComment(ctx context.Context, commentID ulid.ULID) (out *models.Comment, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.RetrieveGenerationComment(commentID); err != nil {
 		return nil, err
 	}
 

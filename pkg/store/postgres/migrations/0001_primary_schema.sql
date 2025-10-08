@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
     id              BYTEA PRIMARY KEY,
     name            VARCHAR(255) NOT NULL,
     email           VARCHAR(255) UNIQUE NOT NULL,
+    avatar          VARCHAR(255) DEFAULT NULL,
     cached          TIMESTAMPTZ DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()

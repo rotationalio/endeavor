@@ -1,0 +1,35 @@
+{{ $userID := slice .User.Subject 1 }}
+{{ with .GenerationDetail }}
+{{ $genID := .ID }}
+{{ if .Comments }}
+<div class="card">
+    <div class="card-body">
+        <h4 class="mb-3">Review Notes</h4>
+        <div class="list-group">
+            {{ range .Comments }}
+            <div class="list-group-item">
+                <div class="d-flex w-100 justify-content-between">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        {{ if .User.Avatar }}
+                        <img src="{{ .User.Avatar }}" class="img-fluid rounded-circle" alt="{{ .User.DisplayName }}"
+                            width="32" height="32" />
+                        {{ end }}
+                        <h5 class="mb-1">{{ .User.DisplayName }}</h5>
+                        <small class="text-muted">{{ moment .Created }}</small>
+                    </div>
+                    {{ if eq .User.ID.String $userID }}
+                    <form hx-delete="/v1/generations/{{ $genID }}/comments/{{ .ID }}" hx-swap="none">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Comment">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </form>
+                    {{ end }}
+                </div>
+                <div class="mb-1">{{ .Content }}</div>
+            </div>
+            {{ end }}
+        </div>
+    </div>
+</div>
+{{ end }}
+{{ end }}
