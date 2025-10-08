@@ -44,6 +44,34 @@ func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (o
 }
 
 const (
+	listGenerationIDsSQL = "SELECT id FROM generations WHERE experiment_id=$1"
+)
+
+func (t *Tx) GenerationIDs(experimentID ulid.ULID) (out []ulid.ULID, err error) {
+	out = make([]ulid.ULID, 0)
+
+	var rows *sql.Rows
+	if rows, err = t.Query(listGenerationIDsSQL, experimentID); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var id ulid.ULID
+		if err = rows.Scan(&id); err != nil {
+			return nil, dbe(err)
+		}
+		out = append(out, id)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, dbe(err)
+	}
+
+	return out, nil
+}
+
+const (
 	createGenerationSQL = "INSERT INTO generations (id, task_id, experiment_id, name, llm_slug, model_params, rendered_prompt, output, output_type, error, input_tokens, output_tokens, total_tokens, inference_start, latency, api_cost, energy_cost, scores, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)"
 )
 
@@ -260,6 +288,23 @@ func (s *Store) ListGenerations(ctx context.Context, experimentID ulid.ULID, pag
 	defer tx.Rollback()
 
 	if out, err = tx.ListGenerations(experimentID, page); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *Store) GenerationIDs(ctx context.Context, experimentID ulid.ULID) (out []ulid.ULID, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.GenerationIDs(experimentID); err != nil {
 		return nil, err
 	}
 

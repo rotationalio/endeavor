@@ -1,6 +1,7 @@
 package server
 
 import (
+	"database/sql"
 	"fmt"
 	"net/http"
 
@@ -10,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/utils"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
@@ -75,7 +77,12 @@ func (s *Server) GetGeneration(c *gin.Context) {
 		id         ulid.ULID
 		generation *models.Generation
 		out        *api.Generation
+		tx         txn.Txn
+		prev       *ulid.ULID
+		next       *ulid.ULID
 	)
+
+	ctx := c.Request.Context()
 
 	// Parse the generation ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
@@ -83,12 +90,38 @@ func (s *Server) GetGeneration(c *gin.Context) {
 		return
 	}
 
+	// Create a read-only transaction
+	if tx, err = s.store.Begin(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not get generation"))
+		return
+	}
+	defer tx.Rollback()
+
 	// Fetch the generation from the store
-	if generation, err = s.store.RetrieveGeneration(c.Request.Context(), id); err != nil {
+	if generation, err = tx.RetrieveGeneration(id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("generation not found"))
 			return
 		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not get generation"))
+		return
+	}
+
+	// Fetch previous and next generation IDs for frontend navigation
+	if c.Query("view") == "nav" {
+		var ids []ulid.ULID
+		if ids, err = tx.GenerationIDs(generation.ExperimentID); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not get generation"))
+			return
+		}
+		prev = utils.PreviousID(ids, generation.ID)
+		next = utils.NextID(ids, generation.ID)
+	}
+
+	if err = tx.Commit(); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not get generation"))
 		return
@@ -99,6 +132,8 @@ func (s *Server) GetGeneration(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not process generation request"))
 		return
 	}
+	out.Previous = prev
+	out.Next = next
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},

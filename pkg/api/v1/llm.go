@@ -187,6 +187,8 @@ type Generation struct {
 	EnergyCost      float64        `json:"energy_cost"`
 	Comments        []Comment      `json:"comments"`
 	Created         time.Time      `json:"created"`
+	Previous        *ulid.ULID     `json:"previous,omitempty"`
+	Next            *ulid.ULID     `json:"next,omitempty"`
 	Modified        time.Time      `json:"modified"`
 }
 

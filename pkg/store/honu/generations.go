@@ -16,6 +16,10 @@ func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (*
 	return nil, errors.ErrNotImplemented
 }
 
+func (t *Tx) GenerationIDs(experimentID ulid.ULID) ([]ulid.ULID, error) {
+	return nil, errors.ErrNotImplemented
+}
+
 func (t *Tx) CreateGeneration(*models.Generation) error {
 	return errors.ErrNotImplemented
 }
@@ -61,6 +65,10 @@ func (t *Tx) DeleteGenerationComment(generationID, commentID ulid.ULID) error {
 //===========================================================================
 
 func (s *Store) ListGenerations(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error) {
+	return nil, errors.ErrNotImplemented
+}
+
+func (s *Store) GenerationIDs(ctx context.Context, experimentID ulid.ULID) ([]ulid.ULID, error) {
 	return nil, errors.ErrNotImplemented
 }
 
