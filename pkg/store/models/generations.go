@@ -2,7 +2,6 @@ package models
 
 import (
 	"database/sql"
-	"slices"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -42,26 +41,6 @@ type GenerationPage struct {
 }
 
 var _ Model = (*Generation)(nil)
-
-func (g *GenerationPage) Prev(id ulid.ULID) *ulid.ULID {
-	index := slices.IndexFunc(g.Generations, func(gen *Generation) bool {
-		return gen.ID.Compare(id) == 0
-	})
-	if index > 0 && index < len(g.Generations) {
-		return &g.Generations[index-1].ID
-	}
-	return nil
-}
-
-func (g *GenerationPage) Next(id ulid.ULID) *ulid.ULID {
-	index := slices.IndexFunc(g.Generations, func(gen *Generation) bool {
-		return gen.ID.Compare(id) == 0
-	})
-	if index >= 0 && index < len(g.Generations)-1 {
-		return &g.Generations[index+1].ID
-	}
-	return nil
-}
 
 //===========================================================================
 // Database Methods
