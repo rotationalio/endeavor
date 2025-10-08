@@ -119,7 +119,7 @@ CREATE TABLE IF NOT EXISTS testcases (
 CREATE TABLE IF NOT EXISTS experiments (
     id              BYTEA PRIMARY KEY,
     name            VARCHAR(255) NOT NULL,
-    slug            VARCHAR(255) NOT NULL,
+    slug            VARCHAR(255) UNIQUE NOT NULL,
     status          VARCHAR(16)  NOT NULL,
     task_id         BYTEA NOT NULL,
     llm_id          BYTEA NOT NULL,
