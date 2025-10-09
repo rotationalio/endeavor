@@ -53,7 +53,7 @@ var computedMetricNames = [4][2]string{
 	{"computed", "fas fa-fw fa-calculator"},
 	{"grade-level", "fas fa-fw fa-graduation-cap"},
 	{"reading-ease", "fas fa-fw fa-book-open"},
-	{"token-count", "fas fa-fw fa-plus"},
+	{"token-count", "fas fa-fw fa-hashtag"},
 }
 
 func ParseMetricType(s any) (MetricType, error) {
