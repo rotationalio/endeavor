@@ -8,7 +8,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -242,7 +241,7 @@ func (s *Server) GenerationFeedback(c *gin.Context) {
 	// Only return the "feedback" metrics
 	metrics.Metrics = slices.DeleteFunc(metrics.Metrics, func(metric *models.Metric) bool {
 		// Delete from slice if it is a "computed" metric
-		return metric.Type >= enum.MetricTypeComputed
+		return metric.Type.IsComputed()
 	})
 
 	// Convert the metric page to an API response
@@ -367,7 +366,7 @@ func (s *Server) GenerationTextStats(c *gin.Context) {
 	// Only return the "computed" metrics
 	metrics.Metrics = slices.DeleteFunc(metrics.Metrics, func(metric *models.Metric) bool {
 		// Delete from slice if it is a "feedback" metric
-		return metric.Type < enum.MetricTypeComputed
+		return !metric.Type.IsComputed()
 	})
 
 	// Convert the metric page to an API response

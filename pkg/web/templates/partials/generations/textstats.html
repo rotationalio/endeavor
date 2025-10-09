@@ -1,12 +1,16 @@
 <!-- Iterate over the metrics to display them -->
 {{ with .MetricList }}
 {{ range .Metrics }}
+{{ if .Type.IsComputed }}
 <div class="mb-3">
-  <strong>{{ .Name }}</strong>
+  <div>
+    <strong>{{ .Name }}</strong>
     {{ if .Description }}
     <i class="align-middle far fa-fw fa-circle-question" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ .Description }}"></i>
     {{ end }}
-    : {{ roundDecimals .Value 2 }}
+  </div>
+  <div>{{ roundDecimals .Value 2 }}</div>
 </div>
+{{ end }}
 {{ end }}
 {{ end }}

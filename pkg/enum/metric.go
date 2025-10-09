@@ -114,6 +114,10 @@ func (m MetricType) Uint8() uint8 {
 	return uint8(m)
 }
 
+func (m MetricType) IsComputed() bool {
+	return m >= MetricTypeComputed && m < metricTypeComputedTerminator
+}
+
 //============================================================================
 // JSON Serialization and Deserialization
 //============================================================================
