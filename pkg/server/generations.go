@@ -174,12 +174,12 @@ func (s *Server) UpdateGeneration(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
-// GenerationFeedback is a front-end only handler that serves the generation
-// 'feedback' view. It renders the metrics as HTML controls inside of a form,
+// GenerationMetrics is a front-end only handler that serves the generation
+// metrics views. It renders the 'feedback' as HTML controls inside of a form,
 // including setting the values of the feedback from the currently logged in
-// user. If the request is not an HTMX request then a Not Acceptable response
-// is returned.
-func (s *Server) GenerationFeedback(c *gin.Context) {
+// user. It renders computed metrics in a separate box. If the request is not
+// an HTMX request then a Not Acceptable response is returned.
+func (s *Server) GenerationMetrics(c *gin.Context) {
 	if !htmx.IsHTMXRequest(c) {
 		c.JSON(http.StatusNotAcceptable, api.Error("only HTMX requests are accepted"))
 		return
@@ -238,11 +238,22 @@ func (s *Server) GenerationFeedback(c *gin.Context) {
 		return
 	}
 
-	// Only return the "feedback" metrics
-	metrics.Metrics = slices.DeleteFunc(metrics.Metrics, func(metric *models.Metric) bool {
-		// Delete from slice if it is a "computed" metric
-		return metric.Type.IsComputed()
-	})
+	// Perform necessary filtering
+	filter := c.Query("filter")
+	switch filter {
+	case "feedback":
+		metrics.Metrics = slices.DeleteFunc(metrics.Metrics, func(metric *models.Metric) bool {
+			// Delete "computed" metrics
+			return metric.Type.IsComputed()
+		})
+	case "computed":
+		metrics.Metrics = slices.DeleteFunc(metrics.Metrics, func(metric *models.Metric) bool {
+			// Delete "feedback" metrics
+			return !metric.Type.IsComputed()
+		})
+	default:
+		// Don't filter
+	}
 
 	// Convert the metric page to an API response
 	if out, err = api.NewMetricList(metrics); err != nil {
@@ -282,10 +293,12 @@ func (s *Server) GenerationFeedback(c *gin.Context) {
 		}
 	}
 
-	// Associate the feedback scores with the metrics
+	// Associate the feedback and generation scores with the metrics
 	if len(feedback.Scores) > 0 {
 		for _, metric := range out.Metrics {
 			if score, ok := feedback.Scores[metric.ID]; ok {
+				metric.Value = &score
+			} else if score, ok := generation.Scores[metric.ID]; ok {
 				metric.Value = &score
 			}
 		}
@@ -296,100 +309,10 @@ func (s *Server) GenerationFeedback(c *gin.Context) {
 	data["FeedbackID"] = feedback.ID
 	data["GenerationID"] = generation.ID
 	data["UserID"] = user.ID
+	data["Filter"] = filter
 
 	tx.Commit()
-	c.HTML(http.StatusOK, "partials/generations/feedback.html", data)
-}
-
-// GenerationTextStats is a front-end only handler that serves the generation
-// 'text stats' view. It renders the metrics as HTML controls inside of a
-// form, including setting the values of the feedback from the currently logged
-// in user. If the request is not an HTMX request then a Not Acceptable response
-// is returned.
-func (s *Server) GenerationTextStats(c *gin.Context) {
-	if !htmx.IsHTMXRequest(c) {
-		c.JSON(http.StatusNotAcceptable, api.Error("only HTMX requests are accepted"))
-		return
-	}
-
-	var (
-		err          error
-		tx           txn.Txn
-		generationID ulid.ULID
-		generation   *models.Generation
-		experiment   *models.Experiment
-		metrics      *models.MetricPage
-		out          *api.MetricList
-	)
-
-	// Parse the generation ID from the URL parameters
-	if generationID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("generation not found"))
-		return
-	}
-
-	// Open a read-only transaction to perform database interactions
-	// TODO: we need foreign-key indexes in Honu to optimize this query
-	ctx := c.Request.Context()
-	if tx, err = s.store.Begin(ctx, nil); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not handle generation metrics request"))
-		return
-	}
-	defer tx.Rollback()
-
-	if generation, err = tx.RetrieveGeneration(generationID); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("generation not found"))
-			return
-		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not get generation"))
-		return
-	}
-
-	// Fetch the experiment to get the task ID ...
-	// TODO: we need to be able to join on these fields!
-	if experiment, err = tx.RetrieveExperiment(generation.ExperimentID); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not list metrics for generation"))
-		return
-	}
-
-	// Fetch the list of metrics for the specified task
-	if metrics, err = tx.ListMetrics(experiment.TaskID, nil); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not list metrics for generation"))
-		return
-	}
-
-	// Only return the "computed" metrics
-	metrics.Metrics = slices.DeleteFunc(metrics.Metrics, func(metric *models.Metric) bool {
-		// Delete from slice if it is a "feedback" metric
-		return !metric.Type.IsComputed()
-	})
-
-	// Convert the metric page to an API response
-	if out, err = api.NewMetricList(metrics); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process generation metrics request"))
-		return
-	}
-
-	// Associate the generation metric scores with the metrics
-	if len(generation.Scores) > 0 {
-		for _, metric := range out.Metrics {
-			if score, ok := generation.Scores[metric.ID]; ok {
-				metric.Value = &score
-			}
-		}
-	}
-
-	// Build context
-	data := scene.New(c).WithAPIData(out)
-
-	tx.Commit()
-	c.HTML(http.StatusOK, "partials/generations/textstats.html", data)
+	c.HTML(http.StatusOK, "partials/generations/metrics.html", data)
 }
 
 // ListGenerationComments lists all review notes/comments associated with a specific

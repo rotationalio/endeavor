@@ -1,0 +1,32 @@
+{{ if eq .Filter "feedback" }} <!--User Feedback Metrics-->
+<form method="POST" hx-put="/v1/feedback/{{ .FeedbackID }}" hx-ext="form-json">
+  <!-- Add the generation ID and the user ID as hidden fields -->
+  <input type="hidden" name="generation_id" value="{{ .GenerationID }}">
+  <input type="hidden" name="user_id" value="{{ .UserID }}">
+  <!-- Iterate over the metrics and create an input for each -->
+  {{ with .MetricList }}
+  {{ range .Metrics }}
+  <div class="mb-3">
+    <label for="metric-{{ .ID }}" class="form-label">{{ .Name }}</label>
+    {{ template "metric_input" . }}
+    {{ if .Description }}<div class="form-text text-muted">{{ .Description }}</div>{{ end }}
+  </div>
+  {{ end }} <!--end .Metrics-->
+  {{ end }} <!--end .MetricList-->
+  <button type="submit" class="btn btn-primary w-100">Submit</button>
+</form>
+{{ else if eq .Filter "computed" }} <!--Computed Metrics-->
+{{ with .MetricList }}
+{{ range .Metrics }}
+<div class="mb-3">
+  <div>
+    <strong>{{ .Name }}</strong>
+    {{ if .Description }}
+    <i class="align-middle far fa-fw fa-circle-question" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ .Description }}"></i>
+    {{ end }}
+  </div>
+  <div>{{ roundDecimals .Value 2 }}</div>
+</div>
+{{ end }} <!--end .Metrics-->
+{{ end }} <!--end .MetricList-->
+{{ end }} <!--ends if/else-->
