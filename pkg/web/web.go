@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"html/template"
 	"io/fs"
+	"math"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -152,21 +154,22 @@ func (r *Render) FuncMap() template.FuncMap {
 
 	if r.funcs == nil {
 		r.funcs = template.FuncMap{
-			"titlecase":  titlecase,
-			"lowercase":  lowercase,
-			"uppercase":  uppercase,
-			"initials":   getinitials,
-			"truncate":   truncate,
-			"moment":     humanize.Time,
-			"richtext":   markdown.RenderHTMLWithDefaults,
-			"indentjson": indentJSON,
-			"autoformat": autoFormat,
-			"datetime":   datetime,
-			"dict":       templateDict,
-			"agentcolor": agentColor,
-			"isNil":      isNil,
-			"scoreEq":    scoreEq,
-			"astype":     asType,
+			"agentcolor":    agentColor,
+			"astype":        asType,
+			"autoformat":    autoFormat,
+			"datetime":      datetime,
+			"dict":          templateDict,
+			"indentjson":    indentJSON,
+			"initials":      getinitials,
+			"isNil":         isNil,
+			"lowercase":     lowercase,
+			"moment":        humanize.Time,
+			"richtext":      markdown.RenderHTMLWithDefaults,
+			"roundDecimals": roundDecimals,
+			"scoreEq":       scoreEq,
+			"titlecase":     titlecase,
+			"truncate":      truncate,
+			"uppercase":     uppercase,
 		}
 	}
 	return r.funcs
@@ -273,6 +276,27 @@ func autoFormat(s string) any {
 	}
 
 	return s
+}
+
+// Rounds a floating point number (can be a string) to a specified number of
+// decimals.
+func roundDecimals(num any, decimals int) (float64, error) {
+	factor := math.Pow(10, float64(decimals))
+	switch t := num.(type) {
+	case float32:
+		return math.Round(float64(t)*factor) / factor, nil
+	case float64:
+		return math.Round(t*factor) / factor, nil
+	case *float32:
+		return math.Round(float64(*t)*factor) / factor, nil
+	case *float64:
+		return math.Round((*t)*factor) / factor, nil
+	case string:
+		f, err := strconv.ParseFloat(t, 64)
+		return math.Round(f*factor) / factor, err
+	default:
+		return 0.0, fmt.Errorf("number type '%T' not supported", num)
+	}
 }
 
 // ===========================================================================
