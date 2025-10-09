@@ -55,10 +55,10 @@ document.body.addEventListener("htmx:afterRequest", (e) => {
 
  // Get the modal that contains the form.
  const deleteModal = e.detail.target.id === 'deleteModalContent';
- const openModal = document.querySelector('.modal.show')
+ const openModal = document.querySelector('.modal.show');
 
  // Close the modal if the request is successful.
- if ((e.detail.requestConfig.verb === 'delete' || e.detail.requestConfig.verb === 'put' || e.detail.requestConfig.verb === 'post') && (deleteModal || openModal)) {
+ if ((e.detail.requestConfig.verb === 'delete' || e.detail.requestConfig.verb === 'put' || e.detail.requestConfig.verb === 'post') && e.detail.successful && (deleteModal || openModal)) {
    const closeModal = deleteModal ? document.getElementById('deleteModal') : openModal;
    if (closeModal) {
      const modalInstance = bootstrap.Modal.getInstance(closeModal);
