@@ -34,6 +34,7 @@ func (s *Server) getOrCreateUser(c *gin.Context, tx txn.Txn) (user *models.User,
 				},
 				Name:   claims.Name,
 				Email:  claims.Email,
+				Avatar: claims.Gravatar,
 				Cached: time.Now(),
 			}
 			if err = tx.CreateUser(user); err != nil {

@@ -8,6 +8,7 @@ type User struct {
 	BaseModel
 	Name   string    `json:"name"`   // The name of the user
 	Email  string    `json:"email"`  // The email of the user
+	Avatar string    `json:"avatar"` // Avatar hash (usually Gravatar) of the user
 	Cached time.Time `json:"cached"` // The time this user record was cached
 }
 
@@ -27,6 +28,7 @@ func (u *User) Scan(scanner Scanner) error {
 		&u.ID,
 		&u.Name,
 		&u.Email,
+		&u.Avatar,
 		&u.Cached,
 		&u.Created,
 		&u.Modified,
@@ -38,6 +40,7 @@ func (u *User) Params() []any {
 		u.ID,
 		u.Name,
 		u.Email,
+		u.Avatar,
 		u.Cached,
 		u.Created,
 		u.Modified,
@@ -48,6 +51,7 @@ func (u *User) UpdateParams() []any {
 	return []any{
 		u.Name,
 		u.Email,
+		u.Avatar,
 		u.Cached,
 		u.Modified,
 		u.ID,

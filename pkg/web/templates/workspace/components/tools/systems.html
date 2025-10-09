@@ -1,0 +1,111 @@
+{{ define "systems" }}
+<div class="tab-pane" id="systems" role="tabpanel">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Tool Name</th>
+        <th>Tool Type</th>
+        <th>Provider</th>
+        <th>Status</th>
+        <th># Agents Using</th>
+        <th>Integration Status</th>
+        <th>Last Updated</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Salesforce Connect</td>
+        <td>API/SDK</td>
+        <td>Salesforce</td>
+        <td>
+          <span class="badge badge-subtle-success">Active</span>
+        </td>
+        <td>2</td>
+        <td>
+          <i class="fas fa-fw fa-check-circle text-success"></i>
+          Healthy
+        </td>
+        <td>4 hours ago</td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td>Airflow</td>
+        <td>Workflow Orchestration</td>
+        <td>Airflow</td>
+        <td>
+          <span class="badge badge-subtle-danger">Inactive</span>
+        </td>
+        <td>0</td>
+        <td>
+          <i class="fas fa-fw fa-times-circle text-danger"></i>
+          Error
+        </td>
+        <td>2 days ago</td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td>EventHub</td>
+        <td>Event Trigger / Webhook</td>
+        <td>Endeavor</td>
+        <td>
+          <span class="badge badge-subtle-success">Active</span>
+        </td>
+        <td>8</td>
+        <td>
+          <i class="fas fa-fw fa-check-circle text-success"></i>
+          Healthy
+        </td>
+        <td>1 hour ago</td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td>DataDog</td>
+        <td>Audit & Logging</td>
+        <td>DataDog</td>
+        <td>
+          <span class="badge badge-subtle-success">Active</span>
+        </td>
+        <td>8</td>
+        <td>
+          <i class="fas fa-fw fa-check-circle text-success"></i>
+          Healthy
+        </td>
+        <td>5 hours ago</td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+            </div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+{{ end }}
