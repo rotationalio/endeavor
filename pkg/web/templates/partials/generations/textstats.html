@@ -2,8 +2,11 @@
 {{ with .MetricList }}
 {{ range .Metrics }}
 <div class="mb-3">
-  <p>TODO DISPLAY</p>
-  <!-- FIXME: display name and score (description as a mouseover?) -->
+  <strong>{{ .Name }}</strong>
+    {{ if .Description }}
+    <i class="align-middle far fa-fw fa-circle-question" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ .Description }}"></i>
+    {{ end }}
+    : {{ roundDecimals .Value 2 }}
 </div>
 {{ end }}
 {{ end }}
