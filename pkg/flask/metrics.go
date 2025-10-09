@@ -16,6 +16,10 @@ import (
 	"go.rtnl.ai/x/stats"
 )
 
+// ############################################################################
+// Automated Metrics Task
+// ############################################################################
+
 var ErrRetryAutomatedMetrics = errors.New("retry automated metrics task")
 
 // Computes the automated metrics for a [models.Generation].
@@ -97,10 +101,10 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 				t.Log().Warn().Str("metric_id", metric.ID.String()).Str("computation", metric.Type.String()).Msg("unhandled computation for automated metric")
 				continue
 			}
-		}
 
-		// Add the score to the generation
-		t.generation.Scores[metric.ID] = score
+			// Add the score to the generation
+			t.generation.Scores[metric.ID] = score
+		}
 	}
 
 	// Update the generation
@@ -117,6 +121,12 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 
 	t.Log().Debug().Str("task_id", t.TaskID.String()).Str("generation_id", t.GenerationID.String()).Msg("computed generation metrics")
 	return nil
+}
+
+// Logging helper
+func (t *AutomatedMetricsTask) Log() *zerolog.Logger {
+	logger := log.With().Str("generation_id", t.GenerationID.String()).Logger()
+	return &logger
 }
 
 // ############################################################################
@@ -153,11 +163,9 @@ func (t *AutomatedMetricsTask) readabilityFRE() (score float64, err error) {
 	return t.text.FleschKincaidReadingEase(), nil
 }
 
-// Logging helper
-func (t *AutomatedMetricsTask) Log() *zerolog.Logger {
-	logger := log.With().Str("generation_id", t.GenerationID.String()).Logger()
-	return &logger
-}
+// ############################################################################
+// Metrics Aggregation Task
+// ############################################################################
 
 var ErrRetryMetricsAggregation = errors.New("retry metrics aggregation task")
 
