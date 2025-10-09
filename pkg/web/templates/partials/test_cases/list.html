@@ -1,5 +1,5 @@
 {{ with .TestCaseList }}
-<section>
+<section hx-get="/v1/tasks/{{ .TaskID }}/testcases" hx-trigger="test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
   <div class="card">
     <div class="card-body">
       <div class="mb-3 d-flex align-items-center justify-content-between">

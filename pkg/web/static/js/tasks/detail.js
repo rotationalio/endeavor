@@ -53,9 +53,24 @@ document.body.addEventListener("htmx:afterRequest", (e) => {
     })
   }
 
-  // Reset forms after successful submission. Bootstrap doesn't reset forms by default,
-  // so it must be done manually since the page won't be refreshed after test cases are added.
-  if ((e.detail.target.id === metricForm || e.detail.target.id === testCaseForm) && e.detail.successful) {
-    e.detail.target.reset();
-  }
+ // Get the modal that contains the form.
+ const deleteModal = e.detail.target.id === 'deleteModalContent';
+ const openModal = document.querySelector('.modal.show')
+
+ // Close the modal if the request is successful.
+ if ((e.detail.requestConfig.verb === 'delete' || e.detail.requestConfig.verb === 'put' || e.detail.requestConfig.verb === 'post') && (deleteModal || openModal)) {
+   const closeModal = deleteModal ? document.getElementById('deleteModal') : openModal;
+   if (closeModal) {
+     const modalInstance = bootstrap.Modal.getInstance(closeModal);
+     if (modalInstance) {
+       modalInstance.hide();
+
+       // Reset the form.
+       const form = e.detail.target.closest('form');
+       if (form) {
+         form.reset();
+       }
+     }
+   }
+ }
 });
