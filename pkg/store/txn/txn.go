@@ -129,7 +129,6 @@ type RunTaskTxn interface {
 type GenerationTxn interface {
 	GenerationCommentTxn
 	ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error)
-	GenerationIDs(experimentID ulid.ULID) ([]ulid.ULID, error)
 	CreateGeneration(*models.Generation) error
 	RetrieveGeneration(ulid.ULID) (*models.Generation, error)
 	UpdateGeneration(*models.Generation) error

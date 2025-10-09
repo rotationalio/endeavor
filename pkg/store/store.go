@@ -158,7 +158,6 @@ type RunTaskStore interface {
 type GenerationStore interface {
 	GenerationCommentStore
 	ListGenerations(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error)
-	GenerationIDs(ctx context.Context, experimentID ulid.ULID) ([]ulid.ULID, error)
 	CreateGeneration(context.Context, *models.Generation) error
 	RetrieveGeneration(context.Context, ulid.ULID) (*models.Generation, error)
 	UpdateGeneration(context.Context, *models.Generation) error
