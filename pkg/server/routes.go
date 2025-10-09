@@ -237,7 +237,8 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			generations.GET("/:id", s.GetGeneration)
 			generations.PUT("/:id", s.UpdateGeneration)
-			generations.GET("/:id/metrics", s.GenerationMetrics)
+			generations.GET("/:id/feedback", s.GenerationFeedback)
+			generations.GET("/:id/textstats", s.GenerationTextStats)
 
 			comments := generations.Group("/:id/comments")
 			{
