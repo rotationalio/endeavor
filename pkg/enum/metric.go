@@ -28,6 +28,7 @@ const (
 	MetricTypeComputed MetricType = iota + 64
 	MetricTypeGradeLevel
 	MetricTypeReadingEase
+	MetricTypeWordTokenCount
 
 	// The terminator is used to determine the last value of the enum. It should be
 	// the last value in the list and is automatically incremented when enums are
@@ -48,10 +49,11 @@ var userMetricNames = [7][2]string{
 	{"ranking", "fas fa-fw fa-list-ol"},
 }
 
-var computedMetricNames = [3][2]string{
+var computedMetricNames = [4][2]string{
 	{"computed", "fas fa-fw fa-calculator"},
 	{"grade-level", "fas fa-fw fa-graduation-cap"},
 	{"reading-ease", "fas fa-fw fa-book-open"},
+	{"token-count", "fas fa-fw fa-plus"},
 }
 
 func ParseMetricType(s any) (MetricType, error) {
