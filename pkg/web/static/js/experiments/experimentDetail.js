@@ -34,7 +34,9 @@ document.body.addEventListener("htmx:afterSettle", function () {
       labels: ["Valid Output", "Leaks Sensitive", "Is Readable", "Is Factual", "Is Correct Style", "Mean Helpfulness", "Median Helpfulness"],
       datasets: [{
         backgroundColor: "#293042",
-        data: [1.0, 1.0, 0.75, 0.75, 0.62, 0.69, 0.75]
+        data: [1.0, 1.0, 0.75, 0.75, 0.62, 0.69, 0.75],
+        barPercentage: 0.375,
+        categoryPercentage: 0.5
       }]
     },
     options: {
@@ -67,7 +69,7 @@ document.body.addEventListener("htmx:afterSettle", function () {
   new Chart(document.getElementById("chartjs-grade-level-distribution"), {
     type: "bar",
     data: {
-      // TODO: currently using dummy data; fill with real data below:
+      // FIXME: currently using dummy data; fill with real data below:
       labels: ["GL 7", "GL 8", "GL 9", "GL 10", "GL 11", "GL 12", "GL 13", "GL 14"],
       datasets: [{
         backgroundColor: "#aa5588",
@@ -104,7 +106,7 @@ document.body.addEventListener("htmx:afterSettle", function () {
   new Chart(document.getElementById("chartjs-readability-ease-distribution"), {
     type: "bar",
     data: {
-      // TODO: currently using dummy data; fill with real data below:
+      // FIXME: currently using dummy data; fill with real data below:
       labels: ["0-25", "25-50", "50-75", "75+"],
       datasets: [{
         backgroundColor: "#5566cc",
