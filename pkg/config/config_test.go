@@ -24,6 +24,7 @@ var testEnv = map[string]string{
 	"ENDEAVOR_ORIGIN":                                     "https://example.com",
 	"ENDEAVOR_ALLOW_ORIGINS":                              "https://example.com,https://auth.example.com,https://db.example.com",
 	"ENDEAVOR_DOCS_NAME":                                  "Endeavor API Docs",
+	"ENDEAVOR_COMPASS_URL":                                "http://compass.example.com/",
 	"ENDEAVOR_AUTH_QUARTERDECK_URL":                       "https://auth.example.com",
 	"ENDEAVOR_AUTH_AUDIENCE":                              "https://example.com",
 	"ENDEAVOR_CSRF_COOKIE_TTL":                            "15m",
@@ -95,6 +96,7 @@ func TestConfig(t *testing.T) {
 	require.Equal(t, testEnv["ENDEAVOR_ORIGIN"], conf.Origin)
 	require.Equal(t, []string{"https://example.com", "https://auth.example.com", "https://db.example.com"}, conf.AllowOrigins)
 	require.Equal(t, testEnv["ENDEAVOR_DOCS_NAME"], conf.DocsName)
+	require.Equal(t, testEnv["ENDEAVOR_COMPASS_URL"], conf.CompassURL)
 	require.Equal(t, testEnv["ENDEAVOR_AUTH_QUARTERDECK_URL"], conf.Auth.QuarterdeckURL)
 	require.Equal(t, testEnv["ENDEAVOR_AUTH_AUDIENCE"], conf.Auth.Audience)
 	require.Equal(t, 15*time.Minute, conf.CSRF.CookieTTL)
