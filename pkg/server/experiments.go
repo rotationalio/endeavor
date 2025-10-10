@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 
@@ -157,6 +158,7 @@ func (s *Server) GetExperiment(c *gin.Context) {
 		id          ulid.ULID
 		experiment  *models.Experiment
 		generations *models.GenerationPage
+		scoresJson  []byte
 		out         *api.Experiment
 	)
 
@@ -216,14 +218,20 @@ func (s *Server) GetExperiment(c *gin.Context) {
 	}
 
 	// Prepare the context data for an HTML request
-	data := scene.New(c).WithAPIData(out)
-	data["GenerationScores"] = scores
+	htmlData := scene.New(c).WithAPIData(out)
+	if scoresJson, err = json.Marshal(scores); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not load generation scores"))
+		return
+	}
+	htmlData["GenerationScores"] = string(scoresJson)
 
+	// Offer JSON or a [scene.Scene] for HTML responses
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "partials/experiments/detail.html",
-		HTMLData: data,
+		HTMLData: htmlData,
 	})
 }
 

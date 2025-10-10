@@ -319,3 +319,9 @@
 </div>
 
 {{ end }}
+
+<!-- Script to set the GenerationScores data so it can be used for chart initialization -->
+<!-- NOTE: this must be outside of the "With ExperimentDetail" block. -->
+<script>
+  SetGenerationScores(JSON.parse("{{ .GenerationScores }}"));
+</script>

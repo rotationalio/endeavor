@@ -24,8 +24,61 @@ document.addEventListener("DOMContentLoaded", (e) => {
   })
 })
 
+// A map of metric ULIDs to lists of the metric scores for that metric. The ULIDs
+// can be found by metric type in the `computedMetricULIDs` object. Set the value
+// using `SetGenerationScores(scores)` in the experiment detail template.
+let generationScores = new Map();
+function SetGenerationScores(scores) {
+  generationScores = scores;
+};
+
+// A map of computed metric types to the metric's database ULID. These ULIDs are
+// loaded during database migrations and will never change.
+let computedMetricULIDs = {
+  "grade-level": "01K753M3VEH2PHB3SHNVVCJN1N",
+  "reading-ease": "01K753M3VHDBKXV4R400W7B3EY"
+};
+
+// Returns data formatted for the "chartjs-grade-level-distribution" chart; the
+// keys are the integer (the rounded score) grade level and the values are the
+// count of generations in that grade level.
+function getGradeLevelDistributionData() {
+  // Get the scores
+  var scores = generationScores[computedMetricULIDs["grade-level"]];
+
+  // Count up the grade scores found for each integer grade level
+  var sparseData = {};
+  for (let i = 0; i < scores.length; i++) {
+    var grade = Math.floor(scores[i]);
+    if (sparseData[grade]) {
+      sparseData[grade] = sparseData[grade] + 1;
+    } else {
+      sparseData[grade] = 1;
+    };
+  };
+
+  // Ensure there are no grade integer gaps by filling 0's for any grade level
+  // not found in the scores
+  var sortedKeys = Object.keys(sparseData).sort((a, b) => a - b);
+  var chartData = {};
+  for (let i = parseInt(sortedKeys[0]); i <= parseInt(sortedKeys[sortedKeys.length - 1]); i++) {
+    if (sparseData[i]) {
+      chartData[i] = sparseData[i];
+    } else {
+      chartData[i] = 0;
+    };
+  };
+
+  return chartData;
+};
+
 // Display charts on the Experiment Detail page after the DOM settles
+let areChartsInitialized = false;
 document.body.addEventListener("htmx:afterSettle", function () {
+  // Execute this function only once
+  if (areChartsInitialized) return;
+  areChartsInitialized = true;
+
   // Bar chart: "X: feedback metric name, Y: metric score"
   new Chart(document.getElementById("chartjs-bar"), {
     type: "bar",
@@ -66,14 +119,14 @@ document.body.addEventListener("htmx:afterSettle", function () {
   });
 
   // Bar chart: "Readability Grade Level Distribution"
+  var gradeLevelData = getGradeLevelDistributionData();
   new Chart(document.getElementById("chartjs-grade-level-distribution"), {
     type: "bar",
     data: {
-      // FIXME: currently using dummy data; fill with real data below:
-      labels: ["GL 7", "GL 8", "GL 9", "GL 10", "GL 11", "GL 12", "GL 13", "GL 14"],
+      labels: Object.keys(gradeLevelData),
       datasets: [{
         backgroundColor: "#aa5588",
-        data: [3, 6, 9, 2, 0, 1, 8, 4]
+        data: Object.values(gradeLevelData)
       }]
     },
     options: {
@@ -89,7 +142,8 @@ document.body.addEventListener("htmx:afterSettle", function () {
           },
           stacked: false,
           ticks: {
-            display: true
+            display: true,
+            stepSize: 1
           }
         }],
         xAxes: [{
@@ -126,7 +180,8 @@ document.body.addEventListener("htmx:afterSettle", function () {
           },
           stacked: false,
           ticks: {
-            display: true
+            display: true,
+            stepSize: 1
           }
         }],
         xAxes: [{
