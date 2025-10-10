@@ -134,7 +134,7 @@ func (c Config) Validate() (err error) {
 
 	if c.CompassURL != "" {
 		if u, perr := url.Parse(c.CompassURL); perr != nil || u.Scheme == "" || u.Host == "" || u.Path == "" {
-			err = errors.ConfigError(err, errors.InvalidConfig("", "compassURL", "must be a a complete URL with a trailing slash"))
+			err = errors.ConfigError(err, errors.InvalidConfig("", "compassURL", "must be a complete URL with a trailing slash"))
 		}
 	}
 
