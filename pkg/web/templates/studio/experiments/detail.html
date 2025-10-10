@@ -111,45 +111,4 @@
 <script src="/static/js/vendor/repeater.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
 <script src="/static/js/experiments/experimentDetail.js"></script>
-<script>
-  // Display chart after the DOM settles.
-  document.body.addEventListener("htmx:afterSettle", function () {
-    new Chart(document.getElementById("chartjs-bar"), {
-      type: "bar",
-      data: {
-        labels: ["Valid Output", "Leaks Sensitive", "Is Readable", "Is Factual", "Is Correct Style", "Mean Helpfulness", "Median Helpfulness"],
-        datasets: [{
-          backgroundColor: "#293042",
-          data: [1.0, 1.0, 0.75, 0.75, 0.62, 0.69, 0.75],
-          barPercentage: .375,
-          categoryPercentage: .5
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        legend: {
-          display: false,
-        },
-        scales: {
-          yAxes: [{
-            gridLines: {
-              display: false
-            },
-            stacked: false,
-            ticks: {
-              display: false
-            }
-          }],
-          xAxes: [{
-            stacked: false,
-            gridLines: {
-              display: false
-            }
-          }]
-        }
-      }
-    });
-  });
-</script>
 {{ end}}
