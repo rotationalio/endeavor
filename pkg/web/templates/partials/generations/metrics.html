@@ -6,11 +6,13 @@
   <!-- Iterate over the metrics and create an input for each -->
   {{ with .MetricList }}
   {{ range .Metrics }}
+  {{ if not .Type.IsComputed }}
   <div class="mb-3">
     <label for="metric-{{ .ID }}" class="form-label">{{ .Name }}</label>
     {{ template "metric_input" . }}
     {{ if .Description }}<div class="form-text text-muted">{{ .Description }}</div>{{ end }}
   </div>
+  {{ end }}
   {{ end }}
   {{ end }}
   <button type="submit" class="btn btn-primary w-100">Submit</button>

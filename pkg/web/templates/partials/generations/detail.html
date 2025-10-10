@@ -46,15 +46,12 @@
       {{ template "gen_comments" . }}
 
       <div class="d-flex align-items-center justify-content-between">
-        <button class="btn btn-primary">
+        <button class="btn btn-primary" {{ if .Previous }}onclick="window.location.href='/generations/{{ .Previous }}'"{{ else }}disabled{{ end }}>
           Previous
         </button>
         <div class="d-flex align-items-center gap-2">
-          <button class="btn btn-primary">
+          <button class="btn btn-primary" {{ if .Next }}onclick="window.location.href='/generations/{{ .Next }}'"{{ else }}disabled{{ end }}>
             Next
-          </button>
-          <button class="btn btn-secondary">
-            Save & Quit
           </button>
         </div>
       </div>

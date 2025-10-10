@@ -31,8 +31,10 @@ type Generation struct {
 	EnergyCost     float64         // Cost of the generation in kWh
 	Scores         Scores          // Computed metric scores that aren't feedback (e.g. automated evaluation metrics)
 
-	llm      *LLM        // The model that generated this result
-	feedback []*Feedback // Feedback associated with this generation
+	llm      *LLM          // The model that generated this result
+	feedback []*Feedback   // Feedback associated with this generation
+	prevID   ulid.NullULID // ID of the previous generation in the run
+	nextID   ulid.NullULID // ID of the next generation in the run
 }
 
 type GenerationPage struct {
@@ -47,6 +49,33 @@ var _ Model = (*Generation)(nil)
 //===========================================================================
 
 func (g *Generation) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&g.ID,
+		&g.TaskID,
+		&g.ExperimentID,
+		&g.Name,
+		&g.LLMSlug,
+		&g.ModelParams,
+		&g.RenderedPrompt,
+		&g.Output,
+		&g.OutputType,
+		&g.Error,
+		&g.InputTokens,
+		&g.OutputTokens,
+		&g.TotalTokens,
+		&g.InferenceStart,
+		&g.Latency,
+		&g.APICost,
+		&g.EnergyCost,
+		&g.Scores,
+		&g.Created,
+		&g.Modified,
+		&g.prevID,
+		&g.nextID,
+	)
+}
+
+func (g *Generation) ScanSummary(scanner Scanner) error {
 	return scanner.Scan(
 		&g.ID,
 		&g.TaskID,
@@ -147,4 +176,18 @@ func (g *Generation) Feedback() ([]*Feedback, error) {
 		return nil, errors.ErrMissingAssociation
 	}
 	return g.feedback, nil
+}
+
+func (g *Generation) PrevID() *ulid.ULID {
+	if g.prevID.Valid {
+		return &g.prevID.ULID
+	}
+	return nil
+}
+
+func (g *Generation) NextID() *ulid.ULID {
+	if g.nextID.Valid {
+		return &g.nextID.ULID
+	}
+	return nil
 }
