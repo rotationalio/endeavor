@@ -153,10 +153,11 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 
 func (s *Server) GetExperiment(c *gin.Context) {
 	var (
-		err        error
-		id         ulid.ULID
-		experiment *models.Experiment
-		out        *api.Experiment
+		err         error
+		id          ulid.ULID
+		experiment  *models.Experiment
+		generations *models.GenerationPage
+		out         *api.Experiment
 	)
 
 	// Parse the ID from the URL
@@ -179,6 +180,7 @@ func (s *Server) GetExperiment(c *gin.Context) {
 		return
 	}
 
+	// Handle modal requests as early as possible
 	if modal != "" && modal == "delete" {
 		s.DeleteModalView(c, "experiment", experiment.Name, "/v1/experiments/"+id.String())
 		return
@@ -191,11 +193,37 @@ func (s *Server) GetExperiment(c *gin.Context) {
 		return
 	}
 
+	// Fetch experiment generations from the store
+	if generations, err = s.store.ListGenerations(c.Request.Context(), experiment.ID, &models.ULIDCursor{}); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list model results"))
+		return
+	}
+
+	// Gather automated metric scores for Experiment page charts. The automated
+	// metric ULIDs are static and stored in the database, so we can access a
+	// specific metric's scores by hard-coding the ULID for that metric
+	// in the template without worry (check the database migrations files for
+	// the correct ULID to use for each metric).
+	scores := make(map[ulid.ULID][]float64)
+	for _, generation := range generations.Generations {
+		for id, score := range generation.Scores {
+			if _, ok := scores[id]; !ok {
+				scores[id] = make([]float64, 0, len(generations.Generations))
+			}
+			scores[id] = append(scores[id], score)
+		}
+	}
+
+	// Prepare the context data for an HTML request
+	data := scene.New(c).WithAPIData(out)
+	data["GenerationScores"] = scores
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "partials/experiments/detail.html",
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: data,
 	})
 }
 
