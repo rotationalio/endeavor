@@ -34,7 +34,7 @@ type Config struct {
 	Origin       string        `default:"http://localhost:8000" desc:"origin (url) of the web ui for creating endpoints and CORS access"`
 	AllowOrigins []string      `split_words:"true" default:"http://localhost:8000,http://localhost:8888" desc:"a list of allowed origins (domains including port) for CORS requests"`
 	DocsName     string        `split_words:"true" default:"endeavor" desc:"the display name for the API docs server in the Swagger app"`
-	CompassURL   string        `split_words:"true" default:"#" desc:"the url of the compass app"`
+	CompassURL   string        `split_words:"true" default:"" desc:"the URL for initiating a compass agent workflow"`
 	Auth         AuthConfig
 	CSRF         CSRFConfig
 	Secure       secure.Config
@@ -129,6 +129,12 @@ func (c Config) Validate() (err error) {
 	} else {
 		if u, perr := url.Parse(c.Origin); perr != nil || u.Scheme == "" || u.Host == "" || u.Path != "" {
 			err = errors.ConfigError(err, errors.InvalidConfig("", "origin", "must be a a complete URL without a trailing slash"))
+		}
+	}
+
+	if c.CompassURL != "" {
+		if u, perr := url.Parse(c.CompassURL); perr != nil || u.Scheme == "" || u.Host == "" || u.Path == "" {
+			err = errors.ConfigError(err, errors.InvalidConfig("", "compassURL", "must be a complete URL with a trailing slash"))
 		}
 	}
 
