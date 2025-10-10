@@ -182,9 +182,70 @@
       {{ end }}
       <!-- end Stat Cards Row -->
 
-      <div class="chart mt-3" style="position: relative; height: 300px;">
-        <canvas id="chartjs-bar"></canvas>
+      <!-- Charts section -->
+      <div style="display: flex;">
+
+        <!-- Feedback metrics bar chart (big chart on left) -->
+        <div style="height: 300px; width: 65%;">
+          <h3>Feedback Metrics</h3>
+          <div class="chart mt-3" style="position: relative;">
+            <canvas id="chartjs-bar"></canvas>
+          </div>
+        </div>
+
+        <!-- Automated Metrics (small charts on right) -->
+        <div style="width: 35%;">
+
+          <!-- Top 2 charts -->
+          <div style="height:190px; display: flex;">
+
+            <!-- Readability Grade Level Distribution bar chart -->
+            <div style="width: 50%;">
+              <h4>Readability Grade Level Distribution</h4>
+              <div class="chart mt-3" style="position: relative;">
+                <canvas id="chartjs-grade-level-distribution"></canvas>
+              </div>
+            </div>
+
+            <!-- Readability Ease Distribution bar chart -->
+            <div style="width: 50%;">
+              <h4>Readability Ease Distribution</h4>
+              <div class="chart mt-3" style="position: relative;">
+                <canvas id="chartjs-readability-ease-distribution"></canvas>
+              </div>
+            </div>
+
+          </div>
+          <!-- end Top 2 charts -->
+
+          <!-- Bottom 2 charts -->
+          <div style="height:190px; display: flex;">
+
+            <!-- Mean Prompt-Response Coherence "needle" chart -->
+            <div style="width: 50%;">
+              <h4>Mean Prompt-Response Coherence</h4>
+              <div class="chart mt-3" style="position: relative;">
+                <canvas id="chartjs-prompt-response-coherence"></canvas>
+              </div>
+            </div>
+
+            <!-- Token Count vs Output Quality scatter chart -->
+            <div style="width: 50%;">
+              <h4>Token Count vs Output Quality</h4>
+              <div class="chart mt-3" style="position: relative;">
+                <canvas id="chartjs-token-count-output-quality"></canvas>
+              </div>
+            </div>
+
+          </div>
+          <!-- end Bottom 2 charts -->
+
+        </div>
+        <!-- end Automated Metrics -->
+
       </div>
+      <!-- end Charts section -->
+
     </div>
   </div>
 </section>
