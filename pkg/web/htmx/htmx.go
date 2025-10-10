@@ -69,6 +69,7 @@ const (
 	HTMXTestCase       = "test-case"
 	HTMXReview         = "review"
 	HTMXFeedback       = "feedback"
+	HTMXComment        = "comment"
 )
 
 // HXTrigger is both a request and a response header

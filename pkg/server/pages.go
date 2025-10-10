@@ -69,6 +69,13 @@ func (s *Server) LLMDetailPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/registry/detail.html", ctx)
 }
 
+func (s *Server) ToolsPage(c *gin.Context) {
+	// Clear the agent session
+	scene.ClearSession(c)
+
+	c.HTML(http.StatusOK, "workspace/tools/index.html", scene.New(c).ForPage("tools"))
+}
+
 func (s *Server) TeamPage(c *gin.Context) {
 	// Clear the agent session
 	scene.ClearSession(c)

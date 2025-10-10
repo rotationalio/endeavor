@@ -6,7 +6,7 @@
     <p class="fs-4 text-muted">Monitor your AI agents and track their performance</p>
   </div>
   <div class="col-12 col-xl-auto order-2 order-xl-2 ms-xl-auto text-xl-end mb-3 mb-xl-0">
-    <button class="btn btn-primary">
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addAgentModal">
       <i class="fas fa-plus"></i>
       Create Agent
     </button>
@@ -53,7 +53,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <p class="fs-4 text-muted">Active Agents</p>
-                      <h3 class="h1">4</h3>
+                      <h3 class="h1">8</h3>
                       <a href="/agents" class="text-reset text-decoration-none">See agents</a>
                     </div>
                     <div class="d-inline-block ms-3">
@@ -89,8 +89,8 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <p class="fs-4 text-muted">Team Members</p>
-                      <h3 class="h1">3</h3>
-                      <a href="#" class="text-reset text-decoration-none">View contributors</a>
+                      <h3 class="h1">10</h3>
+                      <a href="/team" class="text-reset text-decoration-none">View contributors</a>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -230,7 +230,7 @@
                   </div>
                   <div class="flex-grow-1">
                     <h4 class="mb-1">High latency detected</h4>
-                    <p class="mb-0 text-muted">Aurora &bull; 2 hours ago &bull; System</p>
+                    <p class="mb-0 text-muted">Maintenance Forecaster &bull; 2 hours ago &bull; System</p>
                   </div>
                   <a href="#" class="btn btn-outline-secondary" style="width: 100px;">Investigate</a>
                 </div>
@@ -242,7 +242,7 @@
                   </div>
                   <div class="flex-grow-1">
                     <h4 class="mb-1">Agent deployed</h4>
-                    <p class="mb-0 text-muted">RFP Assistant &bull; 1 day ago &bull; Sales Team</p>
+                    <p class="mb-0 text-muted">Prior Auth Assistant &bull; 1 day ago &bull; Sales Team</p>
                   </div>
                   <a href="#" class="btn btn-outline-secondary" style="width: 100px;">View</a>
                 </div>
@@ -266,4 +266,5 @@
     </div>
   </div>
 </div>
+{{ template "addAgentModal" }}
 {{ end }}

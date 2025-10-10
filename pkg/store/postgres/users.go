@@ -13,7 +13,7 @@ import (
 //===========================================================================
 
 const (
-	createUserSQL = "INSERT INTO users (id, name, email, cached, created, modified) VALUES ($1, $2, $3, $4, $5, $6)"
+	createUserSQL = "INSERT INTO users (id, name, email, avatar, cached, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7)"
 )
 
 func (t *Tx) CreateUser(in *models.User) (err error) {
@@ -33,7 +33,7 @@ func (t *Tx) CreateUser(in *models.User) (err error) {
 }
 
 const (
-	retrieveUserSQL = "SELECT id, name, email, cached, created, modified FROM users WHERE id=$1"
+	retrieveUserSQL = "SELECT id, name, email, avatar, cached, created, modified FROM users WHERE id=$1"
 )
 
 func (t *Tx) RetrieveUser(id ulid.ULID) (out *models.User, err error) {

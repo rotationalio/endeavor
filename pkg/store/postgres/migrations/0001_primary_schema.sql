@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
     id              BYTEA PRIMARY KEY,
     name            VARCHAR(255) NOT NULL,
     email           VARCHAR(255) UNIQUE NOT NULL,
+    avatar          VARCHAR(255) DEFAULT NULL,
     cached          TIMESTAMPTZ DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -100,6 +101,23 @@ CREATE TABLE IF NOT EXISTS metrics (
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Computed metrics are computed by the system rather than provided by users. Rather
+-- than being associated with a specific task, these metrics are configurations that
+-- are retrieved by the server when creating new tasks.
+CREATE TABLE IF NOT EXISTS computed_metrics (
+    id              BYTEA PRIMARY KEY,
+    name            VARCHAR(255) NOT NULL,
+    description     TEXT DEFAULT '',
+    type            VARCHAR(16) NOT NULL UNIQUE,
+    widget          VARCHAR(16) NOT NULL,
+    options         JSONB DEFAULT NULL,
+    max_score       NUMERIC(20,10) DEFAULT NULL,
+    min_score       NUMERIC(20,10) DEFAULT NULL,
+    step            NUMERIC(20,10) DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Test cases are a specialized type of input to a task that are predefined to ensure
 -- consistent evaluation and comparison of different experiments and configurations.
 CREATE TABLE IF NOT EXISTS testcases (
@@ -119,7 +137,7 @@ CREATE TABLE IF NOT EXISTS testcases (
 CREATE TABLE IF NOT EXISTS experiments (
     id              BYTEA PRIMARY KEY,
     name            VARCHAR(255) NOT NULL,
-    slug            VARCHAR(255) NOT NULL,
+    slug            VARCHAR(255) UNIQUE NOT NULL,
     status          VARCHAR(16)  NOT NULL,
     task_id         BYTEA NOT NULL,
     llm_id          BYTEA NOT NULL,
@@ -282,5 +300,20 @@ ALTER TABLE feedback
     ADD CONSTRAINT fk_feedback_testcase FOREIGN KEY (testcase_id) REFERENCES testcases(id) ON DELETE SET NULL,
     ADD CONSTRAINT fk_feedback_review FOREIGN KEY (review_id) REFERENCES reviews(id) ON DELETE SET NULL,
     ADD CONSTRAINT fk_feedback_run FOREIGN KEY (run_id) REFERENCES experiment_runs(id) ON DELETE SET NULL;
+
+
+/*
+ * Indexes
+ */
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_computed_metrics_type ON computed_metrics (type);
+
+/*
+ * Initial Data
+ */
+
+INSERT INTO computed_metrics (id, name, description, type, widget) VALUES
+    (decode('0199c0025425930fa4fdc5cf07feb582', 'hex'), 'Flesch-Kincaid Grade Level', 'The Flesch-Kincaid Grade Level is a readability score that corresponds to the U.S. grade level required to understand the text. A lower score indicates easier readability, while a higher score indicates difficult to understand text.', 'grade-level', '0'),
+    (decode('0199c00292a6b6f3f4a9574c85480585', 'hex'), 'Flesch-Kincaid Reading Ease', 'The Flesch-Kincaid Reading Ease is a readability score that indicates how easy or difficult a text is to read. The score ranges from 0 to 100, with higher scores indicating easier readability.', 'reading-ease', '0');
 
 COMMIT;

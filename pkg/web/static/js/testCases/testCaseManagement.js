@@ -3,7 +3,6 @@ let currentTaskId = null;
 let currentInputType = null;
 
 document.addEventListener('htmx:beforeRequest', function (evt) {
-  if (evt.detail.pathInfo.requestPath.endsWith('/testcases')) {
     // Update the currentTaskId if the element has a data-task-id attribute.
     const taskId = evt.detail.elt.getAttribute('data-task-id');
     if (taskId) {
@@ -36,14 +35,6 @@ document.addEventListener('htmx:beforeRequest', function (evt) {
       htmx.process(form);
     }
 
-    // Update test cases table hx-get attribute to the current task ID.
-    const testCasesTable = document.getElementById('testCasesTable');
-    if (testCasesTable && currentTaskId) {
-      testCasesTable.setAttribute('hx-get', `/v1/tasks/${currentTaskId}/testcases`);
-      // Process is necessary to ensure the table hx-get attribute is updated.
-      htmx.process(testCasesTable);
-    }
-
     // Update the input type in the form.
     const inputTypeField = document.getElementById('input_type');
     if (inputTypeField && currentInputType) {
@@ -72,5 +63,4 @@ document.addEventListener('htmx:beforeRequest', function (evt) {
         inputHelpText.textContent = 'Enter a plain text string';
       }
     }
-  }
 });

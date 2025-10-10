@@ -1,0 +1,42 @@
+{{ template "workspace.html" . }}
+{{ define "content"}}
+<section>
+  <div class="row mb-3">
+    <div class="col-12 col-xl-auto order-1 order-xl-1">
+      <h1>Tools</h1>
+      <p class="fs-4 text-muted">Manage workspace tools and integrations for agent development</p>
+    </div>
+    <div class="col-12 col-xl-auto order-2 order-xl-2 ms-xl-auto text-xl-end mb-3 mb-xl-0">
+      <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addToolModal">
+        <i class="fas fa-plus"></i>
+        Add Tool
+      </button>
+    </div>
+  </div>
+  <div class="row mb-3">
+    <div class="col-12">
+      <div class="tab">
+        <ul class="nav nav-pills nav-fill mb-3 border rounded" role="tablist">
+          <li class="nav-item">
+            <a class="nav-link active" href="#knowledge" data-bs-toggle="tab" role="tab">Knowledge & Data Access</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#systems" data-bs-toggle="tab" role="tab">Business Systems & Workflows</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#productivity" data-bs-toggle="tab" role="tab">Productivity & Collaboration</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#developer" data-bs-toggle="tab" role="tab">Developer Tools</a>
+          </li>
+        </ul>
+        <div class="tab-content">
+          {{ template "knowledge" . }}
+          {{ template "systems" . }}
+          {{ template "productivity" . }}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{{ end }}

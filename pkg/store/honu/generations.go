@@ -40,6 +40,10 @@ func (t *Tx) ListGenerationComments(generationID ulid.ULID, page *models.ULIDCur
 	return nil, errors.ErrNotImplemented
 }
 
+func (t *Tx) RetrieveGenerationComment(commentID ulid.ULID) (*models.Comment, error) {
+	return nil, errors.ErrNotImplemented
+}
+
 func (t *Tx) CreateGenerationComment(generationID ulid.ULID, comment *models.Comment) error {
 	return errors.ErrNotImplemented
 }
@@ -81,6 +85,10 @@ func (s *Store) DeleteGeneration(context.Context, ulid.ULID) error {
 //===========================================================================
 
 func (s *Store) ListGenerationComments(ctx context.Context, generationID ulid.ULID, page *models.ULIDCursor) (*models.CommentPage, error) {
+	return nil, errors.ErrNotImplemented
+}
+
+func (s *Store) RetrieveGenerationComment(ctx context.Context, commentID ulid.ULID) (*models.Comment, error) {
 	return nil, errors.ErrNotImplemented
 }
 
