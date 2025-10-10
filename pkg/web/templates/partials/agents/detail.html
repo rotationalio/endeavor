@@ -36,6 +36,99 @@
     </div>
   </div>
 
+  <!-- Business-Aligned Objective Card -->
+  <div class="row mb-3">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header pb-0">
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-1">
+              <h2 class="card-title mb-0 fs-4">Business-Aligned Objective</h2>
+              <div class="d-flex align-items-center gap-1">
+                <i class="fas fa-fw fa-check-circle text-success"></i>
+                <span class="badge badge-subtle-success">COMPLETED</span>
+              </div>
+            </div>
+            <div class="card-actions">
+              <div class="dropdown position-relative">
+                <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                  <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
+                </a>
+                <div class="dropdown-menu dropdown-menu-end">
+                  <button class="dropdown-item" hx-get="" data-bs-toggle="modal" data-bs-target="" hx-target="">
+                    <i class="align-middle far fa-fw fa-edit"></i>
+                    <span class="align-middle">Edit</span>
+                  </button>
+                  <button class="dropdown-item" hx-get="" data-bs-toggle="modal" data-bs-target="" hx-target="">
+                    <i class="align-middle far fa-fw fa-trash-alt"></i>
+                    <span class="align-middle">Delete</span>
+                  </button>
+                </div> 
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <p>Lorem ipsum dolor sit amet consectetur, adipisicing elit. Nam, voluptatem eos tenetur illum recusandae hic quos itaque! Vero iusto amet, sequi in qui consequatur sit tempore modi neque hic praesentium.</p>
+          <div class="row">
+            <div class="col-12 col-md-4 d-flex">
+              <div class="card border w-100">
+                <div class="card-body">
+                  <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                      <h3 class="card-title">Success Criteria</h3>
+                      <p>Lorem ipsum dolor sit amet consectetur, adipisicing elit. Nam, voluptatem eos tenetur illum recusandae hic quos itaque! Vero iusto amet, sequi in qui consequatur sit tempore modi neque hic praesentium.</p>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                      <div class="stat">
+                        <i class="align-middle fas fa-fw fa-tasks text-primary"></i>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-md-4 d-flex">
+              <div class="card border w-100">
+                <div class="card-body">
+                  <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                      <h3 class="card-title">Target End Users</h3>
+                      <p>Players, Coaches, and Fans</p>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                      <div class="stat">
+                        <i class="align-middle fas fa-fw fa-users text-primary"></i>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-md-4 d-flex">
+              <div class="card border w-100">
+                <div class="card-body">
+                  <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                      <h3 class="card-title">Business Sponsor</h3>
+                      <p class="mb-0">Napheesa Collier</p>
+                      <p>napheesa@endeavor.com</p>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                      <div class="stat">
+                        <i class="align-middle fas fa-fw fa-user text-primary"></i>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Business-Aligned Objective Alert -->
   {{ if .BAO }}
   <div>BAO: {{ .BAO.Objective }}</div>
@@ -52,7 +145,7 @@
           <p>
             <a href="{{ $compassURL }}">
               <i class="fas fa-fw fa-wand-magic-sparkles"></i>
-              <span>Skip the data entry and let Endeavor's AI assist you.</span>
+              <span class="fw-bold">Skip the data entry and let Endeavor's AI assist you.</span>
             </a>
           </p>
         </div>
