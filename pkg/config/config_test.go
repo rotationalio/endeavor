@@ -24,7 +24,7 @@ var testEnv = map[string]string{
 	"ENDEAVOR_ORIGIN":                                     "https://example.com",
 	"ENDEAVOR_ALLOW_ORIGINS":                              "https://example.com,https://auth.example.com,https://db.example.com",
 	"ENDEAVOR_DOCS_NAME":                                  "Endeavor API Docs",
-	"ENDEAVOR_COMPASS_URL":                                "http://compass.example.com",
+	"ENDEAVOR_COMPASS_URL":                                "http://compass.example.com/",
 	"ENDEAVOR_AUTH_QUARTERDECK_URL":                       "https://auth.example.com",
 	"ENDEAVOR_AUTH_AUDIENCE":                              "https://example.com",
 	"ENDEAVOR_CSRF_COOKIE_TTL":                            "15m",
