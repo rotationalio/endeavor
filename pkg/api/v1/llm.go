@@ -186,6 +186,8 @@ type Generation struct {
 	APICost         float64        `json:"api_cost"`
 	EnergyCost      float64        `json:"energy_cost"`
 	Comments        []Comment      `json:"comments"`
+	Previous        *ulid.ULID     `json:"previous,omitempty"`
+	Next            *ulid.ULID     `json:"next,omitempty"`
 	Created         time.Time      `json:"created"`
 	Modified        time.Time      `json:"modified"`
 }
@@ -220,6 +222,8 @@ func NewGeneration(r *models.Generation) (out *Generation, err error) {
 		Latency:         r.Latency,
 		APICost:         r.APICost,
 		EnergyCost:      r.EnergyCost,
+		Previous:        r.PrevID(),
+		Next:            r.NextID(),
 		Created:         r.Created,
 		Modified:        r.Modified,
 	}
