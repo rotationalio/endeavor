@@ -44,12 +44,12 @@ let computedMetricULIDs = {
 // count of generations in that grade level.
 function getGradeLevelDistributionData() {
   // Get the scores
-  var scores = generationScores[computedMetricULIDs["grade-level"]];
+  var gradeScores = generationScores[computedMetricULIDs["grade-level"]];
 
   // Count up the grade scores found for each integer grade level
   var sparseData = {};
-  for (let i = 0; i < scores.length; i++) {
-    var grade = Math.floor(scores[i]);
+  for (let i = 0; i < gradeScores.length; i++) {
+    var grade = Math.floor(gradeScores[i]);
     if (sparseData[grade]) {
       sparseData[grade] = sparseData[grade] + 1;
     } else {
@@ -67,6 +67,38 @@ function getGradeLevelDistributionData() {
     } else {
       chartData[i] = 0;
     };
+  };
+
+  return chartData;
+};
+
+// Returns data formatted for the "chartjs-reading-ease-distribution" chart;
+// the keys are the integer reading ease range and the values are the count of
+// generations with reading ease scores in that range.
+function readingEaseDistributionData() {
+  // Get the scores
+  var easeScores = generationScores[computedMetricULIDs["reading-ease"]];
+
+  // Count up the grade scores found for each integer grade level
+  var chartData = { "to 25": 0, "25-50": 0, "50-75": 0, "75+": 0 };
+  for (let i = 0; i < easeScores.length; i++) {
+    switch (Math.ceil(easeScores[i] / 25)) {
+      case -1, 0, 1:
+        chartData["to 25"] += 1;
+        break;
+      case 2:
+        chartData["25-50"] += 1;
+        break;
+      case 3:
+        chartData["50-75"] += 1;
+        break;
+      case 4:
+        chartData["75+"] += 1;
+        break;
+      default:
+        console.error("score problem (score, category)", easeScores[i], Math.ceil(easeScores[i] / 25))
+        break;
+    }
   };
 
   return chartData;
@@ -157,14 +189,14 @@ document.body.addEventListener("htmx:afterSettle", function () {
   });
 
   // Bar chart: "Readability Ease Distribution"
-  new Chart(document.getElementById("chartjs-readability-ease-distribution"), {
+  var readingEaseData = readingEaseDistributionData();
+  new Chart(document.getElementById("chartjs-reading-ease-distribution"), {
     type: "bar",
     data: {
-      // FIXME: currently using dummy data; fill with real data below:
-      labels: ["0-25", "25-50", "50-75", "75+"],
+      labels: Object.keys(readingEaseData),
       datasets: [{
         backgroundColor: "#5566cc",
-        data: [12, 5, 8, 15]
+        data: Object.values(readingEaseData)
       }]
     },
     options: {
