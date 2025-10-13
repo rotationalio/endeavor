@@ -28,6 +28,13 @@ var _ Model = (*BAO)(nil)
 func (b *BAO) Scan(scanner Scanner) error {
 	return scanner.Scan(
 		&b.ID,
+		&b.AgentID,
+		&b.TaskID,
+		&b.Objective,
+		&b.Status,
+		&b.KPIs,
+		&b.EndUsers,
+		&b.Sponsor,
 		&b.Created,
 		&b.Modified,
 	)
@@ -36,6 +43,13 @@ func (b *BAO) Scan(scanner Scanner) error {
 func (b *BAO) Params() []any {
 	return []any{
 		b.ID,
+		b.AgentID,
+		b.TaskID,
+		b.Objective,
+		b.Status,
+		b.KPIs,
+		b.EndUsers,
+		b.Sponsor,
 		b.Created,
 		b.Modified,
 	}
@@ -43,8 +57,15 @@ func (b *BAO) Params() []any {
 
 func (b *BAO) UpdateParams() []any {
 	return []any{
+		b.Objective,
+		b.Status,
+		b.KPIs,
+		b.EndUsers,
+		b.Sponsor,
 		b.Modified,
 		b.ID,
+		b.AgentID,
+		b.TaskID,
 	}
 }
 

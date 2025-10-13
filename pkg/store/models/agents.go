@@ -10,7 +10,7 @@ import (
 // not meant to be autonomous, but are instead more like coordinators or managers that
 // perform high level tasks in an application context.
 //
-// NOTE: The Busines Aligned Objectives (BAO) is an optional association that should be
+// NOTE: The Business Aligned Objectives (BAO) is an optional association that should be
 // a 1:1 relationship. In postgres, the agent and the BAO are stored in separate tables
 // and must be joined manually. In Honu, the BAO document should be directly embedded
 // into the agent document, but can be queried separately if needed.
@@ -100,6 +100,43 @@ func (k *Agent) BAO() (*BAO, error) {
 	return k.bao, nil
 }
 
-func (k *Agent) SetBAO(bao *BAO) {
+func (k *Agent) SetBAO(bao *BAO) error {
+	// In the case where the agent is associated with a BAO, we need to ensure
+	// that the provided BAO matches the one assigned to the agent.
+	if k.BAOID.Valid {
+		if bao == nil || bao.ID != k.BAOID.ULID {
+			return errors.Join(errors.ErrConstraint, errors.New("the provided BAO does not match the one assigned to the agent"))
+		}
+
+		if !bao.AgentID.Valid || bao.AgentID.ULID != k.ID {
+			return errors.Join(errors.ErrConstraint, errors.New("the provided BAO does not reference this agent"))
+		}
+
+		if bao.TaskID.Valid {
+			return errors.Join(errors.ErrConstraint, errors.New("the provided BAO should not be associated with a task"))
+		}
+
+		k.bao = bao
+		return nil
+	}
+
+	// Check that if the BAO is associated with an agent, it matches this agent.
+	// If the BAO agent ID is null (it's being created) then ignore.
+	if bao.AgentID.Valid && bao.AgentID.ULID != k.ID {
+		return errors.Join(errors.ErrConstraint, errors.New("the provided BAO does not reference this agent"))
+	}
+
+	// Ensure the BAO is not associated with a task.
+	if bao.TaskID.Valid {
+		return errors.Join(errors.ErrConstraint, errors.New("the provided BAO should not be associated with a task"))
+	}
+
+	// If the agent does not have a BAO assigned, we can set it directly.
+	if !bao.ID.IsZero() {
+		k.BAOID = ulid.NullULID{ULID: bao.ID, Valid: true}
+	}
+
 	k.bao = bao
+	k.bao.AgentID = ulid.NullULID{ULID: k.ID, Valid: true}
+	return nil
 }
