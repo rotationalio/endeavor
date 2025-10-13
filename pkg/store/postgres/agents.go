@@ -181,8 +181,8 @@ func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
 
 	// Handle the BAO if it was provided
 	var baoID ulid.ULID
-	if baoID, err = t.BAOExists(in.ID, ulid.Zero); err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return dbe(err)
+	if baoID, err = t.BAOExists(in.ID, ulid.Zero); err != nil && !errors.Is(err, errors.ErrNotFound) {
+		return err
 	}
 
 	// If the agent has a BAO assigned, we need to ensure the provided BAO matches.
@@ -210,6 +210,7 @@ func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
 			}
 		} else {
 			// Otherwise update the BAO if it exists
+			bao.ID = in.BAOID.ULID
 			if err = t.UpdateBAO(bao); err != nil {
 				return err
 			}

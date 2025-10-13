@@ -189,13 +189,6 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 		return
 	}
 
-	// ID in the request must match the URL parameter
-	if err = checkULIDMatch(in.ID, id); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error(err))
-		return
-	}
-
 	// Validate the agent update
 	if err = in.Validate(false); err != nil {
 		c.Error(err)
@@ -208,6 +201,7 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, api.Error("invalid agent data"))
 		return
 	}
+	agent.ID = id
 
 	// Update the agent in the store
 	if err = s.store.UpdateAgent(c.Request.Context(), agent); err != nil {

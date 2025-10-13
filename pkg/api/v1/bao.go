@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"strings"
 	"time"
 
@@ -43,16 +42,16 @@ func NewBAO(b *models.BAO) (out *BAO, err error) {
 		Modified:   b.Modified,
 	}
 
-	if len(b.KPIs) > 0 {
+	if !b.KPIs.IsNil() {
 		out.KPIs = make([]*KPI, 0)
-		if err = json.Unmarshal(b.KPIs, &out.KPIs); err != nil {
+		if err = b.KPIs.UnmarshalTo(&out.KPIs); err != nil {
 			return nil, err
 		}
 	}
 
-	if len(b.Sponsor) > 0 {
+	if !b.Sponsor.IsNil() {
 		out.Sponsor = &Sponsor{}
-		if err = json.Unmarshal(b.Sponsor, out.Sponsor); err != nil {
+		if err = b.Sponsor.UnmarshalTo(out.Sponsor); err != nil {
 			return nil, err
 		}
 	}
@@ -62,6 +61,10 @@ func NewBAO(b *models.BAO) (out *BAO, err error) {
 
 // Convert the API type to the model type
 func (b *BAO) ToModel() (out *models.BAO, err error) {
+	if b.IsZero() {
+		return nil, nil
+	}
+
 	out = &models.BAO{
 		BaseModel: models.BaseModel{
 			Created:  b.Created,
@@ -69,17 +72,19 @@ func (b *BAO) ToModel() (out *models.BAO, err error) {
 		},
 		Objectives: b.Objectives,
 		Status:     b.Status,
+		KPIs:       nil,
 		EndUsers:   b.EndUsers,
+		Sponsor:    nil,
 	}
 
 	if len(b.KPIs) > 0 {
-		if out.KPIs, err = json.Marshal(b.KPIs); err != nil {
+		if err = out.KPIs.MarshalFrom(b.KPIs); err != nil {
 			return nil, err
 		}
 	}
 
 	if b.Sponsor != nil {
-		if out.Sponsor, err = json.Marshal(b.Sponsor); err != nil {
+		if err = out.Sponsor.MarshalFrom(b.Sponsor); err != nil {
 			return nil, err
 		}
 	}
@@ -95,4 +100,21 @@ func (b *BAO) Validate() (err error) {
 	}
 
 	return err
+}
+
+// If zero-valued then return nil to avoid storing empty BAO
+func (b *BAO) IsZero() bool {
+	if b == nil {
+		return true
+	}
+
+	return (b.Objectives == "" &&
+		b.Status == enum.TaskStatusUnknown &&
+		len(b.KPIs) == 0 &&
+		len(b.EndUsers) == 0 &&
+		(b.Sponsor == nil || b.Sponsor.IsZero()))
+}
+
+func (s *Sponsor) IsZero() bool {
+	return s == nil || (s.UserID.IsZero() && s.Name == "" && s.Email == "")
 }

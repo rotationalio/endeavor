@@ -83,16 +83,12 @@ func (t *Tx) RetrieveBAO(baoID ulid.ULID) (out *models.BAO, err error) {
 }
 
 const (
-	updateBAOSQL = "UPDATE business_aligned_objectives SET objectives=$1, status=$2, kpis=$3, end_users=$4, sponsor=$5, modified=$6 WHERE id=$7 OR (agent_id=$8 AND task_id=$9)"
+	updateBAOSQL = "UPDATE business_aligned_objectives SET objectives=$1, status=$2, kpis=$3, end_users=$4, sponsor=$5, modified=$6 WHERE id=$7"
 )
 
 func (t *Tx) UpdateBAO(in *models.BAO) (err error) {
-	if in.ID.IsZero() && in.AgentID.ULID.IsZero() && in.TaskID.ULID.IsZero() {
-		return errors.Join(errors.ErrMissingID, errors.New("either ID, agentID, or taskID must be provided"))
-	}
-
-	if !in.ID.IsZero() && (!in.AgentID.ULID.IsZero() || !in.TaskID.ULID.IsZero()) {
-		return errors.Join(errors.ErrConstraint, errors.New("only one of ID, agentID, or taskID should be provided"))
+	if in.ID.IsZero() {
+		return errors.ErrMissingID
 	}
 
 	if _, err = in.Prepare(); err != nil {
@@ -104,13 +100,8 @@ func (t *Tx) UpdateBAO(in *models.BAO) (err error) {
 		return dbe(err)
 	}
 
-	nRows, _ := result.RowsAffected()
-	switch nRows {
-	case 0:
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
-	case 1:
-		return nil
-	default:
-		return errors.Join(errors.ErrConstraint, errors.New("multiple BAO records updated, expected only one"))
 	}
+	return nil
 }
