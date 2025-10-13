@@ -73,7 +73,7 @@ const (
 	SELECT g.*, prev.generation_id AS prev_id, next.generation_id AS next_id
 	FROM generations g
 	JOIN experiment_run_tasks t ON t.generation_id = g.id
-	LEFT JOIN LATERAL (
+	LEFT JOIN (
 		SELECT generation_id
 		FROM experiment_run_tasks
 		WHERE run_id = (SELECT run_id FROM current)
@@ -81,7 +81,7 @@ const (
 		ORDER BY created DESC
 		LIMIT 1
 	) prev ON TRUE
-	LEFT JOIN LATERAL (
+	LEFT JOIN (
 		SELECT generation_id
 		FROM experiment_run_tasks
 		WHERE run_id = (SELECT run_id FROM current)
