@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -18,6 +19,14 @@ import (
 
 const testDB = "endeavor_test"
 
+func TestPostgresStore(t *testing.T) {
+	LoadEnv(t)
+	if err := CheckPostgres(); err != nil {
+		t.Skipf("skipping postgres store tests: %v", err)
+	}
+	suite.Run(t, new(storeTestSuite))
+}
+
 type storeTestSuite struct {
 	suite.Suite
 	conn  *sql.DB
@@ -25,13 +34,21 @@ type storeTestSuite struct {
 	dsn   *dsn.DSN
 }
 
-func (s *storeTestSuite) setDSN() {
-	var err error
+func (s *storeTestSuite) SetupSuite() {
+	s.setDSN()
+	s.dropDB()
+	s.createDB()
+}
 
-	root := filepath.Join("..", "..", "..")
-	godotenv.Load(filepath.Join(root, ".env"), filepath.Join(root, ".env.template"))
+func (s *storeTestSuite) TearDownSuite() {
+	s.dropDB()
+}
+
+func (s *storeTestSuite) setDSN() {
 	url := os.Getenv("ENDEAVOR_DATABASE_URL")
 	s.NotEmpty(url, "ENDEAVOR_DATABASE_URL is not set")
+
+	var err error
 	s.dsn, err = dsn.Parse(url)
 	s.NoError(err, "could not parse ENDEAVOR_DATABASE_URL")
 }
@@ -94,19 +111,9 @@ func (s *storeTestSuite) dropDB() {
 	s.conn = nil
 }
 
-func (s *storeTestSuite) SetupSuite() {
-	s.setDSN()
-	s.dropDB()
-	s.createDB()
-}
-
-func (s *storeTestSuite) TearDownSuite() {
-	s.dropDB()
-}
-
-func TestStoreTestSuite(t *testing.T) {
-	suite.Run(t, new(storeTestSuite))
-}
+//===========================================================================
+// Helper Functions
+//===========================================================================
 
 func MustParseHexULID(s string) ulid.ULID {
 	b, err := hex.DecodeString(s)
@@ -114,4 +121,30 @@ func MustParseHexULID(s string) ulid.ULID {
 		panic(err)
 	}
 	return ulid.MustParse(b)
+}
+
+func LoadEnv(t *testing.T) {
+	env := filepath.Join("..", "..", "..", ".env")
+	err := godotenv.Load(env)
+	if err != nil {
+		t.Logf("could not load env file %s: %v", env, err)
+	}
+}
+
+func CheckPostgres() (err error) {
+	var dsn string
+	if dsn = os.Getenv("ENDEAVOR_DATABASE_URL"); dsn == "" {
+		return errors.New("required environment variable $ENDEAVOR_DATABASE_URL is not set")
+	}
+
+	var db *sql.DB
+	if db, err = sql.Open("postgres", dsn); err != nil {
+		return fmt.Errorf("could not open database: %w", err)
+	}
+	defer db.Close()
+
+	if err = db.Ping(); err != nil {
+		return fmt.Errorf("could not connect to or ping database: %w", err)
+	}
+	return nil
 }
