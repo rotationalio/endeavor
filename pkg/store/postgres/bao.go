@@ -66,7 +66,7 @@ func (t *Tx) BAOExists(agentID, taskID ulid.ULID) (baoID ulid.ULID, err error) {
 }
 
 const (
-	retrieveBAOSQL = "SELECT id, agent_id, task_id, objective, status, kpis, end_users, sponsor, created, modified FROM business_aligned_objectives WHERE id=$1"
+	retrieveBAOSQL = "SELECT id, agent_id, task_id, objectives, status, kpis, end_users, sponsor, created, modified FROM business_aligned_objectives WHERE id=$1"
 )
 
 func (t *Tx) RetrieveBAO(baoID ulid.ULID) (out *models.BAO, err error) {
@@ -83,7 +83,7 @@ func (t *Tx) RetrieveBAO(baoID ulid.ULID) (out *models.BAO, err error) {
 }
 
 const (
-	updateBAOSQL = "UPDATE business_aligned_objectives SET objective=$1, status=$2, kpis=$3, end_users=$4, sponsor=$5, modified=$6 WHERE id=$7 OR (agent_id=$8 AND task_id=$9)"
+	updateBAOSQL = "UPDATE business_aligned_objectives SET objectives=$1, status=$2, kpis=$3, end_users=$4, sponsor=$5, modified=$6 WHERE id=$7 OR (agent_id=$8 AND task_id=$9)"
 )
 
 func (t *Tx) UpdateBAO(in *models.BAO) (err error) {

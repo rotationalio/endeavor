@@ -13,13 +13,13 @@ import (
 // Business Aligned Objective is a sub-document of the Agent or Task that represents
 // the  business related objectives to align the Agent and Task with.
 type BAO struct {
-	Objective string          `json:"objective"`
-	Status    enum.TaskStatus `json:"status"`
-	KPIs      []*KPI          `json:"kpis"`
-	EndUsers  []string        `json:"end_users"`
-	Sponsor   *Sponsor        `json:"sponsor"`
-	Created   time.Time       `json:"created"`
-	Modified  time.Time       `json:"modified"`
+	Objectives string          `json:"objectives"`
+	Status     enum.TaskStatus `json:"status"`
+	KPIs       []*KPI          `json:"kpis"`
+	EndUsers   []string        `json:"end_users"`
+	Sponsor    *Sponsor        `json:"sponsor"`
+	Created    time.Time       `json:"created"`
+	Modified   time.Time       `json:"modified"`
 }
 
 type KPI struct {
@@ -36,11 +36,11 @@ type Sponsor struct {
 // Convert the model to the API type
 func NewBAO(b *models.BAO) (out *BAO, err error) {
 	out = &BAO{
-		Objective: b.Objective,
-		Status:    b.Status,
-		EndUsers:  b.EndUsers,
-		Created:   b.Created,
-		Modified:  b.Modified,
+		Objectives: b.Objectives,
+		Status:     b.Status,
+		EndUsers:   b.EndUsers,
+		Created:    b.Created,
+		Modified:   b.Modified,
 	}
 
 	if len(b.KPIs) > 0 {
@@ -67,9 +67,9 @@ func (b *BAO) ToModel() (out *models.BAO, err error) {
 			Created:  b.Created,
 			Modified: b.Modified,
 		},
-		Objective: b.Objective,
-		Status:    b.Status,
-		EndUsers:  b.EndUsers,
+		Objectives: b.Objectives,
+		Status:     b.Status,
+		EndUsers:   b.EndUsers,
 	}
 
 	if len(b.KPIs) > 0 {
@@ -89,9 +89,9 @@ func (b *BAO) ToModel() (out *models.BAO, err error) {
 
 // Validate the BAO input
 func (b *BAO) Validate() (err error) {
-	b.Objective = strings.TrimSpace(b.Objective)
-	if b.Objective == "" {
-		err = ValidationError(err, MissingField("objective"))
+	b.Objectives = strings.TrimSpace(b.Objectives)
+	if b.Objectives == "" {
+		err = ValidationError(err, MissingField("objectives"))
 	}
 
 	return err
