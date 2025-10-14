@@ -1,7 +1,7 @@
 {{ define "gen_model_output" }}
 <div class="mb-4">
   <div class="row">
-    <div class="col-12 col-md-6 col-lg-8">
+    <div class="col-16 col-md-8 col-lg-9">
       <div class="card">
         <div class="card-body">
           <div class="d-flex align-items-center justify-content-between">
@@ -19,32 +19,9 @@
         </div>
       </div>
     </div>
-    <div class="col-6 col-md-3 col-lg-2">
-      <div class="card">
-        <div class="card-body">
-          <div class="d-flex align-items-center justify-content-between">
-            <h4>Text Stats</h4>
-          </div>
-          <div hx-get="/v1/generations/{{ .ID }}/metrics?filter=computed" hx-trigger="load">
-            <div class="spinner-border text-primary" role="status">
-              <span class="visually-hidden">Loading...</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-6 col-md-3 col-lg-2">
-      <div class="card">
-        <div class="card-body">
-          <div class="d-flex align-items-center justify-content-between">
-            <h4>Feedback</h4>
-          </div>
-          <div hx-get="/v1/generations/{{ .ID }}/metrics?filter=feedback" hx-trigger="load, feedback-updated from:body">
-            <div class="spinner-border text-primary" role="status">
-              <span class="visually-hidden">Loading...</span>
-            </div>
-          </div>
-        </div>
+    <div class="col-8 col-md-4 col-lg-3" hx-get="/v1/generations/{{ .ID }}/metrics" hx-trigger="load">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
       </div>
     </div>
   </div>

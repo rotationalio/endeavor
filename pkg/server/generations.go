@@ -3,7 +3,6 @@ package server
 import (
 	"fmt"
 	"net/http"
-	"slices"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -177,8 +176,8 @@ func (s *Server) UpdateGeneration(c *gin.Context) {
 // GenerationMetrics is a front-end only handler that serves the generation
 // metrics views. It renders the 'feedback' as HTML controls inside of a form,
 // including setting the values of the feedback from the currently logged in
-// user. It renders computed metrics in a separate box. If the request is not
-// an HTMX request then a Not Acceptable response is returned.
+// user. It renders computed metrics in a separate box as number values. If the
+// request is not an HTMX request then a Not Acceptable response is returned.
 func (s *Server) GenerationMetrics(c *gin.Context) {
 	if !htmx.IsHTMXRequest(c) {
 		c.JSON(http.StatusNotAcceptable, api.Error("only HTMX requests are accepted"))
@@ -238,23 +237,6 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 		return
 	}
 
-	// Perform necessary filtering
-	filter := c.Query("filter")
-	switch filter {
-	case "feedback":
-		metrics.Metrics = slices.DeleteFunc(metrics.Metrics, func(metric *models.Metric) bool {
-			// Delete "computed" metrics
-			return metric.Type.IsComputed()
-		})
-	case "computed":
-		metrics.Metrics = slices.DeleteFunc(metrics.Metrics, func(metric *models.Metric) bool {
-			// Delete "feedback" metrics
-			return !metric.Type.IsComputed()
-		})
-	default:
-		// Don't filter
-	}
-
 	// Convert the metric page to an API response
 	if out, err = api.NewMetricList(metrics); err != nil {
 		c.Error(err)
@@ -294,8 +276,11 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 	}
 
 	// Associate the feedback and generation scores with the metrics
-	if len(feedback.Scores) > 0 {
+	// Note: do not process metrics if there are no scores
+	if len(feedback.Scores) > 0 || len(generation.Scores) > 0 {
 		for _, metric := range out.Metrics {
+			// Note: A metric is either a feedback or an automated metric, so
+			// only one of those lists could have this metric's score
 			if score, ok := feedback.Scores[metric.ID]; ok {
 				metric.Value = &score
 			} else if score, ok := generation.Scores[metric.ID]; ok {
@@ -309,7 +294,6 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 	data["FeedbackID"] = feedback.ID
 	data["GenerationID"] = generation.ID
 	data["UserID"] = user.ID
-	data["Filter"] = filter
 
 	tx.Commit()
 	c.HTML(http.StatusOK, "partials/generations/metrics.html", data)
