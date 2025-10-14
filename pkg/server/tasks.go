@@ -130,7 +130,7 @@ func (s *Server) CreateTask(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not load computed metrics"))
 		return
 	}
-	task.SetMetrics(page.Metrics)
+	task.AddMetrics(page.Metrics...)
 
 	// Create the task in the store
 	if err = tx.CreateTask(task); err != nil {
