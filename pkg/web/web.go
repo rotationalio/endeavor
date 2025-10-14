@@ -280,23 +280,22 @@ func autoFormat(s string) any {
 
 // Rounds a floating point number (can be a string) to a specified number of
 // decimals.
-func roundDecimals(num any, decimals int) (float64, error) {
-	factor := math.Pow(10, float64(decimals))
-	switch t := num.(type) {
-	case float32:
-		return math.Round(float64(t)*factor) / factor, nil
-	case float64:
-		return math.Round(t*factor) / factor, nil
+func roundDecimals(num any, decimals int) string {
+	fmtSpec := "%." + fmt.Sprintf("%d", decimals) + "f"
+	switch num := num.(type) {
+	case float32, float64:
+		return fmt.Sprintf(fmtSpec, num)
 	case *float32:
-		return math.Round(float64(*t)*factor) / factor, nil
+		if num != nil {
+			return fmt.Sprintf(fmtSpec, *(*float32)(num))
+		}
 	case *float64:
-		return math.Round((*t)*factor) / factor, nil
-	case string:
-		f, err := strconv.ParseFloat(t, 64)
-		return math.Round(f*factor) / factor, err
-	default:
-		return 0.0, fmt.Errorf("number type '%T' not supported", num)
+		if num != nil {
+			return fmt.Sprintf(fmtSpec, *(*float64)(num))
+		}
 	}
+
+	return ""
 }
 
 // ===========================================================================
