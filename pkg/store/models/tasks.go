@@ -134,6 +134,10 @@ func (e *Task) SetMetrics(metrics []*Metric) {
 	e.metrics = metrics
 }
 
+func (e *Task) AddMetrics(metrics ...*Metric) {
+	e.metrics = append(e.metrics, metrics...)
+}
+
 func (e *Task) Metrics() []*Metric {
 	return e.metrics
 }
