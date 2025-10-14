@@ -31,10 +31,6 @@ textarea {
     font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
-.text-dark {
-    color: #495057 !important;
-}
-
 /* Agent Card Custom Left Border Colors */
 .border-quill {
     border-left-color: #667EEA !important;
