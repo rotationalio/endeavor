@@ -35,6 +35,11 @@
     </div>
   </div>
 
+  
+
+  <!-- Business-Aligned Objective Alert -->
+  {{ if .BAO }}
+  {{ with .BAO }}
   <!-- Business-Aligned Objective Card -->
   <div class="row mb-3">
     <div class="col-12">
@@ -42,11 +47,8 @@
         <div class="card-header pb-0">
           <div class="d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center gap-1">
-              <h2 class="card-title mb-0 fs-4">Business-Aligned Objective</h2>
-              <div class="d-flex align-items-center gap-1">
-                <i class="fas fa-fw fa-check-circle text-success"></i>
-                <span class="badge badge-subtle-success">COMPLETED</span>
-              </div>
+              <h2 class="card-title mb-0 fs-3">Business-Aligned Objective</h2>
+              <span class="badge badge-subtle-success">Completed</span>
             </div>
             <div class="card-actions">
               <div class="dropdown position-relative">
@@ -68,7 +70,7 @@
           </div>
         </div>
         <div class="card-body">
-          <p>Lorem ipsum dolor sit amet consectetur, adipisicing elit. Nam, voluptatem eos tenetur illum recusandae hic quos itaque! Vero iusto amet, sequi in qui consequatur sit tempore modi neque hic praesentium.</p>
+          <p class="fs-4">{{ .Objectives }}</p>
           <div class="row">
             <div class="col-12 col-md-4 d-flex">
               <div class="card border w-100">
@@ -76,7 +78,13 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <h3 class="card-title">Success Criteria</h3>
-                      <p>Lorem ipsum dolor sit amet consectetur, adipisicing elit. Nam, voluptatem eos tenetur illum recusandae hic quos itaque! Vero iusto amet, sequi in qui consequatur sit tempore modi neque hic praesentium.</p>
+                      {{ range .KPIs }}
+                      {{ if and .Criteria (ne .Criteria "") }}
+                      <p>{{ .Criteria }}</p>
+                      {{ else }}
+                      <p class="text-muted">Add success criteria that will be used to evaluate the agent.</p>
+                      {{ end }}
+                      {{ end }}
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -93,7 +101,13 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <h3 class="card-title">Target End Users</h3>
-                      <p>Players, Coaches, and Fans</p>
+                      {{ range .EndUsers }}
+                      {{ if and . (ne . "") }}
+                      <p>{{ . }}</p>
+                      {{ else }}
+                      <p class="text-muted">Add target end users to identify who the agent will help.</p>
+                      {{ end }}
+                      {{ end }}
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -110,8 +124,8 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <h3 class="card-title">Business Sponsor</h3>
-                      <p class="mb-0">Napheesa Collier</p>
-                      <p>napheesa@endeavor.com</p>
+                      <p class="mb-0">{{ .Sponsor.Name }}</p>
+                      <p>{{ .Sponsor.Email }}</p>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -126,29 +140,25 @@
         </div>
       </div>
     </div>
+    {{ end }}
   </div>
-
-  <!-- Business-Aligned Objective Alert -->
-  {{ if .BAO }}
-  <div>BAO: {{ .BAO.Objective }}</div>
   {{ else }}
   <div class="row mb-3">
     <div class="col-12">
-      <div class="alert alert-primary-subtle d-flex align-items-center justify-content-between" role="alert">
+      <div class="alert alert-primary-subtle d-flex align-items-start justify-content-between" role="alert">
         <div class="alert-icon">
-          <i class="far fa-fw fa-lightbulb text-primary fs-1"></i>
+          <i class="far fa-fw fa-lightbulb text-primary fs-1 mt-1"></i>
         </div>
         <div class="alert-message">
           <p class="fs-4 fw-bold text-primary mb-1">Pro Tip: Adding a Business-Aligned Objective Increases the Success Rate of AI Projects</p>
-          <p class="text-primary" style="font-size: 0.9rem;">Define clear objectives and success criteria to align your AI initiative with business goals</p>
-          <p>
-            <a href="{{ $compassURL }}" class="fw-bold">
-            &#10024; Skip the data entry and let Endeavor's AI assist you. &#10024;
-            </a>
-          </p>
+          <p class="text-secondary" style="font-size: 0.9rem;">Define clear objectives and success criteria to align your AI initiative with business goals</p>
+          <a href="{{ $.CompassURL }}?agent_id={{ .ID }}" class="fw-bold">
+            <i class="fas fa-fw fa-bolt-lightning text-warning align-middle"></i>
+            <span class="align-middle">Skip the data entry and let Endeavor's AI assist you.</span>
+          </a>
         </div>
         <div class="mt-3 me-3 text-nowrap">
-          <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addObjectiveModal">
+          <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addObjectiveModal">
             <i class="far fa-fw fa-file-alt"></i>
             <span>Add Objective</span>
           </button>

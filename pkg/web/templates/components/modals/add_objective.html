@@ -13,27 +13,27 @@
           <input type="hidden" name="description" value="{{ .Description }}">
           <div class="mb-4">
             <label for="objective" class="form-label fw-semibold">Business-Aligned Objective<span class="text-danger">*</span></label>
-            <textarea type="text" class="form-control" id="objective" name="objective" required rows="4"
+            <textarea type="text" class="form-control" id="objective" name="bao.objectives" required rows="4"
             placeholder="What business goal will this agent help achieve? (e.g. Reduce time to insight for business analysts from 2 hours to 30 minutes when analyzing CSV data by Q2 2024)"></textarea>
           </div>
           <div class="row mb-4">
             <div class="col md-6">
               <label for="sponsor_name" class="form-label fw-semibold">Business Sponsor Name<span class="text-danger">*</span></label>
-              <input type="text" class="form-control" id="sponsor_name" name="sponsor[name]" required placeholder="Name of business sponsor">
+              <input type="text" class="form-control" id="sponsor_name" name="bao.sponsor[name]" required placeholder="Name of business sponsor">
             </div>
             <div class="col md-6">
               <label for="sponsor_email" class="form-label fw-semibold">Business Sponsor Email<span class="text-danger">*</span></label>
-              <input type="text" class="form-control" id="sponsor_email" name="sponsor[email]" required placeholder="Email address of business sponsor">
+              <input type="email" class="form-control" id="sponsor_email" name="bao.sponsor[email]" required placeholder="Email address of business sponsor">
             </div>
           </div>
           <div class="mb-4">
             <label for="kpis">Success Criteria</label>
-            <textarea type="text" class="form-control" id="kpis" name="kpis[0].criteria" rows="4"
+            <textarea type="text" class="form-control" id="kpis" name="bao.kpis[0].criteria" rows="4"
             placeholder="How will you measure success? (e.g. Reduce time by 50%, increase accuracy by 25%, save 10 hours/week, improve customer satisfaction by 2 points)"></textarea>
           </div>
           <div class="mb-4">
             <label for="end_users">Target End Users</label>
-            <input type="text" class="form-control" id="end_users" name="end_users[]" placeholder="Who will use this agent? (e.g. Sales Team, Customer Support, Analysts)">
+            <input type="text" class="form-control" id="end_users" name="bao.end_users[]" placeholder="Who will use this agent? (e.g. Sales Team, Customer Support, Analysts)">
           </div>
           <div class="d-flex justify-content-end">
             <button type="submit" class="btn btn-primary">Save Objective</button>
