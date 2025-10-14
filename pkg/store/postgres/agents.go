@@ -45,7 +45,8 @@ func (t *Tx) ListAgents(page *models.ULIDCursor) (out *models.AgentPage, err err
 }
 
 const (
-	createAgentSQL = "INSERT INTO agents (id, name, description, slug, bao_id, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7)"
+	createAgentSQL    = "INSERT INTO agents (id, name, description, slug, bao_id, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7)"
+	createAgentBAOSQL = "UPDATE agents SET bao_id=$1 WHERE id=$2"
 )
 
 func (t *Tx) CreateAgent(in *models.Agent) (err error) {
@@ -59,6 +60,24 @@ func (t *Tx) CreateAgent(in *models.Agent) (err error) {
 
 	if _, err = t.Exec(createAgentSQL, in.Params()...); err != nil {
 		return dbe(err)
+	}
+
+	// Create the BAO if it was provided
+	if bao, _ := in.BAO(); bao != nil {
+		bao.AgentID = ulid.NullULID{ULID: in.ID, Valid: true}
+		if err = t.CreateBAO(bao); err != nil {
+			return err
+		}
+
+		// Update the agent with the new BAO ID
+		if _, err = t.Exec(createAgentBAOSQL, bao.ID, in.ID); err != nil {
+			return dbe(err)
+		}
+
+		// Make sure the internal model has the correct reference
+		if err = in.SetBAO(bao); err != nil {
+			return err
+		}
 	}
 
 	return nil
@@ -136,6 +155,17 @@ func (t *Tx) RetrieveAgent(identifier any) (out *models.Agent, err error) {
 		return nil, dbe(err)
 	}
 
+	// Retrieve the BAO if it exists
+	if out.BAOID.Valid {
+		var bao *models.BAO
+		if bao, err = t.RetrieveBAO(out.BAOID.ULID); err != nil {
+			return nil, err
+		}
+
+		if err = out.SetBAO(bao); err != nil {
+			return nil, err
+		}
+	}
 	return out, nil
 
 }
@@ -149,6 +179,49 @@ func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
 		return errors.ErrMissingID
 	}
 
+	// Handle the BAO if it was provided
+	var baoID ulid.ULID
+	if baoID, err = t.BAOExists(in.ID, ulid.Zero); err != nil && !errors.Is(err, errors.ErrNotFound) {
+		return err
+	}
+
+	// If the agent has a BAO assigned, we need to ensure the provided BAO matches.
+	// TODO: if the baoID is zero then it was deleted from the database; but how?
+	if in.BAOID.Valid && in.BAOID.ULID != baoID {
+		return errors.Join(errors.ErrConstraint, errors.New("the provided BAO does not match the one assigned to the agent"))
+	}
+
+	// Ensure the BAO ID is set on the model
+	in.BAOID = ulid.NullULID{ULID: baoID, Valid: !baoID.IsZero()}
+
+	// NOTE: if the BAO is nil then it is ignored, even if it exists in the database.
+	// E.g. setting the BAO to nil on the agent will not delete it from the database.
+	if bao, _ := in.BAO(); bao != nil {
+		// Create the BAO if it does not exist
+		if !in.BAOID.Valid {
+			bao.AgentID = ulid.NullULID{ULID: in.ID, Valid: true}
+			if err = t.CreateBAO(bao); err != nil {
+				return err
+			}
+
+			in.BAOID = ulid.NullULID{ULID: bao.ID, Valid: true}
+			if err = in.SetBAO(bao); err != nil {
+				return err
+			}
+		} else {
+			// Otherwise update the BAO if it exists
+			bao.ID = in.BAOID.ULID
+			if err = t.UpdateBAO(bao); err != nil {
+				return err
+			}
+
+			if err = in.SetBAO(bao); err != nil {
+				return err
+			}
+		}
+	}
+
+	// Prepare the agent to update in the database.
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}

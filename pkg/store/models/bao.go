@@ -1,8 +1,7 @@
 package models
 
 import (
-	"database/sql"
-
+	"github.com/lib/pq"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
@@ -10,13 +9,13 @@ import (
 
 type BAO struct {
 	BaseModel
-	AgentID   ulid.NullULID   // The ID of the agent this BAO belongs to (if any)
-	TaskID    ulid.NullULID   // The ID of the task this BAO belongs to (if any)
-	Objective string          // The business aligned objective
-	Status    enum.TaskStatus // The status of the objective (e.g. proposed, in-progress, completed)
-	KPIs      sql.RawBytes    // Key performance indicators to measure success
-	EndUsers  []string        // Description of the end users or customers
-	Sponsor   sql.RawBytes    // The sponsor or stakeholder for this objective
+	AgentID    ulid.NullULID   // The ID of the agent this BAO belongs to (if any)
+	TaskID     ulid.NullULID   // The ID of the task this BAO belongs to (if any)
+	Objectives string          // The business aligned objective
+	Status     enum.TaskStatus // The status of the objective (e.g. proposed, in-progress, completed)
+	KPIs       JSONB           // Key performance indicators to measure success
+	EndUsers   []string        // Description of the end users or customers
+	Sponsor    JSONB           // The sponsor or stakeholder for this objective
 }
 
 var _ Model = (*BAO)(nil)
@@ -26,16 +25,35 @@ var _ Model = (*BAO)(nil)
 //===========================================================================
 
 func (b *BAO) Scan(scanner Scanner) error {
-	return scanner.Scan(
+	arr := pq.StringArray{}
+	if err := scanner.Scan(
 		&b.ID,
+		&b.AgentID,
+		&b.TaskID,
+		&b.Objectives,
+		&b.Status,
+		&b.KPIs,
+		&arr,
+		&b.Sponsor,
 		&b.Created,
 		&b.Modified,
-	)
+	); err != nil {
+		return err
+	}
+	b.EndUsers = []string(arr)
+	return nil
 }
 
 func (b *BAO) Params() []any {
 	return []any{
 		b.ID,
+		b.AgentID,
+		b.TaskID,
+		b.Objectives,
+		b.Status,
+		b.KPIs,
+		pq.Array(b.EndUsers),
+		b.Sponsor,
 		b.Created,
 		b.Modified,
 	}
@@ -43,6 +61,11 @@ func (b *BAO) Params() []any {
 
 func (b *BAO) UpdateParams() []any {
 	return []any{
+		b.Objectives,
+		b.Status,
+		b.KPIs,
+		pq.Array(b.EndUsers),
+		b.Sponsor,
 		b.Modified,
 		b.ID,
 	}

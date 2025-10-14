@@ -86,9 +86,7 @@ func (a *Agent) ToModel() *models.Agent {
 	}
 
 	if a.BAO != nil {
-		var bao *models.BAO
-		bao, _ = a.BAO.ToModel()
-		if bao != nil {
+		if bao, _ := a.BAO.ToModel(); bao != nil {
 			out.SetBAO(bao)
 		}
 	}
