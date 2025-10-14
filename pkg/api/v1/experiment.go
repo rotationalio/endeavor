@@ -39,6 +39,12 @@ type ExperimentList struct {
 	Experiments []*Experiment `json:"experiments"`
 }
 
+// Stores slices containing the metric scores for all experiment generations
+// with the metric's type name (ex: "token-count") as the key.
+type ExperimentScores struct {
+	Scores map[string][]float64 `json:"scores"`
+}
+
 // Convert the model to the API type
 func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 	experiment = &Experiment{

@@ -24,27 +24,12 @@ document.addEventListener("DOMContentLoaded", (e) => {
   })
 })
 
-// A map of metric ULIDs to lists of the metric scores for that metric. The ULIDs
-// can be found by metric type in the `computedMetricULIDs` object. Set the value
-// using `SetGenerationScores(scores)` in the experiment detail template.
-let generationScores = new Map();
-function SetGenerationScores(scores) {
-  generationScores = scores;
-};
-
-// A map of computed metric types to the metric's database ULID. These ULIDs are
-// loaded during database migrations and will never change.
-let computedMetricULIDs = {
-  "grade-level": "01K753M3VEH2PHB3SHNVVCJN1N",
-  "reading-ease": "01K753M3VHDBKXV4R400W7B3EY"
-};
-
 // Returns data formatted for the "chartjs-grade-level-distribution" chart; the
 // keys are the integer (the rounded score) grade level and the values are the
 // count of generations in that grade level.
-function getGradeLevelDistributionData() {
+function getGradeLevelDistributionData(data) {
   // Get the scores
-  var gradeScores = generationScores[computedMetricULIDs["grade-level"]];
+  var gradeScores = data["grade-level"];
 
   // Count up the grade scores found for each integer grade level
   var sparseData = {};
@@ -75,9 +60,9 @@ function getGradeLevelDistributionData() {
 // Returns data formatted for the "chartjs-reading-ease-distribution" chart;
 // the keys are the integer reading ease range and the values are the count of
 // generations with reading ease scores in that range.
-function readingEaseDistributionData() {
+function readingEaseDistributionData(data) {
   // Get the scores
-  var easeScores = generationScores[computedMetricULIDs["reading-ease"]];
+  var easeScores = data["reading-ease"];
 
   // Count up the grade scores found for each integer grade level
   var chartData = { "to 25": 0, "25-50": 0, "50-75": 0, "75+": 0 };
@@ -106,10 +91,16 @@ function readingEaseDistributionData() {
 
 // Display charts on the Experiment Detail page after the DOM settles
 let areChartsInitialized = false;
-document.body.addEventListener("htmx:afterSettle", function () {
+document.body.addEventListener("htmx:afterSettle", function (event) {
+  // Only run when we want to update the charts with new scores
+  if (event.detail.target.id != 'score-data-container') return;
+
   // Execute this function only once
   if (areChartsInitialized) return;
   areChartsInitialized = true;
+
+  // Load the scores
+  const scores = JSON.parse(event.detail.target.textContent)["scores"];
 
   // Bar chart: "X: feedback metric name, Y: metric score"
   new Chart(document.getElementById("chartjs-bar"), {
@@ -151,7 +142,7 @@ document.body.addEventListener("htmx:afterSettle", function () {
   });
 
   // Bar chart: "Readability Grade Level Distribution"
-  var gradeLevelData = getGradeLevelDistributionData();
+  var gradeLevelData = getGradeLevelDistributionData(scores);
   new Chart(document.getElementById("chartjs-grade-level-distribution"), {
     type: "bar",
     data: {
@@ -189,7 +180,7 @@ document.body.addEventListener("htmx:afterSettle", function () {
   });
 
   // Bar chart: "Readability Ease Distribution"
-  var readingEaseData = readingEaseDistributionData();
+  var readingEaseData = readingEaseDistributionData(scores);
   new Chart(document.getElementById("chartjs-reading-ease-distribution"), {
     type: "bar",
     data: {

@@ -1,7 +1,6 @@
 package server
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
 
@@ -154,12 +153,10 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 
 func (s *Server) GetExperiment(c *gin.Context) {
 	var (
-		err         error
-		id          ulid.ULID
-		experiment  *models.Experiment
-		generations *models.GenerationPage
-		scoresJson  []byte
-		out         *api.Experiment
+		err        error
+		id         ulid.ULID
+		experiment *models.Experiment
+		out        *api.Experiment
 	)
 
 	// Parse the ID from the URL
@@ -195,6 +192,45 @@ func (s *Server) GetExperiment(c *gin.Context) {
 		return
 	}
 
+	// Offer JSON or a [scene.Scene] for HTML responses
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "partials/experiments/detail.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+// Returns the task's metric scores for all of the experiment's generations as
+// JSON to be used with charts on the experiment detail page.
+func (s *Server) GetExperimentGenerationScores(c *gin.Context) {
+	var (
+		err          error
+		experimentID ulid.ULID
+		experiment   *models.Experiment
+		generations  *models.GenerationPage
+		metrics      *models.MetricPage
+		out          *api.ExperimentScores
+	)
+
+	// Parse the experiment ID from the URL
+	if experimentID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+		return
+	}
+
+	// Fetch the experiment from the store
+	if experiment, err = s.store.RetrieveExperiment(c.Request.Context(), experimentID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not get experiment"))
+		return
+	}
+
 	// Fetch experiment generations from the store
 	if generations, err = s.store.ListGenerations(c.Request.Context(), experiment.ID, &models.ULIDCursor{}); err != nil {
 		c.Error(err)
@@ -202,37 +238,30 @@ func (s *Server) GetExperiment(c *gin.Context) {
 		return
 	}
 
-	// Gather automated metric scores for Experiment page charts. The automated
-	// metric ULIDs are static and stored in the database, so we can access a
-	// specific metric's scores by hard-coding the ULID for that metric
-	// in the template without worry (check the database migrations files for
-	// the correct ULID to use for each metric).
-	scores := make(map[ulid.ULID][]float64)
-	for _, generation := range generations.Generations {
-		for id, score := range generation.Scores {
-			if _, ok := scores[id]; !ok {
-				scores[id] = make([]float64, 0, len(generations.Generations))
+	// Fetch the task metrics from the store
+	if metrics, err = s.store.ListMetrics(c.Request.Context(), experiment.TaskID, &models.ULIDCursor{}); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list task metrics"))
+		return
+	}
+
+	// Gather each metric's scores (by type name) for all generations
+	out = &api.ExperimentScores{Scores: make(map[string][]float64, len(metrics.Metrics))}
+	for _, metric := range metrics.Metrics {
+		// Grab the name and initialize this metric's slice for scores
+		name := metric.Type.String()
+		out.Scores[name] = make([]float64, 0, len(generations.Generations))
+
+		// Gather each generation's score for this metric, if available
+		for _, generation := range generations.Generations {
+			if score, ok := generation.Scores[metric.ID]; ok {
+				out.Scores[name] = append(out.Scores[name], score)
 			}
-			scores[id] = append(scores[id], score)
 		}
 	}
 
-	// Prepare the context data for an HTML request
-	htmlData := scene.New(c).WithAPIData(out)
-	if scoresJson, err = json.Marshal(scores); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not load generation scores"))
-		return
-	}
-	htmlData["GenerationScores"] = string(scoresJson)
-
-	// Offer JSON or a [scene.Scene] for HTML responses
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "partials/experiments/detail.html",
-		HTMLData: htmlData,
-	})
+	// Offer JSON
+	c.JSON(http.StatusOK, out)
 }
 
 func (s *Server) UpdateExperiment(c *gin.Context) {

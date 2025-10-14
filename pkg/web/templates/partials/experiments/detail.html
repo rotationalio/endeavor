@@ -196,6 +196,11 @@
         <!-- Automated Metrics (small charts on right) -->
         <div style="width: 35%;">
 
+          <!-- Scores data container -->
+          <div hx-get="/v1/experiments/{{ .ID }}/scores" hx-trigger="load" hx-target="#score-data-container">
+            <div id="score-data-container" style="display:none;"></div>
+          </div>
+
           <!-- Top 2 charts -->
           <div style="height:190px; display: flex;">
 
@@ -319,9 +324,3 @@
 </div>
 
 {{ end }}
-
-<!-- Script to set the GenerationScores data so it can be used for chart initialization -->
-<!-- NOTE: this must be outside of the "With ExperimentDetail" block. -->
-<script>
-  SetGenerationScores(JSON.parse("{{ .GenerationScores }}"));
-</script>
