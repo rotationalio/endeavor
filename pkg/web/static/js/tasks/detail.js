@@ -53,6 +53,13 @@ document.body.addEventListener("htmx:afterRequest", (e) => {
     })
   }
 
+
+  // Keep modal open if the data-stayopen attribute is set to true.
+  const stayopen = document.querySelector('[data-stayopen="true"]');
+  if (stayopen) {
+    return;
+  }
+
  // Get the modal that contains the form.
  const deleteModal = e.detail.target.id === 'deleteModalContent';
  const openModal = document.querySelector('.modal.show');
