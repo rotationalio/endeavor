@@ -30,7 +30,7 @@ func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (o
 
 	for rows.Next() {
 		generation := &models.Generation{}
-		if err = generation.Scan(rows); err != nil {
+		if err = generation.ScanSummary(rows); err != nil {
 			return nil, dbe(err)
 		}
 		out.Generations = append(out.Generations, generation)
@@ -64,7 +64,33 @@ func (t *Tx) CreateGeneration(in *models.Generation) (err error) {
 }
 
 const (
-	retrieveGenerationSQL = "SELECT * FROM generations WHERE id=$1"
+	retrieveGenerationSQL = `
+	WITH current AS (
+		SELECT run_id, created
+		FROM experiment_run_tasks
+		WHERE generation_id = $1
+	)
+	SELECT g.*, prev.generation_id AS prev_id, next.generation_id AS next_id
+	FROM generations g
+	JOIN experiment_run_tasks t ON t.generation_id = g.id
+	LEFT JOIN (
+		SELECT generation_id
+		FROM experiment_run_tasks
+		WHERE run_id = (SELECT run_id FROM current)
+			AND created < (SELECT created FROM current)
+		ORDER BY created DESC
+		LIMIT 1
+	) prev ON TRUE
+	LEFT JOIN (
+		SELECT generation_id
+		FROM experiment_run_tasks
+		WHERE run_id = (SELECT run_id FROM current)
+			AND created > (SELECT created FROM current)
+		ORDER BY created ASC
+		LIMIT 1
+	) next ON TRUE
+	WHERE g.id = $1
+	`
 )
 
 func (t *Tx) RetrieveGeneration(generationID ulid.ULID) (out *models.Generation, err error) {

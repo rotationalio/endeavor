@@ -1,4 +1,3 @@
-{{ $compassURL := .CompassURL }}
 {{ with .AgentDetail }}
 <section>
   <!-- Agent detail data -->
@@ -19,7 +18,7 @@
               <i class="align-middle far fa-fw fa-trash-alt"></i>
               <span class="align-middle">Delete</span>
             </button>
-          </div> 
+          </div>
         </div>
       </div>
     </div>
@@ -135,9 +134,9 @@
   {{ else }}
   <div class="row mb-3">
     <div class="col-12">
-      <div class="alert alert-primary-subtle d-flex align-items-start" role="alert">
+      <div class="alert alert-primary-subtle d-flex align-items-center justify-content-between" role="alert">
         <div class="alert-icon">
-          <i class="far fa-fw fa-lightbulb text-primary fs-1 mt-1"></i>
+          <i class="far fa-fw fa-lightbulb text-primary fs-1"></i>
         </div>
         <div class="alert-message">
           <p class="fs-4 fw-bold text-primary mb-1">Pro Tip: Adding a Business-Aligned Objective Increases the Success Rate of AI Projects</p>
