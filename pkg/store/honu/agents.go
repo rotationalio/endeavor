@@ -24,6 +24,10 @@ func (t *Tx) AgentExists(any) (ulid.ULID, error) {
 	return ulid.ULID{}, errors.ErrNotImplemented
 }
 
+func (t *Tx) SlugifyAgent(title string) (string, error) {
+	return "", nil
+}
+
 func (t *Tx) RetrieveAgent(any) (*models.Agent, error) {
 	return nil, errors.ErrNotImplemented
 }
