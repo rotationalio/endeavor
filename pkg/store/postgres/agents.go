@@ -140,8 +140,7 @@ const (
 // exist, then an alpha suffix is added to the slug until a unique slug is found (three
 // attempts maximum).
 //
-// NOTE: it would be easy to adapt to this add a numeric suffix instead, counting up,
-// e.g. "-1", "-2", etc. But we're prefering the alpha suffix for now.
+// NOTE: it would be easy to adapt this to an incrementing numeric suffix instead.
 func (t *Tx) SlugifyAgent(title string) (slug string, err error) {
 	if title == "" {
 		return "", errors.ErrEmptySlug

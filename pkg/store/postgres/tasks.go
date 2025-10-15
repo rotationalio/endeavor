@@ -133,7 +133,7 @@ const (
 // associated with, then appending a random suffix, up to three times. If no unique slug
 // can be generated, it will return an error.
 //
-// NOTE: this method could be adapated to use an increasing numeric suffix instead.
+// NOTE: this method could be adapted to use an increasing numeric suffix instead.
 func (t *Tx) SlugifyTask(title string) (slug string, err error) {
 	if title == "" {
 		return "", errors.ErrEmptySlug

@@ -118,7 +118,7 @@ const (
 // will append a random alpha string up to three times before giving up and returning
 // an error.
 //
-// NOTE: we could adapt this method to add an incremting numeric suffix instead.
+// NOTE: we could adapt this method to add an incrementing numeric suffix instead.
 func (t *Tx) SlugifyExperiment(title string) (slug string, err error) {
 	if title == "" {
 		return "", errors.ErrEmptySlug
