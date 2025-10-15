@@ -23,7 +23,7 @@ func (t *Tx) TaskExists(any) (ulid.ULID, error) {
 	return ulid.ULID{}, nil
 }
 
-func (t *Tx) SlugifyTask(string) (string, error) {
+func (t *Tx) SlugifyTask(string, ulid.ULID) (string, error) {
 	return "", nil
 }
 

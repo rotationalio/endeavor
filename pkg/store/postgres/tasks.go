@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -56,7 +57,7 @@ func (t *Tx) CreateTask(in *models.Task) (err error) {
 
 	// Before prepare (which will slugify the task title without uniqueness checks); perform the unique slug creation.
 	if in.Slug == "" {
-		if in.Slug, err = t.SlugifyTask(in.Name); err != nil {
+		if in.Slug, err = t.SlugifyTask(in.Name, in.AgentID); err != nil {
 			return err
 		}
 	}
@@ -126,6 +127,7 @@ func (t *Tx) TaskExists(identifier any) (taskID ulid.ULID, err error) {
 
 const (
 	taskSlugExistsSQL = "SELECT count(1) FROM tasks WHERE slug=$1"
+	fetchAgentSlugSQL = "SELECT slug FROM agents WHERE id=$1"
 )
 
 // This is a transaction-only method to generate a unique slug from a task name. If the
@@ -134,7 +136,7 @@ const (
 // can be generated, it will return an error.
 //
 // NOTE: this method could be adapted to use an increasing numeric suffix instead.
-func (t *Tx) SlugifyTask(title string) (slug string, err error) {
+func (t *Tx) SlugifyTask(title string, agentID ulid.ULID) (slug string, err error) {
 	if title == "" {
 		return "", errors.ErrEmptySlug
 	}
@@ -161,6 +163,18 @@ func (t *Tx) SlugifyTask(title string) (slug string, err error) {
 	}
 
 	// Try adding the agent slug as a prefix
+	var prefix string
+	if err = t.QueryRow(fetchAgentSlugSQL, agentID).Scan(&prefix); err != nil {
+		log.Warn().Err(err).Msg("could not fetch agent slug for task slugification")
+	} else {
+		slug = slugify.Slugify(prefix + "-" + title)
+		checkSlugExists()
+		if err != nil {
+			return "", err
+		} else if !exists {
+			return slug, nil
+		}
+	}
 
 	// Try adding an alpha suffix up to three times
 	for range 3 {
@@ -242,7 +256,7 @@ func (t *Tx) UpdateTask(in *models.Task) (err error) {
 
 	// Before prepare (which will slugify the task title without uniqueness checks); perform the unique slug creation.
 	if in.Slug == "" {
-		if in.Slug, err = t.SlugifyTask(in.Name); err != nil {
+		if in.Slug, err = t.SlugifyTask(in.Name, in.AgentID); err != nil {
 			return err
 		}
 	}

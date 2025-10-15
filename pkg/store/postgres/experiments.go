@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -57,7 +58,7 @@ func (t *Tx) CreateExperiment(in *models.Experiment) (err error) {
 
 	// Before prepare (which will slugify the experiment title without uniqueness checks); perform the unique slug creation.
 	if in.Slug == "" {
-		if in.Slug, err = t.SlugifyExperiment(in.Name); err != nil {
+		if in.Slug, err = t.SlugifyExperiment(in.Name, in.TaskID); err != nil {
 			return err
 		}
 	}
@@ -110,16 +111,17 @@ func (t *Tx) ExperimentExists(identifier any) (out ulid.ULID, err error) {
 
 const (
 	experimentSlugExistsSQL = "SELECT count(1) FROM experiments WHERE slug=$1"
+	fetchTaskSlugSQL        = "SELECT slug FROM tasks WHERE id=$1"
 )
 
 // This is a transaction-only method to generate a unique slug from an experiment title.
 // This method checks the database to ensure the slug is unique, and if not it will
-// first try to append the task title, then try appending the agent title, and finally
-// will append a random alpha string up to three times before giving up and returning
+// first try to append the task title and if that's still not unique, it will attempt
+// to append a random alpha string up to three times before giving up and returning
 // an error.
 //
 // NOTE: we could adapt this method to add an incrementing numeric suffix instead.
-func (t *Tx) SlugifyExperiment(title string) (slug string, err error) {
+func (t *Tx) SlugifyExperiment(title string, taskID ulid.ULID) (slug string, err error) {
 	if title == "" {
 		return "", errors.ErrEmptySlug
 	}
@@ -146,8 +148,18 @@ func (t *Tx) SlugifyExperiment(title string) (slug string, err error) {
 	}
 
 	// Try adding the task slug as a prefix
-
-	// Try adding the agent and task slugs as a prefix
+	var prefix string
+	if err = t.QueryRow(fetchTaskSlugSQL, taskID).Scan(&prefix); err != nil {
+		log.Warn().Err(err).Msg("could not fetch task slug for experiment slugification")
+	} else {
+		slug = slugify.Slugify(prefix + "-" + title)
+		checkSlugExists()
+		if err != nil {
+			return "", err
+		} else if !exists {
+			return slug, nil
+		}
+	}
 
 	// Try adding an alpha suffix up to three times
 	for range 3 {
@@ -211,7 +223,7 @@ func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
 
 	// Before prepare (which will slugify the experiment title without uniqueness checks); perform the unique slug creation.
 	if in.Slug == "" {
-		if in.Slug, err = t.SlugifyExperiment(in.Name); err != nil {
+		if in.Slug, err = t.SlugifyExperiment(in.Name, in.TaskID); err != nil {
 			return err
 		}
 	}

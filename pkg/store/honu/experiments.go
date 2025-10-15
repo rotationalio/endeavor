@@ -24,7 +24,7 @@ func (t *Tx) ExperimentExists(any) (ulid.ULID, error) {
 	return ulid.ULID{}, errors.ErrNotImplemented
 }
 
-func (t *Tx) SlugifyExperiment(title string) (string, error) {
+func (t *Tx) SlugifyExperiment(title string, taskID ulid.ULID) (string, error) {
 	return "", nil
 }
 

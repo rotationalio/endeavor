@@ -23,7 +23,7 @@ func (t *Tx) ExperimentExists(any) (ulid.ULID, error) {
 	return ulid.ULID{}, nil
 }
 
-func (t *Tx) SlugifyExperiment(string) (string, error) {
+func (t *Tx) SlugifyExperiment(string, ulid.ULID) (string, error) {
 	return "", nil
 }
 
