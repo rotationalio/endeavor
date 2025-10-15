@@ -29,6 +29,8 @@ var (
 
 	// Model errors
 	ErrInvalidBaseModel = errors.New("base model should either have an ID and created timestamp, or neither")
+	ErrEmptySlug        = errors.New("slug cannot be empty")
+	ErrSlugConstraint   = errors.New("could not create a unique slug for this object")
 
 	// Session errors
 	ErrSessionNotFound  = errors.New("session not found")

@@ -46,6 +46,7 @@ type AgentTxn interface {
 	ListAgents(*models.ULIDCursor) (*models.AgentPage, error)
 	CreateAgent(*models.Agent) error
 	AgentExists(any) (ulid.ULID, error)
+	SlugifyAgent(string) (string, error)
 	RetrieveAgent(any) (*models.Agent, error)
 	UpdateAgent(*models.Agent) error
 	DeleteAgent(ulid.ULID) error
@@ -57,6 +58,7 @@ type TaskTxn interface {
 	ListTasks(agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error)
 	CreateTask(*models.Task) error
 	TaskExists(any) (ulid.ULID, error)
+	SlugifyTask(title string, agentID ulid.ULID) (string, error)
 	RetrieveTask(any) (*models.Task, error)
 	UpdateTask(*models.Task) error
 	DeleteTask(ulid.ULID) error
@@ -92,6 +94,7 @@ type TestCaseTxn interface {
 type ExperimentTxn interface {
 	ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error)
 	CreateExperiment(*models.Experiment) error
+	SlugifyExperiment(title string, taskID ulid.ULID) (string, error)
 	RetrieveExperiment(any) (*models.Experiment, error)
 	UpdateExperiment(*models.Experiment) error
 	DeleteExperiment(ulid.ULID) error
@@ -181,6 +184,6 @@ type UserTxn interface {
 // ComputedMetricTxn is an interface for retrieving computed metric configurations
 // that are stored in the database rather than in memory.
 type ComputedMetricTxn interface {
-	ListComputedMetrics(page *models.ULIDCursor) (*models.MetricPage, error)
-	RetrieveComputedMetric(mtype enum.MetricType) (*models.Metric, error)
+	ListComputedMetrics(*models.ULIDCursor) (*models.MetricPage, error)
+	RetrieveComputedMetric(enum.MetricType) (*models.Metric, error)
 }
