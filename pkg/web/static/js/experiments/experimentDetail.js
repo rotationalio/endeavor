@@ -64,25 +64,22 @@ function readingEaseDistributionData(data) {
   // Get the scores
   var easeScores = data["reading-ease"];
 
-  // Count up the grade scores found for each integer grade level
-  var chartData = { "to 25": 0, "25-50": 0, "50-75": 0, "75+": 0 };
+  // Initialize the reading ease buckets
+  var buckets = ["Very Difficult (0-30)", "Difficult (31-60)", "Easy (61-90)", "Very Easy (91+)"];
+  var thresholds = [30, 60, 90, 100];
+  var chartData = {}
+  for (let i = 0; i < buckets.length; i++) {
+    chartData[buckets[i]] = 0;
+  };
+
+  // Count up the scores in each bucket
   for (let i = 0; i < easeScores.length; i++) {
-    switch (Math.ceil(easeScores[i] / 25)) {
-      case -1, 0, 1:
-        chartData["to 25"] += 1;
+    var score = easeScores[i];
+    for (let j = 0; j < thresholds.length; j++) {
+      if (score <= thresholds[j] || j == thresholds.length - 1) {
+        chartData[buckets[j]] = chartData[buckets[j]] + 1;
         break;
-      case 2:
-        chartData["25-50"] += 1;
-        break;
-      case 3:
-        chartData["50-75"] += 1;
-        break;
-      case 4:
-        chartData["75+"] += 1;
-        break;
-      default:
-        console.error("score problem (score, category)", easeScores[i], Math.ceil(easeScores[i] / 25))
-        break;
+      };
     }
   };
 
@@ -160,6 +157,10 @@ document.body.addEventListener("htmx:afterSettle", function (event) {
       },
       scales: {
         yAxes: [{
+          scaleLabel: {
+            display: true,
+            labelString: 'Generations'
+          },
           gridLines: {
             display: false
           },
@@ -170,6 +171,10 @@ document.body.addEventListener("htmx:afterSettle", function (event) {
           }
         }],
         xAxes: [{
+          scaleLabel: {
+            display: true,
+            labelString: 'U.S. Grade Level'
+          },
           stacked: false,
           gridLines: {
             display: false
@@ -198,19 +203,30 @@ document.body.addEventListener("htmx:afterSettle", function (event) {
       },
       scales: {
         yAxes: [{
+          scaleLabel: {
+            display: true,
+            labelString: 'Generations'
+          },
           gridLines: {
             display: false
           },
           stacked: false,
           ticks: {
             display: true,
-            stepSize: 1
+            stepSize: 1,
           }
         }],
         xAxes: [{
+          scaleLabel: {
+            display: true,
+            labelString: 'Reading Ease',
+          },
           stacked: false,
           gridLines: {
             display: false
+          },
+          ticks: {
+            maxRotation: 0
           }
         }]
       }
