@@ -203,10 +203,11 @@ func (s *Server) GetExperiment(c *gin.Context) {
 
 // Returns the task's metric scores for all of the experiment's generations as
 // JSON to be used with charts on the experiment detail page.
-func (s *Server) GetExperimentGenerationScores(c *gin.Context) {
+func (s *Server) GetExperimentScores(c *gin.Context) {
 	var (
 		err          error
 		experimentID ulid.ULID
+		tx           txn.Txn
 		experiment   *models.Experiment
 		generations  *models.GenerationPage
 		metrics      *models.MetricPage
@@ -219,8 +220,19 @@ func (s *Server) GetExperimentGenerationScores(c *gin.Context) {
 		return
 	}
 
-	// Fetch the experiment from the store
-	if experiment, err = s.store.RetrieveExperiment(c.Request.Context(), experimentID); err != nil {
+	// Start a readonly transaction
+	//
+	// TODO: replace these transaction calls with a single SQL JOIN between the
+	// experiment, metrics, and generations tables to get scores with type names
+	if tx, err = s.store.Begin(c.Request.Context(), nil); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not begin transaction"))
+		return
+	}
+	defer tx.Rollback()
+
+	// Fetch the experiment from the store (to get the TaskID)
+	if experiment, err = tx.RetrieveExperiment(experimentID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 			return
@@ -231,19 +243,22 @@ func (s *Server) GetExperimentGenerationScores(c *gin.Context) {
 		return
 	}
 
-	// Fetch experiment generations from the store
-	if generations, err = s.store.ListGenerations(c.Request.Context(), experiment.ID, &models.ULIDCursor{}); err != nil {
+	// Fetch experiment generations from the store (to get the scores)
+	if generations, err = tx.ListGenerations(experiment.ID, &models.ULIDCursor{}); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list model results"))
 		return
 	}
 
-	// Fetch the task metrics from the store
-	if metrics, err = s.store.ListMetrics(c.Request.Context(), experiment.TaskID, &models.ULIDCursor{}); err != nil {
+	// Fetch the task metrics from the store (to get the metric type names)
+	if metrics, err = tx.ListMetrics(experiment.TaskID, &models.ULIDCursor{}); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list task metrics"))
 		return
 	}
+
+	// Commit the transaction
+	tx.Commit()
 
 	// Gather each metric's scores (by type name) for all generations
 	out = &api.ExperimentScores{Scores: make(map[string][]float64, len(metrics.Metrics))}

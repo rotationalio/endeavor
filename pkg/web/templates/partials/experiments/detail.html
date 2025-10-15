@@ -186,6 +186,7 @@
     <!-- end Stat Cards Row -->
 
     <!-- Charts section -->
+    {{ if gt .Status 3 }} <!-- "review" status -->
     <!-- First row: 2 charts side by side -->
     <div class="row">
       <!-- Feedback metrics bar chart -->
@@ -263,6 +264,7 @@
     <div hx-get="/v1/experiments/{{ .ID }}/scores" hx-trigger="load" hx-target="#score-data-container">
       <div id="score-data-container" style="display:none;"></div>
     </div>
+    {{ end }} <!-- end "if gt .Status 3"-->
 
   </div>
 </section>
