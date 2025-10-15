@@ -147,23 +147,27 @@
   {{ else }}
   <div class="row mb-3">
     <div class="col-12">
-      <div class="alert alert-primary-subtle d-flex align-items-start justify-content-between" role="alert">
-        <div class="alert-icon">
-          <i class="far fa-fw fa-lightbulb text-primary fs-1 mt-1"></i>
+      <div class="alert alert-primary-subtle flex-column" role="alert">
+        <div class="d-flex align-items-center">
+          <div class="alert-icon">
+            <i class="far fa-fw fa-lightbulb text-primary fs-1"></i>
+          </div>
+          <div class="alert-message">
+            <p class="fs-4 fw-bold text-primary p-0 m-0">Pro Tip: Adding a Business-Aligned Objective Increases the Success Rate of AI Projects</p>
+            <p class="text-secondary p-0 m-0" style="font-size: 0.9rem;">Define clear objectives and success criteria to align your AI initiative with business goals</p>
+          </div>
+          <div class="me-3 text-nowrap">
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addObjectiveModal">
+              <i class="far fa-fw fa-file-alt"></i>
+              <span>Add Objective</span>
+            </button>
+          </div>
         </div>
-        <div class="alert-message">
-          <p class="fs-4 fw-bold text-primary mb-1">Pro Tip: Adding a Business-Aligned Objective Increases the Success Rate of AI Projects</p>
-          <p class="text-secondary" style="font-size: 0.9rem;">Define clear objectives and success criteria to align your AI initiative with business goals</p>
+        <div id="bao-link">
           <a href="{{ $.CompassURL }}?agent_id={{ .ID }}" class="fw-bold">
             <i class="fas fa-fw fa-bolt-lightning text-warning align-middle"></i>
             <span class="align-middle">Skip the data entry and let Endeavor's AI assist you.</span>
           </a>
-        </div>
-        <div class="mt-3 me-3 text-nowrap">
-          <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addObjectiveModal">
-            <i class="far fa-fw fa-file-alt"></i>
-            <span>Add Objective</span>
-          </button>
         </div>
       </div>
     </div>
