@@ -185,10 +185,11 @@
       <!-- end Stat Cards Row -->
 
       <!-- Charts section -->
-      <div class="row p-0">
-        <!-- Feedback metrics bar chart (big chart on left) -->
-        <div class="col-lg-6 col-xl-7">
-          <div class="card flex-fill w-100 h-100">
+      <!-- First row: 2 charts side by side -->
+      <div class="row">
+        <!-- Feedback metrics bar chart -->
+        <div class="col-12 col-lg-7 col-xl-8 d-flex">
+          <div class="card flex-fill w-100">
             <div class="card-header">
               <h3>Feedback Metrics</h3>
             </div>
@@ -199,73 +200,67 @@
             </div>
           </div>
         </div>
-        <!-- Automated Metrics (small charts on right) -->
-        <div class="col-lg-6 col-xl-5 d-flex">
-          <div class="w-100">
-            <!-- Top 2 charts -->
-            <div class="row">
-              <!-- Readability Grade Level Distribution bar chart -->
-              <div class="col-sm-6 col-lg-12 col-xxl-6 d-flex">
-                <div class="card flex-fill w-100">
-                  <div class="card-header">
-                    <h3>Readability Grade Level Distribution</h3>
-                  </div>
-                  <div class="card-body">
-                    <div class="chart" style="position: relative;">
-                      <canvas id="chartjs-grade-level-distribution"></canvas>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <!-- Readability Ease Distribution bar chart -->
-              <div class="col-sm-6 col-lg-12 col-xxl-6 d-flex">
-                <div class="card flex-fill w-100">
-                  <div class="card-header">
-                    <h3>Readability Ease Distribution</h3>
-                  </div>
-                  <div class="card-body">
-                    <div class="chart" style="position: relative;">
-                      <canvas id="chartjs-reading-ease-distribution"></canvas>
-                    </div>
-                  </div>
-                </div>
-              </div>
+        <!-- Readability Grade Level Distribution bar chart -->
+        <div class="col-12 col-lg-5 col-xl-4 d-flex">
+          <div class="card flex-fill w-100">
+            <div class="card-header">
+              <h3>Readability Grade Level Distribution</h3>
             </div>
-            <!-- Bottom 2 charts -->
-            <div class="row d-lg-none d-xxl-flex">
-              <!-- Mean Prompt-Response Coherence "needle" chart -->
-              <div class="col-sm-6 col-lg-12 col-xxl-6 d-flex">
-                <div class="card flex-fill w-100">
-                  <div class="card-header">
-                    <h3>Mean Prompt-Response Coherence</h3>
-                  </div>
-                  <div class="card-body">
-                    <div class="chart" style="position: relative;">
-                      <canvas id="chartjs-prompt-response-coherence"></canvas>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <!-- Token Count vs Output Quality scatter chart -->
-              <div class="col-sm-6 col-lg-12 col-xxl-6 d-flex">
-                <div class="card flex-fill w-100">
-                  <div class="card-header">
-                    <h3>Token Count vs Output Quality</h3>
-                  </div>
-                  <div class="card-body">
-                    <div class="chart" style="position: relative;">
-                      <canvas id="chartjs-token-count-output-quality"></canvas>
-                    </div>
-                  </div>
-                </div>
+            <div class="card-body">
+              <div class="chart" style="position: relative;">
+                <canvas id="chartjs-grade-level-distribution"></canvas>
               </div>
             </div>
           </div>
         </div>
-        <!-- Scores data container and lazy-loader -->
-        <div hx-get="/v1/experiments/{{ .ID }}/scores" hx-trigger="load" hx-target="#score-data-container">
-          <div id="score-data-container" style="display:none;"></div>
+      </div>
+
+      <!-- Second row: 3 charts side by side -->
+      <div class="row">
+        <!-- Readability Ease Distribution bar chart -->
+        <div class="col-12 col-lg-4 d-flex">
+          <div class="card flex-fill w-100">
+            <div class="card-header">
+              <h3>Readability Ease Distribution</h3>
+            </div>
+            <div class="card-body">
+              <div class="chart" style="position: relative;">
+                <canvas id="chartjs-reading-ease-distribution"></canvas>
+              </div>
+            </div>
+          </div>
         </div>
+        <!-- Mean Prompt-Response Coherence "needle" chart -->
+        <div class="col-12 col-lg-4 d-flex">
+          <div class="card flex-fill w-100">
+            <div class="card-header">
+              <h3>Mean Prompt-Response Coherence</h3>
+            </div>
+            <div class="card-body">
+              <div class="chart" style="position: relative;">
+                <canvas id="chartjs-prompt-response-coherence"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Token Count vs Output Quality scatter chart -->
+        <div class="col-12 col-lg-4 d-flex">
+          <div class="card flex-fill w-100">
+            <div class="card-header">
+              <h3>Token Count vs Output Quality</h3>
+            </div>
+            <div class="card-body">
+              <div class="chart" style="position: relative;">
+                <canvas id="chartjs-token-count-output-quality"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scores data container and lazy-loader -->
+      <div hx-get="/v1/experiments/{{ .ID }}/scores" hx-trigger="load" hx-target="#score-data-container">
+        <div id="score-data-container" style="display:none;"></div>
       </div>
 
     </div>
