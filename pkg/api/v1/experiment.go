@@ -7,10 +7,10 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/slug"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/utils"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/slugify"
 )
 
 type Experiment struct {
@@ -175,7 +175,7 @@ func (e *Experiment) validateFields() (err ValidationErrors) {
 
 	// Validate the slug if provided, otherwise it will be auto-generated
 	if e.Slug != "" {
-		if verr := slug.Validate(e.Slug); verr != nil {
+		if verr := slugify.Validate(e.Slug); verr != nil {
 			err = append(err, IncorrectField("slug", verr.Error()))
 		}
 	}
@@ -212,7 +212,7 @@ func (e *Experiment) validatePatch() (err ValidationErrors) {
 	}
 
 	if e.Slug != "" {
-		if verr := slug.Validate(e.Slug); verr != nil {
+		if verr := slugify.Validate(e.Slug); verr != nil {
 			err = append(err, IncorrectField("slug", verr.Error()))
 		}
 	}

@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/slug"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/slugify"
 )
 
 type Task struct {
@@ -152,7 +152,7 @@ func (t *Task) Validate(create bool) (err error) {
 	// Validate the slug if provided, otherwise it will be auto-generated
 	t.Slug = strings.TrimSpace(t.Slug)
 	if t.Slug != "" {
-		if verr := slug.Validate(t.Slug); verr != nil {
+		if verr := slugify.Validate(t.Slug); verr != nil {
 			err = ValidationError(err, IncorrectField("slug", verr.Error()))
 		}
 	}

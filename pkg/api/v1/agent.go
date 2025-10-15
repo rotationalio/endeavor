@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/slug"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/slugify"
 )
 
 type Agent struct {
@@ -112,7 +112,7 @@ func (a *Agent) Validate(create bool) (err error) {
 	// Validate the slug if provided, otherwise it will be auto-generated
 	a.Slug = strings.TrimSpace(a.Slug)
 	if a.Slug != "" {
-		if verr := slug.Validate(a.Slug); verr != nil {
+		if verr := slugify.Validate(a.Slug); verr != nil {
 			err = ValidationError(err, IncorrectField("slug", verr.Error()))
 		}
 	}
