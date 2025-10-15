@@ -36,8 +36,6 @@
   </div>
 
   
-
-  <!-- Business-Aligned Objective Alert -->
   {{ if .BAO }}
   {{ with .BAO }}
   <!-- Business-Aligned Objective Card -->
@@ -46,10 +44,7 @@
       <div class="card">
         <div class="card-header pb-0">
           <div class="d-flex justify-content-between align-items-center">
-            <div class="d-flex align-items-center gap-1">
-              <h2 class="card-title mb-0 fs-3">Business-Aligned Objective</h2>
-              <span class="badge badge-subtle-success">Completed</span>
-            </div>
+            <h2 class="card-title mb-0 fs-3">Business-Aligned Objective</h2>
             <div class="card-actions">
               <div class="dropdown position-relative">
                 <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
@@ -145,6 +140,7 @@
     {{ end }}
   </div>
   {{ else }}
+    <!-- Business-Aligned Objective Alert -->
   <div class="row mb-3">
     <div class="col-12">
       <div class="alert alert-primary-subtle flex-column" role="alert">
