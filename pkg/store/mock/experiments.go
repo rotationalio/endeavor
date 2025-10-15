@@ -23,6 +23,10 @@ func (t *Tx) ExperimentExists(any) (ulid.ULID, error) {
 	return ulid.ULID{}, nil
 }
 
+func (t *Tx) SlugifyExperiment(string) (string, error) {
+	return "", nil
+}
+
 func (t *Tx) RetrieveExperiment(any) (*models.Experiment, error) {
 	return nil, nil
 }

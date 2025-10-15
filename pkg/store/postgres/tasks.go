@@ -7,6 +7,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/randstr"
+	"go.rtnl.ai/x/slugify"
 )
 
 //===========================================================================
@@ -50,6 +52,13 @@ const (
 func (t *Tx) CreateTask(in *models.Task) (err error) {
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
+	}
+
+	// Before prepare (which will slugify the task title without uniqueness checks); perform the unique slug creation.
+	if in.Slug == "" {
+		if in.Slug, err = t.SlugifyTask(in.Name); err != nil {
+			return err
+		}
 	}
 
 	if _, err = in.Prepare(); err != nil {
@@ -116,6 +125,58 @@ func (t *Tx) TaskExists(identifier any) (taskID ulid.ULID, err error) {
 }
 
 const (
+	taskSlugExistsSQL = "SELECT count(1) FROM tasks WHERE slug=$1"
+)
+
+// This is a transaction-only method to generate a unique slug from a task name. If the
+// slug already exists, it will try first prepending the agent title the task is
+// associated with, then appending a random suffix, up to three times. If no unique slug
+// can be generated, it will return an error.
+//
+// NOTE: this method could be adapated to use an increasing numeric suffix instead.
+func (t *Tx) SlugifyTask(title string) (slug string, err error) {
+	if title == "" {
+		return "", errors.ErrEmptySlug
+	}
+
+	// Create a closure for executing the slug existence check
+	var exists bool
+	checkSlugExists := func() {
+		var count int
+		if err = t.QueryRow(taskSlugExistsSQL, slug).Scan(&count); err != nil {
+			exists = false
+			err = dbe(err)
+			return
+		}
+		exists = count > 0
+	}
+
+	// Try the base slug without modifications first
+	slug = slugify.Slugify(title)
+	checkSlugExists()
+	if err != nil {
+		return "", err
+	} else if !exists {
+		return slug, nil
+	}
+
+	// Try adding the agent slug as a prefix
+
+	// Try adding an alpha suffix up to three times
+	for range 3 {
+		slug = slugify.Slugify(title + " " + randstr.Alpha(4))
+		checkSlugExists()
+		if err != nil {
+			return "", err
+		} else if !exists {
+			return slug, nil
+		}
+	}
+
+	return "", errors.ErrSlugConstraint
+}
+
+const (
 	retrieveTaskIDSQL = "SELECT id FROM tasks WHERE slug=$1"
 	retrieveTaskSQL   = `WITH experiment_counts AS (
 		SELECT task_id, COUNT(*) AS experiment_count
@@ -177,6 +238,13 @@ const (
 func (t *Tx) UpdateTask(in *models.Task) (err error) {
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
+	}
+
+	// Before prepare (which will slugify the task title without uniqueness checks); perform the unique slug creation.
+	if in.Slug == "" {
+		if in.Slug, err = t.SlugifyTask(in.Name); err != nil {
+			return err
+		}
 	}
 
 	if _, err = in.Prepare(); err != nil {

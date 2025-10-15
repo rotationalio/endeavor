@@ -7,6 +7,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/randstr"
+	"go.rtnl.ai/x/slugify"
 )
 
 //===========================================================================
@@ -54,6 +56,14 @@ func (t *Tx) CreateAgent(in *models.Agent) (err error) {
 		return errors.ErrNoIDOnCreate
 	}
 
+	// Before prepare (which will slugify the agent title without uniqueness checks); perform the unique slug creation.
+	if in.Slug == "" {
+		if in.Slug, err = t.SlugifyAgent(in.Name); err != nil {
+			return err
+		}
+	}
+
+	// Prepare the agent to insert into the database.
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
@@ -118,6 +128,58 @@ func (t *Tx) AgentExists(identifier any) (agentID ulid.ULID, err error) {
 	}
 
 	return agentID, nil
+}
+
+const (
+	agentSlugExistsSQL = "SELECT COUNT(id) AS exists FROM agents WHERE slug=$1"
+)
+
+// This is a transaction-only method to generate a unique slug from an agent title,
+// checking the database to make sure the slug does not exist. The agent title is
+// slugified, and if that does not exist in the database, it is returned. If it does
+// exist, then an alpha suffix is added to the slug until a unique slug is found (three
+// attempts maximum).
+//
+// NOTE: it would be easy to adapt to this add a numeric suffix instead, counting up,
+// e.g. "-1", "-2", etc. But we're prefering the alpha suffix for now.
+func (t *Tx) SlugifyAgent(title string) (slug string, err error) {
+	if title == "" {
+		return "", errors.ErrEmptySlug
+	}
+
+	// Create a closure for executing the slug existence check
+	var exists bool
+	checkSlugExists := func() {
+		var count int
+		if err = t.QueryRow(agentSlugExistsSQL, slug).Scan(&count); err != nil {
+			exists = false
+			err = dbe(err)
+			return
+		}
+		exists = count > 0
+	}
+
+	// Try the base slug without modifications first
+	slug = slugify.Slugify(title)
+	checkSlugExists()
+	if err != nil {
+		return "", err
+	} else if !exists {
+		return slug, nil
+	}
+
+	// Try adding an alpha suffix up to three times
+	for range 3 {
+		slug = slugify.Slugify(title + " " + randstr.Alpha(4))
+		checkSlugExists()
+		if err != nil {
+			return "", err
+		} else if !exists {
+			return slug, nil
+		}
+	}
+
+	return "", errors.ErrSlugConstraint
 }
 
 const (
@@ -218,6 +280,13 @@ func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
 			if err = in.SetBAO(bao); err != nil {
 				return err
 			}
+		}
+	}
+
+	// Before prepare (which will slugify the agent title without uniqueness checks); perform the unique slug creation.
+	if in.Slug == "" {
+		if in.Slug, err = t.SlugifyAgent(in.Name); err != nil {
+			return err
 		}
 	}
 

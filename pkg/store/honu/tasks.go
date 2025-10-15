@@ -24,6 +24,10 @@ func (t *Tx) TaskExists(any) (ulid.ULID, error) {
 	return ulid.ULID{}, nil
 }
 
+func (t *Tx) SlugifyTask(title string) (string, error) {
+	return "", nil
+}
+
 func (t *Tx) RetrieveTask(any) (*models.Task, error) {
 	return nil, nil
 }

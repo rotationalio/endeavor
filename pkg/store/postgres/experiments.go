@@ -7,6 +7,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/randstr"
+	"go.rtnl.ai/x/slugify"
 )
 
 //===========================================================================
@@ -51,6 +53,13 @@ const (
 func (t *Tx) CreateExperiment(in *models.Experiment) (err error) {
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
+	}
+
+	// Before prepare (which will slugify the experiment title without uniqueness checks); perform the unique slug creation.
+	if in.Slug == "" {
+		if in.Slug, err = t.SlugifyExperiment(in.Name); err != nil {
+			return err
+		}
 	}
 
 	if _, err := in.Prepare(); err != nil {
@@ -99,6 +108,61 @@ func (t *Tx) ExperimentExists(identifier any) (out ulid.ULID, err error) {
 	return out, nil
 }
 
+const (
+	experimentSlugExistsSQL = "SELECT count(1) FROM experiments WHERE slug=$1"
+)
+
+// This is a transaction-only method to generate a unique slug from an experiment title.
+// This method checks the database to ensure the slug is unique, and if not it will
+// first try to append the task title, then try appending the agent title, and finally
+// will append a random alpha string up to three times before giving up and returning
+// an error.
+//
+// NOTE: we could adapt this method to add an incremting numeric suffix instead.
+func (t *Tx) SlugifyExperiment(title string) (slug string, err error) {
+	if title == "" {
+		return "", errors.ErrEmptySlug
+	}
+
+	// Create a closure for executing the slug existence check
+	var exists bool
+	checkSlugExists := func() {
+		var count int
+		if err = t.QueryRow(experimentSlugExistsSQL, slug).Scan(&count); err != nil {
+			exists = false
+			err = dbe(err)
+			return
+		}
+		exists = count > 0
+	}
+
+	// Try the base slug without modifications first
+	slug = slugify.Slugify(title)
+	checkSlugExists()
+	if err != nil {
+		return "", err
+	} else if !exists {
+		return slug, nil
+	}
+
+	// Try adding the task slug as a prefix
+
+	// Try adding the agent and task slugs as a prefix
+
+	// Try adding an alpha suffix up to three times
+	for range 3 {
+		slug = slugify.Slugify(title + " " + randstr.Alpha(4))
+		checkSlugExists()
+		if err != nil {
+			return "", err
+		} else if !exists {
+			return slug, nil
+		}
+	}
+
+	return "", errors.ErrSlugConstraint
+}
+
 // select the experiment and count of test cases
 const (
 	retrieveExperimentByIDSQL   = "SELECT *, (SELECT count(1) FROM testcases WHERE task_id = experiments.task_id) AS test_cases FROM experiments WHERE id=$1"
@@ -143,6 +207,13 @@ const (
 func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
+	}
+
+	// Before prepare (which will slugify the experiment title without uniqueness checks); perform the unique slug creation.
+	if in.Slug == "" {
+		if in.Slug, err = t.SlugifyExperiment(in.Name); err != nil {
+			return err
+		}
 	}
 
 	if _, err = in.Prepare(); err != nil {
