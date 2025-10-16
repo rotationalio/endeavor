@@ -39,7 +39,6 @@ document.body.addEventListener('htmx:responseError', (e) => {
         }
 
         if (target && (e.detail.xhr.status === 400 || e.detail.xhr.status === 422)) {
-          // Clear the target content
           if (error?.error_detail) {
             target.innerHTML = error.error_detail[0].error;
             return;
