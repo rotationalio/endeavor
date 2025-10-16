@@ -1,14 +1,6 @@
 {{ $showButton := .ShowAddButton }}
 {{ with .TaskList }}
 <section class="mb-3">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="h3 mb-3">Tasks</h2>
-    {{ if $showButton }}
-      <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTaskModal">
-        <i class="fas fa-plus"></i> New Task
-      </button>
-    {{ end }}
-  </div>
   <div class="row">
     {{ range .Tasks }}
     <div class="col-12 col-md-6 col-lg-3 mb-4">
