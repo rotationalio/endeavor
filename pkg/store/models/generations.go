@@ -44,9 +44,9 @@ type GenerationPage struct {
 
 var _ Model = (*Generation)(nil)
 
-// Return a result status for the generation based on its output. Generations can only
-// be completed or failed because the model is only created after the inference task
-// succeeds or fails.
+// Result returns a result status for the generation based on its output.
+// Generations can only be completed or failed because the model is only created after
+// the inference task succeeds or fails.
 func (g *Generation) Result() enum.TaskStatus {
 	// Note: This assumes the error field is only set if the generation failed.
 	switch {
