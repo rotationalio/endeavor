@@ -58,8 +58,6 @@ func (s *Server) ListTasks(c *gin.Context) {
 		return
 	}
 
-	ctx := scene.New(c).WithAPIData(out)
-
 	switch c.Query("view") {
 	case "testcases":
 		htmlName = "partials/tasks/list_testcases.html"
@@ -67,13 +65,11 @@ func (s *Server) ListTasks(c *gin.Context) {
 		htmlName = "partials/tasks/list.html"
 	}
 
-	ctx["ShowAddButton"] = c.Query("show_add") == "true"
-
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: htmlName,
-		HTMLData: ctx,
+		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
 

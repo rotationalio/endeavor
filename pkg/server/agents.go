@@ -154,11 +154,14 @@ func (s *Server) GetAgent(c *gin.Context) {
 		htmlName = "partials/agents/detail.html"
 	}
 
+	ctx := scene.New(c).WithAPIData(out)
+	ctx["CompassURL"] = s.conf.CompassURL
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: htmlName,
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: ctx,
 	})
 }
 
