@@ -31,8 +31,15 @@ document.body.addEventListener('htmx:responseError', (e) => {
 
         // For validation errors, check if there is an HTMX target element to dispatch
         // the error to, which should have a data-error attribute
-        const target = e.detail.target.querySelector('[data-error]');
-        if (target && e.detail.xhr.status === 400) {
+        var target;
+        if (e.detail.target.hasAttribute('data-error')) {
+          target = e.detail.target;
+        } else {
+          target = e.detail.target.querySelector('[data-error]');
+        }
+
+        if (target && (e.detail.xhr.status === 400 || e.detail.xhr.status === 422)) {
+          // Clear the target content
           if (error?.error_detail) {
             target.innerHTML = error.error_detail[0].error;
             return;
