@@ -67,11 +67,7 @@ func (s *Server) ListTasks(c *gin.Context) {
 		htmlName = "partials/tasks/list.html"
 	}
 
-	if c.Query("show_add") == "true" {
-		ctx["ShowAddButton"] = true
-	} else {
-		ctx["ShowAddButton"] = false
-	}
+	ctx["ShowAddButton"] = c.Query("show_add") == "true"
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
