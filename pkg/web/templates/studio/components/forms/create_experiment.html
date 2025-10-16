@@ -54,7 +54,7 @@
     <input type="hidden" name="prompts.1.role" value="user">
     <input type="hidden" name="prompts.1.renderer" value="go">
   </div>
-  <div id="testCasePreview" hx-get="/v1/tasks/{{ .TaskID }}/testcases?page_size=1&view=preview" class="mb-3" hx-trigger="load">
+  <div id="testCasePreview" hx-get="/v1/tasks/{{ .TaskID }}/testcases?page_size=1&view=preview" class="mb-3" hx-trigger="load, test-case-created from:body, test-case-updated from:body, test-case-deleted from:body">
   </div>
   <input type="hidden" name="status" value="draft">
   <div class="d-flex justify-content-end">
