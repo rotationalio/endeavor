@@ -52,32 +52,4 @@ document.body.addEventListener("htmx:afterRequest", (e) => {
       },
     })
   }
-
-
-  // Keep modal open if the data-stayopen attribute is set to true.
-  const stayopen = document.querySelector('[data-stayopen="true"]');
-  if (stayopen) {
-    return;
-  }
-
- // Get the modal that contains the form.
- const deleteModal = e.detail.target.id === 'deleteModalContent';
- const openModal = document.querySelector('.modal.show');
-
- // Close the modal if the request is successful.
- if ((e.detail.requestConfig.verb === 'delete' || e.detail.requestConfig.verb === 'put' || e.detail.requestConfig.verb === 'post') && e.detail.successful && (deleteModal || openModal)) {
-   const closeModal = deleteModal ? document.getElementById('deleteModal') : openModal;
-   if (closeModal) {
-     const modalInstance = bootstrap.Modal.getInstance(closeModal);
-     if (modalInstance) {
-       modalInstance.hide();
-
-       // Reset the form.
-       const form = e.detail.target.closest('form');
-       if (form) {
-         form.reset();
-       }
-     }
-   }
- }
 });
