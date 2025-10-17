@@ -210,6 +210,7 @@ func NewGeneration(r *models.Generation) (out *Generation, err error) {
 	out = &Generation{
 		ID:              r.ID,
 		Name:            r.Name,
+		Status:          r.Result().String(),
 		ModelParameters: r.ModelParams,
 		RenderedPrompt:  make([]ChatMessage, 0, len(r.RenderedPrompt)),
 		Output:          r.Output,
