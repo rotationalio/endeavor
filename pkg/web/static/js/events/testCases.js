@@ -1,0 +1,28 @@
+export function initializeTestCaseModalEvents() {
+  document.body.addEventListener("test-case-created", (e) => {
+    const elt = e.detail?.elt;
+    // Close the create test case modal and reset the form.
+    if (elt.id === "testCaseForm") {
+      const createTestCaseModal = bootstrap.Modal.getInstance(document.getElementById("createTestCaseModal"));
+      createTestCaseModal.hide();
+      elt.reset();
+    }
+  });
+
+  document.body.addEventListener("test-case-deleted", (e) => {
+    const elt = e.detail?.elt;
+    // Close the delete test case modal.
+    if (elt.id === "deleteButton") {
+      const deleteModal = bootstrap.Modal.getInstance(document.getElementById("deleteModal"));
+      deleteModal.hide();
+    }
+  });
+
+  document.body.addEventListener("test-case-updated", (e) => {
+    const elt = e.detail?.elt;
+    // Close the edit test case modal and reset the form.
+    const editModal = bootstrap.Modal.getInstance(document.getElementById("editModal"));
+    editModal.hide();
+    elt.reset();
+  });
+};
