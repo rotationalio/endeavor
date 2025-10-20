@@ -1,3 +1,10 @@
+import { initializeAgentModalEvents } from "./events/agents.js";
+import { initializeExperimentModalEvents } from "./events/experiments.js";
+import { initializeLLMModalEvents } from "./events/llms.js";
+import { initializeMetricModalEvents } from "./events/metrics.js";
+import { initializeTaskModalEvents } from "./events/tasks.js";
+import { initializeTestCaseModalEvents } from "./events/testCases.js";
+
 document.body.addEventListener('htmx:configRequest', (e) => {
   // Ensure the accept type for all HTMX requests is HTML partials.
   e.detail.headers['Accept'] = 'text/html'
@@ -62,6 +69,10 @@ document.body.addEventListener('htmx:responseError', (e) => {
 
 // Listen for a successful post, put, or delete request and display a toast notification.
 document.body.addEventListener('htmx:afterRequest', (e) => {
+  if (!e.detail.successful) {
+    return
+  }
+
   const stayopen = document.querySelector('[data-stayopen="true"]');
   if (stayopen) {
     return;
@@ -81,40 +92,6 @@ function getSuccessMessage(header) {
   const action = headerArray[headerArray.length - 1];
   return `Success! The ${resource} has been ${action}.`;
 }
-
-// Close modals after form submission if hx-swap is set to none.
-document.body.addEventListener("htmx:afterRequest", (e) => {
-  if (!e.detail.successful) {
-    return
-  }
-
-
-  const stayopen = document.querySelector('[data-stayopen="true"]');
-  if (stayopen) {
-    return;
-  }
-
-  // Get the modal that contains the form.
-  const deleteModal = e.detail.target.id === 'deleteModalContent';
-  const openModal = document.querySelector('.modal.show')
-
-  // Close the modal if the request is successful.
-  if ((e.detail.requestConfig.verb === 'delete' || e.detail.requestConfig.verb === 'put' || e.detail.requestConfig.verb === 'post') && (deleteModal || openModal)) {
-    const closeModal = deleteModal ? document.getElementById('deleteModal') : openModal;
-    if (closeModal) {
-      const modalInstance = bootstrap.Modal.getInstance(closeModal);
-      if (modalInstance) {
-        modalInstance.hide();
-
-        // Reset the form.
-        const form = e.detail.target.closest('form');
-        if (form) {
-          form.reset();
-        }
-      }
-    }
-  }
-});
 
 // Initialize tooltips after HTMX requests.
 document.body.addEventListener("htmx:afterSettle", (e) => {
@@ -213,3 +190,11 @@ export function getCookie(name) {
   // Cookie not found
   return null;
 }
+
+// Initialize modal events.
+initializeAgentModalEvents();
+initializeExperimentModalEvents();
+initializeLLMModalEvents();
+initializeMetricModalEvents();
+initializeTaskModalEvents();
+initializeTestCaseModalEvents();
