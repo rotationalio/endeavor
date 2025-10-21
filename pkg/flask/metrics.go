@@ -16,6 +16,10 @@ import (
 	"go.rtnl.ai/x/stats"
 )
 
+// ############################################################################
+// Automated Metrics Task
+// ############################################################################
+
 var ErrRetryAutomatedMetrics = errors.New("retry automated metrics task")
 
 // Computes the automated metrics for a [models.Generation].
@@ -119,6 +123,12 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 	return nil
 }
 
+// Logging helper
+func (t *AutomatedMetricsTask) Log() *zerolog.Logger {
+	logger := log.With().Str("generation_id", t.GenerationID.String()).Logger()
+	return &logger
+}
+
 // ############################################################################
 // NLP Computational Functions
 // ############################################################################
@@ -153,11 +163,9 @@ func (t *AutomatedMetricsTask) readabilityFRE() (score float64, err error) {
 	return t.text.FleschKincaidReadingEase(), nil
 }
 
-// Logging helper
-func (t *AutomatedMetricsTask) Log() *zerolog.Logger {
-	logger := log.With().Str("generation_id", t.GenerationID.String()).Logger()
-	return &logger
-}
+// ############################################################################
+// Metrics Aggregation Task
+// ############################################################################
 
 var ErrRetryMetricsAggregation = errors.New("retry metrics aggregation task")
 
