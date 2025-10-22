@@ -152,21 +152,22 @@ func (r *Render) FuncMap() template.FuncMap {
 
 	if r.funcs == nil {
 		r.funcs = template.FuncMap{
-			"titlecase":  titlecase,
-			"lowercase":  lowercase,
-			"uppercase":  uppercase,
-			"initials":   getinitials,
-			"truncate":   truncate,
-			"moment":     humanize.Time,
-			"richtext":   markdown.RenderHTMLWithDefaults,
-			"indentjson": indentJSON,
-			"autoformat": autoFormat,
-			"datetime":   datetime,
-			"dict":       templateDict,
-			"agentcolor": agentColor,
-			"isNil":      isNil,
-			"scoreEq":    scoreEq,
-			"astype":     asType,
+			"agentcolor":    agentColor,
+			"astype":        asType,
+			"autoformat":    autoFormat,
+			"datetime":      datetime,
+			"dict":          templateDict,
+			"indentjson":    indentJSON,
+			"initials":      getinitials,
+			"isNil":         isNil,
+			"lowercase":     lowercase,
+			"moment":        humanize.Time,
+			"richtext":      markdown.RenderHTMLWithDefaults,
+			"roundDecimals": roundDecimals,
+			"scoreEq":       scoreEq,
+			"titlecase":     titlecase,
+			"truncate":      truncate,
+			"uppercase":     uppercase,
 		}
 	}
 	return r.funcs
@@ -273,6 +274,26 @@ func autoFormat(s string) any {
 	}
 
 	return s
+}
+
+// Rounds a floating point number (can be a string) to a specified number of
+// decimals.
+func roundDecimals(num any, decimals int) string {
+	fmtSpec := "%." + fmt.Sprintf("%d", decimals) + "f"
+	switch num := num.(type) {
+	case float32, float64:
+		return fmt.Sprintf(fmtSpec, num)
+	case *float32:
+		if num != nil {
+			return fmt.Sprintf(fmtSpec, *(*float32)(num))
+		}
+	case *float64:
+		if num != nil {
+			return fmt.Sprintf(fmtSpec, *(*float64)(num))
+		}
+	}
+
+	return ""
 }
 
 // ===========================================================================

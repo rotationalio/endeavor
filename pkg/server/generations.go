@@ -173,10 +173,11 @@ func (s *Server) UpdateGeneration(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
-// GenerationMetrics is a front-end only handler that serves the generation metrics view.
-// It renders the metrics as HTML controls inside of a form, including setting the
-// values of the feedback from the currently logged in user. If the request is not an
-// HTMX request then a Not Acceptable response is returned.
+// GenerationMetrics is a front-end only handler that serves the generation
+// metrics views. It renders the 'feedback' as HTML controls inside of a form,
+// including setting the values of the feedback from the currently logged in
+// user. It renders computed metrics in a separate box as number values. If the
+// request is not an HTMX request then a Not Acceptable response is returned.
 func (s *Server) GenerationMetrics(c *gin.Context) {
 	if !htmx.IsHTMXRequest(c) {
 		c.JSON(http.StatusNotAcceptable, api.Error("only HTMX requests are accepted"))
@@ -206,7 +207,7 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 	ctx := c.Request.Context()
 	if tx, err = s.store.Begin(ctx, nil); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not handle generation metrics request"))
+		c.JSON(http.StatusInternalServerError, api.Error("could not handle generation feedback request"))
 		return
 	}
 	defer tx.Rollback()
@@ -274,10 +275,15 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 		}
 	}
 
-	// Associate the feedback scores with the metrics
-	if len(feedback.Scores) > 0 {
+	// Associate the feedback and generation scores with the metrics
+	// Note: do not process metrics if there are no scores
+	if len(feedback.Scores) > 0 || len(generation.Scores) > 0 {
 		for _, metric := range out.Metrics {
+			// Note: A metric is either a feedback or an automated metric, so
+			// only one of those lists could have this metric's score
 			if score, ok := feedback.Scores[metric.ID]; ok {
+				metric.Value = &score
+			} else if score, ok := generation.Scores[metric.ID]; ok {
 				metric.Value = &score
 			}
 		}
