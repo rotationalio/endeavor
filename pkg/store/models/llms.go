@@ -210,3 +210,11 @@ func (m *MessagePrompt) Scan(src interface{}) (err error) {
 func (m MessagePrompt) Value() (driver.Value, error) {
 	return json.Marshal(m)
 }
+
+// Prints one message per line as a chat transcript (ex: 'User: Hello World!').
+func (m MessagePrompt) Transcript() string {
+	var s string
+	for _, msg := range m.Messages() {
+		s += fmt.Sprintf("%s: %s\n", msg.Role.String(), msg.Content)
+	}
+}

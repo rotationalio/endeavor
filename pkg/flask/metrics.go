@@ -10,8 +10,12 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/nlp/mathematics"
 	"go.rtnl.ai/nlp/text"
+	"go.rtnl.ai/nlp/vector"
+	"go.rtnl.ai/nlp/vectorize"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
 	"go.rtnl.ai/x/stats"
 )
@@ -97,6 +101,16 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 					// Errors returned from this function will not be fixed by a retry; ignore this metric for now
 					continue
 				}
+			case enum.MetricPromptResponseCoherence:
+				// This metric makes an external API call, so it will be enqueued
+				// as a task.
+				t.flask.queue.Queue(&PromptResponseCoherenceTask{
+					GenerationID: t.generation.ID,
+					TaskID:       t.generation.TaskID,
+					MetricID:     metric.ID,
+					flask:        t.flask,
+				}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
+				continue // this metric score will be added by the task, so we're done now
 			default:
 				t.Log().Warn().Str("metric_id", metric.ID.String()).Str("computation", metric.Type.String()).Msg("unhandled computation for automated metric")
 				continue
@@ -130,7 +144,10 @@ func (t *AutomatedMetricsTask) Log() *zerolog.Logger {
 }
 
 // ############################################################################
-// NLP Computational Functions
+// AutomatedMetricsTask Computational Functions
+//
+// NOTE: If a computation is long-running, please create a new task for it such
+// as the [PromptResponseCoherenceTask] which makes an external API call.
 // ############################################################################
 
 // Computes Flesch-Kincaid grade level for the generation.
@@ -295,5 +312,113 @@ func (t *MetricsAggregationTask) Do(ctx context.Context) (err error) {
 // Logging helper
 func (t *MetricsAggregationTask) Log() *zerolog.Logger {
 	logger := log.With().Str("run_id", t.RunID.String()).Logger()
+	return &logger
+}
+
+// ############################################################################
+// Prompt-Response Coherence Metric Task
+// ############################################################################
+
+var ErrRetryPromptResponseCoherence = errors.New("retry prompt-response coherence task")
+
+// Computes prompt-response coherence for a [models.Generation].
+//
+// NOTE: This task requires the following env vars to be set:
+//   - VOYAGEAI_API_KEY
+//   - VOYAGEAI_EMBEDDING_ENDPOINT
+//   - VOYAGEAI_EMBEDDING_MODEL
+type PromptResponseCoherenceTask struct {
+	GenerationID ulid.ULID
+	TaskID       ulid.ULID
+	MetricID     ulid.ULID
+	flask        *Flask
+	tx           txn.Txn
+	generation   *models.Generation
+}
+
+// Ensure PromptResponseCoherenceTask implements the [radish.Task] interface.
+var _ radish.Task = (*PromptResponseCoherenceTask)(nil)
+
+// Computes prompt-response coherence for a [models.Generation].
+func (t *PromptResponseCoherenceTask) Do(ctx context.Context) (err error) {
+	t.Log().Debug().Msg("computing prompt-response coherence")
+
+	// Initializations
+	if t.tx, err = t.flask.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+		return err
+	}
+	defer t.tx.Rollback()
+
+	// Get the generation
+	if t.generation, err = t.tx.RetrieveGeneration(t.GenerationID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			// Generation must have been deleted, do not retry
+			t.Log().Warn().Msg("generation not found")
+			return nil
+		}
+
+		t.Log().Error().Err(err).Msg("could not retrieve generation from the database")
+		return ErrRetryPromptResponseCoherence
+	}
+
+	// Ensure there is a Scores map
+	if t.generation.Scores == nil {
+		t.generation.Scores = make(models.Scores, 1)
+	}
+
+	// Initialize the VoyageAI client
+	// NOTE: the 'VOYAGEAI_*' env vars must be available for the client
+	var voyageAI *vectorize.VoyageAIEmbedder
+	if voyageAI, err = vectorize.NewVoyageAIEmbedder(); err != nil {
+		// An error here is not likely to be retryable
+		t.Log().Error().Err(err).Msg("could not initialize VoyageAIEmbedder")
+		return err
+	}
+
+	// Get both embeddings at one time for the LLM prompt transcript and output
+	var embeddings []vector.Vector
+	if embeddings, err = voyageAI.VectorizeAll([]string{t.generation.RenderedPrompt.Transcript(), t.generation.Output}); err != nil {
+		// An error making this request could be retryable
+		t.Log().Error().Err(err).Msg("text embeddings request failed")
+		return ErrRetryPromptResponseCoherence
+	}
+
+	// Calculate the cosine of the angle between the vectors as the similarity
+	// NOTE: we're not using the [similarity.CosineSimilarizer] from NLP because
+	// it would make 2 requests to VoyageAI rather than just the single request
+	// made above using [vectorize.VoyageAIEmbedder.VectorizeAll].
+	var score float64
+	if score, err = vector.Cosine(embeddings[0], embeddings[1]); err != nil {
+		// The error here would be "div/0" which is not retryable
+		t.Log().Error().Err(err).Msg("failed to calculate cosine similarity")
+		return err
+	}
+
+	// Add the similarity score to the generation (bound to the range [-1.0, 1.0])
+	t.generation.Scores[t.MetricID] = mathematics.BoundToRange(score, -1.0, 1.0)
+
+	// Update the generation
+	if err = t.tx.UpdateGeneration(t.generation); err != nil {
+		t.Log().Error().Err(err).Msg("could not update generation")
+		return ErrRetryPromptResponseCoherence
+	}
+
+	// Commit the transaction
+	if err = t.tx.Commit(); err != nil {
+		t.Log().Error().Err(err).Msg("could not commit transaction")
+		return ErrRetryPromptResponseCoherence
+	}
+
+	t.Log().Debug().Msg("computed prompt-response coherence")
+	return nil
+}
+
+// Logging helper
+func (t *PromptResponseCoherenceTask) Log() *zerolog.Logger {
+	logger := log.With().
+		Str("task_id", t.TaskID.String()).
+		Str("generation_id", t.GenerationID.String()).
+		Str("metric_id", t.MetricID.String()).
+		Str("metric_name", enum.MetricPromptResponseCoherence.String()).Logger()
 	return &logger
 }
