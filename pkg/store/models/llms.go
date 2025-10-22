@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
@@ -209,4 +210,17 @@ func (m *MessagePrompt) Scan(src interface{}) (err error) {
 
 func (m MessagePrompt) Value() (driver.Value, error) {
 	return json.Marshal(m)
+}
+
+// Prints one message per line as a chat transcript (ex: 'User: Hello World!').
+func (m MessagePrompt) Transcript() string {
+	var sb strings.Builder
+	for i, msg := range m.Messages() {
+		if i != 0 {
+			sb.WriteString("\n\n")
+		}
+
+		sb.WriteString(msg.Content)
+	}
+	return sb.String()
 }

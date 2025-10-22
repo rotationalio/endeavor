@@ -22,11 +22,12 @@ func TestMetricType(t *testing.T) {
 			enum.MetricTypeGradeLevel,
 			enum.MetricTypeReadingEase,
 			enum.MetricTypeWordTokenCount,
+			enum.MetricPromptResponseCoherence,
 		},
 		Strings: []string{
 			"unknown", "boolean", "3-point-likert", "5-point-likert",
 			"categorical", "numeric", "ranking", "grade-level", "reading-ease",
-			"token-count",
+			"token-count", "pr-coherence",
 		},
 		Unknowns: "unknown",
 		ICase:    true,
