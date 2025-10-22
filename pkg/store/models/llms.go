@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
@@ -218,7 +219,7 @@ func (m MessagePrompt) Transcript() string {
 		if i != 0 {
 			sb.WriteString("\n\n")
 		}
-	
+
 		sb.WriteString(msg.Content)
 	}
 	return sb.String()
