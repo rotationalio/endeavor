@@ -345,6 +345,7 @@ func (t *PromptResponseCoherenceTask) Do(ctx context.Context) (err error) {
 
 	// Initializations
 	if t.tx, err = t.flask.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+		t.Log().Error().Err(err).Msg("could not initialize db transaction")
 		return err
 	}
 	defer t.tx.Rollback()

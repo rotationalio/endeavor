@@ -217,4 +217,5 @@ func (m MessagePrompt) Transcript() string {
 	for _, msg := range m.Messages() {
 		s += fmt.Sprintf("%s: %s\n", msg.Role.String(), msg.Content)
 	}
+	return s
 }
