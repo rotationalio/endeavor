@@ -314,6 +314,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_computed_metrics_type ON computed_metrics 
 
 INSERT INTO computed_metrics (id, name, description, type, widget) VALUES
     (decode('0199c0025425930fa4fdc5cf07feb582', 'hex'), 'Flesch-Kincaid Grade Level', 'The Flesch-Kincaid Grade Level is a readability score that corresponds to the U.S. grade level required to understand the text. A lower score indicates easier readability, while a higher score indicates difficult to understand text.', 'grade-level', '0'),
-    (decode('0199c00292a6b6f3f4a9574c85480585', 'hex'), 'Flesch-Kincaid Reading Ease', 'The Flesch-Kincaid Reading Ease is a readability score that indicates how easy or difficult a text is to read. The score ranges from 0 to 100, with higher scores indicating easier readability.', 'reading-ease', '0');
+    (decode('0199c00292a6b6f3f4a9574c85480585', 'hex'), 'Flesch Reading Ease', 'The Flesch Reading Ease is a readability score that indicates how easy or difficult a text is to read. The score ranges from 0 to 100, with higher scores indicating easier readability.', 'reading-ease', '0'),
+    (decode('0196f713d2f882e53b183520fc49d2b5', 'hex'), 'Word Token Count', 'The word token count is the number of words present in a text.', 'token-count', '0');
 
 COMMIT;

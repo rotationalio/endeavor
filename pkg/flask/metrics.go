@@ -16,6 +16,10 @@ import (
 	"go.rtnl.ai/x/stats"
 )
 
+// ############################################################################
+// Automated Metrics Task
+// ############################################################################
+
 var ErrRetryAutomatedMetrics = errors.New("retry automated metrics task")
 
 // Computes the automated metrics for a [models.Generation].
@@ -83,13 +87,19 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 			switch metric.Type {
 			case enum.MetricTypeGradeLevel:
 				if score, err = t.readabilityFKGL(); err != nil {
-					t.Log().Warn().Str("metric_id", metric.ID.String()).Msg("could not compute the FKGL automated metric")
+					t.Log().Warn().Str("metric_id", metric.ID.String()).Str("metric_type", metric.Type.String()).Msgf("error calculating metric '%s'", metric.Name)
 					// Errors returned from this function will not be fixed by a retry; ignore this metric for now
 					continue
 				}
 			case enum.MetricTypeReadingEase:
 				if score, err = t.readabilityFRE(); err != nil {
-					t.Log().Warn().Str("metric_id", metric.ID.String()).Msg("could not compute the FRE automated metric")
+					t.Log().Warn().Str("metric_id", metric.ID.String()).Str("metric_type", metric.Type.String()).Msgf("error calculating metric '%s'", metric.Name)
+					// Errors returned from this function will not be fixed by a retry; ignore this metric for now
+					continue
+				}
+			case enum.MetricTypeWordTokenCount:
+				if score, err = t.wordTokenCount(); err != nil {
+					t.Log().Warn().Str("metric_id", metric.ID.String()).Str("metric_type", metric.Type.String()).Msgf("error calculating metric '%s'", metric.Name)
 					// Errors returned from this function will not be fixed by a retry; ignore this metric for now
 					continue
 				}
@@ -97,10 +107,10 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 				t.Log().Warn().Str("metric_id", metric.ID.String()).Str("computation", metric.Type.String()).Msg("unhandled computation for automated metric")
 				continue
 			}
-		}
 
-		// Add the score to the generation
-		t.generation.Scores[metric.ID] = score
+			// Add the score to the generation
+			t.generation.Scores[metric.ID] = score
+		}
 	}
 
 	// Update the generation
@@ -117,6 +127,12 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 
 	t.Log().Debug().Str("task_id", t.TaskID.String()).Str("generation_id", t.GenerationID.String()).Msg("computed generation metrics")
 	return nil
+}
+
+// Logging helper
+func (t *AutomatedMetricsTask) Log() *zerolog.Logger {
+	logger := log.With().Str("generation_id", t.GenerationID.String()).Logger()
+	return &logger
 }
 
 // ############################################################################
@@ -153,11 +169,24 @@ func (t *AutomatedMetricsTask) readabilityFRE() (score float64, err error) {
 	return t.text.FleschKincaidReadingEase(), nil
 }
 
-// Logging helper
-func (t *AutomatedMetricsTask) Log() *zerolog.Logger {
-	logger := log.With().Str("generation_id", t.GenerationID.String()).Logger()
-	return &logger
+// Computes word token count.
+func (t *AutomatedMetricsTask) wordTokenCount() (score float64, err error) {
+	// Create the NLP [text.Text] if necessary (this computation can use any
+	// configuration of the [text.Text] as long at it's initialized)
+	if t.text == nil {
+		if t.text, err = text.New(t.generation.Output); err != nil {
+			// Don't retry the metric
+			return 0.0, err
+		}
+	}
+
+	// Compute the score
+	return float64(t.text.WordCount()), nil
 }
+
+// ############################################################################
+// Metrics Aggregation Task
+// ############################################################################
 
 var ErrRetryMetricsAggregation = errors.New("retry metrics aggregation task")
 
