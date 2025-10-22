@@ -10,6 +10,7 @@ func TestMetricType(t *testing.T) {
 	testCase := &TestCase{
 		Name: "MetricType",
 		Values: []TestEnum{
+			// User metrics
 			enum.MetricTypeUnknown,
 			enum.MetricTypeBoolean,
 			enum.MetricTypeThreePointLikert,
@@ -17,14 +18,16 @@ func TestMetricType(t *testing.T) {
 			enum.MetricTypeCategorical,
 			enum.MetricTypeNumeric,
 			enum.MetricTypeRanking,
+			// Computed metrics
 			enum.MetricTypeGradeLevel,
 			enum.MetricTypeReadingEase,
+			enum.MetricTypeWordTokenCount,
 			enum.MetricPromptResponseCoherence,
 		},
 		Strings: []string{
 			"unknown", "boolean", "3-point-likert", "5-point-likert",
 			"categorical", "numeric", "ranking", "grade-level", "reading-ease",
-			"pr-coherence",
+			"token-count", "pr-coherence",
 		},
 		Unknowns: "unknown",
 		ICase:    true,

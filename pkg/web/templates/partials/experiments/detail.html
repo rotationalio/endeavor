@@ -82,110 +82,190 @@
 {{ end }}
 
 <section class="mb-4">
-  <div class="card">
-    <div class="card-body">
-      <span class="text-uppercase badge badge-subtle-{{ .Status.Color }}" data-bs-toggle="tooltip" data-bs-placement="top" title="Experiment Status">
-        {{ .Status }}
-      </span>
-      <h1 class="mt-1">{{ .Name }}</h1>
-
-      <!-- Stat Cards Row -->
-      {{ if gt .Status 3 }}
-      {{ with .RunSummary }}
-      <div class="d-flex flex-row align-items-center justify-content-between">
-        <!-- Estimated Cost -->
-        <div class="flex-fill d-flex">
-          <div class="card flex-fill border-0 shadow-none">
-            <div class="card-body py-4">
-              <div class="d-flex align-items-start">
-                <div class="flex-grow-1">
-                  <h3 class="mb-2">$ {{ .TotalCost }}</h3>
-                  <p class="mb-2">Estimated Cost</p>
-                </div>
-                <div class="d-inline-block ms-3">
-                  <div class="stat">
-                    <i class="align-middle text-primary fas fa-fw fa-dollar-sign"></i>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Vertical Divider 1 -->
-        <div class="vr mx-3" style="height: 80px;"></div>
-
-        <!-- Run Duration -->
-        <div class="flex-fill d-flex">
-          <div class="card flex-fill border-0 shadow-none">
-            <div class="card-body py-4">
-              <div class="d-flex align-items-start">
-                <div class="flex-grow-1">
-                  <h3 class="mb-2">{{ .InferenceLatency }}</h3>
-                  <p class="mb-2">Run Duration</p>
-                </div>
-                <div class="d-inline-block ms-3">
-                  <div class="stat">
-                    <i class="align-middle text-primary fas fa-fw fa-stopwatch"></i>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Vertical Divider 2 -->
-        <div class="vr mx-3" style="height: 80px;"></div>
-
-        <!-- # of Generations -->
-        <div class="flex-fill d-flex">
-          <div class="card flex-fill border-0 shadow-none">
-            <div class="card-body py-4">
-              <div class="d-flex align-items-start">
-                <div class="flex-grow-1">
-                  <h3 class="mb-2">{{ .GenerationCounts.Total }}</h3>
-                  <p class="mb-2"># of Generations</p>
-                </div>
-                <div class="d-inline-block ms-3">
-                  <div class="stat">
-                    <i class="align-middle text-primary fas fa-fw fa-pen-nib"></i>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Vertical Divider 2 -->
-        <div class="vr mx-3" style="height: 80px;"></div>
-
-        <!-- # of Tokens -->
-        <div class="flex-fill d-flex">
-          <div class="card flex-fill border-0 shadow-none">
-            <div class="card-body py-4">
-              <div class="d-flex align-items-start">
-                <div class="flex-grow-1">
-                  <h3 class="mb-2">{{ .TokenCount }}</h3>
-                  <p class="mb-2"># of Tokens</p>
-                </div>
-                <div class="d-inline-block ms-3">
-                  <div class="stat">
-                    <i class="align-middle text-primary fas fa-fw fa-font"></i>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      {{ end }}
-      {{ end }}
-      <!-- end Stat Cards Row -->
-
-      <div class="chart mt-3" style="position: relative; height: 300px;">
-        <canvas id="chartjs-bar"></canvas>
+  <div>
+    <div class="card mb-3">
+      <div class="card-body">
+        <span class="text-uppercase badge badge-subtle-{{ .Status.Color }}" data-bs-toggle="tooltip" data-bs-placement="top" title="Experiment Status">
+          {{ .Status }}
+        </span>
+        <h1 class="mt-1">{{ .Name }}</h1>
       </div>
     </div>
+
+    <!-- Stat Cards Row -->
+    {{ if gt .Status 3 }}
+    {{ with .RunSummary }}
+    <div class="d-flex flex-row align-items-center justify-content-between">
+      <!-- Estimated Cost -->
+      <div class="flex-fill d-flex">
+        <div class="card flex-fill border-0 shadow-none">
+          <div class="card-body py-4">
+            <div class="d-flex align-items-start">
+              <div class="flex-grow-1">
+                <h3 class="mb-2">$ {{ .TotalCost }}</h3>
+                <p class="mb-2">Estimated Cost</p>
+              </div>
+              <div class="d-inline-block ms-3">
+                <div class="stat">
+                  <i class="align-middle text-primary fas fa-fw fa-dollar-sign"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vertical Divider 1 -->
+      <div class="vr mx-3" style="height: 80px;"></div>
+
+      <!-- Run Duration -->
+      <div class="flex-fill d-flex">
+        <div class="card flex-fill border-0 shadow-none">
+          <div class="card-body py-4">
+            <div class="d-flex align-items-start">
+              <div class="flex-grow-1">
+                <h3 class="mb-2">{{ .InferenceLatency }}</h3>
+                <p class="mb-2">Run Duration</p>
+              </div>
+              <div class="d-inline-block ms-3">
+                <div class="stat">
+                  <i class="align-middle text-primary fas fa-fw fa-stopwatch"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vertical Divider 2 -->
+      <div class="vr mx-3" style="height: 80px;"></div>
+
+      <!-- # of Generations -->
+      <div class="flex-fill d-flex">
+        <div class="card flex-fill border-0 shadow-none">
+          <div class="card-body py-4">
+            <div class="d-flex align-items-start">
+              <div class="flex-grow-1">
+                <h3 class="mb-2">{{ .GenerationCounts.Total }}</h3>
+                <p class="mb-2"># of Generations</p>
+              </div>
+              <div class="d-inline-block ms-3">
+                <div class="stat">
+                  <i class="align-middle text-primary fas fa-fw fa-pen-nib"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vertical Divider 2 -->
+      <div class="vr mx-3" style="height: 80px;"></div>
+
+      <!-- # of Tokens -->
+      <div class="flex-fill d-flex">
+        <div class="card flex-fill border-0 shadow-none">
+          <div class="card-body py-4">
+            <div class="d-flex align-items-start">
+              <div class="flex-grow-1">
+                <h3 class="mb-2">{{ .TokenCount }}</h3>
+                <p class="mb-2"># of Tokens</p>
+              </div>
+              <div class="d-inline-block ms-3">
+                <div class="stat">
+                  <i class="align-middle text-primary fas fa-fw fa-font"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {{ end }}
+    {{ end }}
+    <!-- end Stat Cards Row -->
+
+    <!-- Charts section -->
+    {{ if gt .Status 3 }} <!-- "review" status -->
+    <!-- First row: 2 charts side by side -->
+    <div class="row">
+      <!-- Feedback metrics bar chart -->
+      <div class="col-12 col-lg-7 col-xl-8 d-flex">
+        <div class="card flex-fill w-100">
+          <div class="card-header">
+            <h3>Feedback Metrics</h3>
+          </div>
+          <div class="card-body">
+            <div class="chart mt-3" style="position: relative;">
+              <canvas id="chartjs-bar"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Readability Grade Level Distribution bar chart -->
+      <div class="col-12 col-lg-5 col-xl-4 d-flex">
+        <div class="card flex-fill w-100">
+          <div class="card-header">
+            <h3>Reading Grade Level Distribution</h3>
+          </div>
+          <div class="card-body">
+            <div class="chart" style="position: relative;">
+              <canvas id="chartjs-grade-level-distribution"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Second row: 3 charts side by side -->
+    <div class="row">
+      <!-- Readability Ease Distribution bar chart -->
+      <div class="col-12 col-lg-4 d-flex">
+        <div class="card flex-fill w-100">
+          <div class="card-header">
+            <h3>Reading Ease Distribution</h3>
+          </div>
+          <div class="card-body">
+            <div class="chart" style="position: relative;">
+              <canvas id="chartjs-reading-ease-distribution"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Mean Prompt-Response Coherence "needle" chart -->
+      <div class="col-12 col-lg-4 d-flex">
+        <div class="card flex-fill w-100">
+          <div class="card-header">
+            <h3>Mean Prompt-Response Coherence</h3>
+          </div>
+          <div class="card-body">
+            <div class="chart" style="position: relative;">
+              <canvas id="chartjs-prompt-response-coherence"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Token Count vs Output Quality scatter chart -->
+      <div class="col-12 col-lg-4 d-flex">
+        <div class="card flex-fill w-100">
+          <div class="card-header">
+            <h3>Token Count vs Output Quality</h3>
+          </div>
+          <div class="card-body">
+            <div class="chart" style="position: relative;">
+              <canvas id="chartjs-token-count-output-quality"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scores data container and lazy-loader -->
+    <div hx-get="/v1/experiments/{{ .ID }}/scores" hx-trigger="load" hx-target="#score-data-container">
+      <div id="score-data-container" style="display:none;"></div>
+    </div>
+    {{ end }} <!-- end "if gt .Status 3"-->
+
   </div>
 </section>
 
