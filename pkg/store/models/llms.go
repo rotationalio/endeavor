@@ -213,9 +213,13 @@ func (m MessagePrompt) Value() (driver.Value, error) {
 
 // Prints one message per line as a chat transcript (ex: 'User: Hello World!').
 func (m MessagePrompt) Transcript() string {
-	var s string
-	for _, msg := range m.Messages() {
-		s += fmt.Sprintf("%s: %s\n", msg.Role.String(), msg.Content)
+	var sb strings.Builder
+	for i, msg := range m.Messages() {
+		if i != 0 {
+			sb.WriteString("\n\n")
+		}
+	
+		sb.WriteString(msg.Content)
 	}
-	return s
+	return sb.String()
 }
