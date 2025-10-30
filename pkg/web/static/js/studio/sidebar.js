@@ -45,16 +45,16 @@ document.addEventListener("DOMContentLoaded", () => {
   let timeout;
   const triggerMarquee = () => {
     if (!sidebarMarqueeDiv.classList.contains("can-scroll")) return;
-    
+
     sidebarMarqueeDiv.classList.add("is-scrolling");
     clearTimeout(timeout);
-    
+
     const marqueeDurationMs =
       parseFloat(
         getComputedStyle(sidebarMarqueeDiv).getPropertyValue("--marquee-duration")
       ) * 1000;
-    
-      timeout = setTimeout(
+
+    timeout = setTimeout(
       () => sidebarMarqueeDiv.classList.remove("is-scrolling"),
       marqueeDurationMs + 50
     );
