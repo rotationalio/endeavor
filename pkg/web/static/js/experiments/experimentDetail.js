@@ -86,6 +86,45 @@ function readingEaseDistributionData(data) {
   return chartData;
 };
 
+// Returns data formatted for the "chartjs-prompt-response-coherence" chart;
+// the returned value is a 3-element array that positions the meter needle at
+// the mean prompt-response coherence for the set of generations.
+function meanPromptResponseCoherence(data) {
+  // Get the scores
+  var prScores = data["pr-coherence"];
+
+  // Determine the mean
+  sum = prScores.reduce((accumulator, currentValue) => accumulator + currentValue, 0)
+  mean = sum / prScores.length
+
+  // The needle is pointing at the mean
+  chartData = [mean, 0.05, 1 - mean]
+
+  return chartData;
+};
+
+// Returns data formatted for the "chartjs-token-count-output-quality" chart;
+// the returned value is an array of x/y positions where x are the token counts
+// and y are the prompt-response coherence scores.
+function tokenCountOutputQualityData(data) {
+  // Get the scores
+  var prScores = data["pr-coherence"];
+  var tokenCounts = data["token-count"];
+
+  // Gather the scatterplot data
+  var chartData = [];
+  for (let i = 0; i < prScores.length; i++) {
+    chartData.push({
+      x: tokenCounts[i],
+      y: prScores[i]
+    });
+  }
+
+  console.log("chart data", chartData)
+
+  return chartData;
+};
+
 // Display charts on the Experiment Detail page after the DOM settles
 let areChartsInitialized = false;
 document.body.addEventListener("htmx:afterSettle", function (event) {
@@ -234,6 +273,7 @@ document.body.addEventListener("htmx:afterSettle", function (event) {
   });
 
   // Bar chart: "Mean Prompt-Response Coherence"
+  var prData = meanPromptResponseCoherence(scores);
   new Chart(document.getElementById("chartjs-prompt-response-coherence"), {
     data: {
       datasets: [
@@ -241,14 +281,14 @@ document.body.addEventListener("htmx:afterSettle", function (event) {
         {
           type: "doughnut",
           backgroundColor: ["#dd0000", "#dddd00", "#00dd00"],
-          data: [0.65, 0.15, 0.25] // TODO: set the "red/yellow/green" sizes
+          // Red to 60%, Yellow 60-80%, Green above 80%
+          data: [0.60, 0.2, 0.2],
         },
         // Needle
         {
           type: "doughnut",
           backgroundColor: ["#00000000", "#000000", "#00000000"],
-          // TODO: currently using dummy data; fill with real data below:
-          data: [0.71, 0.05, 0.24]
+          data: prData
         }
       ]
     },
@@ -264,51 +304,27 @@ document.body.addEventListener("htmx:afterSettle", function (event) {
   });
 
   // Bar chart: "Token Count vs Output Quality"
+  var tcoqData = tokenCountOutputQualityData(scores);
   new Chart(document.getElementById("chartjs-token-count-output-quality"), {
     type: "scatter",
     data: {
-      // TODO: currently using dummy data; fill with real data below:
       datasets: [{
         backgroundColor: "#66aa44",
-        data: [{
-          x: 155,
-          y: 0.4
-        }, {
-          x: 324,
-          y: 0.7
-        }, {
-          x: 257,
-          y: 0.85
-        }, {
-          x: 185,
-          y: 0.55
-        }, {
-          x: 298,
-          y: 0.68
-        }, {
-          x: 245,
-          y: 0.78
-        }, {
-          x: 192,
-          y: 0.83
-        }, {
-          x: 385,
-          y: 0.35
-        }]
+        data: tcoqData
       }]
     },
     options: {
-      responsive: true,
-      maintainAspectRatio: true,
       legend: {
         display: false,
       },
       scales: {
-        xAxes: {
+        // Token Count
+        x: {
           type: "linear",
           position: "bottom"
         },
-        yAxes: {
+        // PR-Coherence
+        y: {
           type: "linear",
           position: "left"
         }
