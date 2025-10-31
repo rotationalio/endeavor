@@ -283,3 +283,5 @@ ALTER TABLE feedback
     ADD CONSTRAINT fk_feedback_testcase FOREIGN KEY (testcase_id) REFERENCES testcases(id) ON DELETE SET NULL,
     ADD CONSTRAINT fk_feedback_review FOREIGN KEY (review_id) REFERENCES reviews(id) ON DELETE SET NULL,
     ADD CONSTRAINT fk_feedback_run FOREIGN KEY (run_id) REFERENCES experiment_runs(id) ON DELETE SET NULL;
+
+COMMIT;
