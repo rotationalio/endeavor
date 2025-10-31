@@ -25,6 +25,7 @@ textarea {
     }
 }
 
+/* Text Styles */
 .text-code {
     font-size: 0.656rem;
     color: #e83e8c;
@@ -77,7 +78,59 @@ pre.llm-io {
     font-size: 12px;
 }
 
+/* Bao Link Styles */
 #bao-link {
     margin-left: 75px;
     padding-bottom: 15.2px;
+}
+
+/* Studio Sidebar Agent Name Marquee Styles */
+.sidebar .sidebar-header .agent-name-marquee {
+    display: inline-block;
+    max-width: 20ch;
+    overflow: hidden;
+    vertical-align: bottom;
+}
+
+.sidebar .sidebar-header .agent-name-static {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sidebar .sidebar-header .agent-name-scroll {
+    display: none;
+    white-space: nowrap;
+}
+
+/* The marquee animation scrolls the scrolling agent name to the left. */
+@keyframes marquee-scroll {
+    0%, 10% {
+        transform: translateX(0);
+    }
+    90%, 100% {
+        transform: translateX(calc(-1 * var(--scroll-distance, 0px)));
+    }
+}
+
+.sidebar .sidebar-header .agent-name-marquee.is-scrolling .agent-name-static {
+    display: none;
+}
+
+.sidebar .sidebar-header .agent-name-marquee.is-scrolling .agent-name-scroll {
+    display: block;
+}
+
+.sidebar .sidebar-header .agent-name-marquee.is-scrolling .agent-name-scroll,
+.sidebar .sidebar-header .agent-name-marquee:hover .agent-name-scroll {
+  animation: marquee-scroll var(--marquee-duration, 8s) linear 1;
+}
+
+.sidebar .sidebar-header .agent-name-marquee:hover .agent-name-static {
+    display: none;
+}
+
+.sidebar .sidebar-header .agent-name-marquee:hover .agent-name-scroll {
+    display: block;
 }

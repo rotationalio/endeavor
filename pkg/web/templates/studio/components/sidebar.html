@@ -15,7 +15,12 @@
         </a>
       </li>
 
-      <li class="sidebar-header">{{ if .Session.Agent }}{{ .Session.Agent }}{{ else }}Agent{{ end }} Studio</li>
+      <li class="sidebar-header">
+        <div class="agent-name-marquee">
+          <span class="agent-name-static">{{ if .Session.Agent }}{{ .Session.Agent }}{{ else }}Agent{{ end }} Studio</span>
+          <span class="agent-name-scroll">{{ if .Session.Agent }}{{ .Session.Agent }}{{ else }}Agent{{ end }} Studio</span>
+        </div>
+      </li>
       <li class='sidebar-item{{ if eq .Page "dashboard" }} active{{ end }}'>
         <a href="/agents/{{ if .Session.AgentSlug }}{{ .Session.AgentSlug }}{{ else }}{{ .Session.AgentID }}{{ end }}" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-sliders"></i>
