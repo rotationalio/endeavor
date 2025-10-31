@@ -21,6 +21,64 @@ import (
 )
 
 // ############################################################################
+// Hardcoded Computed Metrics
+// ############################################################################
+
+// Computed metrics have hard-coded IDs to serve as single shared references
+// between all Tasks.
+var computedMetrics = []*models.Metric{
+	{
+		BaseModel: models.BaseModel{ID: ulid.MustParse("01K7004N15JC7T9ZE5SW3ZXDC2")},
+		Criterion: models.Criterion{
+			Name:        "Flesch-Kincaid Grade Level",
+			Description: "The Flesch-Kincaid Grade Level is a readability score that corresponds to the U.S. grade level required to understand the text. A lower score indicates easier readability, while a higher score indicates difficult to understand text.",
+			Type:        enum.MetricTypeGradeLevel,
+		},
+	},
+
+	{
+		BaseModel: models.BaseModel{ID: ulid.MustParse("01K70054N6PVSZ9AAQ9J2MG1C5")},
+		Criterion: models.Criterion{
+			Name:        "Flesch Reading Ease",
+			Description: "The Flesch Reading Ease is a readability score that indicates how easy or difficult a text is to read. The score ranges from 0 to 100, with higher scores indicating easier readability.",
+			Type:        enum.MetricTypeReadingEase,
+		},
+	},
+	{
+		BaseModel: models.BaseModel{ID: ulid.MustParse("01JVVH7MQRGBJKP61N43Y4KMNN")},
+		Criterion: models.Criterion{
+			Name:        "Word Token Count",
+			Description: "The word token count is the number of words present in a text.",
+			Type:        enum.MetricTypeWordTokenCount,
+		},
+	},
+	{
+		BaseModel: models.BaseModel{ID: ulid.MustParse("01JPGFAH2ZSFQ3RMXEFBERWVKF")},
+		Criterion: models.Criterion{
+			Name:        "Prompt-Response Coherence",
+			Description: "The Prompt-Response Coherence is a similarity score that measures how well an LLMs output corresponds to the prompt given to the LLM.",
+			Type:        enum.MetricPromptResponseCoherence,
+		},
+	},
+}
+
+// Returns a slice of [enum.MetricTypeComputed] type [models.Metric].
+func ListComputedMetrics() []*models.Metric {
+	return computedMetrics
+}
+
+// Returns a single [enum.MetricTypeComputed] type [models.Metric] with the
+// given ID if found, otherwise returns an [errors.ErrNotFound].
+func RetrieveComputedMetric(id ulid.ULID) (*models.Metric, error) {
+	for _, metric := range computedMetrics {
+		if metric.ID == id {
+			return metric, nil
+		}
+	}
+	return nil, errors.ErrNotFound
+}
+
+// ############################################################################
 // Automated Metrics Task
 // ############################################################################
 
