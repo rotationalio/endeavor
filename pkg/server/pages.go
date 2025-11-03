@@ -32,22 +32,16 @@ func (s *Server) LoginPage(c *gin.Context) {
 //===========================================================================
 
 func (s *Server) Dashboard(c *gin.Context) {
-	// Clear the agent session
-	scene.ClearSession(c)
 
 	c.HTML(http.StatusOK, "workspace/dashboard/index.html", scene.New(c).ForPage("dashboard"))
 }
 
 func (s *Server) AgentsPage(c *gin.Context) {
-	// Clear the agent session
-	scene.ClearSession(c)
 
 	c.HTML(http.StatusOK, "workspace/agents/index.html", scene.New(c).ForPage("agents"))
 }
 
 func (s *Server) LLMRegistryPage(c *gin.Context) {
-	// Clear the agent session
-	scene.ClearSession(c)
 
 	c.HTML(http.StatusOK, "workspace/registry/index.html", scene.New(c).ForPage("registry"))
 }
@@ -70,43 +64,31 @@ func (s *Server) LLMDetailPage(c *gin.Context) {
 }
 
 func (s *Server) ToolsPage(c *gin.Context) {
-	// Clear the agent session
-	scene.ClearSession(c)
 
 	c.HTML(http.StatusOK, "workspace/tools/index.html", scene.New(c).ForPage("tools"))
 }
 
 func (s *Server) TeamPage(c *gin.Context) {
-	// Clear the agent session
-	scene.ClearSession(c)
 
 	c.HTML(http.StatusOK, "workspace/team/index.html", scene.New(c).ForPage("team"))
 }
 
 func (s *Server) WorkspaceSettingsPage(c *gin.Context) {
-	// Clear the agent session
-	scene.ClearSession(c)
 
 	c.HTML(http.StatusOK, "workspace/settings/index.html", scene.New(c).ForPage("settings"))
 }
 
 func (s *Server) GovernancePage(c *gin.Context) {
-	// Clear the agent session
-	scene.ClearSession(c)
 
 	c.HTML(http.StatusOK, "workspace/governance/index.html", scene.New(c).ForPage("governance"))
 }
 
 func (s *Server) ActivityPage(c *gin.Context) {
-	// Clear the agent session
-	scene.ClearSession(c)
 
 	c.HTML(http.StatusOK, "workspace/activity/index.html", scene.New(c).ForPage("activity"))
 }
 
 func (s *Server) DataPage(c *gin.Context) {
-	// Clear the agent session
-	scene.ClearSession(c)
 
 	c.HTML(http.StatusOK, "workspace/data/index.html", scene.New(c).ForPage("data"))
 }
