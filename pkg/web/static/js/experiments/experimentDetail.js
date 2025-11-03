@@ -120,8 +120,6 @@ function tokenCountOutputQualityData(data) {
     });
   }
 
-  console.log("chart data", chartData)
-
   return chartData;
 };
 
