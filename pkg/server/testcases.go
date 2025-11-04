@@ -475,14 +475,14 @@ func (s *Server) UploadTestCases(c *gin.Context) {
 		return
 	}
 
-	ct := file.Header.Get("Content-Type")
+	fileName := file.Filename
 	switch {
-	case strings.Contains(ct, "application/json"):
+	case strings.HasSuffix(fileName, ".json"):
 		if in, err = s.readJSONTestCases(file); err != nil {
 			c.JSON(http.StatusUnprocessableEntity, api.Error(err))
 			return
 		}
-	case strings.Contains(ct, "text/csv"):
+	case strings.HasSuffix(fileName, ".csv"):
 		if in, err = s.readCSVTestCases(file); err != nil {
 			c.JSON(http.StatusUnprocessableEntity, api.Error(err))
 			return

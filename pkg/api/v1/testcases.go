@@ -139,7 +139,9 @@ func (t *TestCaseList) ReadCSV(reader io.Reader) (err error) {
 			case "Name":
 				tc.Name = v
 			case "Input Context":
-				tc.InputContext = json.RawMessage(v)
+				if tc.InputContext, err = json.Marshal(v); err != nil {
+					return fmt.Errorf("invalid input context on line %d: %w", len(t.TestCases)+2, err)
+				}
 			case "Input Type":
 				if tc.InputType, err = enum.ParseMimeType(v); err != nil {
 					return fmt.Errorf("invalid input type on line %d: %w", len(t.TestCases)+2, err)
