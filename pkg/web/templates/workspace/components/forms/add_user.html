@@ -1,5 +1,5 @@
 {{ define "addUserForm"}}
-<form id="createUserForm">
+<form id="createUserForm" hx-post="/v1/users" hx-ext="form-json" hx-swap="none" data-bs-backdrop="static">
   <div class="mb-4">
     <label for="name" class="form-label fw-semibold">Name<span class="text-danger">*</span></label>
     <input type="text" class="form-control" id="name" name="name" required>
