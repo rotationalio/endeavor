@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/flask"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -81,7 +82,6 @@ func (s *Server) CreateTask(c *gin.Context) {
 		out     *api.Task
 		agentID ulid.ULID
 		tx      txn.Txn
-		page    *models.MetricPage
 	)
 
 	ctx := c.Request.Context()
@@ -125,12 +125,7 @@ func (s *Server) CreateTask(c *gin.Context) {
 
 	// Load computed metrics for the task
 	// TODO: Allow users to specify computed metrics when creating tasks
-	if page, err = tx.ListComputedMetrics(nil); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not load computed metrics"))
-		return
-	}
-	task.AddMetrics(page.Metrics...)
+	task.AddMetrics(flask.ListComputedMetrics()...)
 
 	// Create the task in the store
 	if err = tx.CreateTask(task); err != nil {

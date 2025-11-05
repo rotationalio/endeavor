@@ -176,6 +176,13 @@ func (s *Server) setupRoutes() (err error) {
 			llms.DELETE("/:id", s.DeleteLLM)
 		}
 
+		users := v1.Group("/users")
+		{
+			users.POST("", s.QuarterdeckProxy())
+			users.PUT("/:id", s.QuarterdeckProxy())
+			users.DELETE("/:id", s.QuarterdeckProxy())
+		}
+
 		// Agents endpoint
 		agents := v1.Group("/agents")
 		{

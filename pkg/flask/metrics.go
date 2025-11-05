@@ -21,6 +21,45 @@ import (
 )
 
 // ############################################################################
+// Hardcoded Computed Metrics
+// ############################################################################
+
+// Returns a hardcoded slice of [enum.MetricTypeComputed] type [models.Metric]s.
+func ListComputedMetrics() []*models.Metric {
+	return []*models.Metric{
+		{
+			Criterion: models.Criterion{
+				Name:        "Flesch-Kincaid Grade Level",
+				Description: "The Flesch-Kincaid Grade Level is a readability score that corresponds to the U.S. grade level required to understand the text. A lower score indicates easier readability, while a higher score indicates difficult to understand text.",
+				Type:        enum.MetricTypeGradeLevel,
+			},
+		},
+
+		{
+			Criterion: models.Criterion{
+				Name:        "Flesch Reading Ease",
+				Description: "The Flesch Reading Ease is a readability score that indicates how easy or difficult a text is to read. The score ranges from 0 to 100, with higher scores indicating easier readability.",
+				Type:        enum.MetricTypeReadingEase,
+			},
+		},
+		{
+			Criterion: models.Criterion{
+				Name:        "Word Token Count",
+				Description: "The word token count is the number of words present in a text.",
+				Type:        enum.MetricTypeWordTokenCount,
+			},
+		},
+		{
+			Criterion: models.Criterion{
+				Name:        "Prompt-Response Coherence",
+				Description: "The Prompt-Response Coherence is a similarity score that measures how well an LLMs output corresponds to the prompt given to the LLM.",
+				Type:        enum.MetricPromptResponseCoherence,
+			},
+		},
+	}
+}
+
+// ############################################################################
 // Automated Metrics Task
 // ############################################################################
 

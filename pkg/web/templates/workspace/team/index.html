@@ -6,7 +6,7 @@
     <p class="fs-4 text-muted">Manage team members and their access permissions</p>
   </div>
   <div class="col-12 col-xl-auto order-2 order-xl-2 ms-xl-auto text-xl-end mb-3 mb-xl-0">
-    <button class="btn btn-primary">
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createUserModal">
       <i class="fas fa-plus"></i>
       Add User
     </button>
@@ -175,4 +175,21 @@
     </div>
   </div>
 </div>
+<div class="modal fade" id="createUserModal" tabindex="-1" aria-labelledby="createUserModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content" id="createUserModalContent">
+      <div class="modal-header">
+        <h3 class="modal-title" id="createUserModalLabel">Add User</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        {{ template "addUserForm" . }}
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}
+{{ define "appcode"}}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+<script src="/static/js/workspace/team/createUserForm.js" type="module"></script>
 {{ end }}
