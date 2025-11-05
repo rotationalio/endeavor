@@ -40,6 +40,7 @@ type Config struct {
 	Secure       secure.Config
 	Inference    InferenceConfig
 	Radish       RadishConfig
+	OTLP         OTLPConfig
 	cookieDomain string
 	processed    bool
 }
@@ -66,6 +67,15 @@ type InferenceConfig struct {
 type RadishConfig struct {
 	Workers   int `split_words:"true" default:"4" desc:"the number of workers to use for the task queue"`
 	QueueSize int `split_words:"true" default:"64" desc:"the size of the task queue"`
+}
+
+// OTLPConfig specifies the configuration for the OpenTelemetry client (defaults
+// are set for using OpenObserve)
+type OTLPConfig struct {
+	Hostname       string `split_words:"true" default:"localhost" desc:"the hostname of the OTLP server"`
+	Port           int    `split_words:"true" default:"5080" desc:"the port for the OTLP server"`
+	MetricsURLPath string `split_words:"true" default:"/api/default/v1/metrics" desc:"the url path for metrics ingestion for the OTLP server"`
+	BasicAuth      string `split_words:"true" default:"" desc:"the basic auth token for authorization for the OTLP server"`
 }
 
 func New() (conf Config, err error) {

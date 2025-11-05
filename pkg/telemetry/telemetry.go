@@ -6,12 +6,13 @@ import (
 	"fmt"
 
 	"go.opentelemetry.io/otel/sdk/resource"
-	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
+	semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
 	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/config"
 )
 
 // Initializes telemetry functionality using OpenTelemetry protocol (OTLP).
-func Initialize() (err error) { //FIXME: pass in a config
+func Initialize(conf *config.OTLPConfig) (err error) { //FIXME: pass in a config
 	var (
 		ctx context.Context
 		res *resource.Resource
@@ -22,17 +23,26 @@ func Initialize() (err error) { //FIXME: pass in a config
 
 	// Create service resource
 	if res, err = resource.New(ctx,
+		// Detectors ([resource.Detector])
+		resource.WithFromEnv(),
+		resource.WithTelemetrySDK(),
+		resource.WithProcess(),
+		resource.WithOS(),
+		resource.WithContainer(),
+		resource.WithHost(),
+		// Custom attributes
+		// NOTE: these custom attributes should go last so they override any
+		// attributes set by the resource detectors above
 		resource.WithAttributes(
 			semconv.ServiceName("endeavor"),
 			semconv.ServiceVersion(pkg.Version(false)),
-			//FIXME: add environment, host, container, etc.?
 		),
 	); err != nil {
 		return fmt.Errorf("failed to create resource: %w", err)
 	}
 
 	// Initialize metrics
-	if err = initializeMetrics(ctx, res); err != nil {
+	if err = initializeMetrics(ctx, res, conf); err != nil {
 		return err
 	}
 

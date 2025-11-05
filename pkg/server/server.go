@@ -13,12 +13,15 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/metric"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/flask"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
@@ -141,6 +144,29 @@ func (s *Server) Serve() (err error) {
 		}
 	}
 
+	// Initialize OTLP telemetry
+	if err = telemetry.Initialize(&s.conf.OTLP); err != nil {
+		return fmt.Errorf("could not initialize server telemetry: %s", err)
+	}
+
+	//XXX temporary test for otlp
+	go func() {
+		var counter metric.Int64Counter
+		if counter, err = otel.Meter("endeavor").Int64Counter(
+			"counter",
+			metric.WithDescription("A counter."),
+			metric.WithUnit("{count}"),
+		); err != nil {
+			panic(err)
+		}
+
+		for true {
+			time.Sleep(3 * time.Second)
+			counter.Add(context.Background(), 1)
+			log.Debug().Msg("counting!")
+		}
+	}()
+
 	// Create a socket to listen on and infer the final URL.
 	// NOTE: if the bindaddr is 127.0.0.1:0 for testing, a random port will be assigned,
 	// manually creating the listener will allow us to determine which port.
@@ -213,12 +239,18 @@ func (s *Server) Shutdown() (err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
 	defer cancel()
 
+	// Shut down the server
 	s.srv.SetKeepAlivesEnabled(false)
-	if err = s.srv.Shutdown(ctx); err != nil {
-		return err
+	if serr := s.srv.Shutdown(ctx); err != nil {
+		err = errors.Join(err, fmt.Errorf("could not shutdown the server: %s", serr))
 	}
 
-	return nil
+	// Shutdown OTLP telemetry
+	if serr := telemetry.Shutdown(ctx); err != nil {
+		err = errors.Join(err, fmt.Errorf("could not shutdown telemetry: %s", serr))
+	}
+
+	return err
 }
 
 // URL returns the endpoint of the server as determined by the configuration and the
