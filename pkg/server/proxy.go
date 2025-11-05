@@ -3,6 +3,7 @@ package server
 import (
 	"net/http"
 	"net/http/httputil"
+	"net/url"
 	"sync"
 
 	"github.com/gin-gonic/gin"
@@ -31,6 +32,23 @@ func (s *Server) QuarterdeckProxy() gin.HandlerFunc {
 		}
 
 		proxy := httputil.NewSingleHostReverseProxy(proxyURL)
+
+		// Rewrite request headers with a custom director.
+		director := proxy.Director
+		proxy.Director = func(req *http.Request) {
+			director(req)
+
+			// Set the host to the proxy URL host.
+			req.Host = proxyURL.Host
+
+			// Set the origin to the proxy URL. This is required for CSRF protection.
+			origin := &url.URL{
+				Scheme: proxyURL.Scheme,
+				Host:   proxyURL.Host,
+			}
+			req.Header.Set("Origin", origin.String())
+		}
+
 		quarterdeckProxy = gin.WrapH(proxy)
 	})
 	return quarterdeckProxy
