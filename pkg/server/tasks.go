@@ -232,7 +232,7 @@ func (s *Server) fetchTask(c *gin.Context) (out *api.Task, err error) {
 	}
 
 	if modal := c.Query("modal"); modal != "" && modal == "delete" {
-		s.DeleteModalView(c, "task", task.Name, "/v1/tasks/"+task.ID.String())
+		s.DeleteModalView(c, "task", task.Name, "/v1/tasks/"+id.String())
 		return
 	}
 

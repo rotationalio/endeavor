@@ -26,7 +26,7 @@ import (
 var content embed.FS
 
 var (
-	includes = []string{"*.html", "components/*.html", "components/**/*.html"}
+	includes = []string{"*.html", "components/*.html", "components/*/*.html"}
 )
 
 // Static creates the StaticFS that contains our static assets.
@@ -74,16 +74,15 @@ func NewRender(fsys fs.FS) (render *Render, err error) {
 		resourcePatterns := []string{
 			// Components
 			"%s/components/*.html",
-			"%s/components/**/*.html",
-			"%s/**/components/*.html",
-			"%s/**/components/**/*.html",
+			"%s/components/*/*.html",
+			"%s/*/components/*.html",
+			"%s/*/components/*/*.html",
 			// Forms
 			"%s/forms/*.html",
 			"%s/*/forms/*.html",
-			"%s/**/forms/*.html",
-			"%s/**/forms/**/*.html",
+			"%s/*/forms/*/*.html",
 			// Partials
-			"%s/**/partials/*.html",
+			"%s/*/partials/*.html",
 		}
 
 		patternInclude := make([]string, 0, len(includes)+len(resourcePatterns)+1)
