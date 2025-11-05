@@ -13,5 +13,5 @@ func (s *Server) DeleteModalView(c *gin.Context, resource, name, path string) {
 	ctx["Name"] = name
 	ctx["Path"] = path
 
-	c.HTML(http.StatusOK, "partials/components/delete_modal.html", ctx)
+	c.HTML(http.StatusOK, "components/modals/delete.html", ctx)
 }

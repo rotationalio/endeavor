@@ -25,20 +25,8 @@ import (
 //go:embed all:templates
 var content embed.FS
 
-const (
-	partials           = "partials/**/*.html"
-	partialsComponents = "partials/components/**/*.html"
-	subComponents      = "components/**/*.html"
-)
-
 var (
 	includes = []string{"*.html", "components/*.html", "components/**/*.html"}
-	// partialsIncludes = []string{} // TODO: include partialsComponents if needed
-
-	excludes = map[string]struct{}{
-		"partials":   {},
-		"components": {},
-	}
 )
 
 // Static creates the StaticFS that contains our static assets.
@@ -73,38 +61,54 @@ func NewRender(fsys fs.FS) (render *Render, err error) {
 	}
 
 	for _, entry := range entries {
-		// Skip excluded directories
 		name := entry.Name()
-		if _, ok := excludes[name]; ok || !entry.IsDir() {
-			continue
-		}
 
 		// Create includes pattern for the layout.
-		pattern := fmt.Sprintf("%s/**/*.html", name)
-		patternInclude := make([]string, 0, len(includes)+2)
-		patternInclude = append(patternInclude, includes...)
-
-		if components := fmt.Sprintf("%s/components/*.html", name); globExists(fsys, components) {
-			patternInclude = append(patternInclude, components)
+		patterns := []string{
+			fmt.Sprintf("%s/*.html", name),
+			fmt.Sprintf("%s/*/*.html", name),
+			fmt.Sprintf("%s/*/*/*.html", name),
 		}
 
-		if components := fmt.Sprintf("%s/components/**/*.html", name); globExists(fsys, components) {
-			patternInclude = append(patternInclude, components)
+		// Specify patterns to be included for component, partial, and form templates.
+		resourcePatterns := []string{
+			// Components
+			"%s/components/*.html",
+			"%s/components/**/*.html",
+			"%s/**/components/*.html",
+			"%s/**/components/**/*.html",
+			// Forms
+			"%s/forms/*.html",
+			"%s/*/forms/*.html",
+			"%s/**/forms/*.html",
+			"%s/**/forms/**/*.html",
+			// Partials
+			"%s/**/partials/*.html",
+		}
+
+		patternInclude := make([]string, 0, len(includes)+len(resourcePatterns)+1)
+		patternInclude = append(patternInclude, includes...)
+
+		// Helper to conditionally append a pattern if it exists.
+		appendGlob := func(pattern string) {
+			if globExists(fsys, pattern) {
+				patternInclude = append(patternInclude, pattern)
+			}
+		}
+
+		for _, patternFormat := range resourcePatterns {
+			appendGlob(fmt.Sprintf(patternFormat, name))
 		}
 
 		// Ensure current layout is last in the template list.
 		patternInclude = append(patternInclude, fmt.Sprintf("%s/*.html", name))
 
 		// Add templates to the renderer.
-		if err = render.AddPattern(fsys, pattern, patternInclude...); err != nil {
-			return nil, err
+		for _, pattern := range patterns {
+			if err = render.AddPattern(fsys, pattern, patternInclude...); err != nil {
+				return nil, err
+			}
 		}
-	}
-
-	// Add partials to the templates.
-	// Partials are rendered independently with other templates included.
-	if err = render.AddPattern(fsys, partials, subComponents, partialsComponents); err != nil {
-		return nil, err
 	}
 
 	return render, nil

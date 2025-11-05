@@ -48,7 +48,7 @@ func (s *Server) GetProviderLLM(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/llms/create.html",
+		HTMLName: "workspace/registry/partials/create.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
