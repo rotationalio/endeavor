@@ -1,7 +1,6 @@
 package txn
 
 import (
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -26,7 +25,6 @@ type Txn interface {
 	ReviewTxn
 	FeedbackTxn
 	UserTxn
-	ComputedMetricTxn
 }
 
 // LLMTxn handles storing and retrieving metadata about available LLMs that can be
@@ -179,11 +177,4 @@ type FeedbackTxn interface {
 type UserTxn interface {
 	CreateUser(*models.User) error
 	RetrieveUser(ulid.ULID) (*models.User, error)
-}
-
-// ComputedMetricTxn is an interface for retrieving computed metric configurations
-// that are stored in the database rather than in memory.
-type ComputedMetricTxn interface {
-	ListComputedMetrics(*models.ULIDCursor) (*models.MetricPage, error)
-	RetrieveComputedMetric(enum.MetricType) (*models.Metric, error)
 }
