@@ -11,8 +11,10 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 )
 
+var ServiceName string
+
 // Initializes telemetry functionality using OpenTelemetry protocol (OTLP).
-func Initialize(conf *config.OTLPConfig) (err error) { //FIXME: pass in a config
+func Initialize(conf *config.OTLPConfig) (err error) {
 	var (
 		ctx context.Context
 		res *resource.Resource
@@ -34,7 +36,7 @@ func Initialize(conf *config.OTLPConfig) (err error) { //FIXME: pass in a config
 		// NOTE: these custom attributes should go last so they override any
 		// attributes set by the resource detectors above
 		resource.WithAttributes(
-			semconv.ServiceName("endeavor"),
+			semconv.ServiceName(ServiceName),
 			semconv.ServiceVersion(pkg.Version(false)),
 		),
 	); err != nil {
