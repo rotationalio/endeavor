@@ -143,8 +143,7 @@ func (s *Server) Serve() (err error) {
 	}
 
 	// Initialize OTLP telemetry
-	telemetry.ServiceName = ServiceName // work-around for circular import
-	if err = telemetry.Initialize(&s.conf.OTLP); err != nil {
+	if err = telemetry.Initialize(&s.conf.OTLP, ServiceName, s.conf.OrganizationID); err != nil {
 		return fmt.Errorf("could not initialize server telemetry: %s", err)
 	}
 

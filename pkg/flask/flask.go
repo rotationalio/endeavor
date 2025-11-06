@@ -5,15 +5,12 @@ import (
 	"fmt"
 	"time"
 
-	"go.opentelemetry.io/otel/metric"
-	semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
-	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
@@ -125,13 +122,6 @@ func (f *Flask) run(ctx context.Context, tx txn.Txn, experiment *models.Experime
 	if err = tx.CreateRun(run); err != nil {
 		return nil, err
 	}
-
-	// Telemetry metric
-	telemetry.RunsCreatedCounter.Add(ctx, 1, metric.WithAttributes(
-		semconv.UserID("TODO"),            //FIXME: add user ID here
-		semconv.ServiceInstanceID("TODO"), //FIXME: organization ID here
-		//FIXME: other attributes?
-	))
 
 	// Update the experiment status and the experiment
 	experiment.Status = enum.ExperimentStatusActive

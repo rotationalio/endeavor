@@ -25,24 +25,25 @@ const Prefix = "endeavor"
 // Config contains all of the configuration parameters for the Endeavor server which
 // are loaded from the environment and should be validated before use.
 type Config struct {
-	Maintenance  bool          `default:"false" desc:"if true, the server will start in maintenance mode"`
-	Mode         string        `default:"release" desc:"specify the mode of the server (release, debug, testing)"`
-	LogLevel     zerolog.Level `split_words:"true" default:"info" desc:"specify the verbosity of logging (trace, debug, info, warn, error, fatal panic)"`
-	ConsoleLog   bool          `split_words:"true" default:"false" desc:"if true logs colorized human readable output instead of json"`
-	DatabaseURL  string        `split_words:"true" default:"bolt:///endeavor.db" desc:"dsn containing backend database configuration"`
-	BindAddr     string        `default:":8000" split_words:"true" desc:"the ip address and port to bind the web server on"`
-	Origin       string        `default:"http://localhost:8000" desc:"origin (url) of the web ui for creating endpoints and CORS access"`
-	AllowOrigins []string      `split_words:"true" default:"http://localhost:8000,http://localhost:8888" desc:"a list of allowed origins (domains including port) for CORS requests"`
-	DocsName     string        `split_words:"true" default:"endeavor" desc:"the display name for the API docs server in the Swagger app"`
-	CompassURL   string        `split_words:"true" default:"" desc:"the URL for initiating a compass agent workflow"`
-	Auth         AuthConfig
-	CSRF         CSRFConfig
-	Secure       secure.Config
-	Inference    InferenceConfig
-	Radish       RadishConfig
-	OTLP         OTLPConfig
-	cookieDomain string
-	processed    bool
+	Maintenance    bool          `default:"false" desc:"if true, the server will start in maintenance mode"`
+	Mode           string        `default:"release" desc:"specify the mode of the server (release, debug, testing)"`
+	LogLevel       zerolog.Level `split_words:"true" default:"info" desc:"specify the verbosity of logging (trace, debug, info, warn, error, fatal panic)"`
+	ConsoleLog     bool          `split_words:"true" default:"false" desc:"if true logs colorized human readable output instead of json"`
+	DatabaseURL    string        `split_words:"true" default:"bolt:///endeavor.db" desc:"dsn containing backend database configuration"`
+	BindAddr       string        `default:":8000" split_words:"true" desc:"the ip address and port to bind the web server on"`
+	Origin         string        `default:"http://localhost:8000" desc:"origin (url) of the web ui for creating endpoints and CORS access"`
+	AllowOrigins   []string      `split_words:"true" default:"http://localhost:8000,http://localhost:8888" desc:"a list of allowed origins (domains including port) for CORS requests"`
+	DocsName       string        `split_words:"true" default:"endeavor" desc:"the display name for the API docs server in the Swagger app"`
+	CompassURL     string        `split_words:"true" default:"" desc:"the URL for initiating a compass agent workflow"`
+	OrganizationID string        `split_words:"true" default:"endeavor" desc:"a string identifier for the organization that this endeavor instance serves"`
+	Auth           AuthConfig
+	CSRF           CSRFConfig
+	Secure         secure.Config
+	Inference      InferenceConfig
+	Radish         RadishConfig
+	OTLP           OTLPConfig
+	cookieDomain   string
+	processed      bool
 }
 
 // AuthConfig specifies the configuration for authenticating web UI requests
@@ -69,13 +70,12 @@ type RadishConfig struct {
 	QueueSize int `split_words:"true" default:"64" desc:"the size of the task queue"`
 }
 
-// OTLPConfig specifies the configuration for the OpenTelemetry client (defaults
-// are set for using OpenObserve)
+// OTLPConfig specifies the configuration for the OpenTelemetry protocol (OTLP) client
 type OTLPConfig struct {
-	Hostname       string `split_words:"true" default:"localhost" desc:"the hostname of the OTLP server"`
-	Port           int    `split_words:"true" default:"5080" desc:"the port for the OTLP server"`
-	MetricsURLPath string `split_words:"true" default:"/api/default/v1/metrics" desc:"the url path for metrics ingestion for the OTLP server"`
-	BasicAuth      string `split_words:"true" default:"" desc:"the basic auth token for authorization for the OTLP server"`
+	BaseURL      *url.URL      `split_words:"true" default:"http://localhost:5080/api/default" desc:"the base URL of the OTLP server"`
+	MetricsPath  string        `split_words:"true" default:"/v1/metrics" desc:"the url path for metrics ingestion for the OTLP server (this is appended to the BaseURL)"`
+	BasicAuth    string        `split_words:"true" default:"" desc:"the basic auth token (derived from username and password) for authorization for the OTLP server"`
+	SendInterval time.Duration `split_words:"true" default:"60s" desc:"the time interval for sending data from OpenTelemetry exporters"`
 }
 
 func New() (conf Config, err error) {
@@ -111,6 +111,10 @@ func (c Config) Mark() (_ Config, err error) {
 	}
 
 	if err = c.Radish.Validate(); err != nil {
+		return c, err
+	}
+
+	if err = c.OTLP.Validate(); err != nil {
 		return c, err
 	}
 
@@ -295,4 +299,20 @@ func (c RadishConfig) Options() (opts []radish.Option) {
 	opts = append(opts, radish.WithWorkers(c.Workers))
 	opts = append(opts, radish.WithQueueSize(c.QueueSize))
 	return opts
+}
+
+func (c OTLPConfig) Validate() (err error) {
+	if c.SendInterval < 1*time.Second {
+		err = errors.ConfigError(err, errors.InvalidConfig("otlp", "sendInterval", "cannot be less than 1 second"))
+	}
+
+	return err
+}
+
+func (c OTLPConfig) Enabled() bool {
+	return c.BasicAuth != ""
+}
+
+func (c OTLPConfig) MetricsEndpoint() *url.URL {
+	return c.BaseURL.JoinPath(c.MetricsPath)
 }

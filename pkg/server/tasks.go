@@ -6,8 +6,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
-	semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/flask"
@@ -148,11 +148,10 @@ func (s *Server) CreateTask(c *gin.Context) {
 	}
 
 	// Telemetry metric
-	telemetry.TasksCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributes(
-		semconv.UserID("TODO"),            //FIXME: add user ID here
-		semconv.ServiceInstanceID("TODO"), //FIXME: organization ID here
-		//FIXME: other attributes?
-	))
+	//FIXME: user and org ids
+	telemetry.TasksCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
+		telemetry.UserAttributes(c)...,
+	)))
 
 	// If this is an HTMX request, redirect to the task detail page.
 	if htmx.IsHTMXRequest(c) {
