@@ -148,7 +148,6 @@ func (s *Server) CreateTask(c *gin.Context) {
 	}
 
 	// Telemetry metric
-	//FIXME: user and org ids
 	telemetry.TasksCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
 		telemetry.UserAttributes(c)...,
 	)))
