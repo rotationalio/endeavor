@@ -62,7 +62,7 @@ func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
 	// Can we run this experiment?
 	var tasks []radish.Task
 	if experiment.Status == enum.ExperimentStatusReady {
-		if tasks, err = f.run(ctx, tx, experiment); err != nil {
+		if tasks, err = f.run(tx, experiment); err != nil {
 			log.Error().Err(err).Str("experiment_id", experiment.ID.String()).Msg("could not run experiment")
 			return err
 		}
@@ -92,7 +92,7 @@ func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
 	return nil
 }
 
-func (f *Flask) run(ctx context.Context, tx txn.Txn, experiment *models.Experiment) (out []radish.Task, err error) {
+func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (out []radish.Task, err error) {
 	// Check if the experiment is runnable.
 	if _, err = experiment.IsRunnable(); err != nil {
 		return nil, err
@@ -197,7 +197,7 @@ func (f *Flask) RunAll(ctx context.Context, taskID ulid.ULID) (err error) {
 	for _, experiment := range experiments.Experiments {
 		if experiment.Status == enum.ExperimentStatusReady {
 			var subtasks []radish.Task
-			if subtasks, err = f.run(ctx, tx, experiment); err != nil {
+			if subtasks, err = f.run(tx, experiment); err != nil {
 				// Log the error and continue with the next experiment.
 				// NOTE: if the experiment is ready but not runable, we do not return an
 				// error since the experiment was created successfully, just not run. The
