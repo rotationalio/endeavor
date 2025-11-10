@@ -20,14 +20,39 @@ import (
 )
 
 func (s *Server) ListTasks(c *gin.Context) {
+	out, err := s.fetchTasks(c)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/tasks/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) ListTestCasesByTask(c *gin.Context) {
+	out, err := s.fetchTasks(c)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/testcases/partials/management.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) fetchTasks(c *gin.Context) (out *api.TaskList, err error) {
 	var (
-		err      error
-		agentID  ulid.ULID
-		tasks    *models.TaskPage
-		in       *api.TaskListQuery
-		out      *api.TaskList
-		cursor   *models.ULIDCursor
-		htmlName string
+		agentID ulid.ULID
+		tasks   *models.TaskPage
+		in      *api.TaskListQuery
+		cursor  *models.ULIDCursor
 	)
 
 	// Parse the agent ID from the URL parameters
@@ -62,19 +87,7 @@ func (s *Server) ListTasks(c *gin.Context) {
 		return
 	}
 
-	switch c.Query("view") {
-	case "testcases":
-		htmlName = "partials/tasks/list_testcases.html"
-	default:
-		htmlName = "partials/tasks/list.html"
-	}
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: htmlName,
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	return out, nil
 }
 
 func (s *Server) CreateTask(c *gin.Context) {
@@ -169,12 +182,37 @@ func (s *Server) CreateTask(c *gin.Context) {
 }
 
 func (s *Server) GetTask(c *gin.Context) {
+	out, err := s.fetchTask(c)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/tasks/partials/single.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) EditTask(c *gin.Context) {
+	out, err := s.fetchTask(c)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/tasks/forms/edit.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) fetchTask(c *gin.Context) (out *api.Task, err error) {
 	var (
-		err      error
-		id       ulid.ULID
-		task     *models.Task
-		out      *api.Task
-		htmlName string
+		id   ulid.ULID
+		task *models.Task
 	)
 
 	// Parse the task ID from the URL parameters
@@ -201,23 +239,12 @@ func (s *Server) GetTask(c *gin.Context) {
 		return
 	}
 
-	// Return the appropriate HTML view.
-	switch c.Query("modal") {
-	case "edit":
-		htmlName = "partials/tasks/edit.html"
-	case "delete":
+	if modal := c.Query("modal"); modal != "" && modal == "delete" {
 		s.DeleteModalView(c, "task", task.Name, "/v1/tasks/"+id.String())
 		return
-	default:
-		htmlName = "partials/tasks/detail.html"
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: htmlName,
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	return out, nil
 }
 
 func (s *Server) UpdateTask(c *gin.Context) {

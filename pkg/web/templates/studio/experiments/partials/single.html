@@ -315,7 +315,7 @@
         <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#llmData">Collapse</button>
       </div>
       <div id="llmData" class="collapse show">
-        <div class="d-flex" hx-get="/v1/llms/{{ .LLMID }}?view=preview" hx-trigger="load, experiment-created: from:body, experiment-updated: from:body">
+        <div class="d-flex" hx-get="/v1/llms/{{ .LLMID }}/preview" hx-trigger="load, experiment-created: from:body, experiment-updated: from:body">
           <div class="spinner-border text-primary" role="status">
             <span class="visually-hidden">Loading...</span>
           </div>
