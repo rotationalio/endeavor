@@ -60,7 +60,7 @@ func (s *Server) ListMetrics(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/metrics/list.html",
+		HTMLName: "studio/metrics/partials/list.html",
 	})
 }
 

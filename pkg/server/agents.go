@@ -53,7 +53,7 @@ func (s *Server) ListAgents(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/agents/list.html",
+		HTMLName: "workspace/agents/partials/list.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
@@ -115,12 +115,40 @@ func (s *Server) CreateAgent(c *gin.Context) {
 }
 
 func (s *Server) GetAgent(c *gin.Context) {
+	out, err := s.fetchAgent(c)
+	if err != nil {
+		return
+	}
+
+	ctx := scene.New(c).WithAPIData(out)
+	ctx["CompassURL"] = s.conf.CompassURL
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/dashboard/partials/single.html",
+		HTMLData: ctx,
+	})
+}
+
+func (s *Server) EditAgent(c *gin.Context) {
+	out, err := s.fetchAgent(c)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/dashboard/forms/edit.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) fetchAgent(c *gin.Context) (out *api.Agent, err error) {
 	var (
-		err      error
-		id       ulid.ULID
-		agent    *models.Agent
-		out      *api.Agent
-		htmlName string
+		id    ulid.ULID
+		agent *models.Agent
 	)
 
 	// Parse the agent ID from the URL parameters
@@ -143,26 +171,12 @@ func (s *Server) GetAgent(c *gin.Context) {
 		return
 	}
 
-	// Return the appropriate HTML view
-	switch c.Query("modal") {
-	case "delete":
-		s.DeleteModalView(c, "agent", agent.Name, "/v1/agents/"+id.String())
+	if modal := c.Query("modal"); modal != "" && modal == "delete" {
+		s.DeleteModalView(c, "agent", agent.Name, "/v1/agents/"+agent.ID.String())
 		return
-	case "edit":
-		htmlName = "partials/agents/edit.html"
-	default:
-		htmlName = "partials/agents/detail.html"
 	}
 
-	ctx := scene.New(c).WithAPIData(out)
-	ctx["CompassURL"] = s.conf.CompassURL
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: htmlName,
-		HTMLData: ctx,
-	})
+	return out, nil
 }
 
 func (s *Server) UpdateAgent(c *gin.Context) {

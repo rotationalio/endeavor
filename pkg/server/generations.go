@@ -64,7 +64,7 @@ func (s *Server) ListGenerations(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/generations/list.html",
+		HTMLName: "studio/generations/partials/list.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
@@ -103,7 +103,7 @@ func (s *Server) GetGeneration(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/generations/detail.html",
+		HTMLName: "studio/generations/partials/single.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
@@ -296,7 +296,7 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 	data["UserID"] = user.ID
 
 	tx.Commit()
-	c.HTML(http.StatusOK, "partials/generations/metrics.html", data)
+	c.HTML(http.StatusOK, "studio/generations/partials/metrics.html", data)
 }
 
 // ListGenerationComments lists all review notes/comments associated with a specific
@@ -395,7 +395,7 @@ func (s *Server) ListGenerationComments(c *gin.Context) {
 		return
 	}
 
-	c.HTML(http.StatusOK, "partials/comments/list.html", scene.New(c).WithAPIData(out))
+	c.HTML(http.StatusOK, "studio/comments/partials/list.html", scene.New(c).WithAPIData(out))
 }
 
 // CreateGenerationComment allows users to add review notes/comments to a generation in order
