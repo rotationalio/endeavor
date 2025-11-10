@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -20,14 +21,39 @@ import (
 )
 
 func (s *Server) ListTestCases(c *gin.Context) {
+	out, err := s.fetchTestCases(c)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/testcases/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) PreviewTestCases(c *gin.Context) {
+	out, err := s.fetchTestCases(c)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/testcases/partials/preview.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) fetchTestCases(c *gin.Context) (out *api.TestCaseList, err error) {
 	var (
-		err      error
-		in       *api.TestCaseListQuery
-		taskID   ulid.ULID
-		cursor   *models.ULIDCursor
-		page     *models.TestCasePage
-		out      *api.TestCaseList
-		htmlName string
+		in     *api.TestCaseListQuery
+		taskID ulid.ULID
+		cursor *models.ULIDCursor
+		page   *models.TestCasePage
 	)
 
 	// Parse the task ID from the URL parameters
@@ -64,21 +90,7 @@ func (s *Server) ListTestCases(c *gin.Context) {
 		return
 	}
 
-	switch c.Query("view") {
-	case "preview":
-		htmlName = "partials/test_cases/preview.html"
-		out.TaskID = taskID
-	default:
-		htmlName = "partials/test_cases/list.html"
-		out.TaskID = taskID
-	}
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
-		Data:     out,
-		HTMLName: htmlName,
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	return out, nil
 }
 
 func (s *Server) CreateTestCase(c *gin.Context) {
@@ -168,12 +180,37 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 }
 
 func (s *Server) GetTestCase(c *gin.Context) {
+	out, err := s.fetchTestCase(c)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/testcases/partials/single.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) EditTestCase(c *gin.Context) {
+	out, err := s.fetchTestCase(c)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/testcases/forms/edit.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) fetchTestCase(c *gin.Context) (out *api.TestCase, err error) {
 	var (
-		err      error
 		id       ulid.ULID
 		testCase *models.TestCase
-		out      *api.TestCase
-		htmlName string
 	)
 
 	// Parse the test case ID from the URL parameters
@@ -202,22 +239,12 @@ func (s *Server) GetTestCase(c *gin.Context) {
 	}
 
 	// Return the appropriate HTML view.
-	switch c.Query("modal") {
-	case "delete":
+	if modal := c.Query("modal"); modal != "" && modal == "delete" {
 		s.DeleteModalView(c, "test case", testCase.Name, "/v1/testcases/"+id.String())
 		return
-	case "edit":
-		htmlName = "partials/test_cases/edit.html"
-	default:
-		htmlName = "partials/test_cases/detail.html"
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
-		Data:     out,
-		HTMLName: htmlName,
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	return out, nil
 }
 
 func (s *Server) UpdateTestCase(c *gin.Context) {
@@ -376,7 +403,7 @@ func (s *Server) PreviewTestCase(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/prompts/rendered.html",
+		HTMLName: "studio/testcases/partials/rendered.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }

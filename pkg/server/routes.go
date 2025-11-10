@@ -174,6 +174,8 @@ func (s *Server) setupRoutes() (err error) {
 			llms.GET("/:id", s.GetLLM)
 			llms.PUT("/:id", s.UpdateLLM)
 			llms.DELETE("/:id", s.DeleteLLM)
+			llms.GET("/options", s.ListLLMOptions)
+			llms.GET("/:id/preview", s.PreviewLLM)
 		}
 
 		users := v1.Group("/users")
@@ -191,7 +193,9 @@ func (s *Server) setupRoutes() (err error) {
 			agents.GET("/:id", s.GetAgent)
 			agents.PUT("/:id", s.UpdateAgent)
 			agents.DELETE("/:id", s.DeleteAgent)
+			agents.GET("/:id/edit", s.EditAgent)
 			agents.GET("/:id/tasks", s.ListTasks)
+			agents.GET("/:id/tasks/testcases", s.ListTestCasesByTask)
 			agents.POST("/:id/tasks", s.CreateTask)
 		}
 
@@ -199,11 +203,13 @@ func (s *Server) setupRoutes() (err error) {
 		tasks := v1.Group("/tasks")
 		{
 			tasks.GET("/:id", s.GetTask)
+			tasks.GET("/:id/edit", s.EditTask)
 			tasks.PUT("/:id", s.UpdateTask)
 			tasks.DELETE("/:id", s.DeleteTask)
 			tasks.GET("/:id/experiments", s.ListExperiments)
 			tasks.POST("/:id/experiments", s.CreateExperiment)
 			tasks.GET("/:id/testcases", s.ListTestCases)
+			tasks.GET("/:id/testcases/preview", s.PreviewTestCases)
 			tasks.POST("/:id/testcases", s.CreateTestCase)
 			tasks.GET("/:id/testcases/download", s.DownloadTestCases)
 			tasks.POST("/:id/testcases/upload", s.UploadTestCases)
@@ -229,7 +235,8 @@ func (s *Server) setupRoutes() (err error) {
 			testCases.GET("/:id", s.GetTestCase)
 			testCases.PUT("/:id", s.UpdateTestCase)
 			testCases.DELETE("/:id", s.DeleteTestCase)
-			testCases.POST("/:id/preview", s.PreviewTestCase)
+			testCases.GET("/:id/edit", s.EditTestCase)
+			testCases.POST("/:id/prompt", s.PreviewTestCase)
 		}
 
 		// Metrics endpoint

@@ -63,7 +63,7 @@ func (s *Server) ListExperiments(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/experiments/list.html",
+		HTMLName: "studio/experiments/partials/list.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
@@ -196,7 +196,7 @@ func (s *Server) GetExperiment(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/experiments/detail.html",
+		HTMLName: "studio/experiments/partials/single.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }

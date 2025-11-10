@@ -14,13 +14,38 @@ import (
 )
 
 func (s *Server) ListLLMs(c *gin.Context) {
+	out, err := s.fetchLLMList(c)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/registry/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) ListLLMOptions(c *gin.Context) {
+	out, err := s.fetchLLMList(c)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/llms/partials/options.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) fetchLLMList(c *gin.Context) (out *api.LLMList, err error) {
 	var (
-		err      error
-		in       *api.LLMListQuery
-		cursor   *models.ULIDCursor
-		page     *models.LLMPage
-		out      *api.LLMList
-		htmlName string
+		in     *api.LLMListQuery
+		cursor *models.ULIDCursor
+		page   *models.LLMPage
 	)
 
 	// Parse the URL parameters from the input request
@@ -51,20 +76,7 @@ func (s *Server) ListLLMs(c *gin.Context) {
 		return
 	}
 
-	// Return the appropriate HTML partial based on the view parameter
-	switch c.Query("view") {
-	case "options":
-		htmlName = "partials/llms/options.html"
-	default:
-		htmlName = "partials/llms/list.html"
-	}
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: htmlName,
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	return out, nil
 }
 
 func (s *Server) CreateLLM(c *gin.Context) {
@@ -121,12 +133,37 @@ func (s *Server) CreateLLM(c *gin.Context) {
 }
 
 func (s *Server) GetLLM(c *gin.Context) {
+	out, err := s.fetchLLM(c)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/registry/partials/single.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) PreviewLLM(c *gin.Context) {
+	out, err := s.fetchLLM(c)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/llms/partials/preview.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) fetchLLM(c *gin.Context) (out *api.LLM, err error) {
 	var (
-		err      error
-		id       ulid.ULID
-		llm      *models.LLM
-		out      *api.LLM
-		htmlName string
+		id  ulid.ULID
+		llm *models.LLM
 	)
 
 	// Parse the model ID from the URL parameters
@@ -151,26 +188,13 @@ func (s *Server) GetLLM(c *gin.Context) {
 		return
 	}
 
-	// Return the appropriate HTML partial based on the view parameter
-	switch c.Query("view") {
-	case "preview":
-		htmlName = "partials/llms/preview.html"
-	default:
-		htmlName = "partials/llms/detail.html"
-	}
-
 	if out, err = api.NewLLM(llm); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not process model data"))
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: htmlName,
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	return out, nil
 }
 
 func (s *Server) UpdateLLM(c *gin.Context) {
