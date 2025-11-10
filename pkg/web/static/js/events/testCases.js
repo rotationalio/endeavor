@@ -2,7 +2,7 @@ export function initializeTestCaseModalEvents() {
   document.body.addEventListener("test-case-created", (e) => {
     const elt = e.detail?.elt;
     // Close the create test case modal and reset the form.
-    if (elt.id === "testCaseForm") {
+    if (elt.id === "testCaseForm" || elt.id === "testCaseUploadForm") {
       const createTestCaseModal = bootstrap.Modal.getInstance(document.getElementById("createTestCaseModal"));
       createTestCaseModal.hide();
       elt.reset();

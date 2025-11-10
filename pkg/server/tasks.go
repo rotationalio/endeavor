@@ -232,15 +232,15 @@ func (s *Server) fetchTask(c *gin.Context) (out *api.Task, err error) {
 		return
 	}
 
+	if modal := c.Query("modal"); modal != "" && modal == "delete" {
+		s.DeleteModalView(c, "task", task.Name, "/v1/tasks/"+id.String())
+		return
+	}
+
 	// Convert the task to the API type
 	if out, err = api.NewTask(task); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not process task retrieval request"))
-		return
-	}
-
-	if modal := c.Query("modal"); modal != "" && modal == "delete" {
-		s.DeleteModalView(c, "task", task.Name, "/v1/tasks/"+id.String())
 		return
 	}
 

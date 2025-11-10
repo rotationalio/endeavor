@@ -173,14 +173,14 @@ func (s *Server) fetchAgent(c *gin.Context) (out *api.Agent, err error) {
 		return
 	}
 
-	if out, err = api.NewAgent(agent); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process agent data"))
+	if modal := c.Query("modal"); modal != "" && modal == "delete" {
+		s.DeleteModalView(c, "agent", agent.Name, "/v1/agents/"+agent.ID.String())
 		return
 	}
 
-	if modal := c.Query("modal"); modal != "" && modal == "delete" {
-		s.DeleteModalView(c, "agent", agent.Name, "/v1/agents/"+agent.ID.String())
+	if out, err = api.NewAgent(agent); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process agent data"))
 		return
 	}
 
