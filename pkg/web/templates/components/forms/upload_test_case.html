@@ -2,26 +2,24 @@
 <p class="mb-0 fw-semibold">Upload Test Cases</p>
 <form
   id="testCaseUploadForm"
-  hx-post="/v1/tasks/{{ .ID }}/testcases"
-  hx-ext="form-json"
+  hx-encoding="multipart/form-data"
+  hx-post="/v1/tasks/{{ .ID }}/testcases/upload"
   hx-swap="none"
 >
   <div class="mb-4">
     <div class="input-group">
-      <!-- TODO: Enable file upload functionality -->
       <input
-        disabled
         type="file"
         class="form-control"
-        id="file-input"
+        id="file"
+        name="file"
         accept=".json,.csv"
-        placeholder="Upload a file with a single test case"
+        placeholder="Upload a JSON or CSV file with test cases"
       />
-      <label class="input-group-text" for="file-input">Upload</label>
     </div>
   </div>
   <div class="d-flex justify-content-end">
-    <button type="submit" class="btn btn-primary">Add Test Case</button>
+    <button type="submit" class="btn btn-primary">Upload Test Cases</button>
   </div>
 </form>
 {{ end }}

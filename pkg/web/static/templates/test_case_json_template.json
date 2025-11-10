@@ -1,10 +1,20 @@
 [
   {
     "name": "Test Case 1",
-    "context": "Calculate total net revenue by month and display as a bar chart."
+    "input_context": {
+      "context": "Calculate total net revenue by month and display as a bar chart."
+    },
+    "input_type": "application/json",
+    "output_type": "application/json",
+    "expected_output": "The total net revenue by month and display as a bar chart."
   },
   {
     "name": "Test Case 2",
-    "context": "Calculate the net revenue divided by the total number of products sold to get the average revenue/sales unit."
+    "input_context": {
+      "context": "Calculate the net revenue divided by the total number of products sold to get the average revenue/sales unit."
+    },
+    "input_type": "application/json",
+    "output_type": "application/json",
+    "expected_output": "The average revenue/sales unit is 100."
   }
 ]
