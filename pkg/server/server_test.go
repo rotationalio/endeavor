@@ -107,6 +107,9 @@ func (s *serverTestSuite) SetupSuite() {
 			Workers:   1,
 			QueueSize: 0,
 		},
+		OTLP: config.OTLPConfig{
+			SendInterval: 1 * time.Second,
+		},
 	}
 
 	var err error
