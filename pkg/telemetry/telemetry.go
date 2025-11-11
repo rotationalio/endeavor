@@ -21,7 +21,7 @@ func Initialize(conf *config.OTLPConfig, serviceName, orgID string) (err error) 
 
 	// Skip initialization if telemetry is not enabled
 	if !conf.Enabled() {
-		log.Info().Msg("skipping server telemetry init because is is not enabled")
+		log.Info().Msg("skipping server telemetry init because it is not enabled")
 		return nil
 	}
 
