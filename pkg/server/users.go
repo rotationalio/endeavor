@@ -1,9 +1,11 @@
 package server
 
 import (
+	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -48,4 +50,80 @@ func (s *Server) getOrCreateUser(c *gin.Context, tx txn.Txn) (user *models.User,
 	}
 
 	return user, nil
+}
+
+// Sync webhook to update or create a user's cached record from Quarterdeck.
+func (s *Server) SyncUpdateOrCreateUser(c *gin.Context) {
+	var (
+		err  error
+		id   ulid.ULID
+		in   *api.User
+		user *models.User
+	)
+
+	// Parse the user ID from the URL parameters
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("user id not found"))
+		return
+	}
+
+	// Bind the request body to the model input
+	// NOTE: any JSON keys sent by Quarterdeck that aren't used here will be
+	// ignored by BindJSON
+	in = &api.User{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse user data"))
+		return
+	}
+
+	// ID in the request must match the URL parameter
+	if err = checkULIDMatch(in.ID, id); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error(err))
+		return
+	}
+
+	// Try to update the user, creating them if they don't exist
+	user = in.Model()
+	if err = s.store.UpdateUser(c.Request.Context(), user); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			if err = s.store.CreateUser(c.Request.Context(), user); err != nil {
+				c.Error(err)
+				c.JSON(http.StatusInternalServerError, api.Error("could not create user"))
+				return
+			}
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not update user"))
+		return
+	}
+
+	// Convert the user to the API type and return it
+	c.JSON(http.StatusOK, api.NewUser(user))
+}
+
+// Sync webhook to delete a user's cached record from Quarterdeck.
+func (s *Server) SyncDeleteUser(c *gin.Context) {
+	var (
+		err error
+		id  ulid.ULID
+	)
+
+	// Parse the user ID from the URL parameters
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("user id not found"))
+		return
+	}
+
+	// Try to delete the user
+	if err = s.store.DeleteUser(c.Request.Context(), id); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not delete user"))
+		return
+	}
+
+	// Return success with no content
+	c.Status(http.StatusNoContent)
 }
