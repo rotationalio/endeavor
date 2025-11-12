@@ -176,5 +176,7 @@ type FeedbackTxn interface {
 // from Quarterdeck used to associate feedback and reviews with specific user info.
 type UserTxn interface {
 	CreateUser(*models.User) error
+	UpdateUser(*models.User) error
 	RetrieveUser(ulid.ULID) (*models.User, error)
+	DeleteUser(ulid.ULID) error
 }

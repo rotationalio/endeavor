@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -33,6 +34,30 @@ func (t *Tx) CreateUser(in *models.User) (err error) {
 }
 
 const (
+	updateUserSQL = "UPDATE users SET name=:name, email=:email, avatar=:avatar, cached=:cached, modified=:modified WHERE id=:id"
+)
+
+func (t *Tx) UpdateUser(in *models.User) (err error) {
+	if in.ID.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	if _, err = in.Prepare(); err != nil {
+		return dbe(err)
+	}
+
+	var result sql.Result
+	if result, err = t.Exec(updateUserSQL, in.UpdateParams()...); err != nil {
+		return dbe(err)
+	}
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
+		return errors.ErrNotFound
+	}
+
+	return nil
+}
+
+const (
 	retrieveUserSQL = "SELECT id, name, email, avatar, cached, created, modified FROM users WHERE id=$1"
 )
 
@@ -45,6 +70,22 @@ func (t *Tx) RetrieveUser(id ulid.ULID) (out *models.User, err error) {
 	}
 
 	return out, nil
+}
+
+const (
+	deleteUserSQL = "DELETE FROM users WHERE id=:id"
+)
+
+func (t *Tx) DeleteUser(id ulid.ULID) (err error) {
+	var result sql.Result
+	if result, err = t.Exec(deleteUserSQL, sql.Named("id", id)); err != nil {
+		return dbe(err)
+	}
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
+		return errors.ErrNotFound
+	}
+
+	return nil
 }
 
 //===========================================================================
@@ -65,6 +106,20 @@ func (s *Store) CreateUser(ctx context.Context, in *models.User) (err error) {
 	return tx.Commit()
 }
 
+func (s *Store) UpdateUser(ctx context.Context, in *models.User) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.UpdateUser(in); err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}
+
 func (s *Store) RetrieveUser(ctx context.Context, id ulid.ULID) (out *models.User, err error) {
 	var tx *Tx
 	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
@@ -77,4 +132,18 @@ func (s *Store) RetrieveUser(ctx context.Context, id ulid.ULID) (out *models.Use
 	}
 
 	return out, tx.Commit()
+}
+
+func (s *Store) DeleteUser(ctx context.Context, id ulid.ULID) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.DeleteUser(id); err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }

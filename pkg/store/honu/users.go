@@ -16,8 +16,16 @@ func (t *Tx) CreateUser(*models.User) error {
 	return errors.ErrNotImplemented
 }
 
+func (t *Tx) UpdateUser(_ *models.User) error {
+	return errors.ErrNotImplemented
+}
+
 func (t *Tx) RetrieveUser(ulid.ULID) (*models.User, error) {
 	return nil, errors.ErrNotImplemented
+}
+
+func (t *Tx) DeleteUser(_ ulid.ULID) error {
+	return errors.ErrNotImplemented
 }
 
 //===========================================================================
@@ -28,6 +36,14 @@ func (s *Store) CreateUser(_ context.Context, _ *models.User) error {
 	return errors.ErrNotImplemented
 }
 
+func (s *Store) UpdateUser(_ context.Context, _ *models.User) error {
+	return errors.ErrNotImplemented
+}
+
 func (s *Store) RetrieveUser(_ context.Context, _ ulid.ULID) (*models.User, error) {
 	return nil, errors.ErrNotImplemented
+}
+
+func (s *Store) DeleteUser(_ context.Context, _ ulid.ULID) error {
+	return errors.ErrNotImplemented
 }

@@ -202,5 +202,7 @@ type FeedbackStore interface {
 // from Quarterdeck used to associate feedback and reviews with specific user info.
 type UserStore interface {
 	CreateUser(context.Context, *models.User) error
+	UpdateUser(context.Context, *models.User) error
 	RetrieveUser(context.Context, ulid.ULID) (*models.User, error)
+	DeleteUser(context.Context, ulid.ULID) error
 }
