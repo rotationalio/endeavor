@@ -102,9 +102,11 @@ func (s *Server) CreateAgent(c *gin.Context) {
 	}
 
 	// Telemetry metric
-	telemetry.AgentsCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
-		telemetry.UserAttributes(c)...,
-	)))
+	if telemetry.AgentsCreatedCounter != nil {
+		telemetry.AgentsCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
+			telemetry.UserAttributes(c)...,
+		)))
+	}
 
 	// If this is an HTMX request, redirect to the agent detail page.
 	if htmx.IsHTMXRequest(c) {

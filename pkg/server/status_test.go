@@ -66,9 +66,6 @@ func TestAvailableMaintenance(t *testing.T) {
 		Radish: config.RadishConfig{
 			Workers: 1,
 		},
-		OTLP: config.OTLPConfig{
-			SendInterval: 1 * time.Second,
-		},
 	}.Mark()
 	require.NoError(t, err, "could not create valid configuration for maintenance mode")
 

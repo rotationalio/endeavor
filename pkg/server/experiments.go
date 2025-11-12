@@ -139,9 +139,11 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	}
 
 	// Telemetry metric
-	telemetry.RunsCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
-		telemetry.UserAttributes(c)...,
-	)))
+	if telemetry.RunsCreatedCounter != nil {
+		telemetry.RunsCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
+			telemetry.UserAttributes(c)...,
+		)))
+	}
 
 	// If this is an HTMX request, trigger the experiment created event and redirect to the experiment detail page.
 	if htmx.IsHTMXRequest(c) {

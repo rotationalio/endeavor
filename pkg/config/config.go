@@ -302,8 +302,19 @@ func (c RadishConfig) Options() (opts []radish.Option) {
 }
 
 func (c OTLPConfig) Validate() (err error) {
+	// Return as valid if not enabled
+	if !c.Enabled() {
+		return nil
+	}
+
+	// Send interval must be 1 second or greater
 	if c.SendInterval < 1*time.Second {
 		err = errors.ConfigError(err, errors.InvalidConfig("otlp", "sendInterval", "cannot be less than 1 second"))
+	}
+
+	// Ensure there is a base URL
+	if c.BaseURL == nil {
+		err = errors.ConfigError(err, errors.InvalidConfig("otlp", "baseURL", "cannot be nil"))
 	}
 
 	return err

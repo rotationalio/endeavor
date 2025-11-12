@@ -161,9 +161,11 @@ func (s *Server) CreateTask(c *gin.Context) {
 	}
 
 	// Telemetry metric
-	telemetry.TasksCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
-		telemetry.UserAttributes(c)...,
-	)))
+	if telemetry.TasksCreatedCounter != nil {
+		telemetry.TasksCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
+			telemetry.UserAttributes(c)...,
+		)))
+	}
 
 	// If this is an HTMX request, redirect to the task detail page.
 	if htmx.IsHTMXRequest(c) {

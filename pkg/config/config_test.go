@@ -72,9 +72,6 @@ var validConfig = config.Config{
 		Workers:   1,
 		QueueSize: 0,
 	},
-	OTLP: config.OTLPConfig{
-		SendInterval: 1 * time.Second,
-	},
 }
 
 // Test that a configuration error contains exactly one error with the expected field
