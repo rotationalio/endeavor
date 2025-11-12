@@ -18,8 +18,8 @@ const userSessionTrackingInterval = 5 * time.Minute
 // session telemetry ID will be reset.
 const userSessionBreakPeriod = 60 * time.Minute
 
-// Sets telemetry tracking fields on the [scene.Session].
-func SetSessionTelemetryTracking(c *gin.Context) {
+// Sets telemetry tracking fields on the [scene.Session] and returns it.
+func SetSessionTelemetryTracking(c *gin.Context) *scene.Session {
 	// Get the session or create a new one
 	session := scene.GetSession(c)
 	if session == nil {
@@ -39,6 +39,8 @@ func SetSessionTelemetryTracking(c *gin.Context) {
 
 	// Set the session (also sets the session cookie)
 	scene.SetSession(c, session)
+
+	return session
 }
 
 // Session telemetry tracking middleware.
@@ -59,7 +61,7 @@ func SessionTelemetryTracking() gin.HandlerFunc {
 
 		if doTracking {
 			// Set telemetry tracking fields on the user's session
-			SetSessionTelemetryTracking(c)
+			session = SetSessionTelemetryTracking(c)
 
 			// Increment the user session counter
 			attributes := UserAttributes(c)
