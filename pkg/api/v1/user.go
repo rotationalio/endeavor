@@ -34,3 +34,15 @@ func (u User) DisplayName() string {
 	}
 	return u.Email
 }
+
+// Returns a [models.User].
+func (u User) Model() *models.User {
+	return &models.User{
+		BaseModel: models.BaseModel{
+			ID: u.ID,
+		},
+		Name:   u.Name,
+		Email:  u.Email,
+		Avatar: u.Avatar,
+	}
+}
