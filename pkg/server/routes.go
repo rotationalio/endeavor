@@ -44,7 +44,7 @@ func (s *Server) setupRoutes() (err error) {
 		scene.Middleware(s.conf.CookieDomain()),
 
 		// Session telemetry tracking middleware
-		telemetry.SessionTelemetryTracking(),
+		telemetry.SessionTelemetryTracking(s.conf.OTLP),
 	}
 
 	// Kubernetes liveness probes added before middleware.

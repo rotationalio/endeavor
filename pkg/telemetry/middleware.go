@@ -4,9 +4,9 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
 	semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
+	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 )
@@ -44,7 +44,12 @@ func SetSessionTelemetryTracking(c *gin.Context) *scene.Session {
 }
 
 // Session telemetry tracking middleware.
-func SessionTelemetryTracking() gin.HandlerFunc {
+func SessionTelemetryTracking(conf config.OTLPConfig) gin.HandlerFunc {
+	// If OTLP is disabled, then this middleware should do nothing
+	if !conf.Enabled() {
+		return func(c *gin.Context) { c.Next() }
+	}
+
 	return func(c *gin.Context) {
 		var session *scene.Session
 
@@ -66,7 +71,7 @@ func SessionTelemetryTracking() gin.HandlerFunc {
 			// Increment the user session counter
 			attributes := UserAttributes(c)
 			attributes = append(attributes, semconv.SessionID(session.TelemetryID.String()))
-			UserSessionCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(attributes...)))
+			UserSessionCounter.Add(c.Request.Context(), 1, metric.WithAttributes(attributes...))
 		}
 
 		c.Next()
