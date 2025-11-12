@@ -1,9 +1,11 @@
 package postgres_test
 
-//TODO: test Store.CreateUser
+// FIXME test Store.ListUsers
 
-//TODO: test Store.UpdateUser
+//FIXME: test Store.CreateUser
 
-//TODO: test Store.RetrieveUser
+//FIXME: test Store.UpdateUser
 
-//TODO: test Store.DeleteUser
+//FIXME: test Store.RetrieveUser
+
+//FIXME: test Store.DeleteUser

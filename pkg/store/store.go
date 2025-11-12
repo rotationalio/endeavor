@@ -201,6 +201,7 @@ type FeedbackStore interface {
 // UserStore is an interface for storing and retrieving users. Users are cached records
 // from Quarterdeck used to associate feedback and reviews with specific user info.
 type UserStore interface {
+	// FIXME ListUsers
 	CreateUser(context.Context, *models.User) error
 	UpdateUser(context.Context, *models.User) error
 	RetrieveUser(context.Context, ulid.ULID) (*models.User, error)

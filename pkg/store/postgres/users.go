@@ -13,6 +13,8 @@ import (
 // User Transaction Methods
 //===========================================================================
 
+// FIXME ListUsers
+
 const (
 	createUserSQL = "INSERT INTO users (id, name, email, avatar, cached, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7)"
 )
@@ -91,6 +93,8 @@ func (t *Tx) DeleteUser(id ulid.ULID) (err error) {
 //===========================================================================
 // User Store Methods
 //===========================================================================
+
+// FIXME ListUsers
 
 func (s *Store) CreateUser(ctx context.Context, in *models.User) (err error) {
 	var tx *Tx

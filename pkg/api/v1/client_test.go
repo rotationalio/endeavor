@@ -556,6 +556,8 @@ func TestRuns(t *testing.T) {
 	})
 }
 
+// FIXME TestUsers
+
 type testServerConfig struct {
 	expectedMethod string
 	expectedPath   string
