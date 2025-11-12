@@ -14,7 +14,10 @@ type User struct {
 
 var _ Model = (*User)(nil)
 
-// FIXME: UserList or whatever it's called
+type UserPage struct {
+	Page
+	Users []*User
+}
 
 //===========================================================================
 // Database Methods

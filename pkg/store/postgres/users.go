@@ -13,7 +13,36 @@ import (
 // User Transaction Methods
 //===========================================================================
 
-// FIXME ListUsers
+const (
+	listUsersSQL = "SELECT id, name, email, avatar, cached, created, modified FROM users"
+)
+
+func (t *Tx) ListUsers(page *models.ULIDCursor) (out *models.UserPage, err error) {
+	// TODO: handle pagination
+	out = &models.UserPage{
+		Users: make([]*models.User, 0),
+	}
+
+	var rows *sql.Rows
+	if rows, err = t.Query(listUsersSQL); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		user := &models.User{}
+		if err = user.Scan(rows); err != nil {
+			return nil, dbe(err)
+		}
+		out.Users = append(out.Users, user)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, dbe(err)
+	}
+
+	return out, nil
+}
 
 const (
 	createUserSQL = "INSERT INTO users (id, name, email, avatar, cached, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7)"
@@ -94,7 +123,19 @@ func (t *Tx) DeleteUser(id ulid.ULID) (err error) {
 // User Store Methods
 //===========================================================================
 
-// FIXME ListUsers
+func (s *Store) ListUsers(ctx context.Context, page *models.ULIDCursor) (out *models.UserPage, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.ListUsers(page); err != nil {
+		return nil, err
+	}
+
+	return out, tx.Commit()
+}
 
 func (s *Store) CreateUser(ctx context.Context, in *models.User) (err error) {
 	var tx *Tx

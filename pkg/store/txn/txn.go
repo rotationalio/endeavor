@@ -175,7 +175,7 @@ type FeedbackTxn interface {
 // UserTxn is an interface for storing and retrieving users. Users are cached records
 // from Quarterdeck used to associate feedback and reviews with specific user info.
 type UserTxn interface {
-	// FIXME ListUsers
+	ListUsers(*models.ULIDCursor) (*models.UserPage, error)
 	CreateUser(*models.User) error
 	UpdateUser(*models.User) error
 	RetrieveUser(ulid.ULID) (*models.User, error)
