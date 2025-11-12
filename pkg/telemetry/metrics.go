@@ -102,11 +102,13 @@ func temporalitySelector(kind sdkmetric.InstrumentKind) metricdata.Temporality {
 		sdkmetric.InstrumentKindObservableCounter,
 		sdkmetric.InstrumentKindHistogram:
 		return metricdata.DeltaTemporality
+	case sdkmetric.InstrumentKindGauge,
+		sdkmetric.InstrumentKindObservableGauge,
+		sdkmetric.InstrumentKindUpDownCounter,
+		sdkmetric.InstrumentKindObservableUpDownCounter:
+		return metricdata.CumulativeTemporality
 	default:
-		// [sdkmetric.InstrumentKindGauge]
-		// [sdkmetric.InstrumentKindObservableGauge]
-		// [sdkmetric.InstrumentKindUpDownCounter]
-		// [sdkmetric.InstrumentKindObservableUpDownCounter]
+		log.Warn().Str("intrument_kind", kind.String()).Msg("no temporality selected for this instrument kind; using the default")
 		return metricdata.CumulativeTemporality
 	}
 }
