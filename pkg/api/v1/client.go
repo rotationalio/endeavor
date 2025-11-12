@@ -641,7 +641,12 @@ func (s *APIv1) DeleteFeedback(ctx context.Context, feedbackID ulid.ULID) (err e
 
 const userEP = "/v1/users"
 
-// FIXME add a ListUsers
+func (s *APIv1) ListUsers(ctx context.Context, in *UserListQuery) (out *UserList, err error) {
+	if err = s.List(ctx, userEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
 
 func (s *APIv1) CreateUser(ctx context.Context, in *User) (out *User, err error) {
 	if err = s.Create(ctx, userEP, in, &out); err != nil {

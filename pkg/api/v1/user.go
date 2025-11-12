@@ -46,3 +46,12 @@ func (u User) Model() *models.User {
 		Avatar: u.Avatar,
 	}
 }
+
+type UserListQuery struct {
+	PageQuery
+}
+
+type UserList struct {
+	Page  *Page   `json:"page,omitempty"`
+	Users []*User `json:"users"`
+}
