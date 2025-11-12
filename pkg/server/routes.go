@@ -5,6 +5,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/docs"
+	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
@@ -41,6 +42,9 @@ func (s *Server) setupRoutes() (err error) {
 
 		// Session middleware keeps track of application state in cookies
 		scene.Middleware(s.conf.CookieDomain()),
+
+		// Session telemetry tracking middleware
+		telemetry.SessionTelemetryTracking(s.conf.OTLP),
 	}
 
 	// Kubernetes liveness probes added before middleware.
