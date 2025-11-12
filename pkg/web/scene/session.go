@@ -1,6 +1,8 @@
 package scene
 
 import (
+	"time"
+
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/ulid"
 )
@@ -24,6 +26,8 @@ type Session struct {
 	ExperimentSlug string           `json:"experiment_slug,omitempty"` // The experiment slug of the current view
 	Experiment     string           `json:"experiment,omitempty"`      // The experiment name of the current view
 	Pins           map[string][]Pin `json:"pins,omitempty"`            // Pinned items for quick access in the sidebar
+	TelemetryID    *ulid.ULID       `json:"telemetry_id,omitempty"`    // Identifier used for unique user session telemetry tracking
+	TelemetryTime  *time.Time       `json:"telemetry_time,omitempty"`  // Timestamp of the last time that the user session telemetry was taken
 }
 
 type Pin struct {
@@ -57,6 +61,21 @@ func SetSession(c *gin.Context, session *Session) {
 }
 
 func ClearSession(c *gin.Context) {
+	// Save the telemetry ID and timestamp when the rest of the session is cleared
+	var (
+		id *ulid.ULID
+		ts *time.Time
+	)
+	if session := GetSession(c); session != nil {
+		id = session.TelemetryID
+		ts = session.TelemetryTime
+	}
+
+	// Clear the session
 	c.Set(SessionCookie, nil)
 	ClearSessionCookie(c, GetSessionDomain(c))
+
+	// Create a new session with the saved telemetry ID and timestamp and set it
+	session := &Session{TelemetryID: id, TelemetryTime: ts}
+	SetSession(c, session)
 }

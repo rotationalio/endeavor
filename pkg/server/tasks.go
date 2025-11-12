@@ -6,11 +6,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/metric"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/flask"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
@@ -155,6 +158,13 @@ func (s *Server) CreateTask(c *gin.Context) {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create task"))
 		return
+	}
+
+	// Telemetry metric
+	if telemetry.TasksCreatedCounter != nil {
+		telemetry.TasksCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
+			telemetry.UserAttributes(c)...,
+		)))
 	}
 
 	// If this is an HTMX request, redirect to the task detail page.

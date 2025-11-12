@@ -6,11 +6,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/metric"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/logger"
@@ -133,6 +136,13 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 			log := logger.Tracing(c)
 			log.Error().Err(err).Msg("could not run experiment after update")
 		}
+	}
+
+	// Telemetry metric
+	if telemetry.RunsCreatedCounter != nil {
+		telemetry.RunsCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
+			telemetry.UserAttributes(c)...,
+		)))
 	}
 
 	// If this is an HTMX request, trigger the experiment created event and redirect to the experiment detail page.
