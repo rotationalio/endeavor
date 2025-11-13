@@ -84,8 +84,13 @@ func (s *Server) SyncUpdateOrCreateUser(c *gin.Context) {
 		return
 	}
 
-	// Try to update the user, creating them if they don't exist
+	// Get the model user and update timestamps
 	user = in.Model()
+	user.Cached = time.Now()
+	user.Created = user.Cached
+	user.Modified = user.Cached
+
+	// Try to update the user, creating them if they don't exist
 	if err = s.store.UpdateUser(c.Request.Context(), user); err != nil {
 		// For any error other than "not found", return the error
 		if !errors.Is(err, errors.ErrNotFound) {
