@@ -56,16 +56,9 @@ func (s *Server) getOrCreateUser(c *gin.Context, tx txn.Txn) (user *models.User,
 func (s *Server) SyncUpdateOrCreateUser(c *gin.Context) {
 	var (
 		err  error
-		id   ulid.ULID
 		in   *api.User
 		user *models.User
 	)
-
-	// Parse the user ID from the URL parameters
-	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("user id not found"))
-		return
-	}
 
 	// Bind the request body to the model input
 	// NOTE: any JSON keys sent by Quarterdeck that aren't used here will be
@@ -74,13 +67,6 @@ func (s *Server) SyncUpdateOrCreateUser(c *gin.Context) {
 	if err = c.BindJSON(in); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("could not parse user data"))
-		return
-	}
-
-	// ID in the request must match the URL parameter
-	if err = checkULIDMatch(in.ID, id); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error(err))
 		return
 	}
 

@@ -191,8 +191,8 @@ func (s *Server) setupRoutes() (err error) {
 			users.DELETE("/:id", s.QuarterdeckProxy())
 
 			// Webhooks for Quarterdeck to sync users
-			users.POST("/:id/sync", s.SyncUpdateOrCreateUser)
-			users.DELETE("/:id/sync", s.SyncDeleteUser)
+			users.POST("/sync", s.SyncUpdateOrCreateUser)
+			users.DELETE("/sync/:id", s.SyncDeleteUser)
 		}
 
 		// Agents endpoint
