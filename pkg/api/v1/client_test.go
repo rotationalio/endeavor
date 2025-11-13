@@ -596,20 +596,17 @@ func TestUsers(t *testing.T) {
 		fixture := &api.User{}
 		err := loadFixture("testdata/user.json", fixture)
 		require.NoError(t, err, "could not load user fixture")
-		replyFixture := &api.User{}
-		err = loadFixture("testdata/user.json", replyFixture)
-		require.NoError(t, err, "could not load user reply fixture")
 
 		_, client := testServer(t, &testServerConfig{
 			expectedMethod: http.MethodPost,
 			expectedPath:   "/v1/users",
-			fixture:        replyFixture,
+			fixture:        fixture,
 			statusCode:     http.StatusCreated,
 		})
 
 		rep, err := client.CreateUser(ctx, fixture)
 		require.NoError(t, err, "could not execute create user request")
-		require.Equal(t, replyFixture, rep, "expected reply to be equal to the fixture")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
 	})
 
 	t.Run("Update", func(t *testing.T) {

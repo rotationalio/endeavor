@@ -87,17 +87,19 @@ func (s *Server) SyncUpdateOrCreateUser(c *gin.Context) {
 	// Try to update the user, creating them if they don't exist
 	user = in.Model()
 	if err = s.store.UpdateUser(c.Request.Context(), user); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
-			if err = s.store.CreateUser(c.Request.Context(), user); err != nil {
-				c.Error(err)
-				c.JSON(http.StatusInternalServerError, api.Error("could not create user"))
-				return
-			}
+		// For any error other than "not found", return the error
+		if !errors.Is(err, errors.ErrNotFound) {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not update user"))
+			return
 		}
 
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not update user"))
-		return
+		// User not found, so create the user instead
+		if err = s.store.CreateUser(c.Request.Context(), user); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not create user"))
+			return
+		}
 	}
 
 	// Convert the user to the API type and return it
