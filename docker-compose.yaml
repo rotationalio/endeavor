@@ -33,7 +33,11 @@ services:
       QD_AUTH_ACCESS_TOKEN_TTL: "24h"
       QD_AUTH_REFRESH_TOKEN_TTL: "48h"
       QD_AUTH_TOKEN_OVERLAP: "-12h"
-      QD_USER_SYNC_WEBHOOK_ENDPOINTS: "http://localhost:8000/v1/users/sync"
+      # NOTE: When doing local dev debugging with Endeavor, if we want Quarterdeck to be able to perform user syncing,
+      # we need to direct Quarterdeck inside this Docker network to the local machine where Endeavor is running by using
+      # the 'host.docker.internal' address. This might only work on Docker Desktop on Mac and Windows, and for Linux this
+      # may need to be adjuted by using another method such as the 'extra_hosts' config.
+      QD_USER_SYNC_WEBHOOK_ENDPOINTS: "http://host.docker.internal:8000/v1/users/sync"
     volumes:
       - quarterdeckData:/data
 
