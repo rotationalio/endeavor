@@ -200,6 +200,7 @@ func (s *Server) setupRoutes() (err error) {
 			agents.GET("/:id/edit", s.EditAgent)
 			agents.GET("/:id/tasks", s.ListTasks)
 			agents.GET("/:id/tasks/testcases", s.ListTestCasesByTask)
+			agents.GET("/:id/tasks/options", s.ListTaskOptions)
 			agents.POST("/:id/tasks", s.CreateTask)
 		}
 
