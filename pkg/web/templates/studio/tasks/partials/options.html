@@ -1,0 +1,20 @@
+{{ with .TaskList }}
+{{ if .Tasks }}
+<label for="task-select" class="form-label fw-semibold">Select a Task<span class="text-danger ms-1">*</span></label>
+<select class="form-select select2" id="task-select" name="task_id" data-toggle="select2" data-placeholder="Select a task" required>
+  {{ $selectedID := $.SelectedTaskID }}
+  {{ range $index, $task := .Tasks }}
+  {{ $isSelected := false }}
+  {{ if $selectedID }}
+    {{ $isSelected = eq $task.ID $selectedID }}
+  {{ else }}
+    {{ $isSelected = eq $index 0 }}
+  {{ end }}
+  <option value="{{ $task.ID }}" {{ if $isSelected }}selected{{ end }}>{{ $task.Name }}</option>
+  {{ end }}
+</select>
+{{ else }}
+<p class="form-label fw-semibold">Select Task</p>
+<p>No tasks available. Visit the <a href="/tasks">Tasks</a> page to create one!</p>
+{{ end }}
+{{ end }}
