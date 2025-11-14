@@ -33,6 +33,7 @@ services:
       QD_AUTH_ACCESS_TOKEN_TTL: "24h"
       QD_AUTH_REFRESH_TOKEN_TTL: "48h"
       QD_AUTH_TOKEN_OVERLAP: "-12h"
+      QD_USER_SYNC_WEBHOOK_ENDPOINTS: "http://localhost:8000/v1/users/sync"
     volumes:
       - quarterdeckData:/data
 
