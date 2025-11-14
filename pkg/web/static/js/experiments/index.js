@@ -8,7 +8,7 @@ $(document.body).on('change', '#task-select', function () {
 });
 
 // Set the create experiment form hx-post attribute with the initial task ID value.
-document.body.addEventListener('htmx:afterSettle', () => {
+document.body.addEventListener('htmx:load', () => {
   const taskSelect = document.getElementById('task-select');
 
   // Set task ID to the initial value if already selected.
@@ -22,7 +22,7 @@ document.body.addEventListener('htmx:afterSettle', () => {
   }
 });
 
-// Set and process and form's hx-post attribute.
+// Set and process a form's hx-post attribute.
 function setFormHXPostAttribute(formName, endpoint) {
   const form = document.getElementById(formName);
 

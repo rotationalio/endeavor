@@ -39,7 +39,7 @@
       </div>
     </div>
     <div class="mb-3">
-      <div hx-get="/v1/agents/{{ .AgentID }}/tasks/options?selected={{.TaskID}}" hx-trigger="load" hx-ext="form-json"></div>
+      <div hx-get="/v1/agents/{{ .AgentID }}/tasks/options?selected={{.TaskID}}" hx-trigger="load"></div>
     </div>
     <form id="createExperimentForm" hx-ext="form-json" data-bs-backdrop="static" data-agent-id="{{ .AgentID }}">
       <div class="mb-3">
