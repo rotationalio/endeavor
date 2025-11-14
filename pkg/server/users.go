@@ -106,6 +106,7 @@ func (s *Server) SyncDeleteUser(c *gin.Context) {
 
 	// Parse the user ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.Error(err)
 		c.JSON(http.StatusNotFound, api.Error("user id not found"))
 		return
 	}
