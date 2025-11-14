@@ -65,7 +65,7 @@ func (t *Tx) CreateUser(in *models.User) (err error) {
 }
 
 const (
-	updateUserSQL = "UPDATE users SET name=:name, email=:email, avatar=:avatar, cached=:cached, modified=:modified WHERE id=:id"
+	updateUserSQL = "UPDATE users SET name=$1, email=$2, avatar=$3, cached=$4, modified=$5 WHERE id=$6"
 )
 
 func (t *Tx) UpdateUser(in *models.User) (err error) {
