@@ -104,12 +104,12 @@ func (t *Tx) RetrieveUser(id ulid.ULID) (out *models.User, err error) {
 }
 
 const (
-	deleteUserSQL = "DELETE FROM users WHERE id=:id"
+	deleteUserSQL = "DELETE FROM users WHERE id=$1"
 )
 
 func (t *Tx) DeleteUser(id ulid.ULID) (err error) {
 	var result sql.Result
-	if result, err = t.Exec(deleteUserSQL, sql.Named("id", id)); err != nil {
+	if result, err = t.Exec(deleteUserSQL, id); err != nil {
 		return dbe(err)
 	}
 	if nRows, _ := result.RowsAffected(); nRows == 0 {
@@ -181,7 +181,7 @@ func (s *Store) RetrieveUser(ctx context.Context, id ulid.ULID) (out *models.Use
 
 func (s *Store) DeleteUser(ctx context.Context, id ulid.ULID) (err error) {
 	var tx *Tx
-	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
 		return err
 	}
 	defer tx.Rollback()
