@@ -219,7 +219,7 @@ type ToolStore interface {
 	DeleteTool(context.Context, ulid.ULID) error
 }
 
-// MCPStore is an interface for storing and retrieving MCP servers.
+// MCPServerStore is an interface for storing and retrieving MCP servers.
 type MCPServerStore interface {
 	ListMCPServers(ctx context.Context, page *models.ULIDCursor) (*models.MCPServerPage, error)
 	CreateMCPServer(context.Context, *models.MCPServer) error

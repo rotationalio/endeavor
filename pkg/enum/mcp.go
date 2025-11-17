@@ -13,9 +13,10 @@ const (
 	MCPServerTypeUnknown MCPServerType = iota
 	MCPServerTypeStdio
 	MCPServerTypeRemote
+	mcpServerTypeTerminator
 )
 
-var mcpserverTypeNames = [3]string{
+var mcpServerTypeNames = [3]string{
 	"unknown", "stdio", "remote",
 }
 
@@ -27,7 +28,7 @@ func ParseMCPServerType(s any) (MCPServerType, error) {
 			return MCPServerTypeUnknown, nil
 		}
 
-		for i, name := range mcpserverTypeNames {
+		for i, name := range mcpServerTypeNames {
 			if name == s {
 				return MCPServerType(i), nil
 			}
@@ -49,7 +50,10 @@ func ParseMCPServerType(s any) (MCPServerType, error) {
 }
 
 func (m MCPServerType) String() string {
-	return mcpserverTypeNames[m]
+	if m >= mcpServerTypeTerminator {
+		return mcpServerTypeNames[0]
+	}
+	return mcpServerTypeNames[m]
 }
 
 func (m MCPServerType) Uint8() uint8 {

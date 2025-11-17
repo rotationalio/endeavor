@@ -94,8 +94,13 @@ func (t *Tx) UpdateMCPServer(in *models.MCPServer) (err error) {
 		return err
 	}
 
-	if _, err = t.Exec(updateMCPServerSQL, in.UpdateParams()...); err != nil {
+	var result sql.Result
+	if result, err = t.Exec(updateMCPServerSQL, in.UpdateParams()...); err != nil {
 		return dbe(err)
+	}
+
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
+		return errors.ErrNotFound
 	}
 
 	return nil
@@ -110,8 +115,13 @@ func (t *Tx) DeleteMCPServer(toolID ulid.ULID) (err error) {
 		return errors.ErrMissingID
 	}
 
-	if _, err = t.Exec(deleteMCPServerSQL, toolID); err != nil {
+	var result sql.Result
+	if result, err = t.Exec(deleteMCPServerSQL, toolID); err != nil {
 		return dbe(err)
+	}
+
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
+		return errors.ErrNotFound
 	}
 
 	return nil
