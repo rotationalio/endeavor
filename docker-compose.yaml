@@ -12,7 +12,7 @@ services:
       - postgresData:/var/lib/postgresql
     # Dependent services: mcp-toolbox
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U toolbox_user -d toolbox_db"]
+      test: ["CMD-SHELL", "pg_isready -U rotational -d endeavor"]
       interval: 3s
       timeout: 3s
       retries: 3
