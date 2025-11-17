@@ -25,6 +25,8 @@ type Txn interface {
 	ReviewTxn
 	FeedbackTxn
 	UserTxn
+	ToolTxn
+	MCPServerTxn
 }
 
 // LLMTxn handles storing and retrieving metadata about available LLMs that can be
@@ -36,6 +38,14 @@ type LLMTxn interface {
 	RetrieveLLM(any) (*models.LLM, error)
 	UpdateLLM(*models.LLM) error
 	DeleteLLM(ulid.ULID) error
+}
+
+type ToolTxn interface {
+	ListTools(*models.ULIDCursor) (*models.ToolPage, error)
+	CreateTool(*models.Tool) error
+	RetrieveTool(any) (*models.Tool, error)
+	UpdateTool(*models.Tool) error
+	DeleteTool(ulid.ULID) error
 }
 
 // AgentTxn handles storing and retrieving agents from the database backend. Agents
@@ -177,4 +187,13 @@ type FeedbackTxn interface {
 type UserTxn interface {
 	CreateUser(*models.User) error
 	RetrieveUser(ulid.ULID) (*models.User, error)
+}
+
+// MCPServerTxn is an interface for storing and retrieving MCP servers.
+type MCPServerTxn interface {
+	ListMCPServers(*models.ULIDCursor) (*models.MCPServerPage, error)
+	CreateMCPServer(*models.MCPServer) error
+	RetrieveMCPServer(ulid.ULID) (*models.MCPServer, error)
+	UpdateMCPServer(*models.MCPServer) error
+	DeleteMCPServer(ulid.ULID) error
 }
