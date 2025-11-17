@@ -636,6 +636,52 @@ func (s *APIv1) DeleteFeedback(ctx context.Context, feedbackID ulid.ULID) (err e
 }
 
 //===========================================================================
+// User Methods
+//===========================================================================
+
+const userEP = "/v1/users"
+
+func (s *APIv1) ListUsers(ctx context.Context, in *UserListQuery) (out *UserList, err error) {
+	if err = s.List(ctx, userEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateUser(ctx context.Context, in *User) (out *User, err error) {
+	if err = s.Create(ctx, userEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetUser(ctx context.Context, userID ulid.ULID) (out *User, err error) {
+	endpoint, _ := url.JoinPath(userEP, userID.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateUser(ctx context.Context, in *User) (out *User, err error) {
+	endpoint, _ := url.JoinPath(userEP, in.ID.String())
+	in.ID = ulid.ULID{} // ID is passed in the URL path, ignore any value in the body
+
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteUser(ctx context.Context, userID ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(userEP, userID.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
 // REST Resource Methods
 //===========================================================================
 

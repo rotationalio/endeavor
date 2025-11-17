@@ -82,6 +82,13 @@ type Client interface {
 	GetFeedback(context.Context, ulid.ULID) (*Feedback, error)
 	UpdateFeedback(context.Context, *Feedback) (*Feedback, error)
 	DeleteFeedback(context.Context, ulid.ULID) error
+
+	// Users
+	ListUsers(context.Context, *UserListQuery) (*UserList, error)
+	CreateUser(context.Context, *User) (*User, error)
+	GetUser(context.Context, ulid.ULID) (*User, error)
+	UpdateUser(context.Context, *User) (*User, error)
+	DeleteUser(context.Context, ulid.ULID) error
 }
 
 // Reply contains standard fields for generic API replies.

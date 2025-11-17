@@ -184,9 +184,15 @@ func (s *Server) setupRoutes() (err error) {
 
 		users := v1.Group("/users")
 		{
+			users.GET("", s.QuarterdeckProxy())
 			users.POST("", s.QuarterdeckProxy())
+			users.GET("/:id", s.QuarterdeckProxy())
 			users.PUT("/:id", s.QuarterdeckProxy())
 			users.DELETE("/:id", s.QuarterdeckProxy())
+
+			// Webhooks for Quarterdeck to sync users
+			users.POST("/sync", s.SyncUpdateOrCreateUser)
+			users.DELETE("/sync/:id", s.SyncDeleteUser)
 		}
 
 		// Agents endpoint
@@ -200,6 +206,7 @@ func (s *Server) setupRoutes() (err error) {
 			agents.GET("/:id/edit", s.EditAgent)
 			agents.GET("/:id/tasks", s.ListTasks)
 			agents.GET("/:id/tasks/testcases", s.ListTestCasesByTask)
+			agents.GET("/:id/tasks/options", s.ListTaskOptions)
 			agents.POST("/:id/tasks", s.CreateTask)
 		}
 

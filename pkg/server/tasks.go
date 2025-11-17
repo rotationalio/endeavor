@@ -47,6 +47,29 @@ func (s *Server) ListTestCasesByTask(c *gin.Context) {
 	})
 }
 
+func (s *Server) ListTaskOptions(c *gin.Context) {
+	out, err := s.fetchTasks(c)
+	if err != nil {
+		return
+	}
+
+	// Set the task ID to match the task selected in the session or the first task in the list.
+	selectedTaskID, err := ulid.Parse(c.Query("selected"))
+	if err != nil {
+		selectedTaskID = ulid.ULID{}
+	}
+
+	ctx := scene.New(c).WithAPIData(out)
+	ctx["SelectedTaskID"] = selectedTaskID
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/tasks/partials/options.html",
+		HTMLData: ctx,
+	})
+}
+
 func (s *Server) fetchTasks(c *gin.Context) (out *api.TaskList, err error) {
 	var (
 		agentID ulid.ULID

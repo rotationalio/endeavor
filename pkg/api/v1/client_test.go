@@ -556,6 +556,93 @@ func TestRuns(t *testing.T) {
 	})
 }
 
+func TestUsers(t *testing.T) {
+	t.Run("Get", func(t *testing.T) {
+		fixture := &api.User{}
+		err := loadFixture("testdata/user.json", fixture)
+		require.NoError(t, err, "could not load user fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/users/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		rep, err := client.GetUser(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute get user request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("List", func(t *testing.T) {
+		fixture := &api.UserList{}
+		err := loadFixture("testdata/user_list.json", fixture)
+		require.NoError(t, err, "could not load user list fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/users",
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		query := &api.UserListQuery{}
+		rep, err := client.ListUsers(ctx, query)
+		require.NoError(t, err, "could not execute list users request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Create", func(t *testing.T) {
+		fixture := &api.User{}
+		err := loadFixture("testdata/user.json", fixture)
+		require.NoError(t, err, "could not load user fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPost,
+			expectedPath:   "/v1/users",
+			fixture:        fixture,
+			statusCode:     http.StatusCreated,
+		})
+
+		rep, err := client.CreateUser(ctx, fixture)
+		require.NoError(t, err, "could not execute create user request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Update", func(t *testing.T) {
+		fixture := &api.User{}
+		err := loadFixture("testdata/user.json", fixture)
+		require.NoError(t, err, "could not load user fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPut,
+			expectedPath:   "/v1/users/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		rep, err := client.UpdateUser(ctx, fixture)
+		require.NoError(t, err, "could not execute update user request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Delete", func(t *testing.T) {
+		fixture := &api.Run{}
+		err := loadFixture("testdata/user.json", fixture)
+		require.NoError(t, err, "could not load user fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodDelete,
+			expectedPath:   "/v1/users/" + fixture.ID.String(),
+			fixture:        nil,
+			statusCode:     http.StatusNoContent,
+		})
+
+		err = client.DeleteUser(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute delete user request")
+	})
+}
+
 type testServerConfig struct {
 	expectedMethod string
 	expectedPath   string
