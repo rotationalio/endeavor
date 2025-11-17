@@ -10,6 +10,12 @@ services:
       POSTGRES_DB: endeavor
     volumes:
       - postgresData:/var/lib/postgresql
+    # Dependent services: mcp-toolbox
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U toolbox_user -d toolbox_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 3
 
   quarterdeck:
     image: rotationalio/quarterdeck
@@ -41,6 +47,8 @@ services:
     volumes:
       - quarterdeckData:/data
 
+  # OpenObserve (telemetry collection and dashboards)
+  # UI: http://localhost:5080
   openobserve:
     image: public.ecr.aws/zinclabs/openobserve:latest
     ports:
@@ -53,6 +61,31 @@ services:
       ZO_ALLOW_USER_DEFINED_SCHEMAS: true
     volumes:
       - openobserveData:/data
+
+  # MCP Toolbox for DBs
+  # MCP server: http://127.0.0.1:5000/mcp
+  # UI: http://127.0.0.1:5000/ui
+  mcp-toolbox:
+    image: us-central1-docker.pkg.dev/database-toolbox/toolbox/toolbox:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      # NOTE: toolbox watches the config folder for changes and hot-reload
+      - ./dev/mcp_toolbox_config:/config
+    command:
+      [
+        "toolbox",
+        "--tools-folder",
+        "/config",
+        "--address",
+        "0.0.0.0",
+        "--log-level",
+        "DEBUG",
+        "--ui",
+      ]
 
 volumes:
   quarterdeckData:
