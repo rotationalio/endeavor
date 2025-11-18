@@ -31,7 +31,7 @@ type StdioParams struct {
 
 type MCPServerPage struct {
 	Page
-	MCPs []*MCPServer
+	MCPServers []*MCPServer
 }
 
 //===========================================================================

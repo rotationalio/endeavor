@@ -89,21 +89,21 @@ type Client interface {
 	GetUser(context.Context, ulid.ULID) (*User, error)
 	UpdateUser(context.Context, *User) (*User, error)
 	DeleteUser(context.Context, ulid.ULID) error
+
+	// LLM Tools
+	ListLLMTools(context.Context, *LLMToolListQuery) (*LLMToolList, error)
+	CreateLLMTool(context.Context, *LLMTool) (*LLMTool, error)
+	GetLLMTool(context.Context, ulid.ULID) (*LLMTool, error)
+	UpdateLLMTool(context.Context, *LLMTool) (*LLMTool, error)
+	DeleteLLMTool(context.Context, ulid.ULID) error
+
+	// MCP Server
+	ListMCPServers(context.Context, *MCPServerListQuery) (*MCPServerList, error)
+	CreateMCPServer(context.Context, *MCPServer) (*MCPServer, error)
+	GetMCPServer(context.Context, ulid.ULID) (*MCPServer, error)
+	UpdateMCPServer(context.Context, *MCPServer) (*MCPServer, error)
+	DeleteMCPServer(context.Context, ulid.ULID) error
 }
-
-// Tools
-ListTools(context.Context, *ToolListQuery) (*ToolList, error)
-CreateTool(context.Context, *Tool) (*Tool, error)
-GetTool(context.Context, ulid.ULID) (*Tool, error)
-UpdateTool(context.Context, *Tool) (*Tool, error)
-DeleteTool(context.Context, ulid.ULID) error
-
-// MCP Server
-ListMCPServers(context.Context, *MCPServerListQuery) (*MCPServerList, error)
-CreateMCPServer(context.Context, *MCPServer) (*MCPServer, error)
-GetMCPServer(context.Context, ulid.ULID) (*MCPServer, error)
-UpdateMCPServer(context.Context, *MCPServer) (*MCPServer, error)
-DeleteMCPServer(context.Context, ulid.ULID) error
 
 // Reply contains standard fields for generic API replies.
 type Reply struct {

@@ -682,44 +682,88 @@ func (s *APIv1) DeleteUser(ctx context.Context, userID ulid.ULID) (err error) {
 }
 
 //===========================================================================
-// Tool Methods
+// LLM Tool Methods
 // ===========================================================================
 
-const toolEP = "/v1/tools"
+const llmToolEP = "/v1/llm-tools"
 
-func (s *APIv1) ListTools(ctx context.Context, in *ToolListQuery) (out *ToolList, err error) {
-	if err = s.List(ctx, toolEP, in, &out); err != nil {
+func (s *APIv1) ListLLMTools(ctx context.Context, in *LLMToolListQuery) (out *LLMToolList, err error) {
+	if err = s.List(ctx, llmToolEP, in, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (s *APIv1) CreateTool(ctx context.Context, in *Tool) (out *Tool, err error) {
-	if err = s.Create(ctx, toolEP, in, *out); err != nil {
+func (s *APIv1) CreateLLMTool(ctx context.Context, in *LLMTool) (out *LLMTool, err error) {
+	if err = s.Create(ctx, llmToolEP, in, &out); err != nil {
 		return nil, err
 	}
 
 	return out, nil
 }
 
-func (s *APIv1) GetTool(ctx context.Context, id ulid.ULID) (out *Tool, err error) {
-	endpoint, _ := url.JoinPath(toolEP, id.String())
+func (s *APIv1) GetLLMTool(ctx context.Context, id ulid.ULID) (out *LLMTool, err error) {
+	endpoint, _ := url.JoinPath(llmToolEP, id.String())
 	if err = s.Detail(ctx, endpoint, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (s *APIv1) UpdateTool(ctx context.Context, in *Tool) (out *Tool, err error) {
-	endpoint, _ := url.JoinPath(toolEP, in.ID.String())
+func (s *APIv1) UpdateLLMTool(ctx context.Context, in *LLMTool) (out *LLMTool, err error) {
+	endpoint, _ := url.JoinPath(llmToolEP, in.ID.String())
 	if err = s.Update(ctx, endpoint, in, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (s *APIv1) DeleteTool(ctx context.Context, id ulid.ULID) (err error) {
-	endpoint, _ := url.JoinPath(toolEP, id.String())
+func (s *APIv1) DeleteLLMTool(ctx context.Context, id ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(llmToolEP, id.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
+// MCP Server Methods
+// ===========================================================================
+
+const mcpServerEP = "/v1/mcp-servers"
+
+func (s *APIv1) ListMCPServers(ctx context.Context, in *MCPServerListQuery) (out *MCPServerList, err error) {
+	if err = s.List(ctx, mcpServerEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateMCPServer(ctx context.Context, in *MCPServer) (out *MCPServer, err error) {
+	if err = s.Create(ctx, mcpServerEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetMCPServer(ctx context.Context, id ulid.ULID) (out *MCPServer, err error) {
+	endpoint, _ := url.JoinPath(mcpServerEP, id.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateMCPServer(ctx context.Context, in *MCPServer) (out *MCPServer, err error) {
+	endpoint, _ := url.JoinPath(mcpServerEP, in.ToolID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteMCPServer(ctx context.Context, id ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(mcpServerEP, id.String())
 	if err = s.Delete(ctx, endpoint); err != nil {
 		return err
 	}

@@ -20,7 +20,7 @@ const (
 func (t *Tx) ListMCPServers(page *models.ULIDCursor) (out *models.MCPServerPage, err error) {
 	// TODO: handle pagination with page cursor
 	out = &models.MCPServerPage{
-		MCPs: make([]*models.MCPServer, 0),
+		MCPServers: make([]*models.MCPServer, 0),
 	}
 
 	var rows *sql.Rows
@@ -34,7 +34,7 @@ func (t *Tx) ListMCPServers(page *models.ULIDCursor) (out *models.MCPServerPage,
 		if err = mcp.Scan(rows); err != nil {
 			return nil, dbe(err)
 		}
-		out.MCPs = append(out.MCPs, mcp)
+		out.MCPServers = append(out.MCPServers, mcp)
 	}
 
 	if err = rows.Err(); err != nil {
