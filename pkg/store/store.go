@@ -53,7 +53,7 @@ type Store interface {
 	ReviewStore
 	FeedbackStore
 	UserStore
-	ToolStore
+	LLMToolStore
 	MCPServerStore
 }
 
@@ -210,13 +210,13 @@ type UserStore interface {
 	DeleteUser(context.Context, ulid.ULID) error
 }
 
-// ToolStore is an interface for storing and retrieving tools (i.e. MCP servers, webhooks, etc.).
-type ToolStore interface {
-	ListTools(ctx context.Context, page *models.ULIDCursor) (*models.ToolPage, error)
-	CreateTool(context.Context, *models.Tool) error
-	RetrieveTool(ctx context.Context, identifier any) (out *models.Tool, err error)
-	UpdateTool(context.Context, *models.Tool) error
-	DeleteTool(context.Context, ulid.ULID) error
+// LLMToolStore is an interface for storing and retrieving LLM tools (i.e. MCP servers, webhooks, etc.).
+type LLMToolStore interface {
+	ListLLMTools(ctx context.Context, page *models.ULIDCursor) (*models.LLMToolPage, error)
+	CreateLLMTool(context.Context, *models.LLMTool) error
+	RetrieveLLMTool(ctx context.Context, identifier any) (out *models.LLMTool, err error)
+	UpdateLLMTool(context.Context, *models.LLMTool) error
+	DeleteLLMTool(context.Context, ulid.ULID) error
 }
 
 // MCPServerStore is an interface for storing and retrieving MCP servers.

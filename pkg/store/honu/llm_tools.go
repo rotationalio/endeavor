@@ -9,49 +9,49 @@ import (
 )
 
 //===========================================================================
-// Tool Transaction Methods
+// LLM Tool Transaction Methods
 //===========================================================================
 
-func (t *Tx) ListTools(*models.ULIDCursor) (*models.ToolPage, error) {
+func (t *Tx) ListLLMTools(*models.ULIDCursor) (*models.LLMToolPage, error) {
 	return nil, errors.ErrNotImplemented
 }
 
-func (t *Tx) CreateTool(*models.Tool) error {
+func (t *Tx) CreateLLMTool(*models.LLMTool) error {
 	return errors.ErrNotImplemented
 }
 
-func (t *Tx) RetrieveTool(any) (*models.Tool, error) {
+func (t *Tx) RetrieveLLMTool(any) (*models.LLMTool, error) {
 	return nil, errors.ErrNotImplemented
 }
 
-func (t *Tx) UpdateTool(*models.Tool) error {
+func (t *Tx) UpdateLLMTool(*models.LLMTool) error {
 	return errors.ErrNotImplemented
 }
 
-func (t *Tx) DeleteTool(ulid.ULID) error {
+func (t *Tx) DeleteLLMTool(ulid.ULID) error {
 	return errors.ErrNotImplemented
 }
 
 //===========================================================================
-// Tool Store Methods
+// LLM Tool Store Methods
 //===========================================================================
 
-func (s *Store) ListTools(context.Context, *models.ULIDCursor) (*models.ToolPage, error) {
+func (s *Store) ListLLMTools(context.Context, *models.ULIDCursor) (*models.LLMToolPage, error) {
 	return nil, errors.ErrNotImplemented
 }
 
-func (s *Store) CreateTool(context.Context, *models.Tool) error {
+func (s *Store) CreateLLMTool(context.Context, *models.LLMTool) error {
 	return errors.ErrNotImplemented
 }
 
-func (s *Store) RetrieveTool(context.Context, any) (*models.Tool, error) {
+func (s *Store) RetrieveLLMTool(context.Context, any) (*models.LLMTool, error) {
 	return nil, errors.ErrNotImplemented
 }
 
-func (s *Store) UpdateTool(context.Context, *models.Tool) error {
+func (s *Store) UpdateLLMTool(context.Context, *models.LLMTool) error {
 	return errors.ErrNotImplemented
 }
 
-func (s *Store) DeleteTool(context.Context, ulid.ULID) error {
+func (s *Store) DeleteLLMTool(context.Context, ulid.ULID) error {
 	return errors.ErrNotImplemented
 }

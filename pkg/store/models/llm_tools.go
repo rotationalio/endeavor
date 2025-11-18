@@ -5,34 +5,35 @@ import (
 	"go.rtnl.ai/x/slugify"
 )
 
-type Tool struct {
+type LLMTool struct {
 	BaseModel
 	Name        string
 	Slug        string
 	Description string
-	Type        enum.ToolType
-	Status      enum.ToolStatus
+	Type        enum.LLMToolType
+	Status      enum.LLMToolStatus
+	Icon        string
 }
 
-type ToolPage struct {
+type LLMToolPage struct {
 	Page
-	Tools []*Tool
+	LLMTools []*LLMTool
 }
 
-var _ Model = (*Tool)(nil)
+var _ Model = (*LLMTool)(nil)
 
 //===========================================================================
 // Database Methods
 //===========================================================================
 
-func (t *Tool) Prepare() (created bool, err error) {
+func (t *LLMTool) Prepare() (created bool, err error) {
 	if t.Slug == "" && t.Name != "" {
 		t.Slug = slugify.Slugify(t.Name)
 	}
 	return t.BaseModel.Prepare()
 }
 
-func (t *Tool) Scan(scanner Scanner) error {
+func (t *LLMTool) Scan(scanner Scanner) error {
 	return scanner.Scan(
 		&t.ID,
 		&t.Name,
@@ -40,12 +41,13 @@ func (t *Tool) Scan(scanner Scanner) error {
 		&t.Description,
 		&t.Type,
 		&t.Status,
+		&t.Icon,
 		&t.Created,
 		&t.Modified,
 	)
 }
 
-func (t *Tool) Params() []any {
+func (t *LLMTool) Params() []any {
 	return []any{
 		t.ID,
 		t.Name,
@@ -53,18 +55,20 @@ func (t *Tool) Params() []any {
 		t.Description,
 		t.Type,
 		t.Status,
+		t.Icon,
 		t.Created,
 		t.Modified,
 	}
 }
 
-func (t *Tool) UpdateParams() []any {
+func (t *LLMTool) UpdateParams() []any {
 	return []any{
 		t.Name,
 		t.Slug,
 		t.Description,
 		t.Type,
 		t.Status,
+		t.Icon,
 		t.Modified,
 		t.ID,
 	}

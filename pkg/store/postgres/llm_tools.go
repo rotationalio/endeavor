@@ -10,31 +10,31 @@ import (
 )
 
 //===========================================================================
-// Tool Transaction Methods
+// LLM Tool Transaction Methods
 //===========================================================================
 
 const (
-	listToolsSQL = "SELECT id, name, slug, description, type, status, created, modified FROM tools"
+	listLLMToolsSQL = "SELECT id, name, slug, description, type, status, icon, created, modified FROM llm_tools"
 )
 
-func (t *Tx) ListTools(page *models.ULIDCursor) (out *models.ToolPage, err error) {
+func (t *Tx) ListLLMTools(page *models.ULIDCursor) (out *models.LLMToolPage, err error) {
 	// TODO: handle pagination
-	out = &models.ToolPage{
-		Tools: make([]*models.Tool, 0),
+	out = &models.LLMToolPage{
+		LLMTools: make([]*models.LLMTool, 0),
 	}
 
 	var rows *sql.Rows
-	if rows, err = t.Query(listToolsSQL); err != nil {
+	if rows, err = t.Query(listLLMToolsSQL); err != nil {
 		return nil, dbe(err)
 	}
 	defer rows.Close()
 
 	for rows.Next() {
-		tool := &models.Tool{}
-		if err = tool.Scan(rows); err != nil {
+		llmTool := &models.LLMTool{}
+		if err = llmTool.Scan(rows); err != nil {
 			return nil, dbe(err)
 		}
-		out.Tools = append(out.Tools, tool)
+		out.LLMTools = append(out.LLMTools, llmTool)
 	}
 
 	if err = rows.Err(); err != nil {
@@ -45,10 +45,10 @@ func (t *Tx) ListTools(page *models.ULIDCursor) (out *models.ToolPage, err error
 }
 
 const (
-	createToolSQL = "INSERT INTO tools (id, name, slug, description, type, status, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"
+	createLLMToolSQL = "INSERT INTO llm_tools (id, name, slug, description, type, status, icon, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"
 )
 
-func (t *Tx) CreateTool(in *models.Tool) (err error) {
+func (t *Tx) CreateLLMTool(in *models.LLMTool) (err error) {
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -56,20 +56,18 @@ func (t *Tx) CreateTool(in *models.Tool) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
-
-	if _, err = t.Exec(createToolSQL, in.Params()...); err != nil {
+	if _, err = t.Exec(createLLMToolSQL, in.Params()...); err != nil {
 		return dbe(err)
 	}
-
 	return nil
 }
 
 const (
-	retrieveToolByIDSQL   = "SELECT id, name, slug, description, type, status, created, modified FROM tools WHERE id=$1"
-	retrieveToolBySlugSQL = "SELECT id, name, slug, description, type, status, created, modified FROM tools WHERE slug=$1"
+	retrieveLLMToolByIDSQL   = "SELECT id, name, slug, description, type, status, icon, created, modified FROM llm_tools WHERE id=$1"
+	retrieveLLMToolBySlugSQL = "SELECT id, name, slug, description, type, status, icon, created, modified FROM llm_tools WHERE slug=$1"
 )
 
-func (t *Tx) RetrieveTool(identifier any) (out *models.Tool, err error) {
+func (t *Tx) RetrieveLLMTool(identifier any) (out *models.LLMTool, err error) {
 	var (
 		stmt string
 		arg  any
@@ -81,20 +79,20 @@ func (t *Tx) RetrieveTool(identifier any) (out *models.Tool, err error) {
 			return nil, errors.ErrMissingID
 		}
 
-		stmt = retrieveToolByIDSQL
+		stmt = retrieveLLMToolByIDSQL
 		arg = v
 	case string:
 		if v == "" {
 			return nil, errors.ErrMissingID
 		}
 
-		stmt = retrieveToolBySlugSQL
+		stmt = retrieveLLMToolBySlugSQL
 		arg = v
 	default:
 		return nil, errors.ErrInvalidIdentifier
 	}
 
-	out = &models.Tool{}
+	out = &models.LLMTool{}
 	if err = out.Scan(t.QueryRow(stmt, arg)); err != nil {
 		return nil, dbe(err)
 	}
@@ -103,10 +101,10 @@ func (t *Tx) RetrieveTool(identifier any) (out *models.Tool, err error) {
 }
 
 const (
-	updateToolSQL = "UPDATE tools SET name=$1, slug=$2, description=$3, type=$4, status=$5, modified=$6 WHERE id=$7"
+	updateLLMToolSQL = "UPDATE llm_tools SET name=$1, slug=$2, description=$3, type=$4, status=$5, icon=$6, modified=$7 WHERE id=$8"
 )
 
-func (t *Tx) UpdateTool(in *models.Tool) (err error) {
+func (t *Tx) UpdateLLMTool(in *models.LLMTool) (err error) {
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -116,7 +114,7 @@ func (t *Tx) UpdateTool(in *models.Tool) (err error) {
 	}
 
 	var result sql.Result
-	if result, err = t.Exec(updateToolSQL, in.UpdateParams()...); err != nil {
+	if result, err = t.Exec(updateLLMToolSQL, in.UpdateParams()...); err != nil {
 		return dbe(err)
 	}
 
@@ -128,16 +126,16 @@ func (t *Tx) UpdateTool(in *models.Tool) (err error) {
 }
 
 const (
-	deleteToolSQL = "DELETE FROM tools WHERE id=$1"
+	deleteLLMToolSQL = "DELETE FROM llm_tools WHERE id=$1"
 )
 
-func (t *Tx) DeleteTool(toolID ulid.ULID) (err error) {
-	if toolID.IsZero() {
+func (t *Tx) DeleteLLMTool(llmToolID ulid.ULID) (err error) {
+	if llmToolID.IsZero() {
 		return errors.ErrMissingID
 	}
 
 	var result sql.Result
-	if result, err = t.Exec(deleteToolSQL, toolID); err != nil {
+	if result, err = t.Exec(deleteLLMToolSQL, llmToolID); err != nil {
 		return dbe(err)
 	}
 
@@ -149,17 +147,17 @@ func (t *Tx) DeleteTool(toolID ulid.ULID) (err error) {
 }
 
 //===========================================================================
-// Tool Store Methods
+// LLM Tool Store Methods
 //===========================================================================
 
-func (s *Store) ListTools(ctx context.Context, page *models.ULIDCursor) (out *models.ToolPage, err error) {
+func (s *Store) ListLLMTools(ctx context.Context, page *models.ULIDCursor) (out *models.LLMToolPage, err error) {
 	var tx *Tx
 	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
 
-	if out, err = tx.ListTools(page); err != nil {
+	if out, err = tx.ListLLMTools(page); err != nil {
 		return nil, err
 	}
 
@@ -169,28 +167,28 @@ func (s *Store) ListTools(ctx context.Context, page *models.ULIDCursor) (out *mo
 	return out, nil
 }
 
-func (s *Store) CreateTool(ctx context.Context, in *models.Tool) (err error) {
+func (s *Store) CreateLLMTool(ctx context.Context, in *models.LLMTool) (err error) {
 	var tx *Tx
 	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	if err = tx.CreateTool(in); err != nil {
+	if err = tx.CreateLLMTool(in); err != nil {
 		return err
 	}
 
 	return tx.Commit()
 }
 
-func (s *Store) RetrieveTool(ctx context.Context, identifier any) (out *models.Tool, err error) {
+func (s *Store) RetrieveLLMTool(ctx context.Context, identifier any) (out *models.LLMTool, err error) {
 	var tx *Tx
 	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
 
-	if out, err = tx.RetrieveTool(identifier); err != nil {
+	if out, err = tx.RetrieveLLMTool(identifier); err != nil {
 		return nil, err
 	}
 
@@ -200,27 +198,27 @@ func (s *Store) RetrieveTool(ctx context.Context, identifier any) (out *models.T
 	return out, nil
 }
 
-func (s *Store) UpdateTool(ctx context.Context, in *models.Tool) (err error) {
+func (s *Store) UpdateLLMTool(ctx context.Context, in *models.LLMTool) (err error) {
 	var tx *Tx
 	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	if err = tx.UpdateTool(in); err != nil {
+	if err = tx.UpdateLLMTool(in); err != nil {
 		return err
 	}
 	return tx.Commit()
 }
 
-func (s *Store) DeleteTool(ctx context.Context, toolID ulid.ULID) (err error) {
+func (s *Store) DeleteLLMTool(ctx context.Context, llmToolID ulid.ULID) (err error) {
 	var tx *Tx
 	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	if err = tx.DeleteTool(toolID); err != nil {
+	if err = tx.DeleteLLMTool(llmToolID); err != nil {
 		return err
 	}
 	return tx.Commit()
