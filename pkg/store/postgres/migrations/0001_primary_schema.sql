@@ -239,6 +239,7 @@ CREATE TABLE IF NOT EXISTS tools (
     description     TEXT DEFAULT '',
     type            VARCHAR(16) NOT NULL,
     status          VARCHAR(16) NOT NULL,
+    icon          VARCHAR(255) DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

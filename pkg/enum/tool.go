@@ -12,10 +12,11 @@ type ToolType uint8
 
 const (
 	ToolStatusUnknown ToolStatus = iota
-	ToolStatusConnected
+	ToolStatusDisabled
 	ToolStatusDisconnected
-	ToolStatusError
 	ToolStatusInitializing
+	ToolStatusConnected
+	ToolStatusError
 	toolStatusTerminator
 )
 
@@ -26,7 +27,7 @@ const (
 )
 
 var toolStatusNames = [5]string{
-	"unknown", "connected", "disconnected", "error", "initializing",
+	"unknown", "disabled", "disconnected", "initializing", "connected", "error",
 }
 
 var toolTypeNames = [2]string{
