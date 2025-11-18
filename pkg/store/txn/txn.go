@@ -25,6 +25,8 @@ type Txn interface {
 	ReviewTxn
 	FeedbackTxn
 	UserTxn
+	LLMToolTxn
+	MCPServerTxn
 }
 
 // LLMTxn handles storing and retrieving metadata about available LLMs that can be
@@ -180,4 +182,22 @@ type UserTxn interface {
 	UpdateUser(*models.User) error
 	RetrieveUser(ulid.ULID) (*models.User, error)
 	DeleteUser(ulid.ULID) error
+}
+
+// LLMToolTxn is an interface for storing and retrieving LLM tools (i.e. MCP servers, webhooks, etc.).
+type LLMToolTxn interface {
+	ListLLMTools(*models.ULIDCursor) (*models.LLMToolPage, error)
+	CreateLLMTool(*models.LLMTool) error
+	RetrieveLLMTool(any) (*models.LLMTool, error)
+	UpdateLLMTool(*models.LLMTool) error
+	DeleteLLMTool(ulid.ULID) error
+}
+
+// MCPServerTxn is an interface for storing and retrieving MCP servers.
+type MCPServerTxn interface {
+	ListMCPServers(*models.ULIDCursor) (*models.MCPServerPage, error)
+	CreateMCPServer(*models.MCPServer) error
+	RetrieveMCPServer(ulid.ULID) (*models.MCPServer, error)
+	UpdateMCPServer(*models.MCPServer) error
+	DeleteMCPServer(ulid.ULID) error
 }
