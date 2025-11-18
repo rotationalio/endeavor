@@ -682,6 +682,51 @@ func (s *APIv1) DeleteUser(ctx context.Context, userID ulid.ULID) (err error) {
 }
 
 //===========================================================================
+// Tool Methods
+// ===========================================================================
+
+const toolEP = "/v1/tools"
+
+func (s *APIv1) ListTools(ctx context.Context, in *ToolListQuery) (out *ToolList, err error) {
+	if err = s.List(ctx, toolEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateTool(ctx context.Context, in *Tool) (out *Tool, err error) {
+	if err = s.Create(ctx, toolEP, in, *out); err != nil {
+		return nil, err
+	}
+
+	return out, nil
+}
+
+func (s *APIv1) GetTool(ctx context.Context, id ulid.ULID) (out *Tool, err error) {
+	endpoint, _ := url.JoinPath(toolEP, id.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateTool(ctx context.Context, in *Tool) (out *Tool, err error) {
+	endpoint, _ := url.JoinPath(toolEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteTool(ctx context.Context, id ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(toolEP, id.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
 // REST Resource Methods
 //===========================================================================
 
