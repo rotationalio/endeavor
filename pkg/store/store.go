@@ -53,8 +53,7 @@ type Store interface {
 	ReviewStore
 	FeedbackStore
 	UserStore
-	LLMToolStore
-	MCPServerStore
+	IntegrationStore
 }
 
 // LLMStore handles storing and retrieving metadata about available LLMs that can be
@@ -210,20 +209,11 @@ type UserStore interface {
 	DeleteUser(context.Context, ulid.ULID) error
 }
 
-// LLMToolStore is an interface for storing and retrieving LLM tools (i.e. MCP servers, webhooks, etc.).
-type LLMToolStore interface {
-	ListLLMTools(ctx context.Context, page *models.ULIDCursor) (*models.LLMToolPage, error)
-	CreateLLMTool(context.Context, *models.LLMTool) error
-	RetrieveLLMTool(ctx context.Context, identifier any) (out *models.LLMTool, err error)
-	UpdateLLMTool(context.Context, *models.LLMTool) error
-	DeleteLLMTool(context.Context, ulid.ULID) error
-}
-
-// MCPServerStore is an interface for storing and retrieving MCP servers.
-type MCPServerStore interface {
-	ListMCPServers(ctx context.Context, page *models.ULIDCursor) (*models.MCPServerPage, error)
-	CreateMCPServer(context.Context, *models.MCPServer) error
-	RetrieveMCPServer(context.Context, ulid.ULID) (*models.MCPServer, error)
-	UpdateMCPServer(context.Context, *models.MCPServer) error
-	DeleteMCPServer(context.Context, ulid.ULID) error
+// IntegrationStore is an interface for storing and retrieving integrations.
+type IntegrationStore interface {
+	ListIntegrations(ctx context.Context, page *models.ULIDCursor) (*models.IntegrationsPage, error)
+	CreateIntegration(context.Context, *models.Integration) error
+	RetrieveIntegration(context.Context, ulid.ULID) (*models.Integration, error)
+	UpdateIntegration(context.Context, *models.Integration) error
+	DeleteIntegration(context.Context, ulid.ULID) error
 }

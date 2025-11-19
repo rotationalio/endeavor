@@ -90,19 +90,12 @@ type Client interface {
 	UpdateUser(context.Context, *User) (*User, error)
 	DeleteUser(context.Context, ulid.ULID) error
 
-	// LLM Tools
-	ListLLMTools(context.Context, *LLMToolListQuery) (*LLMToolList, error)
-	CreateLLMTool(context.Context, *LLMTool) (*LLMTool, error)
-	GetLLMTool(context.Context, ulid.ULID) (*LLMTool, error)
-	UpdateLLMTool(context.Context, *LLMTool) (*LLMTool, error)
-	DeleteLLMTool(context.Context, ulid.ULID) error
-
-	// MCP Server
-	ListMCPServers(context.Context, *MCPServerListQuery) (*MCPServerList, error)
-	CreateMCPServer(context.Context, *MCPServer) (*MCPServer, error)
-	GetMCPServer(context.Context, ulid.ULID) (*MCPServer, error)
-	UpdateMCPServer(context.Context, *MCPServer) (*MCPServer, error)
-	DeleteMCPServer(context.Context, ulid.ULID) error
+	// Integrations
+	ListIntegrations(context.Context, *IntegrationListQuery) (*IntegrationList, error)
+	CreateIntegration(context.Context, *Integration) (*Integration, error)
+	GetIntegration(context.Context, ulid.ULID) (*Integration, error)
+	UpdateIntegration(context.Context, *Integration) (*Integration, error)
+	DeleteIntegration(context.Context, ulid.ULID) error
 }
 
 // Reply contains standard fields for generic API replies.
