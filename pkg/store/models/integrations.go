@@ -15,7 +15,6 @@ type Integration struct {
 	Capabilities    *Capabilities
 	ServerInfo      JSONB
 	Instructions    sql.NullString
-	Slug            string // Unique identifier for the integration
 	Status          enum.IntegrationStatus
 }
 
@@ -62,7 +61,6 @@ func (i *Integration) Scan(scanner Scanner) error {
 		&i.Capabilities,
 		&i.ServerInfo,
 		&i.Instructions,
-		&i.Slug,
 		&i.Status,
 		&i.Created,
 		&i.Modified,
@@ -79,7 +77,6 @@ func (i *Integration) Params() []any {
 		i.Capabilities,
 		i.ServerInfo,
 		i.Instructions,
-		i.Slug,
 		i.Status,
 	}
 }
@@ -93,7 +90,6 @@ func (i *Integration) UpdateParams() []any {
 		i.Capabilities,
 		i.ServerInfo,
 		i.Instructions,
-		i.Slug,
 		i.Status,
 		i.ID,
 	}

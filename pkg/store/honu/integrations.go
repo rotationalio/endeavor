@@ -20,15 +20,7 @@ func (t *Tx) CreateIntegration(*models.Integration) error {
 	return errors.ErrNotImplemented
 }
 
-func (t *Tx) IntegrationExists(any) (ulid.ULID, error) {
-	return ulid.ULID{}, errors.ErrNotImplemented
-}
-
-func (t *Tx) SlugifyIntegration(string) (string, error) {
-	return "", errors.ErrNotImplemented
-}
-
-func (t *Tx) RetrieveIntegration(any) (*models.Integration, error) {
+func (t *Tx) RetrieveIntegration(ulid.ULID) (*models.Integration, error) {
 	return nil, errors.ErrNotImplemented
 }
 
@@ -52,15 +44,7 @@ func (s *Store) CreateIntegration(context.Context, *models.Integration) error {
 	return errors.ErrNotImplemented
 }
 
-func (s *Store) IntegrationExists(context.Context, any) (ulid.ULID, error) {
-	return ulid.ULID{}, errors.ErrNotImplemented
-}
-
-func (s *Store) SlugifyIntegration(context.Context, string) (string, error) {
-	return "", errors.ErrNotImplemented
-}
-
-func (s *Store) RetrieveIntegration(context.Context, any) (*models.Integration, error) {
+func (s *Store) RetrieveIntegration(context.Context, ulid.ULID) (*models.Integration, error) {
 	return nil, errors.ErrNotImplemented
 }
 

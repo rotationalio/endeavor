@@ -190,9 +190,7 @@ type UserTxn interface {
 type IntegrationTxn interface {
 	ListIntegrations(*models.ULIDCursor) (*models.IntegrationsPage, error)
 	CreateIntegration(*models.Integration) error
-	IntegrationExists(any) (ulid.ULID, error)
-	SlugifyIntegration(string) (string, error)
-	RetrieveIntegration(any) (*models.Integration, error)
+	RetrieveIntegration(ulid.ULID) (*models.Integration, error)
 	UpdateIntegration(*models.Integration) error
 	DeleteIntegration(ulid.ULID) error
 }

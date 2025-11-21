@@ -216,8 +216,7 @@ type UserStore interface {
 type IntegrationStore interface {
 	ListIntegrations(ctx context.Context, page *models.ULIDCursor) (*models.IntegrationsPage, error)
 	CreateIntegration(context.Context, *models.Integration) error
-	IntegrationExists(context.Context, any) (ulid.ULID, error)
-	RetrieveIntegration(context.Context, any) (*models.Integration, error)
+	RetrieveIntegration(context.Context, ulid.ULID) (*models.Integration, error)
 	UpdateIntegration(context.Context, *models.Integration) error
 	DeleteIntegration(context.Context, ulid.ULID) error
 }
