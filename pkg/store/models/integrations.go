@@ -9,6 +9,7 @@ import (
 
 type Integration struct {
 	BaseModel
+	Meta            JSONB
 	Name            string
 	Endpoint        string // Remote MCP server endpoint
 	Category        string
@@ -71,6 +72,7 @@ func (c Capabilities) Value() (driver.Value, error) {
 func (i *Integration) Scan(scanner Scanner) error {
 	return scanner.Scan(
 		&i.ID,
+		&i.Meta,
 		&i.Name,
 		&i.Endpoint,
 		&i.Category,
@@ -87,6 +89,7 @@ func (i *Integration) Scan(scanner Scanner) error {
 func (i *Integration) Params() []any {
 	return []any{
 		i.ID,
+		i.Meta,
 		i.Name,
 		i.Endpoint,
 		i.Category,
@@ -102,6 +105,7 @@ func (i *Integration) Params() []any {
 
 func (i *Integration) UpdateParams() []any {
 	return []any{
+		i.Meta,
 		i.Name,
 		i.Endpoint,
 		i.Category,

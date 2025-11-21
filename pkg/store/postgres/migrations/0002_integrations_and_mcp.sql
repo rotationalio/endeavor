@@ -4,6 +4,7 @@ BEGIN;
 -- Integrations are the primary way to integrate external services into Endeavor.
 CREATE TABLE IF NOT EXISTS integrations (
     id               BYTEA PRIMARY KEY,
+    meta             JSONB DEFAULT '{}'::JSONB,
     name             VARCHAR(255) NOT NULL,
     endpoint         VARCHAR(2000) DEFAULT NULL,
     category         VARCHAR(255) DEFAULT NULL,
