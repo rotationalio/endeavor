@@ -18,6 +18,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/flask"
 	"go.rtnl.ai/endeavor/pkg/inference"
+	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -44,6 +45,7 @@ type Server struct {
 	router    *gin.Engine
 	inference inference.Client
 	tasks     *radish.TaskManager
+	mcphost   *mcp.Host
 	flask     *flask.Flask
 	csrf      csrf.TokenHandler
 	auth      *quarterdeck.Quarterdeck
@@ -99,6 +101,9 @@ func New(conf config.Config) (s *Server, err error) {
 	if s.tasks, err = radish.New(conf.Radish.Options()...); err != nil {
 		return nil, err
 	}
+
+	// Create MCP host
+	s.mcphost = mcp.New(s.store)
 
 	// Create the experiment run handler
 	if s.flask, err = flask.New(s.store, s.tasks, s.inference); err != nil {
