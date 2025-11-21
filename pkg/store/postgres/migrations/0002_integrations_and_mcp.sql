@@ -3,17 +3,17 @@ BEGIN;
 
 -- Integrations are the primary way to integrate external services into Endeavor.
 CREATE TABLE IF NOT EXISTS integrations (
-    id              BYTEA PRIMARY KEY,
-    name            VARCHAR(255) NOT NULL,
-    endpoint VARCHAR(2000) DEFAULT NULL,
-    category VARCHAR(255) DEFAULT NULL,
+    id               BYTEA PRIMARY KEY,
+    name             VARCHAR(255) NOT NULL,
+    endpoint         VARCHAR(2000) DEFAULT NULL,
+    category         VARCHAR(255) DEFAULT NULL,
     protocol_version VARCHAR(255) DEFAULT NULL,
-    capabilities    JSONB DEFAULT '{}'::JSONB,
-    server_info     JSONB DEFAULT '{}'::JSONB,
-    instructions    TEXT DEFAULT NULL,
-    status          VARCHAR(255) DEFAULT NULL,
-    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    capabilities     JSONB DEFAULT '{}'::JSONB,
+    server_info      JSONB DEFAULT '{}'::JSONB,
+    instructions     TEXT DEFAULT NULL,
+    status           VARCHAR(255) DEFAULT NULL,
+    created          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified         TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- MCP Prompts are prompt templates offered by MCP servers.

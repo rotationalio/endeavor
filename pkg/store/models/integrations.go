@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"database/sql/driver"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 )
@@ -51,6 +52,22 @@ var _ Model = (*Integration)(nil)
 // Database Methods
 //===========================================================================
 
+func (c *Capabilities) Scan(src any) error {
+	var j JSONB
+	if err := j.Scan(src); err != nil {
+		return err
+	}
+	return j.UnmarshalTo(c)
+}
+
+func (c Capabilities) Value() (driver.Value, error) {
+	var j JSONB
+	if err := j.MarshalFrom(c); err != nil {
+		return nil, err
+	}
+	return j.Value()
+}
+
 func (i *Integration) Scan(scanner Scanner) error {
 	return scanner.Scan(
 		&i.ID,
@@ -69,7 +86,7 @@ func (i *Integration) Scan(scanner Scanner) error {
 
 func (i *Integration) Params() []any {
 	return []any{
-
+		i.ID,
 		i.Name,
 		i.Endpoint,
 		i.Category,
@@ -78,6 +95,8 @@ func (i *Integration) Params() []any {
 		i.ServerInfo,
 		i.Instructions,
 		i.Status,
+		i.Created,
+		i.Modified,
 	}
 }
 
@@ -91,6 +110,7 @@ func (i *Integration) UpdateParams() []any {
 		i.ServerInfo,
 		i.Instructions,
 		i.Status,
+		i.Modified,
 		i.ID,
 	}
 }

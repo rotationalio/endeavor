@@ -14,7 +14,7 @@ type MCPPrompt struct {
 	Name          string
 	Title         string
 	Description   string
-	Arguments     []PromptArgument
+	Arguments     PromptArguments
 	integration   *Integration
 }
 
@@ -24,6 +24,8 @@ type PromptArgument struct {
 	Required    bool
 	Title       string
 }
+
+type PromptArguments []PromptArgument
 
 type MCPPromptPage struct {
 	Page
@@ -36,7 +38,7 @@ var _ Model = (*MCPPrompt)(nil)
 // Database Methods
 //===========================================================================
 
-func (a *PromptArgument) Scan(src any) error {
+func (a *PromptArguments) Scan(src any) error {
 	var j JSONB
 	if err := j.Scan(src); err != nil {
 		return err
@@ -45,7 +47,7 @@ func (a *PromptArgument) Scan(src any) error {
 	return j.UnmarshalTo(a)
 }
 
-func (a PromptArgument) Value() (driver.Value, error) {
+func (a PromptArguments) Value() (driver.Value, error) {
 	var j JSONB
 	if err := j.MarshalFrom(a); err != nil {
 		return nil, err
