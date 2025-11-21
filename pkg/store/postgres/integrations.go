@@ -1,0 +1,209 @@
+package postgres
+
+import (
+	"context"
+	"database/sql"
+
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
+)
+
+//===========================================================================
+// Integration Transaction Methods
+//===========================================================================
+
+const (
+	listIntegrationsSQL = "SELECT id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, created, modified FROM integrations"
+)
+
+func (t *Tx) ListIntegrations(page *models.ULIDCursor) (out *models.IntegrationsPage, err error) {
+	// TODO: handle pagination with page cursor
+	out = &models.IntegrationsPage{
+		Integrations: make([]*models.Integration, 0),
+	}
+
+	var rows *sql.Rows
+	if rows, err = t.Query(listIntegrationsSQL); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		integration := &models.Integration{}
+		if err = integration.Scan(rows); err != nil {
+			return nil, dbe(err)
+		}
+		out.Integrations = append(out.Integrations, integration)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, dbe(err)
+	}
+
+	return out, nil
+}
+
+const (
+	createIntegrationSQL = "INSERT INTO integrations (id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)"
+)
+
+func (t *Tx) CreateIntegration(in *models.Integration) (err error) {
+	if !in.ID.IsZero() {
+		return errors.ErrNoIDOnCreate
+	}
+
+	// Prepare the integration to insert into the database.
+	if _, err = in.Prepare(); err != nil {
+		return err
+	}
+
+	if _, err = t.Exec(createIntegrationSQL, in.Params()...); err != nil {
+		return dbe(err)
+	}
+
+	return nil
+}
+
+const (
+	retrieveIntegrationByIDSQL = "SELECT id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, created, modified FROM integrations WHERE id=$1"
+)
+
+func (t *Tx) RetrieveIntegration(id ulid.ULID) (out *models.Integration, err error) {
+	if id.IsZero() {
+		return nil, errors.ErrMissingID
+	}
+	out = &models.Integration{}
+	if err = out.Scan(t.QueryRow(retrieveIntegrationByIDSQL, id)); err != nil {
+		return nil, dbe(err)
+	}
+
+	return out, nil
+}
+
+const (
+	updateIntegrationSQL = "UPDATE integrations SET meta=$1, name=$2, endpoint=$3, category=$4, protocol_version=$5, capabilities=$6, server_info=$7, instructions=$8, status=$9, modified=$10 WHERE id=$11"
+)
+
+func (t *Tx) UpdateIntegration(in *models.Integration) (err error) {
+	if in.ID.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	if _, err = in.Prepare(); err != nil {
+		return err
+	}
+
+	var result sql.Result
+	if result, err = t.Exec(updateIntegrationSQL, in.UpdateParams()...); err != nil {
+		return dbe(err)
+	}
+
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
+		return errors.ErrNotFound
+	}
+
+	return nil
+}
+
+const (
+	deleteIntegrationSQL = "DELETE FROM integrations WHERE id=$1"
+)
+
+func (t *Tx) DeleteIntegration(id ulid.ULID) (err error) {
+	if id.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	var result sql.Result
+	if result, err = t.Exec(deleteIntegrationSQL, id); err != nil {
+		return dbe(err)
+	}
+
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
+		return errors.ErrNotFound
+	}
+
+	return nil
+}
+
+//===========================================================================
+// Integration Store Methods
+//===========================================================================
+
+func (s *Store) ListIntegrations(ctx context.Context, page *models.ULIDCursor) (out *models.IntegrationsPage, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.ListIntegrations(page); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *Store) CreateIntegration(ctx context.Context, in *models.Integration) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.CreateIntegration(in); err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func (s *Store) RetrieveIntegration(ctx context.Context, id ulid.ULID) (out *models.Integration, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.RetrieveIntegration(id); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+
+	return out, nil
+}
+
+func (s *Store) UpdateIntegration(ctx context.Context, in *models.Integration) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.UpdateIntegration(in); err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func (s *Store) DeleteIntegration(ctx context.Context, id ulid.ULID) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.DeleteIntegration(id); err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}

@@ -25,8 +25,10 @@ type Txn interface {
 	ReviewTxn
 	FeedbackTxn
 	UserTxn
-	LLMToolTxn
-	MCPServerTxn
+	IntegrationTxn
+	MCPPromptTxn
+	MCPResourceTxn
+	MCPToolTxn
 }
 
 // LLMTxn handles storing and retrieving metadata about available LLMs that can be
@@ -184,20 +186,38 @@ type UserTxn interface {
 	DeleteUser(ulid.ULID) error
 }
 
-// LLMToolTxn is an interface for storing and retrieving LLM tools (i.e. MCP servers, webhooks, etc.).
-type LLMToolTxn interface {
-	ListLLMTools(*models.ULIDCursor) (*models.LLMToolPage, error)
-	CreateLLMTool(*models.LLMTool) error
-	RetrieveLLMTool(any) (*models.LLMTool, error)
-	UpdateLLMTool(*models.LLMTool) error
-	DeleteLLMTool(ulid.ULID) error
+// IntegrationTxn is an interface for storing and retrieving integrations.
+type IntegrationTxn interface {
+	ListIntegrations(*models.ULIDCursor) (*models.IntegrationsPage, error)
+	CreateIntegration(*models.Integration) error
+	RetrieveIntegration(ulid.ULID) (*models.Integration, error)
+	UpdateIntegration(*models.Integration) error
+	DeleteIntegration(ulid.ULID) error
 }
 
-// MCPServerTxn is an interface for storing and retrieving MCP servers.
-type MCPServerTxn interface {
-	ListMCPServers(*models.ULIDCursor) (*models.MCPServerPage, error)
-	CreateMCPServer(*models.MCPServer) error
-	RetrieveMCPServer(ulid.ULID) (*models.MCPServer, error)
-	UpdateMCPServer(*models.MCPServer) error
-	DeleteMCPServer(ulid.ULID) error
+// MCPPromptTxn is an interface for storing and retrieving MCP prompts.
+type MCPPromptTxn interface {
+	ListMCPPrompts(integrationID ulid.ULID, page *models.ULIDCursor) (*models.MCPPromptPage, error)
+	CreateMCPPrompt(*models.MCPPrompt) error
+	RetrieveMCPPrompt(ulid.ULID) (*models.MCPPrompt, error)
+	UpdateMCPPrompt(*models.MCPPrompt) error
+	DeleteMCPPrompt(ulid.ULID) error
+}
+
+// MCPResourceTxn is an interface for storing and retrieving MCP resources.
+type MCPResourceTxn interface {
+	ListMCPResources(integrationID ulid.ULID, page *models.ULIDCursor) (*models.MCPResourcePage, error)
+	CreateMCPResource(*models.MCPResource) error
+	RetrieveMCPResource(ulid.ULID) (*models.MCPResource, error)
+	UpdateMCPResource(*models.MCPResource) error
+	DeleteMCPResource(ulid.ULID) error
+}
+
+// MCPToolTxn is an interface for storing and retrieving MCP tools.
+type MCPToolTxn interface {
+	ListMCPTools(integrationID ulid.ULID, page *models.ULIDCursor) (*models.MCPToolPage, error)
+	CreateMCPTool(*models.MCPTool) error
+	RetrieveMCPTool(ulid.ULID) (*models.MCPTool, error)
+	UpdateMCPTool(*models.MCPTool) error
+	DeleteMCPTool(ulid.ULID) error
 }
