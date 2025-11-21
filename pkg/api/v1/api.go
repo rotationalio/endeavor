@@ -91,11 +91,11 @@ type Client interface {
 	DeleteUser(context.Context, ulid.ULID) error
 
 	// Integrations
-	ListIntegrations(context.Context, *IntegrationListQuery) (*IntegrationList, error)
-	CreateIntegration(context.Context, *Integration) (*Integration, error)
-	GetIntegration(context.Context, ulid.ULID) (*Integration, error)
-	UpdateIntegration(context.Context, *Integration) (*Integration, error)
-	DeleteIntegration(context.Context, ulid.ULID) error
+	/* 	ListIntegrations(context.Context, *IntegrationListQuery) (*IntegrationList, error)
+	   	CreateIntegration(context.Context, *Integration) (*Integration, error)
+	   	GetIntegration(context.Context, ulid.ULID) (*Integration, error)
+	   	UpdateIntegration(context.Context, *Integration) (*Integration, error)
+	   	DeleteIntegration(context.Context, ulid.ULID) error */
 }
 
 // Reply contains standard fields for generic API replies.

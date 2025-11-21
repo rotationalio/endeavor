@@ -54,6 +54,9 @@ type Store interface {
 	FeedbackStore
 	UserStore
 	IntegrationStore
+	MCPPromptStore
+	MCPResourceStore
+	MCPToolStore
 }
 
 // LLMStore handles storing and retrieving metadata about available LLMs that can be
@@ -213,7 +216,35 @@ type UserStore interface {
 type IntegrationStore interface {
 	ListIntegrations(ctx context.Context, page *models.ULIDCursor) (*models.IntegrationsPage, error)
 	CreateIntegration(context.Context, *models.Integration) error
-	RetrieveIntegration(context.Context, ulid.ULID) (*models.Integration, error)
+	IntegrationExists(context.Context, any) (ulid.ULID, error)
+	RetrieveIntegration(context.Context, any) (*models.Integration, error)
 	UpdateIntegration(context.Context, *models.Integration) error
 	DeleteIntegration(context.Context, ulid.ULID) error
+}
+
+// MCPPromptStore is an interface for storing and retrieving MCP prompts.
+type MCPPromptStore interface {
+	ListMCPPrompts(ctx context.Context, integrationID ulid.ULID, page *models.ULIDCursor) (*models.MCPPromptPage, error)
+	CreateMCPPrompt(context.Context, *models.MCPPrompt) error
+	RetrieveMCPPrompt(context.Context, ulid.ULID) (*models.MCPPrompt, error)
+	UpdateMCPPrompt(context.Context, *models.MCPPrompt) error
+	DeleteMCPPrompt(context.Context, ulid.ULID) error
+}
+
+// MCPResourceStore is an interface for storing and retrieving MCP resources.
+type MCPResourceStore interface {
+	ListMCPResources(ctx context.Context, integrationID ulid.ULID, page *models.ULIDCursor) (*models.MCPResourcePage, error)
+	CreateMCPResource(context.Context, *models.MCPResource) error
+	RetrieveMCPResource(context.Context, ulid.ULID) (*models.MCPResource, error)
+	UpdateMCPResource(context.Context, *models.MCPResource) error
+	DeleteMCPResource(context.Context, ulid.ULID) error
+}
+
+// MCPToolStore is an interface for storing and retrieving MCP tools.
+type MCPToolStore interface {
+	ListMCPTools(ctx context.Context, integrationID ulid.ULID, page *models.ULIDCursor) (*models.MCPToolPage, error)
+	CreateMCPTool(context.Context, *models.MCPTool) error
+	RetrieveMCPTool(context.Context, ulid.ULID) (*models.MCPTool, error)
+	UpdateMCPTool(context.Context, *models.MCPTool) error
+	DeleteMCPTool(context.Context, ulid.ULID) error
 }
