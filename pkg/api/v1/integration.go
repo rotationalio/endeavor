@@ -1,1 +1,240 @@
 package api
+
+import (
+	"database/sql"
+	"time"
+
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
+)
+
+type Integration struct {
+	ID              ulid.ULID              `json:"id"`
+	Meta            map[string]any         `json:"_meta,omitempty"`
+	Name            string                 `json:"name"`
+	Endpoint        string                 `json:"endpoint"`
+	Category        string                 `json:"category,omitempty"`
+	ProtocolVersion string                 `json:"protocolVersion,omitempty"`
+	Capabilities    *Capability            `json:"capabilities,omitempty"`
+	ServerInfo      *Implementation        `json:"serverInfo,omitempty"`
+	Instructions    string                 `json:"instructions,omitempty"`
+	Status          enum.IntegrationStatus `json:"status"`
+	Created         time.Time              `json:"created"`
+	Modified        time.Time              `json:"modified"`
+}
+
+type Capability struct {
+	Completions  map[string]any      `json:"completions,omitempty"`
+	Experimental map[string]any      `json:"experimental,omitempty"`
+	Logging      map[string]any      `json:"logging,omitempty"`
+	Prompts      *PromptCapability   `json:"prompts,omitempty"`
+	Resources    *ResourceCapability `json:"resources,omitempty"`
+	Tools        *ToolCapability     `json:"tools,omitempty"`
+}
+
+type PromptCapability struct {
+	ListChanged bool `json:"listChanged,omitempty"`
+}
+type ResourceCapability struct {
+	ListChanged bool `json:"listChanged,omitempty"`
+	Subscribe   bool `json:"subscribe,omitempty"`
+}
+type ToolCapability struct {
+	ListChanged bool `json:"listChanged,omitempty"`
+}
+
+type Implementation struct {
+	Name    string `json:"name,omitempty"`
+	Title   string `json:"title,omitempty"`
+	Version string `json:"version,omitempty"`
+}
+
+type IntegrationList struct {
+	Page         *Page          `json:"page"`
+	Integrations []*Integration `json:"integrations"`
+}
+
+type IntegrationListQuery struct {
+	PageQuery
+}
+
+func NewIntegration(m *models.Integration) (out *Integration, err error) {
+	out = &Integration{
+		ID:              m.ID,
+		Name:            m.Name,
+		Endpoint:        m.Endpoint,
+		Category:        m.Category,
+		ProtocolVersion: m.ProtocolVersion,
+		Instructions:    m.Instructions.String,
+		Status:          m.Status,
+		Created:         m.Created,
+		Modified:        m.Modified,
+	}
+
+	if !m.Meta.IsNil() {
+		out.Meta = make(map[string]any)
+		if err = m.Meta.UnmarshalTo(&out.Meta); err != nil {
+			return nil, err
+		}
+	}
+
+	if m.Capabilities != nil {
+		capabilities := &Capability{}
+
+		if !m.Capabilities.Completions.IsNil() {
+			capabilities.Completions = map[string]any{}
+			if err = m.Capabilities.Completions.UnmarshalTo(&capabilities.Completions); err != nil {
+				return nil, err
+			}
+		}
+		if !m.Capabilities.Experimental.IsNil() {
+			capabilities.Experimental = map[string]any{}
+			if err = m.Capabilities.Experimental.UnmarshalTo(&capabilities.Experimental); err != nil {
+				return nil, err
+			}
+		}
+		if !m.Capabilities.Logging.IsNil() {
+			capabilities.Logging = map[string]any{}
+			if err = m.Capabilities.Logging.UnmarshalTo(&capabilities.Logging); err != nil {
+				return nil, err
+			}
+		}
+		if m.Capabilities.Prompts != nil {
+			capabilities.Prompts = &PromptCapability{
+				ListChanged: m.Capabilities.Prompts.ListChanged,
+			}
+		}
+		if m.Capabilities.Resources != nil {
+			capabilities.Resources = &ResourceCapability{
+				ListChanged: m.Capabilities.Resources.ListChanged,
+				Subscribe:   m.Capabilities.Resources.Subscribe,
+			}
+		}
+		if m.Capabilities.Tools != nil {
+			capabilities.Tools = &ToolCapability{
+				ListChanged: m.Capabilities.Tools.ListChanged,
+			}
+		}
+		out.Capabilities = capabilities
+	}
+
+	if !m.ServerInfo.IsNil() {
+		implementation := &Implementation{}
+		if err = m.ServerInfo.UnmarshalTo(implementation); err != nil {
+			return nil, err
+		}
+		out.ServerInfo = implementation
+	}
+	return out, nil
+}
+
+func NewIntegrationList(page *models.IntegrationsPage) (out *IntegrationList, err error) {
+	out = &IntegrationList{
+		Integrations: make([]*Integration, 0, len(page.Integrations)),
+	}
+
+	if out.Page, err = NewPage(page.Page, len(page.Integrations)); err != nil {
+		return nil, err
+	}
+
+	for _, m := range page.Integrations {
+		var integration *Integration
+		if integration, err = NewIntegration(m); err != nil {
+			return nil, err
+		}
+		out.Integrations = append(out.Integrations, integration)
+	}
+	return out, nil
+}
+
+// Convert the API type to the database model
+func (m *Integration) ToModel() (out *models.Integration, err error) {
+	out = &models.Integration{
+		BaseModel: models.BaseModel{
+			ID:       m.ID,
+			Created:  m.Created,
+			Modified: m.Modified,
+		},
+		Name:            m.Name,
+		Endpoint:        m.Endpoint,
+		Category:        m.Category,
+		ProtocolVersion: m.ProtocolVersion,
+		Instructions:    sql.NullString{String: m.Instructions, Valid: m.Instructions != ""},
+	}
+
+	if m.Meta != nil {
+		out.Meta = models.JSONB{}
+		if err = out.Meta.MarshalFrom(m.Meta); err != nil {
+			return nil, err
+		}
+	}
+
+	if m.Capabilities != nil {
+		capabilities := &models.Capabilities{}
+
+		if len(m.Capabilities.Completions) > 0 {
+			capabilities.Completions = models.JSONB{}
+			if err = capabilities.Completions.MarshalFrom(m.Capabilities.Completions); err != nil {
+				return nil, err
+			}
+		}
+		if len(m.Capabilities.Experimental) > 0 {
+			capabilities.Experimental = models.JSONB{}
+			if err = capabilities.Experimental.MarshalFrom(m.Capabilities.Experimental); err != nil {
+				return nil, err
+			}
+		}
+		if len(m.Capabilities.Logging) > 0 {
+			capabilities.Logging = models.JSONB{}
+			if err = capabilities.Logging.MarshalFrom(m.Capabilities.Logging); err != nil {
+				return nil, err
+			}
+		}
+		if m.Capabilities.Prompts != nil {
+			capabilities.Prompts = &models.PromptCapability{
+				ListChanged: m.Capabilities.Prompts.ListChanged,
+			}
+		}
+		if m.Capabilities.Resources != nil {
+			capabilities.Resources = &models.ResourceCapability{
+				ListChanged: m.Capabilities.Resources.ListChanged,
+				Subscribe:   m.Capabilities.Resources.Subscribe,
+			}
+		}
+		if m.Capabilities.Tools != nil {
+			capabilities.Tools = &models.ToolCapability{
+				ListChanged: m.Capabilities.Tools.ListChanged,
+			}
+		}
+		out.Capabilities = capabilities
+	}
+
+	if m.ServerInfo != nil {
+		out.ServerInfo = models.JSONB{}
+		if err = out.ServerInfo.MarshalFrom(m.ServerInfo); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+func (m *Integration) Validate(create bool) (err error) {
+	if create && !m.ID.IsZero() {
+		err = ValidationError(err, ReadOnlyField("id"))
+	}
+
+	if m.Name == "" {
+		err = ValidationError(err, MissingField("name"))
+	}
+
+	if m.Endpoint == "" {
+		err = ValidationError(err, MissingField("endpoint"))
+	}
+
+	if m.Status == enum.IntegrationStatusUnknown {
+		err = ValidationError(err, MissingField("status"))
+	}
+
+	return err
+}

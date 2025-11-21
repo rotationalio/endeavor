@@ -643,6 +643,93 @@ func TestUsers(t *testing.T) {
 	})
 }
 
+func TestIntegrations(t *testing.T) {
+	t.Run("Get", func(t *testing.T) {
+		fixture := &api.Integration{}
+		err := loadFixture("testdata/integration.json", fixture)
+		require.NoError(t, err, "could not load integration fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/integrations/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		rep, err := client.GetIntegration(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute get integration request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("List", func(t *testing.T) {
+		fixture := &api.IntegrationList{}
+		err := loadFixture("testdata/integration_list.json", fixture)
+		require.NoError(t, err, "could not load integration list fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/integrations",
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		query := &api.IntegrationListQuery{}
+		rep, err := client.ListIntegrations(ctx, query)
+		require.NoError(t, err, "could not execute list integrations request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Create", func(t *testing.T) {
+		fixture := &api.Integration{}
+		err := loadFixture("testdata/integration.json", fixture)
+		require.NoError(t, err, "could not load user fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPost,
+			expectedPath:   "/v1/integrations",
+			fixture:        fixture,
+			statusCode:     http.StatusCreated,
+		})
+
+		rep, err := client.CreateIntegration(ctx, fixture)
+		require.NoError(t, err, "could not execute create integration request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Update", func(t *testing.T) {
+		fixture := &api.Integration{}
+		err := loadFixture("testdata/integration.json", fixture)
+		require.NoError(t, err, "could not load user fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPut,
+			expectedPath:   "/v1/integrations/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		rep, err := client.UpdateIntegration(ctx, fixture)
+		require.NoError(t, err, "could not execute update integration request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Delete", func(t *testing.T) {
+		fixture := &api.Integration{}
+		err := loadFixture("testdata/integration.json", fixture)
+		require.NoError(t, err, "could not load integration fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodDelete,
+			expectedPath:   "/v1/integrations/" + fixture.ID.String(),
+			fixture:        nil,
+			statusCode:     http.StatusNoContent,
+		})
+
+		err = client.DeleteIntegration(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute delete integration request")
+	})
+}
+
 type testServerConfig struct {
 	expectedMethod string
 	expectedPath   string
