@@ -18,6 +18,9 @@ type Integration struct {
 	ServerInfo      JSONB
 	Instructions    sql.NullString
 	Status          enum.IntegrationStatus
+	prompts         []*MCPPrompt
+	resources       []*MCPResource
+	tools           []*MCPTool
 }
 
 type Capabilities struct {
@@ -117,4 +120,32 @@ func (i *Integration) UpdateParams() []any {
 		i.Modified,
 		i.ID,
 	}
+}
+
+//===========================================================================
+// Associations
+//===========================================================================
+
+func (i *Integration) SetPrompts(prompts []*MCPPrompt) {
+	i.prompts = prompts
+}
+
+func (i *Integration) Prompts() []*MCPPrompt {
+	return i.prompts
+}
+
+func (i *Integration) SetResources(resources []*MCPResource) {
+	i.resources = resources
+}
+
+func (i *Integration) Resources() []*MCPResource {
+	return i.resources
+}
+
+func (i *Integration) SetTools(tools []*MCPTool) {
+	i.tools = tools
+}
+
+func (i *Integration) Tools() []*MCPTool {
+	return i.tools
 }

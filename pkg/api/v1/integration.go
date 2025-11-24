@@ -17,9 +17,12 @@ type Integration struct {
 	Category        string                 `json:"category,omitempty"`
 	ProtocolVersion string                 `json:"protocolVersion,omitempty"`
 	Capabilities    *Capability            `json:"capabilities,omitempty"`
-	ServerInfo      *Implementation        `json:"serverInfo,omitempty"`
+	ServerInfo      map[string]any         `json:"serverInfo,omitempty"`
 	Instructions    string                 `json:"instructions,omitempty"`
 	Status          enum.IntegrationStatus `json:"status"`
+	Prompts         []*MCPPrompt           `json:"prompts,omitempty"`
+	Resources       []*MCPResource         `json:"resources,omitempty"`
+	Tools           []*MCPTool             `json:"tools,omitempty"`
 	Created         time.Time              `json:"created"`
 	Modified        time.Time              `json:"modified"`
 }
@@ -42,12 +45,6 @@ type ResourceCapability struct {
 }
 type ToolCapability struct {
 	ListChanged bool `json:"listChanged,omitempty"`
-}
-
-type Implementation struct {
-	Name    string `json:"name,omitempty"`
-	Title   string `json:"title,omitempty"`
-	Version string `json:"version,omitempty"`
 }
 
 type IntegrationList struct {
@@ -75,6 +72,13 @@ func NewIntegration(m *models.Integration) (out *Integration, err error) {
 	if !m.Meta.IsNil() {
 		out.Meta = make(map[string]any)
 		if err = m.Meta.UnmarshalTo(&out.Meta); err != nil {
+			return nil, err
+		}
+	}
+
+	if !m.ServerInfo.IsNil() {
+		out.ServerInfo = make(map[string]any)
+		if err = m.ServerInfo.UnmarshalTo(&out.ServerInfo); err != nil {
 			return nil, err
 		}
 	}
@@ -117,14 +121,6 @@ func NewIntegration(m *models.Integration) (out *Integration, err error) {
 			}
 		}
 		out.Capabilities = capabilities
-	}
-
-	if !m.ServerInfo.IsNil() {
-		implementation := &Implementation{}
-		if err = m.ServerInfo.UnmarshalTo(implementation); err != nil {
-			return nil, err
-		}
-		out.ServerInfo = implementation
 	}
 	return out, nil
 }
@@ -237,4 +233,44 @@ func (m *Integration) Validate(create bool) (err error) {
 	}
 
 	return err
+}
+
+func NewIntegrationDetail(m *models.Integration) (out *Integration, err error) {
+	if out, err = NewIntegration(m); err != nil {
+		return nil, err
+	}
+
+	if prompts := m.Prompts(); len(prompts) > 0 {
+		out.Prompts = make([]*MCPPrompt, 0, len(prompts))
+		for _, p := range prompts {
+			var prompt *MCPPrompt
+			if prompt, err = NewMCPPrompt(p); err != nil {
+				return nil, err
+			}
+			out.Prompts = append(out.Prompts, prompt)
+		}
+	}
+
+	if resources := m.Resources(); len(resources) > 0 {
+		out.Resources = make([]*MCPResource, 0, len(resources))
+		for _, r := range resources {
+			var resource *MCPResource
+			if resource, err = NewMCPResource(r); err != nil {
+				return nil, err
+			}
+			out.Resources = append(out.Resources, resource)
+		}
+	}
+
+	if tools := m.Tools(); len(tools) > 0 {
+		out.Tools = make([]*MCPTool, 0, len(tools))
+		for _, t := range tools {
+			var tool *MCPTool
+			if tool, err = NewMCPTool(t); err != nil {
+				return nil, err
+			}
+			out.Tools = append(out.Tools, tool)
+		}
+	}
+	return out, nil
 }

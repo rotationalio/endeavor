@@ -118,6 +118,7 @@ func (s *Server) GetIntegration(c *gin.Context) {
 		err         error
 		id          ulid.ULID
 		integration *models.Integration
+		cursor      *models.ULIDCursor
 		out         *api.Integration
 	)
 
@@ -138,14 +139,49 @@ func (s *Server) GetIntegration(c *gin.Context) {
 		return
 	}
 
+	cursor = models.NewULIDCursor(ulid.Null, ulid.Null, 100)
+
+	// TODO: Get the prompt, resource, and tool primitives for the integration and include them in the response.
+	var prompts []*models.MCPPrompt
+	if promptPage, err := s.store.ListMCPPrompts(c.Request.Context(), integration.ID, cursor); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list integration prompts"))
+		return
+	} else {
+		prompts = promptPage.Prompts
+	}
+
+	var resources []*models.MCPResource
+	if resourcePage, err := s.store.ListMCPResources(c.Request.Context(), integration.ID, cursor); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list integration resources"))
+		return
+	} else {
+		resources = resourcePage.Resources
+	}
+
+	var tools []*models.MCPTool
+	if toolPage, err := s.store.ListMCPTools(c.Request.Context(), integration.ID, cursor); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list integration tools"))
+		return
+	} else {
+		tools = toolPage.Tools
+	}
+
+	integration.SetPrompts(prompts)
+	integration.SetResources(resources)
+	integration.SetTools(tools)
+
 	// Check for delete integration HTMX request.
 	if modal := c.Query("modal"); modal != "" && modal == "delete" {
 		s.DeleteModalView(c, "integration", integration.Name, "/v1/integrations/"+integration.ID.String())
 		return
 	}
 
+	// TODO: Convert prompts, resources, and tools to API types and add to the response.
 	// Convert integration to API type.
-	if out, err = api.NewIntegration(integration); err != nil {
+	if out, err = api.NewIntegrationDetail(integration); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not process integration data"))
 		return
