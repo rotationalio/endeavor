@@ -103,6 +103,7 @@ func New(conf config.Config) (s *Server, err error) {
 	}
 
 	// Create MCP host
+	// FIXME make this global inside package with sync.Once (?what is sync?)
 	s.mcphost = mcp.New(s.store)
 
 	// Create the experiment run handler
