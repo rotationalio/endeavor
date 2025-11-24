@@ -1,0 +1,73 @@
+{{ template "workspace.html" . }}
+{{ define "content" }}
+<section>
+  <h1>Add MCP Server or Tool</h1>
+  <p class="fs-4 text-muted">Choose how you'd like to connect a new MCP server or tool to your Endeavor service.</p>
+  <div class="row mb-3">
+    <div class="card col-12">
+      <div class="card-body">
+        <div class="row align-items-center">
+          <div class="col-auto">
+            <div class="stat">
+              <i class="fas fa-server fa-2x text-primary"></i>
+            </div>
+          </div>
+          <div class="col">
+            <h2 class="card-title mb-0">Connect to an existing MCP Server</h2>
+            <p class="card-text text-muted mb-0">Connect an existing MCP server to your Endeavor service. For users with a URL to an existing MCP Server.</p>
+          </div>
+          <div class="col-auto">
+            <a href="/tools/new/mcp-server" class="btn btn-outline-secondary">
+              Select
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card col-12">
+      <div class="card-body">
+        <div class="row align-items-center">
+          <div class="col-auto">
+            <div class="stat">
+              <i class="fas fa-fw fa-book-open fa-2x text-primary"></i>
+            </div>
+          </div>
+          <div class="col">
+            <h2 class="card-title mb-0">Browse MCP Directory</h2>
+            <p class="card-text text-muted mb-0">Choose from a list of available and trusted MCP servers that are ready to use. Perfect for users who are new to MCP or want a quick setup.</p>
+            <p class="card-text text-muted mb-0">Coming soon</p>
+          </div>
+          <div class="col-auto">
+            <a href="/tools/new/mcp-directory" class="btn btn-outline-secondary pe-none">
+              Select
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card col-12">
+      <div class="card-body">
+        <div class="row align-items-center">
+          <div class="col-auto">
+            <div class="stat">
+              <i class="fas fa-fw fa-toolbox fa-2x text-primary"></i>
+            </div>
+          </div>
+          <div class="col">
+            <h5 class="card-title mb-0">Add Custom Tool</h5>
+            <p class="card-text text-muted mb-0">Manually configure a custom integration or to an external API service. Advanced option for non-MCP tools or custom setups.</p>
+            <p class="card-text text-muted mb-0">Coming soon</p>
+          </div>
+          <div class="col-auto">
+            <a href="/tools/new/custom-tool" class="btn btn-outline-secondary pe-none">
+              Select
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{{ end }}
