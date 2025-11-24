@@ -8,14 +8,14 @@ import (
 )
 
 type MCPPrompt struct {
-	ID          ulid.ULID        `json:"id"`
-	Meta        map[string]any   `json:"_meta,omitempty"`
-	Name        string           `json:"name"`
-	Title       string           `json:"title,omitempty"`
-	Description string           `json:"description,omitempty"`
-	Arguments   []PromptArgument `json:"arguments,omitempty"`
-	Created     time.Time        `json:"created"`
-	Modified    time.Time        `json:"modified"`
+	ID          ulid.ULID         `json:"id"`
+	Meta        map[string]any    `json:"_meta,omitempty"`
+	Name        string            `json:"name"`
+	Title       string            `json:"title,omitempty"`
+	Description string            `json:"description,omitempty"`
+	Arguments   []*PromptArgument `json:"arguments,omitempty"`
+	Created     time.Time         `json:"created"`
+	Modified    time.Time         `json:"modified"`
 }
 
 type PromptArgument struct {
@@ -52,15 +52,15 @@ func NewMCPPrompt(p *models.MCPPrompt) (out *MCPPrompt, err error) {
 	}
 
 	if len(p.Arguments) > 0 {
-		out.Arguments = make([]PromptArgument, 0, len(p.Arguments))
+		out.Arguments = make([]*PromptArgument, 0, len(p.Arguments))
 		for _, a := range p.Arguments {
 			arg := &PromptArgument{
 				Description: a.Description,
 				Name:        a.Name,
-				Required:    bool(a.Required),
+				Required:    a.Required,
 				Title:       a.Title,
 			}
-			out.Arguments = append(out.Arguments, *arg)
+			out.Arguments = append(out.Arguments, arg)
 		}
 	}
 	return out, nil
