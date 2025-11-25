@@ -116,11 +116,17 @@ func (s *Server) CreateIntegration(c *gin.Context) {
 
 func (s *Server) GetIntegration(c *gin.Context) {
 	var (
-		err         error
-		id          ulid.ULID
-		integration *models.Integration
-		cursor      *models.ULIDCursor
-		out         *api.Integration
+		err          error
+		id           ulid.ULID
+		integration  *models.Integration
+		cursor       *models.ULIDCursor
+		prompts      []*models.MCPPrompt
+		promptPage   *models.MCPPromptPage
+		resources    []*models.MCPResource
+		resourcePage *models.MCPResourcePage
+		tools        []*models.MCPTool
+		toolPage     *models.MCPToolPage
+		out          *api.Integration
 	)
 
 	// Parse integration ID from the URL params.
@@ -145,32 +151,29 @@ func (s *Server) GetIntegration(c *gin.Context) {
 	cursor = models.NewULIDCursor(ulid.Null, ulid.Null, pagination.DefaultPageSize)
 
 	// Get the prompt, resource, and tool primitives for the integration.
-	var prompts []*models.MCPPrompt
-	if promptPage, err := s.store.ListMCPPrompts(c.Request.Context(), integration.ID, cursor); err != nil {
+	promptPage, err = s.store.ListMCPPrompts(c.Request.Context(), integration.ID, cursor)
+	if err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list integration prompts"))
 		return
-	} else {
-		prompts = promptPage.Prompts
 	}
+	prompts = promptPage.Prompts
 
-	var resources []*models.MCPResource
-	if resourcePage, err := s.store.ListMCPResources(c.Request.Context(), integration.ID, cursor); err != nil {
+	resourcePage, err = s.store.ListMCPResources(c.Request.Context(), integration.ID, cursor)
+	if err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list integration resources"))
 		return
-	} else {
-		resources = resourcePage.Resources
 	}
+	resources = resourcePage.Resources
 
-	var tools []*models.MCPTool
-	if toolPage, err := s.store.ListMCPTools(c.Request.Context(), integration.ID, cursor); err != nil {
+	toolPage, err = s.store.ListMCPTools(c.Request.Context(), integration.ID, cursor)
+	if err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list integration tools"))
 		return
-	} else {
-		tools = toolPage.Tools
 	}
+	tools = toolPage.Tools
 
 	// Set the prompts, resources, and tools on the integration model.
 	integration.SetPrompts(prompts)
@@ -237,6 +240,7 @@ func (s *Server) UpdateIntegration(c *gin.Context) {
 
 	// Convert API type to the integration database model.
 	if integration, err = in.ToModel(); err != nil {
+		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("invalid integration data"))
 		return
 	}

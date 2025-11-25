@@ -682,7 +682,7 @@ func TestIntegrations(t *testing.T) {
 	t.Run("Create", func(t *testing.T) {
 		fixture := &api.Integration{}
 		err := loadFixture("testdata/integration.json", fixture)
-		require.NoError(t, err, "could not load user fixture")
+		require.NoError(t, err, "could not load integration fixture")
 
 		_, client := testServer(t, &testServerConfig{
 			expectedMethod: http.MethodPost,
@@ -699,7 +699,7 @@ func TestIntegrations(t *testing.T) {
 	t.Run("Update", func(t *testing.T) {
 		fixture := &api.Integration{}
 		err := loadFixture("testdata/integration.json", fixture)
-		require.NoError(t, err, "could not load user fixture")
+		require.NoError(t, err, "could not load integration fixture")
 
 		_, client := testServer(t, &testServerConfig{
 			expectedMethod: http.MethodPut,

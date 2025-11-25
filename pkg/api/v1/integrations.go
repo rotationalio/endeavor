@@ -199,6 +199,7 @@ func (m *Integration) ToModel() (out *models.Integration, err error) {
 		Category:        m.Category,
 		ProtocolVersion: m.ProtocolVersion,
 		Instructions:    sql.NullString{String: m.Instructions, Valid: m.Instructions != ""},
+		Status:          m.Status,
 	}
 
 	if m.Meta != nil {
