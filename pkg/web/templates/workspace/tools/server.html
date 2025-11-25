@@ -26,7 +26,8 @@
             <h2 class="h3">Server Connection</h2>
           </div>
           <p class="fs-4 text-muted">Provide MCP server details to establish a connection</p>
-          <form action="/tools/new/mcp-server" method="post">
+          <!-- TODO: Add hx-post attribute to the form -->
+          <form>
             <div class="mb-3">
               <label for="url" class="form-label fw-semibold">Server URL</label>
               <input type="url" class="form-control" id="url" name="url" placeholder="https://mcp.slack.com/mcp" required>
