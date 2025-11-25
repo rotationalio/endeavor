@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/pagination"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -139,9 +140,11 @@ func (s *Server) GetIntegration(c *gin.Context) {
 		return
 	}
 
-	cursor = models.NewULIDCursor(ulid.Null, ulid.Null, 100)
+	// Create a new cursor for pagination requests with the default page size.
+	// List store transactions for prompts, resources, and tools require a cursor to be provided.
+	cursor = models.NewULIDCursor(ulid.Null, ulid.Null, pagination.DefaultPageSize)
 
-	// TODO: Get the prompt, resource, and tool primitives for the integration and include them in the response.
+	// Get the prompt, resource, and tool primitives for the integration.
 	var prompts []*models.MCPPrompt
 	if promptPage, err := s.store.ListMCPPrompts(c.Request.Context(), integration.ID, cursor); err != nil {
 		c.Error(err)
@@ -169,6 +172,7 @@ func (s *Server) GetIntegration(c *gin.Context) {
 		tools = toolPage.Tools
 	}
 
+	// Set the prompts, resources, and tools on the integration model.
 	integration.SetPrompts(prompts)
 	integration.SetResources(resources)
 	integration.SetTools(tools)
@@ -179,7 +183,6 @@ func (s *Server) GetIntegration(c *gin.Context) {
 		return
 	}
 
-	// TODO: Convert prompts, resources, and tools to API types and add to the response.
 	// Convert integration to API type.
 	if out, err = api.NewIntegrationDetail(integration); err != nil {
 		c.Error(err)
