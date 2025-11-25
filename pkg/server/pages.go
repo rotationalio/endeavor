@@ -76,19 +76,14 @@ func (s *Server) ToolsPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/tools/index.html", scene.New(c).ForPage("tools"))
 }
 
-func (s *Server) ToolsNewPage(c *gin.Context) {
+func (s *Server) ToolCreatePage(c *gin.Context) {
 	scene.ClearSession(c)
 	c.HTML(http.StatusOK, "workspace/tools/new.html", scene.New(c).ForPage("tools"))
 }
 
-func (s *Server) ToolsNewMCPServerPage(c *gin.Context) {
+func (s *Server) ToolCreateServerPage(c *gin.Context) {
 	scene.ClearSession(c)
 	c.HTML(http.StatusOK, "workspace/tools/server.html", scene.New(c).ForPage("tools"))
-}
-
-func (s *Server) ToolsNewMCPDirectoryPage(c *gin.Context) {
-	scene.ClearSession(c)
-	c.HTML(http.StatusOK, "workspace/tools/new-mcp-directory.html", scene.New(c).ForPage("tools"))
 }
 
 func (s *Server) TeamPage(c *gin.Context) {
