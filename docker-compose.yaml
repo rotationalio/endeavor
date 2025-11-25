@@ -10,8 +10,8 @@ services:
       POSTGRES_DB: endeavor
     volumes:
       - postgresData:/var/lib/postgresql
-      # NOTE: below is used to load pregenerated data for MCP server testing
-      - /data/floormart:./dev/mcp_toolbox/data/pg_floormart
+      # Below is used to load pregenerated data for MCP server testing
+      - ./dev/mcp_toolbox/data/postgres_floormart:/data/postgres_floormart
     # Dependent services: mcp-toolbox
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U rotational -d endeavor"]
@@ -102,7 +102,7 @@ services:
     volumes:
       - mongoData:/data/db
       # NOTE: below is used to load pregenerated data for MCP server testing
-      - /data/noir_hawk:./dev/mcp_toolbox/data/mongo_noir_hawk
+      - ./dev/mcp_toolbox/data/mongo_noir_hawk:/data/mongo_noir_hawk
     # Dependent services: mcp-toolbox
     healthcheck:
       test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
