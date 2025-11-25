@@ -1,7 +1,7 @@
-# Endeavor Postgres DB
+# Endeavor App Postgres DB
 
 sources:
-  endeavor-db-pg:
+  endeavor-app-postgres:
     kind: postgres
     host: postgres
     port: 5432
@@ -12,12 +12,12 @@ sources:
 tools:
   endeavor.execute_sql_tool:
     kind: postgres-execute-sql
-    source: endeavor-db-pg
+    source: endeavor-app-postgres
     description: Use this tool to execute sql statement.
 
   endeavor.database_overview:
     kind: postgres-database-overview
-    source: endeavor-db-pg
+    source: endeavor-app-postgres
     description: |
       Fetches the current state of the PostgreSQL server. It returns the
       postgres version, whether it's a replica, uptime duration, maximum
@@ -26,7 +26,7 @@ tools:
 
   endeavor.list_schemas:
     kind: postgres-list-schemas
-    source: endeavor-db-pg
+    source: endeavor-app-postgres
     description: |
       Lists all schemas in the database ordered by schema name and excluding
       system and temporary schemas. It returns the schema name, schema owner,
@@ -35,14 +35,14 @@ tools:
 
   endeavor.list_tables:
     kind: postgres-list-tables
-    source: endeavor-db-pg
+    source: endeavor-app-postgres
     description: |
       Use this tool to retrieve schema information for all or specified
       tables. Output format can be simple (only table names) or detailed.
 
   endeavor.list_active_queries:
     kind: postgres-list-active-queries
-    source: endeavor-db-pg
+    source: endeavor-app-postgres
     description: |
       List the top N (default 50) currently running queries (state='active')
       from pg_stat_activity, ordered by longest-running first. Returns pid,
@@ -52,21 +52,21 @@ tools:
 
   endeavor.list_available_extensions:
     kind: postgres-list-available-extensions
-    source: endeavor-db-pg
+    source: endeavor-app-postgres
     description: |
       Discover all PostgreSQL extensions available for installation on this
       server, returning name, default_version, and description.
 
   endeavor.list_installed_extensions:
     kind: postgres-list-installed-extensions
-    source: endeavor-db-pg
+    source: endeavor-app-postgres
     description: |
       List all installed PostgreSQL extensions with their name, version,
       schema, owner, and description.
 
   endeavor.list_views:
     kind: postgres-list-views
-    source: endeavor-db-pg
+    source: endeavor-app-postgres
     description: |
       Use this tool retrieves a list of top N (default 50) views from a
       Postgres database, excluding those in system schemas (pg_catalog,
@@ -74,7 +74,7 @@ tools:
 
   endeavor.list_triggers:
     kind: postgres-list-triggers
-    source: endeavor-db-pg
+    source: endeavor-app-postgres
     description: |
       Lists all non-internal triggers in a database. Returns trigger name,
       schema name, table name, wether its enabled or disabled,  timing (e.g
@@ -85,7 +85,7 @@ tools:
 
   endeavor.list_indexes:
     kind: postgres-list-indexes
-    source: endeavor-db-pg
+    source: endeavor-app-postgres
     description: |
       Lists available user indexes in the database, excluding system schemas
       (pg_catalog, information_schema). For each index, the following
@@ -98,7 +98,7 @@ tools:
 
   endeavor.list_sequences:
     kind: postgres-list-sequences
-    source: endeavor-db-pg
+    source: endeavor-app-postgres
     description: |
       Lists all the sequences in the database ordered by sequence name.
       Returns sequence name, schema name, sequence owner, data type of the
