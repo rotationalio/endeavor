@@ -83,7 +83,7 @@ func (s *Server) ToolsNewPage(c *gin.Context) {
 
 func (s *Server) ToolsNewMCPServerPage(c *gin.Context) {
 	scene.ClearSession(c)
-	c.HTML(http.StatusOK, "workspace/tools/new-mcp-server.html", scene.New(c).ForPage("tools"))
+	c.HTML(http.StatusOK, "workspace/tools/server.html", scene.New(c).ForPage("tools"))
 }
 
 func (s *Server) ToolsNewMCPDirectoryPage(c *gin.Context) {

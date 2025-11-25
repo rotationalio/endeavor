@@ -1,0 +1,50 @@
+{{ template "workspace.html" . }}
+{{ define "content" }}
+<section>
+  <h1>Connect to Remote MCP Server</h1>
+  <p class="fs-4 text-muted">Enter the URL of a remote MCP server to connect and configure</p>
+  <div class="row mb-3">
+    <div class="col-12">
+      <div class="alert d-flex align-items-center border" style="background-color: var(--bs-gray-100);"  role="alert">
+        <div class="alert-icon">
+          <i data-lucide="info" class="lucide lucide-info"></i>
+        </div>
+        <div class="alert-message">
+          <p class="fs-4 fw-bold text-secondary p-0 m-0">Don't have an MCP server URL?</p>
+          <!-- TODO: Link to the directory page -->
+          <p class="text-secondary p-0 m-0" style="font-size: 0.9rem;">View a list of remote MCP servers <a href="https://platform.claude.com/docs/en/agents-and-tools/remote-mcp-servers" target="_blank">here</a>. Get the URL of the server you want to connect to and provide it below.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row mb-3">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-body">
+          <div class="d-flex align-items-center gap-2">
+            <i class="fas fa-fw fa-link text-primary"></i>
+            <h2 class="h3">Server Connection</h2>
+          </div>
+          <p class="fs-4 text-muted">Provide MCP server details to establish a connection</p>
+          <form action="/tools/new/mcp-server" method="post">
+            <div class="mb-3">
+              <label for="url" class="form-label fw-semibold">Server URL</label>
+              <input type="url" class="form-control" id="url" name="url" placeholder="https://mcp.slack.com/mcp" required>
+            </div>
+            <div class="mb-3">
+              <label for="name" class="form-label fw-semibold">Server Name</label>
+              <input type="text" class="form-control" id="name" name="name" placeholder="Slack" required>
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+              <a href="/tools/new" class="btn btn-outline-secondary">
+                Cancel
+              </a>
+              <button type="submit" class="btn btn-primary">Add Server</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{{ end }}

@@ -97,7 +97,7 @@ func (s *Server) setupRoutes() (err error) {
 		ui.GET("/registry", s.LLMRegistryPage)
 		ui.GET("/tools", s.ToolsPage)
 		ui.GET("/tools/new", s.ToolsNewPage)
-		ui.GET("/tools/new/mcp-server", s.ToolsNewMCPServerPage)
+		ui.GET("/tools/new/server", s.ToolsNewMCPServerPage)
 		ui.GET("/team", s.TeamPage)
 		ui.GET("/settings", s.WorkspaceSettingsPage)
 		ui.GET("/governance", s.GovernancePage)
