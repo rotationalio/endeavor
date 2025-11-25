@@ -72,6 +72,13 @@ func (c Capabilities) Value() (driver.Value, error) {
 	return j.Value()
 }
 
+func (i *Integration) Prepare() (created bool, err error) {
+	if i.Status == enum.IntegrationStatusUnknown {
+		i.Status = enum.IntegrationStatusPending
+	}
+	return i.BaseModel.Prepare()
+}
+
 func (i *Integration) Scan(scanner Scanner) error {
 	return scanner.Scan(
 		&i.ID,
