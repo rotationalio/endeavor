@@ -144,6 +144,48 @@ func NewIntegrationList(page *models.IntegrationsPage) (out *IntegrationList, er
 	return out, nil
 }
 
+// NewIntegrationDetail creates a new integration detail API type from the database model that includes the prompts, resources, and tools
+// associated with the integration.
+func NewIntegrationDetail(m *models.Integration) (out *Integration, err error) {
+	if out, err = NewIntegration(m); err != nil {
+		return nil, err
+	}
+
+	if prompts := m.Prompts(); len(prompts) > 0 {
+		out.Prompts = make([]*MCPPrompt, 0, len(prompts))
+		for _, p := range prompts {
+			var prompt *MCPPrompt
+			if prompt, err = NewMCPPrompt(p); err != nil {
+				return nil, err
+			}
+			out.Prompts = append(out.Prompts, prompt)
+		}
+	}
+
+	if resources := m.Resources(); len(resources) > 0 {
+		out.Resources = make([]*MCPResource, 0, len(resources))
+		for _, r := range resources {
+			var resource *MCPResource
+			if resource, err = NewMCPResource(r); err != nil {
+				return nil, err
+			}
+			out.Resources = append(out.Resources, resource)
+		}
+	}
+
+	if tools := m.Tools(); len(tools) > 0 {
+		out.Tools = make([]*MCPTool, 0, len(tools))
+		for _, t := range tools {
+			var tool *MCPTool
+			if tool, err = NewMCPTool(t); err != nil {
+				return nil, err
+			}
+			out.Tools = append(out.Tools, tool)
+		}
+	}
+	return out, nil
+}
+
 // Convert the API type to the database model
 func (m *Integration) ToModel() (out *models.Integration, err error) {
 	out = &models.Integration{
@@ -233,44 +275,4 @@ func (m *Integration) Validate(create bool) (err error) {
 	}
 
 	return err
-}
-
-func NewIntegrationDetail(m *models.Integration) (out *Integration, err error) {
-	if out, err = NewIntegration(m); err != nil {
-		return nil, err
-	}
-
-	if prompts := m.Prompts(); len(prompts) > 0 {
-		out.Prompts = make([]*MCPPrompt, 0, len(prompts))
-		for _, p := range prompts {
-			var prompt *MCPPrompt
-			if prompt, err = NewMCPPrompt(p); err != nil {
-				return nil, err
-			}
-			out.Prompts = append(out.Prompts, prompt)
-		}
-	}
-
-	if resources := m.Resources(); len(resources) > 0 {
-		out.Resources = make([]*MCPResource, 0, len(resources))
-		for _, r := range resources {
-			var resource *MCPResource
-			if resource, err = NewMCPResource(r); err != nil {
-				return nil, err
-			}
-			out.Resources = append(out.Resources, resource)
-		}
-	}
-
-	if tools := m.Tools(); len(tools) > 0 {
-		out.Tools = make([]*MCPTool, 0, len(tools))
-		for _, t := range tools {
-			var tool *MCPTool
-			if tool, err = NewMCPTool(t); err != nil {
-				return nil, err
-			}
-			out.Tools = append(out.Tools, tool)
-		}
-	}
-	return out, nil
 }
