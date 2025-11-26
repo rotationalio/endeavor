@@ -96,6 +96,8 @@ func (s *Server) setupRoutes() (err error) {
 		ui.GET("/", s.Dashboard)
 		ui.GET("/registry", s.LLMRegistryPage)
 		ui.GET("/tools", s.ToolsPage)
+		ui.GET("/tools/new", s.ToolCreatePage)
+		ui.GET("/tools/new/server", s.ToolCreateServerPage)
 		ui.GET("/team", s.TeamPage)
 		ui.GET("/settings", s.WorkspaceSettingsPage)
 		ui.GET("/governance", s.GovernancePage)

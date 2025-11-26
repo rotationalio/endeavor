@@ -36,6 +36,7 @@ const (
 	LogoutURL       = "LogoutURL"
 	APIData         = "APIData"
 	SessionData     = "SessionData"
+	Path            = "Path"
 )
 
 type Scene map[string]any
@@ -60,6 +61,9 @@ func New(c *gin.Context) Scene {
 		BuildDate:    buildDate,
 		LogoutURL:    logoutURL,
 	}
+
+	// Set path from the gin context
+	context[Path] = c.Request.URL.Path
 
 	// Does the user exist in the gin context?
 	if claims, err := auth.GetClaims(c); err != nil {
