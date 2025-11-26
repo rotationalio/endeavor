@@ -53,8 +53,10 @@ type Store interface {
 	ReviewStore
 	FeedbackStore
 	UserStore
-	LLMToolStore
-	MCPServerStore
+	IntegrationStore
+	MCPPromptStore
+	MCPResourceStore
+	MCPToolStore
 }
 
 // LLMStore handles storing and retrieving metadata about available LLMs that can be
@@ -210,20 +212,38 @@ type UserStore interface {
 	DeleteUser(context.Context, ulid.ULID) error
 }
 
-// LLMToolStore is an interface for storing and retrieving LLM tools (i.e. MCP servers, webhooks, etc.).
-type LLMToolStore interface {
-	ListLLMTools(ctx context.Context, page *models.ULIDCursor) (*models.LLMToolPage, error)
-	CreateLLMTool(context.Context, *models.LLMTool) error
-	RetrieveLLMTool(ctx context.Context, identifier any) (out *models.LLMTool, err error)
-	UpdateLLMTool(context.Context, *models.LLMTool) error
-	DeleteLLMTool(context.Context, ulid.ULID) error
+// IntegrationStore is an interface for storing and retrieving integrations.
+type IntegrationStore interface {
+	ListIntegrations(ctx context.Context, page *models.ULIDCursor) (*models.IntegrationsPage, error)
+	CreateIntegration(context.Context, *models.Integration) error
+	RetrieveIntegration(context.Context, ulid.ULID) (*models.Integration, error)
+	UpdateIntegration(context.Context, *models.Integration) error
+	DeleteIntegration(context.Context, ulid.ULID) error
 }
 
-// MCPServerStore is an interface for storing and retrieving MCP servers.
-type MCPServerStore interface {
-	ListMCPServers(ctx context.Context, page *models.ULIDCursor) (*models.MCPServerPage, error)
-	CreateMCPServer(context.Context, *models.MCPServer) error
-	RetrieveMCPServer(context.Context, ulid.ULID) (*models.MCPServer, error)
-	UpdateMCPServer(context.Context, *models.MCPServer) error
-	DeleteMCPServer(context.Context, ulid.ULID) error
+// MCPPromptStore is an interface for storing and retrieving MCP prompts.
+type MCPPromptStore interface {
+	ListMCPPrompts(ctx context.Context, integrationID ulid.ULID, page *models.ULIDCursor) (*models.MCPPromptPage, error)
+	CreateMCPPrompt(context.Context, *models.MCPPrompt) error
+	RetrieveMCPPrompt(context.Context, ulid.ULID) (*models.MCPPrompt, error)
+	UpdateMCPPrompt(context.Context, *models.MCPPrompt) error
+	DeleteMCPPrompt(context.Context, ulid.ULID) error
+}
+
+// MCPResourceStore is an interface for storing and retrieving MCP resources.
+type MCPResourceStore interface {
+	ListMCPResources(ctx context.Context, integrationID ulid.ULID, page *models.ULIDCursor) (*models.MCPResourcePage, error)
+	CreateMCPResource(context.Context, *models.MCPResource) error
+	RetrieveMCPResource(context.Context, ulid.ULID) (*models.MCPResource, error)
+	UpdateMCPResource(context.Context, *models.MCPResource) error
+	DeleteMCPResource(context.Context, ulid.ULID) error
+}
+
+// MCPToolStore is an interface for storing and retrieving MCP tools.
+type MCPToolStore interface {
+	ListMCPTools(ctx context.Context, integrationID ulid.ULID, page *models.ULIDCursor) (*models.MCPToolPage, error)
+	CreateMCPTool(context.Context, *models.MCPTool) error
+	RetrieveMCPTool(context.Context, ulid.ULID) (*models.MCPTool, error)
+	UpdateMCPTool(context.Context, *models.MCPTool) error
+	DeleteMCPTool(context.Context, ulid.ULID) error
 }

@@ -682,6 +682,50 @@ func (s *APIv1) DeleteUser(ctx context.Context, userID ulid.ULID) (err error) {
 }
 
 //===========================================================================
+// Integration Methods
+// ===========================================================================
+
+/* const integrationEP = "/v1/integrations"
+
+func (s *APIv1) ListIntegrations(ctx context.Context, in *IntegrationListQuery) (out *IntegrationList, err error) {
+	if err = s.List(ctx, integrationEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateIntegration(ctx context.Context, in *Integration) (out *Integration, err error) {
+	if err = s.Create(ctx, integrationEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetIntegration(ctx context.Context, id ulid.ULID) (out *Integration, err error) {
+	endpoint, _ := url.JoinPath(integrationEP, id.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateIntegration(ctx context.Context, in *Integration) (out *Integration, err error) {
+	endpoint, _ := url.JoinPath(integrationEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteIntegration(ctx context.Context, id ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(integrationEP, id.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+} */
+
+//===========================================================================
 // REST Resource Methods
 //===========================================================================
 

@@ -9,49 +9,49 @@ import (
 )
 
 //===========================================================================
-// LLM Tool Transaction Methods
+// MCP Tool Transaction Methods
 //===========================================================================
 
-func (t *Tx) ListLLMTools(*models.ULIDCursor) (*models.LLMToolPage, error) {
+func (t *Tx) ListMCPTools(integrationID ulid.ULID, page *models.ULIDCursor) (*models.MCPToolPage, error) {
 	return nil, errors.ErrNotImplemented
 }
 
-func (t *Tx) CreateLLMTool(*models.LLMTool) error {
+func (t *Tx) CreateMCPTool(*models.MCPTool) error {
 	return errors.ErrNotImplemented
 }
 
-func (t *Tx) RetrieveLLMTool(any) (*models.LLMTool, error) {
+func (t *Tx) RetrieveMCPTool(ulid.ULID) (*models.MCPTool, error) {
 	return nil, errors.ErrNotImplemented
 }
 
-func (t *Tx) UpdateLLMTool(*models.LLMTool) error {
+func (t *Tx) UpdateMCPTool(*models.MCPTool) error {
 	return errors.ErrNotImplemented
 }
 
-func (t *Tx) DeleteLLMTool(ulid.ULID) error {
+func (t *Tx) DeleteMCPTool(ulid.ULID) error {
 	return errors.ErrNotImplemented
 }
 
 //===========================================================================
-// LLM Tool Store Methods
+// MCP Tool Store Methods
 //===========================================================================
 
-func (s *Store) ListLLMTools(context.Context, *models.ULIDCursor) (*models.LLMToolPage, error) {
+func (s *Store) ListMCPTools(ctx context.Context, integrationID ulid.ULID, page *models.ULIDCursor) (*models.MCPToolPage, error) {
 	return nil, errors.ErrNotImplemented
 }
 
-func (s *Store) CreateLLMTool(context.Context, *models.LLMTool) error {
+func (s *Store) CreateMCPTool(context.Context, *models.MCPTool) error {
 	return errors.ErrNotImplemented
 }
 
-func (s *Store) RetrieveLLMTool(context.Context, any) (*models.LLMTool, error) {
+func (s *Store) RetrieveMCPTool(context.Context, ulid.ULID) (*models.MCPTool, error) {
 	return nil, errors.ErrNotImplemented
 }
 
-func (s *Store) UpdateLLMTool(context.Context, *models.LLMTool) error {
+func (s *Store) UpdateMCPTool(context.Context, *models.MCPTool) error {
 	return errors.ErrNotImplemented
 }
 
-func (s *Store) DeleteLLMTool(context.Context, ulid.ULID) error {
+func (s *Store) DeleteMCPTool(context.Context, ulid.ULID) error {
 	return errors.ErrNotImplemented
 }
