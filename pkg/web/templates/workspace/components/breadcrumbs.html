@@ -1,11 +1,10 @@
 {{ define "workspace.breadcrumbs" }}
-{{ $path := .Path }}
-{{ $showBreadcrumbs := or (eq $path "/tools/new") (eq $path "/tools/new/server") }}
+{{ $showBreadcrumbs := or (eq .Path "/tools/new") (eq .Path "/tools/new/server") }}
 {{ if $showBreadcrumbs }}
 <nav style="--bs-breadcrumb-divider: '»';" aria-label="breadcrumb">
   <ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="/tools">MCP Servers & Tools</a></li>
-    {{ if eq $path "/tools/new" }}
+    {{ if eq .Path "/tools/new" }}
       <li class="breadcrumb-item active">Add Tool</li>
     {{ else }}
       <li class="breadcrumb-item"><a href="/tools/new">Add Tool</a></li>
