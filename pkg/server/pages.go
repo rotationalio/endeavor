@@ -163,6 +163,12 @@ func (s *Server) ExperimentsCreate(c *gin.Context) {
 	c.HTML(http.StatusOK, "studio/experiments/create.html", ctx)
 }
 
+func (s *Server) ExperimentsEdit(c *gin.Context) {
+	ctx := scene.New(c).ForPage("experiments")
+
+	c.HTML(http.StatusOK, "studio/experiments/edit.html", ctx)
+}
+
 func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 	var (
 		err          error

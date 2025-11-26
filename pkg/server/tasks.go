@@ -33,6 +33,20 @@ func (s *Server) ListTasks(c *gin.Context) {
 	})
 }
 
+func (s *Server) ListExperimentsByTask(c *gin.Context) {
+	out, err := s.fetchTasks(c)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/experiments/partials/management.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
 func (s *Server) ListTestCasesByTask(c *gin.Context) {
 	out, err := s.fetchTasks(c)
 	if err != nil {
