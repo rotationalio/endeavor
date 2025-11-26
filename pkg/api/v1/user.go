@@ -1,6 +1,7 @@
 package api
 
 import (
+	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -48,10 +49,10 @@ func (u User) Model() *models.User {
 }
 
 type UserListQuery struct {
-	PageQuery
+	paging.PageQuery
 }
 
 type UserList struct {
-	Page  *Page   `json:"page,omitempty"`
-	Users []*User `json:"users"`
+	Page  *paging.Page `json:"page,omitempty"`
+	Users []*User      `json:"users"`
 }

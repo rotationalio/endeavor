@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -46,12 +47,12 @@ type CreateRunRequest struct {
 }
 
 type RunList struct {
-	Page *Page  `json:"page"`
-	Runs []*Run `json:"runs"`
+	Page *paging.Page `json:"page"`
+	Runs []*Run       `json:"runs"`
 }
 
 type RunListQuery struct {
-	PageQuery
+	paging.PageQuery
 }
 
 func NewRun(r *models.Run) (run *Run, err error) {
@@ -70,7 +71,7 @@ func NewRunList(page *models.RunPage) (out *RunList, err error) {
 		Runs: make([]*Run, 0, len(page.Runs)),
 	}
 
-	if out.Page, err = NewPage(page.Page, len(page.Runs)); err != nil {
+	if out.Page, err = paging.NewPage(page.Page, len(page.Runs)); err != nil {
 		return nil, err
 	}
 

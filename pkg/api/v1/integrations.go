@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/api/v1/mcp"
+	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -20,9 +22,9 @@ type Integration struct {
 	ServerInfo      map[string]any         `json:"serverInfo,omitempty"`
 	Instructions    string                 `json:"instructions,omitempty"`
 	Status          enum.IntegrationStatus `json:"status"`
-	Prompts         []*MCPPrompt           `json:"prompts,omitempty"`
-	Resources       []*MCPResource         `json:"resources,omitempty"`
-	Tools           []*MCPTool             `json:"tools,omitempty"`
+	Prompts         []*mcp.Prompt          `json:"prompts,omitempty"`
+	Resources       []*mcp.Resource        `json:"resources,omitempty"`
+	Tools           []*mcp.Tool            `json:"tools,omitempty"`
 	Created         time.Time              `json:"created"`
 	Modified        time.Time              `json:"modified"`
 }
@@ -48,12 +50,12 @@ type ToolCapability struct {
 }
 
 type IntegrationList struct {
-	Page         *Page          `json:"page"`
+	Page         *paging.Page   `json:"page"`
 	Integrations []*Integration `json:"integrations"`
 }
 
 type IntegrationListQuery struct {
-	PageQuery
+	paging.PageQuery
 }
 
 func NewIntegration(m *models.Integration) (out *Integration, err error) {
@@ -130,7 +132,7 @@ func NewIntegrationList(page *models.IntegrationsPage) (out *IntegrationList, er
 		Integrations: make([]*Integration, 0, len(page.Integrations)),
 	}
 
-	if out.Page, err = NewPage(page.Page, len(page.Integrations)); err != nil {
+	if out.Page, err = paging.NewPage(page.Page, len(page.Integrations)); err != nil {
 		return nil, err
 	}
 
@@ -152,10 +154,10 @@ func NewIntegrationDetail(m *models.Integration) (out *Integration, err error) {
 	}
 
 	if prompts := m.Prompts(); len(prompts) > 0 {
-		out.Prompts = make([]*MCPPrompt, 0, len(prompts))
+		out.Prompts = make([]*mcp.Prompt, 0, len(prompts))
 		for _, p := range prompts {
-			var prompt *MCPPrompt
-			if prompt, err = NewMCPPrompt(p); err != nil {
+			var prompt *mcp.Prompt
+			if prompt, err = mcp.NewPrompt(p); err != nil {
 				return nil, err
 			}
 			out.Prompts = append(out.Prompts, prompt)
@@ -163,10 +165,10 @@ func NewIntegrationDetail(m *models.Integration) (out *Integration, err error) {
 	}
 
 	if resources := m.Resources(); len(resources) > 0 {
-		out.Resources = make([]*MCPResource, 0, len(resources))
+		out.Resources = make([]*mcp.Resource, 0, len(resources))
 		for _, r := range resources {
-			var resource *MCPResource
-			if resource, err = NewMCPResource(r); err != nil {
+			var resource *mcp.Resource
+			if resource, err = mcp.NewResource(r); err != nil {
 				return nil, err
 			}
 			out.Resources = append(out.Resources, resource)
@@ -174,10 +176,10 @@ func NewIntegrationDetail(m *models.Integration) (out *Integration, err error) {
 	}
 
 	if tools := m.Tools(); len(tools) > 0 {
-		out.Tools = make([]*MCPTool, 0, len(tools))
+		out.Tools = make([]*mcp.Tool, 0, len(tools))
 		for _, t := range tools {
-			var tool *MCPTool
-			if tool, err = NewMCPTool(t); err != nil {
+			var tool *mcp.Tool
+			if tool, err = mcp.NewTool(t); err != nil {
 				return nil, err
 			}
 			out.Tools = append(out.Tools, tool)
@@ -187,8 +189,12 @@ func NewIntegrationDetail(m *models.Integration) (out *Integration, err error) {
 }
 
 // Convert the API type to the database model
-func (m *Integration) ToModel() (out *models.Integration, err error) {
-	out = &models.Integration{
+func (m *Integration) Model() (model *models.Integration, err error) {
+	if m == nil {
+		return nil, nil
+	}
+
+	model = &models.Integration{
 		BaseModel: models.BaseModel{
 			ID:       m.ID,
 			Created:  m.Created,
@@ -203,8 +209,8 @@ func (m *Integration) ToModel() (out *models.Integration, err error) {
 	}
 
 	if m.Meta != nil {
-		out.Meta = models.JSONB{}
-		if err = out.Meta.MarshalFrom(m.Meta); err != nil {
+		model.Meta = models.JSONB{}
+		if err = model.Meta.MarshalFrom(m.Meta); err != nil {
 			return nil, err
 		}
 	}
@@ -246,16 +252,16 @@ func (m *Integration) ToModel() (out *models.Integration, err error) {
 				ListChanged: m.Capabilities.Tools.ListChanged,
 			}
 		}
-		out.Capabilities = capabilities
+		model.Capabilities = capabilities
 	}
 
 	if m.ServerInfo != nil {
-		out.ServerInfo = models.JSONB{}
-		if err = out.ServerInfo.MarshalFrom(m.ServerInfo); err != nil {
+		model.ServerInfo = models.JSONB{}
+		if err = model.ServerInfo.MarshalFrom(m.ServerInfo); err != nil {
 			return nil, err
 		}
 	}
-	return out, nil
+	return model, nil
 }
 
 func (m *Integration) Validate(create bool) (err error) {

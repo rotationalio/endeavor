@@ -82,7 +82,7 @@ func (s *Server) CreateIntegration(c *gin.Context) {
 	}
 
 	// Convert API type to the integration database model.
-	if integration, err = in.ToModel(); err != nil {
+	if integration, err = in.Model(); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("invalid integration data"))
 		return
@@ -239,7 +239,7 @@ func (s *Server) UpdateIntegration(c *gin.Context) {
 	}
 
 	// Convert API type to the integration database model.
-	if integration, err = in.ToModel(); err != nil {
+	if integration, err = in.Model(); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("invalid integration data"))
 		return
