@@ -3,6 +3,7 @@ package api
 import (
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -31,12 +32,12 @@ type Option struct {
 }
 
 type MetricList struct {
-	Page    *Page     `json:"page"`
-	Metrics []*Metric `json:"metrics"`
+	Page    *paging.Page `json:"page"`
+	Metrics []*Metric    `json:"metrics"`
 }
 
 type MetricListQuery struct {
-	PageQuery
+	paging.PageQuery
 }
 
 func NewMetric(m *models.Metric) *Metric {
@@ -74,7 +75,7 @@ func NewMetricList(page *models.MetricPage) (out *MetricList, err error) {
 		Metrics: make([]*Metric, 0, len(page.Metrics)),
 	}
 
-	if out.Page, err = NewPage(page.Page, len(page.Metrics)); err != nil {
+	if out.Page, err = paging.NewPage(page.Page, len(page.Metrics)); err != nil {
 		return nil, err
 	}
 

@@ -197,6 +197,16 @@ func (s *Server) setupRoutes() (err error) {
 			users.DELETE("/sync/:id", s.SyncDeleteUser)
 		}
 
+		// Integrations endpoint
+		integrations := v1.Group("/integrations")
+		{
+			integrations.GET("/", s.ListIntegrations)
+			integrations.POST("/", s.CreateIntegration)
+			integrations.GET("/:id", s.GetIntegration)
+			integrations.PUT("/:id", s.UpdateIntegration)
+			integrations.DELETE("/:id", s.DeleteIntegration)
+		}
+
 		// Agents endpoint
 		agents := v1.Group("/agents")
 		{
