@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
@@ -21,12 +22,12 @@ type Agent struct {
 }
 
 type AgentList struct {
-	Page   *Page    `json:"page"`   // Pagination information
-	Agents []*Agent `json:"agents"` // List of agents
+	Page   *paging.Page `json:"page"`   // Pagination information
+	Agents []*Agent     `json:"agents"` // List of agents
 }
 
 type AgentListQuery struct {
-	PageQuery
+	paging.PageQuery
 }
 
 // Convert the model to the API type
@@ -57,7 +58,7 @@ func NewAgentList(page *models.AgentPage) (out *AgentList, err error) {
 		Agents: make([]*Agent, 0, len(page.Agents)),
 	}
 
-	if out.Page, err = NewPage(page.Page, len(page.Agents)); err != nil {
+	if out.Page, err = paging.NewPage(page.Page, len(page.Agents)); err != nil {
 		return nil, err
 	}
 

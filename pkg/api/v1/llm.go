@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -34,12 +35,12 @@ type LLM struct {
 }
 
 type LLMList struct {
-	Page *Page  `json:"page"`
-	LLMs []*LLM `json:"llms"`
+	Page *paging.Page `json:"page"`
+	LLMs []*LLM       `json:"llms"`
 }
 
 type LLMListQuery struct {
-	PageQuery
+	paging.PageQuery
 }
 
 func NewLLM(m *models.LLM) (llm *LLM, err error) {
@@ -76,7 +77,7 @@ func NewLLMList(page *models.LLMPage) (out *LLMList, err error) {
 		LLMs: make([]*LLM, 0, len(page.LLMs)),
 	}
 
-	if out.Page, err = NewPage(page.Page, len(page.LLMs)); err != nil {
+	if out.Page, err = paging.NewPage(page.Page, len(page.LLMs)); err != nil {
 		return nil, err
 	}
 
@@ -198,12 +199,12 @@ type ChatMessage struct {
 }
 
 type GenerationList struct {
-	Page        *Page         `json:"page"`
+	Page        *paging.Page  `json:"page"`
 	Generations []*Generation `json:"generations"`
 }
 
 type GenerationListQuery struct {
-	PageQuery
+	paging.PageQuery
 }
 
 func NewGeneration(r *models.Generation) (out *Generation, err error) {
@@ -245,7 +246,7 @@ func NewGenerationList(page *models.GenerationPage) (out *GenerationList, err er
 		Generations: make([]*Generation, 0, len(page.Generations)),
 	}
 
-	if out.Page, err = NewPage(page.Page, len(page.Generations)); err != nil {
+	if out.Page, err = paging.NewPage(page.Page, len(page.Generations)); err != nil {
 		return nil, err
 	}
 

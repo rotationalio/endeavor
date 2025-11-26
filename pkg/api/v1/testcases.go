@@ -7,6 +7,7 @@ import (
 	"io"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/prompts"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -26,13 +27,13 @@ type TestCase struct {
 }
 
 type TestCaseList struct {
-	TaskID    ulid.ULID   `json:"task_id,omitempty"`
-	Page      *Page       `json:"page"`
-	TestCases []*TestCase `json:"test_cases"`
+	TaskID    ulid.ULID    `json:"task_id,omitempty"`
+	Page      *paging.Page `json:"page"`
+	TestCases []*TestCase  `json:"test_cases"`
 }
 
 type TestCaseListQuery struct {
-	PageQuery
+	paging.PageQuery
 }
 
 func NewTestCase(t *models.TestCase) (testCase *TestCase, err error) {
@@ -59,7 +60,7 @@ func NewTestCaseList(page *models.TestCasePage) (out *TestCaseList, err error) {
 		TestCases: make([]*TestCase, 0, len(page.TestCases)),
 	}
 
-	if out.Page, err = NewPage(page.Page, len(page.TestCases)); err != nil {
+	if out.Page, err = paging.NewPage(page.Page, len(page.TestCases)); err != nil {
 		return nil, err
 	}
 

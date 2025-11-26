@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/utils"
@@ -31,11 +32,11 @@ type Experiment struct {
 }
 
 type ExperimentListQuery struct {
-	PageQuery
+	paging.PageQuery
 }
 
 type ExperimentList struct {
-	Page        *Page         `json:"page,omitempty"`
+	Page        *paging.Page  `json:"page,omitempty"`
 	Experiments []*Experiment `json:"experiments"`
 }
 
@@ -94,7 +95,7 @@ func NewExperimentList(page *models.ExperimentPage) (out *ExperimentList, err er
 		Experiments: make([]*Experiment, 0, len(page.Experiments)),
 	}
 
-	if out.Page, err = NewPage(page.Page, len(page.Experiments)); err != nil {
+	if out.Page, err = paging.NewPage(page.Page, len(page.Experiments)); err != nil {
 		return nil, err
 	}
 

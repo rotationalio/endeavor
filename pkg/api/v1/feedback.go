@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -34,26 +35,26 @@ type Review struct {
 }
 
 type FeedbackListQuery struct {
-	PageQuery
+	paging.PageQuery
 	ExperimentID ulid.ULID
 	GenerationID ulid.ULID
 	UserID       ulid.ULID
 }
 
 type FeedbackList struct {
-	Page     *Page       `json:"page,omitempty"`
-	Feedback []*Feedback `json:"feedback"`
+	Page     *paging.Page `json:"page,omitempty"`
+	Feedback []*Feedback  `json:"feedback"`
 }
 
 type ReviewListQuery struct {
-	PageQuery
+	paging.PageQuery
 	ExperimentID ulid.ULID
 	UserID       ulid.ULID
 }
 
 type ReviewList struct {
-	Page    *Page     `json:"page,omitempty"`
-	Reviews []*Review `json:"reviews"`
+	Page    *paging.Page `json:"page,omitempty"`
+	Reviews []*Review    `json:"reviews"`
 }
 
 //===========================================================================
@@ -83,7 +84,7 @@ func NewFeedbackList(page *models.FeedbackPage) (out *FeedbackList, err error) {
 		Feedback: make([]*Feedback, 0, len(page.Feedback)),
 	}
 
-	if out.Page, err = NewPage(page.Page, len(page.Feedback)); err != nil {
+	if out.Page, err = paging.NewPage(page.Page, len(page.Feedback)); err != nil {
 		return nil, err
 	}
 
@@ -174,7 +175,7 @@ func NewReviewList(page *models.ReviewPage) (out *ReviewList, err error) {
 		Reviews: make([]*Review, 0, len(page.Reviews)),
 	}
 
-	if out.Page, err = NewPage(page.Page, len(page.Reviews)); err != nil {
+	if out.Page, err = paging.NewPage(page.Page, len(page.Reviews)); err != nil {
 		return nil, err
 	}
 
