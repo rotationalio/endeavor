@@ -6,6 +6,11 @@
     {{ template "topnav" . }}
     <main class="content">
       <div id="content-block" class="container-fluid p-0">
+        <div class="row my-0">
+          <div class="col">
+            {{ template "workspace.breadcrumbs" . }}
+          </div>
+        </div>
         {{ block "content" . }}{{ end }}
 
         <div class="mb-4">
