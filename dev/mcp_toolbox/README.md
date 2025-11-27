@@ -1,34 +1,31 @@
-# Sample data for working with MCP
+# MCP Toolbox for DBs Development Tools
 
-Contains scripts and sample data for working with MCP in Endeavor.
+Contains scripts and sample data for working with MCP in Endeavor using [MCP Toolbox for DBs](https://googleapis.github.io/genai-toolbox/getting-started/introduction/).
 
 ## Read/Write Access Warning
 
 **The developer configs and docker compose setup for running locally might allow an LLM to wreck the data in the configured MCP sources and are not guaranteed to be read-only!**
 
-## MCP Toolbox for DBs
-
-For development and staging we are using [MCP Toolbox for DBs](https://googleapis.github.io/genai-toolbox/getting-started/introduction/) by Google.
-
-### Configs
+## Configs
 
 The following configs are currently present in the `dev/mcp_toolbox/config/` folder and will be loaded when the MCP toolbox server is loaded with docker compose:
 
 * Endeavor app postgres database access
 * NWS HTTP Weather API (ensure it's not used too much so as to not become throttled)
-* "Noir Hawk" generated cyber security data for MongoDB
-* "Floormart" generated physical goods store data for Postgres
+* "Noir Hawk" generated cyber security data for MongoDB (see "Generated Data" below)
+* "Floormart" generated physical goods store data for Postgres (see "Generated Data" below)
 
-## Generated data sets
+## Generated Data
 
 The following are data sets created with the Python `faker` library:
 
 * "Noir Hawk" sample data for MongoDB - a set of fake document data in JSONL format with 5 types of cybersecurity document data
 * "Floormart" sample data for Postgres - a set of fake relational data in SQL format with 5 tables for a business that sells a physical stock of goods
 
-### Generation and loading scripts
+### Generation and Loading Scripts
 
 A set of data is already provided as `FOLDER/pregen.ext` (where `.ext` is the extension for that data type) which can be loaded with the sample databases and sample MCP configurations for those database and other sources.
+This data must be loaded by hand into the databases once before attempting to use the MCP Toolbox tools.
 
 Setup the virtual environment for all generation/loading scripts (perform this only once unless the `.venv` folder is deleted):
 
