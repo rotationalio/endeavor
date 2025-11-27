@@ -1,4 +1,6 @@
 services:
+  # Postgres
+  # Connection string: postgres://rotational:theeaglefliesatdawn@localhost:5432/
   postgres:
     image: postgres:18
     restart: always
@@ -11,15 +13,17 @@ services:
     volumes:
       - postgresData:/var/lib/postgresql
       # Below is used to load pregenerated data for MCP server testing
-      - ./dev/mcp_toolbox/data/postgres_floormart:/data/postgres_floormart
-    # Dependent services: mcp-toolbox
+      - ./dev/mcp_toolbox/data/postgres_floormart:/tmp/postgres_floormart
     healthcheck:
+      # Dependent services: mcp-toolbox
       test: ["CMD-SHELL", "pg_isready -U rotational -d endeavor"]
-      start_period: 3s
-      timeout: 3s
-      interval: 3s
+      start_period: 5s
+      timeout: 5s
+      interval: 60s
       retries: 3
 
+  # Quarterdeck
+  # UI: http://127.0.0.1:8888/
   quarterdeck:
     image: rotationalio/quarterdeck
     build:
@@ -73,13 +77,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      mongo:
+      mongodb:
         condition: service_healthy
     ports:
       - "127.0.0.1:5000:5000"
     volumes:
       # NOTE: toolbox watches the config folder for changes and hot-reload
-      - ./dev/mcp_toolbox_local/config:/config
+      - ./dev/mcp_toolbox/config:/config
     command:
       [
         "toolbox",
@@ -92,6 +96,8 @@ services:
         "--ui",
       ]
 
+  # MongoDB
+  # Connection string: mongodb://rotational:theeaglefliesatdawn@localhost:27017/
   mongodb:
     image: mongodb/mongodb-community-server:latest
     ports:
@@ -102,13 +108,14 @@ services:
     volumes:
       - mongoData:/data/db
       # NOTE: below is used to load pregenerated data for MCP server testing
-      - ./dev/mcp_toolbox/data/mongo_noir_hawk:/data/mongo_noir_hawk
-    # Dependent services: mcp-toolbox
+      - ./dev/mcp_toolbox/data:/mongo_noir_hawk
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
-      start_period: 3s
-      timeout: 3s
-      interval: 3s
+      # Dependent services: mcp-toolbox
+      test:
+        ["CMD", "mongosh", "--eval", "db.adminCommand({ping: 1})", "--quiet"]
+      start_period: 5s
+      timeout: 5s
+      interval: 60s
       retries: 3
 
 volumes:

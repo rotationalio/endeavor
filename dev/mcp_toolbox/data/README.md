@@ -28,14 +28,26 @@ The following are data sets created with the Python `faker` library:
 
 ### Generation and loading scripts
 
-A set of data is already provided as `FOLDER/pregen.ext` (where `.ext` is the extension for that data type) which will be loaded with the sample databases and sample MCP configurations for those database and other sources.
+A set of data is already provided as `FOLDER/pregen.ext` (where `.ext` is the extension for that data type) which can be loaded with the sample databases and sample MCP configurations for those database and other sources.
 
-If you wish to generate new data, you can run the commands below to do so, however this is *completely optional* and *not reccommended*:
+Setup the virtual environment for all generation/loading scripts (perform this only once unless the `.venv` folder is deleted):
 
 1) Start inside the data folder: `cd dev/mcp_toolbox/data`
 1) Create a virtual environment: `python -m venv .venv`
 1) Activate the venv: `source .venv/bin/activate`
 1) Install requirements into the venv: `pip install -r requirements.txt`
-1) Run the `FOLDER/generate.py` python script for the data you'd like to generate, which will generate an `FOLDER/output.ext` file with the new data: `python FOLDER/generate.py`
-1) You can replace the pregenerated data with the new data so that it is loaded into the server in the docker compose file: `mv FOLDER/pregen.ext FOLDER/pregen.ext.old && mv FOLDER/output.ext FOLDER/pregen.ext`
-1) The `FOLDER/load.py` script will load the `FOLDER/pregen.ext` file data for the given data type into a server for that data type from the docker compose; for example it might load a `.sql` file into a Postgres or a SQLite database or might load a `.jsonl` into a MongoDB database.
+
+To load the data (perform this only once unless the data volumes are deleted for these databases):
+
+1) Start docker compose (detached) from the Endeavor folder: `docker compose up -d`
+1) Start inside the data folder: `cd dev/mcp_toolbox/data`
+1) Activate the venv: `source .venv/bin/activate`
+1) Run the `load.py` python script for the data you'd like to load (each folder has a pregenerated data source that may be utilized): `FOLDER/load.py FOLDER/input.ext`
+1) If there were no errors, the data should be loaded
+
+(this is *completely optional* and *not reccommended*) To generate new data:
+
+1) Start inside the data folder: `cd dev/mcp_toolbox/data`
+1) Activate the venv: `source .venv/bin/activate`
+1) Run the `generate.py` python script for the data you'd like to generate, which will generate an output file with the new data: `python FOLDER/generate.py FOLDER/output.ext`
+1) If there were no errors, the data should be in the `FOLDER/output.ext` file

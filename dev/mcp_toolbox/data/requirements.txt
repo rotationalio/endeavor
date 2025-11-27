@@ -1,2 +1,4 @@
+dnspython==2.8.0
 Faker==38.2.0
+pymongo==4.15.4
 tzdata==2025.2
