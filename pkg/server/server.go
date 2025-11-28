@@ -102,9 +102,8 @@ func New(conf config.Config) (s *Server, err error) {
 		return nil, err
 	}
 
-	// Create MCP host
-	// FIXME make this global inside package with sync.Once (?what is sync?)
-	s.mcphost = mcp.New(s.store)
+	// Initialize MCP engine
+	mcp.InitializeOnce(s.store)
 
 	// Create the experiment run handler
 	if s.flask, err = flask.New(s.store, s.tasks, s.inference); err != nil {
@@ -235,6 +234,9 @@ func (s *Server) Shutdown() (err error) {
 	if serr := telemetry.Shutdown(ctx); err != nil {
 		err = errors.Join(err, fmt.Errorf("could not shutdown telemetry: %s", serr))
 	}
+
+	// Shutdown MCP host
+	mcp.Shutdown()
 
 	return err
 }
