@@ -685,7 +685,7 @@ func (s *APIv1) DeleteUser(ctx context.Context, userID ulid.ULID) (err error) {
 // Integration Methods
 // ===========================================================================
 
-/* const integrationEP = "/v1/integrations"
+const integrationEP = "/v1/integrations"
 
 func (s *APIv1) ListIntegrations(ctx context.Context, in *IntegrationListQuery) (out *IntegrationList, err error) {
 	if err = s.List(ctx, integrationEP, in, &out); err != nil {
@@ -723,7 +723,7 @@ func (s *APIv1) DeleteIntegration(ctx context.Context, id ulid.ULID) (err error)
 		return err
 	}
 	return nil
-} */
+}
 
 //===========================================================================
 // REST Resource Methods
