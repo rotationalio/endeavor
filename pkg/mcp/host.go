@@ -93,6 +93,107 @@ func Shutdown() {
 }
 
 // ############################################################################
+// Clients
+// ############################################################################
+
+// Initializes an MCP client and client session.
+func (h *Host) initializeClient(ctx context.Context, integration *models.Integration) {
+	var err error
+
+	// If the integration is disabled, ignore it
+	if integration.Status == enum.IntegrationStatusDisabled {
+		return
+	}
+
+	// Initializing the integration...
+	h.updateIntegrationStatusOrLog(ctx, integration, enum.IntegrationStatusInitializing)
+
+	// Create client
+	h.clients[integration.ID] = mcpsdk.NewClient(
+		&mcpsdk.Implementation{
+			// NOTE: Per the MCP spec, we can use [A-Z], [a-z], [0-9], period ("."),
+			// dash ("-"), and underscore ("_") for a 'Name' character set.
+			Name:    slugify.Slugify(integration.Name),
+			Title:   integration.Name,
+			Version: pkg.Version(true),
+		}, &mcpsdk.ClientOptions{
+			LoggingMessageHandler: func(ctx context.Context, request *mcpsdk.LoggingMessageRequest) {
+				h.loggingMessageHandler(ctx, integration.ID, request)
+			},
+			KeepAlive: 5 * time.Minute,
+		})
+
+	// Connect to client session
+	if h.sessions[integration.ID], err = host.clients[integration.ID].Connect(
+		ctx,
+		&mcpsdk.StreamableClientTransport{
+			Endpoint: host.integrations[integration.ID].Endpoint,
+			HTTPClient: &http.Client{
+				Transport:     nil,
+				CheckRedirect: nil,
+				Timeout:       30 * time.Second,
+			},
+		},
+		nil); err != nil {
+		h.integrationLogger(integration).Warn().Err(err).Msg("could not connect to mcp client session")
+		h.updateIntegrationStatusOrLog(ctx, integration, enum.IntegrationStatusError)
+		return
+	}
+
+	// Connected; update the integration in the store
+	h.setIntegrationServerInfo(integration, h.sessions[integration.ID].InitializeResult())
+	h.updateIntegrationStatusOrLog(ctx, integration, enum.IntegrationStatusConnected)
+
+	// Sync server capabilities with the store
+	h.syncTools(ctx, integration.ID)
+	h.syncResources(ctx, integration.ID)
+	h.syncPrompts(ctx, integration.ID)
+}
+
+// ############################################################################
+// Server Capability Handlers
+// ############################################################################
+
+// Handles tool call requests from an LLM.
+func CallTool(ctx context.Context, request *mcpsdk.CallToolParams) (result *mcpsdk.CallToolResult, err error) {
+	// FIXME: determine which integration has this tool
+
+	// FIXME: connect to the mcp server for the integration
+
+	// FIXME: make tool call
+
+	// FIXME: handle and return result
+
+	return result, nil
+}
+
+// Handles get prompt requests from an LLM.
+func GetPrompt(ctx context.Context, request *mcpsdk.GetPromptRequest) (result *mcpsdk.GetPromptResult, err error) {
+	// FIXME: determine which integration has this prompt
+
+	// FIXME: connect to the mcp server for the prompt
+
+	// FIXME: get the prompt
+
+	// FIXME: handle and return result
+
+	return result, nil
+}
+
+// Handles read resource requests from an LLM.
+func ReadResource(ctx context.Context, request *mcpsdk.ReadResourceRequest) (result *mcpsdk.ReadResourceResult, err error) {
+	// FIXME: determine which integration has this resource
+
+	// FIXME: connect to the mcp server for the resource
+
+	// FIXME: read the resource
+
+	// FIXME: handle and return result
+
+	return result, nil
+}
+
+// ############################################################################
 // Server Capability Syncing
 // ############################################################################
 
@@ -477,107 +578,6 @@ func (h *Host) syncPrompts(ctx context.Context, integrationID ulid.ULID) {
 	}
 
 	txn.Commit()
-}
-
-// ############################################################################
-// Clients
-// ############################################################################
-
-// Initializes an MCP client and client session.
-func (h *Host) initializeClient(ctx context.Context, integration *models.Integration) {
-	var err error
-
-	// If the integration is disabled, ignore it
-	if integration.Status == enum.IntegrationStatusDisabled {
-		return
-	}
-
-	// Initializing the integration...
-	h.updateIntegrationStatusOrLog(ctx, integration, enum.IntegrationStatusInitializing)
-
-	// Create client
-	h.clients[integration.ID] = mcpsdk.NewClient(
-		&mcpsdk.Implementation{
-			// NOTE: Per the MCP spec, we can use [A-Z], [a-z], [0-9], period ("."),
-			// dash ("-"), and underscore ("_") for a 'Name' character set.
-			Name:    slugify.Slugify(integration.Name),
-			Title:   integration.Name,
-			Version: pkg.Version(true),
-		}, &mcpsdk.ClientOptions{
-			LoggingMessageHandler: func(ctx context.Context, request *mcpsdk.LoggingMessageRequest) {
-				h.loggingMessageHandler(ctx, integration.ID, request)
-			},
-			KeepAlive: 5 * time.Minute,
-		})
-
-	// Connect to client session
-	if h.sessions[integration.ID], err = host.clients[integration.ID].Connect(
-		ctx,
-		&mcpsdk.StreamableClientTransport{
-			Endpoint: host.integrations[integration.ID].Endpoint,
-			HTTPClient: &http.Client{
-				Transport:     nil,
-				CheckRedirect: nil,
-				Timeout:       30 * time.Second,
-			},
-		},
-		nil); err != nil {
-		h.integrationLogger(integration).Warn().Err(err).Msg("could not connect to mcp client session")
-		h.updateIntegrationStatusOrLog(ctx, integration, enum.IntegrationStatusError)
-		return
-	}
-
-	// Connected; update the integration in the store
-	h.setIntegrationServerInfo(integration, h.sessions[integration.ID].InitializeResult())
-	h.updateIntegrationStatusOrLog(ctx, integration, enum.IntegrationStatusConnected)
-
-	// Sync server capabilities with the store
-	h.syncTools(ctx, integration.ID)
-	h.syncResources(ctx, integration.ID)
-	h.syncPrompts(ctx, integration.ID)
-}
-
-// ############################################################################
-// Server Capability Handlers
-// ############################################################################
-
-// Handles tool call requests from an LLM.
-func CallTool(ctx context.Context, request *mcpsdk.CallToolParams) (result *mcpsdk.CallToolResult, err error) {
-	// FIXME: determine which integration has this tool
-
-	// FIXME: connect to the mcp server for the integration
-
-	// FIXME: make tool call
-
-	// FIXME: handle and return result
-
-	return result, nil
-}
-
-// Handles get prompt requests from an LLM.
-func GetPrompt(ctx context.Context, request *mcpsdk.GetPromptRequest) (result *mcpsdk.GetPromptResult, err error) {
-	// FIXME: determine which integration has this prompt
-
-	// FIXME: connect to the mcp server for the prompt
-
-	// FIXME: get the prompt
-
-	// FIXME: handle and return result
-
-	return result, nil
-}
-
-// Handles read resource requests from an LLM.
-func ReadResource(ctx context.Context, request *mcpsdk.ReadResourceRequest) (result *mcpsdk.ReadResourceResult, err error) {
-	// FIXME: determine which integration has this resource
-
-	// FIXME: connect to the mcp server for the resource
-
-	// FIXME: read the resource
-
-	// FIXME: handle and return result
-
-	return result, nil
 }
 
 // ############################################################################
