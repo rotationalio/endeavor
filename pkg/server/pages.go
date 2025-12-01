@@ -76,6 +76,16 @@ func (s *Server) ToolsPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/tools/index.html", scene.New(c).ForPage("tools"))
 }
 
+func (s *Server) ToolCreatePage(c *gin.Context) {
+	scene.ClearSession(c)
+	c.HTML(http.StatusOK, "workspace/tools/new.html", scene.New(c).ForPage("tools"))
+}
+
+func (s *Server) ToolCreateServerPage(c *gin.Context) {
+	scene.ClearSession(c)
+	c.HTML(http.StatusOK, "workspace/tools/server.html", scene.New(c).ForPage("tools"))
+}
+
 func (s *Server) TeamPage(c *gin.Context) {
 	// Clear the session
 	scene.ClearSession(c)

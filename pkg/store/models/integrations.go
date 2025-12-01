@@ -18,6 +18,9 @@ type Integration struct {
 	ServerInfo      JSONB
 	Instructions    sql.NullString
 	Status          enum.IntegrationStatus
+	prompts         []*MCPPrompt
+	resources       []*MCPResource
+	tools           []*MCPTool
 }
 
 type Capabilities struct {
@@ -69,6 +72,13 @@ func (c Capabilities) Value() (driver.Value, error) {
 	return j.Value()
 }
 
+func (i *Integration) Prepare() (created bool, err error) {
+	if i.Status == enum.IntegrationStatusUnknown {
+		i.Status = enum.IntegrationStatusPending
+	}
+	return i.BaseModel.Prepare()
+}
+
 func (i *Integration) Scan(scanner Scanner) error {
 	return scanner.Scan(
 		&i.ID,
@@ -117,4 +127,32 @@ func (i *Integration) UpdateParams() []any {
 		i.Modified,
 		i.ID,
 	}
+}
+
+//===========================================================================
+// Associations
+//===========================================================================
+
+func (i *Integration) SetPrompts(prompts []*MCPPrompt) {
+	i.prompts = prompts
+}
+
+func (i *Integration) Prompts() []*MCPPrompt {
+	return i.prompts
+}
+
+func (i *Integration) SetResources(resources []*MCPResource) {
+	i.resources = resources
+}
+
+func (i *Integration) Resources() []*MCPResource {
+	return i.resources
+}
+
+func (i *Integration) SetTools(tools []*MCPTool) {
+	i.tools = tools
+}
+
+func (i *Integration) Tools() []*MCPTool {
+	return i.tools
 }

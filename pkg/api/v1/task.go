@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -25,12 +26,12 @@ type Task struct {
 }
 
 type TaskList struct {
-	Page  *Page   `json:"page"`
-	Tasks []*Task `json:"tasks"`
+	Page  *paging.Page `json:"page"`
+	Tasks []*Task      `json:"tasks"`
 }
 
 type TaskListQuery struct {
-	PageQuery
+	paging.PageQuery
 }
 
 func NewTask(t *models.Task) (task *Task, err error) {
@@ -53,7 +54,7 @@ func NewTaskList(page *models.TaskPage) (out *TaskList, err error) {
 		Tasks: make([]*Task, 0, len(page.Tasks)),
 	}
 
-	if out.Page, err = NewPage(page.Page, len(page.Tasks)); err != nil {
+	if out.Page, err = paging.NewPage(page.Page, len(page.Tasks)); err != nil {
 		return nil, err
 	}
 

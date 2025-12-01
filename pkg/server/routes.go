@@ -96,6 +96,8 @@ func (s *Server) setupRoutes() (err error) {
 		ui.GET("/", s.Dashboard)
 		ui.GET("/registry", s.LLMRegistryPage)
 		ui.GET("/tools", s.ToolsPage)
+		ui.GET("/tools/new", s.ToolCreatePage)
+		ui.GET("/tools/new/server", s.ToolCreateServerPage)
 		ui.GET("/team", s.TeamPage)
 		ui.GET("/settings", s.WorkspaceSettingsPage)
 		ui.GET("/governance", s.GovernancePage)
@@ -193,6 +195,16 @@ func (s *Server) setupRoutes() (err error) {
 			// Webhooks for Quarterdeck to sync users
 			users.POST("/sync", s.SyncUpdateOrCreateUser)
 			users.DELETE("/sync/:id", s.SyncDeleteUser)
+		}
+
+		// Integrations endpoint
+		integrations := v1.Group("/integrations")
+		{
+			integrations.GET("/", s.ListIntegrations)
+			integrations.POST("/", s.CreateIntegration)
+			integrations.GET("/:id", s.GetIntegration)
+			integrations.PUT("/:id", s.UpdateIntegration)
+			integrations.DELETE("/:id", s.DeleteIntegration)
 		}
 
 		// Agents endpoint
