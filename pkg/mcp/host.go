@@ -5,7 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"sync"
@@ -16,6 +16,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -30,18 +31,23 @@ var (
 	emptyJSONObj = []byte("{}")
 )
 
+// ############################################################################
+// Host
+// ############################################################################
+
 // Host creates and manages MCP server connections, with one client for each
 // server, and coordinates requests to and from connected MCP servers.
 type Host struct {
 	store store.Store
 
-	// Integration maps (keys are the Integration.ID)
-
+	// Integration map (keys are the Integration.ID)
 	integrations map[ulid.ULID]*models.Integration
-	clients      map[ulid.ULID]*mcpsdk.Client
-	sessions     map[ulid.ULID]*mcpsdk.ClientSession
+	// Client map (keys are the Integration.ID)
+	clients map[ulid.ULID]*mcpsdk.Client
+	// Session map (keys are the Integration.ID)
+	sessions map[ulid.ULID]*mcpsdk.ClientSession
 
-	// Integration capabilities map
+	// Integration capabilities maps:
 
 	tools     map[CapabilityKey]*models.MCPTool
 	prompts   map[CapabilityKey]*models.MCPPrompt
@@ -78,10 +84,12 @@ func initializeHost(store store.Store) (err error) {
 
 	// Initialize a client for each integration
 	for _, integration := range integrations.Integrations {
-		host.initializeClient(ctx, integration)
+		if ierr := host.initializeClient(ctx, integration); ierr != nil {
+			err = errors.Join(err, ierr)
+		}
 	}
 
-	return nil
+	return err
 }
 
 // Gracefully shuts down the [Host] by closing all currently connected sessions.
@@ -92,16 +100,42 @@ func Shutdown() {
 }
 
 // ############################################################################
+// Host Getters
+// ############################################################################
+
+// Returns the [models.MCPTool]s that are available on the [Host] as a map. When
+// referencing these tools, one should use the [CapabilityKey] as the name,
+// as the [MCPTool.Name] field could overlap between several different connected
+// MCP servers.
+func (h *Host) GetTools() map[CapabilityKey]*models.MCPTool {
+	return h.tools
+}
+
+// Returns the [models.MCPResource]s that are available on the [Host] as a map. When
+// referencing these resources, one should use the [CapabilityKey] as the name,
+// as the [MCPResource.Name] field could overlap between several different connected
+// MCP servers.
+func (h *Host) GetResource() map[CapabilityKey]*models.MCPResource {
+	return h.resources
+}
+
+// Returns the [models.MCPPrompt]s that are available on the [Host] as a map. When
+// referencing these prompts, one should use the [CapabilityKey] as the name,
+// as the [MCPPrompt.Name] field could overlap between several different connected
+// MCP servers.
+func (h *Host) GetPrompts() map[CapabilityKey]*models.MCPPrompt {
+	return h.prompts
+}
+
+// ############################################################################
 // Clients
 // ############################################################################
 
 // Initializes an MCP client and client session.
-func (h *Host) initializeClient(ctx context.Context, integration *models.Integration) {
-	var err error
-
+func (h *Host) initializeClient(ctx context.Context, integration *models.Integration) (err error) {
 	// If the integration is disabled, ignore it
 	if integration.Status == enum.IntegrationStatusDisabled {
-		return
+		return errors.ErrIntegrationDisabled
 	}
 
 	// Initializing the integration...
@@ -136,7 +170,7 @@ func (h *Host) initializeClient(ctx context.Context, integration *models.Integra
 		nil); err != nil {
 		h.integrationLogger(integration).Warn().Err(err).Msg("could not connect to mcp client session")
 		h.updateIntegrationStatusOrLog(ctx, integration, enum.IntegrationStatusError)
-		return
+		return errors.ErrClientSession
 	}
 
 	// Connected; update the integration in the store
@@ -147,50 +181,133 @@ func (h *Host) initializeClient(ctx context.Context, integration *models.Integra
 	h.syncTools(ctx, integration.ID)
 	h.syncResources(ctx, integration.ID)
 	h.syncPrompts(ctx, integration.ID)
+
+	return nil
 }
 
 // ############################################################################
 // Server Capability Handlers
 // ############################################################################
 
-// Handles tool call requests from an LLM.
+// Handles tool call requests from an LLM. The result may have the shortened
+// tool name rather than the [CapabilityKey] tool name that is used for
+// diambiguation.
 func CallTool(ctx context.Context, request *mcpsdk.CallToolParams) (result *mcpsdk.CallToolResult, err error) {
-	// FIXME: determine which integration has this tool
-	// use host.getCapabilityName()
+	var (
+		tool        *models.MCPTool
+		session     *mcpsdk.ClientSession
+		integration *models.Integration
+		ok          bool
+	)
 
-	// FIXME: connect to the mcp server for the integration
+	// Get the tool
+	if tool, ok = host.tools[CapabilityKey(request.Name)]; !ok {
+		return nil, errors.Join(errors.ErrCapabilityNotFound, fmt.Errorf("mcp tool not found: %s", request.Name))
+	}
 
-	// FIXME: make tool call
+	// Get the client session
+	if session, ok = host.sessions[tool.IntegrationID]; !ok {
+		// Try to initialize a client fully again with the integration
+		// attached to the tool; this will ensure it's connected
+		if integration, err = tool.Integration(); err != nil {
+			return nil, errors.Join(errors.ErrClientSession, err)
+		}
+		if err = host.initializeClient(ctx, integration); err != nil {
+			return nil, errors.Join(errors.ErrClientSession, err)
+		}
 
-	// FIXME: handle and return result
+		// See if the session is there now; fully fail this time if not
+		if session, ok = host.sessions[tool.IntegrationID]; !ok {
+			return nil, errors.ErrClientSession
+		}
+	}
+
+	// Make the tool call, using the name that this MCP server knows
+	request.Name = tool.Name
+	if result, err = session.CallTool(ctx, request); err != nil {
+		return nil, errors.Join(errors.ErrServerCapability, err)
+	}
 
 	return result, nil
 }
 
-// Handles get prompt requests from an LLM.
-func GetPrompt(ctx context.Context, request *mcpsdk.GetPromptRequest) (result *mcpsdk.GetPromptResult, err error) {
-	// FIXME: determine which integration has this prompt
-	// use host.getCapabilityName()
+// Handles get prompt requests from an LLM. The result may have the shortened
+// prompt name rather than the [CapabilityKey] prompt name that is used for
+// diambiguation.
+func GetPrompt(ctx context.Context, request *mcpsdk.GetPromptParams) (result *mcpsdk.GetPromptResult, err error) {
+	var (
+		prompt      *models.MCPPrompt
+		session     *mcpsdk.ClientSession
+		integration *models.Integration
+		ok          bool
+	)
 
-	// FIXME: connect to the mcp server for the prompt
+	// Get the prompt
+	if prompt, ok = host.prompts[CapabilityKey(request.Name)]; !ok {
+		return nil, errors.Join(errors.ErrCapabilityNotFound, fmt.Errorf("mcp prompt not found: %s", request.Name))
+	}
 
-	// FIXME: get the prompt
+	// Get the client session
+	if session, ok = host.sessions[prompt.IntegrationID]; !ok {
+		// Try to initialize a client fully again with the integration
+		// attached to the prompt; this will ensure it's connected
+		if integration, err = prompt.Integration(); err != nil {
+			return nil, errors.Join(errors.ErrClientSession, err)
+		}
+		if err = host.initializeClient(ctx, integration); err != nil {
+			return nil, errors.Join(errors.ErrClientSession, err)
+		}
 
-	// FIXME: handle and return result
+		// See if the session is there now; fully fail this time if not
+		if session, ok = host.sessions[prompt.IntegrationID]; !ok {
+			return nil, errors.ErrClientSession
+		}
+	}
+
+	// Get the prompt, using the name that this MCP server knows
+	request.Name = prompt.Name
+	if result, err = session.GetPrompt(ctx, request); err != nil {
+		return nil, errors.Join(errors.ErrServerCapability, err)
+	}
 
 	return result, nil
 }
 
 // Handles read resource requests from an LLM.
-func ReadResource(ctx context.Context, request *mcpsdk.ReadResourceRequest) (result *mcpsdk.ReadResourceResult, err error) {
-	// FIXME: determine which integration has this resource
-	// use host.getCapabilityName()
+func ReadResource(ctx context.Context, resourceName CapabilityKey, request *mcpsdk.ReadResourceParams) (result *mcpsdk.ReadResourceResult, err error) {
+	var (
+		resource    *models.MCPResource
+		session     *mcpsdk.ClientSession
+		integration *models.Integration
+		ok          bool
+	)
 
-	// FIXME: connect to the mcp server for the resource
+	// Get the resource
+	if resource, ok = host.resources[resourceName]; !ok {
+		return nil, errors.Join(errors.ErrCapabilityNotFound, fmt.Errorf("mcp resource not found: %s", request.URI))
+	}
 
-	// FIXME: read the resource
+	// Get the client session
+	if session, ok = host.sessions[resource.IntegrationID]; !ok {
+		// Try to initialize a client fully again with the integration
+		// attached to the resource; this will ensure it's connected
+		if integration, err = resource.Integration(); err != nil {
+			return nil, errors.Join(errors.ErrClientSession, err)
+		}
+		if err = host.initializeClient(ctx, integration); err != nil {
+			return nil, errors.Join(errors.ErrClientSession, err)
+		}
 
-	// FIXME: handle and return result
+		// See if the session is there now; fully fail this time if not
+		if session, ok = host.sessions[resource.IntegrationID]; !ok {
+			return nil, errors.ErrClientSession
+		}
+	}
+
+	// Get the resource
+	if result, err = session.ReadResource(ctx, request); err != nil {
+		return nil, errors.Join(errors.ErrServerCapability, err)
+	}
 
 	return result, nil
 }
@@ -650,6 +767,10 @@ func (h *Host) setIntegrationServerInfo(integration *models.Integration, initDat
 
 // ############################################################################
 // CapabilityKey
+//
+// NOTE: Because two or more different servers capabilities, such as tools, may
+// have the same names, we use CapabilityKey as the index into a map of all of
+// the connected MCP server capabilities on the MCP host.
 // ############################################################################
 
 type CapabilityKey string

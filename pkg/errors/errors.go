@@ -41,6 +41,12 @@ var (
 	ErrMissingLLM       = errors.New("no LLM configured for experiment")
 	ErrMissingPrompts   = errors.New("no prompts configured for experiment")
 	ErrNoTestCases      = errors.New("no test cases available for experiment")
+
+	// MCP Errors
+	ErrCapabilityNotFound  = errors.New("mcp capability not found")
+	ErrIntegrationDisabled = errors.New("mcp integration is disabled")
+	ErrClientSession       = errors.New("could not connect to mcp client session")
+	ErrServerCapability    = errors.New("error during mcp server capability call")
 )
 
 // In is a helper function to check if an error is in a list of errors.
