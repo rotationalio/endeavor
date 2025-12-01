@@ -1,0 +1,84 @@
+# MongoDB "Noir Hawk" Generated Cybersecurity Dataset
+
+sources:
+  mongodb-noir-hawk:
+    kind: mongodb
+    uri: "mongodb://rotational:theeaglefliesatdawn@host.docker.internal:27017"
+
+tools:
+  noir_hawk.find_network_log:
+    kind: mongodb-find
+    source: mongodb-noir-hawk
+    description: Finds network logs by event type.
+    database: noir_hawk
+    collection: network_log
+    limit: 5
+    filterPayload: |
+      { "event_type": {{json .event_type}} }
+    filterParams:
+      - name: event_type
+        type: string
+        description: The event type to search for (from ["data_transfer", "login_attempt", "malware", "ddos"]).
+        allowedValues: ["data_transfer", "login_attempt", "malware", "ddos"]
+
+  noir_hawk.find_security_event:
+    kind: mongodb-find
+    source: mongodb-noir-hawk
+    description: Finds security event logs by event type.
+    database: noir_hawk
+    collection: security_event
+    limit: 5
+    filterPayload: |
+      { "event_type": {{json .event_type}} }
+    filterParams:
+      - name: event_type
+        type: string
+        description: The event type to search for (from ["firewall_alert", "user_login", "system_error"]).
+        allowedValues: ["firewall_alert", "user_login", "system_error"]
+
+  noir_hawk.find_threat_intelligence_report:
+    kind: mongodb-find
+    source: mongodb-noir-hawk
+    description: Finds threat intelligence reports by threat type.
+    database: noir_hawk
+    collection: threat_intelligence_report
+    limit: 5
+    filterPayload: |
+      { "threat_type": {{json .threat_type}} }
+    filterParams:
+      - name: threat_type
+        type: string
+        description: The threat type to search for (from ["malware", "ddos", "phishing", "zero-day"]).
+        allowedValues: ["malware", "ddos", "phishing", "zero-day"]
+
+  noir_hawk.find_incident_response:
+    kind: mongodb-find
+    source: mongodb-noir-hawk
+    description: Finds incident responses by teams involved.
+    database: noir_hawk
+    collection: incident_response
+    limit: 5
+    filterPayload: |
+      { "teams_involved": {{json .team_involved}} }
+    filterParams:
+      - name: team_involved
+        type: string
+        description: The teams involved to search for (from ["security_team", "it", "forensics", "human_resources", "ops"]).
+        allowedValues:
+          ["security_team", "it", "forensics", "human_resources", "ops"]
+
+  noir_hawk.find_user_activity_log:
+    kind: mongodb-find
+    source: mongodb-noir-hawk
+    description: Finds user activity by action.
+    database: noir_hawk
+    collection: user_activity_log
+    limit: 5
+    filterPayload: |
+      { "action": {{json .action}} }
+    filterParams:
+      - name: action
+        type: string
+        description: The user action to search for (from ["login", "file_access", "password_reset", "config_change"]).
+        allowedValues:
+          ["login", "file_access", "password_reset", "config_change"]

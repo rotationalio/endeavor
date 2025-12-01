@@ -21,3 +21,7 @@ tmp
 
 # IDEs
 .vscode
+
+# Python venvs
+venv/
+.venv/

@@ -1,4 +1,6 @@
 services:
+  # Postgres
+  # Connection string: postgres://rotational:theeaglefliesatdawn@localhost:5432/
   postgres:
     image: postgres:18
     restart: always
@@ -10,13 +12,18 @@ services:
       POSTGRES_DB: endeavor
     volumes:
       - postgresData:/var/lib/postgresql
-    # Dependent services: mcp-toolbox
+      # Below is used to load pregenerated data for MCP server testing
+      - ./dev/mcp_toolbox/data/postgres_floormart:/tmp/postgres_floormart
     healthcheck:
+      # Dependent services: mcp-toolbox
       test: ["CMD-SHELL", "pg_isready -U rotational -d endeavor"]
-      interval: 3s
-      timeout: 3s
+      start_period: 5s
+      timeout: 5s
+      interval: 60s
       retries: 3
 
+  # Quarterdeck
+  # UI: http://127.0.0.1:8888/
   quarterdeck:
     image: rotationalio/quarterdeck
     build:
@@ -70,11 +77,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      mongodb:
+        condition: service_healthy
     ports:
       - "127.0.0.1:5000:5000"
     volumes:
       # NOTE: toolbox watches the config folder for changes and hot-reload
-      - ./dev/mcp_toolbox_config:/config
+      - ./dev/mcp_toolbox/config:/config
     command:
       [
         "toolbox",
@@ -87,7 +96,30 @@ services:
         "--ui",
       ]
 
+  # MongoDB
+  # Connection string: mongodb://rotational:theeaglefliesatdawn@localhost:27017/
+  mongodb:
+    image: mongodb/mongodb-community-server:latest
+    ports:
+      - "127.0.0.1:27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: rotational
+      MONGO_INITDB_ROOT_PASSWORD: theeaglefliesatdawn
+    volumes:
+      - mongoData:/data/db
+      # NOTE: below is used to load pregenerated data for MCP server testing
+      - ./dev/mcp_toolbox/data:/mongo_noir_hawk
+    healthcheck:
+      # Dependent services: mcp-toolbox
+      test:
+        ["CMD", "mongosh", "--eval", "db.adminCommand({ping: 1})", "--quiet"]
+      start_period: 5s
+      timeout: 5s
+      interval: 60s
+      retries: 3
+
 volumes:
   quarterdeckData:
   postgresData:
   openobserveData:
+  mongoData:
