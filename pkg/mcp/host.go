@@ -42,11 +42,10 @@ type Host struct {
 	sessions     map[ulid.ULID]*mcpsdk.ClientSession
 
 	// Integration capabilities map
-	// NOTE: Use the integrationCapabilityKey function for these keys
 
-	tools     map[string]*models.MCPTool
-	prompts   map[string]*models.MCPPrompt
-	resources map[string]*models.MCPResource
+	tools     map[CapabilityKey]*models.MCPTool
+	prompts   map[CapabilityKey]*models.MCPPrompt
+	resources map[CapabilityKey]*models.MCPResource
 }
 
 // Initializes the MCP [Host] only once.
@@ -64,9 +63,9 @@ func initializeHost(store store.Store) (err error) {
 		integrations: make(map[ulid.ULID]*models.Integration),
 		clients:      make(map[ulid.ULID]*mcpsdk.Client),
 		sessions:     make(map[ulid.ULID]*mcpsdk.ClientSession),
-		tools:        make(map[string]*models.MCPTool),
-		prompts:      make(map[string]*models.MCPPrompt),
-		resources:    make(map[string]*models.MCPResource),
+		tools:        make(map[CapabilityKey]*models.MCPTool),
+		prompts:      make(map[CapabilityKey]*models.MCPPrompt),
+		resources:    make(map[CapabilityKey]*models.MCPResource),
 	}
 
 	ctx := context.Background()
@@ -157,6 +156,7 @@ func (h *Host) initializeClient(ctx context.Context, integration *models.Integra
 // Handles tool call requests from an LLM.
 func CallTool(ctx context.Context, request *mcpsdk.CallToolParams) (result *mcpsdk.CallToolResult, err error) {
 	// FIXME: determine which integration has this tool
+	// use host.getCapabilityName()
 
 	// FIXME: connect to the mcp server for the integration
 
@@ -170,6 +170,7 @@ func CallTool(ctx context.Context, request *mcpsdk.CallToolParams) (result *mcps
 // Handles get prompt requests from an LLM.
 func GetPrompt(ctx context.Context, request *mcpsdk.GetPromptRequest) (result *mcpsdk.GetPromptResult, err error) {
 	// FIXME: determine which integration has this prompt
+	// use host.getCapabilityName()
 
 	// FIXME: connect to the mcp server for the prompt
 
@@ -183,6 +184,7 @@ func GetPrompt(ctx context.Context, request *mcpsdk.GetPromptRequest) (result *m
 // Handles read resource requests from an LLM.
 func ReadResource(ctx context.Context, request *mcpsdk.ReadResourceRequest) (result *mcpsdk.ReadResourceResult, err error) {
 	// FIXME: determine which integration has this resource
+	// use host.getCapabilityName()
 
 	// FIXME: connect to the mcp server for the resource
 
@@ -243,7 +245,7 @@ func (h *Host) syncTools(ctx context.Context, integrationID ulid.ULID) {
 		mcptool.SetIntegration(integration)
 		tools = append(tools, mcptool)
 
-		h.tools[h.integrationCapabilityKey(integrationID, mcptool.Name)] = mcptool
+		h.tools[getCapabilityKey(integration, mcptool.Name)] = mcptool
 	}
 
 	// Add the tools to the integration
@@ -380,7 +382,7 @@ func (h *Host) syncResources(ctx context.Context, integrationID ulid.ULID) {
 		mcpresource.SetIntegration(integration)
 		resources = append(resources, mcpresource)
 
-		h.resources[h.integrationCapabilityKey(integrationID, mcpresource.Name)] = mcpresource
+		h.resources[getCapabilityKey(integration, mcpresource.Name)] = mcpresource
 	}
 
 	// Add the resources to the integration
@@ -501,7 +503,7 @@ func (h *Host) syncPrompts(ctx context.Context, integrationID ulid.ULID) {
 		mcpprompt.SetIntegration(integration)
 		prompts = append(prompts, mcpprompt)
 
-		h.prompts[h.integrationCapabilityKey(integrationID, mcpprompt.Name)] = mcpprompt
+		h.prompts[getCapabilityKey(integration, mcpprompt.Name)] = mcpprompt
 	}
 
 	// Add the prompts to the integration
@@ -603,7 +605,7 @@ func (h *Host) loggingMessageHandler(_ context.Context, integrationID ulid.ULID,
 }
 
 // ############################################################################
-// Helpers
+// Integration Helpers
 // ############################################################################
 
 // Integration specific logging helper
@@ -646,6 +648,21 @@ func (h *Host) setIntegrationServerInfo(integration *models.Integration, initDat
 	integration.Capabilities.Tools.ListChanged = initData.Capabilities.Tools.ListChanged
 }
 
-func (h *Host) integrationCapabilityKey(integrationID ulid.ULID, capabilityName string) string {
-	return h.integrations[integrationID].Name + "." + capabilityName
+// ############################################################################
+// CapabilityKey
+// ############################################################################
+
+type CapabilityKey string
+
+// Returns a key to be used in the [Host] maps for the server capabilities. To
+// get the capability name back from this key please use getCapabilityName().
+func getCapabilityKey(integration *models.Integration, capabilityName string) CapabilityKey {
+	return CapabilityKey(integration.Name + "." + capabilityName)
+}
+
+// Returns the capability name from a [CapabilityKey] string created with
+// getCapabilityKey(). Will return an invalid capability name if the wrong
+// [models.Integration] is provided.
+func getCapabilityName(integration *models.Integration, capabilityKey CapabilityKey) (name string) {
+	return string(capabilityKey[len(integration.Name)+1:])
 }
