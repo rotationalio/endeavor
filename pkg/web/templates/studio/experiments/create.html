@@ -41,7 +41,7 @@
         </div>
       </div>
     </div>
-    <form id="createExperimentForm" hx-ext="form-json" data-bs-backdrop="static" data-agent-id="{{ .AgentID }}">
+    <form id="createExperimentForm" hx-post="/v1/tasks/{{ .Session.TaskID }}/experiments" hx-ext="form-json" data-bs-backdrop="static" data-agent-id="{{ .AgentID }}">
       <!-- Experiment Overview -->
       <div class="row">
         <div class="card">
@@ -52,13 +52,16 @@
             </div>
             <div class="mb-3">
               <label for="name" class="form-label fw-semibold">Experiment Name<span class="text-danger ms-1">*</span></label>
-              <input type="text" class="form-control" id="name" name="name" require`d>
+              <input type="text" class="form-control" id="name" name="name" required>
             </div>
 
             <div class="border p-3">
+              <span class="text-muted">Target Task</span>
               <p class="fw-semibold mb-0">{{ .Session.Task }}</p>
-              <p>Agent: {{ .Session.Agent }}</p>
+              <!-- TODO: Get agent creation date -->
+              <p class="mb-0">Agent: {{ .Session.Agent }} &bull; Created: </p>
             </div>
+            <!-- TODO: Display last created experiment for the task if one exists -->
           </div>
         </div>
       </div>
@@ -93,7 +96,8 @@
                   <input type="hidden" name="prompts.1.renderer" value="go">
                 </div>
               </div>
-              <div class="col-6 d-flex justify-content-center align-items-center">
+              <div class="col-6">
+                <h3 class="h5">Preview Prompt(s)</h3>
                 <div id="testCasePreview" hx-get="/v1/tasks/{{ .Session.TaskID }}/testcases/preview?page_size=1" class="mb-3"
                 hx-trigger="load, test-case-created from:body, test-case-updated from:body, test-case-deleted from:body">
               </div>
@@ -117,6 +121,7 @@
               <div hx-get="/v1/llms/options?page_size=1000" hx-trigger="load" hx-ext="form-json"></div>
             </div>
             <div class="row">
+              <h3 class="h5 mb-3">Model Parameters</h3>
               <div class="col-4">
                 <div class="mb-3">
                   <div class="d-flex align-items-center gap-1">
@@ -176,23 +181,27 @@
                   <p class="card-text text-muted mb-0">Select MCP servers and configure available tools, resources, and prompts.</p>
                 </div>
               </div>
-              <div class="mb-4">
-                <!-- TODO: Add hx-get="/v1/integrations" -->
-                <div hx-trigger="load" hx-ext="form-json"></div>
+              <!-- TODO: Display integrations list in select element like the LLM options -->
+              <div class="row my-3">
+                <div class="col-12">
+                  <div class="alert alert-warning alert-outline" role="alert">
+                    <div class="alert-icon">
+                      <i class="fas fa-fw fa-shipping-fast"></i>
+                    </div>
+                    <div class="alert-message">
+                      <strong>Under Construction!</strong> This feature has not been implemented quite yet.
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-
-      <!-- TODO: The status may have to be set via the htmx config -->
-      <input type="hidden" name="status" value="draft">
-      <!-- TODO: If user clicks Save, make the status draft -->
-      <!-- TODO: If user clicks Create & Run, make the status ready -->
-       <!-- How to ensure that the form has the correct status on create when hx-post is on the form element and not the button? -->
       <div class="d-flex justify-content-end gap-1">
-        <button type="button" class="btn btn-secondary btn-lg">Save</button>
-        <button type="submit" class="btn btn-primary btn-lg">Create & Run</button>
+        <!-- Set experiment status on the submit button to ensure it is included in the request -->
+        <button name="status" value="draft" type="submit" class="btn btn-secondary btn-lg">Save Draft</button>
+        <button name="status" value="ready" type="submit" class="btn btn-primary btn-lg">Create &amp; Run Experiment</button>
     </form>
   </div>
 </section>

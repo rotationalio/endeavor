@@ -23,9 +23,15 @@
         </thead>
         <tbody>
           {{ range .Experiments }}
+          {{ $url := "" }}
+          {{ if eq .Status 1 }}
+          {{ $url = printf "/experiments/%s/edit" .Slug }}
+          {{ else }}
+          {{ $url = printf "/experiments/%s" .Slug }}
+          {{ end }}
           <tr>
             <td>
-              <a href="/experiments/{{ if .Slug }}{{ .Slug }}{{ else }}{{ .ID }}{{ end }}" class="text-decoration-none">{{ .Name }}</a>
+              <a href="{{ $url }}" class="text-decoration-none">{{ .Name }}</a>
             </td>
             <!-- TODO: Display reviewers avatar -->
             <td></td>

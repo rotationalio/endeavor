@@ -145,8 +145,13 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 		)))
 	}
 
-	// If this is an HTMX request, trigger the experiment created event and redirect to the experiment detail page.
 	if htmx.IsHTMXRequest(c) {
+		// Redirect user to the task detail page if the experiment status is draft.
+		if experiment.Status == enum.ExperimentStatusDraft {
+			htmx.Redirect(c, http.StatusSeeOther, "/tasks/"+taskID.String())
+			return
+		}
+		// Redirect user to the experiment detail page if the experiment status is ready.
 		htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.Slug)
 		return
 	}
