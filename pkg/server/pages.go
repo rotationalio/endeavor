@@ -174,7 +174,32 @@ func (s *Server) ExperimentsCreate(c *gin.Context) {
 }
 
 func (s *Server) ExperimentsEdit(c *gin.Context) {
+	var (
+		err          error
+		experimentID ulid.ULID
+	)
+
+	var identifier any
+	if experimentID, err = ulid.Parse(c.Param("id")); err == nil {
+		identifier = experimentID
+	} else {
+		identifier = c.Param("id")
+	}
+
+	if experimentID, err = s.store.ExperimentExists(c.Request.Context(), identifier); err != nil {
+		s.NotFound(c)
+		return
+	}
+
+	// Get the task ID associated with the experiment.
+
+	// Ensure the experiment has been added to the session.
+	s.SetSessionExperiment(c, experimentID)
+
+	// Generate the scene and pass the experiment ID.
 	ctx := scene.New(c).ForPage("experiments")
+	ctx["ID"] = experimentID
+	ctx["Slug"] = scene.GetSession(c).ExperimentSlug
 
 	c.HTML(http.StatusOK, "studio/experiments/edit.html", ctx)
 }

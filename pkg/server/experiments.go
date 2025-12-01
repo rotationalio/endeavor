@@ -167,11 +167,38 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 }
 
 func (s *Server) GetExperiment(c *gin.Context) {
+	out, err := s.fetchExperiment(c)
+	if err != nil {
+		return
+	}
+
+	// Offer JSON or a [scene.Scene] for HTML responses
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/experiments/partials/single.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) EditExperiment(c *gin.Context) {
+	out, err := s.fetchExperiment(c)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/experiments/partials/draft.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) fetchExperiment(c *gin.Context) (out *api.Experiment, err error) {
 	var (
-		err        error
 		id         ulid.ULID
 		experiment *models.Experiment
-		out        *api.Experiment
 	)
 
 	// Parse the ID from the URL
@@ -207,13 +234,7 @@ func (s *Server) GetExperiment(c *gin.Context) {
 		return
 	}
 
-	// Offer JSON or a [scene.Scene] for HTML responses
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/experiments/partials/single.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	return out, nil
 }
 
 // Returns the task's metric scores for all of the experiment's generations as
