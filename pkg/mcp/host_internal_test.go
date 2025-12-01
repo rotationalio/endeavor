@@ -1,4 +1,4 @@
-package mcp
+package mcp // Test(s) that must be performed in-package happen in here.
 
 import (
 	"testing"
@@ -7,6 +7,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 )
 
+// capabilityKey is an internal type and so are the related functions.
 func TestCapabilityKey(t *testing.T) {
 	testcases := []struct {
 		IntegrationName string

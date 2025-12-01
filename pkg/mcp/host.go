@@ -49,9 +49,9 @@ type Host struct {
 
 	// Integration capabilities maps:
 
-	tools     map[CapabilityKey]*models.MCPTool
-	prompts   map[CapabilityKey]*models.MCPPrompt
-	resources map[CapabilityKey]*models.MCPResource
+	tools     map[capabilityKey]*models.MCPTool
+	prompts   map[capabilityKey]*models.MCPPrompt
+	resources map[capabilityKey]*models.MCPResource
 }
 
 // Initializes the MCP [Host] only once.
@@ -70,9 +70,9 @@ func initializeHost(store store.Store) (err error) {
 		integrations: make(map[ulid.ULID]*models.Integration),
 		clients:      make(map[ulid.ULID]*mcpsdk.Client),
 		sessions:     make(map[ulid.ULID]*mcpsdk.ClientSession),
-		tools:        make(map[CapabilityKey]*models.MCPTool),
-		prompts:      make(map[CapabilityKey]*models.MCPPrompt),
-		resources:    make(map[CapabilityKey]*models.MCPResource),
+		tools:        make(map[capabilityKey]*models.MCPTool),
+		prompts:      make(map[capabilityKey]*models.MCPPrompt),
+		resources:    make(map[capabilityKey]*models.MCPResource),
 	}
 
 	ctx := context.Background()
@@ -105,26 +105,26 @@ func Shutdown() {
 // ############################################################################
 
 // Returns the [models.MCPTool]s that are available on the [Host] as a map. When
-// referencing these tools, one should use the [CapabilityKey] as the name,
+// referencing these tools, one should use the [capabilityKey] as the name,
 // as the [MCPTool.Name] field could overlap between several different connected
 // MCP servers.
-func GetTools() map[CapabilityKey]*models.MCPTool {
+func GetTools() map[capabilityKey]*models.MCPTool {
 	return host.tools
 }
 
 // Returns the [models.MCPResource]s that are available on the [Host] as a map. When
-// referencing these resources, one should use the [CapabilityKey] as the name,
+// referencing these resources, one should use the [capabilityKey] as the name,
 // as the [MCPResource.Name] field could overlap between several different connected
 // MCP servers.
-func GetResources() map[CapabilityKey]*models.MCPResource {
+func GetResources() map[capabilityKey]*models.MCPResource {
 	return host.resources
 }
 
 // Returns the [models.MCPPrompt]s that are available on the [Host] as a map. When
-// referencing these prompts, one should use the [CapabilityKey] as the name,
+// referencing these prompts, one should use the [capabilityKey] as the name,
 // as the [MCPPrompt.Name] field could overlap between several different connected
 // MCP servers.
-func GetPrompts() map[CapabilityKey]*models.MCPPrompt {
+func GetPrompts() map[capabilityKey]*models.MCPPrompt {
 	return host.prompts
 }
 
@@ -191,7 +191,7 @@ func (h *Host) initializeClient(ctx context.Context, integration *models.Integra
 // ############################################################################
 
 // Handles tool call requests from an LLM. The result may have the shortened
-// tool name rather than the [CapabilityKey] tool name that is used for
+// tool name rather than the [capabilityKey] tool name that is used for
 // diambiguation.
 func CallTool(ctx context.Context, request *mcpsdk.CallToolParams) (result *mcpsdk.CallToolResult, err error) {
 	var (
@@ -202,7 +202,7 @@ func CallTool(ctx context.Context, request *mcpsdk.CallToolParams) (result *mcps
 	)
 
 	// Get the tool
-	if tool, ok = host.tools[CapabilityKey(request.Name)]; !ok {
+	if tool, ok = host.tools[capabilityKey(request.Name)]; !ok {
 		return nil, errors.Join(errors.ErrCapabilityNotFound, fmt.Errorf("mcp tool not found: %s", request.Name))
 	}
 
@@ -233,7 +233,7 @@ func CallTool(ctx context.Context, request *mcpsdk.CallToolParams) (result *mcps
 }
 
 // Handles get prompt requests from an LLM. The result may have the shortened
-// prompt name rather than the [CapabilityKey] prompt name that is used for
+// prompt name rather than the [capabilityKey] prompt name that is used for
 // diambiguation.
 func GetPrompt(ctx context.Context, request *mcpsdk.GetPromptParams) (result *mcpsdk.GetPromptResult, err error) {
 	var (
@@ -244,7 +244,7 @@ func GetPrompt(ctx context.Context, request *mcpsdk.GetPromptParams) (result *mc
 	)
 
 	// Get the prompt
-	if prompt, ok = host.prompts[CapabilityKey(request.Name)]; !ok {
+	if prompt, ok = host.prompts[capabilityKey(request.Name)]; !ok {
 		return nil, errors.Join(errors.ErrCapabilityNotFound, fmt.Errorf("mcp prompt not found: %s", request.Name))
 	}
 
@@ -275,7 +275,7 @@ func GetPrompt(ctx context.Context, request *mcpsdk.GetPromptParams) (result *mc
 }
 
 // Handles read resource requests from an LLM.
-func ReadResource(ctx context.Context, resourceName CapabilityKey, request *mcpsdk.ReadResourceParams) (result *mcpsdk.ReadResourceResult, err error) {
+func ReadResource(ctx context.Context, resourceName capabilityKey, request *mcpsdk.ReadResourceParams) (result *mcpsdk.ReadResourceResult, err error) {
 	var (
 		resource    *models.MCPResource
 		session     *mcpsdk.ClientSession
@@ -767,24 +767,24 @@ func (h *Host) setIntegrationServerInfo(integration *models.Integration, initDat
 }
 
 // ############################################################################
-// CapabilityKey
+// Capability Key
 //
 // NOTE: Because two or more different servers capabilities, such as tools, may
 // have the same names, we use CapabilityKey as the index into a map of all of
 // the connected MCP server capabilities on the MCP host.
 // ############################################################################
 
-type CapabilityKey string
+type capabilityKey string
 
 // Returns a key to be used in the [Host] maps for the server capabilities. To
 // get the capability name back from this key please use getCapabilityName().
-func getCapabilityKey(integration *models.Integration, capabilityName string) CapabilityKey {
-	return CapabilityKey(integration.Name + "." + capabilityName)
+func getCapabilityKey(integration *models.Integration, capabilityName string) capabilityKey {
+	return capabilityKey(integration.Name + "." + capabilityName)
 }
 
-// Returns the capability name from a [CapabilityKey] string created with
+// Returns the capability name from a [capabilityKey] string created with
 // getCapabilityKey(). Will return an invalid capability name if the wrong
 // [models.Integration] is provided.
-func getCapabilityName(integration *models.Integration, capabilityKey CapabilityKey) (name string) {
+func getCapabilityName(integration *models.Integration, capabilityKey capabilityKey) (name string) {
 	return string(capabilityKey[len(integration.Name)+1:])
 }
