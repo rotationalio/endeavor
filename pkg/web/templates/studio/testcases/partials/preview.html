@@ -24,8 +24,10 @@
             <div id="previewContent" class="mt-3" data-stayopen="true" data-error></div>
         </div>
     </div>
-    {{ else }}
-    {{ template "alert" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-circle-info" "msg" "No test cases available to preview. Please add test cases to see a preview here." }}
-    {{ end }}
 </section>
+    {{ else }}
+    <section class="">
+        {{ template "alert" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-circle-info" "msg" "No test cases available to preview. Please add test cases to see a preview here." }}
+    </section>
+    {{ end }}
 {{ end }}
