@@ -56,6 +56,7 @@ type Host struct {
 
 // Initializes the MCP [Host] only once.
 func InitializeOnce(store store.Store) {
+	onceHost = &sync.Once{}
 	onceHost.Do(func() {
 		if err := initializeHost(store); err != nil {
 			log.Error().Msg("could not initialize mcp host")
@@ -107,24 +108,24 @@ func Shutdown() {
 // referencing these tools, one should use the [CapabilityKey] as the name,
 // as the [MCPTool.Name] field could overlap between several different connected
 // MCP servers.
-func (h *Host) GetTools() map[CapabilityKey]*models.MCPTool {
-	return h.tools
+func GetTools() map[CapabilityKey]*models.MCPTool {
+	return host.tools
 }
 
 // Returns the [models.MCPResource]s that are available on the [Host] as a map. When
 // referencing these resources, one should use the [CapabilityKey] as the name,
 // as the [MCPResource.Name] field could overlap between several different connected
 // MCP servers.
-func (h *Host) GetResource() map[CapabilityKey]*models.MCPResource {
-	return h.resources
+func GetResources() map[CapabilityKey]*models.MCPResource {
+	return host.resources
 }
 
 // Returns the [models.MCPPrompt]s that are available on the [Host] as a map. When
 // referencing these prompts, one should use the [CapabilityKey] as the name,
 // as the [MCPPrompt.Name] field could overlap between several different connected
 // MCP servers.
-func (h *Host) GetPrompts() map[CapabilityKey]*models.MCPPrompt {
-	return h.prompts
+func GetPrompts() map[CapabilityKey]*models.MCPPrompt {
+	return host.prompts
 }
 
 // ############################################################################
