@@ -1,0 +1,23 @@
+# Postgres "Floormart" Generated Physical Goods Store Dataset
+
+sources:
+  postgres-floormart:
+    kind: postgres
+    host: postgres
+    port: 5432
+    database: floormart
+    user: rotational
+    password: theeaglefliesatdawn
+
+tools:
+  floormart.execute_sql_tool:
+    kind: postgres-execute-sql
+    source: postgres-floormart
+    description: Use this tool to execute sql statement.
+
+  floormart.list_tables:
+    kind: postgres-list-tables
+    source: postgres-floormart
+    description: |
+      Use this tool to retrieve schema information for all or specified
+      tables. Output format can be simple (only table names) or detailed.

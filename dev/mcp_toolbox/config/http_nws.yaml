@@ -1,0 +1,42 @@
+# National Weather Service API
+
+sources:
+  nws-points:
+    kind: http
+    baseUrl: https://api.weather.gov/points
+
+  nws-gridpoints:
+    kind: http
+    baseUrl: https://api.weather.gov/gridpoints
+
+tools:
+  nws-points-detail:
+    kind: http
+    source: nws-points
+    method: GET
+    path: /{{.latitude}},{{.longitude}}
+    description: Retrieve details for the NWS location for a latitude/longitude point, including the office and grid points.
+    pathParams:
+      - name: latitude
+        type: float
+        description: Latitude (decimal format)
+      - name: longitude
+        type: float
+        description: Longitude (decimal format)
+
+  nws-gridpoints-forecast:
+    kind: http
+    source: nws-gridpoints
+    method: GET
+    path: /{{.office}}/{{.gridX}},{{.gridY}}/forecast
+    description: Retrieve details for the NWS location for a latitude/longitude point; can use 'nws-points-detail' tool to find the grid details for a lat/lon point.
+    pathParams:
+      - name: office
+        type: string
+        description: NWS office code
+      - name: gridX
+        type: integer
+        description: NWS grid X value
+      - name: gridY
+        type: integer
+        description: NWS grid Y value
