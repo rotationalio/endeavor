@@ -170,6 +170,12 @@ func (s *Server) ExperimentsPage(c *gin.Context) {
 
 func (s *Server) ExperimentsCreate(c *gin.Context) {
 	ctx := scene.New(c).ForPage("experiments")
+
+	if session := scene.GetSession(c); session != nil && session.AgentID != nil {
+		if agent, err := s.store.RetrieveAgent(c.Request.Context(), *session.AgentID); err == nil {
+			ctx["AgentCreated"] = agent.Created
+		}
+	}
 	c.HTML(http.StatusOK, "studio/experiments/create.html", ctx)
 }
 

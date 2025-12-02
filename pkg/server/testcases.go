@@ -26,11 +26,19 @@ func (s *Server) ListTestCases(c *gin.Context) {
 		return
 	}
 
+	ctx := scene.New(c).WithAPIData(out)
+
+	compact := c.Query("compact") == "true"
+
+	if compact {
+		ctx["Compact"] = compact
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "studio/testcases/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: ctx,
 	})
 }
 

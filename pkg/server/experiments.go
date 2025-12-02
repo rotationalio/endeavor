@@ -187,11 +187,19 @@ func (s *Server) EditExperiment(c *gin.Context) {
 		return
 	}
 
+	ctx := scene.New(c).WithAPIData(out)
+
+	if session := scene.GetSession(c); session != nil && session.AgentID != nil {
+		if agent, err := s.store.RetrieveAgent(c.Request.Context(), *session.AgentID); err == nil {
+			ctx["AgentCreated"] = agent.Created
+		}
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "studio/experiments/partials/draft.html",
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: ctx,
 	})
 }
 
