@@ -230,6 +230,6 @@
       </div>
     </form>
   </div>
-  {{ template "addTestCasesModal" . }}
+  {{ template "addTestCasesModal" dict "ID" $taskID }}
 </section>
 {{ end }}

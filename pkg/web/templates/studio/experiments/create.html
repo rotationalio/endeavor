@@ -223,7 +223,7 @@
       </div>
     </form>
   </div>
-  {{ template "addTestCasesModal" . }}
+  {{ template "addTestCasesModal" dict "ID" .Session.TaskID }}
 </section>
 {{ end }}
 {{ define "studio_appcode"}}
