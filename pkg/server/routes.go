@@ -125,7 +125,8 @@ func (s *Server) setupRoutes() (err error) {
 		experiments := ui.Group("/experiments")
 		{
 			experiments.GET("", s.ExperimentsPage)
-			experiments.GET("/new", s.ExperimentsCreate)
+			experiments.GET("/create", s.ExperimentsCreate)
+			experiments.GET("/:id/edit", s.ExperimentsEdit)
 			experiments.GET("/:id", s.ExperimentsDetailPage)
 		}
 
@@ -217,6 +218,7 @@ func (s *Server) setupRoutes() (err error) {
 			agents.DELETE("/:id", s.DeleteAgent)
 			agents.GET("/:id/edit", s.EditAgent)
 			agents.GET("/:id/tasks", s.ListTasks)
+			agents.GET("/:id/tasks/experiments", s.ListExperimentsByTask)
 			agents.GET("/:id/tasks/testcases", s.ListTestCasesByTask)
 			agents.GET("/:id/tasks/options", s.ListTaskOptions)
 			agents.POST("/:id/tasks", s.CreateTask)
@@ -248,6 +250,7 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.PUT("/:id", s.UpdateExperiment)
 			experiments.PATCH("/:id", s.UpdateExperiment)
 			experiments.DELETE("/:id", s.DeleteExperiment)
+			experiments.GET("/:id/edit", s.EditExperiment)
 			experiments.GET("/:id/generations", s.ListGenerations)
 			experiments.GET("/:id/scores", s.GetExperimentScores)
 		}

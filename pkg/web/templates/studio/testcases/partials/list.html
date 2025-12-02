@@ -1,30 +1,21 @@
+{{ $compact := .Compact }}
+{{ if $compact }}
+<div hx-swap-oob="innerHTML:#testCasesBttns">
+  {{ template "testcases_buttons" . }}
+</div>
+{{ end }}
 {{ with .TestCaseList }}
-<section hx-get="/v1/tasks/{{ .TaskID }}/testcases" hx-trigger="test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
+<section>
+  {{ if not $compact }}
   <div class="card">
     <div class="card-body">
       <div class="mb-3 d-flex align-items-center justify-content-between">
         <h3 class="card-title">TEST CASES</h3>
-        <div class="d-flex align-items-center gap-2">
-          <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTestCaseModal">
-            <i class="fas fa-fw fa-plus"></i>
-            <span>Test Case</span>
-          </button>
-          {{ if .TestCases }}
-          <div>
-            <button type="button" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-              <i class="fas fa-fw fa-download"></i>
-              <span>Export</span>
-            </button>
-              <div class="dropdown-menu">
-                <a class="dropdown-item" href="/v1/tasks/{{ .TaskID }}/testcases/download?format=csv" download target="_blank">CSV</a>
-                <a class="dropdown-item" href="/v1/tasks/{{ .TaskID }}/testcases/download?format=json" download target="_blank">JSON</a>
-              </div>
-          </div>
-          {{ end }}
-        </div>
+        {{ template "testcases_buttons" . }}
       </div>
+      {{ end }}
       {{ if .TestCases }}
-      <div class="">
+      <div>
         <table id="testCases-table" class="table">
           <thead>
             <tr>
@@ -50,11 +41,13 @@
                       <i class="fas fa-fw fa-ellipsis-h"></i>
                     </a>
                     <div class="dropdown-menu dropdown-menu-end">
-                      <button class="dropdown-item" hx-get="/v1/testcases/{{ .ID }}/edit" data-bs-toggle="modal" data-bs-target="#editModal" hx-target="#editModalContent">
+                      <button class="dropdown-item" hx-get="/v1/testcases/{{ .ID }}/edit" data-bs-toggle="modal"
+                        data-bs-target="#editModal" hx-target="#editModalContent">
                         <i class="align-middle far fa-fw fa-edit"></i>
                         <span class="align-middle">Edit</span>
                       </button>
-                      <button class="dropdown-item" hx-get="/v1/testcases/{{ .ID }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
+                      <button class="dropdown-item" hx-get="/v1/testcases/{{ .ID }}?modal=delete" data-bs-toggle="modal"
+                        data-bs-target="#deleteModal" hx-target="#deleteModalContent">
                         <i class="align-middle far fa-fw fa-trash-alt"></i>
                         <span class="align-middle">Delete</span>
                       </button>
@@ -70,7 +63,9 @@
       {{ else }}
       {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "Add test cases to provide examples of the kinds of input you expect the agent to handle." }}
       {{ end }}
+      {{ if not $compact }}
     </div>
   </div>
+  {{ end }}
 </section>
 {{ end }}
