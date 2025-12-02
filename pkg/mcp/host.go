@@ -79,7 +79,7 @@ func initializeHost(store store.Store) (err error) {
 
 	// Load integrations
 	var integrations *models.IntegrationsPage
-	if integrations, err = host.store.ListIntegrations(ctx, nil); err != nil {
+	if integrations, err = host.store.ListIntegrations(ctx, nil); err != nil || integrations == nil {
 		return errors.Join(err, errors.New("could not load mcp integrations from store"))
 	}
 
