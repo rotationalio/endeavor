@@ -45,7 +45,6 @@ type Server struct {
 	router    *gin.Engine
 	inference inference.Client
 	tasks     *radish.TaskManager
-	mcphost   *mcp.Host
 	flask     *flask.Flask
 	csrf      csrf.TokenHandler
 	auth      *quarterdeck.Quarterdeck
