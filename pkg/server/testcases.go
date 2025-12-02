@@ -28,6 +28,8 @@ func (s *Server) ListTestCases(c *gin.Context) {
 
 	ctx := scene.New(c).WithAPIData(out)
 
+	// The compact flag is used to conditionally render styles in the test case list.
+	// For example, the card styling in the partial is not needed in all places where the test case list is rendered.
 	compact := c.Query("compact") == "true"
 
 	if compact {

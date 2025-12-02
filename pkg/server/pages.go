@@ -171,6 +171,7 @@ func (s *Server) ExperimentsPage(c *gin.Context) {
 func (s *Server) ExperimentsCreate(c *gin.Context) {
 	ctx := scene.New(c).ForPage("experiments")
 
+	// Get the agent created date to display in the experiment form.
 	if session := scene.GetSession(c); session != nil && session.AgentID != nil {
 		if agent, err := s.store.RetrieveAgent(c.Request.Context(), *session.AgentID); err == nil {
 			ctx["AgentCreated"] = agent.Created
@@ -196,8 +197,6 @@ func (s *Server) ExperimentsEdit(c *gin.Context) {
 		s.NotFound(c)
 		return
 	}
-
-	// Get the task ID associated with the experiment.
 
 	// Ensure the experiment has been added to the session.
 	s.SetSessionExperiment(c, experimentID)

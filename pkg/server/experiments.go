@@ -172,7 +172,6 @@ func (s *Server) GetExperiment(c *gin.Context) {
 		return
 	}
 
-	// Offer JSON or a [scene.Scene] for HTML responses
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
@@ -189,6 +188,7 @@ func (s *Server) EditExperiment(c *gin.Context) {
 
 	ctx := scene.New(c).WithAPIData(out)
 
+	// Get the agent created date to display in the experiment form.
 	if session := scene.GetSession(c); session != nil && session.AgentID != nil {
 		if agent, err := s.store.RetrieveAgent(c.Request.Context(), *session.AgentID); err == nil {
 			ctx["AgentCreated"] = agent.Created
