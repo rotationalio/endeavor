@@ -2,7 +2,7 @@
 <section>
     {{ if .TestCases }}
     {{ $testCase := index .TestCases 0 }}
-    <div hx-swap-oob="innerHTML:#promptPreviewControls">
+    <div hx-swap-oob="innerHTML:#promptPreviewBttn">
         <button class="btn btn-primary" type="button" hx-post="/v1/testcases/{{ $testCase.ID }}/prompt"
             hx-target="#previewContent"
             hx-params="prompts.0.template,prompts.0.role,prompts.0.renderer,prompts.1.template,prompts.1.role,prompts.1.renderer"
