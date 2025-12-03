@@ -38,18 +38,18 @@
             <tbody>
               {{ range .Integrations }}
               <tr>
-                <td>{{ .Name }}</td>
+                <td><a href="/tools/{{ .ID }}">{{ .Name }}</a></td>
                 <td>{{ if .Category }}{{ .Category }}{{ else }}N/A{{ end }}</td>
                 <td>
                   <div class="badge rounded-pill badge-subtle-secondary">
-                    <i class="align-middle fas fa-fw fa-server" style="margin-top: 2px;"></i>
-                    <span class="align-middle">MCP Server</span>
+                    <i class="fas fa-server"></i>
+                    <span>MCP Server</span>
                   </div>
                 </td>
                 <td>
                   <div class="{{ .Status.BadgeColor }}">
-                    <i class="align-middle {{ .Status.Icon }}"></i>
-                    <span class="align-middle">{{ titlecase .Status.String }}</span>
+                    <i class="{{ .Status.Icon }}"></i>
+                    <span>{{ titlecase .Status.String }}</span>
                   </div>
                 </td>
                 <td>N/A</td>

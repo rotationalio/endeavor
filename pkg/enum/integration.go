@@ -21,13 +21,13 @@ const (
 )
 
 var integrationStatusNames = [7][3]string{
-	{"unknown", "badge rounded-pill badge-subtle-secondary", "far fa-fw fa-question-circle"},
-	{"pending", "badge rounded-pill badge-subtle-info", "far fa-fw fa-clock"},
-	{"disabled", "badge rounded-pill badge-subtle-secondary", "far fa-fw fa-ban"},
-	{"disconnected", "badge rounded-pill badge-subtle-secondary", "far fa-fw fa-plug"},
-	{"initializing", "badge rounded-pill badge-subtle-warning", "far fa-fw fa-spinner"},
-	{"connected", "badge rounded-pill badge-subtle-success", "far fa-fw fa-check-circle"},
-	{"error", "badge rounded-pill badge-subtle-danger", "far fa-fw fa-circle-xmark"},
+	{"unknown", "badge rounded-pill badge-subtle-secondary", "far fa-question-circle"},
+	{"pending", "badge rounded-pill badge-subtle-info", "far fa-clock"},
+	{"disabled", "badge rounded-pill badge-subtle-secondary", "far fa-ban"},
+	{"disconnected", "badge rounded-pill badge-subtle-secondary", "far fa-plug"},
+	{"initializing", "badge rounded-pill badge-subtle-warning", "far fa-spinner"},
+	{"connected", "badge rounded-pill badge-subtle-success", "far fa-check-circle"},
+	{"error", "badge rounded-pill badge-subtle-danger", "far fa-circle-xmark"},
 }
 
 func ParseIntegrationStatus(s any) (IntegrationStatus, error) {

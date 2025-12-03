@@ -171,6 +171,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"titlecase":     titlecase,
 			"truncate":      truncate,
 			"uppercase":     uppercase,
+			"list":          list,
 		}
 	}
 	return r.funcs
@@ -184,6 +185,10 @@ func globExists(fsys fs.FS, pattern string) (exists bool) {
 // ===========================================================================
 // String Helpers
 // ===========================================================================
+
+func list(items ...any) []any {
+	return items
+}
 
 func titlecase(s string) string {
 	title := cases.Title(language.English)
