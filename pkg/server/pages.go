@@ -66,6 +66,11 @@ func (s *Server) LLMDetailPage(c *gin.Context) {
 
 	ctx := scene.New(c).ForPage("llms")
 	ctx["ID"] = llmID
+
+	if llm, err := s.store.RetrieveLLM(c.Request.Context(), llmID); err == nil {
+		ctx["Name"] = llm.Name
+	}
+
 	c.HTML(http.StatusOK, "workspace/registry/detail.html", ctx)
 }
 
@@ -88,17 +93,22 @@ func (s *Server) ToolCreateServerPage(c *gin.Context) {
 
 func (s *Server) ToolDetailPage(c *gin.Context) {
 	var (
-		err    error
-		toolID ulid.ULID
+		err           error
+		integrationID ulid.ULID
 	)
 
-	if toolID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("tool not found"))
+	if integrationID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
 
 	ctx := scene.New(c).ForPage("tools")
-	ctx["ID"] = toolID
+	ctx["ID"] = integrationID
+
+	if integration, err := s.store.RetrieveIntegration(c.Request.Context(), integrationID); err == nil {
+		ctx["Name"] = integration.Name
+	}
+
 	c.HTML(http.StatusOK, "workspace/tools/detail.html", ctx)
 }
 

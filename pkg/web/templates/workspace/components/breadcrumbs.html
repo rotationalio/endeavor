@@ -1,16 +1,28 @@
 {{ define "workspace.breadcrumbs" }}
-{{ $showBreadcrumbs := or (eq .Path "/tools/new") (eq .Path "/tools/new/server") }}
-{{ if $showBreadcrumbs }}
 <nav style="--bs-breadcrumb-divider: '»';" aria-label="breadcrumb">
   <ol class="breadcrumb">
+
+    <!-- MCP Servers & Tools -->
+    {{ if and (eq .Page "tools") (ne .Path "/tools") }}
     <li class="breadcrumb-item"><a href="/tools">MCP Servers & Tools</a></li>
     {{ if eq .Path "/tools/new" }}
       <li class="breadcrumb-item active">Add Tool</li>
-    {{ else }}
+    {{ end }}
+    {{ if eq .Path "/tools/new/server" }}
       <li class="breadcrumb-item"><a href="/tools/new">Add Tool</a></li>
       <li class="breadcrumb-item active">Connect MCP Server</li>
-    {{ end }}
+      {{ end }}
+
+      {{ if and (eq .Page "tools") .ID }}
+      <li class="breadcrumb-item active">{{ .Name }}</li>
+      {{ end }}
+      {{ end }}
+
+      <!-- LLM Registry -->
+      {{ if and (eq .Page "llms") .ID }}
+      <li class="breadcrumb-item"><a href="/registry">LLM Registry</a></li>
+      <li class="breadcrumb-item active">{{ .Name }}</li>
+      {{ end }}
   </ol>
 </nav>
-{{ end }}
 {{ end }}
