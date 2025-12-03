@@ -37,6 +37,7 @@ const (
 	APIData         = "APIData"
 	SessionData     = "SessionData"
 	Path            = "Path"
+	UserID          = "UserID"
 )
 
 type Scene map[string]any
@@ -72,6 +73,9 @@ func New(c *gin.Context) Scene {
 	} else {
 		context[IsAuthenticated] = true
 		context[User] = claims
+		if _, userID, err := claims.SubjectID(); err == nil {
+			context[UserID] = userID.String()
+		}
 	}
 
 	// Fetch any session data from the gin context
