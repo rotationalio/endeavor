@@ -11,12 +11,12 @@
     {{ if eq .Path "/tools/new/server" }}
       <li class="breadcrumb-item"><a href="/tools/new">Add Tool</a></li>
       <li class="breadcrumb-item active">Connect MCP Server</li>
-      {{ end }}
+    {{ end }}
 
-      {{ if and (eq .Page "tools") .ID }}
+    {{ if and (eq .Page "tools") .ID }}
       <li class="breadcrumb-item active">{{ .Name }}</li>
-      {{ end }}
-      {{ end }}
+    {{ end }}
+  {{ end }}
 
       <!-- LLM Registry -->
       {{ if and (eq .Page "llms") .ID }}

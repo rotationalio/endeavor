@@ -106,7 +106,7 @@ func (s *Server) CreateIntegration(c *gin.Context) {
 		return
 	}
 
-	// Redirect user to the integration detail page if this is an HTMX request.
+	// Send HTMX redirect header to navigate to the integration detail page if this is an HTMX request.
 	if htmx.IsHTMXRequest(c) {
 		htmx.Redirect(c, http.StatusSeeOther, "/tools/"+integration.ID.String())
 		return

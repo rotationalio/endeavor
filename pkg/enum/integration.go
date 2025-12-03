@@ -73,10 +73,12 @@ func (s IntegrationStatus) String() string {
 	return s.names()[0]
 }
 
+// BadgeColor returns the CSS class for the badge display of this IntegrationStatus.
 func (s IntegrationStatus) BadgeColor() string {
 	return s.names()[1]
 }
 
+// Icon returns the Font Awesome icon class for this IntegrationStatus.
 func (s IntegrationStatus) Icon() string {
 	return s.names()[2]
 }
