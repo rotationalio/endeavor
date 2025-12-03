@@ -86,6 +86,22 @@ func (s *Server) ToolCreateServerPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/tools/server.html", scene.New(c).ForPage("tools"))
 }
 
+func (s *Server) ToolDetailPage(c *gin.Context) {
+	var (
+		err    error
+		toolID ulid.ULID
+	)
+
+	if toolID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("tool not found"))
+		return
+	}
+
+	ctx := scene.New(c).ForPage("tools")
+	ctx["ID"] = toolID
+	c.HTML(http.StatusOK, "workspace/tools/detail.html", ctx)
+}
+
 func (s *Server) TeamPage(c *gin.Context) {
 	// Clear the session
 	scene.ClearSession(c)

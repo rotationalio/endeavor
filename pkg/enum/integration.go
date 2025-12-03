@@ -20,8 +20,14 @@ const (
 	integrationStatusTerminator
 )
 
-var integrationStatusNames = [7]string{
-	"unknown", "pending", "disabled", "disconnected", "initializing", "connected", "error",
+var integrationStatusNames = [7][3]string{
+	{"unknown", "badge rounded-pill badge-subtle-secondary", "far fa-fw fa-question-circle"},
+	{"pending", "badge rounded-pill badge-subtle-info", "far fa-fw fa-clock"},
+	{"disabled", "badge rounded-pill badge-subtle-secondary", "far fa-fw fa-ban"},
+	{"disconnected", "badge rounded-pill badge-subtle-secondary", "far fa-fw fa-plug"},
+	{"initializing", "badge rounded-pill badge-subtle-warning", "far fa-fw fa-spinner"},
+	{"connected", "badge rounded-pill badge-subtle-success", "far fa-fw fa-check-circle"},
+	{"error", "badge rounded-pill badge-subtle-danger", "far fa-fw fa-circle-xmark"},
 }
 
 func ParseIntegrationStatus(s any) (IntegrationStatus, error) {
@@ -33,7 +39,7 @@ func ParseIntegrationStatus(s any) (IntegrationStatus, error) {
 		}
 
 		for i, name := range integrationStatusNames {
-			if name == s {
+			if name[0] == s {
 				return IntegrationStatus(i), nil
 			}
 		}
@@ -53,12 +59,26 @@ func ParseIntegrationStatus(s any) (IntegrationStatus, error) {
 	}
 }
 
-// Return string representation of the IntegrationStatus.
-func (s IntegrationStatus) String() string {
-	if s >= integrationStatusTerminator {
+func (s IntegrationStatus) names() [3]string {
+	switch {
+	case s < integrationStatusTerminator:
+		return integrationStatusNames[s]
+	default:
 		return integrationStatusNames[0]
 	}
-	return integrationStatusNames[s]
+}
+
+// Return string representation of the IntegrationStatus.
+func (s IntegrationStatus) String() string {
+	return s.names()[0]
+}
+
+func (s IntegrationStatus) BadgeColor() string {
+	return s.names()[1]
+}
+
+func (s IntegrationStatus) Icon() string {
+	return s.names()[2]
 }
 
 func (t IntegrationStatus) Uint8() uint8 {

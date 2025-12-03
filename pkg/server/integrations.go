@@ -53,7 +53,7 @@ func (s *Server) ListIntegrations(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "workspace/integrations/partials/list.html",
+		HTMLName: "workspace/tools/partials/list.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
@@ -196,7 +196,7 @@ func (s *Server) GetIntegration(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "workspace/integrations/partials/single.html",
+		HTMLName: "workspace/tools/partials/single.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
