@@ -53,7 +53,7 @@ func (s *Server) ListIntegrations(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "workspace/integrations/partials/list.html",
+		HTMLName: "workspace/tools/partials/list.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
@@ -106,8 +106,9 @@ func (s *Server) CreateIntegration(c *gin.Context) {
 		return
 	}
 
-	// Send integration created event if this is an HTMX request.
-	if htmx.TriggerCreateEvent(c, htmx.HTMXIntegration) {
+	// Send HTMX redirect header to navigate to the integration detail page if this is an HTMX request.
+	if htmx.IsHTMXRequest(c) {
+		htmx.Redirect(c, http.StatusSeeOther, "/tools/"+integration.ID.String())
 		return
 	}
 
@@ -182,7 +183,7 @@ func (s *Server) GetIntegration(c *gin.Context) {
 
 	// Check for delete integration HTMX request.
 	if modal := c.Query("modal"); modal != "" && modal == "delete" {
-		s.DeleteModalView(c, "integration", integration.Name, "/v1/integrations/"+integration.ID.String())
+		s.DeleteModalView(c, "tool", integration.Name, "/v1/integrations/"+integration.ID.String())
 		return
 	}
 
@@ -196,7 +197,7 @@ func (s *Server) GetIntegration(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "workspace/integrations/partials/single.html",
+		HTMLName: "workspace/tools/partials/single.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }

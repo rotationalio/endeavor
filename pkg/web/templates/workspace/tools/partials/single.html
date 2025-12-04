@@ -1,0 +1,141 @@
+{{ with .IntegrationDetail }}
+<section>
+  <div class="mb-3">
+    <div class="d-flex align-items-center gap-1">
+      <h1>{{ .Name }}</h1>
+      <div class="{{ .Status.BadgeColor }}">
+        <i class="{{ .Status.Icon }}"></i>
+        <span>{{ titlecase .Status.String }}</span>
+      </div>
+    </div>
+    <!-- TODO: Display Connect/Disconnect buttons depending on the status -->
+  </div>
+
+  <!-- Connection Details -->
+  <div class="card">
+    <div class="card-body">
+      <h2 class="mb-3">Connection Details</h2>
+      <div class="row">
+        <div class="col-12">
+          <h5 class="text-muted">Endpoint</h5>
+          <p>{{ .Endpoint }}</p>
+        </div>
+        <div class="row">
+          <div class="col-6">
+            <h5 class="text-muted">Protocol Version</h5>
+            <p>{{ if .ProtocolVersion }}{{ .ProtocolVersion }}{{ else }}N/A{{ end }}</p>
+          </div>
+          <div class="col-6">
+            <h5 class="text-muted">Category</h5>
+            <p>{{ if .Category }}{{ .Category }}{{ else }}N/A{{ end }}</p>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-6">
+            <h5 class="text-muted">Last Updated</h5>
+            <p>{{ moment .Modified }}</p>
+          </div>
+          <div class="col-6">
+            <h5 class="text-muted">Date Added</h5>
+            <p>{{ .Created.Format "January 2, 2006" }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Agents -->
+  <div class="card">
+    <div class="card-body">
+      <h2>Agents Using {{ .Name }}</h2>
+      <p class="text-muted">Agents that have access to this server</p>
+      <div class="alert alert-warning alert-outline" role="alert">
+        <div class="alert-icon">
+          <i class="fas fa-fw fa-shipping-fast"></i>
+        </div>
+        <div class="alert-message">
+          <p class="my-0"><span class="fw-bold">Under Construction!</span> This feature has not been implemented quite yet.</p>
+        </div>
+      </div>
+      <!-- TODO: Display info about agents using the integration -->
+    </div>
+  </div>
+
+  <!-- Tools -->
+  <div class="card">
+    <div class="card-body">
+      <h2>Tools</h2>
+      <p class="text-muted">Tools provided by this MCP server</p>
+      <div class="row">
+        <div class="col-12">
+          {{ if .Tools }}
+            {{ range .Tools }}
+          <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1">
+            <i class="fas fa-wrench"></i>
+            <span>{{ .Name }}</span>
+          </div>
+          {{ end }}
+          {{ else }}
+          <div class="alert alert-warning alert-outline" role="alert">
+            <div class="alert-icon">
+              <i class="fas fa-fw fa-shipping-fast"></i>
+            </div>
+            <div class="alert-message">
+              <p class="my-0"><span class="fw-bold">Under Construction!</span> This feature has not been implemented quite yet.</p>
+            </div>
+          </div>
+          {{ end }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prompts -->
+  <div class="card">
+    <div class="card-body">
+      <h2>Prompts</h2>
+      <p class="text-muted">Pre-configured prompts provided by this MCP server</p>
+      {{ if .Prompts }}
+      {{ range .Prompts }}
+      <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1">
+        <span>{{ .Name }}</span>
+      </div>
+      {{ end }}
+      {{ else }}
+      <div class="alert alert-warning alert-outline" role="alert">
+        <div class="alert-icon">
+          <i class="fas fa-fw fa-shipping-fast"></i>
+        </div>
+        <div class="alert-message">
+          <p class="my-0"><span class="fw-bold">Under Construction!</span> This feature has not been implemented quite yet.</p>
+        </div>
+      </div>
+      {{ end }}
+    </div>
+  </div>
+
+  <!-- Resources -->
+  <div class="card">
+    <div class="card-body">
+      <h2>Resources</h2>
+      <p class="text-muted">Resources accessible through this MCP server</p>
+      {{ if .Resources }}
+      {{ range .Resources }}
+      <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1">
+        <span>{{ .Name }}</span>
+      </div>
+      {{ end }}
+      {{ else }}
+      <div class="alert alert-warning alert-outline" role="alert">
+        <div class="alert-icon">
+          <i class="fas fa-fw fa-shipping-fast"></i>
+        </div>
+        <div class="alert-message">
+          <p class="my-0"><span class="fw-bold">Under Construction!</span> This feature has not been implemented quite yet.</p>
+        </div>
+      </div>
+      {{ end }}
+    </div>
+  </div>
+</section>
+{{ end }}
