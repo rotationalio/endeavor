@@ -1,6 +1,6 @@
- let selectedTaskID = null;
+let selectedTaskID = null;
 
- document.addEventListener('htmx:beforeRequest', (e) => {
+document.addEventListener('htmx:beforeRequest', (e) => {
   const taskID = e.detail.elt.getAttribute("data-task-id");
   if (taskID) {
     selectedTaskID = taskID;
@@ -16,4 +16,4 @@
       clickedButton.classList.add("active");
     }
   }
- })
+});
