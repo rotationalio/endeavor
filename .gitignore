@@ -15,7 +15,7 @@
 # vendor/
 
 # Local environment variables and secrets
-*.env
+.env
 .secret
 tmp
 
