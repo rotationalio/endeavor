@@ -26,11 +26,10 @@
             <h2 class="h3">Server Connection</h2>
           </div>
           <p class="fs-4 text-muted">Provide MCP server details to establish a connection</p>
-          <!-- TODO: Add hx-post attribute to the form -->
-          <form>
+          <form hx-post="/v1/integrations" hx-ext="form-json" hx-swap="none">
             <div class="mb-3">
-              <label for="url" class="form-label fw-semibold">Server URL</label>
-              <input type="url" class="form-control" id="url" name="url" placeholder="https://mcp.slack.com/mcp" required>
+              <label for="endpoint" class="form-label fw-semibold">Server URL</label>
+              <input type="url" class="form-control" id="endpoint" name="endpoint" placeholder="https://mcp.slack.com/mcp" required>
             </div>
             <div class="mb-3">
               <label for="name" class="form-label fw-semibold">Server Name</label>

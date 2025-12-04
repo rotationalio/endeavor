@@ -147,6 +147,24 @@ func (s Scene) LLMDetail() *api.LLM {
 	return nil
 }
 
+func (s Scene) IntegrationList() *api.IntegrationList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.IntegrationList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) IntegrationDetail() *api.Integration {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Integration); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) AgentList() *api.AgentList {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.AgentList); ok {

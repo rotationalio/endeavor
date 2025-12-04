@@ -103,6 +103,7 @@ func (s *Server) setupRoutes() (err error) {
 		ui.GET("/tools", s.ToolsPage)
 		ui.GET("/tools/new", s.ToolCreatePage)
 		ui.GET("/tools/new/server", s.ToolCreateServerPage)
+		ui.GET("/tools/:id", s.ToolDetailPage)
 		ui.GET("/team", s.TeamPage)
 		ui.GET("/settings", s.WorkspaceSettingsPage)
 		ui.GET("/governance", s.GovernancePage)
