@@ -13,28 +13,10 @@
       </a>
     </div>
   </div>
-  <div class="row mb-3">
-    <div class="col-12">
-      <div class="tab">
-        <ul class="nav nav-pills nav-fill mb-3 border rounded" role="tablist">
-          <li class="nav-item">
-            <a class="nav-link active" href="#knowledge" data-bs-toggle="tab" role="tab">Knowledge & Data Access</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#systems" data-bs-toggle="tab" role="tab">Business Systems & Workflows</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#productivity" data-bs-toggle="tab" role="tab">Productivity & Collaboration</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#developer" data-bs-toggle="tab" role="tab">Developer Tools</a>
-          </li>
-        </ul>
-        <div class="tab-content">
-          {{ template "knowledge" . }}
-          {{ template "systems" . }}
-          {{ template "productivity" . }}
-        </div>
+  <div hx-get="/v1/integrations" hx-trigger="load, integration-created from:body, integration-updated from:body, integration-deleted from:body">
+    <div class="d-flex justify-content-center">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
       </div>
     </div>
   </div>
