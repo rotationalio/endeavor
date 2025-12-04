@@ -6,5 +6,15 @@ export function initializeExperimentModalEvents() {
       const deleteModal = bootstrap.Modal.getInstance(document.getElementById("deleteModal"));
       deleteModal.hide();
     }
+
+    // Refresh the experiments table after an experiment is deleted.
+    const experimentsTable = document.getElementById("experimentsTable");
+    if (!experimentsTable) return;
+
+    const selectedTaskID = experimentsTable.dataset.selectedTaskID;
+
+    if (selectedTaskID) {
+      htmx.ajax("GET", `/v1/tasks/${selectedTaskID}/experiments?page_size=1000`, "#experimentsTable")
+    }
   });
 };

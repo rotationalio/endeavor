@@ -5,6 +5,11 @@ document.addEventListener('htmx:beforeRequest', (e) => {
   if (taskID) {
     selectedTaskID = taskID;
 
+    const experimentsTable = document.getElementById("experimentsTable");
+    if (experimentsTable) {
+      experimentsTable.dataset.selectedTaskID = taskID;
+    }
+
     const clickedButton = e.detail.elt;
     const isActive = clickedButton.classList.contains("active");
 
