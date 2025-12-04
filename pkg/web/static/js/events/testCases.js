@@ -13,8 +13,8 @@ export function initializeTestCaseModalEvents() {
     // Make an ajax request to reload the test cases table for the current task.
     if (currentTaskId) {
       htmx.ajax("GET", `/v1/tasks/${currentTaskId}/testcases?page_size=1000`, "#testCasesTable");
-    };
-  };
+    }
+  }
 
   // Test Case Created Event Listener
   document.body.addEventListener("test-case-created", (e) => {
@@ -24,7 +24,7 @@ export function initializeTestCaseModalEvents() {
       const createTestCaseModal = bootstrap.Modal.getInstance(document.getElementById("createTestCaseModal"));
       createTestCaseModal.hide();
       elt.reset();
-    };
+    }
 
     reloadTestCasesManagementTable();
   });
@@ -36,7 +36,7 @@ export function initializeTestCaseModalEvents() {
     if (elt.id === "deleteButton") {
       const deleteModal = bootstrap.Modal.getInstance(document.getElementById("deleteModal"));
       deleteModal.hide();
-    };
+    }
 
     reloadTestCasesManagementTable();
   });
@@ -51,4 +51,4 @@ export function initializeTestCaseModalEvents() {
 
     reloadTestCasesManagementTable();
   });
-};
+}
