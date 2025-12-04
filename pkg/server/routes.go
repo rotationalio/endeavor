@@ -88,6 +88,11 @@ func (s *Server) setupRoutes() (err error) {
 	uio := s.router.Group("")
 	{
 		uio.GET("/login", s.LoginPage)
+
+		// UI for forgot/reset password
+		uio.GET("/forgot-password", s.ForgotPasswordPage)
+		uio.GET("/forgot-password/sent", s.ForgotPasswordSentPage)
+		uio.GET("/reset-password", s.ResetPasswordPage)
 	}
 
 	// Web UI routes (authenticated)
@@ -163,6 +168,10 @@ func (s *Server) setupRoutes() (err error) {
 		// Authentication proxy endpoint
 		v1o.Any("/authenticate", s.QuarterdeckProxy())
 		v1o.Any("/reauthenticate", s.QuarterdeckProxy())
+
+		// Forgot/Reset password proxy endpoint
+		v1o.Any("/forgot-password", s.QuarterdeckProxy())
+		v1o.Any("/reset-password", s.QuarterdeckProxy())
 	}
 
 	// Authenticated API Routes (Including Content Negotiated Partials)
@@ -193,6 +202,7 @@ func (s *Server) setupRoutes() (err error) {
 			users.GET("/:id", s.QuarterdeckProxy())
 			users.PUT("/:id", s.QuarterdeckProxy())
 			users.DELETE("/:id", s.QuarterdeckProxy())
+			users.POST("/:id/password", s.QuarterdeckProxy())
 
 			// Webhooks for Quarterdeck to sync users
 			users.POST("/sync", s.SyncUpdateOrCreateUser)
