@@ -14,7 +14,7 @@ export function initializeExperimentModalEvents() {
     const selectedTaskID = experimentsTable.dataset.selectedTaskID;
 
     if (selectedTaskID) {
-      htmx.ajax("GET", `/v1/tasks/${selectedTaskID}/experiments?page_size=1000`, "#experimentsTable")
+      htmx.ajax("GET", `/v1/tasks/${selectedTaskID}/experiments?page_size=1000`, "#experimentsTable");
     }
   });
-};
+}
