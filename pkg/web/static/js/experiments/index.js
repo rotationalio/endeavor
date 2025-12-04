@@ -1,33 +1,19 @@
-let selectedTaskID = null;
-const createExperimentForm = "createExperimentForm";
+ let selectedTaskID = null;
 
-// Listen for Select2 changes and update the create experiment form hx-post attribute.
-$(document.body).on('change', '#task-select', function () {
-  selectedTaskID = this.value;
-  setFormHXPostAttribute(createExperimentForm, `/v1/tasks/${selectedTaskID}/experiments`);
-});
+ document.addEventListener('htmx:beforeRequest', (e) => {
+  const taskID = e.detail.elt.getAttribute("data-task-id");
+  if (taskID) {
+    selectedTaskID = taskID;
 
-// Set the create experiment form hx-post attribute with the initial task ID value.
-document.body.addEventListener('htmx:load', () => {
-  const taskSelect = document.getElementById('task-select');
+    const clickedButton = e.detail.elt;
+    const isActive = clickedButton.classList.contains("active");
 
-  // Set task ID to the initial value if already selected.
-  if (taskSelect) {
-    selectedTaskID = taskSelect.value || null;
+    if (!isActive) {
+      document.querySelectorAll(".list-group-item").forEach(btn => {
+        btn.classList.remove("active");
+      });
 
-    if (selectedTaskID) {
-      // Update the create experiment form hx-post attribute with the initial task ID value.
-      setFormHXPostAttribute(createExperimentForm, `/v1/tasks/${selectedTaskID}/experiments`);
+      clickedButton.classList.add("active");
     }
   }
-});
-
-// Set and process a form's hx-post attribute.
-function setFormHXPostAttribute(formName, endpoint) {
-  const form = document.getElementById(formName);
-
-  if (form && endpoint) {
-    form.setAttribute('hx-post', endpoint);
-    htmx.process(form);
-  }
-}
+ })
