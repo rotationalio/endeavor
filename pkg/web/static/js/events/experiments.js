@@ -17,4 +17,4 @@ export function initializeExperimentModalEvents() {
       htmx.ajax("GET", `/v1/tasks/${selectedTaskID}/experiments?page_size=1000`, "#experimentsTable");
     }
   });
-}
+};

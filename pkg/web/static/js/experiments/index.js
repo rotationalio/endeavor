@@ -1,24 +1,28 @@
 let selectedTaskID = null;
 
 document.addEventListener('htmx:beforeRequest', (e) => {
-  const taskID = e.detail.elt.getAttribute("data-task-id");
-  if (taskID) {
-    selectedTaskID = taskID;
+  const clickedTaskButton = e.detail.elt;
+  const taskID = clickedTaskButton.getAttribute("data-task-id");
 
-    const experimentsTable = document.getElementById("experimentsTable");
-    if (experimentsTable) {
-      experimentsTable.dataset.selectedTaskID = taskID;
-    }
+  if (!clickedTaskButton || !taskID) return;
+  selectedTaskID = taskID;
 
-    const clickedButton = e.detail.elt;
-    const isActive = clickedButton.classList.contains("active");
+  // Set the selected task ID on the experiments table as a dataset attribute.
+  const experimentsTable = document.getElementById("experimentsTable");
+  if (experimentsTable) {
+    experimentsTable.dataset.selectedTaskID = taskID;
+  }
 
-    if (!isActive) {
-      document.querySelectorAll(".list-group-item").forEach(btn => {
-        btn.classList.remove("active");
-      });
+  // Check if the clicked task button is already active.
+  const isActive = clickedTaskButton.classList.contains("active");
 
-      clickedButton.classList.add("active");
-    }
+  // Remove the active class from all task buttons.
+  if (!isActive) {
+    document.querySelectorAll(".list-group-item").forEach(btn => {
+      btn.classList.remove("active");
+    });
+
+    // Set active class on the clicked task button.
+    clickedTaskButton.classList.add("active");
   }
 });
