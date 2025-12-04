@@ -1,0 +1,85 @@
+{{ with .IntegrationList }}
+<div class="row mb-3">
+  <div class="col-12">
+    <div class="tab">
+      <ul class="nav nav-pills nav-fill mb-3 border rounded" role="tablist">
+        <li class="nav-item">
+          <a class="nav-link active" href="#all" data-bs-toggle="tab" role="tab">All</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#knowledge" data-bs-toggle="tab" role="tab">Knowledge & Data Access</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#systems" data-bs-toggle="tab" role="tab">Business Systems & Workflows</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#productivity" data-bs-toggle="tab" role="tab">Productivity & Collaboration</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#developer" data-bs-toggle="tab" role="tab">Developer Tools</a>
+        </li>
+      </ul>
+    </div>
+    <div class="tab-pane active" id="all" role="tabpanel">
+      <div class="card">
+        <div class="card-body">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th># Agents Using</th>
+                <th>Date Added</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{ range .Integrations }}
+              <tr>
+                <td><a href="/tools/{{ .ID }}">{{ .Name }}</a></td>
+                <td>{{ if .Category }}{{ .Category }}{{ else }}N/A{{ end }}</td>
+                <td>
+                  <div class="badge rounded-pill badge-subtle-secondary">
+                    <i class="fas fa-server"></i>
+                    <span>MCP Server</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="{{ .Status.BadgeColor }}">
+                    <i class="{{ .Status.Icon }}"></i>
+                    <span>{{ titlecase .Status.String }}</span>
+                  </div>
+                </td>
+                <td>N/A</td>
+                <td>{{ .Created.Format "January 2, 2006" }}</td>
+                <td>
+                  <div class="card-actions">
+                    <div class="dropdown position-relative">
+                      <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                        <i class="fas fa-fw fa-ellipsis-h"></i>
+                      </a>
+                      <div class="dropdown-menu dropdown-menu-end">
+                        <a class="dropdown-item" href="/tools/{{ .ID }}">
+                          <i class="align-middle far fa-fw fa-eye"></i>
+                          <span class="align-middle">View</span>
+                        </a>
+                        <button class="dropdown-item" hx-get="/v1/integrations/{{ .ID }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
+                          <i class="align-middle far fa-fw fa-trash-alt"></i>
+                          <span class="align-middle">Delete</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              {{ end }}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}

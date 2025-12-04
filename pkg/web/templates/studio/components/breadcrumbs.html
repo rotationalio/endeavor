@@ -1,6 +1,6 @@
 {{ define "breadcrumbs" }}
 <!-- Display breadcrumbs on the task, experiment, and generation detail pages. -->
-{{ $showBreadcrumbs := or (and (eq .Page "tasks") .ID) (and (eq .Page "experiments") .ID) (eq .Page "generations") }}
+{{ $showBreadcrumbs := or (and (eq .Page "tasks") .ID) (and (eq .Page "experiments") .ID (ne .Path (printf "/experiments/%s/edit" .Slug))) (eq .Page "generations") }}
 {{ if $showBreadcrumbs }}
 <nav style="--bs-breadcrumb-divider: '»';" aria-label="breadcrumb">
   <ol class="breadcrumb">

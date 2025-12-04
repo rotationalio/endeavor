@@ -4,6 +4,7 @@ import { initializeLLMModalEvents } from "./events/llms.js";
 import { initializeMetricModalEvents } from "./events/metrics.js";
 import { initializeTaskModalEvents } from "./events/tasks.js";
 import { initializeTestCaseModalEvents } from "./events/testCases.js";
+import { initializeToolModalEvents } from "./events/tools.js";
 
 document.body.addEventListener('htmx:configRequest', (e) => {
   // Ensure the accept type for all HTMX requests is HTML partials.
@@ -198,3 +199,4 @@ initializeLLMModalEvents();
 initializeMetricModalEvents();
 initializeTaskModalEvents();
 initializeTestCaseModalEvents();
+initializeToolModalEvents();
