@@ -18,7 +18,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/flask"
 	"go.rtnl.ai/endeavor/pkg/inference"
-	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -100,9 +99,6 @@ func New(conf config.Config) (s *Server, err error) {
 	if s.tasks, err = radish.New(conf.Radish.Options()...); err != nil {
 		return nil, err
 	}
-
-	// Initialize MCP engine
-	mcp.InitializeOnce(s.store)
 
 	// Create the experiment run handler
 	if s.flask, err = flask.New(s.store, s.tasks, s.inference); err != nil {
@@ -233,9 +229,6 @@ func (s *Server) Shutdown() (err error) {
 	if serr := telemetry.Shutdown(ctx); err != nil {
 		err = errors.Join(err, fmt.Errorf("could not shutdown telemetry: %s", serr))
 	}
-
-	// Shutdown MCP host
-	mcp.Shutdown()
 
 	return err
 }

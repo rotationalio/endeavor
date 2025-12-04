@@ -1,4 +1,4 @@
-package mcp // Test(s) that must be performed in-package happen in here.
+package broken_mcp // Test(s) that must be performed in-package happen in here.
 
 import (
 	"testing"

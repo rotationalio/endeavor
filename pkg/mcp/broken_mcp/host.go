@@ -1,4 +1,4 @@
-package mcp
+package broken_mcp
 
 import (
 	"cmp"
