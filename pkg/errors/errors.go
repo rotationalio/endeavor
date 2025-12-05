@@ -45,6 +45,8 @@ var (
 	// MCP Errors
 	ErrHandlerNotImplemented = errors.New("mcp handler not implemented")
 	ErrToolCallFailed        = errors.New("mcp tool call failed")
+	ErrReadResourceFailed    = errors.New("mcp read resource failed")
+	ErrGetPromptFailed       = errors.New("mcp get prompt failed")
 )
 
 // In is a helper function to check if an error is in a list of errors.

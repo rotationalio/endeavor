@@ -78,7 +78,7 @@ func CallTool(tool *models.MCPTool, input any) (result string, err error) {
 		Arguments: input,
 	}
 	if res, err = session.CallTool(context.Background(), params); err != nil {
-		return "", errors.Join(err, errors.ErrToolCallFailed)
+		return "", errors.Join(errors.ErrToolCallFailed, err)
 	}
 
 	// Process the result of the tool call by concatenating all of the textual
