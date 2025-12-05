@@ -20,7 +20,7 @@ type Gateway struct {
 	store    store.Store
 	queue    *radish.TaskManager
 	client   *mcpsdk.Client
-	sessions SessionCache
+	sessions sessionCache
 }
 
 // Initializes the mcp package; is a no-op if run more than one time.
@@ -50,7 +50,7 @@ func Shutdown() {
 
 // Stores client sessions in a concurrency-safe fashion using a mutex with the
 // key being the [models.Integration] ID that the session is connected to.
-type SessionCache struct {
+type sessionCache struct {
 	sync.RWMutex
 
 	// Integration ID to session map
@@ -62,14 +62,14 @@ type SessionCache struct {
 	reverse map[string]ulid.ULID
 }
 
-// Initializes the [SessionCache].
-func (s *SessionCache) Initialize() {
+// Initializes the [sessionCache].
+func (s *sessionCache) Initialize() {
 	s.sessions = make(map[ulid.ULID]*mcpsdk.ClientSession)
 }
 
 // Retrieves the session associated with the given [ulid.ULID] and a boolean
 // indicating if it exists.
-func (s *SessionCache) Get(id ulid.ULID) (session *mcpsdk.ClientSession, ok bool) {
+func (s *sessionCache) Get(id ulid.ULID) (session *mcpsdk.ClientSession, ok bool) {
 	s.RLock()
 	defer s.RUnlock()
 	session, ok = s.sessions[id]
@@ -78,7 +78,7 @@ func (s *SessionCache) Get(id ulid.ULID) (session *mcpsdk.ClientSession, ok bool
 
 // Retrieves the session associated with the given [ulid.ULID], creating a new
 // session if necessary.
-func (s *SessionCache) GetOrCreate(id ulid.ULID) (session *mcpsdk.ClientSession, err error) {
+func (s *sessionCache) GetOrCreate(id ulid.ULID) (session *mcpsdk.ClientSession, err error) {
 	var ok bool
 
 	// Aquire read lock and check for session
@@ -111,7 +111,7 @@ func (s *SessionCache) GetOrCreate(id ulid.ULID) (session *mcpsdk.ClientSession,
 }
 
 // Adds a session to the cache, replacing any session that was already present.
-func (s *SessionCache) Put(id ulid.ULID, session *mcpsdk.ClientSession) {
+func (s *sessionCache) Put(id ulid.ULID, session *mcpsdk.ClientSession) {
 	s.Lock()
 	defer s.Unlock()
 
@@ -125,7 +125,7 @@ func (s *SessionCache) Put(id ulid.ULID, session *mcpsdk.ClientSession) {
 }
 
 // Deletes a session from the cache.
-func (s *SessionCache) Delete(id ulid.ULID) {
+func (s *sessionCache) Delete(id ulid.ULID) {
 	s.Lock()
 	defer s.Unlock()
 
@@ -140,7 +140,7 @@ func (s *SessionCache) Delete(id ulid.ULID) {
 
 // Returns the [ulid.ULID] key for a given session ID, or returns nil if there
 // is no reverse entry.
-func (s *SessionCache) ReverseLookup(sid string) *ulid.ULID {
+func (s *sessionCache) ReverseLookup(sid string) *ulid.ULID {
 	s.RLock()
 	defer s.RUnlock()
 	if id, ok := s.reverse[sid]; ok {
@@ -149,8 +149,8 @@ func (s *SessionCache) ReverseLookup(sid string) *ulid.ULID {
 	return nil
 }
 
-// Returns a copy of the current keys for the [SessionCache] as a slice.
-func (s *SessionCache) Keys() (keys []ulid.ULID) {
+// Returns a copy of the current keys for the [sessionCache] as a slice.
+func (s *sessionCache) Keys() (keys []ulid.ULID) {
 	s.RLock()
 	defer s.RUnlock()
 	for id := range s.sessions {

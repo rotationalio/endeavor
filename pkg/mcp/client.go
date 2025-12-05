@@ -26,7 +26,7 @@ import (
 // client with handlers.
 func newClient() *mcpsdk.Client {
 	return mcpsdk.NewClient(&mcpsdk.Implementation{
-		Name:    "endeavor",
+		Name:    "endeavor_mcp_gateway",
 		Title:   "Rotational Endeavor MCP Gateway (https://rotational.ai)",
 		Version: pkg.Version(true),
 	},
