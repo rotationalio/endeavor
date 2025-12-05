@@ -34,6 +34,25 @@ func (s *Server) ListIntegrationOptions(c *gin.Context) {
 		return
 	}
 
+	// Filter out integrations that have been selected in the experiment form
+	// to prevent users from selecting the same MCP server multiple times.
+	// Get all of the selected integration IDs from the query parameters.
+	if selectedIDs := c.QueryArray("integrations[].id"); len(selectedIDs) > 0 {
+		selected := make(map[string]struct{}, len(selectedIDs))
+		for _, id := range selectedIDs {
+			selected[id] = struct{}{}
+		}
+
+		// Create a new slice of integrations that have not been selected.
+		filtered := make([]*api.Integration, 0, len(out.Integrations))
+		for _, integration := range out.Integrations {
+			if _, exists := selected[integration.ID.String()]; !exists {
+				filtered = append(filtered, integration)
+			}
+		}
+		out.Integrations = filtered
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
@@ -361,4 +380,10 @@ func (s *Server) DeleteIntegration(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusNoContent, nil)
+}
+
+func (s *Server) DeleteIntegrationCard(c *gin.Context) {
+	htmx.TriggerDeleteEvent(c, "integration-card")
+
+	c.Status(http.StatusNoContent)
 }

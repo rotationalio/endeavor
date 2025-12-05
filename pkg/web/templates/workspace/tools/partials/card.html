@@ -1,10 +1,61 @@
 {{ with .IntegrationDetail }}
-<div class="card mcp-server-card">
-  <div class="card-body">
-    <h5 class="card-title">{{ .Name }}</h5>
+<div id="integrationOptionsList" hx-swap-oob="true"></div>
+
+<div class="border rounded mb-3 mcpServerCard">
+  <div class="p-3">
+    <div class="d-flex justify-content-between align-items-start">
+      <div>
+        <h3 class="card-title">{{ .Name }}</h3>
+        <span>{{ .Endpoint }}</span>
+      </div>
+      <button type="button" class="btn btn-link text-secondary p-0 border-0 shadow-none" data-bs-toggle="collapse" data-bs-target="#mcpServerCardContent"><i class="fas fa-fw fa-chevron-down"></i></button>
+    </div>
   </div>
-  <div class="card-footer d-flex justify-content-end">
-    <button class="btn btn-outline-secondary" onclick="this.closest('.mcp-server-card').remove()"><i class="fas fa-fw fa-trash-alt"></i> Delete</button>
+  <div id="mcpServerCardContent" class="collapse show mt-3">
+    <div class="row ms-2">
+      <!-- Tools -->
+      <div class="col-4">
+        <h4>Tools</h4>
+        {{ if .Tools }}
+        {{ range .Tools }}
+        <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1">
+          <i class="fas fa-wrench"></i>
+          <span>{{ .Name }}</span>
+        </div>
+        {{ end }}
+        {{ end }}
+      </div>
+
+      <!-- Prompts -->
+      <div class="col-4">
+        <h4>Prompts</h4>
+        {{ if .Prompts }}
+        {{ range .Prompts }}
+        <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1">
+          <i class="fas fa-fw fa-file-alt"></i>
+          <span>{{ .Name }}</span>
+        </div>
+        {{ end }}
+        {{ end }}
+      </div>
+
+      <!-- Resources -->
+      <div class="col-4">
+        <h4>Resources</h4>
+        {{ if .Resources }}
+        {{ range .Resources }}
+        <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1">
+          <i class="fas fa-fw fa-file-alt"></i>
+          <span>{{ .Name }}</span>
+        </div>
+        {{ end }}
+        {{ end }}
+      </div>
+    </div>
+    <div class="card-footer d-flex justify-content-end">
+      <button class="btn btn-outline-secondary" hx-delete="/v1/integrations/{{ .ID }}/card" hx-swap="delete"><i class="fas fa-fw fa-trash-alt"></i> Delete</button>
+    </div>
   </div>
+    <input type="hidden" name="integrations[].id" value="{{ .ID }}">
 </div>
 {{ end }}
