@@ -3,6 +3,7 @@ package models
 import (
 	"database/sql"
 	"database/sql/driver"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 )
@@ -18,9 +19,14 @@ type Integration struct {
 	ServerInfo      JSONB
 	Instructions    sql.NullString
 	Status          enum.IntegrationStatus
-	prompts         []*MCPPrompt
-	resources       []*MCPResource
-	tools           []*MCPTool
+
+	//TODO refresh task stuff (in another PR)
+	RefreshTime time.Time         //TODO
+	Hashes      map[string]string //TODO: merkle tree hashes for tools/prompts/resources/etc.
+
+	prompts   []*MCPPrompt   //TODO: put a hash on each of these things too
+	resources []*MCPResource //TODO: put a hash on each of these things too
+	tools     []*MCPTool     //TODO: put a hash on each of these things too
 }
 
 type Capabilities struct {

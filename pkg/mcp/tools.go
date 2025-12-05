@@ -1,6 +1,9 @@
 package mcp
 
-import "go.rtnl.ai/endeavor/pkg/store/models"
+import (
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	// mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
+)
 
 func ListTools(integration *models.Integration) []*models.MCPTool {
 	// TODO check the sesson cache for this integration
