@@ -43,7 +43,8 @@ var (
 	ErrNoTestCases      = errors.New("no test cases available for experiment")
 
 	// MCP Errors
-	ErrHandlerNotImplemented = errors.New("handler not implemented")
+	ErrHandlerNotImplemented = errors.New("mcp handler not implemented")
+	ErrToolCallFailed        = errors.New("mcp tool call failed")
 )
 
 // In is a helper function to check if an error is in a list of errors.
