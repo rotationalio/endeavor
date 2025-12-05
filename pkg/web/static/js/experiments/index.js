@@ -1,33 +1,28 @@
 let selectedTaskID = null;
-const createExperimentForm = "createExperimentForm";
 
-// Listen for Select2 changes and update the create experiment form hx-post attribute.
-$(document.body).on('change', '#task-select', function () {
-  selectedTaskID = this.value;
-  setFormHXPostAttribute(createExperimentForm, `/v1/tasks/${selectedTaskID}/experiments`);
-});
+document.addEventListener('htmx:beforeRequest', (e) => {
+  const clickedTaskButton = e.detail.elt;
+  const taskID = clickedTaskButton.getAttribute("data-task-id");
 
-// Set the create experiment form hx-post attribute with the initial task ID value.
-document.body.addEventListener('htmx:load', () => {
-  const taskSelect = document.getElementById('task-select');
+  if (!clickedTaskButton || !taskID) return;
+  selectedTaskID = taskID;
 
-  // Set task ID to the initial value if already selected.
-  if (taskSelect) {
-    selectedTaskID = taskSelect.value || null;
+  // Set the selected task ID on the experiments table as a dataset attribute.
+  const experimentsTable = document.getElementById("experimentsTable");
+  if (experimentsTable) {
+    experimentsTable.dataset.selectedTaskID = taskID;
+  }
 
-    if (selectedTaskID) {
-      // Update the create experiment form hx-post attribute with the initial task ID value.
-      setFormHXPostAttribute(createExperimentForm, `/v1/tasks/${selectedTaskID}/experiments`);
-    }
+  // Check if the clicked task button is already active.
+  const isActive = clickedTaskButton.classList.contains("active");
+
+  // Remove the active class from all task buttons.
+  if (!isActive) {
+    document.querySelectorAll(".list-group-item").forEach(btn => {
+      btn.classList.remove("active");
+    });
+
+    // Set active class on the clicked task button.
+    clickedTaskButton.classList.add("active");
   }
 });
-
-// Set and process a form's hx-post attribute.
-function setFormHXPostAttribute(formName, endpoint) {
-  const form = document.getElementById(formName);
-
-  if (form && endpoint) {
-    form.setAttribute('hx-post', endpoint);
-    htmx.process(form);
-  }
-}
