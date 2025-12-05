@@ -1,0 +1,20 @@
+{{ with .IntegrationList }}
+{{ if .Integrations }}
+<div class="mb-3">
+<label for="integrations" class="form-label fw-semibold">Select MCP Server<span
+    class="text-danger ms-1">*</span>
+</label>
+<select class="form-select select2" id="integrations" name="id" data-toggle="select2"
+  data-placeholder="Select an MCP Server" required hx-get="/v1/integrations/card" hx-trigger="change" hx-target="#integrationCardList" hx-swap="beforeend" data-toggle="select">
+  {{ range .Integrations }}
+  <option value="{{ .ID }}">{{ .Name }}</option>
+  {{ end }}
+</select>
+</div>
+{{ else }}
+<div class="mb-3">
+  <p class="form-label fw-semibold">Select MCP Server</p>
+  <p>No MCP servers available. Visit the <a href="/tools">MCP Servers & Tools</a> page to add some!</p>
+</div>
+{{ end }}
+{{ end }}

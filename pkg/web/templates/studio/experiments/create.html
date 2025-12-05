@@ -188,17 +188,19 @@
       <!-- MCP -->
       <div class="card">
         <div class="card-body">
-          <div class="d-flex gap-2 mb-3">
-            <div class="avatar bg-primary" style="width: 20px; height: 20px; margin-top: 3px;"><span
-                class="text-white">5</span></div>
-            <div class="d-flex flex-column">
-              <h2 class="h3 mb-0">Context Integration</h2>
-              <p class="card-text text-muted mb-0">
-                Select MCP servers and configure available tools, resources, and prompts.
-              </p>
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="d-flex gap-2">
+              <div class="avatar bg-primary" style="width: 20px; height: 20px; margin-top: 3px;"><span
+                  class="text-white">5</span></div>
+              <div class="d-flex flex-column">
+                <h2 class="h3 mb-0">Context Integration</h2>
+                <p class="card-text text-muted mb-0">
+                  Select MCP servers and configure available tools, resources, and prompts.
+                </p>
+              </div>
             </div>
+            <button class="btn btn-primary" hx-get="/v1/integrations/options?page_size=1000" hx-trigger="click" hx-target="#integrationOptionsList"><i class="fas fa-plus"></i> MCP Server</button>
           </div>
-          <!-- TODO: Display integrations list in select element like the LLM options -->
           <div class="my-3">
             <div class="col-12">
               <div class="alert alert-warning alert-outline" role="alert">
@@ -211,6 +213,9 @@
               </div>
             </div>
           </div>
+          <!-- MCP Server Options -->
+          <div id="integrationOptionsList"></div>
+          <div id="integrationCardList"></div>
         </div>
       </div>
 

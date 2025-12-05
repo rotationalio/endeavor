@@ -1,0 +1,10 @@
+{{ with .IntegrationDetail }}
+<div class="card mcp-server-card">
+  <div class="card-body">
+    <h5 class="card-title">{{ .Name }}</h5>
+  </div>
+  <div class="card-footer d-flex justify-content-end">
+    <button class="btn btn-outline-secondary" onclick="this.closest('.mcp-server-card').remove()"><i class="fas fa-fw fa-trash-alt"></i> Delete</button>
+  </div>
+</div>
+{{ end }}
