@@ -219,7 +219,6 @@ func (s *Server) setupRoutes() (err error) {
 			integrations.DELETE("/:id", s.DeleteIntegration)
 			integrations.GET("/options", s.ListIntegrationOptions)
 			integrations.GET("/card", s.GetIntegrationCard)
-			integrations.DELETE("/:id/card", s.DeleteIntegrationCard)
 		}
 
 		// Agents endpoint

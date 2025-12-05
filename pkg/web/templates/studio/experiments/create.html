@@ -201,8 +201,8 @@
                 </p>
               </div>
             </div>
-            <button class="btn btn-primary" hx-get="/v1/integrations/options?page_size=1000" hx-trigger="click, integration-card-deleted from:body"
-              hx-target="#integrationOptionsList" hx-include="#integrationCardList input[name='integrations[].id']">
+            <button class="btn btn-primary" hx-get="/v1/integrations/options?page_size=1000" hx-trigger="click"
+              hx-target="#integrationOptionsList" hx-include="#integrationCardList input[name='integrations[].id']" disabled>
               <i class="fas fa-plus"></i> MCP Server</button>
           </div>
           <div class="my-3">

@@ -381,9 +381,3 @@ func (s *Server) DeleteIntegration(c *gin.Context) {
 
 	c.JSON(http.StatusNoContent, nil)
 }
-
-func (s *Server) DeleteIntegrationCard(c *gin.Context) {
-	htmx.TriggerDeleteEvent(c, "integration-card")
-
-	c.Status(http.StatusNoContent)
-}

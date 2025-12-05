@@ -53,7 +53,7 @@
       </div>
     </div>
     <div class="card-footer d-flex justify-content-end">
-      <button class="btn btn-outline-secondary" hx-delete="/v1/integrations/{{ .ID }}/card" hx-swap="delete"><i class="fas fa-fw fa-trash-alt"></i> Delete</button>
+      <button class="btn btn-outline-secondary" onclick="this.closest('.mcpServerCard').remove()"><i class="fas fa-fw fa-trash-alt"></i> Delete</button>
     </div>
   </div>
     <input type="hidden" name="integrations[].id" value="{{ .ID }}">
