@@ -1,8 +1,10 @@
 package models
 
 import (
+	"crypto/sha256"
 	"database/sql"
 	"database/sql/driver"
+	"encoding/json"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 )
@@ -155,4 +157,28 @@ func (i *Integration) SetTools(tools []*MCPTool) {
 
 func (i *Integration) Tools() []*MCPTool {
 	return i.tools
+}
+
+//===========================================================================
+// Hashing
+//===========================================================================
+
+// Returns an SHA256 hash for the [Integration] suitable for comparing two
+// instances' data.
+func (i *Integration) Hash() []byte {
+	// Not hashing the BaseModel or Status fields
+	h := sha256.New()
+
+	h.Write(i.Meta)
+	h.Write([]byte(i.Name))
+	h.Write([]byte(i.Endpoint))
+	h.Write([]byte(i.Category))
+	h.Write([]byte(i.ProtocolVersion))
+	if capabilities, err := json.Marshal(i.Capabilities); err == nil {
+		h.Write(capabilities)
+	}
+	h.Write(i.ServerInfo)
+	h.Write([]byte(i.Instructions.String))
+
+	return h.Sum(nil)
 }

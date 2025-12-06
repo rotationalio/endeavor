@@ -1,7 +1,10 @@
 package models
 
 import (
+	"crypto/sha256"
 	"database/sql/driver"
+	"encoding/binary"
+	"encoding/json"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
@@ -119,4 +122,31 @@ func (r *MCPResource) Integration() (*Integration, error) {
 		return nil, errors.ErrMissingAssociation
 	}
 	return r.integration, nil
+}
+
+//===========================================================================
+// Hashing
+//===========================================================================
+
+// Returns an SHA256 hash for the [MCPResource] suitable for comparing two
+// instances' data.
+func (r *MCPResource) Hash() []byte {
+	// Not hashing the BaseModel or IntegrationID fields
+
+	h := sha256.New()
+
+	h.Write(r.Meta)
+	h.Write([]byte(r.Description))
+	h.Write([]byte(r.Name))
+	h.Write([]byte(r.Title))
+	h.Write([]byte(r.MimeType))
+	sizeBytes := make([]byte, 8)
+	sizeBytes = binary.LittleEndian.AppendUint64(sizeBytes, uint64(r.Size))
+	h.Write(sizeBytes)
+	h.Write([]byte(r.URI))
+	if annotations, err := json.Marshal(r.Annotations); err == nil {
+		h.Write(annotations)
+	}
+
+	return h.Sum(nil)
 }

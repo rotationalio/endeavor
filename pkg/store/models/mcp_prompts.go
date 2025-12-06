@@ -1,7 +1,9 @@
 package models
 
 import (
+	"crypto/sha256"
 	"database/sql/driver"
+	"encoding/json"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
@@ -108,4 +110,26 @@ func (p *MCPPrompt) Integration() (*Integration, error) {
 		return nil, errors.ErrMissingAssociation
 	}
 	return p.integration, nil
+}
+
+//===========================================================================
+// Hashing
+//===========================================================================
+
+// Returns an SHA256 hash for the [MCPPrompt] suitable for comparing two
+// instances' data.
+func (p *MCPPrompt) Hash() []byte {
+	// Not hashing the BaseModel or IntegrationID fields
+
+	h := sha256.New()
+
+	h.Write(p.Meta)
+	h.Write([]byte(p.Description))
+	h.Write([]byte(p.Name))
+	h.Write([]byte(p.Title))
+	if annotations, err := json.Marshal(p.Arguments); err == nil {
+		h.Write(annotations)
+	}
+
+	return h.Sum(nil)
 }

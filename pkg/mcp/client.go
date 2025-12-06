@@ -85,10 +85,7 @@ func newSession(integrationID ulid.ULID) (session *mcpsdk.ClientSession, err err
 		return nil, err
 	}
 
-	// Update the integration
-	// TODO call a syncronizing function to update this integration and it's
-	// capabilities; for now we'll just set it as connected and do sync in
-	// another branch
+	// Update the integration status to connected
 	integration.Status = enum.IntegrationStatusConnected
 	if err = txn.UpdateIntegration(integration); err != nil {
 		session.Close()

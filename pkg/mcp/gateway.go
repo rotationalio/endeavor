@@ -6,6 +6,7 @@ import (
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
 )
 
@@ -23,14 +24,27 @@ type Gateway struct {
 	sessions sessionCache
 }
 
-// Initializes the mcp package; is a no-op if run more than one time.
+// Initializes the mcp package; is a no-op if run more than one time. This
+// function will panic if it cannot initialize the [Gateway] properly.
 func Initialize(store store.Store, queue *radish.TaskManager) {
 	gwonce.Do(func() {
+		// Initialize the gateway
 		gw.store = store
 		gw.queue = queue
 		gw.client = newClient()
 		gw.sessions.Initialize()
-		//TODO: queue a single refresh task here (another PR)
+
+		// Queue the refresh controller task without a delay to run a refresh
+		// cycle immediately
+		if err := queue.Queue(
+			&RefreshControllerTask{
+				store: store,
+			},
+			radish.WithRetries(3),
+			radish.WithBackOff(backoff.NewExponentialBackOff()),
+		); err != nil {
+			panic(err)
+		}
 	})
 }
 
