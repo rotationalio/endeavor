@@ -20,9 +20,10 @@ type Integration struct {
 	ServerInfo      JSONB
 	Instructions    sql.NullString
 	Status          enum.IntegrationStatus
-	prompts         []*MCPPrompt
-	resources       []*MCPResource
-	tools           []*MCPTool
+	//TODO add a LastRefresh timestamp and update the db schema to support it
+	prompts   []*MCPPrompt
+	resources []*MCPResource
+	tools     []*MCPTool
 }
 
 type Capabilities struct {
