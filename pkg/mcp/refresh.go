@@ -57,6 +57,8 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 	// If an active integration needs to be refreshed, queue an integration
 	// refresh task
 	for _, integration := range integrations.Integrations {
+		//TODO: check if it is disabled
+		//TODO: check when it was last refreshed (add a field to [models.Integration])
 		if err := t.queue.Queue(
 			&IntegrationRefreshTask{
 				store:         gw.store,
