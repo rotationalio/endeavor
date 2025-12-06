@@ -46,6 +46,7 @@ func ListTools(integration *models.Integration) (tools []*models.MCPTool, err er
 					Str("integration_id", integration.ID.String()).
 					Str("tool_name", tool.Name).
 					Msg("could not convert mcp sdk tool to mcptool model")
+				continue
 			}
 			tools = append(tools, mcptool)
 		}

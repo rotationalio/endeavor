@@ -46,6 +46,7 @@ func ListResources(integration *models.Integration) (resources []*models.MCPReso
 					Str("integration_id", integration.ID.String()).
 					Str("resource_name", resource.Name).
 					Msg("could not convert mcp sdk resource to mcpresource model")
+				continue
 			}
 			resources = append(resources, mcpresource)
 		}

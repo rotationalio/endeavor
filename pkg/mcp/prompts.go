@@ -1,25 +1,131 @@
 package mcp
 
 import (
+	"context"
+	"encoding/json"
+
+	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/rs/zerolog/log"
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	openrouter "go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	// mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-func ListPrompts(integration *models.Integration) []*models.MCPPrompt {
-	// TODO check the sesson cache for this integration
-	// 		TODO  create a session for the integration (connect to the server)
+// Returns the prompts from the MCP server associated with the integration.
+func ListPrompts(integration *models.Integration) (prompts []*models.MCPPrompt, err error) {
+	var (
+		session *mcpsdk.ClientSession
+		res     *mcpsdk.ListPromptsResult
+	)
 
-	// TODO call the mcp sdk to list tools
+	// Get this integration's client session
+	if session, err = gw.sessions.GetOrCreate(integration.ID); err != nil {
+		return nil, err
+	}
 
-	return nil // TODO return the tools as MCPTools
+	// Collect all prompts, looping until there are no more prompts to collect
+	ctx := context.Background()
+	params := &mcpsdk.ListPromptsParams{}
+	for {
+		// If there is a next cursor from the previous results then set it on
+		// the request params
+		if res != nil && res.NextCursor != "" {
+			params.Cursor = res.NextCursor
+		}
+
+		// List prompts from the server
+		if res, err = session.ListPrompts(ctx, params); err != nil {
+			return nil, err
+		}
+
+		// Convert all of the prompts
+		for _, prompt := range res.Prompts {
+			var mcpprompt *models.MCPPrompt
+			if mcpprompt, err = convertPrompt(prompt, integration); err != nil {
+				log.Warn().
+					Err(err).
+					Str("integration_id", integration.ID.String()).
+					Str("prompt_name", prompt.Name).
+					Msg("could not convert mcp sdk prompt to mcpprompt model")
+				continue
+			}
+			prompts = append(prompts, mcpprompt)
+		}
+
+		// If there is no next cursor, there are no more prompts to retrieve
+		if res.NextCursor == "" {
+			break
+		}
+	}
+
+	return prompts, nil
 }
 
-type PromptResponse struct {
-	//TODO
+// Reads and returns the requested MCP prompt, including arguments for optional
+// prompt templating.
+func GetPrompt(prompt *models.MCPPrompt, arguments map[string]string) (result []*openrouter.Message, err error) {
+	var (
+		session *mcpsdk.ClientSession
+		res     *mcpsdk.GetPromptResult
+	)
+
+	// Get this integration's client session
+	if session, err = gw.sessions.GetOrCreate(prompt.IntegrationID); err != nil {
+		return nil, err
+	}
+
+	// Read resource
+	params := &mcpsdk.GetPromptParams{
+		Name:      prompt.Name,
+		Arguments: arguments,
+	}
+	if res, err = session.GetPrompt(context.Background(), params); err != nil {
+		return nil, errors.Join(errors.ErrGetPromptFailed, err)
+	}
+
+	// Process the result of the get prompt request by converting messages
+	for _, msg := range res.Messages {
+		if text, ok := msg.Content.(*mcpsdk.TextContent); ok {
+			roletype, _ := enum.ParseRoleType(msg.Role)
+			result = append(result, &openrouter.Message{
+				Role:    roletype,
+				Content: text.Text,
+			})
+		}
+	}
+
+	return result, nil
 }
 
-func GetPrompt(prompt *models.MCPPrompt) *PromptResponse {
-	// TODO
+// Converts an [mcpsdk.Prompt] to an [models.MCPPrompt].
+func convertPrompt(prompt *mcpsdk.Prompt, integration *models.Integration) (mcpprompt *models.MCPPrompt, err error) {
+	// Marshal JSON
+	var meta models.JSONB
+	if meta, err = json.Marshal(prompt.Meta); err != nil {
+		return nil, err
+	}
 
-	return nil
+	// Convert arguments
+	arguments := make([]models.PromptArgument, 0, len(prompt.Arguments))
+	for _, arg := range prompt.Arguments {
+		arguments = append(arguments, models.PromptArgument{
+			Description: arg.Description,
+			Name:        arg.Name,
+			Required:    arg.Required,
+			Title:       arg.Title,
+		})
+	}
+
+	// New resource
+	mcpprompt = &models.MCPPrompt{
+		IntegrationID: integration.ID,
+		Meta:          meta,
+		Name:          prompt.Name,
+		Title:         prompt.Title,
+		Description:   prompt.Description,
+		Arguments:     arguments,
+	}
+
+	return mcpprompt, nil
 }
