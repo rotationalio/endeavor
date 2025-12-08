@@ -11,8 +11,9 @@ import (
 )
 
 var (
-	gw     Gateway
-	gwonce sync.Once
+	gw          Gateway
+	initonce    sync.Once
+	refreshonce sync.Once
 )
 
 // Handles the context, pagination, conversion of Endeavor datatypes to and from
@@ -27,18 +28,25 @@ type Gateway struct {
 // Initializes the mcp package; is a no-op if run more than one time. This
 // function will panic if it cannot initialize the [Gateway] properly.
 func Initialize(store store.Store, queue *radish.TaskManager) {
-	gwonce.Do(func() {
+	initonce.Do(func() {
 		// Initialize the gateway
 		gw.store = store
 		gw.queue = queue
 		gw.client = newClient()
 		gw.sessions.Initialize()
+	})
+}
 
+// Starts the mcp gateway; is a no-op if run more than one time. Must be run
+// after the store and queue are healthy and connected.
+func Start() {
+	refreshonce.Do(func() {
 		// Queue the refresh controller task without a delay to run a refresh
 		// cycle immediately
-		if err := queue.Queue(
+		if err := gw.queue.Queue(
 			&RefreshControllerTask{
-				store: store,
+				store: gw.store,
+				queue: gw.queue,
 			},
 			radish.WithRetries(3),
 			radish.WithBackOff(backoff.NewExponentialBackOff()),

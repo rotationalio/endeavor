@@ -71,15 +71,15 @@ func New(integration *models.Integration) (merkle *IntegrationMerkle) {
 // ############################################################################
 
 func CreateTools(store, server *IntegrationMerkle) []*models.MCPTool {
-	return Creates(store.ToolsNode, server.ToolsNode)
+	return creates(store.ToolsNode, server.ToolsNode)
 }
 
 func UpdateTools(store, server *IntegrationMerkle) []*models.MCPTool {
-	return Updates(store.ToolsNode, server.ToolsNode)
+	return updates(store.ToolsNode, server.ToolsNode)
 }
 
 func DeleteTools(store, server *IntegrationMerkle) []*models.MCPTool {
-	return Deletes(store.ToolsNode, server.ToolsNode)
+	return deletes(store.ToolsNode, server.ToolsNode)
 }
 
 // ############################################################################
@@ -87,15 +87,15 @@ func DeleteTools(store, server *IntegrationMerkle) []*models.MCPTool {
 // ############################################################################
 
 func CreateResources(store, server *IntegrationMerkle) []*models.MCPResource {
-	return Creates(store.ResourcesNode, server.ResourcesNode)
+	return creates(store.ResourcesNode, server.ResourcesNode)
 }
 
 func UpdateResources(store, server *IntegrationMerkle) []*models.MCPResource {
-	return Updates(store.ResourcesNode, server.ResourcesNode)
+	return updates(store.ResourcesNode, server.ResourcesNode)
 }
 
 func DeleteResources(store, server *IntegrationMerkle) []*models.MCPResource {
-	return Deletes(store.ResourcesNode, server.ResourcesNode)
+	return deletes(store.ResourcesNode, server.ResourcesNode)
 }
 
 // ############################################################################
@@ -103,15 +103,15 @@ func DeleteResources(store, server *IntegrationMerkle) []*models.MCPResource {
 // ############################################################################
 
 func CreatePrompts(store, server *IntegrationMerkle) []*models.MCPPrompt {
-	return Creates(store.PromptsNode, server.PromptsNode)
+	return creates(store.PromptsNode, server.PromptsNode)
 }
 
 func UpdatePrompts(store, server *IntegrationMerkle) []*models.MCPPrompt {
-	return Updates(store.PromptsNode, server.PromptsNode)
+	return updates(store.PromptsNode, server.PromptsNode)
 }
 
 func DeletePrompts(store, server *IntegrationMerkle) []*models.MCPPrompt {
-	return Deletes(store.PromptsNode, server.PromptsNode)
+	return deletes(store.PromptsNode, server.PromptsNode)
 }
 
 // ############################################################################
@@ -124,8 +124,8 @@ type Hashable interface {
 
 // Returns the capabilities that are in the 'server' merkle that are not in the
 // 'store' merkle by name.
-func Creates[C any](store map[string]C, server map[string]C) (creates []C) {
-	for _, name := range Diff(server, store) {
+func creates[C any](store map[string]C, server map[string]C) (creates []C) {
+	for _, name := range diff(server, store) {
 		creates = append(creates, server[name])
 	}
 	return creates
@@ -133,8 +133,8 @@ func Creates[C any](store map[string]C, server map[string]C) (creates []C) {
 
 // Returns the capabilities that are in both the 'store' and 'server' merkles by
 // name that have different hashes.
-func Updates[H Hashable](store map[string]H, server map[string]H) (updates []H) {
-	for _, name := range Union(store, server) {
+func updates[H Hashable](store map[string]H, server map[string]H) (updates []H) {
+	for _, name := range union(store, server) {
 		if store[name].Hash() != server[name].Hash() {
 			updates = append(updates, server[name])
 		}
@@ -144,8 +144,8 @@ func Updates[H Hashable](store map[string]H, server map[string]H) (updates []H) 
 
 // Returns the capabilities that are in the 'store' merkle that are not in the
 // 'server' merkle by name.
-func Deletes[C any](store map[string]C, server map[string]C) (deletes []C) {
-	for _, name := range Diff(store, server) {
+func deletes[C any](store map[string]C, server map[string]C) (deletes []C) {
+	for _, name := range diff(store, server) {
 		deletes = append(deletes, server[name])
 	}
 	return deletes
@@ -156,7 +156,7 @@ func Deletes[C any](store map[string]C, server map[string]C) (deletes []C) {
 // ############################################################################
 
 // Returns the keys from map A that are not in map B.
-func Diff[K comparable, V any](a map[K]V, b map[K]V) (diff []K) {
+func diff[K comparable, V any](a map[K]V, b map[K]V) (diff []K) {
 	for key := range a {
 		if _, ok := b[key]; !ok {
 			diff = append(diff, key)
@@ -166,7 +166,7 @@ func Diff[K comparable, V any](a map[K]V, b map[K]V) (diff []K) {
 }
 
 // Returns the keys that are shared between maps A and B.
-func Union[K comparable, V any](a map[K]V, b map[K]V) (union []K) {
+func union[K comparable, V any](a map[K]V, b map[K]V) (union []K) {
 	for key := range a {
 		if _, ok := b[key]; ok {
 			union = append(union, key)
