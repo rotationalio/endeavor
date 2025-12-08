@@ -17,6 +17,11 @@ func ListTools(integration *models.Integration) (tools []*models.MCPTool, err er
 		res     *mcpsdk.ListToolsResult
 	)
 
+	// Ensure the gateway is not shutdown
+	if gw == nil {
+		return nil, errors.ErrMCPShutdown
+	}
+
 	// Get this integration's client session
 	if session, err = gw.sessions.GetOrCreate(integration.ID); err != nil {
 		return nil, err
@@ -67,6 +72,11 @@ func CallTool(tool *models.MCPTool, input any) (result string, err error) {
 		session *mcpsdk.ClientSession
 		res     *mcpsdk.CallToolResult
 	)
+
+	// Ensure the gateway is not shutdown
+	if gw == nil {
+		return "", errors.ErrMCPShutdown
+	}
 
 	// Get this integration's client session
 	if session, err = gw.sessions.GetOrCreate(tool.IntegrationID); err != nil {

@@ -44,12 +44,12 @@ var _ radish.Task = (*RefreshControllerTask)(nil)
 // Checks for [models.Integration] that need refreshing and queues an
 // [IntegrationRefreshTask] to run if so.
 func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
-	// If the MCP server was shutdown, stop this task
-	if isShutdown {
+	log.Debug().Msg("started mcp refresh controller task")
+
+	// If the MCP server was shutdown then exit this task immediately
+	if gw == nil {
 		return nil
 	}
-
-	log.Debug().Msg("started mcp refresh controller task")
 
 	// List the integrations
 	var integrations *models.IntegrationsPage

@@ -17,6 +17,11 @@ func ListResources(integration *models.Integration) (resources []*models.MCPReso
 		res     *mcpsdk.ListResourcesResult
 	)
 
+	// Ensure the gateway is not shutdown
+	if gw == nil {
+		return nil, errors.ErrMCPShutdown
+	}
+
 	// Get this integration's client session
 	if session, err = gw.sessions.GetOrCreate(integration.ID); err != nil {
 		return nil, err
@@ -66,6 +71,11 @@ func ReadResource(resource *models.MCPResource) (result string, err error) {
 		session *mcpsdk.ClientSession
 		res     *mcpsdk.ReadResourceResult
 	)
+
+	// Ensure the gateway is not shutdown
+	if gw == nil {
+		return "", errors.ErrMCPShutdown
+	}
 
 	// Get this integration's client session
 	if session, err = gw.sessions.GetOrCreate(resource.IntegrationID); err != nil {

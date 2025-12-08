@@ -19,6 +19,11 @@ func ListPrompts(integration *models.Integration) (prompts []*models.MCPPrompt, 
 		res     *mcpsdk.ListPromptsResult
 	)
 
+	// Ensure the gateway is not shutdown
+	if gw == nil {
+		return nil, errors.ErrMCPShutdown
+	}
+
 	// Get this integration's client session
 	if session, err = gw.sessions.GetOrCreate(integration.ID); err != nil {
 		return nil, err
@@ -69,6 +74,11 @@ func GetPrompt(prompt *models.MCPPrompt, arguments map[string]string) (result []
 		session *mcpsdk.ClientSession
 		res     *mcpsdk.GetPromptResult
 	)
+
+	// Ensure the gateway is not shutdown
+	if gw == nil {
+		return nil, errors.ErrMCPShutdown
+	}
 
 	// Get this integration's client session
 	if session, err = gw.sessions.GetOrCreate(prompt.IntegrationID); err != nil {
