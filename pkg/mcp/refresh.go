@@ -316,10 +316,14 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	return nil
 }
 
+// ############################################################################
+// Integration Refresh Task Helpers
+// ############################################################################
+
 // Creates a new [models.Integration] by copying static data (such as the
 // [models.BaseModel]) from the store integration and updating necessary fields
 // with [mcpsdk.InitializeResult] values.
-func (t *IntegrationRefreshTask) createServerIntegration(initResult *mcpsdk.InitializeResult, storeIntegration *models.Integration) (integration *models.Integration) {
+func (t *IntegrationRefreshTask) createServerIntegration(initResult *mcpsdk.InitializeResult, integration *models.Integration) (serverIntegration *models.Integration) {
 	var (
 		meta, completions, experimental, logging, serverInfo models.JSONB
 		err                                                  error
@@ -354,12 +358,12 @@ func (t *IntegrationRefreshTask) createServerIntegration(initResult *mcpsdk.Init
 	}
 
 	// Combine data for server integration
-	integration = &models.Integration{
-		BaseModel:       storeIntegration.BaseModel,
+	serverIntegration = &models.Integration{
+		BaseModel:       integration.BaseModel,
 		Meta:            meta,
-		Name:            storeIntegration.Name,
-		Endpoint:        storeIntegration.Endpoint,
-		Category:        storeIntegration.Category,
+		Name:            integration.Name,
+		Endpoint:        integration.Endpoint,
+		Category:        integration.Category,
 		ProtocolVersion: initResult.ProtocolVersion,
 		Capabilities: &models.Capabilities{
 			Completions:  completions,
@@ -378,10 +382,11 @@ func (t *IntegrationRefreshTask) createServerIntegration(initResult *mcpsdk.Init
 		},
 		ServerInfo:   serverInfo,
 		Instructions: sql.NullString{Valid: true, String: initResult.Instructions},
-		Status:       storeIntegration.Status,
+		Status:       integration.Status,
+		LastRefresh:  sql.NullTime{Valid: true, Time: time.Now()},
 	}
 
-	return integration
+	return serverIntegration
 }
 
 // Logs an error, optionally as just a warning.
