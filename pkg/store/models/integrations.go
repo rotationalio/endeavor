@@ -20,10 +20,10 @@ type Integration struct {
 	ServerInfo      JSONB
 	Instructions    sql.NullString
 	Status          enum.IntegrationStatus
-	//TODO add a LastRefresh timestamp and update the db schema to support it
-	prompts   []*MCPPrompt
-	resources []*MCPResource
-	tools     []*MCPTool
+	LastRefresh     sql.NullTime
+	prompts         []*MCPPrompt
+	resources       []*MCPResource
+	tools           []*MCPTool
 }
 
 type Capabilities struct {
@@ -94,6 +94,7 @@ func (i *Integration) Scan(scanner Scanner) error {
 		&i.ServerInfo,
 		&i.Instructions,
 		&i.Status,
+		&i.LastRefresh,
 		&i.Created,
 		&i.Modified,
 	)
@@ -111,6 +112,7 @@ func (i *Integration) Params() []any {
 		i.ServerInfo,
 		i.Instructions,
 		i.Status,
+		i.LastRefresh,
 		i.Created,
 		i.Modified,
 	}
@@ -127,6 +129,7 @@ func (i *Integration) UpdateParams() []any {
 		i.ServerInfo,
 		i.Instructions,
 		i.Status,
+		i.LastRefresh,
 		i.Modified,
 		i.ID,
 	}
@@ -167,7 +170,7 @@ func (i *Integration) Tools() []*MCPTool {
 // Returns an SHA256 hash for the [Integration] suitable for comparing two
 // instances' data.
 func (i *Integration) Hash() []byte {
-	// Not hashing the BaseModel or Status fields
+	// Not hashing the BaseModel, Status, or LastRefresh fields
 	h := sha256.New()
 
 	h.Write(i.Meta)

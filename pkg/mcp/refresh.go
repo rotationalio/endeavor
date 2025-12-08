@@ -24,7 +24,7 @@ const (
 	RefreshControllerRunInterval = 15 * time.Minute
 	// How often to refresh an [models.Integration] and related MCP capabilities
 	// (such as [models.MCPTool])
-	IntegrationCacheTTL = 8 * time.Hour
+	IntegrationRefreshInterval = 8 * time.Hour
 )
 
 // ############################################################################
@@ -57,18 +57,21 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 	// If an active integration needs to be refreshed, queue an integration
 	// refresh task
 	for _, integration := range integrations.Integrations {
-		//TODO: check if it is disabled
-		//TODO: check when it was last refreshed (add a field to [models.Integration])
-		if err := t.queue.Queue(
-			&IntegrationRefreshTask{
-				store:         gw.store,
-				integrationID: integration.ID,
-			},
-			radish.WithRetries(3),
-			radish.WithBackOff(backoff.NewExponentialBackOff()),
-		); err != nil {
-			log.Error().Err(err).Str("integration_id", integration.ID.String()).Msg("could not queue integration refresh task")
-			return err
+		isDisabled := integration.Status == enum.IntegrationStatusDisabled
+		isRefreshable := !integration.LastRefresh.Valid || time.Now().After(integration.LastRefresh.Time.Add(IntegrationRefreshInterval))
+
+		if !isDisabled && isRefreshable {
+			if err := t.queue.Queue(
+				&IntegrationRefreshTask{
+					store:         gw.store,
+					integrationID: integration.ID,
+				},
+				radish.WithRetries(3),
+				radish.WithBackOff(backoff.NewExponentialBackOff()),
+			); err != nil {
+				log.Error().Err(err).Str("integration_id", integration.ID.String()).Msg("could not queue integration refresh task")
+				return err
+			}
 		}
 	}
 
