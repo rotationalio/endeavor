@@ -14,6 +14,7 @@ var (
 	gw          Gateway
 	initonce    sync.Once
 	refreshonce sync.Once
+	isShutdown  bool
 )
 
 // Handles the context, pagination, conversion of Endeavor datatypes to and from
@@ -51,13 +52,14 @@ func Start() {
 			radish.WithRetries(3),
 			radish.WithBackOff(backoff.NewExponentialBackOff()),
 		); err != nil {
-			panic(err)
+			panic(err) // could not queue important refresh task
 		}
 	})
 }
 
 // Shutdown the mcp package [Gateway] gracefully by closing all client sessions.
 func Shutdown() {
+	isShutdown = true
 	for _, id := range gw.sessions.Keys() {
 		if session, ok := gw.sessions.Get(id); ok {
 			session.Close()
