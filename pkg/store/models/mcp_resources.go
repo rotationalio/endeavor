@@ -5,6 +5,7 @@ import (
 	"database/sql/driver"
 	"encoding/binary"
 	"encoding/json"
+	"hash"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
@@ -130,7 +131,7 @@ func (r *MCPResource) Integration() (*Integration, error) {
 
 // Returns an SHA256 hash for the [MCPResource] suitable for comparing two
 // instances' data.
-func (r *MCPResource) Hash() []byte {
+func (r *MCPResource) Hash() hash.Hash {
 	// Not hashing the BaseModel or IntegrationID fields
 
 	h := sha256.New()
@@ -148,5 +149,5 @@ func (r *MCPResource) Hash() []byte {
 		h.Write(annotations)
 	}
 
-	return h.Sum(nil)
+	return h
 }

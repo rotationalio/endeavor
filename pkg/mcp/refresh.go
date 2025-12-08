@@ -1,9 +1,7 @@
 package mcp
 
 import (
-	"bytes"
 	"context"
-	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
 	"time"
@@ -11,6 +9,7 @@ import (
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	imerkle "go.rtnl.ai/endeavor/pkg/mcp/integrationmerkle"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -220,45 +219,89 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	}
 	serverIntegration.SetPrompts(serverPrompts)
 
-	// Merkle tree hashing
-	merkleOld := t.merkleMap(integration)
-	merkleNew := t.merkleMap(serverIntegration)
+	// Perform required updates using merkle tree comparisons
+	storeMerkle := imerkle.New(integration)
+	serverMerkle := imerkle.New(serverIntegration)
 
-	// Root hash comparison
-	if !bytes.Equal(merkleOld[merkleKeyRoot], merkleNew[merkleKeyRoot]) {
-		// Integration comparison
-		if !bytes.Equal(merkleOld[merkleKeyIntegration], merkleNew[merkleKeyIntegration]) {
+	if storeMerkle.RootHash != serverMerkle.RootHash {
+		// Integration
+		if storeMerkle.IntegrationHash != serverMerkle.IntegrationHash {
 			if err = txn.UpdateIntegration(serverIntegration); err != nil {
-				t.logError(err, "could not update mcp integration in the store", false)
+				t.logError(err, "could not update an integration in the store", false)
 				return err
 			}
 		}
 
-		// Tools comparison(s)
-		if !bytes.Equal(merkleOld[merkleKeyTools], merkleNew[merkleKeyTools]) {
-			// TODO compare all of the tools creating/updating/deleting as needed
-			// XXX: Create a helper function that will take two `map[ulid.ULID]struct{Name:string,Hash:[]byte}` and will
-			// first eliminate the matching hashes in both maps, then compare the non-matching hashes by Name; those
-			// only in the server's list will be created, those only in the store's list will be deleted, and those which
-			// are in both will be updated.
+		// Tools
+		if storeMerkle.ToolsHash != serverMerkle.ToolsHash {
+			for _, tool := range imerkle.CreateTools(storeMerkle, serverMerkle) {
+				if err = txn.CreateMCPTool(tool); err != nil {
+					t.logError(err, "could not create a tool in the store", false)
+					return err
+				}
+			}
+
+			for _, tool := range imerkle.UpdateTools(storeMerkle, serverMerkle) {
+				if err = txn.UpdateMCPTool(tool); err != nil {
+					t.logError(err, "could not update a tool in the store", false)
+					return err
+				}
+			}
+
+			for _, tool := range imerkle.DeleteTools(storeMerkle, serverMerkle) {
+				if err = txn.DeleteMCPTool(tool.ID); err != nil {
+					t.logError(err, "could not delete a tool in the store", false)
+					return err
+				}
+			}
 		}
 
-		// Resources comparison(s)
-		if !bytes.Equal(merkleOld[merkleKeyResources], merkleNew[merkleKeyResources]) {
-			// TODO compare all of the resources creating/updating/deleting as needed
-			// XXX: Create a helper function that will take two `map[ulid.ULID]struct{Name:string,Hash:[]byte}` and will
-			// first eliminate the matching hashes in both maps, then compare the non-matching hashes by Name; those
-			// only in the server's list will be created, those only in the store's list will be deleted, and those which
-			// are in both will be updated.
+		// Resources
+		if storeMerkle.ResourcesHash != serverMerkle.ResourcesHash {
+			for _, resource := range imerkle.CreateResources(storeMerkle, serverMerkle) {
+				if err = txn.CreateMCPResource(resource); err != nil {
+					t.logError(err, "could not create a resource in the store", false)
+					return err
+				}
+			}
+
+			for _, resource := range imerkle.UpdateResources(storeMerkle, serverMerkle) {
+				if err = txn.UpdateMCPResource(resource); err != nil {
+					t.logError(err, "could not update a resource in the store", false)
+					return err
+				}
+			}
+
+			for _, resource := range imerkle.DeleteResources(storeMerkle, serverMerkle) {
+				if err = txn.DeleteMCPResource(resource.ID); err != nil {
+					t.logError(err, "could not delete a resource in the store", false)
+					return err
+				}
+			}
 		}
 
-		// Prompts comparison(s)
-		if !bytes.Equal(merkleOld[merkleKeyPrompts], merkleNew[merkleKeyPrompts]) {
-			// TODO compare all of the prompts creating/updating/deleting as needed
-			// XXX: Create a helper function that will take two `map[ulid.ULID]struct{Name:string,Hash:[]byte}` and will
-			// first eliminate the matching hashes in both maps, then compare the non-matching hashes by Name; those
-			// only in the server's list will be created, those only in the store's list will be deleted, and those which
-			// are in both will be updated.
+		// Prompts
+		if storeMerkle.PromptsHash != serverMerkle.PromptsHash {
+			for _, prompt := range imerkle.CreatePrompts(storeMerkle, serverMerkle) {
+				if err = txn.CreateMCPPrompt(prompt); err != nil {
+					t.logError(err, "could not create a prompt in the store", false)
+					return err
+				}
+			}
+
+			for _, prompt := range imerkle.UpdatePrompts(storeMerkle, serverMerkle) {
+				if err = txn.UpdateMCPPrompt(prompt); err != nil {
+					t.logError(err, "could not update a prompt in the store", false)
+					return err
+				}
+			}
+
+			for _, prompt := range imerkle.DeletePrompts(storeMerkle, serverMerkle) {
+				if err = txn.DeleteMCPPrompt(prompt.ID); err != nil {
+					t.logError(err, "could not delete a prompt in the store", false)
+					return err
+				}
+			}
 		}
 	}
 
@@ -343,73 +386,4 @@ func (t *IntegrationRefreshTask) logError(err error, msg string, asWarning bool)
 		return
 	}
 	log.Error().Err(err).Str("integration_id", t.integrationID.String()).Msg("integration refresh task error: " + msg)
-}
-
-// Key for a map-based Merkle Tree; can be one of the constants defined in this
-// package or can be a ULID string.
-type merkleKey string
-
-const (
-	merkleKeyRoot        merkleKey = "root"
-	merkleKeyIntegration merkleKey = "integration"
-	merkleKeyTools       merkleKey = "tools"
-	merkleKeyResources   merkleKey = "resources"
-	merkleKeyPrompts     merkleKey = "prompts"
-)
-
-// Returns a map that acts as a Merkle Tree for a [models.Integration].
-//
-// Keys (see [merkleKey] type):
-//   - ULID: holds the hash for an individual capability (tool, resource,
-//     prompt, etc.) using that capabilities unique ID
-//   - "tools", "resources", "prompts", etc.: hash for the parent node of that
-//     capability type
-//   - "integration": hash for the integration itself
-//   - "root": the root hash of the merkle tree, which combines the integration
-//     and capability type parent node hashes
-func (t *IntegrationRefreshTask) merkleMap(integration *models.Integration) (hashes map[merkleKey][]byte) {
-	// 1 for root node, 1 for integration, 3 for capability parent nodes, 1 for
-	// each capability (using lengths)
-	hashCount := 1 + 1 + 3 + len(integration.Tools()) + len(integration.Resources()) + len(integration.Prompts())
-	hashes = make(map[merkleKey][]byte, hashCount)
-
-	// Hash integration
-	hashes[merkleKeyIntegration] = integration.Hash()
-
-	// Hash tools
-	toolsHash := sha256.New()
-	for _, tool := range integration.Tools() {
-		h := tool.Hash()
-		hashes[merkleKey(tool.ID.String())] = h
-		toolsHash.Write(h)
-	}
-	hashes[merkleKeyTools] = toolsHash.Sum(nil)
-
-	// Hash resources
-	resourcesHash := sha256.New()
-	for _, res := range integration.Resources() {
-		h := res.Hash()
-		hashes[merkleKey(res.ID.String())] = h
-		resourcesHash.Write(h)
-	}
-	hashes[merkleKeyResources] = resourcesHash.Sum(nil)
-
-	// Hash prompts
-	promptsHash := sha256.New()
-	for _, prompt := range integration.Prompts() {
-		h := prompt.Hash()
-		hashes[merkleKey(prompt.ID.String())] = h
-		promptsHash.Write(h)
-	}
-	hashes[merkleKeyPrompts] = promptsHash.Sum(nil)
-
-	// Root hash
-	root := sha256.New()
-	root.Write(hashes[merkleKeyIntegration])
-	root.Write(hashes[merkleKeyTools])
-	root.Write(hashes[merkleKeyResources])
-	root.Write(hashes[merkleKeyPrompts])
-	hashes[merkleKeyRoot] = root.Sum(nil)
-
-	return hashes
 }

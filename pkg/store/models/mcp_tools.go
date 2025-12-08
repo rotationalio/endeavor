@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"database/sql/driver"
 	"encoding/json"
+	"hash"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
@@ -125,7 +126,7 @@ func (t *MCPTool) Integration() (*Integration, error) {
 
 // Returns an SHA256 hash for the [MCPTool] suitable for comparing two
 // instances' data.
-func (t *MCPTool) Hash() []byte {
+func (t *MCPTool) Hash() hash.Hash {
 	// Not hashing the BaseModel or IntegrationID fields
 
 	h := sha256.New()
@@ -140,5 +141,5 @@ func (t *MCPTool) Hash() []byte {
 		h.Write(annotations)
 	}
 
-	return h.Sum(nil)
+	return h
 }

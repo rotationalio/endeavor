@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"encoding/json"
+	"hash"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 )
@@ -169,7 +170,7 @@ func (i *Integration) Tools() []*MCPTool {
 
 // Returns an SHA256 hash for the [Integration] suitable for comparing two
 // instances' data.
-func (i *Integration) Hash() []byte {
+func (i *Integration) Hash() hash.Hash {
 	// Not hashing the BaseModel, Status, or LastRefresh fields
 	h := sha256.New()
 
@@ -184,5 +185,5 @@ func (i *Integration) Hash() []byte {
 	h.Write(i.ServerInfo)
 	h.Write([]byte(i.Instructions.String))
 
-	return h.Sum(nil)
+	return h
 }
