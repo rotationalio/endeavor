@@ -1,0 +1,135 @@
+package mcp
+
+import (
+	"context"
+	"encoding/json"
+
+	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/rs/zerolog/log"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+)
+
+// Returns the resources from the MCP server associated with the integration.
+func ListResources(integration *models.Integration) (resources []*models.MCPResource, err error) {
+	var (
+		session *mcpsdk.ClientSession
+		res     *mcpsdk.ListResourcesResult
+	)
+
+	// Ensure the gateway is not shutdown
+	if gw == nil {
+		return nil, errors.ErrMCPShutdown
+	}
+
+	// Get this integration's client session
+	if session, err = gw.sessions.GetOrCreate(integration.ID); err != nil {
+		return nil, err
+	}
+
+	// Collect all resources, looping until there are no more resources to collect
+	ctx := context.Background()
+	params := &mcpsdk.ListResourcesParams{}
+	for {
+		// If there is a next cursor from the previous results then set it on
+		// the request params
+		if res != nil && res.NextCursor != "" {
+			params.Cursor = res.NextCursor
+		}
+
+		// List resources from the server
+		if res, err = session.ListResources(ctx, params); err != nil {
+			return nil, err
+		}
+
+		// Convert all of the resources
+		for _, resource := range res.Resources {
+			var mcpresource *models.MCPResource
+			if mcpresource, err = convertResource(resource, integration); err != nil {
+				log.Warn().
+					Err(err).
+					Str("integration_id", integration.ID.String()).
+					Str("resource_name", resource.Name).
+					Msg("could not convert mcp sdk resource to mcpresource model")
+				continue
+			}
+			resources = append(resources, mcpresource)
+		}
+
+		// If there is no next cursor, there are no more resources to retrieve
+		if res.NextCursor == "" {
+			break
+		}
+	}
+
+	return resources, nil
+}
+
+// Reads and returns the requested MCP resource.
+func ReadResource(resource *models.MCPResource) (result string, err error) {
+	var (
+		session *mcpsdk.ClientSession
+		res     *mcpsdk.ReadResourceResult
+	)
+
+	// Ensure the gateway is not shutdown
+	if gw == nil {
+		return "", errors.ErrMCPShutdown
+	}
+
+	// Get this integration's client session
+	if session, err = gw.sessions.GetOrCreate(resource.IntegrationID); err != nil {
+		return "", err
+	}
+
+	// Read resource
+	params := &mcpsdk.ReadResourceParams{
+		URI: resource.URI,
+	}
+	if res, err = session.ReadResource(context.Background(), params); err != nil {
+		return "", errors.Join(errors.ErrReadResourceFailed, err)
+	}
+
+	// Process the result of the read resource by concatenating all of the
+	// textual contents together
+	for _, contents := range res.Contents {
+		result = result + contents.Text + "\n\n"
+	}
+	result = result[0 : len(result)-3] // remove final 2 newlines
+
+	return result, nil
+}
+
+// Converts an [mcpsdk.Resource] to an [models.MCPResource].
+func convertResource(resource *mcpsdk.Resource, integration *models.Integration) (mcpresource *models.MCPResource, err error) {
+	// Marshal JSON
+	var meta models.JSONB
+	if meta, err = json.Marshal(resource.Meta); err != nil {
+		return nil, err
+	}
+
+	// Wrangle audience roles
+	var audience []models.Role
+	for _, r := range resource.Annotations.Audience {
+		audience = append(audience, models.Role(r))
+	}
+
+	// New resource
+	mcpresource = &models.MCPResource{
+		IntegrationID: integration.ID,
+		Meta:          meta,
+		Description:   resource.Description,
+		MimeType:      resource.MIMEType,
+		Name:          resource.Name,
+		Size:          resource.Size,
+		Title:         resource.Title,
+		URI:           resource.URI,
+		Annotations: &models.Annotations{
+			Audience:     audience,
+			LastModified: resource.Annotations.LastModified,
+			Priority:     resource.Annotations.Priority,
+		},
+	}
+
+	return mcpresource, nil
+}
