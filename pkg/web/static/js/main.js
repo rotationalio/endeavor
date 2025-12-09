@@ -88,6 +88,12 @@ document.body.addEventListener('htmx:afterRequest', (e) => {
 
 // Generate toast success message from the HX-Trigger header.
 function getSuccessMessage(header) {
+  // Display a generic success message if the HX-Trigger header is not present.
+  if (!header) {
+    return 'Success! Your changes have been saved.';
+  }
+
+  // Parse the HX-Trigger header to get the resource and action.
   const headerArray = header.split('-');
   const resource = headerArray.slice(0, headerArray.length - 1).join(' ');
   const action = headerArray[headerArray.length - 1];
