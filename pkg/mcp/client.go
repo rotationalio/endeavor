@@ -1,0 +1,180 @@
+package mcp
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"net/http"
+	"time"
+
+	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/ulid"
+
+	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/rs/zerolog/log"
+)
+
+// ############################################################################
+// Client
+// ############################################################################
+
+// Creates and returns an MCP SDK client configured as the Endeavor gateway
+// client with handlers.
+func newClient() *mcpsdk.Client {
+	return mcpsdk.NewClient(&mcpsdk.Implementation{
+		Name:    "endeavor_mcp_gateway",
+		Title:   "Rotational Endeavor MCP Gateway (https://rotational.ai)",
+		Version: pkg.Version(true),
+	},
+		&mcpsdk.ClientOptions{
+			// Server message handlers
+			CreateMessageHandler:        createMessageHandler,
+			ElicitationHandler:          elicitationHandler,
+			ToolListChangedHandler:      toolListChangedHandler,
+			PromptListChangedHandler:    promptListChangedHandler,
+			ResourceListChangedHandler:  resourceListChangedHandler,
+			ResourceUpdatedHandler:      resourceUpdatedHandler,
+			LoggingMessageHandler:       loggingMessageHandler,
+			ProgressNotificationHandler: progressNotificationHandler,
+			// Explicitly disable keep-alive with a zero value
+			KeepAlive: 0 * time.Second,
+		},
+	)
+}
+
+// ############################################################################
+// Client Session
+// ############################################################################
+
+// Creates and returns an MCP SDK client sesison configured for the given
+// [models.Integration]'s HTTP endpoint.
+func newSession(integrationID ulid.ULID) (session *mcpsdk.ClientSession, err error) {
+	var (
+		txn         txn.Txn
+		integration *models.Integration
+	)
+
+	// Start a transaction
+	ctx := context.Background()
+	if txn, err = gw.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+		return nil, err
+	}
+	defer txn.Rollback()
+
+	// Retrieve the integration
+	if integration, err = txn.RetrieveIntegration(integrationID); err != nil {
+		return nil, err
+	}
+
+	// Create an HTTP transport
+	transport := &mcpsdk.StreamableClientTransport{
+		Endpoint: integration.Endpoint,
+		HTTPClient: &http.Client{
+			Transport:     nil, // nil -> use default
+			CheckRedirect: nil, // nil -> use default
+			Timeout:       30 * time.Second,
+		},
+	}
+
+	// Connect to the session
+	if session, err = gw.client.Connect(ctx, transport, nil); err != nil {
+		return nil, err
+	}
+
+	// Update the integration
+	// TODO call a syncronizing function to update this integration and it's
+	// capabilities; for now we'll just set it as connected and do sync in
+	// another branch
+	integration.Status = enum.IntegrationStatusConnected
+	if err = txn.UpdateIntegration(integration); err != nil {
+		session.Close()
+		return nil, err
+	}
+	txn.Commit()
+
+	return session, nil
+}
+
+// ############################################################################
+// Client Request Handlers
+// ############################################################################
+
+// NOT IMPLEMENTED; this function only logs the server's request.
+func createMessageHandler(_ context.Context, request *mcpsdk.CreateMessageRequest) (*mcpsdk.CreateMessageResult, error) {
+	logClientRequest(request, "createMessageHandler")
+	return nil, errors.ErrHandlerNotImplemented
+}
+
+// NOT IMPLEMENTED; this function only logs the server's request.
+func elicitationHandler(_ context.Context, request *mcpsdk.ElicitRequest) (*mcpsdk.ElicitResult, error) {
+	logClientRequest(request, "elicitationHandler")
+	return nil, errors.ErrHandlerNotImplemented
+}
+
+// NOT IMPLEMENTED; this function only logs the server's request.
+func toolListChangedHandler(_ context.Context, request *mcpsdk.ToolListChangedRequest) {
+	logClientRequest(request, "toolListChangedHandler")
+}
+
+// NOT IMPLEMENTED; this function only logs the server's request.
+func promptListChangedHandler(_ context.Context, request *mcpsdk.PromptListChangedRequest) {
+	logClientRequest(request, "promptListChangedHandler")
+}
+
+// NOT IMPLEMENTED; this function only logs the server's request.
+func resourceListChangedHandler(_ context.Context, request *mcpsdk.ResourceListChangedRequest) {
+	logClientRequest(request, "resourceListChangedHandler")
+}
+
+// NOT IMPLEMENTED; this function only logs the server's request.
+func resourceUpdatedHandler(_ context.Context, request *mcpsdk.ResourceUpdatedNotificationRequest) {
+	logClientRequest(request, "resourceUpdatedHandler")
+}
+
+// Logs server logging message requests.
+func loggingMessageHandler(_ context.Context, request *mcpsdk.LoggingMessageRequest) {
+	// NOTE: logClientRequest effectively implements this handler since it is a
+	// logging request :)
+	logClientRequest(request, "loggingMessageHandler")
+}
+
+// NOT IMPLEMENTED; this function only logs the server's request.
+func progressNotificationHandler(_ context.Context, request *mcpsdk.ProgressNotificationClientRequest) {
+	logClientRequest(request, "progressNotificationHandler")
+}
+
+// Logs an [mcpsdk.ClientRequest] by dumping its Params field to raw JSON bytes.
+func logClientRequest[P mcpsdk.Params](request *mcpsdk.ClientRequest[P], handlerName string) {
+	var (
+		params        []byte
+		err           error
+		integrationID *ulid.ULID
+	)
+
+	if integrationID = gw.sessions.ReverseLookup(request.Session.ID()); integrationID == nil {
+		log.Debug().
+			Str("session_id", request.Session.ID()).
+			Msg("no integration ID was found during reverse lookup")
+		integrationID = &ulid.Zero
+	}
+
+	if params, err = json.Marshal(request.Params); err != nil {
+		log.Debug().
+			Err(err).
+			Str("session_id", request.Session.ID()).
+			Str("integration_id", integrationID.String()).
+			Msg("error marshaling client request params to json")
+		params = []byte("")
+	}
+
+	log.Debug().
+		Str("session_id", request.Session.ID()).
+		Str("integration_id", integrationID.String()).
+		Str("handler_name", handlerName).
+		RawJSON("params", params).
+		Msg(handlerName + " called")
+}

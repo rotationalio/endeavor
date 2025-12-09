@@ -15,12 +15,57 @@ import (
 )
 
 func (s *Server) ListIntegrations(c *gin.Context) {
+	out, err := s.fetchIntegrationList(c)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/tools/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) ListIntegrationOptions(c *gin.Context) {
+	out, err := s.fetchIntegrationList(c)
+	if err != nil {
+		return
+	}
+
+	// Filter out integrations that have been selected in the experiment form
+	// to prevent users from selecting the same MCP server multiple times.
+	// Get all of the selected integration IDs from the query parameters.
+	if selectedIDs := c.QueryArray("integrations[].id"); len(selectedIDs) > 0 {
+		selected := make(map[string]struct{}, len(selectedIDs))
+		for _, id := range selectedIDs {
+			selected[id] = struct{}{}
+		}
+
+		// Create a new slice of integrations that have not been selected.
+		filtered := make([]*api.Integration, 0, len(out.Integrations))
+		for _, integration := range out.Integrations {
+			if _, exists := selected[integration.ID.String()]; !exists {
+				filtered = append(filtered, integration)
+			}
+		}
+		out.Integrations = filtered
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/tools/partials/options.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) fetchIntegrationList(c *gin.Context) (out *api.IntegrationList, err error) {
 	var (
-		err    error
 		in     *api.IntegrationListQuery
 		cursor *models.ULIDCursor
 		page   *models.IntegrationsPage
-		out    *api.IntegrationList
 	)
 
 	// Parse URL parameters from the input request.
@@ -50,12 +95,8 @@ func (s *Server) ListIntegrations(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not process integration list request"))
 		return
 	}
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "workspace/tools/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+
+	return out, nil
 }
 
 func (s *Server) CreateIntegration(c *gin.Context) {
@@ -117,8 +158,55 @@ func (s *Server) CreateIntegration(c *gin.Context) {
 
 func (s *Server) GetIntegration(c *gin.Context) {
 	var (
-		err          error
-		id           ulid.ULID
+		err error
+		id  ulid.ULID
+	)
+
+	// Parse integration ID from the URL params.
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("integration not found"))
+		return
+	}
+
+	out, err := s.fetchIntegration(c, id)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/tools/partials/single.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) GetIntegrationCard(c *gin.Context) {
+	var (
+		err error
+		id  ulid.ULID
+	)
+
+	if id, err = ulid.Parse(c.Query("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("integration not found"))
+		return
+	}
+
+	out, err := s.fetchIntegration(c, id)
+	if err != nil {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/tools/partials/card.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) fetchIntegration(c *gin.Context, id ulid.ULID) (out *api.Integration, err error) {
+	var (
 		integration  *models.Integration
 		cursor       *models.ULIDCursor
 		prompts      []*models.MCPPrompt
@@ -127,14 +215,7 @@ func (s *Server) GetIntegration(c *gin.Context) {
 		resourcePage *models.MCPResourcePage
 		tools        []*models.MCPTool
 		toolPage     *models.MCPToolPage
-		out          *api.Integration
 	)
-
-	// Parse integration ID from the URL params.
-	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("integration not found"))
-		return
-	}
 
 	// Fetch integration from the store.
 	if integration, err = s.store.RetrieveIntegration(c.Request.Context(), id); err != nil {
@@ -194,12 +275,7 @@ func (s *Server) GetIntegration(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "workspace/tools/partials/single.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	return out, nil
 }
 
 func (s *Server) UpdateIntegration(c *gin.Context) {
