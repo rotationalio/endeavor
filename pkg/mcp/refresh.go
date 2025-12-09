@@ -53,7 +53,7 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 
 	// List the integrations
 	var integrations *models.IntegrationsPage
-	if integrations, err = t.store.ListIntegrations(ctx, &models.ULIDCursor{}); err != nil {
+	if integrations, err = t.store.ListIntegrations(ctx, &models.ULIDCursor{}); err != nil || integrations == nil {
 		log.Error().Err(err).Msg("could not list the integrations from the store")
 		return err
 	}
