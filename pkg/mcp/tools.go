@@ -129,12 +129,12 @@ func convertTool(tool *mcpsdk.Tool, integration *models.Integration) (mcptool *m
 		}
 	}
 	if tool.InputSchema != nil {
-		if mcptool.OutputSchema, err = json.Marshal(tool.InputSchema); err != nil {
+		if mcptool.InputSchema, err = json.Marshal(tool.InputSchema); err != nil {
 			return nil, err
 		}
 	}
 	if tool.OutputSchema != nil {
-		if mcptool.InputSchema, err = json.Marshal(tool.OutputSchema); err != nil {
+		if mcptool.OutputSchema, err = json.Marshal(tool.OutputSchema); err != nil {
 			return nil, err
 		}
 	}
