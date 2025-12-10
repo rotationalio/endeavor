@@ -194,7 +194,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 
 			// Update the integration status to 'error'
 			integration.Status = enum.IntegrationStatusError
-			if uerr := txn.UpdateIntegration(integration); err != nil {
+			if uerr := txn.UpdateIntegration(integration); uerr != nil {
 				t.logError(uerr, "error updating integration status", false)
 			}
 
