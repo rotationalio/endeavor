@@ -157,17 +157,29 @@ func (t *MCPTool) DeepCopy() *MCPTool {
 		Description:   t.Description,
 		Name:          t.Name,
 		Title:         t.Title,
-		Annotations: &ToolAnnotations{
+	}
+
+	if t.Meta != nil {
+		out.Meta = append(out.Meta, t.Meta...)
+	}
+
+	if t.InputSchema != nil {
+		out.InputSchema = append(out.InputSchema, t.InputSchema...)
+	}
+
+	if t.OutputSchema != nil {
+		out.OutputSchema = append(out.OutputSchema, t.OutputSchema...)
+	}
+
+	if t.Annotations != nil {
+		out.Annotations = &ToolAnnotations{
 			DestructiveHint: t.Annotations.DestructiveHint,
 			IdempotentHint:  t.Annotations.IdempotentHint,
 			OpenWorldHint:   t.Annotations.OpenWorldHint,
 			ReadOnlyHint:    t.Annotations.ReadOnlyHint,
 			Title:           t.Annotations.Title,
-		},
+		}
 	}
-	out.Meta = append(out.Meta, t.Meta...)
-	out.InputSchema = append(out.InputSchema, t.InputSchema...)
-	out.OutputSchema = append(out.OutputSchema, t.OutputSchema...)
 
 	return out
 }

@@ -149,8 +149,12 @@ func (r *MCPPrompt) DeepCopy() *MCPPrompt {
 		Title:         r.Title,
 		Description:   r.Description,
 	}
-	out.Meta = append(out.Meta, r.Meta...)
-	out.Arguments = append(out.Arguments, r.Arguments...)
+	if r.Meta != nil {
+		out.Meta = append(out.Meta, r.Meta...)
+	}
+	if r.Arguments != nil {
+		out.Arguments = append(out.Arguments, r.Arguments...)
+	}
 
 	return out
 }

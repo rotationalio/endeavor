@@ -199,19 +199,19 @@ func (i *Integration) Hash() hash.Hash {
 func (i *Integration) DeepCopy() *Integration {
 	out := i.Copy()
 
-	tools := make([]*MCPTool, len(i.Tools()))
+	tools := make([]*MCPTool, 0, len(i.Tools()))
 	for _, tool := range i.Tools() {
 		tools = append(tools, tool.DeepCopy())
 	}
 	out.SetTools(tools)
 
-	resources := make([]*MCPResource, len(i.Resources()))
+	resources := make([]*MCPResource, 0, len(i.Resources()))
 	for _, resource := range i.Resources() {
 		resources = append(resources, resource.DeepCopy())
 	}
 	out.SetResources(resources)
 
-	prompts := make([]*MCPPrompt, len(i.Prompts()))
+	prompts := make([]*MCPPrompt, 0, len(i.Prompts()))
 	for _, prompt := range i.Prompts() {
 		prompts = append(prompts, prompt.DeepCopy())
 	}
@@ -245,14 +245,14 @@ func (i *Integration) Copy() *Integration {
 // values.
 func (i *Integration) CopyFromInit(init *mcpsdk.InitializeResult) (copy *Integration, err error) {
 	copy = i.Copy()
-	if err = copy.UpdateWithInit(init); err != nil {
+	if err = copy.UpdateFromInit(init); err != nil {
 		return nil, err
 	}
 	return copy, nil
 }
 
 // Updates the [Integration] with [mcpsdk.InitializeResult] values in-place.
-func (i *Integration) UpdateWithInit(init *mcpsdk.InitializeResult) (err error) {
+func (i *Integration) UpdateFromInit(init *mcpsdk.InitializeResult) (err error) {
 	i.LastRefresh = sql.NullTime{Valid: true, Time: time.Now()}
 
 	if init.GetMeta() != nil {

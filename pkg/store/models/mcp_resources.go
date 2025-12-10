@@ -168,13 +168,22 @@ func (r *MCPResource) DeepCopy() *MCPResource {
 		Size:          r.Size,
 		Title:         r.Title,
 		URI:           r.URI,
-		Annotations: &Annotations{
+	}
+
+	if r.Meta != nil {
+		out.Meta = append(out.Meta, r.Meta...)
+	}
+
+	if r.Annotations != nil {
+		out.Annotations = &Annotations{
 			LastModified: r.Annotations.LastModified,
 			Priority:     r.Annotations.Priority,
-		},
+		}
+
+		if r.Annotations.Audience != nil {
+			out.Annotations.Audience = append(out.Annotations.Audience, r.Annotations.Audience...)
+		}
 	}
-	out.Meta = append(out.Meta, r.Meta...)
-	out.Annotations.Audience = append(out.Annotations.Audience, r.Annotations.Audience...)
 
 	return out
 }
