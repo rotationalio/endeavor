@@ -2,6 +2,7 @@
 package integrationmerkle
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"hash"
 
@@ -30,13 +31,14 @@ type IntegrationMerkle struct {
 
 func New(integration *models.Integration) (merkle *IntegrationMerkle) {
 	merkle = &IntegrationMerkle{
-		RootHash:      sha256.New(),
-		ToolsHash:     sha256.New(),
-		ToolsNode:     make(map[string]*models.MCPTool, len(integration.Tools())),
-		ResourcesHash: sha256.New(),
-		ResourcesNode: make(map[string]*models.MCPResource, len(integration.Resources())),
-		PromptsHash:   sha256.New(),
-		PromptsNode:   make(map[string]*models.MCPPrompt, len(integration.Prompts())),
+		RootHash:        sha256.New(),
+		IntegrationHash: integration.Hash(),
+		ToolsHash:       sha256.New(),
+		ToolsNode:       make(map[string]*models.MCPTool, len(integration.Tools())),
+		ResourcesHash:   sha256.New(),
+		ResourcesNode:   make(map[string]*models.MCPResource, len(integration.Resources())),
+		PromptsHash:     sha256.New(),
+		PromptsNode:     make(map[string]*models.MCPPrompt, len(integration.Prompts())),
 	}
 
 	// Tools
@@ -58,7 +60,7 @@ func New(integration *models.Integration) (merkle *IntegrationMerkle) {
 	}
 
 	// Root Hash
-	merkle.RootHash.Write(integration.Hash().Sum(nil))
+	merkle.RootHash.Write(merkle.IntegrationHash.Sum(nil))
 	merkle.RootHash.Write(merkle.ToolsHash.Sum(nil))
 	merkle.RootHash.Write(merkle.ResourcesHash.Sum(nil))
 	merkle.RootHash.Write(merkle.PromptsHash.Sum(nil))
@@ -135,7 +137,7 @@ func creates[C any](store map[string]C, server map[string]C) (creates []C) {
 // name that have different hashes.
 func updates[H Hashable](store map[string]H, server map[string]H) (updates []H) {
 	for _, name := range union(store, server) {
-		if store[name].Hash() != server[name].Hash() {
+		if !bytes.Equal(store[name].Hash().Sum(nil), server[name].Hash().Sum(nil)) {
 			updates = append(updates, server[name])
 		}
 	}

@@ -1,9 +1,9 @@
 package mcp
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
-	"encoding/json"
 	"time"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -202,8 +202,11 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		}
 	}
 
-	// Create a new integration with the server details
-	serverIntegration = t.createServerIntegration(session.InitializeResult(), integration)
+	// Create a the server integration copy
+	if serverIntegration, err = integration.CopyFromInit(session.InitializeResult()); err != nil {
+		t.logError(err, "could not copy mcp integration with new server data", false)
+		return err
+	}
 
 	// Get the server's capabilities
 	if serverTools, err = ListTools(integration); err != nil {
@@ -228,9 +231,9 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	storeMerkle := imerkle.New(integration)
 	serverMerkle := imerkle.New(serverIntegration)
 
-	if storeMerkle.RootHash != serverMerkle.RootHash {
+	if !bytes.Equal(storeMerkle.RootHash.Sum(nil), serverMerkle.RootHash.Sum(nil)) {
 		// Integration
-		if storeMerkle.IntegrationHash != serverMerkle.IntegrationHash {
+		if !bytes.Equal(storeMerkle.IntegrationHash.Sum(nil), serverMerkle.IntegrationHash.Sum(nil)) {
 			if err = txn.UpdateIntegration(serverIntegration); err != nil {
 				t.logError(err, "could not update an integration in the store", false)
 				return err
@@ -238,7 +241,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		}
 
 		// Tools
-		if storeMerkle.ToolsHash != serverMerkle.ToolsHash {
+		if !bytes.Equal(storeMerkle.ToolsHash.Sum(nil), serverMerkle.ToolsHash.Sum(nil)) {
 			for _, tool := range imerkle.CreateTools(storeMerkle, serverMerkle) {
 				if err = txn.CreateMCPTool(tool); err != nil {
 					t.logError(err, "could not create a tool in the store", false)
@@ -262,7 +265,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		}
 
 		// Resources
-		if storeMerkle.ResourcesHash != serverMerkle.ResourcesHash {
+		if !bytes.Equal(storeMerkle.ResourcesHash.Sum(nil), serverMerkle.ResourcesHash.Sum(nil)) {
 			for _, resource := range imerkle.CreateResources(storeMerkle, serverMerkle) {
 				if err = txn.CreateMCPResource(resource); err != nil {
 					t.logError(err, "could not create a resource in the store", false)
@@ -286,7 +289,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		}
 
 		// Prompts
-		if storeMerkle.PromptsHash != serverMerkle.PromptsHash {
+		if !bytes.Equal(storeMerkle.PromptsHash.Sum(nil), serverMerkle.PromptsHash.Sum(nil)) {
 			for _, prompt := range imerkle.CreatePrompts(storeMerkle, serverMerkle) {
 				if err = txn.CreateMCPPrompt(prompt); err != nil {
 					t.logError(err, "could not create a prompt in the store", false)
@@ -319,75 +322,6 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 // ############################################################################
 // Integration Refresh Task Helpers
 // ############################################################################
-
-// Creates a new [models.Integration] by copying static data (such as the
-// [models.BaseModel]) from the store integration and updating necessary fields
-// with [mcpsdk.InitializeResult] values.
-func (t *IntegrationRefreshTask) createServerIntegration(initResult *mcpsdk.InitializeResult, integration *models.Integration) (serverIntegration *models.Integration) {
-	var (
-		meta, completions, experimental, logging, serverInfo models.JSONB
-		err                                                  error
-	)
-
-	// Marshal server info and capabilities JSON where needed
-
-	if initResult.GetMeta() != nil {
-		if meta, err = json.Marshal(initResult.GetMeta()); err != nil {
-			// Meta isn't *that* important that this should fail with an error
-			t.logError(err, "could not marshal server meta to json", true)
-		}
-	}
-
-	if initResult.ServerInfo != nil {
-		if serverInfo, err = json.Marshal(initResult.ServerInfo); err != nil {
-			// ServerInfo isn't *that* important that this should fail with an error
-			t.logError(err, "could not marshal server info to json", true)
-		}
-	}
-
-	if initResult.Capabilities.Completions != nil {
-		completions = models.JSONB("{}")
-	}
-
-	if initResult.Capabilities.Experimental != nil {
-		experimental = models.JSONB("{}")
-	}
-
-	if initResult.Capabilities.Logging != nil {
-		logging = models.JSONB("{}")
-	}
-
-	// Combine data for server integration
-	serverIntegration = &models.Integration{
-		BaseModel:       integration.BaseModel,
-		Meta:            meta,
-		Name:            integration.Name,
-		Endpoint:        integration.Endpoint,
-		Category:        integration.Category,
-		ProtocolVersion: initResult.ProtocolVersion,
-		Capabilities: &models.Capabilities{
-			Completions:  completions,
-			Experimental: experimental,
-			Logging:      logging,
-			Prompts: &models.PromptCapability{
-				ListChanged: initResult.Capabilities.Prompts.ListChanged,
-			},
-			Resources: &models.ResourceCapability{
-				ListChanged: initResult.Capabilities.Resources.ListChanged,
-				Subscribe:   initResult.Capabilities.Resources.Subscribe,
-			},
-			Tools: &models.ToolCapability{
-				ListChanged: initResult.Capabilities.Tools.ListChanged,
-			},
-		},
-		ServerInfo:   serverInfo,
-		Instructions: sql.NullString{Valid: true, String: initResult.Instructions},
-		Status:       integration.Status,
-		LastRefresh:  sql.NullTime{Valid: true, Time: time.Now()},
-	}
-
-	return serverIntegration
-}
 
 // Logs an error, optionally as just a warning.
 func (t *IntegrationRefreshTask) logError(err error, msg string, asWarning bool) {

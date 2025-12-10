@@ -151,3 +151,30 @@ func (r *MCPResource) Hash() hash.Hash {
 
 	return h
 }
+
+//===========================================================================
+// Copies
+//===========================================================================
+
+// Returns a deep copy of the [MCPResource]. Does not associate it with its
+// [Integration].
+func (r *MCPResource) DeepCopy() *MCPResource {
+	out := &MCPResource{
+		BaseModel:     r.BaseModel,
+		IntegrationID: r.IntegrationID,
+		Description:   r.Description,
+		MimeType:      r.MimeType,
+		Name:          r.Name,
+		Size:          r.Size,
+		Title:         r.Title,
+		URI:           r.URI,
+		Annotations: &Annotations{
+			LastModified: r.Annotations.LastModified,
+			Priority:     r.Annotations.Priority,
+		},
+	}
+	out.Meta = append(out.Meta, r.Meta...)
+	out.Annotations.Audience = append(out.Annotations.Audience, r.Annotations.Audience...)
+
+	return out
+}

@@ -143,3 +143,31 @@ func (t *MCPTool) Hash() hash.Hash {
 
 	return h
 }
+
+//===========================================================================
+// Copies
+//===========================================================================
+
+// Returns a deep copy of the [MCPTool]. Does not associate it with its
+// [Integration].
+func (t *MCPTool) DeepCopy() *MCPTool {
+	out := &MCPTool{
+		BaseModel:     t.BaseModel,
+		IntegrationID: t.IntegrationID,
+		Description:   t.Description,
+		Name:          t.Name,
+		Title:         t.Title,
+		Annotations: &ToolAnnotations{
+			DestructiveHint: t.Annotations.DestructiveHint,
+			IdempotentHint:  t.Annotations.IdempotentHint,
+			OpenWorldHint:   t.Annotations.OpenWorldHint,
+			ReadOnlyHint:    t.Annotations.ReadOnlyHint,
+			Title:           t.Annotations.Title,
+		},
+	}
+	out.Meta = append(out.Meta, t.Meta...)
+	out.InputSchema = append(out.InputSchema, t.InputSchema...)
+	out.OutputSchema = append(out.OutputSchema, t.OutputSchema...)
+
+	return out
+}

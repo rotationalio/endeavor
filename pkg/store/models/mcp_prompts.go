@@ -134,3 +134,23 @@ func (p *MCPPrompt) Hash() hash.Hash {
 
 	return h
 }
+
+//===========================================================================
+// Copies
+//===========================================================================
+
+// Returns a deep copy of the [MCPPrompt]. Does not associate it with its
+// [Integration].
+func (r *MCPPrompt) DeepCopy() *MCPPrompt {
+	out := &MCPPrompt{
+		BaseModel:     r.BaseModel,
+		IntegrationID: r.IntegrationID,
+		Name:          r.Name,
+		Title:         r.Title,
+		Description:   r.Description,
+	}
+	out.Meta = append(out.Meta, r.Meta...)
+	out.Arguments = append(out.Arguments, r.Arguments...)
+
+	return out
+}
