@@ -24,6 +24,11 @@ func ListPrompts(integration *models.Integration) (prompts []*models.MCPPrompt, 
 		return nil, errors.ErrMCPShutdown
 	}
 
+	// Ensure the server has this capability
+	if integration.Capabilities == nil || integration.Capabilities.Prompts == nil {
+		return nil, errors.Join(errors.ErrServerNotCapable, errors.New("server has no prompts"))
+	}
+
 	// Get this integration's client session
 	if session, err = gw.sessions.GetOrCreate(integration.ID); err != nil {
 		return nil, err

@@ -9,6 +9,7 @@ import (
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	imerkle "go.rtnl.ai/endeavor/pkg/mcp/integrationmerkle"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -209,21 +210,27 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	}
 
 	// Get the server's capabilities
-	if serverTools, err = ListTools(integration); err != nil {
-		t.logError(err, "could not list mcp server tools", false)
-		return err
+	if serverTools, err = ListTools(serverIntegration); err != nil {
+		if !errors.Is(err, errors.ErrServerNotCapable) {
+			t.logError(err, "could not list mcp server tools", false)
+			return err
+		}
 	}
 	serverIntegration.SetTools(serverTools)
 
-	if serverResources, err = ListResources(integration); err != nil {
-		t.logError(err, "could not list mcp server resources", false)
-		return err
+	if serverResources, err = ListResources(serverIntegration); err != nil {
+		if !errors.Is(err, errors.ErrServerNotCapable) {
+			t.logError(err, "could not list mcp server resources", false)
+			return err
+		}
 	}
 	serverIntegration.SetResources(serverResources)
 
-	if serverPrompts, err = ListPrompts(integration); err != nil {
-		t.logError(err, "could not list mcp server prompts", false)
-		return err
+	if serverPrompts, err = ListPrompts(serverIntegration); err != nil {
+		if !errors.Is(err, errors.ErrServerNotCapable) {
+			t.logError(err, "could not list mcp server prompts", false)
+			return err
+		}
 	}
 	serverIntegration.SetPrompts(serverPrompts)
 

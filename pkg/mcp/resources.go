@@ -22,6 +22,11 @@ func ListResources(integration *models.Integration) (resources []*models.MCPReso
 		return nil, errors.ErrMCPShutdown
 	}
 
+	// Ensure the server has this capability
+	if integration.Capabilities == nil || integration.Capabilities.Resources == nil {
+		return nil, errors.Join(errors.ErrServerNotCapable, errors.New("server has no resources"))
+	}
+
 	// Get this integration's client session
 	if session, err = gw.sessions.GetOrCreate(integration.ID); err != nil {
 		return nil, err
