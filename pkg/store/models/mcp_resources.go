@@ -1,6 +1,7 @@
 package models
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"database/sql/driver"
 	"encoding/binary"
@@ -132,24 +133,41 @@ func (r *MCPResource) Integration() (*Integration, error) {
 // Returns an SHA256 hash for the [MCPResource] suitable for comparing two
 // instances' data.
 func (r *MCPResource) Hash() hash.Hash {
-	// Not hashing the BaseModel or IntegrationID fields
-
 	h := sha256.New()
+	h.Write(r.HashDataBytes())
+	return h
+}
 
-	h.Write(r.Meta)
-	h.Write([]byte(r.Description))
-	h.Write([]byte(r.Name))
-	h.Write([]byte(r.Title))
-	h.Write([]byte(r.MimeType))
-	sizeBytes := make([]byte, 8)
-	sizeBytes = binary.LittleEndian.AppendUint64(sizeBytes, uint64(r.Size))
-	h.Write(sizeBytes)
-	h.Write([]byte(r.URI))
-	if annotations, err := json.Marshal(r.Annotations); err == nil {
-		h.Write(annotations)
+// Returns a byte slice of the relevant data for hashing this [MCPResource].
+func (r *MCPResource) HashDataBytes() []byte {
+	// JSON must be compacted for any JSONB fields because Postgres (and
+	// possibly other databases) will return JSON stored in a JSONB with extra
+	// spaces after the colon separating keys and values and after the comma
+	// between the key/value pairs. Fallback is to simply use the JSONB as-is.
+	var compactMeta *bytes.Buffer
+	if err := json.Compact(compactMeta, r.Meta); err != nil {
+		compactMeta.Reset()
+		compactMeta.Write(r.Meta)
 	}
 
-	return h
+	// We need to prepare the [MCPResource.Size] field
+	sizeBytes := make([]byte, 8)
+	sizeBytes = binary.LittleEndian.AppendUint64(sizeBytes, uint64(r.Size))
+
+	// Not including the BaseModel or IntegrationID fields
+	var buf *bytes.Buffer
+	buf.Write(compactMeta.Bytes())
+	buf.Write([]byte(r.Description))
+	buf.Write([]byte(r.Name))
+	buf.Write([]byte(r.Title))
+	buf.Write([]byte(r.MimeType))
+	buf.Write(sizeBytes)
+	buf.Write([]byte(r.URI))
+	if annotations, err := json.Marshal(r.Annotations); err == nil {
+		buf.Write(annotations)
+	}
+
+	return buf.Bytes()
 }
 
 //===========================================================================

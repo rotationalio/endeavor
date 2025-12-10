@@ -1,6 +1,7 @@
 package models
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"database/sql"
 	"database/sql/driver"
@@ -173,21 +174,41 @@ func (i *Integration) Tools() []*MCPTool {
 // Returns an SHA256 hash for the [Integration] suitable for comparing two
 // instances' data.
 func (i *Integration) Hash() hash.Hash {
-	// Not hashing the BaseModel, Status, or LastRefresh fields
 	h := sha256.New()
-
-	h.Write(i.Meta)
-	h.Write([]byte(i.Name))
-	h.Write([]byte(i.Endpoint))
-	h.Write([]byte(i.Category))
-	h.Write([]byte(i.ProtocolVersion))
-	if capabilities, err := json.Marshal(i.Capabilities); err == nil {
-		h.Write(capabilities)
-	}
-	h.Write(i.ServerInfo)
-	h.Write([]byte(i.Instructions.String))
-
+	h.Write(i.HashDataBytes())
 	return h
+}
+
+// Returns a byte slice of the relevant data for hashing this [Integration].
+func (i *Integration) HashDataBytes() []byte {
+	// JSON must be compacted for any JSONB fields because Postgres (and
+	// possibly other databases) will return JSON stored in a JSONB with extra
+	// spaces after the colon separating keys and values and after the comma
+	// between the key/value pairs. Fallback is to simply use the JSONB as-is.
+	var compactMeta, compactServerInfo *bytes.Buffer
+	if err := json.Compact(compactMeta, i.Meta); err != nil {
+		compactMeta.Reset()
+		compactMeta.Write(i.Meta)
+	}
+	if err := json.Compact(compactServerInfo, i.ServerInfo); err != nil {
+		compactServerInfo.Reset()
+		compactServerInfo.Write(i.ServerInfo)
+	}
+
+	// Not including the BaseModel, Status, or LastRefresh fields
+	var buf *bytes.Buffer
+	buf.Write(compactMeta.Bytes())
+	buf.Write([]byte(i.Name))
+	buf.Write([]byte(i.Endpoint))
+	buf.Write([]byte(i.Category))
+	buf.Write([]byte(i.ProtocolVersion))
+	if capabilities, err := json.Marshal(i.Capabilities); err == nil {
+		buf.Write(capabilities)
+	}
+	buf.Write(compactServerInfo.Bytes())
+	buf.Write([]byte(i.Instructions.String))
+
+	return buf.Bytes()
 }
 
 //===========================================================================

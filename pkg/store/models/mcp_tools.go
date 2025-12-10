@@ -1,6 +1,7 @@
 package models
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"database/sql/driver"
 	"encoding/json"
@@ -127,21 +128,44 @@ func (t *MCPTool) Integration() (*Integration, error) {
 // Returns an SHA256 hash for the [MCPTool] suitable for comparing two
 // instances' data.
 func (t *MCPTool) Hash() hash.Hash {
-	// Not hashing the BaseModel or IntegrationID fields
-
 	h := sha256.New()
+	h.Write(t.HashDataBytes())
+	return h
+}
 
-	h.Write(t.Meta)
-	h.Write([]byte(t.Description))
-	h.Write([]byte(t.Name))
-	h.Write([]byte(t.Title))
-	h.Write(t.InputSchema)
-	h.Write(t.OutputSchema)
-	if annotations, err := json.Marshal(t.Annotations); err == nil {
-		h.Write(annotations)
+// Returns a byte slice of the relevant data for hashing this [MCPTool].
+func (t *MCPTool) HashDataBytes() []byte {
+	// JSON must be compacted for any JSONB fields because Postgres (and
+	// possibly other databases) will return JSON stored in a JSONB with extra
+	// spaces after the colon separating keys and values and after the comma
+	// between the key/value pairs. Fallback is to simply use the JSONB as-is.
+	var compactMeta, compactInput, compactOutput *bytes.Buffer
+	if err := json.Compact(compactMeta, t.Meta); err != nil {
+		compactMeta.Reset()
+		compactMeta.Write(t.Meta)
+	}
+	if err := json.Compact(compactInput, t.InputSchema); err != nil {
+		compactInput.Reset()
+		compactInput.Write(t.InputSchema)
+	}
+	if err := json.Compact(compactOutput, t.OutputSchema); err != nil {
+		compactOutput.Reset()
+		compactOutput.Write(t.OutputSchema)
 	}
 
-	return h
+	// Not including the BaseModel or IntegrationID fields
+	var buf *bytes.Buffer
+	buf.Write(compactMeta.Bytes())
+	buf.Write([]byte(t.Description))
+	buf.Write([]byte(t.Name))
+	buf.Write([]byte(t.Title))
+	buf.Write(compactInput.Bytes())
+	buf.Write(compactOutput.Bytes())
+	if annotations, err := json.Marshal(t.Annotations); err == nil {
+		buf.Write(annotations)
+	}
+
+	return buf.Bytes()
 }
 
 //===========================================================================
