@@ -86,8 +86,8 @@ func UpdateTools(store, server *IntegrationMerkle) (toUpdate []*models.MCPTool) 
 	updates := updates(store.ToolsNode, server.ToolsNode)
 	// Set the BaseModel of the server version to that of the store version so
 	// it is updated properly
-	for _, xxx := range updates {
-		xxx.BaseModel = server.ToolsNode[xxx.Name].BaseModel
+	for _, tool := range updates {
+		tool.BaseModel = store.ToolsNode[tool.Name].BaseModel
 	}
 	return updates
 }
@@ -108,8 +108,8 @@ func UpdateResources(store, server *IntegrationMerkle) (toUpdate []*models.MCPRe
 	updates := updates(store.ResourcesNode, server.ResourcesNode)
 	// Set the BaseModel of the server version to that of the store version so
 	// it is updated properly
-	for _, xxx := range updates {
-		xxx.BaseModel = server.ResourcesNode[xxx.Name].BaseModel
+	for _, resource := range updates {
+		resource.BaseModel = store.ResourcesNode[resource.Name].BaseModel
 	}
 	return updates
 }
@@ -130,8 +130,8 @@ func UpdatePrompts(store, server *IntegrationMerkle) (toUpdate []*models.MCPProm
 	updates := updates(store.PromptsNode, server.PromptsNode)
 	// Set the BaseModel of the server version to that of the store version so
 	// it is updated properly
-	for _, xxx := range updates {
-		xxx.BaseModel = server.PromptsNode[xxx.Name].BaseModel
+	for _, prompt := range updates {
+		prompt.BaseModel = store.PromptsNode[prompt.Name].BaseModel
 	}
 	return updates
 }
