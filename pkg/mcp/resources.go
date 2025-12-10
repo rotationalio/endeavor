@@ -102,33 +102,33 @@ func ReadResource(resource *models.MCPResource) (result string, err error) {
 
 // Converts an [mcpsdk.Resource] to an [models.MCPResource].
 func convertResource(resource *mcpsdk.Resource, integration *models.Integration) (mcpresource *models.MCPResource, err error) {
-	// Marshal JSON
-	var meta models.JSONB
-	if meta, err = json.Marshal(resource.Meta); err != nil {
-		return nil, err
-	}
-
-	// Wrangle audience roles
-	var audience []models.Role
-	for _, r := range resource.Annotations.Audience {
-		audience = append(audience, models.Role(r))
-	}
-
-	// New resource
 	mcpresource = &models.MCPResource{
 		IntegrationID: integration.ID,
-		Meta:          meta,
 		Description:   resource.Description,
 		MimeType:      resource.MIMEType,
 		Name:          resource.Name,
 		Size:          resource.Size,
 		Title:         resource.Title,
 		URI:           resource.URI,
-		Annotations: &models.Annotations{
-			Audience:     audience,
+	}
+
+	if resource.Meta != nil {
+		if mcpresource.Meta, err = json.Marshal(resource.Meta); err != nil {
+			return nil, err
+		}
+	}
+
+	if resource.Annotations != nil {
+		mcpresource.Annotations = &models.Annotations{
 			LastModified: resource.Annotations.LastModified,
 			Priority:     resource.Annotations.Priority,
-		},
+		}
+
+		if resource.Annotations.Audience != nil {
+			for _, r := range resource.Annotations.Audience {
+				mcpresource.Annotations.Audience = append(mcpresource.Annotations.Audience, models.Role(r))
+			}
+		}
 	}
 
 	return mcpresource, nil

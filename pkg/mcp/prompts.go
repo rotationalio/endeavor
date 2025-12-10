@@ -110,31 +110,28 @@ func GetPrompt(prompt *models.MCPPrompt, arguments map[string]string) (result []
 
 // Converts an [mcpsdk.Prompt] to an [models.MCPPrompt].
 func convertPrompt(prompt *mcpsdk.Prompt, integration *models.Integration) (mcpprompt *models.MCPPrompt, err error) {
-	// Marshal JSON
-	var meta models.JSONB
-	if meta, err = json.Marshal(prompt.Meta); err != nil {
-		return nil, err
-	}
-
-	// Convert arguments
-	arguments := make([]models.PromptArgument, 0, len(prompt.Arguments))
-	for _, arg := range prompt.Arguments {
-		arguments = append(arguments, models.PromptArgument{
-			Description: arg.Description,
-			Name:        arg.Name,
-			Required:    arg.Required,
-			Title:       arg.Title,
-		})
-	}
-
-	// New resource
 	mcpprompt = &models.MCPPrompt{
 		IntegrationID: integration.ID,
-		Meta:          meta,
 		Name:          prompt.Name,
 		Title:         prompt.Title,
 		Description:   prompt.Description,
-		Arguments:     arguments,
+	}
+
+	if prompt.Meta != nil {
+		if mcpprompt.Meta, err = json.Marshal(prompt.Meta); err != nil {
+			return nil, err
+		}
+	}
+
+	if prompt.Arguments != nil {
+		for _, arg := range prompt.Arguments {
+			mcpprompt.Arguments = append(mcpprompt.Arguments, models.PromptArgument{
+				Description: arg.Description,
+				Name:        arg.Name,
+				Required:    arg.Required,
+				Title:       arg.Title,
+			})
+		}
 	}
 
 	return mcpprompt, nil

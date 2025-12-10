@@ -111,43 +111,42 @@ func CallTool(tool *models.MCPTool, input any) (result string, err error) {
 
 // Converts an [mcpsdk.Tool] into a new [models.MCPTool].
 func convertTool(tool *mcpsdk.Tool, integration *models.Integration) (mcptool *models.MCPTool, err error) {
-	// Marshal JSON
-	var meta, output, input models.JSONB
-	if meta, err = json.Marshal(tool.Meta); err != nil {
-		return nil, err
-	}
-	if output, err = json.Marshal(tool.InputSchema); err != nil {
-		return nil, err
-	}
-	if input, err = json.Marshal(tool.OutputSchema); err != nil {
-		return nil, err
-	}
-
-	// Wrangle boolean pointers
-	var destructive, openworld bool
-	if tool.Annotations.DestructiveHint != nil {
-		destructive = *tool.Annotations.DestructiveHint
-	}
-	if tool.Annotations.OpenWorldHint != nil {
-		openworld = *tool.Annotations.OpenWorldHint
-	}
-
-	// New tool
 	mcptool = &models.MCPTool{
 		IntegrationID: integration.ID,
-		Meta:          meta,
 		Description:   tool.Description,
 		Name:          tool.Name,
 		Title:         tool.Title,
-		InputSchema:   input,
-		OutputSchema:  output,
-		Annotations: &models.ToolAnnotations{
-			DestructiveHint: destructive,
-			IdempotentHint:  tool.Annotations.IdempotentHint,
-			OpenWorldHint:   openworld,
-			ReadOnlyHint:    tool.Annotations.ReadOnlyHint,
-			Title:           tool.Annotations.Title,
-		},
+	}
+
+	if tool.Meta != nil {
+		if mcptool.Meta, err = json.Marshal(tool.Meta); err != nil {
+			return nil, err
+		}
+	}
+	if tool.InputSchema != nil {
+		if mcptool.OutputSchema, err = json.Marshal(tool.InputSchema); err != nil {
+			return nil, err
+		}
+	}
+	if tool.OutputSchema != nil {
+		if mcptool.InputSchema, err = json.Marshal(tool.OutputSchema); err != nil {
+			return nil, err
+		}
+	}
+
+	if tool.Annotations != nil {
+		mcptool.Annotations = &models.ToolAnnotations{
+			IdempotentHint: tool.Annotations.IdempotentHint,
+			ReadOnlyHint:   tool.Annotations.ReadOnlyHint,
+			Title:          tool.Annotations.Title,
+		}
+
+		if tool.Annotations.DestructiveHint != nil {
+			mcptool.Annotations.DestructiveHint = *tool.Annotations.DestructiveHint
+		}
+		if tool.Annotations.OpenWorldHint != nil {
+			mcptool.Annotations.OpenWorldHint = *tool.Annotations.OpenWorldHint
+		}
 	}
 
 	return mcptool, nil

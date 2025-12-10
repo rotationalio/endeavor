@@ -42,21 +42,27 @@ func New(integration *models.Integration) (merkle *IntegrationMerkle) {
 	}
 
 	// Tools
-	for _, tool := range integration.Tools() {
-		merkle.ToolsNode[tool.Name] = tool
-		merkle.ToolsHash.Write(tool.Hash().Sum(nil))
+	if integration.Tools() != nil {
+		for _, tool := range integration.Tools() {
+			merkle.ToolsNode[tool.Name] = tool
+			merkle.ToolsHash.Write(tool.Hash().Sum(nil))
+		}
 	}
 
 	// Resources
-	for _, resource := range integration.Resources() {
-		merkle.ResourcesNode[resource.Name] = resource
-		merkle.ResourcesHash.Write(resource.Hash().Sum(nil))
+	if integration.Resources() != nil {
+		for _, resource := range integration.Resources() {
+			merkle.ResourcesNode[resource.Name] = resource
+			merkle.ResourcesHash.Write(resource.Hash().Sum(nil))
+		}
 	}
 
 	// Prompts
-	for _, prompt := range integration.Prompts() {
-		merkle.PromptsNode[prompt.Name] = prompt
-		merkle.PromptsHash.Write(prompt.Hash().Sum(nil))
+	if integration.Prompts() != nil {
+		for _, prompt := range integration.Prompts() {
+			merkle.PromptsNode[prompt.Name] = prompt
+			merkle.PromptsHash.Write(prompt.Hash().Sum(nil))
+		}
 	}
 
 	// Root Hash
