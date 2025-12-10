@@ -32,8 +32,12 @@ func newClient() *mcpsdk.Client {
 	},
 		&mcpsdk.ClientOptions{
 			// Server message handlers
-			CreateMessageHandler:        createMessageHandler,
-			ElicitationHandler:          elicitationHandler,
+			// NOTE: the CreateMessageHandler and ElicitationHandler must be set
+			// to nil to be disabled so that the server does not think we
+			// actually have this client capability. We can, however, log all of
+			// the remaining handler calls without causing trouble.
+			// CreateMessageHandler:        createMessageHandler,
+			// ElicitationHandler:          elicitationHandler,
 			ToolListChangedHandler:      toolListChangedHandler,
 			PromptListChangedHandler:    promptListChangedHandler,
 			ResourceListChangedHandler:  resourceListChangedHandler,
