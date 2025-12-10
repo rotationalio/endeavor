@@ -72,15 +72,21 @@ func New(integration *models.Integration) (merkle *IntegrationMerkle) {
 // Tool Comparisons
 // ############################################################################
 
-func CreateTools(store, server *IntegrationMerkle) []*models.MCPTool {
+func CreateTools(store, server *IntegrationMerkle) (toCreate []*models.MCPTool) {
 	return creates(store.ToolsNode, server.ToolsNode)
 }
 
-func UpdateTools(store, server *IntegrationMerkle) []*models.MCPTool {
-	return updates(store.ToolsNode, server.ToolsNode)
+func UpdateTools(store, server *IntegrationMerkle) (toUpdate []*models.MCPTool) {
+	updates := updates(store.ToolsNode, server.ToolsNode)
+	// Set the BaseModel of the server version to that of the store version so
+	// it is updated properly
+	for _, xxx := range updates {
+		xxx.BaseModel = server.ToolsNode[xxx.Name].BaseModel
+	}
+	return updates
 }
 
-func DeleteTools(store, server *IntegrationMerkle) []*models.MCPTool {
+func DeleteTools(store, server *IntegrationMerkle) (toDelete []*models.MCPTool) {
 	return deletes(store.ToolsNode, server.ToolsNode)
 }
 
@@ -88,15 +94,21 @@ func DeleteTools(store, server *IntegrationMerkle) []*models.MCPTool {
 // Resource Comparisons
 // ############################################################################
 
-func CreateResources(store, server *IntegrationMerkle) []*models.MCPResource {
+func CreateResources(store, server *IntegrationMerkle) (toCreate []*models.MCPResource) {
 	return creates(store.ResourcesNode, server.ResourcesNode)
 }
 
-func UpdateResources(store, server *IntegrationMerkle) []*models.MCPResource {
-	return updates(store.ResourcesNode, server.ResourcesNode)
+func UpdateResources(store, server *IntegrationMerkle) (toUpdate []*models.MCPResource) {
+	updates := updates(store.ResourcesNode, server.ResourcesNode)
+	// Set the BaseModel of the server version to that of the store version so
+	// it is updated properly
+	for _, xxx := range updates {
+		xxx.BaseModel = server.ResourcesNode[xxx.Name].BaseModel
+	}
+	return updates
 }
 
-func DeleteResources(store, server *IntegrationMerkle) []*models.MCPResource {
+func DeleteResources(store, server *IntegrationMerkle) (toDelete []*models.MCPResource) {
 	return deletes(store.ResourcesNode, server.ResourcesNode)
 }
 
@@ -104,15 +116,21 @@ func DeleteResources(store, server *IntegrationMerkle) []*models.MCPResource {
 // Prompt Comparisons
 // ############################################################################
 
-func CreatePrompts(store, server *IntegrationMerkle) []*models.MCPPrompt {
+func CreatePrompts(store, server *IntegrationMerkle) (toCreate []*models.MCPPrompt) {
 	return creates(store.PromptsNode, server.PromptsNode)
 }
 
-func UpdatePrompts(store, server *IntegrationMerkle) []*models.MCPPrompt {
-	return updates(store.PromptsNode, server.PromptsNode)
+func UpdatePrompts(store, server *IntegrationMerkle) (toUpdate []*models.MCPPrompt) {
+	updates := updates(store.PromptsNode, server.PromptsNode)
+	// Set the BaseModel of the server version to that of the store version so
+	// it is updated properly
+	for _, xxx := range updates {
+		xxx.BaseModel = server.PromptsNode[xxx.Name].BaseModel
+	}
+	return updates
 }
 
-func DeletePrompts(store, server *IntegrationMerkle) []*models.MCPPrompt {
+func DeletePrompts(store, server *IntegrationMerkle) (toDelete []*models.MCPPrompt) {
 	return deletes(store.PromptsNode, server.PromptsNode)
 }
 
@@ -128,6 +146,7 @@ type Hashable interface {
 // 'store' merkle by name.
 func creates[C any](store map[string]C, server map[string]C) (creates []C) {
 	for _, name := range diff(server, store) {
+		// Return the server version to create it
 		creates = append(creates, server[name])
 	}
 	return creates
@@ -138,6 +157,9 @@ func creates[C any](store map[string]C, server map[string]C) (creates []C) {
 func updates[H Hashable](store map[string]H, server map[string]H) (updates []H) {
 	for _, name := range union(store, server) {
 		if !bytes.Equal(store[name].Hash().Sum(nil), server[name].Hash().Sum(nil)) {
+			// Return the server version that has the updates; the BaseModel of
+			// the capability will need to be changed to that of the store
+			// version of the capability before updating in the store.
 			updates = append(updates, server[name])
 		}
 	}
@@ -148,7 +170,8 @@ func updates[H Hashable](store map[string]H, server map[string]H) (updates []H) 
 // 'server' merkle by name.
 func deletes[C any](store map[string]C, server map[string]C) (deletes []C) {
 	for _, name := range diff(store, server) {
-		deletes = append(deletes, server[name])
+		// Return the store version to delete it by ID
+		deletes = append(deletes, store[name])
 	}
 	return deletes
 }

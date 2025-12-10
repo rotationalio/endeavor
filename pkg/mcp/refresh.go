@@ -228,7 +228,24 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	serverIntegration.SetPrompts(serverPrompts)
 
 	// Perform required updates using merkle tree comparisons
-	storeMerkle := imerkle.New(integration)
+	if err = t.doMerkleUpdates(txn, integration, serverIntegration); err != nil {
+		t.logError(err, "could not perform required comparisons and updates", false)
+		return err
+	}
+
+	txn.Commit()
+
+	log.Debug().Str("integration_id", t.integrationID.String()).Msg("completed mcp integration refresh task")
+	return nil
+}
+
+// ############################################################################
+// Integration Refresh Task Helpers
+// ############################################################################
+
+// Compares the two integrations and performs required updates using the transaction
+func (t *IntegrationRefreshTask) doMerkleUpdates(txn txn.Txn, storeInteg, serverIntegration *models.Integration) (err error) {
+	storeMerkle := imerkle.New(storeInteg)
 	serverMerkle := imerkle.New(serverIntegration)
 
 	if !bytes.Equal(storeMerkle.RootHash.Sum(nil), serverMerkle.RootHash.Sum(nil)) {
@@ -313,15 +330,8 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		}
 	}
 
-	txn.Commit()
-
-	log.Debug().Str("integration_id", t.integrationID.String()).Msg("completed mcp integration refresh task")
 	return nil
 }
-
-// ############################################################################
-// Integration Refresh Task Helpers
-// ############################################################################
 
 // Logs an error, optionally as just a warning.
 func (t *IntegrationRefreshTask) logError(err error, msg string, asWarning bool) {
