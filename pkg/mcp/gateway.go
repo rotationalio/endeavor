@@ -167,7 +167,7 @@ func (s *sessionCache) CloseAll() {
 	s.Lock()
 	defer s.Unlock()
 	for id, session := range s.sessions {
-		closeSession(id, session)
+		closeSessionWithStatusUpdate(id, session)
 		delete(s.sessions, id)
 		delete(s.reverse, session.ID())
 	}

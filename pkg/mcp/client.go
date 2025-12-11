@@ -92,7 +92,6 @@ func newSession(integrationID ulid.ULID) (session *mcpsdk.ClientSession, err err
 	// Update the integration status to connected
 	integration.Status = enum.IntegrationStatusConnected
 	if err = txn.UpdateIntegration(integration); err != nil {
-		session.Close()
 		return nil, err
 	}
 	txn.Commit()
@@ -101,8 +100,9 @@ func newSession(integrationID ulid.ULID) (session *mcpsdk.ClientSession, err err
 }
 
 // Closes the MCP SDK client sesison configured for the given
-// [models.Integration]'s HTTP endpoint.
-func closeSession(integrationID ulid.ULID, session *mcpsdk.ClientSession) (err error) {
+// [models.Integration]'s HTTP endpoint and ensures that the
+// [models.Integration]'s status is updated to "disconnected".
+func closeSessionWithStatusUpdate(integrationID ulid.ULID, session *mcpsdk.ClientSession) (err error) {
 	var (
 		txn         txn.Txn
 		integration *models.Integration
