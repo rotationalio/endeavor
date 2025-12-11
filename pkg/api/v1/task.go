@@ -22,8 +22,15 @@ type Task struct {
 	OutputType  enum.MimeType  `json:"output_type"`
 	TestCases   []*TestCase    `json:"test_cases"`
 	Metrics     []*Metric      `json:"metrics"`
+	TaskCounts  *TaskCounts    `json:"task_counts,omitempty"`
 	Created     time.Time      `json:"created"`
 	Modified    time.Time      `json:"modified"`
+}
+
+type TaskCounts struct {
+	Experiments int64 `json:"experiments"`
+	TestCases   int64 `json:"test_cases"`
+	Metrics     int64 `json:"metrics"`
 }
 
 type TaskList struct {
@@ -44,8 +51,13 @@ func NewTask(t *models.Task) (task *Task, err error) {
 		State:       t.State,
 		InputType:   t.InputType,
 		OutputType:  t.OutputType,
-		Created:     t.Created,
-		Modified:    t.Modified,
+		TaskCounts: &TaskCounts{
+			Experiments: t.CountExperiments(),
+			TestCases:   t.CountTestCases(),
+			Metrics:     t.CountMetrics(),
+		},
+		Created:  t.Created,
+		Modified: t.Modified,
 	}
 
 	return task, nil
