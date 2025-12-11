@@ -45,8 +45,8 @@
                       <span class="text-muted">Task State</span>
                       {{ if .State }}
                       <div class="d-flex align-items-center gap-1">
-                        <i class="fas fa-circle text-{{ .State.TextColor }}" style="font-size: 0.5rem;"></i>
-                        <p class="text-{{ .State.TextColor }} fs-4 fw-bold mb-0">{{ titlecase .State.String }}</span>
+                        <i class="fas fa-circle {{ .State.TextColor }}" style="font-size: 0.5rem;"></i>
+                        <h3 class=" {{ .State.TextColor }} fs-4 mb-0">{{ titlecase .State.String }}</h3>
                       </div>
                       {{ else }}
                       <h3 class="h1 text-muted">N/A</h3>
@@ -81,47 +81,47 @@
               </div>
             </div>
 
-              <!-- Task Test Cases Count -->
-              <div class="col-12 col-sm-6 col-xxl-3">
-                <div class="border">
-                  <div class="p-3">
-                    <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                        <span class="text-muted">Test Cases</span>
-                        <h3 class="h2">1</h3>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                        <div class="stat">
-                          <i class="align-middle fas fa-fw fa-vials text-primary"></i>
-                        </div>
+            <!-- Task Test Cases Count -->
+            <div class="col-12 col-sm-6 col-xxl-3">
+              <div class="border">
+                <div class="p-3">
+                  <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                      <span class="text-muted">Test Cases</span>
+                      <h3 class="h2">1</h3>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                      <div class="stat">
+                        <i class="align-middle fas fa-fw fa-vials text-primary"></i>
                       </div>
                     </div>
                   </div>
-                </div>
-              </div>
-
-                <!-- Task Metrics Count -->
-                <div class="col-12 col-sm-6 col-xxl-3">
-                  <div class="border">
-                    <div class="p-3">
-                      <div class="d-flex align-items-start">
-                        <div class="flex-grow-1">
-                          <span class="text-muted">Metrics</span>
-                          <h3 class="h2">1</h3>
-                        </div>
-                        <div class="d-inline-block ms-3">
-                          <div class="stat">
-                            <i class="align-middle fas fa-fw fa-chart-line text-primary"></i>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
                 </div>
               </div>
             </div>
+
+            <!-- Task Metrics Count -->
+            <div class="col-12 col-sm-6 col-xxl-3">
+              <div class="border">
+                <div class="p-3">
+                  <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                      <span class="text-muted">Metrics</span>
+                      <h3 class="h2">1</h3>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                      <div class="stat">
+                        <i class="align-middle fas fa-fw fa-chart-line text-primary"></i>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
           </div>
+        </div>
+      </div>
   </section>
 
   <!-- Experiments -->

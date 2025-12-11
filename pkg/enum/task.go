@@ -74,7 +74,7 @@ func (s TaskState) BadgeColor() string {
 	return s.names()[1]
 }
 
-// TextColor returns the CSS class the for text color of the TaskState.
+// TextColor returns the CSS class for the text color of the TaskState.
 func (s TaskState) TextColor() string {
 	return s.names()[2]
 }
