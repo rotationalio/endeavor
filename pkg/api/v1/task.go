@@ -13,16 +13,17 @@ import (
 )
 
 type Task struct {
-	ID          ulid.ULID     `json:"id,omitempty"`
-	Name        string        `json:"name"`
-	Slug        string        `json:"slug,omitempty"`
-	Description string        `json:"description"`
-	InputType   enum.MimeType `json:"input_type"`
-	OutputType  enum.MimeType `json:"output_type"`
-	TestCases   []*TestCase   `json:"test_cases"`
-	Metrics     []*Metric     `json:"metrics"`
-	Created     time.Time     `json:"created"`
-	Modified    time.Time     `json:"modified"`
+	ID          ulid.ULID      `json:"id,omitempty"`
+	Name        string         `json:"name"`
+	Slug        string         `json:"slug,omitempty"`
+	Description string         `json:"description"`
+	State       enum.TaskState `json:"state"`
+	InputType   enum.MimeType  `json:"input_type"`
+	OutputType  enum.MimeType  `json:"output_type"`
+	TestCases   []*TestCase    `json:"test_cases"`
+	Metrics     []*Metric      `json:"metrics"`
+	Created     time.Time      `json:"created"`
+	Modified    time.Time      `json:"modified"`
 }
 
 type TaskList struct {
@@ -40,6 +41,7 @@ func NewTask(t *models.Task) (task *Task, err error) {
 		Name:        t.Name,
 		Description: t.Description,
 		Slug:        t.Slug,
+		State:       t.State,
 		InputType:   t.InputType,
 		OutputType:  t.OutputType,
 		Created:     t.Created,
@@ -80,6 +82,7 @@ func (t *Task) Model() (model *models.Task, err error) {
 		Name:        t.Name,
 		Description: t.Description,
 		Slug:        t.Slug,
+		State:       t.State,
 		InputType:   t.InputType,
 		OutputType:  t.OutputType,
 	}
@@ -156,6 +159,10 @@ func (t *Task) Validate(create bool) (err error) {
 		if verr := slugify.Validate(t.Slug); verr != nil {
 			err = ValidationError(err, IncorrectField("slug", verr.Error()))
 		}
+	}
+
+	if !create && t.State == enum.TaskStateUnknown {
+		err = ValidationError(err, MissingField("state"))
 	}
 
 	if t.InputType == enum.MimeTypeUnknown {
