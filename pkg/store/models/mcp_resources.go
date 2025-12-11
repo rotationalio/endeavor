@@ -144,8 +144,8 @@ func (r *MCPResource) HashDataBytes() []byte {
 	// possibly other databases) will return JSON stored in a JSONB with extra
 	// spaces after the colon separating keys and values and after the comma
 	// between the key/value pairs. Fallback is to simply use the JSONB as-is.
-	var compactMeta *bytes.Buffer
-	if err := json.Compact(compactMeta, r.Meta); err != nil {
+	var compactMeta bytes.Buffer
+	if err := json.Compact(&compactMeta, r.Meta); err != nil {
 		compactMeta.Reset()
 		compactMeta.Write(r.Meta)
 	}
@@ -155,14 +155,14 @@ func (r *MCPResource) HashDataBytes() []byte {
 	sizeBytes = binary.LittleEndian.AppendUint64(sizeBytes, uint64(r.Size))
 
 	// Not including the BaseModel or IntegrationID fields
-	var buf *bytes.Buffer
+	var buf bytes.Buffer
 	buf.Write(compactMeta.Bytes())
-	buf.Write([]byte(r.Description))
-	buf.Write([]byte(r.Name))
-	buf.Write([]byte(r.Title))
-	buf.Write([]byte(r.MimeType))
+	buf.WriteString(r.Description)
+	buf.WriteString(r.Name)
+	buf.WriteString(r.Title)
+	buf.WriteString(r.MimeType)
 	buf.Write(sizeBytes)
-	buf.Write([]byte(r.URI))
+	buf.WriteString(r.URI)
 	if annotations, err := json.Marshal(r.Annotations); err == nil {
 		buf.Write(annotations)
 	}

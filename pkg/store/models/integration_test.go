@@ -43,7 +43,7 @@ func TestIntegration_DeepCopy(t *testing.T) {
 	// Test
 	integMerkle := integrationmerkle.New(integration)
 	copyMerkle := integrationmerkle.New(copy)
-	require.Truef(t, bytes.Equal(integMerkle.IntegrationHash.Sum(nil), copyMerkle.IntegrationHash.Sum(nil)), "integration hashes do not match expected result:\n%x\n%x", integMerkle.IntegrationHash.Sum(nil), copyMerkle.IntegrationHash.Sum(nil))
+	require.Truef(t, bytes.Equal(integration.Hash().Sum(nil), copy.Hash().Sum(nil)), "integration hashes do not match expected result:\n%x\n%x", integration.Hash().Sum(nil), copy.Hash().Sum(nil))
 	require.Truef(t, bytes.Equal(integMerkle.ToolsHash.Sum(nil), copyMerkle.ToolsHash.Sum(nil)), "tool hashes do not match expected result:\n%x\n%x", integMerkle.ToolsHash.Sum(nil), copyMerkle.ToolsHash.Sum(nil))
 	require.Truef(t, bytes.Equal(integMerkle.ResourcesHash.Sum(nil), copyMerkle.ResourcesHash.Sum(nil)), "resource hashes do not match expected result:\n%x\n%x", integMerkle.ResourcesHash.Sum(nil), copyMerkle.ResourcesHash.Sum(nil))
 	require.Truef(t, bytes.Equal(integMerkle.PromptsHash.Sum(nil), copyMerkle.PromptsHash.Sum(nil)), "prompt hashes do not match expected result:\n%x\n%x", integMerkle.PromptsHash.Sum(nil), copyMerkle.PromptsHash.Sum(nil))

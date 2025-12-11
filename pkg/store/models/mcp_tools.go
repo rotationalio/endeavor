@@ -139,26 +139,26 @@ func (t *MCPTool) HashDataBytes() []byte {
 	// possibly other databases) will return JSON stored in a JSONB with extra
 	// spaces after the colon separating keys and values and after the comma
 	// between the key/value pairs. Fallback is to simply use the JSONB as-is.
-	var compactMeta, compactInput, compactOutput *bytes.Buffer
-	if err := json.Compact(compactMeta, t.Meta); err != nil {
+	var compactMeta, compactInput, compactOutput bytes.Buffer
+	if err := json.Compact(&compactMeta, t.Meta); err != nil {
 		compactMeta.Reset()
 		compactMeta.Write(t.Meta)
 	}
-	if err := json.Compact(compactInput, t.InputSchema); err != nil {
+	if err := json.Compact(&compactInput, t.InputSchema); err != nil {
 		compactInput.Reset()
 		compactInput.Write(t.InputSchema)
 	}
-	if err := json.Compact(compactOutput, t.OutputSchema); err != nil {
+	if err := json.Compact(&compactOutput, t.OutputSchema); err != nil {
 		compactOutput.Reset()
 		compactOutput.Write(t.OutputSchema)
 	}
 
 	// Not including the BaseModel or IntegrationID fields
-	var buf *bytes.Buffer
+	var buf bytes.Buffer
 	buf.Write(compactMeta.Bytes())
-	buf.Write([]byte(t.Description))
-	buf.Write([]byte(t.Name))
-	buf.Write([]byte(t.Title))
+	buf.WriteString(t.Description)
+	buf.WriteString(t.Name)
+	buf.WriteString(t.Title)
 	buf.Write(compactInput.Bytes())
 	buf.Write(compactOutput.Bytes())
 	if annotations, err := json.Marshal(t.Annotations); err == nil {

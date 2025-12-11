@@ -185,28 +185,28 @@ func (i *Integration) HashDataBytes() []byte {
 	// possibly other databases) will return JSON stored in a JSONB with extra
 	// spaces after the colon separating keys and values and after the comma
 	// between the key/value pairs. Fallback is to simply use the JSONB as-is.
-	var compactMeta, compactServerInfo *bytes.Buffer
-	if err := json.Compact(compactMeta, i.Meta); err != nil {
+	var compactMeta, compactServerInfo bytes.Buffer
+	if err := json.Compact(&compactMeta, i.Meta); err != nil {
 		compactMeta.Reset()
 		compactMeta.Write(i.Meta)
 	}
-	if err := json.Compact(compactServerInfo, i.ServerInfo); err != nil {
+	if err := json.Compact(&compactServerInfo, i.ServerInfo); err != nil {
 		compactServerInfo.Reset()
 		compactServerInfo.Write(i.ServerInfo)
 	}
 
 	// Not including the BaseModel, Status, or LastRefresh fields
-	var buf *bytes.Buffer
+	var buf bytes.Buffer
 	buf.Write(compactMeta.Bytes())
-	buf.Write([]byte(i.Name))
-	buf.Write([]byte(i.Endpoint))
-	buf.Write([]byte(i.Category))
-	buf.Write([]byte(i.ProtocolVersion))
+	buf.WriteString(i.Name)
+	buf.WriteString(i.Endpoint)
+	buf.WriteString(i.Category)
+	buf.WriteString(i.ProtocolVersion)
 	if capabilities, err := json.Marshal(i.Capabilities); err == nil {
 		buf.Write(capabilities)
 	}
 	buf.Write(compactServerInfo.Bytes())
-	buf.Write([]byte(i.Instructions.String))
+	buf.WriteString(i.Instructions.String)
 
 	return buf.Bytes()
 }

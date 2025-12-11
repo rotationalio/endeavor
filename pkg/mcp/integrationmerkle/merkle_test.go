@@ -40,11 +40,9 @@ func TestIntegrationMerkle(t *testing.T) {
 		storeMerkle := integrationmerkle.New(storeInteg)
 		serverMerkle := integrationmerkle.New(serverInteg)
 		expectMerkle(t, storeMerkle, serverMerkle, &expectedResult{
-			SameRoot:        true,
-			SameIntegration: true,
-			SameTools:       true,
-			SameResources:   true,
-			SamePrompts:     true,
+			SameTools:     true,
+			SameResources: true,
+			SamePrompts:   true,
 			ToolOps: expectedOps{
 				Create: 0,
 				Update: 0,
@@ -95,11 +93,9 @@ func TestIntegrationMerkle(t *testing.T) {
 		storeMerkle := integrationmerkle.New(storeInteg)
 		serverMerkle := integrationmerkle.New(serverInteg)
 		expectMerkle(t, storeMerkle, serverMerkle, &expectedResult{
-			SameRoot:        true,
-			SameIntegration: true,
-			SameTools:       true,
-			SameResources:   true,
-			SamePrompts:     true,
+			SameTools:     true,
+			SameResources: true,
+			SamePrompts:   true,
 			ToolOps: expectedOps{
 				Create: 0,
 				Update: 0,
@@ -154,11 +150,9 @@ func TestIntegrationMerkle(t *testing.T) {
 		storeMerkle := integrationmerkle.New(storeInteg)
 		serverMerkle := integrationmerkle.New(serverInteg)
 		expectMerkle(t, storeMerkle, serverMerkle, &expectedResult{
-			SameRoot:        false,
-			SameIntegration: false,
-			SameTools:       true,
-			SameResources:   true,
-			SamePrompts:     true,
+			SameTools:     true,
+			SameResources: true,
+			SamePrompts:   true,
 			ToolOps: expectedOps{
 				Create: 0,
 				Update: 0,
@@ -225,11 +219,9 @@ func TestIntegrationMerkle(t *testing.T) {
 		storeMerkle := integrationmerkle.New(storeInteg)
 		serverMerkle := integrationmerkle.New(serverInteg)
 		expectMerkle(t, storeMerkle, serverMerkle, &expectedResult{
-			SameRoot:        false,
-			SameIntegration: false,
-			SameTools:       true,
-			SameResources:   true,
-			SamePrompts:     true,
+			SameTools:     true,
+			SameResources: true,
+			SamePrompts:   true,
 			ToolOps: expectedOps{
 				Create: 0,
 				Update: 0,
@@ -300,11 +292,9 @@ func TestIntegrationMerkle(t *testing.T) {
 		storeMerkle := integrationmerkle.New(storeInteg)
 		serverMerkle := integrationmerkle.New(serverInteg)
 		expectMerkle(t, storeMerkle, serverMerkle, &expectedResult{
-			SameRoot:        false,
-			SameIntegration: true,
-			SameTools:       false,
-			SameResources:   false,
-			SamePrompts:     false,
+			SameTools:     false,
+			SameResources: false,
+			SamePrompts:   false,
 			ToolOps: expectedOps{
 				Create: 1,
 				Update: 1,
@@ -336,11 +326,9 @@ type expectedOps struct {
 }
 
 type expectedResult struct {
-	SameRoot        bool
-	SameIntegration bool
-	SameTools       bool
-	SameResources   bool
-	SamePrompts     bool
+	SameTools     bool
+	SameResources bool
+	SamePrompts   bool
 
 	ToolOps     expectedOps
 	ResourceOps expectedOps
@@ -350,11 +338,10 @@ type expectedResult struct {
 // Compares two merkles to ensure the results are as expected.
 func expectMerkle(t *testing.T, storeMerkle, serverMerkle *integrationmerkle.IntegrationMerkle, expected *expectedResult) {
 	// Compare hashes
-	require.Equalf(t, expected.SameIntegration, bytes.Equal(storeMerkle.IntegrationHash.Sum(nil), serverMerkle.IntegrationHash.Sum(nil)), "integration hashes do not match expected result:\n%x\n%x", storeMerkle.IntegrationHash.Sum(nil), serverMerkle.IntegrationHash.Sum(nil))
 	require.Equalf(t, expected.SameTools, bytes.Equal(storeMerkle.ToolsHash.Sum(nil), serverMerkle.ToolsHash.Sum(nil)), "tool hashes do not match expected result:\n%x\n%x", storeMerkle.ToolsHash.Sum(nil), serverMerkle.ToolsHash.Sum(nil))
 	require.Equalf(t, expected.SameResources, bytes.Equal(storeMerkle.ResourcesHash.Sum(nil), serverMerkle.ResourcesHash.Sum(nil)), "resource hashes do not match expected result:\n%x\n%x", storeMerkle.ResourcesHash.Sum(nil), serverMerkle.ResourcesHash.Sum(nil))
 	require.Equalf(t, expected.SamePrompts, bytes.Equal(storeMerkle.PromptsHash.Sum(nil), serverMerkle.PromptsHash.Sum(nil)), "prompt hashes do not match expected result:\n%x\n%x", storeMerkle.PromptsHash.Sum(nil), serverMerkle.PromptsHash.Sum(nil))
-	require.Equalf(t, expected.SameRoot, bytes.Equal(storeMerkle.RootHash.Sum(nil), serverMerkle.RootHash.Sum(nil)), "root hashes do not match expected result:\n%x\n%x", storeMerkle.RootHash.Sum(nil), serverMerkle.RootHash.Sum(nil))
+	require.Equalf(t, expected.SameTools && expected.SameResources && expected.SamePrompts, bytes.Equal(storeMerkle.RootHash.Sum(nil), serverMerkle.RootHash.Sum(nil)), "root hashes do not match expected result:\n%x\n%x", storeMerkle.RootHash.Sum(nil), serverMerkle.RootHash.Sum(nil))
 
 	// Compare tool ops
 	require.Len(t, integrationmerkle.CreateTools(storeMerkle, serverMerkle), expected.ToolOps.Create, "number of tools that would be created is incorrect")

@@ -17,8 +17,6 @@ import (
 type IntegrationMerkle struct {
 	RootHash hash.Hash
 
-	IntegrationHash hash.Hash
-
 	ToolsHash hash.Hash
 	ToolsNode map[string]*models.MCPTool
 
@@ -31,14 +29,13 @@ type IntegrationMerkle struct {
 
 func New(integration *models.Integration) (merkle *IntegrationMerkle) {
 	merkle = &IntegrationMerkle{
-		RootHash:        sha256.New(),
-		IntegrationHash: integration.Hash(),
-		ToolsHash:       sha256.New(),
-		ToolsNode:       make(map[string]*models.MCPTool, len(integration.Tools())),
-		ResourcesHash:   sha256.New(),
-		ResourcesNode:   make(map[string]*models.MCPResource, len(integration.Resources())),
-		PromptsHash:     sha256.New(),
-		PromptsNode:     make(map[string]*models.MCPPrompt, len(integration.Prompts())),
+		RootHash:      sha256.New(),
+		ToolsHash:     sha256.New(),
+		ToolsNode:     make(map[string]*models.MCPTool, len(integration.Tools())),
+		ResourcesHash: sha256.New(),
+		ResourcesNode: make(map[string]*models.MCPResource, len(integration.Resources())),
+		PromptsHash:   sha256.New(),
+		PromptsNode:   make(map[string]*models.MCPPrompt, len(integration.Prompts())),
 	}
 
 	// Tools
@@ -66,7 +63,6 @@ func New(integration *models.Integration) (merkle *IntegrationMerkle) {
 	}
 
 	// Root Hash
-	merkle.RootHash.Write(merkle.IntegrationHash.Sum(nil))
 	merkle.RootHash.Write(merkle.ToolsHash.Sum(nil))
 	merkle.RootHash.Write(merkle.ResourcesHash.Sum(nil))
 	merkle.RootHash.Write(merkle.PromptsHash.Sum(nil))

@@ -132,18 +132,18 @@ func (p *MCPPrompt) HashDataBytes() []byte {
 	// possibly other databases) will return JSON stored in a JSONB with extra
 	// spaces after the colon separating keys and values and after the comma
 	// between the key/value pairs. Fallback is to simply use the JSONB as-is.
-	var compactMeta *bytes.Buffer
-	if err := json.Compact(compactMeta, p.Meta); err != nil {
+	var compactMeta bytes.Buffer
+	if err := json.Compact(&compactMeta, p.Meta); err != nil {
 		compactMeta.Reset()
 		compactMeta.Write(p.Meta)
 	}
 
 	// Not hashing the BaseModel or IntegrationID fields
-	var buf *bytes.Buffer
+	var buf bytes.Buffer
 	buf.Write(compactMeta.Bytes())
-	buf.Write([]byte(p.Description))
-	buf.Write([]byte(p.Name))
-	buf.Write([]byte(p.Title))
+	buf.WriteString(p.Description)
+	buf.WriteString(p.Name)
+	buf.WriteString(p.Title)
 	if annotations, err := json.Marshal(p.Arguments); err == nil {
 		buf.Write(annotations)
 	}
