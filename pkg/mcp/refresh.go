@@ -135,6 +135,14 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 
 	log.Debug().Str("integration_id", t.integrationID.String()).Msg("started mcp integration refresh task")
 
+	// Get an MCP client session
+	// NOTE: this ensures that the integration is marked as "connected" before
+	// we start our transaction below
+	if session, err = gw.sessions.GetOrCreate(t.integrationID); err != nil {
+		t.logError(err, "could not get or create client session", false)
+		return err
+	}
+
 	// Start a transaction
 	if txn, err = t.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
 		t.logError(err, "could not begin transaction", false)
@@ -166,12 +174,6 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		return err
 	}
 	integration.SetPrompts(prompts.Prompts)
-
-	// Get a client session
-	if session, err = gw.sessions.GetOrCreate(t.integrationID); err != nil {
-		t.logError(err, "could not get or create client session", false)
-		return err
-	}
 
 	// Session health check
 	if err = session.Ping(ctx, &mcpsdk.PingParams{}); err != nil {
@@ -255,15 +257,8 @@ func (t *IntegrationRefreshTask) doMerkleUpdates(txn txn.Txn, storeInteg, server
 	storeMerkle := imerkle.New(storeInteg)
 	serverMerkle := imerkle.New(serverIntegration)
 
+	// Make updates to capabilities as needed
 	if !bytes.Equal(storeMerkle.RootHash.Sum(nil), serverMerkle.RootHash.Sum(nil)) {
-		// Integration
-		if !bytes.Equal(storeMerkle.IntegrationHash.Sum(nil), serverMerkle.IntegrationHash.Sum(nil)) {
-			if err = txn.UpdateIntegration(serverIntegration); err != nil {
-				t.logError(err, "could not update an integration in the store", false)
-				return err
-			}
-		}
-
 		// Tools
 		if !bytes.Equal(storeMerkle.ToolsHash.Sum(nil), serverMerkle.ToolsHash.Sum(nil)) {
 			for _, tool := range imerkle.CreateTools(storeMerkle, serverMerkle) {
@@ -335,6 +330,13 @@ func (t *IntegrationRefreshTask) doMerkleUpdates(txn txn.Txn, storeInteg, server
 				}
 			}
 		}
+	}
+
+	// Always update the integration because the LastRefresh needs to be updated
+	// even if nothing else changed
+	if err = txn.UpdateIntegration(serverIntegration); err != nil {
+		t.logError(err, "could not update an integration in the store", false)
+		return err
 	}
 
 	return nil

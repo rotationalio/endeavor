@@ -100,6 +100,42 @@ func newSession(integrationID ulid.ULID) (session *mcpsdk.ClientSession, err err
 	return session, nil
 }
 
+// Closes the MCP SDK client sesison configured for the given
+// [models.Integration]'s HTTP endpoint.
+func closeSession(integrationID ulid.ULID, session *mcpsdk.ClientSession) (err error) {
+	var (
+		txn         txn.Txn
+		integration *models.Integration
+	)
+
+	// Close the session and update its status if it exists
+	if session != nil {
+		session.Close()
+
+		// Start a transaction
+		ctx := context.Background()
+		if txn, err = gw.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+			return err
+		}
+		defer txn.Rollback()
+
+		// Retrieve the integration
+		if integration, err = txn.RetrieveIntegration(integrationID); err != nil {
+			return err
+		}
+
+		// Update the integration status to disconnected
+		integration.Status = enum.IntegrationStatusDisconnected
+		if err = txn.UpdateIntegration(integration); err != nil {
+			return err
+		}
+
+		txn.Commit()
+	}
+
+	return nil
+}
+
 // ############################################################################
 // Client Request Handlers
 // ############################################################################

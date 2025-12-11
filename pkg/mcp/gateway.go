@@ -126,6 +126,17 @@ func (s *sessionCache) GetOrCreate(id ulid.ULID) (session *mcpsdk.ClientSession,
 	return session, nil
 }
 
+// Retrieves the session associated with the given [ulid.ULID], or nil if there
+// is no session associated with that ID.
+func (s *sessionCache) Get(id ulid.ULID) *mcpsdk.ClientSession {
+	s.RLock()
+	if session, ok := s.sessions[id]; ok {
+		s.RUnlock()
+		return session
+	}
+	return nil
+}
+
 // Deletes a session from the cache.
 func (s *sessionCache) Delete(id ulid.ULID) {
 	s.Lock()
@@ -156,7 +167,7 @@ func (s *sessionCache) CloseAll() {
 	s.Lock()
 	defer s.Unlock()
 	for id, session := range s.sessions {
-		session.Close()
+		closeSession(id, session)
 		delete(s.sessions, id)
 		delete(s.reverse, session.ID())
 	}
