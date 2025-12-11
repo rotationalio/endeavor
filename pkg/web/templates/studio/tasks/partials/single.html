@@ -30,7 +30,9 @@
     </div>
   </div>
 
-  <section>
+  <section id="taskDashboard" hx-get="/v1/tasks/{{ $taskID }}"
+    hx-trigger="experiment-created from:body, experiment-deleted from:body, test-case-created from:body, test-case-deleted from:body, metric-created from:body, metric-deleted from:body"
+    hx-select="#taskDashboard" hx-swap="outerHTML">
     <div class="card mb-4">
       <div class="card-body">
         <h2 class="h3 mb-3">Task Experiment Management</h2>
@@ -89,7 +91,8 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Test Cases</span>
-                      <h3 class="h2">{{ if and $counts $counts.TestCases }}{{ $counts.TestCases }}{{ else }}N/A{{ end }}</h3>
+                      <h3 class="h2">{{ if and $counts $counts.TestCases }}{{ $counts.TestCases }}{{ else }}N/A{{ end }}
+                      </h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -108,7 +111,8 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Metrics</span>
-                      <h3 class="h2">{{ if and $counts $counts.Metrics }}{{ $counts.Metrics }}{{ else }}N/A{{ end }}</h3>
+                      <h3 class="h2">{{ if and $counts $counts.Metrics }}{{ $counts.Metrics }}{{ else }}N/A{{ end }}
+                      </h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
