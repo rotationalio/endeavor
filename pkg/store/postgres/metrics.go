@@ -62,7 +62,7 @@ func (t *Tx) CreateMetric(in *models.Metric) (err error) {
 	}
 
 	// Check if the task state will need to be updated from the default state.
-	if err = t.VerifyTaskState(in.TaskID); err != nil {
+	if err = t.VerifyAndUpdateTaskState(in.TaskID); err != nil {
 		return err
 	}
 

@@ -299,42 +299,41 @@ func (t *Tx) DeleteTask(taskID ulid.ULID) (err error) {
 	return nil
 }
 
-// Check if a task has at least one experiment, test case, and metric and update it to experimenting if necessary.
-// Else ensure the task state remains set to draft.
-func (t *Tx) VerifyTaskState(taskID ulid.ULID) (err error) {
-	const countTaskResourcesSQL = `
-	SELECT
-	(SELECT COUNT(*) FROM experiments WHERE task_id=$1) as experiment_count,
-	(SELECT COUNT(*) FROM testcases WHERE task_id=$1) as testcase_count,
-	(SELECT COUNT(*) FROM metrics WHERE task_id=$1) as metric_count
-	`
+const (
+	verifyTaskStateSQL = `SELECT
+	(SELECT COUNT(*) FROM experiments WHERE task_id=$1) AS experiment_count,
+	(SELECT COUNT(*) FROM testcases WHERE task_id=$1)  AS testcase_count,
+	(SELECT COUNT(*) FROM metrics WHERE task_id=$1) AS metric_count,
+	state
+	FROM tasks
+	WHERE id=$1`
+)
 
+// TODO: VerifyAndUpdateTaskState currently only supports updating the draft and experimenting states.
+// The deployed state will need to be handled once we have a way to deploy tasks.
+func (t *Tx) VerifyAndUpdateTaskState(taskID ulid.ULID) (err error) {
 	var experimentCount, testcaseCount, metricCount int64
-	if err = t.QueryRow(countTaskResourcesSQL, taskID).Scan(&experimentCount, &testcaseCount, &metricCount); err != nil {
-		return dbe(err)
-	}
-
-	// TODO: Handle the deployed task state.
-	var taskState enum.TaskState
-	if experimentCount > 0 && testcaseCount > 0 && metricCount > 0 {
-		taskState = enum.TaskStateExperimenting
-	} else {
-		taskState = enum.TaskStateDraft
-	}
-
-	// Get the current task state and only update if the new state is different.
 	var currentTaskState enum.TaskState
-	const retrieveTaskStateSQL = "SELECT state FROM tasks WHERE id=$1"
-	if err = t.QueryRow(retrieveTaskStateSQL, taskID).Scan(&currentTaskState); err != nil {
+	if err = t.QueryRow(verifyTaskStateSQL, taskID).Scan(&experimentCount, &testcaseCount, &metricCount, &currentTaskState); err != nil {
 		return dbe(err)
 	}
 
-	if currentTaskState == taskState {
+	// Set the task state to experimenting if there is at least one experiment, test case, and metric.
+	// If not ensure that the task state remains set to draft.
+	var newTaskState enum.TaskState
+	if experimentCount > 0 && testcaseCount > 0 && metricCount > 0 {
+		newTaskState = enum.TaskStateExperimenting
+	} else {
+		newTaskState = enum.TaskStateDraft
+	}
+
+	// Determine if the task state needs to be updated before performing the update.
+	if currentTaskState == newTaskState {
 		return nil
 	}
 
 	const updateTaskStateSQL = "UPDATE tasks SET state=$1, modified=NOW() WHERE id=$2"
-	if _, err = t.Exec(updateTaskStateSQL, taskState.String(), taskID); err != nil {
+	if _, err = t.Exec(updateTaskStateSQL, newTaskState.String(), taskID); err != nil {
 		return dbe(err)
 	}
 
