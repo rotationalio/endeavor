@@ -13,20 +13,24 @@ import (
 )
 
 type Task struct {
-	ID              ulid.ULID      `json:"id,omitempty"`
-	Name            string         `json:"name"`
-	Slug            string         `json:"slug,omitempty"`
-	Description     string         `json:"description"`
-	State           enum.TaskState `json:"state"`
-	InputType       enum.MimeType  `json:"input_type"`
-	OutputType      enum.MimeType  `json:"output_type"`
-	TestCases       []*TestCase    `json:"test_cases"`
-	Metrics         []*Metric      `json:"metrics"`
-	ExperimentCount int64          `json:"experiment_count,omitempty"`
-	TestCaseCount   int64          `json:"testcase_count,omitempty"`
-	MetricCount     int64          `json:"metric_count,omitempty"`
-	Created         time.Time      `json:"created"`
-	Modified        time.Time      `json:"modified"`
+	ID          ulid.ULID      `json:"id,omitempty"`
+	Name        string         `json:"name"`
+	Slug        string         `json:"slug,omitempty"`
+	Description string         `json:"description"`
+	State       enum.TaskState `json:"state"`
+	InputType   enum.MimeType  `json:"input_type"`
+	OutputType  enum.MimeType  `json:"output_type"`
+	TestCases   []*TestCase    `json:"test_cases"`
+	Metrics     []*Metric      `json:"metrics"`
+	TaskCounts  *TaskCounts    `json:"task_counts,omitempty"`
+	Created     time.Time      `json:"created"`
+	Modified    time.Time      `json:"modified"`
+}
+
+type TaskCounts struct {
+	Experiments int64 `json:"experiments"`
+	TestCases   int64 `json:"test_cases"`
+	Metrics     int64 `json:"metrics"`
 }
 
 type TaskList struct {
@@ -40,18 +44,20 @@ type TaskListQuery struct {
 
 func NewTask(t *models.Task) (task *Task, err error) {
 	task = &Task{
-		ID:              t.ID,
-		Name:            t.Name,
-		Description:     t.Description,
-		Slug:            t.Slug,
-		State:           t.State,
-		InputType:       t.InputType,
-		OutputType:      t.OutputType,
-		ExperimentCount: t.CountExperiments(),
-		TestCaseCount:   t.CountTestCases(),
-		MetricCount:     t.CountMetrics(),
-		Created:         t.Created,
-		Modified:        t.Modified,
+		ID:          t.ID,
+		Name:        t.Name,
+		Description: t.Description,
+		Slug:        t.Slug,
+		State:       t.State,
+		InputType:   t.InputType,
+		OutputType:  t.OutputType,
+		TaskCounts: &TaskCounts{
+			Experiments: t.CountExperiments(),
+			TestCases:   t.CountTestCases(),
+			Metrics:     t.CountMetrics(),
+		},
+		Created:  t.Created,
+		Modified: t.Modified,
 	}
 
 	return task, nil
