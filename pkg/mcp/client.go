@@ -9,7 +9,6 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
@@ -141,16 +140,16 @@ func closeSessionWithStatusUpdate(integrationID ulid.ULID, session *mcpsdk.Clien
 // ############################################################################
 
 // NOT IMPLEMENTED; this function only logs the server's request.
-func createMessageHandler(_ context.Context, request *mcpsdk.CreateMessageRequest) (*mcpsdk.CreateMessageResult, error) {
-	logClientRequest(request, "createMessageHandler")
-	return nil, errors.ErrHandlerNotImplemented
-}
+// func createMessageHandler(_ context.Context, request *mcpsdk.CreateMessageRequest) (*mcpsdk.CreateMessageResult, error) {
+// 	logClientRequest(request, "createMessageHandler")
+// 	return nil, errors.ErrHandlerNotImplemented
+// }
 
 // NOT IMPLEMENTED; this function only logs the server's request.
-func elicitationHandler(_ context.Context, request *mcpsdk.ElicitRequest) (*mcpsdk.ElicitResult, error) {
-	logClientRequest(request, "elicitationHandler")
-	return nil, errors.ErrHandlerNotImplemented
-}
+// func elicitationHandler(_ context.Context, request *mcpsdk.ElicitRequest) (*mcpsdk.ElicitResult, error) {
+// 	logClientRequest(request, "elicitationHandler")
+// 	return nil, errors.ErrHandlerNotImplemented
+// }
 
 // NOT IMPLEMENTED; this function only logs the server's request.
 func toolListChangedHandler(_ context.Context, request *mcpsdk.ToolListChangedRequest) {
