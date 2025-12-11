@@ -23,7 +23,7 @@ type Task struct {
 	TestCases       []*TestCase    `json:"test_cases"`
 	Metrics         []*Metric      `json:"metrics"`
 	ExperimentCount int64          `json:"experiment_count,omitempty"`
-	TestCaseCount   int64          `json:"test_case_count,omitempty"`
+	TestCaseCount   int64          `json:"testcase_count,omitempty"`
 	MetricCount     int64          `json:"metric_count,omitempty"`
 	Created         time.Time      `json:"created"`
 	Modified        time.Time      `json:"modified"`
