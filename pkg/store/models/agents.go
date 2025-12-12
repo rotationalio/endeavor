@@ -1,6 +1,8 @@
 package models
 
 import (
+	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
@@ -16,12 +18,16 @@ import (
 // into the agent document, but can be queried separately if needed.
 type Agent struct {
 	BaseModel
-	Name        string        // Name of the agent
-	Description string        // Brief description of the agent
-	Slug        string        // Slug for reference in URLs
-	BAOID       ulid.NullULID // The ID of the business aligned objective (if any)
-	bao         *BAO          // Business Aligned Objective (if any)
-	tasks       []*Task       // Tasks managed by this agent
+	Name             string          // Name of the agent
+	Description      string          // Brief description of the agent
+	Slug             string          // Slug for reference in URLs
+	BAOID            ulid.NullULID   // The ID of the business aligned objective (if any)
+	bao              *BAO            // Business Aligned Objective (if any)
+	tasks            []*Task         // Tasks managed by this agent
+	numTasks         sql.NullInt64   // Number of tasks managed by this agent
+	numDeployedTasks sql.NullInt64   // Number of deployed tasks managed by this agent
+	numTokens        sql.NullInt64   // Total token count used by this agent
+	numCosts         sql.NullFloat64 // Total cost incurred by this agent
 }
 
 type AgentPage struct {
@@ -43,7 +49,24 @@ func (k *Agent) Prepare() (created bool, err error) {
 	return k.BaseModel.Prepare()
 }
 
+// TODO: Uncomment numDeployedTasks once task deployment is implemented.
 func (k *Agent) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&k.ID,
+		&k.Name,
+		&k.Description,
+		&k.Slug,
+		&k.BAOID,
+		&k.Created,
+		&k.Modified,
+		&k.numTasks,
+		//&k.numDeployedTasks,
+		&k.numTokens,
+		&k.numCosts,
+	)
+}
+
+func (k *Agent) ScanSummary(scanner Scanner) error {
 	return scanner.Scan(
 		&k.ID,
 		&k.Name,
@@ -76,6 +99,26 @@ func (k *Agent) UpdateParams() []any {
 		k.Modified,
 		k.ID,
 	}
+}
+
+//===========================================================================
+// Helper Methods
+//===========================================================================
+
+func (k *Agent) CountTasks() int64 {
+	return k.numTasks.Int64
+}
+
+func (k *Agent) CountDeployedTasks() int64 {
+	return k.numDeployedTasks.Int64
+}
+
+func (k *Agent) CountTokens() int64 {
+	return k.numTokens.Int64
+}
+
+func (k *Agent) CountCosts() int64 {
+	return int64(k.numCosts.Float64)
 }
 
 //===========================================================================
