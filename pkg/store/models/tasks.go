@@ -13,17 +13,18 @@ import (
 // correspond to the well-known AI tasks such as summarization, translation, etc.
 type Task struct {
 	BaseModel
-	AgentID        ulid.ULID     // The ID of the agent this task belongs to
-	Name           string        // Name of the task
-	Slug           string        // Slug for reference in URLs
-	Description    string        // Brief description of the task
-	InputType      enum.MimeType // The type of input expected for the task (e.g. text/plain)
-	OutputType     enum.MimeType // The type of output expected from the task (e.g. text/plain)
-	numExperiments sql.NullInt64 // Number of experiments associated with this task
-	numTestCases   sql.NullInt64 // Number of test cases associated with this task
-	numMetrics     sql.NullInt64 // Number of metrics associated with this task
-	metrics        []*Metric     // Metrics associated with this task
-	testcases      []*TestCase   // Test cases associated with this task
+	AgentID        ulid.ULID      // The ID of the agent this task belongs to
+	Name           string         // Name of the task
+	Slug           string         // Slug for reference in URLs
+	Description    string         // Brief description of the task
+	State          enum.TaskState // State of the task (e.g. draft, experimenting, deployed)
+	InputType      enum.MimeType  // The type of input expected for the task (e.g. text/plain)
+	OutputType     enum.MimeType  // The type of output expected from the task (e.g. text/plain)
+	numExperiments sql.NullInt64  // Number of experiments associated with this task
+	numTestCases   sql.NullInt64  // Number of test cases associated with this task
+	numMetrics     sql.NullInt64  // Number of metrics associated with this task
+	metrics        []*Metric      // Metrics associated with this task
+	testcases      []*TestCase    // Test cases associated with this task
 }
 
 type TaskPage struct {
@@ -50,6 +51,11 @@ func (e *Task) Prepare() (created bool, err error) {
 	if !created && (len(e.metrics) > 0 || len(e.testcases) > 0) {
 		return created, errors.ErrUpdateAssociations
 	}
+
+	if e.State == enum.TaskStateUnknown {
+		e.State = enum.TaskStateDraft
+	}
+
 	return created, nil
 }
 
@@ -60,6 +66,7 @@ func (e *Task) Scan(scanner Scanner) error {
 		&e.Name,
 		&e.Slug,
 		&e.Description,
+		&e.State,
 		&e.InputType,
 		&e.OutputType,
 		&e.Created,
@@ -77,6 +84,7 @@ func (e *Task) ScanSummary(scanner Scanner) error {
 		&e.Name,
 		&e.Slug,
 		&e.Description,
+		&e.State,
 		&e.InputType,
 		&e.OutputType,
 		&e.Created,
@@ -91,6 +99,7 @@ func (e *Task) Params() []any {
 		e.Name,
 		e.Slug,
 		e.Description,
+		e.State,
 		e.InputType,
 		e.OutputType,
 		e.Created,
@@ -103,6 +112,7 @@ func (e *Task) UpdateParams() []any {
 		e.Name,
 		e.Slug,
 		e.Description,
+		e.State,
 		e.InputType,
 		e.OutputType,
 		e.Modified,
