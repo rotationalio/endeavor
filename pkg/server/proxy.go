@@ -38,6 +38,9 @@ func (s *Server) QuarterdeckProxy() gin.HandlerFunc {
 		proxy.Director = func(req *http.Request) {
 			director(req)
 
+			// Keep the host URL
+			req.Header.Set("X-Forwarded-Host", req.Host)
+
 			// Set the host to the proxy URL host.
 			req.Host = proxyURL.Host
 
