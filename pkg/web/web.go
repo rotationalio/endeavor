@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -158,6 +159,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"agentcolor":    agentColor,
 			"astype":        asType,
 			"autoformat":    autoFormat,
+			"compact":       compact,
 			"datetime":      datetime,
 			"dict":          templateDict,
 			"indentjson":    indentJSON,
@@ -297,6 +299,31 @@ func roundDecimals(num any, decimals int) string {
 	}
 
 	return ""
+}
+
+// Compact a number such that 2000 becomes 2K, 2000000 becomes 2M, etc.
+func compact(t int64) string {
+	type unit struct {
+		divisor int64
+		suffix  string
+	}
+
+	units := []unit{
+		{1_000_000_000, "B"},
+		{1_000_000, "M"},
+		{1_000, "K"},
+	}
+
+	for _, u := range units {
+		if t >= u.divisor {
+			v := float64(t) / float64(u.divisor)
+			if v == float64(int64(v)) {
+				return fmt.Sprintf("%.0f%s", v, u.suffix)
+			}
+			return fmt.Sprintf("%.1f%s", v, u.suffix)
+		}
+	}
+	return strconv.FormatInt(t, 10)
 }
 
 // ===========================================================================

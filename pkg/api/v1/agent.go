@@ -23,10 +23,10 @@ type Agent struct {
 }
 
 type AgentCounts struct {
-	TotalTasks    int64 `json:"total_tasks"`
-	DeployedTasks int64 `json:"deployed_tasks"`
-	TokenCount    int64 `json:"token_count"`
-	Cost          int64 `json:"cost"`
+	TotalTasks    int64   `json:"total_tasks"`
+	DeployedTasks int64   `json:"deployed_tasks"`
+	TokenCount    int64   `json:"token_count"` // The amount of input and output tokens used by the agent for a 1 month period
+	Cost          float64 `json:"cost"`        // The total cost associated with the agent for a 1 month period
 }
 
 type AgentList struct {

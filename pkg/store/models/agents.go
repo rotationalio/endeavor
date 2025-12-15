@@ -117,8 +117,8 @@ func (k *Agent) CountTokens() int64 {
 	return k.numTokens.Int64
 }
 
-func (k *Agent) CountCosts() int64 {
-	return int64(k.numCosts.Float64)
+func (k *Agent) CountCosts() float64 {
+	return k.numCosts.Float64
 }
 
 //===========================================================================
