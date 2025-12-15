@@ -158,6 +158,6 @@ func TestCompact(t *testing.T) {
 		{n: 2450000000, expected: "2.5B"},
 	}
 	for i, tc := range tests {
-		require.Equal(t, tc.expected, compact(tc.n), "unexpected tokens for test case %d", i)
+		require.Equal(t, tc.expected, compact(tc.n), "unexpected compact amount for the initial value %d", i)
 	}
 }
