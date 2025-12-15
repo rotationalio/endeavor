@@ -173,9 +173,7 @@
   {{ end }}
 
   {{ $counts := .AgentCounts }}
-  <section id="agentDashboard" hx-get="/v1/agents/{{ .ID }}"
-    hx-trigger="task-created from:body, task-deleted from:body"
-    hx-select="#agentDashboard" hx-swap="outerHTML">
+  <section>
     <div class="card mb-4">
       <div class="card-body">
         <h2 class="h3 mb-3">Agent Dashboard</h2>
