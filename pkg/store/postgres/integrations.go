@@ -14,7 +14,7 @@ import (
 //===========================================================================
 
 const (
-	listIntegrationsSQL = "SELECT id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, created, modified FROM integrations"
+	listIntegrationsSQL = "SELECT id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, last_refresh, created, modified FROM integrations"
 )
 
 func (t *Tx) ListIntegrations(page *models.ULIDCursor) (out *models.IntegrationsPage, err error) {
@@ -45,7 +45,7 @@ func (t *Tx) ListIntegrations(page *models.ULIDCursor) (out *models.Integrations
 }
 
 const (
-	createIntegrationSQL = "INSERT INTO integrations (id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)"
+	createIntegrationSQL = "INSERT INTO integrations (id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, last_refresh, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)"
 )
 
 func (t *Tx) CreateIntegration(in *models.Integration) (err error) {
@@ -66,7 +66,7 @@ func (t *Tx) CreateIntegration(in *models.Integration) (err error) {
 }
 
 const (
-	retrieveIntegrationByIDSQL = "SELECT id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, created, modified FROM integrations WHERE id=$1"
+	retrieveIntegrationByIDSQL = "SELECT id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, last_refresh, created, modified FROM integrations WHERE id=$1"
 )
 
 func (t *Tx) RetrieveIntegration(id ulid.ULID) (out *models.Integration, err error) {
@@ -82,7 +82,7 @@ func (t *Tx) RetrieveIntegration(id ulid.ULID) (out *models.Integration, err err
 }
 
 const (
-	updateIntegrationSQL = "UPDATE integrations SET meta=$1, name=$2, endpoint=$3, category=$4, protocol_version=$5, capabilities=$6, server_info=$7, instructions=$8, status=$9, modified=$10 WHERE id=$11"
+	updateIntegrationSQL = "UPDATE integrations SET meta=$1, name=$2, endpoint=$3, category=$4, protocol_version=$5, capabilities=$6, server_info=$7, instructions=$8, status=$9, last_refresh=$10, modified=$11 WHERE id=$12"
 )
 
 func (t *Tx) UpdateIntegration(in *models.Integration) (err error) {
