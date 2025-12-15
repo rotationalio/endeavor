@@ -14,7 +14,7 @@
         {{ block "alert" . }}{{ end }}
         <div class="row mb-4">
           <div class="col d-flex justify-content-between align-items-center">
-            <h3><span class="text-primary">{{ if .Session.Agent }}{{ .Session.Agent }}{{ else }}Agent{{ end }}</span> Studio</h3>
+            <h3><span class="text-primary">{{ if .Session.Agent }}{{ .Session.Agent }}{{ else }}Agent{{ end }}</span> Studio{{ block "studio.pageTitle" . }}{{ end }}</h3>
             {{ block "actions" . }}{{ end }}
           </div>
         </div>
