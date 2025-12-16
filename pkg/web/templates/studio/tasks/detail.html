@@ -4,7 +4,7 @@
 {{ end }}
 
 {{ template "studio.html" . }}
-{{ define "studio.pageTitle" }}: Task Management{{ end }}
+{{ define "studio.pageTitle" }}TASK MANAGEMENT{{ end }}
 {{ define "content" }}
 <div>
   <div hx-get="/v1/tasks/{{ .ID }}" hx-trigger="load, task-updated from:body">

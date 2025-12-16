@@ -14,7 +14,7 @@
 
 
 {{ template "studio.html" . }}
-{{ define "studio.pageTitle" }}: Generation Feedback Form{{ end }}
+{{ define "studio.pageTitle" }}GENERATION FEEDBACK FORM{{ end }}
 {{ define "content" }}
 
 <div hx-get="/v1/generations/{{ .ID }}?view=nav" hx-trigger="load, generation-updated from:body">
