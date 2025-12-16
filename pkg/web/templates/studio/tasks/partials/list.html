@@ -14,9 +14,9 @@
           <th>Name</th>
           <th>Description</th>
           <th>State</th>
+          <th>Reviewers</th>
           <th>Next Step</th>
           <th>Last Updated</th>
-          <th>Reviewers</th>
           <th>Action</th>
         </tr>
       </thead>
@@ -27,11 +27,33 @@
             <a href="/tasks/{{ .Slug }}" class="text-decoration-none">{{ .Name }}</a>
           </td>
           <td>{{ .Description }}</td>
+          <td>
+            <span class="badge badge-subtle-{{ .State.BadgeColor }} text-uppercase">{{ .State }}</span>
+          </td>
           <td>N/A</td>
           <td>N/A</td>
           <td>{{ moment .Modified }}</td>
-          <td>N/A</td>
-          <td>N/A</td>
+          <td>
+            <div class="card-actions">
+              <div class="dropdown position-relative">
+                <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                  <i class="fas fa-fw fa-ellipsis-h"></i>
+                </a>
+                <div class="dropdown-menu dropdown-menu-end">
+                  <button class="dropdown-item" hx-get="/v1/tasks/{{ .ID }}/edit" data-bs-toggle="modal"
+                    data-bs-target="#editModal" hx-target="#editModalContent">
+                    <i class="align-middle far fa-fw fa-edit"></i>
+                    <span class="align-middle">Edit</span>
+                  </button>
+                  <button class="dropdown-item" hx-get="/v1/tasks/{{ .ID }}?modal=delete" data-bs-toggle="modal"
+                    data-bs-target="#deleteModal" hx-target="#deleteModalContent">
+                    <i class="align-middle far fa-fw fa-trash-alt"></i>
+                    <span class="align-middle">Delete</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </td>
         </tr>
         {{ end }}
       </tbody>
