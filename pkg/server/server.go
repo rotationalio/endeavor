@@ -180,6 +180,9 @@ func (s *Server) Serve() (err error) {
 	// At this point the server is live and healthy, but is not ready.
 	s.tasks.Start()
 
+	// Start the MCP gateway now that the task queue has been started
+	mcp.Start()
+
 	// Wait for Quarterdeck to start
 	if s.conf.Mode != gin.TestMode {
 		if err = s.WaitForReady(context.Background()); err != nil {

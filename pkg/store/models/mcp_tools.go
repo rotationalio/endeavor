@@ -1,7 +1,11 @@
 package models
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"database/sql/driver"
+	"encoding/json"
+	"hash"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
@@ -115,4 +119,91 @@ func (t *MCPTool) Integration() (*Integration, error) {
 		return nil, errors.ErrMissingAssociation
 	}
 	return t.integration, nil
+}
+
+//===========================================================================
+// Hashing
+//===========================================================================
+
+// Returns an SHA256 hash for the [MCPTool] suitable for comparing two
+// instances' data.
+func (t *MCPTool) Hash() hash.Hash {
+	h := sha256.New()
+	h.Write(t.HashDataBytes())
+	return h
+}
+
+// Returns a byte slice of the relevant data for hashing this [MCPTool].
+func (t *MCPTool) HashDataBytes() []byte {
+	// JSON must be compacted for any JSONB fields because Postgres (and
+	// possibly other databases) will return JSON stored in a JSONB with extra
+	// spaces after the colon separating keys and values and after the comma
+	// between the key/value pairs. Fallback is to simply use the JSONB as-is.
+	var compactMeta, compactInput, compactOutput bytes.Buffer
+	if err := json.Compact(&compactMeta, t.Meta); err != nil {
+		compactMeta.Reset()
+		compactMeta.Write(t.Meta)
+	}
+	if err := json.Compact(&compactInput, t.InputSchema); err != nil {
+		compactInput.Reset()
+		compactInput.Write(t.InputSchema)
+	}
+	if err := json.Compact(&compactOutput, t.OutputSchema); err != nil {
+		compactOutput.Reset()
+		compactOutput.Write(t.OutputSchema)
+	}
+
+	// Not including the BaseModel or IntegrationID fields
+	var buf bytes.Buffer
+	buf.Write(compactMeta.Bytes())
+	buf.WriteString(t.Description)
+	buf.WriteString(t.Name)
+	buf.WriteString(t.Title)
+	buf.Write(compactInput.Bytes())
+	buf.Write(compactOutput.Bytes())
+	if annotations, err := json.Marshal(t.Annotations); err == nil {
+		buf.Write(annotations)
+	}
+
+	return buf.Bytes()
+}
+
+//===========================================================================
+// Copies
+//===========================================================================
+
+// Returns a deep copy of the [MCPTool]. Does not associate it with its
+// [Integration].
+func (t *MCPTool) DeepCopy() *MCPTool {
+	out := &MCPTool{
+		BaseModel:     t.BaseModel,
+		IntegrationID: t.IntegrationID,
+		Description:   t.Description,
+		Name:          t.Name,
+		Title:         t.Title,
+	}
+
+	if t.Meta != nil {
+		out.Meta = append(out.Meta, t.Meta...)
+	}
+
+	if t.InputSchema != nil {
+		out.InputSchema = append(out.InputSchema, t.InputSchema...)
+	}
+
+	if t.OutputSchema != nil {
+		out.OutputSchema = append(out.OutputSchema, t.OutputSchema...)
+	}
+
+	if t.Annotations != nil {
+		out.Annotations = &ToolAnnotations{
+			DestructiveHint: t.Annotations.DestructiveHint,
+			IdempotentHint:  t.Annotations.IdempotentHint,
+			OpenWorldHint:   t.Annotations.OpenWorldHint,
+			ReadOnlyHint:    t.Annotations.ReadOnlyHint,
+			Title:           t.Annotations.Title,
+		}
+	}
+
+	return out
 }

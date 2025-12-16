@@ -6,13 +6,15 @@ import (
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
 )
 
 var (
-	gw         *Gateway
-	gwonce     sync.Once
-	shutdownMu sync.Mutex
+	gw          *Gateway
+	initonce    sync.Once
+	refreshonce sync.Once
+	shutdownMu  sync.Mutex
 )
 
 // Handles the context, pagination, conversion of Endeavor datatypes to and from
@@ -26,14 +28,32 @@ type Gateway struct {
 
 // Initializes the mcp package. Is a no-op if called more than one time.
 func Initialize(store store.Store, queue *radish.TaskManager) {
-	gwonce.Do(func() {
+	initonce.Do(func() {
 		gw = &Gateway{
 			store:  store,
 			queue:  queue,
 			client: newClient(),
 		}
 		gw.sessions.Initialize()
-		//TODO: queue a single refresh task here (another PR)
+	})
+}
+
+// Starts the mcp gateway; is a no-op if run more than one time. Must be run
+// after the store and queue are healthy and connected.
+func Start() {
+	refreshonce.Do(func() {
+		// Queue the refresh controller task without a delay to run a refresh
+		// cycle immediately
+		if err := gw.queue.Queue(
+			&RefreshControllerTask{
+				store: gw.store,
+				queue: gw.queue,
+			},
+			radish.WithRetries(3),
+			radish.WithBackOff(backoff.NewExponentialBackOff()),
+		); err != nil {
+			panic(err) // could not queue important refresh task
+		}
 	})
 }
 
@@ -106,6 +126,17 @@ func (s *sessionCache) GetOrCreate(id ulid.ULID) (session *mcpsdk.ClientSession,
 	return session, nil
 }
 
+// Retrieves the session associated with the given [ulid.ULID], or nil if there
+// is no session associated with that ID.
+func (s *sessionCache) Get(id ulid.ULID) *mcpsdk.ClientSession {
+	s.RLock()
+	if session, ok := s.sessions[id]; ok {
+		s.RUnlock()
+		return session
+	}
+	return nil
+}
+
 // Deletes a session from the cache.
 func (s *sessionCache) Delete(id ulid.ULID) {
 	s.Lock()
@@ -136,7 +167,7 @@ func (s *sessionCache) CloseAll() {
 	s.Lock()
 	defer s.Unlock()
 	for id, session := range s.sessions {
-		session.Close()
+		closeSessionWithStatusUpdate(id, session)
 		delete(s.sessions, id)
 		delete(s.reverse, session.ID())
 	}

@@ -68,7 +68,7 @@ func (s *Server) ResetPasswordPage(c *gin.Context) {
 	// A cookie is more secure than using a hidden form because it cannot be accessed
 	// by XSS attacks (though it could be fetched by the window.location object).
 	// NOTE: no verification is performed here, just on reset-password.
-	c.SetCookie(ResetPasswordTokenCookie, in.Token, int(ResetPasswordTokenCookieTTL), "/reset-password", s.conf.CookieDomain(), true, false)
+	c.SetCookie(ResetPasswordTokenCookie, in.Token, int(ResetPasswordTokenCookieTTL), "/", s.conf.CookieDomain(), false, false)
 
 	// Render the verify and change page
 	c.HTML(http.StatusOK, "auth/reset/password.html", scene.New(c))
