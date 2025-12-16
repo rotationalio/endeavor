@@ -9,7 +9,6 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
@@ -32,8 +31,12 @@ func newClient() *mcpsdk.Client {
 	},
 		&mcpsdk.ClientOptions{
 			// Server message handlers
-			CreateMessageHandler:        createMessageHandler,
-			ElicitationHandler:          elicitationHandler,
+			// NOTE: the CreateMessageHandler and ElicitationHandler must be set
+			// to nil to be disabled so that the server does not think we
+			// actually have this client capability. We can, however, log all of
+			// the remaining handler calls without causing trouble.
+			// CreateMessageHandler:        createMessageHandler,
+			// ElicitationHandler:          elicitationHandler,
 			ToolListChangedHandler:      toolListChangedHandler,
 			PromptListChangedHandler:    promptListChangedHandler,
 			ResourceListChangedHandler:  resourceListChangedHandler,
@@ -85,13 +88,9 @@ func newSession(integrationID ulid.ULID) (session *mcpsdk.ClientSession, err err
 		return nil, err
 	}
 
-	// Update the integration
-	// TODO call a syncronizing function to update this integration and it's
-	// capabilities; for now we'll just set it as connected and do sync in
-	// another branch
+	// Update the integration status to connected
 	integration.Status = enum.IntegrationStatusConnected
 	if err = txn.UpdateIntegration(integration); err != nil {
-		session.Close()
 		return nil, err
 	}
 	txn.Commit()
@@ -99,21 +98,58 @@ func newSession(integrationID ulid.ULID) (session *mcpsdk.ClientSession, err err
 	return session, nil
 }
 
+// Closes the MCP SDK client sesison configured for the given
+// [models.Integration]'s HTTP endpoint and ensures that the
+// [models.Integration]'s status is updated to "disconnected".
+func closeSessionWithStatusUpdate(integrationID ulid.ULID, session *mcpsdk.ClientSession) (err error) {
+	var (
+		txn         txn.Txn
+		integration *models.Integration
+	)
+
+	// Close the session and update its status if it exists
+	if session != nil {
+		session.Close()
+
+		// Start a transaction
+		ctx := context.Background()
+		if txn, err = gw.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+			return err
+		}
+		defer txn.Rollback()
+
+		// Retrieve the integration
+		if integration, err = txn.RetrieveIntegration(integrationID); err != nil {
+			return err
+		}
+
+		// Update the integration status to disconnected
+		integration.Status = enum.IntegrationStatusDisconnected
+		if err = txn.UpdateIntegration(integration); err != nil {
+			return err
+		}
+
+		txn.Commit()
+	}
+
+	return nil
+}
+
 // ############################################################################
 // Client Request Handlers
 // ############################################################################
 
 // NOT IMPLEMENTED; this function only logs the server's request.
-func createMessageHandler(_ context.Context, request *mcpsdk.CreateMessageRequest) (*mcpsdk.CreateMessageResult, error) {
-	logClientRequest(request, "createMessageHandler")
-	return nil, errors.ErrHandlerNotImplemented
-}
+// func createMessageHandler(_ context.Context, request *mcpsdk.CreateMessageRequest) (*mcpsdk.CreateMessageResult, error) {
+// 	logClientRequest(request, "createMessageHandler")
+// 	return nil, errors.ErrHandlerNotImplemented
+// }
 
 // NOT IMPLEMENTED; this function only logs the server's request.
-func elicitationHandler(_ context.Context, request *mcpsdk.ElicitRequest) (*mcpsdk.ElicitResult, error) {
-	logClientRequest(request, "elicitationHandler")
-	return nil, errors.ErrHandlerNotImplemented
-}
+// func elicitationHandler(_ context.Context, request *mcpsdk.ElicitRequest) (*mcpsdk.ElicitResult, error) {
+// 	logClientRequest(request, "elicitationHandler")
+// 	return nil, errors.ErrHandlerNotImplemented
+// }
 
 // NOT IMPLEMENTED; this function only logs the server's request.
 func toolListChangedHandler(_ context.Context, request *mcpsdk.ToolListChangedRequest) {
