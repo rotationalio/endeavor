@@ -172,12 +172,12 @@ func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages 
 	if req, err = c.NewRequest(ctx, http.MethodPost, chatCompletionsEP, WithData(in), WithAccessToken(options.APIKey())); err != nil {
 		return nil, err
 	}
-	end := time.Now()
 
 	var out ChatCompletionResponse
 	if _, err = c.Do(req, &out); err != nil {
 		return nil, err
 	}
+	end := time.Now()
 
 	// Convert the API response to a generic AI response with usage info
 	response = out.Generic()
