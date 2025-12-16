@@ -106,10 +106,14 @@ pre.llm-io {
 
 /* The marquee animation scrolls the scrolling agent name to the left. */
 @keyframes marquee-scroll {
-    0%, 10% {
+
+    0%,
+    10% {
         transform: translateX(0);
     }
-    90%, 100% {
+
+    90%,
+    100% {
         transform: translateX(calc(-1 * var(--scroll-distance, 0px)));
     }
 }
@@ -124,7 +128,7 @@ pre.llm-io {
 
 .sidebar .sidebar-header .agent-name-marquee.is-scrolling .agent-name-scroll,
 .sidebar .sidebar-header .agent-name-marquee:hover .agent-name-scroll {
-  animation: marquee-scroll var(--marquee-duration, 8s) linear 1;
+    animation: marquee-scroll var(--marquee-duration, 8s) linear 1;
 }
 
 .sidebar .sidebar-header .agent-name-marquee:hover .agent-name-static {
@@ -133,4 +137,15 @@ pre.llm-io {
 
 .sidebar .sidebar-header .agent-name-marquee:hover .agent-name-scroll {
     display: block;
+}
+
+/* Bao Chevron Right Icon Toggle Styles */
+/* When BAO content is collapsed, the chevron right icon is rotated 90 degrees to the right. */
+#baoToggle i.fa-chevron-right {
+    transition: transform 150ms ease;
+}
+
+/* When Bao Content is expanded, the chevron right icon is rotated 90 degrees downward. */
+#baoToggle[aria-expanded="true"] i.fa-chevron-right {
+    transform: rotate(90deg);
 }
