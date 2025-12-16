@@ -10,7 +10,8 @@
             <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
           </a>
           <div class="dropdown-menu dropdown-menu-end">
-            <button class="dropdown-item" hx-get="/v1/agents/{{ .ID }}/edit" data-bs-toggle="modal" data-bs-target="#editAgentModal" hx-target="#editAgentModalContent">
+            <button class="dropdown-item" hx-get="/v1/agents/{{ .ID }}/edit" data-bs-toggle="modal"
+              data-bs-target="#editAgentModal" hx-target="#editAgentModalContent">
               <i class="align-middle far fa-fw fa-edit"></i>
               <span class="align-middle">Edit</span>
             </button>
@@ -21,17 +22,18 @@
     <div class="card-body">
       <p class="fs-4">{{ .Description }}</p>
       <div class="d-flex align-items-center gap-1 text-muted">
-        <i class="align-middle far fa-fw fa-calendar" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="Created Date"></i>
+        <i class="align-middle far fa-fw fa-calendar" data-bs-toggle="tooltip" data-bs-placement="top"
+          data-bs-original-title="Created Date"></i>
         <span>{{ datetime .Created }}</span>
       </div>
       <div class="d-flex align-items-center gap-1 text-muted mt-2">
-        <i class="align-middle far fa-fw fa-clock" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="Last Updated"></i>
+        <i class="align-middle far fa-fw fa-clock" data-bs-toggle="tooltip" data-bs-placement="top"
+          data-bs-original-title="Last Updated"></i>
         <span>{{ moment .Modified }}</span>
       </div>
     </div>
   </div>
 
-  
   {{ if .BAO }}
   {{ with .BAO }}
   <!-- Business-Aligned Objective Card -->
@@ -57,7 +59,7 @@
                     <i class="align-middle far fa-fw fa-trash-alt"></i>
                     <span class="align-middle">Delete</span>
                   </button>
-                </div> 
+                </div>
               </div>
             </div>
           </div>
@@ -136,7 +138,7 @@
     {{ end }}
   </div>
   {{ else }}
-    <!-- Business-Aligned Objective Alert -->
+  <!-- Business-Aligned Objective Alert -->
   <div class="row mb-3">
     <div class="col-12">
       <div class="alert alert-primary-subtle flex-column" role="alert">
@@ -145,8 +147,12 @@
             <i class="far fa-fw fa-lightbulb text-primary fs-1"></i>
           </div>
           <div class="alert-message">
-            <p class="fs-4 fw-bold text-primary p-0 m-0">Pro Tip: Adding a Business-Aligned Objective Increases the Success Rate of AI Projects</p>
-            <p class="text-secondary p-0 m-0" style="font-size: 0.9rem;">Define clear objectives and success criteria to align your AI initiative with business goals</p>
+            <p class="fs-4 fw-bold text-primary p-0 m-0">
+              Pro Tip: Adding a Business-Aligned Objective Increases the Success Rate of AI Projects
+            </p>
+            <p class="text-secondary p-0 m-0" style="font-size: 0.9rem;">
+              Define clear objectives and success criteria to align your AI initiative with business goals.
+            </p>
           </div>
           <div class="me-3 text-nowrap">
             <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addObjectiveModal">
@@ -166,15 +172,105 @@
   </div>
   {{ end }}
 
+  {{ $counts := .AgentCounts }}
+  <section>
+    <div class="card mb-4">
+      <div class="card-body">
+        <h2 class="h3 mb-3">Agent Dashboard</h2>
+        <div>
+          <div class="row">
+            <!-- Total Tasks -->
+            <div class="col-12 col-sm-6 col-xxl-3">
+              <div class="border">
+                <div class="p-3">
+                  <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                      <span class="text-muted">Total Tasks</span>
+                      <h3 class="h2">{{ if $counts }}{{ $counts.TotalTasks }}{{ end }}</h3>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                      <div class="stat">
+                        <i class="align-middle fas fa-fw fa-space-shuttle text-primary"></i>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Deployed Tasks -->
+            <div class="col-12 col-sm-6 col-xxl-3">
+              <div class="border">
+                <div class="p-3">
+                  <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                      <span class="text-muted">Deployed Tasks</span>
+                      <h3 class="h2">{{ if $counts }}{{ $counts.DeployedTasks }}{{ end }}</h3>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                      <div class="stat">
+                        <i class="align-middle fas fa-fw fa-rocket text-primary"></i>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Token Count for the month -->
+            <div class="col-12 col-sm-6 col-xxl-3">
+              <div class="border">
+                <div class="p-3">
+                  <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                      <span class="text-muted">Token Count (month)</span>
+                      <h3 class="h2">{{ if $counts }}{{ compact $counts.TokenCount }}{{ end }}</h3>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                      <div class="stat">
+                        <i class="align-middle fas fa-fw fa-hashtag text-primary"></i>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cost for the month -->
+            <div class="col-12 col-sm-6 col-xxl-3">
+              <div class="border">
+                <div class="p-3">
+                  <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                      <span class="text-muted">Cost (month)</span>
+                      <h3 class="h2">${{ if $counts }}{{ $counts.Cost }}{{ end }}</h3>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                      <div class="stat">
+                        <i class="align-middle fas fa-fw fa-dollar-sign text-primary"></i>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Task List -->
   <div class="mb-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h2 class="h3 mb-3">Tasks</h2>
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTaskModal">
-          <i class="fas fa-plus"></i> New Task
-        </button>
+      <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTaskModal">
+        <i class="fas fa-plus"></i> New Task
+      </button>
     </div>
-    <div hx-get="/v1/agents/{{ .ID }}/tasks" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body">
+    <div hx-get="/v1/agents/{{ .ID }}/tasks"
+      hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body">
       <div class="d-flex justify-content-center">
         <div class="spinner-border text-primary" role="status">
           <span class="visually-hidden">Loading...</span>

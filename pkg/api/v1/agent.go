@@ -12,13 +12,21 @@ import (
 )
 
 type Agent struct {
-	ID          ulid.ULID `json:"id"`             // Unique identifier for the agent
-	Name        string    `json:"name"`           // Name of the agent
-	Description string    `json:"description"`    // Brief description of the agent
-	Slug        string    `json:"slug,omitempty"` // Slug for reference in URLs
-	BAO         *BAO      `json:"bao,omitempty"`  // Business Aligned Objective (if any)
-	Created     time.Time `json:"created"`        // Creation timestamp
-	Modified    time.Time `json:"modified"`       // Last modification timestamp
+	ID          ulid.ULID    `json:"id"`               // Unique identifier for the agent
+	Name        string       `json:"name"`             // Name of the agent
+	Description string       `json:"description"`      // Brief description of the agent
+	Slug        string       `json:"slug,omitempty"`   // Slug for reference in URLs
+	BAO         *BAO         `json:"bao,omitempty"`    // Business Aligned Objective (if any)
+	AgentCounts *AgentCounts `json:"counts,omitempty"` // Counts of tasks, deployed tasks, tokens, and costs
+	Created     time.Time    `json:"created"`          // Creation timestamp
+	Modified    time.Time    `json:"modified"`         // Last modification timestamp
+}
+
+type AgentCounts struct {
+	TotalTasks    int64   `json:"total_tasks"`    // The total number of tasks managed by the agent
+	DeployedTasks int64   `json:"deployed_tasks"` // The number of tasks that are currently deployed
+	TokenCount    int64   `json:"token_count"`    // The number of input and output tokens used by the agent for a 1 month period
+	Cost          float64 `json:"cost"`           // The total cost incurred by the agent for a 1 month period
 }
 
 type AgentList struct {
@@ -37,8 +45,14 @@ func NewAgent(a *models.Agent) (out *Agent, err error) {
 		Name:        a.Name,
 		Description: a.Description,
 		Slug:        a.Slug,
-		Created:     a.Created,
-		Modified:    a.Modified,
+		AgentCounts: &AgentCounts{
+			TotalTasks:    a.CountTasks(),
+			DeployedTasks: a.CountDeployedTasks(),
+			TokenCount:    a.CountTokens(),
+			Cost:          a.CountCosts(),
+		},
+		Created:  a.Created,
+		Modified: a.Modified,
 	}
 
 	if a.BAOID.Valid {
