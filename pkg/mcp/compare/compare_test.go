@@ -1,4 +1,4 @@
-package integrationmerkle_test
+package compare_test
 
 import (
 	"bytes"
@@ -9,12 +9,12 @@ import (
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/mcp/integrationmerkle"
+	"go.rtnl.ai/endeavor/pkg/mcp/compare"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
 
-func TestIntegrationMerkle(t *testing.T) {
+func TestIntegrationCompare(t *testing.T) {
 	t.Run("Identical Minimal Integrations", func(t *testing.T) {
 		// Setup
 		storeInteg := &models.Integration{
@@ -37,9 +37,9 @@ func TestIntegrationMerkle(t *testing.T) {
 		serverInteg := storeInteg.Copy()
 
 		// Test
-		storeMerkle := integrationmerkle.New(storeInteg)
-		serverMerkle := integrationmerkle.New(serverInteg)
-		expectMerkle(t, storeMerkle, serverMerkle, &expectedResult{
+		storeCmp := compare.New(storeInteg)
+		serverCmp := compare.New(serverInteg)
+		expectIntegrationCompare(t, storeCmp, serverCmp, &expectedResult{
 			SameTools:     true,
 			SameResources: true,
 			SamePrompts:   true,
@@ -90,9 +90,9 @@ func TestIntegrationMerkle(t *testing.T) {
 		serverInteg.LastRefresh = sql.NullTime{Valid: true, Time: time.Now()}
 
 		// Test
-		storeMerkle := integrationmerkle.New(storeInteg)
-		serverMerkle := integrationmerkle.New(serverInteg)
-		expectMerkle(t, storeMerkle, serverMerkle, &expectedResult{
+		storeCmp := compare.New(storeInteg)
+		serverCmp := compare.New(serverInteg)
+		expectIntegrationCompare(t, storeCmp, serverCmp, &expectedResult{
 			SameTools:     true,
 			SameResources: true,
 			SamePrompts:   true,
@@ -147,9 +147,9 @@ func TestIntegrationMerkle(t *testing.T) {
 		require.NoError(t, err)
 
 		// Test
-		storeMerkle := integrationmerkle.New(storeInteg)
-		serverMerkle := integrationmerkle.New(serverInteg)
-		expectMerkle(t, storeMerkle, serverMerkle, &expectedResult{
+		storeCmp := compare.New(storeInteg)
+		serverCmp := compare.New(serverInteg)
+		expectIntegrationCompare(t, storeCmp, serverCmp, &expectedResult{
 			SameTools:     true,
 			SameResources: true,
 			SamePrompts:   true,
@@ -216,9 +216,9 @@ func TestIntegrationMerkle(t *testing.T) {
 		require.NoError(t, err)
 
 		// Test
-		storeMerkle := integrationmerkle.New(storeInteg)
-		serverMerkle := integrationmerkle.New(serverInteg)
-		expectMerkle(t, storeMerkle, serverMerkle, &expectedResult{
+		storeCmp := compare.New(storeInteg)
+		serverCmp := compare.New(serverInteg)
+		expectIntegrationCompare(t, storeCmp, serverCmp, &expectedResult{
 			SameTools:     true,
 			SameResources: true,
 			SamePrompts:   true,
@@ -289,9 +289,9 @@ func TestIntegrationMerkle(t *testing.T) {
 		serverInteg.SetPrompts([]*models.MCPPrompt{noopPrompt, updatePromptServer, createPrompt})
 
 		// Test
-		storeMerkle := integrationmerkle.New(storeInteg)
-		serverMerkle := integrationmerkle.New(serverInteg)
-		expectMerkle(t, storeMerkle, serverMerkle, &expectedResult{
+		storeCmp := compare.New(storeInteg)
+		serverCmp := compare.New(serverInteg)
+		expectIntegrationCompare(t, storeCmp, serverCmp, &expectedResult{
 			SameTools:     false,
 			SameResources: false,
 			SamePrompts:   false,
@@ -335,26 +335,26 @@ type expectedResult struct {
 	PromptOps   expectedOps
 }
 
-// Compares two merkles to ensure the results are as expected.
-func expectMerkle(t *testing.T, storeMerkle, serverMerkle *integrationmerkle.IntegrationMerkle, expected *expectedResult) {
+// Compares two integrations to ensure the results are as expected.
+func expectIntegrationCompare(t *testing.T, storeCmp, serverCmp *compare.IntegrationCompare, expected *expectedResult) {
 	// Compare hashes
-	require.Equalf(t, expected.SameTools, bytes.Equal(storeMerkle.ToolsHash.Sum(nil), serverMerkle.ToolsHash.Sum(nil)), "tool hashes do not match expected result:\n%x\n%x", storeMerkle.ToolsHash.Sum(nil), serverMerkle.ToolsHash.Sum(nil))
-	require.Equalf(t, expected.SameResources, bytes.Equal(storeMerkle.ResourcesHash.Sum(nil), serverMerkle.ResourcesHash.Sum(nil)), "resource hashes do not match expected result:\n%x\n%x", storeMerkle.ResourcesHash.Sum(nil), serverMerkle.ResourcesHash.Sum(nil))
-	require.Equalf(t, expected.SamePrompts, bytes.Equal(storeMerkle.PromptsHash.Sum(nil), serverMerkle.PromptsHash.Sum(nil)), "prompt hashes do not match expected result:\n%x\n%x", storeMerkle.PromptsHash.Sum(nil), serverMerkle.PromptsHash.Sum(nil))
-	require.Equalf(t, expected.SameTools && expected.SameResources && expected.SamePrompts, bytes.Equal(storeMerkle.RootHash.Sum(nil), serverMerkle.RootHash.Sum(nil)), "root hashes do not match expected result:\n%x\n%x", storeMerkle.RootHash.Sum(nil), serverMerkle.RootHash.Sum(nil))
+	require.Equalf(t, expected.SameTools, bytes.Equal(storeCmp.ToolsHash.Sum(nil), serverCmp.ToolsHash.Sum(nil)), "tool hashes do not match expected result:\n%x\n%x", storeCmp.ToolsHash.Sum(nil), serverCmp.ToolsHash.Sum(nil))
+	require.Equalf(t, expected.SameResources, bytes.Equal(storeCmp.ResourcesHash.Sum(nil), serverCmp.ResourcesHash.Sum(nil)), "resource hashes do not match expected result:\n%x\n%x", storeCmp.ResourcesHash.Sum(nil), serverCmp.ResourcesHash.Sum(nil))
+	require.Equalf(t, expected.SamePrompts, bytes.Equal(storeCmp.PromptsHash.Sum(nil), serverCmp.PromptsHash.Sum(nil)), "prompt hashes do not match expected result:\n%x\n%x", storeCmp.PromptsHash.Sum(nil), serverCmp.PromptsHash.Sum(nil))
+	require.Equalf(t, expected.SameTools && expected.SameResources && expected.SamePrompts, bytes.Equal(storeCmp.RootHash.Sum(nil), serverCmp.RootHash.Sum(nil)), "root hashes do not match expected result:\n%x\n%x", storeCmp.RootHash.Sum(nil), serverCmp.RootHash.Sum(nil))
 
 	// Compare tool ops
-	require.Len(t, integrationmerkle.CreateTools(storeMerkle, serverMerkle), expected.ToolOps.Create, "number of tools that would be created is incorrect")
-	require.Len(t, integrationmerkle.UpdateTools(storeMerkle, serverMerkle), expected.ToolOps.Update, "number of tools that would be updated is incorrect")
-	require.Len(t, integrationmerkle.DeleteTools(storeMerkle, serverMerkle), expected.ToolOps.Delete, "number of tools that would be deleted is incorrect")
+	require.Len(t, compare.CreateTools(storeCmp, serverCmp), expected.ToolOps.Create, "number of tools that would be created is incorrect")
+	require.Len(t, compare.UpdateTools(storeCmp, serverCmp), expected.ToolOps.Update, "number of tools that would be updated is incorrect")
+	require.Len(t, compare.DeleteTools(storeCmp, serverCmp), expected.ToolOps.Delete, "number of tools that would be deleted is incorrect")
 
 	// Compare resource ops
-	require.Len(t, integrationmerkle.CreateResources(storeMerkle, serverMerkle), expected.ResourceOps.Create, "number of resources that would be created is incorrect")
-	require.Len(t, integrationmerkle.UpdateResources(storeMerkle, serverMerkle), expected.ResourceOps.Update, "number of resources that would be updated is incorrect")
-	require.Len(t, integrationmerkle.DeleteResources(storeMerkle, serverMerkle), expected.ResourceOps.Delete, "number of resources that would be deleted is incorrect")
+	require.Len(t, compare.CreateResources(storeCmp, serverCmp), expected.ResourceOps.Create, "number of resources that would be created is incorrect")
+	require.Len(t, compare.UpdateResources(storeCmp, serverCmp), expected.ResourceOps.Update, "number of resources that would be updated is incorrect")
+	require.Len(t, compare.DeleteResources(storeCmp, serverCmp), expected.ResourceOps.Delete, "number of resources that would be deleted is incorrect")
 
 	// Compare prompt ops
-	require.Len(t, integrationmerkle.CreatePrompts(storeMerkle, serverMerkle), expected.PromptOps.Create, "number of prompts that would be created is incorrect")
-	require.Len(t, integrationmerkle.UpdatePrompts(storeMerkle, serverMerkle), expected.PromptOps.Update, "number of prompts that would be updated is incorrect")
-	require.Len(t, integrationmerkle.DeletePrompts(storeMerkle, serverMerkle), expected.PromptOps.Delete, "number of prompts that would be deleted is incorrect")
+	require.Len(t, compare.CreatePrompts(storeCmp, serverCmp), expected.PromptOps.Create, "number of prompts that would be created is incorrect")
+	require.Len(t, compare.UpdatePrompts(storeCmp, serverCmp), expected.PromptOps.Update, "number of prompts that would be updated is incorrect")
+	require.Len(t, compare.DeletePrompts(storeCmp, serverCmp), expected.PromptOps.Delete, "number of prompts that would be deleted is incorrect")
 }

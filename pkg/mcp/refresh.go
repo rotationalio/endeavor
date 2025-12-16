@@ -11,7 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	imerkle "go.rtnl.ai/endeavor/pkg/mcp/integrationmerkle"
+	"go.rtnl.ai/endeavor/pkg/mcp/compare"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -234,8 +234,8 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	}
 	serverIntegration.SetPrompts(serverPrompts)
 
-	// Perform required updates using merkle tree comparisons
-	if err = t.doMerkleUpdates(txn, integration, serverIntegration); err != nil {
+	// Perform required updates using integration comparisons
+	if err = t.doIntegrationUpdates(txn, integration, serverIntegration); err != nil {
 		t.logError(err, "could not perform required comparisons and updates", false)
 		return err
 	}
@@ -251,29 +251,29 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 // ############################################################################
 
 // Compares the two integrations and performs required updates using the transaction
-func (t *IntegrationRefreshTask) doMerkleUpdates(txn txn.Txn, storeInteg, serverIntegration *models.Integration) (err error) {
-	storeMerkle := imerkle.New(storeInteg)
-	serverMerkle := imerkle.New(serverIntegration)
+func (t *IntegrationRefreshTask) doIntegrationUpdates(txn txn.Txn, storeInteg, serverIntegration *models.Integration) (err error) {
+	storeCmp := compare.New(storeInteg)
+	serverCmp := compare.New(serverIntegration)
 
 	// Make updates to capabilities as needed
-	if !bytes.Equal(storeMerkle.RootHash.Sum(nil), serverMerkle.RootHash.Sum(nil)) {
+	if !bytes.Equal(storeCmp.RootHash.Sum(nil), serverCmp.RootHash.Sum(nil)) {
 		// Tools
-		if !bytes.Equal(storeMerkle.ToolsHash.Sum(nil), serverMerkle.ToolsHash.Sum(nil)) {
-			for _, tool := range imerkle.CreateTools(storeMerkle, serverMerkle) {
+		if !bytes.Equal(storeCmp.ToolsHash.Sum(nil), serverCmp.ToolsHash.Sum(nil)) {
+			for _, tool := range compare.CreateTools(storeCmp, serverCmp) {
 				if err = txn.CreateMCPTool(tool); err != nil {
 					t.logError(err, "could not create a tool in the store", false)
 					return err
 				}
 			}
 
-			for _, tool := range imerkle.UpdateTools(storeMerkle, serverMerkle) {
+			for _, tool := range compare.UpdateTools(storeCmp, serverCmp) {
 				if err = txn.UpdateMCPTool(tool); err != nil {
 					t.logError(err, "could not update a tool in the store", false)
 					return err
 				}
 			}
 
-			for _, tool := range imerkle.DeleteTools(storeMerkle, serverMerkle) {
+			for _, tool := range compare.DeleteTools(storeCmp, serverCmp) {
 				if err = txn.DeleteMCPTool(tool.ID); err != nil {
 					t.logError(err, "could not delete a tool in the store", false)
 					return err
@@ -282,22 +282,22 @@ func (t *IntegrationRefreshTask) doMerkleUpdates(txn txn.Txn, storeInteg, server
 		}
 
 		// Resources
-		if !bytes.Equal(storeMerkle.ResourcesHash.Sum(nil), serverMerkle.ResourcesHash.Sum(nil)) {
-			for _, resource := range imerkle.CreateResources(storeMerkle, serverMerkle) {
+		if !bytes.Equal(storeCmp.ResourcesHash.Sum(nil), serverCmp.ResourcesHash.Sum(nil)) {
+			for _, resource := range compare.CreateResources(storeCmp, serverCmp) {
 				if err = txn.CreateMCPResource(resource); err != nil {
 					t.logError(err, "could not create a resource in the store", false)
 					return err
 				}
 			}
 
-			for _, resource := range imerkle.UpdateResources(storeMerkle, serverMerkle) {
+			for _, resource := range compare.UpdateResources(storeCmp, serverCmp) {
 				if err = txn.UpdateMCPResource(resource); err != nil {
 					t.logError(err, "could not update a resource in the store", false)
 					return err
 				}
 			}
 
-			for _, resource := range imerkle.DeleteResources(storeMerkle, serverMerkle) {
+			for _, resource := range compare.DeleteResources(storeCmp, serverCmp) {
 				if err = txn.DeleteMCPResource(resource.ID); err != nil {
 					t.logError(err, "could not delete a resource in the store", false)
 					return err
@@ -306,22 +306,22 @@ func (t *IntegrationRefreshTask) doMerkleUpdates(txn txn.Txn, storeInteg, server
 		}
 
 		// Prompts
-		if !bytes.Equal(storeMerkle.PromptsHash.Sum(nil), serverMerkle.PromptsHash.Sum(nil)) {
-			for _, prompt := range imerkle.CreatePrompts(storeMerkle, serverMerkle) {
+		if !bytes.Equal(storeCmp.PromptsHash.Sum(nil), serverCmp.PromptsHash.Sum(nil)) {
+			for _, prompt := range compare.CreatePrompts(storeCmp, serverCmp) {
 				if err = txn.CreateMCPPrompt(prompt); err != nil {
 					t.logError(err, "could not create a prompt in the store", false)
 					return err
 				}
 			}
 
-			for _, prompt := range imerkle.UpdatePrompts(storeMerkle, serverMerkle) {
+			for _, prompt := range compare.UpdatePrompts(storeCmp, serverCmp) {
 				if err = txn.UpdateMCPPrompt(prompt); err != nil {
 					t.logError(err, "could not update a prompt in the store", false)
 					return err
 				}
 			}
 
-			for _, prompt := range imerkle.DeletePrompts(storeMerkle, serverMerkle) {
+			for _, prompt := range compare.DeletePrompts(storeCmp, serverCmp) {
 				if err = txn.DeleteMCPPrompt(prompt.ID); err != nil {
 					t.logError(err, "could not delete a prompt in the store", false)
 					return err
