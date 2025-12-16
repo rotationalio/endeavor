@@ -35,15 +35,20 @@
   </div>
 
   {{ if .BAO }}
+  <div id="startPrototypeAlert" hx-swap-oob="delete"></div>
   {{ with .BAO }}
   <!-- Business-Aligned Objective Card -->
-  <div class="row mb-3">
+  <div class="row">
     <div class="col-12">
       <div class="card">
-        <div class="card-header pb-0">
-          <div class="d-flex justify-content-between align-items-center">
+        <div class="card-header">
+          <div class="d-flex align-items-center gap-2">
             <h2 class="card-title mb-0 fs-3">Business-Aligned Objective</h2>
-            <!-- <div class="card-actions">
+              <button type="button" class="collapse-btn btn btn-link text-secondary p-0 border-0 shadow-none"
+                data-bs-toggle="collapse" data-bs-target="#baoContent" aria-expanded="false" aria-controls="baoContent">
+                <i class="fas fa-fw fa-chevron-right"></i>
+              </button>
+           <!--  <div class="card-actions">
               <div class="dropdown position-relative">
                 <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
                   <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
@@ -64,67 +69,69 @@
             </div> -->
           </div>
         </div>
-        <div class="card-body">
-          <p class="fs-4">{{ .Objectives }}</p>
-          <div class="row">
-            <div class="col-12 col-md-4 d-flex">
-              <div class="card border w-100">
-                <div class="card-body">
-                  <div class="d-flex align-items-start">
-                    <div class="flex-grow-1">
-                      <h3 class="card-title">Success Criteria</h3>
-                      {{ range .KPIs }}
-                      {{ if and .Criteria (ne .Criteria "") }}
-                      <p>{{ .Criteria }}</p>
-                      {{ else }}
-                      <p class="text-muted">Add success criteria that will be used to evaluate the agent.</p>
-                      {{ end }}
-                      {{ end }}
-                    </div>
-                    <div class="d-inline-block ms-3">
-                      <div class="stat">
-                        <i class="align-middle fas fa-fw fa-tasks text-primary"></i>
+        <div id="baoContent" class="collapse">
+          <div class="card-body">
+            <p class="fs-4">{{ .Objectives }}</p>
+            <div class="row">
+              <div class="col-12 col-md-4 d-flex">
+                <div class="card border w-100 mb-0">
+                  <div class="card-body">
+                    <div class="d-flex align-items-start">
+                      <div class="flex-grow-1">
+                        <h3 class="card-title">Success Criteria</h3>
+                        {{ range .KPIs }}
+                        {{ if and .Criteria (ne .Criteria "") }}
+                        <p class="mb-0">{{ .Criteria }}</p>
+                        {{ else }}
+                        <p class="text-muted mb-0">Add success criteria that will be used to evaluate the agent.</p>
+                        {{ end }}
+                        {{ end }}
+                      </div>
+                      <div class="d-inline-block ms-3">
+                        <div class="stat">
+                          <i class="align-middle fas fa-fw fa-tasks text-primary"></i>
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-            <div class="col-12 col-md-4 d-flex">
-              <div class="card border w-100">
-                <div class="card-body">
-                  <div class="d-flex align-items-start">
-                    <div class="flex-grow-1">
-                      <h3 class="card-title">Target End Users</h3>
-                      {{ range .EndUsers }}
-                      {{ if and . (ne . "") }}
-                      <p>{{ . }}</p>
-                      {{ else }}
-                      <p class="text-muted">Add target end users to identify who the agent will help.</p>
-                      {{ end }}
-                      {{ end }}
-                    </div>
-                    <div class="d-inline-block ms-3">
-                      <div class="stat">
-                        <i class="align-middle fas fa-fw fa-users text-primary"></i>
+              <div class="col-12 col-md-4 d-flex">
+                <div class="card border w-100 mb-0">
+                  <div class="card-body">
+                    <div class="d-flex align-items-start">
+                      <div class="flex-grow-1">
+                        <h3 class="card-title">Target End Users</h3>
+                        {{ range .EndUsers }}
+                        {{ if and . (ne . "") }}
+                        <p class="mb-0">{{ . }}</p>
+                        {{ else }}
+                        <p class="mb-0 text-muted">Add target end users to identify who the agent will help.</p>
+                        {{ end }}
+                        {{ end }}
+                      </div>
+                      <div class="d-inline-block ms-3">
+                        <div class="stat">
+                          <i class="align-middle fas fa-fw fa-users text-primary"></i>
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-            <div class="col-12 col-md-4 d-flex">
-              <div class="card border w-100">
-                <div class="card-body">
-                  <div class="d-flex align-items-start">
-                    <div class="flex-grow-1">
-                      <h3 class="card-title">Business Sponsor</h3>
-                      <p class="mb-0">{{ .Sponsor.Name }}</p>
-                      <p>{{ .Sponsor.Email }}</p>
-                    </div>
-                    <div class="d-inline-block ms-3">
-                      <div class="stat">
-                        <i class="align-middle fas fa-fw fa-user text-primary"></i>
+              <div class="col-12 col-md-4 d-flex">
+                <div class="card border w-100 mb-0">
+                  <div class="card-body">
+                    <div class="d-flex align-items-start">
+                      <div class="flex-grow-1">
+                        <h3 class="card-title">Business Sponsor</h3>
+                        <p class="mb-0">{{ .Sponsor.Name }}</p>
+                        <p class="mb-0">{{ .Sponsor.Email }}</p>
+                      </div>
+                      <div class="d-inline-block ms-3">
+                        <div class="stat">
+                          <i class="align-middle fas fa-fw fa-user text-primary"></i>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -134,8 +141,8 @@
           </div>
         </div>
       </div>
+      {{ end }}
     </div>
-    {{ end }}
   </div>
   {{ else }}
   <!-- Business-Aligned Objective Alert -->
