@@ -7,6 +7,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 )
 
+// FIXME: add mcp tools to this?
 type ChatCompletionRequest struct {
 	ModelParams
 	Model    string       `json:"model"`

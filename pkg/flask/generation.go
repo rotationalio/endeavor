@@ -208,10 +208,26 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 		ai.WithAPIKey(t.LLM.APIKey()),
 	}
 
+	// FIXME: prepare tools list
+
+	// FIXME: determine time limit from context or give it a default limit
+
+	// FIXME: LOOP START while not out of time:
+
+	// LLM chat completion
 	var response *ai.ChatResponse
 	if response, err = t.flask.router.ChatComplete(ctx, t.LLM.Slug, t.generation.RenderedPrompt.Messages(), opts...); err != nil {
 		return err
 	}
+
+	// Determine if there are tool calls to perform
+	// FIXME: if no tool calls, break out of the loop
+
+	// FIXME: perform tool calls
+
+	// FIXME: prepare tool call results and append messages
+
+	// FIXME: END LOOP
 
 	if len(response.Choices) == 0 {
 		return ai.ErrNoCompletions

@@ -22,7 +22,8 @@ type Experiment struct {
 	Prompts     Prompts               // Prompts used for the experiment
 	ModelParams ModelParameters       // Parameters passed to the model
 	TestCases   int64                 // The number of test cases associated with the experiment
-	runs        []*Run                // The runs associated with this experiment
+	// FIXME: add MCP available tools
+	runs []*Run // The runs associated with this experiment
 }
 
 type ExperimentPage struct {

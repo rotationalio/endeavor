@@ -70,6 +70,7 @@ type ChatChoice struct {
 	FinishReason string      // The reason for finishing the generation (e.g., "stop", "length").
 }
 
+// FIXME: add mcp tools to this?
 type ChatMessage struct {
 	Role    enum.RoleType // The role of the message sender (e.g., "system", "user", "assistant").
 	Content string        // The content of the message.
