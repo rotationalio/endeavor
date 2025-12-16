@@ -340,14 +340,14 @@ func (c OTLPConfig) MetricsEndpoint() *url.URL {
 }
 
 func (c MCPConfig) Validate() (err error) {
-	// Integration refresh interval cannot be less than 1 minute
-	if c.IntegrationRefreshInterval < 1*time.Minute {
-		err = errors.ConfigError(err, errors.InvalidConfig("mcp", "integrationRefreshInterval", "cannot be less than 1 minute"))
-	}
-
 	// Refresh controller interval cannot be less than 1 minute
 	if c.RefreshControllerInterval < 1*time.Minute {
 		err = errors.ConfigError(err, errors.InvalidConfig("mcp", "refreshControllerInterval", "cannot be less than 1 minute"))
+	}
+
+	// Integration refresh interval cannot be less than 1 second
+	if c.IntegrationRefreshInterval < 1*time.Second {
+		err = errors.ConfigError(err, errors.InvalidConfig("mcp", "integrationRefreshInterval", "cannot be less than 1 second"))
 	}
 
 	return err
