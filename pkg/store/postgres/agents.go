@@ -33,7 +33,7 @@ func (t *Tx) ListAgents(page *models.ULIDCursor) (out *models.AgentPage, err err
 
 	for rows.Next() {
 		agent := &models.Agent{}
-		if err = agent.Scan(rows); err != nil {
+		if err = agent.ScanSummary(rows); err != nil {
 			return nil, dbe(err)
 		}
 		out.Agents = append(out.Agents, agent)
@@ -181,38 +181,60 @@ func (t *Tx) SlugifyAgent(title string) (slug string, err error) {
 	return "", errors.ErrSlugConstraint
 }
 
+// TODO: Add the number of deployed tasks to the retrieveAgentSQL query.
 const (
-	retrieveAgentByIDSQL   = "SELECT id, name, description, slug, bao_id, created, modified FROM agents WHERE id = $1"
-	retrieveAgentBySlugSQL = "SELECT id, name, description, slug, bao_id, created, modified FROM agents WHERE slug = $1"
+	retrieveAgentIDSQL = "SELECT id FROM agents WHERE slug=$1"
+	retrieveAgentSQL   = `WITH task_counts AS (
+		SELECT agent_id, COUNT(*) AS task_count
+		  FROM tasks
+		WHERE agent_id=$1
+		GROUP BY agent_id
+	), token_count AS (
+		SELECT agent_id, SUM(input_tokens + output_tokens) AS token_sum
+		  FROM tasks t
+		INNER JOIN experiments e ON t.id = e.task_id
+		INNER JOIN experiment_runs er ON e.id = er.experiment_id
+		WHERE t.agent_id=$1
+		GROUP BY t.agent_id 
+	), cost_counts AS (
+		SELECT t.agent_id, SUM(er.total_cost) AS cost_sum
+		  FROM tasks t
+		INNER JOIN experiments e ON t.id = e.task_id
+		INNER JOIN experiment_runs er ON e.id = er.experiment_id
+		WHERE t.agent_id=$1
+		GROUP BY t.agent_id 
+		)
+		SELECT a.id, a.name, a.description, a.slug, a.bao_id, a.created, a.modified, tc.task_count, ts.token_sum, cs.cost_sum 
+		  FROM agents a
+		LEFT JOIN task_counts tc ON a.id = tc.agent_id
+		LEFT JOIN token_count ts ON a.id = ts.agent_id
+		LEFT JOIN cost_counts cs ON a.id = cs.agent_id 
+		  WHERE a.id = $1`
 )
 
 func (t *Tx) RetrieveAgent(identifier any) (out *models.Agent, err error) {
-	var (
-		stmt string
-		arg  any
-	)
+	var agentID ulid.ULID
 
 	switch v := identifier.(type) {
 	case ulid.ULID:
 		if v.IsZero() {
 			return nil, errors.ErrMissingID
 		}
-
-		stmt = retrieveAgentByIDSQL
-		arg = v
+		agentID = v
 	case string:
 		if v == "" {
 			return nil, errors.ErrMissingID
 		}
 
-		stmt = retrieveAgentBySlugSQL
-		arg = v
+		if err = t.QueryRow(retrieveAgentIDSQL, v).Scan(&agentID); err != nil {
+			return nil, dbe(err)
+		}
 	default:
 		return nil, errors.ErrInvalidIdentifier
 	}
 
 	out = &models.Agent{}
-	if err = out.Scan(t.QueryRow(stmt, arg)); err != nil {
+	if err = out.Scan(t.QueryRow(retrieveAgentSQL, agentID)); err != nil {
 		return nil, dbe(err)
 	}
 

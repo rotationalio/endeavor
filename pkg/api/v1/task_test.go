@@ -32,4 +32,12 @@ func TestValidateTask(t *testing.T) {
 	t.Run("MissingDescription", func(t *testing.T) {
 		// A task must have a description
 	})
+
+	t.Run("MissingState", func(t *testing.T) {
+		// A task must have a state
+	})
+
+	t.Run("InvalidState", func(t *testing.T) {
+		// A task with an invalid state should fail validation
+	})
 }

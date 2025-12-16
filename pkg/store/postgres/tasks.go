@@ -5,6 +5,7 @@ import (
 	"database/sql"
 
 	"github.com/rs/zerolog/log"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -17,7 +18,7 @@ import (
 //===========================================================================
 
 const (
-	listTasksSQL = "SELECT id, agent_id, name, slug, description, input_type, output_type, created, modified FROM tasks WHERE agent_id=$1"
+	listTasksSQL = "SELECT id, agent_id, name, slug, description, state, input_type, output_type, created, modified FROM tasks WHERE agent_id=$1"
 )
 
 func (t *Tx) ListTasks(agentID ulid.ULID, page *models.ULIDCursor) (out *models.TaskPage, err error) {
@@ -47,7 +48,7 @@ func (t *Tx) ListTasks(agentID ulid.ULID, page *models.ULIDCursor) (out *models.
 }
 
 const (
-	createTaskSQL = "INSERT INTO tasks (id, agent_id, name, slug, description, input_type, output_type, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"
+	createTaskSQL = "INSERT INTO tasks (id, agent_id, name, slug, description, state, input_type, output_type, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"
 )
 
 func (t *Tx) CreateTask(in *models.Task) (err error) {
@@ -208,7 +209,7 @@ const (
 		WHERE task_id=$1
 		GROUP BY task_id
 	)
-	SELECT t.id, t.agent_id, t.name, t.slug, t.description, t.input_type, t.output_type, t.created, t.modified, ec.experiment_count, tc.testcase_count, mc.metric_count
+	SELECT t.id, t.agent_id, t.name, t.slug, t.description, t.state, t.input_type, t.output_type, t.created, t.modified, ec.experiment_count, tc.testcase_count, mc.metric_count
 		FROM tasks t
 	LEFT JOIN experiment_counts ec ON t.id = ec.task_id
 	LEFT JOIN testcase_counts tc ON t.id = tc.task_id
@@ -246,7 +247,7 @@ func (t *Tx) RetrieveTask(identifier any) (out *models.Task, err error) {
 }
 
 const (
-	updateTaskSQL = "UPDATE tasks SET name=$1, slug=$2, description=$3, input_type=$4, output_type=$5, modified=$6 WHERE id=$7"
+	updateTaskSQL = "UPDATE tasks SET name=$1, slug=$2, description=$3, state=$4, input_type=$5, output_type=$6, modified=$7 WHERE id=$8"
 )
 
 func (t *Tx) UpdateTask(in *models.Task) (err error) {
@@ -293,6 +294,47 @@ func (t *Tx) DeleteTask(taskID ulid.ULID) (err error) {
 
 	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
+	}
+
+	return nil
+}
+
+const (
+	verifyTaskStateSQL = `SELECT
+	(SELECT COUNT(*) FROM experiments WHERE task_id=$1) AS experiment_count,
+	(SELECT COUNT(*) FROM testcases WHERE task_id=$1)  AS testcase_count,
+	(SELECT COUNT(*) FROM metrics WHERE task_id=$1) AS metric_count,
+	state
+	FROM tasks
+	WHERE id=$1`
+)
+
+// TODO: VerifyAndUpdateTaskState currently only supports updating the draft and experimenting states.
+// The deployed state will need to be handled once we have a way to deploy tasks.
+func (t *Tx) VerifyAndUpdateTaskState(taskID ulid.ULID) (err error) {
+	var experimentCount, testcaseCount, metricCount int64
+	var currentTaskState enum.TaskState
+	if err = t.QueryRow(verifyTaskStateSQL, taskID).Scan(&experimentCount, &testcaseCount, &metricCount, &currentTaskState); err != nil {
+		return dbe(err)
+	}
+
+	// Set the task state to experimenting if there is at least one experiment, test case, and metric.
+	// If not ensure that the task state remains set to draft.
+	var newTaskState enum.TaskState
+	if experimentCount > 0 && testcaseCount > 0 && metricCount > 0 {
+		newTaskState = enum.TaskStateExperimenting
+	} else {
+		newTaskState = enum.TaskStateDraft
+	}
+
+	// Determine if the task state needs to be updated before performing the update.
+	if currentTaskState == newTaskState {
+		return nil
+	}
+
+	const updateTaskStateSQL = "UPDATE tasks SET state=$1, modified=NOW() WHERE id=$2"
+	if _, err = t.Exec(updateTaskStateSQL, newTaskState.String(), taskID); err != nil {
+		return dbe(err)
 	}
 
 	return nil

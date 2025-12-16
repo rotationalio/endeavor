@@ -142,3 +142,22 @@ func TestExperimentBadgeColor(t *testing.T) {
 	// Danger color is returned for archived status
 	// Info color is returned for draft status
 }
+
+func TestCompact(t *testing.T) {
+	tests := []struct {
+		n        int64
+		expected string
+	}{
+		{n: 0, expected: "0"},
+		{n: 477, expected: "477"},
+		{n: 1000, expected: "1K"},
+		{n: 2498, expected: "2.5K"},
+		{n: 1000000, expected: "1M"},
+		{n: 2450000, expected: "2.5M"},
+		{n: 1000000000, expected: "1B"},
+		{n: 2450000000, expected: "2.5B"},
+	}
+	for i, tc := range tests {
+		require.Equal(t, tc.expected, compact(tc.n), "unexpected compact amount for the initial value %d", i)
+	}
+}

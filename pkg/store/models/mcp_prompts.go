@@ -1,7 +1,11 @@
 package models
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"database/sql/driver"
+	"encoding/json"
+	"hash"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
@@ -108,4 +112,65 @@ func (p *MCPPrompt) Integration() (*Integration, error) {
 		return nil, errors.ErrMissingAssociation
 	}
 	return p.integration, nil
+}
+
+//===========================================================================
+// Hashing
+//===========================================================================
+
+// Returns an SHA256 hash for the [MCPPrompt] suitable for comparing two
+// instances' data.
+func (p *MCPPrompt) Hash() hash.Hash {
+	h := sha256.New()
+	h.Write(p.HashDataBytes())
+	return h
+}
+
+// Returns a byte slice of the relevant data for hashing this [MCPPrompt].
+func (p *MCPPrompt) HashDataBytes() []byte {
+	// JSON must be compacted for any JSONB fields because Postgres (and
+	// possibly other databases) will return JSON stored in a JSONB with extra
+	// spaces after the colon separating keys and values and after the comma
+	// between the key/value pairs. Fallback is to simply use the JSONB as-is.
+	var compactMeta bytes.Buffer
+	if err := json.Compact(&compactMeta, p.Meta); err != nil {
+		compactMeta.Reset()
+		compactMeta.Write(p.Meta)
+	}
+
+	// Not hashing the BaseModel or IntegrationID fields
+	var buf bytes.Buffer
+	buf.Write(compactMeta.Bytes())
+	buf.WriteString(p.Description)
+	buf.WriteString(p.Name)
+	buf.WriteString(p.Title)
+	if annotations, err := json.Marshal(p.Arguments); err == nil {
+		buf.Write(annotations)
+	}
+
+	return buf.Bytes()
+}
+
+//===========================================================================
+// Copies
+//===========================================================================
+
+// Returns a deep copy of the [MCPPrompt]. Does not associate it with its
+// [Integration].
+func (r *MCPPrompt) DeepCopy() *MCPPrompt {
+	out := &MCPPrompt{
+		BaseModel:     r.BaseModel,
+		IntegrationID: r.IntegrationID,
+		Name:          r.Name,
+		Title:         r.Title,
+		Description:   r.Description,
+	}
+	if r.Meta != nil {
+		out.Meta = append(out.Meta, r.Meta...)
+	}
+	if r.Arguments != nil {
+		out.Arguments = append(out.Arguments, r.Arguments...)
+	}
+
+	return out
 }
