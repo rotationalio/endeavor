@@ -47,6 +47,8 @@ var testEnv = map[string]string{
 	"ENDEAVOR_OTLP_METRICS_PATH":                                     "/v999/metrics",
 	"ENDEAVOR_OTLP_BASIC_AUTH":                                       "oltp_auth_token",
 	"ENDEAVOR_OTLP_SEND_INTERVAL":                                    "1s",
+	"ENDEAVOR_MCP_REFRESH_CONTROLLER_INTERVAL":                       "1m",
+	"ENDEAVOR_MCP_INTEGRATION_REFRESH_INTERVAL":                      "1m",
 }
 
 // This config should always pass validation
@@ -71,6 +73,10 @@ var validConfig = config.Config{
 	Radish: config.RadishConfig{
 		Workers:   1,
 		QueueSize: 0,
+	},
+	MCP: config.MCPConfig{
+		RefreshControllerInterval:  1 * time.Minute,
+		IntegrationRefreshInterval: 1 * time.Minute,
 	},
 }
 
@@ -121,6 +127,8 @@ func TestConfig(t *testing.T) {
 	require.Equal(t, "https://@www.example.com/api/v999/metrics", conf.OTLP.MetricsEndpoint().String())
 	require.Equal(t, "oltp_auth_token", conf.OTLP.BasicAuth)
 	require.Equal(t, 1*time.Second, conf.OTLP.SendInterval)
+	require.Equal(t, 1*time.Minute, conf.MCP.RefreshControllerInterval)
+	require.Equal(t, 1*time.Minute, conf.MCP.IntegrationRefreshInterval)
 
 	// A processed config should not be zero valued
 	require.False(t, conf.IsZero(), "processed config should not be zero valued")

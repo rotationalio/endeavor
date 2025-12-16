@@ -8,6 +8,7 @@ import (
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/rs/zerolog/log"
+	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	imerkle "go.rtnl.ai/endeavor/pkg/mcp/integrationmerkle"
@@ -19,14 +20,6 @@ import (
 	"go.rtnl.ai/x/radish"
 )
 
-const (
-	// How often to run the [RefreshControllerTask]
-	RefreshControllerRunInterval = 15 * time.Minute
-	// How often to refresh an [models.Integration] and related MCP capabilities
-	// (such as [models.MCPTool])
-	IntegrationRefreshInterval = 8 * time.Hour
-)
-
 // ############################################################################
 // Refresh Controller Task
 // ############################################################################
@@ -35,8 +28,9 @@ const (
 // capabilities (such as [models.MCPTool]) require refreshing. If so, it will
 // queue an [IntegrationRefreshTask].
 type RefreshControllerTask struct {
-	store store.Store
-	queue *radish.TaskManager
+	store  store.Store
+	queue  *radish.TaskManager
+	config config.MCPConfig
 }
 
 // Ensure RefreshControllerTask implements the [radish.Task] interface.
@@ -45,7 +39,10 @@ var _ radish.Task = (*RefreshControllerTask)(nil)
 // Checks for [models.Integration] that need refreshing and queues an
 // [IntegrationRefreshTask] to run if so.
 func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
-	log.Debug().Msg("started mcp refresh controller task")
+	log.Debug().
+		Dur("refresh_controller_interval", t.config.RefreshControllerInterval).
+		Dur("integration_refresh_interval", t.config.IntegrationRefreshInterval).
+		Msg("started mcp refresh controller task")
 
 	// If the MCP server was shutdown then exit this task immediately
 	if gw == nil {
@@ -63,7 +60,7 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 	// refresh task
 	for _, integration := range integrations.Integrations {
 		isDisabled := integration.Status == enum.IntegrationStatusDisabled
-		isRefreshable := !integration.LastRefresh.Valid || time.Now().After(integration.LastRefresh.Time.Add(IntegrationRefreshInterval))
+		isRefreshable := !integration.LastRefresh.Valid || time.Now().After(integration.LastRefresh.Time.Add(t.config.IntegrationRefreshInterval))
 
 		if !isDisabled && isRefreshable {
 			if err := t.queue.Queue(
@@ -82,10 +79,11 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 
 	// Schedule this task to run again
 	if err := t.queue.Delay(
-		RefreshControllerRunInterval,
+		t.config.RefreshControllerInterval,
 		&RefreshControllerTask{
-			store: t.store,
-			queue: t.queue,
+			store:  t.store,
+			queue:  t.queue,
+			config: t.config,
 		},
 		radish.WithRetries(3),
 		radish.WithBackOff(backoff.NewExponentialBackOff()),
