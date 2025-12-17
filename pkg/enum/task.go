@@ -21,10 +21,10 @@ const (
 )
 
 var taskStateNames = [4][3]string{
-	{"unknown", "badge rounded-pill badge-subtle-secondary", "text-secondary"},
-	{"draft", "badge rounded-pill badge-subtle-info", "text-info"},
-	{"experimenting", "badge rounded-pill badge-subtle-primary", "text-primary"},
-	{"deployed", "badge rounded-pill badge-subtle-success", "text-success"},
+	{"unknown", "badge badge-subtle-secondary", "text-secondary"},
+	{"draft", "badge badge-subtle-info", "text-info"},
+	{"experimenting", "badge badge-subtle-primary", "text-primary"},
+	{"deployed", "badge badge-subtle-success", "text-success"},
 }
 
 func ParseTaskState(s any) (TaskState, error) {

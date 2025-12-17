@@ -1,46 +1,63 @@
 {{ with .TaskList }}
-<section class="mb-3">
-  <div class="row">
-    {{ range .Tasks }}
-    <div class="col-12 col-md-6 col-lg-3 mb-4">
-      <div class="card d-flex flex-column h-100" style="border-left: 4px solid #1F9BCF;">
-
-        <div class="card-header px-4 pt-4">
-          <div class="card-actions float-end">
-            <div class="dropdown position-relative">
-              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
-                <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
-              </a>
-              <!-- Card Actions -->
-              <div class="dropdown-menu dropdown-menu-end">
-                <a class="dropdown-item" href="/tasks/{{ if .Slug }}{{ .Slug }}{{ else }}{{ .ID }}{{ end }}">
-                  <i class="align-middle far fa-fw fa-eye"></i>
-                  <span class="align-middle">View</span>
+<section class="card">
+  <div class="card-body">
+    <div class="mb-3 d-flex align-items-center justify-content-between">
+      <h2 id="tasks-table-title" class="h3">Task Management</h2>
+      <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTaskModal">
+        <i class="fas fa-plus"></i> New Task
+      </button>
+    </div>
+    {{ if .Tasks }}
+    <table id="tasks-table" class="table nowrap" aria-labelledby="tasks-table-title">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Description</th>
+          <th scope="col">State</th>
+          <th scope="col">Reviewers</th>
+          <th scope="col">Next Step</th>
+          <th scope="col">Last Updated</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range .Tasks }}
+        <tr>
+          <td>
+            <a href="/tasks/{{ if .Slug }}{{ .Slug }}{{ else }}{{ .ID }}{{ end }}" class="text-decoration-none">{{ .Name }}</a>
+          </td>
+          <td>{{ .Description }}</td>
+          <td>
+            <span class="badge badge-subtle-{{ .State.BadgeColor }} text-uppercase">{{ .State }}</span>
+          </td>
+          <td>N/A</td>
+          <td>N/A</td>
+          <td>{{ moment .Modified }}</td>
+          <td>
+            <div class="card-actions">
+              <div class="dropdown position-relative">
+                <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                  <span class="visually-hidden">View Task Actions</span>
+                  <i class="fas fa-fw fa-ellipsis-h"></i>
                 </a>
-                <button class="dropdown-item" hx-get="/v1/tasks/{{ .ID }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
-                  <i class="align-middle far fa-fw fa-trash-alt"></i>
-                  <span class="align-middle">Delete</span>
-                </button>
+                <div class="dropdown-menu dropdown-menu-end">
+                  <a class="dropdown-item" href="/tasks/{{ if .Slug }}{{ .Slug }}{{ else }}{{ .ID }}{{ end }}">
+                    <i class="align-middle far fa-fw fa-eye"></i>
+                    <span class="align-middle">View</span>
+                  </a>
+                  <button class="dropdown-item" hx-get="/v1/tasks/{{ .ID }}?modal=delete" data-bs-toggle="modal"
+                    data-bs-target="#deleteModal" hx-target="#deleteModalContent">
+                    <i class="align-middle far fa-fw fa-trash-alt"></i>
+                    <span class="align-middle">Delete</span>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-
-          <!-- Task name -->
-          <h5 class="card-title mb-0">{{ .Name }}</h5>
-        </div>
-
-        <!-- Task description -->
-        <div class="card-body px-4 pt-2 d-flex flex-column">
-          <p>{{ .Description }}</p>
-          <div class="d-flex align-items-center justify-content-between mt-auto h-100 text-muted">
-            <div>
-              <i class="align-middle far fa-fw fa-clock"></i>
-              <span class="align-middle">{{ moment .Modified }}</span>
-          </div>
-        </div>
-      </div>
-      </div>
-    </div>
+          </td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
     {{ else }}
     {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No tasks exist for your agent. Create your first task to get started!" }}
     {{ end }}
