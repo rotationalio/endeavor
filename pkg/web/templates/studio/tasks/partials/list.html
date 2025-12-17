@@ -9,22 +9,23 @@
     </div>
     {{ if .Tasks }}
     <table id="tasks-table" class="table nowrap">
+      <caption class="visually-hidden">Task List</caption>
       <thead>
         <tr>
-          <th>Name</th>
-          <th>Description</th>
-          <th>State</th>
-          <th>Reviewers</th>
-          <th>Next Step</th>
-          <th>Last Updated</th>
-          <th>Action</th>
+          <th scope="col">Name</th>
+          <th scope="col">Description</th>
+          <th scope="col">State</th>
+          <th scope="col">Reviewers</th>
+          <th scope="col">Next Step</th>
+          <th scope="col">Last Updated</th>
+          <th scope="col">Action</th>
         </tr>
       </thead>
       <tbody>
         {{ range .Tasks }}
         <tr>
           <td>
-            <a href="/tasks/{{ .Slug }}" class="text-decoration-none">{{ .Name }}</a>
+            <a href="/tasks/{{ if .Slug }}{{ .Slug }}{{ else }}{{ .ID }}{{ end }}" class="text-decoration-none">{{ .Name }}</a>
           </td>
           <td>{{ .Description }}</td>
           <td>
@@ -37,10 +38,11 @@
             <div class="card-actions">
               <div class="dropdown position-relative">
                 <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                  <span class="visually-hidden">View Task Actions</span>
                   <i class="fas fa-fw fa-ellipsis-h"></i>
                 </a>
                 <div class="dropdown-menu dropdown-menu-end">
-                  <a class="dropdown-item" href="/tasks/{{ .Slug }}">
+                  <a class="dropdown-item" href="/tasks/{{ if .Slug }}{{ .Slug }}{{ else }}{{ .ID }}{{ end }}">
                     <i class="align-middle far fa-fw fa-eye"></i>
                     <span class="align-middle">View</span>
                   </a>
