@@ -42,8 +42,7 @@
         </div>
       </div>
     </div>
-    <form id="createExperimentForm" hx-post="/v1/tasks/{{ .Session.TaskID }}/experiments" hx-ext="form-json"
-      data-bs-backdrop="static" data-agent-id="{{ .AgentID }}">
+    <form id="experimentForm" hx-post="/v1/tasks/{{ .Session.TaskID }}/experiments" hx-ext="form-json">
       <!-- Experiment Overview -->
       <div class="card">
         <div class="card-body">
@@ -226,8 +225,7 @@
       <div class="d-flex justify-content-end gap-1">
         <!-- Set experiment status on the submit button to ensure it is included in the request -->
         <button name="status" value="draft" type="submit" class="btn btn-secondary btn-lg">Save Draft</button>
-        <button name="status" value="ready" type="submit" class="btn btn-primary btn-lg">Create &amp; Run
-          Experiment</button>
+        <button name="status" value="ready" type="submit" class="btn btn-primary btn-lg">Create &amp; Run Experiment</button>
       </div>
     </form>
   </div>
@@ -235,7 +233,7 @@
 </section>
 {{ end }}
 {{ define "studio_appcode"}}
-<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
 <script src="/static/js/experiments/index.js" type="module"></script>
 <script src="/static/js/experiments/experimentForm.js" type="module"></script>
 {{ end }}

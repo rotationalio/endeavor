@@ -1,9 +1,6 @@
-// TODO: Investigate why select2 will not work with click events when using hx-trigger.
+import { formValidation } from "../main.js";
 
-/* import { initializeSelect2 } from "../main.js";
-
-document.addEventListener("htmx:afterSwap", (e) => {
-  if (e.detail.elt.id === "integrationOptionsList") {
-    initializeSelect2();
-  }
-}) */
+// Use jQuery validate to validate the form.
+$(document).ready(function () {
+  formValidation("#experimentForm");
+});

@@ -51,8 +51,7 @@
         </div>
       </div>
     </div>
-    <form id="createExperimentForm" hx-post="/v1/tasks/{{ $taskID }}/experiments" hx-ext="form-json"
-      data-bs-backdrop="static" data-agent-id="{{ $agentID }}">
+    <form id="experimentForm" hx-put="/v1/tasks/{{ $taskID }}/experiments" hx-ext="form-json">
       <!-- Experiment Overview -->
       <div class="card">
         <div class="card-body">
