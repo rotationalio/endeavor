@@ -42,6 +42,7 @@ type Config struct {
 	Inference      InferenceConfig
 	Radish         RadishConfig
 	OTLP           OTLPConfig
+	MCP            MCPConfig
 	cookieDomain   string
 	processed      bool
 }
@@ -76,6 +77,12 @@ type OTLPConfig struct {
 	MetricsPath  string        `split_words:"true" default:"/v1/metrics" desc:"the url path for metrics ingestion for the OTLP server (this is appended to the BaseURL)"`
 	BasicAuth    string        `split_words:"true" default:"" desc:"the basic auth token (derived from username and password) for authorization for the OTLP server"`
 	SendInterval time.Duration `split_words:"true" default:"60s" desc:"the time interval for sending data from OpenTelemetry exporters"`
+}
+
+// MCPConfig specifies the configuration for the MCP gateway and related systems
+type MCPConfig struct {
+	RefreshControllerInterval  time.Duration `split_words:"true" default:"5m" desc:"the interval between checking if MCP integrations require refreshing and if so running the integration refresh task for that specific integration (deafult every 5 minutes)"`
+	IntegrationRefreshInterval time.Duration `split_words:"true" default:"60m" desc:"the time interval between refreshing an integration by requesting all of it's MCP server's metadata and listing all capabilities (default every 60 minutes)"`
 }
 
 func New() (conf Config, err error) {
@@ -115,6 +122,10 @@ func (c Config) Mark() (_ Config, err error) {
 	}
 
 	if err = c.OTLP.Validate(); err != nil {
+		return c, err
+	}
+
+	if err = c.MCP.Validate(); err != nil {
 		return c, err
 	}
 
@@ -307,7 +318,7 @@ func (c OTLPConfig) Validate() (err error) {
 		return nil
 	}
 
-	// Send interval must be 1 second or greater
+	// Send interval cannot be less than 1 second
 	if c.SendInterval < 1*time.Second {
 		err = errors.ConfigError(err, errors.InvalidConfig("otlp", "sendInterval", "cannot be less than 1 second"))
 	}
@@ -326,4 +337,18 @@ func (c OTLPConfig) Enabled() bool {
 
 func (c OTLPConfig) MetricsEndpoint() *url.URL {
 	return c.BaseURL.JoinPath(c.MetricsPath)
+}
+
+func (c MCPConfig) Validate() (err error) {
+	// Refresh controller interval cannot be less than 1 minute
+	if c.RefreshControllerInterval < 1*time.Minute {
+		err = errors.ConfigError(err, errors.InvalidConfig("mcp", "refreshControllerInterval", "cannot be less than 1 minute"))
+	}
+
+	// Integration refresh interval cannot be less than 1 second
+	if c.IntegrationRefreshInterval < 1*time.Second {
+		err = errors.ConfigError(err, errors.InvalidConfig("mcp", "integrationRefreshInterval", "cannot be less than 1 second"))
+	}
+
+	return err
 }

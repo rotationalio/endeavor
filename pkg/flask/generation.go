@@ -3,12 +3,15 @@ package flask
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"time"
 
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
+	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
@@ -197,24 +200,113 @@ func (t *GenerationTask) fetchAssociations(ctx context.Context) (err error) {
 		return errors.Fmt("could not retrieve experiment %s: %w", t.run.ExperimentID, err)
 	}
 
+	// Add all of the tools to the capabilities (skipping other capabilities for now)
+	// TODO (sc-36359): remove this code when we add the "available capabilities" picker for experiments
+	if integrations, err := tx.ListIntegrations(&models.ULIDCursor{}); err == nil {
+		t.experiment.AvailableCapabilities = &models.MCPCapabilities{}
+		for _, i := range integrations.Integrations {
+			if tools, err := tx.ListMCPTools(i.ID, &models.ULIDCursor{}); err == nil {
+				t.experiment.AvailableCapabilities.Tools = append(t.experiment.AvailableCapabilities.Tools, tools.Tools...)
+			}
+		}
+	}
+
 	return tx.Commit()
 }
 
 // Perform an inference request using the LLM and the rendered prompt.
 func (t *GenerationTask) inference(ctx context.Context) (err error) {
+	var (
+		messages []*ai.ChatMessage
+		response *ai.ChatResponse
+	)
+
+	// Prepare tools
+	toolsMap := make(map[string]*models.MCPTool, len(t.experiment.AvailableCapabilities.Tools))
+	tools := make([]*ai.Tool, 0, len(t.experiment.AvailableCapabilities.Tools))
+	for _, tool := range t.experiment.AvailableCapabilities.Tools {
+		tools = append(tools, &ai.Tool{
+			Type: "function",
+			Function: ai.ToolFunction{
+				Name:        tool.Name,
+				Description: tool.Description,
+				Parameters:  json.RawMessage(tool.InputSchema)},
+		})
+		toolsMap[tool.Name] = tool
+	}
+
+	// Options
 	opts := []ai.Option{
 		ai.ReturnUsage(),
 		ai.WithModelParams(t.generation.ModelParams),
 		ai.WithAPIKey(t.LLM.APIKey()),
+		ai.WithTools(tools),
 	}
 
-	var response *ai.ChatResponse
-	if response, err = t.flask.router.ChatComplete(ctx, t.LLM.Slug, t.generation.RenderedPrompt.Messages(), opts...); err != nil {
-		return err
-	}
+	// Initial messages
+	messages = t.generation.RenderedPrompt.Messages()
 
-	if len(response.Choices) == 0 {
-		return ai.ErrNoCompletions
+	// Inference loop: runs until we don't have anymore tool calls to service
+	start := time.Now()
+	t.generation.InputTokens = 0
+	t.generation.OutputTokens = 0
+	t.generation.TotalTokens = 0
+	t.generation.APICost = 0.0
+	t.generation.EnergyCost = 0.0
+	for {
+		// Check for canceled or exceeded deadline
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+
+		// LLM chat completion
+		if response, err = t.flask.router.ChatComplete(ctx, t.LLM.Slug, messages, opts...); err != nil {
+			return err
+		}
+
+		if len(response.Choices) == 0 {
+			return ai.ErrNoCompletions
+		}
+
+		// Capture usage for this completion
+		t.generation.InputTokens += response.Usage.InputTokens
+		t.generation.OutputTokens += response.Usage.OutputTokens
+		t.generation.TotalTokens += response.Usage.TotalTokens
+		t.generation.APICost += response.Usage.APICost
+		t.generation.EnergyCost += response.Usage.EnergyCost
+
+		// Append the 'assistant' message
+		// TODO: capture multiple generations here?
+		messages = append(messages, &response.Choices[0].Message)
+
+		// Determine if there are tool calls to perform
+		if response.Choices[0].FinishReason != "tool_calls" {
+			break
+		}
+
+		// Perform tool calls
+		// TODO: do tool calls for multiple 'choices'?
+		for _, call := range response.Choices[0].Message.ToolCalls {
+			var (
+				tool *models.MCPTool
+				ok   bool
+			)
+
+			toolMsg := &ai.ChatMessage{
+				Role:       enum.RoleTypeTool,
+				Content:    "",
+				ToolCallID: call.ID,
+			}
+
+			if tool, ok = toolsMap[call.Function.Name]; !ok {
+				toolMsg.Content = "error: there is no tool with the name " + tool.Name
+			} else if toolMsg.Content, err = mcp.CallTool(tool, json.RawMessage(call.Function.Arguments)); err != nil {
+				toolMsg.Content = "tool call returned the following error: " + err.Error()
+			}
+
+			messages = append(messages, toolMsg)
+			log.Debug().Str("function_name", call.Function.Name).Str("function_args", call.Function.Arguments).Str("tool_response_content", toolMsg.Content).Msg("tool call completed")
+		}
 	}
 
 	log.Debug().
@@ -225,13 +317,8 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 
 	// TODO: capture multiple generations here?
 	t.generation.Output = response.Choices[0].Message.Content
-	t.generation.InputTokens = response.Usage.InputTokens
-	t.generation.OutputTokens = response.Usage.OutputTokens
-	t.generation.TotalTokens = response.Usage.TotalTokens
-	t.generation.InferenceStart = response.Usage.InferenceStart
-	t.generation.Latency = response.Usage.InferenceEnd.Sub(response.Usage.InferenceStart)
-	t.generation.APICost = response.Usage.APICost
-	t.generation.EnergyCost = response.Usage.EnergyCost
+	t.generation.InferenceStart = start
+	t.generation.Latency = time.Since(start)
 	return nil
 }
 

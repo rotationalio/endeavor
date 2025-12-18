@@ -107,6 +107,10 @@ func (s *serverTestSuite) SetupSuite() {
 			Workers:   1,
 			QueueSize: 0,
 		},
+		MCP: config.MCPConfig{
+			RefreshControllerInterval:  1 * time.Minute,
+			IntegrationRefreshInterval: 1 * time.Second,
+		},
 	}
 
 	var err error

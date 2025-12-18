@@ -154,12 +154,15 @@ func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages 
 		Model:    model,
 		Usage:    UsageRequest{Include: options.ReturnUsage()},
 		Messages: make([]Message, 0, len(messages)),
+		Tools:    options.Tools(),
 	}
 
 	for _, msg := range messages {
 		in.Messages = append(in.Messages, Message{
-			Role:    msg.Role,
-			Content: msg.Content,
+			Role:       msg.Role,
+			Content:    msg.Content,
+			ToolCalls:  msg.ToolCalls,
+			ToolCallID: msg.ToolCallID,
 		})
 	}
 
@@ -172,12 +175,12 @@ func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages 
 	if req, err = c.NewRequest(ctx, http.MethodPost, chatCompletionsEP, WithData(in), WithAccessToken(options.APIKey())); err != nil {
 		return nil, err
 	}
-	end := time.Now()
 
 	var out ChatCompletionResponse
 	if _, err = c.Do(req, &out); err != nil {
 		return nil, err
 	}
+	end := time.Now()
 
 	// Convert the API response to a generic AI response with usage info
 	response = out.Generic()

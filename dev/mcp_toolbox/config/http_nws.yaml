@@ -29,7 +29,7 @@ tools:
     source: nws-gridpoints
     method: GET
     path: /{{.office}}/{{.gridX}},{{.gridY}}/forecast
-    description: Retrieve details for the NWS location for a latitude/longitude point; can use 'nws-points-detail' tool to find the grid details for a lat/lon point.
+    description: Retrieve details for an NWS office and grid X/Y points (use the 'nws-points-detail' tool to find the office and X/Y grids for a lat/lon location).
     pathParams:
       - name: office
         type: string
@@ -40,3 +40,14 @@ tools:
       - name: gridY
         type: integer
         description: NWS grid Y value
+
+prompts:
+  nws-get-weather:
+    description: "Asks the LLM to get the weather details for a lat/lon location."
+    messages:
+      - content: "Please get the weather using the NWS API tools provided. First use the 'nws-points-detail' tool with the latitude {{.lat}} and the longitude {{.lon}} to get the NWS office and X and Y grid points for that location. Second, use the 'nws-gridpoints-forecast' tool with the office and gridX and gridY you found with the first tool to get the weather details for that location and provide them to me."
+    arguments:
+      - name: "lat"
+        description: "latitude (in decimal format)"
+      - name: "lon"
+        description: "longitude (in decimal format)"

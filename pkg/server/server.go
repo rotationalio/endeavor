@@ -107,7 +107,7 @@ func New(conf config.Config) (s *Server, err error) {
 	}
 
 	// Initialize the mcp subsystem
-	mcp.Initialize(s.store, s.tasks)
+	mcp.Initialize(s.store, s.tasks, s.conf.MCP)
 
 	// Configure the gin router if enabled
 	s.router = gin.New()

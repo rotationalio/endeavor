@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
@@ -20,6 +21,7 @@ var (
 // Handles the context, pagination, conversion of Endeavor datatypes to and from
 // MCP SDK datatypes, connections, logging, error handling, retries, and backoff.
 type Gateway struct {
+	config   config.MCPConfig
 	store    store.Store
 	queue    *radish.TaskManager
 	client   *mcpsdk.Client
@@ -27,9 +29,10 @@ type Gateway struct {
 }
 
 // Initializes the mcp package. Is a no-op if called more than one time.
-func Initialize(store store.Store, queue *radish.TaskManager) {
+func Initialize(store store.Store, queue *radish.TaskManager, config config.MCPConfig) {
 	initonce.Do(func() {
 		gw = &Gateway{
+			config: config,
 			store:  store,
 			queue:  queue,
 			client: newClient(),
@@ -46,8 +49,9 @@ func Start() {
 		// cycle immediately
 		if err := gw.queue.Queue(
 			&RefreshControllerTask{
-				store: gw.store,
-				queue: gw.queue,
+				store:  gw.store,
+				queue:  gw.queue,
+				config: gw.config,
 			},
 			radish.WithRetries(3),
 			radish.WithBackOff(backoff.NewExponentialBackOff()),
