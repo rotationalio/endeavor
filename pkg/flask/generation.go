@@ -225,10 +225,11 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 	tools := make([]*ai.Tool, 0, len(t.experiment.AvailableCapabilities.Tools))
 	for _, tool := range t.experiment.AvailableCapabilities.Tools {
 		tools = append(tools, &ai.Tool{
-			Type:        "function",
-			Name:        tool.Name,
-			Description: tool.Description,
-			Parameters:  json.RawMessage(tool.InputSchema),
+			Type: "function",
+			Function: ai.ToolFunction{
+				Name:        tool.Name,
+				Description: tool.Description,
+				Parameters:  json.RawMessage(tool.InputSchema)},
 		})
 		toolsMap[tool.Name] = tool
 	}
