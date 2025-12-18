@@ -262,7 +262,7 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 		}
 
 		// Determine if there are tool calls to perform
-		if response.Choices[0].FinishReason != "tool_call" {
+		if response.Choices[0].FinishReason != "tool_calls" {
 			break
 		}
 
