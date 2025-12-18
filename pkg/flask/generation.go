@@ -267,7 +267,8 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 		}
 
 		// Perform tool calls
-		for _, call := range response.Choices[0].ToolCalls {
+		// TODO: do tool calls for multiple 'choices'?
+		for _, call := range response.Choices[0].Message.ToolCalls {
 			var (
 				tool *models.MCPTool
 				ok   bool

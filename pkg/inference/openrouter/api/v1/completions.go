@@ -16,9 +16,10 @@ type ChatCompletionRequest struct {
 }
 
 type Message struct {
-	Role       enum.RoleType `json:"role"`
-	Content    string        `json:"content"`
-	ToolCallID string        `json:"tool_call_id,omitempty"`
+	Role       enum.RoleType  `json:"role"`
+	Content    string         `json:"content"`
+	ToolCalls  []*ai.ToolCall `json:"tool_calls,omitempty"`
+	ToolCallID string         `json:"tool_call_id,omitempty"`
 }
 
 type UsageRequest struct {
@@ -142,9 +143,8 @@ type ChatCompletionResponse struct {
 }
 
 type Choice struct {
-	Message      Message        `json:"message"`
-	FinishReason string         `json:"finish_reason,omitempty"`
-	ToolCalls    []*ai.ToolCall `json:"tool_calls,omitempty"`
+	Message      Message `json:"message"`
+	FinishReason string  `json:"finish_reason,omitempty"`
 }
 
 type Usage struct {
@@ -206,11 +206,11 @@ func (r ChatCompletionResponse) Generic() (out *ai.ChatResponse) {
 	for _, choice := range r.Choices {
 		out.Choices = append(out.Choices, ai.ChatChoice{
 			Message: ai.ChatMessage{
-				Role:    choice.Message.Role,
-				Content: choice.Message.Content,
+				Role:      choice.Message.Role,
+				Content:   choice.Message.Content,
+				ToolCalls: choice.Message.ToolCalls,
 			},
 			FinishReason: choice.FinishReason,
-			ToolCalls:    choice.ToolCalls,
 		})
 	}
 

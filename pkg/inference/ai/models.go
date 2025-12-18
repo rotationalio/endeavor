@@ -68,12 +68,12 @@ type ChatResponse struct {
 type ChatChoice struct {
 	Message      ChatMessage // The generated message in chat format.
 	FinishReason string      // The reason for finishing the generation (e.g., "stop", "length").
-	ToolCalls    []*ToolCall // Tool calls for when the FinishReason is "tool_call"
 }
 
 type ChatMessage struct {
 	Role       enum.RoleType // The role of the message sender (e.g., "system", "user", "assistant").
 	Content    string        // The content of the message.
+	ToolCalls  []*ToolCall   // Tool calls for when the FinishReason is "tool_call"
 	ToolCallID string        // The ID for a tool call if this is the result for that tool call
 }
 
