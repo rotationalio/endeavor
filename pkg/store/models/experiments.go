@@ -18,16 +18,18 @@ import (
 // Experiments can be promoted to a production state after feedback is provided.
 type Experiment struct {
 	BaseModel
-	Name                  string                // Name of the experiment
-	Slug                  string                // Slug for reference in URLs
-	Status                enum.ExperimentStatus // Status of the experiment (e.g. draft, ready, active, archived)
-	TaskID                ulid.ULID             // The ID of the task this experiment belongs to
-	LLMID                 ulid.ULID             // The ID of the model used in this experiment
-	Prompts               Prompts               // Prompts used for the experiment
-	ModelParams           ModelParameters       // Parameters passed to the model
-	TestCases             int64                 // The number of test cases associated with the experiment
-	AvailableCapabilities *MCPCapabilities      // MCP capabilities available to the experiment
-	runs                  []*Run                // The runs associated with this experiment
+	Name                   string                  // Name of the experiment
+	Slug                   string                  // Slug for reference in URLs
+	Status                 enum.ExperimentStatus   // Status of the experiment (e.g. draft, ready, active, archived)
+	TaskID                 ulid.ULID               // The ID of the task this experiment belongs to
+	LLMID                  ulid.ULID               // The ID of the model used in this experiment
+	Prompts                Prompts                 // Prompts used for the experiment
+	ModelParams            ModelParameters         // Parameters passed to the model
+	TestCases              int64                   // The number of test cases associated with the experiment
+	AvailableCapabilities  *ExperimentCapabilities // MCP capabilities available to the experiment
+	runs                   []*Run                  // The runs associated with this experiment
+	associatedCapabilities *CapabilityAssociations // The associations for the AvailableCapabilities field
+
 }
 
 type ExperimentPage struct {
@@ -61,6 +63,7 @@ func (e *Experiment) Scan(scanner Scanner) error {
 		&e.ModelParams,
 		&e.Created,
 		&e.Modified,
+		&e.AvailableCapabilities,
 		&e.TestCases,
 	)
 }
@@ -77,6 +80,7 @@ func (e *Experiment) Params() []any {
 		e.ModelParams,
 		e.Created,
 		e.Modified,
+		e.AvailableCapabilities,
 	}
 }
 
@@ -89,6 +93,7 @@ func (e *Experiment) UpdateParams() []any {
 		e.Prompts,
 		e.ModelParams,
 		e.Modified,
+		e.AvailableCapabilities,
 		e.ID,
 	}
 }
@@ -134,18 +139,27 @@ func (e *Experiment) CurrentRun() *Run {
 	return e.runs[0]
 }
 
-//===========================================================================
-// MCP Capabilities
-//===========================================================================
-
-// A grouping of MCP capabilities.
-type MCPCapabilities struct {
-	Tools     []*MCPTool     `json:"tools,omitempty"`
-	Resources []*MCPResource `json:"resources,omitempty"`
-	Prompts   []*MCPPrompt   `json:"prompts,omitempty"`
+func (e *Experiment) SetAssociatedCapabilities(capabilities *CapabilityAssociations) {
+	e.associatedCapabilities = capabilities
 }
 
-func (c MCPCapabilities) Scan(src any) (err error) {
+func (e *Experiment) AssociatedCapabilities() *CapabilityAssociations {
+	return e.associatedCapabilities
+}
+
+//===========================================================================
+// Experiment MCP Capabilities
+//===========================================================================
+
+// MCP Capabilities that are enabled/available for generation runs.
+type ExperimentCapabilities struct {
+	Integration ulid.ULID   `json:"integration,omitempty"`
+	Tools       []ulid.ULID `json:"tools,omitempty"`
+	Resources   []ulid.ULID `json:"resources,omitempty"`
+	Prompts     []ulid.ULID `json:"prompts,omitempty"`
+}
+
+func (c ExperimentCapabilities) Scan(src any) (err error) {
 	switch v := src.(type) {
 	case nil:
 		return nil
@@ -155,9 +169,32 @@ func (c MCPCapabilities) Scan(src any) (err error) {
 		return json.Unmarshal(v, &c)
 	}
 
-	return fmt.Errorf("cannot scan %T into mcp capabilities", src)
+	return fmt.Errorf("cannot scan %T into experiment capabilities object", src)
 }
 
-func (c MCPCapabilities) Value() (driver.Value, error) {
+func (c ExperimentCapabilities) Value() (driver.Value, error) {
 	return json.Marshal(c)
+}
+
+// Associations intended to match the [ExperimentCapabilities] structure.
+type CapabilityAssociations struct {
+	Integration *Integration
+	Tools       []*MCPTool
+	Resources   []*MCPResource
+	Prompts     []*MCPPrompt
+}
+
+// Appends an [MCPTool] to the Tools slice.
+func (a *CapabilityAssociations) AppendTool(tool *MCPTool) {
+	a.Tools = append(a.Tools, tool)
+}
+
+// Appends an [MCPResource] to the Resources slice.
+func (a *CapabilityAssociations) AppendResource(resource *MCPResource) {
+	a.Resources = append(a.Resources, resource)
+}
+
+// Appends an [MCPPrompt] to the Prompts slice.
+func (a *CapabilityAssociations) AppendPrompt(prompt *MCPPrompt) {
+	a.Prompts = append(a.Prompts, prompt)
 }

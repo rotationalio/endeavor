@@ -19,6 +19,10 @@ import (
 	"go.rtnl.ai/x/radish"
 )
 
+// ############################################################################
+// Generation Task
+// ############################################################################
+
 var ErrRetryGenerationTask = errors.New("generation task failed and should be retried")
 
 var aiFailureErrors = []error{
@@ -200,15 +204,8 @@ func (t *GenerationTask) fetchAssociations(ctx context.Context) (err error) {
 		return errors.Fmt("could not retrieve experiment %s: %w", t.run.ExperimentID, err)
 	}
 
-	// Add all of the tools to the capabilities (skipping other capabilities for now)
-	// TODO (sc-36359): remove this code when we add the "available capabilities" picker for experiments
-	if integrations, err := tx.ListIntegrations(&models.ULIDCursor{}); err == nil {
-		t.experiment.AvailableCapabilities = &models.MCPCapabilities{}
-		for _, i := range integrations.Integrations {
-			if tools, err := tx.ListMCPTools(i.ID, &models.ULIDCursor{}); err == nil {
-				t.experiment.AvailableCapabilities.Tools = append(t.experiment.AvailableCapabilities.Tools, tools.Tools...)
-			}
-		}
+	if err = t.retrieveCapabilityAssociations(tx); err != nil {
+		return errors.Fmt("could not retrieve capability associations for experiment %s: %w", t.run.ExperimentID, err)
 	}
 
 	return tx.Commit()
@@ -222,9 +219,10 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 	)
 
 	// Prepare tools
-	toolsMap := make(map[string]*models.MCPTool, len(t.experiment.AvailableCapabilities.Tools))
-	tools := make([]*ai.Tool, 0, len(t.experiment.AvailableCapabilities.Tools))
-	for _, tool := range t.experiment.AvailableCapabilities.Tools {
+	toolAssociations := t.experiment.AssociatedCapabilities().Tools
+	toolsMap := make(map[string]*models.MCPTool, len(toolAssociations))
+	tools := make([]*ai.Tool, 0, len(toolAssociations))
+	for _, tool := range toolAssociations {
 		tools = append(tools, &ai.Tool{
 			Type: "function",
 			Function: ai.ToolFunction{
@@ -351,6 +349,48 @@ func (t *GenerationTask) updateRunStatus(ctx context.Context) (err error) {
 	}
 	return checkTask.Check(ctx)
 }
+
+// Retrieves and sets the MCP associations for this task's experiment's
+// available capabilities.
+func (t *GenerationTask) retrieveCapabilityAssociations(tx txn.Txn) (err error) {
+	caps := &models.CapabilityAssociations{}
+
+	if t.experiment.AssociatedCapabilities().Integration, err = tx.RetrieveIntegration(t.experiment.AvailableCapabilities.Integration); err != nil {
+		return errors.Fmt("could not retrieve integration %s: %w", t.experiment.AvailableCapabilities.Integration, err)
+	}
+
+	for _, toolID := range t.experiment.AvailableCapabilities.Tools {
+		var tool *models.MCPTool
+		if tool, err = tx.RetrieveMCPTool(toolID); err != nil {
+			return errors.Fmt("could not retrieve mcp tool %s: %w", toolID, err)
+		}
+		caps.AppendTool(tool)
+	}
+
+	for _, resourceID := range t.experiment.AvailableCapabilities.Resources {
+		var resource *models.MCPResource
+		if resource, err = tx.RetrieveMCPResource(resourceID); err != nil {
+			return errors.Fmt("could not retrieve mcp resource %s: %w", resourceID, err)
+		}
+		caps.AppendResource(resource)
+	}
+
+	for _, promptID := range t.experiment.AvailableCapabilities.Prompts {
+		var prompt *models.MCPPrompt
+		if prompt, err = tx.RetrieveMCPPrompt(promptID); err != nil {
+			return errors.Fmt("could not retrieve mcp prompt %s: %w", promptID, err)
+		}
+		caps.AppendPrompt(prompt)
+	}
+
+	t.experiment.SetAssociatedCapabilities(caps)
+
+	return nil
+}
+
+// ############################################################################
+// Aggregate Generations Task
+// ############################################################################
 
 var ErrRetryCheckAggregateGenerations = errors.New("retry aggregate generations task")
 
