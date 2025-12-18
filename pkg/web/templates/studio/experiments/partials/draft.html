@@ -221,11 +221,13 @@
         </div>
       </div>
 
-      <div class="d-flex justify-content-end gap-1">
-        <!-- Set experiment status on the submit button to ensure it is included in the request -->
-        <button name="status" value="draft" type="submit" class="btn btn-secondary btn-lg">Save Draft</button>
-        <button name="status" value="ready" type="submit" class="btn btn-primary btn-lg">Create &amp; Run
-          Experiment</button>
+      <div class="d-flex justify-content-between">
+        <a href="/tasks/{{ $taskID }}" class="btn btn-outline-secondary">Cancel</a>
+        <div class="d-flex justify-content-end gap-1">
+          <!-- Set experiment status on the submit button to ensure it is included in the request -->
+          <button name="status" value="draft" type="submit" class="btn btn-secondary">Save Draft</button>
+          <button name="status" value="ready" type="submit" class="btn btn-primary">Create &amp; Run Experiment</button>
+        </div>
       </div>
     </form>
   </div>
