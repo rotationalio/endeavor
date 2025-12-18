@@ -51,7 +51,7 @@
         </div>
       </div>
     </div>
-    <form id="experimentForm" hx-put="/v1/tasks/{{ $taskID }}/experiments" hx-ext="form-json">
+    <form id="experimentForm" hx-put="/v1/experiments/{{ .ID }}" hx-ext="form-json">
       <!-- Experiment Overview -->
       <div class="card">
         <div class="card-body">
