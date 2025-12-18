@@ -5,6 +5,7 @@ $(document).ready(function () {
   formValidation("#createExperimentForm");
 });
 
-document.body.addEventListener("htmx:afterSettle", (e) => {
+// The edit experiment form will be swapped, so it must be validated once the DOM is settled.
+$(document).on("htmx:afterSettle", function() {
   formValidation("#editExperimentForm");
 });
