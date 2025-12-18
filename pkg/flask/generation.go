@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"time"
 
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
@@ -246,6 +247,12 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 	messages = t.generation.RenderedPrompt.Messages()
 
 	// Inference loop: runs until we don't have anymore tool calls to service
+	start := time.Now()
+	t.generation.InputTokens = 0
+	t.generation.OutputTokens = 0
+	t.generation.TotalTokens = 0
+	t.generation.APICost = 0.0
+	t.generation.EnergyCost = 0.0
 	for {
 		// Check for canceled or exceeded deadline
 		if err := ctx.Err(); err != nil {
@@ -261,6 +268,14 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 			return ai.ErrNoCompletions
 		}
 
+		// Capture usage for this completion
+		t.generation.InputTokens += response.Usage.InputTokens
+		t.generation.OutputTokens += response.Usage.OutputTokens
+		t.generation.TotalTokens += response.Usage.TotalTokens
+		t.generation.APICost += response.Usage.APICost
+		t.generation.EnergyCost += response.Usage.EnergyCost
+
+		// Append the 'assistant' message
 		// TODO: capture multiple generations here?
 		messages = append(messages, &response.Choices[0].Message)
 
@@ -302,13 +317,8 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 
 	// TODO: capture multiple generations here?
 	t.generation.Output = response.Choices[0].Message.Content
-	t.generation.InputTokens = response.Usage.InputTokens
-	t.generation.OutputTokens = response.Usage.OutputTokens
-	t.generation.TotalTokens = response.Usage.TotalTokens
-	t.generation.InferenceStart = response.Usage.InferenceStart
-	t.generation.Latency = response.Usage.InferenceEnd.Sub(response.Usage.InferenceStart)
-	t.generation.APICost = response.Usage.APICost
-	t.generation.EnergyCost = response.Usage.EnergyCost
+	t.generation.InferenceStart = start
+	t.generation.Latency = time.Since(start)
 	return nil
 }
 
