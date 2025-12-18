@@ -3,12 +3,14 @@ package flask
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
+	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
@@ -197,40 +199,93 @@ func (t *GenerationTask) fetchAssociations(ctx context.Context) (err error) {
 		return errors.Fmt("could not retrieve experiment %s: %w", t.run.ExperimentID, err)
 	}
 
+	// XXX temporary for testing; do not commit this, probably
+	// Add all of the tools to the capabilities (skipping other capabilities for now)
+	if integrations, err := tx.ListIntegrations(&models.ULIDCursor{}); err == nil {
+		t.experiment.AvailableCapabilities = &models.MCPCapabilities{}
+		for _, i := range integrations.Integrations {
+			if tools, err := tx.ListMCPTools(i.ID, &models.ULIDCursor{}); err == nil {
+				t.experiment.AvailableCapabilities.Tools = append(t.experiment.AvailableCapabilities.Tools, tools.Tools...)
+			}
+		}
+	}
+
 	return tx.Commit()
 }
 
 // Perform an inference request using the LLM and the rendered prompt.
 func (t *GenerationTask) inference(ctx context.Context) (err error) {
+	var (
+		messages []*ai.ChatMessage
+		response *ai.ChatResponse
+	)
+
+	// Prepare tools
+	toolsMap := make(map[string]*models.MCPTool, len(t.experiment.AvailableCapabilities.Tools))
+	tools := make([]*ai.Tool, 0, len(t.experiment.AvailableCapabilities.Tools))
+	for _, tool := range t.experiment.AvailableCapabilities.Tools {
+		tools = append(tools, &ai.Tool{
+			Type:        "function",
+			Name:        tool.Name,
+			Description: tool.Description,
+			Parameters:  json.RawMessage(tool.InputSchema),
+		})
+		toolsMap[tool.Name] = tool
+	}
+
+	// Options
 	opts := []ai.Option{
 		ai.ReturnUsage(),
 		ai.WithModelParams(t.generation.ModelParams),
 		ai.WithAPIKey(t.LLM.APIKey()),
+		ai.WithTools(tools),
 	}
 
-	// FIXME: prepare tools list
+	// Initial messages
+	messages = t.generation.RenderedPrompt.Messages()
 
-	// FIXME: determine time limit from context or give it a default limit
+	// Inference loop: runs until we don't have anymore tool calls to service
+	for {
+		// Canceled or exceeded deadline
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 
-	// FIXME: LOOP START while not out of time:
+		// LLM chat completion
+		if response, err = t.flask.router.ChatComplete(ctx, t.LLM.Slug, messages, opts...); err != nil {
+			return err
+		}
 
-	// LLM chat completion
-	var response *ai.ChatResponse
-	if response, err = t.flask.router.ChatComplete(ctx, t.LLM.Slug, t.generation.RenderedPrompt.Messages(), opts...); err != nil {
-		return err
-	}
+		if len(response.Choices) == 0 {
+			return ai.ErrNoCompletions
+		}
 
-	// Determine if there are tool calls to perform
-	// FIXME: if no tool calls, break out of the loop
+		// Determine if there are tool calls to perform
+		if response.Choices[0].FinishReason != "tool_call" {
+			break
+		}
 
-	// FIXME: perform tool calls
+		// Perform tool calls
+		for _, call := range response.Choices[0].ToolCalls {
+			var (
+				tool *models.MCPTool
+				ok   bool
+			)
 
-	// FIXME: prepare tool call results and append messages
+			toolMsg := &ai.ChatMessage{
+				Role:       enum.RoleTypeTool,
+				Content:    "",
+				ToolCallID: call.ID,
+			}
 
-	// FIXME: END LOOP
+			if tool, ok = toolsMap[call.Function.Name]; !ok {
+				toolMsg.Content = "error: there is no tool with the name " + tool.Name
+			} else if toolMsg.Content, err = mcp.CallTool(tool, json.RawMessage(call.Function.Arguments)); err != nil {
+				toolMsg.Content = "tool call returned the following error: " + err.Error()
+			}
 
-	if len(response.Choices) == 0 {
-		return ai.ErrNoCompletions
+			messages = append(messages, toolMsg)
+		}
 	}
 
 	log.Debug().

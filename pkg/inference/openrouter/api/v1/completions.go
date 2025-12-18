@@ -7,17 +7,18 @@ import (
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 )
 
-// FIXME: add mcp tools to this?
 type ChatCompletionRequest struct {
 	ModelParams
 	Model    string       `json:"model"`
 	Messages []Message    `json:"messages"`
 	Usage    UsageRequest `json:"usage,omitempty"`
+	Tools    []*ai.Tool   `json:"tools,omitempty"`
 }
 
 type Message struct {
-	Role    enum.RoleType `json:"role"`
-	Content string        `json:"content"`
+	Role       enum.RoleType `json:"role"`
+	Content    string        `json:"content"`
+	ToolCallID string        `json:"tool_call_id,omitempty"`
 }
 
 type UsageRequest struct {
@@ -141,8 +142,9 @@ type ChatCompletionResponse struct {
 }
 
 type Choice struct {
-	Message      Message `json:"message"`
-	FinishReason string  `json:"finish_reason,omitempty"`
+	Message      Message        `json:"message"`
+	FinishReason string         `json:"finish_reason,omitempty"`
+	ToolCalls    []*ai.ToolCall `json:"tool_calls,omitempty"`
 }
 
 type Usage struct {
@@ -208,6 +210,7 @@ func (r ChatCompletionResponse) Generic() (out *ai.ChatResponse) {
 				Content: choice.Message.Content,
 			},
 			FinishReason: choice.FinishReason,
+			ToolCalls:    choice.ToolCalls,
 		})
 	}
 

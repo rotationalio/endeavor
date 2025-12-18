@@ -154,6 +154,7 @@ func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages 
 		Model:    model,
 		Usage:    UsageRequest{Include: options.ReturnUsage()},
 		Messages: make([]Message, 0, len(messages)),
+		Tools:    options.Tools(),
 	}
 
 	for _, msg := range messages {

@@ -30,5 +30,3 @@ func WithAccessToken(token string) RequestOption {
 		return nil
 	}
 }
-
-//FIXME: WithTools ??

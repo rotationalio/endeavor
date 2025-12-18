@@ -1,6 +1,10 @@
 package models
 
 import (
+	"database/sql/driver"
+	"encoding/json"
+	"fmt"
+
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
@@ -14,16 +18,16 @@ import (
 // Experiments can be promoted to a production state after feedback is provided.
 type Experiment struct {
 	BaseModel
-	Name        string                // Name of the experiment
-	Slug        string                // Slug for reference in URLs
-	Status      enum.ExperimentStatus // Status of the experiment (e.g. draft, ready, active, archived)
-	TaskID      ulid.ULID             // The ID of the task this experiment belongs to
-	LLMID       ulid.ULID             // The ID of the model used in this experiment
-	Prompts     Prompts               // Prompts used for the experiment
-	ModelParams ModelParameters       // Parameters passed to the model
-	TestCases   int64                 // The number of test cases associated with the experiment
-	// FIXME: add MCP available tools
-	runs []*Run // The runs associated with this experiment
+	Name                  string                // Name of the experiment
+	Slug                  string                // Slug for reference in URLs
+	Status                enum.ExperimentStatus // Status of the experiment (e.g. draft, ready, active, archived)
+	TaskID                ulid.ULID             // The ID of the task this experiment belongs to
+	LLMID                 ulid.ULID             // The ID of the model used in this experiment
+	Prompts               Prompts               // Prompts used for the experiment
+	ModelParams           ModelParameters       // Parameters passed to the model
+	TestCases             int64                 // The number of test cases associated with the experiment
+	AvailableCapabilities *MCPCapabilities      // MCP capabilities available to the experiment
+	runs                  []*Run                // The runs associated with this experiment
 }
 
 type ExperimentPage struct {
@@ -128,4 +132,32 @@ func (e *Experiment) CurrentRun() *Run {
 
 	// NOTE: this assumes runs are sorted by Created descending.
 	return e.runs[0]
+}
+
+//===========================================================================
+// MCP Capabilities
+//===========================================================================
+
+// A grouping of MCP capabilities.
+type MCPCapabilities struct {
+	Tools     []*MCPTool     `json:"tools,omitempty"`
+	Resources []*MCPResource `json:"resources,omitempty"`
+	Prompts   []*MCPPrompt   `json:"prompts,omitempty"`
+}
+
+func (c MCPCapabilities) Scan(src any) (err error) {
+	switch v := src.(type) {
+	case nil:
+		return nil
+	case string:
+		return json.Unmarshal([]byte(v), &c)
+	case []byte:
+		return json.Unmarshal(v, &c)
+	}
+
+	return fmt.Errorf("cannot scan %T into mcp capabilities", src)
+}
+
+func (c MCPCapabilities) Value() (driver.Value, error) {
+	return json.Marshal(c)
 }

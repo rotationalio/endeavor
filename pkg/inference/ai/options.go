@@ -7,6 +7,7 @@ type Options struct {
 	returnUsage bool
 	params      map[string]any
 	apiKey      string
+	tools       []*Tool
 }
 
 func ParseOptions(opts ...Option) (*Options, error) {
@@ -46,6 +47,13 @@ func WithAPIKey(apiKey string) Option {
 	}
 }
 
+func WithTools(tools []*Tool) Option {
+	return func(o *Options) error {
+		o.tools = tools
+		return nil
+	}
+}
+
 func (o *Options) ReturnUsage() bool {
 	return o.returnUsage
 }
@@ -56,4 +64,8 @@ func (o *Options) Params() map[string]any {
 
 func (o *Options) APIKey() string {
 	return o.apiKey
+}
+
+func (o *Options) Tools() []*Tool {
+	return o.tools
 }
