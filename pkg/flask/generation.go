@@ -247,7 +247,7 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 
 	// Inference loop: runs until we don't have anymore tool calls to service
 	for {
-		// Canceled or exceeded deadline
+		// Check for canceled or exceeded deadline
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -260,6 +260,9 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 		if len(response.Choices) == 0 {
 			return ai.ErrNoCompletions
 		}
+
+		// TODO: capture multiple generations here?
+		messages = append(messages, &response.Choices[0].Message)
 
 		// Determine if there are tool calls to perform
 		if response.Choices[0].FinishReason != "tool_calls" {
@@ -287,6 +290,7 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 			}
 
 			messages = append(messages, toolMsg)
+			log.Debug().Str("function_name", call.Function.Name).Str("function_args", call.Function.Arguments).Str("tool_response_content", toolMsg.Content).Msg("tool call completed")
 		}
 	}
 

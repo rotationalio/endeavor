@@ -159,8 +159,10 @@ func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages 
 
 	for _, msg := range messages {
 		in.Messages = append(in.Messages, Message{
-			Role:    msg.Role,
-			Content: msg.Content,
+			Role:       msg.Role,
+			Content:    msg.Content,
+			ToolCalls:  msg.ToolCalls,
+			ToolCallID: msg.ToolCallID,
 		})
 	}
 
