@@ -9,7 +9,7 @@ import (
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/mcp/integrationmerkle"
+	"go.rtnl.ai/endeavor/pkg/mcp/compare"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -41,13 +41,13 @@ func TestIntegration_DeepCopy(t *testing.T) {
 	copy := integration.DeepCopy()
 
 	// Test
-	integMerkle := integrationmerkle.New(integration)
-	copyMerkle := integrationmerkle.New(copy)
+	integCmp := compare.New(integration)
+	copyCmp := compare.New(copy)
 	require.Truef(t, bytes.Equal(integration.Hash().Sum(nil), copy.Hash().Sum(nil)), "integration hashes do not match expected result:\n%x\n%x", integration.Hash().Sum(nil), copy.Hash().Sum(nil))
-	require.Truef(t, bytes.Equal(integMerkle.ToolsHash.Sum(nil), copyMerkle.ToolsHash.Sum(nil)), "tool hashes do not match expected result:\n%x\n%x", integMerkle.ToolsHash.Sum(nil), copyMerkle.ToolsHash.Sum(nil))
-	require.Truef(t, bytes.Equal(integMerkle.ResourcesHash.Sum(nil), copyMerkle.ResourcesHash.Sum(nil)), "resource hashes do not match expected result:\n%x\n%x", integMerkle.ResourcesHash.Sum(nil), copyMerkle.ResourcesHash.Sum(nil))
-	require.Truef(t, bytes.Equal(integMerkle.PromptsHash.Sum(nil), copyMerkle.PromptsHash.Sum(nil)), "prompt hashes do not match expected result:\n%x\n%x", integMerkle.PromptsHash.Sum(nil), copyMerkle.PromptsHash.Sum(nil))
-	require.Truef(t, bytes.Equal(integMerkle.RootHash.Sum(nil), copyMerkle.RootHash.Sum(nil)), "root hashes do not match expected result:\n%x\n%x", integMerkle.RootHash.Sum(nil), copyMerkle.RootHash.Sum(nil))
+	require.Truef(t, bytes.Equal(integCmp.ToolsHash.Sum(nil), copyCmp.ToolsHash.Sum(nil)), "tool hashes do not match expected result:\n%x\n%x", integCmp.ToolsHash.Sum(nil), copyCmp.ToolsHash.Sum(nil))
+	require.Truef(t, bytes.Equal(integCmp.ResourcesHash.Sum(nil), copyCmp.ResourcesHash.Sum(nil)), "resource hashes do not match expected result:\n%x\n%x", integCmp.ResourcesHash.Sum(nil), copyCmp.ResourcesHash.Sum(nil))
+	require.Truef(t, bytes.Equal(integCmp.PromptsHash.Sum(nil), copyCmp.PromptsHash.Sum(nil)), "prompt hashes do not match expected result:\n%x\n%x", integCmp.PromptsHash.Sum(nil), copyCmp.PromptsHash.Sum(nil))
+	require.Truef(t, bytes.Equal(integCmp.RootHash.Sum(nil), copyCmp.RootHash.Sum(nil)), "root hashes do not match expected result:\n%x\n%x", integCmp.RootHash.Sum(nil), copyCmp.RootHash.Sum(nil))
 }
 
 // Also tests [models.Integration.UpdateFromInit].

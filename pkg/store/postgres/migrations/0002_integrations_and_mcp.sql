@@ -13,7 +13,6 @@ CREATE TABLE IF NOT EXISTS integrations (
     server_info      BYTEA DEFAULT '{}',
     instructions     TEXT DEFAULT NULL,
     status           VARCHAR(255) DEFAULT NULL,
-    last_refresh     TIMESTAMPTZ DEFAULT NULL,
     created          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified         TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

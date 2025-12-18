@@ -66,6 +66,10 @@ func TestAvailableMaintenance(t *testing.T) {
 		Radish: config.RadishConfig{
 			Workers: 1,
 		},
+		MCP: config.MCPConfig{
+			RefreshControllerInterval:  1 * time.Minute,
+			IntegrationRefreshInterval: 1 * time.Second,
+		},
 	}.Mark()
 	require.NoError(t, err, "could not create valid configuration for maintenance mode")
 

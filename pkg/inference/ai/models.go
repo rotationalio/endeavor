@@ -71,8 +71,10 @@ type ChatChoice struct {
 }
 
 type ChatMessage struct {
-	Role    enum.RoleType // The role of the message sender (e.g., "system", "user", "assistant").
-	Content string        // The content of the message.
+	Role       enum.RoleType // The role of the message sender (e.g., "system", "user", "assistant").
+	Content    string        // The content of the message.
+	ToolCalls  []*ToolCall   // Tool calls for when the FinishReason is "tool_call"
+	ToolCallID string        // The ID for a tool call if this is the result for that tool call
 }
 
 type Usage struct {
