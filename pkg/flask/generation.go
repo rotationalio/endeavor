@@ -199,8 +199,8 @@ func (t *GenerationTask) fetchAssociations(ctx context.Context) (err error) {
 		return errors.Fmt("could not retrieve experiment %s: %w", t.run.ExperimentID, err)
 	}
 
-	// XXX temporary for testing; do not commit this, probably
 	// Add all of the tools to the capabilities (skipping other capabilities for now)
+	// TODO (sc-36359): remove this code when we add the "available capabilities" picker for experiments
 	if integrations, err := tx.ListIntegrations(&models.ULIDCursor{}); err == nil {
 		t.experiment.AvailableCapabilities = &models.MCPCapabilities{}
 		for _, i := range integrations.Integrations {
