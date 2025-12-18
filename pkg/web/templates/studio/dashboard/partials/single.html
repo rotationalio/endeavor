@@ -10,7 +10,7 @@
             <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
           </a>
           <div class="dropdown-menu dropdown-menu-end">
-            <button class="dropdown-item" hx-get="/v1/agents/{{ .ID }}/edit" data-bs-toggle="modal"
+            <button type="button" class="dropdown-item" hx-get="/v1/agents/{{ .ID }}/edit" data-bs-toggle="modal"
               data-bs-target="#editAgentModal" hx-target="#editAgentModalContent">
               <i class="align-middle far fa-fw fa-edit"></i>
               <span class="align-middle">Edit</span>
@@ -38,37 +38,35 @@
   <div id="startPrototypeAlert" hx-swap-oob="delete"></div>
   {{ with .BAO }}
   <!-- Business-Aligned Objective Card -->
-  <div class="row mb-3">
+  <div class="row">
     <div class="col-12">
       <div class="card">
         <div class="card-header">
-          <div class="d-flex justify-content-between align-items-center">
-            <div class="d-flex align-items-center gap-2">
-              <h2 class="card-title mb-0 fs-3">Business-Aligned Objective</h2>
-              <button type="button" class="collapse-btn btn btn-link text-secondary p-0 border-0 shadow-none"
-                data-bs-toggle="collapse" data-bs-target="#baoContent" aria-expanded="false" aria-controls="baoContent">
-                <i class="fas fa-fw fa-chevron-right"></i>
-              </button>
-            </div>
-            <div class="card-actions">
+          <div class="d-flex align-items-center gap-2">
+            <h2 class="card-title mb-0 fs-3">Business-Aligned Objective</h2>
+            <button type="button" class="collapse-btn btn btn-link text-secondary p-0 border-0 shadow-none"
+              data-bs-toggle="collapse" data-bs-target="#baoContent" aria-expanded="false" aria-controls="baoContent">
+              <i class="fas fa-fw fa-chevron-right"></i>
+            </button>
+            <!--  <div class="card-actions">
               <div class="dropdown position-relative">
                 <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
                   <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
-                </a>
-                <!-- TODO: Implement edit modal -->
-                <div class="dropdown-menu dropdown-menu-end">
+                </a> -->
+            <!-- TODO: Implement edit modal -->
+            <!-- <div class="dropdown-menu dropdown-menu-end">
                   <button class="dropdown-item" hx-get="" data-bs-toggle="modal" data-bs-target="" hx-target="">
                     <i class="align-middle far fa-fw fa-edit"></i>
                     <span class="align-middle">Edit</span>
-                  </button>
-                  <!-- TODO: Delete the BAO without deleting the agent -->
-                  <button class="dropdown-item" hx-get="" data-bs-toggle="modal" data-bs-target="" hx-target="">
+                  </button> -->
+            <!-- TODO: Delete the BAO without deleting the agent -->
+            <!-- <button class="dropdown-item" hx-get="" data-bs-toggle="modal" data-bs-target="" hx-target="">
                     <i class="align-middle far fa-fw fa-trash-alt"></i>
                     <span class="align-middle">Delete</span>
                   </button>
                 </div>
               </div>
-            </div>
+            </div> -->
           </div>
         </div>
         <div id="baoContent" class="collapse">
@@ -76,16 +74,16 @@
             <p class="fs-4">{{ .Objectives }}</p>
             <div class="row">
               <div class="col-12 col-md-4 d-flex">
-                <div class="card border w-100">
+                <div class="card border w-100 mb-0">
                   <div class="card-body">
                     <div class="d-flex align-items-start">
                       <div class="flex-grow-1">
                         <h3 class="card-title">Success Criteria</h3>
                         {{ range .KPIs }}
                         {{ if and .Criteria (ne .Criteria "") }}
-                        <p>{{ .Criteria }}</p>
+                        <p class="mb-0">{{ .Criteria }}</p>
                         {{ else }}
-                        <p class="text-muted">Add success criteria that will be used to evaluate the agent.</p>
+                        <p class="text-muted mb-0">Add success criteria that will be used to evaluate the agent.</p>
                         {{ end }}
                         {{ end }}
                       </div>
@@ -99,16 +97,16 @@
                 </div>
               </div>
               <div class="col-12 col-md-4 d-flex">
-                <div class="card border w-100">
+                <div class="card border w-100 mb-0">
                   <div class="card-body">
                     <div class="d-flex align-items-start">
                       <div class="flex-grow-1">
                         <h3 class="card-title">Target End Users</h3>
                         {{ range .EndUsers }}
                         {{ if and . (ne . "") }}
-                        <p>{{ . }}</p>
+                        <p class="mb-0">{{ . }}</p>
                         {{ else }}
-                        <p class="text-muted">Add target end users to identify who the agent will help.</p>
+                        <p class="mb-0 text-muted">Add target end users to identify who the agent will help.</p>
                         {{ end }}
                         {{ end }}
                       </div>
@@ -122,13 +120,13 @@
                 </div>
               </div>
               <div class="col-12 col-md-4 d-flex">
-                <div class="card border w-100">
+                <div class="card border w-100 mb-0">
                   <div class="card-body">
                     <div class="d-flex align-items-start">
                       <div class="flex-grow-1">
                         <h3 class="card-title">Business Sponsor</h3>
                         <p class="mb-0">{{ .Sponsor.Name }}</p>
-                        <p>{{ .Sponsor.Email }}</p>
+                        <p class="mb-0">{{ .Sponsor.Email }}</p>
                       </div>
                       <div class="d-inline-block ms-3">
                         <div class="stat">
@@ -148,7 +146,7 @@
   </div>
   {{ else }}
   <!-- Business-Aligned Objective Alert -->
-  <div class="row mb-3">
+  <div class="row mb-4">
     <div class="col-12">
       <div class="alert alert-primary-subtle flex-column" role="alert">
         <div class="d-flex align-items-center">
@@ -182,7 +180,8 @@
   {{ end }}
 
   {{ $counts := .AgentCounts }}
-  <section>
+  <section id="agentDashboard" hx-get="/v1/agents/{{ .ID }}" hx-trigger="task-deleted from:body"
+    hx-select="#agentDashboard" hx-swap="outerHTML">
     <div class="card mb-4">
       <div class="card-body">
         <h2 class="h3 mb-3">Agent Dashboard</h2>
@@ -272,12 +271,6 @@
 
   <!-- Task List -->
   <div class="mb-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h2 class="h3 mb-3">Tasks</h2>
-      <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTaskModal">
-        <i class="fas fa-plus"></i> New Task
-      </button>
-    </div>
     <div hx-get="/v1/agents/{{ .ID }}/tasks"
       hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body">
       <div class="d-flex justify-content-center">
@@ -288,5 +281,5 @@
     </div>
   </div>
 </section>
-{{ template "addObjectiveModal" dict "ID" .ID "Name" .Name "Description" .Description }}
+{{ template "addObjectiveModal" dict "ID" .ID "Name" .Name "Description" .Description "Slug" .Slug }}
 {{ end }}

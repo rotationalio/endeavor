@@ -1,14 +1,8 @@
 {{ template "studio.html" . }}
-{{ define "actions" }}
-<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTaskModal">
-  <i class="fas fa-plus"></i> New Task
-</button>
-{{ end }}
 
 {{ define "content" }}
 {{ with .Session }}
 <section>
-  <h2 class="h3 mb-3">Tasks</h2>
   <div hx-get="/v1/agents/{{ .AgentID }}/tasks" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body">
     <div class="d-flex justify-content-center">
       <div class="spinner-border text-primary" role="status">
