@@ -443,8 +443,14 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 	}
 
 	// Handle HTMX requests
-	if htmx.TriggerUpdateEvent(c, htmx.HTMXExperiment) {
-		return
+	if htmx.IsHTMXRequest(c) {
+		if experiment.Status == enum.ExperimentStatusReady {
+			htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.Slug)
+			return
+		} else {
+			htmx.Redirect(c, http.StatusSeeOther, "/tasks/"+experiment.TaskID.String())
+			return
+		}
 	}
 
 	// Convert the experiment back to the API type

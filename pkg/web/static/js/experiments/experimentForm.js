@@ -1,9 +1,16 @@
-// TODO: Investigate why select2 will not work with click events when using hx-trigger.
+import { formValidation } from "../main.js";
 
-/* import { initializeSelect2 } from "../main.js";
+// Use jQuery validate to validate the form.
+$(document).ready(function () {
+  formValidation("#createExperimentForm");
+});
 
-document.addEventListener("htmx:afterSwap", (e) => {
-  if (e.detail.elt.id === "integrationOptionsList") {
-    initializeSelect2();
+// The edit experiment form will be swapped, so it must be validated once the DOM is settled.
+$(document).on("htmx:afterSettle", function (event) {
+  const editExperimentForm = "#editExperimentForm";
+  const $editForm = $(editExperimentForm);
+  if ($editForm.length === 0 || !$.contains(event.detail.target, $editForm[0])) {
+    return;
   }
-}) */
+  formValidation(editExperimentForm);
+});
