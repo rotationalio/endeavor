@@ -2,10 +2,10 @@
 {{ if .Integrations }}
 <div class="mb-3">
 <label for="integrations" class="form-label fw-semibold">
-  Select MCP Server
+  Select MCP Server (optional)
 </label>
 <select class="form-select select2" id="integrations" name="id" data-toggle="select2"
-  data-placeholder="Select an MCP Server" hx-get="/v1/integrations/card" hx-trigger="change" hx-target="#integrationCardList" hx-swap="beforeend">
+  data-placeholder="Select an MCP Server" hx-get="/v1/integrations/card" hx-trigger="change" hx-target="#integrationCardList">
   <option value="">Select an MCP Server</option>
   {{ range .Integrations }}
   <option value="{{ .ID }}">{{ .Name }}</option>
