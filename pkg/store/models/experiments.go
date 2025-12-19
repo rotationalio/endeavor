@@ -193,7 +193,7 @@ func (c *ExperimentCapabilities) Value() (driver.Value, error) {
 }
 
 func (c *ExperimentCapabilities) IsZero() bool {
-	return c.Integration.IsZero()
+	return c == nil || c.Integration.IsZero()
 }
 
 // Associations intended to match the [ExperimentCapabilities] structure.
