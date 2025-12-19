@@ -204,16 +204,6 @@ func (t *GenerationTask) fetchAssociations(ctx context.Context) (err error) {
 		return errors.Fmt("could not retrieve experiment %s: %w", t.run.ExperimentID, err)
 	}
 
-	// Add all of the tools to the capabilities (skipping other capabilities for now)
-	// TODO (sc-36359): remove this code when we add the "available capabilities" picker for experiments
-	if integrations, err := tx.ListIntegrations(&models.ULIDCursor{}); err == nil {
-		t.experiment.AvailableCapabilities = &models.ExperimentCapabilities{}
-		t.experiment.AvailableCapabilities.Integration = integrations.Integrations[0].ID
-		if tools, err := tx.ListMCPTools(t.experiment.AvailableCapabilities.Integration, &models.ULIDCursor{}); err == nil {
-			t.experiment.AvailableCapabilities.Tools = append(t.experiment.AvailableCapabilities.Tools, tools.Tools[0].ID)
-		}
-	}
-
 	if err = t.retrieveCapabilityAssociations(tx); err != nil {
 		return errors.Fmt("could not retrieve capability associations for experiment %s: %w", t.run.ExperimentID, err)
 	}
@@ -371,7 +361,7 @@ func (t *GenerationTask) retrieveCapabilityAssociations(tx txn.Txn) (err error) 
 
 	caps := &models.CapabilityAssociations{}
 
-	if t.experiment.AssociatedCapabilities().Integration, err = tx.RetrieveIntegration(t.experiment.AvailableCapabilities.Integration); err != nil {
+	if caps.Integration, err = tx.RetrieveIntegration(t.experiment.AvailableCapabilities.Integration); err != nil {
 		return errors.Fmt("could not retrieve integration %s: %w", t.experiment.AvailableCapabilities.Integration, err)
 	}
 

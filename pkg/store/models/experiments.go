@@ -51,6 +51,22 @@ func (e *Experiment) Prepare() (created bool, err error) {
 	return e.BaseModel.Prepare()
 }
 
+func (e *Experiment) ListScan(scanner Scanner) error {
+	return scanner.Scan(
+		&e.ID,
+		&e.Name,
+		&e.Slug,
+		&e.Status,
+		&e.TaskID,
+		&e.LLMID,
+		&e.Prompts,
+		&e.ModelParams,
+		&e.Created,
+		&e.Modified,
+		&e.TestCases,
+	)
+}
+
 func (e *Experiment) Scan(scanner Scanner) error {
 	return scanner.Scan(
 		&e.ID,

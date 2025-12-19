@@ -34,7 +34,7 @@ func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (out *mo
 
 	for rows.Next() {
 		exp := &models.Experiment{}
-		if err = exp.Scan(rows); err != nil {
+		if err = exp.ListScan(rows); err != nil {
 			return nil, dbe(err)
 		}
 		out.Experiments = append(out.Experiments, exp)
