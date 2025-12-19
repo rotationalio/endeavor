@@ -302,11 +302,13 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 	existing.LLMID = e.LLMID
 	existing.ModelParams = modelParams
 	existing.Status = e.Status
-	existing.AvailableCapabilities = &models.ExperimentCapabilities{
-		Integration: e.AvailableCapabilities.Integration,
-		Tools:       e.AvailableCapabilities.Tools,
-		Resources:   e.AvailableCapabilities.Resources,
-		Prompts:     e.AvailableCapabilities.Prompts,
+	if e.AvailableCapabilities != nil && !e.AvailableCapabilities.Integration.IsZero() {
+		existing.AvailableCapabilities = &models.ExperimentCapabilities{
+			Integration: e.AvailableCapabilities.Integration,
+			Tools:       e.AvailableCapabilities.Tools,
+			Resources:   e.AvailableCapabilities.Resources,
+			Prompts:     e.AvailableCapabilities.Prompts,
+		}
 	}
 
 	if existing.Prompts, err = e.Prompts.Model(); err != nil {
