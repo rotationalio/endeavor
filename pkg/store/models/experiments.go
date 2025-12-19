@@ -159,21 +159,25 @@ type ExperimentCapabilities struct {
 	Prompts     []ulid.ULID `json:"prompts,omitempty"`
 }
 
-func (c ExperimentCapabilities) Scan(src any) (err error) {
+func (c *ExperimentCapabilities) Scan(src any) (err error) {
 	switch v := src.(type) {
 	case nil:
 		return nil
 	case string:
-		return json.Unmarshal([]byte(v), &c)
+		return json.Unmarshal([]byte(v), c)
 	case []byte:
-		return json.Unmarshal(v, &c)
+		return json.Unmarshal(v, c)
 	}
 
 	return fmt.Errorf("cannot scan %T into experiment capabilities object", src)
 }
 
-func (c ExperimentCapabilities) Value() (driver.Value, error) {
+func (c *ExperimentCapabilities) Value() (driver.Value, error) {
 	return json.Marshal(c)
+}
+
+func (c *ExperimentCapabilities) IsZero() bool {
+	return c.Integration.IsZero()
 }
 
 // Associations intended to match the [ExperimentCapabilities] structure.

@@ -65,8 +65,8 @@ func (s *storeTestSuite) TestExperimentCapabilitiesSuccess() {
 		Name:   "Available Capabilities Experiment",
 		Slug:   "available-capabilities-experiment",
 		Status: enum.ExperimentStatusDraft,
-		TaskID: ulid.MakeSecure(),
-		LLMID:  ulid.MakeSecure(),
+		TaskID: MustParseHexULID("0199ce80d70a95f2d7501cc40212c8e7"),
+		LLMID:  MustParseHexULID("0199ce841f3457c51f75db64ed9e6596"),
 		AvailableCapabilities: &models.ExperimentCapabilities{
 			Integration: ulid.MakeSecure(),
 			Tools:       []ulid.ULID{ulid.MakeSecure(), ulid.MakeSecure(), ulid.MakeSecure()},
@@ -113,5 +113,5 @@ func (s *storeTestSuite) TestExperimentCapabilitiesSuccess() {
 	// Retrieve
 	exp4, err := tx.RetrieveExperiment(exp.ID)
 	s.NoError(err, "could not retrieve experiment")
-	s.Nil(exp4.AvailableCapabilities)
+	s.True(exp4.AvailableCapabilities.IsZero())
 }
