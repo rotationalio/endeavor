@@ -34,7 +34,7 @@ func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (out *mo
 
 	for rows.Next() {
 		exp := &models.Experiment{}
-		if err = exp.Scan(rows); err != nil {
+		if err = exp.ListScan(rows); err != nil {
 			return nil, dbe(err)
 		}
 		out.Experiments = append(out.Experiments, exp)
@@ -48,7 +48,7 @@ func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (out *mo
 }
 
 const (
-	createExperimentSQL = "INSERT INTO experiments (id, name, slug, status, task_id, llm_id, prompts, model_params, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"
+	createExperimentSQL = "INSERT INTO experiments (id, name, slug, status, task_id, llm_id, prompts, model_params, created, modified, available_capabilities) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"
 )
 
 func (t *Tx) CreateExperiment(in *models.Experiment) (err error) {
@@ -218,7 +218,7 @@ func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err err
 }
 
 const (
-	updateExperimentSQL = "UPDATE experiments SET name=$1, slug=$2, status=$3, llm_id=$4, prompts=$5, model_params=$6, modified=$7 WHERE id=$8"
+	updateExperimentSQL = "UPDATE experiments SET name=$1, slug=$2, status=$3, llm_id=$4, prompts=$5, model_params=$6, modified=$7, available_capabilities=$8 WHERE id=$9"
 )
 
 func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
