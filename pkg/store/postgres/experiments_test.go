@@ -7,6 +7,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/postgres"
+	"go.rtnl.ai/ulid"
 )
 
 func (s *storeTestSuite) TestSlugifyExperiment() {
@@ -51,4 +52,66 @@ func (s *storeTestSuite) TestSlugifyExperiment() {
 		s.NotEqual("image-classification-with-cnns", slug, "expected a different slug since 'image-classification-with-cnns' already exists")
 		s.True(strings.HasPrefix(slug, "image-classification-with-cnns-"), "expected slug to have prefix 'image-classification-with-cnns-'")
 	}
+}
+
+func (s *storeTestSuite) TestExperimentCapabilitiesSuccess() {
+	// Prep
+	ctx := context.Background()
+	tx, err := s.store.BeginTx(ctx, postgres.WriteOpts)
+	s.NoError(err, "could not begin transaction")
+	defer tx.Rollback()
+
+	exp := &models.Experiment{
+		Name:   "Available Capabilities Experiment",
+		Slug:   "available-capabilities-experiment",
+		Status: enum.ExperimentStatusDraft,
+		TaskID: MustParseHexULID("0199ce80d70a95f2d7501cc40212c8e7"),
+		LLMID:  MustParseHexULID("0199ce841f3457c51f75db64ed9e6596"),
+		AvailableCapabilities: &models.ExperimentCapabilities{
+			Integration: ulid.MakeSecure(),
+			Tools:       []ulid.ULID{ulid.MakeSecure(), ulid.MakeSecure(), ulid.MakeSecure()},
+			Resources:   []ulid.ULID{ulid.MakeSecure(), ulid.MakeSecure(), ulid.MakeSecure()},
+			Prompts:     []ulid.ULID{ulid.MakeSecure(), ulid.MakeSecure(), ulid.MakeSecure()},
+		},
+	}
+
+	// Create
+	err = tx.CreateExperiment(exp)
+	s.NoError(err, "could not create experiment")
+
+	// Retrieve
+	exp2, err := tx.RetrieveExperiment(exp.ID)
+	s.NoError(err, "could not retrieve experiment")
+	s.Equal(exp.AvailableCapabilities.Integration, exp2.AvailableCapabilities.Integration)
+	s.Len(exp2.AvailableCapabilities.Tools, 3)
+	s.Len(exp2.AvailableCapabilities.Resources, 3)
+	s.Len(exp2.AvailableCapabilities.Prompts, 3)
+
+	// Add a tool, remove a resource, leave the prompts alone
+	exp.AvailableCapabilities.Tools = append(exp.AvailableCapabilities.Tools, ulid.MakeSecure())
+	exp.AvailableCapabilities.Resources = exp.AvailableCapabilities.Resources[:2]
+
+	// Update
+	err = tx.UpdateExperiment(exp)
+	s.NoError(err, "could not update experiment")
+
+	// Retrieve
+	exp3, err := tx.RetrieveExperiment(exp.ID)
+	s.NoError(err, "could not retrieve experiment")
+	s.Equal(exp.AvailableCapabilities.Integration, exp3.AvailableCapabilities.Integration)
+	s.Len(exp3.AvailableCapabilities.Tools, 4)
+	s.Len(exp3.AvailableCapabilities.Resources, 2)
+	s.Len(exp3.AvailableCapabilities.Prompts, 3)
+
+	// Remove all capabilities
+	exp.AvailableCapabilities = nil
+
+	// Update
+	err = tx.UpdateExperiment(exp)
+	s.NoError(err, "could not update experiment")
+
+	// Retrieve
+	exp4, err := tx.RetrieveExperiment(exp.ID)
+	s.NoError(err, "could not retrieve experiment")
+	s.True(exp4.AvailableCapabilities.IsZero())
 }
