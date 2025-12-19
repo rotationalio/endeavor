@@ -4,8 +4,8 @@
 <label for="integrations" class="form-label fw-semibold">
   Select MCP Server (optional)
 </label>
-<select class="form-select select2" id="integrations" name="id" data-toggle="select2"
-  data-placeholder="Select an MCP Server" hx-get="/v1/integrations/card" hx-trigger="change" hx-target="#integrationCardList">
+<select class="form-select select2" id="integrations" name="available_capabilities.integration" data-toggle="select2"
+  data-placeholder="Select an MCP Server" hx-get="/v1/integrations/card" hx-trigger="change" hx-target="#integrationCardList" >
   <option value="">Select an MCP Server</option>
   {{ range .Integrations }}
   <option value="{{ .ID }}">{{ .Name }}</option>

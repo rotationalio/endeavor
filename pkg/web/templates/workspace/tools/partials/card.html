@@ -2,24 +2,37 @@
 <div class="card border shadow-none mb-3 mcpServerCard">
   <div class="card-body">
     <div class="mb-3">
-      <h3 class="card-title">{{ .Name }}</h3>
-      <span>{{ .Endpoint }}</span>
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h3 class="h4 mb-0">{{ .Name }}</h3>
+          <span class="text-muted">{{ .Endpoint }}</span>
+        </div>
+        <div class="{{ .Status.BadgeColor }}">
+          <i class="{{ .Status.Icon }}"></i>
+          <span>{{ titlecase .Status.String }}</span>
+        </div>
+      </div>
     </div>
     <div>
-      <input type="hidden" name="available_capabilities.integration" value="{{ .ID }}">
       <!-- Tools -->
       <div>
         {{ if .Tools }}
         <div class="mb-3">
-          <h4 class="h5">Tools</h4>
+          <h4 class="h4 mb-0">Tools</h4>
           <p class="text-muted">Select the tools you want to make available to your experiment</p>
         </div>
         <div class="row g-2">
+          <div class="mb-2">
+            <input type="checkbox" id="selectAllTools" class="allTools form-check-input">
+            <label for="selectAllTools" class="form-check-label fs-5">Select All Tools</label>
+          </div>
           {{ range .Tools }}
           <div class="col-12 col-md-3">
             <div class="form-check d-flex align-items-center gap-2">
-              <input class="form-check-input" type="checkbox" name="available_capabilities.tools[]" id="tool-{{ .ID }}" value="{{ .ID }}" style="padding: 7px;">
-              <label for="tool-{{ .ID }}" class="form-check-label badge rounded-pill badge-subtle-secondary mt-1" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Description }}"><i class="fas fa-wrench"></i> {{ .Name }}</label>
+              <input class="availableTool form-check-input" type="checkbox" name="available_capabilities.tools[]" id="tool-{{ .ID }}" value="{{ .ID }}">
+              <label for="tool-{{ .ID }}" class="form-check-label badge rounded-pill badge-subtle-secondary mt-1 fs-5" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Description }}">
+                <i class="fas fa-wrench"></i> {{ .Name }}
+              </label>
             </div>
           </div>
           {{ end }}
@@ -63,10 +76,6 @@
         {{ end }}
       </div> -->
     </div> 
-   <!--  <div class="card-footer d-flex justify-content-end">
-      <button class="btn btn-outline-secondary" onclick="this.closest('.mcpServerCard').remove()"><i class="fas fa-fw fa-trash-alt"></i> Delete</button>
-    </div> -->
   </div>
-<!--     <input type="hidden" name="integrations[].id" value="{{ .ID }}">  -->
 </div>
 {{ end }}
