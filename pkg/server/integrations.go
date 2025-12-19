@@ -168,7 +168,7 @@ func (s *Server) GetIntegrationCard(c *gin.Context) {
 		id  ulid.ULID
 	)
 
-	if id, err = ulid.Parse(c.Query("id")); err != nil {
+	if id, err = ulid.Parse(c.Query("available_capabilities.integration")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}

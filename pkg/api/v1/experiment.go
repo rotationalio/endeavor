@@ -15,20 +15,28 @@ import (
 )
 
 type Experiment struct {
-	ID          ulid.ULID             `json:"id,omitempty"`
-	Name        string                `json:"name"`
-	Slug        string                `json:"slug,omitempty"`
-	Status      enum.ExperimentStatus `json:"status"`
-	LLMID       ulid.ULID             `json:"llm_id"`
-	Prompts     Prompts               `json:"prompts,omitempty"`
-	ModelParams json.RawMessage       `json:"model_params,omitempty"`
-	RunSummary  *RunSummary           `json:"run_summary,omitempty"`
-	TestCases   int64                 `json:"test_cases,omitempty"`
-	Created     time.Time             `json:"created"`
-	Modified    time.Time             `json:"modified"`
+	ID                    ulid.ULID              `json:"id,omitempty"`
+	Name                  string                 `json:"name"`
+	Slug                  string                 `json:"slug,omitempty"`
+	Status                enum.ExperimentStatus  `json:"status"`
+	LLMID                 ulid.ULID              `json:"llm_id"`
+	Prompts               Prompts                `json:"prompts,omitempty"`
+	ModelParams           json.RawMessage        `json:"model_params,omitempty"`
+	RunSummary            *RunSummary            `json:"run_summary,omitempty"`
+	TestCases             int64                  `json:"test_cases,omitempty"`
+	AvailableCapabilities *AvailableCapabilities `json:"available_capabilities,omitempty"`
+	Created               time.Time              `json:"created"`
+	Modified              time.Time              `json:"modified"`
 
 	// Internal fields not exposed via the API
 	cachedParams map[string]any
+}
+
+type AvailableCapabilities struct {
+	Integration ulid.ULID   `json:"integration,omitempty"`
+	Tools       []ulid.ULID `json:"tools,omitempty"`
+	Resources   []ulid.ULID `json:"resources,omitempty"`
+	Prompts     []ulid.ULID `json:"prompts,omitempty"`
 }
 
 type ExperimentListQuery struct {
@@ -46,6 +54,7 @@ type ExperimentScores struct {
 	Scores map[string][]float64 `json:"scores"`
 }
 
+// TODO: Add available capabilities to NewExperiment
 // Convert the model to the API type
 func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 	experiment = &Experiment{
@@ -110,6 +119,7 @@ func NewExperimentList(page *models.ExperimentPage) (out *ExperimentList, err er
 	return out, nil
 }
 
+// TODO: Add available capabilities to Model
 // Convert the API type to the database model
 func (e *Experiment) Model() (model *models.Experiment, err error) {
 	if e == nil {
