@@ -54,7 +54,6 @@ type ExperimentScores struct {
 	Scores map[string][]float64 `json:"scores"`
 }
 
-// TODO: Add available capabilities to NewExperiment
 // Convert the model to the API type
 func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 	experiment = &Experiment{
@@ -96,6 +95,15 @@ func NewExperiment(e *models.Experiment) (experiment *Experiment, err error) {
 		}
 	}
 
+	if e.AvailableCapabilities != nil {
+		experiment.AvailableCapabilities = &AvailableCapabilities{
+			Integration: e.AvailableCapabilities.Integration,
+			Tools:       e.AvailableCapabilities.Tools,
+			Resources:   e.AvailableCapabilities.Resources,
+			Prompts:     e.AvailableCapabilities.Prompts,
+		}
+	}
+
 	return experiment, nil
 }
 
@@ -119,7 +127,6 @@ func NewExperimentList(page *models.ExperimentPage) (out *ExperimentList, err er
 	return out, nil
 }
 
-// TODO: Add available capabilities to Model
 // Convert the API type to the database model
 func (e *Experiment) Model() (model *models.Experiment, err error) {
 	if e == nil {
@@ -144,6 +151,15 @@ func (e *Experiment) Model() (model *models.Experiment, err error) {
 
 	if model.Prompts, err = e.Prompts.Model(); err != nil {
 		return nil, err
+	}
+
+	if e.AvailableCapabilities != nil {
+		model.AvailableCapabilities = &models.ExperimentCapabilities{
+			Integration: e.AvailableCapabilities.Integration,
+			Tools:       e.AvailableCapabilities.Tools,
+			Resources:   e.AvailableCapabilities.Resources,
+			Prompts:     e.AvailableCapabilities.Prompts,
+		}
 	}
 
 	return model, nil
@@ -269,6 +285,10 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 		if modelParams != nil && !utils.MapsEqual(modelParams, existing.ModelParams) {
 			err = ValidationError(err, IncorrectField("model_params", "can only change model_params in draft status"))
 		}
+
+		if e.AvailableCapabilities != nil && e.AvailableCapabilities.Integration != existing.AvailableCapabilities.Integration {
+			err = ValidationError(err, IncorrectField("available_capabilities", "can only change available_capabilities in draft status"))
+		}
 	}
 
 	// If any of the update-specific validation fails, return an error.
@@ -282,6 +302,12 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 	existing.LLMID = e.LLMID
 	existing.ModelParams = modelParams
 	existing.Status = e.Status
+	existing.AvailableCapabilities = &models.ExperimentCapabilities{
+		Integration: e.AvailableCapabilities.Integration,
+		Tools:       e.AvailableCapabilities.Tools,
+		Resources:   e.AvailableCapabilities.Resources,
+		Prompts:     e.AvailableCapabilities.Prompts,
+	}
 
 	if existing.Prompts, err = e.Prompts.Model(); err != nil {
 		return err
@@ -304,6 +330,10 @@ func (e *Experiment) Patch(existing *models.Experiment) (err error) {
 
 		if len(e.ModelParams) > 0 {
 			err = ValidationError(err, IncorrectField("model_params", "can only change model_params in draft status"))
+		}
+
+		if e.AvailableCapabilities != nil && e.AvailableCapabilities.Integration != existing.AvailableCapabilities.Integration {
+			err = ValidationError(err, IncorrectField("available_capabilities", "can only change available_capabilities in draft status"))
 		}
 	}
 
@@ -339,6 +369,15 @@ func (e *Experiment) Patch(existing *models.Experiment) (err error) {
 	if e.Prompts != nil {
 		if existing.Prompts, err = e.Prompts.Model(); err != nil {
 			return err
+		}
+	}
+
+	if e.AvailableCapabilities != nil && !e.AvailableCapabilities.Integration.IsZero() {
+		existing.AvailableCapabilities = &models.ExperimentCapabilities{
+			Integration: e.AvailableCapabilities.Integration,
+			Tools:       e.AvailableCapabilities.Tools,
+			Resources:   e.AvailableCapabilities.Resources,
+			Prompts:     e.AvailableCapabilities.Prompts,
 		}
 	}
 
