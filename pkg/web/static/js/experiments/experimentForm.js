@@ -5,6 +5,14 @@ $(document).ready(function () {
   formValidation("#createExperimentForm");
 });
 
+$(document).on("change", ".allTools", function () {
+  const isChecked = this.checked;
+  $(this)
+    .closest(".mcpServerCard")
+    .find('.availableTool')
+    .prop("checked", isChecked);
+});
+
 // The edit experiment form will be swapped, so it must be validated once the DOM is settled.
 $(document).on("htmx:afterSettle", function (event) {
   const editExperimentForm = "#editExperimentForm";
