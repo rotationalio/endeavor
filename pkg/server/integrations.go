@@ -34,11 +34,20 @@ func (s *Server) ListIntegrationOptions(c *gin.Context) {
 		return
 	}
 
+	// Pass the selected integration ID to the context if one was selected.
+	selectedIntegrationID, err := ulid.Parse(c.Query("selected"))
+	if err != nil {
+		selectedIntegrationID = ulid.ULID{}
+	}
+
+	ctx := scene.New(c).WithAPIData(out)
+	ctx["SelectedIntegrationID"] = selectedIntegrationID
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "workspace/tools/partials/options.html",
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: ctx,
 	})
 }
 

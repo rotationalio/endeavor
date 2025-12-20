@@ -206,7 +206,7 @@
               <p class="card-text text-muted mb-0">Select an MCP server and configure available tools for your
                 experiment.</p>
             </div>
-            <div hx-get="/v1/integrations/options?page_size=1000" hx-trigger="load" hx-target="#integrationOptionsList">
+            <div hx-get="/v1/integrations/options?page_size=1000{{if .AvailableCapabilities.Integration }}&selected={{ .AvailableCapabilities.Integration }}{{end}}" hx-trigger="load" hx-target="#integrationOptionsList">
             </div>
           </div>
           <!-- MCP Server Options -->
