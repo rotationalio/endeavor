@@ -251,7 +251,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Cost (month)</span>
-                      <h3 class="h2">${{ if $counts }}{{ $counts.Cost }}{{ end }}</h3>
+                      <h3 class="h2">${{ if $counts }}{{ roundDecimals $counts.Cost 2 }}{{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">

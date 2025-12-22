@@ -35,7 +35,7 @@ func (s *Server) ListIntegrationOptions(c *gin.Context) {
 	}
 
 	// Pass the selected integration ID to the context if one was selected.
-	selectedIntegrationID, err := ulid.Parse(c.Query("selected"))
+	selectedIntegrationID, err := ulid.Parse(c.Query("integration_id"))
 	if err != nil {
 		selectedIntegrationID = ulid.ULID{}
 	}
@@ -187,11 +187,33 @@ func (s *Server) GetIntegrationCard(c *gin.Context) {
 		return
 	}
 
+	ctx := scene.New(c).WithAPIData(out)
+
+	selectedTools := make(map[string]bool)
+	allToolsSelected := false
+
+	if experimentID, err := ulid.Parse(c.Query("experiment_id")); err == nil && !experimentID.IsZero() {
+		if experiment, err := s.store.RetrieveExperiment(c.Request.Context(), experimentID); err == nil {
+			if experiment.AvailableCapabilities != nil && len(experiment.AvailableCapabilities.Tools) > 0 {
+				for _, toolID := range experiment.AvailableCapabilities.Tools {
+					selectedTools[toolID.String()] = true
+				}
+
+				if len(out.Tools) > 0 {
+					allToolsSelected = len(selectedTools) == len(out.Tools)
+				}
+			}
+		}
+	}
+
+	ctx["SelectedTools"] = selectedTools
+	ctx["AllToolsSelected"] = allToolsSelected
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "workspace/tools/partials/card.html",
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: ctx,
 	})
 }
 
