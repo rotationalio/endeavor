@@ -192,6 +192,8 @@ func (s *Server) GetIntegrationCard(c *gin.Context) {
 	selectedTools := make(map[string]bool)
 	allToolsSelected := false
 
+	// Check for any tools that have been selected for an experiment that is in the draft state.
+	// This will allow the partial to handle the checked state for checkboxes.
 	if experimentID, err := ulid.Parse(c.Query("experiment_id")); err == nil && !experimentID.IsZero() {
 		if experiment, err := s.store.RetrieveExperiment(c.Request.Context(), experimentID); err == nil {
 			if experiment.AvailableCapabilities != nil && len(experiment.AvailableCapabilities.Tools) > 0 {
@@ -199,6 +201,8 @@ func (s *Server) GetIntegrationCard(c *gin.Context) {
 					selectedTools[toolID.String()] = true
 				}
 
+				// The experiment form has a Select All checkbox. If all of the tools have been
+				// selected this will make it easier to determine if that checkbox will need to be checked as well.
 				if len(out.Tools) > 0 {
 					allToolsSelected = len(selectedTools) == len(out.Tools)
 				}
