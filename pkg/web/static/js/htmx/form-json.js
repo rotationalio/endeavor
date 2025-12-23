@@ -22,6 +22,12 @@
 
       for (const [key, value] of parameters.entries()) {
         const input = elt.querySelector(`[name="${key}"]`)
+        
+        // Skip empty values for inputs with the data-omit-empty attribute.
+        if (input && input.dataset.omitEmpty !== undefined && value === '') {
+          continue
+        }
+
         const transformedValue = input ? convertValue(input, value, input.type) : value
         if (Object.hasOwn(object, key)) {
           if (!Array.isArray(object[key])) {
