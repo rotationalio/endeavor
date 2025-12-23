@@ -5,13 +5,56 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/ulid"
 )
+
+func (s *Server) ListUsers(c *gin.Context) {
+	var (
+		err    error
+		in     *api.UserListQuery
+		cursor *models.ULIDCursor
+		page   *models.UserPage
+		out    *api.UserList
+	)
+
+	in = &api.UserListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse user list query"))
+		return
+	}
+
+	if cursor, err = in.Cursor(); err != nil {
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	if page, err = s.store.ListUsers(c.Request.Context(), cursor); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list users"))
+		return
+	}
+
+	if out, err = api.NewUserList(page); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process user list request"))
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/team/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
 
 // Retrieve the cached user record from the store from the subject info, or create the
 // cached record if it does not exist.

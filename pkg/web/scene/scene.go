@@ -165,6 +165,15 @@ func (s Scene) IntegrationDetail() *api.Integration {
 	return nil
 }
 
+func (s Scene) UserList() *api.UserList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.UserList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) AgentList() *api.AgentList {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.AgentList); ok {

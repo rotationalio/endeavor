@@ -1,0 +1,42 @@
+{{ with .UserList }}
+<div class="mb-3">
+  <div class="card">
+    <div class="card-body">
+      <table class="table nowrap">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Email</th>
+            <th scope="col">Date Added</th>
+            <th scope="col">Last Update</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ if .Users }}
+          {{ range .Users }}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center">
+                <div class="avatar">
+                  <img src="{{ .Avatar }}" alt="{{ .Name }} Avatar" class="rounded-circle img-responsive" width="24"
+                    height="24" />
+                </div>
+                {{ .Name }}
+              </div>
+            </td>
+            <td>{{ .Email }}</td>
+            <td>{{ datetime .Created }}</td>
+            <td>{{ moment .Modified }}</td>
+          </tr>
+          {{ end }}
+          {{ else }}
+          <td>No team members have been added. Click the add user above to get started!</td>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+{{ end }}

@@ -197,7 +197,7 @@ func (s *Server) setupRoutes() (err error) {
 
 		users := v1.Group("/users")
 		{
-			users.GET("", s.QuarterdeckProxy())
+			users.GET("", s.ListUsers)
 			users.POST("", s.QuarterdeckProxy())
 			users.GET("/:id", s.QuarterdeckProxy())
 			users.PUT("/:id", s.QuarterdeckProxy())
