@@ -38,7 +38,6 @@ type AvailableCapabilities struct {
 	Resources   []ulid.ULID `json:"resources,omitempty"`
 	Prompts     []ulid.ULID `json:"prompts,omitempty"`
 }
-
 type ExperimentListQuery struct {
 	paging.PageQuery
 }
@@ -286,7 +285,7 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 			err = ValidationError(err, IncorrectField("model_params", "can only change model_params in draft status"))
 		}
 
-		if e.AvailableCapabilities != nil && e.AvailableCapabilities.Integration != existing.AvailableCapabilities.Integration {
+		if e.AvailableCapabilities.IntegrationChanged(existing.AvailableCapabilities) {
 			err = ValidationError(err, IncorrectField("available_capabilities", "can only change available_capabilities in draft status"))
 		}
 	}
@@ -302,13 +301,23 @@ func (e *Experiment) Update(existing *models.Experiment) (err error) {
 	existing.LLMID = e.LLMID
 	existing.ModelParams = modelParams
 	existing.Status = e.Status
-	if e.AvailableCapabilities != nil && !e.AvailableCapabilities.Integration.IsZero() {
-		existing.AvailableCapabilities = &models.ExperimentCapabilities{
-			Integration: e.AvailableCapabilities.Integration,
-			Tools:       e.AvailableCapabilities.Tools,
-			Resources:   e.AvailableCapabilities.Resources,
-			Prompts:     e.AvailableCapabilities.Prompts,
+	if e.AvailableCapabilities != nil {
+		if existing.AvailableCapabilities == nil {
+			existing.AvailableCapabilities = &models.ExperimentCapabilities{
+				Integration: e.AvailableCapabilities.Integration,
+				Tools:       e.AvailableCapabilities.Tools,
+				Resources:   e.AvailableCapabilities.Resources,
+				Prompts:     e.AvailableCapabilities.Prompts,
+			}
+		} else {
+			existing.AvailableCapabilities.Integration = e.AvailableCapabilities.Integration
+			existing.AvailableCapabilities.Tools = e.AvailableCapabilities.Tools
+			existing.AvailableCapabilities.Resources = e.AvailableCapabilities.Resources
+			existing.AvailableCapabilities.Prompts = e.AvailableCapabilities.Prompts
 		}
+	} else {
+		// Clear Available Capabilities if an integration is not provided on update.
+		existing.AvailableCapabilities = nil
 	}
 
 	if existing.Prompts, err = e.Prompts.Model(); err != nil {
@@ -334,7 +343,7 @@ func (e *Experiment) Patch(existing *models.Experiment) (err error) {
 			err = ValidationError(err, IncorrectField("model_params", "can only change model_params in draft status"))
 		}
 
-		if e.AvailableCapabilities != nil && e.AvailableCapabilities.Integration != existing.AvailableCapabilities.Integration {
+		if e.AvailableCapabilities.IntegrationChanged(existing.AvailableCapabilities) {
 			err = ValidationError(err, IncorrectField("available_capabilities", "can only change available_capabilities in draft status"))
 		}
 	}
@@ -374,7 +383,7 @@ func (e *Experiment) Patch(existing *models.Experiment) (err error) {
 		}
 	}
 
-	if e.AvailableCapabilities != nil && !e.AvailableCapabilities.Integration.IsZero() {
+	if e.AvailableCapabilities.HasIntegration() {
 		existing.AvailableCapabilities = &models.ExperimentCapabilities{
 			Integration: e.AvailableCapabilities.Integration,
 			Tools:       e.AvailableCapabilities.Tools,
@@ -409,4 +418,24 @@ func (e *Experiment) modelParams() (map[string]any, error) {
 		}
 	}
 	return e.cachedParams, nil
+}
+
+//===========================================================================
+// Helper Methods
+//===========================================================================
+
+// Determine if an integration exists on an experiment.
+func (c *AvailableCapabilities) HasIntegration() bool {
+	return c != nil && !c.Integration.IsZero()
+}
+
+// Check if an integration has changed.
+func (c *AvailableCapabilities) IntegrationChanged(existing *models.ExperimentCapabilities) bool {
+	if c == nil {
+		return false
+	}
+	if existing == nil {
+		return c.HasIntegration()
+	}
+	return c.Integration != existing.Integration
 }

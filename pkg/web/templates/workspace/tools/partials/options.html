@@ -1,16 +1,19 @@
+{{ $selectedIntegrationID := .SelectedIntegrationID }}
+
 {{ with .IntegrationList }}
 {{ if .Integrations }}
 <div class="mb-3">
-<label for="integrations" class="form-label fw-semibold">
-  Select MCP Server (optional)
-</label>
-<select class="form-select select2" id="integrations" name="available_capabilities.integration" data-toggle="select2"
-  data-placeholder="Select an MCP Server" hx-get="/v1/integrations/card" hx-trigger="change" hx-target="#integrationCardList" data-omit-empty>
-  <option value="">Select an MCP Server</option>
-  {{ range .Integrations }}
-  <option value="{{ .ID }}">{{ .Name }}</option>
-  {{ end }}
-</select>
+  <label for="integrations" class="form-label fw-semibold">
+    Select MCP Server (optional)
+  </label>
+  <select class="form-select select2" id="integrations" name="available_capabilities.integration" data-toggle="select2"
+    data-placeholder="Select an MCP Server" hx-get="/v1/integrations/card" hx-trigger="change"
+    hx-target="#integrationCardList" data-omit-empty>
+    <option value="">Select an MCP Server</option>
+    {{ range .Integrations }}
+    <option value="{{ .ID }}" {{ if eq .ID $selectedIntegrationID }} selected {{ end }}>{{ .Name }}</option>
+    {{ end }}
+  </select>
 </div>
 {{ else }}
 <div class="mb-3">

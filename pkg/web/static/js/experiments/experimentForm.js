@@ -13,6 +13,16 @@ $(document).on("change", ".allTools", function () {
     .prop("checked", isChecked);
 });
 
+// Handle user deselecting an integration in the draft form after previously selecting and saving one.
+$(document).on("htmx:configRequest", "#integrations", function (event) {
+  const value = event.detail.parameters["available_capabilities.integration"];
+  if (!value || value === "") {
+    // Prevent the HTMX request and do not display the integration tools card in the UI.
+    event.preventDefault();
+    $("#integrationCardList").empty();
+  }
+});
+
 // The edit experiment form will be swapped, so it must be validated once the DOM is settled.
 $(document).on("htmx:afterSettle", function (event) {
   const editExperimentForm = "#editExperimentForm";

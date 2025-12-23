@@ -34,11 +34,20 @@ func (s *Server) ListIntegrationOptions(c *gin.Context) {
 		return
 	}
 
+	// Pass the selected integration ID to the context if one was selected.
+	selectedIntegrationID, err := ulid.Parse(c.Query("integration_id"))
+	if err != nil {
+		selectedIntegrationID = ulid.ULID{}
+	}
+
+	ctx := scene.New(c).WithAPIData(out)
+	ctx["SelectedIntegrationID"] = selectedIntegrationID
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "workspace/tools/partials/options.html",
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: ctx,
 	})
 }
 
@@ -178,11 +187,41 @@ func (s *Server) GetIntegrationCard(c *gin.Context) {
 		return
 	}
 
+	ctx := scene.New(c).WithAPIData(out)
+
+	selectedTools := make(map[string]bool)
+	allToolsSelected := false
+
+	// Check for any tools that have been selected for an experiment that is in the draft state.
+	// This will allow the partial to handle the checked state for checkboxes.
+	if experimentID, err := ulid.Parse(c.Query("experiment_id")); err == nil && !experimentID.IsZero() {
+		if experiment, err := s.store.RetrieveExperiment(c.Request.Context(), experimentID); err == nil {
+			if experiment.AvailableCapabilities != nil && len(experiment.AvailableCapabilities.Tools) > 0 {
+				for _, toolID := range experiment.AvailableCapabilities.Tools {
+					selectedTools[toolID.String()] = true
+				}
+
+				// The experiment form has a Select All checkbox. If all of the tools have been
+				// selected this will make it easier to determine if that checkbox will need to be checked as well.
+				allToolsSelected = true
+				for _, tool := range out.Tools {
+					if !selectedTools[tool.ID.String()] {
+						allToolsSelected = false
+						break
+					}
+				}
+			}
+		}
+	}
+
+	ctx["SelectedTools"] = selectedTools
+	ctx["AllToolsSelected"] = allToolsSelected
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "workspace/tools/partials/card.html",
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: ctx,
 	})
 }
 
