@@ -35,6 +35,11 @@ type Pin struct {
 	Title string `json:"title,omitempty"`
 }
 
+// ############################################################################
+// Public Session API
+// ############################################################################
+
+// Returns the session from the context.
 func GetSession(c *gin.Context) *Session {
 	if val, ok := c.Get(SessionCookie); ok {
 		if val != nil {
@@ -46,20 +51,14 @@ func GetSession(c *gin.Context) *Session {
 	return nil
 }
 
-func GetSessionDomain(c *gin.Context) string {
-	if val, ok := c.Get(SessionCookieDomain); ok {
-		if domain, ok := val.(string); ok {
-			return domain
-		}
-	}
-	return ""
-}
-
+// Sets the session properly on both the context and the user's cookie.
 func SetSession(c *gin.Context, session *Session) {
 	c.Set(SessionCookie, session)
-	SetSessionCookie(c, session, GetSessionDomain(c))
+	setSessionCookie(c, session, getSessionDomain(c))
 }
 
+// Clears the session properly, ensuring certain telemetry and tracking values
+// are maintained.
 func ClearSession(c *gin.Context) {
 	// Save the telemetry ID and timestamp when the rest of the session is cleared
 	var (
@@ -73,7 +72,7 @@ func ClearSession(c *gin.Context) {
 
 	// Clear the session
 	c.Set(SessionCookie, nil)
-	ClearSessionCookie(c, GetSessionDomain(c))
+	clearSessionCookie(c, getSessionDomain(c))
 
 	// Create a new session with the saved telemetry ID and timestamp and set it
 	session := &Session{TelemetryID: id, TelemetryTime: ts}
