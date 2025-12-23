@@ -438,9 +438,9 @@ func (t *PromptResponseCoherenceTask) Do(ctx context.Context) (err error) {
 
 	// Get both embeddings at one time for the LLM prompt transcript and output
 	var embeddings []vector.Vector
-	if embeddings, err = voyageAI.VectorizeAll([]string{t.generation.RenderedPrompt.Transcript(), t.generation.Output}); err != nil {
+	if embeddings, err = voyageAI.VectorizeAll([]string{t.generation.RenderedPrompt.Transcript(), t.generation.Output}); err != nil || len(embeddings) != 2 {
 		// An error making this request could be retryable
-		t.Log().Error().Err(err).Msg("text embeddings request failed")
+		t.Log().Error().Err(err).Int("len_embeddings", len(embeddings)).Msg("text embeddings request failed")
 		return ErrRetryPromptResponseCoherence
 	}
 
