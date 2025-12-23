@@ -203,8 +203,12 @@ func (s *Server) GetIntegrationCard(c *gin.Context) {
 
 				// The experiment form has a Select All checkbox. If all of the tools have been
 				// selected this will make it easier to determine if that checkbox will need to be checked as well.
-				if len(out.Tools) > 0 {
-					allToolsSelected = len(selectedTools) == len(out.Tools)
+				allToolsSelected = true
+				for _, tool := range out.Tools {
+					if !selectedTools[tool.ID.String()] {
+						allToolsSelected = false
+						break
+					}
 				}
 			}
 		}
