@@ -1,0 +1,24 @@
+{{ template "docs.html" . }}
+{{ define "content" }}
+<section class="mb-5">
+  <p class="text-lg">
+    This document will help you delete an Endeavor MCP integration.
+  </p>
+
+  <ol class="list-group list-group-flush list-group-numbered text-lg">
+    <li class="list-group-item">On the left navigation menu, select "MCP Servers & Tools"</li>
+    <li class="list-group-item">Click the three dots menu "..." for the MCP integration you wish to delete.
+      <br>
+      <img width="85%" src="/static/img/docs/mcp/delete_integration/1_delete_menu.jpg"
+        alt="Navigate to 'MCP Servers and Tools' on the left navigation menu, then select the three dots menu '...' button, then select 'Delete' to delete the MCP integration."
+        class="img-fluid">
+    </li>
+    <li class="list-group-item">Click on the "Delete" button on the confirmation modal to delete the MCP integration.
+      <br>
+      <img width="85%" src="/static/img/docs/mcp/delete_integration/2_delete_confirm.jpg"
+        alt="Click 'Delete' to confirm and delete the MCP integration." class="img-fluid">
+    </li>
+    <li class="list-group-item">The integration will no longer be available.</li>
+  </ol>
+</section>
+{{ end }}

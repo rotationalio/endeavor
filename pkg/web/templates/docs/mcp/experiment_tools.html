@@ -1,0 +1,63 @@
+{{ template "docs.html" . }}
+{{ define "content" }}
+<section class="mb-5">
+  <p class="text-lg">
+    This document will help you add and use MCP tools from an existing Endeavor MCP integration. If you need to add an
+    MCP integration to Endeavor, please see the <a href="/docs/mcp/existing-integration/">"Adding an
+      Existing Server Integration"</a> article.
+  </p>
+
+  <ol class="list-group list-group-flush list-group-numbered text-lg">
+    <li class="list-group-item">Navigate to "Agents" on the left navigation menu, then click on the agent you wish to
+      use for your new tools-enabled experiment.
+      <br>
+      <img width="85%" src="/static/img/docs/mcp/experiment_tools/1_goto_agent.jpg"
+        alt="Navigate to 'Agents' on the left navigation menu, then click on the agent you wish to use for your new experiment."
+        class="img-fluid">
+    </li>
+    <li class="list-group-item">On the "Agent Management" page, select a task you wish to use for your new tools-enabled
+      experiment.
+      <br>
+      <img width="85%" src="/static/img/docs/mcp/experiment_tools/2_goto_task.jpg"
+        alt="Click on the task you wish to use for your new experiment." class="img-fluid">
+    </li>
+    <li class="list-group-item">On the "Task Management" page, click on the "+ Experiment" button to add a new
+      tools-enabled experiment, or you may select a pre-existing experiment that is still in "Draft" status and add
+      tools to that experiment.
+      <br>
+      <img width="85%" src="/static/img/docs/mcp/experiment_tools/3_add_experiment.jpg"
+        alt="Click on the '+ Experiment' button to add a new experiment or choose a pre-existing draft experiment."
+        class="img-fluid">
+    </li>
+    <li class="list-group-item">Enter all of the required information for the experiment in sections 1-4 and then in
+      section 5 "Context Integration" you must choose the MCP integration to associate with this experiment. Only one
+      MCP integration can be selected at a time but can be changed until the experiment is run.
+      <br>
+      <img width="85%" src="/static/img/docs/mcp/experiment_tools/4_add_tools.jpg"
+        alt="Choose the MCP integration you wish to associate with the experiment in section 5 'Context Integration'."
+        class="img-fluid">
+    </li>
+    <li class="list-group-item">Once you have selected the integration, you may either "Select All" of the tools to
+      enable the experiment to use all of the tools...
+      <br>
+      <img width="85%" src="/static/img/docs/mcp/experiment_tools/5a_select_all.jpg"
+        alt="Select the 'Select All' checkbox to enable all of the tools on this experiment." class="img-fluid">
+    </li>
+    <li class="list-group-item">...or you may select only some of the tools to limit the experiment to
+      only a subset of the available tools. Any tools not checked will not be made available to the experiment.
+      <br>
+      <img width="85%" src="/static/img/docs/mcp/experiment_tools/5b_select_some.jpg"
+        alt="Select individual tools to enable on this experiment." class="img-fluid">
+    </li>
+    <li class="list-group-item">To save the integration and tool associations click the "Save Draft" button, or to save
+      and run the experiment in one step click the "Create & Run Experiment" button.
+      <br>
+      <img width="85%" src="/static/img/docs/mcp/experiment_tools/6_save_or_run.jpg"
+        alt="Save the experiment and optionally run it at the same time." class="img-fluid">
+    </li>
+    <li class="list-group-item">If you ran the experiment, the selected integration's tools will be made available to
+      the LLM in a standard way, allowing rich interactions between your agent and your data.
+    </li>
+  </ol>
+</section>
+{{ end }}
