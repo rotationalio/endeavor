@@ -1,0 +1,79 @@
+{{ template "docs.html" . }}
+{{ define "content" }}
+<section class="mb-5">
+    <p class="text-lg">
+        This document will help you utilize user feedback metrics.
+    </p>
+
+    <h3>Adding user feedback metrics</h3>
+
+    <ol class="list-group list-group-flush list-group-numbered text-lg">
+        <li class="list-group-item">
+            Navigate to the Task you wish to add a metric to from the Agent Studio by selecting
+            "Tasks" on the lefthand navigation menu and then clicking on the "+ Metric" button under the "Task Metrics"
+            section of the page.
+            <br>
+            <img width="85%" src="/static/img/docs/metrics/add_metric/1_add_metric_button.jpg"
+                alt="Navigate to 'Tasks' on the left navigation menu, then click on the '+ Metric' button to add a user feedback metric."
+                class="img-fluid">
+        </li>
+
+        <li class="list-group-item">
+            On the "Add Metric" modal, enter the metric name and description and choose the metric type.
+            <br>
+            <img width="85%" src="/static/img/docs/metrics/add_metric/2_add_metric_modal.jpg"
+                alt="Enter the name and description and choose the metric type on the 'Add Metric' modal."
+                class="img-fluid">
+        </li>
+
+        <li class="list-group-item">
+            Your new metric will show up at the bottom of the "Task Metrics" section.
+            <br>
+            <img width="85%" src="/static/img/docs/metrics/add_metric/3_metric_added.jpg"
+                alt="The previously added metric now shows in the 'Task Metrics' section." class="img-fluid">
+        </li>
+    </ol>
+
+    <br>
+    <h3>Submitting scores for user feedback metrics</h3>
+
+    <ol class="list-group list-group-flush list-group-numbered text-lg">
+        <li class="list-group-item">
+            When an Task Experiment is in the "Review" state, you can submit user feedback scores. Navigate to the
+            "Tasks" page on the lefthand menu, select the task you wish to review, then select a "Task Experiment" that
+            is in the "Review" state in order to submit user feedback scores for that experiment's generations.
+            <br>
+            <img width="85%" src="/static/img/docs/metrics/submit_feedback/1_experiment_review.jpg"
+                alt="Navigate to 'Tasks' on the left navigation menu, then select a Task Experiment in the 'Review' state to score."
+                class="img-fluid">
+        </li>
+
+        <li class="list-group-item">
+            You can also navigate to "Experiments" on the lefthand menu, then select the experiment from that page. Once
+            you are on the page for your selected experiment, choose a Generation to review that is in the "Complete"
+            status.
+            <br>
+            <img width="85%" src="/static/img/docs/metrics/submit_feedback/2_generation_review.jpg"
+                alt="Choose a Generation that is in the 'Complete' status to score user feedback metrics."
+                class="img-fluid">
+        </li>
+
+        <li class="list-group-item">
+            The user feedback metrics are located in the "Feedback" form of the "Generation Feedback Form" page.
+            <br>
+            <img width="85%" src="/static/img/docs/metrics/submit_feedback/3_generation_feedback_form.jpg"
+                alt="The user feedback metrics are located in the 'Feedback' form of the 'Generation Feedback Form' page."
+                class="img-fluid">
+        </li>
+
+        <li class="list-group-item">
+            Select or enter the scores for each user feedback metric and click 'Submit' to score each metric. Scores can
+            be submitted multiple times and the most recent submission will be saved.
+            <br>
+            <img src="/static/img/docs/metrics/submit_feedback/4_user_feedback_submit.mp4"
+                alt="Select or enter the scores for each user feedback metric and click 'Submit' to score each metric."
+                class="img-fluid">
+        </li>
+    </ol>
+</section>
+{{ end }}

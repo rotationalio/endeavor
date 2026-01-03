@@ -1,0 +1,32 @@
+{{ template "docs.html" . }}
+{{ define "content" }}
+<section class="mb-5">
+    <h3>What are task metrics in Endeavor?</h3>
+    <p class="text-lg">
+        Task metrics are central to the Endeavor workflow and the goals of the project. In order to understand if your
+        agents are completing a task properly we must judge them based on objective or subjective criteria. In Endeavor,
+        these criteria are captured by the task metric. There are two types of task metrics in Endeavor: user feedback
+        metrics and automated text metrics.
+    </p>
+
+    <h3>Automated Text Metrics</h3>
+    <p class="text-lg">
+        Automated text metrics in Endeavor are metrics which can be scored by an automated system, usually using some
+        natural languate processing (NLP) algorithms. Examples are the token count (which in this context is the number
+        of words in a generation) or a readability score. Generated text for a task is automatically scored against
+        selected automated metrics once the generation is completed. Automated metrics are queued for completion
+        immediately, however these metrics may take some time to complete and as such may not be available in the user
+        interface immediately. More details about automated text metrics is available at
+        <a href="metrics/automated-text-metrics">Automated Text Metrics</a>.
+    </p>
+
+    <h3>User Feedback Metrics</h3>
+    <p class="text-lg">
+        User feedback metrics are metrics that are scored by a human in the loop. Once an agent has completed a task
+        run, the generated results will be available to be scored by a human on any of the user feedback metrics that
+        have been added to the task. These user feedback metrics may be scored with a numeric value, a boolean (yes/no)
+        scale, and others. More details about adding and scoring these metrics is available at
+        <a href="metrics/user-feedback-metrics">User Feedback Metrics</a>.
+    </p>
+</section>
+{{ end }}

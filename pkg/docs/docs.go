@@ -58,6 +58,25 @@ var docs = Documentation{
 		Icon:     "flask",
 	},
 	{
+		Title:    "Metrics",
+		Template: "docs/metrics/index.html",
+		Href:     "metrics",
+		Icon:     "calculator",
+
+		Pages: []*SubPage{
+			{
+				Title:    "Automated Text Metrics",
+				Template: "docs/metrics/automated_text_metrics.html",
+				Rel:      "automated-text-metrics",
+			},
+			{
+				Title:    "User Feedback Metrics",
+				Template: "docs/metrics/user_feedback_metrics.html",
+				Rel:      "user-feedback-metrics",
+			},
+		},
+	},
+	{
 		Title:    "Frequently Asked Questions",
 		Template: "docs/faq/index.html",
 		Href:     "faq",
