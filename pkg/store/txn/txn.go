@@ -225,9 +225,5 @@ type MCPToolTxn interface {
 
 // DashboardSummaryTxn is an interface for retrieving dashboard summary data.
 type DashboardSummaryTxn interface {
-	ListDashboardSummary() (*models.DashboardSummary, error)
 	RetrieveMainDashboardSummary(numNewestAgents int64) (*models.MainDashboardSummary, error)
-	RetrieveAgentDashboardSummary(agentID ulid.ULID) (*models.DashboardSummary, error)
-	RetrieveTaskDashboardSummary(taskID ulid.ULID) (*models.DashboardSummary, error)
-	RetrieveExperimentDashboardSummary(experimentID ulid.ULID) (*models.DashboardSummary, error)
 }

@@ -251,9 +251,5 @@ type MCPToolStore interface {
 
 // DashboardSummaryStore is an interface for retrieving dashboard summary data.
 type DashboardSummaryStore interface {
-	ListDashboardSummary(context.Context) (*models.DashboardSummary, error)
 	RetrieveMainDashboardSummary(ctx context.Context, numNewestAgents int64) (*models.MainDashboardSummary, error)
-	RetrieveAgentDashboardSummary(ctx context.Context, agentID ulid.ULID) (*models.DashboardSummary, error)
-	RetrieveTaskDashboardSummary(ctx context.Context, taskID ulid.ULID) (*models.DashboardSummary, error)
-	RetrieveExperimentDashboardSummary(ctx context.Context, experimentID ulid.ULID) (*models.DashboardSummary, error)
 }

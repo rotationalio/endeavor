@@ -4,7 +4,7 @@ import (
 	"time"
 )
 
-// Summary data for various dashboards aggregated from [Generation] data.
+// Summary data aggregated from [Generation] metrics.
 type DashboardSummary struct {
 	APICost         float64 // USD
 	EnergyCost      float64 // kWh
@@ -12,22 +12,52 @@ type DashboardSummary struct {
 	InputTokens     int64
 	OutputTokens    int64
 	TotalTokens     int64
-	TotalLatency    time.Duration
-	MinLatency      time.Duration
-	MaxLatency      time.Duration
-	AvgLatency      time.Duration
+
+	totalLatency int64 // See: [DashboardSummary.TotalLatency]
+	minLatency   int64 // See: [DashboardSummary.MinLatency]
+	maxLatency   int64 // See: [DashboardSummary.MaxLatency]
+	avgLatency   int64 // See: [DashboardSummary.AvgLatency]
+}
+
+func (d *DashboardSummary) TotalLatency() time.Duration {
+	return time.Duration(d.totalLatency)
+}
+
+func (d *DashboardSummary) MinLatency() time.Duration {
+	return time.Duration(d.minLatency)
+}
+
+func (d *DashboardSummary) MaxLatency() time.Duration {
+	return time.Duration(d.maxLatency)
+}
+
+func (d *DashboardSummary) AvgLatency() time.Duration {
+	return time.Duration(d.avgLatency)
 }
 
 // Summary data for the Endeavor main dashboard.
 type MainDashboardSummary struct {
 	DashboardSummary
 
-	TotalAgents  int64
-	NewestAgents []*DashboardSummaryAgent
+	AgentCount   int
+	NewestAgents []*Agent
 }
 
-// Minimal fields necessary for displaying a small list of [Agent]s with links.
-type DashboardSummaryAgent struct {
-	Name string
-	Slug string
+//===========================================================================
+// Database Methods
+//===========================================================================
+
+func (d *MainDashboardSummary) Scan(scanner Scanner) error {
+	return scanner.Scan(
+		&d.APICost,
+		&d.EnergyCost,
+		&d.GenerationCount,
+		&d.InputTokens,
+		&d.OutputTokens,
+		&d.TotalTokens,
+		&d.totalLatency,
+		&d.minLatency,
+		&d.maxLatency,
+		&d.avgLatency,
+	)
 }
