@@ -52,6 +52,12 @@ var docs = Documentation{
 		},
 	},
 	{
+		Title:    "Agents",
+		Template: "docs/agents/index.html",
+		Href:     "agents",
+		Icon:     "robot",
+	},
+	{
 		Title:    "Effective Experimentation",
 		Template: "docs/experiments/index.html",
 		Href:     "experiments",
