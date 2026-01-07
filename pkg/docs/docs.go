@@ -58,6 +58,53 @@ var docs = Documentation{
 		Icon:     "flask",
 	},
 	{
+		Title:    "Model Context Protocol (MCP)",
+		Template: "docs/mcp/index.html",
+		Href:     "mcp",
+		Icon:     "circle-nodes",
+		Pages: []*SubPage{
+			{
+				Title:    "Adding an Existing Server Integration",
+				Template: "docs/mcp/add_existing_integration.html",
+				Rel:      "existing-integration",
+			},
+			{
+				Title:    "Enabling Tools for an Experiment",
+				Template: "docs/mcp/experiment_tools.html",
+				Rel:      "experiment-tools",
+			},
+			{
+				Title:    "Deleting an Integration",
+				Template: "docs/mcp/delete_integration.html",
+				Rel:      "adding-remote-servers",
+			},
+		},
+	},
+	{
+		Title:    "Automated Metrics",
+		Template: "docs/metrics/automated/index.html",
+		Href:     "automated-metrics",
+		Icon:     "square-root-variable",
+	},
+	{
+		Title:    "User Feedback Metrics",
+		Template: "docs/metrics/user_feedback/index.html",
+		Href:     "user-feedback-metrics",
+		Icon:     "calculator",
+		Pages: []*SubPage{
+			{
+				Title:    "Adding User Feedback Metrics",
+				Template: "docs/metrics/user_feedback/adding_metrics.html",
+				Rel:      "adding-metrics",
+			},
+			{
+				Title:    "Submitting Scores for User Feedback Metrics",
+				Template: "docs/metrics/user_feedback/submitting_scores.html",
+				Rel:      "submitting-scores",
+			},
+		},
+	},
+	{
 		Title:    "Frequently Asked Questions",
 		Template: "docs/faq/index.html",
 		Href:     "faq",
