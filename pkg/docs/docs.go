@@ -52,6 +52,12 @@ var docs = Documentation{
 		},
 	},
 	{
+		Title:    "Tasks",
+		Template: "docs/tasks/index.html",
+		Href:     "tasks",
+		Icon:     "space-shuttle",
+	},
+	{
 		Title:    "Effective Experimentation",
 		Template: "docs/experiments/index.html",
 		Href:     "experiments",
