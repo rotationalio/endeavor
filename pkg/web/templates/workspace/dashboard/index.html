@@ -20,7 +20,8 @@
       </div>
       <div class="alert-message">
         <p class="fs-4 fw-bold text-primary p-0 m-0">Complete your workspace setup</p>
-        <p class="text-secondary p-0 m-0" style="font-size: 0.9rem;">Configure your LLM providers and team access to get the most from your agents</p>
+        <p class="text-secondary p-0 m-0" style="font-size: 0.9rem;">Configure your LLM providers and team access to get
+          the most from your agents</p>
       </div>
       <a href="#" class="btn btn-success me-3 text-nowrap">Setup Now</a>
     </div>
@@ -31,92 +32,28 @@
     <div class="tab">
       <ul class="nav nav-pills nav-fill mb-3 border rounded" role="tablist">
         <li class="nav-item">
-          <a class="nav-link active" href="#trust" data-bs-toggle="tab" role="tab" style="font-size: 0.85rem;">Trust Metrics</a>
+          <a class="nav-link active" href="#trust" data-bs-toggle="tab" role="tab" style="font-size: 0.85rem;">Trust
+            Metrics</a>
         </li>
         <li class="nav-item">
           <!-- TODO: Change href to business after tab pane is implemented -->
-          <a class="nav-link" href="#trust" data-bs-toggle="tab" role="tab" style="font-size: 0.85rem;">Business Metrics</a>
+          <a class="nav-link" href="#trust" data-bs-toggle="tab" role="tab" style="font-size: 0.85rem;">Business
+            Metrics</a>
         </li>
         <li class="nav-item">
           <!-- TODO: Change href to performance after tab pane is implemented -->
-          <a class="nav-link" href="#trust" data-bs-toggle="tab" role="tab" style="font-size: 0.85rem;">Performance Metrics</a>
+          <a class="nav-link" href="#trust" data-bs-toggle="tab" role="tab" style="font-size: 0.85rem;">Performance
+            Metrics</a>
         </li>
       </ul>
       <div class="tab-content">
         <div class="tab-pane active" id="trust" role="tabpanel">
           <h2>Trust & Governance Metrics</h2>
           <p class="text-muted">Monitor agent reliability and governance compliance</p>
-          <div class="row">
-            <div class="col-12 col-sm-6 col-xxl-3">
-              <div class="card border">
-                <div class="card-body">
-                  <div class="d-flex align-items-start">
-                    <div class="flex-grow-1">
-                      <p class="fs-4 text-muted">Active Agents</p>
-                      <h3 class="h1">8</h3>
-                      <a href="/agents" class="text-reset text-decoration-none">See agents</a>
-                    </div>
-                    <div class="d-inline-block ms-3">
-                      <div class="stat">
-                        <i class="align-middle fas fa-fw fa-robot text-primary"></i>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="col-12 col-sm-6 col-xxl-3">
-              <div class="card border">
-                <div class="card-body">
-                  <div class="d-flex align-items-start">
-                    <div class="flex-grow-1">
-                      <p class="fs-4 text-muted">User Feedback</p>
-                      <h3 class="h1">93%</h3>
-                      <a href="#" class="text-reset text-decoration-none">View feedback</a>
-                    </div>
-                    <div class="d-inline-block ms-3">
-                      <div class="stat">
-                        <i class="align-middle fas fa-fw fa-thumbs-up text-primary"></i>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="col-12 col-sm-6 col-xxl-3">
-              <div class="card border">
-                <div class="card-body">
-                  <div class="d-flex align-items-start">
-                    <div class="flex-grow-1">
-                      <p class="fs-4 text-muted">Team Members</p>
-                      <h3 class="h1">10</h3>
-                      <a href="/team" class="text-reset text-decoration-none">View contributors</a>
-                    </div>
-                    <div class="d-inline-block ms-3">
-                      <div class="stat">
-                        <i class="align-middle fas fa-fw fa-users text-primary"></i>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="col-12 col-sm-6 col-xxl-3">
-              <div class="card border">
-                <div class="card-body">
-                  <div class="d-flex align-items-start">
-                    <div class="flex-grow-1">
-                      <p class="fs-4 text-muted">Last Activity</p>
-                      <h3 class="h1">2 days ago</h3>
-                      <a href="/activity" class="text-reset text-decoration-none">See activity</a>
-                    </div>
-                    <div class="d-inline-block ms-3">
-                      <div class="stat">
-                        <i class="align-middle fas fa-fw fa-clock text-primary"></i>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+          <div hx-get="/v1/dashboardsummary/main" hx-trigger="load, agent-created from:body, agent-deleted from:body">
+            <div class="d-flex justify-content-center">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
               </div>
             </div>
           </div>
@@ -143,7 +80,9 @@
             <ol class="list-group list-group-flush">
               <li class="list-group-item border rounded mb-3">
                 <div class="d-flex align-items-center">
-                  <div class="d-flex align-items-center justify-content-center rounded-circle bg-warning-subtle text-warning me-3" style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
+                  <div
+                    class="d-flex align-items-center justify-content-center rounded-circle bg-warning-subtle text-warning me-3"
+                    style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
                     <span>1</span>
                   </div>
                   <div class="flex-grow-1">
@@ -156,7 +95,9 @@
               </li>
               <li class="list-group-item border rounded mb-3">
                 <div class="d-flex align-items-center">
-                  <div class="d-flex align-items-center justify-content-center rounded-circle bg-info-subtle text-info me-3" style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
+                  <div
+                    class="d-flex align-items-center justify-content-center rounded-circle bg-info-subtle text-info me-3"
+                    style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
                     <span>2</span>
                   </div>
                   <div class="flex-grow-1">
@@ -168,7 +109,9 @@
               </li>
               <li class="list-group-item border rounded mb-3">
                 <div class="d-flex align-items-center">
-                  <div class="d-flex align-items-center justify-content-center rounded-circle bg-secondary-subtle text-secondary me-3" style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
+                  <div
+                    class="d-flex align-items-center justify-content-center rounded-circle bg-secondary-subtle text-secondary me-3"
+                    style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
                     <span>3</span>
                   </div>
                   <div class="flex-grow-1">
@@ -180,7 +123,9 @@
               </li>
               <li class="list-group-item border rounded mb-3">
                 <div class="d-flex align-items-center">
-                  <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary me-3" style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
+                  <div
+                    class="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary me-3"
+                    style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
                     <span>4</span>
                   </div>
                   <div class="flex-grow-1">
@@ -192,7 +137,9 @@
               </li>
               <li class="list-group-item border rounded mb-3">
                 <div class="d-flex align-items-center">
-                  <div class="d-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success me-3" style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
+                  <div
+                    class="d-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success me-3"
+                    style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
                     <span>5</span>
                   </div>
                   <div class="flex-grow-1">
@@ -225,7 +172,8 @@
             <ul class="list-group list-group-flush">
               <li class="list-group-item border rounded mb-3">
                 <div class="d-flex align-items-center">
-                  <div class="d-flex align-items-center justify-content-center rounded-circle me-3" style="width: 12px; height: 12px;">
+                  <div class="d-flex align-items-center justify-content-center rounded-circle me-3"
+                    style="width: 12px; height: 12px;">
                     <div class="rounded-circle bg-danger" style="width: 8px; height: 8px;"></div>
                   </div>
                   <div class="flex-grow-1">
@@ -237,8 +185,9 @@
               </li>
               <li class="list-group-item border rounded mb-3">
                 <div class="d-flex align-items-center">
-                  <div class="d-flex align-items-center justify-content-center rounded-circle me-3" style="width: 12px; height: 12px;">
-                  <div class="rounded-circle bg-success" style="width: 8px; height: 8px;"></div>
+                  <div class="d-flex align-items-center justify-content-center rounded-circle me-3"
+                    style="width: 12px; height: 12px;">
+                    <div class="rounded-circle bg-success" style="width: 8px; height: 8px;"></div>
                   </div>
                   <div class="flex-grow-1">
                     <h4 class="mb-1">Agent deployed</h4>
@@ -249,8 +198,9 @@
               </li>
               <li class="list-group-item border rounded mb-3">
                 <div class="d-flex align-items-center">
-                  <div class="d-flex align-items-center justify-content-center rounded-circle me-3" style="width: 12px; height: 12px;">
-                  <div class="rounded-circle bg-warning" style="width: 8px; height: 8px;"></div>
+                  <div class="d-flex align-items-center justify-content-center rounded-circle me-3"
+                    style="width: 12px; height: 12px;">
+                    <div class="rounded-circle bg-warning" style="width: 8px; height: 8px;"></div>
                   </div>
                   <div class="flex-grow-1">
                     <h4 class="mb-1">Budget threshold reached</h4>

@@ -1,0 +1,76 @@
+{{ with .APIData }}
+<div class="row">
+    <div class="col-12 col-sm-6 col-xxl-3">
+        <div class="card border">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                        <p class="fs-4 text-muted">Active Agents</p>
+                        <h1 class="h1">{{ .AgentCount }}</h1>
+                        <a href="/agents" class="text-reset text-decoration-none">See agents</a>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                        <div class="stat">
+                            <i class="align-middle fas fa-fw fa-robot text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-3">
+        <div class="card border">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                        <p class="fs-4 text-muted">Costs</p>
+                        <h2 class="h2">${{ .APICost }}</h2>
+                        <h2 class="h2">{{ .EnergyCost }} kWh</h2>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                        <div class="stat">
+                            <i class="align-middle fas fa-fw fa-dollar-sign text-primary"></i>
+                            <i class="align-middle fas fa-fw fa-bolt text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-3">
+        <div class="card border">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                        <p class="fs-4 text-muted">Latency</p>
+                        <h2 class="h2">{{ .AvgLatency }} avg</h2>
+                        <h2 class="h2">{{ .MaxLatency }} max</h2>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                        <div class="stat">
+                            <i class="align-middle fas fa-fw fa-clock text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-3">
+        <div class="card border">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                        <p class="fs-4 text-muted">Generations</p>
+                        <h1 class="h1">{{ .GenerationCount }}</h1>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                        <div class="stat">
+                            <i class="align-middle fas fa-fw fa-clock text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{{ end }}
