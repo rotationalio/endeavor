@@ -10,12 +10,13 @@ import (
 func (s *storeTestSuite) TestRetrieveMainDashboardSummary() {
 	tx, err := s.store.BeginTx(context.Background(), postgres.WriteOpts)
 	s.NoError(err)
-	defer tx.Rollback()
 	dur := 0 * time.Second
 	err = tx.RefreshDashboardSummary(&dur)
 	s.NoError(err)
+	err = tx.Commit()
+	s.NoError(err)
 
-	summary, err := tx.RetrieveMainDashboardSummary(5) // test with a number larger than available agents
+	summary, err := s.store.RetrieveMainDashboardSummary(context.Background(), 5) // test with a number larger than available agents
 	s.NoError(err)
 	s.NotNil(summary)
 	s.Equal(1, summary.AgentCount)
