@@ -58,21 +58,26 @@ var docs = Documentation{
 		Icon:     "flask",
 	},
 	{
-		Title:    "Metrics",
-		Template: "docs/metrics/index.html",
-		Href:     "metrics",
+		Title:    "Automated Metrics",
+		Template: "docs/metrics/automated/index.html",
+		Href:     "automated-metrics",
+		Icon:     "square-root-variable",
+	},
+	{
+		Title:    "User Feedback Metrics",
+		Template: "docs/metrics/user_feedback/index.html",
+		Href:     "user-feedback-metrics",
 		Icon:     "calculator",
-
 		Pages: []*SubPage{
 			{
-				Title:    "Automated Text Metrics",
-				Template: "docs/metrics/automated_text_metrics.html",
-				Rel:      "automated-text-metrics",
+				Title:    "Adding User Feedback Metrics",
+				Template: "docs/metrics/user_feedback/adding_metrics.html",
+				Rel:      "adding-metrics",
 			},
 			{
-				Title:    "User Feedback Metrics",
-				Template: "docs/metrics/user_feedback_metrics.html",
-				Rel:      "user-feedback-metrics",
+				Title:    "Submitting Scores for User Feedback Metrics",
+				Template: "docs/metrics/user_feedback/submitting_scores.html",
+				Rel:      "submitting-scores",
 			},
 		},
 	},
