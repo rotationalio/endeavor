@@ -1,28 +1,53 @@
 {{ template "docs.html" . }}
 {{ define "content" }}
 <section class="mb-5">
+  <figure class="text-center">
+    <blockquote class="blockquote">
+      <em>
+        "MCP (Model Context Protocol) is an open-source standard for connecting AI applications to external
+        systems."
+      </em>
+    </blockquote>
+    <figcaption class="blockquote-footer">
+      <a href="https://modelcontextprotocol.io/docs/getting-started/intro" target="_blank">
+        <cite title="Source Title">Official MCP Docs</cite>
+      </a>
+    </figcaption>
+  </figure>
+
   <h3>What is MCP?</h3>
   <p class="text-lg">
-    From the <a href="https://modelcontextprotocol.io/docs/getting-started/intro" target="_blank">Official MCP Docs:</a>
-    <em>"MCP (Model Context Protocol) is an open-source standard for connecting AI applications to external
-      systems."
-    </em>
-  </p>
-  <p class="text-lg">
-    MCP is a widely used method for users to grant an LLM access to their data. Users can set up their own MCP servers,
-    such as for company databases, or they can utilize pre-configured MCP servers for external services like Figma and
-    others. The LLM interacts with the data source through a common message format, which simplifies interaction and
-    enhances accuracy compared to direct access. MCP also supports security by restricting the commands the LLM can use
-    (e.g., limiting to SQL SELECT statements) or filtering results (such as masking private information). Additionally,
-    MCP integrations can format data more effectively for LLMs or provide better error feedback than standard APIs.
+    MCP is a widely used protocol which gives Endeavor the ability to connect to external systems. Users can set up
+    their own MCP servers, such as for company databases, or they can utilize pre-configured MCP servers for external
+    services like Figma and others.
   </p>
 
-  <h3>Current Support and Limitations for Endeavor MCP Integrations</h3>
+  <ol class="list-group list-group-flush text-lg">
+    <li class="list-group-item mb-2">
+      <h4>Retrieval Accuracy</h4>
+      The LLM interacts with the data source through a common message format, which simplifies interaction and enhances
+      accuracy compared to direct access.
+    </li>
+
+    <li class="list-group-item mb-2">
+      <h4>Security</h4>
+      MCP also supports security by restricting the commands the LLM can use (e.g., limiting to SQL SELECT statements)
+      or filtering results (such as masking private information).
+    </li>
+
+    <li class="list-group-item mb-2">
+      <h4>LLM Friendly</h4>
+      Additionally, MCP integrations can format data more effectively for LLMs or provide better error feedback than
+      standard APIs.
+    </li>
+  </ol>
+
+  <h3>Current Support in Endeavor</h3>
   <p class="text-lg">
-    Endeavor supports adding a single MCP integration to an experiment, with the user being able to select the
-    tools to enable when creating and running an experiment. Multiple MCP integrations can be added on the "MCP
-    Integrations & Tools" page, however only one integration may be associated to an experiment. The integration and
-    tool selections may be changed until the experiment is run. Endeavor only supports MCP servers that do not require
+    Endeavor supports adding a single MCP integration to an experiment, with the user being able to select the tools to
+    enable when creating and running an experiment. Multiple MCP integrations can be added on the "MCP Integrations &
+    Tools" page, however only one integration may be associated to an experiment. The integration and tool selections
+    may be changed while the experiment is in draft form. Endeavor only supports MCP servers that do not require
     authentication or authorization at this time.
   </p>
 </section>
