@@ -26,7 +26,7 @@ func Middleware(cookieDomain string) gin.HandlerFunc {
 		)
 
 		// Load the session from the cookie
-		if session, err = GetSessionCookie(c); err != nil {
+		if session, err = getSessionCookie(c); err != nil {
 			// If the error isn't session not found error, log it.
 			if !errors.Is(err, errors.ErrSessionNotFound) {
 				log.Warn().Err(err).Msg("could not retrieve session")
@@ -41,7 +41,12 @@ func Middleware(cookieDomain string) gin.HandlerFunc {
 	}
 }
 
-func GetSessionCookie(c *gin.Context) (session *Session, err error) {
+// ############################################################################
+// Private Session Cookie API
+// ############################################################################
+
+// Not for external use; use [GetSession] instead.
+func getSessionCookie(c *gin.Context) (session *Session, err error) {
 	var value string
 	if value, err = c.Cookie(SessionCookie); err != nil || value == "" {
 		return nil, errors.ErrSessionNotFound
@@ -60,7 +65,8 @@ func GetSessionCookie(c *gin.Context) (session *Session, err error) {
 	return session, nil
 }
 
-func SetSessionCookie(c *gin.Context, session *Session, domain string) {
+// Not for external use; use [SetSession] instead.
+func setSessionCookie(c *gin.Context, session *Session, domain string) {
 	var (
 		err  error
 		data []byte
@@ -75,6 +81,16 @@ func SetSessionCookie(c *gin.Context, session *Session, domain string) {
 	c.SetCookie(SessionCookie, value, SessionTTL, SessionPath, domain, false, false)
 }
 
-func ClearSessionCookie(c *gin.Context, domain string) {
+// Not for external use; use [ClearSession] instead.
+func clearSessionCookie(c *gin.Context, domain string) {
 	c.SetCookie(SessionCookie, "", -1, SessionPath, domain, false, false)
+}
+
+func getSessionDomain(c *gin.Context) string {
+	if val, ok := c.Get(SessionCookieDomain); ok {
+		if domain, ok := val.(string); ok {
+			return domain
+		}
+	}
+	return ""
 }
