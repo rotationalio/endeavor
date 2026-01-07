@@ -33,10 +33,9 @@ func (s *Server) AgentSession(c *gin.Context, agentID ulid.ULID) {
 		// TODO: set user specific task pins
 		session.Agent = agent.Name
 		session.AgentSlug = agent.Slug
-		scene.SetSession(c, session)
 	}
 
-	scene.SetSessionCookie(c, session, s.conf.CookieDomain())
+	scene.SetSession(c, session)
 }
 
 // Switch the current task on the session to the specified task ID.
@@ -62,12 +61,12 @@ func (s *Server) SetSessionTask(c *gin.Context, taskID ulid.ULID) {
 		session.Task = task.Name
 		session.TaskSlug = task.Slug
 		session.InputType = task.InputType.String()
-		scene.SetSession(c, session)
 	}
 
-	scene.SetSessionCookie(c, session, s.conf.CookieDomain())
+	scene.SetSession(c, session)
 }
 
+// Switch the current experiment on the session to the specified experiment ID.
 func (s *Server) SetSessionExperiment(c *gin.Context, experimentID ulid.ULID) {
 	session := scene.GetSession(c)
 	if session == nil {
@@ -89,8 +88,7 @@ func (s *Server) SetSessionExperiment(c *gin.Context, experimentID ulid.ULID) {
 
 		session.Experiment = experiment.Name
 		session.ExperimentSlug = experiment.Slug
-		scene.SetSession(c, session)
 	}
 
-	scene.SetSessionCookie(c, session, s.conf.CookieDomain())
+	scene.SetSession(c, session)
 }

@@ -1,0 +1,40 @@
+{{ template "docs.html" . }}
+{{ define "content" }}
+<section class="mb-5">
+    <p class="text-lg">
+        This document will help you understand how to submit scores for user feedback metrics on experiment generations.
+    </p>
+
+    <ol class="list-group list-group-flush list-group-numbered text-lg">
+        <li class="list-group-item mb-2">
+            When an Task Experiment is in the "Review" state, you can submit user feedback scores. Navigate to the
+            "Tasks" page on the lefthand menu, select the task you wish to review, then select a "Task Experiment" that
+            is in the "Review" state in order to submit user feedback scores for that experiment's generations.
+            <br><br>
+            <img width="85%" src="/static/img/docs/metrics/submit_feedback/1_experiment_review.jpg" class="img-fluid">
+        </li>
+
+        <li class="list-group-item mb-2">
+            You can also navigate to "Experiments" on the lefthand menu, then select the experiment from that page. Once
+            you are on the page for your selected experiment, choose a Generation to review that is in the "Complete"
+            status.
+            <br><br>
+            <img width="85%" src="/static/img/docs/metrics/submit_feedback/2_generation_review.jpg" class="img-fluid">
+        </li>
+
+        <li class="list-group-item mb-2">
+            The user feedback metrics are located in the "Feedback" form of the "Generation Feedback Form" page.
+            <br><br>
+            <img width="85%" src="/static/img/docs/metrics/submit_feedback/3_generation_feedback_form.jpg"
+                class="img-fluid">
+        </li>
+
+        <li class="list-group-item mb-2">
+            Select or enter the scores for each user feedback metric and click 'Submit' to score each metric. Scores can
+            be submitted multiple times and the most recent submission will be saved.
+            <br><br>
+            <img src="/static/img/docs/metrics/submit_feedback/4_user_feedback_submit.mp4" class="img-fluid">
+        </li>
+    </ol>
+</section>
+{{ end }}
