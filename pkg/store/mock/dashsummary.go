@@ -10,7 +10,7 @@ import (
 // Dashboard Summary Transaction Methods
 //===========================================================================
 
-func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int64) (summary *models.MainDashboardSummary, err error) {
+func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int) (summary *models.MainDashboardSummary, err error) {
 	return nil, nil
 }
 
@@ -18,6 +18,6 @@ func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int64) (summary *model
 // Dashboard Summary Store Methods
 //===========================================================================
 
-func (s *Store) RetrieveMainDashboardSummary(ctx context.Context, numNewestAgents int64) (summary *models.MainDashboardSummary, err error) {
+func (s *Store) RetrieveMainDashboardSummary(ctx context.Context, numNewestAgents int) (summary *models.MainDashboardSummary, err error) {
 	return nil, nil
 }

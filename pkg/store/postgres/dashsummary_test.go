@@ -3,14 +3,19 @@ package postgres_test
 import (
 	"context"
 	"time"
+
+	"go.rtnl.ai/endeavor/pkg/store/postgres"
 )
 
 func (s *storeTestSuite) TestRetrieveMainDashboardSummary() {
-	ctx := context.Background()
-	err := s.store.RefreshDashboardSummary(ctx, 0*time.Second)
+	tx, err := s.store.BeginTx(context.Background(), postgres.WriteOpts)
+	s.NoError(err)
+	defer tx.Rollback()
+	dur := 0 * time.Second
+	err = tx.RefreshDashboardSummary(&dur)
 	s.NoError(err)
 
-	summary, err := s.store.RetrieveMainDashboardSummary(ctx, 1)
+	summary, err := tx.RetrieveMainDashboardSummary(5) // test with a number larger than available agents
 	s.NoError(err)
 	s.NotNil(summary)
 	s.Equal(1, summary.AgentCount)
@@ -28,13 +33,17 @@ func (s *storeTestSuite) TestRetrieveMainDashboardSummary() {
 }
 
 func (s *storeTestSuite) TestRefreshDashboardSummary() {
-	ctx := context.Background()
+	tx, err := s.store.BeginTx(context.Background(), postgres.WriteOpts)
+	s.NoError(err)
+	defer tx.Rollback()
+	dur := 0 * time.Second
 
-	err := s.store.RefreshDashboardSummary(ctx, 0*time.Second)
+	err = tx.RefreshDashboardSummary(&dur)
 	s.NoError(err)
 
-	time.Sleep(1 * time.Second)
-
-	err = s.store.RefreshDashboardSummary(ctx, 0*time.Second)
-	s.NoError(err)
+	for range 10 {
+		time.Sleep(100 * time.Microsecond)
+		err = tx.RefreshDashboardSummary(&dur)
+		s.NoError(err)
+	}
 }
