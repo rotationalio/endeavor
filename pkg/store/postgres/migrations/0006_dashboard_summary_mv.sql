@@ -1,7 +1,7 @@
 
 BEGIN;
 
--- Add materialized view for dashboard summary data that can be further aggregated for various dashboards.
+-- Add materialized view for dashboard summary data that can be further aggregated for various dashboards
 CREATE MATERIALIZED VIEW IF NOT EXISTS dashboard_summary AS
 SELECT
 a.id AS agent_id,
@@ -24,7 +24,7 @@ JOIN experiments AS e ON e.id = g.experiment_id
 GROUP BY a.id, t.id, e.id
 WITH DATA;
 
--- Add unique index to dashboard_summary that is required for refreshing 'CONCURRENTLY'.
-CREATE UNIQUE INDEX ON dashboard_summary (agent_id, task_id);
+-- Add unique index with all of the 'GROUP BY' columns to dashboard_summary that is required for refreshing with 'CONCURRENTLY'
+CREATE UNIQUE INDEX ON dashboard_summary (agent_id, task_id, experiment_id);
 
 COMMIT;
