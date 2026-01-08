@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"sync"
 	"time"
 
+	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 )
 
@@ -66,20 +68,56 @@ func (s *Store) RetrieveMainDashboardSummary(ctx context.Context, numNewestAgent
 // Dashboard Summary Refresh
 //===========================================================================
 
-var defaultDashboardSummaryRefreshInterval = 15 * time.Minute
+type refreshedTime struct {
+	sync.RWMutex
+	refreshed time.Time
+}
 
-const refreshDashboardSummarySQL = "CALL conditional_refresh_mv('dashboard_summary', '%f SECONDS'::INTERVAL);"
+var (
+	refreshed                              *refreshedTime
+	defaultDashboardSummaryRefreshInterval = 15 * time.Minute
+)
+
+const (
+	concurrentlyRefreshDashboardSummarySQL = "REFRESH MATERIALIZED VIEW CONCURRENTLY dashboard_summary"
+	refreshDashboardSummarySQL             = "REFRESH MATERIALIZED VIEW dashboard_summary"
+)
 
 // Refreshes the dashboard summary. If the refresh interval is nil or not
-// positive then the default will be used.
+// positive then the default will be used. Safe to use in concurrent code.
 func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error) {
 	if refreshInterval == nil || *refreshInterval <= 0*time.Second {
 		refreshInterval = &defaultDashboardSummaryRefreshInterval
 	}
 
-	if _, err = t.Exec(fmt.Sprintf(refreshDashboardSummarySQL, refreshInterval.Seconds())); err != nil {
-		return dbe(err)
+	if refreshed == nil {
+		refreshed = &refreshedTime{}
 	}
+	refreshDue := refreshed.refreshed.Add(*refreshInterval)
+
+	refreshed.RLock()
+	if refreshDue.After(time.Now()) {
+		// Refresh due in future; do nothing
+		refreshed.RUnlock()
+		return nil
+	}
+
+	refreshed.RUnlock()
+	refreshed.Lock()
+	defer refreshed.Unlock()
+	if refreshDue.After(time.Now()) {
+		// The MV was refreshed in the time it took to swap locks; do nothing
+		return nil
+	}
+
+	if _, err = t.Exec(fmt.Sprintf(concurrentlyRefreshDashboardSummarySQL)); err != nil {
+		log.Warn().Err(err).Time("refreshed", refreshed.refreshed).Msg("could not refresh the dashboard summary mv concurrently")
+		// Try the refresh without 'CONCURRENTLY'
+		if _, err = t.Exec(fmt.Sprintf(refreshDashboardSummarySQL)); err != nil {
+			return dbe(err)
+		}
+	}
+	refreshed.refreshed = time.Now()
 
 	return nil
 }

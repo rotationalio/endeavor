@@ -6,6 +6,7 @@ CREATE MATERIALIZED VIEW IF NOT EXISTS dashboard_summary AS
 SELECT
 a.id AS agent_id,
 t.id AS task_id,
+e.id AS experiment_id,
 COALESCE(SUM(g.api_cost), 0) AS api_cost,
 COALESCE(SUM(g.energy_cost), 0) AS energy_cost,
 COALESCE(COUNT(g.id), 0) AS generation_count,
@@ -19,13 +20,11 @@ COALESCE(AVG(g.latency)::BIGINT, 0) AS avg_latency
 FROM generations AS g
 JOIN tasks AS t ON t.id = g.task_id
 JOIN agents AS a ON a.id = t.agent_id
-GROUP BY a.id, t.id
-WITH NO DATA;
+JOIN experiments AS e ON e.id = g.experiment_id
+GROUP BY a.id, t.id, e.id
+WITH DATA;
 
--- Add unique index to dashboard_summary (required for concurrent refreshing)
+-- Add unique index to dashboard_summary that is required for refreshing 'CONCURRENTLY'.
 CREATE UNIQUE INDEX ON dashboard_summary (agent_id, task_id);
-
--- Refresh for the first time
-CALL conditional_refresh_mv('dashboard_summary', '0 seconds'::INTERVAL);
 
 COMMIT;
