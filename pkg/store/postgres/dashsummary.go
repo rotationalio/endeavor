@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 )
 
@@ -26,7 +27,7 @@ func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int) (out *models.Main
 	// store events occur.
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		log.Warn().Err(err).Str("operation", "RetrieveMainDashboardSummary").Msg("could not refresh dashboard summary")
+		log.Debug().Err(err).Str("operation", "RetrieveMainDashboardSummary").Msg("could not refresh dashboard summary")
 	}
 
 	out = &models.MainDashboardSummary{}
@@ -111,7 +112,7 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 		// Refresh due in future; do nothing
 		log.Debug().Dur("refresh_interval", *refreshInterval).Time("refreshed", refreshed.refreshed).Msg("no dashboard summary refresh needed")
 		refreshed.RUnlock()
-		return nil
+		return errors.New("no dashboard summary refresh needed")
 	}
 
 	refreshed.RUnlock()
@@ -120,13 +121,14 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 	if refreshDue.After(time.Now()) {
 		// The MV was refreshed in the time it took to swap locks; do nothing
 		log.Debug().Dur("refresh_interval", *refreshInterval).Time("refreshed", refreshed.refreshed).Msg("no dashboard summary refresh needed")
-		return nil
+		return errors.New("no dashboard summary refresh needed")
 	}
 
 	if _, err = t.Exec(concurrentlyRefreshDashboardSummarySQL); err != nil {
 		log.Warn().Err(err).Time("refreshed", refreshed.refreshed).Msg("could not refresh the dashboard summary mv concurrently")
 		// Try the refresh without 'CONCURRENTLY'
 		if _, err = t.Exec(refreshDashboardSummarySQL); err != nil {
+			log.Warn().Err(err).Time("refreshed", refreshed.refreshed).Msg("failed to refresh the dashboard summary")
 			return dbe(err)
 		}
 	}

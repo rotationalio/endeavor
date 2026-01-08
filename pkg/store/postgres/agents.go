@@ -93,7 +93,7 @@ func (t *Tx) CreateAgent(in *models.Agent) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		log.Warn().Err(err).Str("operation", "CreateAgent").Msg("could not refresh dashboard summary")
+		log.Debug().Err(err).Str("operation", "CreateAgent").Msg("could not refresh dashboard summary")
 	}
 
 	return nil
@@ -354,7 +354,7 @@ func (t *Tx) DeleteAgent(agentID ulid.ULID) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		log.Warn().Err(err).Str("operation", "DeleteAgent").Msg("could not refresh dashboard summary")
+		log.Debug().Err(err).Str("operation", "DeleteAgent").Msg("could not refresh dashboard summary")
 	}
 
 	return nil

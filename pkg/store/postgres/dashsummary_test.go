@@ -8,18 +8,10 @@ import (
 )
 
 func (s *storeTestSuite) TestRetrieveMainDashboardSummary() {
-	tx, err := s.store.BeginTx(context.Background(), postgres.WriteOpts)
-	s.NoError(err)
-	dur := 0 * time.Second
-	err = tx.RefreshDashboardSummary(&dur)
-	s.NoError(err)
-	err = tx.Commit()
-	s.NoError(err)
-
 	summary, err := s.store.RetrieveMainDashboardSummary(context.Background(), 5) // test with a number larger than available agents
 	s.NoError(err)
 	s.NotNil(summary)
-	s.Equal(1, summary.AgentCount)
+	s.Equal(int64(1), summary.AgentCount)
 	s.Len(summary.NewestAgents, 1)
 	s.Equal(float64(34), summary.APICost)
 	s.Equal(float64(37), summary.EnergyCost)
@@ -42,9 +34,12 @@ func (s *storeTestSuite) TestRefreshDashboardSummary() {
 	err = tx.RefreshDashboardSummary(&dur)
 	s.NoError(err)
 
-	for range 10 {
-		time.Sleep(100 * time.Microsecond)
-		err = tx.RefreshDashboardSummary(&dur)
-		s.NoError(err)
-	}
+	time.Sleep(100 * time.Microsecond)
+	err = tx.RefreshDashboardSummary(&dur)
+	s.NoError(err)
+
+	dur = 1 * time.Second
+	time.Sleep(100 * time.Microsecond)
+	err = tx.RefreshDashboardSummary(&dur)
+	s.EqualError(err, "no dashboard summary refresh needed")
 }

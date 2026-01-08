@@ -78,7 +78,7 @@ func (t *Tx) CreateExperiment(in *models.Experiment) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		log.Warn().Err(err).Str("operation", "CreateExperiment").Msg("could not refresh dashboard summary")
+		log.Debug().Err(err).Str("operation", "CreateExperiment").Msg("could not refresh dashboard summary")
 	}
 
 	return nil
@@ -274,7 +274,7 @@ func (t *Tx) DeleteExperiment(experimentID ulid.ULID) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		log.Warn().Err(err).Str("operation", "DeleteExperiment").Msg("could not refresh dashboard summary")
+		log.Debug().Err(err).Str("operation", "DeleteExperiment").Msg("could not refresh dashboard summary")
 	}
 
 	return nil
