@@ -58,6 +58,12 @@ var docs = Documentation{
 		Icon:     "flask",
 	},
 	{
+		Title:    "Test Cases",
+		Template: "docs/test_cases/index.html",
+		Href:     "test-cases",
+		Icon:     "vials",
+	},
+	{
 		Title:    "Model Context Protocol (MCP)",
 		Template: "docs/mcp/index.html",
 		Href:     "mcp",

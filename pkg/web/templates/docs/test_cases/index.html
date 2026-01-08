@@ -1,0 +1,259 @@
+{{ template "docs.html" . }}
+{{ define "content" }}
+<section class="mb-4">
+  <h2>Table of Contents</h2>
+  <ul>
+    <li>
+      <a href="#test-cases-overview">Test Cases Overview</a>
+      <ul>
+        <li><a href="#test-cases-intro">What are Test Cases?</a></li>
+        <li><a href="#test-case-inputs">Test Case Inputs</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#managing-test-cases">Managing Test Cases</a>
+      <ul>
+        <li>
+          <a href="#creating-test-cases">Creating Test Cases</a>
+          <ul>
+            <li><a href="#create-with-form">Add Test Cases via Form</a></li>
+            <li><a href="#create-with-upload">Add Test Cases via File Upload</a></li>
+          </ul>
+        </li>
+        <li><a href="#editing-test-cases">Editing Test Cases</a></li>
+        <li><a href="#deleting-test-cases">Deleting Test Cases</a></li>
+      </ul>
+    </li>
+  </ul>
+</section>
+<section class="mb-4" id="test-cases-overview">
+  <h2>Test Cases Overview</h2>
+  <section class="mb-4" id="test-cases-intro">
+    <h3>What are Test Cases?</h3>
+    <p>
+      Test cases capture representative inputs that an agent is expected to handle, such as specific questions or sample
+      data. Test cases belong to a task, and that task is associated with an agent.
+    </p>
+    <p>Once a test case is added, it will be used for any experiment that uses the associated task.</p>
+  </section>
+  <section class="mb-4" id="test-case-inputs">
+    <h3>Test Case Inputs</h3>
+    <p>
+      When a <a href="/docs/tasks">task is created</a>, an input type must be selected. The input type options are
+      "JSON" (a structured JSON object) or "Text" (a plain text string). When you add a test case, the test case input
+      must match the task's input type. If the incorrect input type is provided, you will receive an error message.
+    </p>
+    <p>
+      In the Endeavor UI, the test case form displays a placeholder and helper text indicating the expected input type.
+    </p>
+    <p>
+      The examples below display what may be entered in the <span class="fw-bold">Input Context</span> field when adding
+      a test case using the <a href="#create-with-form">form</a>. Test cases may also be uploaded using a JSON or CSV
+      file. The expected schema for file uploads is provided in the
+      <a href="#create-with-upload">Add Test Cases via File Upload</a> section.
+    </p>
+    <p>
+      <span class="fw-bold">Note:</span> "JSON" can refer to two different things when adding test cases in Endeavor:
+    </p>
+    <ul>
+      <li>
+        <span class="fw-bold">Form input</span>: If your task input type is JSON, enter a valid JSON object in the
+        <span class="fw-bold">Input Context</span> field.
+      </li>
+      <li>
+        <span class="fw-bold">Upload file</span>: When uploading a <span class="fw-bold">.json</span> file, the file
+        must
+        follow the test case upload schema described below (a JSON array of test case objects with required
+        keys/fields).
+      </li>
+    </ul>
+    <p>Examples:</p>
+    <ul>
+      <li class="mb-2">
+        <span class="fw-bold">JSON</span>:
+        <ul>
+          <li>{ "question": "What is the company's remote work policy?" }</li>
+          <li>{ "query": "net revenue by month" }</li>
+          <li>{ "type": "classification", "text": "The app keeps crashing after login." }</li>
+        </ul>
+      </li>
+      <li>
+        <span class="fw-bold">Text</span>:
+        <ul>
+          <li>What is the company's remote work policy?</li>
+          <li>Calculate net revenue by month.</li>
+          <li>Classify this issue: The app keeps crashing after login.</li>
+        </ul>
+      </li>
+    </ul>
+  </section>
+</section>
+<section class="mb-4" id="managing-test-cases">
+  <h2>Managing Test Cases</h2>
+  <p>
+    Test cases may be created, edited, or deleted in multiple locations in the Endeavor UI:
+  </p>
+  <ul>
+    <li>
+      On the "Tasks Management" page, which can be accessed by clicking a task's name from the "Agent Management" or
+      "Tasks" page.
+    </li>
+    <li>
+      On the "Test Cases" page, which can be accessed by clicking the "Test Cases" link in the sidebar menu. You will
+      be prompted to select a task for which to create your test cases.
+    </li>
+    <li>
+      While creating an experiment, the form will display any test cases previously created for the associated task.
+      It is also possible to create, edit, or delete test cases from the create experiment form view.
+    </li>
+  </ul>
+  <section class="mb-4" id="creating-test-cases">
+    <h3>Creating Test Cases</h3>
+    <p>
+      After navigating to one of the <a href="#managing-test-cases">locations described above</a>, click the "+ Test
+      Case" button. This will open a modal that will
+      display the "Add Test Case" form. Test cases may be added one at a time via the form or by uploading a JSON or CSV
+      file.
+    </p>
+    <p>
+      The modal includes two ways to add test cases: the <span class="fw-bold">Form</span> tab (for adding one test case
+      at a time) and the <span class="fw-bold">Upload</span> tab (for uploading a JSON or CSV file).
+    </p>
+    <section class="mb-4" id="create-with-form">
+      <h4>Add Test Cases via Form</h4>
+      <p>Follow the below instructions to add test cases via the "Add Test Case" form:</p>
+      <ol>
+        <li>When the test case form is displayed, the "Form" tab will be selected by default.</li>
+        <li>
+          Use the form to add a single test case at a time. The <span class="fw-bold">Name</span> field is optional;
+          if you do not provide a name, Endeavor will automatically generate one.
+        </li>
+        <li>
+          Enter the test case input in the <span class="fw-bold">Input Context</span> field. The input must match the
+          task input type (see the <a href="#test-case-inputs">Test Case Inputs</a> section for examples).
+        </li>
+      </ol>
+    </section>
+    <section class="mb-4" id="create-with-upload">
+      <h4>Add Test Cases via File Upload</h4>
+      <p>
+        If you choose to upload a JSON or CSV file, only one file may be uploaded at a time. Each file may contain one
+        or more test cases.
+      </p>
+      <p>Expected file contents:</p>
+      <ul>
+        <li class="mb-2">
+          <span class="fw-bold">CSV</span>: A header row followed by one row per test case. The expected columns are:
+          <span class="fw-bold">Name</span>, <span class="fw-bold">Input Context</span>,
+          <span class="fw-bold">Input Type</span>, <span class="fw-bold">Expected Output</span>,
+          <span class="fw-bold">Output Type</span>.
+          <div class="mt-2">
+            <span class="fw-bold">Note:</span> Input Type, Expected Output, and Output Type are required for uploads and must match
+            what was selected when the task was created.
+          </div>
+        </li>
+        <li>
+          <span class="fw-bold">JSON</span>: A JSON array of test case objects. The sample template includes the
+          expected keys:
+          <ul>
+            <li><span class="fw-bold">name</span></li>
+            <li>
+              <span class="fw-bold">input_context</span> should be an object with a <span class="fw-bold">context</span>
+              string (e.g., <span class="fw-bold">{ "input_context": { "context": "..." } }</span>)
+            </li>
+            <li><span class="fw-bold">input_type</span>(required for uploads; must match the task input type)</li>
+            <li><span class="fw-bold">expected_output</span> (required for uploads; must match the task output type)
+            </li>
+            <li><span class="fw-bold">output_type</span> (required for uploads; must match the task output type)</li>
+          </ul>
+        </li>
+      </ul>
+      <p>Accepted File Formats:</p>
+      <ul>
+        <li>
+          <span class="fw-bold">.csv</span>: Each row will represent one test case. A
+          <a href="/static/templates/test_case_csv_template.csv" download="test_case_csv_template.csv"
+            target="_blank">sample CSV template</a>
+          is available to download.
+        </li>
+        <li>
+          <span class="fw-bold">.json</span>: An array of test case objects. A
+          <a href="/static/templates/test_case_json_template.json" download="test_case_json_template.json"
+            target="_blank">sample JSON template</a>
+          is available to download.
+        </li>
+      </ul>
+      <p>Follow the below instructions to add test cases via file upload:</p>
+      <ol>
+        <li>When the test case form is displayed, select the "Upload" tab.</li>
+        <li>Click "Choose File" to select a JSON or CSV file to upload.</li>
+        <li>After the file is uploaded, click the "Upload Test Cases" button to add the test cases.</li>
+      </ol>
+    </section>
+  </section>
+</section>
+<section class="mb-4" id="editing-test-cases">
+  <h3>Editing Test Cases</h3>
+  <p>
+    Test cases may be edited in multiple locations in the Endeavor UI:
+  </p>
+  <ul>
+    <li>
+      On the "Test Cases" page, which can be accessed by clicking the "Test Cases" link in the sidebar menu.
+    </li>
+    <li>
+      On the "Tasks Management" page, which can be accessed by clicking a task's name from the "Agent Management" or
+      "Tasks" page.
+    </li>
+    <li>
+      While creating an experiment, the form will display any test cases previously created for the associated task.
+      It is also possible to edit test cases from the create experiment form view.
+    </li>
+  </ul>
+  <p>Follow the below instructions to edit a test case:</p>
+  <ol>
+    <li>Navigate to one of the locations described above.</li>
+    <li>
+      Click the "Edit" button for the test case you want to edit from the actions menu. This will display the "Edit
+      Test Case" form via a modal.
+    </li>
+    <li>Update the test case details in the form you wish to change.</li>
+    <li>
+      Click the "Save" button to save the changes. A success message should be displayed to confirm the test case has
+      been updated.
+    </li>
+  </ol>
+</section>
+<section class="mb-4" id="deleting-test-cases">
+  <h3>Deleting Test Cases</h3>
+  <p>
+    Test cases may be deleted in multiple locations in the Endeavor UI:
+  </p>
+  <ul>
+    <li>
+      On the "Test Cases" page, which can be accessed by clicking the "Test Cases" link in the sidebar menu.
+    </li>
+    <li>
+      On the "Tasks Management" page, which can be accessed by clicking a task's name from the "Agent Management" or
+      "Tasks" page.
+    </li>
+    <li>
+      While creating an experiment, the form will display any test cases previously created for the associated task.
+      It is also possible to delete test cases from the create experiment form view.
+    </li>
+  </ul>
+  <p>Follow the below instructions to delete a test case:</p>
+  <ol>
+    <li>Navigate to one of the locations described above.</li>
+    <li>
+      Click the "Delete" button for the test case you want to delete from the actions menu. A delete confirmation
+      modal will be displayed.
+    </li>
+    <li>Click the "Delete" button on the confirmation modal if you are sure you want to delete the test case.</li>
+    <li>
+      The test case will be deleted and the test cases table will be updated to reflect the changes. A success message
+      should also be displayed to confirm the test case's deletion.
+    </li>
+  </ol>
+</section>
+{{ end }}
