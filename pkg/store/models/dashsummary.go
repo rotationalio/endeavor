@@ -39,7 +39,7 @@ func (d *DashboardSummary) AvgLatency() time.Duration {
 type MainDashboardSummary struct {
 	DashboardSummary
 
-	AgentCount   int
+	AgentCount   int64
 	NewestAgents []*Agent
 }
 

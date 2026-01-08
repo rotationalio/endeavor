@@ -40,7 +40,7 @@ func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int) (out *models.Main
 		return nil, err
 	}
 
-	out.AgentCount = len(agents.Agents)
+	out.AgentCount = int64(len(agents.Agents))
 
 	if 0 < numNewestAgents {
 		if len(agents.Agents) < numNewestAgents {

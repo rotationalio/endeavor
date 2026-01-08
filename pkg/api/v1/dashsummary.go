@@ -8,14 +8,14 @@ import (
 
 // Summary data for the Endeavor main dashboard.
 type MainDashboardSummary struct {
-	AgentCount      int
+	AgentCount      int64
 	NewestAgents    []*Agent
 	APICost         float64 // USD
 	EnergyCost      float64 // kWh
-	GenerationCount int
-	InputTokens     int
-	OutputTokens    int
-	TotalTokens     int
+	GenerationCount int64
+	InputTokens     int64
+	OutputTokens    int64
+	TotalTokens     int64
 	TotalLatency    time.Duration
 	MinLatency      time.Duration
 	MaxLatency      time.Duration
@@ -29,10 +29,10 @@ func NewMainDashboardSummary(s *models.MainDashboardSummary) (out *MainDashboard
 		NewestAgents:    make([]*Agent, 0, len(s.NewestAgents)),
 		APICost:         s.APICost,
 		EnergyCost:      s.EnergyCost,
-		GenerationCount: int(s.GenerationCount),
-		InputTokens:     int(s.InputTokens),
-		OutputTokens:    int(s.OutputTokens),
-		TotalTokens:     int(s.TotalTokens),
+		GenerationCount: s.GenerationCount,
+		InputTokens:     s.InputTokens,
+		OutputTokens:    s.OutputTokens,
+		TotalTokens:     s.TotalTokens,
 		TotalLatency:    s.TotalLatency().Round(time.Second),
 		MinLatency:      s.MinLatency().Round(time.Second),
 		MaxLatency:      s.MaxLatency().Round(time.Second),

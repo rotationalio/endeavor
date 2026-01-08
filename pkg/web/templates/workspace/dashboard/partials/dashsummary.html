@@ -1,7 +1,7 @@
 {{ with .APIData }}
 <div class="row">
     <div class="col-12 col-sm-6 col-xxl-3">
-        <div class="card border">
+        <div class="card border h-100">
             <div class="card-body">
                 <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
@@ -19,7 +19,7 @@
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xxl-3">
-        <div class="card border">
+        <div class="card border h-100">
             <div class="card-body">
                 <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
@@ -38,7 +38,7 @@
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xxl-3">
-        <div class="card border">
+        <div class="card border h-100">
             <div class="card-body">
                 <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
@@ -56,16 +56,17 @@
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xxl-3">
-        <div class="card border">
+        <div class="card border h-100">
             <div class="card-body">
                 <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
-                        <p class="fs-4 text-muted">Generations</p>
-                        <h1 class="h1">{{ .GenerationCount }}</h1>
+                        <p class="fs-4 text-muted">Inference</p>
+                        <h1 class="h1">{{ .GenerationCount }} generations</h1>
+                        <h1 class="h1">{{ compact .TotalTokens }} tokens</h1>
                     </div>
                     <div class="d-inline-block ms-3">
                         <div class="stat">
-                            <i class="align-middle fas fa-fw fa-clock text-primary"></i>
+                            <i class="align-middle fas fa-fw fa-message text-primary"></i>
                         </div>
                     </div>
                 </div>
