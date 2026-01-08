@@ -58,6 +58,12 @@ var docs = Documentation{
 		Icon:     "flask",
 	},
 	{
+		Title:    "LLM Registry",
+		Template: "docs/registry/index.html",
+		Href:     "registry",
+		Icon:     "brain",
+	},
+	{
 		Title:    "Model Context Protocol (MCP)",
 		Template: "docs/mcp/index.html",
 		Href:     "mcp",
