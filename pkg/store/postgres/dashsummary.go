@@ -2,7 +2,6 @@ package postgres
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"sync"
 	"time"
@@ -124,10 +123,10 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 		return nil
 	}
 
-	if _, err = t.Exec(fmt.Sprintf(concurrentlyRefreshDashboardSummarySQL)); err != nil {
+	if _, err = t.Exec(concurrentlyRefreshDashboardSummarySQL); err != nil {
 		log.Warn().Err(err).Time("refreshed", refreshed.refreshed).Msg("could not refresh the dashboard summary mv concurrently")
 		// Try the refresh without 'CONCURRENTLY'
-		if _, err = t.Exec(fmt.Sprintf(refreshDashboardSummarySQL)); err != nil {
+		if _, err = t.Exec(refreshDashboardSummarySQL); err != nil {
 			return dbe(err)
 		}
 	}
