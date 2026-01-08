@@ -1,70 +1,28 @@
 {{ template "docs.html" . }}
 {{ define "content" }}
 <section class="mb-4">
-  <h2 id="table-of-contents">Table of contents</h2>
-  <ul class="text-lg">
-    <li><a href="#add-llm">Add LLM to Registry</a></li>
-    <li><a href="#view-llm">View LLM in UI</a></li>
-    <li><a href="#delete-llm">Delete LLM from Registry</a></li>
-  </ul>
-</section>
-
-<section class="mb-4">
   <h3>What is the LLM Registry?</h3>
   <p>
-    In Endeavor, the LLM Registry is a collection of LLMs that are available to be used in experiments. Endeavor currently
-    uses <a href="https://openrouter.ai/" target="_blank" rel="noopener noreferrer">OpenRouter</a> as the default
-    provider for LLMs in the registry. To learn more about OpenRouter and how to create an account, visit the
+    In Endeavor, the LLM Registry is a collection of LLMs that are available to be used in experiments. Endeavor
+    currently uses <a href="https://openrouter.ai/" target="_blank" rel="noopener noreferrer">OpenRouter</a> as the
+    default provider for LLMs in the registry. To learn more about OpenRouter and how to create an account, visit the
     <a href="https://openrouter.ai/" target="_blank" rel="noopener noreferrer">OpenRouter website</a>.
+  </p>
+  <p>If you need assistance setting up an OpenRouter account, contact the Endeavor support team at
+    <a href="mailto:support@rotational.io">support@rotational.io</a>.
   </p>
   <p>
     An API key is required to use OpenRouter. You may follow the OpenRouter instructions on how to
     <a href="https://openrouter.ai/docs/guides/overview/auth/provisioning-api-keys" target="_blank"
       rel="noopener noreferrer">provision an API key</a> for your account.
   </p>
-  <p>
-    When creating an LLM in the registry, Endeavor will request the slug OpenRouter uses to identify models. The slug
-    can be copied directly from the OpenRouter model catalog page (for example, the slug shown on an
-    OpenRouter model page).
-  </p>
-</section>
-
-<section class="mb-4">
-  <h2 id="add-llm">Add LLM to Registry</h2>
-  <p class="text-lg">
-    Now that you have an OpenRouter account and API key, you may add LLMs to the registry.
-  </p>
-  <ol class="text-lg">
-    <li>Click LLM Registry in the sidebar and then you will be navigated to the LLM Registry page.</li>
-    <li>Click "+ New LLM" button. This will display the "Add LLM" form inside a modal.</li>
-    <li>
-      Enter the model slug obtained from OpenRouter. If you are not sure what the slug is, you can usually copy it directly from the OpenRouter model page. If a slug is incorrect, an error message will be displayed.
-    </li>
-    <li>If the slug is correct, wait a moment for the model's Name and Description to be displayed inside the form. This information is obtained from OpenRouter and cannot be modified.</li>
-    <li>Click the "Add LLM" button to add the LLM to the registry.</li>
-    <li>If the request is successful, the modal will close and the new LLM will appear in the registry list.</li>
-  </ol>
-</section>
-
-<section class="mb-4">
-  <h2 id="view-llm">View LLM in UI</h2>
-  <ol class="text-lg">
-    <li>Click LLM Registry in the sidebar and then you will be navigated to the LLM Registry page.</li>
-    <li>Find the LLM you want to view and click the actions menu button.</li>
-    <li>Select "View" and then you will be navigated to the LLM's detail page.</li>
-  </ol>
-</section>
-
-<section class="mb-4">
-  <h2 id="delete-llm">Delete LLM from Registry</h2>
-  <p class="text-lg">
-    Deleting an LLM removes it from the registry. If an LLM is being used in an experiment, it cannot be deleted from the registry.
-    In the UI, attempting to delete an LLM that is being used in an experiment could result in an error message being displayed.
-  </p>
-  <ol class="text-lg">
-    <li>Click LLM Registry in the sidebar and then you will be navigated to the LLM Registry page.</li>
-    <li>Find the LLM you want to delete and click the actions menu button. Then select "Delete" to be prompted to confirm the deletion.</li>
-    <li>Click "Delete" to confirm the deletion. The LLM will be removed from the registry and a success message will be displayed.</li>
-  </ol>
+  <div id="get-llm-slug">
+    <p>
+      When adding an LLM to the registry, Endeavor will request the slug OpenRouter uses to identify models. For best
+      results, copy the slug directly from OpenRouter's "Models" page and paste it into Endeavor.
+    </p>
+    <video src="/static/videos/docs/registry/get-llm-slug.mp4" controls preload="metadata" playsinline autoplay muted
+      loop style="width: 85%;"></video>
+  </div>
 </section>
 {{ end }}

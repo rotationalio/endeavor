@@ -62,6 +62,13 @@ var docs = Documentation{
 		Template: "docs/registry/index.html",
 		Href:     "registry",
 		Icon:     "brain",
+		Pages: []*SubPage{
+			{
+				Title:    "Manage LLM Registry",
+				Template: "docs/registry/manage-llms.html",
+				Rel:      "manage-registry",
+			},
+		},
 	},
 	{
 		Title:    "Model Context Protocol (MCP)",
