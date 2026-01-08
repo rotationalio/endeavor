@@ -20,6 +20,16 @@ const (
 )
 
 func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int) (out *models.MainDashboardSummary, err error) {
+	// Ensure that the summary is sometimes refreshed when it is retrieved. This
+	// is important because some generations would otherwise not be counted
+	// because they were generated within the refresh interval of a previous
+	// refresh and this refresh function is only called here and when certain
+	// store events occur.
+	if err = t.RefreshDashboardSummary(nil); err != nil {
+		// Refreshing the dashboard summary should not cause the op to fail
+		log.Warn().Err(err).Str("operation", "RetrieveMainDashboardSummary").Msg("could not refresh dashboard summary")
+	}
+
 	out = &models.MainDashboardSummary{}
 	if err = out.Scan(t.QueryRow(mainDashboardAggregationSQL)); err != nil {
 		return nil, dbe(err)
@@ -49,7 +59,9 @@ func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int) (out *models.Main
 
 func (s *Store) RetrieveMainDashboardSummary(ctx context.Context, numNewestAgents int) (out *models.MainDashboardSummary, err error) {
 	var tx *Tx
-	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+	// NOTE: we need to use WriteOpts here because in the transaction we may
+	// attempt to refresh the dashboard summary.
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
@@ -75,7 +87,7 @@ type refreshedTime struct {
 
 var (
 	refreshed                              *refreshedTime
-	defaultDashboardSummaryRefreshInterval = 15 * time.Minute
+	defaultDashboardSummaryRefreshInterval = 5 * time.Minute
 )
 
 const (
@@ -84,7 +96,7 @@ const (
 )
 
 // Refreshes the dashboard summary. If the refresh interval is nil or negative
-// then the default will be used. Safe to use in concurrent code.
+// then the default will be used. Safe to use concurrently.
 func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error) {
 	if refreshInterval == nil || *refreshInterval < 0*time.Second {
 		refreshInterval = &defaultDashboardSummaryRefreshInterval
