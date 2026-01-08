@@ -66,7 +66,7 @@ var docs = Documentation{
 			{
 				Title:    "Manage LLM Registry",
 				Template: "docs/registry/manage-llms.html",
-				Rel:      "manage-registry",
+				Rel:      "manage-llms",
 			},
 		},
 	},
