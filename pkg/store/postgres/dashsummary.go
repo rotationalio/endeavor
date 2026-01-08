@@ -83,10 +83,10 @@ const (
 	refreshDashboardSummarySQL             = "REFRESH MATERIALIZED VIEW dashboard_summary"
 )
 
-// Refreshes the dashboard summary. If the refresh interval is nil or not
-// positive then the default will be used. Safe to use in concurrent code.
+// Refreshes the dashboard summary. If the refresh interval is nil or negative
+// then the default will be used. Safe to use in concurrent code.
 func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error) {
-	if refreshInterval == nil || *refreshInterval <= 0*time.Second {
+	if refreshInterval == nil || *refreshInterval < 0*time.Second {
 		refreshInterval = &defaultDashboardSummaryRefreshInterval
 	}
 
