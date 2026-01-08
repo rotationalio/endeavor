@@ -110,6 +110,7 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 	refreshed.RLock()
 	if refreshDue.After(time.Now()) {
 		// Refresh due in future; do nothing
+		log.Debug().Dur("refresh_interval", *refreshInterval).Time("refreshed", refreshed.refreshed).Msg("no dashboard summary refresh needed")
 		refreshed.RUnlock()
 		return nil
 	}
@@ -119,6 +120,7 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 	defer refreshed.Unlock()
 	if refreshDue.After(time.Now()) {
 		// The MV was refreshed in the time it took to swap locks; do nothing
+		log.Debug().Dur("refresh_interval", *refreshInterval).Time("refreshed", refreshed.refreshed).Msg("no dashboard summary refresh needed")
 		return nil
 	}
 
@@ -130,6 +132,7 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 		}
 	}
 	refreshed.refreshed = time.Now()
+	log.Debug().Dur("refresh_interval", *refreshInterval).Msg("refreshed the dashboard summary")
 
 	return nil
 }
