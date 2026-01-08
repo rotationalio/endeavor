@@ -33,10 +33,10 @@ func NewMainDashboardSummary(s *models.MainDashboardSummary) (out *MainDashboard
 		InputTokens:     int(s.InputTokens),
 		OutputTokens:    int(s.OutputTokens),
 		TotalTokens:     int(s.TotalTokens),
-		TotalLatency:    s.TotalLatency(),
-		MinLatency:      s.MinLatency(),
-		MaxLatency:      s.MaxLatency(),
-		AvgLatency:      s.AvgLatency(),
+		TotalLatency:    s.TotalLatency().Round(time.Second),
+		MinLatency:      s.MinLatency().Round(time.Second),
+		MaxLatency:      s.MaxLatency().Round(time.Second),
+		AvgLatency:      s.AvgLatency().Round(time.Second),
 	}
 
 	for _, agent := range s.NewestAgents {
