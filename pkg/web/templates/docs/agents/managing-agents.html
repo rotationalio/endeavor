@@ -1,0 +1,80 @@
+{{ template "docs.html" . }}
+{{ define "content" }}
+<section class="mb-4">
+  <h2>Managing Agents</h2>
+  <p>
+    The following sections will cover the different ways to create, edit, and delete agents in Endeavor.
+  </p>
+  <ul>
+    <li><a href="#create-agent">Creating a New Agent</a></li>
+    <li><a href="#edit-agent">Editing an Agent</a></li>
+    <li><a href="#delete-agent">Deleting an Agent</a></li>
+  </ul>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="create-agent">
+  <h2>Creating an Agent</h2>
+  <ol class="text-lg">
+    <li class="mb-2">Navigate to the Dashboard or the Agents page by clicking the appropriate link in the sidebar.</li>
+    <li class="mb-2">Click the "Create Agent" button to open the "Add Agent" form.</li>
+    <li class="mb-2">
+      Enter a name for the agent. We recommend choosing a unique name that describes the agent's responsibility or
+      purpose. For assistance with naming your agent, please refer to the <a href="/docs/agents#naming-agents">Agent Name Guide</a>.
+    </li>
+    <li class="mb-2">
+      Enter a description for the agent. The description should briefly describe what the agent will do and
+      how it will be used.
+    </li>
+    <li class="mb-2">
+      After completing the form, click the "Create Agent" button. The agent will be created and you will be redirected
+      to the "Agent Management" page to view and manage the newly created agent's details.
+    </li>
+  </ol>
+  <p>
+    <span class="fw-semibold">Note:</span> When an agent is created, a slug will be automatically generated for it. The
+    slug is a unique identifier that is used in URLs. For example, the slug for an agent name "Compliance Monitor" could
+    be "compliance-monitor". The slug may be amended, if desired, after an agent is created.
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="edit-agent">
+  <h2>Editing an Agent</h2>
+  <p>An agent's name, description, and slug may be edited after creation.</p>
+  <ol class="text-lg">
+    <li class="mb-2">Click "Agents" in the sidebar to navigate to the Agents page.</li>
+    <li class="mb-2">
+      Navigate to the "Agent Management" page for the agent you want to edit by clicking its name, or by clicking the ellipsis (&hellip;) icon on the agent card
+      and selecting "View".
+    </li>
+    <li class="mb-2">
+      Click the ellipsis (&hellip;) icon to the right of the agent's name to display the actions menu and select "Edit".
+    </li>
+    <li class="mb-2">
+      Update the agent's name, description, or slug as desired.
+    </li>
+    <li class="mb-2">Then click the "Save Changes" button. The agent's details will be updated and a success message will be displayed.</li>
+  </ol>
+  <!-- TODO: Add note about what happens to the slug when the name or slug is changed -->
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="delete-agent">
+  <h2>Deleting an Agent</h2>
+  <ol class="text-lg">
+    <li class="mb-2">Click "Agents" in the sidebar to navigate to the Agents page.</li>
+    <li class="mb-2">
+      Click the ellipsis (&hellip;) icon on the agent card to display the actions menu and select "Delete".
+    </li>
+    <li class="mb-2">
+      Confirm that the agent should be deleted by clicking the "Delete" button in the confirmation
+      message that will be displayed.
+    </li>
+    <li class="mb-2">The agent will be deleted and a success message will be displayed.</li>
+  </ol>
+</section>
+{{ end }}

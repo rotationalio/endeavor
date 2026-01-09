@@ -56,6 +56,23 @@ var docs = Documentation{
 		Template: "docs/agents/index.html",
 		Href:     "agents",
 		Icon:     "robot",
+		Pages: []*SubPage{
+			{
+				Title:    "Managing Agents",
+				Template: "docs/agents/managing-agents.html",
+				Rel:      "managing-agents",
+			},
+			{
+				Title:    "Business-Aligned Objective",
+				Template: "docs/agents/bao.html",
+				Rel:      "add-bao",
+			},
+			{
+				Title:    "Agent Tasks",
+				Template: "docs/agents/agent-tasks.html",
+				Rel:      "agent-tasks",
+			},
+		},
 	},
 	{
 		Title:    "Effective Experimentation",

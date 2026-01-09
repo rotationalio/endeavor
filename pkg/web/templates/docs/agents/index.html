@@ -8,114 +8,54 @@
     your behalf.
   </p>
   <p>
-    Create a new agent when there is a separation of concerns about who, what, or where the agent will operate for your
-    business.
+    It is recommended to create a new agent when there is a separation of concerns about who, what, or where the agent
+    will operate for your business.
   </p>
 </section>
-<section class="mb-4">
-  <h2>Configuring Agents</h2>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="naming-agents">
+  <h2>Agent Name Guide</h2>
   <p>
-    The following sections will cover the different ways to configure and manage your agents in Endeavor.
+    Picking a name for your agent can sometimes be more difficult than expected. Aim for a name that makes the agent's
+    job obvious and easy to understand.
   </p>
+  <p>The following steps can help you come up with a name for your agent:</p>
   <ul>
-    <li><a href="#create-agent">Creating a New Agent</a></li>
-    <li><a href="#edit-agent">Editing an Agent</a></li>
-    <li><a href="#delete-agent">Deleting an Agent</a></li>
-    <li><a href="#measure-success">Measuring an Agent's Success</a></li>
-    <li><a href="#define-tasks">Defining Agent Tasks</a></li>
+    <li>
+      <span class="fw-semibold">Choose the scope:</span> the thing your agent will work on (Brand, Tickets, Grants,
+      Invoices, Incidents, etc.)
+    </li>
+    <li>
+      <span class="fw-semibold">Choose the job:</span> what your agent will do (Guard, Triage, Match, Review, Route,
+      Summarize, etc.)
+    </li>
+    <li><span class="fw-semibold">Optionally add a type word</span> for clarity (Assistant, Copilot, Agent, etc.)</li>
+    <li>Adding a team prefix is also an option when you have many agents</li>
   </ul>
-</section>
-<section class="mb-4">
-  <h2 class="h3" id="create-agent">Creating an Agent</h2>
-  <ol class="text-lg">
-    <li class="mb-2">Navigate to the Dashboard page using the main navigation.</li>
-    <li class="mb-2">
-      Click the "Create Agent" button in the top right corner of the Dashboard page. After clicking the "Create Agent"
-      button, the "Add Agent" modal will be displayed with a form to create a new agent.
-    </li>
-    <li class="mb-2">
-      Enter a name and description. A name and description are required when creating a new agent. We recommend
-      selecting a unique name that describes the agent's responsibility or purpose. The description should briefly
-      include details about what the agent will do and how it should be used.
-    </li>
-    <li class="mb-2">
-      Create the agent. Once the agent is successfully created, you will be redirected to the Agent Management page
-      where you may view and manage the details of the new agent.
-    </li>
-    <li class="mb-2">
-      Alternatively, navigate to the Agents page using the main navigation and click the "Create Agent" button on the
-      Agents page. You may follow the same steps as above when adding a new agent from this page.
-    </li>
-  </ol>
-  <p>
-    <span class="fw-semibold">Note:</span> When an agent is created, a slug will be automatically generated for it. The
-    slug is a unique identifier that is used in URLs. For example, the slug for an agent name "Compliance Monitor" could
-    be "compliance-monitor". The slug may be amended, if desired, after an agent is created.
+  <p class="mb-2">
+    Start with <span class="fw-semibold">Scope + Job</span>. If it makes the name clearer, add a <span class="fw-semibold">Type</span>
+    word (Assistant, Copilot, Agent). If you have many agents, you can also add a <span class="fw-semibold">Team prefix</span>.
   </p>
-</section>
-<section class="mb-4">
-  <h2 class="h3" id="edit-agent">Editing an Agent</h2>
-  <p>An agent's name or description may be edited after creation.</p>
-  <ol class="text-lg">
-    <li class="mb-2">Navigate to the Agents page using the main navigation.</li>
-    <li class="mb-2">
-      Navigate to the Agent Management page by either clicking the agent's name on the Agents page or by selecting
-      "View" from the actions menu.
+  <p class="mb-2">Here are some example agent names:</p>
+  <ul>
+    <li>
+      <span class="fw-semibold">Scope + Job:</span> BrandGuard, Grant Matcher, Invoice Checker
     </li>
-    <li class="mb-2">
-      When you reach the Agent Management page, select "Edit" from the actions menu. This will display the "Edit Agent"
-      modal with a form to edit the agent's name or description.
+    <li>
+      <span class="fw-semibold">Scope + Type:</span> Triage Assistant, Research Assistant,
+      Support Copilot
     </li>
-    <li class="mb-2">Save the changes by clicking the "Save Changes" button in the modal.</li>
-  </ol>
-</section>
-<section class="mb-4">
-  <h2 class="h3" id="delete-agent">Deleting an Agent</h2>
-  <ol class="text-lg">
-    <li class="mb-2">Navigate to the Agents page using the main navigation.</li>
-    <li class="mb-2">
-      Select the agent you want to delete and click "Delete" from the actions menu. This will display the "Delete Agent"
-      modal that will prompt you to confirm you want to delete the specified agent.
+    <li>
+      <span class="fw-semibold">Qualifier + Scope + Job:</span> High-Risk Ticket Classifier
     </li>
-    <li class="mb-2">Confirm the agent's deletion by clicking the "Delete" button in the modal.</li>
-  </ol>
-  <p>
-    After the agent is successfully deleted, it will be removed from the list of agents on the Agents page. A
-    notification will also be displayed to confirm that the agent has been deleted.
-  </p>
-</section>
-<section class="mb-4">
-  <h2 class="h3" id="measure-success">Measuring an Agent's Success</h2>
-  <p>
-    After an agent is created, we recommend creating a business-aligned objective (BAO) to measure its success. Adding a
-    BAO with defined clear objectives and success criteria will help align AI initiative(s) with your business goals.
-  </p>
-  <ol class="text-lg">
-    <li class="mb-2">
-      In order to add a BAO to an agent, navigate to the Agent Management page by either clicking the
-      agent's name on the Agents page or by selecting "View" from the actions menu.
+    <li>
+      <span class="fw-semibold">Qualifier + Scope + Type:</span> New-Customer Onboarding Helper
     </li>
-    <li class="mb-2">
-      Click the dropdown button to display the BAO section and select "Add Objective" to display the "Add
-      Business-Aligned Objective" modal.
+    <li>
+      <span class="fw-semibold">Team prefix:</span> Sales — Lead Router, Legal — Contract Reviewer
     </li>
-    <li class="mb-2">
-      Complete the form by adding a business-aligned objective, business sponsor, and email address.
-      Though not required, it is highly recommended that a success criteria and target end users are also provided.
-    </li>
-    <li class="mb-2">
-      Click the "Save Objective" button. The modal will close and the information provided will be
-      displayed inside the BAO section of the Agent Management page.
-    </li>
-  </ol>
-</section>
-<section class="mb-4">
-  <h2 class="h3" id="define-tasks">Defining Agent Tasks</h2>
-  <p>
-    After creating an agent and adding a business-aligned objective, you will want to take the next step by
-    defining tasks. In Endeavor, tasks are the core unit of work that an agent will perform. Tasks are always
-    associated with a specific agent. To learn more about tasks and how to define them for your agent, please refer to
-    the <a href="/docs/tasks">Tasks</a> section of the documentation.
-  </p>
+  </ul>
 </section>
 {{ end }}
