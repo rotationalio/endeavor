@@ -62,6 +62,13 @@ var docs = Documentation{
 		Template: "docs/test_cases/index.html",
 		Href:     "test-cases",
 		Icon:     "vials",
+		Pages: []*SubPage{
+			{
+				Title:    "Managing Test Cases",
+				Template: "docs/test_cases/manage-test-cases.html",
+				Rel:      "manage-test-cases",
+			},
+		},
 	},
 	{
 		Title:    "Model Context Protocol (MCP)",
