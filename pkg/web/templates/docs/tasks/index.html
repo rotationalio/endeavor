@@ -5,23 +5,19 @@
   <ul class="text-lg">
     <li class="mb-2"><a href="#tasks-intro">What are Tasks?</a></li>
     <li class="mb-2">
-      <span class="fw-semibold">Task Reference</span>
+      <a href="#inputs-and-outputs">Task Inputs and Outputs</a>
       <ul>
-        <li class="mb-2">
-          <span class="fw-semibold">Inputs and Outputs</span>
-          <ul>
-            <li class="mb-2"><a href="#input-types">Input Types</a></li>
-            <li class="mb-2"><a href="#output-types">Output Types</a></li>
-          </ul>
-        </li>
-        <li class="mb-2"><a href="#states">States</a></li>
-        <li class="mb-2">
-          <span class="fw-semibold">Associations</span>
-          <ul>
-            <li class="mb-2"><a href="#test-cases">Test Cases</a></li>
-            <li class="mb-2"><a href="#metrics">Metrics</a></li>
-          </ul>
-        </li>
+        <li class="mb-2"><a href="#input-types">Input Types</a></li>
+        <li class="mb-2"><a href="#output-types">Output Types</a></li>
+      </ul>
+    </li>
+    <li class="mb-2"><a href="#task-states">Task States</a></li>
+    <li class="mb-2">
+      <a href="#next-steps">Next Steps</a>
+      <ul>
+        <li class="mb-2"><a href="#experiments">Experiments</a></li>
+        <li class="mb-2"><a href="#test-cases">Test Cases</a></li>
+        <li class="mb-2"><a href="#metrics">Metrics</a></li>
       </ul>
     </li>
   </ul>
@@ -43,19 +39,18 @@
 
 <hr class="mb-4" />
 
-<section class="mb-4">
+<section class="mb-4" id="inputs-and-outputs">
   <h2>Inputs and Outputs</h2>
   <p>
     When creating a task, input and output types must be specified. The input type determines how Endeavor parses a test
     case's input. The output type determines how task output is formatted and displayed.
   </p>
   <p>
-    For more information on test cases, see the <a href="#test-cases">Test Cases</a> section below, or view the
-    <a href="/docs/test-cases">Test Cases</a> section of the documentation for detailed examples.
+    For more information on test cases, see the <a href="#test-cases">Test Cases</a> section below.
   </p>
 
   <section class="mb-4" id="input-types">
-    <h2>Input Types</h2>
+    <h3>Input Types</h3>
     <p>Tasks may accept inputs in the following formats:</p>
     <ul class="text-lg">
       <li class="mb-2">JSON: A structured JSON object.</li>
@@ -65,7 +60,7 @@
   </section>
 
   <section class="mb-4" id="output-types">
-    <h2>Output Types</h2>
+    <h3>Output Types</h3>
     <p>Tasks may generate outputs in the following formats:</p>
     <ul class="text-lg">
       <li class="mb-2">JSON: A structured JSON object.</li>
@@ -74,12 +69,11 @@
     </ul>
     <p>The output type may be changed after a task is created.</p>
   </section>
-
 </section>
 
 <hr class="mb-4" />
 
-<section class="mb-4" id="states">
+<section class="mb-4" id="task-states">
   <h2>Task States</h2>
   <p>A task may be in one of the following states at any given time:</p>
   <ul class="text-lg">
@@ -100,17 +94,28 @@
 
 <hr class="mb-4" />
 
-<section class="mb-4" id="associations">
-  <h2>Associations</h2>
+<section class="mb-4" id="next-steps">
+  <h2>Next Steps</h2>
   <p>
-    Tasks can be linked to test cases (to verify correctness) and metrics (to quantify quality) as you iterate toward
-    deployment.
+    After a task is created, the experimentation phase can begin. During this phase, you will run experiments, then
+    use test cases and metrics to evaluate the task's performance.
   </p>
-  <section class="mb-4" id="test-cases">
-    <h2>Test Cases</h2>
+  <section class="mb-4" id="experiments">
+    <h3>Experiments</h3>
     <p>
-      Test cases define example inputs and expected outputs for a task. They are used in <a
-        href="/docs/experiments">experiments</a> to confirm correctness as you iterate.
+      Experiments provide a structured way to evaluate a task by comparing results across different prompt and
+      configuration choices.
+    </p>
+    <p>
+      For more information on how to create and manage experiments, see the <a href="/docs/experiments">Experiments</a>
+      section of the documentation.
+    </p>
+  </section>
+  <section class="mb-4" id="test-cases">
+    <h3>Test Cases</h3>
+    <p>
+      Test cases define example inputs and expected outputs for a task. They are used in experiments to confirm
+      correctness as you iterate.
     </p>
     <p>
       For more information on how to create and manage test cases, see the <a href="/docs/test-cases">Test Cases</a>
@@ -118,9 +123,9 @@
     </p>
   </section>
   <section class="mb-4" id="metrics">
-    <h2>Metrics</h2>
+    <h3>Metrics</h3>
     <p>
-      Metrics provide a consistent way to score task outputs so you can compare changes across runs and experiments.
+      Metrics provide a consistent way to score task outputs so you can compare changes across experiments.
     </p>
     <p>
       For more information on how to create and manage metrics, see the <a href="/docs/metrics">Metrics</a>
