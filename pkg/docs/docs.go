@@ -56,6 +56,13 @@ var docs = Documentation{
 		Template: "docs/tasks/index.html",
 		Href:     "tasks",
 		Icon:     "space-shuttle",
+		Pages: []*SubPage{
+			{
+				Title:    "Managing Tasks",
+				Template: "docs/tasks/managing-tasks.html",
+				Rel:      "managing-tasks",
+			},
+		},
 	},
 	{
 		Title:    "Effective Experimentation",
