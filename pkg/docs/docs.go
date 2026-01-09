@@ -68,9 +68,9 @@ var docs = Documentation{
 				Rel:      "add-bao",
 			},
 			{
-				Title:    "Agent Tasks",
-				Template: "docs/agents/agent-tasks.html",
-				Rel:      "agent-tasks",
+				Title:    "Tasks",
+				Template: "docs/agents/tasks.html",
+				Rel:      "tasks",
 			},
 		},
 	},
