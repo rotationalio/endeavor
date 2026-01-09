@@ -23,6 +23,7 @@
       <select class="form-select" id="output_type" name="output_type" required>
         <option value="application/json" {{ if eq (printf "%s" .OutputType) "application/json" }}selected{{ end }}>JSON</option>
         <option value="text/plain" {{ if eq (printf "%s" .OutputType) "text/plain" }}selected{{ end }}>Text</option>
+        <option value="text/markdown" {{ if eq (printf "%s" .OutputType) "text/markdown" }}selected{{ end }}>Markdown</option>
       </select>
     </div>
     <input type="hidden" name="input_type" value="{{ .InputType.String }}">
