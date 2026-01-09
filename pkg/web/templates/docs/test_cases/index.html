@@ -12,11 +12,11 @@
 
   <hr class="mb-4" />
 
-  <section class="mb-4">
+  <section class="mb-4" id="test-case-inputs">
     <h2>Test Case Inputs</h2>
     <p>
       When a task is created, an input type must be selected. The input type options are
-      <span class="fw-bold">JSON</span> (a structured JSON object) or <span class="fw-bold">Text</span> (a plain text string). When a test case is added, the test case input
+      <span class="fw-semibold">JSON</span> (a structured JSON object) or <span class="fw-semibold">Text</span> (a plain text string). When a test case is added, the test case input
       must match the task's input type. If the incorrect input type is provided, an error message will occur.
     </p>
     <p>
@@ -24,44 +24,44 @@
     </p>
     <!-- TODO: Add image to match text above -->
     <p>
-      The examples below demonstrate what may be entered in the <span class="fw-bold">Input Context</span> field when adding
-      a test case using the <a href="#create-with-form">form</a>. Test cases may also be uploaded using a JSON or CSV
-      file. The expected schema for file uploads is provided in the
-      <a href="/docs/manage-test-cases/#create-with-upload">Add Test Cases via File Upload</a> section.
+      The examples below demonstrate what may be entered in the <span class="fw-semibold">Input Context</span> field when adding
+      a test case using the <a href="/docs/test-cases/manage-test-cases#create-with-form">form</a>. Test cases may also be uploaded using a JSON or CSV
+      file. 
+    </p>
+    <p>The expected formats for file uploads are listed in the
+      <a href="/docs/test-cases/manage-test-cases#create-with-upload">Add Test Cases via File Upload</a> section.
     </p>
     <p>Examples:</p>
-    <ul>
+    <ul class="text-lg">
       <li class="mb-2">
-        <span class="fw-bold">JSON</span>:
-        <ul>
-          <li>{ "question": "What is the total net revenue for the year 2025?" }</li>
-          <li>{ "query": "net revenue by month" }</li>
-          <li>{ "type": "classification", "text": "The app keeps crashing after login." }</li>
+        <span class="fw-semibold">JSON</span>:
+        <ul class="text-lg">
+          <li class="mb-2">{ "question": "What is the total net revenue for the year 2025?" }</li>
+          <li class="mb-2">{ "query": "net revenue by month" }</li>
+          <li class="mb-2">{ "type": "classification", "text": "The app keeps crashing after login." }</li>
         </ul>
       </li>
-      <li>
-        <span class="fw-bold">Text</span>:
-        <ul>
-          <li>What is the total net revenue for the year 2025?</li>
-          <li>Calculate net revenue by month.</li>
-          <li>Classify this issue: The app keeps crashing after login.</li>
+      <li class="mb-2">
+        <span class="fw-semibold">Text</span>:
+        <ul class="text-lg">
+          <li class="mb-2">What is the total net revenue for the year 2025?</li>
+          <li class="mb-2">Calculate net revenue by month.</li>
+          <li class="mb-2">Classify this issue: The app keeps crashing after login.</li>
         </ul>
       </li>
     </ul>
 
     <p>
-      <span class="fw-bold">Note:</span> "JSON" can refer to two different things when adding test cases in Endeavor:
+      <span class="fw-semibold">Note:</span> "JSON" can refer to two different things when adding test cases in Endeavor:
     </p>
-    <ul>
-      <li>
-        <span class="fw-bold">Form input</span>: If your task input type is JSON, enter a valid JSON object in the
-        <span class="fw-bold">Input Context</span> field.
+    <ul class="text-lg">
+      <li class="mb-2">
+        <span class="fw-semibold">Form input</span>: If your task input type is JSON, enter a valid JSON object in the
+        <span class="fw-semibold">Input Context</span> field.
       </li>
-      <li>
-        <span class="fw-bold">Upload file</span>: When uploading a <span class="fw-bold">.json</span> file, the file
-        must
-        follow the test case upload schema described below (a JSON array of test case objects with required
-        keys/fields).
+      <li class="mb-2">
+        <span class="fw-semibold">Upload file</span>: When uploading a <span class="fw-semibold">.json</span> file, the file
+        must follow the test case upload schema described in the <a href="/docs/test-cases/manage-test-cases#create-with-upload">Add Test Cases via File Upload</a> section.
       </li>
     </ul>
   </section>
