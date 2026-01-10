@@ -28,7 +28,7 @@ func (s *storeTestSuite) TestRetrieveMainDashboardSummary() {
 func (s *storeTestSuite) TestRefreshDashboardSummary() {
 	tx, err := s.store.BeginTx(context.Background(), postgres.WriteOpts)
 	s.NoError(err)
-	defer tx.Rollback()
+	defer tx.Commit()
 	dur := 0 * time.Second
 
 	err = tx.RefreshDashboardSummary(&dur)
