@@ -1,0 +1,63 @@
+{{ template "docs.html" . }}
+{{ define "content" }}
+<section class="mb-4">
+  <h2 class="h3">What's an Agent?</h2>
+  <p>
+    In Endeavor, an agent is a project where tasks and environments are defined, permissions are granted, and team
+    members can collaborate. It is a high level AI construct that performs a set of related tasks and automations on
+    your behalf.
+  </p>
+  <p>
+    It is recommended to create a new agent when there is a separation of concerns about who, what, or where the agent
+    will operate for your business.
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="naming-agents">
+  <h2>Agent Naming Guide</h2>
+  <p>
+    Picking a name for your agent can sometimes be more difficult than expected. Aim for a name that makes the agent's
+    job obvious and easy to understand.
+  </p>
+  <p>The following steps can help you come up with a name for your agent:</p>
+  <ul>
+    <li class="mb-2">
+      <span class="fw-semibold">Choose the scope:</span> what your agent works on (Brand, Tickets, Grants, Invoices,
+      Incidents, etc.)
+    </li>
+    <li class="mb-2">
+      <span class="fw-semibold">Choose the job:</span> what your agent does (Guard, Triage, Match, Review, Route,
+      Summarize, etc.)
+    </li>
+    <li class="mb-2">Optionally add a type word for clarity (Assistant, Copilot, Agent, etc.)</li>
+    <li class="mb-2">Adding a team prefix is also an option when you have many agents</li>
+  </ul>
+  <p class="mb-2">
+    Start with <span class="fw-semibold">Scope + Job</span>. If it makes the name clearer, add a 
+    <span class="fw-semibold">Type</span> word (Assistant, Copilot, Agent). If you have many agents, 
+    you can also add a <span class="fw-semibold">Team prefix</span>.
+    If the scope is implied, use <span class="fw-semibold">Job + Type</span> instead (for example, Triage Assistant).
+  </p>
+  <p class="mb-2">Here are some example agent names:</p>
+  <ul>
+    <li class="mb-2">
+      <span class="fw-semibold">Scope + Job:</span> BrandGuard, Grant Matcher, Invoice Checker
+    </li>
+    <li class="mb-2">
+      <span class="fw-semibold">Job + Type:</span> Triage Assistant, Research Assistant,
+      Support Copilot
+    </li>
+    <li class="mb-2">
+      <span class="fw-semibold">Qualifier + Scope + Job:</span> High-Risk Ticket Classifier
+    </li>
+    <li class="mb-2">
+      <span class="fw-semibold">Qualifier + Job + Type:</span> New-Customer Onboarding Helper
+    </li>
+    <li class="mb-2">
+      <span class="fw-semibold">Team prefix:</span> Sales — Lead Router, Legal — Contract Reviewer
+    </li>
+  </ul>
+</section>
+{{ end }}
