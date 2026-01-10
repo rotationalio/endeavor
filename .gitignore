@@ -25,3 +25,6 @@ tmp
 # Python venvs
 venv/
 .venv/
+
+# OS files
+.DS_Store
