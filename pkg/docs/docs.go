@@ -52,6 +52,19 @@ var docs = Documentation{
 		},
 	},
 	{
+		Title:    "Tasks",
+		Template: "docs/tasks/index.html",
+		Href:     "tasks",
+		Icon:     "space-shuttle",
+		Pages: []*SubPage{
+			{
+				Title:    "Managing Tasks",
+				Template: "docs/tasks/managing-tasks.html",
+				Rel:      "managing-tasks",
+			},
+		},
+	},
+	{
 		Title:    "Agents",
 		Template: "docs/agents/index.html",
 		Href:     "agents",
