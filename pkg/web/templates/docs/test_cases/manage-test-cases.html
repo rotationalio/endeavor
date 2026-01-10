@@ -1,0 +1,266 @@
+{{ template "docs.html" . }}
+{{ define "content" }}
+<section class="mb-4" id="managing-test-cases">
+  <h2>Managing Test Cases</h2>
+  <p>This section will guide you through the process of creating, editing, and deleting test cases.</p>
+  <ul class="text-lg">
+    <li class="mb-2"><a href="#locate-test-cases">Where to Locate Test Cases in the Endeavor UI</a></li>
+    <li class="mb-2">
+      <a href="#create-test-cases">Creating Test Cases</a>
+      <ul>
+        <li class="mb-2"><a href="#create-with-form">Adding Test Cases Manually</a></li>
+        <li class="mb-2"><a href="#create-with-upload">Adding Test Cases via File Upload</a></li>
+      </ul>
+    </li>
+    <li class="mb-2"><a href="#edit-test-cases">Editing Test Cases</a></li>
+    <li class="mb-2"><a href="#delete-test-cases">Deleting Test Cases</a></li>
+  </ul>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="locate-test-cases">
+  <h2>Where to Locate Test Cases in the Endeavor UI</h2>
+  <p>
+    Test cases may be created, edited, or deleted in multiple locations in the Endeavor UI.
+  </p>
+  <!-- TODO: Add demo video here -->
+  <ul class="text-lg">
+    <li class="mb-2">
+      On the "Tasks Management" page, which can be accessed by clicking a task's name from the "Agent Management" or
+      "Tasks" page.
+    </li>
+    <li class="mb-2">
+      On the "Test Cases" page, which can be accessed by clicking the "Test Cases" link in the sidebar menu. You will
+      have to select a task on the left-hand side of the page to view and manage its test cases. The first task in the
+      list will be selected by default.
+    </li>
+    <li class="mb-2">
+      While creating an experiment, the form will display any test cases previously created for the associated task.
+      It is also possible to create, edit, or delete test cases from the create experiment form view.
+    </li>
+  </ul>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="create-test-cases">
+  <h2>Creating Test Cases</h2>
+  <p>After adding an agent and a task, add test cases to evaluate the task's performance.</p>
+  <!-- TODO: Add demo video here -->
+  <p>
+    After navigating to one of the <a href="#locate-test-cases">locations described above</a>, click the <span
+      class="fw-semibold">+ Test Case</span> button. This will open the "Add Test Case" form inside a modal.
+  </p>
+  <p>
+    There are two ways to add test cases: by manually completing the form or by uploading a JSON or CSV file. At the
+    top of the form, there are two tabs: <span class="fw-semibold">Form</span> and <span
+      class="fw-semibold">Upload</span>.
+    Select the <span class="fw-semibold">Form</span> tab to add one test case at a time.
+    To upload a JSON or CSV file, select the <span class="fw-semibold">Upload</span> tab.
+  </p>
+  <p>
+    <span class="fw-semibold">Note:</span> The <span class="fw-semibold">Form</span> tab is selected by default.
+  </p>
+  <section class="mb-4" id="create-with-form">
+    <h3>Adding Test Cases Manually</h3>
+    <p>
+      The instructions below will guide you through adding test cases when the <span class="fw-semibold">Form</span> tab
+      is selected:
+    </p>
+    <ol class="text-lg">
+      <li>
+        The first form field is for the test case's <span class="fw-semibold">Name</span>. This is an optional field.
+        However, if a name is not provided, one will be auto-generated.
+      </li>
+      <li>
+        Next, enter the test case input into the <span class="fw-semibold">Input Context</span> field. The input must
+        match the task input type. See the <a href="/docs/test-cases/#test-case-inputs">Test Case Inputs</a> section
+        for examples.
+      </li>
+      <li>
+        Finally, click the <span class="fw-semibold">Add Test Case</span> button to add the test case.
+      </li>
+      <li>
+        The new test case will appear in the Test Cases table and a success message will be displayed to confirm the
+        test case has been added.
+      </li>
+    </ol>
+  </section>
+  <section class="mb-4" id="create-with-upload">
+    <h3>Add Test Cases via File Upload</h3>
+    <p>
+      Only one file may be uploaded at a time. However, each file may contain one or more test cases.
+    </p>
+    <p>The instructions below will guide you through adding test cases via a JSON or CSV file:</p>
+    <ol class="text-lg">
+      <li class="mb-2">
+        Select the <span class="fw-semibold">Upload</span> tab.
+      </li>
+      <li class="mb-2">Click "Choose File" to select a JSON or CSV file to upload.</li>
+      <li class="mb-2">
+        After the file is uploaded, click the <span class="fw-semibold">Upload Test Cases</span> button to add the test
+        cases.
+      </li>
+      <li class="mb-2">
+        If the request is successful, the new test cases will appear in the Test Cases table.
+        A success message will also be displayed to confirm the test cases have been added.
+      </li>
+    </ol>
+
+    <p>The expected file formats are:</p>
+    <ul class="text-lg">
+      <li class="mb-2">
+        <span class="fw-semibold">.csv</span>: Each row will represent one test case. A
+        <a href="/static/templates/test_case_csv_template.csv" download="test_case_csv_template.csv"
+          target="_blank">sample CSV template</a>
+        is available to download.
+      </li>
+      <li class="mb-2">
+        <span class="fw-semibold">.json</span>: An array of test case objects. A
+        <a href="/static/templates/test_case_json_template.json" download="test_case_json_template.json"
+          target="_blank">sample JSON template</a>
+        is available to download.
+      </li>
+    </ul>
+
+    <p>
+      Expand the sections below to view the expected upload schema (CSV required columns and JSON required keys).
+    </p>
+    <div class="accordion" id="test-case-upload-expected-contents">
+      <div class="accordion-item">
+        <h3 class="accordion-header" id="test-case-upload-csv-heading">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+            data-bs-target="#test-case-upload-csv-collapse" aria-expanded="false"
+            aria-controls="test-case-upload-csv-collapse">
+            <span class="fw-semibold">CSV upload columns</span>
+          </button>
+        </h3>
+        <div id="test-case-upload-csv-collapse" class="accordion-collapse collapse"
+          aria-labelledby="test-case-upload-csv-heading" data-bs-parent="#test-case-upload-expected-contents">
+          <div class="accordion-body">
+            The expected columns are:
+            <span class="fw-semibold">Name</span>, <span class="fw-semibold">Input Context</span>,
+            <span class="fw-semibold">Input Type</span>, <span class="fw-semibold">Expected Output</span>,
+            <span class="fw-semibold">Output Type</span>.
+            <div class="mt-2">
+              <span class="fw-semibold">Note:</span> Input Type, Expected Output, and Output Type are required for
+              uploads and must match what was selected when the task was created.
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="accordion-item">
+        <h3 class="accordion-header" id="test-case-upload-json-heading">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+            data-bs-target="#test-case-upload-json-collapse" aria-expanded="false"
+            aria-controls="test-case-upload-json-collapse">
+            <span class="fw-semibold">JSON upload schema</span>
+          </button>
+        </h3>
+        <div id="test-case-upload-json-collapse" class="accordion-collapse collapse"
+          aria-labelledby="test-case-upload-json-heading" data-bs-parent="#test-case-upload-expected-contents">
+          <div class="accordion-body">
+            The JSON file must include the following keys:
+            <ul class="text-lg">
+              <li class="mb-2"><span class="fw-semibold">name</span></li>
+              <li class="mb-2">
+                <span class="fw-semibold">input_context</span> should be an object with a <span
+                  class="fw-semibold">context</span> string.
+              </li>
+              <li class="mb-2">
+                <span class="fw-semibold">input_type</span> (Required for uploads and must match the task input type)
+              </li>
+              <li class="mb-2">
+                <span class="fw-semibold">expected_output</span> (Required for uploads and must match the task output
+                type)
+              </li>
+              <li class="mb-2">
+                <span class="fw-semibold">output_type</span> (Required for uploads and must match the task output type)
+              </li>
+            </ul>
+            <p class="mb-1">Example:</p>
+            <pre class="mb-0">
+              <code class="language-json">
+                [
+                  {
+                    "name": "Test Case 1",
+                    "input_context": {
+                      "context": "Calculate total net revenue for the year 2025."
+                    },
+                    "input_type": "application/json",
+                    "expected_output": "The total net revenue for the year 2025 is $100,000.",
+                    "output_type": "text/plain"
+                  },
+                  {
+                    "name": "Test Case 2",
+                    "input_context": {
+                      "context": "What was the net revenue for January 2025?"
+                    },
+                    "input_type": "application/json",
+                    "expected_output": "The net revenue for January 2025 was $10,000.",
+                    "output_type": "text/plain"
+                  }
+                ]
+              </code>
+            </pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="edit-test-cases">
+  <h2>Editing Test Cases</h2>
+  <!-- TODO: Update language below about when test cases may be edited -->
+  <p>Test cases may be edited after they have been created.</p>
+  <!-- TODO: Add demo video here -->
+  <p>The instructions below will guide you through editing a test case:</p>
+  <ol class="text-lg">
+    <li class="mb-2">
+      After navigating to one of the <a href="#locate-test-cases">locations described above</a>, click the ellipsis
+      (&hellip;) icon in the Actions column for the test case you want to edit. This will display the actions menu.
+    </li>
+    <li class="mb-2">
+      Click the "Edit" button from the actions menu to display the "Edit Test Case" form inside a modal.
+    </li>
+    <li class="mb-2">
+      The test case's <span class="fw-semibold">Name</span> or <span class="fw-semibold">Input Context</span> may be
+      updated
+      inside the form.
+    </li>
+    <li class="mb-2">
+      Click the <span class="fw-semibold">Save</span> button to save any changes made. A success message will appear
+      to confirm the test case has been updated.
+    </li>
+  </ol>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="delete-test-cases">
+  <h2>Deleting Test Cases</h2>
+  <!-- TODO: Update language below about when test cases may be deleted -->
+  <p>When a test case is no longer needed, it can be deleted.</p>
+  <!-- TODO: Add demo video here -->
+  <p>The instructions below will guide you through deleting a test case:</p>
+  <ol class="text-lg">
+    <li class="mb-2">After navigating to one of the <a href="#locate-test-cases">locations described above</a>, click the ellipsis
+      (&hellip;) icon in the Actions column for the test case you want to delete. This will display the actions menu.
+    </li>
+    <li class="mb-2">
+      Select the "Delete" button from the actions menu to display a confirmation message.
+    </li>
+    <li class="mb-2">
+      Click the <span class="fw-semibold">Delete</span> button if you are sure you want to delete the test case.
+    </li>
+    <li class="mb-2">
+      If the request is successful, the test case will be removed and a success message will appear to confirm the
+      deletion.
+    </li>
+  </ol>
+</section>
+{{ end }}
