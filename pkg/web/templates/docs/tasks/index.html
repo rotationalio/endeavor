@@ -1,0 +1,146 @@
+{{ template "docs.html" . }}
+{{ define "content" }}
+<section class="mb-4">
+  <h2>After creating an agent, it will need tasks that will be used to perform the agent's work.</h2>
+  <ul class="text-lg">
+    <li class="mb-2"><a href="#tasks-intro">What are Tasks?</a></li>
+    <li class="mb-2">
+      <a href="#inputs-and-outputs">Task Inputs and Outputs</a>
+      <ul>
+        <li class="mb-2"><a href="#input-types">Input Types</a></li>
+        <li class="mb-2"><a href="#output-types">Output Types</a></li>
+      </ul>
+    </li>
+    <li class="mb-2"><a href="#task-states">Task States</a></li>
+    <li class="mb-2">
+      <a href="#next-steps">Next Steps</a>
+      <ul>
+        <li class="mb-2"><a href="#experiments">Experiments</a></li>
+        <li class="mb-2"><a href="#test-cases">Test Cases</a></li>
+        <li class="mb-2"><a href="#metrics">Metrics</a></li>
+      </ul>
+    </li>
+  </ul>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="tasks-intro">
+  <h2>What are Tasks?</h2>
+  <p>
+    Tasks are the core unit of work that an <a href="/docs/agents">Agent</a> will perform. A task is associated with a
+    specific agent.
+  </p>
+  <p>
+    A task defines what inputs it accepts and what output it produces, so you can evaluate it with test cases and
+    metrics before deploying it for agent use.
+  </p>
+  <div class="alert alert-primary-subtle">
+    <div class="alert-icon">
+      <i class="fas fa-info-circle"></i>
+    </div>
+    <div class="alert-message">
+      <p class="mb-0">See <a href="/docs/tasks/managing-tasks">Managing Tasks</a> to learn how to create, edit, and delete tasks.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="mb-4" />
+
+<!-- TODO: Add guide to naming tasks-->
+
+<section class="mb-4" id="inputs-and-outputs">
+  <h2>Task Inputs and Outputs</h2>
+  <p>
+    When creating a task, input and output types must be specified. The input type determines how Endeavor parses a test
+    case's input. The output type determines how task output is formatted and displayed.
+  </p>
+  <p>
+    For more information on test cases, see the <a href="#test-cases">Test Cases</a> section below.
+  </p>
+
+  <section class="mb-4" id="input-types">
+    <h3>Input Types</h3>
+    <p>Tasks may accept inputs in the following formats:</p>
+    <ul class="text-lg">
+      <li class="mb-2">JSON: A structured JSON object.</li>
+      <li class="mb-2">Text: A plain text string.</li>
+    </ul>
+    <p>The input type may not be changed once a task is created.</p>
+  </section>
+
+  <section class="mb-4" id="output-types">
+    <h3>Output Types</h3>
+    <p>Tasks may generate outputs in the following formats:</p>
+    <ul class="text-lg">
+      <li class="mb-2">JSON: A structured JSON object.</li>
+      <li class="mb-2">Text: A plain text string.</li>
+      <li class="mb-2">Markdown: A Markdown string.</li>
+    </ul>
+    <p>The output type may be changed after a task is created.</p>
+  </section>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="task-states">
+  <h2>Task States</h2>
+  <p>A task may be in one of the following states at any given time:</p>
+  <ul class="text-lg">
+    <li class="mb-2">
+      Draft: The default state after a task is created. A task remains in the Draft state until it has at least one
+      experiment, one test case, and one metric.
+    </li>
+    <li class="mb-2">
+      Experimenting: A task is automatically set to Experimenting once it has at least one experiment, one test case,
+      and one metric.
+    </li>
+    <li class="mb-2">
+      Deployed: Once a task is deployed, it will change to the Deployed state. After deployment, the task will be ready
+      to be used by an agent.
+    </li>
+  </ul>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="next-steps">
+  <h2>Next Steps</h2>
+  <p>
+    After a task is created, the experimentation phase can begin. During this phase, you will run experiments, then
+    use test cases and metrics to evaluate the task's performance.
+  </p>
+  <section class="mb-4" id="experiments">
+    <h3>Experiments</h3>
+    <p>
+      Experiments provide a structured way to evaluate a task by comparing results across different prompt and
+      configuration choices.
+    </p>
+    <p>
+      For more information on how to create and manage experiments, see the <a href="/docs/experiments">Experiments</a>
+      section of the documentation.
+    </p>
+  </section>
+  <section class="mb-4" id="test-cases">
+    <h3>Test Cases</h3>
+    <p>
+      Test cases define example inputs and expected outputs for a task. They are used in experiments to confirm
+      correctness as you iterate.
+    </p>
+    <p>
+      For more information on how to create and manage test cases, see the <a href="/docs/test-cases">Test Cases</a>
+      section of the documentation.
+    </p>
+  </section>
+  <section class="mb-4" id="metrics">
+    <h3>Metrics</h3>
+    <p>
+      Metrics provide a consistent way to score task outputs so you can compare changes across experiments.
+    </p>
+    <p>
+      For more information on how to create and manage metrics, see the <a href="/docs/metrics">Metrics</a>
+      section of the documentation.
+    </p>
+  </section>
+</section>
+{{ end }}

@@ -52,10 +52,72 @@ var docs = Documentation{
 		},
 	},
 	{
+		Title:    "Tasks",
+		Template: "docs/tasks/index.html",
+		Href:     "tasks",
+		Icon:     "space-shuttle",
+		Pages: []*SubPage{
+			{
+				Title:    "Managing Tasks",
+				Template: "docs/tasks/managing-tasks.html",
+				Rel:      "managing-tasks",
+			},
+		},
+	},
+	{
+		Title:    "Agents",
+		Template: "docs/agents/index.html",
+		Href:     "agents",
+		Icon:     "robot",
+		Pages: []*SubPage{
+			{
+				Title:    "Managing Agents",
+				Template: "docs/agents/managing-agents.html",
+				Rel:      "managing-agents",
+			},
+			{
+				Title:    "Business-Aligned Objective",
+				Template: "docs/agents/bao.html",
+				Rel:      "add-bao",
+			},
+			{
+				Title:    "Tasks",
+				Template: "docs/agents/tasks.html",
+				Rel:      "tasks",
+			},
+		},
+	},
+	{
 		Title:    "Effective Experimentation",
 		Template: "docs/experiments/index.html",
 		Href:     "experiments",
 		Icon:     "flask",
+	},
+	{
+		Title:    "Test Cases",
+		Template: "docs/test_cases/index.html",
+		Href:     "test-cases",
+		Icon:     "vials",
+		Pages: []*SubPage{
+			{
+				Title:    "Managing Test Cases",
+				Template: "docs/test_cases/manage-test-cases.html",
+				Rel:      "manage-test-cases",
+			},
+		},
+	},
+	{
+		Title:    "LLM Registry",
+		Template: "docs/registry/index.html",
+		Href:     "registry",
+		Icon:     "brain",
+		Pages: []*SubPage{
+			{
+				Title:    "Manage LLM Registry",
+				Template: "docs/registry/manage-llms.html",
+				Rel:      "manage-llms",
+			},
+		},
 	},
 	{
 		Title:    "Model Context Protocol (MCP)",
