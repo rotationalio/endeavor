@@ -1,6 +1,44 @@
 {{ template "docs.html" . }}
 {{ define "content" }}
-<section class="mb-5">
-  <p class="text-lg">Coming Soon!</p>
+<section class="mb-4">
+  <h2>What is an Experiment?</h2>
+  <p>
+    An experiment is a specification used to evaluate the performance of a task. It contains some combination of the following:
+  </p>
+  <ul>
+    <li>An LLM to automate the work.</li>
+    <li>A system prompt that defines the role and behavior of the LLM.</li>
+    <li>A user prompt that tells the LLM what to do.</li>
+    <li>(Optional) Generation parameters that customize how the LLM generates content.</li>
+  </ul>
+  <p>Creating multiple experiments to determine which configuration works best for your task is highly recommended.</p>
+</section>
+
+<hr class="mb-4" />
+
+<!-- TODO: Naming experiments -->
+
+<section class="mb-4">
+  <h2>Experiment Runs</h2>
+  <p>After creating an experiment, you will be able to Create & Run it. An experiment run is a single execution of an experiment with a specific set of test cases.</p>
+  <p>A successful run will produce a generation for each test case included in the experiment. These generations are then reviewed to determine the configuration that works best for your agent's task.</p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4">
+  <h2>Experiment States</h2>
+  <p>
+    An experiment can be in one of the following states:
+  </p>
+  <ul>
+    <li>Draft: A new experiment that has not been run yet.</li>
+    <li>Ready: An experiment that has been run and the results are available.</li>
+    <li>Active: An experiment that is currently running.</li>
+    <li>Review: An experiment that has been completed and is awaiting review.</li>
+    <li>Completed: An experiment that has been completed and the results are available.</li>
+    <li>Error: An experiment that has encountered an error and cannot be run.</li>
+    <li>Archived: An experiment that has been archived and is no longer available.</li>
+  </ul>
 </section>
 {{ end }}
