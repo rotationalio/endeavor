@@ -51,6 +51,13 @@ func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int) (out *models.Main
 		out.NewestAgents = agents.Agents[:numNewestAgents]
 	}
 
+	users := &models.UserPage{}
+	if users, err = t.ListUsers(&models.ULIDCursor{}); err != nil {
+		return nil, err
+	}
+
+	out.TeamMemberCount = int64(len(users.Users))
+
 	return out, nil
 }
 
@@ -87,7 +94,7 @@ type refreshedTime struct {
 }
 
 var (
-	refreshed                              *refreshedTime
+	refreshedDashboardSummary              *refreshedTime
 	defaultDashboardSummaryRefreshInterval = 5 * time.Minute
 )
 
@@ -103,36 +110,32 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 		refreshInterval = &defaultDashboardSummaryRefreshInterval
 	}
 
-	refreshed.RLock()
-	if refreshed == nil {
-		refreshed = &refreshedTime{}
-	}
-
-	if refreshed.refreshed.Add(*refreshInterval).After(time.Now()) {
+	refreshedDashboardSummary.RLock()
+	if refreshedDashboardSummary.refreshed.Add(*refreshInterval).After(time.Now()) {
 		// Refresh due in future; do nothing
-		log.Debug().Dur("refresh_interval", *refreshInterval).Time("refreshed", refreshed.refreshed).Msg("no dashboard summary refresh needed")
-		refreshed.RUnlock()
+		log.Debug().Dur("refresh_interval", *refreshInterval).Time("refreshed", refreshedDashboardSummary.refreshed).Msg("no dashboard summary refresh needed")
+		refreshedDashboardSummary.RUnlock()
 		return errors.New("no dashboard summary refresh needed")
 	}
 
-	refreshed.RUnlock()
-	refreshed.Lock()
-	defer refreshed.Unlock()
-	if refreshed.refreshed.Add(*refreshInterval).After(time.Now()) {
+	refreshedDashboardSummary.RUnlock()
+	refreshedDashboardSummary.Lock()
+	defer refreshedDashboardSummary.Unlock()
+	if refreshedDashboardSummary.refreshed.Add(*refreshInterval).After(time.Now()) {
 		// The MV was refreshed in the time it took to swap locks; do nothing
-		log.Debug().Dur("refresh_interval", *refreshInterval).Time("refreshed", refreshed.refreshed).Msg("no dashboard summary refresh needed")
+		log.Debug().Dur("refresh_interval", *refreshInterval).Time("refreshed", refreshedDashboardSummary.refreshed).Msg("no dashboard summary refresh needed")
 		return errors.New("no dashboard summary refresh needed")
 	}
 
 	if _, err = t.Exec(concurrentlyRefreshDashboardSummarySQL); err != nil {
-		log.Warn().Err(err).Time("refreshed", refreshed.refreshed).Msg("could not refresh the dashboard summary mv concurrently")
+		log.Warn().Err(err).Time("refreshed", refreshedDashboardSummary.refreshed).Msg("could not refresh the dashboard summary mv concurrently")
 		// Try the refresh without 'CONCURRENTLY'
 		if _, err = t.Exec(refreshDashboardSummarySQL); err != nil {
-			log.Warn().Err(err).Time("refreshed", refreshed.refreshed).Msg("failed to refresh the dashboard summary")
+			log.Warn().Err(err).Time("refreshed", refreshedDashboardSummary.refreshed).Msg("failed to refresh the dashboard summary")
 			return dbe(err)
 		}
 	}
-	refreshed.refreshed = time.Now()
+	refreshedDashboardSummary.refreshed = time.Now()
 	log.Debug().Dur("refresh_interval", *refreshInterval).Msg("refreshed the dashboard summary")
 
 	return nil

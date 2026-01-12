@@ -10,6 +10,7 @@ import (
 type MainDashboardSummary struct {
 	AgentCount      int64
 	NewestAgents    []*Agent
+	TeamMemberCount int64
 	APICost         float64 // USD
 	EnergyCost      float64 // kWh
 	GenerationCount int64
@@ -27,6 +28,7 @@ func NewMainDashboardSummary(s *models.MainDashboardSummary) (out *MainDashboard
 	out = &MainDashboardSummary{
 		AgentCount:      s.AgentCount,
 		NewestAgents:    make([]*Agent, 0, len(s.NewestAgents)),
+		TeamMemberCount: s.TeamMemberCount,
 		APICost:         s.APICost,
 		EnergyCost:      s.EnergyCost,
 		GenerationCount: s.GenerationCount,

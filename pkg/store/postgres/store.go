@@ -50,6 +50,11 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 		return nil, errors.Fmt("could not initialize schema: %w", err)
 	}
 
+	// Initialize dashboard summary refreshed timestamp
+	if refreshedDashboardSummary == nil {
+		refreshedDashboardSummary = &refreshedTime{}
+	}
+
 	return s, nil
 }
 
