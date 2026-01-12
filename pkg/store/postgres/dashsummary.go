@@ -46,7 +46,8 @@ func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int) (out *models.Main
 		if len(agents.Agents) < numNewestAgents {
 			numNewestAgents = len(agents.Agents)
 		}
-		slices.SortFunc(agents.Agents, func(a1, a2 *models.Agent) int { return a1.Created.Compare(a2.Created) })
+		// Sort by newest first
+		slices.SortFunc(agents.Agents, func(a1, a2 *models.Agent) int { return a2.Created.Compare(a1.Created) })
 		out.NewestAgents = agents.Agents[:numNewestAgents]
 	}
 
