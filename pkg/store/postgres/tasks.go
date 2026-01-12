@@ -86,6 +86,11 @@ func (t *Tx) CreateTask(in *models.Task) (err error) {
 		}
 	}
 
+	if err = t.RefreshDashboardSummary(nil); err != nil {
+		// Refreshing the dashboard summary should not cause the op to fail
+		log.Debug().Err(err).Str("operation", "CreateTask").Msg("could not refresh dashboard summary")
+	}
+
 	return nil
 }
 
@@ -294,6 +299,11 @@ func (t *Tx) DeleteTask(taskID ulid.ULID) (err error) {
 
 	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
+	}
+
+	if err = t.RefreshDashboardSummary(nil); err != nil {
+		// Refreshing the dashboard summary should not cause the op to fail
+		log.Debug().Err(err).Str("operation", "DeleteTask").Msg("could not refresh dashboard summary")
 	}
 
 	return nil
