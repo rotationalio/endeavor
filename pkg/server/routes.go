@@ -323,7 +323,7 @@ func (s *Server) setupRoutes() (err error) {
 		}
 
 		// Dashboard summaries
-		dashboardSummary := v1.Group("/dashboardsummary")
+		dashboardSummary := v1.Group("/dashboard-summary")
 		{
 			dashboardSummary.GET("/main", s.RetrieveMainDashboardSummary)
 		}
