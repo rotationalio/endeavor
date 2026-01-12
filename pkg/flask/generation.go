@@ -247,7 +247,9 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 	messages = t.generation.RenderedPrompt.Messages()
 
 	// Inference loop: runs until we don't have anymore tool calls to service
+	// or a limit is exceeded
 	start := time.Now()
+	toolCycles := 0
 	t.generation.InputTokens = 0
 	t.generation.OutputTokens = 0
 	t.generation.TotalTokens = 0
@@ -282,6 +284,14 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 		// Determine if there are tool calls to perform
 		if response.Choices[0].FinishReason != "tool_calls" {
 			break
+		}
+
+		// Limit the number of tool call cycles
+		// TODO: limit is hard-coded to 7 at this time but should be made into
+		// a config value when the AI/inference client is refactored
+		toolCycles += 1
+		if 7 <= toolCycles {
+			return ai.ErrToolCallLimitExceeded
 		}
 
 		// Perform tool calls
