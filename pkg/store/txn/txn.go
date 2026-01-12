@@ -29,6 +29,7 @@ type Txn interface {
 	MCPPromptTxn
 	MCPResourceTxn
 	MCPToolTxn
+	DashboardSummaryTxn
 }
 
 // LLMTxn handles storing and retrieving metadata about available LLMs that can be
@@ -220,4 +221,9 @@ type MCPToolTxn interface {
 	RetrieveMCPTool(ulid.ULID) (*models.MCPTool, error)
 	UpdateMCPTool(*models.MCPTool) error
 	DeleteMCPTool(ulid.ULID) error
+}
+
+// DashboardSummaryTxn is an interface for retrieving dashboard summary data.
+type DashboardSummaryTxn interface {
+	RetrieveMainDashboardSummary(numNewestAgents int) (*models.MainDashboardSummary, error)
 }

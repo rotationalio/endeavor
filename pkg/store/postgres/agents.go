@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -88,6 +89,11 @@ func (t *Tx) CreateAgent(in *models.Agent) (err error) {
 		if err = in.SetBAO(bao); err != nil {
 			return err
 		}
+	}
+
+	if err = t.RefreshDashboardSummary(nil); err != nil {
+		// Refreshing the dashboard summary should not cause the op to fail
+		log.Debug().Err(err).Str("operation", "CreateAgent").Msg("could not refresh dashboard summary")
 	}
 
 	return nil
@@ -195,20 +201,20 @@ const (
 		INNER JOIN experiments e ON t.id = e.task_id
 		INNER JOIN experiment_runs er ON e.id = er.experiment_id
 		WHERE t.agent_id=$1
-		GROUP BY t.agent_id 
+		GROUP BY t.agent_id
 	), cost_counts AS (
 		SELECT t.agent_id, SUM(er.total_cost) AS cost_sum
 		  FROM tasks t
 		INNER JOIN experiments e ON t.id = e.task_id
 		INNER JOIN experiment_runs er ON e.id = er.experiment_id
 		WHERE t.agent_id=$1
-		GROUP BY t.agent_id 
+		GROUP BY t.agent_id
 		)
-		SELECT a.id, a.name, a.description, a.slug, a.bao_id, a.created, a.modified, tc.task_count, ts.token_sum, cs.cost_sum 
+		SELECT a.id, a.name, a.description, a.slug, a.bao_id, a.created, a.modified, tc.task_count, ts.token_sum, cs.cost_sum
 		  FROM agents a
 		LEFT JOIN task_counts tc ON a.id = tc.agent_id
 		LEFT JOIN token_count ts ON a.id = ts.agent_id
-		LEFT JOIN cost_counts cs ON a.id = cs.agent_id 
+		LEFT JOIN cost_counts cs ON a.id = cs.agent_id
 		  WHERE a.id = $1`
 )
 
@@ -344,6 +350,11 @@ func (t *Tx) DeleteAgent(agentID ulid.ULID) (err error) {
 
 	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
+	}
+
+	if err = t.RefreshDashboardSummary(nil); err != nil {
+		// Refreshing the dashboard summary should not cause the op to fail
+		log.Debug().Err(err).Str("operation", "DeleteAgent").Msg("could not refresh dashboard summary")
 	}
 
 	return nil

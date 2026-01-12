@@ -27,7 +27,7 @@ var ErrRetryGenerationTask = errors.New("generation task failed and should be re
 
 var aiFailureErrors = []error{
 	ai.ErrModelNotFound, ai.ErrBadRequest, ai.ErrUnauthorized,
-	ai.ErrInsufficientBalance, ai.ErrNotSupported,
+	ai.ErrInsufficientBalance, ai.ErrNotSupported, ai.ErrRateLimited,
 }
 
 // A generation task executes an inference request for a given run and test case and

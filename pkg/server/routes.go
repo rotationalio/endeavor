@@ -321,6 +321,12 @@ func (s *Server) setupRoutes() (err error) {
 			feedback.PUT("/:id", s.UpdateFeedback)
 			feedback.DELETE("/:id", s.DeleteFeedback)
 		}
+
+		// Dashboard summaries
+		dashboardSummary := v1.Group("/dashboard-summary")
+		{
+			dashboardSummary.GET("/main", s.RetrieveMainDashboardSummary)
+		}
 	}
 
 	return nil

@@ -57,6 +57,7 @@ type Store interface {
 	MCPPromptStore
 	MCPResourceStore
 	MCPToolStore
+	DashboardSummaryStore
 }
 
 // LLMStore handles storing and retrieving metadata about available LLMs that can be
@@ -246,4 +247,9 @@ type MCPToolStore interface {
 	RetrieveMCPTool(context.Context, ulid.ULID) (*models.MCPTool, error)
 	UpdateMCPTool(context.Context, *models.MCPTool) error
 	DeleteMCPTool(context.Context, ulid.ULID) error
+}
+
+// DashboardSummaryStore is an interface for retrieving dashboard summary data.
+type DashboardSummaryStore interface {
+	RetrieveMainDashboardSummary(ctx context.Context, numNewestAgents int) (*models.MainDashboardSummary, error)
 }
