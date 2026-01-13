@@ -1,5 +1,6 @@
 {{ with .AgentList }}
 <div class="row">
+  {{ if .Agents }}
   {{ range .Agents }}
   {{ $color := agentcolor .Name }}
   <div class="col-12 col-md-6 col-lg-3 mb-4">
@@ -39,6 +40,9 @@
       </div>
     </div>
   </div>
+  {{ end }}
+  {{ else }}
+  {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No agents have been created yet. Create your first agent to get started!" }}
   {{ end }}
 </div>
 {{ end }}
