@@ -58,6 +58,21 @@
                                     </div>
                                 </div>
                             </li>
+                            {{ else }}
+                            <li class="list-group-item border rounded mb-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary me-3"
+                                        style="width: 32px; height: 32px;">
+                                        <i class="fas fa-fw fa-robot"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h4 class="mb-1">No agents yet</h4>
+                                        <p class="mb-0 text-muted">Create your first agent to get started.</p>
+                                    </div>
+                                    <button class="btn btn-outline-secondary" style="width: 100px;" data-bs-toggle="modal"
+                                        data-bs-target="#addAgentModal">Create</button>
+                                </div>
+                            </li>
                             {{ end }}
                         </ol>
                     </div>
