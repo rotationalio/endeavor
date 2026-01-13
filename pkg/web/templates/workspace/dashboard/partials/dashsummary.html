@@ -4,100 +4,22 @@
         <div class="tab">
             <ul class="nav nav-pills nav-fill mb-3 border rounded" role="tablist">
                 <li class="nav-item">
-                    <a class="nav-link active" href="#trust" data-bs-toggle="tab" role="tab"
-                        style="font-size: 0.85rem;">Trust Metrics</a>
+                    <a class="nav-link active" href="#operations" data-bs-toggle="tab" role="tab"
+                        style="font-size: 0.85rem;">Operations Metrics</a>
                 </li>
                 <li class="nav-item">
-                    <!-- TODO: Change href to business after tab pane is implemented -->
-                    <a class="nav-link" href="#trust" data-bs-toggle="tab" role="tab"
-                        style="font-size: 0.85rem;">Business Metrics</a>
+                    <a class="nav-link" href="#usage" data-bs-toggle="tab" role="tab"
+                        style="font-size: 0.85rem;">Usage & Cost Metrics</a>
                 </li>
                 <li class="nav-item">
-                    <!-- TODO: Change href to performance after tab pane is implemented -->
-                    <a class="nav-link" href="#trust" data-bs-toggle="tab" role="tab"
+                    <a class="nav-link" href="#performance" data-bs-toggle="tab" role="tab"
                         style="font-size: 0.85rem;">Performance Metrics</a>
                 </li>
             </ul>
             <div class="tab-content">
-                <div class="tab-pane active" id="trust" role="tabpanel">
-                    <h2>Trust & Governance Metrics</h2>
-                    <p class="text-muted">Monitor agent reliability and governance compliance</p>
-                    <div class="row">
-                        <div class="col-12 col-sm-6 col-xxl-3">
-                            <div class="card border h-100">
-                                <div class="card-body">
-                                    <div class="d-flex align-items-start">
-                                        <div class="flex-grow-1">
-                                            <p class="fs-4 text-muted">Active Agents</p>
-                                            <h1 class="h1">{{ .AgentCount }}</h1>
-                                            <a href="/agents" class="text-reset text-decoration-none">See agents</a>
-                                        </div>
-                                        <div class="d-inline-block ms-3">
-                                            <div class="stat">
-                                                <i class="align-middle fas fa-fw fa-robot text-primary"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 col-sm-6 col-xxl-3">
-                            <div class="card border h-100">
-                                <div class="card-body">
-                                    <div class="d-flex align-items-start">
-                                        <div class="flex-grow-1">
-                                            <p class="fs-4 text-muted">Costs</p>
-                                            <h2 class="h2">${{ roundDecimals .APICost 2 }}</h2>
-                                            <h2 class="h2">{{ roundDecimals .EnergyCost 3 }} kWh</h2>
-                                        </div>
-                                        <div class="d-inline-block ms-3">
-                                            <div class="stat">
-                                                <i class="align-middle fas fa-fw fa-dollar-sign text-primary"></i>
-                                                <i class="align-middle fas fa-fw fa-bolt text-primary"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 col-sm-6 col-xxl-3">
-                            <div class="card border h-100">
-                                <div class="card-body">
-                                    <div class="d-flex align-items-start">
-                                        <div class="flex-grow-1">
-                                            <p class="fs-4 text-muted">Latency</p>
-                                            <h2 class="h2">{{ .AvgLatency }} avg</h2>
-                                            <h2 class="h2">{{ .MaxLatency }} max</h2>
-                                        </div>
-                                        <div class="d-inline-block ms-3">
-                                            <div class="stat">
-                                                <i class="align-middle fas fa-fw fa-clock text-primary"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 col-sm-6 col-xxl-3">
-                            <div class="card border h-100">
-                                <div class="card-body">
-                                    <div class="d-flex align-items-start">
-                                        <div class="flex-grow-1">
-                                            <p class="fs-4 text-muted">Inference</p>
-                                            <h1 class="h1">{{ .GenerationCount }} generations</h1>
-                                            <h1 class="h1">{{ compact .TotalTokens }} tokens</h1>
-                                        </div>
-                                        <div class="d-inline-block ms-3">
-                                            <div class="stat">
-                                                <i class="align-middle fas fa-fw fa-message text-primary"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                {{ template "operations-metrics" . }}
+                {{ template "usage-metrics" . }}
+                {{ template "performance-metrics" . }}
             </div>
         </div>
     </div>
@@ -108,8 +30,8 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-auto">
-                        <h3>Top Performing Agents</h3>
-                        <p class="text-muted">Top 5 agents by business impact this month</p>
+                        <h3>Recently Created Agents</h3>
+                        <p class="text-muted">View the latest agents created in your workspace</p>
                     </div>
                     <div class="col-auto ms-auto text-end">
                         <a href="/agents" class="btn btn-outline-secondary">View All</a>
@@ -118,72 +40,38 @@
                 <div class="row">
                     <div class="col-12">
                         <ol class="list-group list-group-flush">
+                            {{ range $idx, $agent := .NewestAgents }}
                             <li class="list-group-item border rounded mb-3">
                                 <div class="d-flex align-items-center">
-                                    <div class="d-flex align-items-center justify-content-center rounded-circle bg-warning-subtle text-warning me-3"
+                                    <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary text-white me-3"
                                         style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
-                                        <span>1</span>
+                                        <span>{{ add $idx 1 }}</span>
                                     </div>
                                     <div class="flex-grow-1">
-                                        <!-- TODO: Include link to the agent page -->
-                                        <h4 class="mb-1">Triage Assistant</h4>
-                                        <p class="mb-0 text-muted">456 interactions &bull; $18.4K impact</p>
+                                        <a href="/agents/{{ if $agent.Slug }}{{ $agent.Slug }}{{ else }}{{ $agent.ID }}{{ end }}"
+                                            class="text-decoration-none">
+                                            <h4 class="mb-1">{{ $agent.Name }}</h4>
+                                            <p class="mb-0 text-muted">{{ truncate $agent.Description 100 }}</p>
+                                        </a>
                                     </div>
-                                    <span class="badge badge-subtle-success rounded-pill">+12%</span>
                                 </div>
                             </li>
-                            <li class="list-group-item border rounded mb-3">
-                                <div class="d-flex align-items-center">
-                                    <div class="d-flex align-items-center justify-content-center rounded-circle bg-info-subtle text-info me-3"
-                                        style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
-                                        <span>2</span>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <h4 class="mb-1">BrandGuard</h4>
-                                        <p class="mb-0 text-muted">342 interactions &bull; $12.1K impact</p>
-                                    </div>
-                                    <span class="badge badge-subtle-success rounded-pill">+8%</span>
-                                </div>
-                            </li>
-                            <li class="list-group-item border rounded mb-3">
-                                <div class="d-flex align-items-center">
-                                    <div class="d-flex align-items-center justify-content-center rounded-circle bg-secondary-subtle text-secondary me-3"
-                                        style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
-                                        <span>3</span>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <h4 class="mb-1">Grant Matcher</h4>
-                                        <p class="mb-0 text-muted">287 interactions &bull; $9.8K impact</p>
-                                    </div>
-                                    <span class="badge badge-subtle-success rounded-pill">+15%</span>
-                                </div>
-                            </li>
+                            {{ else }}
                             <li class="list-group-item border rounded mb-3">
                                 <div class="d-flex align-items-center">
                                     <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary me-3"
-                                        style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
-                                        <span>4</span>
+                                        style="width: 32px; height: 32px;">
+                                        <i class="fas fa-fw fa-robot"></i>
                                     </div>
                                     <div class="flex-grow-1">
-                                        <h4 class="mb-1">Voice of the Customer</h4>
-                                        <p class="mb-0 text-muted">162 interactions &bull; $6.2K impact</p>
+                                        <h4 class="mb-1">No agents yet</h4>
+                                        <p class="mb-0 text-muted">Create your first agent to get started.</p>
                                     </div>
-                                    <span class="badge badge-subtle-success rounded-pill">+8%</span>
+                                    <button class="btn btn-outline-secondary" style="width: 100px;" data-bs-toggle="modal"
+                                        data-bs-target="#addAgentModal">Create</button>
                                 </div>
                             </li>
-                            <li class="list-group-item border rounded mb-3">
-                                <div class="d-flex align-items-center">
-                                    <div class="d-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success me-3"
-                                        style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
-                                        <span>5</span>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <h4 class="mb-1">Compliance Monitor</h4>
-                                        <p class="mb-0 text-muted">98 interactions &bull; $2.1K impact</p>
-                                    </div>
-                                    <span class="badge badge-subtle-secondary rounded-pill">-3%</span>
-                                </div>
-                            </li>
+                            {{ end }}
                         </ol>
                     </div>
                 </div>
@@ -195,11 +83,8 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-auto">
-                        <h3>Critical Activity & Alerts</h3>
-                        <p class="text-muted">Issues requiring attention</p>
-                    </div>
-                    <div class="col-auto ms-auto text-end">
-                        <a href="/activity" class="btn btn-outline-secondary">View All</a>
+                        <h3>Quick Actions</h3>
+                        <p class="text-muted">Take one of these next steps to get started</p>
                     </div>
                 </div>
                 <div class="row">
@@ -207,43 +92,68 @@
                         <ul class="list-group list-group-flush">
                             <li class="list-group-item border rounded mb-3">
                                 <div class="d-flex align-items-center">
-                                    <div class="d-flex align-items-center justify-content-center rounded-circle me-3"
-                                        style="width: 12px; height: 12px;">
-                                        <div class="rounded-circle bg-danger" style="width: 8px; height: 8px;"></div>
+                                    <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary me-3"
+                                        style="width: 32px; height: 32px;">
+                                        <i class="fas fa-fw fa-plus"></i>
                                     </div>
                                     <div class="flex-grow-1">
-                                        <h4 class="mb-1">High latency detected</h4>
-                                        <p class="mb-0 text-muted">Maintenance Forecaster &bull; 2 hours ago &bull;
-                                            System</p>
+                                        <h4 class="mb-1">Create an agent</h4>
+                                        <p class="mb-0 text-muted">Add a new agent to your workspace</p>
                                     </div>
-                                    <a href="#" class="btn btn-outline-secondary" style="width: 100px;">Investigate</a>
+                                    <button class="btn btn-outline-secondary" style="width: 100px;" data-bs-toggle="modal"
+                                        data-bs-target="#addAgentModal">Create</button>
                                 </div>
                             </li>
                             <li class="list-group-item border rounded mb-3">
                                 <div class="d-flex align-items-center">
-                                    <div class="d-flex align-items-center justify-content-center rounded-circle me-3"
-                                        style="width: 12px; height: 12px;">
-                                        <div class="rounded-circle bg-success" style="width: 8px; height: 8px;"></div>
+                                    <div class="d-flex align-items-center justify-content-center rounded-circle bg-info-subtle text-info me-3"
+                                        style="width: 32px; height: 32px;">
+                                        <i class="fas fa-fw fa-robot"></i>
                                     </div>
                                     <div class="flex-grow-1">
-                                        <h4 class="mb-1">Agent deployed</h4>
-                                        <p class="mb-0 text-muted">Prior Auth Assistant &bull; 1 day ago &bull; Sales
-                                            Team</p>
+                                        <h4 class="mb-1">View agents</h4>
+                                        <p class="mb-0 text-muted">Browse and manage your agents</p>
                                     </div>
-                                    <a href="#" class="btn btn-outline-secondary" style="width: 100px;">View</a>
+                                    <a href="/agents" class="btn btn-outline-secondary" style="width: 100px;">View</a>
                                 </div>
                             </li>
                             <li class="list-group-item border rounded mb-3">
                                 <div class="d-flex align-items-center">
-                                    <div class="d-flex align-items-center justify-content-center rounded-circle me-3"
-                                        style="width: 12px; height: 12px;">
-                                        <div class="rounded-circle bg-warning" style="width: 8px; height: 8px;"></div>
+                                    <div class="d-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success me-3"
+                                        style="width: 32px; height: 32px;">
+                                        <i class="fas fa-fw fa-users-cog"></i>
                                     </div>
                                     <div class="flex-grow-1">
-                                        <h4 class="mb-1">Budget threshold reached</h4>
-                                        <p class="mb-0 text-muted">All agents &bull; 2 days ago &bull; System</p>
+                                        <h4 class="mb-1">Invite teammates</h4>
+                                        <p class="mb-0 text-muted">Manage team members and access</p>
                                     </div>
-                                    <a href="#" class="btn btn-outline-secondary" style="width: 100px;">Review</a>
+                                    <a href="/team" class="btn btn-outline-secondary" style="width: 100px;">Invite</a>
+                                </div>
+                            </li>
+                            <li class="list-group-item border rounded mb-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="d-flex align-items-center justify-content-center rounded-circle bg-warning-subtle text-warning me-3"
+                                        style="width: 32px; height: 32px;">
+                                        <i class="fas fa-fw fa-brain"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h4 class="mb-1">Configure LLMs</h4>
+                                        <p class="mb-0 text-muted">Add or update providers in the registry</p>
+                                    </div>
+                                    <a href="/registry" class="btn btn-outline-secondary" style="width: 100px;">Configure</a>
+                                </div>
+                            </li>
+                            <li class="list-group-item border rounded mb-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="d-flex align-items-center justify-content-center rounded-circle bg-secondary-subtle text-secondary me-3"
+                                        style="width: 32px; height: 32px;">
+                                        <i class="fas fa-fw fa-wrench"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h4 class="mb-1">Connect tools</h4>
+                                        <p class="mb-0 text-muted">Add MCP servers and tools for agents</p>
+                                    </div>
+                                    <a href="/tools" class="btn btn-outline-secondary" style="width: 100px;">Connect</a>
                                 </div>
                             </li>
                         </ul>
