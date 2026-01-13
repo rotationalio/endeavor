@@ -70,7 +70,7 @@
         <div class="col-12">
           {{ if .Tools }}
             {{ range .Tools }}
-          <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1">
+          <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Description }}">
             <i class="fas fa-wrench"></i>
             <span>{{ .Name }}</span>
           </div>
@@ -97,7 +97,8 @@
       <p class="text-muted">Pre-configured prompts provided by this MCP server</p>
       {{ if .Prompts }}
       {{ range .Prompts }}
-      <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1">
+      <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Description }}">
+        <i class="fas fa-fw fa-file-lines"></i>
         <span>{{ .Name }}</span>
       </div>
       {{ end }}
@@ -121,7 +122,8 @@
       <p class="text-muted">Resources accessible through this MCP server</p>
       {{ if .Resources }}
       {{ range .Resources }}
-      <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1">
+      <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Description }}">
+        <i class="fas fa-fw fa-file-alt"></i>
         <span>{{ .Name }}</span>
       </div>
       {{ end }}
