@@ -2,7 +2,7 @@
   <div class="card-body">
     <div class="mb-3 d-flex align-items-center justify-content-between">
       <h2 id="metrics-table-title" class="h3">Task Metrics</h2>
-      <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addMetricModal">
+      <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addMetricsModal">
         <i class="fas fa-plus"></i> New Metric
       </button>
     </div>
@@ -14,33 +14,15 @@
           <th scope="col">Description</th>
           <th scope="col">Type</th>
           <th scope="col">Last Updated</th>
-          <th scope="col">Actions</th>
         </tr>
       </thead>
       <tbody>
         {{ range .Metrics }}
         <tr>
-          <td><i class="{{ .Icon }}"></i> {{ .Name }}</td>
-          <td>{{ .Description }}</td>
-          <td>{{ .Type.String }}</td>
+          <td>{{ .Name }}</td>
+          <td class="metric-description">{{ .Description }}</td>
+          <td> <i class="{{ .Icon }}"></i> {{ .Type.String }}</td>
           <td>{{ moment .Modified }}</td>
-          <td>
-            <div class="card-actions">
-              <div class="dropdown position-relative">
-                <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
-                  <i class="fas fa-ellipsis-h"></i>
-                </a>
-                <div class="dropdown-menu dropdown-menu-end">
-                  <button class="dropdown-item" type="button" hx-get="/v1/metrics/{{ .ID }}/edit" data-bs-toggle="modal" data-bs-target="#editMetricModal" hx-target="#editMetricModalContent">
-                    <i class="fas fa-edit"></i> Edit
-                  </button>
-                  <button class="dropdown-item" type="button" hx-get="/v1/metrics/{{ .ID }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteMetricModal" hx-target="#deleteMetricModalContent">
-                    <i class="fas fa-trash"></i> Delete
-                  </button>
-                </div>
-              </div>
-            </div>
-          </td>
         </tr>
         {{ end }}
       </tbody>

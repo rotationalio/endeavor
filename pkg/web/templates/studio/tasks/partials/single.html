@@ -155,7 +155,7 @@
 
   <!-- Metrics -->
   <div class="mb-4">
-    <div id="metrics" hx-get="/v1/tasks/{{ $taskID }}/metrics"
+    <div id="metrics" hx-get="/v1/tasks/{{ $taskID }}/metrics?page_size=1000"
       hx-trigger="load, metric-created from:body, metric-deleted from:body, metric-updated from:body">
       <div class="d-flex justify-content-center">
         <div class="spinner-border text-primary" role="status">
