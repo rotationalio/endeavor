@@ -1,6 +1,78 @@
 {{ template "docs.html" . }}
 {{ define "content" }}
-<section class="mb-5">
-  <p class="text-lg">Coming Soon!</p>
+<section class="mb-4">
+  <h2>What is an Experiment?</h2>
+  <p>
+    An experiment is a specification used to evaluate the performance of a task. It contains some combination of the
+    following:
+  </p>
+  <ul>
+    <li>An LLM to automate the work.</li>
+    <li>A system prompt that defines the role and behavior of the LLM.</li>
+    <li>A user prompt that tells the LLM what to do.</li>
+    <li>(Optional) Generation parameters that customize how the LLM generates content.</li>
+  </ul>
+  <p>Creating multiple experiments to determine which configuration works best for your task is highly recommended.</p>
+</section>
+
+<hr class="mb-4" />
+
+<!-- TODO: Naming experiments -->
+
+<section class="mb-4">
+  <h2>Experiment Runs</h2>
+  <p>
+    After an experiment is created, it can be run. A run is a single execution of an experiment with a specific set of
+    test cases. A successful run will
+    produce a generation for each test case included in the experiment. These generations are then reviewed to determine
+    the configuration that works best for your agent's task.
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4">
+  <h2>Experiment States</h2>
+  <p>
+    An experiment can be in one of the following states:
+  </p>
+  <ul>
+    <li class="mb-2"><span class="fw-semibold">Draft:</span> A new experiment that has not been run yet.</li>
+    <li class="mb-2">
+      <span class="fw-semibold">Ready:</span> An experiment that has been run and the results are
+      available.
+    </li>
+    <li class="mb-2">
+      <span class="fw-semibold">Active:</span> An experiment that is currently running.</li>
+    <li class="mb-2">
+      <span class="fw-semibold">Review:</span> An experiment that has been completed and is awaiting
+      review.
+    </li>
+    <li class="mb-2">
+      <span class="fw-semibold">Completed:</span> An experiment that has been completed and the results
+      are available.
+    </li>
+    <li class="mb-2">
+      <span class="fw-semibold">Error:</span> An experiment that has encountered an error and cannot be
+      run.
+    </li>
+    <li class="mb-2">
+      <span class="fw-semibold">Archived:</span> An experiment that has been archived and is no longer
+      available.
+    </li>
+  </ul>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4">
+  <h2>Generations</h2>
+  <p>
+    Generations are the outputs produced by the LLM for each test case in the experiment. After an experiment
+    has successfully run, generations are produced for each test case. Generations are listed in the
+    <span class="fw-semibold">Generations</span> section of the <span class="fw-semibold">Experiment Management</span>
+    page.
+  </p>
+  <p>Learn more about generations in the <a href="/docs/generations">Generations</a> section of the documentation.</p>
 </section>
 {{ end }}

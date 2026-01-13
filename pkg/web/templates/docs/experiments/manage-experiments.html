@@ -1,0 +1,397 @@
+{{ template "docs.html" . }}
+{{ define "content" }}
+<section class="mb-4">
+  <h2>Managing Experiments</h2>
+  <p>
+    The following sections will cover the different ways to create, edit, and delete experiments in Endeavor.
+  </p>
+  <ul class="text-lg">
+    <li class="mb-2"><a href="#locate-experiments">Where to Locate Experiments in the Endeavor UI</a></li>
+    <li class="mb-2"><a href="#create-experiment">Creating an Experiment</a></li>
+    <li class="mb-2"><a href="#draft-vs-create">Save Draft vs. Create &amp; Run Experiment</a></li>
+    <li class="mb-2"><a href="#edit-experiment">Editing an Experiment</a></li>
+    <li class="mb-2"><a href="#delete-experiment">Deleting an Experiment</a></li>
+  </ul>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="locate-experiments">
+  <h2>Where to Locate Experiments in the Endeavor UI</h2>
+  <p>
+    Experiments may be created, viewed, edited, or deleted in multiple locations in the Endeavor UI.
+  </p>
+  <!-- TODO: Add demo video here -->
+  <ul class="text-lg">
+    <li class="mb-2">
+      On the <span class="fw-semibold">Task Management</span> page, which can be accessed by clicking a task's
+      name from the Agent Management or Tasks page. The <span class="fw-semibold">Task Experiments</span> section
+      displays all experiments associated with the task.
+    </li>
+    <li class="mb-2">
+      On the <span class="fw-semibold">Experiments</span> page, which can be accessed by clicking
+      <span class="fw-semibold">Experiments</span> in the sidebar menu. This page displays all experiments for
+      a particular task associated with an agent. To create a new
+      experiment from this page, select the task you want the experiment to be associated with and click the
+      <span class="fw-semibold">New Experiment</span> button.
+    </li>
+  </ul>
+  <p>
+    Both locations provide the same functionality for managing experiments. Choose the location that best fits
+    your workflow.
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="create-experiment">
+  <h2>Creating an Experiment</h2>
+  <p>
+    An experiment is a specification used to evaluate the performance of an agent's task. It defines the prompts,
+    LLM configuration, and test cases that will be used to generate and assess outputs.
+  </p>
+  <!-- TODO: Add demo video here -->
+  <p>Follow the steps below to create an experiment:</p>
+  <ol class="text-lg">
+    <li class="mb-2">
+      Click <span class="fw-semibold">Agents</span> in the sidebar to navigate to the Agents page.
+    </li>
+    <li class="mb-2">
+      Navigate to the <span class="fw-semibold">Agent Management</span> page for the agent you want to create an
+      experiment for by clicking its name.
+    </li>
+    <li class="mb-2">
+      Click the name of the task you want to create an experiment for and navigate to the <span class="fw-semibold">Task Management</span> page.
+    </li>
+    <li class="mb-2">
+      In the <span class="fw-semibold">Task Experiments</span> section, click the <span class="fw-semibold">New
+        Experiment</span> button to display the <span class="fw-semibold">Create Experiment</span> form.
+    </li>
+  </ol>
+  <p>
+    The Create Experiment form is divided into five sections. Each section is described below.
+  </p>
+
+  <section class="mb-4" id="experiment-overview">
+    <h3 class="text-decoration-underline">Section 1: Experiment Overview</h3>
+    <p>This section captures basic information about the experiment.</p>
+    <ol class="text-lg">
+      <li class="mb-2">
+        Enter a name for the experiment in the <span class="fw-semibold">Experiment Name</span> field.
+        This is a required field. Using a descriptive name that identifies the purpose or variation of the
+        experiment is recommended (e.g., "GPT-4 with detailed system prompt" or "Claude low temperature test").
+      </li>
+      <li class="mb-2">
+        The <span class="fw-semibold">Target Task</span> section displays the task associated with the experiment,
+        including the agent name and creation date. This information is read-only and cannot be modified.
+      </li>
+    </ol>
+  </section>
+
+  <section class="mb-4" id="prompt-configuration">
+    <h3 class="text-decoration-underline">Section 2: Prompt Configuration</h3>
+    <p>
+      This section defines the prompts that will be sent to the LLM. Prompts are templates that follow the
+      <a href="https://pkg.go.dev/text/template" target="_blank">Go Template</a> syntax.
+    </p>
+    <ol class="text-lg">
+      <li class="mb-2">
+        Enter a <span class="fw-semibold">System Prompt</span> in the first text area. This is a required field.
+        The system prompt defines the role and behavior of the LLM. For example:
+        <pre class="mt-2">You are a helpful assistant that provides concise answers to questions.</pre>
+      </li>
+      <li class="mb-2">
+        Enter a <span class="fw-semibold">User Prompt</span> in the second text area. This is a required field.
+        The user prompt tells the LLM what to do. You can include variables from your test cases using
+        the Go Template syntax.
+      </li>
+      <li class="mb-2">
+        The <span class="fw-semibold">Preview Prompt(s)</span> panel on the right side displays a preview of how
+        your prompts will render with actual test case data. If test cases exist for the task, you can use the
+        preview controls to cycle through different test cases and see how your prompts will look when populated
+        with their data.
+      </li>
+    </ol>
+
+    <h4 class="mt-3">Inserting Test Case Data in the User Prompt</h4>
+    <p>
+      How you insert test case data into your user prompt depends on the task's configured input type:
+    </p>
+    <ul class="text-lg">
+      <li class="mb-2">
+        <span class="fw-semibold">JSON Input Type:</span> When the task uses JSON input, each key in the test
+        case's JSON object becomes a variable you can reference in your prompts. Use the Go Template syntax
+        <code>{{"{{ .fieldName }}"}}</code> where <code>fieldName</code> matches a key in your test case input.
+        <div class="row">
+          <div class="col-md-6">
+            <p class="mt-2 mb-1"><span class="fw-semibold">Example Test Case Input:</span></p>
+            <pre class="mt-1 text-wrap">{"question": "What is machine learning?", "audience": "beginners"}</pre>
+          </div>
+          <div class="col-md-6">
+            <p class="mt-2 mb-1"><span class="fw-semibold">Example User Prompt:</span></p>
+            <pre class="mt-1 text-wrap">Explain the answer to this question for {{"{{ .audience }}"}}: {{"{{ .question }}"}}</pre>
+          </div>
+      </li>
+      <li class="mb-2">
+        <span class="fw-semibold">Plain Text Input Type:</span> When the task uses plain text input, the entire
+        test case input is available as a single variable called <code>context</code>. Use
+        <code>{{"{{ .context }}"}}</code> to insert the full text into your prompt.
+        <div class="row">
+          <div class="col-md-6">
+            <p class="mt-2 mb-1"><span class="fw-semibold">Example Test Case Input:</span></p>
+            <pre class="mt-1 text-wrap">Explain the difference between supervised and unsupervised learning.</pre>
+          </div>
+          <div class="col-md-6">
+            <p class="mt-2 mb-1"><span class="fw-semibold">Example User Prompt:</span></p>
+            <pre class="mt-1 text-wrap">Please provide a detailed response to the following: {{"{{ .context }}"}}</pre>
+          </div>
+        </div>
+      </li>
+    </ul>
+    <p>
+      <span class="fw-semibold">Note:</span> The Preview Prompt(s) panel will show you exactly how your prompt
+      will render with actual test case data, making it easy to verify that your variables are correctly
+      configured.
+    </p>
+  </section>
+
+  <section class="mb-4" id="llm-setup">
+    <h3 class="text-decoration-underline">Section 3: LLM Setup</h3>
+    <p>
+      This section allows you to select the LLM that will be tested in the experiment and set generation parameters.
+    </p>
+    <ol class="text-lg">
+      <li class="mb-2">
+        Select an LLM from the available options. The LLMs for selection will have been previously added via the LLM
+        Registry. See the <a href="/docs/registry">LLM Registry documentation</a> for instruction on how to add LLMs.
+      </li>
+      <li class="mb-2">
+        Configure the parameters as needed. These are optional settings that customize how the LLM generates content:
+        <ul class="mt-2">
+          <li class="mb-2">
+            <span class="fw-semibold">Temperature:</span> Controls randomness in the output. Lower values (e.g., 0)
+            produce more deterministic responses, while higher values increase creativity and variability.
+          </li>
+          <li class="mb-2">
+            <span class="fw-semibold">Max Tokens:</span> The maximum number of tokens allowed in the response.
+            This controls the length of the generated output.
+          </li>
+          <li class="mb-2">
+            <span class="fw-semibold">Top P:</span> A filter that controls the probability distribution of words.
+            A higher value (closer to 1) results in more diverse text, while a lower value produces more
+            predictable text.
+          </li>
+        </ul>
+      </li>
+    </ol>
+  </section>
+
+  <section class="mb-4" id="test-cases-section">
+    <h3 class="text-decoration-underline">Section 4: Test Cases</h3>
+    <p>
+      This section displays and manages test cases that will be used to evaluate the experiment.
+    </p>
+    <p>
+      <span class="fw-semibold">Note:</span> Test cases previously added to the task will automatically appear in this
+      section.
+    </p>
+    <ol class="text-lg">
+      <li class="mb-2">
+        Review the existing test cases displayed in the table. Each test case shows its name, input context,
+        and available actions.
+      </li>
+      <li class="mb-2">
+        To add a new test case, click the <span class="fw-semibold">+ Test Case</span> button. This will open
+        the "Add Test Case" form where you can enter the test case details.
+      </li>
+      <li class="mb-2">
+        Test cases can also be edited or deleted from this section using the ellipsis (&hellip;) menu in the
+        Actions column.
+      </li>
+    </ol>
+    <p>For more information on how to create, edit, and delete test cases, see the <a
+        href="/docs/test-cases/manage-test-cases">Managing Test Cases</a> documentation.</p>
+  </section>
+
+  <section class="mb-4" id="context-integration">
+    <h3 class="text-decoration-underline">Section 5: Context Integration</h3>
+    <p>
+      This section allows you to select Model Context Protocol (MCP) servers and tools for your experiment.
+    </p>
+    <ol class="text-lg">
+      <li class="mb-2">
+        If MCP servers have been previously added, they will be displayed as selectable options. See the 
+        <a href="/docs/mcp/existing-integration">Adding an Existing Server Integration</a> documentation for
+        instructions on how to add MCP servers.
+      </li>
+      <li class="mb-2">
+        Select an MCP server to enable context integration for your experiment. This allows the LLM to access
+        additional tools during the experiment run.
+      </li>
+      <li class="mb-2">
+        After selecting an MCP server, choose the tools you want to enable for the experiment from the list of available
+        tools by clicking the checkbox next to the tool name. Though one MCP server may be added to an experiment,
+        multiple tools may be enabled.
+      </li>
+    </ol>
+    <p>
+      <span class="fw-semibold">Note:</span> Context integration is optional. If you do not need external tools, you may
+      skip this section.
+    </p>
+  </section>
+
+  <section class="mb-4" id="submit-experiment">
+    <h3>Submitting the Experiment</h3>
+    <p>
+      After completing all sections in the Create Experiment form, there will be two submission options: <span class="fw-semibold">Save Draft</span> or
+      <span class="fw-semibold">Create &amp; Run Experiment</span>.
+    </p>
+    <ul class="text-lg">
+      <li class="mb-2">
+        <span class="fw-semibold">Save Draft:</span> Click the <span class="fw-semibold">Save Draft</span> button
+        to save the experiment without running it. The experiment will be saved with a "Draft" status and can be edited
+        and run at any time.
+      </li>
+      <li class="mb-2">
+        <span class="fw-semibold">Create &amp; Run Experiment:</span> Click the <span class="fw-semibold">Create
+          &amp; Run Experiment</span> button to save the experiment with a "Ready" status and immediately begin a run.
+      </li>
+    </ul>
+  </section>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="draft-vs-create">
+  <h2>Save Draft vs. Create &amp; Run Experiment</h2>
+  <p>
+    When creating an experiment, you can choose between two submission options: <span class="fw-semibold">Save
+      Draft</span> or <span class="fw-semibold">Create &amp; Run Experiment</span>.
+    Understanding the difference between these options will help you decide which option to choose while completing the
+    Create Experiment form.
+  </p>
+  <p>
+    The following sections will cover the difference between these two options in more detail.
+  </p>
+  <h3 class="mt-3">Save Draft</h3>
+  <p>
+    Clicking <span class="fw-semibold">Save Draft</span> saves the experiment with a "Draft" status. This is
+    useful when:
+  </p>
+  <ul class="text-lg">
+    <li class="mb-2">You want to save your progress and continue working on the experiment later.</li>
+    <li class="mb-2">You need to review or refine your prompts before running the experiment.</li>
+    <li class="mb-2">You are waiting for test cases to be added or updated.</li>
+    <li class="mb-2">You want to get feedback on the experiment configuration before executing it.</li>
+  </ul>
+  <p>
+    After saving a draft, you will be redirected to the <span class="fw-semibold">Task Management</span>
+    page where you can view the experiment in the <span class="fw-semibold">Task Experiments</span> section. Draft
+    experiments can be edited and run at any time.
+  </p>
+
+  <h3 class="mt-3">Create &amp; Run Experiment</h3>
+  <p>
+    Clicking <span class="fw-semibold">Create &amp; Run Experiment</span> saves the experiment with a "Ready"
+    status and immediately begins execution. This option:
+  </p>
+  <ul class="text-lg">
+    <li class="mb-2">Creates the experiment and queues it for immediate processing.</li>
+    <li class="mb-2">Runs the configured prompts against all associated test cases.</li>
+    <li class="mb-2">Generates outputs using the selected LLM and parameters.</li>
+  </ul>
+  <p>
+    After creating and running an experiment, you will be redirected to the <span class="fw-semibold">Experiment
+      Management</span> page where you can monitor the run's progress and view the generated outputs once they
+    become available.
+  </p>
+
+  <h3 class="mt-3">Summary</h3>
+  <table class="table table-bordered">
+    <thead>
+      <tr>
+        <th>Action</th>
+        <th>Status</th>
+        <th>Redirect Location</th>
+        <th>When to Use</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="fw-semibold">Save Draft</span></td>
+        <td>Draft</td>
+        <td>Task Management page</td>
+        <td>Save progress, review later</td>
+      </tr>
+      <tr>
+        <td><span class="fw-semibold">Create &amp; Run Experiment</span></td>
+        <td>Ready</td>
+        <td>Experiment Management page</td>
+        <td>Execute immediately</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="edit-experiment">
+  <h2>Editing an Experiment</h2>
+  <p>Experiments can be edited after they have been created, but only before they have been run.</p>
+  <!-- TODO: Add demo video here -->
+  <p>Follow the steps below to edit an experiment:</p>
+  <ol class="text-lg">
+    <li class="mb-2">
+      Click <span class="fw-semibold">Tasks</span> in the sidebar to navigate to the Tasks page.
+    </li>
+    <li class="mb-2">
+      Click the name of the task you want to edit an experiment for and navigate to the <span class="fw-semibold">Task Management</span> page.
+    </li>
+    <li class="mb-2">
+      In the <span class="fw-semibold">Task Experiments</span> section, click the name of the experiment you want to edit.
+    </li>
+    <li class="mb-2">
+      Make any necessary changes to the experiment's configuration.
+    </li>
+    <li class="mb-2">
+      Click the <span class="fw-semibold">Create &amp; Run Experiment</span> button to submit the changes and begin a
+      run. The experiment will be updated
+      with a "Ready" status and you will be navigated to the <span class="fw-semibold">Experiment Management</span> page
+      to monitor the run's progress.
+    </li>
+  </ol>
+  <p>
+    <span class="fw-semibold">Note:</span> Clicking the <span class="fw-semibold">Save Draft</span> button will update
+    the experiment with the changes made, but will not begin a run.
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="delete-experiment">
+  <h2>Deleting an Experiment</h2>
+  <p>When an experiment is no longer needed, it can be deleted. This will also delete all associated runs and outputs.
+  </p>
+  <!-- TODO: Add demo video here -->
+  <p>Follow the steps below to delete an experiment:</p>
+  <ol class="text-lg">
+    <li class="mb-2">
+      Click the name of the task you want to delete an experiment for and navigate to the <span class="fw-semibold">Task Management</span> page.
+    </li>
+    <li class="mb-2">
+      In the <span class="fw-semibold">Task Experiments</span> section, click the <span class="fw-semibold">Delete</span> button in the Actions column for the experiment you want to delete.
+    </li>
+    <li class="mb-2">
+      Confirm the deletion by clicking the <span class="fw-semibold">Delete</span> button in the confirmation message.
+    </li>
+    <li class="mb-2">
+      The experiment will be removed from the task experiments list and a success message will be displayed to confirm
+      the deletion.
+    </li>
+  </ol>
+  <p>
+    <span class="fw-semibold">Warning:</span> Deleting an experiment will also remove all associated results and
+    outputs. This action cannot be undone.
+  </p>
+</section>
+{{ end }}
