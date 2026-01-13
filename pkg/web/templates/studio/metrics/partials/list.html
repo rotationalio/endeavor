@@ -21,7 +21,7 @@
         <tr>
           <td>{{ .Name }}</td>
           <td class="metric-description">{{ .Description }}</td>
-          <td> <i class="{{ .Icon }}"></i> {{ .Type.String }}</td>
+          <td><i class="{{ .Icon }}"></i> {{ .Type.String }}</td>
           <td>{{ moment .Modified }}</td>
         </tr>
         {{ end }}
