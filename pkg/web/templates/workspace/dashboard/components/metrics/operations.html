@@ -1,0 +1,76 @@
+{{ define "operations-metrics" }}
+<div class="tab-pane active" id="operations" role="tabpanel">
+  <h2>Operations Metrics</h2>
+  <p class="text-muted">Monitor workspace operations and activity</p>
+  <div class="row">
+      <div class="col-12 col-sm-6 col-xxl-3">
+          <div class="card border h-100">
+              <div class="card-body">
+                  <div class="d-flex align-items-start">
+                      <div class="flex-grow-1">
+                          <p class="fs-4 text-muted">Active Agents</p>
+                          <h2 class="h1">{{ .AgentCount }}</h2>
+                      </div>
+                      <div class="d-inline-block ms-3">
+                          <div class="stat">
+                              <i class="align-middle fas fa-fw fa-robot text-primary"></i>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+          </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xxl-3">
+          <div class="card border h-100">
+              <div class="card-body">
+                  <div class="d-flex align-items-start">
+                      <div class="flex-grow-1">
+                          <p class="fs-4 text-muted">Team Members</p>
+                          <h2 class="h1">{{ .TeamMemberCount }}</h2>
+                      </div>
+                      <div class="d-inline-block ms-3">
+                          <div class="stat">
+                              <i class="align-middle fas fa-fw fa-users text-primary"></i>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+          </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xxl-3">
+          <div class="card border h-100">
+              <div class="card-body">
+                  <div class="d-flex align-items-start">
+                      <div class="flex-grow-1">
+                          <p class="fs-4 text-muted">API Cost</p>
+                          <h2 class="h1">${{ roundDecimals .APICost 2 }}</h2>
+                      </div>
+                      <div class="d-inline-block ms-3">
+                          <div class="stat">
+                              <i class="align-middle fas fa-fw fa-dollar-sign text-primary"></i>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+          </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xxl-3">
+          <div class="card border h-100">
+              <div class="card-body">
+                  <div class="d-flex align-items-start">
+                      <div class="flex-grow-1">
+                          <p class="fs-4 text-muted">Generations</p>
+                          <h2 class="h1">{{ .GenerationCount }}</h2>
+                      </div>
+                      <div class="d-inline-block ms-3">
+                          <div class="stat">
+                              <i class="align-middle fas fa-fw fa-file-lines text-primary"></i>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+          </div>
+      </div>
+  </div>
+</div>
+{{ end }}
