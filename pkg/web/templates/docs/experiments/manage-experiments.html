@@ -32,7 +32,7 @@
       On the <span class="fw-semibold">Experiments</span> page, which can be accessed by clicking
       <span class="fw-semibold">Experiments</span> in the sidebar menu. This page displays all experiments for
       a particular task associated with an agent. To create a new
-      experiment from this page, select the task you want the experiment to be associated with and click the 
+      experiment from this page, select the task you want the experiment to be associated with and click the
       <span class="fw-semibold">New Experiment</span> button.
     </li>
   </ul>
@@ -61,11 +61,7 @@
       experiment for by clicking its name.
     </li>
     <li class="mb-2">
-      Click <span class="fw-semibold">Tasks</span> in the sidebar to navigate to the Tasks page.
-    </li>
-    <li class="mb-2">
-      Click the task name to navigate to the <span class="fw-semibold">Task Management</span> page for the task
-      you want to create an experiment for.
+      Click the name of the task you want to create an experiment for and navigate to the <span class="fw-semibold">Task Management</span> page.
     </li>
     <li class="mb-2">
       In the <span class="fw-semibold">Task Experiments</span> section, click the <span class="fw-semibold">New
@@ -126,19 +122,30 @@
         <span class="fw-semibold">JSON Input Type:</span> When the task uses JSON input, each key in the test
         case's JSON object becomes a variable you can reference in your prompts. Use the Go Template syntax
         <code>{{"{{ .fieldName }}"}}</code> where <code>fieldName</code> matches a key in your test case input.
-        <p class="mt-2 mb-1"><span class="fw-semibold">Example Test Case Input:</span></p>
-        <pre class="mt-1">{"question": "What is machine learning?", "audience": "beginners"}</pre>
-        <p class="mt-2 mb-1"><span class="fw-semibold">Example User Prompt:</span></p>
-        <pre class="mt-1">Explain the answer to this question for {{"{{ .audience }}"}}: {{"{{ .question }}"}}</pre>
+        <div class="row">
+          <div class="col-md-6">
+            <p class="mt-2 mb-1"><span class="fw-semibold">Example Test Case Input:</span></p>
+            <pre class="mt-1 text-wrap">{"question": "What is machine learning?", "audience": "beginners"}</pre>
+          </div>
+          <div class="col-md-6">
+            <p class="mt-2 mb-1"><span class="fw-semibold">Example User Prompt:</span></p>
+            <pre class="mt-1 text-wrap">Explain the answer to this question for {{"{{ .audience }}"}}: {{"{{ .question }}"}}</pre>
+          </div>
       </li>
       <li class="mb-2">
         <span class="fw-semibold">Plain Text Input Type:</span> When the task uses plain text input, the entire
         test case input is available as a single variable called <code>context</code>. Use
         <code>{{"{{ .context }}"}}</code> to insert the full text into your prompt.
-        <p class="mt-2 mb-1"><span class="fw-semibold">Example Test Case Input:</span></p>
-        <pre class="mt-1">Explain the difference between supervised and unsupervised learning.</pre>
-        <p class="mt-2 mb-1"><span class="fw-semibold">Example User Prompt:</span></p>
-        <pre class="mt-1">Please provide a detailed response to the following: {{"{{ .context }}"}}</pre>
+        <div class="row">
+          <div class="col-md-6">
+            <p class="mt-2 mb-1"><span class="fw-semibold">Example Test Case Input:</span></p>
+            <pre class="mt-1 text-wrap">Explain the difference between supervised and unsupervised learning.</pre>
+          </div>
+          <div class="col-md-6">
+            <p class="mt-2 mb-1"><span class="fw-semibold">Example User Prompt:</span></p>
+            <pre class="mt-1 text-wrap">Please provide a detailed response to the following: {{"{{ .context }}"}}</pre>
+          </div>
+        </div>
       </li>
     </ul>
     <p>
@@ -151,16 +158,15 @@
   <section class="mb-4" id="llm-setup">
     <h3 class="text-decoration-underline">Section 3: LLM Setup</h3>
     <p>
-      This section allows you to select the LLM provider and configure generation parameters.
+      This section allows you to select the LLM that will be tested in the experiment and set generation parameters.
     </p>
     <ol class="text-lg">
       <li class="mb-2">
-        Select an LLM from the available options. The LLMs listed are those that have been configured in your
-        workspace. See the <a href="/docs/llms">LLM documentation</a> for more information on adding LLMs.
+        Select an LLM from the available options. The LLMs for selection will have been previously added via the LLM
+        Registry. See the <a href="/docs/registry">LLM Registry documentation</a> for instruction on how to add LLMs.
       </li>
       <li class="mb-2">
-        Configure the <span class="fw-semibold">Model Parameters</span> as needed. These are optional settings
-        that customize how the LLM generates content:
+        Configure the parameters as needed. These are optional settings that customize how the LLM generates content:
         <ul class="mt-2">
           <li class="mb-2">
             <span class="fw-semibold">Temperature:</span> Controls randomness in the output. Lower values (e.g., 0)
@@ -178,10 +184,6 @@
         </ul>
       </li>
     </ol>
-    <p>
-      <span class="fw-semibold">Note:</span> If model parameters are not specified, the LLM's default values will
-      be used.
-    </p>
   </section>
 
   <section class="mb-4" id="test-cases-section">
@@ -190,8 +192,8 @@
       This section displays and manages test cases that will be used to evaluate the experiment.
     </p>
     <p>
-      <span class="fw-semibold">Note:</span> If test cases have been previously added to the task, they will
-      automatically appear in this section. You do not need to re-add them for each experiment.
+      <span class="fw-semibold">Note:</span> Test cases previously added to the task will automatically appear in this
+      section.
     </p>
     <ol class="text-lg">
       <li class="mb-2">
@@ -207,59 +209,41 @@
         Actions column.
       </li>
     </ol>
-
-    <h4 class="mt-3">Inserting Test Case Input Based on Output Type</h4>
-    <p>
-      The format of the test case input depends on the task's configured input type:
-    </p>
-    <ul class="text-lg">
-      <li class="mb-2">
-        <span class="fw-semibold">JSON Input Type:</span> Enter the input as a valid JSON object. Each key in
-        the JSON object becomes a variable you can reference in your prompts. For example:
-        <pre class="mt-2">{"question": "What is machine learning?", "context": "technical audience"}</pre>
-        In your prompt, you would reference these as <code>{{"{{ .question }}"}}</code> and
-        <code>{{"{{ .context }}"}}</code>.
-      </li>
-      <li class="mb-2">
-        <span class="fw-semibold">Plain Text Input Type:</span> Enter the input as a simple text string. The
-        entire text will be available as <code>{{"{{ .context }}"}}</code> in your prompts. For example:
-        <pre class="mt-2">Explain the difference between supervised and unsupervised learning.</pre>
-      </li>
-    </ul>
-    <p>
-      For more detailed information on creating and managing test cases, see the
-      <a href="/docs/test-cases/manage-test-cases">Managing Test Cases</a> documentation.
-    </p>
+    <p>For more information on how to create, edit, and delete test cases, see the <a
+        href="/docs/test-cases/manage-test-cases">Managing Test Cases</a> documentation.</p>
   </section>
 
   <section class="mb-4" id="context-integration">
     <h3 class="text-decoration-underline">Section 5: Context Integration</h3>
     <p>
-      This section allows you to configure MCP (Model Context Protocol) servers and tools for your experiment.
+      This section allows you to select Model Context Protocol (MCP) servers and tools for your experiment.
     </p>
     <ol class="text-lg">
       <li class="mb-2">
-        If MCP servers have been configured in your workspace, they will be displayed as selectable options.
+        If MCP servers have been previously added, they will be displayed as selectable options. See the 
+        <a href="/docs/mcp/existing-integration">Adding an Existing Server Integration</a> documentation for
+        instructions on how to add MCP servers.
       </li>
       <li class="mb-2">
         Select an MCP server to enable context integration for your experiment. This allows the LLM to access
-        additional tools and resources during generation.
+        additional tools during the experiment run.
       </li>
       <li class="mb-2">
         After selecting an MCP server, choose the tools you want to enable for the experiment from the list of available
-        tools by clicking the checkbox next to the tool name.
+        tools by clicking the checkbox next to the tool name. Though one MCP server may be added to an experiment,
+        multiple tools may be enabled.
       </li>
     </ol>
     <p>
-      <span class="fw-semibold">Note:</span> Context integration is optional. If you do not need external tools
-      or resources, you may skip this section.
+      <span class="fw-semibold">Note:</span> Context integration is optional. If you do not need external tools, you may
+      skip this section.
     </p>
   </section>
 
   <section class="mb-4" id="submit-experiment">
     <h3>Submitting the Experiment</h3>
     <p>
-      After completing all sections, you will have two options: <span class="fw-semibold">Save Draft</span> or 
+      After completing all sections in the Create Experiment form, there will be two submission options: <span class="fw-semibold">Save Draft</span> or
       <span class="fw-semibold">Create &amp; Run Experiment</span>.
     </p>
     <ul class="text-lg">
@@ -361,15 +345,10 @@
       Click <span class="fw-semibold">Tasks</span> in the sidebar to navigate to the Tasks page.
     </li>
     <li class="mb-2">
-      Click the task name to navigate to the <span class="fw-semibold">Task Management</span> page.
+      Click the name of the task you want to edit an experiment for and navigate to the <span class="fw-semibold">Task Management</span> page.
     </li>
     <li class="mb-2">
-      In the <span class="fw-semibold">Task Experiments</span> section, click the experiment name to view the
-      experiment details.
-    </li>
-    <li class="mb-2">
-      Click the name of the experiment, with a <span class="fw-semibold">Draft</span> status, that you want to update or
-      run.
+      In the <span class="fw-semibold">Task Experiments</span> section, click the name of the experiment you want to edit.
     </li>
     <li class="mb-2">
       Make any necessary changes to the experiment's configuration.
@@ -397,18 +376,13 @@
   <p>Follow the steps below to delete an experiment:</p>
   <ol class="text-lg">
     <li class="mb-2">
-      Click <span class="fw-semibold">Tasks</span> in the sidebar to navigate to the Tasks page.
+      Click the name of the task you want to delete an experiment for and navigate to the <span class="fw-semibold">Task Management</span> page.
     </li>
     <li class="mb-2">
-      Click the task name to navigate to the <span class="fw-semibold">Task Management</span> page.
+      In the <span class="fw-semibold">Task Experiments</span> section, click the <span class="fw-semibold">Delete</span> button in the Actions column for the experiment you want to delete.
     </li>
     <li class="mb-2">
-      In the <span class="fw-semibold">Task Experiments</span> section, click the <span
-        class="fw-semibold">Delete</span> button next to the experiment you want to delete.
-    </li>
-    <li class="mb-2">
-      Confirm the deletion by clicking the <span class="fw-semibold">Delete</span> button in the confirmation message
-      that will be displayed.
+      Confirm the deletion by clicking the <span class="fw-semibold">Delete</span> button in the confirmation message.
     </li>
     <li class="mb-2">
       The experiment will be removed from the task experiments list and a success message will be displayed to confirm
