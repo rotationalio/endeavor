@@ -156,6 +156,7 @@ func (r *Render) FuncMap() template.FuncMap {
 
 	if r.funcs == nil {
 		r.funcs = template.FuncMap{
+			"add":           add,
 			"agentcolor":    agentColor,
 			"astype":        asType,
 			"autoformat":    autoFormat,
@@ -279,6 +280,14 @@ func autoFormat(s string) any {
 	}
 
 	return s
+}
+
+// ===========================================================================
+// Math and Number Formatting Helpers
+// ===========================================================================
+
+func add(a, b int) int {
+	return a + b
 }
 
 // Rounds a floating point number (can be a string) to a specified number of

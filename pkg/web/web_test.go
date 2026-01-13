@@ -143,6 +143,24 @@ func TestExperimentBadgeColor(t *testing.T) {
 	// Info color is returned for draft status
 }
 
+func TestAdd(t *testing.T) {
+	tests := []struct {
+		a        int
+		b        int
+		expected int
+	}{
+		{a: 1, b: 2, expected: 3},
+		{a: 0, b: 0, expected: 0},
+		{a: -1, b: 1, expected: 0},
+		{a: 1, b: -1, expected: 0},
+		{a: 0, b: -1, expected: -1},
+		{a: -1, b: 0, expected: -1},
+	}
+	for i, tc := range tests {
+		require.Equal(t, tc.expected, add(tc.a, tc.b), "unexpected add result for test case %d", i)
+	}
+}
+
 func TestCompact(t *testing.T) {
 	tests := []struct {
 		n        int64
