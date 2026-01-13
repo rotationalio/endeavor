@@ -92,6 +92,18 @@ var docs = Documentation{
 		Template: "docs/experiments/index.html",
 		Href:     "experiments",
 		Icon:     "flask",
+		Pages: []*SubPage{
+			{
+				Title:    "Managing Experiments",
+				Template: "docs/experiments/manage-experiments.html",
+				Rel:      "manage-experiments",
+			},
+			{
+				Title:    "Viewing Experiments",
+				Template: "docs/experiments/view-experiment.html",
+				Rel:      "view-experiment",
+			},
+		},
 	},
 	{
 		Title:    "Test Cases",

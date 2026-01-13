@@ -1,0 +1,120 @@
+{{ template "docs.html" . }}
+{{ define "content" }}
+<section class="mb-4">
+  <h2>Viewing an Experiment</h2>
+  <p>
+    After an experiment has been created, you can view its details on the <span class="fw-semibold">Experiment
+      Management</span> page. This page displays the experiment's configuration and generated outputs.
+  </p>
+  <ul class="text-lg">
+    <li class="mb-2"><a href="#navigate-to-experiment">Navigating to the Experiment Management Page</a></li>
+    <li class="mb-2"><a href="#experiment-status">Understanding Experiment Status</a></li>
+    <li class="mb-2"><a href="#experiment-configuration">Experiment Configuration</a></li>
+    <li class="mb-2"><a href="#generations">Generations</a></li>
+  </ul>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="navigate-to-experiment">
+  <h2>Navigating to the Experiment Management Page</h2>
+  <p>
+    To view an experiment's details, navigate to the <span class="fw-semibold">Experiment Management</span> page
+    by following these steps:
+  </p>
+  <!-- TODO: Add demo video here -->
+  <ol class="text-lg">
+    <li class="mb-2">
+      Click <span class="fw-semibold">Tasks</span> in the sidebar to navigate to the Tasks page.
+    </li>
+    <li class="mb-2">
+      Click the task name to navigate to the <span class="fw-semibold">Task Management</span> page.
+    </li>
+    <li class="mb-2">
+      In the <span class="fw-semibold">Task Experiments</span> section, click the name of the experiment you want
+      to view.
+    </li>
+  </ol>
+  <p>
+    You can also access the Experiment Management page from the <span class="fw-semibold">Experiments</span> page
+    by clicking <span class="fw-semibold">Experiments</span> in the sidebar and selecting an experiment from the list.
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="experiment-status">
+  <h2>Understanding Experiment Status</h2>
+  <p>
+    At the top of the Experiment Management page, you will see the experiment's current status displayed as a
+    colored badge. The status indicates where the experiment is in its lifecycle.
+  </p>
+  <!-- TODO: Add demo video here -->
+  <p>
+    After an experiment is created and run, it will be in one of the following statuses:
+  </p>
+  <ul class="text-lg">
+    <li class="mb-2">
+      <span class="fw-semibold">Active:</span> The experiment run has started and is currently processing.
+      During this time, the system is generating outputs for each test case. An alert
+      will display in the <span class="fw-semibold">Generations</span> section of the page to show that generations are
+      in progress.
+    </li>
+    <li class="mb-2">
+      <span class="fw-semibold">Review:</span> The experiment run has completed processing and the generations are
+      ready for review.
+    </li>
+    <li class="mb-2">
+      <span class="fw-semibold">Error:</span> The experiment run encountered an error and no generations could be
+      produced.
+    </li>
+  </ul>
+
+  <h3 class="mt-4">Active Status and Page Refresh</h3>
+  <p>
+    When an experiment is in the <span class="fw-semibold">Active</span>
+    status, the LLM is still processing the prompts and test cases to produce generations. You will need to periodically
+    refresh the page to see if the status has changed to <span class="fw-semibold">Review</span>.
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="experiment-configuration">
+  <h2>Experiment Configuration</h2>
+  <p>
+    The Experiment Management page displays the configuration that was used for the experiment run. This includes:
+  </p>
+  <!-- TODO: Add demo video here -->
+  <ul class="text-lg">
+    <li class="mb-2">
+      <span class="fw-semibold">Prompts:</span> The system and user prompts that were sent to the LLM. Each
+      prompt is displayed with an icon indicating its role (system, user, assistant, or tool). You can collapse
+      this section by clicking the <span class="fw-semibold">Collapse</span> button.
+    </li>
+    <li class="mb-2">
+      <span class="fw-semibold">LLM:</span> Information about the LLM that was used, including the provider
+      and model name. The generation parameters (such as temperature, max tokens, and top P) are also displayed
+      in this section.
+    </li>
+  </ul>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="generations">
+  <h2>Viewing Generations</h2>
+  <p>
+    Generations are the outputs produced by the LLM for each test case in the experiment. After an experiment
+    has completed processing, a list of generations are displayed at the bottom of the Experiment Management page in a
+    table.
+  </p>
+  <!-- TODO: Add demo video here -->
+  <p>To view a generation, click its name in the table. This will navigate you to the 
+    <span class="fw-semibold">Generation Feedback</span> page.</p>
+  <p>
+    For more detailed information about generations, including how to interpret metrics and obtain feedback,
+    see the <a href="/docs/generations">Generations</a> documentation.
+  </p>
+</section>
+{{ end }}
