@@ -82,7 +82,15 @@ func (s *Server) Dashboard(c *gin.Context) {
 	// Clear the session
 	scene.ClearSession(c)
 
-	c.HTML(http.StatusOK, "workspace/dashboard/index.html", scene.New(c).ForPage("dashboard"))
+	ctx := scene.New(c).ForPage("dashboard")
+
+	// Determine if the setup banner should be displayed and get the message and href.
+	showBanner, message, href := s.GetDashboardSetupBanner(c)
+	ctx["ShowSetupBanner"] = showBanner
+	ctx["SetupMessage"] = message
+	ctx["SetupHref"] = href
+
+	c.HTML(http.StatusOK, "workspace/dashboard/index.html", ctx)
 }
 
 func (s *Server) AgentsPage(c *gin.Context) {
@@ -192,6 +200,36 @@ func (s *Server) DataPage(c *gin.Context) {
 	scene.ClearSession(c)
 
 	c.HTML(http.StatusOK, "workspace/data/index.html", scene.New(c).ForPage("data"))
+}
+
+//===========================================================================
+// Workspace Helpers
+//===========================================================================
+
+// Retrieve the LLM and team member counts and determine if the banner should be displayed. If yes, set the message and href that will inform users what to do next.
+func (s *Server) GetDashboardSetupBanner(c *gin.Context) (showBanner bool, message string, href string) {
+	counts, err := s.store.RetrieveDashboardSetupBannerCounts(c.Request.Context())
+	if err != nil {
+		log.Error().Err(err).Msg("could not retrieve dashboard setup banner counts")
+		return false, "", "#"
+	}
+
+	setupLLM := counts.LLMCount == 0
+	setupTeam := counts.TeamMemberCount <= 1
+
+	showBanner = setupLLM || setupTeam
+
+	if showBanner {
+		if setupLLM {
+			message = "Configure LLMs to get the most from your agents"
+			href = "/registry"
+		} else {
+			message = "Give team members access to get the most from your agents"
+			href = "/team"
+		}
+	}
+
+	return showBanner, message, href
 }
 
 //===========================================================================

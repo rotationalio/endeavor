@@ -12,6 +12,7 @@
     </button>
   </div>
 </div>
+{{ if .ShowSetupBanner }}
 <div class="row mb-3">
   <div class="col-12">
     <div class="alert alert-primary-subtle d-flex align-items-center" role="alert">
@@ -20,13 +21,13 @@
       </div>
       <div class="alert-message">
         <p class="fs-4 fw-bold text-primary p-0 m-0">Complete your workspace setup</p>
-        <p class="text-secondary p-0 m-0" style="font-size: 0.9rem;">Configure your LLM providers and team access to get
-          the most from your agents</p>
+        <p class="text-secondary p-0 m-0" style="font-size: 0.9rem;">{{ .SetupMessage }}</p>
       </div>
-      <a href="#" class="btn btn-success me-3 text-nowrap">Setup Now</a>
+      <a href="{{ .SetupHref }}" class="btn btn-success me-3 text-nowrap">Setup Now</a>
     </div>
   </div>
 </div>
+{{ end }}
 <div hx-get="/v1/dashboard-summary/main" hx-trigger="load, agent-created from:body, agent-deleted from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
