@@ -32,6 +32,12 @@ textarea {
     font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
+.metric-description {
+    max-width: 50ch;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 /* Agent Card Custom Left Border Colors */
 .border-quill {
     border-left-color: #667EEA !important;
