@@ -11,8 +11,27 @@
   </div>
 </section>
 
+<section class="card">
+  <div class="card-body">
+    <span class="text-muted fw-bold">LLM REGISTRY</span>
+    <p class="fs-4">The LLM Registry is a collection of LLMs that are available to be used in experiments. Endeavor
+      currently uses OpenRouter as the default provider for LLMs in the registry. To learn more about OpenRouter and how
+      to create an account, visit the
+      <a href="https://openrouter.ai/" target="_blank" rel="noopener noreferrer">OpenRouter website</a>.
+      If you need assistance setting up an OpenRouter account, contact the Endeavor support team at
+      <a href="mailto:support@rotational.io">support@rotational.io</a>.
+    </p>
+    <p class="fs-4">
+      OpenRouter provides slugs for each model that can be used to add the model to the registry. To find the slug for a model, visit OpenRouter's <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer">models page</a>.
+    </p>
+    <p class="fs-4 mb-0">
+      <span class="fw-semibold">Note:</span> Once an LLM is associated with an active experiment, it cannot be removed from the registry.
+    </p>
+  </div>
+</section>
+
 <section>
-  <div hx-get="/v1/llms" hx-trigger="load, llm-created from:body, llm-updated from:body, llm-deleted from:body">
+  <div hx-get="/v1/llms?page_size=1000" hx-trigger="load, llm-created from:body, llm-updated from:body, llm-deleted from:body">
     <div class="d-flex justify-content-center">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Loading...</span>

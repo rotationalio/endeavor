@@ -7,16 +7,68 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <form id="createLLMForm" hx-post="/v1/llms" hx-ext="form-json" hx-indicator="#loader" hx-disabled-elt="#addLLMButton"  data-bs-backdrop="static" hx-on::after-request="
+        <p class="">Slug is a unique identifier for the LLM, typically in the format <span
+            class="text-secondary">provider/model-name</span>. Visit <a href="https://openrouter.ai/models"
+            target="_blank" rel="noopener noreferrer">Open AI's models page</a> to copy and paste the slug for the model
+          you want to add to the LLM registry.
+        </p>
+        <form id="createLLMForm" hx-post="/v1/llms" hx-ext="form-json" hx-indicator="#loader"
+          hx-disabled-elt="#addLLMButton" data-bs-backdrop="static" hx-on::after-request="
           if (event.detail.requestConfig.verb === 'post' && event.detail.xhr.status >= 200 && event.detail.xhr.status < 300) {
             this.reset();
-            document.getElementById('slugFeedback').innerHTML = '';
+            document.getElementById('slugDetails').innerHTML = '';
+            document.getElementById('slugError').classList.add('d-none');
+            document.getElementById('createLLMFormError').innerHTML = '';
           }">
+          <!-- Display form submission errors -->
+          <p id="createLLMFormError" class="error text-danger mt-1" data-error></p>
+
+          <!-- Display slug validation errors -->
           <div class="mb-4">
+            <div id="slugError" class="d-none data-error-wrapper">
+              <div class="alert alert-danger alert-outline" role="alert">
+                <div class="alert-icon">
+                  <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="alert-message">
+                  <p id="slugErrorText" class="error mb-0" data-error data-error-404 data-error-no-message data-error-show-closest=".data-error-wrapper">The slug
+                    provided is not valid. Please try again with a different slug.</p>
+                </div>
+              </div>
+            </div>
+
             <label for="slug" class="form-label fw-semibold">Slug<span class="text-danger">*</span></label>
-            <input type="text" hx-get="/v1/providers/llms" hx-disabled-elt="#addLLMButton" hx-trigger="input[this.value.length > 0] delay:1s" hx-target="#slugFeedback" hx-swap="innerHTML" class="form-control" id="slug" name="slug" required placeholder="openai/gpt-5">
-            <p class="form-text">The unique identifier for the LLM, typically in the format <span class="text-secondary">provider/model-name</span>.</p>
-            <div id="slugFeedback"></div>
+            <div class="input-group">
+              <input type="text" hx-get="/v1/providers/llms" hx-trigger="validate" hx-target="#slugErrorText"
+                hx-swap="none" class="form-control" id="slug" name="slug" required placeholder="openai/gpt-5"
+                hx-on:input="
+                  document.getElementById('slugError').classList.add('d-none');
+                  document.getElementById('slugDetails').innerHTML = '';
+                  document.getElementById('createLLMFormError').innerHTML = '';
+                  if (event && event.inputType === 'insertReplacementText') {
+                    setTimeout(() => { htmx.trigger(this, 'validate') }, 0);
+                  }
+                " hx-on:paste="
+                  setTimeout(() => { htmx.trigger(this, 'validate') }, 0);
+                " hx-on:change="
+                  setTimeout(() => { htmx.trigger(this, 'validate') }, 0);
+                " hx-on:keydown="
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    htmx.trigger(this, 'validate');
+                  }
+                " hx-on::after-request="
+                  if (event.detail.xhr.status >= 200 && event.detail.xhr.status < 300) {
+                    document.getElementById('slugError').classList.add('d-none');
+                  }
+                ">
+              <button id="validateSlugButton" type="button" class="btn btn-primary"
+                hx-on:click="htmx.trigger(document.getElementById('slug'), 'validate')">
+                Validate
+              </button>
+            </div>
+            <!-- Display LLM details when valid slug is provided -->
+            <div id="slugDetails" data-stayopen="true"></div>
           </div>
         </form>
       </div>
