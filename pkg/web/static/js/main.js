@@ -45,7 +45,7 @@ document.body.addEventListener('htmx:responseError', (e) => {
 
         const status = e.detail.xhr.status;
 
-        // Set the status code for when an inline error message should be displayed instead of a toast notification, 
+        // Set the status codes for which an inline error message should be displayed instead of a toast notification, 
         // if the target element has a data-error attribute.
         const inlineErrorMessageStatus =
           status === 400 ||
