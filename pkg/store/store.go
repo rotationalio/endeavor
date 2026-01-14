@@ -58,6 +58,7 @@ type Store interface {
 	MCPResourceStore
 	MCPToolStore
 	DashboardSummaryStore
+	SetupBannerStore
 }
 
 // LLMStore handles storing and retrieving metadata about available LLMs that can be
@@ -252,4 +253,9 @@ type MCPToolStore interface {
 // DashboardSummaryStore is an interface for retrieving dashboard summary data.
 type DashboardSummaryStore interface {
 	RetrieveMainDashboardSummary(ctx context.Context, numNewestAgents int) (*models.MainDashboardSummary, error)
+}
+
+// SetupBannerStore is an interface for retrieving counts to determine if a setup banner should be displayed on a page.
+type SetupBannerStore interface {
+	RetrieveDashboardSetupBannerCounts(ctx context.Context) (*models.SetupDashboardBannerCounts, error)
 }
