@@ -84,27 +84,11 @@ func (s *Server) Dashboard(c *gin.Context) {
 
 	ctx := scene.New(c).ForPage("dashboard")
 
-	// The default state for the banner will be false to prevent the need for a nil check inside the template.
-	ctx["ShowSetupBanner"] = false
-
-	// Retrieve the LLM and team member counts to determine if the banner should be displayed and which link to display.
-	if counts, err := s.store.RetrieveDashboardSetupBannerCounts(c.Request.Context()); err == nil {
-		setupLLM := counts.LLMCount == 0
-		setupTeam := counts.TeamMemberCount <= 1
-
-		showBanner := setupLLM || setupTeam
-		ctx["ShowSetupBanner"] = showBanner
-
-		if showBanner {
-			if setupLLM {
-				ctx["SetupMessage"] = "Configure LLMs to get the most from your agents"
-				ctx["SetupHref"] = "/registry"
-			} else {
-				ctx["SetupMessage"] = "Give team members access to get the most from your agents"
-				ctx["SetupHref"] = "/team"
-			}
-		}
-	}
+	// Determine if the setup banner should be displayed and get the message and href.
+	showBanner, message, href := s.GetDashboardSetupBanner(c)
+	ctx["ShowSetupBanner"] = showBanner
+	ctx["SetupMessage"] = message
+	ctx["SetupHref"] = href
 
 	c.HTML(http.StatusOK, "workspace/dashboard/index.html", ctx)
 }
@@ -216,6 +200,36 @@ func (s *Server) DataPage(c *gin.Context) {
 	scene.ClearSession(c)
 
 	c.HTML(http.StatusOK, "workspace/data/index.html", scene.New(c).ForPage("data"))
+}
+
+//===========================================================================
+// Workspace Helpers
+//===========================================================================
+
+// Retrieve the LLM and team member counts and determine if the banner should be displayed. If yes, set the message and href that will inform users what to do next.
+func (s *Server) GetDashboardSetupBanner(c *gin.Context) (showBanner bool, message string, href string) {
+	counts, err := s.store.RetrieveDashboardSetupBannerCounts(c.Request.Context())
+	if err != nil {
+		log.Error().Err(err).Msg("could not retrieve dashboard setup banner counts")
+		return false, "", "#"
+	}
+
+	setupLLM := counts.LLMCount == 0
+	setupTeam := counts.TeamMemberCount <= 1
+
+	showBanner = setupLLM || setupTeam
+
+	if showBanner {
+		if setupLLM {
+			message = "Configure LLMs to get the most from your agents"
+			href = "/registry"
+		} else {
+			message = "Give team members access to get the most from your agents"
+			href = "/team"
+		}
+	}
+
+	return showBanner, message, href
 }
 
 //===========================================================================
