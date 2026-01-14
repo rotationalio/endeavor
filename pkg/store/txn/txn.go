@@ -30,6 +30,7 @@ type Txn interface {
 	MCPResourceTxn
 	MCPToolTxn
 	DashboardSummaryTxn
+	SetupBannerTxn
 }
 
 // LLMTxn handles storing and retrieving metadata about available LLMs that can be
@@ -226,4 +227,9 @@ type MCPToolTxn interface {
 // DashboardSummaryTxn is an interface for retrieving dashboard summary data.
 type DashboardSummaryTxn interface {
 	RetrieveMainDashboardSummary(numNewestAgents int) (*models.MainDashboardSummary, error)
+}
+
+// SetupBannerTxn is an interface for retrieving counts to determine if a setup banner should be displayed on a page.
+type SetupBannerTxn interface {
+	RetrieveDashboardSetupBannerCounts() (*models.SetupDashboardBannerCounts, error)
 }

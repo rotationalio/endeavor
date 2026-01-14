@@ -82,7 +82,31 @@ func (s *Server) Dashboard(c *gin.Context) {
 	// Clear the session
 	scene.ClearSession(c)
 
-	c.HTML(http.StatusOK, "workspace/dashboard/index.html", scene.New(c).ForPage("dashboard"))
+	ctx := scene.New(c).ForPage("dashboard")
+
+	// The default state for the banner will be false to prevent the need for a nil check inside the template.
+	ctx["ShowSetupBanner"] = false
+
+	// Retrieve the LLM and team member counts to determine if the banner should be displayed and which link to display.
+	if counts, err := s.store.RetrieveDashboardSetupBannerCounts(c.Request.Context()); err == nil {
+		setupLLM := counts.LLMCount == 0
+		setupTeam := counts.TeamMemberCount <= 1
+
+		showBanner := setupLLM || setupTeam
+		ctx["ShowSetupBanner"] = showBanner
+
+		if showBanner {
+			if setupLLM {
+				ctx["SetupMessage"] = "Configure LLMs to get the most from your agents"
+				ctx["SetupHref"] = "/registry"
+			} else {
+				ctx["SetupMessage"] = "Give team members access to get the most from your agents"
+				ctx["SetupHref"] = "/team"
+			}
+		}
+	}
+
+	c.HTML(http.StatusOK, "workspace/dashboard/index.html", ctx)
 }
 
 func (s *Server) AgentsPage(c *gin.Context) {
