@@ -43,12 +43,40 @@ document.body.addEventListener('htmx:responseError', (e) => {
           ? e.detail.target
           : e.detail.target.querySelector('[data-error]');
 
-        if (target && (e.detail.xhr.status === 400 || e.detail.xhr.status === 422)) {
+        const status = e.detail.xhr.status;
+
+        // Set the status codes for which an inline error message should be displayed instead of a toast notification, 
+        // if the target element has a data-error attribute.
+        const inlineErrorMessageStatus =
+          status === 400 ||
+          status === 422 ||
+          (status === 404 && target?.hasAttribute('data-error-404'));
+
+
+        // If the target element has a data-error attribute and the status code is one of the inline error message status codes, 
+        // display the error message inline.
+        if (target && inlineErrorMessageStatus) {
+          const showClosestSelector = target.getAttribute?.('data-error-show-closest');
+          const wrapper = showClosestSelector ? target.closest?.(showClosestSelector) : null;
+
+          // Check if the data-error-no-message attribute is present on the target element.
+          // When this attribute is present, the server error message will not be displayed.
+          // An error message inside the HTML template will be displayed instead.
+          if (target.hasAttribute('data-error-no-message')) {
+            // Remove the d-none class from the wrapper element if it exists.
+            if (wrapper) {
+              wrapper.classList.remove('d-none');
+              return;
+            }
+          }
+
+          // If the error_detail property is present, insert the first error message into the target element.
           if (error?.error_detail) {
             target.innerHTML = error.error_detail[0].error;
             return;
           }
 
+          // If the error property is present, insert the error message into the target element.
           if (error?.error) {
             target.innerHTML = error.error;
             return;
