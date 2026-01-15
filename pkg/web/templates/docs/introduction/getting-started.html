@@ -1,6 +1,400 @@
 {{ template "docs.html" . }}
 {{ define "content" }}
-<section class="mb-5">
-  <p class="text-lg">Coming Soon!</p>
+<section class="mb-4">
+  <p class="text-lg">
+    This guide will walk you through <span class="fw-semibold">adding a user</span> to <span class="fw-semibold">running your
+      first experiment</span> and <span class="fw-semibold">viewing its generations (outputs)</span>.
+  </p>
+  <ul class="text-lg">
+    <li class="mb-2"><a href="#add-user">Add a user</a></li>
+    <li class="mb-2"><a href="#add-llm">Add an LLM (Registry)</a></li>
+    <li class="mb-2"><a href="#create-agent">Create an agent</a></li>
+    <li class="mb-2"><a href="#create-task">Create a task</a></li>
+    <li class="mb-2"><a href="#add-test-cases">Add test cases</a></li>
+    <li class="mb-2"><a href="#create-experiment">Create &amp; run an experiment</a></li>
+    <li class="mb-2"><a href="#view-generations">View generations</a></li>
+  </ul>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="add-user">
+  <h2>Add a User</h2>
+  <p>
+    Endeavor uses teams to control who can access your workspace.
+  </p>
+  <p>To add a user:</p>
+  <ol class="text-lg">
+    <li class="mb-2">
+      In the sidebar, click <span class="fw-semibold">Team</span> to open
+      the <span class="fw-semibold">Team &amp; Access Management</span> page.
+    </li>
+    <li class="mb-2">
+      Click the <span class="fw-semibold">Add User</span> button.
+    </li>
+    <li class="mb-2">
+      Enter the <span class="fw-semibold">Name</span> and <span class="fw-semibold">Email</span> for the user you wish
+      to invite, then click the <span class="fw-semibold">Add User</span> button.
+    </li>
+    <li class="mb-2">
+      The user will be added to the team, and an invitation email will be sent to help them sign in to the workspace.
+    </li>
+  </ol>
+  <p class="mb-0">
+    <span class="fw-semibold">Next step:</span> <a href="#add-llm">Add an LLM to the registry</a> so experiments may be run.
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="add-llm">
+  <h2>Add an LLM to the Registry</h2>
+  <p>
+    Experiments need at least one LLM to generate outputs. The <span class="fw-semibold">LLM Registry</span> is where
+    you connect Endeavor to the models you want to use. Endeavor currently uses OpenRouter as the default provider for
+    LLMs in the registry.
+  </p>
+  <p>To add an LLM to the registry:</p>
+  <ol class="text-lg">
+    <li class="mb-2">Click <span class="fw-semibold">LLM Registry</span> in the sidebar.</li>
+    <li class="mb-2">Click the <span class="fw-semibold">+ New LLM</span> button.</li>
+    <li class="mb-2">Enter the model's slug. The slug can be <a
+        href="/docs/registry/#get-llm-slug">copied directly from the OpenRouter "Models" page</a>. Then
+      click the <span class="fw-semibold">Add LLM</span> button.</li>
+    <li class="mb-2">The model will be added to the registry and will be available for use in experiments.</li>
+  </ol>
+  <p>See <a href="/docs/registry/manage-llms#add-llm">Manage LLM Registry</a> for more details about adding LLMs and how to get their slugs.</p>
+  <p class="mb-0">
+    <span class="fw-semibold">Next step:</span> <a href="#create-agent">Create your first agent!</a>
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="create-agent">
+  <h2>Create an Agent</h2>
+  <p>
+    An agent is a project where you define tasks and run experiments. Think of an agent as the thing you're building
+    (for example, "Support Triage" or "Compliance Reviewer"). Keep related tasks under one agent when they support the
+    same goal.
+  </p>
+  <ol class="text-lg">
+    <li class="mb-2">Click <span class="fw-semibold">Agents</span> in the sidebar.</li>
+    <li class="mb-2">Once the Agents page is loaded, click the <span class="fw-semibold">Create Agent</span> button.
+    </li>
+    <li class="mb-2">
+      Fill in a <span class="fw-semibold">Name</span> and <span class="fw-semibold">Description</span>, then click the
+      <span class="fw-semibold">Create Agent</span> button.
+    </li>
+    <li class="mb-2">
+      You'll be redirected to your agent's <span class="fw-semibold">Agent Management</span> page.
+    </li>
+  </ol>
+  <p>See <a href="/docs/agents/managing-agents#create-agent">Managing Agents</a> to learn more about creating, editing, and deleting agents.
+  </p>
+  <p class="mb-0">
+    <span class="fw-semibold">Next step:</span> <a href="#create-task">Create a task</a> to define the work your agent
+    will perform.
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="create-task">
+  <h2>Create a Task</h2>
+  <p>
+    Now that you've created an agent, the next step is to create a task. A task is a specific
+    job you want to evaluate. The task is defined by its input and output types. Later, you'll add test cases (example
+    inputs) and run experiments to generate outputs.
+  </p>
+  <ol class="text-lg">
+    <li class="mb-2">
+      You should now be on your agent's <span class="fw-semibold">Agent Management</span> page.
+      <div class="mt-2">
+        <span class="fw-semibold">If you navigated away:</span> click <span class="fw-semibold">Agents</span> in the
+        sidebar, then click your agent's name to return.
+      </div>
+    </li>
+    <li class="mb-2">In <span class="fw-semibold">Task Management</span>, click the <span class="fw-semibold">New
+        Task</span> button.
+    </li>
+    <li class="mb-2">
+      The <span class="fw-semibold">Create Task</span> form will appear. Enter a <span class="fw-semibold">Name</span>
+      for the task (use something specific like "Summarize Ticket" or
+      "Extract Entities").
+    </li>
+    <li class="mb-2">
+      Enter a <span class="fw-semibold">Description</span> that explains what "good output" looks like. This helps your
+      team stay aligned when reviewing generations later.
+    </li>
+    <li class="mb-2">
+      Select an <span class="fw-semibold">Input Type</span> (e.g., JSON vs plain text). This determines how you'll write
+      prompts and what test case inputs must look like.
+    </li>
+    <li class="mb-2">
+      Select an <span class="fw-semibold">Output Type</span> (e.g., Text, JSON, or Markdown). This tells Endeavor
+      how to display outputs and what format to expect.
+    </li>
+    <li class="mb-2">
+      Click the <span class="fw-semibold">Create Task</span> button. You'll be redirected to the task's
+      <span class="fw-semibold">Task Management</span> page, where you can add test cases and run experiments.
+    </li>
+  </ol>
+  <p>
+    See <a href="/docs/tasks/managing-tasks#create-task">Managing Tasks</a> to learn more about creating, editing, and deleting tasks.
+  </p>
+  <p class="mb-0">
+    <span class="fw-semibold">Next step:</span> <a href="#add-test-cases">Add test cases</a> to evaluate this task.
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="add-test-cases">
+  <h2>Add Test Cases</h2>
+  <p>
+    Test cases are example inputs for your task. When you run an experiment, Endeavor creates at least one
+    <span class="fw-semibold">generation</span> per test case (one output for each input).
+  </p>
+  <p>
+    If your task uses a JSON input type, your test case input will be JSON. If your task uses plain text, your test
+    case input will be text. Endeavor will enforce that your test cases match the input type you picked when creating
+    the task.
+  </p>
+  <ol class="text-lg">
+    <li class="mb-2">You should now be on your task's <span class="fw-semibold">Task Management</span> page.
+      <div class="mt-2">
+        <span class="fw-semibold">If you navigated away:</span> click <span class="fw-semibold">Tasks</span> in the
+        sidebar, then click your task's name to return.
+      </div>
+    </li>
+    <li class="mb-2">Scroll down to the <span class="fw-semibold">Task Test Cases</span> section and click the <span
+        class="fw-semibold">+ Test Case</span> button.
+      The <span class="fw-semibold">Add Test Case</span> form will appear. At the top, you'll see two options: <span
+        class="fw-semibold">Form</span> and <span class="fw-semibold">Upload</span>.
+    </li>
+    <li class="mb-2">
+      Choose <span class="fw-semibold">Form</span> to add one test case, or choose <span
+        class="fw-semibold">Upload</span> to add many at once.
+      <ul class="mt-2">
+        <li class="mb-2">
+          Provide an <span class="fw-semibold">Input Context</span> that matches the task input type.
+        </li>
+        <li class="mb-2">
+          Click <span class="fw-semibold">Add Test Case</span> (or <span class="fw-semibold">Upload Test Cases</span>).
+        </li>
+      </ul>
+    </li>
+    <li class="mb-2">
+      Confirm at least one test case appears in the task's test case table.
+    </li>
+  </ol>
+  <p>
+    See <a href="/docs/test-cases/manage-test-cases#create-test-cases">Managing Test Cases</a> to learn more about creating, editing, and deleting test cases.
+  </p>
+  <p class="mb-0">
+    <span class="fw-semibold">Next step:</span> <a href="#create-experiment">Create and run an experiment</a> to
+    generate outputs.
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="create-experiment">
+  <h2>Create &amp; Run an Experiment</h2>
+  <p>
+    An experiment is the runnable "recipe" for your evaluation: prompts + model selection + parameters + test cases.
+    When you run an experiment, Endeavor generates outputs (generations) that you and your team can review.
+  </p>
+  <p>
+    You can save an experiment as a <span class="fw-semibold">Draft</span> if you want to come back later, or you can
+    choose to
+    <span class="fw-semibold">Create &amp; Run</span> the experiment immediately.
+  </p>
+  <ol class="text-lg">
+    <li class="mb-2">You should now be on your task's <span class="fw-semibold">Task Management</span> page.
+      <div class="mt-2">
+        <span class="fw-semibold">If you navigated away:</span> click <span class="fw-semibold">Tasks</span> in the
+        sidebar, then click your task's name to return.
+      </div>
+    </li>
+    <li class="mb-2">
+      In <span class="fw-semibold">Task Experiments</span>, click the <span class="fw-semibold">Experiment</span>
+      button.
+    </li>
+    <li class="mb-2">
+      You'll be taken to the <span class="fw-semibold">Create Experiment</span> page.
+    </li>
+    <li class="mb-2">
+      On the <span class="fw-semibold">Create Experiment</span> page:
+      <ul class="mt-2">
+        <li class="mb-2">
+          Give the experiment a clear <span class="fw-semibold">Experiment Name</span> (e.g. "Baseline prompt, temp
+          0.2").
+        </li>
+        <li class="mb-2">
+          Add a <span class="fw-semibold">System Prompt</span> (the role/instructions for the model).
+        </li>
+        <li class="mb-2">
+          Add a <span class="fw-semibold">User Prompt</span> (the instruction that uses test case data). If you chose a
+          JSON input type, you can reference fields using Go template variables like
+          <code>{{"{{ .fieldName }}"}}</code>. If you chose a plain text input type, you can use the
+          <code>{{"{{ .context }}"}}</code> variable to insert the full text into your prompt.
+        </li>
+        <li class="mb-2">
+          In <span class="fw-semibold">LLM Setup</span>, select the model you added in the registry and set parameters
+          (temperature, max tokens, top-p) if needed.
+        </li>
+        <li class="mb-2">
+          In <span class="fw-semibold">Test Cases</span>, confirm the test cases you created are listed and add more if
+          necessary.
+        </li>
+      </ul>
+    </li>
+    <li class="mb-2">
+      Click the <span class="fw-semibold">Create &amp; Run Experiment</span> button to start a run immediately.
+    </li>
+    <li class="mb-2">
+      You'll be redirected to the <span class="fw-semibold">Experiment Management</span> page, where you
+      can view details about the experiment.
+    </li>
+  </ol>
+  <p>
+    See <a href="/docs/experiments/manage-experiments#create-experiment">Managing Experiments</a> to learn more about creating, editing, and deleting experiments.
+  </p>
+  <p class="mb-0">
+    <span class="fw-semibold">Next step:</span> <a href="#view-generations">View generations</a> produced by your run.
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="view-generations">
+  <h2>View Generations</h2>
+  <p>
+    After you run an experiment, Endeavor will generate outputs (generations) and display them on the
+    <span class="fw-semibold">Experiment Management</span> page.
+  </p>
+  <p>
+    If the experiment is still running, its status will show as <span class="fw-semibold">Active</span>. Once it
+    completes, it will move to a <span class="fw-semibold">Review</span> state and the <span
+      class="fw-semibold">Generations</span> section will populate.
+  </p>
+  <ol class="text-lg">
+    <li class="mb-2">
+      You should now be on the <span class="fw-semibold">Experiment Management</span> page where you can view details
+      about the experiment.
+      <div class="mt-2">
+        <span class="fw-semibold">If you navigated away:</span> click <span class="fw-semibold">Tasks</span> in the
+        sidebar, click your task name to return to <span class="fw-semibold">Task Management</span>, then click the
+        experiment name in <span class="fw-semibold">Task Experiments</span>.
+      </div>
+    </li>
+    <li class="mb-2">
+      If the status is <span class="fw-semibold">Active</span>, wait a moment and refresh the page to check if the status
+      has changed to <span class="fw-semibold">Review</span>. Once the status is <span
+        class="fw-semibold">Review</span>, the generations in the <span class="fw-semibold">Generations</span> section
+      will be populated.
+    </li>
+    <li class="mb-2">
+      Scroll to the <span class="fw-semibold">Generations</span> section.
+    </li>
+    <li class="mb-2">
+      Click the name of a generation to view its output and prompt details.
+    </li>
+  </ol>
+  <p>
+    See <a href="/docs/experiments/view-experiment#generations">Viewing Experiments</a> for more details on how to view
+    generations.
+  </p>
+  <p>
+    Congratulations! You have your first experiment in Endeavor. Now you're ready to create more experiments to evaluate 
+    different configurations and find the best one for your agent's task.
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="related-articles">
+  <h2>Learn More</h2>
+  <p class="text-lg mb-3">Continue learning with these related docs:</p>
+
+  <div class="card">
+    <div class="card-body">
+      <div class="row g-4">
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="d-flex gap-3">
+            <div class="text-primary mt-1">
+              <i class="fas fa-fw fa-robot"></i>
+            </div>
+            <div>
+              <a class="fw-semibold text-decoration-none fs-4" href="/docs/agents">Agents</a>
+              <p class="text-muted mb-0 fs-5">Create and manage agents to perform your work on your behalf.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="d-flex gap-3">
+            <div class="text-primary mt-1">
+              <i class="fas fa-fw fa-space-shuttle"></i>
+            </div>
+            <div>
+              <a class="fw-semibold text-decoration-none fs-4" href="/docs/tasks">Tasks</a>
+              <p class="text-muted mb-0 fs-5">Define what your agent will do.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="d-flex gap-3">
+            <div class="text-primary mt-1">
+              <i class="fas fa-fw fa-flask"></i>
+            </div>
+            <div>
+              <a class="fw-semibold text-decoration-none fs-4" href="/docs/experiments">Experiments</a>
+              <p class="text-muted mb-0 fs-5">Run experiments and compare results across configurations.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="d-flex gap-3">
+            <div class="text-primary mt-1">
+              <i class="fas fa-fw fa-vials"></i>
+            </div>
+            <div>
+              <a class="fw-semibold text-decoration-none fs-4" href="/docs/test-cases">Test Cases</a>
+              <p class="text-muted mb-0 fs-5">Create test cases to evaluate tasks with realistic inputs.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="d-flex gap-3">
+            <div class="text-primary mt-1">
+              <i class="fas fa-fw fa-brain"></i>
+            </div>
+            <div>
+              <a class="fw-semibold text-decoration-none fs-4" href="/docs/registry">LLM Registry</a>
+              <p class="text-muted mb-0 fs-5">Add models to make them available for experiments.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="d-flex gap-3">
+            <div class="text-primary mt-1">
+              <i class="fas fa-fw fa-wrench"></i>
+            </div>
+            <div>
+              <a class="fw-semibold text-decoration-none fs-4" href="/docs/mcp">Model Context Protocol (MCP)</a>
+              <p class="text-muted mb-0 fs-5">Enable tools for your experiments.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </section>
 {{ end }}
