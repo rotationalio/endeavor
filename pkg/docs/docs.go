@@ -135,7 +135,7 @@ var docs = Documentation{
 		Title:    "Model Context Protocol (MCP)",
 		Template: "docs/mcp/index.html",
 		Href:     "mcp",
-		Icon:     "circle-nodes",
+		Icon:     "wrench",
 		Pages: []*SubPage{
 			{
 				Title:    "Adding an Existing Server Integration",
