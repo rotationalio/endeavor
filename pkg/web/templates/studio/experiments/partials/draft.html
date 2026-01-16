@@ -63,6 +63,7 @@
             <label for="name" class="form-label fw-semibold">Experiment Name<span
                 class="text-danger ms-1">*</span></label>
             <input type="text" class="form-control" id="name" name="name" required value="{{ .Name }}">
+            <input type="hidden" name="slug" value="{{ .Slug }}">
           </div>
 
           <div class="border p-3">
