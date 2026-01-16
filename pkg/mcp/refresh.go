@@ -65,8 +65,8 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 		if !isDisabled && isRefreshable {
 			if err := t.queue.Queue(
 				&IntegrationRefreshTask{
-					store:         gw.store,
-					integrationID: integration.ID,
+					Store:         gw.store,
+					IntegrationID: integration.ID,
 				},
 				radish.WithRetries(3),
 				radish.WithBackOff(backoff.NewExponentialBackOff()),
@@ -103,8 +103,8 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 // Refreshes an [models.Integration] and related MCP capabilities (such as
 // [models.MCPTool])
 type IntegrationRefreshTask struct {
-	store         store.Store
-	integrationID ulid.ULID
+	Store         store.Store
+	IntegrationID ulid.ULID
 }
 
 // Ensure IntegrationRefreshTask implements the [radish.Task] interface.
@@ -131,43 +131,43 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		serverPrompts     []*models.MCPPrompt
 	)
 
-	log.Debug().Str("integration_id", t.integrationID.String()).Msg("started mcp integration refresh task")
+	log.Debug().Str("integration_id", t.IntegrationID.String()).Msg("started mcp integration refresh task")
 
 	// Get an MCP client session
 	// NOTE: this ensures that the integration is marked as "connected" before
 	// we start our transaction below
-	if session, err = gw.sessions.GetOrCreate(t.integrationID); err != nil {
+	if session, err = gw.sessions.GetOrCreate(t.IntegrationID); err != nil {
 		t.logError(err, "could not get or create client session", false)
 		return err
 	}
 
 	// Start a transaction
-	if txn, err = t.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+	if txn, err = t.Store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
 		t.logError(err, "could not begin transaction", false)
 		return err
 	}
 	defer txn.Rollback()
 
 	// Retrieve the integration from the store
-	if integration, err = txn.RetrieveIntegration(t.integrationID); err != nil {
+	if integration, err = txn.RetrieveIntegration(t.IntegrationID); err != nil {
 		t.logError(err, "could not retrieve the integration from the store", false)
 		return err
 	}
 
 	// Retrieve the integration's capabilities from the store
-	if tools, err = txn.ListMCPTools(t.integrationID, nil); err != nil {
+	if tools, err = txn.ListMCPTools(t.IntegrationID, nil); err != nil {
 		t.logError(err, "could not list mcp tools from the store", false)
 		return err
 	}
 	integration.SetTools(tools.Tools)
 
-	if resources, err = txn.ListMCPResources(t.integrationID, nil); err != nil {
+	if resources, err = txn.ListMCPResources(t.IntegrationID, nil); err != nil {
 		t.logError(err, "could not list mcp resources from the store", false)
 		return err
 	}
 	integration.SetResources(resources.Resources)
 
-	if prompts, err = txn.ListMCPPrompts(t.integrationID, nil); err != nil {
+	if prompts, err = txn.ListMCPPrompts(t.IntegrationID, nil); err != nil {
 		t.logError(err, "could not list mcp prompts from the store", false)
 		return err
 	}
@@ -177,10 +177,10 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	if err = session.Ping(ctx, &mcpsdk.PingParams{}); err != nil {
 		// Close/delete the old session
 		session.Close()
-		gw.sessions.Delete(t.integrationID)
+		gw.sessions.Delete(t.IntegrationID)
 
 		// Create a brand new session
-		if session, err = gw.sessions.GetOrCreate(t.integrationID); err != nil {
+		if session, err = gw.sessions.GetOrCreate(t.IntegrationID); err != nil {
 			t.logError(err, "could not get or create client session", false)
 			return err
 		}
@@ -191,7 +191,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 
 			// Close/delete the session again
 			session.Close()
-			gw.sessions.Delete(t.integrationID)
+			gw.sessions.Delete(t.IntegrationID)
 
 			// Update the integration status to 'error'
 			integration.Status = enum.IntegrationStatusError
@@ -242,7 +242,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 
 	txn.Commit()
 
-	log.Debug().Str("integration_id", t.integrationID.String()).Msg("completed mcp integration refresh task")
+	log.Debug().Str("integration_id", t.IntegrationID.String()).Msg("completed mcp integration refresh task")
 	return nil
 }
 
@@ -343,8 +343,8 @@ func (t *IntegrationRefreshTask) doIntegrationUpdates(txn txn.Txn, storeInteg, s
 // Logs an error, optionally as just a warning.
 func (t *IntegrationRefreshTask) logError(err error, msg string, asWarning bool) {
 	if asWarning {
-		log.Warn().Err(err).Str("integration_id", t.integrationID.String()).Msg("integration refresh task error: " + msg)
+		log.Warn().Err(err).Str("integration_id", t.IntegrationID.String()).Msg("integration refresh task error: " + msg)
 		return
 	}
-	log.Error().Err(err).Str("integration_id", t.integrationID.String()).Msg("integration refresh task error: " + msg)
+	log.Error().Err(err).Str("integration_id", t.IntegrationID.String()).Msg("integration refresh task error: " + msg)
 }

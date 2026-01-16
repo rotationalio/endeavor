@@ -3,15 +3,19 @@ package server
 import (
 	"net/http"
 
+	"github.com/cenkalti/backoff/v5"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/pagination"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/radish"
 )
 
 func (s *Server) ListIntegrations(c *gin.Context) {
@@ -127,6 +131,21 @@ func (s *Server) CreateIntegration(c *gin.Context) {
 		}
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create integration"))
+		return
+	}
+
+	// Queue an integration refresh task immediately
+	if err := s.tasks.Queue(
+		&mcp.IntegrationRefreshTask{
+			Store:         s.store,
+			IntegrationID: integration.ID,
+		},
+		radish.WithRetries(3),
+		radish.WithBackOff(backoff.NewExponentialBackOff()),
+	); err != nil {
+		log.Warn().Err(err).Str("integration_id", integration.ID.String()).Msg("could not queue integration refresh task after creating the integration")
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not refresh integration"))
 		return
 	}
 
