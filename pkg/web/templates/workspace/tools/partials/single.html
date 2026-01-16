@@ -33,7 +33,7 @@
         <div class="row">
           <div class="col-6">
             <h5 class="text-muted">Last Updated</h5>
-            <p>{{ moment .Modified }}</p>
+            <p>{{ moment .Modified }} (<a href="/v1/integrations/{{ .ID }}/refresh">click to refresh</a>)</p>
           </div>
           <div class="col-6">
             <h5 class="text-muted">Date Added</h5>
