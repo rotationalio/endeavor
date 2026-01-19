@@ -62,7 +62,7 @@
                     document.getElementById('slugError').classList.add('d-none');
                   }
                 ">
-              <button id="validateSlugButton" type="button" class="btn btn-primary"
+              <button id="validateSlugButton" type="button" class="btn btn-secondary"
                 hx-on:click="htmx.trigger(document.getElementById('slug'), 'validate')">
                 Validate
               </button>
@@ -70,6 +70,10 @@
             <!-- Display LLM details when valid slug is provided -->
             <div id="slugDetails" data-stayopen="true"></div>
           </div>
+          <div class="form-footer d-flex justify-content-end">
+            <span id="loader" class="htmx-indicator spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            <button id="addLLMButton" type="submit" class="btn btn-primary">Add LLM</button>
+        </div>
         </form>
       </div>
     </div>
