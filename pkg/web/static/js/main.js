@@ -102,7 +102,12 @@ document.body.addEventListener('htmx:afterRequest', (e) => {
     return
   }
 
-  const stayopen = document.querySelector('[data-stayopen="true"]');
+
+  // Only skip toast if the target element (not the triggering element) has data-stayopen="true"
+  // This prevents toasts for validation requests but allows them for form submissions
+  const targetElement = e.detail.target;
+  const stayopen = targetElement?.hasAttribute('data-stayopen') && targetElement.getAttribute('data-stayopen') === 'true';
+
   if (stayopen) {
     return;
   }
