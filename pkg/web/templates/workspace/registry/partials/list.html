@@ -1,45 +1,61 @@
 {{ with .LLMList }}
-<div class="row" style="max-height: 512px;">
-    {{ if .LLMs }}
-    {{ range .LLMs }}
-    <div class="col-12 col-md-6 col-lg-3 mb-4">
-        <div class="card d-flex flex-column flex-fill h-100">
-            <div class="card-header px-4 pt-4">
-                <div class="card-actions float-end">
-                    <div class="dropdown position-relative">
-                        <a href="#" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
-                            <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
-                        </a>
-                        <div class="dropdown-menu dropdown-menu-end">
-                            <a class="dropdown-item" href="/llms/{{ .ID }}">
-                                <i class="align-middle far fa-fw fa-eye"></i>
-                                <span class="align-middle">View</span>
-                            </a>
-                            <button class="dropdown-item" hx-get="/v1/llms/{{ .ID }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
-                                <i class="align-middle far fa-fw fa-trash-alt"></i>
-                                <span class="align-middle">Delete</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                <h5 class="card-title mb-0">{{ .Name }}</h5>
-            </div>
-            <div class="card-body px-4 pt-2 flex-grow-1">
-                <p class="card-text text-truncate">{{ .Description }}</p>
-                <div class="d-flex justify-content-between align-items-center">
-                    <div class="d-flex align-items-center gap-1 text-muted">
-                        <!-- Last Modified -->
-                        <i class="align-middle far fa-fw fa-clock" data-bs-toggle="tooltip" data-bs-placement="top"
-                           data-bs-original-title="Last Updated"></i>
-                        <span>{{ moment .Modified }}</span>
-                    </div>
-                </div> 
-            </div> 
+<div class="card">
+    <div class="card-body">
+        <div class="mb-3 d-flex align-items-center justify-content-between">
+            <h2 class="h3 mb-0">LLM Registry</h2>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addLLMModal">
+                <i class="fas fa-plus"></i> New LLM
+            </button>
         </div>
+        <table id="llms-table" class="table">
+            {{ if .LLMs }}
+            <thead>
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Slug</th>
+                    <th scope="col">Description</th>
+                    <th scope="col">Last Updated</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{ range .LLMs }}
+                <tr>
+                    <td>{{ .Name }}</td>
+                    <td>{{ .Slug }}</td>
+                    <td>{{ truncate .Description 100 }}</td>
+                    <td>{{ moment .Modified }}</td>
+                    <td>
+                        <div class="card-actions">
+                            <div class="dropdown position-relative">
+                                <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                                    <i class="fas fa-fw fa-ellipsis-h"></i>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-end">
+                                    <a class="dropdown-item" href="/llms/{{ .ID }}">
+                                        <i class="align-middle far fa-fw fa-eye"></i>
+                                        <span class="align-middle">View</span>
+                                    </a>
+                                    <button class="dropdown-item" hx-get="/v1/llms/{{ .ID }}?modal=delete"
+                                        data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                        hx-target="#deleteModalContent">
+                                        <i class="align-middle far fa-fw fa-trash-alt"></i>
+                                        <span class="align-middle">Delete</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {{ end }}
+                {{ else }}
+                <tr>
+                    <td colspan="5" class="fs-4 text-center border">No LLMs have been added. Click the 'New LLM' button above to add your first LLM!
+                    </td>
+                </tr>
+                {{ end }}
+            </tbody>
+        </table>
     </div>
-    {{ end }}
-    {{ else }}
-    {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No LLMs have been added. Click the 'New LLM' button above to add your first LLM!" }}
-    {{ end }}
 </div>
 {{ end }}

@@ -33,7 +33,14 @@
         <div class="row">
           <div class="col-6">
             <h5 class="text-muted">Last Updated</h5>
-            <p>{{ moment .Modified }}</p>
+            <div class="d-flex align-items-center gap-2">
+              <p class="mb-0">{{ moment .Modified }}</p>
+              <button class="btn btn-sm btn-primary" hx-get="/v1/integrations/{{ .ID }}/refresh" hx-trigger="click"
+                hx-swap="none">
+                <i class="fas fa-fw fa-refresh"></i>
+                <span>Refresh</span>
+              </button>
+            </div>
           </div>
           <div class="col-6">
             <h5 class="text-muted">Date Added</h5>
@@ -54,7 +61,8 @@
           <i class="fas fa-fw fa-shipping-fast"></i>
         </div>
         <div class="alert-message">
-          <p class="my-0"><span class="fw-bold">Under Construction!</span> This feature has not been implemented quite yet.</p>
+          <p class="my-0"><span class="fw-bold">Under Construction!</span> This feature has not been implemented quite
+            yet.</p>
         </div>
       </div>
       <!-- TODO: Display info about agents using the integration -->
@@ -69,16 +77,17 @@
       <p class="text-muted">Tools provided by this MCP server</p>
       <div class="row">
         <div class="col-12">
-            {{ range .Tools }}
-          <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1" {{ if .Description }} data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Description }}" {{ end }}>
+          {{ range .Tools }}
+          <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1" {{ if .Description }}
+            data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Description }}" {{ end }}>
             <i class="fas fa-wrench"></i>
             <span>{{ .Name }}</span>
           </div>
           {{ end }}
-          </div>
         </div>
       </div>
     </div>
+  </div>
   {{ end }}
 
   <!-- Prompts -->
@@ -88,7 +97,8 @@
       <h2>Prompts</h2>
       <p class="text-muted">Pre-configured prompts provided by this MCP server</p>
       {{ range .Prompts }}
-      <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1" {{ if .Description }} data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Description }}" {{ end }}>
+      <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1" {{ if .Description }}
+        data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Description }}" {{ end }}>
         <i class="fas fa-fw fa-file-lines"></i>
         <span>{{ .Name }}</span>
       </div>
@@ -98,13 +108,14 @@
   {{ end }}
 
   <!-- Resources -->
-   {{ if .Resources }}
+  {{ if .Resources }}
   <div class="card">
     <div class="card-body">
       <h2>Resources</h2>
       <p class="text-muted">Resources accessible through this MCP server</p>
       {{ range .Resources }}
-      <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1" {{ if .Description }} data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Description }}" {{ end }}>
+      <div class="badge rounded-pill badge-subtle-secondary py-2 mb-3 mx-1" {{ if .Description }}
+        data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Description }}" {{ end }}>
         <i class="fas fa-fw fa-file-alt"></i>
         <span>{{ .Name }}</span>
       </div>
