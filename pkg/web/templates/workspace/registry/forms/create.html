@@ -9,8 +9,8 @@
       <div class="modal-body">
         <p class="">Slug is a unique identifier for the LLM, typically in the format <span
             class="text-secondary">provider/model-name</span>. Visit <a href="https://openrouter.ai/models"
-            target="_blank" rel="noopener noreferrer">OpenRouter's models page</a> to copy and paste the slug for the model
-          you want to add to the LLM registry.
+            target="_blank" rel="noopener noreferrer">OpenRouter's models page</a> to copy and paste the slug for the
+          model you want to add to the LLM registry.
         </p>
         <form id="createLLMForm" hx-post="/v1/llms" hx-ext="form-json" hx-indicator="#loader"
           hx-disabled-elt="#addLLMButton" data-bs-backdrop="static" hx-on::after-request="
@@ -31,7 +31,8 @@
                   <i class="fas fa-exclamation-triangle"></i>
                 </div>
                 <div class="alert-message">
-                  <p id="slugErrorText" class="error mb-0" data-error data-error-404 data-error-no-message data-error-show-closest=".data-error-wrapper">The slug
+                  <p id="slugErrorText" class="error mb-0" data-error data-error-404 data-error-no-message
+                    data-error-show-closest=".data-error-wrapper">The slug
                     provided is not valid. Please try again with a different slug.</p>
                 </div>
               </div>
@@ -71,9 +72,10 @@
             <div id="slugDetails" data-stayopen="true"></div>
           </div>
           <div class="form-footer d-flex justify-content-end">
-            <span id="loader" class="htmx-indicator spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            <span id="loader" class="htmx-indicator spinner-border spinner-border-sm" role="status"
+              aria-hidden="true"></span>
             <button id="addLLMButton" type="submit" class="btn btn-primary">Add LLM</button>
-        </div>
+          </div>
         </form>
       </div>
     </div>
