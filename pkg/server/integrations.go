@@ -448,6 +448,9 @@ func (s *Server) RefreshIntegration(c *gin.Context) {
 		return
 	}
 
-	// Redirect back to the tools detail page
-	c.Redirect(http.StatusTemporaryRedirect, "/tools/"+id.String())
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXIntegration) {
+		return
+	}
+
+	c.JSON(http.StatusOK, nil)
 }
