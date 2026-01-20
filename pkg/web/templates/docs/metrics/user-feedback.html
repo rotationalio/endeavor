@@ -1,0 +1,114 @@
+{{ template "docs.html" . }}
+{{ define "content" }}
+<section class="mb-4">
+    <p>
+        The following sections will cover the different ways to manage and utilize user feedback metrics in Endeavor.
+    </p>
+    <ul class="text-lg">
+        <li class="mb-2"><a href="#what">What are User Feedback Metrics?</a></li>
+        <li class="mb-2"><a href="#metric-types">Available User Feedback Metric Types</a></li>
+        <li class="mb-2"><a href="#adding-metrics">Creating User Feedback Metrics</a></li>
+        <li class="mb-2"><a href="#submitting-scores">Submitting Scores for User Feedback Metrics</a></li>
+    </ul>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="what">
+    <h2>What are User Feedback Metrics?</h2>
+    <p>
+        User feedback metrics are metrics that are scored by a human in the
+        loop. Once an agent has completed a task run, the generated results will be available to be scored by a human on
+        any of the user feedback metrics that have been added to the task. These metrics tend to be more subjective, as
+        they are judged by a person.
+    </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="metric-types">
+    <h3>Available User Feedback Metric Types</h3>
+    <ol class="text-lg">
+        <li class="mb-2">
+            <h4>Numeric</h4>
+            <p>A numeric value between 0 and 1, in increments of 0.1</p>
+        </li>
+        <li class="mb-2">
+            <h4>Boolean</h4>
+            <p>Two values: "yes" or "no"</p>
+        </li>
+        <li class="mb-2">
+            <h4>3-point Likert</h4>
+            <p>Values of "positive", "neutral", and "negative"</p>
+        </li>
+        <li class="mb-2">
+            <h4>5-point Likert</h4>
+            <p>Values of "very positive", "positive", "neutral", "negative", and "very negative"</p>
+        </li>
+    </ol>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="adding-metrics">
+    <h3>Creating User Feedback Metrics</h3>
+    <ol class="text-lg">
+        <li class="mb-2">
+            Navigate to the <a href="/docs/tasks">task</a> you wish to add a metric to from the Agent Studio by
+            selecting "Tasks" on the sidebar menu.
+        </li>
+        <li class="mb-2">
+            Click on the "+ Metric" button under the "Task Metrics" section of the page to add the metric.
+        </li>
+
+        <li class="mb-2">
+            On the "Add Metric" modal, enter the metric name and description and choose the metric type.
+        </li>
+
+        <li class="mb-2">
+            Your new metric will show up at the bottom of the "Task Metrics" section.
+        </li>
+    </ol>
+
+    <div class="embed-responsive embed-responsive-21by9">
+        <video class="embed-responsive-item" controls width="85%">
+            <source src="/static/img/docs/metrics/creating-user-feedback.mp4" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+    </div>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="submitting-scores">
+    <h3>Submitting Scores for User Feedback Metrics</h3>
+    <ol class="text-lg">
+        <li class="mb-2">
+            When an <a href="/docs/experiments/view-experiment">experiment</a> is in the "Review" state, you can submit
+            user feedback scores. Navigate to the experiment you wish to score generations for, via the <a
+                href="/docs/experiments/view-experiment">task</a> that the experiment is under.
+        </li>
+
+        <li class="mb-2">
+            Once you are on the page for your selected experiment, choose a Generation to review that is in the
+            "Complete" status.
+        </li>
+
+        <li class="mb-2">
+            The user feedback metrics are located in the "Feedback" section of the "Generation Feedback Form" page.
+        </li>
+
+        <li class="mb-2">
+            Select or enter the scores for each user feedback metric and click 'Submit' to score each metric. Scores can
+            be submitted multiple times and the most recent submission will be saved.
+        </li>
+    </ol>
+
+    <div class="embed-responsive embed-responsive-21by9">
+        <video class="embed-responsive-item" controls width="85%">
+            <source src="/static/img/docs/metrics/submitting-user-feedback.mp4" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+    </div>
+</section>
+{{ end }}
