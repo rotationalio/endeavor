@@ -166,7 +166,7 @@ var docs = Documentation{
 				Rel:      "user-feedback",
 			},
 			{
-				Title:    "Managing Automated Metrics",
+				Title:    "Automated Metrics",
 				Template: "docs/metrics/automated-metrics.html",
 				Rel:      "automated",
 			},
