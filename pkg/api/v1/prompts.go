@@ -4,6 +4,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/prompts"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
 )
 
 type Prompts []*Prompt
@@ -16,7 +17,8 @@ type Prompt struct {
 }
 
 type PromptPreviewRequest struct {
-	Prompts Prompts `json:"prompts"`
+	TestCaseID ulid.ULID `json:"testcase_id"`
+	Prompts    Prompts   `json:"prompts"`
 }
 
 type RenderedPrompt struct {
@@ -175,5 +177,14 @@ func (p Prompts) Render(data map[string]any) (messages []*ChatMessage, err error
 }
 
 func (p *PromptPreviewRequest) Validate() (err error) {
-	return p.Prompts.Validate(true)
+	if p.TestCaseID.IsZero() {
+		err = ValidationError(err, MissingField("testcase_id"))
+		return err
+	}
+
+	if err = p.Prompts.Validate(true); err != nil {
+		return err
+	}
+
+	return nil
 }

@@ -361,18 +361,11 @@ func (s *Server) DeleteTestCase(c *gin.Context) {
 
 func (s *Server) PreviewTestCase(c *gin.Context) {
 	var (
-		id       ulid.ULID
 		testCase *models.TestCase
 		in       *api.PromptPreviewRequest
 		out      *api.RenderedPrompt
 		err      error
 	)
-
-	// Parse the test case ID from the URL parameters
-	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("test case not found"))
-		return
-	}
 
 	// Parse the request body
 	in = &api.PromptPreviewRequest{}
@@ -390,7 +383,7 @@ func (s *Server) PreviewTestCase(c *gin.Context) {
 	}
 
 	// Fetch the test case from the store
-	if testCase, err = s.store.RetrieveTestCase(c.Request.Context(), id); err != nil {
+	if testCase, err = s.store.RetrieveTestCase(c.Request.Context(), in.TestCaseID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("test case not found"))
 			return
