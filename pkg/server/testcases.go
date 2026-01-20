@@ -368,12 +368,6 @@ func (s *Server) PreviewTestCase(c *gin.Context) {
 		err      error
 	)
 
-	// Parse the test case ID from the URL parameters
-	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("test case not found"))
-		return
-	}
-
 	// Parse the request body
 	in = &api.PromptPreviewRequest{}
 	if err = c.BindJSON(in); err != nil {
@@ -386,6 +380,12 @@ func (s *Server) PreviewTestCase(c *gin.Context) {
 	if err = in.Validate(); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// Parse the test case ID from the request body
+	if id, err = ulid.Parse(in.TestCaseID); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("test case not found"))
 		return
 	}
 
