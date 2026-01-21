@@ -52,19 +52,6 @@ var docs = Documentation{
 		},
 	},
 	{
-		Title:    "Tasks",
-		Template: "docs/tasks/index.html",
-		Href:     "tasks",
-		Icon:     "space-shuttle",
-		Pages: []*SubPage{
-			{
-				Title:    "Managing Tasks",
-				Template: "docs/tasks/managing-tasks.html",
-				Rel:      "managing-tasks",
-			},
-		},
-	},
-	{
 		Title:    "Agents",
 		Template: "docs/agents/index.html",
 		Href:     "agents",
@@ -88,6 +75,50 @@ var docs = Documentation{
 		},
 	},
 	{
+		Title:    "Tasks",
+		Template: "docs/tasks/index.html",
+		Href:     "tasks",
+		Icon:     "space-shuttle",
+		Pages: []*SubPage{
+			{
+				Title:    "Managing Tasks",
+				Template: "docs/tasks/managing-tasks.html",
+				Rel:      "managing-tasks",
+			},
+		},
+	},
+	{
+		Title:    "Test Cases",
+		Template: "docs/test_cases/index.html",
+		Href:     "test-cases",
+		Icon:     "vials",
+		Pages: []*SubPage{
+			{
+				Title:    "Managing Test Cases",
+				Template: "docs/test_cases/manage-test-cases.html",
+				Rel:      "manage-test-cases",
+			},
+		},
+	},
+	{
+		Title:    "Metrics",
+		Template: "docs/metrics/index.html",
+		Href:     "metrics",
+		Icon:     "calculator",
+		Pages: []*SubPage{
+			{
+				Title:    "Managing User Feedback Metrics",
+				Template: "docs/metrics/user-feedback.html",
+				Rel:      "user-feedback",
+			},
+			{
+				Title:    "Automated Metrics",
+				Template: "docs/metrics/automated-metrics.html",
+				Rel:      "automated",
+			},
+		},
+	},
+	{
 		Title:    "Effective Experimentation",
 		Template: "docs/experiments/index.html",
 		Href:     "experiments",
@@ -103,18 +134,10 @@ var docs = Documentation{
 				Template: "docs/experiments/view-experiment.html",
 				Rel:      "view-experiment",
 			},
-		},
-	},
-	{
-		Title:    "Test Cases",
-		Template: "docs/test_cases/index.html",
-		Href:     "test-cases",
-		Icon:     "vials",
-		Pages: []*SubPage{
 			{
-				Title:    "Managing Test Cases",
-				Template: "docs/test_cases/manage-test-cases.html",
-				Rel:      "manage-test-cases",
+				Title:    "Reviewing Generations",
+				Template: "docs/experiments/review-generations.html",
+				Rel:      "review-generations",
 			},
 		},
 	},
@@ -151,24 +174,6 @@ var docs = Documentation{
 				Title:    "Deleting an Integration",
 				Template: "docs/mcp/delete_integration.html",
 				Rel:      "adding-remote-servers",
-			},
-		},
-	},
-	{
-		Title:    "Metrics",
-		Template: "docs/metrics/index.html",
-		Href:     "metrics",
-		Icon:     "calculator",
-		Pages: []*SubPage{
-			{
-				Title:    "Managing User Feedback Metrics",
-				Template: "docs/metrics/user-feedback.html",
-				Rel:      "user-feedback",
-			},
-			{
-				Title:    "Automated Metrics",
-				Template: "docs/metrics/automated-metrics.html",
-				Rel:      "automated",
 			},
 		},
 	},
