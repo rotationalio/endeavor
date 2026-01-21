@@ -1,0 +1,100 @@
+{{ template "docs.html" . }}
+{{ define "content" }}
+<section class="mb-4">
+  <p>
+    After an experiment run completes, Endeavor produces <span class="fw-semibold">generations</span> (outputs) for
+    each test case included in the experiment. Generations can then be reviewed and compared using the task's
+    configured <a href="/docs/metrics">metrics</a>.
+  </p>
+  <ul class="text-lg">
+    <li class="mb-2"><a href="#what-are-generations">What are Generations?</a></li>
+    <li class="mb-2"><a href="#view-generations">Viewing Generations</a></li>
+    <li class="mb-2"><a href="#score-generations">Scoring Generations</a></li>
+  </ul>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="what-are-generations">
+  <h2>What are Generations?</h2>
+  <p>
+    A <span class="fw-semibold">generation</span> is the result produced by the selected LLM for a single test case in
+    an experiment run. In practice, generations are what you review to understand whether an experiment configuration
+    (prompts, model, and parameters) is performing well for your task.
+  </p>
+  <p>Each generation includes:</p>
+  <ul class="text-lg">
+    <li class="mb-2">The rendered prompt(s) that were sent to the model for that test case.</li>
+    <li class="mb-2">The model's output.</li>
+    <li class="mb-2">
+      A set of metric results associated with the task, including automated metrics and user feedback
+      metrics.
+    </li>
+  </ul>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="view-generations">
+  <h2>Viewing Generations</h2>
+  <!-- TODO: Add demo video -->
+  <p>
+    Generations are accessed from an experiment's <span class="fw-semibold">Experiment Management</span> page.
+    If you need help navigating to an experiment, see <a href="/docs/experiments/view-experiment">Viewing
+      Experiments</a>.
+  </p>
+  <p>To view a generation:</p>
+  <ol class="text-lg">
+    <li class="mb-2">Open the experiment's <span class="fw-semibold">Experiment Management</span> page.</li>
+    <li class="mb-2">
+      Scroll to the <span class="fw-semibold">Generations</span> section (a table listing generations for the run).
+    </li>
+    <li class="mb-2">
+      Click a generation's name or the <span class="fw-semibold">View</span> button in the table to open the
+      <span class="fw-semibold">Generation Feedback Form</span> page.
+    </li>
+  </ol>
+  <p>
+    On the Generation Feedback Form page, you can review the output, inspect the prompt, add comments, and navigate each
+    generation for an experiment run using the <span class="fw-semibold">Previous</span> and
+    <span class="fw-semibold">Next</span> buttons at the bottom of the page.
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="score-generations">
+  <h2>Scoring Generations</h2>
+  <p>
+    Metrics provide consistent criteria for evaluating generations. They are configured at the task level and are
+    applied to each generation in an experiment run. This allows for comparisons of generations within an experiment run
+    to identify which experiment configuration performs best for a task.
+  </p>
+
+  <h3 class="mt-4">Automated Metrics</h3>
+  <p>
+    Automated metrics are calculated using natural language processing (NLP) algorithms and are displayed on each
+    generation. Examples include readability or token count.
+  </p>
+  <p>
+    To learn more about automated metrics, see <a href="/docs/metrics/automated">Automated Metrics</a>.
+  </p>
+
+  <h3 class="mt-4">User Feedback Metrics</h3>
+  <p>
+    User feedback metrics are defined at the task level and are scored by a human in the loop. When a generation is
+    reviewed, user feedback metrics appear in the
+    <span class="fw-semibold">Feedback</span> section of the Generation Feedback Form page.
+  </p>
+  <p>
+    For guidance on creating and submitting user feedback scores, see <a href="/docs/metrics/user-feedback">Managing
+      User Feedback Metrics</a>.
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4">
+  <a href="/docs/experiments/view-experiment">&larr; Viewing Experiments</a>
+</section>
+{{ end }}
