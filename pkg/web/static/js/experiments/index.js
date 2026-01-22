@@ -1,3 +1,6 @@
+import { initializeDatatables } from "../ui/datatables.js";
+import { initializeExperimentsTable } from "./datatables.js";
+
 let selectedTaskID = null;
 
 document.addEventListener('htmx:beforeRequest', (e) => {
@@ -26,3 +29,7 @@ document.addEventListener('htmx:beforeRequest', (e) => {
     clickedTaskButton.classList.add("active");
   }
 });
+
+htmx.onLoad((content) => {
+  initializeExperimentsTable(content);
+})

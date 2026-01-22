@@ -1,4 +1,10 @@
 import { formValidation } from "../main.js";
+import { initializeSelect2 } from "../ui/select2.js";
+
+// Initialize select2 elements
+htmx.onLoad((content) => {
+  initializeSelect2(content);
+})
 
 // Use jQuery validate to validate the form.
 $(document).ready(function () {
