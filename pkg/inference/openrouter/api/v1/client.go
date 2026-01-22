@@ -76,15 +76,19 @@ func (c *OpenRouterV1) Models(ctx context.Context) (models []*ai.Model, err erro
 // TODO: OpenRouter does not have a dedicated model info endpoint so currently we have
 // to use the list endpoint to simulate it.
 func (c *OpenRouterV1) ModelInfo(ctx context.Context, model string) (out *ai.Model, err error) {
-	// Refresh cache if empty
-	if c.cache.Size() == 0 {
-		if _, err = c.Models(ctx); err != nil {
-			return nil, err
+	var obj any
+	// Check if model is in the cache and return if it is found.
+	if obj = c.cache.Get(model); obj != nil {
+		if out, ok := obj.(*ai.Model); ok {
+			return out, nil
 		}
 	}
 
-	// Return model from cache
-	var obj any
+	// If model is not in the cache or has expired, refresh the cache and try again.
+	if _, err = c.Models(ctx); err != nil {
+		return nil, err
+	}
+
 	if obj = c.cache.Get(model); obj != nil {
 		if out, ok := obj.(*ai.Model); ok {
 			return out, nil
