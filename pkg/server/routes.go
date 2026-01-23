@@ -180,7 +180,7 @@ func (s *Server) setupRoutes() (err error) {
 		// Providers endpoint
 		providers := v1.Group("/providers")
 		{
-			providers.GET("/llms", s.GetProviderLLM)
+			providers.GET("/llms", s.ProviderLLM)
 		}
 
 		// LLMs endpoint
@@ -188,7 +188,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			llms.GET("/", s.ListLLMs)
 			llms.POST("/", s.CreateLLM)
-			llms.GET("/:id", s.GetLLM)
+			llms.GET("/:id", s.RetrieveLLM)
 			llms.PUT("/:id", s.UpdateLLM)
 			llms.DELETE("/:id", s.DeleteLLM)
 			llms.GET("/options", s.ListLLMOptions)
@@ -214,12 +214,12 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			integrations.GET("/", s.ListIntegrations)
 			integrations.POST("/", s.CreateIntegration)
-			integrations.GET("/:id", s.GetIntegration)
+			integrations.GET("/:id", s.RetrieveIntegration)
 			integrations.PUT("/:id", s.UpdateIntegration)
 			integrations.DELETE("/:id", s.DeleteIntegration)
 			integrations.GET("/:id/refresh", s.RefreshIntegration)
 			integrations.GET("/options", s.ListIntegrationOptions)
-			integrations.GET("/card", s.GetIntegrationCard)
+			integrations.GET("/card", s.IntegrationCard)
 		}
 
 		// Agents endpoint
@@ -227,7 +227,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			agents.GET("/", s.ListAgents)
 			agents.POST("/", s.CreateAgent)
-			agents.GET("/:id", s.GetAgent)
+			agents.GET("/:id", s.RetrieveAgent)
 			agents.PUT("/:id", s.UpdateAgent)
 			agents.DELETE("/:id", s.DeleteAgent)
 			agents.GET("/:id/edit", s.EditAgent)
@@ -241,7 +241,7 @@ func (s *Server) setupRoutes() (err error) {
 		// Tasks endpoint
 		tasks := v1.Group("/tasks")
 		{
-			tasks.GET("/:id", s.GetTask)
+			tasks.GET("/:id", s.RetrieveTask)
 			tasks.GET("/:id/edit", s.EditTask)
 			tasks.PUT("/:id", s.UpdateTask)
 			tasks.DELETE("/:id", s.DeleteTask)
@@ -260,19 +260,19 @@ func (s *Server) setupRoutes() (err error) {
 		// Experiments endpoint
 		experiments := v1.Group("/experiments")
 		{
-			experiments.GET("/:id", s.GetExperiment)
+			experiments.GET("/:id", s.RetrieveExperiment)
 			experiments.PUT("/:id", s.UpdateExperiment)
 			experiments.PATCH("/:id", s.UpdateExperiment)
 			experiments.DELETE("/:id", s.DeleteExperiment)
 			experiments.GET("/:id/edit", s.EditExperiment)
 			experiments.GET("/:id/generations", s.ListGenerations)
-			experiments.GET("/:id/scores", s.GetExperimentScores)
+			experiments.GET("/:id/scores", s.ExperimentScores)
 		}
 
 		// Test cases endpoint
 		testCases := v1.Group("/testcases")
 		{
-			testCases.GET("/:id", s.GetTestCase)
+			testCases.GET("/:id", s.RetrieveTestCase)
 			testCases.PUT("/:id", s.UpdateTestCase)
 			testCases.DELETE("/:id", s.DeleteTestCase)
 			testCases.GET("/:id/edit", s.EditTestCase)
@@ -282,7 +282,7 @@ func (s *Server) setupRoutes() (err error) {
 		// Metrics endpoint
 		metrics := v1.Group("/metrics")
 		{
-			metrics.GET("/:id", s.GetMetric)
+			metrics.GET("/:id", s.RetrieveMetric)
 			metrics.PUT("/:id", s.UpdateMetric)
 			metrics.DELETE("/:id", s.DeleteMetric)
 		}
@@ -290,7 +290,7 @@ func (s *Server) setupRoutes() (err error) {
 		// Generations endpoint
 		generations := v1.Group("/generations")
 		{
-			generations.GET("/:id", s.GetGeneration)
+			generations.GET("/:id", s.RetrieveGeneration)
 			generations.PUT("/:id", s.UpdateGeneration)
 			generations.GET("/:id/metrics", s.GenerationMetrics)
 
@@ -308,7 +308,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			reviews.GET("/", s.ListReviews)
 			reviews.POST("/", s.CreateReview)
-			reviews.GET("/:id", s.GetReview)
+			reviews.GET("/:id", s.RetrieveReview)
 			reviews.PUT("/:id", s.UpdateReview)
 			reviews.DELETE("/:id", s.DeleteReview)
 		}
@@ -318,7 +318,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			feedback.GET("/", s.ListFeedback)
 			feedback.POST("/", s.CreateFeedback)
-			feedback.GET("/:id", s.GetFeedback)
+			feedback.GET("/:id", s.RetrieveFeedback)
 			feedback.PUT("/:id", s.UpdateFeedback)
 			feedback.DELETE("/:id", s.DeleteFeedback)
 		}

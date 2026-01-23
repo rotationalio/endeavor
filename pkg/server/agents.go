@@ -124,8 +124,8 @@ func (s *Server) CreateAgent(c *gin.Context) {
 	c.JSON(http.StatusCreated, out)
 }
 
-func (s *Server) GetAgent(c *gin.Context) {
-	out, err := s.fetchAgent(c)
+func (s *Server) RetrieveAgent(c *gin.Context) {
+	out, err := s.retrieveAgent(c)
 	if err != nil {
 		return
 	}
@@ -142,7 +142,7 @@ func (s *Server) GetAgent(c *gin.Context) {
 }
 
 func (s *Server) EditAgent(c *gin.Context) {
-	out, err := s.fetchAgent(c)
+	out, err := s.retrieveAgent(c)
 	if err != nil {
 		return
 	}
@@ -155,7 +155,7 @@ func (s *Server) EditAgent(c *gin.Context) {
 	})
 }
 
-func (s *Server) fetchAgent(c *gin.Context) (out *api.Agent, err error) {
+func (s *Server) retrieveAgent(c *gin.Context) (out *api.Agent, err error) {
 	var (
 		id    ulid.ULID
 		agent *models.Agent

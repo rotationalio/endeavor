@@ -20,13 +20,13 @@
         <!-- Tab 1 -->
         <div class="tab-pane active" id="tab-review" role="tabpanel">
           <!-- Model Output -->
-          {{ template "gen_model_output" . }}
+          {{ template "generation_model_output" . }}
         </div><!-- end review tab -->
 
         <!-- Prompt Tab -->
         <div class="tab-pane" id="tab-prompt" role="tabpanel">
           <!-- Rendered Prompt -->
-          {{ template "gen_rendered_prompt" . }}
+          {{ template "generation_rendered_prompt" . }}
         </div>
 
         <!-- Info Tab -->
@@ -43,7 +43,7 @@
   <div class="row">
     <div class="col-12">
       <!-- Comments -->
-      {{ template "gen_comments" . }}
+      {{ template "generation_comments" . }}
 
       <div class="d-flex align-items-center justify-content-between">
         <button class="btn btn-primary" {{ if .Previous }}onclick="window.location.href='/generations/{{ .Previous }}'"{{ else }}disabled{{ end }}>

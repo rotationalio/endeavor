@@ -70,7 +70,7 @@ func (s *Server) ListGenerations(c *gin.Context) {
 	})
 }
 
-func (s *Server) GetGeneration(c *gin.Context) {
+func (s *Server) RetrieveGeneration(c *gin.Context) {
 	var (
 		err        error
 		id         ulid.ULID

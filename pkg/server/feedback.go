@@ -127,7 +127,7 @@ func (s *Server) CreateReview(c *gin.Context) {
 	c.JSON(http.StatusCreated, out)
 }
 
-func (s *Server) GetReview(c *gin.Context) {
+func (s *Server) RetrieveReview(c *gin.Context) {
 	var (
 		err      error
 		reviewID ulid.ULID
@@ -373,7 +373,7 @@ func (s *Server) CreateFeedback(c *gin.Context) {
 	c.JSON(http.StatusCreated, out)
 }
 
-func (s *Server) GetFeedback(c *gin.Context) {
+func (s *Server) RetrieveFeedback(c *gin.Context) {
 	var (
 		err        error
 		feedbackID ulid.ULID
