@@ -10,5 +10,3 @@ $(document).ready(function () {
 htmx.onLoad((content) => {
   initializeSelect2(content);
 });
-
-

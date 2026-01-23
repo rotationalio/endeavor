@@ -173,28 +173,6 @@ export function formValidation(formID) {
   });
 }
 
-export function initializeRepeater() {
-  $(".repeater").repeater({
-    isFirstItemUndeletable: true,
-    // Reinitialize select2 for newly added elements.
-    show: function () {
-      $(this).slideDown();
-
-      // Reinitialize Select2 for select elements added to the form.
-      $(".select2-container").remove();
-      $(".repeater-sel").select2(select2Options);
-
-      // Reinitialize tooltips for newly added elements.
-      $(this).find('[data-bs-toggle="tooltip"]').tooltip();
-    },
-    hide: function (deleteElement) {
-      $(this).slideUp(() => {
-        deleteElement();
-      });
-    },
-  });
-}
-
 export function getCookie(name) {
   const nameEQ = name + "=";
   const cookies = document.cookie.split(';');
