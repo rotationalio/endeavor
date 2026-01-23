@@ -1,0 +1,27 @@
+{{ define "appstyles" }}
+<style>
+.content {
+  position: relative;
+  overflow: hidden;
+}
+
+.overlay {
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  right: 0px;
+  bottom: 0px;
+  width: 100%;
+  height: 100%;
+}
+</style>
+{{ end }}
+
+{{ template "workspace.html" . }}
+{{ define "content" }}
+<div class="overlay bg-dark bg-opacity-50">
+  <div class="d-flex justify-content-center align-items-center min-vh-100 text-center">
+      <h1 class="display-1 fw-bold mb-4 text-uppercase text-white">Coming Soon</h1>
+  </div>
+</div>
+{{ end }}
