@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/honu"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
@@ -172,11 +173,12 @@ type GenerationStore interface {
 // can be commented on. Comments are used for reviews and feedback and can be associated
 // with any model (notably generations and experiments).
 type CommentStore interface {
-	ListComments(ctx context.Context, objectID ulid.ULID, page *models.ULIDCursor) (*models.CommentPage, error)
+	ListComments(ctx context.Context, objectID ulid.ULID, objectType enum.ContentType, page *models.ULIDCursor) (*models.CommentPage, error)
 	CreateComment(ctx context.Context, comment *models.Comment) error
 	RetrieveComment(ctx context.Context, commentID ulid.ULID) (*models.Comment, error)
 	UpdateComment(ctx context.Context, comment *models.Comment) error
 	DeleteComment(ctx context.Context, commentID ulid.ULID) error
+	DeleteAllComments(ctx context.Context, objectID ulid.ULID, objectType enum.ContentType) error
 }
 
 // ReviewStore handles storing and retrieving reviews on experiments, which define a

@@ -1,6 +1,7 @@
 package txn
 
 import (
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -146,11 +147,12 @@ type GenerationTxn interface {
 // can be commented on. Comments are used for reviews and feedback and can be associated
 // with any model (notably generations and experiments).
 type CommentTxn interface {
-	ListComments(objectID ulid.ULID, page *models.ULIDCursor) (*models.CommentPage, error)
+	ListComments(objectID ulid.ULID, objectType enum.ContentType, page *models.ULIDCursor) (*models.CommentPage, error)
 	CreateComment(comment *models.Comment) error
 	RetrieveComment(commentID ulid.ULID) (*models.Comment, error)
 	UpdateComment(comment *models.Comment) error
 	DeleteComment(commentID ulid.ULID) error
+	DeleteAllComments(objectID ulid.ULID, objectType enum.ContentType) error
 }
 
 // ReviewTxn handles storing and retrieving reviews on experiments, which define a

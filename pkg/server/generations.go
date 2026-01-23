@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -349,7 +350,7 @@ func (s *Server) ListGenerationComments(c *gin.Context) {
 	}
 
 	// Retrieve the comments for the generation
-	if page, err = tx.ListComments(generation.ID, nil); err != nil {
+	if page, err = tx.ListComments(generation.ID, enum.ContentTypeGeneration, nil); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list generation comments"))
 		return
@@ -445,7 +446,7 @@ func (s *Server) CreateGenerationComment(c *gin.Context) {
 
 	comment = in.Model()
 	comment.ObjectID = generationID
-	comment.ObjectType = "generation"
+	comment.ObjectType = enum.ContentTypeGeneration
 
 	// Set the object ID and type on the comment
 	if err = s.store.CreateComment(c.Request.Context(), comment); err != nil {
@@ -514,7 +515,7 @@ func (s *Server) UpdateGenerationComment(c *gin.Context) {
 	// Update the comment in the database
 	comment = in.Model()
 	comment.ObjectID = generationID
-	comment.ObjectType = "generation"
+	comment.ObjectType = enum.ContentTypeGeneration
 
 	if err = s.store.UpdateComment(c.Request.Context(), comment); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 
 	"github.com/rs/zerolog/log"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -153,6 +154,11 @@ func (t *Tx) DeleteGeneration(generationID ulid.ULID) (err error) {
 
 	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
+	}
+
+	// Delete all comments associated with the generation
+	if err = t.DeleteAllComments(generationID, enum.ContentTypeGeneration); err != nil {
+		return err
 	}
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {

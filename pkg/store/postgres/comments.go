@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -13,16 +14,16 @@ import (
 // Generation Comments Transaction Methods
 // ===========================================================================
 const (
-	listCommentsSQL = "SELECT id, user_id, content, created, modified FROM generation_comments WHERE generation_id=$1"
+	listCommentsSQL = "SELECT id, object_id, object_type, user_id, content, reply_to, created, modified FROM comments WHERE object_id=$1 AND object_type=$2"
 )
 
-func (t *Tx) ListComments(objectID ulid.ULID, page *models.ULIDCursor) (out *models.CommentPage, err error) {
+func (t *Tx) ListComments(objectID ulid.ULID, objectType enum.ContentType, page *models.ULIDCursor) (out *models.CommentPage, err error) {
 	out = &models.CommentPage{
 		Comments: make([]*models.Comment, 0),
 	}
 
 	var rows *sql.Rows
-	if rows, err = t.Query(listCommentsSQL, objectID); err != nil {
+	if rows, err = t.Query(listCommentsSQL, objectID, objectType); err != nil {
 		return nil, dbe(err)
 	}
 	defer rows.Close()
@@ -43,7 +44,7 @@ func (t *Tx) ListComments(objectID ulid.ULID, page *models.ULIDCursor) (out *mod
 }
 
 const (
-	createCommentSQL = "INSERT INTO generation_comments (id, generation_id, user_id, content, created, modified) VALUES ($2, $1, $3, $4, $5, $6)"
+	createCommentSQL = "INSERT INTO comments (id, object_id, object_type, user_id, content, reply_to, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"
 )
 
 func (t *Tx) CreateComment(comment *models.Comment) (err error) {
@@ -63,7 +64,8 @@ func (t *Tx) CreateComment(comment *models.Comment) (err error) {
 }
 
 const (
-	retrieveCommentSQL = "SELECT id, user_id, content, created, modified FROM generation_comments WHERE id=$1"
+	retrieveCommentSQL = "SELECT id, object_id, object_type, user_id, content, reply_to, created, modified FROM comments WHERE id=$1 ORDER BY created ASC"
+	retrieveRepliesSQL = "SELECT id, object_id, object_type, user_id, content, reply_to, created, modified FROM comments WHERE reply_to=$1 ORDER BY created ASC"
 )
 
 func (t *Tx) RetrieveComment(commentID ulid.ULID) (out *models.Comment, err error) {
@@ -75,11 +77,46 @@ func (t *Tx) RetrieveComment(commentID ulid.ULID) (out *models.Comment, err erro
 	if err = out.Scan(t.QueryRow(retrieveCommentSQL, commentID)); err != nil {
 		return nil, dbe(err)
 	}
+
+	// Load the user who made the comment
+	var user *models.User
+	if user, err = t.RetrieveUser(out.UserID); err != nil {
+		return nil, err
+	}
+	out.SetUser(user)
+
+	// Load the replies to the comment
+	var rows *sql.Rows
+	if rows, err = t.Query(retrieveRepliesSQL, commentID); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	var replies []*models.Comment
+	for rows.Next() {
+		reply := &models.Comment{}
+		if err = reply.Scan(rows); err != nil {
+			return nil, dbe(err)
+		}
+
+		// Load the user who made the reply
+		if user, err = t.RetrieveUser(reply.UserID); err != nil {
+			return nil, err
+		}
+		reply.SetUser(user)
+		replies = append(replies, reply)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, dbe(err)
+	}
+
+	out.SetReplies(replies)
 	return out, nil
 }
 
 const (
-	updateCommentSQL = "UPDATE generation_comments SET user_id=$1, content=$2, modified=$3 WHERE id=$4 AND generation_id=$5"
+	updateCommentSQL = "UPDATE comments SET content=$1, modified=$2 WHERE id=$3"
 )
 
 func (t *Tx) UpdateComment(comment *models.Comment) (err error) {
@@ -92,7 +129,7 @@ func (t *Tx) UpdateComment(comment *models.Comment) (err error) {
 	}
 
 	var result sql.Result
-	if result, err = t.Exec(updateCommentSQL, comment.Params()...); err != nil {
+	if result, err = t.Exec(updateCommentSQL, comment.UpdateParams()...); err != nil {
 		return dbe(err)
 	}
 
@@ -104,7 +141,7 @@ func (t *Tx) UpdateComment(comment *models.Comment) (err error) {
 }
 
 const (
-	deleteCommentSQL = "DELETE FROM generation_comments WHERE id=$1 AND generation_id=$2"
+	deleteCommentSQL = "DELETE FROM comments WHERE id=$1"
 )
 
 func (t *Tx) DeleteComment(commentID ulid.ULID) (err error) {
@@ -124,18 +161,39 @@ func (t *Tx) DeleteComment(commentID ulid.ULID) (err error) {
 	return nil
 }
 
+const (
+	deleteAllCommentsSQL = "DELETE FROM comments WHERE object_id=$1 AND object_type=$2"
+)
+
+func (t *Tx) DeleteAllComments(objectID ulid.ULID, objectType enum.ContentType) (err error) {
+	if objectID.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	if _, err = t.Exec(deleteAllCommentsSQL, objectID, objectType); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		return dbe(err)
+	}
+
+	// Do not return an error if no comments were deleted, this is expected if the
+	// object does not have any comments associated with it.
+	return nil
+}
+
 //===========================================================================
 // Generation Comments Store Methods
 //===========================================================================
 
-func (s *Store) ListComments(ctx context.Context, objectID ulid.ULID, page *models.ULIDCursor) (out *models.CommentPage, err error) {
+func (s *Store) ListComments(ctx context.Context, objectID ulid.ULID, objectType enum.ContentType, page *models.ULIDCursor) (out *models.CommentPage, err error) {
 	var tx *Tx
 	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
 
-	if out, err = tx.ListComments(objectID, page); err != nil {
+	if out, err = tx.ListComments(objectID, objectType, page); err != nil {
 		return nil, err
 	}
 
@@ -201,5 +259,18 @@ func (s *Store) DeleteComment(ctx context.Context, commentID ulid.ULID) (err err
 		return err
 	}
 
+	return tx.Commit()
+}
+
+func (s *Store) DeleteAllComments(ctx context.Context, objectID ulid.ULID, objectType enum.ContentType) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.DeleteAllComments(objectID, objectType); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
