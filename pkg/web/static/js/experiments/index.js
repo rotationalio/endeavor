@@ -1,4 +1,3 @@
-import { initializeDatatables } from "../ui/datatables.js";
 import { initializeExperimentsTable } from "./datatables.js";
 
 let selectedTaskID = null;

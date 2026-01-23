@@ -2,7 +2,14 @@
 <div class="mb-3">
   <div class="card">
     <div class="card-body">
-      <table class="table nowrap">
+      <div class="mb-3 d-flex align-items-center justify-content-between">
+        <h2 id="team-table-title" class="h3">Team Members</h2>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createUserModal">
+          <i class="fas fa-plus"></i>
+          Add User
+        </button>
+      </div>
+      <table id="team-table" class="table nowrap" aria-labelledby="team-table-title">
         <thead>
           <tr>
             <th scope="col">Name</th>
