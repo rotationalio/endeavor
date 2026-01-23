@@ -6,11 +6,10 @@ const defaultDatatablesOptions = {
   lengthMenu: [5, 10, 20, 50, 100],
   layout: {
     topStart: null,
-    bottom: "info",
     bottomStart: "pageLength",
     bottomEnd: "paging",
-  }
-}
+  },
+};
 
 export function initializeDatatables(content, tableSelector, options) {
   const mergedOptions = { ...defaultDatatablesOptions, ...options };

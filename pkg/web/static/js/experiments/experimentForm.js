@@ -1,10 +1,12 @@
 import { formValidation } from "../main.js";
+import { initializeTestCasesTable } from "../testCases/datatables.js";
 import { initializeSelect2 } from "../ui/select2.js";
 
 // Initialize select2 elements
 htmx.onLoad((content) => {
   initializeSelect2(content);
-})
+  initializeTestCasesTable(content);
+});
 
 // Use jQuery validate to validate the form.
 $(document).ready(function () {
@@ -15,7 +17,7 @@ $(document).on("change", ".allTools", function () {
   const isChecked = this.checked;
   $(this)
     .closest(".mcpServerCard")
-    .find('.availableTool')
+    .find(".availableTool")
     .prop("checked", isChecked);
 });
 

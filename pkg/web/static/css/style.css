@@ -25,6 +25,11 @@ textarea {
     }
 }
 
+/* Align alert icon center with text */
+.align-icon-middle {
+    margin-top: 10px !important;
+}
+
 /* Text Styles */
 .text-code {
     font-size: 0.656rem;

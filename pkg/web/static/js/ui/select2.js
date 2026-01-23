@@ -17,4 +17,4 @@ export function initializeSelect2(content) {
       $(select).select2(select2Options);
     }
   });
-}
+};

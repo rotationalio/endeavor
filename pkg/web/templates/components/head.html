@@ -39,6 +39,8 @@
   <!-- Stylesheets -->
   {{ block "styles" . }}
   <link rel="stylesheet" href="/static/css/appstack.css" />
+  <!-- Datatables styles must be loaded before the custom CSS stylesheet to avoid conflicts. -->
+  {{ block "datatablesStyles" . }}{{ end }}
   <link rel="stylesheet" href="/static/css/style.css" />
   {{ end }}
 
