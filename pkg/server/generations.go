@@ -349,7 +349,7 @@ func (s *Server) ListGenerationComments(c *gin.Context) {
 	}
 
 	// Retrieve the comments for the generation
-	if page, err = tx.ListGenerationComments(generation.ID, nil); err != nil {
+	if page, err = tx.ListComments(generation.ID, nil); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list generation comments"))
 		return
@@ -443,9 +443,12 @@ func (s *Server) CreateGenerationComment(c *gin.Context) {
 		return
 	}
 
-	// Begin a database transaction to fetch the comment and update it
 	comment = in.Model()
-	if err = s.store.CreateGenerationComment(c.Request.Context(), generationID, comment); err != nil {
+	comment.ObjectID = generationID
+	comment.ObjectType = "generation"
+
+	// Set the object ID and type on the comment
+	if err = s.store.CreateComment(c.Request.Context(), comment); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("generation not found"))
 			return
@@ -510,7 +513,10 @@ func (s *Server) UpdateGenerationComment(c *gin.Context) {
 
 	// Update the comment in the database
 	comment = in.Model()
-	if err = s.store.UpdateGenerationComment(c.Request.Context(), generationID, comment); err != nil {
+	comment.ObjectID = generationID
+	comment.ObjectType = "generation"
+
+	if err = s.store.UpdateComment(c.Request.Context(), comment); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("comment or generation not found"))
 			return
@@ -580,7 +586,7 @@ func (s *Server) DeleteGenerationComment(c *gin.Context) {
 	defer tx.Rollback()
 
 	// Retrieve the comment to ensure it belongs to the user
-	if comment, err = tx.RetrieveGenerationComment(commentID); err != nil {
+	if comment, err = tx.RetrieveComment(commentID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("comment not found"))
 			return
@@ -596,8 +602,13 @@ func (s *Server) DeleteGenerationComment(c *gin.Context) {
 		return
 	}
 
+	if generationID.Compare(comment.ObjectID) != 0 {
+		c.JSON(http.StatusForbidden, api.Error("comment does not belong to generation"))
+		return
+	}
+
 	// Delete the comment from the database
-	if err = tx.DeleteGenerationComment(generationID, commentID); err != nil {
+	if err = tx.DeleteComment(commentID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("comment or generation not found"))
 			return

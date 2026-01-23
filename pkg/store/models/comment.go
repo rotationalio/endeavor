@@ -9,9 +9,11 @@ import (
 // document they're commenting on (e.g. generations or experiments).
 type Comment struct {
 	BaseModel
-	Content string    // The content of the comment (usually in Markdown)
-	UserID  ulid.ULID // The ID of the user who made the comment
-	user    *User     // The user who made the comment
+	Content    string    // The content of the comment (usually in Markdown)
+	ObjectID   ulid.ULID // The ID of the object that the comment is associated with
+	ObjectType string    // The type of the object that the comment is associated with
+	UserID     ulid.ULID // The ID of the user who made the comment
+	user       *User     // The user who made the comment
 }
 
 type CommentPage struct {

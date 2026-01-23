@@ -52,6 +52,7 @@ type Store interface {
 	GenerationStore
 	ReviewStore
 	FeedbackStore
+	CommentStore
 	UserStore
 	IntegrationStore
 	MCPPromptStore
@@ -160,7 +161,6 @@ type RunTaskStore interface {
 // TODO: right now generations are associated with an experiment in the list context;
 // we should instead return an iterable that can filter by experiment, task, or run.
 type GenerationStore interface {
-	GenerationCommentStore
 	ListGenerations(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error)
 	CreateGeneration(context.Context, *models.Generation) error
 	RetrieveGeneration(context.Context, ulid.ULID) (*models.Generation, error)
@@ -168,15 +168,15 @@ type GenerationStore interface {
 	DeleteGeneration(context.Context, ulid.ULID) error
 }
 
-// GenerationCommentStore is an interface for storing and retrieving comments on
-// generations. Generation comments are used for reviews and feedback and are
-// specifically tied to the generation model.
-type GenerationCommentStore interface {
-	ListGenerationComments(ctx context.Context, generationID ulid.ULID, page *models.ULIDCursor) (*models.CommentPage, error)
-	CreateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) error
-	RetrieveGenerationComment(ctx context.Context, commentID ulid.ULID) (*models.Comment, error)
-	UpdateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) error
-	DeleteGenerationComment(ctx context.Context, generationID, commentID ulid.ULID) error
+// CommentStore is an interface for storing and retrieving comments on any object that
+// can be commented on. Comments are used for reviews and feedback and can be associated
+// with any model (notably generations and experiments).
+type CommentStore interface {
+	ListComments(ctx context.Context, objectID ulid.ULID, page *models.ULIDCursor) (*models.CommentPage, error)
+	CreateComment(ctx context.Context, comment *models.Comment) error
+	RetrieveComment(ctx context.Context, commentID ulid.ULID) (*models.Comment, error)
+	UpdateComment(ctx context.Context, comment *models.Comment) error
+	DeleteComment(ctx context.Context, commentID ulid.ULID) error
 }
 
 // ReviewStore handles storing and retrieving reviews on experiments, which define a
