@@ -64,7 +64,7 @@ func (s *Server) ListMetrics(c *gin.Context) {
 	})
 }
 
-func (s *Server) GetMetric(c *gin.Context) {
+func (s *Server) RetrieveMetric(c *gin.Context) {
 	var (
 		err error
 		id  ulid.ULID

@@ -300,6 +300,15 @@ func (s Scene) RenderedPrompt() *api.RenderedPrompt {
 	return nil
 }
 
+func (s Scene) CommentList() *api.CommentList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.CommentList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 //===========================================================================
 // Configure the Scene from the Environment
 //===========================================================================

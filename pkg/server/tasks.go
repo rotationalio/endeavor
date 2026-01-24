@@ -220,8 +220,8 @@ func (s *Server) CreateTask(c *gin.Context) {
 	c.JSON(http.StatusCreated, out)
 }
 
-func (s *Server) GetTask(c *gin.Context) {
-	out, err := s.fetchTask(c)
+func (s *Server) RetrieveTask(c *gin.Context) {
+	out, err := s.retrieveTask(c)
 	if err != nil {
 		return
 	}
@@ -235,7 +235,7 @@ func (s *Server) GetTask(c *gin.Context) {
 }
 
 func (s *Server) EditTask(c *gin.Context) {
-	out, err := s.fetchTask(c)
+	out, err := s.retrieveTask(c)
 	if err != nil {
 		return
 	}
@@ -248,7 +248,7 @@ func (s *Server) EditTask(c *gin.Context) {
 	})
 }
 
-func (s *Server) fetchTask(c *gin.Context) (out *api.Task, err error) {
+func (s *Server) retrieveTask(c *gin.Context) (out *api.Task, err error) {
 	var (
 		id   ulid.ULID
 		task *models.Task

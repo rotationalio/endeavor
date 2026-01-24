@@ -61,42 +61,7 @@
 
 <!-- Comments Section -->
 <section>
-  <div class="card">
-    <div class="card-header">
-      <h3 class="card-title">COMMENTS</h3>
-    </div>
-    <div class="card-body">
-      <div class="d-flex align-items-start gap-2">
-        <img src="https://ui-avatars.com/api/?background=0D8ABC&color=fff&name=Sylvia+Fowles" class="img-fluid rounded-circle me-1" alt="" width="32"
-          height="32" />
-        <div class="flex-grow-1">
-          <div class="d-flex justify-content-between">
-            <p class="mb-2 fw-semibold">Sylvia Fowles</p>
-            <p class="mb-2 text-muted">2 hours ago</p>
-          </div>
-          <p class="mb-0">
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Ratione, blanditiis. Error veniam commodi
-            distinctio quae repellat totam aliquid doloribus facere nihil! Est repudiandae dolore repellendus, aut
-            repellat saepe omnis harum.
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section>
-  <div class="card">
-    <div class="card-header">
-      <h3 class="card-title">Add a Comment</h3>
-    </div>
-    <div class="card-body">
-      <div id="quill-editor" class="mb-4"></div>
-      <div class="d-flex justify-content-end">
-        <button class="btn btn-primary">Comment</button>
-      </div>
-    </div>
-  </div>
+  {{ template "experiment_comments" . }}
 </section>
 
 {{ template "addReviewerModal" }}

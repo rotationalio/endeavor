@@ -299,14 +299,14 @@ func Debug(conf config.Config, srv *http.Server) (s *Server, err error) {
 	return s, nil
 }
 
-func (s *Server) GetStore() store.Store {
+func (s *Server) Store() store.Store {
 	if s.conf.Mode == gin.TestMode {
 		return s.store
 	}
 	return nil
 }
 
-func (s *Server) GetInference() inference.Client {
+func (s *Server) InferenceClient() inference.Client {
 	if s.conf.Mode == gin.TestMode {
 		return s.inference
 	}

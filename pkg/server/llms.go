@@ -132,7 +132,7 @@ func (s *Server) CreateLLM(c *gin.Context) {
 	c.JSON(http.StatusCreated, out)
 }
 
-func (s *Server) GetLLM(c *gin.Context) {
+func (s *Server) RetrieveLLM(c *gin.Context) {
 	out, err := s.fetchLLM(c)
 	if err != nil {
 		return

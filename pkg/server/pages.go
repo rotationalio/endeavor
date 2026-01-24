@@ -85,7 +85,7 @@ func (s *Server) Dashboard(c *gin.Context) {
 	ctx := scene.New(c).ForPage("dashboard")
 
 	// Determine if the setup banner should be displayed and get the message and href.
-	showBanner, message, href := s.GetDashboardSetupBanner(c)
+	showBanner, message, href := s.DashboardSetupBanner(c)
 	ctx["ShowSetupBanner"] = showBanner
 	ctx["SetupMessage"] = message
 	ctx["SetupHref"] = href
@@ -207,7 +207,7 @@ func (s *Server) DataPage(c *gin.Context) {
 //===========================================================================
 
 // Retrieve the LLM and team member counts and determine if the banner should be displayed. If yes, set the message and href that will inform users what to do next.
-func (s *Server) GetDashboardSetupBanner(c *gin.Context) (showBanner bool, message string, href string) {
+func (s *Server) DashboardSetupBanner(c *gin.Context) (showBanner bool, message string, href string) {
 	counts, err := s.store.RetrieveDashboardSetupBannerCounts(c.Request.Context())
 	if err != nil {
 		log.Error().Err(err).Msg("could not retrieve dashboard setup banner counts")

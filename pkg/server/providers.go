@@ -11,7 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 )
 
-func (s *Server) GetProviderLLM(c *gin.Context) {
+func (s *Server) ProviderLLM(c *gin.Context) {
 	var (
 		err  error
 		in   *api.LLMSearchQuery
