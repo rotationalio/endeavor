@@ -189,8 +189,8 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 	c.JSON(http.StatusCreated, out)
 }
 
-func (s *Server) GetTestCase(c *gin.Context) {
-	out, err := s.fetchTestCase(c)
+func (s *Server) RetrieveTestCase(c *gin.Context) {
+	out, err := s.retrieveTestCase(c)
 	if err != nil {
 		return
 	}
@@ -204,7 +204,7 @@ func (s *Server) GetTestCase(c *gin.Context) {
 }
 
 func (s *Server) EditTestCase(c *gin.Context) {
-	out, err := s.fetchTestCase(c)
+	out, err := s.retrieveTestCase(c)
 	if err != nil {
 		return
 	}
@@ -217,7 +217,7 @@ func (s *Server) EditTestCase(c *gin.Context) {
 	})
 }
 
-func (s *Server) fetchTestCase(c *gin.Context) (out *api.TestCase, err error) {
+func (s *Server) retrieveTestCase(c *gin.Context) (out *api.TestCase, err error) {
 	var (
 		id       ulid.ULID
 		testCase *models.TestCase

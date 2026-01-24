@@ -1,6 +1,7 @@
 package txn
 
 import (
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -24,6 +25,7 @@ type Txn interface {
 	GenerationTxn
 	ReviewTxn
 	FeedbackTxn
+	CommentTxn
 	UserTxn
 	IntegrationTxn
 	MCPPromptTxn
@@ -134,7 +136,6 @@ type RunTaskTxn interface {
 // TODO: right now generations are associated with an experiment in the list context;
 // we should instead return an iterable that can filter by experiment, task, or run.
 type GenerationTxn interface {
-	GenerationCommentTxn
 	ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error)
 	CreateGeneration(*models.Generation) error
 	RetrieveGeneration(ulid.ULID) (*models.Generation, error)
@@ -142,15 +143,16 @@ type GenerationTxn interface {
 	DeleteGeneration(ulid.ULID) error
 }
 
-// GenerationCommentTxn is an interface for storing and retrieving comments on
-// generations. Generation comments are used for reviews and feedback and are
-// specifically tied to the generation model.
-type GenerationCommentTxn interface {
-	ListGenerationComments(generationID ulid.ULID, page *models.ULIDCursor) (*models.CommentPage, error)
-	RetrieveGenerationComment(commentID ulid.ULID) (*models.Comment, error)
-	CreateGenerationComment(generationID ulid.ULID, comment *models.Comment) error
-	UpdateGenerationComment(generationID ulid.ULID, comment *models.Comment) error
-	DeleteGenerationComment(generationID, commentID ulid.ULID) error
+// CommentStore is an interface for storing and retrieving comments on any object that
+// can be commented on. Comments are used for reviews and feedback and can be associated
+// with any model (notably generations and experiments).
+type CommentTxn interface {
+	ListComments(objectID ulid.ULID, objectType enum.ContentType, page *models.ULIDCursor) (*models.CommentPage, error)
+	CreateComment(comment *models.Comment) error
+	RetrieveComment(commentID ulid.ULID) (*models.Comment, error)
+	UpdateComment(comment *models.Comment) error
+	DeleteComment(commentID ulid.ULID) error
+	DeleteAllComments(objectID ulid.ULID, objectType enum.ContentType) error
 }
 
 // ReviewTxn handles storing and retrieving reviews on experiments, which define a

@@ -1,0 +1,371 @@
+package server
+
+import (
+	"database/sql"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/ulid"
+)
+
+// List comments for the object type and object ID specified in the URL parameters.
+// Comments are allowed via HTMX requests and via authenticated users.
+func (s *Server) ListComments(c *gin.Context) {
+	if !htmx.IsHTMXRequest(c) {
+		c.JSON(http.StatusNotAcceptable, api.Error("only HTMX requests are accepted"))
+		return
+	}
+
+	var (
+		err        error
+		objectID   ulid.ULID
+		objectType enum.ContentType
+		out        *api.CommentList
+		page       *models.CommentPage
+		tx         txn.Txn
+	)
+
+	// Parse the object type from the middleware parameters
+	if objectType, err = enum.ParseContentType(c.GetString("ctype")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("object type not found"))
+		return
+	}
+
+	// Parse the object ID and type from the URL parameters
+	if objectID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("object not found"))
+		return
+	}
+
+	// Start a read-only transaction
+	if tx, err = s.store.Begin(c.Request.Context(), nil); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not handle comments request"))
+		return
+	}
+	defer tx.Rollback()
+
+	// Retrieve the comments for the object
+	if page, err = tx.ListComments(objectID, objectType, nil); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list comments"))
+		return
+	}
+
+	if err = tx.Commit(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not handle comments request"))
+		return
+	}
+
+	if out, err = api.NewCommentList(page); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process comments request"))
+		return
+	}
+
+	// TODO: this should be in the template not the server code.
+	ctx := scene.New(c).WithAPIData(out)
+	switch objectType {
+	case enum.ContentTypeExperiment:
+		ctx["Title"] = "COMMENTS"
+	case enum.ContentTypeGeneration:
+		ctx["Title"] = "Review Notes"
+	}
+
+	c.HTML(http.StatusOK, "components/comments/list.html", ctx)
+}
+
+func (s *Server) CreateComment(c *gin.Context) {
+	if !htmx.IsHTMXRequest(c) {
+		c.JSON(http.StatusNotAcceptable, api.Error("only HTMX requests are accepted"))
+		return
+	}
+
+	var (
+		err        error
+		objectID   ulid.ULID
+		objectType enum.ContentType
+		in         *api.Comment
+		comment    *models.Comment
+		out        *api.Comment
+	)
+
+	// Parse the object type from the middleware parameters
+	if objectType, err = enum.ParseContentType(c.GetString("ctype")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("object type not found"))
+		return
+	}
+
+	// Parse the object ID and type from the URL parameters
+	if objectID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("object not found"))
+		return
+	}
+
+	// Bind the request body to the comment input
+	in = &api.Comment{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse comment data"))
+		return
+	}
+
+	// Validate the comment input
+	if err = in.Validate(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// Ensure the user ID is set from the claims and not the request body
+	in.User = &api.User{}
+	if in.User.ID, err = s.subjectFor(c, auth.SubjectUser); err != nil {
+		c.Error(err)
+		if errors.Is(err, errors.ErrWrongSubjectType) {
+			c.JSON(http.StatusBadRequest, api.Error("only users can submit comments; authenticate as a user"))
+			return
+		}
+
+		c.JSON(http.StatusForbidden, api.Error("authentication and authorization failed"))
+		return
+	}
+
+	comment = in.Model()
+	comment.ObjectID = objectID
+	comment.ObjectType = objectType
+
+	if err = s.store.CreateComment(c.Request.Context(), comment); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create comment"))
+		return
+	}
+
+	if out, err = api.NewComment(comment); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process new comment"))
+		return
+	}
+
+	htmx.TriggerCreateEvent(c, htmx.HTMXComment)
+	c.JSON(http.StatusCreated, out)
+}
+
+func (s *Server) UpdateComment(c *gin.Context) {
+	if !htmx.IsHTMXRequest(c) {
+		c.JSON(http.StatusNotAcceptable, api.Error("only HTMX requests are accepted"))
+		return
+	}
+
+	var (
+		tx         txn.Txn
+		err        error
+		userID     ulid.ULID
+		objectID   ulid.ULID
+		objectType enum.ContentType
+		commentID  ulid.ULID
+		in         *api.Comment
+		comment    *models.Comment
+		out        *api.Comment
+	)
+
+	// Parse the object type from the middleware parameters
+	if objectType, err = enum.ParseContentType(c.GetString("ctype")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("object type not found"))
+		return
+	}
+
+	// Parse the object ID and type from the URL parameters
+	if objectID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("object not found"))
+		return
+	}
+
+	// Parse the comment ID from the URL parameters
+	if commentID, err = ulid.Parse(c.Param("commentID")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("comment not found"))
+		return
+	}
+
+	// Bind the request body to the comment input
+	in = &api.Comment{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse comment data"))
+		return
+	}
+
+	// Validate the comment input
+	if err = in.Validate(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// Get the userID from the auth claims
+	if userID, err = s.subjectFor(c, auth.SubjectUser); err != nil {
+		c.Error(err)
+		if errors.Is(err, errors.ErrWrongSubjectType) {
+			c.JSON(http.StatusBadRequest, api.Error("only users can update comments; authenticate as a user"))
+			return
+		}
+
+		c.JSON(http.StatusForbidden, api.Error("authentication and authorization failed"))
+		return
+	}
+
+	// Start a transaction to update the comment
+	if tx, err = s.store.Begin(c.Request.Context(), &sql.TxOptions{ReadOnly: false}); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not update comment"))
+		return
+	}
+	defer tx.Rollback()
+
+	// Retrieve the comment from the database
+	if comment, err = tx.RetrieveComment(commentID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("comment not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve comment"))
+		return
+	}
+
+	// Check that the comment is associated with the object
+	if comment.ObjectID.Compare(objectID) != 0 || comment.ObjectType != objectType {
+		c.JSON(http.StatusNotFound, api.Error("cannot find comment for the specified object"))
+		return
+	}
+
+	// Only the comment author can update the comment
+	if comment.UserID.Compare(userID) != 0 {
+		c.JSON(http.StatusForbidden, api.Error("you are not authorized to update this comment"))
+		return
+	}
+
+	// Update the comment in the database
+	updated := in.Model()
+	comment.Content = updated.Content
+
+	if err = tx.UpdateComment(comment); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("comment not found"))
+			return
+		}
+
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not update comment"))
+		return
+	}
+
+	if out, err = api.NewComment(comment); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process updated comment"))
+		return
+	}
+
+	htmx.TriggerUpdateEvent(c, htmx.HTMXComment)
+	c.JSON(http.StatusOK, out)
+}
+
+func (s *Server) DeleteComment(c *gin.Context) {
+	if !htmx.IsHTMXRequest(c) {
+		c.JSON(http.StatusNotAcceptable, api.Error("only HTMX requests are accepted"))
+		return
+	}
+
+	var (
+		err        error
+		userID     ulid.ULID
+		objectID   ulid.ULID
+		objectType enum.ContentType
+		commentID  ulid.ULID
+		tx         txn.Txn
+		comment    *models.Comment
+	)
+
+	// Parse the object type from the middleware parameters
+	if objectType, err = enum.ParseContentType(c.GetString("ctype")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("object type not found"))
+		return
+	}
+
+	// Parse the object ID and type from the URL parameters
+	if objectID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("object not found"))
+		return
+	}
+
+	// Parse the comment ID from the URL parameters
+	if commentID, err = ulid.Parse(c.Param("commentID")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("comment not found"))
+		return
+	}
+
+	// Get the userID from the auth claims
+	if userID, err = s.subjectFor(c, auth.SubjectUser); err != nil {
+		c.Error(err)
+		if errors.Is(err, errors.ErrWrongSubjectType) {
+			c.JSON(http.StatusBadRequest, api.Error("only users can delete comments; authenticate as a user"))
+			return
+		}
+
+		c.JSON(http.StatusForbidden, api.Error("authentication and authorization failed"))
+		return
+	}
+
+	// Start a transaction to delete the comment
+	if tx, err = s.store.Begin(c.Request.Context(), &sql.TxOptions{ReadOnly: false}); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not delete comment"))
+		return
+	}
+	defer tx.Rollback()
+
+	// Retrieve the comment from the database
+	if comment, err = tx.RetrieveComment(commentID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("comment not found"))
+			return
+		}
+	}
+
+	// Check that the comment is associated with the object
+	if comment.ObjectID.Compare(objectID) != 0 || comment.ObjectType != objectType {
+		c.JSON(http.StatusNotFound, api.Error("cannot find comment for the specified object"))
+		return
+	}
+
+	// Only the comment author can delete the comment
+	if comment.UserID.Compare(userID) != 0 {
+		c.JSON(http.StatusForbidden, api.Error("you are not authorized to delete this comment"))
+		return
+	}
+
+	// Delete the comment from the database
+	if err = tx.DeleteComment(commentID); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not delete comment"))
+		return
+	}
+
+	if err = tx.Commit(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not delete comment"))
+		return
+	}
+
+	htmx.TriggerDeleteEvent(c, htmx.HTMXComment)
+	c.Status(http.StatusNoContent)
+}

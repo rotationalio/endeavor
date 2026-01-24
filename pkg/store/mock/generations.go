@@ -32,30 +32,6 @@ func (t *Tx) DeleteGeneration(ulid.ULID) error {
 }
 
 //===========================================================================
-// Generation Comments Transaction Methods
-//===========================================================================
-
-func (t *Tx) ListGenerationComments(generationID ulid.ULID, page *models.ULIDCursor) (*models.CommentPage, error) {
-	return nil, nil
-}
-
-func (t *Tx) RetrieveGenerationComment(commentID ulid.ULID) (*models.Comment, error) {
-	return nil, nil
-}
-
-func (t *Tx) CreateGenerationComment(generationID ulid.ULID, comment *models.Comment) error {
-	return nil
-}
-
-func (t *Tx) UpdateGenerationComment(generationID ulid.ULID, comment *models.Comment) error {
-	return nil
-}
-
-func (t *Tx) DeleteGenerationComment(generationID, commentID ulid.ULID) error {
-	return nil
-}
-
-//===========================================================================
 // Generations Store Methods
 //===========================================================================
 
@@ -76,29 +52,5 @@ func (s *Store) UpdateGeneration(context.Context, *models.Generation) error {
 }
 
 func (s *Store) DeleteGeneration(context.Context, ulid.ULID) error {
-	return nil
-}
-
-//===========================================================================
-// Generation Comments Store Methods
-//===========================================================================
-
-func (s *Store) ListGenerationComments(ctx context.Context, generationID ulid.ULID, page *models.ULIDCursor) (*models.CommentPage, error) {
-	return nil, nil
-}
-
-func (s *Store) RetrieveGenerationComment(ctx context.Context, commentID ulid.ULID) (*models.Comment, error) {
-	return nil, nil
-}
-
-func (s *Store) CreateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) error {
-	return nil
-}
-
-func (s *Store) UpdateGenerationComment(ctx context.Context, generationID ulid.ULID, comment *models.Comment) error {
-	return nil
-}
-
-func (s *Store) DeleteGenerationComment(ctx context.Context, generationID, commentID ulid.ULID) error {
 	return nil
 }

@@ -170,8 +170,8 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	c.JSON(http.StatusCreated, out)
 }
 
-func (s *Server) GetExperiment(c *gin.Context) {
-	out, err := s.fetchExperiment(c)
+func (s *Server) RetrieveExperiment(c *gin.Context) {
+	out, err := s.retrieveExperiment(c)
 	if err != nil {
 		return
 	}
@@ -185,7 +185,7 @@ func (s *Server) GetExperiment(c *gin.Context) {
 }
 
 func (s *Server) EditExperiment(c *gin.Context) {
-	out, err := s.fetchExperiment(c)
+	out, err := s.retrieveExperiment(c)
 	if err != nil {
 		return
 	}
@@ -207,7 +207,7 @@ func (s *Server) EditExperiment(c *gin.Context) {
 	})
 }
 
-func (s *Server) fetchExperiment(c *gin.Context) (out *api.Experiment, err error) {
+func (s *Server) retrieveExperiment(c *gin.Context) (out *api.Experiment, err error) {
 	var (
 		id         ulid.ULID
 		experiment *models.Experiment
@@ -251,7 +251,7 @@ func (s *Server) fetchExperiment(c *gin.Context) (out *api.Experiment, err error
 
 // Returns the task's metric scores for all of the experiment's generations as
 // JSON to be used with charts on the experiment detail page.
-func (s *Server) GetExperimentScores(c *gin.Context) {
+func (s *Server) ExperimentScores(c *gin.Context) {
 	var (
 		err          error
 		experimentID ulid.ULID

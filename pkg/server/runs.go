@@ -64,7 +64,7 @@ func (s *Server) ListRuns(c *gin.Context) {
 	})
 }
 
-func (s *Server) GetRun(c *gin.Context) {
+func (s *Server) RetrieveRun(c *gin.Context) {
 	var (
 		err error
 		id  ulid.ULID

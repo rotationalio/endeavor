@@ -165,7 +165,7 @@ func (s *Server) CreateIntegration(c *gin.Context) {
 	c.JSON(http.StatusCreated, out)
 }
 
-func (s *Server) GetIntegration(c *gin.Context) {
+func (s *Server) RetrieveIntegration(c *gin.Context) {
 	var (
 		err error
 		id  ulid.ULID
@@ -177,7 +177,7 @@ func (s *Server) GetIntegration(c *gin.Context) {
 		return
 	}
 
-	out, err := s.fetchIntegration(c, id)
+	out, err := s.retrieveIntegration(c, id)
 	if err != nil {
 		return
 	}
@@ -190,7 +190,7 @@ func (s *Server) GetIntegration(c *gin.Context) {
 	})
 }
 
-func (s *Server) GetIntegrationCard(c *gin.Context) {
+func (s *Server) IntegrationCard(c *gin.Context) {
 	var (
 		err error
 		id  ulid.ULID
@@ -201,7 +201,7 @@ func (s *Server) GetIntegrationCard(c *gin.Context) {
 		return
 	}
 
-	out, err := s.fetchIntegration(c, id)
+	out, err := s.retrieveIntegration(c, id)
 	if err != nil {
 		return
 	}
@@ -244,7 +244,7 @@ func (s *Server) GetIntegrationCard(c *gin.Context) {
 	})
 }
 
-func (s *Server) fetchIntegration(c *gin.Context, id ulid.ULID) (out *api.Integration, err error) {
+func (s *Server) retrieveIntegration(c *gin.Context, id ulid.ULID) (out *api.Integration, err error) {
 	var (
 		integration  *models.Integration
 		cursor       *models.ULIDCursor

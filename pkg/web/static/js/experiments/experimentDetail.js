@@ -1,5 +1,7 @@
 // Initialize Quill editor. This is a workaround for theme switch re-initialization issue per the AppStack documentation.
 let isQuillInitialized = false;
+let editor;
+
 document.addEventListener("DOMContentLoaded", (e) => {
   if (isQuillInitialized) return;
 
@@ -15,14 +17,30 @@ document.addEventListener("DOMContentLoaded", (e) => {
     ['clean']
   ];
 
-  const editor = new Quill("#quill-editor", {
+  editor = new Quill("#quill-editor", {
     theme: "snow",
     modules: {
       toolbar: toolbarOptions
     },
     placeholder: "Add a comment...",
+    bounds: "#quill-editor"
   })
+  editor.root.style.minHeight = "100px";
 })
+
+document.body.addEventListener("htmx:configRequest", function (e) {
+  const form = e.detail.parameters;
+  const commentInput = document.getElementById("comment-input");
+  if (commentInput) {
+    form.content = editor.root.innerHTML;
+  }
+});
+
+document.body.addEventListener("htmx:afterRequest", function (e) {
+  if (e.detail.target.id === "comment-form" && e.detail.successful) {
+    editor.root.innerHTML = "";
+  }
+});
 
 // Returns data formatted for the "chartjs-grade-level-distribution" chart; the
 // keys are the integer (the rounded score) grade level and the values are the
