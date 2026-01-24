@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -14,7 +15,7 @@ import (
 // Generation Comments Transaction Methods
 // ===========================================================================
 const (
-	listCommentsSQL = "SELECT id, object_id, object_type, user_id, content, reply_to, created, modified FROM comments WHERE object_id=$1 AND object_type=$2"
+	listCommentsSQL = "SELECT c.id, c.object_id, c.object_type, c.user_id, c.content, c.reply_to, c.created, c.modified, u.id, u.name, u.email, u.avatar FROM comments c LEFT JOIN users u ON c.user_id = u.id WHERE c.object_id=$1 AND c.object_type=$2"
 )
 
 func (t *Tx) ListComments(objectID ulid.ULID, objectType enum.ContentType, page *models.ULIDCursor) (out *models.CommentPage, err error) {
@@ -56,7 +57,16 @@ func (t *Tx) CreateComment(comment *models.Comment) (err error) {
 		return err
 	}
 
+	if err = t.commentConstraints(comment.UserID, comment.ObjectID, comment.ObjectType); err != nil {
+		return err
+	}
+
 	if _, err = t.Exec(createCommentSQL, comment.Params()...); err != nil {
+		return dbe(err)
+	}
+
+	// Update the comment with the user information and other associated data from the database.
+	if err = comment.Scan(t.QueryRow(retrieveCommentSQL, comment.ID)); err != nil {
 		return dbe(err)
 	}
 
@@ -64,8 +74,8 @@ func (t *Tx) CreateComment(comment *models.Comment) (err error) {
 }
 
 const (
-	retrieveCommentSQL = "SELECT id, object_id, object_type, user_id, content, reply_to, created, modified FROM comments WHERE id=$1 ORDER BY created ASC"
-	retrieveRepliesSQL = "SELECT id, object_id, object_type, user_id, content, reply_to, created, modified FROM comments WHERE reply_to=$1 ORDER BY created ASC"
+	retrieveCommentSQL = "SELECT c.id, c.object_id, c.object_type, c.user_id, c.content, c.reply_to, c.created, c.modified, u.id, u.name, u.email, u.avatar FROM comments c LEFT JOIN users u ON c.user_id = u.id WHERE c.id=$1 ORDER BY created ASC"
+	retrieveRepliesSQL = "SELECT c.id, c.object_id, c.object_type, c.user_id, c.content, c.reply_to, c.created, c.modified, u.id, u.name, u.email, u.avatar FROM comments c LEFT JOIN users u ON c.user_id = u.id WHERE c.reply_to=$1 ORDER BY created ASC"
 )
 
 func (t *Tx) RetrieveComment(commentID ulid.ULID) (out *models.Comment, err error) {
@@ -77,13 +87,6 @@ func (t *Tx) RetrieveComment(commentID ulid.ULID) (out *models.Comment, err erro
 	if err = out.Scan(t.QueryRow(retrieveCommentSQL, commentID)); err != nil {
 		return nil, dbe(err)
 	}
-
-	// Load the user who made the comment
-	var user *models.User
-	if user, err = t.RetrieveUser(out.UserID); err != nil {
-		return nil, err
-	}
-	out.SetUser(user)
 
 	// Load the replies to the comment
 	var rows *sql.Rows
@@ -98,12 +101,6 @@ func (t *Tx) RetrieveComment(commentID ulid.ULID) (out *models.Comment, err erro
 		if err = reply.Scan(rows); err != nil {
 			return nil, dbe(err)
 		}
-
-		// Load the user who made the reply
-		if user, err = t.RetrieveUser(reply.UserID); err != nil {
-			return nil, err
-		}
-		reply.SetUser(user)
 		replies = append(replies, reply)
 	}
 
@@ -125,6 +122,10 @@ func (t *Tx) UpdateComment(comment *models.Comment) (err error) {
 	}
 
 	if _, err = comment.Prepare(); err != nil {
+		return err
+	}
+
+	if err = t.commentConstraints(comment.UserID, comment.ObjectID, comment.ObjectType); err != nil {
 		return err
 	}
 
@@ -180,6 +181,41 @@ func (t *Tx) DeleteAllComments(objectID ulid.ULID, objectType enum.ContentType) 
 	// Do not return an error if no comments were deleted, this is expected if the
 	// object does not have any comments associated with it.
 	return nil
+}
+
+const (
+	userExistsSQL   = "SELECT EXISTS(SELECT 1 FROM users WHERE id=$1)"
+	objectExistsSQL = "SELECT EXISTS(SELECT 1 FROM %s WHERE id=$1)"
+)
+
+func (t *Tx) commentConstraints(userID, objectID ulid.ULID, objectType enum.ContentType) error {
+	if exists, err := t.userExists(userID); err != nil {
+		return err
+	} else if !exists {
+		return errors.ErrDBReference
+	}
+
+	if exists, err := t.objectExists(objectID, objectType); err != nil {
+		return err
+	} else if !exists {
+		return errors.ErrDBReference
+	}
+
+	return nil
+}
+
+func (t *Tx) userExists(userID ulid.ULID) (exists bool, err error) {
+	if err = t.QueryRow(userExistsSQL, userID).Scan(&exists); err != nil {
+		return false, dbe(err)
+	}
+	return exists, nil
+}
+
+func (t *Tx) objectExists(objectID ulid.ULID, objectType enum.ContentType) (exists bool, err error) {
+	if err = t.QueryRow(fmt.Sprintf(objectExistsSQL, objectType.Pluralize()), objectID).Scan(&exists); err != nil {
+		return false, dbe(err)
+	}
+	return exists, nil
 }
 
 //===========================================================================

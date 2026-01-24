@@ -267,6 +267,14 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/:id/edit", s.EditExperiment)
 			experiments.GET("/:id/generations", s.ListGenerations)
 			experiments.GET("/:id/scores", s.ExperimentScores)
+
+			comments := experiments.Group("/:id/comments", SetParam("ctype", "experiment"))
+			{
+				comments.GET("/", s.ListComments)
+				comments.POST("/", s.CreateComment)
+				comments.PUT("/:commentID", s.UpdateComment)
+				comments.DELETE("/:commentID", s.DeleteComment)
+			}
 		}
 
 		// Test cases endpoint
@@ -294,12 +302,12 @@ func (s *Server) setupRoutes() (err error) {
 			generations.PUT("/:id", s.UpdateGeneration)
 			generations.GET("/:id/metrics", s.GenerationMetrics)
 
-			comments := generations.Group("/:id/comments")
+			comments := generations.Group("/:id/comments", SetParam("ctype", "generation"))
 			{
-				comments.GET("/", s.ListGenerationComments)
-				comments.POST("/", s.CreateGenerationComment)
-				comments.PUT("/:commentID", s.UpdateGenerationComment)
-				comments.DELETE("/:commentID", s.DeleteGenerationComment)
+				comments.GET("/", s.ListComments)
+				comments.POST("/", s.CreateComment)
+				comments.PUT("/:commentID", s.UpdateComment)
+				comments.DELETE("/:commentID", s.DeleteComment)
 			}
 		}
 

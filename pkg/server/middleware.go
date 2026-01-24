@@ -29,3 +29,12 @@ func (s *Server) Maintenance() gin.HandlerFunc {
 	}
 	return func(c *gin.Context) { c.Next() }
 }
+
+// Adds a parameter to the context for the given key and value
+// based on the route middleware definition.
+func SetParam(key, value string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Set(key, value)
+		c.Next()
+	}
+}

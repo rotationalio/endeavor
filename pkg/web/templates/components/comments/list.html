@@ -1,9 +1,10 @@
 {{ $userID := slice .User.Subject 1 }}
+{{ $title := or .Title "Review Notes" }}
 {{ with .CommentList }}
 {{ if .Comments }}
 <div class="card">
   <div class="card-header">
-    <h5 class="card-title mb-0">Review Notes ({{ len .Comments }})</h5>
+    <h5 class="card-title mb-0">{{ $title }} ({{ len .Comments }})</h5>
   </div>
   <div class="card-body">
     {{ $last := sub (len .Comments) 1 }}

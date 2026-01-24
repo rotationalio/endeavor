@@ -26,15 +26,10 @@ type CommentPage struct {
 
 var _ Model = (*Comment)(nil)
 
-func (c *Comment) SetUser(user *User) {
-	c.user = user
-}
-
 func (c *Comment) User() (*User, error) {
 	if c.user == nil {
 		return nil, errors.ErrMissingAssociation
 	}
-
 	return c.user, nil
 }
 
@@ -53,7 +48,9 @@ func (c *Comment) Replies() ([]*Comment, error) {
 // Database Methods
 //===========================================================================
 
+// Assumes that user information is loaded with the model via a JOIN.
 func (c *Comment) Scan(scanner Scanner) error {
+	c.user = &User{}
 	return scanner.Scan(
 		&c.ID,
 		&c.ObjectID,
@@ -63,6 +60,10 @@ func (c *Comment) Scan(scanner Scanner) error {
 		&c.ReplyTo,
 		&c.Created,
 		&c.Modified,
+		&c.user.ID,
+		&c.user.Name,
+		&c.user.Email,
+		&c.user.Avatar,
 	)
 }
 
