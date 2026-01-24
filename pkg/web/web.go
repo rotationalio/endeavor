@@ -171,6 +171,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"richtext":      markdown.RenderHTMLWithDefaults,
 			"roundDecimals": roundDecimals,
 			"scoreEq":       scoreEq,
+			"sub":           sub,
 			"titlecase":     titlecase,
 			"truncate":      truncate,
 			"uppercase":     uppercase,
@@ -288,6 +289,10 @@ func autoFormat(s string) any {
 
 func add(a, b int) int {
 	return a + b
+}
+
+func sub(a, b int) int {
+	return a - b
 }
 
 // Rounds a floating point number (can be a string) to a specified number of

@@ -314,8 +314,7 @@ func (s *Server) ListGenerationComments(c *gin.Context) {
 	var (
 		err          error
 		generationID ulid.ULID
-		generation   *models.Generation
-		out          *api.Generation
+		out          *api.CommentList
 		page         *models.CommentPage
 		tx           txn.Txn
 		users        map[ulid.ULID]*models.User
@@ -336,27 +335,16 @@ func (s *Server) ListGenerationComments(c *gin.Context) {
 	}
 	defer tx.Rollback()
 
-	// Fetch the generation from the store
-	// TODO: this will not work as expected, we need to retrieve the generation comments.
-	if generation, err = tx.RetrieveGeneration(generationID); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("generation not found"))
-			return
-		}
-
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not get generation"))
-		return
-	}
-
 	// Retrieve the comments for the generation
-	if page, err = tx.ListComments(generation.ID, enum.ContentTypeGeneration, nil); err != nil {
+	// TODO: handle pagination and replies
+	if page, err = tx.ListComments(generationID, enum.ContentTypeGeneration, nil); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list generation comments"))
 		return
 	}
 
 	// Add user info to the comments
+	// TODO: instead of in memory fetches, can we push back to database with a JOIN?
 	users = make(map[ulid.ULID]*models.User)
 	for _, comment := range page.Comments {
 		if _, ok := users[comment.UserID]; !ok {
@@ -384,19 +372,13 @@ func (s *Server) ListGenerationComments(c *gin.Context) {
 		return
 	}
 
-	if out, err = api.NewGeneration(generation); err != nil {
+	if out, err = api.NewCommentList(page); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process generation request"))
+		c.JSON(http.StatusInternalServerError, api.Error("could not process generation comments request"))
 		return
 	}
 
-	if out.Comments, err = api.NewComments(page); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process generation comments"))
-		return
-	}
-
-	c.HTML(http.StatusOK, "studio/comments/partials/list.html", scene.New(c).WithAPIData(out))
+	c.HTML(http.StatusOK, "components/comments/list.html", scene.New(c).WithAPIData(out))
 }
 
 // CreateGenerationComment allows users to add review notes/comments to a generation in order
@@ -407,7 +389,7 @@ func (s *Server) CreateGenerationComment(c *gin.Context) {
 		generationID ulid.ULID
 		in           *api.Comment
 		comment      *models.Comment
-		out          api.Comment
+		out          *api.Comment
 	)
 
 	// Parse the generation ID from the URL parameters
@@ -479,7 +461,7 @@ func (s *Server) UpdateGenerationComment(c *gin.Context) {
 		commentID    ulid.ULID
 		in           *api.Comment
 		comment      *models.Comment
-		out          api.Comment
+		out          *api.Comment
 	)
 
 	// Parse the generation ID from the URL parameters

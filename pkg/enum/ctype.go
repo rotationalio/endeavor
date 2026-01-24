@@ -24,8 +24,12 @@ const (
 	ContentTypeTerminator
 )
 
-var ContentTypeNames = [8]string{
+var ContentTypeNames = [3]string{
 	"unknown", "generation", "experiment",
+}
+
+var ContentTypePlurals = [3]string{
+	"unknown", "generations", "experiments",
 }
 
 func ParseContentType(s any) (ContentType, error) {
@@ -62,6 +66,13 @@ func (d ContentType) String() string {
 		return ContentTypeNames[0]
 	}
 	return ContentTypeNames[d]
+}
+
+func (d ContentType) Pluralize() string {
+	if d >= ContentTypeTerminator {
+		return ContentTypePlurals[0]
+	}
+	return ContentTypePlurals[d]
 }
 
 func (d ContentType) Uint8() uint8 {

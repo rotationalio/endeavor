@@ -1,0 +1,50 @@
+{{ $userID := slice .User.Subject 1 }}
+{{ with .CommentList }}
+{{ if .Comments }}
+<div class="card">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Review Notes ({{ len .Comments }})</h5>
+  </div>
+  <div class="card-body">
+    {{ $last := sub (len .Comments) 1 }}
+    {{ range $i, $c := .Comments }}
+    <div class="d-flex align-items-start">
+      <img src="{{ $c.User.Avatar }}" class="rounded-circle me-3" width="56" height="56" alt="{{ $c.User.DisplayName }}" />
+      <div class="flex-grow-1">
+        <div class="card-actions float-end">
+          <div class="dropdown position-relative">
+            <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+              <i class="fas fa-fw fa-ellipsis-h"></i>
+            </a>
+            <div class="dropdown-menu dropdown-menu-end">
+              {{ if eq $c.User.ID.String $userID }}
+              <button class="dropdown-item" disabled>
+                <i class="fas fa-fw fa-edit"></i>
+                <span>Edit</span>
+              </button>
+              <button class="dropdown-item" hx-delete="{{ $c.URL }}" hx-swap="none">
+                <i class="fas fa-fw fa-trash-alt"></i>
+                <span>Delete</span>
+              </button>
+              {{ else }}
+              <button class="dropdown-item" disabled>
+                <i class="fas fa-fw fa-reply"></i>
+                <span>Reply</span>
+              </button>
+              {{ end }}
+            </div>
+          </div>
+        </div>
+        <p class="mb-2"><strong>{{ $c.User.DisplayName }}</strong></p>
+        <div class="comment">{{ $c.Content }}</div>
+        <small class="text-muted">{{ moment $c.Created }}</small>
+      </div>
+    </div>
+    {{ if lt $i $last }}
+    <hr />
+    {{ end }}
+    {{ end }}
+  </div>
+</div>
+{{ end }}
+{{ end }}
