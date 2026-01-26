@@ -11,20 +11,24 @@
   <h2>Table of Contents</h2>
   <ul>
     {{ range .Docs }}
-    <li class="mb-2"><a href="{{ .Href }}">{{ .Title }}</a></li>
-    {{ if .Pages }}
-    <ul class="mb-1">
-      {{ range .Pages }}
-      <li class="mb-1"><a href="{{ .Href }}">{{ .Title }}</a></li>
+    <li class="mb-2">
+      <a href="{{ .Href }}">{{ .Title }}</a>
+      {{ if .Pages }}
+      <ul class="mb-1">
+        {{ range .Pages }}
+        <li class="mb-1"><a href="{{ .Href }}">{{ .Title }}</a></li>
+        {{ end }}
+      </ul>
       {{ end }}
-    </ul>
-    {{ end }}
+    </li>
     {{ end }}
   </ul>
 </section>
 <section class="mb-5" id="additional-support">
   <h2>Additional Support</h2>
-  <p class="text-lg">If you need assistance, please contact the Endeavor support team at <a
-      href="mailto:support@rotational.io">support@rotational.io</a>.</p>
+  <p class="text-lg">
+    If additional assistance is needed, please contact the Endeavor support team at 
+    <a href="mailto:support@rotational.io">support@rotational.io</a>.
+    </p>
 </section>
 {{ end }}
