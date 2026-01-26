@@ -1,0 +1,82 @@
+{{ template "docs.html" . }}
+{{ define "content" }}
+<section class="mb-4">
+  <p>
+    The following sections will cover adding an existing and deleting existing Model Context Protocol (MCP) servers in Endeavor.
+  </p>
+  <ul class="text-lg">
+    <li class="mb-2"><a href="#add-mcp">Adding an MCP Server</a></li>
+    <li class="mb-2"><a href="#delete-mcp">Deleting an MCP Server</a></li>
+  </ul>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="add-mcp">
+  <h2>Adding an MCP Server</h2>
+  <p class="text-lg">
+    The below guide will help you add an MCP server integration in Endeavor if you already have a server set up and ready for
+    external connections.
+  </p>
+
+  <ol class="text-lg">
+    <li class="mb-2">
+      Navigate to the "MCP Servers & Tools" page by clicking the "MCP Servers & Tools" link in the sidebar.
+    </li>
+    <li class="mb-2">
+      Click the <span class="fw-semibold">+ Add Tool</span> button in the top right corner.
+    </li>
+    <li class="mb-2">
+      Click <span class="fw-semibold">Select</span> next to <span class="fw-semibold">Connect to existing MCP Server</span>.
+    </li>
+    <li class="mb-2">
+      On the "Connect to remote MCP server" form, enter the "Server URL" and the "Server Name", then click "Add Server".
+    </li>
+    <li class="mb-2">
+      The server will initially be in the "Pending" state and the MCP protocol version will be listed as "N/A" until the
+      Endeavor MCP subsystem queries the server and refreshes its state, which may take up to five (5) minutes to
+      complete.
+    </li>
+    <li class="mb-2">
+      Once the Endeavor MCP subsystem has queried the MCP server, the available information will show on the details
+      page, including lists of the capabilities available on the server, and the server will show a "Connected" state.
+    </li>
+    <li class="mb-2">
+      Endeavor will occasionally refresh each integration's details automatically, however if the MCP server changes its
+      available capabilities then the status may become out of date and require refreshing, which may take up to an
+      hour.
+    </li>
+  </ol>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="delete-mcp">
+  <h2>Deleting an MCP Server</h2>
+  <p class="text-lg">
+    The below guide will help you delete an MCP server integration in Endeavor if you no longer need the server.
+  </p>
+
+  <ol class="text-lg">
+    <li class="mb-2">
+      Navigate to the "MCP Servers & Tools" page by clicking the "MCP Servers & Tools" link in the sidebar.
+    </li>
+    <li class="mb-2">
+      Click the <span class="fw-semibold">(&hellip;)</span> icon to display the actions menu for the MCP server you wish to remove and select <span class="fw-semibold">Delete</span>.
+    </li>
+    <li class="mb-2">
+      Click on the <span class="fw-semibold">Delete</span> button on the confirmation modal to delete the MCP server.
+    </li>
+    <li class="mb-2">
+      The MCP server will no longer be available.
+    </li>
+  </ol>
+</section>
+
+<section class="mb-4">
+  <div class="d-flex justify-content-between align-items-center">
+    <a href="/docs/mcp">&larr; MCP Overview</a>
+    <a href="/docs/mcp/enable-tools">Enabling Tools &rarr;</a>
+  </div>
+</section>
+{{ end }}
