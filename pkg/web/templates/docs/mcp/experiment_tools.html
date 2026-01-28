@@ -1,68 +1,41 @@
 {{ template "docs.html" . }}
 {{ define "content" }}
-<section class="mb-5">
+<section class="mb-4">
   <p class="text-lg">
-    This document will help you add and use MCP tools from an existing Endeavor MCP integration. If you need to add an
-    MCP integration to Endeavor, please see the <a href="/docs/mcp/existing-integration/">"Adding an Existing Server
-      Integration"</a> article.
+    This document will help you add and use MCP tools from an existing MCP server in Endeavor. If you need to add an
+    MCP server to Endeavor, please see the <a href="/docs/mcp/manage-mcp#add-mcp">Adding an MCP Server</a> documentation.
   </p>
 
-  <ol class="list-group list-group-flush list-group-numbered text-lg">
-    <li class="list-group-item mb-2">
-      Navigate to "Agents" on the sidebar menu, then click on the agent you wish to use for your new tools-enabled
-      experiment.
-      <br><br>
-
-      <img width="85%" src="/static/img/docs/mcp/experiment_tools/1_goto_agent.jpg" class="img-fluid">
+  <ol class="text-lg">
+    <li class="mb-2">
+      Navigate to the "Agents" page by clicking the "Agents" link in the sidebar.
     </li>
-    <li class="list-group-item mb-2">
+    <li class="mb-2">
       On the "Agent Management" page, select a task you wish to use for your new tools-enabled experiment.
-      <br><br>
-
-      <img width="85%" src="/static/img/docs/mcp/experiment_tools/2_goto_task.jpg" class="img-fluid">
     </li>
-    <li class="list-group-item mb-2">
-      On the "Task Management" page, click on the "+ Experiment" button to add a new tools-enabled experiment, or you
-      may select a pre-existing experiment that is still in "Draft" status and add tools to that experiment.
-      <br><br>
-
-      <img width="85%" src="/static/img/docs/mcp/experiment_tools/3_add_experiment.jpg" class="img-fluid">
+    <li class="mb-2">
+      On the "Task Management" page, click on the <span class="fw-semibold">+ Experiment</span> button to add a new tools-enabled experiment, or you
+      may select a pre-existing experiment that is still in <span class="fw-semibold">Draft</span> status and add tools to that experiment.
     </li>
-    <li class="list-group-item mb-2">
+    <li class="mb-2">
       Enter all of the required information for the experiment in sections 1-4 and then in section 5 "Context
-      Integration" you must choose the MCP integration to associate with this experiment. Only one MCP integration can
+      Integration" you must choose the MCP server to associate with this experiment. Only one MCP server can
       be selected at a time but can be changed until the experiment is run.
-      <br><br>
-
-      <img width="85%" src="/static/img/docs/mcp/experiment_tools/4_add_tools.jpg" class="img-fluid">
     </li>
-
-    <li class="list-group-item mb-2">
-      Once you have selected the integration, you may either "Select All" of the tools to enable the experiment to use
+    <li class="mb-2">
+      Once you have selected the MCP server, you may either <span class="fw-semibold">Select All</span> of the tools to enable the experiment to use
       all of the tools...
-      <br><br>
-
-      <img width="85%" src="/static/img/docs/mcp/experiment_tools/5a_select_all.jpg" class="img-fluid">
     </li>
-
-    <li class="list-group-item mb-2">
+    <li class="mb-2">
       ...or you may select only some of the tools to limit the experiment to a subset of the available tools. Any tools
       not checked will not be made available to the experiment.
-      <br><br>
-
-      <img width="85%" src="/static/img/docs/mcp/experiment_tools/5b_select_some.jpg" class="img-fluid">
     </li>
-
-    <li class="list-group-item mb-2">
-      To save the integration and tool associations click the "Save Draft" button, or to create and run the experiment
-      in one step click the "Create & Run Experiment" button.
-      <br><br>
-
-      <img width="85%" src="/static/img/docs/mcp/experiment_tools/6_save_or_run.jpg" class="img-fluid">
+    <li class="mb-2">
+      To save the MCP server and tool associations click the <span class="fw-semibold">Save Draft</span> button, or to create and run the experiment
+      in one step click the <span class="fw-semibold">Create & Run Experiment</span> button.
     </li>
-
-    <li class="list-group-item mb-2">
-      If you ran the experiment, the selected integration's tools will be made available to the LLM in a standard way,
+    <li class="mb-2">
+      If you ran the experiment, the selected MCP server's tools will be made available to the LLM in a standard way,
       allowing rich interactions between your agent and your data.
     </li>
   </ol>
