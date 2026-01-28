@@ -21,7 +21,9 @@
             <tbody>
                 {{ range .LLMs }}
                 <tr>
-                    <td>{{ .Name }}</td>
+                    <td>
+                        <a href="/llms/{{ .ID }}">{{ .Name }}</a>
+                    </td>
                     <td>{{ .Slug }}</td>
                     <td>{{ truncate .Description 100 }}</td>
                     <td>{{ moment .Modified }}</td>
