@@ -189,7 +189,7 @@ func TestDelimit(t *testing.T) {
 		{values: []string{}, delimiter: ",", expected: ""},
 		{values: []string{"apple"}, delimiter: ", ", expected: "apple"},
 		{values: []string{"apple", "banana"}, delimiter: ",", expected: "apple, banana"},
-		{values: []string{"apple", "banana", "cherry"}, delimiter: ",", expected: "apple, banana, cherry"},
+		{values: []string{"apple", "banana", "cherry"}, delimiter: ", ", expected: "apple, banana, cherry"},
 		{values: []string{"apple", "banana", "cherry"}, delimiter: "-", expected: "apple-banana-cherry"},
 	}
 	for i, tc := range tests {

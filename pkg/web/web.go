@@ -292,6 +292,7 @@ func delimit(s []string, delimiter string) string {
 		return s[0]
 	}
 
+	// If the delimiter is a comma ensure that there's a space in case one is not included.
 	if delimiter == "," {
 		return strings.Join(s, ", ")
 	}
