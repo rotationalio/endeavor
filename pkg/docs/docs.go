@@ -40,6 +40,11 @@ var docs = Documentation{
 				Rel:      "getting-started",
 			},
 			{
+				Title:    "Compass (AI Assistant)",
+				Template: "docs/introduction/compass.html",
+				Rel:      "compass",
+			},
+			{
 				Title:    "Using Endeavor",
 				Template: "docs/introduction/using-endeavor.html",
 				Rel:      "using-endeavor",
