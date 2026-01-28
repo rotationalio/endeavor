@@ -67,11 +67,6 @@ var docs = Documentation{
 				Template: "docs/agents/bao.html",
 				Rel:      "add-bao",
 			},
-			{
-				Title:    "Tasks",
-				Template: "docs/agents/tasks.html",
-				Rel:      "tasks",
-			},
 		},
 	},
 	{
@@ -107,7 +102,7 @@ var docs = Documentation{
 		Icon:     "calculator",
 		Pages: []*SubPage{
 			{
-				Title:    "Managing User Feedback Metrics",
+				Title:    "User Feedback Metrics",
 				Template: "docs/metrics/user-feedback.html",
 				Rel:      "user-feedback",
 			},
@@ -161,19 +156,14 @@ var docs = Documentation{
 		Icon:     "wrench",
 		Pages: []*SubPage{
 			{
-				Title:    "Adding an Existing Server Integration",
-				Template: "docs/mcp/add_existing_integration.html",
-				Rel:      "existing-integration",
+				Title:    "Managing MCP Servers",
+				Template: "docs/mcp/manage-mcp.html",
+				Rel:      "manage-mcp",
 			},
 			{
-				Title:    "Enabling Tools for an Experiment",
+				Title:    "Enabling Tools",
 				Template: "docs/mcp/experiment_tools.html",
-				Rel:      "experiment-tools",
-			},
-			{
-				Title:    "Deleting an Integration",
-				Template: "docs/mcp/delete_integration.html",
-				Rel:      "adding-remote-servers",
+				Rel:      "enable-tools",
 			},
 		},
 	},
