@@ -180,19 +180,32 @@ func TestCompact(t *testing.T) {
 	}
 }
 
-func TestDelimit(t *testing.T) {
+func TestJoin(t *testing.T) {
 	tests := []struct {
 		values    []string
-		delimiter string
+		separator string
 		expected  string
 	}{
-		{values: []string{}, delimiter: ",", expected: ""},
-		{values: []string{"apple"}, delimiter: ", ", expected: "apple"},
-		{values: []string{"apple", "banana"}, delimiter: ",", expected: "apple, banana"},
-		{values: []string{"apple", "banana", "cherry"}, delimiter: ", ", expected: "apple, banana, cherry"},
-		{values: []string{"apple", "banana", "cherry"}, delimiter: "-", expected: "apple-banana-cherry"},
+		{values: []string{}, separator: ",", expected: ""},
+		{values: []string{"apple"}, separator: ", ", expected: "apple"},
+		{values: []string{"apple", "banana", "cherry"}, separator: ", ", expected: "apple, banana, cherry"},
+		{values: []string{"apple", "banana", "cherry"}, separator: "-", expected: "apple-banana-cherry"},
 	}
 	for i, tc := range tests {
-		require.Equal(t, tc.expected, delimit(tc.values, tc.delimiter), "unexpected delimit result for test case %d", i)
+		require.Equal(t, tc.expected, join(tc.values, tc.separator), "unexpected result for test case %d", i)
+	}
+}
+
+func TestCommalist(t *testing.T) {
+	tests := []struct {
+		values   []string
+		expected string
+	}{
+		{values: []string{}, expected: ""},
+		{values: []string{"apple"}, expected: "apple"},
+		{values: []string{"apple", "banana", "cherry"}, expected: "apple, banana, cherry"},
+	}
+	for i, tc := range tests {
+		require.Equal(t, tc.expected, commalist(tc.values), "unexpected result for test case %d", i)
 	}
 }

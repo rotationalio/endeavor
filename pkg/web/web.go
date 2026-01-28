@@ -160,13 +160,14 @@ func (r *Render) FuncMap() template.FuncMap {
 			"agentcolor":    agentColor,
 			"astype":        asType,
 			"autoformat":    autoFormat,
+			"commalist":     commalist,
 			"compact":       compact,
 			"datetime":      datetime,
-			"delimit":       delimit,
 			"dict":          templateDict,
 			"indentjson":    indentJSON,
 			"initials":      getinitials,
 			"isNil":         isNil,
+			"join":          join,
 			"lowercase":     lowercase,
 			"moment":        humanize.Time,
 			"richtext":      markdown.RenderHTMLWithDefaults,
@@ -283,21 +284,22 @@ func autoFormat(s string) any {
 
 	return s
 }
-func delimit(s []string, delimiter string) string {
-	if len(s) == 0 {
+
+// Join a slice of strings with a separator.
+func join(s []string, separator string) string {
+	switch len(s) {
+	case 0:
 		return ""
-	}
-
-	if len(s) == 1 {
+	case 1:
 		return s[0]
+	default:
+		return strings.Join(s, separator)
 	}
+}
 
-	// If the delimiter is a comma ensure that there's a space in case one is not included.
-	if delimiter == "," {
-		return strings.Join(s, ", ")
-	}
-
-	return strings.Join(s, delimiter)
+// Join a slice of strings with a comma and a space.
+func commalist(s []string) string {
+	return join(s, ", ")
 }
 
 // ===========================================================================

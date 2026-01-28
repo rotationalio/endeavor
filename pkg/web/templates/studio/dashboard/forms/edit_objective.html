@@ -54,7 +54,7 @@
           <div class="mb-4">
             {{ $endUsers := "" }}
             {{ if gt (len .BAO.EndUsers) 0 }}
-            {{ $endUsers = delimit .BAO.EndUsers "," }}
+            {{ $endUsers = commalist .BAO.EndUsers }}
             {{ end }}
             <label for="end_users">Target End Users</label>
             <input type="text" class="form-control" id="end_users" name="bao.end_users[]"
