@@ -1,0 +1,72 @@
+{{ define "editObjectiveModal" }}
+<div class="modal fade" id="editObjectiveModal" tabindex="-1" aria-labelledby="editObjectiveModalLabel"
+  aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="editObjectiveModalLabel">Edit Business-Aligned Objective</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="editObjectiveForm" hx-put="/v1/agents/{{ .ID }}" hx-ext="form-json" hx-swap="none">
+          <input type="hidden" name="id" value="{{ .ID }}">
+          <input type="hidden" name="name" value="{{ .Name }}">
+          <input type="hidden" name="description" value="{{ .Description }}">
+          <input type="hidden" name="slug" value="{{ .Slug }}">
+          <div class="mb-4">
+            {{ $objectives := "" }}
+            {{ if .BAO.Objectives }}
+            {{ $objectives = .BAO.Objectives }}
+            {{ end }}
+            <label for="objective" class="form-label fw-semibold">Business-Aligned Objective<span
+                class="text-danger">*</span></label>
+            <textarea type="text" class="form-control" id="objective" name="bao.objectives" required rows="4"
+              placeholder="What business goal will this agent help achieve? (e.g. Reduce time to insight for business analysts from 2 hours to 30 minutes when analyzing CSV data by Q2 2024)">
+          {{- $objectives -}}
+          </textarea>
+          </div>
+          <div class="row mb-4">
+            <div class="col md-6">
+              <label for="sponsor_name" class="form-label fw-semibold">Business Sponsor Name<span
+                  class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="sponsor_name" name="bao.sponsor[name]" required
+                placeholder="Name of business sponsor" value='{{ if .BAO.Sponsor }}{{ .BAO.Sponsor.Name }}{{ end }}'>
+            </div>
+            <div class="col md-6">
+              <label for="sponsor_email" class="form-label fw-semibold">Business Sponsor Email<span
+                  class="text-danger">*</span></label>
+              <input type="email" class="form-control" id="sponsor_email" name="bao.sponsor[email]" required
+                placeholder="Email address of business sponsor"
+                value='{{ if .BAO.Sponsor }}{{ .BAO.Sponsor.Email }}{{ end }}'>
+            </div>
+          </div>
+          <div class="mb-4">
+            <label for="kpis">Success Criteria</label>
+            {{ $criteria := "" }}
+            {{ if gt (len .BAO.KPIs) 0 }}
+            {{ $criteria = (index .BAO.KPIs 0).Criteria }}
+            {{ end }}
+            <textarea type="text" class="form-control" id="kpis" name="bao.kpis[0].criteria" rows="4"
+              placeholder="How will you measure success? (e.g. Reduce time by 50%, increase accuracy by 25%, save 10 hours/week, improve customer satisfaction by 2 points)">
+            {{- $criteria -}}
+            </textarea>
+          </div>
+          <div class="mb-4">
+            {{ $endUsers := "" }}
+            {{ if gt (len .BAO.EndUsers) 0 }}
+            {{ $endUsers = delimit .BAO.EndUsers "," }}
+            {{ end }}
+            <label for="end_users">Target End Users</label>
+            <input type="text" class="form-control" id="end_users" name="bao.end_users[]"
+              placeholder="Who will use this agent? (e.g. Sales Team, Customer Support, Analysts)"
+              value="{{ $endUsers }}">
+          </div>
+          <div class="d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary">Edit Objective</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}

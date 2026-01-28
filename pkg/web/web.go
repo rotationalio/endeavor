@@ -162,6 +162,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"autoformat":    autoFormat,
 			"compact":       compact,
 			"datetime":      datetime,
+			"delimit":       delimit,
 			"dict":          templateDict,
 			"indentjson":    indentJSON,
 			"initials":      getinitials,
@@ -281,6 +282,21 @@ func autoFormat(s string) any {
 	}
 
 	return s
+}
+func delimit(s []string, delimiter string) string {
+	if len(s) == 0 {
+		return ""
+	}
+
+	if len(s) == 1 {
+		return s[0]
+	}
+
+	if delimiter == "," {
+		return strings.Join(s, ", ")
+	}
+
+	return strings.Join(s, delimiter)
 }
 
 // ===========================================================================

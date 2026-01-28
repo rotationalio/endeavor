@@ -179,3 +179,20 @@ func TestCompact(t *testing.T) {
 		require.Equal(t, tc.expected, compact(tc.n), "unexpected compact amount for the initial value %d", i)
 	}
 }
+
+func TestDelimit(t *testing.T) {
+	tests := []struct {
+		values    []string
+		delimiter string
+		expected  string
+	}{
+		{values: []string{}, delimiter: ",", expected: ""},
+		{values: []string{"apple"}, delimiter: ", ", expected: "apple"},
+		{values: []string{"apple", "banana"}, delimiter: ",", expected: "apple, banana"},
+		{values: []string{"apple", "banana", "cherry"}, delimiter: ",", expected: "apple, banana, cherry"},
+		{values: []string{"apple", "banana", "cherry"}, delimiter: "-", expected: "apple-banana-cherry"},
+	}
+	for i, tc := range tests {
+		require.Equal(t, tc.expected, delimit(tc.values, tc.delimiter), "unexpected delimit result for test case %d", i)
+	}
+}
