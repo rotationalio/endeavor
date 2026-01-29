@@ -20,7 +20,7 @@
     </div>
     <div class="mb-4">
       <label for="output_type" class="form-label fw-semibold">Output Type<span class="text-danger ms-1">*</span></label>
-      <select class="form-select" id="output_type" name="output_type" required>
+      <select class="form-select select2" id="output_type" name="output_type" required>
         <option value="application/json" {{ if eq (printf "%s" .OutputType) "application/json" }}selected{{ end }}>JSON</option>
         <option value="text/plain" {{ if eq (printf "%s" .OutputType) "text/plain" }}selected{{ end }}>Text</option>
         <option value="text/markdown" {{ if eq (printf "%s" .OutputType) "text/markdown" }}selected{{ end }}>Markdown</option>

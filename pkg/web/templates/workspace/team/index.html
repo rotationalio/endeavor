@@ -1,15 +1,13 @@
+{{ define "datatablesStyles" }}
+<link rel="stylesheet" href='{{ static "/css/vendor/datatables.min.css" }}' />
+{{ end }}
+
 {{ template "workspace.html" . }}
 {{ define "content" }}
 <section class="row mb-3">
-  <div class="col-12 col-xl-auto order-1 order-xl-1">
+  <div class="col-12">
     <h1>Team &amp; Access Management</h1>
     <p class="fs-4 text-muted">Manage team members and their access permissions</p>
-  </div>
-  <div class="col-12 col-xl-auto order-2 order-xl-2 ms-xl-auto text-xl-end mb-3 mb-xl-0">
-    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createUserModal">
-      <i class="fas fa-plus"></i>
-      Add User
-    </button>
   </div>
 </section>
 <section hx-get="/v1/users" hx-trigger="load, user-created from:body"></section>
@@ -30,5 +28,7 @@
 {{ end }}
 {{ define "appcode"}}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
-<script src="/static/js/workspace/team/createUserForm.js" type="module"></script>
+<script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
+<script src='{{ static "/js/workspace/team/index.js" }}' type="module"></script>
+<script src='{{ static "/js/workspace/team/createUserForm.js" }}' type="module"></script>
 {{ end }}

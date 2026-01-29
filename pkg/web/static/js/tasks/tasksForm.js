@@ -1,9 +1,12 @@
-import { formValidation, initializeSelect2 } from "../main.js";
+import { formValidation } from "../main.js";
+import { initializeSelect2 } from "../ui/select2.js";
 
 $(document).ready(function () {
   const formID = '#createTaskForm';
   // Validate create task form.
   formValidation(formID);
-  initializeSelect2();
 });
 
+htmx.onLoad((content) => {
+  initializeSelect2(content);
+});

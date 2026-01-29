@@ -1,3 +1,5 @@
+import { initializeTestCasesTable } from "./datatables.js";
+
 // Store the current task ID.
 let currentTaskId = null;
 let currentInputType = null;
@@ -69,3 +71,7 @@ document.addEventListener('htmx:beforeRequest', function (evt) {
     }
   }
 });
+
+htmx.onLoad((content) => {
+  initializeTestCasesTable(content);
+})

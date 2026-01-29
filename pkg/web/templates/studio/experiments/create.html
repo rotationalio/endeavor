@@ -1,3 +1,7 @@
+{{ define "datatablesStyles" }}
+<link rel="stylesheet" href='{{ static "/css/vendor/datatables.min.css" }}' />
+{{ end }}
+
 {{ template "studio.html" . }}
 {{ define "content" }}
 <section>
@@ -102,9 +106,9 @@
               </div>
             </div>
             <div class="col-6">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <p class="form-label fw-semibold mb-0">Preview Prompt(s)</p>
-                <div id="promptPreviewSelect" class="d-flex align-items-center gap-2"></div>
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <p class="form-label fw-semibold mb-0">Preview Prompt(s):</p>
+                <div id="promptPreviewSelect" class="flex-grow-1"></div>
               </div>
               <div id="testCasePreview" hx-get="/v1/tasks/{{ .Session.TaskID }}/testcases/preview?page_size=1"
                 class="mb-3"
@@ -219,8 +223,9 @@
   {{ template "addTestCasesModal" dict "ID" .Session.TaskID "InputType" .Session.InputType }}
 </section>
 {{ end }}
-{{ define "studio_appcode"}}
+{{ define "studio_appcode" }}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
-<script src="/static/js/experiments/index.js" type="module"></script>
-<script src="/static/js/experiments/experimentForm.js" type="module"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
+<script src='{{ static "/js/experiments/experimentForm.js" }}' type="module"></script>
 {{ end }}

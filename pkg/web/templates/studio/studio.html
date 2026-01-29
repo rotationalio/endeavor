@@ -43,6 +43,6 @@
 {{ end }}
 
 {{ define "appcode"}}
-<script src="/static/js/studio/sidebar.js" type="module"></script>
+<script src='{{ static "/js/studio/sidebar.js" }}' type="module"></script>
 {{ block "studio_appcode" . }}{{ end }}
 {{ end }}

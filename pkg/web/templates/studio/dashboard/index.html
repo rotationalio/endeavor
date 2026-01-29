@@ -1,3 +1,7 @@
+{{ define "datatablesStyles" }}
+<link rel="stylesheet" href='{{ static "/css/vendor/datatables.min.css" }}' />
+{{ end }}
+
 {{ template "studio.html" . }}
 {{ define "studio.pageTitle" }}AGENT MANAGEMENT{{ end }}
 
@@ -32,8 +36,10 @@
 {{ template "createTaskModal" dict "AgentID" .ID }}
 {{ end }}
 
-{{ define "studio_appcode"}}
+{{ define "studio_appcode" }}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<script src="/static/js/tasks/tasksForm.js" type="module"></script>
+<script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
+<script src='{{ static "/js/dashboard/index.js" }}' type="module"></script>
+<script src='{{ static "/js/tasks/tasksForm.js" }}' type="module"></script>
 {{ end }}
