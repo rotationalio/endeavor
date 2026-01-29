@@ -1,0 +1,150 @@
+{{ template "docs.html" . }}
+{{ define "content" }}
+<section class="mb-4">
+  <h2>What is Compass?</h2>
+    <p>Compass is Endeavor's AI Assistant that can be used to automate the process of completing the Endeavor workflow.
+      If you prefer to skip manually completing steps to begin using Endeavor, Compass is a great way to get started.
+    </p>
+    <p>Please read below to learn more about Compass and how to use it.</p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4">
+  <h2>Accessing Compass</h2>
+  <div class="my-3">
+    <video preload="metadata" controls autoplay muted loop playsiniline style="width: 85%;">
+      <source src='{{ static "/videos/docs/introduction/access-compass.mp4" }}' type="video/mp4">
+      Your browser does not support the video tag.
+    </video>
+  </div>
+  <p>To access Compass, you must first create an agent.</p>
+  <ol class="text-lg">
+    <li class="mb-2">
+      In the sidebar, click <span class="fw-semibold">Agents</span> to open the <span class="fw-semibold">Agents</span>
+      page.
+    </li>
+    <li class="mb-2">
+      Click the <span class="fw-semibold">Create Agent</span> button.
+    </li>
+    <li class="mb-2">
+      Enter the <span class="fw-semibold">Name</span> and <span class="fw-semibold">Description</span> for the agent you
+      wish to create.
+    </li>
+  </ol>
+  <p>After the agent is created, click the <span class="fw-semibold">Start Agent Prototype</span> button at the top of
+    the <span class="fw-semibold">Agent Management</span> page. This will navigate you to Compass.
+  </p>
+  <p class="mb-0">
+    When you're finished in Compass, click <span class="fw-semibold">Back to Agent</span> in the sidebar to return to Endeavor.
+  </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4">
+  <h2>Using Compass</h2>
+  <p>There are two ways to interact with Compass:</p>
+  <ul class="text-lg">
+    <li class="mb-2">Upload a document</li>
+    <li class="mb-2">Record or upload audio</li>
+  </ul>
+
+  <section>
+    <h3>Uploading a Document</h3>
+    <!-- TODO: Add demo video -->
+    <ol class="text-lg">
+      <li class="mb-2">
+        When Compass opens, the option to upload a document will be displayed by default.
+      </li>
+      <li class="mb-2">
+        Click <span class="fw-semibold">Choose File</span> and then select the document you wish to upload.
+        At this time, only a single document with the <span class="fw-semibold">.txt</span> extension may be uploaded.
+      </li>
+      <li class="mb-2">
+        Once the upload is successful, a copy of the document's content will be displayed.
+      </li>
+      <li class="mb-2">
+        When you are ready to continue, click <span class="fw-semibold">Generate Prototype</span> and follow the steps in
+        <a href="#generate-prototype">Generating your prototype</a>.
+      </li>
+    </ol>
+  </section>
+
+  <section class="mb-4">
+    <h3>Recording or Uploading Audio</h3>
+    <!-- TODO: Add demo video -->
+    <ol class="text-lg">
+      <li class="mb-2">
+        In Compass, click the <span class="fw-semibold">Audio</span> tab at the top of the page.
+      </li>
+      <li class="mb-2">
+        If you have previously recorded an audio message, click <span class="fw-semibold">Upload Recording</span> and
+        select the audio file you wish to upload.
+      </li>
+      <li class="mb-2">
+        If you have not previously recorded an audio message, click <span class="fw-semibold">Record Audio</span> and
+        record the message you wish to transcribe. Be sure to click the <span class="fw-semibold">Stop Recording</span>
+        button when you are finished recording.
+      </li>
+      <li class="mb-2">
+        Once the audio file is uploaded or recorded, click <span class="fw-semibold">Transcribe</span>. A transcript of
+        the audio message will be displayed in the <span class="fw-semibold">Transcript</span> section.
+      </li>
+      <li class="mb-2">
+        When you are ready to continue, click <span class="fw-semibold">Generate Prototype</span> and follow the steps in
+        <a href="#generate-prototype">Generating your prototype</a>.
+      </li>
+    </ol>
+  </section>
+
+  <section class="mb-4" id="generate-prototype">
+    <h3>Generating your prototype</h3>
+    <p>
+      After you upload a document or transcribe audio, click <span class="fw-semibold">Generate Prototype</span>.
+      Compass will guide you through a set of review steps where you can review and edit AI-generated text before saving
+      it into Endeavor.
+    </p>
+    <p class="mb-2">
+      Compass generates the following resources in order:
+    </p>
+    <ol class="text-lg">
+      <li class="mb-2">
+        <span class="fw-semibold">Business Case</span>
+        <div class="mt-1">
+          In Endeavor, the Business Case is stored and displayed in the agent's <span class="fw-semibold">Business-Aligned
+            Objective</span> (BAO) section. See <a href="/docs/agents/add-bao">Business-Aligned Objective</a> for more
+          details.
+        </div>
+      </li>
+      <li class="mb-2">
+        <span class="fw-semibold">Tasks and Metrics</span> (reviewed together in one step)
+      </li>
+      <li class="mb-2">
+        <span class="fw-semibold">Test Cases</span>
+        <div class="mt-1">
+          Compass will show which tasks the test cases will be assigned to before you click <span
+            class="fw-semibold">Submit</span>.
+        </div>
+      </li>
+      <li class="mb-2">
+        <span class="fw-semibold">Experiments</span>
+        <div class="mt-1">
+          Compass will show which tasks the experiments will be assigned to before you click <span
+            class="fw-semibold">Submit</span>. Submitting the Experiments step will also run the experiments.
+        </div>
+      </li>
+    </ol>
+    <p class="mb-2">
+      After you click <span class="fw-semibold">Submit</span> for a step, Compass will keep the review screen open while
+      it prepares the next step. When the next step is ready, the screen will briefly refresh and then show the next set
+      of generated text.
+    </p>
+    <p class="mb-0">
+      After you submit the Experiments step and the run completes, a success message will be displayed. At that point,
+      click <span class="fw-semibold">Back to Agent</span> to return to Endeavor, where you can view the created
+      experiments and their outputs (<a href="/docs/experiments/review-generations">Generations</a>).
+    </p>
+  </section>
+</section>
+{{ end }}
