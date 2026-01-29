@@ -1,16 +1,14 @@
+{{ define "datatablesStyles" }}
+<link rel="stylesheet" href="/static/css/vendor/datatables.min.css" />
+{{ end }}
+
 {{ template "workspace.html" . }}
-{{ define "content"}}
+{{ define "content" }}
 <section>
   <div class="row mb-3">
-    <div class="col-12 col-xl-auto order-1 order-xl-1">
-      <h1>Tools</h1>
+    <div class="col-12">
+      <h1>MCP Servers & Custom Tools</h1>
       <p class="fs-4 text-muted">Manage workspace tools and integrations for agent development</p>
-    </div>
-    <div class="col-12 col-xl-auto order-2 order-xl-2 ms-xl-auto text-xl-end mb-3 mb-xl-0">
-      <a href="/tools/new" class="btn btn-primary">
-        <i class="fas fa-plus"></i>
-        Add Tool
-      </a>
     </div>
   </div>
   <div hx-get="/v1/integrations" hx-trigger="load, integration-created from:body, integration-updated from:body, integration-deleted from:body">
@@ -21,4 +19,9 @@
     </div>
   </div>
 </section>
+{{ end }}
+
+{{ define "appcode" }}
+<script src="/static/js/vendor/datatables.min.js"></script>
+<script src="/static/js/workspace/tools/index.js" type="module"></script>
 {{ end }}
