@@ -42,37 +42,34 @@
     <div class="col-12">
       <div class="card">
         <div class="card-header">
-          <div class="d-flex align-items-center gap-2">
-            <h2 class="card-title mb-0 fs-3">Business-Aligned Objective</h2>
-            <button type="button" class="collapse-btn btn btn-link text-secondary p-0 border-0 shadow-none"
-              data-bs-toggle="collapse" data-bs-target="#baoContent" aria-expanded="false" aria-controls="baoContent">
-              <i class="fas fa-fw fa-chevron-right"></i>
-            </button>
-            <!--  <div class="card-actions">
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+              <h2 class="card-title mb-0 fs-3">Business-Aligned Objective</h2>
+              <button type="button" class="collapse-btn btn btn-link text-secondary p-0 border-0 shadow-none"
+                data-bs-toggle="collapse" data-bs-target="#baoContent" aria-expanded="false" aria-controls="baoContent">
+                <i class="fas fa-fw fa-chevron-right"></i>
+              </button>
+            </div>
+            <div class="card-actions">
               <div class="dropdown position-relative">
                 <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
                   <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
-                </a> -->
-            <!-- TODO: Implement edit modal -->
-            <!-- <div class="dropdown-menu dropdown-menu-end">
-                  <button class="dropdown-item" hx-get="" data-bs-toggle="modal" data-bs-target="" hx-target="">
+                </a>
+                <div class="dropdown-menu dropdown-menu-end">
+                  <button class="dropdown-item" type="button" data-bs-toggle="modal"
+                    data-bs-target="#editObjectiveModal">
                     <i class="align-middle far fa-fw fa-edit"></i>
                     <span class="align-middle">Edit</span>
-                  </button> -->
-            <!-- TODO: Delete the BAO without deleting the agent -->
-            <!-- <button class="dropdown-item" hx-get="" data-bs-toggle="modal" data-bs-target="" hx-target="">
-                    <i class="align-middle far fa-fw fa-trash-alt"></i>
-                    <span class="align-middle">Delete</span>
                   </button>
                 </div>
               </div>
-            </div> -->
+            </div>
           </div>
         </div>
         <div id="baoContent" class="collapse">
           <div class="card-body">
             <p class="fs-4">{{ .Objectives }}</p>
-            <div class="row">
+            <div class="row g-4">
               <div class="col-12 col-md-4 d-flex">
                 <div class="card border w-100 mb-0">
                   <div class="card-body">
@@ -83,7 +80,8 @@
                         {{ if and .Criteria (ne .Criteria "") }}
                         <p class="mb-0">{{ .Criteria }}</p>
                         {{ else }}
-                        <p class="text-muted mb-0">Add success criteria that will be used to evaluate the agent.</p>
+                        <p class="text-muted mb-0">Add success criteria that will be used to evaluate the agent.
+                        </p>
                         {{ end }}
                         {{ end }}
                       </div>
@@ -186,7 +184,7 @@
       <div class="card-body">
         <h2 class="h3 mb-3">Agent Dashboard</h2>
         <div>
-          <div class="row">
+          <div class="row g-4">
             <!-- Total Tasks -->
             <div class="col-12 col-sm-6 col-xxl-3">
               <div class="border">
@@ -282,4 +280,5 @@
   </div>
 </section>
 {{ template "addObjectiveModal" dict "ID" .ID "Name" .Name "Description" .Description "Slug" .Slug }}
+{{ template "editObjectiveModal" dict "ID" .ID "Name" .Name "Description" .Description "Slug" .Slug "BAO" .BAO }}
 {{ end }}

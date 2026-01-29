@@ -22,8 +22,14 @@
     <div class="card-body">
       <p class="fs-4">{{ .Description }}</p>
       <div class="d-flex align-items-center gap-1 text-muted">
+        <i class="align-middle far fa-fw fa-file-lines" data-bs-toggle="tooltip" data-bs-placement="top"
+          data-bs-original-title="Output Type" aria-label="Output Type">
+        </i>
+        <span>{{ .OutputType.String }}</span>
+      </div>
+      <div class="d-flex align-items-center gap-1 text-muted">
         <i class="align-middle far fa-fw fa-calendar" data-bs-toggle="tooltip" data-bs-placement="top"
-          data-bs-original-title="Created Date">
+          data-bs-original-title="Created Date" aria-label="Created Date">
         </i>
         <span>{{ datetime .Created }}</span>
       </div>
@@ -37,7 +43,7 @@
       <div class="card-body">
         <h2 class="h3 mb-3">Task Experiment Management</h2>
         <div>
-          <div class="row">
+          <div class="row g-4">
             <!-- Task State -->
             <div class="col-12 col-sm-6 col-xxl-3">
               <div class="border">

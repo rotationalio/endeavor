@@ -245,6 +245,7 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 	// TODO: We only need to redirect if the slug changed, but it's difficult to
 	// determine that from this context.
 	if htmx.IsHTMXRequest(c) {
+		s.UpdateAgentSession(c, agent)
 		htmx.Redirect(c, http.StatusSeeOther, "/agents/"+agent.Slug)
 		return
 	}
