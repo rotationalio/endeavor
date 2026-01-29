@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"html/template"
 	"io/fs"
-	"net/http"
+	"net/url"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -15,6 +15,7 @@ import (
 
 	"github.com/gin-gonic/gin/render"
 	"github.com/rs/zerolog/log"
+	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/web/markdown"
 	"go.rtnl.ai/x/humanize"
@@ -22,23 +23,12 @@ import (
 	"golang.org/x/text/language"
 )
 
-//go:embed all:static
 //go:embed all:templates
 var content embed.FS
 
 var (
 	includes = []string{"*.html", "components/*.html", "components/*/*.html"}
 )
-
-// Static creates the StaticFS that contains our static assets.
-// For use in gin, call router.StaticFS("/static", web.Static()).
-func Static() http.FileSystem {
-	staticFiles, err := fs.Sub(content, "static")
-	if err != nil {
-		panic(fmt.Errorf("failed to create static file system: %w", err))
-	}
-	return http.FS(staticFiles)
-}
 
 // Template returns a FileSystem that contains the HTML templates.
 func Templates() fs.FS {
@@ -174,6 +164,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"roundDecimals": roundDecimals,
 			"scoreEq":       scoreEq,
 			"sub":           sub,
+			"static":        static(),
 			"titlecase":     titlecase,
 			"truncate":      truncate,
 			"uppercase":     uppercase,
@@ -195,6 +186,7 @@ func titlecase(s string) string {
 	title := cases.Title(language.English)
 	return title.String(s)
 }
+
 func lowercase(s string) string {
 	return strings.ToLower(s)
 }
@@ -402,5 +394,29 @@ func agentColor(name string) string {
 		return "border-info"
 	default:
 		return "border-default"
+	}
+}
+
+func static() func(path string) string {
+	// Load the configuration to get the static URL.
+	conf := config.Get()
+
+	if !conf.Static.Serve {
+		// Treat the base URL as a remote URL and use url resolution
+		baseURL, err := url.Parse(conf.Static.URL)
+		if err != nil {
+			log.Fatal().Err(err).Str("url", conf.Static.URL).Msg("failed to parse static URL as a remote URL")
+			return nil
+		}
+
+		return func(path string) string {
+			return baseURL.ResolveReference(&url.URL{Path: path}).String()
+		}
+	}
+
+	// Otherwise treat the URL as a prefix and return a prepended path
+	baseURL := conf.Static.URL
+	return func(path string) string {
+		return filepath.Join(baseURL, path)
 	}
 }

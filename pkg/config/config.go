@@ -5,11 +5,15 @@ import (
 	"encoding/hex"
 	"net"
 	"net/url"
+	"os"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rotationalio/confire"
 	"github.com/rs/zerolog"
+	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
@@ -36,6 +40,7 @@ type Config struct {
 	DocsName       string        `split_words:"true" default:"endeavor" desc:"the display name for the API docs server in the Swagger app"`
 	CompassURL     string        `split_words:"true" default:"" desc:"the URL for initiating a compass agent workflow"`
 	OrganizationID string        `split_words:"true" default:"endeavor" desc:"a string identifier for the organization that this endeavor instance serves"`
+	Static         StaticConfig
 	Auth           AuthConfig
 	CSRF           CSRFConfig
 	Secure         secure.Config
@@ -45,6 +50,14 @@ type Config struct {
 	MCP            MCPConfig
 	cookieDomain   string
 	processed      bool
+}
+
+// StaticConfig specifies the configuration for serving static files either from the
+// filesystem or via a CDN.
+type StaticConfig struct {
+	Serve bool   `default:"true" desc:"if true, static files will be served from the filesystem"`
+	Root  string `default:"pkg/web/static" desc:"the root directory for static files"`
+	URL   string `default:"/static" desc:"the URL that static files are served from either a relative URL or a URL to a CDN"`
 }
 
 // AuthConfig specifies the configuration for authenticating web UI requests
@@ -85,6 +98,24 @@ type MCPConfig struct {
 	IntegrationRefreshInterval time.Duration `split_words:"true" default:"60m" desc:"the time interval between refreshing an integration by requesting all of it's MCP server's metadata and listing all capabilities (default every 60 minutes)"`
 }
 
+var (
+	load sync.Once
+	conf Config
+)
+
+// Get the global configuration instance; the first time this is called a new config
+// will be created from the environment and cached; returned on demand thereafter.
+func Get() Config {
+	load.Do(func() {
+		var err error
+		if conf, err = New(); err != nil {
+			log.Fatal().Err(err).Msg("could not load configuration")
+		}
+	})
+	return conf
+}
+
+// Create a new config, processing environment variables and validating the config.
 func New() (conf Config, err error) {
 	if err = confire.Process(Prefix, &conf); err != nil {
 		return Config{}, err
@@ -102,6 +133,10 @@ func (c Config) IsZero() bool {
 // Mark a manually constructed config as processed as long as it is valid.
 func (c Config) Mark() (_ Config, err error) {
 	if err = c.Validate(); err != nil {
+		return c, err
+	}
+
+	if err = c.Static.Validate(); err != nil {
 		return c, err
 	}
 
@@ -183,6 +218,43 @@ func (c Config) CookieDomains() []string {
 	domains := make([]string, 0, len(c.AllowOrigins))
 	domains = append(domains, c.AllowOrigins...)
 	return gimlet.CookieDomains(domains...)
+}
+
+func (c StaticConfig) Validate() (err error) {
+	if c.Serve {
+		if c.Root == "" {
+			err = errors.ConfigError(err, errors.RequiredConfig("", "staticRoot"))
+		} else {
+			if _, serr := os.Stat(c.Root); errors.Is(serr, os.ErrNotExist) {
+				err = errors.ConfigError(err, errors.InvalidConfig("", "staticRoot", "directory does not exist"))
+			}
+		}
+	}
+
+	if c.URL == "" {
+		err = errors.ConfigError(err, errors.RequiredConfig("", "staticURL"))
+	} else {
+		if strings.Contains(c.URL, "://") {
+			if u, perr := url.Parse(c.URL); perr != nil || u.Scheme == "" || u.Host == "" || u.Path == "" {
+				err = errors.ConfigError(err, errors.InvalidConfig("", "staticURL", "must be a valid URL or an absolute path starting with a slash"))
+			}
+
+			if c.Serve {
+				err = errors.ConfigError(err, errors.InvalidConfig("", "staticURL", "cannot use a remote URL if static files are served from the filesystem"))
+			}
+
+		} else {
+			if !strings.HasPrefix(c.URL, "/") {
+				err = errors.ConfigError(err, errors.InvalidConfig("", "staticURL", "must be a valid URL or an absolute path starting with a slash"))
+			}
+
+			if !c.Serve {
+				err = errors.ConfigError(err, errors.InvalidConfig("", "staticURL", "must be a remote url if static files are not served from the filesystem"))
+			}
+		}
+	}
+
+	return err
 }
 
 func (c *AuthConfig) Validate() (err error) {
