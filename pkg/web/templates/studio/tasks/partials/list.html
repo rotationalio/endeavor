@@ -30,8 +30,8 @@
           <td>
             <span class="badge badge-subtle-{{ .State.BadgeColor }} text-uppercase">{{ .State }}</span>
           </td>
-          <td>{{ .InputType.String }}</td>
-          <td>{{ .OutputType.String }}</td>
+          <td>{{ if .InputType.String }}{{ .InputType.String }}{{ else }}N/A{{ end }}</td>
+          <td>{{ if .OutputType.String }}{{ .OutputType.String }}{{ else }}N/A{{ end }}</td>
           <td>{{ moment .Modified }}</td>
           <td>
             <div class="card-actions">
