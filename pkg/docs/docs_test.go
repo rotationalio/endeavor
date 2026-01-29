@@ -3,6 +3,7 @@ package docs_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -20,6 +21,11 @@ func TestRoutes(t *testing.T) {
 	// Setup a gin router and httptest server
 	gin.SetMode("test")
 	router := gin.Default()
+
+	// Ensure environment variables are set for static file serving
+	os.Setenv("ENDEAVOR_STATIC_SERVE", "true")
+	os.Setenv("ENDEAVOR_STATIC_ROOT", "../web/static")
+	os.Setenv("ENDEAVOR_STATIC_URL", "/static")
 
 	// Setup HTML template renderer.
 	var err error
