@@ -3,6 +3,7 @@ package config_test
 import (
 	"bytes"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -145,25 +146,56 @@ func TestConfig(t *testing.T) {
 	require.False(t, conf.IsZero(), "processed config should not be zero valued")
 }
 
+func TestDefaultConfig(t *testing.T) {
+	// Remove any environment variables that may be set
+	t.Cleanup(cleanupEnv())
+	clearEnv()
+
+	// Required environment variables should be set
+	os.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Join(os.Getenv("GOPATH"), "src", "go.rtnl.ai", "endeavor", "pkg", "web", "static"))
+
+	conf, err := config.New()
+	require.NoError(t, err, "could not process config from environment")
+	require.False(t, conf.IsZero(), "processed config should not be zero valued")
+}
+
 func TestIsZero(t *testing.T) {
-	t.Run("Empty", func(t *testing.T) {
-		conf := config.Config{}
-		require.True(t, conf.IsZero(), "new config should be zero valued")
-	})
 
 	t.Run("Unprocessed", func(t *testing.T) {
-		// An unprocessed config should be zero-valued even with data
 		conf := config.Config{
-			Maintenance: true,
+			Maintenance:  true,
+			Mode:         gin.TestMode,
+			BindAddr:     ":8080",
+			Origin:       "http://localhost:8080",
+			AllowOrigins: []string{"http://localhost:8080"},
+			DatabaseURL:  "mock:///",
+			Static: config.StaticConfig{
+				Serve: false,
+				Root:  "../web/static",
+				URL:   "https://example.com/static",
+			},
 		}
 		require.True(t, conf.IsZero(), "unprocessed config should be zero valued")
 	})
 
 	t.Run("Marked", func(t *testing.T) {
-		// A marked valid config should not be zero-valued
 		marked, err := validConfig.Mark()
 		require.NoError(t, err, "should be able to mark valid config")
 		require.False(t, marked.IsZero(), "marked config should not be zero valued")
+	})
+
+	t.Run("Processed", func(t *testing.T) {
+		t.Cleanup(cleanupEnv())
+		setEnv()
+
+		conf, err := config.New()
+		require.NoError(t, err, "could not process config from environment")
+		require.False(t, conf.IsZero(), "processed config should not be zero valued")
+	})
+
+	t.Run("Empty", func(t *testing.T) {
+		conf := config.Config{}
+		require.True(t, conf.IsZero(), "new config should be zero valued")
 	})
 }
 
@@ -644,6 +676,13 @@ func setEnv(keys ...string) {
 		for key, val := range testEnv {
 			os.Setenv(key, val)
 		}
+	}
+}
+
+// Clears all environment variables to ensure a test environment with no environment.
+func clearEnv() {
+	for key := range testEnv {
+		os.Unsetenv(key)
 	}
 }
 

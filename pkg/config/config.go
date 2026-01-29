@@ -99,6 +99,7 @@ type MCPConfig struct {
 }
 
 var (
+	mu   sync.Mutex
 	load sync.Once
 	conf Config
 )
@@ -107,12 +108,25 @@ var (
 // will be created from the environment and cached; returned on demand thereafter.
 func Get() Config {
 	load.Do(func() {
-		var err error
-		if conf, err = New(); err != nil {
-			log.Fatal().Err(err).Msg("could not load configuration")
+		mu.Lock()
+		defer mu.Unlock()
+		if conf.IsZero() {
+			var err error
+			if conf, err = New(); err != nil {
+				log.Fatal().Err(err).Msg("could not load configuration")
+			}
 		}
 	})
 	return conf
+}
+
+// Set the global configuration instance; this is used to save a specific global
+// configuration; e.g. for mocking during tests. Right now this is called by the server
+// when it's created to ensure the server configuration is the global configuration.
+func Set(c Config) {
+	mu.Lock()
+	conf = c
+	mu.Unlock()
 }
 
 // Create a new config, processing environment variables and validating the config.

@@ -1,7 +1,6 @@
 package server_test
 
 import (
-	"os"
 	"testing"
 	"time"
 
@@ -85,11 +84,6 @@ func (s *serverTestSuite) SetupSuite() {
 
 	// Create a new authtest server
 	s.auth = authtest.New(s.T())
-
-	// Ensure environment variables are set for static file serving
-	os.Setenv("ENDEAVOR_STATIC_SERVE", "true")
-	os.Setenv("ENDEAVOR_STATIC_ROOT", "../web/static")
-	os.Setenv("ENDEAVOR_STATIC_URL", "/static")
 
 	conf := config.Config{
 		Mode:         gin.TestMode,
