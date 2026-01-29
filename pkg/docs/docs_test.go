@@ -3,6 +3,8 @@ package docs_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -11,6 +13,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/gimlet/logger"
 )
+
+func init() {
+	// Required environment variables should be set
+	os.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Join(os.Getenv("GOPATH"), "src", "go.rtnl.ai", "endeavor", "pkg", "web", "static"))
+}
 
 func TestRoutes(t *testing.T) {
 	// Discard logging

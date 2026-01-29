@@ -3,6 +3,7 @@ package config_test
 import (
 	"bytes"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -25,6 +26,9 @@ var testEnv = map[string]string{
 	"ENDEAVOR_ALLOW_ORIGINS":                              "https://example.com,https://auth.example.com,https://db.example.com",
 	"ENDEAVOR_DOCS_NAME":                                  "Endeavor API Docs",
 	"ENDEAVOR_COMPASS_URL":                                "http://compass.example.com/",
+	"ENDEAVOR_STATIC_SERVE":                               "false",
+	"ENDEAVOR_STATIC_ROOT":                                "../web/static",
+	"ENDEAVOR_STATIC_URL":                                 "https://example.com/static",
 	"ENDEAVOR_AUTH_QUARTERDECK_URL":                       "https://auth.example.com",
 	"ENDEAVOR_AUTH_AUDIENCE":                              "https://example.com",
 	"ENDEAVOR_CSRF_COOKIE_TTL":                            "15m",
@@ -58,6 +62,11 @@ var validConfig = config.Config{
 	Origin:       "http://localhost:8080",
 	AllowOrigins: []string{"http://localhost:8080"},
 	DatabaseURL:  "mock:///",
+	Static: config.StaticConfig{
+		Serve: false,
+		Root:  "../web/static",
+		URL:   "https://example.com/static",
+	},
 	Auth: config.AuthConfig{
 		QuarterdeckURL: "http://localhost:8888",
 		Audience:       authtest.Audience,
@@ -107,6 +116,9 @@ func TestConfig(t *testing.T) {
 	require.Equal(t, []string{"https://example.com", "https://auth.example.com", "https://db.example.com"}, conf.AllowOrigins)
 	require.Equal(t, testEnv["ENDEAVOR_DOCS_NAME"], conf.DocsName)
 	require.Equal(t, testEnv["ENDEAVOR_COMPASS_URL"], conf.CompassURL)
+	require.False(t, conf.Static.Serve)
+	require.Equal(t, testEnv["ENDEAVOR_STATIC_ROOT"], conf.Static.Root)
+	require.Equal(t, testEnv["ENDEAVOR_STATIC_URL"], conf.Static.URL)
 	require.Equal(t, testEnv["ENDEAVOR_AUTH_QUARTERDECK_URL"], conf.Auth.QuarterdeckURL)
 	require.Equal(t, testEnv["ENDEAVOR_AUTH_AUDIENCE"], conf.Auth.Audience)
 	require.Equal(t, 15*time.Minute, conf.CSRF.CookieTTL)
@@ -134,25 +146,56 @@ func TestConfig(t *testing.T) {
 	require.False(t, conf.IsZero(), "processed config should not be zero valued")
 }
 
+func TestDefaultConfig(t *testing.T) {
+	// Remove any environment variables that may be set
+	t.Cleanup(cleanupEnv())
+	clearEnv()
+
+	// Required environment variables should be set
+	os.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Join(os.Getenv("GOPATH"), "src", "go.rtnl.ai", "endeavor", "pkg", "web", "static"))
+
+	conf, err := config.New()
+	require.NoError(t, err, "could not process config from environment")
+	require.False(t, conf.IsZero(), "processed config should not be zero valued")
+}
+
 func TestIsZero(t *testing.T) {
-	t.Run("Empty", func(t *testing.T) {
-		conf := config.Config{}
-		require.True(t, conf.IsZero(), "new config should be zero valued")
-	})
 
 	t.Run("Unprocessed", func(t *testing.T) {
-		// An unprocessed config should be zero-valued even with data
 		conf := config.Config{
-			Maintenance: true,
+			Maintenance:  true,
+			Mode:         gin.TestMode,
+			BindAddr:     ":8080",
+			Origin:       "http://localhost:8080",
+			AllowOrigins: []string{"http://localhost:8080"},
+			DatabaseURL:  "mock:///",
+			Static: config.StaticConfig{
+				Serve: false,
+				Root:  "../web/static",
+				URL:   "https://example.com/static",
+			},
 		}
 		require.True(t, conf.IsZero(), "unprocessed config should be zero valued")
 	})
 
 	t.Run("Marked", func(t *testing.T) {
-		// A marked valid config should not be zero-valued
 		marked, err := validConfig.Mark()
 		require.NoError(t, err, "should be able to mark valid config")
 		require.False(t, marked.IsZero(), "marked config should not be zero valued")
+	})
+
+	t.Run("Processed", func(t *testing.T) {
+		t.Cleanup(cleanupEnv())
+		setEnv()
+
+		conf, err := config.New()
+		require.NoError(t, err, "could not process config from environment")
+		require.False(t, conf.IsZero(), "processed config should not be zero valued")
+	})
+
+	t.Run("Empty", func(t *testing.T) {
+		conf := config.Config{}
+		require.True(t, conf.IsZero(), "new config should be zero valued")
 	})
 }
 
@@ -184,6 +227,15 @@ func TestMark(t *testing.T) {
 				Origin:       validConfig.Origin,
 				AllowOrigins: validConfig.AllowOrigins,
 				DatabaseURL:  validConfig.DatabaseURL,
+				Static:       validConfig.Static,
+			},
+			{
+				Mode:         validConfig.Mode,
+				BindAddr:     validConfig.BindAddr,
+				Origin:       validConfig.Origin,
+				AllowOrigins: validConfig.AllowOrigins,
+				DatabaseURL:  validConfig.DatabaseURL,
+				Static:       validConfig.Static,
 				Auth:         validConfig.Auth,
 			},
 			{
@@ -191,6 +243,7 @@ func TestMark(t *testing.T) {
 				BindAddr:    validConfig.BindAddr,
 				Origin:      validConfig.Origin,
 				DatabaseURL: validConfig.DatabaseURL,
+				Static:      validConfig.Static,
 				Auth:        validConfig.Auth,
 				CSRF:        validConfig.CSRF,
 			},
@@ -199,6 +252,7 @@ func TestMark(t *testing.T) {
 				BindAddr:    validConfig.BindAddr,
 				Origin:      validConfig.Origin,
 				DatabaseURL: validConfig.DatabaseURL,
+				Static:      validConfig.Static,
 				Auth:        validConfig.Auth,
 				CSRF:        validConfig.CSRF,
 				Inference:   validConfig.Inference,
@@ -321,6 +375,88 @@ func TestCookieDomains(t *testing.T) {
 			conf.AllowOrigins = test.origins
 			domains := conf.CookieDomains()
 			require.ElementsMatch(t, test.domains, domains, "parsed cookie domains should match expected on test case %d", i)
+		}
+	})
+}
+
+func TestStaticConfigValidate(t *testing.T) {
+
+	t.Run("Valid", func(t *testing.T) {
+		require.NoError(t, validConfig.Static.Validate(), "valid static config should pass validation")
+	})
+
+	t.Run("Invalid", func(t *testing.T) {
+		tests := []struct {
+			name string
+			conf config.StaticConfig
+			err  string
+		}{
+			{
+				"root is required",
+				config.StaticConfig{
+					Serve: true,
+					URL:   "/static",
+				},
+				"invalid configuration: staticRoot is required but not set",
+			},
+			{
+				"root does not exist",
+				config.StaticConfig{
+					Serve: true,
+					Root:  "/var/lib/www/not-a-directory",
+					URL:   "/static",
+				},
+				"invalid configuration: staticRoot directory does not exist",
+			},
+			{
+				"url is required",
+				config.StaticConfig{
+					Serve: true,
+					Root:  "../web/static",
+				},
+				"invalid configuration: staticURL is required but not set",
+			},
+			{
+				"url is not a valid URL",
+				config.StaticConfig{
+					Serve: false,
+					Root:  "../web/static",
+					URL:   "://not-a-url",
+				},
+				"invalid configuration: staticURL must be a valid URL or an absolute path starting with a slash",
+			},
+			{
+				"url is not an absolute path starting with a slash",
+				config.StaticConfig{
+					Serve: true,
+					Root:  "../web/static",
+					URL:   "not-a-slash",
+				},
+				"invalid configuration: staticURL must be a valid URL or an absolute path starting with a slash",
+			},
+			{
+				"url is a remote URL and serve is true",
+				config.StaticConfig{
+					Serve: true,
+					Root:  "../web/static",
+					URL:   "https://example.com/static",
+				},
+				"invalid configuration: staticURL cannot use a remote URL if static files are served from the filesystem",
+			},
+			{
+				"url is a absolute URL and serve is false",
+				config.StaticConfig{
+					Serve: false,
+					Root:  "../web/static",
+					URL:   "/static",
+				},
+				"invalid configuration: staticURL must be a remote url if static files are not served from the filesystem",
+			},
+		}
+
+		for _, test := range tests {
+			err := test.conf.Validate()
+			require.EqualError(t, err, test.err, "expected static config validation error on test case %q", test.name)
 		}
 	})
 }
@@ -540,6 +676,13 @@ func setEnv(keys ...string) {
 		for key, val := range testEnv {
 			os.Setenv(key, val)
 		}
+	}
+}
+
+// Clears all environment variables to ensure a test environment with no environment.
+func clearEnv() {
+	for key := range testEnv {
+		os.Unsetenv(key)
 	}
 }
 

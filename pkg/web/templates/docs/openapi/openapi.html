@@ -10,11 +10,11 @@
   <meta name="author" content="Rotational Labs" />
 
   <!-- Favicon -->
-  <link rel="shortcut icon" href="/static/favicon.ico" type="image/x-icon"/>
+  <link rel="shortcut icon" href='{{ static "/favicon.ico" }}' type="image/x-icon"/>
 
   <title>Endeavor API Documentation</title>
 
-  <script type="module" src="/static/js/rapidoc/rapidoc.min.js"></script>
+  <script type="module" src='{{ static "/js/rapidoc/rapidoc.min.js" }}'></script>
 </head>
 {{ end }}
 {{ define "body" }}
@@ -38,7 +38,7 @@
   >
     <img
       slot="nav-logo"
-      src="/static/img/white-logo.png"
+      src='{{ static "/img/white-logo.png" }}'
     />
   </rapi-doc>
 </body>

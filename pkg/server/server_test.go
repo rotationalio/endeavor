@@ -91,6 +91,11 @@ func (s *serverTestSuite) SetupSuite() {
 		Origin:       "http://localhost:8080",
 		AllowOrigins: []string{"http://localhost:8080"},
 		DatabaseURL:  "mock:///",
+		Static: config.StaticConfig{
+			Serve: true,
+			Root:  "../web/static",
+			URL:   "/static",
+		},
 		Auth: config.AuthConfig{
 			QuarterdeckURL: s.auth.URL().String(),
 			Audience:       authtest.Audience,
