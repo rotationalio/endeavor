@@ -3,7 +3,15 @@
   <div class="col-12">
     <div class="card">
       <div class="card-body">
-        <table class="table">
+        <div class="d-flex align-items-center justify-content-between">
+          <h2 class="h3 mb-0">MCP Servers & Custom Tools Management</h2>
+          <a href="/tools/new" class="btn btn-primary">
+            <i class="fas fa-plus"></i>
+            <span>Add Tool</span>
+          </a>
+        </div>
+        {{ if .Integrations }}
+        <table id="tools-table" class="table">
           <thead>
             <tr>
               <th>Name</th>
@@ -58,6 +66,11 @@
             {{ end }}
           </tbody>
         </table>
+        {{ else }}
+        <div class="mt-3">
+          {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No MCP servers or custom tools have been added. Click the 'Add Tool' button above to add your first tool!" }}
+        </div>
+        {{ end }}
       </div>
     </div>
   </div>

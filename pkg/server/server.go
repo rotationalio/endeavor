@@ -62,6 +62,9 @@ func New(conf config.Config) (s *Server, err error) {
 		}
 	}
 
+	// Set the global configuration to the provided configuration
+	config.Set(conf)
+
 	// Set the global level
 	zerolog.SetGlobalLevel(conf.GetLogLevel())
 

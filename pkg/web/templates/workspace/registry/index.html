@@ -1,3 +1,7 @@
+{{ define "datatablesStyles" }}
+<link rel="stylesheet" href='{{ static "/css/vendor/datatables.min.css" }}' />
+{{ end }}
+
 {{ template "workspace.html" . }}
 {{ define "content" }}
 
@@ -33,4 +37,9 @@
   </div>
 </section>
 {{ template "addLLMModal" }}
+{{ end }}
+
+{{ define "appcode" }}
+<script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
+<script src='{{ static "/js/workspace/registry/index.js" }}' type="module"></script>
 {{ end }}

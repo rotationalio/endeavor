@@ -53,6 +53,11 @@ func TestAvailableMaintenance(t *testing.T) {
 		AllowOrigins: []string{"http://localhost:3000"},
 		DatabaseURL:  "mock:///endeavor.db",
 		Origin:       "http://localhost:3000",
+		Static: config.StaticConfig{
+			Serve: true,
+			Root:  "../web/static",
+			URL:   "/static",
+		},
 		Auth: config.AuthConfig{
 			QuarterdeckURL: auth.URL().String(),
 			Audience:       "http://localhost:3000",

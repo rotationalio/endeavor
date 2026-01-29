@@ -1,10 +1,21 @@
-import { formValidation, initializeSelect2 } from "../main.js";
+import { initializeExperimentsTable } from "../experiments/datatables.js";
+import { formValidation } from "../main.js";
+import { initializeMetricsTable } from "../metrics/datatables.js";
+import { initializeTestCasesTable } from "../testCases/datatables.js";
+import { initializeSelect2 } from "../ui/select2.js";
 
-// Initialize jQuery form validator and select2 for the modal forms.
+// Initialize jQuery form validator.
 function validateForm(form) {
   formValidation(form);
-  initializeSelect2();
 }
+
+// Initialize select2 and datatables.
+htmx.onLoad((content) => {
+  initializeSelect2(content);
+  initializeExperimentsTable(content);
+  initializeTestCasesTable(content);
+  initializeMetricsTable(content);
+})
 
 const metricForm = "addMetricForm";
 const addMetricBttn = document.getElementById("addMetricBttn");
@@ -16,40 +27,4 @@ const testCaseForm = "createTestCaseForm"
 const addTestCaseBttn = document.getElementById("addTestCaseBttn");
 addTestCaseBttn?.addEventListener("click", () => {
   validateForm(testCaseForm);
-});
-
-document.body.addEventListener("htmx:afterRequest", (e) => {
-  // Initialize the experiments table.
-  if (e.detail.requestConfig.verb === "get" && e.detail.target.id === "experiments") {
-    new DataTable("#experiments-table", {
-      destroy: true, // Destroy the table before initializing it again.
-      responsive: true,
-      searching: false,
-      lengthMenu: [5, 10, 20, 50, 100],
-      order: [[3, "desc"]],
-      layout: {
-        topStart: null,
-        bottom: "info",
-        bottomStart: "pageLength",
-        bottomEnd: "paging",
-      },
-    })
-  }
-
-  // Initialize the test cases table.
-  if (e.detail.requestConfig.verb === "get" && e.detail.target.id === "testCases") {
-    new DataTable("#testCases-table", {
-      destroy: true, // Destroy the table before initializing it again.
-      // responsive: true,
-      searching: false,
-      lengthMenu: [5, 10, 20, 50, 100],
-      order: [[2, "desc"]],
-      layout: {
-        topStart: null,
-        bottom: "info",
-        bottomStart: "pageLength",
-        bottomEnd: "paging",
-      },
-    })
-  }
 });
