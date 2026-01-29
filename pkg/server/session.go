@@ -38,6 +38,20 @@ func (s *Server) AgentSession(c *gin.Context, agentID ulid.ULID) {
 	scene.SetSession(c, session)
 }
 
+// Update the agent session when the name or slug changes.
+func (s *Server) UpdateAgentSession(c *gin.Context, agent *models.Agent) {
+	session := scene.GetSession(c)
+	if session == nil {
+		session = &scene.Session{}
+	}
+
+	if session.AgentID != nil && *session.AgentID == agent.ID {
+		session.Agent = agent.Name
+		session.AgentSlug = agent.Slug
+		scene.SetSession(c, session)
+	}
+}
+
 // Switch the current task on the session to the specified task ID.
 func (s *Server) SetSessionTask(c *gin.Context, taskID ulid.ULID) {
 	session := scene.GetSession(c)
