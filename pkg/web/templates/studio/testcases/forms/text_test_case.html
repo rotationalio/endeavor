@@ -50,7 +50,7 @@
       placeholder="{ &#34;question&#34;: &#34;What is the company&#39;s remote work policy?&#34; }"
     ></textarea>
     <p id="input_help_text" class="form-text">Enter a valid JSON object</p>
-    {{ else }}
+    {{ else if eq .InputType "text/plain" }}
     <textarea
       id="input_context"
       name="input_context"

@@ -2,7 +2,7 @@
 {{ define "content" }}
 <section>
   <div hx-get="/v1/agents/{{ .AgentID }}/tasks/testcases" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body"></div>
-  {{ template "addTestCasesModal" . }}
+  {{ template "addTestCasesModal" dict "InputType" .Session.InputType }}
   {{ template "createTaskModal" dict "AgentID" .AgentID }}
 </section>
 {{ end }}
