@@ -14,8 +14,8 @@
           <th scope="col">Name</th>
           <th scope="col">Description</th>
           <th scope="col">State</th>
-          <th scope="col">Reviewers</th>
-          <th scope="col">Next Step</th>
+          <th scope="col">Input Type</th>
+          <th scope="col">Output Type</th>
           <th scope="col">Last Updated</th>
           <th scope="col">Actions</th>
         </tr>
@@ -30,8 +30,8 @@
           <td>
             <span class="badge badge-subtle-{{ .State.BadgeColor }} text-uppercase">{{ .State }}</span>
           </td>
-          <td>N/A</td>
-          <td>N/A</td>
+          <td>{{ .InputType.String }}</td>
+          <td>{{ .OutputType.String }}</td>
           <td>{{ moment .Modified }}</td>
           <td>
             <div class="card-actions">
