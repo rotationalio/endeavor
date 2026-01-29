@@ -179,3 +179,33 @@ func TestCompact(t *testing.T) {
 		require.Equal(t, tc.expected, compact(tc.n), "unexpected compact amount for the initial value %d", i)
 	}
 }
+
+func TestJoin(t *testing.T) {
+	tests := []struct {
+		values    []string
+		separator string
+		expected  string
+	}{
+		{values: []string{}, separator: ",", expected: ""},
+		{values: []string{"apple"}, separator: ", ", expected: "apple"},
+		{values: []string{"apple", "banana", "cherry"}, separator: ", ", expected: "apple, banana, cherry"},
+		{values: []string{"apple", "banana", "cherry"}, separator: "-", expected: "apple-banana-cherry"},
+	}
+	for i, tc := range tests {
+		require.Equal(t, tc.expected, join(tc.values, tc.separator), "unexpected result for test case %d", i)
+	}
+}
+
+func TestCommalist(t *testing.T) {
+	tests := []struct {
+		values   []string
+		expected string
+	}{
+		{values: []string{}, expected: ""},
+		{values: []string{"apple"}, expected: "apple"},
+		{values: []string{"apple", "banana", "cherry"}, expected: "apple, banana, cherry"},
+	}
+	for i, tc := range tests {
+		require.Equal(t, tc.expected, commalist(tc.values), "unexpected result for test case %d", i)
+	}
+}
