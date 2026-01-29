@@ -25,7 +25,7 @@
   </p>
   <div class="mb-3">
     <video preload="metadata" controls autoplay muted loop playsinline style="width: 85%;">
-      <source src="/static/videos/docs/test_cases/test-case-locations.mp4" type="video/mp4">
+      <source src='{{ static "/videos/docs/test_cases/test-case-locations.mp4" }}' type="video/mp4">
       Your browser does not support the video tag.
     </video>
   </div>
@@ -53,7 +53,7 @@
   <p>After adding an agent and a task, add test cases to evaluate the task's performance.</p>
   <div class="mb-3">
     <video preload="metadata" controls autoplay muted loop playsinline style="width: 85%;">
-      <source src="/static/videos/docs/test_cases/add-test-case.mp4" type="video/mp4">
+      <source src='{{ static "/videos/docs/test_cases/add-test-case.mp4" }}' type="video/mp4">
       Your browser does not support the video tag.
     </video>
   </div>
@@ -121,13 +121,13 @@
     <ul class="text-lg">
       <li class="mb-2">
         <span class="fw-semibold">.csv</span>: Each row will represent one test case. A
-        <a href="/static/templates/test_case_csv_template.csv" download="test_case_csv_template.csv"
+        <a href='{{ static "/templates/test_case_csv_template.csv" }}' download="test_case_csv_template.csv"
           target="_blank">sample CSV template</a>
         is available to download.
       </li>
       <li class="mb-2">
         <span class="fw-semibold">.json</span>: An array of test case objects. A
-        <a href="/static/templates/test_case_json_template.json" download="test_case_json_template.json"
+        <a href='{{ static "/templates/test_case_json_template.json" }}' download="test_case_json_template.json"
           target="_blank">sample JSON template</a>
         is available to download.
       </li>
@@ -228,7 +228,7 @@
   <p>Test cases may be edited after they have been created.</p>
   <div class="mb-3">
     <video preload="metadata" controls autoplay muted loop playsinline style="width: 85%;">
-      <source src="/static/videos/docs/test_cases/edit-test-case.mp4" type="video/mp4">
+      <source src='{{ static "/videos/docs/test_cases/edit-test-case.mp4" }}' type="video/mp4">
       Your browser does not support the video tag.
     </video>
   </div>
@@ -261,7 +261,7 @@
   <p>When a test case is no longer needed, it can be deleted.</p>
   <div class="mb-3">
     <video preload="metadata" controls autoplay muted loop playsinline style="width: 85%;">
-      <source src="/static/videos/docs/test_cases/delete-test-case.mp4" type="video/mp4">
+      <source src='{{ static "/videos/docs/test_cases/delete-test-case.mp4" }}' type="video/mp4">
       Your browser does not support the video tag.
     </video>
   </div>
