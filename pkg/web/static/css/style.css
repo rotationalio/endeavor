@@ -160,3 +160,19 @@ pre.llm-io {
 .collapse-btn[aria-expanded="true"] i.fa-chevron-right {
     transform: rotate(90deg);
 }
+
+/* Add responsive styles to embedded videos */
+.embedded-video-container {
+    position: relative;
+    height: 0;
+    padding-bottom: 56.25%;
+    overflow: hidden;
+}
+
+.embedded-video {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 85%;
+    height: 100%;
+}
