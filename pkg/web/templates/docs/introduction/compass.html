@@ -47,11 +47,11 @@
   <h2>Using Compass</h2>
   <p>There are two ways to interact with Compass. Follow the steps below to learn more about each method.</p>
   <ul class="text-lg">
-    <li class="mb-2"><a href="#upload-document"></a>Upload a Document</a></li>
-    <li class="mb-2"><a href="#record-or-upload-audio"></a>Record or Upload Audio</a></li>
+    <li class="mb-2"><a href="#upload-document">Upload a Document</a></li>
+    <li class="mb-2"><a href="#record-or-upload-audio">Record or Upload Audio</a></li>
   </ul>
 
-  <section>
+  <section id="upload-document">
     <h3>Upload a Document</h3>
     <div class="my-3">
       <video preload="metadata" controls autoplay muted loop playsinline style="width: 85%;">
@@ -78,7 +78,9 @@
     </ol>
   </section>
 
-  <section class="mb-4">
+  <hr class="mb-4" />
+
+  <section class="mb-4" id="record-or-upload-audio">
     <h3>Record or Upload Audio</h3>
     <div class="my-3 embedded-video-container">
       <iframe class="embedded-video" src="https://www.youtube.com/embed/i3nklYfoPpE?si=Bpcn0CfT9beD4S8n"
@@ -110,6 +112,8 @@
       </li>
     </ol>
   </section>
+
+  <hr class="mb-4" />
 
   <section class="mb-4" id="generate-prototype">
     <h3>Generate a Prototype</h3>
@@ -167,4 +171,9 @@
     </p>
   </section>
 </section>
+
+<hr class="mb-4" />
+
+{{ template "related-articles" . }}
+
 {{ end }}
