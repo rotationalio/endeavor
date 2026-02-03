@@ -228,5 +228,5 @@ func (t *Task) GetNextAction() enum.TaskAction {
 
 // SetupCompleted helps the UI determine if the "complete setup" alert and button should be displayed.
 func (t *Task) SetupCompleted() bool {
-	return t.State == enum.TaskStateExperimenting
+	return !t.SetupComplete && t.State == enum.TaskStateExperimenting
 }
