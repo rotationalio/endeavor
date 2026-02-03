@@ -11,6 +11,7 @@ import (
 // It is used in place of TaskStatus (located in enum/status.go) which is currently used to set
 // the status of other resources such as generations and runs.
 type TaskState uint8
+type TaskAction uint8
 
 const (
 	TaskStateUnknown TaskState = iota
@@ -20,11 +21,26 @@ const (
 	taskStateTerminator
 )
 
+const (
+	TaskActionUnknown TaskAction = iota
+	TaskActionAddExperiment
+	TaskActionAddMetric
+	TaskActionAddTestcase
+	taskActionTerminator
+)
+
 var taskStateNames = [4][3]string{
 	{"unknown", "badge badge-subtle-secondary", "text-secondary"},
 	{"draft", "badge badge-subtle-info", "text-info"},
 	{"experimenting", "badge badge-subtle-primary", "text-primary"},
 	{"deployed", "badge badge-subtle-success", "text-success"},
+}
+
+var taskActionNames = [4][4]string{
+	{"unknown", "The next task action is unknown.", "", ""},
+	{"experiment", "Create an experiment to complete the task setup.", "#task-experiments", "Create Experiment"},
+	{"metric", "Define metrics for reviewers to provide feedback.", "#task-metrics", "Add Metric"},
+	{"testcase", "Add test cases to help evaluate the task's performance.", "#task-testcases", "Add Test Case"},
 }
 
 func ParseTaskState(s any) (TaskState, error) {
@@ -83,6 +99,68 @@ func (s TaskState) Uint8() uint8 {
 	return uint8(s)
 }
 
+func ParseTaskAction(s any) (TaskAction, error) {
+	switch v := s.(type) {
+	case string:
+		s = strings.TrimSpace(strings.ToLower(v))
+		if s == "" {
+			return TaskActionUnknown, nil
+		}
+
+		for i, action := range taskActionNames {
+			if action[0] == s {
+				return TaskAction(i), nil
+			}
+		}
+		return TaskActionUnknown, fmt.Errorf("invalid task action: %q", s)
+	case float64:
+		if v < 0 || v > float64(^uint8(0)) || v != float64(uint8(v)) {
+			return TaskActionUnknown, fmt.Errorf("cannot parse %v to task action", v)
+		}
+		return TaskAction(uint8(v)), nil
+	case uint8:
+		return TaskAction(v), nil
+	case TaskAction:
+		return v, nil
+	default:
+		return TaskActionUnknown, fmt.Errorf("cannot parse %T to task action", s)
+	}
+}
+
+func (a TaskAction) names() [4]string {
+	switch {
+	case a < taskActionTerminator:
+		return taskActionNames[a]
+	default:
+		return taskActionNames[0]
+	}
+}
+
+func (a TaskAction) String() string {
+	return a.names()[0]
+}
+
+// AlertText returns the text that will be displayed in an alert instructing
+// users of what is required to complete the task setup.
+func (a TaskAction) AlertText() string {
+	return a.names()[1]
+}
+
+// ButtonLink returns the anchor link to the appropriate section where
+// users may complete the required action.
+func (a TaskAction) ButtonLink() string {
+	return a.names()[2]
+}
+
+// ButtonText returns the text that will be displayed on the button inside the alert.
+func (a TaskAction) ButtonText() string {
+	return a.names()[3]
+}
+
+func (a TaskAction) Uint8() uint8 {
+	return uint8(a)
+}
+
 //============================================================================
 // JSON Serialization and Deserialization
 //============================================================================
@@ -101,6 +179,22 @@ func (s *TaskState) UnmarshalJSON(data []byte) (err error) {
 		return err
 	}
 
+	return nil
+}
+
+func (a TaskAction) MarshalJSON() ([]byte, error) {
+	return json.Marshal(a.String())
+}
+
+func (a *TaskAction) UnmarshalJSON(data []byte) (err error) {
+	var v any
+	if err = json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+
+	if *a, err = ParseTaskAction(v); err != nil {
+		return err
+	}
 	return nil
 }
 
