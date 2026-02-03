@@ -54,4 +54,14 @@ RUN apt-get update && \
 # Copy the Endeavor binary from the builder stage
 COPY --from=builder /go/bin/endeavor /usr/local/bin/endeavor
 
+# Copy the static files from the builder stage
+# TODO: ensure the the static files are compiled using esbuild
+COPY --from=builder /go/src/go.rtnl.ai/endeavor/pkg/web/static /var/www/endeavor/static
+
+ENV ENDEAVOR_STATIC_SERVE=true
+ENV ENDEAVOR_STATIC_URL=/static
+ENV ENDEAVOR_STATIC_ROOT=/var/www/endeavor/static
+
+EXPOSE 8000
+
 CMD [ "/usr/local/bin/endeavor", "serve" ]
