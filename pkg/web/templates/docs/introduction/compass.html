@@ -2,10 +2,10 @@
 {{ define "content" }}
 <section class="mb-4">
   <h2>What is Compass?</h2>
-    <p>Compass is Endeavor's AI Assistant that can be used to automate the process of completing the Endeavor workflow.
-      If you prefer to skip manually completing steps to begin using Endeavor, Compass is a great way to get started.
-    </p>
-    <p>Please read below to learn more about Compass and how to use it.</p>
+  <p>Compass is Endeavor's AI Assistant that can be used to automate the process of completing the Endeavor workflow.
+    If you prefer to skip manually completing steps to begin using Endeavor, Compass is a great way to get started.
+  </p>
+  <p>Please read below to learn more about Compass and how to use it.</p>
 </section>
 
 <hr class="mb-4" />
@@ -36,7 +36,8 @@
     the <span class="fw-semibold">Agent Management</span> page. This will navigate you to Compass.
   </p>
   <p class="mb-0">
-    When you're finished in Compass, click <span class="fw-semibold">Back to Agent</span> in the sidebar to return to Endeavor.
+    When you're finished in Compass, click <span class="fw-semibold">Back to Agent</span> in the sidebar to return to
+    Endeavor.
   </p>
 </section>
 
@@ -44,15 +45,20 @@
 
 <section class="mb-4">
   <h2>Using Compass</h2>
-  <p>There are two ways to interact with Compass:</p>
+  <p>There are two ways to interact with Compass. Follow the steps below to learn more about each method.</p>
   <ul class="text-lg">
-    <li class="mb-2">Upload a document</li>
-    <li class="mb-2">Record or upload audio</li>
+    <li class="mb-2"><a href="#upload-document">Upload a Document</a></li>
+    <li class="mb-2"><a href="#record-or-upload-audio">Record or Upload Audio</a></li>
   </ul>
 
-  <section>
-    <h3>Uploading a Document</h3>
-    <!-- TODO: Add demo video -->
+  <section id="upload-document">
+    <h3>Upload a Document</h3>
+    <div class="my-3">
+      <video preload="metadata" controls autoplay muted loop playsinline style="width: 85%;">
+        <source src='{{ static "/videos/docs/introduction/upload-document.mp4" }}' type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+    </div>
     <ol class="text-lg">
       <li class="mb-2">
         When Compass opens, the option to upload a document will be displayed by default.
@@ -65,15 +71,23 @@
         Once the upload is successful, a copy of the document's content will be displayed.
       </li>
       <li class="mb-2">
-        When you are ready to continue, click <span class="fw-semibold">Generate Prototype</span> and follow the steps in
-        <a href="#generate-prototype">Generating your prototype</a>.
+        When you are ready to continue, click <span class="fw-semibold">Generate Prototype</span> and follow the steps
+        in
+        <a href="#generate-prototype">Generate a Prototype</a>.
       </li>
     </ol>
   </section>
 
-  <section class="mb-4">
-    <h3>Recording or Uploading Audio</h3>
-    <!-- TODO: Add demo video -->
+  <hr class="mb-4" />
+
+  <section class="mb-4" id="record-or-upload-audio">
+    <h3>Record or Upload Audio</h3>
+    <div class="my-3 embedded-video-container">
+      <iframe class="embedded-video" src="https://www.youtube.com/embed/i3nklYfoPpE?si=Bpcn0CfT9beD4S8n"
+      title="YouTube video player" frameborder="0"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    </div>
     <ol class="text-lg">
       <li class="mb-2">
         In Compass, click the <span class="fw-semibold">Audio</span> tab at the top of the page.
@@ -92,14 +106,23 @@
         the audio message will be displayed in the <span class="fw-semibold">Transcript</span> section.
       </li>
       <li class="mb-2">
-        When you are ready to continue, click <span class="fw-semibold">Generate Prototype</span> and follow the steps in
-        <a href="#generate-prototype">Generating your prototype</a>.
+        When you are ready to continue, click <span class="fw-semibold">Generate Prototype</span> and follow the steps
+        in
+        <a href="#generate-prototype">Generate a Prototype</a>.
       </li>
     </ol>
   </section>
 
+  <hr class="mb-4" />
+
   <section class="mb-4" id="generate-prototype">
-    <h3>Generating your prototype</h3>
+    <h3>Generate a Prototype</h3>
+    <div class="my-3 embedded-video-container">
+      <iframe class="embedded-video" src="https://www.youtube.com/embed/1oL0P5dh7CU?si=7JJbIaAFMbBs6CD_"
+        title="YouTube video player" frameborder="0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    </div>
     <p>
       After you upload a document or transcribe audio, click <span class="fw-semibold">Generate Prototype</span>.
       Compass will guide you through a set of review steps where you can review and edit AI-generated text before saving
@@ -112,7 +135,8 @@
       <li class="mb-2">
         <span class="fw-semibold">Business Case</span>
         <div class="mt-1">
-          In Endeavor, the Business Case is stored and displayed in the agent's <span class="fw-semibold">Business-Aligned
+          In Endeavor, the Business Case is stored and displayed in the agent's <span
+            class="fw-semibold">Business-Aligned
             Objective</span> (BAO) section. See <a href="/docs/agents/add-bao">Business-Aligned Objective</a> for more
           details.
         </div>
@@ -147,4 +171,9 @@
     </p>
   </section>
 </section>
+
+<hr class="mb-4" />
+
+{{ template "related-articles" . }}
+
 {{ end }}
