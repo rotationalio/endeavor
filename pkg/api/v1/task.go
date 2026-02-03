@@ -13,24 +13,33 @@ import (
 )
 
 type Task struct {
-	ID          ulid.ULID      `json:"id,omitempty"`
-	Name        string         `json:"name"`
-	Slug        string         `json:"slug,omitempty"`
-	Description string         `json:"description"`
-	State       enum.TaskState `json:"state"`
-	InputType   enum.MimeType  `json:"input_type"`
-	OutputType  enum.MimeType  `json:"output_type"`
-	TestCases   []*TestCase    `json:"test_cases"`
-	Metrics     []*Metric      `json:"metrics"`
-	TaskCounts  *TaskCounts    `json:"task_counts,omitempty"`
-	Created     time.Time      `json:"created"`
-	Modified    time.Time      `json:"modified"`
+	ID            ulid.ULID      `json:"id,omitempty"`
+	Name          string         `json:"name"`
+	Slug          string         `json:"slug,omitempty"`
+	Description   string         `json:"description"`
+	State         enum.TaskState `json:"state"`
+	InputType     enum.MimeType  `json:"input_type"`
+	OutputType    enum.MimeType  `json:"output_type"`
+	TestCases     []*TestCase    `json:"test_cases"`
+	Metrics       []*Metric      `json:"metrics"`
+	TaskCounts    *TaskCounts    `json:"task_counts,omitempty"`
+	NextAction    *TaskAction    `json:"next_action,omitempty"`
+	SetupComplete bool           `json:"setup_complete"`
+	Created       time.Time      `json:"created"`
+	Modified      time.Time      `json:"modified"`
 }
 
 type TaskCounts struct {
 	Experiments int64 `json:"experiments"`
 	TestCases   int64 `json:"test_cases"`
 	Metrics     int64 `json:"metrics"`
+}
+
+type TaskAction struct {
+	Name       string `json:"name"`
+	Text       string `json:"text"`
+	Link       string `json:"link"`
+	ButtonText string `json:"button_text"`
 }
 
 type TaskList struct {
@@ -59,6 +68,17 @@ func NewTask(t *models.Task) (task *Task, err error) {
 		Created:  t.Created,
 		Modified: t.Modified,
 	}
+
+	if a := task.GetNextAction(); a != enum.TaskActionUnknown {
+		task.NextAction = &TaskAction{
+			Name:       a.String(),
+			Text:       a.AlertText(),
+			Link:       a.ButtonLink(),
+			ButtonText: a.ButtonText(),
+		}
+	}
+
+	task.SetupComplete = task.SetupCompleted()
 
 	return task, nil
 }
@@ -186,4 +206,27 @@ func (t *Task) Validate(create bool) (err error) {
 	}
 
 	return err
+}
+
+//===========================================================================
+// Helper Methods
+//===========================================================================
+
+// GetNextAction provides the next action required for a user to complete setting up a task in the UI.
+func (t *Task) GetNextAction() enum.TaskAction {
+	switch {
+	case t.TaskCounts.TestCases == 0:
+		return enum.TaskActionAddTestcase
+	case t.TaskCounts.Metrics == 4:
+		return enum.TaskActionAddMetric
+	case t.TaskCounts.Experiments == 0:
+		return enum.TaskActionAddExperiment
+	default:
+		return enum.TaskActionUnknown
+	}
+}
+
+// SetupCompleted helps the UI determine if the "complete setup" alert and button should be displayed.
+func (t *Task) SetupCompleted() bool {
+	return !t.SetupComplete && t.State == enum.TaskStateExperimenting
 }

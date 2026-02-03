@@ -22,13 +22,21 @@
       </thead>
       <tbody>
         {{ range .Tasks }}
+        {{ $slug := "" }}
+        {{ if .Slug }} {{ $slug = .Slug }} {{ else }} {{ $slug = .ID }} {{ end }}
+        {{ $taskLink := printf "/tasks/%s" $slug }}
         <tr>
           <td>
-            <a href="/tasks/{{ if .Slug }}{{ .Slug }}{{ else }}{{ .ID }}{{ end }}" class="text-decoration-none">{{ .Name }}</a>
+            <a href="{{ $taskLink }}" class="text-decoration-none">{{ .Name }}</a>
           </td>
           <td>{{ .Description }}</td>
           <td>
-            <span class="badge badge-subtle-{{ .State.BadgeColor }} text-uppercase">{{ .State }}</span>
+            <div {{ if not .SetupComplete }}class="d-inline-flex flex-column align-items-stretch" style="width: max-content;"{{ end }}>
+              <span class="badge badge-subtle-{{ .State.BadgeColor }} text-uppercase mb-2 text-center">{{ .State }}</span>
+              {{ if not .SetupComplete }}
+              <a href="{{ $taskLink }}" class="btn btn-success btn-sm">Complete Setup</a>
+              {{ end }}
+            </div>
           </td>
           <td>{{ if .InputType.String }}{{ .InputType.String }}{{ else }}N/A{{ end }}</td>
           <td>{{ if .OutputType.String }}{{ .OutputType.String }}{{ else }}N/A{{ end }}</td>
