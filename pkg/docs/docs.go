@@ -15,6 +15,7 @@ type DocsPage struct {
 	Template string
 	Href     string
 	Icon     string
+	HideNav  bool
 	Pages    []*SubPage
 }
 
@@ -33,6 +34,7 @@ var docs = Documentation{
 		Template: "docs/introduction/index.html",
 		Href:     "",
 		Icon:     "atlas",
+		HideNav:  true,
 		Pages: []*SubPage{
 			{
 				Title:    "Getting Started",
@@ -61,6 +63,7 @@ var docs = Documentation{
 		Template: "docs/agents/index.html",
 		Href:     "agents",
 		Icon:     "robot",
+		HideNav:  false,
 		Pages: []*SubPage{
 			{
 				Title:    "Managing Agents",
@@ -79,6 +82,7 @@ var docs = Documentation{
 		Template: "docs/tasks/index.html",
 		Href:     "tasks",
 		Icon:     "space-shuttle",
+		HideNav:  false,
 		Pages: []*SubPage{
 			{
 				Title:    "Managing Tasks",
@@ -105,6 +109,7 @@ var docs = Documentation{
 		Template: "docs/metrics/index.html",
 		Href:     "metrics",
 		Icon:     "calculator",
+		HideNav:  false,
 		Pages: []*SubPage{
 			{
 				Title:    "User Feedback Metrics",
@@ -123,6 +128,7 @@ var docs = Documentation{
 		Template: "docs/experiments/index.html",
 		Href:     "experiments",
 		Icon:     "flask",
+		HideNav:  false,
 		Pages: []*SubPage{
 			{
 				Title:    "Managing Experiments",
@@ -146,6 +152,7 @@ var docs = Documentation{
 		Template: "docs/registry/index.html",
 		Href:     "registry",
 		Icon:     "brain",
+		HideNav:  false,
 		Pages: []*SubPage{
 			{
 				Title:    "Manage LLM Registry",
@@ -159,6 +166,7 @@ var docs = Documentation{
 		Template: "docs/mcp/index.html",
 		Href:     "mcp",
 		Icon:     "wrench",
+		HideNav:  false,
 		Pages: []*SubPage{
 			{
 				Title:    "Managing MCP Servers",
@@ -177,6 +185,7 @@ var docs = Documentation{
 		Template: "docs/faq/index.html",
 		Href:     "faq",
 		Icon:     "question-circle",
+		HideNav:  false,
 		Pages: []*SubPage{
 			{
 				Title:    "Glossary",
@@ -226,6 +235,7 @@ func (d *DocsPage) Handler(c *gin.Context) {
 	ctx := scene.New(c)
 	ctx["Docs"] = docs
 	ctx["Page"] = d
+	ctx["HideNav"] = d.HideNav
 	c.HTML(http.StatusOK, d.Template, ctx)
 }
 
@@ -235,6 +245,7 @@ func (d *SubPage) Handler() gin.HandlerFunc {
 		ctx["Docs"] = docs
 		ctx["Parent"] = d.parent
 		ctx["Page"] = d
+		ctx["HideNav"] = d.parent.HideNav
 		c.HTML(http.StatusOK, d.Template, ctx)
 	}
 }
@@ -266,7 +277,65 @@ func (d *SubPage) Active(p any) bool {
 	return false
 }
 
+// Set previous for first docs page to nil because it is the first in the section.
+func (d *DocsPage) Previous() any {
+	return nil
+}
+
+// The next page is the first subpage of the docs page.
+func (d *DocsPage) Next() any {
+	if d == nil || len(d.Pages) == 0 {
+		return nil
+	}
+	return d.Pages[0]
+}
+
+// Get the previous subpage if one exists.
+func (d *SubPage) Previous() any {
+	i := d.findIndex()
+	switch {
+	case i < 0:
+		return nil
+	case i == 0:
+		return d.parent
+	default:
+		return d.parent.Pages[i-1]
+	}
+}
+
+// Get the next subpage if one exists.
+func (d *SubPage) Next() any {
+	i := d.findIndex()
+	if i < 0 || i >= len(d.parent.Pages)-1 {
+		return nil
+	}
+	return d.parent.Pages[i+1]
+}
+
+// Find subpage within the parent page list.
+func (d *SubPage) findIndex() int {
+	for i, p := range d.parent.Pages {
+		if p == d {
+			return i
+		}
+	}
+	return -1
+}
+
 // Return documentation for testing.
 func Docs() Documentation {
 	return docs
+}
+
+// Create a subpage for testing.
+func NewSubPage(title, href string, parent *DocsPage) *SubPage {
+	subpage := &SubPage{
+		Title:  title,
+		href:   href,
+		parent: parent,
+	}
+
+	parent.Pages = append(parent.Pages, subpage)
+
+	return subpage
 }

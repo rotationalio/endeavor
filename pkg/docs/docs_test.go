@@ -1,6 +1,7 @@
 package docs_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -52,6 +53,63 @@ func TestRoutes(t *testing.T) {
 					require.NoError(t, err, "could not fetch subpage or render template")
 					require.Equal(t, http.StatusOK, rep.StatusCode, "expected a Ok response with the rendered template")
 				})
+			}
+		})
+	}
+}
+
+func TestNavigation(t *testing.T) {
+	docsPage := &docs.DocsPage{Title: "Page 1", Href: "/page-one"}
+	subpage1 := docs.NewSubPage("Subpage 1", "/subpage-one", docsPage)
+	subpage2 := docs.NewSubPage("Subpage 2", "/subpage-two", docsPage)
+	subpage3 := docs.NewSubPage("Subpage 3", "/subpage-three", docsPage)
+
+	tests := []struct {
+		name     string
+		current  any
+		wantPrev any
+		wantNext any
+	}{
+		{
+			name:     "Page 1 - No Previous Page",
+			current:  docsPage,
+			wantPrev: nil,
+			wantNext: subpage1,
+		},
+		{
+			name:     "SubPage 1 - Prev is Page 1, Next is SubPage 2",
+			current:  subpage1,
+			wantPrev: docsPage,
+			wantNext: subpage2,
+		},
+		{
+			name:     "SubPage 2 - Prev is SubPage 1, Next is SubPage 3",
+			current:  subpage2,
+			wantPrev: subpage1,
+			wantNext: subpage3,
+		},
+		{
+			name:     "SubPage 3 (Last) - Prev is SubPage 2, No Next Page",
+			current:  subpage3,
+			wantPrev: subpage2,
+			wantNext: nil,
+		},
+	}
+
+	for i, tc := range tests {
+		t.Run(fmt.Sprintf("Test Case %d", i), func(t *testing.T) {
+			// Check the Previous page link.
+			if prevPage, ok := tc.current.(interface{ Previous() any }); ok {
+				if prevPage.Previous() != tc.wantPrev {
+					t.Errorf("Previous page link does not match. Got %v, want %v", prevPage.Previous(), tc.wantPrev)
+				}
+			}
+
+			// Check the Next page link.
+			if nextPage, ok := tc.current.(interface{ Next() any }); ok {
+				if nextPage.Next() != tc.wantNext {
+					t.Errorf("Next page link does not match. Got %v, want %v", nextPage.Next(), tc.wantNext)
+				}
 			}
 		})
 	}
