@@ -11,6 +11,7 @@
             <h1>{{ .Page.Title }}</h1>
             <hr class="my-4">
             {{ block "content" . }}{{ end }}
+            {{ template "nav-links" . }}
           </div>
         </div>
       </div>
