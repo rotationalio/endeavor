@@ -51,8 +51,8 @@ services:
       QD_APP_NAME: "Endeavor"
       QD_APP_LOGO_URI: "https://rotational.ai/hs-fs/hubfs/Rotational%20Logo%20Hor%201073x280.png"
       QD_APP_BASE_URI: "http://localhost:8000/"
-      QD_APP_WELCOME_EMAIL_BODY_TEXT: "Welcome to Rotational's Endeavor Local Testing. Someone has created a local account for you."
-      QD_APP_WELCOME_EMAIL_BODY_HTML: "<h3>Welcome to Rotational's Endeavor Local Testing.</h3> <p> Someone has created a local account for you.</p>"
+      QD_APP_WELCOME_EMAIL_HTML_PATH: "/welcome_email/body.html"
+      QD_APP_WELCOME_EMAIL_TEXT_PATH: "/welcome_email/body.txt"
       # NOTE: When doing local dev debugging with Endeavor, if we want Quarterdeck to be able to perform user syncing,
       # we need to direct Quarterdeck inside this Docker network to the local machine where Endeavor is running by using
       # the 'host.docker.internal' address. This might only work on Docker Desktop on Mac and Windows, and for Linux this
@@ -64,6 +64,8 @@ services:
       QD_ORG_SUPPORT_EMAIL: "testing-support@rotational.app"
     volumes:
       - quarterdeckData:/data
+      # Map the welcome email templates into Quarterdeck's docker container
+      - ./dev/quarterdeck/welcome_email:/welcome_email
 
   # OpenObserve (telemetry collection and dashboards)
   # UI: http://localhost:5080
