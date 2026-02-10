@@ -1,1 +1,160 @@
-{{ template "coming_soon.html" . }}
+{{ define "appstyles" }}
+  {{ template "workspace.coming_soon.styles" . }}
+{{ end }}
+
+{{ template "workspace.html" . }}
+{{ define "content" }}
+<div class="row mb-3">
+  <div class="col-12">
+    <h1>Activity</h1>
+    <p class="fs-4 text-muted">Track user actions and system events across your workspace</p>
+  </div>
+</div>
+<div class="row mb-3">
+  {{ template "workspace.coming_soon.content" . }}
+  <div class="col-12">
+    <div class="tab">
+      <ul class="nav nav-pills nav-fill mb-3 border rounded" role="tablist">
+        <li class="nav-item">
+          <a class="nav-link active" href="#all" data-bs-toggle="tab" role="tab">All Events</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#" data-bs-toggle="tab" role="tab">Agent Actions</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#" data-bs-toggle="tab" role="tab">User Management</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#" data-bs-toggle="tab" role="tab">System Events</a>
+        </li>
+      </ul>
+      <div class="tab-content">
+        <div class="tab-pane active" id="all" role="tabpanel">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Email Address</th>
+                <th>Event</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #84aef2; color: #19335e;">SC</div>
+                    Sarah Chen
+                  </div>
+                </td>
+                <td>schen@acme.com</td>
+                <td>Created agent 'RFP Assistant'</td>
+                <td>10-01-25 20:45</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #90d8a7; color: #2d5f2a;">MW</div>
+                    Mike Wilson
+                  </div>
+                </td>
+                <td>wilsonm@acme.com</td>
+                <td>Updated workspace settings</td>
+                <td>10-01-25 19:20</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #f5b3b3; color: #8b2635;">EZ</div>
+                    Emily Zhang
+                  </div>
+                </td>
+                <td>ezhang@acme.com</td>
+                <td>Deployed agent 'Aurora' to production</td>
+                <td>10-01-25 18:15</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #f5c078; color: #d35400;">DP</div>
+                    David Patel
+                  </div>
+                </td>
+                <td>dpatel@acme.com</td>
+                <td>Assigned seat to new team member</td>
+                <td>10-01-25 16:45</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #c7a3d7; color: #7d3a96;">MG</div>
+                    Maria Gonzalez
+                  </div>
+                </td>
+                <td>mgonzalez@acme.com</td>
+                <td>Updated security settings</td>
+                <td>10-01-25 15:20</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #7fd6a8; color: #2d5f2a;">JT</div>
+                    James Thompson
+                  </div>
+                </td>
+                <td>jthompson@acme.com</td>
+                <td>Created experiment template</td>
+                <td>10-01-25 14:10</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #f5a3c4; color: #c2185b;">LK</div>
+                    Lisa Kim
+                  </div>
+                </td>
+                <td>lkim@acme.com</td>
+                <td>Modified billing information</td>
+                <td>10-01-25 13:00</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #c0c8cb; color: #5d6e7a;">RJ</div>
+                    Robert Johnson
+                  </div>
+                </td>
+                <td>rjohnson@acme.com</td>
+                <td>Archived agent 'Legacy Bot'</td>
+                <td>10-01-25 11:30</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #95a5a6; color: #34495e;">SY</div>
+                    System
+                  </div>
+                </td>
+                <td>system@acme.com</td>
+                <td>Automated security scan completed</td>
+                <td>09-30-25 23:15</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <div class="avatar me-2" style="background-color: #f5d96e; color: #8b6914;">AD</div>
+                    Amanda Davis
+                  </div>
+                </td>
+                <td>adavis@acme.com</td>
+                <td>Updated user permissions</td>
+                <td>09-30-25 21:00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}

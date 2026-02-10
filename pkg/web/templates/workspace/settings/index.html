@@ -1,1 +1,179 @@
-{{ template "coming_soon.html" . }}
+{{ define "appstyles" }}
+  {{ template "workspace.coming_soon.styles" . }}
+{{ end }}
+
+{{ template "workspace.html" . }}
+{{ define "content" }}
+<div class="row mb-3">
+  {{ template "workspace.coming_soon.content" . }}
+  <div class="col-12 col-xl-auto order-1 order-xl-1">
+    <h1>Workspace Settings</h1>
+    <p class="fs-4 text-muted">Configure your workspace preferences, security, and team settings</p>
+  </div>
+  <div class="col-12 col-xl-auto order-2 order-xl-2 ms-xl-auto text-xl-end mb-3 mb-xl-0">
+    <button class="btn btn-primary">
+      Save Changes
+    </button>
+  </div>
+</div>
+<div class="row">
+  <div class="col-12">
+    <div class="">
+      <ul class="nav nav-pills nav-fill mb-3 border rounded" role="tablist">
+        <li class="nav-item">
+          <a class="nav-link active" href="#organization" data-bs-toggle="tab" role="tab">
+            <i class="align-middle far fa-fw fa-building"></i>
+            <span class="align-middle">Organization</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#" data-bs-toggle="tab" role="tab">
+            <i class="align-middle fas fa-fw fa-flask"></i>
+            <span class="align-middle">Experimentation</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#" data-bs-toggle="tab" role="tab">
+            <i class="align-middle fas fa-fw fa-shield-alt"></i>
+            <span class="align-middle">Security</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#" data-bs-toggle="tab" role="tab">
+            <i class="align-middle far fa-fw fa-credit-card"></i>
+            <span class="align-middle">Billing</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#" data-bs-toggle="tab" role="tab">
+            <i class="align-middle far fa-fw fa-bell"></i>
+            <span class="align-middle">Notifications</span>
+          </a>
+        </li>
+      </ul>
+      <div class="tab-content">
+        <div class="tab-pane active" id="organization" role="tabpanel">
+          <div class="row">
+            <div class="col-12">
+              <div class="card">
+                <div class="card-body">
+                  <div class="d-flex align-items-center gap-1">
+                    <i class="align-middle far fa-fw fa-building" style="width: 18px; height: 18px;"></i>
+                    <h2>Workspace Identity</h2>
+                  </div>
+                  <p class="text-muted">Basic information about your workspace and organization</p>
+                  <form>
+                    <div class="row">
+                      <div class="mb-3 col-md-6">
+                        <label for="workspace_name" class="form-label fw-semibold">Workspace Name</label>
+                        <input type="text" class="form-control" id="workspace_name" name="workspace_name" placeholder="Enter your workspace name" value="Acme Corp AI Workspace">
+                      </div>
+                      <div class="mb-3 col-md-6">
+                        <label for="workspace_organization" class="form-label fw-semibold">Organization</label>
+                        <input class="form-control" id="workspace_organization" name="workspace_organization" placeholder="Enter your organization" value="Acme Corporation" />
+                      </div>
+                    </div>
+                    <div class="row">
+                      <div class="mb-3 col-12">
+                        <label for="workspace_id" class="form-label fw-semibold">Unique Workspace Identifier</label>
+                        <input class="form-control" id="workspace_id" name="workspace_id" readonly value="en89768YUTvr" />
+                      </div>
+                    </div>
+                    <div class="row">
+                      <div class="col-12">
+                        <p class="fw-semibold mb-2">Organization Logo</p>
+                        <div class="d-flex align-items-end gap-1">
+                          <label for="logo_upload" class="btn btn-outline-secondary mb-0">
+                            <i class="fas fa-fw fa-upload"></i>
+                            Upload Logo
+                          </label>
+                          <input type="file" id="logo_upload" name="logo" accept="image/png,image/svg+xml" style="display: none;">
+                          <p class="text-muted mb-0">Recommended size: 200x200px, PNG or SVG</p>
+                        </div>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-12">
+              <div class="card">
+                <div class="card-body">
+                  <div class="d-flex align-items-center gap-1">
+                    <i data-lucide="cloud" class="align-middle lucide lucide-cloud"></i>
+                    <h2>Cloud Infrastructure</h2>
+                  </div>
+                  <p class="text-muted">Configure cloud services providers, availability zone, and backup redundancy settings</p>
+                  <form>
+                    <div class="row">
+                      <div class="mb-3 col-md-4">
+                        <label for="cloud_provider" class="form-label fw-semibold">Cloud Services Provider</label>
+                        <select class="form-select" id="cloud_provider" name="cloud_provider">
+                          <option value="">Select a cloud provider</option>
+                          <option value="aws" selected>Amazon Web Services</option>
+                          <option value="gcp">Google Cloud Platform</option>
+                          <option value="azure">Microsoft Azure</option>
+                          <option value="other">Other</option>
+                        </select>
+                      </div>
+                      <div class="mb-3 col-md-4">
+                        <label for="availability_zone" class="form-label fw-semibold">Regional Availability Zone</label>
+                        <select class="form-select" id="availability_zone" name="availability_zone">
+                          <option value="">Select an availability zone</option>
+                          <option value="us-east-1" selected>US East (N. Virginia)</option>
+                          <option value="eu-central-1">Europe (Frankfurt)</option>
+                          <option value="ap-southeast-1">Asia Pacific (Singapore)</option>
+                          <option value="sa-east-1">South America (São Paulo)</option>
+                          <option value="us-west-2">US West (Oregon)</option>
+                          <option value="ap-northeast-1">Asia Pacific (Tokyo)</option>
+                          <option value="eu-west-1">Europe (Ireland)</option>
+                        </select>
+                      </div>
+                      <div class="mb-3 col-md-4">
+                        <label for="backup_redundancy" class="form-label fw-semibold">Backup Redundancy</label>
+                        <select class="form-select" id="backup_redundancy" name="backup_redundancy">
+                          <option value="">Select a backup redundancy level</option>
+                          <option value="cross-region" selected>Cross-Region</option>
+                          <option value="single-region">Single-Region</option>
+                          <option value="multi-region">Multi-Region</option>
+                        </select>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-12">
+              <div class="card">
+                <div class="card-body">
+                  <div class="d-flex align-items-center gap-1">
+                    <i class="align-middle far fa-fw fa-envelope" style="width: 18px; height: 18px;"></i>
+                    <h2>Contact Information</h2>
+                  </div>
+                  <p class="text-muted">Primary contacts for administration and support escalation</p>
+                  <form>
+                    <div class="row">
+                      <div class="mb-3 col-md-6">
+                        <label for="contact_email" class="form-label fw-semibold">Primary Admin Email</label>
+                        <input type="text" class="form-control" id="contact_email" name="contact_email" placeholder="Enter your contact email" value="admin@acme.com">
+                      </div>
+                      <div class="mb-3 col-md-6">
+                        <label for="support_email" class="form-label fw-semibold">Support Escalation Email</label>
+                        <input type="text" class="form-control" id="support_email" name="support_email" placeholder="Enter your support escalation email" value="ai-support@acme.com">
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}
