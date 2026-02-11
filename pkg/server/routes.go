@@ -13,7 +13,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/logger"
-	"go.rtnl.ai/gimlet/o11y"
 	"go.rtnl.ai/gimlet/secure"
 )
 
@@ -24,15 +23,24 @@ func (s *Server) setupRoutes() (err error) {
 		return err
 	}
 
+	// Create observability middleware
+	var observability gin.HandlerFunc
+	if observability, err = telemetry.Middleware(); err != nil {
+		return err
+	}
+
 	// Application Middleware
 	// NOTE: ordering is important to how middleware is handled
 	middlewares := []gin.HandlerFunc{
-		// Logging should be on the outside so we can record the correct latency of requests
-		// NOTE: logging panics will not recover
-		logger.Logger(ServiceName, pkg.Version(true), true),
+		// o11y should be on the outside so we can record the correct latency of requests
+		// NOTE: o11y panics will not recover due to middleware ordering.
+		observability,
 
 		// Panic recovery middleware
 		gin.Recovery(),
+
+		// Optional logging middleware
+		logger.Logger(ServiceName, pkg.Version(true)),
 
 		// Security middleware sets security policy headers
 		secure.Secure(&s.conf.Secure),
@@ -47,17 +55,13 @@ func (s *Server) setupRoutes() (err error) {
 		scene.Middleware(s.conf.CookieDomain()),
 
 		// Session telemetry tracking middleware
-		telemetry.SessionTelemetryTracking(s.conf.OTLP),
+		telemetry.SessionTelemetryTracking(),
 	}
 
 	// Kubernetes liveness probes added before middleware.
 	s.router.GET("/healthz", gin.WrapF(s.Healthz))
 	s.router.GET("/livez", gin.WrapF(s.Healthz))
 	s.router.GET("/readyz", gin.WrapF(s.Readyz))
-
-	// Prometheus metrics handler added before middleware.
-	// Note metrics will be served at /metrics
-	o11y.Routes(s.router)
 
 	// Add the middleware to the router
 	for _, middleware := range middlewares {
