@@ -25,7 +25,6 @@ import (
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
 	"go.rtnl.ai/gimlet/csrf"
-	"go.rtnl.ai/gimlet/o11y"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/probez"
 	"go.rtnl.ai/x/radish"
@@ -141,19 +140,6 @@ func New(conf config.Config) (s *Server, err error) {
 
 // Serve the compliance and administrative user interfaces in its own go routine.
 func (s *Server) Serve() (err error) {
-	// If we're not in maintenance mode; prepare the service.
-	if !s.conf.Maintenance {
-		// Register prometheus metrics (ok to call multiple times)
-		if err = o11y.Setup(); err != nil {
-			return err
-		}
-	}
-
-	// Initialize OTLP telemetry
-	if err = telemetry.Initialize(&s.conf.OTLP, ServiceName, s.conf.OrganizationID); err != nil {
-		return fmt.Errorf("could not initialize server telemetry: %s", err)
-	}
-
 	// Create a socket to listen on and infer the final URL.
 	// NOTE: if the bindaddr is 127.0.0.1:0 for testing, a random port will be assigned,
 	// manually creating the listener will allow us to determine which port.
