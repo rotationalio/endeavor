@@ -186,7 +186,7 @@ func LoggerProvider() *log.LoggerProvider {
 	return evLoggerProvider
 }
 
-// Returns the service name for use in the otel resource. By default it is "quarterdeck"
+// Returns the service name for use in the otel resource. By default it is "endeavor"
 // but can be overridden by the `$OTEL_SERVICE_NAME` environment variable. This method
 // is used to ensure the service name is consistent across all components including
 // logging (which might use a separate resource).
@@ -208,7 +208,7 @@ func ServiceName() string {
 // server name would be the host header value that matches the default virtual host of
 // an HTTP server. It should include the host identifier and if a port is used to route
 // to the server that port identifier should be included as an appropriate port suffix.
-// If this nae is not known, server should be an empty string.
+// If this name is not known, server should be an empty string.
 func ServiceAddr() string {
 	// If the service address is set in the configuration then return it.
 	conf := config.Get()
