@@ -47,12 +47,11 @@ var testEnv = map[string]string{
 	"ENDEAVOR_INFERENCE_API_KEY":                                     "apikey",
 	"ENDEAVOR_RADISH_WORKERS":                                        "8",
 	"ENDEAVOR_RADISH_QUEUE_SIZE":                                     "100",
-	"ENDEAVOR_OTLP_BASE_URL":                                         "https://www.example.com/api/",
-	"ENDEAVOR_OTLP_METRICS_PATH":                                     "/v999/metrics",
-	"ENDEAVOR_OTLP_BASIC_AUTH":                                       "oltp_auth_token",
-	"ENDEAVOR_OTLP_SEND_INTERVAL":                                    "1s",
 	"ENDEAVOR_MCP_REFRESH_CONTROLLER_INTERVAL":                       "1m",
 	"ENDEAVOR_MCP_INTEGRATION_REFRESH_INTERVAL":                      "1s",
+	"ENDEAVOR_TELEMETRY_ENABLED":                                     "false",
+	"OTEL_SERVICE_NAME":                                              "chaindrive",
+	"GIMLET_OTEL_SERVICE_ADDR":                                       "example.com:8000",
 }
 
 // This config should always pass validation
@@ -136,11 +135,11 @@ func TestConfig(t *testing.T) {
 	require.Equal(t, testEnv["ENDEAVOR_INFERENCE_API_KEY"], conf.Inference.APIKey)
 	require.Equal(t, 8, conf.Radish.Workers)
 	require.Equal(t, 100, conf.Radish.QueueSize)
-	require.Equal(t, "https://@www.example.com/api/v999/metrics", conf.OTLP.MetricsEndpoint().String())
-	require.Equal(t, "oltp_auth_token", conf.OTLP.BasicAuth)
-	require.Equal(t, 1*time.Second, conf.OTLP.SendInterval)
 	require.Equal(t, 1*time.Minute, conf.MCP.RefreshControllerInterval)
 	require.Equal(t, 1*time.Second, conf.MCP.IntegrationRefreshInterval)
+	require.False(t, conf.Telemetry.Enabled)
+	require.Equal(t, testEnv["OTEL_SERVICE_NAME"], conf.Telemetry.ServiceName)
+	require.Equal(t, testEnv["GIMLET_OTEL_SERVICE_ADDR"], conf.Telemetry.ServiceAddr)
 
 	// A processed config should not be zero valued
 	require.False(t, conf.IsZero(), "processed config should not be zero valued")

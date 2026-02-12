@@ -7,10 +7,12 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/probez"
 )
@@ -28,6 +30,9 @@ const (
 
 // Status returns the status of the server.
 func (s *Server) Status(c *gin.Context) {
+	// Reduce logging verbosity for the status endpoint
+	c.Set(logger.LogLevelKey, zerolog.DebugLevel)
+
 	healthy := s.IsHealthy()
 	ready := s.IsReady()
 
