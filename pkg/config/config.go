@@ -46,8 +46,8 @@ type Config struct {
 	Secure         secure.Config
 	Inference      InferenceConfig
 	Radish         RadishConfig
-	OTLP           OTLPConfig
 	MCP            MCPConfig
+	Telemetry      TelemetryConfig
 	cookieDomain   string
 	processed      bool
 }
@@ -84,18 +84,25 @@ type RadishConfig struct {
 	QueueSize int `split_words:"true" default:"64" desc:"the size of the task queue"`
 }
 
-// OTLPConfig specifies the configuration for the OpenTelemetry protocol (OTLP) client
-type OTLPConfig struct {
-	BaseURL      *url.URL      `split_words:"true" default:"http://localhost:5080/api/default" desc:"the base URL of the OTLP server"`
-	MetricsPath  string        `split_words:"true" default:"/v1/metrics" desc:"the url path for metrics ingestion for the OTLP server (this is appended to the BaseURL)"`
-	BasicAuth    string        `split_words:"true" default:"" desc:"the basic auth token (derived from username and password) for authorization for the OTLP server"`
-	SendInterval time.Duration `split_words:"true" default:"60s" desc:"the time interval for sending data from OpenTelemetry exporters"`
-}
-
 // MCPConfig specifies the configuration for the MCP gateway and related systems
 type MCPConfig struct {
 	RefreshControllerInterval  time.Duration `split_words:"true" default:"5m" desc:"the interval between checking if MCP integrations require refreshing and if so running the integration refresh task for that specific integration (deafult every 5 minutes)"`
 	IntegrationRefreshInterval time.Duration `split_words:"true" default:"60m" desc:"the time interval between refreshing an integration by requesting all of it's MCP server's metadata and listing all capabilities (default every 60 minutes)"`
+}
+
+// Telemetry is primarily configured via the open telemetry sdk environment variables.
+// As such there is no need to specify OTel specific configuration here. This config
+// is used primarily to enable/disable telemetry and to set values for custom telemetry.
+//
+// See: https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/
+// For the environment variables that can be used to configure telemetry.
+//
+// See Also: https://oneuptime.com/blog/post/2026-02-06-opentelemetry-environment-variables-zero-code/view
+// For OpenTelemetry configuration best practices.
+type TelemetryConfig struct {
+	Enabled     bool   `default:"true" desc:"disable telemetry by setting this environment variable to false"`
+	ServiceName string `split_words:"true" env:"OTEL_SERVICE_NAME" desc:"override the default name of the service, used for logging and telemetry"`
+	ServiceAddr string `split_words:"true" env:"GIMLET_OTEL_SERVICE_ADDR" desc:"the primary server name if it is known. E.g. the server name directive in an Nginx config. Should include host identifier and port if it is used; empty if not known."`
 }
 
 var (
@@ -167,10 +174,6 @@ func (c Config) Mark() (_ Config, err error) {
 	}
 
 	if err = c.Radish.Validate(); err != nil {
-		return c, err
-	}
-
-	if err = c.OTLP.Validate(); err != nil {
 		return c, err
 	}
 
@@ -396,33 +399,6 @@ func (c RadishConfig) Options() (opts []radish.Option) {
 	opts = append(opts, radish.WithWorkers(c.Workers))
 	opts = append(opts, radish.WithQueueSize(c.QueueSize))
 	return opts
-}
-
-func (c OTLPConfig) Validate() (err error) {
-	// Return as valid if not enabled
-	if !c.Enabled() {
-		return nil
-	}
-
-	// Send interval cannot be less than 1 second
-	if c.SendInterval < 1*time.Second {
-		err = errors.ConfigError(err, errors.InvalidConfig("otlp", "sendInterval", "cannot be less than 1 second"))
-	}
-
-	// Ensure there is a base URL
-	if c.BaseURL == nil {
-		err = errors.ConfigError(err, errors.InvalidConfig("otlp", "baseURL", "cannot be nil"))
-	}
-
-	return err
-}
-
-func (c OTLPConfig) Enabled() bool {
-	return c.BasicAuth != ""
-}
-
-func (c OTLPConfig) MetricsEndpoint() *url.URL {
-	return c.BaseURL.JoinPath(c.MetricsPath)
 }
 
 func (c MCPConfig) Validate() (err error) {

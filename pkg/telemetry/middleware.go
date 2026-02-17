@@ -44,10 +44,11 @@ func SetSessionTelemetryTracking(c *gin.Context) *scene.Session {
 }
 
 // Session telemetry tracking middleware.
-func SessionTelemetryTracking(conf config.OTLPConfig) gin.HandlerFunc {
+func SessionTelemetryTracking() gin.HandlerFunc {
 	// If OTLP is disabled, then this middleware should do nothing
-	if !conf.Enabled() {
-		return func(c *gin.Context) { c.Next() }
+	conf := config.Get()
+	if !conf.Telemetry.Enabled {
+		return nil
 	}
 
 	return func(c *gin.Context) {

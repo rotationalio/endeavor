@@ -48,13 +48,24 @@ services:
       QD_AUTH_ACCESS_TOKEN_TTL: "24h"
       QD_AUTH_REFRESH_TOKEN_TTL: "48h"
       QD_AUTH_TOKEN_OVERLAP: "-12h"
+      QD_APP_NAME: "Endeavor"
+      QD_APP_LOGO_URI: "https://rotational.io/img/apps/quarterdeck/rl_email_header.png"
+      QD_APP_BASE_URI: "http://localhost:8000/"
+      QD_APP_WELCOME_EMAIL_HTML_PATH: "/welcome_email/body.html"
+      QD_APP_WELCOME_EMAIL_TEXT_PATH: "/welcome_email/body.txt"
       # NOTE: When doing local dev debugging with Endeavor, if we want Quarterdeck to be able to perform user syncing,
       # we need to direct Quarterdeck inside this Docker network to the local machine where Endeavor is running by using
       # the 'host.docker.internal' address. This might only work on Docker Desktop on Mac and Windows, and for Linux this
       # may need to be adjuted by using another method such as the 'extra_hosts' config.
-      QD_USER_SYNC_WEBHOOK_ENDPOINTS: "http://host.docker.internal:8000/v1/users/sync"
+      QD_APP_WEBHOOK_URI: "http://host.docker.internal:8000/v1/users/sync"
+      QD_ORG_NAME: "Rotational Labs Testing"
+      QD_ORG_STREET_ADDRESS: "123 Main Street, Testing Plaza"
+      QD_ORG_HOMEPAGE_URI: "https://rotational.app"
+      QD_ORG_SUPPORT_EMAIL: "testing-support@rotational.app"
     volumes:
       - quarterdeckData:/data
+      # Map the welcome email templates into Quarterdeck's docker container
+      - ./dev/quarterdeck/welcome_email:/welcome_email
 
   # OpenObserve (telemetry collection and dashboards)
   # UI: http://localhost:5080
