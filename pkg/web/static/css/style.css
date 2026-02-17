@@ -174,7 +174,7 @@ pre.llm-io {
     height: 100%;
 }
 
-/* File Dropzone Styles */
+/* Upload File Dropzone Styles */
 .file-dropzone {
     border: 2px dashed var(--bs-border-color);
     cursor: pointer;
@@ -187,9 +187,9 @@ pre.llm-io {
     box-shadow: 0 0 0 0.25rem var(--bs-primary-bg-subtle);
 }
 
-/* Compass Context Tabs Styles */
+/* Compass Context Pills Styles */
 .compass-pills > .compass-link.active {
-    background-color: #ffffff;
+    background-color: var(--bs-white);
     border-color: var(--bs-primary) !important;
 }
 
