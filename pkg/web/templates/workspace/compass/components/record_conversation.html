@@ -1,0 +1,53 @@
+{{ define "record_conversation" }}
+<div class="card border">
+  <div class="card-body">
+    <div class="mb-4 text-center">
+      <h2>Record a Conversation</h2>
+      <p class="fs-4">Capture a discussion between business and technical stakeholders.</p>
+    </div>
+    <div class="row g-4">
+      <!-- Recording Controls -->
+      <div class="col-lg-5">
+        <div class="card border">
+          <div class="card-body">
+            <div class="mb-3 text-center">
+              <div class="bg-primary-subtle rounded-circle p-4 d-inline-flex align-items-center justify-content-center">
+                <i class="fas fa-fw fa-microphone text-primary" style="font-size: 2rem;"></i>
+              </div>
+            </div>
+            <div class="mb-3 text-center">
+              <time datetime="00:00">00:00</time>
+              <p class="fs-6 mb-0 text-muted">Ready to record</p>
+            </div>
+            <button type="button" class="btn btn-primary w-100">
+              <i class="fas fa-fw fa-microphone me-2"></i>Start
+            </button>
+          </div>
+          <!-- TODO: Add pause and stop buttons that will be displayed after user clicks Start -->
+        </div>
+      </div>
+
+      <!-- Add Speaker Names  -->
+      <div class="col-lg-7">
+        <div class="card border p-4">
+          <div class="mb-3">
+            <h3 class="mb-3">
+              <i class="fas fa-fw fa-users me-2"></i>Speakers
+            </h3>
+            <p class="fs-5">Identify the participants in this conversation</p>
+          </div>
+          <div class="input-group">
+            <input type="text" class="form-control" placeholder="Add speaker name">
+            <button type="button" class="btn btn-primary">Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Save Recording -->
+    <div class="mt-4 d-flex justify-content-end">
+      <button type="button" class="btn btn-primary btn-lg">Save Recording</button>
+    </div>
+  </div>
+</div>
+{{ end }}

@@ -1,0 +1,22 @@
+{{ define "upload_documents" }}
+<div class="card border">
+  <div class="card-body">
+    <div class="mb-4 text-center">
+      <h2>Upload Documents</h2>
+      <p class="fs-4">Upload transcripts, meeting notes, or other documents containing business context.</p>
+    </div>
+    <input type="file" id="file" name="file" class="d-none" accept=".txt">
+    <!-- Dropzone -->
+    <label for="file" class="w-100 mb-0">
+      <div class="file-dropzone text-center p-4 rounded">
+        <!-- Icon -->
+        <div class="mb-3 text-muted">
+          <i class="align-middle fas fa-fw fa-upload fs-1"></i>
+        </div>
+        <h4 class="mb-2">Drop file here or click to browse</h4>
+        <p class="mb-0">Supported file formats: .txt</p>
+      </div>
+    </label>
+  </div>
+</div>
+{{ end }}

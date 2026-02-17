@@ -93,6 +93,13 @@ func (s *Server) Dashboard(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/dashboard/index.html", ctx)
 }
 
+func (s *Server) CompassIndexPage(c *gin.Context) {
+	// Clear the session
+	scene.ClearSession(c)
+
+	c.HTML(http.StatusOK, "workspace/compass/index.html", scene.New(c).ForPage("compass"))
+}
+
 func (s *Server) AgentsPage(c *gin.Context) {
 	// Clear the session
 	scene.ClearSession(c)

@@ -1,0 +1,75 @@
+{{ template "workspace.html" . }}
+{{ define "content" }}
+<div class="d-flex flex-column justify-content-center" style="max-width: 75%; margin: 0 auto;">
+  <section class="mb-4 text-center">
+    <h1>Create a New Agent</h1>
+    <p class="fs-4">
+      Tell Compass about your business needs and it will generate prompts, test cases, and task breakdowns for your
+      agent.
+    </p>
+    <p class="fs-4">
+      You can change or add context later. You can also skip for now.
+    </p>
+  </section>
+  <section class="compass-tabs">
+    <div class="nav nav-pills compass-pills d-flex flex-column flex-md-row flex-md-nowrap justify-content-center gap-4" role="tablist">
+      <button class="nav-link border rounded active compass-link" data-bs-toggle="pill" data-bs-target="#recordConversation"
+        type="button" role="tab">
+        <div class="p-3">
+          <div class="">
+            <h2 class="h5">Record a Conversation</h2>
+            <div class="d-inline-block py-2">
+              <div class="context-icon-container bg-light rounded-circle p-2">
+                <i class="context-icon fas fa-fw fa-microphone text-muted" style="font-size: 1.25rem;"></i>
+              </div>
+            </div>
+            <p class="mb-0 text-muted">Capture business context by recording a conversation</p>
+          </div>
+        </div>
+      </button>
+      <button class="nav-link border rounded compass-link" data-bs-toggle="pill" data-bs-target="#uploadDocuments"
+        type="button" role="tab">
+        <div class="p-3">
+          <div class="">
+            <h2 class="h5">Upload Documents</h2>
+            <div class="d-inline-block py-2">
+              <div class="context-icon-container bg-light rounded-circle p-2">
+                <i class="context-icon fas fa-fw fa-file-upload text-muted" style="font-size: 1.25rem;"></i>
+              </div>
+            </div>
+            <p class="mb-0 text-muted">Upload transcripts, meeting notes, or other files</p>
+          </div>
+        </div>
+      </button>
+      <button class="nav-link border rounded compass-link" data-bs-toggle="pill" data-bs-target="#completeForm"
+        type="button" role="tab">
+        <div class="p-3">
+          <div class="">
+            <h2 class="h5">Fill out a Form</h2>
+            <div class="d-inline-block py-2">
+              <div class="context-icon-container bg-light rounded-circle p-2">
+                <i class="context-icon fas fa-fw fa-file-lines text-muted" style="font-size: 1.25rem;"></i>
+              </div>
+            </div>
+            <p class="mb-0 text-muted">Describe your business needs in a structured form</p>
+          </div>
+        </div>
+      </button>
+    </div>
+    <div class="tab-content mt-4">
+      <div id="recordConversation" class="tab-pane fade show active">
+        {{ template "record_conversation" . }}
+      </div>
+
+      <div id="uploadDocuments" class="tab-pane fade">
+        {{ template "upload_documents" . }}
+      </div>
+
+      <div id="completeForm" class="tab-pane fade">
+        {{ template "complete_form" . }}
+      </div>
+
+    </div>
+  </section>
+</div>
+{{ end }}
