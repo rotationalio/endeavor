@@ -112,6 +112,7 @@ func New(conf config.Config) (s *Server, err error) {
 	mcp.Initialize(s.store, s.tasks, s.conf.MCP)
 
 	// Configure the gin router if enabled
+	gin.SetMode(s.conf.Mode)
 	s.router = gin.New()
 	s.router.RedirectTrailingSlash = true
 	s.router.RedirectFixedPath = false
