@@ -173,3 +173,30 @@ pre.llm-io {
     width: 100%;
     height: 100%;
 }
+
+/* Upload File Dropzone Styles */
+.file-dropzone {
+    border: 2px dashed var(--bs-border-color);
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+}
+
+.file-dropzone:hover, .file-dropzone:focus-within {
+    border-color: var(--bs-primary);
+    background-color: var(--bs-primary-bg-subtle);
+    box-shadow: 0 0 0 0.25rem var(--bs-primary-bg-subtle);
+}
+
+/* Compass Context Pills Styles */
+.compass-pills > .compass-link.active {
+    background-color: var(--bs-white);
+    border-color: var(--bs-primary) !important;
+}
+
+.compass-pills > .compass-link.active .context-icon-container {
+    background-color: var(--bs-primary-bg-subtle);
+}
+
+.compass-pills > .compass-link.active .context-icon {
+    color: var(--bs-primary) !important;
+}

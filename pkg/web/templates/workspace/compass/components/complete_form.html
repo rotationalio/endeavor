@@ -1,0 +1,63 @@
+{{ define "complete_form" }}
+
+<div class="card border">
+  <div class="card-body">
+    <div class="mb-4 text-center">
+      <h2>Manual Business Case Entry</h2>
+      <p class="fs-4">Provide detailed information about your business requirements and objectives.</p>
+    </div>
+    <form>
+      <div class="card border mb-4">
+        <div class="card-body">
+          <div class="card-title mb-2">
+            <i class="align-middle far fa-fw fa-lightbulb" style="padding-top: 2px;"></i>
+            <label for="objective" class="align-middle form-label fw-semibold mb-0">Problem Statement</label>
+          </div>
+          <p>Describe the business problem or opportunity you want to address</p>
+          <textarea id="objective" name="objective" class="form-control" rows="4"></textarea>
+        </div>
+      </div>
+      <div class="card border mb-4">
+        <div class="card-body">
+          <div class="card-title mb-2">
+            <i class="align-middle fas fa-fw fa-user-friends"></i>
+            <label for="end_users" class="align-middle form-label fw-semibold mb-0">Target End Users</label>
+          </div>
+          <p>Who are the key people or groups involved in or affected by this solution?</p>
+          <div class="input-group">
+            <input type="text" id="end_users" name="end_users" class="form-control">
+            <button class="btn btn-primary" type="button">Add</button>
+          </div>
+        </div>
+      </div>
+      <div class="card border mb-4">
+        <div class="card-body">
+          <div class="card-title mb-2">
+            <i class="align-middle fas fa-fw fa-bullseye" style="padding-top: 2px;"></i>
+            <label for="criteria" class="align-middle form-label fw-semibold mb-0">Success Criteria</label>
+          </div>
+          <p>How will you measure the success of this AI agent solution?</p>
+          <div class="input-group">
+            <input type="text" id="criteria" name="criteria" class="form-control">
+            <button class="btn btn-primary" type="button">Add</button>
+          </div>
+        </div>
+      </div>
+      <div class="card border mb-4">
+        <div class="card-body">
+          <div class="card-title mb-2">
+            <i class="align-middle fas fa-fw fa-pen-to-square"></i>
+            <label for="context" class="align-middle form-label fw-semibold mb-0">Additional Context</label>
+          </div>
+          <p>Provide any additional relevant information that will help in building your agent</p>
+          <textarea id="context" name="context" class="form-control" rows="4"></textarea>
+        </div>
+      </div>
+      <div class="d-flex justify-content-end">
+        <button class="btn btn-primary" type="submit">Save Business Case</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{{ end }}
