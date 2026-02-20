@@ -1,6 +1,6 @@
-{{ template "workspace.html" . }}
-{{ define "content" }}
-<div class="d-flex flex-column justify-content-center" style="max-width: 75%; margin: 0 auto;">
+{{ template "compass.html" . }}
+{{ define "compass.content" }}
+<div>
   <section class="mb-4 text-center">
     <h1>Create a New Agent</h1>
     <p class="fs-4">
@@ -68,7 +68,6 @@
       <div id="completeForm" class="tab-pane fade">
         {{ template "complete_form" . }}
       </div>
-
     </div>
   </section>
 </div>

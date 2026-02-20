@@ -9,6 +9,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/api/v1/verification"
+	web "go.rtnl.ai/endeavor/pkg/web/compass"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 )
@@ -97,7 +98,54 @@ func (s *Server) CompassIndexPage(c *gin.Context) {
 	// Clear the session
 	scene.ClearSession(c)
 
-	c.HTML(http.StatusOK, "workspace/compass/index.html", scene.New(c).ForPage("compass"))
+	ctx := scene.New(c).ForPage("compass")
+	ctx["CompassButtons"] = web.GetCompassButtonNavigation(c.Request.URL.Path)
+	c.HTML(http.StatusOK, "workspace/compass/index.html", ctx)
+}
+
+func (s *Server) CompassPreviewAgentPage(c *gin.Context) {
+	// Clear the session
+	scene.ClearSession(c)
+
+	ctx := scene.New(c).ForPage("compass")
+	ctx["CompassButtons"] = web.GetCompassButtonNavigation(c.Request.URL.Path)
+	c.HTML(http.StatusOK, "workspace/compass/preview_agent.html", ctx)
+}
+
+func (s *Server) CompassTasksPage(c *gin.Context) {
+	// Clear the session
+	scene.ClearSession(c)
+
+	ctx := scene.New(c).ForPage("compass")
+	ctx["CompassButtons"] = web.GetCompassButtonNavigation(c.Request.URL.Path)
+	c.HTML(http.StatusOK, "workspace/compass/tasks.html", ctx)
+}
+
+func (s *Server) CompassTestCasesPage(c *gin.Context) {
+	// Clear the session
+	scene.ClearSession(c)
+
+	ctx := scene.New(c).ForPage("compass")
+	ctx["CompassButtons"] = web.GetCompassButtonNavigation(c.Request.URL.Path)
+	c.HTML(http.StatusOK, "workspace/compass/testcases.html", ctx)
+}
+
+func (s *Server) CompassExperimentsPage(c *gin.Context) {
+	// Clear the session
+	scene.ClearSession(c)
+
+	ctx := scene.New(c).ForPage("compass")
+	ctx["CompassButtons"] = web.GetCompassButtonNavigation(c.Request.URL.Path)
+	c.HTML(http.StatusOK, "workspace/compass/experiments.html", ctx)
+}
+
+func (s *Server) CompassTeamPage(c *gin.Context) {
+	// Clear the session
+	scene.ClearSession(c)
+
+	ctx := scene.New(c).ForPage("compass")
+	ctx["CompassButtons"] = web.GetCompassButtonNavigation(c.Request.URL.Path)
+	c.HTML(http.StatusOK, "workspace/compass/team.html", ctx)
 }
 
 func (s *Server) AgentsPage(c *gin.Context) {

@@ -140,6 +140,11 @@ func (s *Server) setupRoutes() (err error) {
 		compass := ui.Group("/compass")
 		{
 			compass.GET("/", s.CompassIndexPage)
+			compass.GET("/preview", s.CompassPreviewAgentPage)
+			compass.GET("/tasks", s.CompassTasksPage)
+			compass.GET("/testcases", s.CompassTestCasesPage)
+			compass.GET("/experiments", s.CompassExperimentsPage)
+			compass.GET("/team", s.CompassTeamPage)
 		}
 
 		experiments := ui.Group("/experiments")
