@@ -62,13 +62,14 @@ services:
       QD_ORG_STREET_ADDRESS: "123 Main Street, Testing Plaza"
       QD_ORG_HOMEPAGE_URI: "https://rotational.app"
       QD_ORG_SUPPORT_EMAIL: "testing-support@rotational.app"
+      # NOTE: the other OTEL_* fields should be pulled from the .env because
+      # they should be the same for any service using OTEL collectors, however
+      # we do need to override the service name here for quarterdeck because the
+      # .env has "endeavor" for the service name so we can run endeavor under
+      # the debugger, and we override the endpoint because we need to use the
+      # special 'host.docker.internal' here.
       OTEL_SERVICE_NAME: "quarterdeck"
-      OTEL_TRACES_EXPORTER: "otlp"
-      OTEL_METRICS_EXPORTER: "otlp"
-      OTEL_LOGS_EXPORTER: "otlp"
-      OTEL_EXPORTER_OTLP_ENDPOINT: "http://openobserve:5080/api/default"
-      OTEL_EXPORTER_OTLP_HEADERS: "Authorization=Basic YWRtaW5Acm90YXRpb25hbC5pbzprN3hrR3BnYlNkQ29nOGxE,organization=rotational,stream-name=default"
-      OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://host.docker.internal:5080/api/default"
     volumes:
       - quarterdeckData:/data
       # Map the welcome email templates into Quarterdeck's docker container
