@@ -99,7 +99,7 @@ func (s *Server) CompassIndexPage(c *gin.Context) {
 	scene.ClearSession(c)
 
 	ctx := scene.New(c).ForPage("compass")
-	ctx["CompassButtons"] = web.GetCompassNavigation(c.Request.URL.Path)
+	ctx["CompassButtons"] = web.GetCompassButtonNavigation(c.Request.URL.Path)
 	c.HTML(http.StatusOK, "workspace/compass/index.html", ctx)
 }
 
@@ -108,7 +108,7 @@ func (s *Server) CompassPreviewAgentPage(c *gin.Context) {
 	scene.ClearSession(c)
 
 	ctx := scene.New(c).ForPage("compass")
-	ctx["CompassButtons"] = web.GetCompassNavigation(c.Request.URL.Path)
+	ctx["CompassButtons"] = web.GetCompassButtonNavigation(c.Request.URL.Path)
 	c.HTML(http.StatusOK, "workspace/compass/preview_agent.html", ctx)
 }
 
@@ -117,7 +117,7 @@ func (s *Server) CompassTasksPage(c *gin.Context) {
 	scene.ClearSession(c)
 
 	ctx := scene.New(c).ForPage("compass")
-	ctx["CompassButtons"] = web.GetCompassNavigation(c.Request.URL.Path)
+	ctx["CompassButtons"] = web.GetCompassButtonNavigation(c.Request.URL.Path)
 	c.HTML(http.StatusOK, "workspace/compass/tasks.html", ctx)
 }
 
@@ -126,7 +126,7 @@ func (s *Server) CompassTestCasesPage(c *gin.Context) {
 	scene.ClearSession(c)
 
 	ctx := scene.New(c).ForPage("compass")
-	ctx["CompassButtons"] = web.GetCompassNavigation(c.Request.URL.Path)
+	ctx["CompassButtons"] = web.GetCompassButtonNavigation(c.Request.URL.Path)
 	c.HTML(http.StatusOK, "workspace/compass/testcases.html", ctx)
 }
 
@@ -135,7 +135,7 @@ func (s *Server) CompassExperimentsPage(c *gin.Context) {
 	scene.ClearSession(c)
 
 	ctx := scene.New(c).ForPage("compass")
-	ctx["CompassButtons"] = web.GetCompassNavigation(c.Request.URL.Path)
+	ctx["CompassButtons"] = web.GetCompassButtonNavigation(c.Request.URL.Path)
 	c.HTML(http.StatusOK, "workspace/compass/experiments.html", ctx)
 }
 
@@ -144,7 +144,7 @@ func (s *Server) CompassTeamPage(c *gin.Context) {
 	scene.ClearSession(c)
 
 	ctx := scene.New(c).ForPage("compass")
-	ctx["CompassButtons"] = web.GetCompassNavigation(c.Request.URL.Path)
+	ctx["CompassButtons"] = web.GetCompassButtonNavigation(c.Request.URL.Path)
 	c.HTML(http.StatusOK, "workspace/compass/team.html", ctx)
 }
 

@@ -1,7 +1,10 @@
 package web
 
-// CompassButtons holds Back/Next hrefs for the compass.buttons template (labels are always "Back" / "Next").
-type Navigation struct {
+import (
+	"strings"
+)
+
+type ButtonNavigation struct {
 	BackHref   string
 	NextHref   string
 	ButtonText string
@@ -12,14 +15,13 @@ type Step struct {
 	Href string
 }
 
-// compassFirstStepBackHref is the Back button target when on the first compass step (e.g. "/" for home).
 const (
 	DefaultBackHref = "/"
 	FinalHref       = "/agents"
 	FinalButtonText = "Access Agent Workbench"
 )
 
-// compassSteps is the ordered list of compass step URLs. Add or edit hrefs here only.
+// Set the step name and href.
 var compassSteps = []Step{
 	{Name: "Provide Context", Href: "/compass"},
 	{Name: "Preview Agent", Href: "/compass/preview"},
@@ -29,10 +31,10 @@ var compassSteps = []Step{
 	{Name: "Set up Team", Href: "/compass/team"},
 }
 
-func GetCompassNavigation(currentHref string) Navigation {
+func GetCompassButtonNavigation(currentHref string) ButtonNavigation {
 	idx := getStepIndex(currentHref)
 
-	nav := Navigation{}
+	nav := ButtonNavigation{}
 
 	if idx == 0 {
 		nav.BackHref = DefaultBackHref
@@ -52,8 +54,9 @@ func GetCompassNavigation(currentHref string) Navigation {
 }
 
 func getStepIndex(currentHref string) int {
+	normalizedPath := strings.TrimSuffix(currentHref, "/")
 	for i, step := range compassSteps {
-		if step.Href == currentHref {
+		if step.Href == normalizedPath {
 			return i
 		}
 	}
