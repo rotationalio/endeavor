@@ -20,7 +20,7 @@ import (
 // Comments are allowed via HTMX requests and via authenticated users.
 func (s *Server) ListComments(c *gin.Context) {
 	if !htmx.IsHTMXRequest(c) {
-		c.JSON(http.StatusNotAcceptable, api.Error("only HTMX requests are accepted"))
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
 	}
 
@@ -86,7 +86,7 @@ func (s *Server) ListComments(c *gin.Context) {
 
 func (s *Server) CreateComment(c *gin.Context) {
 	if !htmx.IsHTMXRequest(c) {
-		c.JSON(http.StatusNotAcceptable, api.Error("only HTMX requests are accepted"))
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
 	}
 
@@ -161,7 +161,7 @@ func (s *Server) CreateComment(c *gin.Context) {
 
 func (s *Server) UpdateComment(c *gin.Context) {
 	if !htmx.IsHTMXRequest(c) {
-		c.JSON(http.StatusNotAcceptable, api.Error("only HTMX requests are accepted"))
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
 	}
 
@@ -281,7 +281,7 @@ func (s *Server) UpdateComment(c *gin.Context) {
 
 func (s *Server) DeleteComment(c *gin.Context) {
 	if !htmx.IsHTMXRequest(c) {
-		c.JSON(http.StatusNotAcceptable, api.Error("only HTMX requests are accepted"))
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
 	}
 

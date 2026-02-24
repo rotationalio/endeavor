@@ -179,7 +179,7 @@ func (s *Server) UpdateGeneration(c *gin.Context) {
 // request is not an HTMX request then a Not Acceptable response is returned.
 func (s *Server) GenerationMetrics(c *gin.Context) {
 	if !htmx.IsHTMXRequest(c) {
-		c.JSON(http.StatusNotAcceptable, api.Error("only HTMX requests are accepted"))
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
 	}
 

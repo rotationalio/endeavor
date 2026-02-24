@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -30,6 +31,12 @@ func (s *Server) ListReviews(c *gin.Context) {
 		out    *api.ReviewList
 	)
 
+	if htmx.IsHTMXRequest(c) {
+		span.SetStatus(codes.Error, ErrAPIOnly.Error())
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrAPIOnly))
+		return
+	}
+
 	// Parse the list query
 	in = &api.ReviewListQuery{}
 	if err = c.BindQuery(in); err != nil {
@@ -50,12 +57,7 @@ func (s *Server) ListReviews(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
-		Data:     out,
-		HTMLName: "components/reviews/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	c.JSON(http.StatusOK, out)
 }
 
 func (s *Server) ListExperimentReviews(c *gin.Context) {

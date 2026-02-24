@@ -17,6 +17,8 @@ var (
 	ErrNotAllowed  = errors.New("method not allowed")
 	ErrNoTestCases = errors.New("no test cases found for this task")
 	ErrNotAccepted = errors.New("the accepted formats are not offered by the server")
+	ErrAPIOnly     = errors.New("this is an API-only endpoint, htmx requests are not supported")
+	ErrHTMXOnly    = errors.New("this is a front-end support endpoint, API requests are not supported")
 )
 
 // Log the error and return an appropriate response to the client. If HTML is requested
