@@ -4,12 +4,18 @@ import (
 	"context"
 	"database/sql"
 
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 
 	"github.com/lib/pq"
 )
+
+var tracer = otel.Tracer("go.rtnl.ai/endeavor/store/postgres")
 
 // Store implements the store.Store interface for a Postgres backend.
 type Store struct {
@@ -73,13 +79,34 @@ func (s *Store) Begin(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error)
 }
 
 func (s *Store) BeginTx(ctx context.Context, opts *sql.TxOptions) (_ *Tx, err error) {
+	var span trace.Span
+	ctx, span = tracer.Start(ctx, "store.transaction")
+
+	attributes := []attribute.KeyValue{
+		attribute.String("txn.db", "postgres"),
+	}
+
+	if opts != nil {
+		attributes = append(attributes, attribute.Bool("txn.readonly", opts.ReadOnly))
+		attributes = append(attributes, attribute.String("txn.isolation", opts.Isolation.String()))
+	} else {
+		attributes = append(attributes, attribute.Bool("txn.readonly", false))
+	}
+
+	span.SetAttributes(attributes...)
+
 	// Enforce read-only constraint if store is read-only and options are passed in.
 	if s.readonly && (opts != nil && !opts.ReadOnly) {
+		span.SetStatus(codes.Error, "write transaction attempted on read-only database")
+		span.End()
 		return nil, errors.ErrReadOnly
 	}
 
 	var tx *sql.Tx
 	if tx, err = s.conn.BeginTx(ctx, opts); err != nil {
+		span.SetAttributes(attribute.String("error", err.Error()))
+		span.SetStatus(codes.Error, "could not begin transaction")
+		span.End()
 		return nil, err
 	}
 
@@ -95,24 +122,59 @@ var (
 	WriteOpts = &sql.TxOptions{ReadOnly: false, Isolation: sql.LevelReadCommitted}
 )
 
-func (t *Tx) Commit() error {
-	return t.tx.Commit()
+func (t *Tx) Commit() (err error) {
+	span := trace.SpanFromContext(t.ctx)
+	if !span.IsRecording() {
+		return t.tx.Commit()
+	}
+
+	defer span.End()
+	if err = t.tx.Commit(); err != nil {
+		span.SetAttributes(attribute.String("error", err.Error()))
+		span.SetStatus(codes.Error, "could not commit transaction")
+		return err
+	}
+
+	span.SetStatus(codes.Ok, "transaction committed")
+	return err
 }
 
-func (t *Tx) Rollback() error {
-	return t.tx.Rollback()
+func (t *Tx) Rollback() (err error) {
+	span := trace.SpanFromContext(t.ctx)
+	if !span.IsRecording() {
+		return t.tx.Rollback()
+	}
+
+	defer span.End()
+	if err = t.tx.Rollback(); err != nil {
+		span.SetAttributes(attribute.String("error", err.Error()))
+		span.SetStatus(codes.Error, "could not rollback transaction")
+		return err
+	}
+
+	span.SetStatus(codes.Ok, "transaction rolled back")
+	return err
 }
 
 func (t *Tx) Query(query string, args ...any) (rows *sql.Rows, err error) {
+	// NOTE: this is a helper method and should not be traced.
 	return t.tx.Query(query, args...)
 }
 
 func (t *Tx) QueryRow(query string, args ...any) *sql.Row {
+	// NOTE: this is a helper method and should not be traced.
 	return t.tx.QueryRow(query, args...)
 }
 
 func (t *Tx) Exec(query string, args ...any) (result sql.Result, err error) {
+	// NOTE: this is a helper method and should not be traced.
 	return t.tx.Exec(query, args...)
+}
+
+func (t *Tx) Span(name string, attributes ...attribute.KeyValue) trace.Span {
+	_, span := tracer.Start(t.ctx, "store."+name)
+	span.SetAttributes(attributes...)
+	return span
 }
 
 // ===========================================================================

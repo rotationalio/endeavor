@@ -13,6 +13,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
@@ -33,6 +36,10 @@ import (
 
 const (
 	ServiceName = "endeavor"
+)
+
+var (
+	tracer = otel.Tracer("go.rtnl.ai/endeavor/server")
 )
 
 // A Server that implements the Endeavor interface
@@ -353,4 +360,8 @@ func (s *Server) subjectFor(c *gin.Context, subject auth.SubjectType) (id ulid.U
 	}
 
 	return id, nil
+}
+
+func Span(c *gin.Context, name string, attributes ...attribute.KeyValue) (context.Context, trace.Span) {
+	return tracer.Start(c.Request.Context(), name, trace.WithAttributes(attributes...))
 }

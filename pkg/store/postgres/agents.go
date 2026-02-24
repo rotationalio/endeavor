@@ -5,6 +5,8 @@ import (
 	"database/sql"
 
 	"github.com/rs/zerolog/log"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -21,6 +23,20 @@ const (
 )
 
 func (t *Tx) ListAgents(page *models.ULIDCursor) (out *models.AgentPage, err error) {
+	span := t.Span("listAgents")
+	defer func() {
+		if err != nil {
+			span.SetStatus(codes.Error, err.Error())
+		} else {
+			span.SetStatus(codes.Ok, "query complete")
+		}
+
+		if out != nil {
+			span.SetAttributes(attribute.Int("agents.count", len(out.Agents)))
+		}
+		span.End()
+	}()
+
 	// TODO: Handle pagination
 	out = &models.AgentPage{
 		Agents: make([]*models.Agent, 0),
@@ -219,6 +235,16 @@ const (
 )
 
 func (t *Tx) RetrieveAgent(identifier any) (out *models.Agent, err error) {
+	span := t.Span("retrieveAgent")
+	defer func() {
+		if err != nil {
+			span.SetStatus(codes.Error, err.Error())
+		} else {
+			span.SetStatus(codes.Ok, "query complete")
+		}
+		span.End()
+	}()
+
 	var agentID ulid.ULID
 
 	switch v := identifier.(type) {

@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -14,17 +15,35 @@ import (
 //===========================================================================
 
 const (
-	listReviewsSQL = "SELECT id, experiment_id, user_id, status, next_case, created, modified FROM reviews WHERE experiment_id=$1"
+	listReviewsSQL = "SELECT id, experiment_id, user_id, status, next_case, created, modified FROM reviews"
 )
 
-func (t *Tx) ListReviews(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.ReviewPage, err error) {
+func (t *Tx) ListReviews(page *models.ReviewCursor) (out *models.ReviewPage, err error) {
 	// TODO: handle pagination
 	out = &models.ReviewPage{
 		Reviews: make([]*models.Review, 0),
 	}
 
+	params := make([]any, 0, 2)
+	query := listReviewsSQL
+	filter := make([]string, 0, 2)
+
+	if !page.ExperimentID.IsZero() {
+		filter = append(filter, "experiment_id=$1")
+		params = append(params, page.ExperimentID)
+	}
+
+	if !page.UserID.IsZero() {
+		filter = append(filter, "user_id=$1")
+		params = append(params, page.UserID)
+	}
+
+	if len(filter) > 0 {
+		query += " WHERE " + strings.Join(filter, " AND ")
+	}
+
 	var rows *sql.Rows
-	if rows, err = t.Query(listReviewsSQL, experimentID); err != nil {
+	if rows, err = t.Query(query, params...); err != nil {
 		return nil, dbe(err)
 	}
 	defer rows.Close()
@@ -82,6 +101,23 @@ func (t *Tx) RetrieveReview(reviewID ulid.ULID) (out *models.Review, err error) 
 }
 
 const (
+	lookupReviewSQL = "SELECT id, experiment_id, user_id, status, next_case, created, modified FROM reviews WHERE experiment_id=$1 AND user_id=$2"
+)
+
+func (t *Tx) LookupReview(experimentID ulid.ULID, userID ulid.ULID) (out *models.Review, err error) {
+	if experimentID.IsZero() || userID.IsZero() {
+		return nil, errors.ErrMissingID
+	}
+
+	out = &models.Review{}
+	if err = out.Scan(t.QueryRow(lookupReviewSQL, experimentID, userID)); err != nil {
+		return nil, dbe(err)
+	}
+
+	return out, nil
+}
+
+const (
 	updateReviewSQL = "UPDATE reviews SET user_id=$1, status=$2, next_case=$3, modified=$4 WHERE id=$5"
 )
 
@@ -126,14 +162,14 @@ func (t *Tx) DeleteReview(reviewID ulid.ULID) (err error) {
 // Review Store methods
 //===========================================================================
 
-func (s *Store) ListReviews(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (out *models.ReviewPage, err error) {
+func (s *Store) ListReviews(ctx context.Context, page *models.ReviewCursor) (out *models.ReviewPage, err error) {
 	var tx *Tx
 	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
 
-	if out, err = tx.ListReviews(experimentID, page); err != nil {
+	if out, err = tx.ListReviews(page); err != nil {
 		return nil, err
 	}
 
@@ -165,6 +201,23 @@ func (s *Store) RetrieveReview(ctx context.Context, reviewID ulid.ULID) (out *mo
 	defer tx.Rollback()
 
 	if out, err = tx.RetrieveReview(reviewID); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *Store) LookupReview(ctx context.Context, experimentID ulid.ULID, userID ulid.ULID) (out *models.Review, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.LookupReview(experimentID, userID); err != nil {
 		return nil, err
 	}
 

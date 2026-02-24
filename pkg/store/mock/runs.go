@@ -47,6 +47,10 @@ func (t *Tx) RetrieveRunTask(runID, testCaseID ulid.ULID) (out *models.RunTask, 
 	return nil, nil
 }
 
+func (t *Tx) LookupRunTask(generationID ulid.ULID) (out *models.RunTask, err error) {
+	return nil, nil
+}
+
 func (t *Tx) UpdateRunTask(in *models.RunTask) (err error) {
 	return nil
 }
@@ -92,6 +96,10 @@ func (s *Store) CreateRunTask(ctx context.Context, in *models.RunTask) (err erro
 }
 
 func (s *Store) RetrieveRunTask(ctx context.Context, runID, testCaseID ulid.ULID) (out *models.RunTask, err error) {
+	return nil, nil
+}
+
+func (s *Store) LookupRunTask(ctx context.Context, generationID ulid.ULID) (out *models.RunTask, err error) {
 	return nil, nil
 }
 

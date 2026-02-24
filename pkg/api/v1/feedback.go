@@ -190,6 +190,19 @@ func NewReviewList(page *models.ReviewPage) (out *ReviewList, err error) {
 	return out, nil
 }
 
+func (r *ReviewListQuery) Cursor() (cursor *models.ReviewCursor, err error) {
+	var page *models.ULIDCursor
+	if page, err = r.PageQuery.Cursor(); err != nil {
+		return nil, err
+	}
+
+	return &models.ReviewCursor{
+		ULIDCursor:   *page,
+		ExperimentID: r.ExperimentID,
+		UserID:       r.UserID,
+	}, nil
+}
+
 func (r *Review) Model() (model *models.Review, err error) {
 	if r == nil {
 		return nil, nil

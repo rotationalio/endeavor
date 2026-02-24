@@ -205,6 +205,23 @@ func (t *Tx) RetrieveRunTask(runID, testCaseID ulid.ULID) (out *models.RunTask, 
 }
 
 const (
+	lookupRunTaskSQL = "SELECT run_id, testcase_id, generation_id, status, error, created, modified FROM experiment_run_tasks WHERE generation_id=$1"
+)
+
+func (t *Tx) LookupRunTask(generationID ulid.ULID) (out *models.RunTask, err error) {
+	if generationID.IsZero() {
+		return nil, errors.ErrMissingID
+	}
+
+	out = &models.RunTask{}
+	if err = out.Scan(t.QueryRow(lookupRunTaskSQL, generationID)); err != nil {
+		return nil, dbe(err)
+	}
+
+	return out, nil
+}
+
+const (
 	updateRunTaskSQL = "UPDATE experiment_run_tasks SET generation_id=$1, status=$2, error=$3, modified=$4 WHERE run_id=$5 AND testcase_id=$6"
 )
 
@@ -375,6 +392,23 @@ func (s *Store) RetrieveRunTask(ctx context.Context, runID, testCaseID ulid.ULID
 	defer tx.Rollback()
 
 	if out, err = tx.RetrieveRunTask(runID, testCaseID); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *Store) LookupRunTask(ctx context.Context, generationID ulid.ULID) (out *models.RunTask, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.LookupRunTask(generationID); err != nil {
 		return nil, err
 	}
 

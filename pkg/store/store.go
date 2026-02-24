@@ -150,6 +150,7 @@ type RunTaskStore interface {
 	ListRunTasks(ctx context.Context, runID ulid.ULID) ([]*models.RunTask, error)
 	CreateRunTask(context.Context, *models.RunTask) error
 	RetrieveRunTask(ctx context.Context, runID, testCaseID ulid.ULID) (*models.RunTask, error)
+	LookupRunTask(ctx context.Context, generationID ulid.ULID) (*models.RunTask, error)
 	UpdateRunTask(context.Context, *models.RunTask) error
 	DeleteRunTask(ctx context.Context, runID, testCaseID ulid.ULID) error
 }
@@ -187,9 +188,10 @@ type CommentStore interface {
 // experiment. Reviews are always associated with an experiment and a user and are
 // primarily used to keep track of the status of a user's progress on a review.
 type ReviewStore interface {
-	ListReviews(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.ReviewPage, error)
+	ListReviews(ctx context.Context, page *models.ReviewCursor) (*models.ReviewPage, error)
 	CreateReview(context.Context, *models.Review) error
 	RetrieveReview(context.Context, ulid.ULID) (*models.Review, error)
+	LookupReview(ctx context.Context, experimentID ulid.ULID, userID ulid.ULID) (*models.Review, error)
 	UpdateReview(context.Context, *models.Review) error
 	DeleteReview(context.Context, ulid.ULID) error
 }

@@ -1,12 +1,18 @@
 package server
 
 import (
+	"context"
+	"database/sql"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
@@ -14,10 +20,12 @@ import (
 )
 
 func (s *Server) ListReviews(c *gin.Context) {
+	ctx, span := Span(c, "api.listReviews")
+	defer span.End()
+
 	var (
 		err    error
-		page   *models.ReviewPage
-		cursor *models.ULIDCursor
+		cursor *models.ReviewCursor
 		in     *api.ReviewListQuery
 		out    *api.ReviewList
 	)
@@ -36,29 +44,126 @@ func (s *Server) ListReviews(c *gin.Context) {
 		return
 	}
 
-	// Fetch the list of reviews from the store
-	// TODO: allow filtering by experiment ID and user ID
-	if page, err = s.store.ListReviews(c.Request.Context(), in.ExperimentID, cursor); err != nil {
+	if out, err = s.listReviews(ctx, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list reviews"))
-		return
-	}
-
-	if out, err = api.NewReviewList(page); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process reviews list request"))
 		return
 	}
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
 		Data:     out,
-		HTMLName: "partials/reviews/list.html",
+		HTMLName: "components/reviews/list.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
 
+func (s *Server) ListExperimentReviews(c *gin.Context) {
+	ctx, span := Span(c, "api.listExperimentReviews")
+	defer span.End()
+
+	var (
+		err    error
+		cursor *models.ReviewCursor
+		in     *api.ReviewListQuery
+		out    *api.ReviewList
+	)
+
+	// Parse the list query
+	in = &api.ReviewListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse review list query"))
+		return
+	}
+
+	// Note that if the user paasses in an ?experimentID query parameter, it will be
+	// overridden by the experiment ID from the URL parameters.
+	if in.ExperimentID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+		return
+	}
+
+	if cursor, err = in.Cursor(); err != nil {
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	if out, err = s.listReviews(ctx, cursor); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list reviews"))
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
+		Data:     out,
+		HTMLName: "components/reviews/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) ListUserReviews(c *gin.Context) {
+	ctx, span := Span(c, "api.listUserReviews")
+	defer span.End()
+
+	var (
+		err    error
+		cursor *models.ReviewCursor
+		in     *api.ReviewListQuery
+		out    *api.ReviewList
+	)
+
+	// Parse the list query
+	in = &api.ReviewListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse review list query"))
+		return
+	}
+
+	if in.UserID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("user not found"))
+		return
+	}
+
+	if cursor, err = in.Cursor(); err != nil {
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	if out, err = s.listReviews(ctx, cursor); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list reviews"))
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{gin.MIMEJSON, gin.MIMEHTML},
+		Data:     out,
+		HTMLName: "components/reviews/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) listReviews(ctx context.Context, cursor *models.ReviewCursor) (out *api.ReviewList, err error) {
+	// Fetch the list of reviews from the store
+	var page *models.ReviewPage
+	if page, err = s.store.ListReviews(ctx, cursor); err != nil {
+		return nil, err
+	}
+
+	if out, err = api.NewReviewList(page); err != nil {
+		return nil, err
+	}
+
+	return out, nil
+}
+
 func (s *Server) CreateReview(c *gin.Context) {
+	ctx, span := Span(c, "api.createReview")
+	defer span.End()
+
 	var (
 		err    error
 		in     *api.Review
@@ -104,7 +209,7 @@ func (s *Server) CreateReview(c *gin.Context) {
 	}
 
 	// Create the review in the store.
-	if err = s.store.CreateReview(c.Request.Context(), review); err != nil {
+	if err = s.store.CreateReview(ctx, review); err != nil {
 		if errors.Is(err, errors.ErrAlreadyExists) {
 			c.JSON(http.StatusConflict, api.Error("review already exists"))
 			return
@@ -128,6 +233,9 @@ func (s *Server) CreateReview(c *gin.Context) {
 }
 
 func (s *Server) RetrieveReview(c *gin.Context) {
+	ctx, span := Span(c, "api.retrieveReview")
+	defer span.End()
+
 	var (
 		err      error
 		reviewID ulid.ULID
@@ -142,7 +250,7 @@ func (s *Server) RetrieveReview(c *gin.Context) {
 	}
 
 	// Get the review from the store
-	if review, err = s.store.RetrieveReview(c.Request.Context(), reviewID); err != nil {
+	if review, err = s.store.RetrieveReview(ctx, reviewID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("review not found"))
 			return
@@ -168,6 +276,9 @@ func (s *Server) RetrieveReview(c *gin.Context) {
 }
 
 func (s *Server) UpdateReview(c *gin.Context) {
+	ctx, span := Span(c, "api.updateReview")
+	defer span.End()
+
 	var (
 		err      error
 		reviewID ulid.ULID
@@ -207,7 +318,7 @@ func (s *Server) UpdateReview(c *gin.Context) {
 	}
 
 	// Update the review in the store.
-	if err = s.store.UpdateReview(c.Request.Context(), review); err != nil {
+	if err = s.store.UpdateReview(ctx, review); err != nil {
 		switch {
 		case errors.Is(err, errors.ErrNotFound):
 			c.JSON(http.StatusNotFound, api.Error("review not found"))
@@ -233,6 +344,9 @@ func (s *Server) UpdateReview(c *gin.Context) {
 }
 
 func (s *Server) DeleteReview(c *gin.Context) {
+	ctx, span := Span(c, "api.deleteReview")
+	defer span.End()
+
 	var (
 		err      error
 		reviewID ulid.ULID
@@ -245,7 +359,7 @@ func (s *Server) DeleteReview(c *gin.Context) {
 	}
 
 	// Delete the review from the store
-	if err = s.store.DeleteReview(c.Request.Context(), reviewID); err != nil {
+	if err = s.store.DeleteReview(ctx, reviewID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("review not found"))
 			return
@@ -263,6 +377,9 @@ func (s *Server) DeleteReview(c *gin.Context) {
 }
 
 func (s *Server) ListFeedback(c *gin.Context) {
+	ctx, span := Span(c, "api.listFeedback")
+	defer span.End()
+
 	var (
 		err    error
 		page   *models.FeedbackPage
@@ -287,7 +404,7 @@ func (s *Server) ListFeedback(c *gin.Context) {
 
 	// Fetch the list of feedback from the store
 	// TODO: allow filtering by experiment ID, generation ID, and user ID
-	if page, err = s.store.ListFeedback(c.Request.Context(), in.ExperimentID, cursor); err != nil {
+	if page, err = s.store.ListFeedback(ctx, in.ExperimentID, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list feedback"))
 		return
@@ -308,11 +425,18 @@ func (s *Server) ListFeedback(c *gin.Context) {
 }
 
 func (s *Server) CreateFeedback(c *gin.Context) {
+	ctx, span := Span(c, "api.createFeedback")
+	defer span.End()
+
 	var (
-		err      error
-		in       *api.Feedback
-		feedback *models.Feedback
-		out      *api.Feedback
+		err        error
+		in         *api.Feedback
+		feedback   *models.Feedback
+		generation *models.Generation
+		task       *models.RunTask
+		review     *models.Review
+		out        *api.Feedback
+		tx         txn.Txn
 	)
 
 	// Bind the request body to the feedback model.
@@ -350,8 +474,80 @@ func (s *Server) CreateFeedback(c *gin.Context) {
 		return
 	}
 
+	// Begin a database transaction for the feedback creation as the business logic
+	// requires multiple database operations.
+	if tx, err = s.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create feedback"))
+		return
+	}
+	defer tx.Rollback()
+
+	// Look up the generation to see if it is part of an experiment or associated with
+	// a test case and set the experiment ID and test case ID accordingly.
+	if generation, err = tx.RetrieveGeneration(feedback.GenerationID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("generation not found"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve generation"))
+		return
+	}
+
+	// Add the experiment ID to the feedback if the generation is part of an experiment.
+	feedback.ExperimentID = ulid.NullULID{ULID: generation.ExperimentID, Valid: !generation.ExperimentID.IsZero()}
+
+	// Look up the run to see if this feedback is associated with a test case
+	if task, err = tx.LookupRunTask(generation.ID); err != nil {
+		if !errors.Is(err, errors.ErrNotFound) {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not retrieve run task"))
+			return
+		}
+
+		span.AddEvent("feedback not associated with an experiment run", trace.WithAttributes(attribute.String("generation_id", generation.ID.String())))
+	}
+
+	// If the feedback is associated with a run task, set the run ID and test case ID.
+	if task != nil {
+		feedback.RunID = ulid.NullULID{ULID: task.RunID, Valid: !task.RunID.IsZero()}
+		feedback.TestCaseID = ulid.NullULID{ULID: task.TestCaseID, Valid: !task.TestCaseID.IsZero()}
+	}
+
+	// Lookup the review associated with the feedback (if any)
+	if feedback.ExperimentID.Valid {
+		if review, err = tx.LookupReview(feedback.ExperimentID.ULID, feedback.UserID); err != nil {
+			if !errors.Is(err, errors.ErrNotFound) {
+				c.Error(err)
+				c.JSON(http.StatusInternalServerError, api.Error("could not retrieve review"))
+				return
+			}
+
+			// If the review is not found, create a new review for the user and feedback
+			// TODO: this only works if the experiment ID refers to an experiment and not
+			// a production task ... otherwise this will create a review for non-experiment
+			// generations! We need to figure out a better way to handle this.
+			review = &models.Review{
+				ExperimentID: feedback.ExperimentID.ULID,
+				UserID:       feedback.UserID,
+				Status:       enum.ReviewStatusInProgress,
+				NextCase:     feedback.TestCaseID.ULID,
+			}
+
+			if err = tx.CreateReview(review); err != nil {
+				c.Error(err)
+				c.JSON(http.StatusInternalServerError, api.Error("could not create review"))
+				return
+			}
+		}
+
+		// Set the review ID on the feedback if it was created.
+		feedback.ReviewID = ulid.NullULID{ULID: review.ID, Valid: !review.ID.IsZero()}
+	}
+
 	// Create the feedback in the store.
-	if err = s.store.CreateFeedback(c.Request.Context(), feedback); err != nil {
+	if err = tx.CreateFeedback(feedback); err != nil {
 		if errors.Is(err, errors.ErrAlreadyExists) {
 			c.JSON(http.StatusConflict, api.Error("feedback already exists"))
 			return
@@ -360,6 +556,8 @@ func (s *Server) CreateFeedback(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not create feedback"))
 		return
 	}
+
+	// TODO: create an async task to update the review status based on the feedback.
 
 	if out, err = api.NewFeedback(feedback); err != nil {
 		c.Error(err)
@@ -374,6 +572,9 @@ func (s *Server) CreateFeedback(c *gin.Context) {
 }
 
 func (s *Server) RetrieveFeedback(c *gin.Context) {
+	ctx, span := Span(c, "api.retrieveFeedback")
+	defer span.End()
+
 	var (
 		err        error
 		feedbackID ulid.ULID
@@ -388,7 +589,7 @@ func (s *Server) RetrieveFeedback(c *gin.Context) {
 	}
 
 	// Get the feedback from the store
-	if feedback, err = s.store.RetrieveFeedback(c.Request.Context(), feedbackID); err != nil {
+	if feedback, err = s.store.RetrieveFeedback(ctx, feedbackID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("feedback not found"))
 			return
@@ -414,6 +615,9 @@ func (s *Server) RetrieveFeedback(c *gin.Context) {
 }
 
 func (s *Server) UpdateFeedback(c *gin.Context) {
+	ctx, span := Span(c, "api.updateFeedback")
+	defer span.End()
+
 	var (
 		err        error
 		feedbackID ulid.ULID
@@ -467,7 +671,7 @@ func (s *Server) UpdateFeedback(c *gin.Context) {
 	}
 
 	// Update the feedback in the store.
-	if err = s.store.UpdateFeedback(c.Request.Context(), feedback); err != nil {
+	if err = s.store.UpdateFeedback(ctx, feedback); err != nil {
 		switch {
 		case errors.Is(err, errors.ErrNotFound):
 			c.JSON(http.StatusNotFound, api.Error("feedback not found"))
@@ -479,6 +683,8 @@ func (s *Server) UpdateFeedback(c *gin.Context) {
 		}
 		return
 	}
+
+	// TODO: create an async task to update the review status based on the feedback.
 
 	if out, err = api.NewFeedback(feedback); err != nil {
 		c.Error(err)
@@ -493,6 +699,9 @@ func (s *Server) UpdateFeedback(c *gin.Context) {
 }
 
 func (s *Server) DeleteFeedback(c *gin.Context) {
+	ctx, span := Span(c, "api.deleteFeedback")
+	defer span.End()
+
 	var (
 		err        error
 		feedbackID ulid.ULID
@@ -505,7 +714,7 @@ func (s *Server) DeleteFeedback(c *gin.Context) {
 	}
 
 	// Delete the feedback from the store
-	if err = s.store.DeleteFeedback(c.Request.Context(), feedbackID); err != nil {
+	if err = s.store.DeleteFeedback(ctx, feedbackID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("feedback not found"))
 			return
@@ -514,6 +723,8 @@ func (s *Server) DeleteFeedback(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete feedback"))
 		return
 	}
+
+	// TODO: create an async task to update the review status based on the feedback.
 
 	// Handle HTMX requests
 	if htmx.TriggerDeleteEvent(c, htmx.HTMXFeedback) {

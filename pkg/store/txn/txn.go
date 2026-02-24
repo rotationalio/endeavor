@@ -124,6 +124,7 @@ type RunTaskTxn interface {
 	ListRunTasks(runID ulid.ULID) ([]*models.RunTask, error)
 	CreateRunTask(*models.RunTask) error
 	RetrieveRunTask(runID, testCaseID ulid.ULID) (*models.RunTask, error)
+	LookupRunTask(generationID ulid.ULID) (*models.RunTask, error)
 	UpdateRunTask(*models.RunTask) error
 	DeleteRunTask(runID, testCaseID ulid.ULID) error
 }
@@ -161,9 +162,10 @@ type CommentTxn interface {
 // experiment. Reviews are always associated with an experiment and a user and are
 // primarily used to keep track of the status of a user's progress on a review.
 type ReviewTxn interface {
-	ListReviews(experimentID ulid.ULID, page *models.ULIDCursor) (*models.ReviewPage, error)
+	ListReviews(page *models.ReviewCursor) (*models.ReviewPage, error)
 	CreateReview(*models.Review) error
 	RetrieveReview(ulid.ULID) (*models.Review, error)
+	LookupReview(experimentID ulid.ULID, userID ulid.ULID) (*models.Review, error)
 	UpdateReview(*models.Review) error
 	DeleteReview(ulid.ULID) error
 }

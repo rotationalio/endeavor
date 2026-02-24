@@ -26,6 +26,13 @@ type ReviewPage struct {
 	Reviews []*Review
 }
 
+// Allows filter of reviews by experiment ID and user ID.
+type ReviewCursor struct {
+	ULIDCursor
+	ExperimentID ulid.ULID
+	UserID       ulid.ULID
+}
+
 var _ Model = (*Review)(nil)
 
 //===========================================================================
