@@ -61,6 +61,7 @@ type Store interface {
 	MCPToolStore
 	DashboardSummaryStore
 	SetupBannerStore
+	MediaStore
 }
 
 // LLMStore handles storing and retrieving metadata about available LLMs that can be
@@ -260,4 +261,13 @@ type DashboardSummaryStore interface {
 // SetupBannerStore is an interface for retrieving counts to determine if a setup banner should be displayed on a page.
 type SetupBannerStore interface {
 	RetrieveDashboardSetupBannerCounts(ctx context.Context) (*models.SetupDashboardBannerCounts, error)
+}
+
+// MediaStore is an interface for storing and retrieving user-uploaded media files.
+type MediaStore interface {
+	ListMedia(context.Context, *models.MediaListFilters, *models.ULIDCursor) (*models.MediaPage, error)
+	CreateMedia(context.Context, *models.Media) error
+	RetrieveMedia(context.Context, ulid.ULID) (*models.Media, error)
+	UpdateMedia(context.Context, *models.Media) error
+	DeleteMedia(context.Context, ulid.ULID) error
 }

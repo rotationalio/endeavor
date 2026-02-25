@@ -16,10 +16,16 @@ type Media struct {
 	ContentType   string         // MIME type; defaults to 'application/octet-stream'
 	FileSize      int64          // Size of the file in bytes
 	Checksum      string         // Cryptographic checksum of the file data
-	CreatedBy     ulid.ULID      // ID of the user who created this media
+	CreatedBy     ulid.NullULID  // ID of the user who created this media (NULL when user is deleted)
 	ConvertedFrom ulid.NullULID  // Optional ID of the Media that this Media was converted from
 
 	data []byte // File data; is not stored in the database
+}
+
+// MediaListFilters optionally filters results for ListMedia (nil filter = no filter).
+type MediaListFilters struct {
+	ContentType *string   // when set, filter by content_type
+	CreatedBy   *ulid.ULID // when set, filter by created_by
 }
 
 type MediaPage struct {

@@ -33,6 +33,7 @@ type Txn interface {
 	MCPToolTxn
 	DashboardSummaryTxn
 	SetupBannerTxn
+	MediaTxn
 }
 
 // LLMTxn handles storing and retrieving metadata about available LLMs that can be
@@ -234,4 +235,13 @@ type DashboardSummaryTxn interface {
 // SetupBannerTxn is an interface for retrieving counts to determine if a setup banner should be displayed on a page.
 type SetupBannerTxn interface {
 	RetrieveDashboardSetupBannerCounts() (*models.SetupDashboardBannerCounts, error)
+}
+
+// MediaTxn is an interface for storing and retrieving user-uploaded media files.
+type MediaTxn interface {
+	ListMedia(*models.MediaListFilters, *models.ULIDCursor) (*models.MediaPage, error)
+	CreateMedia(*models.Media) error
+	RetrieveMedia(ulid.ULID) (*models.Media, error)
+	UpdateMedia(*models.Media) error
+	DeleteMedia(ulid.ULID) error
 }
