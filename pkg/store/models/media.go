@@ -42,7 +42,7 @@ func (m *Media) Prepare() (created bool, err error) {
 	if created {
 		m.FileSize = int64(len(m.data))
 		m.ContentType = http.DetectContentType(m.data)
-		m.Checksum = "" //FIXME: cryptographic checksum
+		m.Checksum = "" //FIXME: cryptographic checksum: https://pkg.go.dev/crypto/sha1#example-New-File
 	}
 
 	return created, err
