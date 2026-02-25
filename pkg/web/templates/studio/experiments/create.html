@@ -87,7 +87,7 @@
           <div class="row">
             <div class="col-6">
               <div class="mb-3">
-                <label for="prompts_system" class="form-label fw-semibold">System Prompt<span
+                <label for="prompts_system" class="form-label fw-semibold" style="margin-bottom: 18px;">System Prompt<span
                     class="text-danger ms-1">*</span></label>
                 <textarea class="form-control" id="prompts_system" name="prompts.0.template" rows="3"
                   required></textarea>
@@ -96,8 +96,8 @@
                 <input type="hidden" name="prompts.0.renderer" value="go">
               </div>
               <div class="mb-3">
-                <label for="prompts_task" class="form-label fw-semibold">
-                  User Prompt <span class="text-danger ms-1">*</span>
+                <label for="prompts_task" class="form-label fw-semibold" style="margin-bottom: 18px;">
+                  User Prompt<span class="text-danger ms-1">*</span>
                 </label>
                 <textarea class="form-control" id="prompts_task" name="prompts.1.template" rows="6" required></textarea>
                 <input type="hidden" name="prompts.1.index" value="1" data-json-type="number">
@@ -106,9 +106,13 @@
               </div>
             </div>
             <div class="col-6">
-              <div class="d-flex align-items-center gap-2 mb-2">
-                <p class="form-label fw-semibold mb-0">Preview Prompt(s):</p>
-                <div id="promptPreviewSelect" class="flex-grow-1"></div>
+              <div class="row mb-2">
+                <div class="col-3">
+                  <p class="form-label fw-semibold mb-0">Preview Prompt(s):</p>
+                </div>
+                <div class="col-9">
+                  <div id="promptPreviewSelect"></div>
+                </div>
               </div>
               <div id="testCasePreview" hx-get="/v1/tasks/{{ .Session.TaskID }}/testcases/preview?page_size=1"
                 class="mb-3"
