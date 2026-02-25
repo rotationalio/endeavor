@@ -14,11 +14,11 @@ export function initializeSelect2(content) {
 
     if (!alreadyInitialized) {
       $(select).select2(select2Options);
+      
+      // Dispatch a change event when a select2 option is selected or unselected.
+      $(select).on("select2:select select2:unselect", (e) => {
+        e.currentTarget.dispatchEvent(new Event("change", { bubbles: true }));
+      });
     }
-
-    // Dispatch a change event when a select2 option is selected or unselected.
-    $("select").on("select2:select select2:unselect", (e) => {
-      e.currentTarget.dispatchEvent(new Event("change", { bubbles: true }));
-    });
   });
 };
