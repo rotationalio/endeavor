@@ -33,11 +33,16 @@ func (s *Server) ListLLMOptions(c *gin.Context) {
 		return
 	}
 
+	ctx := scene.New(c).WithAPIData(out)
+	if id, err := ulid.Parse(c.Query("llm_id")); err == nil {
+		ctx["SelectedLLMID"] = id.String()
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "studio/llms/partials/options.html",
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: ctx,
 	})
 }
 
