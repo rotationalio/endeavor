@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/blobstore"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/gimlet/auth/authtest"
@@ -74,6 +75,9 @@ func TestAvailableMaintenance(t *testing.T) {
 		MCP: config.MCPConfig{
 			RefreshControllerInterval:  1 * time.Minute,
 			IntegrationRefreshInterval: 1 * time.Second,
+		},
+		BlobStore: blobstore.BlobStoreConfig{
+			URI: "folder://" + t.TempDir(),
 		},
 	}.Mark()
 	require.NoError(t, err, "could not create valid configuration for maintenance mode")
