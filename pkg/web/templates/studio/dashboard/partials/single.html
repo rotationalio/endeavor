@@ -280,5 +280,7 @@
   </div>
 </section>
 {{ template "addObjectiveModal" dict "ID" .ID "Name" .Name "Description" .Description "Slug" .Slug }}
+{{ if .BAO }}
 {{ template "editObjectiveModal" dict "ID" .ID "Name" .Name "Description" .Description "Slug" .Slug "BAO" .BAO }}
+{{ end }}
 {{ end }}
