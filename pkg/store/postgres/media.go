@@ -16,7 +16,7 @@ import (
 //===========================================================================
 
 const (
-	listMediaBaseSQL = "SELECT id, name, description, uri, content_type, file_size, checksum, created_by, converted_from, created, modified FROM media"
+	listMediaBaseSQL = "SELECT id, name, description, blobstore_id, content_type, file_size, checksum, created_by, converted_from, created, modified FROM media"
 )
 
 func (t *Tx) ListMedia(filters *models.MediaListFilters, page *models.ULIDCursor) (out *models.MediaPage, err error) {
@@ -73,7 +73,7 @@ func (t *Tx) ListMedia(filters *models.MediaListFilters, page *models.ULIDCursor
 }
 
 const (
-	createMediaSQL = "INSERT INTO media (id, name, description, uri, content_type, file_size, checksum, created_by, converted_from, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"
+	createMediaSQL = "INSERT INTO media (id, name, description, blobstore_id, content_type, file_size, checksum, created_by, converted_from, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"
 )
 
 func (t *Tx) CreateMedia(in *models.Media) (err error) {
@@ -93,7 +93,7 @@ func (t *Tx) CreateMedia(in *models.Media) (err error) {
 }
 
 const (
-	retrieveMediaSQL = "SELECT id, name, description, uri, content_type, file_size, checksum, created_by, converted_from, created, modified FROM media WHERE id=$1"
+	retrieveMediaSQL = "SELECT id, name, description, blobstore_id, content_type, file_size, checksum, created_by, converted_from, created, modified FROM media WHERE id=$1"
 )
 
 func (t *Tx) RetrieveMedia(id ulid.ULID) (out *models.Media, err error) {

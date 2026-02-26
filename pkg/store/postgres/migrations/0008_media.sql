@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS media (
     id              BYTEA PRIMARY KEY,
     name            VARCHAR(255) NOT NULL,
     description     TEXT DEFAULT NULL,
-    uri             VARCHAR(2000) NOT NULL,
+    blobstore_id    BYTEA NOT NULL,
     content_type    VARCHAR(255) NOT NULL,
     file_size       BIGINT NOT NULL,
     checksum        VARCHAR(128) NOT NULL,

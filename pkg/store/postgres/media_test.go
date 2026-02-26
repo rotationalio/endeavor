@@ -74,9 +74,10 @@ func (s *storeTestSuite) TestCreateMedia() {
 	userID := MustParseHexULID("0199ce7f000100000000000000000001")
 
 	s.Run("Success", func() {
+		blobID := ulid.Make()
 		in := &models.Media{
 			Name:        "create-test.txt",
-			URI:         "s3://bucket/create-test.txt",
+			BlobstoreID: blobID,
 			ContentType: "text/plain",
 			FileSize:    10,
 			Checksum:    "sha256-xyz",
@@ -91,7 +92,7 @@ func (s *storeTestSuite) TestCreateMedia() {
 		s.NotNil(got)
 		s.True(got.ID.Equals(in.ID))
 		s.Equal("create-test.txt", got.Name)
-		s.Equal("s3://bucket/create-test.txt", got.URI)
+		s.True(got.BlobstoreID.Equals(blobID))
 		s.True(got.CreatedBy.Valid)
 		s.True(got.CreatedBy.ULID.Equals(userID))
 	})
@@ -100,7 +101,7 @@ func (s *storeTestSuite) TestCreateMedia() {
 		in := &models.Media{
 			BaseModel:   models.BaseModel{ID: ulid.Make()},
 			Name:        "x",
-			URI:         "s3://b/k",
+			BlobstoreID: ulid.Make(),
 			ContentType: "application/octet-stream",
 			FileSize:    0,
 			Checksum:    "",
@@ -147,7 +148,7 @@ func (s *storeTestSuite) TestUpdateMedia() {
 	s.Run("Success", func() {
 		in := &models.Media{
 			Name:        "update-test.txt",
-			URI:         "s3://bucket/update-test.txt",
+			BlobstoreID: ulid.Make(),
 			ContentType: "text/plain",
 			FileSize:    0,
 			Checksum:    "",
@@ -169,7 +170,7 @@ func (s *storeTestSuite) TestUpdateMedia() {
 	})
 
 	s.Run("ErrMissingID", func() {
-		err := s.store.UpdateMedia(ctx, &models.Media{Name: "x", URI: "s3://b/k", ContentType: "application/octet-stream"})
+		err := s.store.UpdateMedia(ctx, &models.Media{Name: "x", BlobstoreID: ulid.Make(), ContentType: "application/octet-stream"})
 		s.Error(err)
 		s.True(errors.Is(err, errors.ErrMissingID))
 	})
@@ -178,7 +179,7 @@ func (s *storeTestSuite) TestUpdateMedia() {
 		in := &models.Media{
 			BaseModel:   models.BaseModel{ID: ulid.Make()},
 			Name:        "x",
-			URI:         "s3://b/k",
+			BlobstoreID: ulid.Make(),
 			ContentType: "application/octet-stream",
 		}
 		err := s.store.UpdateMedia(ctx, in)
@@ -194,7 +195,7 @@ func (s *storeTestSuite) TestDeleteMedia() {
 	s.Run("Success", func() {
 		in := &models.Media{
 			Name:        "delete-test.txt",
-			URI:         "s3://bucket/delete-test.txt",
+			BlobstoreID: ulid.Make(),
 			ContentType: "text/plain",
 			FileSize:    0,
 			Checksum:    "",

@@ -12,7 +12,7 @@ type Media struct {
 	BaseModel
 	Name          string         // File name; defaults to the original 'filename.ext'
 	Description   sql.NullString // Optional description for the file
-	URI           string         // Location where this file is stored
+	BlobstoreID   ulid.ULID      // ID for the file data in the blobstore
 	ContentType   string         // MIME type; defaults to 'application/octet-stream'
 	FileSize      int64          // Size of the file in bytes
 	Checksum      string         // Cryptographic checksum of the file data
@@ -24,7 +24,7 @@ type Media struct {
 
 // MediaListFilters optionally filters results for ListMedia (nil filter = no filter).
 type MediaListFilters struct {
-	ContentType *string   // when set, filter by content_type
+	ContentType *string    // when set, filter by content_type
 	CreatedBy   *ulid.ULID // when set, filter by created_by
 }
 
@@ -59,7 +59,7 @@ func (m *Media) Scan(scanner Scanner) error {
 		&m.ID,
 		&m.Name,
 		&m.Description,
-		&m.URI,
+		&m.BlobstoreID,
 		&m.ContentType,
 		&m.FileSize,
 		&m.Checksum,
@@ -75,7 +75,7 @@ func (m *Media) Params() []any {
 		m.ID,
 		m.Name,
 		m.Description,
-		m.URI,
+		m.BlobstoreID,
 		m.ContentType,
 		m.FileSize,
 		m.Checksum,
@@ -87,8 +87,6 @@ func (m *Media) Params() []any {
 }
 
 func (m *Media) UpdateParams() []any {
-	// NOTE: if you need to update the URI, file size, or checksum, then a new
-	// [Media] should be created.
 	return []any{
 		m.Name,
 		m.Description,
