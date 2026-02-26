@@ -1,15 +1,22 @@
 package blobstore
 
 import (
+	"context"
 	"fmt"
+	"io"
 
 	"go.rtnl.ai/endeavor/pkg/blobstore/folder"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/dsn"
 )
 
 type BlobStore interface {
-	//FIXME: TODO:
+	io.Closer
+
+	Put(context.Context, []byte) (ulid.ULID, error)
+	Get(context.Context, ulid.ULID) ([]byte, error)
+	Delete(context.Context, ulid.ULID) error
 }
 
 // Possible schemes for [BlobStoreConfig.URI]
@@ -18,7 +25,7 @@ const (
 	FolderScheme = "folder"
 )
 
-func Open(config *BlobStoreConfig) (_ BlobStore, err error) {
+func Open(config BlobStoreConfig) (_ BlobStore, err error) {
 	var uri *dsn.DSN
 	if uri, err = dsn.Parse(config.URI); err != nil {
 		return nil, err
@@ -26,10 +33,8 @@ func Open(config *BlobStoreConfig) (_ BlobStore, err error) {
 
 	switch uri.Provider {
 	case FolderScheme:
-		// NOTE: Using a DSN for folders is kinda hacky, but it's useful for S3
-		// and other blob stores we may implement in the future.
 		return folder.Open(uri.Host + "/" + uri.Path)
 	default:
-		return nil, errors.Join(errors.ErrUnknownScheme, fmt.Errorf("unhandled database provider %q", uri.Provider))
+		return nil, errors.Join(errors.ErrUnknownScheme, fmt.Errorf("unhandled blobstore provider %q", uri.Provider))
 	}
 }
