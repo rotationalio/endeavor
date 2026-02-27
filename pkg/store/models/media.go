@@ -50,7 +50,7 @@ func (m *Media) Prepare() (created bool, err error) {
 		// TODO: prepare these when a user uploads a file, not in this function (for later)
 		m.FileSize = int64(len(m.data))
 		m.ContentType = http.DetectContentType(m.data)
-		m.Checksum = nil
+		m.Checksum = []byte("temporary-placeholder")
 	}
 
 	return created, err

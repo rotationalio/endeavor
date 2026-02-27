@@ -20,10 +20,14 @@ const (
 )
 
 func (t *Tx) ListMedia(cursor *models.MediaCursor) (out *models.MediaPage, err error) {
+	if cursor == nil {
+		cursor = &models.MediaCursor{}
+	}
+
 	out = &models.MediaPage{
+		Page:  models.NewPage(&cursor.ULIDCursor, ulid.Null, ulid.Null, 0),
 		Media: make([]*models.Media, 0),
 	}
-	out.Page = models.NewPage(&cursor.ULIDCursor, ulid.Null, ulid.Null, 0)
 
 	var query strings.Builder
 	query.WriteString(listMediaBaseSQL)
