@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS media (
     uri             VARCHAR(2000) NOT NULL,
     content_type    VARCHAR(255) NOT NULL,
     file_size       BIGINT NOT NULL,
-    checksum        VARCHAR(128) NOT NULL,
+    checksum        BYTEA NOT NULL,
     created_by      BYTEA DEFAULT NULL,
     converted_from  BYTEA DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),

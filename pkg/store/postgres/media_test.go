@@ -79,7 +79,7 @@ func (s *storeTestSuite) TestCreateMedia() {
 			URI:         "s3://bucket/create-test.txt",
 			ContentType: "text/plain",
 			FileSize:    10,
-			Checksum:    "sha256-xyz",
+			Checksum:    []byte("sha256-xyz"),
 			CreatedBy:   ulid.NullULID{ULID: userID, Valid: true},
 		}
 		err := s.store.CreateMedia(ctx, in)
@@ -103,7 +103,7 @@ func (s *storeTestSuite) TestCreateMedia() {
 			URI:         "s3://b/k",
 			ContentType: "application/octet-stream",
 			FileSize:    0,
-			Checksum:    "",
+			Checksum:    []byte("sha256-xyz"),
 			CreatedBy:   ulid.NullULID{ULID: userID, Valid: true},
 		}
 		err := s.store.CreateMedia(ctx, in)
@@ -150,7 +150,7 @@ func (s *storeTestSuite) TestUpdateMedia() {
 			URI:         "s3://bucket/update-test.txt",
 			ContentType: "text/plain",
 			FileSize:    0,
-			Checksum:    "",
+			Checksum:    []byte("sha256-xyz"),
 			CreatedBy:   ulid.NullULID{ULID: userID, Valid: true},
 		}
 		err := s.store.CreateMedia(ctx, in)
@@ -197,7 +197,7 @@ func (s *storeTestSuite) TestDeleteMedia() {
 			URI:         "s3://bucket/delete-test.txt",
 			ContentType: "text/plain",
 			FileSize:    0,
-			Checksum:    "",
+			Checksum:    []byte("sha256-xyz"),
 			CreatedBy:   ulid.NullULID{ULID: userID, Valid: true},
 		}
 		err := s.store.CreateMedia(ctx, in)
