@@ -110,16 +110,20 @@ type MediaList struct {
 	Media []*Media     `json:"media"`
 }
 
-func NewMediaList(page *models.MediaPage) *MediaList {
-	out := &MediaList{
+func NewMediaList(page *models.MediaPage) (out *MediaList, err error) {
+	out = &MediaList{
 		Media: make([]*Media, 0, len(page.Media)),
+	}
+
+	if out.Page, err = paging.NewPage(page.Page, len(page.Media)); err != nil {
+		return nil, err
 	}
 
 	for _, m := range page.Media {
 		out.Media = append(out.Media, NewMedia(m))
 	}
 
-	return out
+	return out, nil
 }
 
 //===========================================================================

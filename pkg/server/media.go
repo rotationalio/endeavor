@@ -19,6 +19,7 @@ func (s *Server) ListMedia(c *gin.Context) {
 		page   *models.MediaPage
 		cursor *models.ULIDCursor
 		in     *api.MediaListQuery
+		out    *api.MediaList
 	)
 
 	in = &api.MediaListQuery{}
@@ -40,7 +41,13 @@ func (s *Server) ListMedia(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, api.NewMediaList(page))
+	if out, err = api.NewMediaList(page); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process media list request"))
+		return
+	}
+
+	c.JSON(http.StatusOK, out)
 }
 
 func (s *Server) CreateMedia(c *gin.Context) {
