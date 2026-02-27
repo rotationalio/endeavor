@@ -74,8 +74,8 @@ func (m *Media) Model() (out *models.Media, err error) {
 		Name:          m.Name,
 		Description:   sql.NullString{String: m.Description, Valid: m.Description != ""},
 		ContentType:   m.ContentType,
-		CreatedBy:     ulid.NullULID{ULID: m.CreatedBy, Valid: m.CreatedBy.IsZero()},
-		ConvertedFrom: ulid.NullULID{ULID: m.ConvertedFrom, Valid: m.ConvertedFrom.IsZero()},
+		CreatedBy:     ulid.NullULID{ULID: m.CreatedBy, Valid: !m.CreatedBy.IsZero()},
+		ConvertedFrom: ulid.NullULID{ULID: m.ConvertedFrom, Valid: !m.ConvertedFrom.IsZero()},
 	}
 
 	if m.File != nil {
