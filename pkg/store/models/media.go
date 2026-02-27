@@ -1,7 +1,9 @@
 package models
 
 import (
+	"crypto/sha1"
 	"database/sql"
+	"encoding/hex"
 	"net/http"
 
 	"go.rtnl.ai/ulid"
@@ -30,6 +32,19 @@ func (m *Media) Data() []byte {
 	return m.data
 }
 
+// Returns true if the checksum of the file data is valid.
+func (m *Media) ValidChecksum() bool {
+	if m.FileSize != int64(len(m.data)) {
+		return false
+	}
+
+	if m.data == nil {
+		return false
+	}
+
+	return hex.EncodeToString(sha1.New().Sum(m.data)) == m.Checksum
+}
+
 // MediaListFilters optionally filters results for ListMedia (nil filter = no filter).
 type MediaListFilters struct {
 	ContentType *string    // when set, filter by content_type
@@ -56,7 +71,7 @@ func (m *Media) Prepare() (created bool, err error) {
 	if created {
 		m.FileSize = int64(len(m.data))
 		m.ContentType = http.DetectContentType(m.data)
-		m.Checksum = "" //FIXME: cryptographic checksum: https://pkg.go.dev/crypto/sha1#example-New-File
+		m.Checksum = hex.EncodeToString(sha1.New().Sum(m.data))
 	}
 
 	return created, err

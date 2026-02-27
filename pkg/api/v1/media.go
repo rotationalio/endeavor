@@ -26,7 +26,9 @@ type UploadedFile struct {
 
 type Media struct {
 	ID            ulid.ULID     `json:"id,omitempty"`
+	Name          string        `json:"name,omitempty"`
 	Description   string        `json:"description,omitempty"`
+	ContentType   string        `json:"content_type,omitempty"`
 	FileSize      int64         `json:"file_size,omitempty"`
 	Checksum      string        `json:"checksum,omitempty"`
 	CreatedBy     ulid.ULID     `json:"created_by,omitempty"`
@@ -38,11 +40,13 @@ type Media struct {
 
 func NewMedia(m *models.Media) *Media {
 	out := &Media{
-		ID:       m.ID,
-		FileSize: m.FileSize,
-		Checksum: m.Checksum,
-		Created:  m.Created,
-		Modified: m.Modified,
+		ID:          m.ID,
+		Name:        m.Name,
+		ContentType: m.ContentType,
+		FileSize:    m.FileSize,
+		Checksum:    m.Checksum,
+		Created:     m.Created,
+		Modified:    m.Modified,
 		File: &UploadedFile{
 			Type: m.ContentType,
 			Name: m.Name,
@@ -67,11 +71,21 @@ func NewMedia(m *models.Media) *Media {
 
 func (m *Media) Model() (out *models.Media, err error) {
 	out = &models.Media{
-		Name:          m.File.Name,
+		Name:          m.Name,
 		Description:   sql.NullString{String: m.Description, Valid: m.Description != ""},
-		ContentType:   m.File.Type,
+		ContentType:   m.ContentType,
 		CreatedBy:     ulid.NullULID{ULID: m.CreatedBy, Valid: m.CreatedBy.IsZero()},
 		ConvertedFrom: ulid.NullULID{ULID: m.ConvertedFrom, Valid: m.ConvertedFrom.IsZero()},
+	}
+
+	if m.File != nil {
+		if out.Name == "" {
+			out.Name = m.File.Name
+		}
+
+		if out.ContentType == "" {
+			out.ContentType = m.File.Type
+		}
 	}
 
 	var data []byte
