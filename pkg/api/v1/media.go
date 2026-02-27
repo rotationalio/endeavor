@@ -86,17 +86,17 @@ func (m *Media) Model() (out *models.Media, err error) {
 		if out.ContentType == "" {
 			out.ContentType = m.File.Type
 		}
-	}
 
-	var data []byte
-	if data, err = base64.StdEncoding.DecodeString(m.File.Body); err != nil {
-		return nil, err
-	}
+		var data []byte
+		if data, err = base64.StdEncoding.DecodeString(m.File.Body); err != nil {
+			return nil, err
+		}
 
-	out.SetData(data)
-	sum := sha1.Sum(data)
-	out.Checksum = hex.EncodeToString(sum[:])
-	out.FileSize = int64(len(data))
+		out.SetData(data)
+		sum := sha1.Sum(data)
+		out.Checksum = hex.EncodeToString(sum[:])
+		out.FileSize = int64(len(data))
+	}
 
 	return out, nil
 }
