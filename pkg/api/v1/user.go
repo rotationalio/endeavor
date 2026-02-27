@@ -1,6 +1,7 @@
 package api
 
 import (
+	"database/sql"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
@@ -23,7 +24,7 @@ func NewUser(u *models.User) *User {
 		ID:       u.ID,
 		Name:     u.Name,
 		Email:    u.Email,
-		Avatar:   u.Avatar,
+		Avatar:   u.Avatar.String,
 		Created:  u.Created,
 		Modified: u.Modified,
 	}
@@ -65,7 +66,7 @@ func (u User) Model() *models.User {
 		},
 		Name:   u.Name,
 		Email:  u.Email,
-		Avatar: u.Avatar,
+		Avatar: sql.NullString{String: u.Avatar, Valid: u.Avatar != ""},
 	}
 }
 
