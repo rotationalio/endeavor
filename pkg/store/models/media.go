@@ -22,8 +22,9 @@ type Media struct {
 	data []byte // File data; is not stored in the database
 }
 
-// MediaListFilters optionally filters results for ListMedia (nil filter = no filter).
-type MediaListFilters struct {
+// MediaCursor filters results for ListMedia and acts as the cursor for the page.
+type MediaCursor struct {
+	ULIDCursor
 	ContentType *string    // when set, filter by content_type
 	CreatedBy   *ulid.ULID // when set, filter by created_by
 }

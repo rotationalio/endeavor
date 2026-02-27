@@ -14,7 +14,7 @@ func (s *storeTestSuite) TestListMedia() {
 	userID := MustParseHexULID("0199ce7f000100000000000000000001")
 
 	s.Run("NoFilters", func() {
-		page, err := s.store.ListMedia(ctx, nil, nil)
+		page, err := s.store.ListMedia(ctx, nil)
 		s.NoError(err)
 		s.NotNil(page)
 		s.NotNil(page.Media)
@@ -23,7 +23,7 @@ func (s *storeTestSuite) TestListMedia() {
 
 	s.Run("FilterByContentType", func() {
 		ct := "application/pdf"
-		page, err := s.store.ListMedia(ctx, &models.MediaListFilters{ContentType: &ct}, nil)
+		page, err := s.store.ListMedia(ctx, &models.MediaCursor{ContentType: &ct})
 		s.NoError(err)
 		s.NotNil(page)
 		s.NotNil(page.Media)
@@ -34,7 +34,7 @@ func (s *storeTestSuite) TestListMedia() {
 	})
 
 	s.Run("FilterByCreatedBy", func() {
-		page, err := s.store.ListMedia(ctx, &models.MediaListFilters{CreatedBy: &userID}, nil)
+		page, err := s.store.ListMedia(ctx, &models.MediaCursor{CreatedBy: &userID})
 		s.NoError(err)
 		s.NotNil(page)
 		s.NotNil(page.Media)
@@ -47,7 +47,7 @@ func (s *storeTestSuite) TestListMedia() {
 
 	s.Run("FilterByContentTypeAndCreatedBy", func() {
 		ct := "image/png"
-		page, err := s.store.ListMedia(ctx, &models.MediaListFilters{ContentType: &ct, CreatedBy: &userID}, nil)
+		page, err := s.store.ListMedia(ctx, &models.MediaCursor{ContentType: &ct, CreatedBy: &userID})
 		s.NoError(err)
 		s.NotNil(page)
 		s.NotNil(page.Media)
@@ -61,7 +61,7 @@ func (s *storeTestSuite) TestListMedia() {
 
 	s.Run("NoMatchReturnsEmpty", func() {
 		ct := "application/nonexistent"
-		page, err := s.store.ListMedia(ctx, &models.MediaListFilters{ContentType: &ct}, nil)
+		page, err := s.store.ListMedia(ctx, &models.MediaCursor{ContentType: &ct})
 		s.NoError(err)
 		s.NotNil(page)
 		s.NotNil(page.Media)

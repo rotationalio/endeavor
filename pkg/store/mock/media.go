@@ -11,7 +11,7 @@ import (
 // Media Transaction Methods
 //===========================================================================
 
-func (t *Tx) ListMedia(*models.MediaListFilters, *models.ULIDCursor) (*models.MediaPage, error) {
+func (t *Tx) ListMedia(*models.MediaCursor) (*models.MediaPage, error) {
 	return nil, nil
 }
 
@@ -35,7 +35,7 @@ func (t *Tx) DeleteMedia(ulid.ULID) error {
 // Media Store Methods
 //===========================================================================
 
-func (s *Store) ListMedia(context.Context, *models.MediaListFilters, *models.ULIDCursor) (*models.MediaPage, error) {
+func (s *Store) ListMedia(context.Context, *models.MediaCursor) (*models.MediaPage, error) {
 	return nil, nil
 }
 
