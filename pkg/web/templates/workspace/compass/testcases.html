@@ -2,8 +2,141 @@
 {{ define "compass.content" }}
 <section class="mb-4 text-center">
   <h1>Test Cases</h1>
-  <p class="fs-4">
-    Test cases are the individual actions your agent will perform. Below are the core test cases that Compass has identified for your agent. You can edit or delete test cases as needed.
+  <p class="fs-4 mb-2">
+    Test cases are the individual actions your agent will perform. Below are the core test cases that Compass has
+    identified for your agent.
   </p>
+  <p class="fs-4">
+    You can edit or delete test cases as needed. To generate more test cases, click the <span class="fw-semibold">Generate More</span> button.
+  </p>
+</section>
+<section>
+  <div class="card">
+    <div class="row g-0">
+      <div class="col-12 col-lg-5 col-xl-3 border-end d-flex flex-column">
+        <div class="card-body">
+          <div class="list-group">
+            <div class="mb-4">
+              <h3 class="h6 mb-0">CORE AGENT TASKS</h3>
+            </div>
+            <button type="button" class="list-group-item list-group-item-action border-0">
+              <span>Analyze RFP Requirements</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-lg-7 col-xl-9">
+        <div class="card-body">
+          <div class="d-flex justify-content-end mt-3">
+            <button type="button" class="btn btn-outline-secondary">Generate More</button>
+          </div>
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-4">
+              <h3 class="h4">Test Cases for: Analyze RFP Requirements</h3>
+            </div>
+            <div class="border rounded p-3 mb-4">
+              <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="h4">Valid JSON Payload</h3>
+                <div class="d-flex align-items-center gap-1">
+                  <button type="button" class="btn btn-outline-secondary">
+                    <i class="fas fa-fw fa-pencil" title="Edit"></i>
+                    <span class="visually-hidden">Edit</span>
+                  </button>
+                  <button type="button" class="btn btn-outline-danger">
+                    <i class="fas fa-fw fa-trash" title="Delete"></i>
+                    <span class="visually-hidden">Delete</span>
+                  </button>
+                </div>
+              </div>
+              <ul class="list-unstyled">
+                <li class="row align-items-center mb-2">
+                  <span class="col-12 col-sm-3 fw-semibold">Name:</span>
+                  <span class="col-12 col-sm">Valid JSON Payload</span>
+                </li>
+                <li class="row align-items-center mb-2">
+                  <span class="col-12 col-sm-3 fw-semibold">Context:</span>
+                  <span class="col-12 col-sm">
+                    RFP document with standard sections: scope, evaluation criteria, and submission deadlines.
+                  </span>
+                </li>
+                <li class="row align-items-center mb-2">
+                  <span class="col-12 col-sm-3 fw-semibold">Input Type:</span>
+                  <span class="col-12 col-sm">
+                    <span class="badge badge-subtle-secondary">application/json</span>
+                  </span>
+                </li>
+              </ul>
+            </div>
+            <div class="border rounded p-3 mb-4">
+              <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="h4">Malformed JSON Handling</h3>
+                <div class="d-flex align-items-center gap-1">
+                  <button type="button" class="btn btn-outline-secondary">
+                    <i class="fas fa-fw fa-pencil" title="Edit"></i>
+                    <span class="visually-hidden">Edit</span>
+                  </button>
+                  <button type="button" class="btn btn-outline-danger">
+                    <i class="fas fa-fw fa-trash" title="Delete"></i>
+                    <span class="visually-hidden">Delete</span>
+                  </button>
+                </div>
+              </div>
+              <ul class="list-unstyled">
+                <li class="row align-items-center mb-2">
+                  <span class="col-12 col-sm-3 fw-semibold">Name:</span>
+                  <span class="col-12 col-sm">Malformed JSON Handling</span>
+                </li>
+                <li class="row align-items-center mb-2">
+                  <span class="col-12 col-sm-3 fw-semibold">Context:</span>
+                  <span class="col-12 col-sm">
+                    Input with missing required fields or invalid JSON structure to verify error handling.
+                  </span>
+                </li>
+                <li class="row align-items-center mb-2">
+                  <span class="col-12 col-sm-3 fw-semibold">Input Type:</span>
+                  <span class="col-12 col-sm">
+                    <span class="badge badge-subtle-secondary">application/json</span>
+                  </span>
+                </li>
+              </ul>
+            </div>
+            <div class="border rounded p-3 mb-4">
+              <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="h4">Empty Payload</h3>
+                <div class="d-flex align-items-center gap-1">
+                  <button type="button" class="btn btn-outline-secondary">
+                    <i class="fas fa-fw fa-pencil" title="Edit"></i>
+                    <span class="visually-hidden">Edit</span>
+                  </button>
+                  <button type="button" class="btn btn-outline-danger">
+                    <i class="fas fa-fw fa-trash" title="Delete"></i>
+                    <span class="visually-hidden">Delete</span>
+                  </button>
+                </div>
+              </div>
+              <ul class="list-unstyled">
+                <li class="row align-items-center mb-2">
+                  <span class="col-12 col-sm-3 fw-semibold">Name:</span>
+                  <span class="col-12 col-sm">Empty Payload</span>
+                </li>
+                <li class="row align-items-center mb-2">
+                  <span class="col-12 col-sm-3 fw-semibold">Context:</span>
+                  <span class="col-12 col-sm">
+                    Minimal or empty JSON object to ensure the agent returns a clear validation response.
+                  </span>
+                </li>
+                <li class="row align-items-center mb-2">
+                  <span class="col-12 col-sm-3 fw-semibold">Input Type:</span>
+                  <span class="col-12 col-sm">
+                    <span class="badge badge-subtle-secondary">application/json</span>
+                  </span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </section>
 {{ end }}
