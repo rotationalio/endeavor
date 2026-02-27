@@ -7,11 +7,13 @@ import (
 	"strings"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/dsn"
 )
 
-// Read-only, no execute permissions for the files in the folder.
 const (
+	Scheme          = "file"
 	defaultDirMode  = os.FileMode(0744)
 	defaultFileMode = os.FileMode(0644)
 )
@@ -40,36 +42,73 @@ func (s *Store) Close() error {
 }
 
 // Puts the data into the root directory under the URI: "file:///[Store.Root]/{YEAR}/{MONTH}/{ULID}"
-func (s *Store) Put(ctx context.Context, data []byte) (id ulid.ULID, err error) {
+func (s *Store) Put(ctx context.Context, data []byte) (uri string, err error) {
 	var path strings.Builder
 
 	now := time.Now()
 	fmt.Fprintf(&path, "%d/%02d", now.Year(), now.Month())
 	if err = s.Root.MkdirAll(path.String(), defaultDirMode); err != nil && !os.IsExist(err) {
-		return ulid.Zero, err
+		return "", err
 	}
 
-	id = ulid.MakeSecure()
+	id := ulid.MakeSecure()
 	fmt.Fprintf(&path, "/%s", id.String())
 	if err = s.Root.WriteFile(path.String(), data, defaultFileMode); err != nil {
-		return ulid.Zero, err
+		return "", err
 	}
 
-	return id, nil
+	return fmt.Sprintf("file://%s/%s", s.Root.Name(), path.String()), nil
 }
 
-func (s *Store) Get(ctx context.Context, id ulid.ULID) (data []byte, err error) {
-	if data, err = s.Root.ReadFile(id.String()); err != nil {
+// Get the data from the file at the given URI. Will return an error if the URI
+// is not valid for this store.
+func (s *Store) Get(ctx context.Context, uri string) (data []byte, err error) {
+	var path string
+	if path, err = s.filePath(uri); err != nil {
+		return nil, err
+	}
+
+	if data, err = s.Root.ReadFile(path); err != nil {
 		return nil, err
 	}
 
 	return data, nil
 }
 
-func (s *Store) Delete(ctx context.Context, id ulid.ULID) (err error) {
-	if err = s.Root.Remove(id.String()); err != nil {
+// Delete the file at the given URI. Will return an error if the URI is not
+// valid for this store.
+func (s *Store) Delete(ctx context.Context, uri string) (err error) {
+	var path string
+	if path, err = s.filePath(uri); err != nil {
+		return err
+	}
+
+	if err = s.Root.Remove(path); err != nil {
 		return err
 	}
 
 	return nil
+}
+
+// filePath parses the URI and returns the relative path to the file in the root
+// directory, discarding the scheme and host and root path. Will return an error
+// if the URI is not valid for this blob store instance.
+func (s *Store) filePath(uri string) (relativePath string, err error) {
+	var d *dsn.DSN
+	if d, err = dsn.Parse(uri); err != nil {
+		return "", err
+	}
+
+	if d.Provider != Scheme {
+		return "", errors.Join(errors.ErrUnknownScheme, fmt.Errorf("unhandled blobs provider %q", d.Provider))
+	}
+
+	fullPath := d.Host + "/" + d.Path
+	if !strings.HasPrefix(fullPath, s.Root.Name()+"/") {
+		return "", errors.Join(errors.ErrUnhandledURI, fmt.Errorf("unhandled blobs filefolder uri %q", uri))
+	}
+
+	relativePath = strings.TrimPrefix(fullPath, s.Root.Name()+"/")
+
+	return relativePath, nil
 }

@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/blobs/filefolder"
-	"go.rtnl.ai/ulid"
 )
 
 func TestOpenFolderBlobStore(t *testing.T) {
@@ -27,18 +26,18 @@ func TestPutGetDeleteBlob(t *testing.T) {
 	blobstore, err := blobs.Open(cfg)
 	require.NoError(t, err)
 
-	id, err := blobstore.Put(context.Background(), []byte("test"))
+	uri, err := blobstore.Put(context.Background(), []byte("test"))
 	require.NoError(t, err)
-	require.NotEqual(t, ulid.Zero, id)
+	require.NotZero(t, uri)
 
-	data, err := blobstore.Get(context.Background(), id)
+	data, err := blobstore.Get(context.Background(), uri)
 	require.NoError(t, err)
 	require.Equal(t, []byte("test"), data)
 
-	err = blobstore.Delete(context.Background(), id)
+	err = blobstore.Delete(context.Background(), uri)
 	require.NoError(t, err)
 
-	_, err = blobstore.Get(context.Background(), id)
+	_, err = blobstore.Get(context.Background(), uri)
 	require.Error(t, err)
 	require.ErrorIs(t, err, os.ErrNotExist)
 }
