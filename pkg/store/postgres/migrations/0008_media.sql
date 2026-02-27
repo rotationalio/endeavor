@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS media (
     uri             VARCHAR(2000) NOT NULL,
     content_type    VARCHAR(255) NOT NULL,
     file_size       BIGINT NOT NULL,
-    checksum        BYTEA NOT NULL,
+    checksum        BYTEA UNIQUE NULLS NOT DISTINCT,
     created_by      BYTEA DEFAULT NULL,
     converted_from  BYTEA DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -23,5 +23,8 @@ ALTER TABLE media
 -- indexes to filter by user and content type
 CREATE INDEX IF NOT EXISTS idx_media_created_by ON media(created_by);
 CREATE INDEX IF NOT EXISTS idx_media_content_type ON media(content_type);
+
+-- index the checksum column for faster lookups
+CREATE UNIQUE INDEX IF NOT EXISTS idx_media_checksum ON media(checksum) WHERE checksum IS NOT NULL;
 
 COMMIT;

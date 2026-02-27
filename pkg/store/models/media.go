@@ -1,6 +1,7 @@
 package models
 
 import (
+	"crypto/sha256"
 	"database/sql"
 	"net/http"
 
@@ -50,7 +51,8 @@ func (m *Media) Prepare() (created bool, err error) {
 		// TODO: prepare these when a user uploads a file, not in this function (for later)
 		m.FileSize = int64(len(m.data))
 		m.ContentType = http.DetectContentType(m.data)
-		m.Checksum = []byte("temporary-placeholder")
+		checksum := sha256.Sum256([]byte(m.Name)) //TODO: placeholder for now, should be the actual file data
+		m.Checksum = checksum[:]
 	}
 
 	return created, err

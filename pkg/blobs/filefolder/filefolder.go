@@ -2,13 +2,13 @@ package filefolder
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"os"
 	"strings"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/dsn"
 )
 
@@ -41,7 +41,7 @@ func (s *Store) Close() error {
 	return s.Root.Close()
 }
 
-// Puts the data into the root directory under the URI: "file:///[Store.Root]/{YEAR}/{MONTH}/{ULID}"
+// Puts the data into the root directory under the URI: "file:///[Store.Root]/{YEAR}/{MONTH}/{SHA256}"
 func (s *Store) Put(ctx context.Context, data []byte) (uri string, err error) {
 	var path strings.Builder
 
@@ -51,8 +51,11 @@ func (s *Store) Put(ctx context.Context, data []byte) (uri string, err error) {
 		return "", err
 	}
 
-	id := ulid.MakeSecure()
-	fmt.Fprintf(&path, "/%s", id.String())
+	fmt.Fprintf(&path, "/%x", sha256.Sum256(data))
+	if _, err = s.Root.Stat(path.String()); err == nil {
+		return "", errors.Join(errors.ErrAlreadyExists, fmt.Errorf("blob already exists at %q", path.String()))
+	}
+
 	if err = s.Root.WriteFile(path.String(), data, defaultFileMode); err != nil {
 		return "", err
 	}
