@@ -265,7 +265,7 @@ type SetupBannerStore interface {
 
 // MediaStore is an interface for storing and retrieving user-uploaded media files.
 type MediaStore interface {
-	ListMedia(context.Context, *models.MediaListFilters, *models.ULIDCursor) (*models.MediaPage, error)
+	ListMedia(context.Context, *models.MediaCursor) (*models.MediaPage, error)
 	CreateMedia(context.Context, *models.Media) error
 	RetrieveMedia(context.Context, ulid.ULID) (*models.Media, error)
 	UpdateMedia(context.Context, *models.Media) error

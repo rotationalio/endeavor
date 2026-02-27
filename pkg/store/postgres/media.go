@@ -16,27 +16,30 @@ import (
 //===========================================================================
 
 const (
-	listMediaBaseSQL = "SELECT id, name, description, blobstore_id, content_type, file_size, checksum, created_by, converted_from, created, modified FROM media"
+	listMediaBaseSQL = "SELECT id, name, description, uri, content_type, file_size, checksum, created_by, converted_from, created, modified FROM media"
 )
 
-func (t *Tx) ListMedia(filters *models.MediaListFilters, page *models.ULIDCursor) (out *models.MediaPage, err error) {
+func (t *Tx) ListMedia(cursor *models.MediaCursor) (out *models.MediaPage, err error) {
 	out = &models.MediaPage{
+		Page:  models.NewPage(models.NewULIDCursor(ulid.Null, ulid.Null, 0), ulid.Null, ulid.Null, 0),
 		Media: make([]*models.Media, 0),
 	}
 
 	var query strings.Builder
 	query.WriteString(listMediaBaseSQL)
 	var args []any
-	if filters != nil {
+	if cursor != nil {
+		out.Page = models.NewPage(&cursor.ULIDCursor, ulid.Null, ulid.Null, 0)
+
 		var conditions []string
-		if filters.ContentType != nil {
+		if cursor.ContentType != nil {
 			conditions = append(conditions, fmt.Sprintf("content_type = $%d", len(args)+1))
-			args = append(args, *filters.ContentType)
+			args = append(args, *cursor.ContentType)
 		}
 
-		if filters.CreatedBy != nil {
+		if cursor.CreatedBy != nil {
 			conditions = append(conditions, fmt.Sprintf("created_by = $%d", len(args)+1))
-			args = append(args, *filters.CreatedBy)
+			args = append(args, *cursor.CreatedBy)
 		}
 
 		if len(conditions) > 0 {
@@ -73,7 +76,7 @@ func (t *Tx) ListMedia(filters *models.MediaListFilters, page *models.ULIDCursor
 }
 
 const (
-	createMediaSQL = "INSERT INTO media (id, name, description, blobstore_id, content_type, file_size, checksum, created_by, converted_from, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"
+	createMediaSQL = "INSERT INTO media (id, name, description, uri, content_type, file_size, checksum, created_by, converted_from, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"
 )
 
 func (t *Tx) CreateMedia(in *models.Media) (err error) {
@@ -93,7 +96,7 @@ func (t *Tx) CreateMedia(in *models.Media) (err error) {
 }
 
 const (
-	retrieveMediaSQL = "SELECT id, name, description, blobstore_id, content_type, file_size, checksum, created_by, converted_from, created, modified FROM media WHERE id=$1"
+	retrieveMediaSQL = "SELECT id, name, description, uri, content_type, file_size, checksum, created_by, converted_from, created, modified FROM media WHERE id=$1"
 )
 
 func (t *Tx) RetrieveMedia(id ulid.ULID) (out *models.Media, err error) {
@@ -159,14 +162,14 @@ func (t *Tx) DeleteMedia(id ulid.ULID) (err error) {
 // Media Store Methods
 //===========================================================================
 
-func (s *Store) ListMedia(ctx context.Context, filters *models.MediaListFilters, page *models.ULIDCursor) (out *models.MediaPage, err error) {
+func (s *Store) ListMedia(ctx context.Context, filters *models.MediaCursor) (out *models.MediaPage, err error) {
 	var tx *Tx
 	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
 
-	if out, err = tx.ListMedia(filters, page); err != nil {
+	if out, err = tx.ListMedia(filters); err != nil {
 		return nil, err
 	}
 
