@@ -22,6 +22,14 @@ type Media struct {
 	data []byte // File data; is not stored in the database
 }
 
+func (m *Media) SetData(data []byte) {
+	m.data = data
+}
+
+func (m *Media) Data() []byte {
+	return m.data
+}
+
 // MediaListFilters optionally filters results for ListMedia (nil filter = no filter).
 type MediaListFilters struct {
 	ContentType *string    // when set, filter by content_type
