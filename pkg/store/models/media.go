@@ -42,7 +42,8 @@ func (m *Media) ValidChecksum() bool {
 		return false
 	}
 
-	return hex.EncodeToString(sha1.New().Sum(m.data)) == m.Checksum
+	sum := sha1.Sum(m.data)
+	return hex.EncodeToString(sum[:]) == m.Checksum
 }
 
 // MediaListFilters optionally filters results for ListMedia (nil filter = no filter).
@@ -71,7 +72,8 @@ func (m *Media) Prepare() (created bool, err error) {
 	if created {
 		m.FileSize = int64(len(m.data))
 		m.ContentType = http.DetectContentType(m.data)
-		m.Checksum = hex.EncodeToString(sha1.New().Sum(m.data))
+		sum := sha1.Sum(m.data)
+		m.Checksum = hex.EncodeToString(sum[:])
 	}
 
 	return created, err

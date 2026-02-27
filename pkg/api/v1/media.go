@@ -94,7 +94,8 @@ func (m *Media) Model() (out *models.Media, err error) {
 	}
 
 	out.SetData(data)
-	out.Checksum = hex.EncodeToString(sha1.New().Sum(data))
+	sum := sha1.Sum(data)
+	out.Checksum = hex.EncodeToString(sum[:])
 	out.FileSize = int64(len(data))
 
 	return out, nil
