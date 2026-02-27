@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/suite"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	"go.rtnl.ai/endeavor/pkg/blobstore"
+	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/gimlet/auth"
@@ -117,8 +117,8 @@ func (s *serverTestSuite) SetupSuite() {
 			RefreshControllerInterval:  1 * time.Minute,
 			IntegrationRefreshInterval: 1 * time.Second,
 		},
-		BlobStore: blobstore.BlobStoreConfig{
-			URI: "folder://" + s.T().TempDir(),
+		Blobs: blobs.Config{
+			URI: "file:///blobs",
 		},
 	}
 

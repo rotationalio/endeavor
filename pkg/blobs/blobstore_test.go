@@ -1,4 +1,4 @@
-package blobstore_test
+package blobs_test
 
 import (
 	"context"
@@ -6,25 +6,25 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/blobstore"
-	"go.rtnl.ai/endeavor/pkg/blobstore/folder"
+	"go.rtnl.ai/endeavor/pkg/blobs"
+	"go.rtnl.ai/endeavor/pkg/blobs/filefolder"
 	"go.rtnl.ai/ulid"
 )
 
 func TestOpenFolderBlobStore(t *testing.T) {
 	tempDir := t.TempDir()
-	cfg := blobstore.BlobStoreConfig{URI: "folder://" + tempDir}
-	blobstore, err := blobstore.Open(cfg)
+	cfg := blobs.Config{URI: "file://" + tempDir}
+	blobstore, err := blobs.Open(cfg)
 	require.NoError(t, err)
-	fs, ok := blobstore.(*folder.FolderBlobStore)
-	require.True(t, ok, "expected *folder.FolderBlobStore")
+	fs, ok := blobstore.(*filefolder.Store)
+	require.True(t, ok, "expected *filesystem.Store")
 	require.Equal(t, tempDir, fs.Root.Name())
 }
 
 func TestPutGetDeleteBlob(t *testing.T) {
 	tempDir := t.TempDir()
-	cfg := blobstore.BlobStoreConfig{URI: "folder://" + tempDir}
-	blobstore, err := blobstore.Open(cfg)
+	cfg := blobs.Config{URI: "file://" + tempDir}
+	blobstore, err := blobs.Open(cfg)
 	require.NoError(t, err)
 
 	id, err := blobstore.Put(context.Background(), []byte("test"))

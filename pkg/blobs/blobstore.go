@@ -1,17 +1,17 @@
-package blobstore
+package blobs
 
 import (
 	"context"
 	"fmt"
 	"io"
 
-	"go.rtnl.ai/endeavor/pkg/blobstore/folder"
+	"go.rtnl.ai/endeavor/pkg/blobs/filefolder"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/dsn"
 )
 
-type BlobStore interface {
+type Store interface {
 	io.Closer
 
 	Put(context.Context, []byte) (ulid.ULID, error)
@@ -19,21 +19,21 @@ type BlobStore interface {
 	Delete(context.Context, ulid.ULID) error
 }
 
-// Possible schemes for [BlobStoreConfig.URI]
+// Possible schemes for [Config.URI]
 const (
-	// Store the blobs in a folder in the local filesystem.
-	FolderScheme = "folder"
+	// Store the blobs in a local filesystem folder (ed: "file:///path/to/folder")
+	FileFolderScheme = "file"
 )
 
-func Open(config BlobStoreConfig) (_ BlobStore, err error) {
+func Open(config Config) (_ Store, err error) {
 	var uri *dsn.DSN
 	if uri, err = dsn.Parse(config.URI); err != nil {
 		return nil, err
 	}
 
 	switch uri.Provider {
-	case FolderScheme:
-		return folder.Open(uri.Host + "/" + uri.Path)
+	case FileFolderScheme:
+		return filefolder.Open(uri.Host + "/" + uri.Path)
 	default:
 		return nil, errors.Join(errors.ErrUnknownScheme, fmt.Errorf("unhandled blobstore provider %q", uri.Provider))
 	}
