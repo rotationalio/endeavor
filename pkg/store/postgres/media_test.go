@@ -41,7 +41,7 @@ func (s *storeTestSuite) TestListMedia() {
 		s.GreaterOrEqual(len(page.Media), 3)
 		for _, m := range page.Media {
 			s.True(m.CreatedBy.Valid)
-			s.True(m.CreatedBy.ULID.Equals(userID))
+			s.Equal(userID, m.CreatedBy.ULID)
 		}
 	})
 
@@ -55,7 +55,7 @@ func (s *storeTestSuite) TestListMedia() {
 		for _, m := range page.Media {
 			s.Equal("image/png", m.ContentType)
 			s.True(m.CreatedBy.Valid)
-			s.True(m.CreatedBy.ULID.Equals(userID))
+			s.Equal(userID, m.CreatedBy.ULID)
 		}
 	})
 
