@@ -118,7 +118,7 @@ func (s *serverTestSuite) SetupSuite() {
 			IntegrationRefreshInterval: 1 * time.Second,
 		},
 		Blobs: blobs.Config{
-			URI: "file:///blobs",
+			URI: "file://" + s.T().TempDir(),
 		},
 	}
 

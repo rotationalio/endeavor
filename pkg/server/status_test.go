@@ -77,7 +77,7 @@ func TestAvailableMaintenance(t *testing.T) {
 			IntegrationRefreshInterval: 1 * time.Second,
 		},
 		Blobs: blobs.Config{
-			URI: "file:///blobs",
+			URI: "file://" + t.TempDir(),
 		},
 	}.Mark()
 	require.NoError(t, err, "could not create valid configuration for maintenance mode")
