@@ -2,13 +2,19 @@ package filefolder
 
 import (
 	"context"
+	"fmt"
 	"os"
+	"strings"
+	"time"
 
 	"go.rtnl.ai/ulid"
 )
 
 // Read-only, no execute permissions for the files in the folder.
-const defaultFileMode = os.FileMode(0644)
+const (
+	defaultDirMode  = os.FileMode(0744)
+	defaultFileMode = os.FileMode(0644)
+)
 
 // Store stores data in a folder on the local filesystem. It is safe for
 // concurrent use by multiple goroutines because it uses [os.Root] to access
@@ -33,17 +39,19 @@ func (s *Store) Close() error {
 	return s.Root.Close()
 }
 
+// Puts the data into the root directory under the URI: "file:///[Store.Root]/{YEAR}/{MONTH}/{ULID}"
 func (s *Store) Put(ctx context.Context, data []byte) (id ulid.ULID, err error) {
-	// Generate a unique ID for the blob. Try up to 5 times to avoid collisions.
-	for range 5 {
-		id = ulid.MakeSecure()
-		_, err = s.Root.Stat(id.String())
-		if os.IsNotExist(err) {
-			break
-		}
+	var path strings.Builder
+
+	now := time.Now()
+	fmt.Fprintf(&path, "%d/%02d", now.Year(), now.Month())
+	if err = s.Root.MkdirAll(path.String(), defaultDirMode); err != nil && !os.IsExist(err) {
+		return ulid.Zero, err
 	}
 
-	if err = s.Root.WriteFile(id.String(), data, defaultFileMode); err != nil {
+	id = ulid.MakeSecure()
+	fmt.Fprintf(&path, "/%s", id.String())
+	if err = s.Root.WriteFile(path.String(), data, defaultFileMode); err != nil {
 		return ulid.Zero, err
 	}
 
