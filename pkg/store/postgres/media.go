@@ -20,12 +20,8 @@ const (
 )
 
 func (t *Tx) ListMedia(cursor *models.MediaCursor) (out *models.MediaPage, err error) {
-	if cursor == nil {
-		cursor = &models.MediaCursor{}
-	}
-
 	out = &models.MediaPage{
-		Page:  models.NewPage(&cursor.ULIDCursor, ulid.Null, ulid.Null, 0),
+		Page:  models.NewPage(models.NewULIDCursor(ulid.Null, ulid.Null, 0), ulid.Null, ulid.Null, 0),
 		Media: make([]*models.Media, 0),
 	}
 
@@ -33,6 +29,8 @@ func (t *Tx) ListMedia(cursor *models.MediaCursor) (out *models.MediaPage, err e
 	query.WriteString(listMediaBaseSQL)
 	var args []any
 	if cursor != nil {
+		out.Page = models.NewPage(&cursor.ULIDCursor, ulid.Null, ulid.Null, 0)
+
 		var conditions []string
 		if cursor.ContentType != nil {
 			conditions = append(conditions, fmt.Sprintf("content_type = $%d", len(args)+1))
