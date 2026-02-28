@@ -239,7 +239,7 @@ type SetupBannerTxn interface {
 
 // MediaTxn is an interface for storing and retrieving user-uploaded media files.
 type MediaTxn interface {
-	ListMedia(*models.MediaListFilters, *models.ULIDCursor) (*models.MediaPage, error)
+	ListMedia(*models.MediaCursor) (*models.MediaPage, error)
 	CreateMedia(*models.Media) error
 	RetrieveMedia(ulid.ULID) (*models.Media, error)
 	UpdateMedia(*models.Media) error

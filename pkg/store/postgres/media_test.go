@@ -14,7 +14,7 @@ func (s *storeTestSuite) TestListMedia() {
 	userID := MustParseHexULID("0199ce7f000100000000000000000001")
 
 	s.Run("NoFilters", func() {
-		page, err := s.store.ListMedia(ctx, nil, nil)
+		page, err := s.store.ListMedia(ctx, nil)
 		s.NoError(err)
 		s.NotNil(page)
 		s.NotNil(page.Media)
@@ -23,7 +23,7 @@ func (s *storeTestSuite) TestListMedia() {
 
 	s.Run("FilterByContentType", func() {
 		ct := "application/pdf"
-		page, err := s.store.ListMedia(ctx, &models.MediaListFilters{ContentType: &ct}, nil)
+		page, err := s.store.ListMedia(ctx, &models.MediaCursor{ContentType: &ct})
 		s.NoError(err)
 		s.NotNil(page)
 		s.NotNil(page.Media)
@@ -34,20 +34,20 @@ func (s *storeTestSuite) TestListMedia() {
 	})
 
 	s.Run("FilterByCreatedBy", func() {
-		page, err := s.store.ListMedia(ctx, &models.MediaListFilters{CreatedBy: &userID}, nil)
+		page, err := s.store.ListMedia(ctx, &models.MediaCursor{CreatedBy: &userID})
 		s.NoError(err)
 		s.NotNil(page)
 		s.NotNil(page.Media)
 		s.GreaterOrEqual(len(page.Media), 3)
 		for _, m := range page.Media {
 			s.True(m.CreatedBy.Valid)
-			s.True(m.CreatedBy.ULID.Equals(userID))
+			s.Equal(userID, m.CreatedBy.ULID)
 		}
 	})
 
 	s.Run("FilterByContentTypeAndCreatedBy", func() {
 		ct := "image/png"
-		page, err := s.store.ListMedia(ctx, &models.MediaListFilters{ContentType: &ct, CreatedBy: &userID}, nil)
+		page, err := s.store.ListMedia(ctx, &models.MediaCursor{ContentType: &ct, CreatedBy: &userID})
 		s.NoError(err)
 		s.NotNil(page)
 		s.NotNil(page.Media)
@@ -55,13 +55,13 @@ func (s *storeTestSuite) TestListMedia() {
 		for _, m := range page.Media {
 			s.Equal("image/png", m.ContentType)
 			s.True(m.CreatedBy.Valid)
-			s.True(m.CreatedBy.ULID.Equals(userID))
+			s.Equal(userID, m.CreatedBy.ULID)
 		}
 	})
 
 	s.Run("NoMatchReturnsEmpty", func() {
 		ct := "application/nonexistent"
-		page, err := s.store.ListMedia(ctx, &models.MediaListFilters{ContentType: &ct}, nil)
+		page, err := s.store.ListMedia(ctx, &models.MediaCursor{ContentType: &ct})
 		s.NoError(err)
 		s.NotNil(page)
 		s.NotNil(page.Media)
@@ -74,13 +74,12 @@ func (s *storeTestSuite) TestCreateMedia() {
 	userID := MustParseHexULID("0199ce7f000100000000000000000001")
 
 	s.Run("Success", func() {
-		blobID := ulid.Make()
 		in := &models.Media{
 			Name:        "create-test.txt",
-			BlobstoreID: blobID,
+			URI:         "s3://bucket/create-test.txt",
 			ContentType: "text/plain",
 			FileSize:    10,
-			Checksum:    "sha256-xyz",
+			Checksum:    []byte("sha256-test-abc"),
 			CreatedBy:   ulid.NullULID{ULID: userID, Valid: true},
 		}
 		err := s.store.CreateMedia(ctx, in)
@@ -92,7 +91,7 @@ func (s *storeTestSuite) TestCreateMedia() {
 		s.NotNil(got)
 		s.True(got.ID.Equals(in.ID))
 		s.Equal("create-test.txt", got.Name)
-		s.True(got.BlobstoreID.Equals(blobID))
+		s.Equal("s3://bucket/create-test.txt", got.URI)
 		s.True(got.CreatedBy.Valid)
 		s.True(got.CreatedBy.ULID.Equals(userID))
 	})
@@ -101,10 +100,10 @@ func (s *storeTestSuite) TestCreateMedia() {
 		in := &models.Media{
 			BaseModel:   models.BaseModel{ID: ulid.Make()},
 			Name:        "x",
-			BlobstoreID: ulid.Make(),
+			URI:         "s3://b/k",
 			ContentType: "application/octet-stream",
 			FileSize:    0,
-			Checksum:    "",
+			Checksum:    []byte("sha256-test-def"),
 			CreatedBy:   ulid.NullULID{ULID: userID, Valid: true},
 		}
 		err := s.store.CreateMedia(ctx, in)
@@ -148,10 +147,10 @@ func (s *storeTestSuite) TestUpdateMedia() {
 	s.Run("Success", func() {
 		in := &models.Media{
 			Name:        "update-test.txt",
-			BlobstoreID: ulid.Make(),
+			URI:         "s3://bucket/update-test.txt",
 			ContentType: "text/plain",
 			FileSize:    0,
-			Checksum:    "",
+			Checksum:    []byte("sha256-test-ghi"),
 			CreatedBy:   ulid.NullULID{ULID: userID, Valid: true},
 		}
 		err := s.store.CreateMedia(ctx, in)
@@ -170,7 +169,7 @@ func (s *storeTestSuite) TestUpdateMedia() {
 	})
 
 	s.Run("ErrMissingID", func() {
-		err := s.store.UpdateMedia(ctx, &models.Media{Name: "x", BlobstoreID: ulid.Make(), ContentType: "application/octet-stream"})
+		err := s.store.UpdateMedia(ctx, &models.Media{Name: "x", URI: "s3://b/k", ContentType: "application/octet-stream"})
 		s.Error(err)
 		s.True(errors.Is(err, errors.ErrMissingID))
 	})
@@ -179,7 +178,7 @@ func (s *storeTestSuite) TestUpdateMedia() {
 		in := &models.Media{
 			BaseModel:   models.BaseModel{ID: ulid.Make()},
 			Name:        "x",
-			BlobstoreID: ulid.Make(),
+			URI:         "s3://b/k",
 			ContentType: "application/octet-stream",
 		}
 		err := s.store.UpdateMedia(ctx, in)
@@ -195,10 +194,10 @@ func (s *storeTestSuite) TestDeleteMedia() {
 	s.Run("Success", func() {
 		in := &models.Media{
 			Name:        "delete-test.txt",
-			BlobstoreID: ulid.Make(),
+			URI:         "s3://bucket/delete-test.txt",
 			ContentType: "text/plain",
 			FileSize:    0,
-			Checksum:    "",
+			Checksum:    []byte("sha256-test-jkl"),
 			CreatedBy:   ulid.NullULID{ULID: userID, Valid: true},
 		}
 		err := s.store.CreateMedia(ctx, in)
