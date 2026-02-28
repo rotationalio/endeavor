@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/gimlet/auth/authtest"
@@ -52,6 +53,7 @@ var testEnv = map[string]string{
 	"ENDEAVOR_TELEMETRY_ENABLED":                                     "false",
 	"OTEL_SERVICE_NAME":                                              "chaindrive",
 	"GIMLET_OTEL_SERVICE_ADDR":                                       "example.com:8000",
+	"ENDEAVOR_BLOBS_URI":                                             "file:///blobs",
 }
 
 // This config should always pass validation
@@ -85,6 +87,9 @@ var validConfig = config.Config{
 	MCP: config.MCPConfig{
 		RefreshControllerInterval:  1 * time.Minute,
 		IntegrationRefreshInterval: 1 * time.Second,
+	},
+	Blobs: blobs.Config{
+		URI: "file:///blobs",
 	},
 }
 
@@ -140,6 +145,7 @@ func TestConfig(t *testing.T) {
 	require.False(t, conf.Telemetry.Enabled)
 	require.Equal(t, testEnv["OTEL_SERVICE_NAME"], conf.Telemetry.ServiceName)
 	require.Equal(t, testEnv["GIMLET_OTEL_SERVICE_ADDR"], conf.Telemetry.ServiceAddr)
+	require.Equal(t, testEnv["ENDEAVOR_BLOBS_URI"], conf.Blobs.URI)
 
 	// A processed config should not be zero valued
 	require.False(t, conf.IsZero(), "processed config should not be zero valued")

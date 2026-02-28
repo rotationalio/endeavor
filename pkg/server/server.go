@@ -14,6 +14,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/flask"
@@ -40,6 +41,7 @@ type Server struct {
 	probez.Handler
 	conf      config.Config
 	store     store.Store
+	blobs     blobs.Store
 	srv       *http.Server
 	router    *gin.Engine
 	inference inference.Client
@@ -80,6 +82,11 @@ func New(conf config.Config) (s *Server, err error) {
 
 	// Connect to the configured database store.
 	if s.store, err = store.Open(conf.DatabaseURL); err != nil {
+		return nil, err
+	}
+
+	// Connect to the configured blob store.
+	if s.blobs, err = blobs.Open(conf.Blobs); err != nil {
 		return nil, err
 	}
 
@@ -225,6 +232,11 @@ func (s *Server) Shutdown() (err error) {
 	// Shutdown OTLP telemetry
 	if serr := telemetry.Shutdown(ctx); err != nil {
 		err = errors.Join(err, fmt.Errorf("could not shutdown telemetry: %s", serr))
+	}
+
+	// Shutdown the blob store
+	if serr := s.blobs.Close(); err != nil {
+		err = errors.Join(err, fmt.Errorf("could not shutdown blob store: %s", serr))
 	}
 
 	// Shutdown the mcp subsystem

@@ -5,7 +5,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- Media rows for list/filter tests (varying content_type and created_by).
 INSERT INTO media (id, name, description, uri, content_type, file_size, checksum, created_by, converted_from, created, modified) VALUES
-    (decode('0199ce8d000100000000000000000001', 'hex'), 'doc.pdf', NULL, 's3://bucket/doc.pdf', 'application/pdf', 1024, 'sha256-abc', decode('0199ce7f000100000000000000000001', 'hex'), NULL, NOW(), NOW()),
-    (decode('0199ce8d000100000000000000000002', 'hex'), 'image.png', 'Screenshot', 's3://bucket/image.png', 'image/png', 2048, 'sha256-def', decode('0199ce7f000100000000000000000001', 'hex'), NULL, NOW(), NOW()),
-    (decode('0199ce8d000100000000000000000003', 'hex'), 'other.pdf', NULL, 's3://bucket/other.pdf', 'application/pdf', 512, 'sha256-ghi', decode('0199ce7f000100000000000000000001', 'hex'), NULL, NOW(), NOW())
+    (decode('0199ce8d000100000000000000000001', 'hex'), 'doc.pdf', NULL, 'file:///blobs/doc.pdf', 'application/pdf', 1024, 'sha256-abc', decode('0199ce7f000100000000000000000001', 'hex'), NULL, NOW(), NOW()),
+    (decode('0199ce8d000100000000000000000002', 'hex'), 'image.png', 'Screenshot', 'file:///blobs/image.png', 'image/png', 2048, 'sha256-def', decode('0199ce7f000100000000000000000001', 'hex'), NULL, NOW(), NOW()),
+    (decode('0199ce8d000100000000000000000003', 'hex'), 'other.pdf', NULL, 'file:///blobs/other.pdf', 'application/pdf', 512, 'sha256-ghi', decode('0199ce7f000100000000000000000001', 'hex'), NULL, NOW(), NOW())
 ON CONFLICT (id) DO NOTHING;
