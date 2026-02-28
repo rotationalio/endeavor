@@ -69,11 +69,11 @@ func (m *Media) Validate(isCreate bool, isUpdate bool) (err error) {
 		err = ValidationError(err, ReadOnlyField("file_size"))
 	}
 
-	if m.CreatedBy.IsZero() {
+	if !m.CreatedBy.IsZero() {
 		err = ValidationError(err, ReadOnlyField("created_by"))
 	}
 
-	if m.ConvertedFrom.IsZero() {
+	if !m.ConvertedFrom.IsZero() {
 		err = ValidationError(err, ReadOnlyField("converted_from"))
 	}
 
