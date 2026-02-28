@@ -1,6 +1,7 @@
 package models
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"database/sql"
 	"net/http"
@@ -21,6 +22,29 @@ type Media struct {
 	ConvertedFrom ulid.NullULID  // Optional ID of the Media that this Media was converted from
 
 	data []byte // File data; is not stored in the database
+}
+
+func (m *Media) SetData(data []byte) {
+	m.data = data
+}
+
+func (m *Media) Data() []byte {
+	return m.data
+}
+
+// Returns true if the checksum of the file data is valid.
+func (m *Media) ValidChecksum() bool {
+	if m.data == nil {
+		return false
+	}
+
+	if m.FileSize != int64(len(m.data)) {
+		return false
+	}
+
+	sum := sha256.Sum256(m.data)
+
+	return bytes.Equal(sum[:], m.Checksum)
 }
 
 // MediaCursor filters results for ListMedia and acts as the cursor for the page.
