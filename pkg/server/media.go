@@ -10,16 +10,16 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) ListMedia(c *gin.Context) {
 	var (
-		err    error
-		page   *models.MediaPage
-		cursor *models.ULIDCursor
-		in     *api.MediaListQuery
-		out    *api.MediaList
+		err  error
+		page *models.MediaPage
+		in   *api.MediaListQuery
+		out  *api.MediaList
 	)
 
 	in = &api.MediaListQuery{}
@@ -29,13 +29,7 @@ func (s *Server) ListMedia(c *gin.Context) {
 		return
 	}
 
-	if cursor, err = in.Cursor(); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse cursor"))
-		return
-	}
-
-	if page, err = s.store.ListMedia(c.Request.Context(), in.MediaListFilters(), cursor); err != nil {
+	if page, err = s.store.ListMedia(c.Request.Context(), in.MediaCursor()); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list media"))
 		return
@@ -52,9 +46,10 @@ func (s *Server) ListMedia(c *gin.Context) {
 
 func (s *Server) CreateMedia(c *gin.Context) {
 	var (
-		err   error
-		in    *api.Media
-		media *models.Media
+		err    error
+		in     *api.Media
+		media  *models.Media
+		userID ulid.ULID
 	)
 
 	in = &api.Media{}
@@ -64,8 +59,9 @@ func (s *Server) CreateMedia(c *gin.Context) {
 		return
 	}
 
-	if in.File == nil {
-		c.JSON(http.StatusBadRequest, api.Error("file is required"))
+	if err = in.Validate(true, false); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error(err))
 		return
 	}
 
@@ -75,7 +71,15 @@ func (s *Server) CreateMedia(c *gin.Context) {
 		return
 	}
 
-	media.BlobstoreID, err = s.blobstore.Put(c.Request.Context(), media.Data())
+	// TODO: support API key media creation
+	if userID, err = s.subjectFor(c, auth.SubjectUser); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not identify user for media creation"))
+		return
+	}
+	media.CreatedBy = ulid.NullULID{ULID: userID, Valid: true}
+
+	media.URI, err = s.blobs.Put(c.Request.Context(), media.Data())
 	if err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not store media file"))
@@ -83,8 +87,8 @@ func (s *Server) CreateMedia(c *gin.Context) {
 	}
 
 	if err = s.store.CreateMedia(c.Request.Context(), media); err != nil {
-		if delErr := s.blobstore.Delete(c.Request.Context(), media.BlobstoreID); delErr != nil {
-			log.Error().Err(delErr).Str("blobstore_id", media.BlobstoreID.String()).Msg("could not delete orphan blob after create media failure")
+		if delErr := s.blobs.Delete(c.Request.Context(), media.URI); delErr != nil {
+			log.Error().Err(delErr).Str("media_uri", media.URI).Msg("could not delete orphan blob after create media failure")
 		}
 
 		switch {
@@ -124,7 +128,7 @@ func (s *Server) RetrieveMedia(c *gin.Context) {
 		return
 	}
 
-	if data, err = s.blobstore.Get(c.Request.Context(), media.BlobstoreID); err != nil {
+	if data, err = s.blobs.Get(c.Request.Context(), media.URI); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not get media file"))
 		return
@@ -229,8 +233,8 @@ func (s *Server) DeleteMedia(c *gin.Context) {
 		return
 	}
 
-	if err = s.blobstore.Delete(c.Request.Context(), media.BlobstoreID); err != nil {
-		log.Error().Err(err).Str("blobstore_id", media.BlobstoreID.String()).Msg("could not delete blob after DeleteMedia; orphan blob remains")
+	if err = s.blobs.Delete(c.Request.Context(), media.URI); err != nil {
+		log.Error().Err(err).Str("media_uri", media.URI).Msg("could not delete blob after deleting media; orphan blob remains")
 	}
 
 	c.JSON(http.StatusNoContent, nil)
