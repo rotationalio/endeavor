@@ -14,6 +14,7 @@ import (
 	"github.com/rotationalio/confire"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
@@ -48,6 +49,7 @@ type Config struct {
 	Radish         RadishConfig
 	MCP            MCPConfig
 	Telemetry      TelemetryConfig
+	Blobs          blobs.Config
 	cookieDomain   string
 	processed      bool
 }
@@ -178,6 +180,10 @@ func (c Config) Mark() (_ Config, err error) {
 	}
 
 	if err = c.MCP.Validate(); err != nil {
+		return c, err
+	}
+
+	if err = c.Blobs.Validate(); err != nil {
 		return c, err
 	}
 

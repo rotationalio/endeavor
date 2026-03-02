@@ -1,6 +1,7 @@
 package server
 
 import (
+	"database/sql"
 	"net/http"
 	"time"
 
@@ -79,8 +80,8 @@ func (s *Server) getOrCreateUser(c *gin.Context, tx txn.Txn) (user *models.User,
 				},
 				Name:   claims.Name,
 				Email:  claims.Email,
-				Avatar: claims.Gravatar,
-				Cached: time.Now(),
+				Avatar: sql.NullString{String: claims.Gravatar, Valid: claims.Gravatar != ""},
+				Cached: sql.NullTime{Time: time.Now(), Valid: true},
 			}
 			if err = tx.CreateUser(user); err != nil {
 				return nil, err
@@ -115,9 +116,9 @@ func (s *Server) SyncUpdateOrCreateUser(c *gin.Context) {
 
 	// Get the model user and update timestamps
 	user = in.Model()
-	user.Cached = time.Now()
-	user.Created = user.Cached
-	user.Modified = user.Cached
+	user.Cached = sql.NullTime{Time: time.Now(), Valid: true}
+	user.Created = user.Cached.Time
+	user.Modified = user.Cached.Time
 
 	// Try to update the user, creating them if they don't exist
 	if err = s.store.UpdateUser(c.Request.Context(), user); err != nil {

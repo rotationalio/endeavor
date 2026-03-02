@@ -1,15 +1,15 @@
 package models
 
-import "time"
+import "database/sql"
 
 // A User represents cached user data from Quarterdeck in order to associate feedback
 // and reviews with authentication information.
 type User struct {
 	BaseModel
-	Name   string    `json:"name"`   // The name of the user
-	Email  string    `json:"email"`  // The email of the user
-	Avatar string    `json:"avatar"` // Avatar hash (usually Gravatar) of the user
-	Cached time.Time `json:"cached"` // The time this user record was cached
+	Name   string         `json:"name"`   // The name of the user
+	Email  string         `json:"email"`  // The email of the user
+	Avatar sql.NullString `json:"avatar"` // Avatar hash (usually Gravatar) of the user; may be NULL
+	Cached sql.NullTime   `json:"cached"` // The time this user record was cached; may be NULL
 }
 
 var _ Model = (*User)(nil)

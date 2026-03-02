@@ -306,6 +306,16 @@ func (s *Server) setupRoutes() (err error) {
 			testCases.POST("/prompt", s.PreviewTestCase)
 		}
 
+		// Media endpoint
+		media := v1.Group("/media")
+		{
+			media.GET("", s.ListMedia)
+			media.POST("", s.CreateMedia)
+			media.GET("/:id", s.RetrieveMedia)
+			media.PUT("/:id", s.UpdateMedia)
+			media.DELETE("/:id", s.DeleteMedia)
+		}
+
 		// Metrics endpoint
 		metrics := v1.Group("/metrics")
 		{
