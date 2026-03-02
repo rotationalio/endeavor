@@ -30,7 +30,7 @@ func TestPutGetDeleteBlob(t *testing.T) {
 	blobstore, err := blobs.Open(cfg)
 	require.NoError(t, err)
 
-	//The blobstore.Put method uses the current date (Year/Month) in the URI.
+	// The blobstore.Put method uses the current date (Year/Month) in the URI.
 	// Generate the expected URI dynamically to match the current date.
 	now := time.Now()
 	expectedPrefix := fmt.Sprintf("file://%s/%d/%02d/", tempDir, now.Year(), now.Month())
@@ -58,7 +58,7 @@ func TestAlreadyExists(t *testing.T) {
 	blobstore, err := blobs.Open(cfg)
 	require.NoError(t, err)
 
-	//The blobstore.Put method uses the current date (Year/Month) in the URI.
+	// The blobstore.Put method uses the current date (Year/Month) in the URI.
 	// Generate the expected URI dynamically to match the current date.
 	now := time.Now()
 	expectedPrefix := fmt.Sprintf("file://%s/%d/%02d/", tempDir, now.Year(), now.Month())
