@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/blobs"
@@ -29,9 +30,15 @@ func TestPutGetDeleteBlob(t *testing.T) {
 	blobstore, err := blobs.Open(cfg)
 	require.NoError(t, err)
 
+	//The blobstore.Put method uses the current date (Year/Month) in the URI.
+	// Generate the expected URI dynamically to match the current date.
+	now := time.Now()
+	expectedPrefix := fmt.Sprintf("file://%s/%d/%02d/", tempDir, now.Year(), now.Month())
+	expectedURI := expectedPrefix + fmt.Sprintf("%x", sha256.Sum256([]byte("test")))
+
 	uri, err := blobstore.Put(context.Background(), []byte("test"))
 	require.NoError(t, err)
-	require.Equal(t, "file://"+tempDir+"/2026/02/"+fmt.Sprintf("%x", sha256.Sum256([]byte("test"))), uri)
+	require.Equal(t, expectedURI, uri)
 
 	data, err := blobstore.Get(context.Background(), uri)
 	require.NoError(t, err)
@@ -51,9 +58,15 @@ func TestAlreadyExists(t *testing.T) {
 	blobstore, err := blobs.Open(cfg)
 	require.NoError(t, err)
 
+	//The blobstore.Put method uses the current date (Year/Month) in the URI.
+	// Generate the expected URI dynamically to match the current date.
+	now := time.Now()
+	expectedPrefix := fmt.Sprintf("file://%s/%d/%02d/", tempDir, now.Year(), now.Month())
+	expectedURI := expectedPrefix + fmt.Sprintf("%x", sha256.Sum256([]byte("test")))
+
 	uri, err := blobstore.Put(context.Background(), []byte("test"))
 	require.NoError(t, err)
-	require.Equal(t, "file://"+tempDir+"/2026/02/"+fmt.Sprintf("%x", sha256.Sum256([]byte("test"))), uri)
+	require.Equal(t, expectedURI, uri)
 
 	_, err = blobstore.Put(context.Background(), []byte("test"))
 	require.Error(t, err)
