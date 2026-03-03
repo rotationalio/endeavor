@@ -181,22 +181,113 @@ pre.llm-io {
     transition: all 0.2s ease-in-out;
 }
 
-.file-dropzone:hover, .file-dropzone:focus-within {
+.file-dropzone:hover,
+.file-dropzone:focus-within {
     border-color: var(--bs-primary);
     background-color: var(--bs-primary-bg-subtle);
     box-shadow: 0 0 0 0.25rem var(--bs-primary-bg-subtle);
 }
 
 /* Compass Context Pills Styles */
-.compass-pills > .compass-link.active {
+.compass-pills>.compass-link.active {
     background-color: var(--bs-white);
     border-color: var(--bs-primary) !important;
 }
 
-.compass-pills > .compass-link.active .context-icon-container {
+.compass-pills>.compass-link.active .context-icon-container {
     background-color: var(--bs-primary-bg-subtle);
 }
 
-.compass-pills > .compass-link.active .context-icon {
+.compass-pills>.compass-link.active .context-icon {
     color: var(--bs-primary) !important;
+}
+
+/* Compass stepper: progress indicator at top of compass pages */
+.compass-stepper-list {
+    position: relative;
+}
+
+.compass-stepper-item {
+    position: relative;
+    min-width: 0;
+}
+
+/* Horizontal connector between step circles. Each segment is drawn in two halves
+   so that the line is not covered by the next item. Halves are extended by half of
+   gap-2 (0.25rem) so the line spans the flex gap. A 1px overlap at the join avoids
+   subpixel gaps. */
+.compass-stepper-item::before,
+.compass-stepper-item::after {
+    content: "";
+    position: absolute;
+    background-color: var(--bs-border-color);
+    z-index: 0;
+    top: 1rem;
+    height: 2px;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.compass-stepper-item::before {
+    left: calc(-0.25rem - 1px);
+    width: calc(50% + 0.25rem + 1px);
+}
+
+.compass-stepper-item::after {
+    left: 50%;
+    width: calc(50% + 0.25rem + 1px);
+}
+
+.compass-stepper-item:first-child::before {
+    display: none;
+}
+
+.compass-stepper-item:last-child::after {
+    display: none;
+}
+
+/* Align connector in center of step circle when nav-link has py-2 (< 768px): circle center = 0.5rem + 1rem = 1.5rem */
+@media (max-width: 767.98px) {
+    .compass-stepper-item::before,
+    .compass-stepper-item::after {
+        top: 1.5rem;
+    }
+}
+
+.compass-stepper-item .compass-stepper-number {
+    width: 2rem;
+    height: 2rem;
+    font-size: 0.875rem;
+    position: relative;
+    z-index: 1;
+    background-color: var(--bs-secondary-bg);
+    color: var(--bs-secondary-color);
+}
+
+.compass-stepper-item.active .compass-stepper-number {
+    background-color: var(--bs-primary);
+    color: var(--bs-primary-color);
+}
+
+.compass-stepper-item .nav-link {
+    cursor: default;
+}
+
+.compass-stepper-item.active .compass-stepper-title {
+    color: var(--bs-body-color);
+}
+
+.compass-stepper-item:not(.active) .compass-stepper-title,
+.compass-stepper-item:not(.active) .compass-stepper-description {
+    color: var(--bs-secondary-color);
+}
+
+/* Decrease step name font size and hide step description on mobile devices. */
+@media (max-width: 575.98px) {
+    .compass-stepper-description {
+        display: none !important;
+    }
+    .compass-stepper-title {
+        font-size: 12px;
+    }
 }

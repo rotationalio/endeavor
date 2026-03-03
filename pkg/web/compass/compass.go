@@ -4,15 +4,22 @@ import (
 	"strings"
 )
 
+type CompassData struct {
+	Steps        []Step
+	CurrentIndex int
+	Buttons      ButtonNavigation
+}
+
+type Step struct {
+	Name        string
+	Href        string
+	Description string
+}
+
 type ButtonNavigation struct {
 	BackHref   string
 	NextHref   string
 	ButtonText string
-}
-
-type Step struct {
-	Name string
-	Href string
 }
 
 const (
@@ -21,19 +28,30 @@ const (
 	FinalButtonText = "Access Agent Workbench"
 )
 
-// Set the step name and href.
+// Set the step names, hrefs, and descriptions.
 var compassSteps = []Step{
-	{Name: "Provide Context", Href: "/compass"},
-	{Name: "Preview Agent", Href: "/compass/preview"},
-	{Name: "Identify Tasks", Href: "/compass/tasks"},
-	{Name: "Test Cases", Href: "/compass/testcases"},
-	{Name: "Baseline Experiments", Href: "/compass/experiments"},
-	{Name: "Set up Team", Href: "/compass/team"},
+	{Name: "Provide Context", Href: "/compass", Description: "Share requirements"},
+	{Name: "Preview Agent", Href: "/compass/preview", Description: "Review and refine agent details"},
+	{Name: "Identify Tasks", Href: "/compass/tasks", Description: "Define tasks and metrics"},
+	{Name: "Test Cases", Href: "/compass/testcases", Description: "Select test cases per task"},
+	{Name: "Baseline Experiments", Href: "/compass/experiments", Description: "Review pre-configured experiments"},
+	{Name: "Set Up Team", Href: "/compass/team", Description: "Invite collaborators (optional)"},
 }
 
-func GetCompassButtonNavigation(currentHref string) ButtonNavigation {
-	idx := getStepIndex(currentHref)
+// Get compass stepper and button data for the current path.
+func GetCompassPageData(currentPath string) CompassData {
+	idx := getStepIndex(currentPath)
 
+	compassData := CompassData{
+		Steps:        compassSteps,
+		CurrentIndex: idx,
+		Buttons:      getButtonNavigation(idx),
+	}
+
+	return compassData
+}
+
+func getButtonNavigation(idx int) ButtonNavigation {
 	nav := ButtonNavigation{}
 
 	if idx == 0 {
