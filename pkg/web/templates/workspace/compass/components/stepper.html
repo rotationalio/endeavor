@@ -1,2 +1,24 @@
 {{ define "compass.stepper" }}
+{{ with .Compass }}
+<nav class="compass-stepper pb-4" aria-label="Compass steps">
+  <ol class="compass-stepper-list list-unstyled d-flex flex-row flex-nowrap align-items-stretch gap-2">
+    {{ $current := .CurrentIndex }}
+    {{ $total := len .Steps }}
+    {{ range $i, $step := .Steps }}
+    <li class="compass-stepper-item nav-item flex-grow-1{{ if eq $i $current }} active text-white{{ end }}"
+      {{ if eq $i $current }}aria-current="step"{{ end }}
+      aria-label="Step {{ add $i 1 }} of {{ $total }}: {{ $step.Name }}">
+      <span class="nav-link d-flex flex-column align-items-center gap-2 py-2 py-md-0 text-center border-0 bg-transparent">
+        <span class="compass-stepper-number rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 fw-semibold"
+          aria-hidden="true">{{ add $i 1 }}</span>
+        <span class="d-flex flex-column">
+          <span class="compass-stepper-title fw-bold">{{ $step.Name }}</span>
+          <span class="compass-stepper-description text-muted">{{ $step.Description }}</span>
+        </span>
+      </span>
+    </li>
+    {{ end }}
+  </ol>
+</nav>
+{{ end }}
 {{ end }}
