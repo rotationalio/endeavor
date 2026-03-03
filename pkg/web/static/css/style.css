@@ -212,14 +212,6 @@ pre.llm-io {
     min-width: 0;
 }
 
-/* Connector line between each step circle */
-.compass-stepper-item::after {
-    content: "";
-    position: absolute;
-    background-color: var(--bs-border-color);
-    z-index: 0;
-}
-
 /* Horizontal connector between step circles. Each segment is drawn in two halves
    so that the line is not covered by the next item. Halves are extended by half of
    gap-2 (0.25rem) so the line spans the flex gap. A 1px overlap at the join avoids
@@ -291,7 +283,7 @@ pre.llm-io {
 }
 
 /* Decrease step name font size and hide step description on mobile devices. */
-@media (max-width: 567.98px) {
+@media (max-width: 575.98px) {
     .compass-stepper-description {
         display: none !important;
     }
