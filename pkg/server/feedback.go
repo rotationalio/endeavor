@@ -6,9 +6,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
-	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -19,6 +17,105 @@ import (
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/ulid"
 )
+
+// ReviewFeedback is a helper function that exists outside of specific store
+// implementations, but utilizes a store transaction to to feedback for a given
+// generation and user that is associated with a review. If the review does not exist,
+// it is created along with the feedback.
+func ReviewFeedback(tx txn.Txn, feedback *models.Feedback) *HTTPError {
+	var (
+		err        error
+		generation *models.Generation
+		task       *models.RunTask
+		review     *models.Review
+	)
+
+	// If the generation does not exist, then there is nothing to create feedback for.
+	// NOTE: if the user doesn't exist, a foreign key error will be raised by the db.
+	if generation, err = tx.RetrieveGeneration(feedback.GenerationID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			return &HTTPError{
+				code:  http.StatusNotFound,
+				reply: api.Error("generation not found"),
+			}
+		}
+		return &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not retrieve generation"),
+		}
+	}
+
+	// Add the experiment ID to the feedback if the generation is part of an experiment.
+	feedback.ExperimentID = ulid.NullULID{ULID: generation.ExperimentID, Valid: !generation.ExperimentID.IsZero()}
+
+	// Look up the run to see if the feedback is associated with a test case
+	if task, err = tx.LookupRunTask(generation.ID); err != nil {
+		if !errors.Is(err, errors.ErrNotFound) {
+			return &HTTPError{
+				err:   err,
+				code:  http.StatusInternalServerError,
+				reply: api.Error("could not retrieve run task"),
+			}
+		}
+	}
+
+	// If the feedback is associated with a run task, set the run ID and test case ID.
+	if task != nil {
+		feedback.RunID = ulid.NullULID{ULID: task.RunID, Valid: !task.RunID.IsZero()}
+		feedback.TestCaseID = ulid.NullULID{ULID: task.TestCaseID, Valid: !task.TestCaseID.IsZero()}
+	}
+
+	// Lookup the review associated with the feedback (if any)
+	// NOTE: reviews are only associated with experiments, not production tasks.
+	if feedback.ExperimentID.Valid {
+		if review, err = tx.LookupReview(feedback.ExperimentID.ULID, feedback.UserID); err != nil {
+			if !errors.Is(err, errors.ErrNotFound) {
+				return &HTTPError{
+					err:   err,
+					code:  http.StatusInternalServerError,
+					reply: api.Error("could not retrieve review"),
+				}
+			}
+
+			// If the review is not found, create a new review for the user and feedback
+			review = &models.Review{
+				ExperimentID: feedback.ExperimentID.ULID,
+				UserID:       feedback.UserID,
+				Status:       enum.ReviewStatusStarted,
+				NextCase:     feedback.TestCaseID.ULID,
+			}
+
+			if err = tx.CreateReview(review); err != nil {
+				return &HTTPError{
+					err:   err,
+					code:  http.StatusInternalServerError,
+					reply: api.Error("could not create review"),
+				}
+			}
+		}
+
+		// Set the review ID on the feedback
+		feedback.ReviewID = ulid.NullULID{ULID: review.ID, Valid: !review.ID.IsZero()}
+	}
+
+	if err = tx.CreateFeedback(feedback); err != nil {
+		if errors.Is(err, errors.ErrAlreadyExists) {
+			return &HTTPError{
+				code:  http.StatusConflict,
+				reply: api.Error("feedback already exists"),
+			}
+		}
+
+		return &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not create feedback"),
+		}
+	}
+
+	return nil
+}
 
 func (s *Server) ListReviews(c *gin.Context) {
 	ctx, span := Span(c, "api.listReviews")
@@ -431,14 +528,11 @@ func (s *Server) CreateFeedback(c *gin.Context) {
 	defer span.End()
 
 	var (
-		err        error
-		in         *api.Feedback
-		feedback   *models.Feedback
-		generation *models.Generation
-		task       *models.RunTask
-		review     *models.Review
-		out        *api.Feedback
-		tx         txn.Txn
+		err      error
+		in       *api.Feedback
+		feedback *models.Feedback
+		out      *api.Feedback
+		tx       txn.Txn
 	)
 
 	// Bind the request body to the feedback model.
@@ -485,77 +579,12 @@ func (s *Server) CreateFeedback(c *gin.Context) {
 	}
 	defer tx.Rollback()
 
-	// Look up the generation to see if it is part of an experiment or associated with
-	// a test case and set the experiment ID and test case ID accordingly.
-	if generation, err = tx.RetrieveGeneration(feedback.GenerationID); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("generation not found"))
-			return
+	// Create the feedback and review, associated with all related objects.
+	if httpErr := ReviewFeedback(tx, feedback); httpErr != nil {
+		if httpErr.err != nil {
+			c.Error(httpErr.err)
 		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve generation"))
-		return
-	}
-
-	// Add the experiment ID to the feedback if the generation is part of an experiment.
-	feedback.ExperimentID = ulid.NullULID{ULID: generation.ExperimentID, Valid: !generation.ExperimentID.IsZero()}
-
-	// Look up the run to see if this feedback is associated with a test case
-	if task, err = tx.LookupRunTask(generation.ID); err != nil {
-		if !errors.Is(err, errors.ErrNotFound) {
-			c.Error(err)
-			c.JSON(http.StatusInternalServerError, api.Error("could not retrieve run task"))
-			return
-		}
-
-		span.AddEvent("feedback not associated with an experiment run", trace.WithAttributes(attribute.String("generation_id", generation.ID.String())))
-	}
-
-	// If the feedback is associated with a run task, set the run ID and test case ID.
-	if task != nil {
-		feedback.RunID = ulid.NullULID{ULID: task.RunID, Valid: !task.RunID.IsZero()}
-		feedback.TestCaseID = ulid.NullULID{ULID: task.TestCaseID, Valid: !task.TestCaseID.IsZero()}
-	}
-
-	// Lookup the review associated with the feedback (if any)
-	if feedback.ExperimentID.Valid {
-		if review, err = tx.LookupReview(feedback.ExperimentID.ULID, feedback.UserID); err != nil {
-			if !errors.Is(err, errors.ErrNotFound) {
-				c.Error(err)
-				c.JSON(http.StatusInternalServerError, api.Error("could not retrieve review"))
-				return
-			}
-
-			// If the review is not found, create a new review for the user and feedback
-			// TODO: this only works if the experiment ID refers to an experiment and not
-			// a production task ... otherwise this will create a review for non-experiment
-			// generations! We need to figure out a better way to handle this.
-			review = &models.Review{
-				ExperimentID: feedback.ExperimentID.ULID,
-				UserID:       feedback.UserID,
-				Status:       enum.ReviewStatusInProgress,
-				NextCase:     feedback.TestCaseID.ULID,
-			}
-
-			if err = tx.CreateReview(review); err != nil {
-				c.Error(err)
-				c.JSON(http.StatusInternalServerError, api.Error("could not create review"))
-				return
-			}
-		}
-
-		// Set the review ID on the feedback if it was created.
-		feedback.ReviewID = ulid.NullULID{ULID: review.ID, Valid: !review.ID.IsZero()}
-	}
-
-	// Create the feedback in the store.
-	if err = tx.CreateFeedback(feedback); err != nil {
-		if errors.Is(err, errors.ErrAlreadyExists) {
-			c.JSON(http.StatusConflict, api.Error("feedback already exists"))
-			return
-		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not create feedback"))
+		c.JSON(httpErr.code, httpErr.reply)
 		return
 	}
 

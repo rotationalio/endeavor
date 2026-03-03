@@ -16,7 +16,7 @@ import (
 //===========================================================================
 
 const (
-	listReviewsSQL = "SELECT id, experiment_id, user_id, status, next_case, created, modified FROM reviews"
+	listReviewsSQL = "SELECT r.id, r.experiment_id, r.user_id, r.status, r.next_case, r.completed, r.total, r.created, r.modified, u.id, u.name, u.email, u.avatar, u.created, u.modified FROM reviews r LEFT JOIN users u ON r.user_id = u.id"
 )
 
 func (t *Tx) ListReviews(page *models.ReviewCursor) (out *models.ReviewPage, err error) {
@@ -65,7 +65,7 @@ func (t *Tx) ListReviews(page *models.ReviewCursor) (out *models.ReviewPage, err
 }
 
 const (
-	createReviewSQL = "INSERT INTO reviews (id, experiment_id, user_id, status, next_case, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7)"
+	createReviewSQL = "INSERT INTO reviews (id, experiment_id, user_id, status, next_case, completed, total, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"
 )
 
 func (t *Tx) CreateReview(in *models.Review) (err error) {
@@ -85,7 +85,7 @@ func (t *Tx) CreateReview(in *models.Review) (err error) {
 }
 
 const (
-	retrieveReviewByIDSQL = "SELECT id, experiment_id, user_id, status, next_case, created, modified FROM reviews WHERE id=$1"
+	retrieveReviewByIDSQL = "SELECT r.id, r.experiment_id, r.user_id, r.status, r.next_case, r.completed, r.total, r.created, r.modified, u.id, u.name, u.email, u.avatar, u.created, u.modified FROM reviews r LEFT JOIN users u ON r.user_id = u.id WHERE r.id=$1"
 )
 
 func (t *Tx) RetrieveReview(reviewID ulid.ULID) (out *models.Review, err error) {
@@ -102,7 +102,7 @@ func (t *Tx) RetrieveReview(reviewID ulid.ULID) (out *models.Review, err error) 
 }
 
 const (
-	lookupReviewSQL = "SELECT id, experiment_id, user_id, status, next_case, created, modified FROM reviews WHERE experiment_id=$1 AND user_id=$2"
+	lookupReviewSQL = "SELECT r.id, r.experiment_id, r.user_id, r.status, r.next_case, r.completed, r.total, r.created, r.modified, u.id, u.name, u.email, u.avatar, u.created, u.modified FROM reviews r LEFT JOIN users u ON r.user_id = u.id WHERE r.experiment_id=$1 AND r.user_id=$2"
 )
 
 func (t *Tx) LookupReview(experimentID ulid.ULID, userID ulid.ULID) (out *models.Review, err error) {
@@ -119,7 +119,7 @@ func (t *Tx) LookupReview(experimentID ulid.ULID, userID ulid.ULID) (out *models
 }
 
 const (
-	updateReviewSQL = "UPDATE reviews SET user_id=$1, status=$2, next_case=$3, modified=$4 WHERE id=$5"
+	updateReviewSQL = "UPDATE reviews SET user_id=$1, status=$2, next_case=$3, completed=$5, total=$6, modified=$7 WHERE id=$8"
 )
 
 func (t *Tx) UpdateReview(in *models.Review) (err error) {

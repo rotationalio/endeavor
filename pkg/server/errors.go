@@ -2,6 +2,7 @@ package server
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -65,4 +66,21 @@ func (s *Server) InternalError(c *gin.Context) {
 		HTMLData: scene.New(c).Error(nil),
 		JSONData: api.InternalError,
 	})
+}
+
+// HTTPError is a custom error type that allows us to return an HTTP status code and
+// a JSON reply from a function. This is useful for functions that need to indicate
+// what to return in a gin handler without having to accept the gin context.
+type HTTPError struct {
+	code  int
+	err   error
+	reply api.Reply
+}
+
+func (e *HTTPError) Error() string {
+	return fmt.Sprintf("[%d] %s", e.code, e.reply.Error)
+}
+
+func (e *HTTPError) Unwrap() error {
+	return e.err
 }

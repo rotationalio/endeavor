@@ -45,7 +45,7 @@ func (t *Tx) ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (out 
 }
 
 const (
-	createFeedbackSQL = "INSERT INTO feedback (id, generation_id, user_id, experiment_id, testcase_id, scores, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"
+	createFeedbackSQL = "INSERT INTO feedback (id, generation_id, user_id, experiment_id, testcase_id, review_id, run_id, scores, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"
 )
 
 func (t *Tx) CreateFeedback(in *models.Feedback) (err error) {
@@ -89,7 +89,7 @@ func (t *Tx) GenerationFeedback(generationID, userID ulid.ULID) (out *models.Fee
 }
 
 const (
-	updateFeedbackSQL = "UPDATE feedback SET user_id=$1, experiment_id=$2, testcase_id=$3, scores=$4, modified=$5 WHERE id=$6"
+	updateFeedbackSQL = "UPDATE feedback SET scores=$1, modified=$2 WHERE id=$3"
 )
 
 func (t *Tx) UpdateFeedback(in *models.Feedback) (err error) {

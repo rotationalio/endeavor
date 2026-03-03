@@ -2,6 +2,8 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
+	"html/template"
 	"strconv"
 	"time"
 
@@ -15,6 +17,7 @@ type Feedback struct {
 	ID           ulid.ULID                  `json:"id,omitempty"`
 	GenerationID ulid.ULID                  `json:"generation_id,omitempty"`
 	UserID       ulid.ULID                  `json:"user_id,omitempty"`
+	User         *User                      `json:"user,omitempty"`
 	Scores       map[ulid.ULID]*json.Number `json:"scores"`
 	Created      time.Time                  `json:"created,omitempty"`
 	Modified     time.Time                  `json:"modified,omitempty"`
@@ -24,10 +27,11 @@ type Review struct {
 	ID           ulid.ULID         `json:"id,omitempty"`
 	ExperimentID ulid.ULID         `json:"experiment_id,omitempty"`
 	UserID       ulid.ULID         `json:"user_id"`
+	User         *User             `json:"user,omitempty"`
 	Status       enum.ReviewStatus `json:"status"`
 	NextCase     ulid.ULID         `json:"next_case"`
 	Progress     string            `json:"progress,omitempty"`
-	Percent      float64           `json:"percent,omitempty"`
+	Percent      *json.Number      `json:"percent,omitempty"`
 	Completed    int64             `json:"completed,omitempty"`
 	Total        int64             `json:"total,omitempty"`
 	Created      time.Time         `json:"created,omitempty"`
@@ -69,6 +73,10 @@ func NewFeedback(f *models.Feedback) (*Feedback, error) {
 		Scores:       make(map[ulid.ULID]*json.Number, len(f.Scores)),
 		Created:      f.Created,
 		Modified:     f.Modified,
+	}
+
+	if user, err := f.User(); user != nil && err == nil {
+		feedback.User = NewUser(user)
 	}
 
 	for k, v := range f.Scores {
@@ -155,19 +163,28 @@ func (r *Feedback) Validate() (err error) {
 //===========================================================================
 
 func NewReview(r *models.Review) (*Review, error) {
-	return &Review{
+	review := &Review{
 		ID:           r.ID,
 		ExperimentID: r.ExperimentID,
 		UserID:       r.UserID,
 		Status:       r.Status,
 		NextCase:     r.NextCase,
 		Progress:     r.ProgressString(),
-		Percent:      r.Progress(),
-		Completed:    r.Completed(),
-		Total:        r.Total(),
+		Completed:    r.Completed,
+		Total:        r.Total,
 		Created:      r.Created,
 		Modified:     r.Modified,
-	}, nil
+	}
+
+	// Convert the percent to a json.Number out of 100 instead of a floating point number
+	percent := json.Number(strconv.FormatFloat(r.Progress()*100, 'f', -1, 64))
+	review.Percent = &percent
+
+	if user, err := r.User(); user != nil && err == nil {
+		review.User = NewUser(user)
+	}
+
+	return review, nil
 }
 
 func NewReviewList(page *models.ReviewPage) (out *ReviewList, err error) {
@@ -237,7 +254,7 @@ func (r *Review) Validate() (err error) {
 		err = ValidationError(err, ReadOnlyField("progress"))
 	}
 
-	if r.Percent != 0.0 {
+	if r.Percent != nil {
 		err = ValidationError(err, ReadOnlyField("percent"))
 	}
 
@@ -258,4 +275,13 @@ func (r *Review) Validate() (err error) {
 	}
 
 	return err
+}
+
+func (r *Review) ProgressStyleTag() template.HTMLAttr {
+	if r.Percent != nil {
+		if percent, err := r.Percent.Float64(); err == nil {
+			return template.HTMLAttr(fmt.Sprintf(`style="width: %0.1f%%;"`, percent))
+		}
+	}
+	return template.HTMLAttr("")
 }
