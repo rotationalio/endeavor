@@ -289,3 +289,13 @@ pre.llm-io {
 .compass-stepper-item:not(.active) .compass-stepper-description {
     color: var(--bs-secondary-color);
 }
+
+/* Decrease step name font size and hide step description on mobile devices. */
+@media (max-width: 567.98px) {
+    .compass-stepper-description {
+        display: none !important;
+    }
+    .compass-stepper-title {
+        font-size: 12px;
+    }
+}
