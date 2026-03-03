@@ -30,6 +30,8 @@ type Tx struct {
 	opts *sql.TxOptions
 }
 
+type SpanCloser func(err error)
+
 func Open(uri *dsn.DSN) (_ *Store, err error) {
 	// Check the configuration
 	if uri.Scheme != dsn.Postgres {
@@ -171,10 +173,22 @@ func (t *Tx) Exec(query string, args ...any) (result sql.Result, err error) {
 	return t.tx.Exec(query, args...)
 }
 
-func (t *Tx) Span(name string, attributes ...attribute.KeyValue) trace.Span {
-	_, span := tracer.Start(t.ctx, "store."+name)
+func (t *Tx) Span(name string, attributes ...attribute.KeyValue) (span trace.Span, closer SpanCloser) {
+	_, span = tracer.Start(t.ctx, "store."+name)
 	span.SetAttributes(attributes...)
-	return span
+
+	return span, func(err error) {
+		if !span.IsRecording() {
+			return
+		}
+
+		if err != nil {
+			span.SetStatus(codes.Error, err.Error())
+		} else {
+			span.SetStatus(codes.Ok, "query complete")
+		}
+		span.End()
+	}
 }
 
 // ===========================================================================

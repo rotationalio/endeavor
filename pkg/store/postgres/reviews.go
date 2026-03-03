@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -29,13 +30,13 @@ func (t *Tx) ListReviews(page *models.ReviewCursor) (out *models.ReviewPage, err
 	filter := make([]string, 0, 2)
 
 	if !page.ExperimentID.IsZero() {
-		filter = append(filter, "experiment_id=$1")
 		params = append(params, page.ExperimentID)
+		filter = append(filter, fmt.Sprintf("experiment_id=$%d", len(params)))
 	}
 
 	if !page.UserID.IsZero() {
-		filter = append(filter, "user_id=$1")
 		params = append(params, page.UserID)
+		filter = append(filter, fmt.Sprintf("user_id=$%d", len(params)))
 	}
 
 	if len(filter) > 0 {

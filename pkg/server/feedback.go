@@ -79,7 +79,7 @@ func (s *Server) ListExperimentReviews(c *gin.Context) {
 		return
 	}
 
-	// Note that if the user paasses in an ?experimentID query parameter, it will be
+	// Note that if the user passes in an ?experimentID query parameter, it will be
 	// overridden by the experiment ID from the URL parameters.
 	if in.ExperimentID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
