@@ -21,6 +21,7 @@ import (
 // Client
 // ############################################################################
 
+// FIXME: I'd like to rename this to something other than client so we can rename the sessions to clients and it'll make things easier externally to the MCP package
 // Creates and returns an MCP SDK client configured as the Endeavor gateway
 // client with handlers.
 func newClient() *mcpsdk.Client {

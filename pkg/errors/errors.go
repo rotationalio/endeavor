@@ -45,6 +45,7 @@ var (
 
 	// MCP Errors
 	ErrHandlerNotImplemented = errors.New("mcp handler not implemented")
+	ErrMCPNotInitialized     = errors.New("mcp gateway not initialized")
 	ErrMCPShutdown           = errors.New("mcp gateway is already shutdown")
 	ErrServerNotCapable      = errors.New("mcp server does not have this capability")
 	ErrToolCallFailed        = errors.New("mcp tool call failed")

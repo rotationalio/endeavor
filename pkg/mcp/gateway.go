@@ -5,6 +5,7 @@ import (
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
@@ -26,6 +27,17 @@ type Gateway struct {
 	queue    *radish.TaskManager
 	client   *mcpsdk.Client
 	sessions sessionCache
+}
+
+// FIXME: this is temporary as an example, and we'll remove the sessions cache from here and just have a "new client" function that creates a new client session for the given integration ID
+// GetOrCreateSession returns the MCP client session for the given integration ID,
+// creating it if necessary. Returns an error if the MCP gateway has not been
+// initialized (Initialize has not been called).
+func GetOrCreateSession(integrationID ulid.ULID) (*mcpsdk.ClientSession, error) {
+	if gw == nil {
+		return nil, errors.ErrMCPNotInitialized
+	}
+	return gw.sessions.GetOrCreate(integrationID)
 }
 
 // Initializes the mcp package. Is a no-op if called more than one time.
@@ -76,6 +88,7 @@ func Shutdown() {
 // Session Cache
 // ############################################################################
 
+// FIXME: all of this will be removed in favor of the clients package and the GetOrCreate function
 // Stores client sessions in a concurrency-safe fashion using a mutex with the
 // key being the [models.Integration] ID that the session is connected to.
 type sessionCache struct {

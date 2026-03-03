@@ -74,6 +74,7 @@ type CSRFConfig struct {
 	Secret    string        `required:"false" desc:"a hexadecimal secret key for signing CSRF tokens; if omitted a random key will be generated"`
 }
 
+// FIXME: move this to the inference package
 // InferenceConfig specifies the configuration for the inference client
 type InferenceConfig struct {
 	EndpointURL string `split_words:"true" default:"http://localhost:8002" desc:"the url of the inference endpoint"`
