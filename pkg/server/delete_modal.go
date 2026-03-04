@@ -8,6 +8,9 @@ import (
 )
 
 func (s *Server) DeleteModalView(c *gin.Context, resource, name, path string) {
+	_, span := Span(c, "api.deleteModalView")
+	defer span.End()
+
 	ctx := scene.New(c)
 	ctx["Resource"] = resource
 	ctx["Name"] = name

@@ -15,6 +15,9 @@ import (
 func (s *Server) Maintenance() gin.HandlerFunc {
 	if s.conf.Maintenance {
 		return func(c *gin.Context) {
+			_, span := Span(c, "api.maintenance")
+			defer span.End()
+
 			c.Negotiate(http.StatusServiceUnavailable, gin.Negotiate{
 				Offered: []string{binding.MIMEJSON, binding.MIMEHTML},
 				Data: &api.StatusReply{

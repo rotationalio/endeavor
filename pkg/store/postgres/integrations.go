@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -18,6 +19,9 @@ const (
 )
 
 func (t *Tx) ListIntegrations(page *models.ULIDCursor) (out *models.IntegrationsPage, err error) {
+	span, spanClose := t.Span("listIntegrations")
+	defer func() { spanClose(err) }()
+
 	// TODO: handle pagination with page cursor
 	out = &models.IntegrationsPage{
 		Integrations: make([]*models.Integration, 0),
@@ -41,6 +45,7 @@ func (t *Tx) ListIntegrations(page *models.ULIDCursor) (out *models.Integrations
 		return nil, dbe(err)
 	}
 
+	span.SetAttributes(attribute.Int("integrations.count", len(out.Integrations)))
 	return out, nil
 }
 
@@ -49,6 +54,9 @@ const (
 )
 
 func (t *Tx) CreateIntegration(in *models.Integration) (err error) {
+	_, spanClose := t.Span("createIntegration")
+	defer func() { spanClose(err) }()
+
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -70,6 +78,9 @@ const (
 )
 
 func (t *Tx) RetrieveIntegration(id ulid.ULID) (out *models.Integration, err error) {
+	_, spanClose := t.Span("retrieveIntegration")
+	defer func() { spanClose(err) }()
+
 	if id.IsZero() {
 		return nil, errors.ErrMissingID
 	}
@@ -86,6 +97,9 @@ const (
 )
 
 func (t *Tx) UpdateIntegration(in *models.Integration) (err error) {
+	_, spanClose := t.Span("updateIntegration")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -111,6 +125,9 @@ const (
 )
 
 func (t *Tx) DeleteIntegration(id ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteIntegration")
+	defer func() { spanClose(err) }()
+
 	if id.IsZero() {
 		return errors.ErrMissingID
 	}

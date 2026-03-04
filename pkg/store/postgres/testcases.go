@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -18,6 +19,9 @@ const (
 )
 
 func (t *Tx) ListTestCases(taskID ulid.ULID, page *models.ULIDCursor) (out *models.TestCasePage, err error) {
+	span, spanClose := t.Span("listTestCases")
+	defer func() { spanClose(err) }()
+
 	// TODO: handle pagination
 	out = &models.TestCasePage{
 		TestCases: make([]*models.TestCase, 0),
@@ -41,6 +45,7 @@ func (t *Tx) ListTestCases(taskID ulid.ULID, page *models.ULIDCursor) (out *mode
 		return nil, dbe(err)
 	}
 
+	span.SetAttributes(attribute.Int("testcases.count", len(out.TestCases)))
 	return out, nil
 }
 
@@ -49,6 +54,9 @@ const (
 )
 
 func (t *Tx) CreateTestCase(in *models.TestCase) (err error) {
+	_, spanClose := t.Span("createTestCase")
+	defer func() { spanClose(err) }()
+
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -74,6 +82,9 @@ const (
 )
 
 func (t *Tx) RetrieveTestCase(testcaseID ulid.ULID) (out *models.TestCase, err error) {
+	_, spanClose := t.Span("retrieveTestCase")
+	defer func() { spanClose(err) }()
+
 	if testcaseID.IsZero() {
 		return nil, errors.ErrMissingID
 	}
@@ -91,6 +102,9 @@ const (
 )
 
 func (t *Tx) UpdateTestCase(in *models.TestCase) (err error) {
+	_, spanClose := t.Span("updateTestCase")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -115,6 +129,9 @@ const (
 )
 
 func (t *Tx) DeleteTestCase(testcaseID ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteTestCase")
+	defer func() { spanClose(err) }()
+
 	if testcaseID.IsZero() {
 		return errors.ErrMissingID
 	}

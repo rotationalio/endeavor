@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -18,6 +19,9 @@ const (
 )
 
 func (t *Tx) ListUsers(page *models.ULIDCursor) (out *models.UserPage, err error) {
+	span, spanClose := t.Span("listUsers")
+	defer func() { spanClose(err) }()
+
 	// TODO: handle pagination
 	out = &models.UserPage{
 		Users: make([]*models.User, 0),
@@ -41,6 +45,7 @@ func (t *Tx) ListUsers(page *models.ULIDCursor) (out *models.UserPage, err error
 		return nil, dbe(err)
 	}
 
+	span.SetAttributes(attribute.Int("users.count", len(out.Users)))
 	return out, nil
 }
 
@@ -49,6 +54,9 @@ const (
 )
 
 func (t *Tx) CreateUser(in *models.User) (err error) {
+	_, spanClose := t.Span("createUser")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -65,10 +73,31 @@ func (t *Tx) CreateUser(in *models.User) (err error) {
 }
 
 const (
+	retrieveUserSQL = "SELECT id, name, email, avatar, cached, created, modified FROM users WHERE id=$1"
+)
+
+func (t *Tx) RetrieveUser(id ulid.ULID) (out *models.User, err error) {
+	_, spanClose := t.Span("retrieveUser")
+	defer func() { spanClose(err) }()
+
+	out = &models.User{}
+
+	row := t.QueryRow(retrieveUserSQL, id)
+	if err = out.Scan(row); err != nil {
+		return nil, dbe(err)
+	}
+
+	return out, nil
+}
+
+const (
 	updateUserSQL = "UPDATE users SET name=$1, email=$2, avatar=$3, cached=$4, modified=$5 WHERE id=$6"
 )
 
 func (t *Tx) UpdateUser(in *models.User) (err error) {
+	_, spanClose := t.Span("updateUser")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -89,25 +118,13 @@ func (t *Tx) UpdateUser(in *models.User) (err error) {
 }
 
 const (
-	retrieveUserSQL = "SELECT id, name, email, avatar, cached, created, modified FROM users WHERE id=$1"
-)
-
-func (t *Tx) RetrieveUser(id ulid.ULID) (out *models.User, err error) {
-	out = &models.User{}
-
-	row := t.QueryRow(retrieveUserSQL, id)
-	if err = out.Scan(row); err != nil {
-		return nil, dbe(err)
-	}
-
-	return out, nil
-}
-
-const (
 	deleteUserSQL = "DELETE FROM users WHERE id=$1"
 )
 
 func (t *Tx) DeleteUser(id ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteUser")
+	defer func() { spanClose(err) }()
+
 	var result sql.Result
 	if result, err = t.Exec(deleteUserSQL, id); err != nil {
 		return dbe(err)

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 
 	"github.com/rs/zerolog/log"
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -20,6 +21,9 @@ const (
 )
 
 func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.GenerationPage, err error) {
+	span, spanClose := t.Span("listGenerations")
+	defer func() { spanClose(err) }()
+
 	out = &models.GenerationPage{
 		Generations: make([]*models.Generation, 0),
 	}
@@ -42,6 +46,7 @@ func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (o
 		return nil, dbe(err)
 	}
 
+	span.SetAttributes(attribute.Int("generations.count", len(out.Generations)))
 	return out, nil
 }
 
@@ -50,6 +55,9 @@ const (
 )
 
 func (t *Tx) CreateGeneration(in *models.Generation) (err error) {
+	_, spanClose := t.Span("createGeneration")
+	defer func() { spanClose(err) }()
+
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -101,6 +109,9 @@ const (
 )
 
 func (t *Tx) RetrieveGeneration(generationID ulid.ULID) (out *models.Generation, err error) {
+	_, spanClose := t.Span("retrieveGeneration")
+	defer func() { spanClose(err) }()
+
 	out = &models.Generation{}
 	if err = out.Scan(t.QueryRow(retrieveGenerationSQL, generationID)); err != nil {
 		return nil, dbe(err)
@@ -113,6 +124,9 @@ const (
 )
 
 func (t *Tx) UpdateGeneration(in *models.Generation) (err error) {
+	_, spanClose := t.Span("updateGeneration")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -143,6 +157,9 @@ const (
 )
 
 func (t *Tx) DeleteGeneration(generationID ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteGeneration")
+	defer func() { spanClose(err) }()
+
 	if generationID.IsZero() {
 		return errors.ErrMissingID
 	}

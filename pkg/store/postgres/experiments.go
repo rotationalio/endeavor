@@ -5,6 +5,7 @@ import (
 	"database/sql"
 
 	"github.com/rs/zerolog/log"
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -22,6 +23,9 @@ const (
 )
 
 func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (out *models.ExperimentPage, err error) {
+	span, spanClose := t.Span("listExperiments")
+	defer func() { spanClose(err) }()
+
 	// TODO: handle pagination
 	out = &models.ExperimentPage{
 		Experiments: make([]*models.Experiment, 0),
@@ -45,6 +49,7 @@ func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (out *mo
 		return nil, dbe(err)
 	}
 
+	span.SetAttributes(attribute.Int("experiments.count", len(out.Experiments)))
 	return out, nil
 }
 
@@ -53,6 +58,9 @@ const (
 )
 
 func (t *Tx) CreateExperiment(in *models.Experiment) (err error) {
+	_, spanClose := t.Span("createExperiment")
+	defer func() { spanClose(err) }()
+
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -91,6 +99,9 @@ const (
 )
 
 func (t *Tx) ExperimentExists(identifier any) (out ulid.ULID, err error) {
+	_, spanClose := t.Span("experimentExists")
+	defer func() { spanClose(err) }()
+
 	var (
 		stmt string
 		arg  any
@@ -133,6 +144,9 @@ const (
 //
 // NOTE: we could adapt this method to add an incrementing numeric suffix instead.
 func (t *Tx) SlugifyExperiment(title string, taskID ulid.ULID) (slug string, err error) {
+	_, spanClose := t.Span("slugifyExperiment")
+	defer func() { spanClose(err) }()
+
 	if title == "" {
 		return "", errors.ErrEmptySlug
 	}
@@ -193,6 +207,9 @@ const (
 )
 
 func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err error) {
+	_, spanClose := t.Span("retrieveExperiment")
+	defer func() { spanClose(err) }()
+
 	var (
 		stmt string
 		arg  any
@@ -228,6 +245,9 @@ const (
 )
 
 func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
+	_, spanClose := t.Span("updateExperiment")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -260,6 +280,9 @@ const (
 )
 
 func (t *Tx) DeleteExperiment(experimentID ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteExperiment")
+	defer func() { spanClose(err) }()
+
 	if experimentID.IsZero() {
 		return errors.ErrMissingID
 	}

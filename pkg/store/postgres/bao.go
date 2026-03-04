@@ -17,6 +17,9 @@ const (
 )
 
 func (t *Tx) CreateBAO(in *models.BAO) (err error) {
+	_, spanClose := t.Span("createBAO")
+	defer func() { spanClose(err) }()
+
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -37,6 +40,9 @@ const (
 )
 
 func (t *Tx) BAOExists(agentID, taskID ulid.ULID) (baoID ulid.ULID, err error) {
+	_, spanClose := t.Span("baoExists")
+	defer func() { spanClose(err) }()
+
 	if agentID.IsZero() && taskID.IsZero() {
 		return ulid.ULID{}, errors.Join(errors.ErrMissingID, errors.New("either agentID or taskID must be provided"))
 	}
@@ -70,6 +76,9 @@ const (
 )
 
 func (t *Tx) RetrieveBAO(baoID ulid.ULID) (out *models.BAO, err error) {
+	_, spanClose := t.Span("retrieveBAO")
+	defer func() { spanClose(err) }()
+
 	if baoID.IsZero() {
 		return nil, errors.ErrMissingID
 	}
@@ -87,6 +96,9 @@ const (
 )
 
 func (t *Tx) UpdateBAO(in *models.BAO) (err error) {
+	_, spanClose := t.Span("updateBAO")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}

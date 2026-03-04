@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -18,6 +19,9 @@ const (
 )
 
 func (t *Tx) ListMetrics(taskID ulid.ULID, page *models.ULIDCursor) (out *models.MetricPage, err error) {
+	span, spanClose := t.Span("listMetrics")
+	defer func() { spanClose(err) }()
+
 	// TODO: Handle pagination
 	out = &models.MetricPage{
 		Metrics: make([]*models.Metric, 0),
@@ -41,6 +45,7 @@ func (t *Tx) ListMetrics(taskID ulid.ULID, page *models.ULIDCursor) (out *models
 		return nil, dbe(err)
 	}
 
+	span.SetAttributes(attribute.Int("metrics.count", len(out.Metrics)))
 	return out, nil
 }
 
@@ -49,6 +54,9 @@ const (
 )
 
 func (t *Tx) CreateMetric(in *models.Metric) (err error) {
+	_, spanClose := t.Span("createMetric")
+	defer func() { spanClose(err) }()
+
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -74,6 +82,9 @@ const (
 )
 
 func (t *Tx) RetrieveMetric(metricID ulid.ULID) (out *models.Metric, err error) {
+	_, spanClose := t.Span("retrieveMetric")
+	defer func() { spanClose(err) }()
+
 	if metricID.IsZero() {
 		return nil, errors.ErrMissingID
 	}
@@ -91,6 +102,9 @@ const (
 )
 
 func (t *Tx) UpdateMetric(in *models.Metric) (err error) {
+	_, spanClose := t.Span("updateMetric")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -116,6 +130,9 @@ const (
 )
 
 func (t *Tx) DeleteMetric(metricID ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteMetric")
+	defer func() { spanClose(err) }()
+
 	if metricID.IsZero() {
 		return errors.ErrMissingID
 	}

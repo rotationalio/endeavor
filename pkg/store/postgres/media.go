@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -20,6 +21,9 @@ const (
 )
 
 func (t *Tx) ListMedia(cursor *models.MediaCursor) (out *models.MediaPage, err error) {
+	span, spanClose := t.Span("listMedia")
+	defer func() { spanClose(err) }()
+
 	out = &models.MediaPage{
 		Page:  models.NewPage(models.NewULIDCursor(ulid.Null, ulid.Null, 0), ulid.Null, ulid.Null, 0),
 		Media: make([]*models.Media, 0),
@@ -72,6 +76,7 @@ func (t *Tx) ListMedia(cursor *models.MediaCursor) (out *models.MediaPage, err e
 		return nil, dbe(err)
 	}
 
+	span.SetAttributes(attribute.Int("media.count", len(out.Media)))
 	return out, nil
 }
 
@@ -80,6 +85,9 @@ const (
 )
 
 func (t *Tx) CreateMedia(in *models.Media) (err error) {
+	_, spanClose := t.Span("createMedia")
+	defer func() { spanClose(err) }()
+
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -100,6 +108,9 @@ const (
 )
 
 func (t *Tx) RetrieveMedia(id ulid.ULID) (out *models.Media, err error) {
+	_, spanClose := t.Span("retrieveMedia")
+	defer func() { spanClose(err) }()
+
 	if id.IsZero() {
 		return nil, errors.ErrMissingID
 	}
@@ -117,6 +128,9 @@ const (
 )
 
 func (t *Tx) UpdateMedia(in *models.Media) (err error) {
+	_, spanClose := t.Span("updateMedia")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -142,6 +156,9 @@ const (
 )
 
 func (t *Tx) DeleteMedia(id ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteMedia")
+	defer func() { spanClose(err) }()
+
 	if id.IsZero() {
 		return errors.ErrMissingID
 	}

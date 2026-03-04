@@ -13,6 +13,9 @@ import (
 )
 
 func (s *Server) ListRuns(c *gin.Context) {
+	ctx, span := Span(c, "api.listRuns")
+	defer span.End()
+
 	var (
 		err    error
 		in     *api.RunListQuery
@@ -43,7 +46,7 @@ func (s *Server) ListRuns(c *gin.Context) {
 	}
 
 	// Fetch the list of runs from the store
-	if page, err = s.store.ListRuns(c.Request.Context(), taskID, cursor); err != nil {
+	if page, err = s.store.ListRuns(ctx, taskID, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list runs"))
 		return
@@ -65,6 +68,9 @@ func (s *Server) ListRuns(c *gin.Context) {
 }
 
 func (s *Server) RetrieveRun(c *gin.Context) {
+	ctx, span := Span(c, "api.retrieveRun")
+	defer span.End()
+
 	var (
 		err error
 		id  ulid.ULID
@@ -79,7 +85,7 @@ func (s *Server) RetrieveRun(c *gin.Context) {
 	}
 
 	// Fetch the run from the store
-	if run, err = s.store.RetrieveRun(c.Request.Context(), id); err != nil {
+	if run, err = s.store.RetrieveRun(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("run not found"))
 			return
@@ -106,6 +112,9 @@ func (s *Server) RetrieveRun(c *gin.Context) {
 }
 
 func (s *Server) DeleteRun(c *gin.Context) {
+	ctx, span := Span(c, "api.deleteRun")
+	defer span.End()
+
 	var (
 		err error
 		id  ulid.ULID
@@ -118,7 +127,7 @@ func (s *Server) DeleteRun(c *gin.Context) {
 	}
 
 	// Delete the run from the store
-	if err = s.store.DeleteRun(c.Request.Context(), id); err != nil {
+	if err = s.store.DeleteRun(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("run not found"))
 			return

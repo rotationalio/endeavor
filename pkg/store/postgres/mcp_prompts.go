@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -18,6 +19,9 @@ const (
 )
 
 func (t *Tx) ListMCPPrompts(integrationID ulid.ULID, page *models.ULIDCursor) (out *models.MCPPromptPage, err error) {
+	span, spanClose := t.Span("listMCPPrompts")
+	defer func() { spanClose(err) }()
+
 	// TODO: Handle pagination
 	out = &models.MCPPromptPage{
 		Prompts: make([]*models.MCPPrompt, 0),
@@ -40,6 +44,8 @@ func (t *Tx) ListMCPPrompts(integrationID ulid.ULID, page *models.ULIDCursor) (o
 	if err = rows.Err(); err != nil {
 		return nil, dbe(err)
 	}
+
+	span.SetAttributes(attribute.Int("prompts.count", len(out.Prompts)))
 	return out, nil
 }
 
@@ -48,6 +54,9 @@ const (
 )
 
 func (t *Tx) CreateMCPPrompt(in *models.MCPPrompt) (err error) {
+	_, spanClose := t.Span("createMCPPrompt")
+	defer func() { spanClose(err) }()
+
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -68,6 +77,9 @@ const (
 )
 
 func (t *Tx) RetrieveMCPPrompt(promptID ulid.ULID) (out *models.MCPPrompt, err error) {
+	_, spanClose := t.Span("retrieveMCPPrompt")
+	defer func() { spanClose(err) }()
+
 	if promptID.IsZero() {
 		return nil, errors.ErrMissingID
 	}
@@ -85,6 +97,9 @@ const (
 )
 
 func (t *Tx) UpdateMCPPrompt(in *models.MCPPrompt) (err error) {
+	_, spanClose := t.Span("updateMCPPrompt")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -110,6 +125,9 @@ const (
 )
 
 func (t *Tx) DeleteMCPPrompt(promptID ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteMCPPrompt")
+	defer func() { spanClose(err) }()
+
 	if promptID.IsZero() {
 		return errors.ErrMissingID
 	}

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -19,6 +20,9 @@ const (
 )
 
 func (t *Tx) ListComments(objectID ulid.ULID, objectType enum.ContentType, page *models.ULIDCursor) (out *models.CommentPage, err error) {
+	span, spanClose := t.Span("listComments")
+	defer func() { spanClose(err) }()
+
 	out = &models.CommentPage{
 		Comments: make([]*models.Comment, 0),
 	}
@@ -41,6 +45,7 @@ func (t *Tx) ListComments(objectID ulid.ULID, objectType enum.ContentType, page 
 		return nil, dbe(err)
 	}
 
+	span.SetAttributes(attribute.Int("comments.count", len(out.Comments)))
 	return out, nil
 }
 
@@ -49,6 +54,9 @@ const (
 )
 
 func (t *Tx) CreateComment(comment *models.Comment) (err error) {
+	_, spanClose := t.Span("createComment")
+	defer func() { spanClose(err) }()
+
 	if !comment.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -79,6 +87,9 @@ const (
 )
 
 func (t *Tx) RetrieveComment(commentID ulid.ULID) (out *models.Comment, err error) {
+	_, spanClose := t.Span("retrieveComment")
+	defer func() { spanClose(err) }()
+
 	if commentID.IsZero() {
 		return nil, errors.ErrMissingID
 	}
@@ -117,6 +128,9 @@ const (
 )
 
 func (t *Tx) UpdateComment(comment *models.Comment) (err error) {
+	_, spanClose := t.Span("updateComment")
+	defer func() { spanClose(err) }()
+
 	if comment.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -146,6 +160,9 @@ const (
 )
 
 func (t *Tx) DeleteComment(commentID ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteComment")
+	defer func() { spanClose(err) }()
+
 	if commentID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -167,6 +184,9 @@ const (
 )
 
 func (t *Tx) DeleteAllComments(objectID ulid.ULID, objectType enum.ContentType) (err error) {
+	_, spanClose := t.Span("deleteAllComments")
+	defer func() { spanClose(err) }()
+
 	if objectID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -188,7 +208,10 @@ const (
 	objectExistsSQL = "SELECT EXISTS(SELECT 1 FROM %s WHERE id=$1)"
 )
 
-func (t *Tx) commentConstraints(userID, objectID ulid.ULID, objectType enum.ContentType) error {
+func (t *Tx) commentConstraints(userID, objectID ulid.ULID, objectType enum.ContentType) (err error) {
+	_, spanClose := t.Span("commentConstraints")
+	defer func() { spanClose(err) }()
+
 	if exists, err := t.userExists(userID); err != nil {
 		return err
 	} else if !exists {
@@ -205,6 +228,9 @@ func (t *Tx) commentConstraints(userID, objectID ulid.ULID, objectType enum.Cont
 }
 
 func (t *Tx) userExists(userID ulid.ULID) (exists bool, err error) {
+	_, spanClose := t.Span("userExists")
+	defer func() { spanClose(err) }()
+
 	if err = t.QueryRow(userExistsSQL, userID).Scan(&exists); err != nil {
 		return false, dbe(err)
 	}
@@ -212,6 +238,9 @@ func (t *Tx) userExists(userID ulid.ULID) (exists bool, err error) {
 }
 
 func (t *Tx) objectExists(objectID ulid.ULID, objectType enum.ContentType) (exists bool, err error) {
+	_, spanClose := t.Span("objectExists")
+	defer func() { spanClose(err) }()
+
 	if err = t.QueryRow(fmt.Sprintf(objectExistsSQL, objectType.Pluralize()), objectID).Scan(&exists); err != nil {
 		return false, dbe(err)
 	}

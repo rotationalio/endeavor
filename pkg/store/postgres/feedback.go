@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -18,6 +19,9 @@ const (
 )
 
 func (t *Tx) ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.FeedbackPage, err error) {
+	span, spanClose := t.Span("listFeedback")
+	defer func() { spanClose(err) }()
+
 	// TODO: handle pagination
 	out = &models.FeedbackPage{
 		Feedback: make([]*models.Feedback, 0),
@@ -41,6 +45,7 @@ func (t *Tx) ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (out 
 		return nil, dbe(err)
 	}
 
+	span.SetAttributes(attribute.Int("feedback.count", len(out.Feedback)))
 	return out, nil
 }
 
@@ -49,6 +54,9 @@ const (
 )
 
 func (t *Tx) CreateFeedback(in *models.Feedback) (err error) {
+	_, spanClose := t.Span("createFeedback")
+	defer func() { spanClose(err) }()
+
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -69,6 +77,9 @@ const (
 )
 
 func (t *Tx) RetrieveFeedback(feedbackID ulid.ULID) (out *models.Feedback, err error) {
+	_, spanClose := t.Span("retrieveFeedback")
+	defer func() { spanClose(err) }()
+
 	out = &models.Feedback{}
 	if err = out.Scan(t.QueryRow(retrieveFeedbackSQL, feedbackID)); err != nil {
 		return nil, dbe(err)
@@ -81,6 +92,9 @@ const (
 )
 
 func (t *Tx) GenerationFeedback(generationID, userID ulid.ULID) (out *models.Feedback, err error) {
+	_, spanClose := t.Span("generationFeedback")
+	defer func() { spanClose(err) }()
+
 	out = &models.Feedback{}
 	if err = out.Scan(t.QueryRow(generationFeedbackSQL, generationID, userID)); err != nil {
 		return nil, dbe(err)
@@ -93,6 +107,9 @@ const (
 )
 
 func (t *Tx) UpdateFeedback(in *models.Feedback) (err error) {
+	_, spanClose := t.Span("updateFeedback")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -118,6 +135,9 @@ const (
 )
 
 func (t *Tx) DeleteFeedback(feedbackID ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteFeedback")
+	defer func() { spanClose(err) }()
+
 	if feedbackID.IsZero() {
 		return errors.ErrMissingID
 	}

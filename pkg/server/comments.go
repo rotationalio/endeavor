@@ -19,6 +19,9 @@ import (
 // List comments for the object type and object ID specified in the URL parameters.
 // Comments are allowed via HTMX requests and via authenticated users.
 func (s *Server) ListComments(c *gin.Context) {
+	ctx, span := Span(c, "api.listComments")
+	defer span.End()
+
 	if !htmx.IsHTMXRequest(c) {
 		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
@@ -46,7 +49,7 @@ func (s *Server) ListComments(c *gin.Context) {
 	}
 
 	// Start a read-only transaction
-	if tx, err = s.store.Begin(c.Request.Context(), nil); err != nil {
+	if tx, err = s.store.Begin(ctx, nil); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not handle comments request"))
 		return
@@ -73,18 +76,21 @@ func (s *Server) ListComments(c *gin.Context) {
 	}
 
 	// TODO: this should be in the template not the server code.
-	ctx := scene.New(c).WithAPIData(out)
+	data := scene.New(c).WithAPIData(out)
 	switch objectType {
 	case enum.ContentTypeExperiment:
-		ctx["Title"] = "COMMENTS"
+		data["Title"] = "COMMENTS"
 	case enum.ContentTypeGeneration:
-		ctx["Title"] = "Review Notes"
+		data["Title"] = "Review Notes"
 	}
 
-	c.HTML(http.StatusOK, "components/comments/list.html", ctx)
+	c.HTML(http.StatusOK, "components/comments/list.html", data)
 }
 
 func (s *Server) CreateComment(c *gin.Context) {
+	ctx, span := Span(c, "api.createComment")
+	defer span.End()
+
 	if !htmx.IsHTMXRequest(c) {
 		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
@@ -143,7 +149,7 @@ func (s *Server) CreateComment(c *gin.Context) {
 	comment.ObjectID = objectID
 	comment.ObjectType = objectType
 
-	if err = s.store.CreateComment(c.Request.Context(), comment); err != nil {
+	if err = s.store.CreateComment(ctx, comment); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create comment"))
 		return
@@ -160,6 +166,9 @@ func (s *Server) CreateComment(c *gin.Context) {
 }
 
 func (s *Server) UpdateComment(c *gin.Context) {
+	ctx, span := Span(c, "api.updateComment")
+	defer span.End()
+
 	if !htmx.IsHTMXRequest(c) {
 		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
@@ -223,7 +232,7 @@ func (s *Server) UpdateComment(c *gin.Context) {
 	}
 
 	// Start a transaction to update the comment
-	if tx, err = s.store.Begin(c.Request.Context(), &sql.TxOptions{ReadOnly: false}); err != nil {
+	if tx, err = s.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update comment"))
 		return
@@ -280,6 +289,9 @@ func (s *Server) UpdateComment(c *gin.Context) {
 }
 
 func (s *Server) DeleteComment(c *gin.Context) {
+	ctx, span := Span(c, "api.deleteComment")
+	defer span.End()
+
 	if !htmx.IsHTMXRequest(c) {
 		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
@@ -326,7 +338,7 @@ func (s *Server) DeleteComment(c *gin.Context) {
 	}
 
 	// Start a transaction to delete the comment
-	if tx, err = s.store.Begin(c.Request.Context(), &sql.TxOptions{ReadOnly: false}); err != nil {
+	if tx, err = s.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete comment"))
 		return

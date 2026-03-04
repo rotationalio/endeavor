@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -21,33 +22,46 @@ import (
 )
 
 func (s *Server) ListTestCases(c *gin.Context) {
-	out, err := s.fetchTestCases(c)
+	ctx, span := Span(c, "api.listTestCases")
+	defer span.End()
+
+	out, err := s.fetchTestCases(ctx, c)
 	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
 		return
 	}
 
-	ctx := scene.New(c).WithAPIData(out)
+	data := scene.New(c).WithAPIData(out)
 
 	// The compact flag is used to conditionally render styles in the test case list.
 	// For example, the card styling in the partial is not needed in all places where the test case list is rendered.
 	compact := c.Query("compact") == "true"
 
 	if compact {
-		ctx["Compact"] = compact
+		data["Compact"] = compact
 	}
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "studio/testcases/partials/list.html",
-		HTMLData: ctx,
+		HTMLData: data,
 	})
 }
 
 func (s *Server) PreviewTestCases(c *gin.Context) {
-	out, err := s.fetchTestCases(c)
+	ctx, span := Span(c, "api.previewTestCases")
+	defer span.End()
+
+	out, err := s.fetchTestCases(ctx, c)
 	if err != nil {
-		return
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
 	}
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
@@ -58,8 +72,9 @@ func (s *Server) PreviewTestCases(c *gin.Context) {
 	})
 }
 
-func (s *Server) fetchTestCases(c *gin.Context) (out *api.TestCaseList, err error) {
+func (s *Server) fetchTestCases(ctx context.Context, c *gin.Context) (out *api.TestCaseList, _ *HTTPError) {
 	var (
+		err    error
 		in     *api.TestCaseListQuery
 		taskID ulid.ULID
 		cursor *models.ULIDCursor
@@ -68,42 +83,56 @@ func (s *Server) fetchTestCases(c *gin.Context) (out *api.TestCaseList, err erro
 
 	// Parse the task ID from the URL parameters
 	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("task not found"))
-		return
+		return nil, &HTTPError{
+			code:  http.StatusNotFound,
+			reply: api.Error("task not found"),
+		}
 	}
 
 	// Parse the URL parameters from the input request
 	in = &api.TestCaseListQuery{}
 	if err = c.BindQuery(in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse test case list query"))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusBadRequest,
+			reply: api.Error("could not parse test case list query"),
+		}
 	}
 
 	// Get the cursor for pagination requests
 	if cursor, err = in.Cursor(); err != nil {
-		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusUnprocessableEntity,
+			reply: api.Error("could not parse test case list query"),
+		}
 	}
 
 	// Fetch the list of test cases from the store
-	if page, err = s.store.ListTestCases(c.Request.Context(), taskID, cursor); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not list test cases"))
-		return
+	if page, err = s.store.ListTestCases(ctx, taskID, cursor); err != nil {
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not list test cases"),
+		}
 	}
 
 	// Convert the test case page to an API response
 	if out, err = api.NewTestCaseList(page); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process test case list request"))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not process test case list request"),
+		}
 	}
 
 	return out, nil
 }
 
 func (s *Server) CreateTestCase(c *gin.Context) {
+	ctx, span := Span(c, "api.createTestCase")
+	defer span.End()
+
 	var (
 		err      error
 		in       *api.TestCase
@@ -128,7 +157,7 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 	}
 
 	// Retrieve the parent task details
-	if task, err = s.store.RetrieveTask(c.Request.Context(), taskID); err != nil {
+	if task, err = s.store.RetrieveTask(ctx, taskID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("task not found"))
 			return
@@ -168,7 +197,7 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 	}
 	testCase.TaskID = taskID
 
-	if err = s.store.CreateTestCase(c.Request.Context(), testCase); err != nil {
+	if err = s.store.CreateTestCase(ctx, testCase); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create test case"))
 		return
@@ -190,8 +219,15 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 }
 
 func (s *Server) RetrieveTestCase(c *gin.Context) {
-	out, err := s.retrieveTestCase(c)
+	ctx, span := Span(c, "api.retrieveTestCase")
+	defer span.End()
+
+	out, err := s.retrieveTestCase(ctx, c)
 	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
 		return
 	}
 
@@ -204,8 +240,15 @@ func (s *Server) RetrieveTestCase(c *gin.Context) {
 }
 
 func (s *Server) EditTestCase(c *gin.Context) {
-	out, err := s.retrieveTestCase(c)
+	ctx, span := Span(c, "api.editTestCase")
+	defer span.End()
+
+	out, err := s.retrieveTestCase(ctx, c)
 	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
 		return
 	}
 
@@ -217,47 +260,59 @@ func (s *Server) EditTestCase(c *gin.Context) {
 	})
 }
 
-func (s *Server) retrieveTestCase(c *gin.Context) (out *api.TestCase, err error) {
+func (s *Server) retrieveTestCase(ctx context.Context, c *gin.Context) (out *api.TestCase, _ *HTTPError) {
 	var (
+		err      error
 		id       ulid.ULID
 		testCase *models.TestCase
 	)
 
 	// Parse the test case ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("test case not found"))
-		return
+		return nil, &HTTPError{
+			code:  http.StatusNotFound,
+			reply: api.Error("test case not found"),
+		}
 	}
 
 	// Fetch the test case from the store
-	if testCase, err = s.store.RetrieveTestCase(c.Request.Context(), id); err != nil {
+	if testCase, err = s.store.RetrieveTestCase(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("test case not found"))
-			return
+			return nil, &HTTPError{
+				code:  http.StatusNotFound,
+				reply: api.Error("test case not found"),
+			}
 		}
 
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve test case"))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not retrieve test case"),
+		}
 	}
 
 	// Convert the test case to API format for response
 	if out, err = api.NewTestCase(testCase); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process test case data"))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not process test case data"),
+		}
 	}
 
 	// Return the appropriate HTML view.
 	if modal := c.Query("modal"); modal != "" && modal == "delete" {
 		s.DeleteModalView(c, "test case", testCase.Name, "/v1/testcases/"+id.String())
-		return
+		return nil, nil
 	}
 
 	return out, nil
 }
 
 func (s *Server) UpdateTestCase(c *gin.Context) {
+	ctx, span := Span(c, "api.updateTestCase")
+	defer span.End()
+
 	var (
 		err      error
 		id       ulid.ULID
@@ -303,7 +358,7 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 	}
 
 	// Update the test case in the store
-	if err = s.store.UpdateTestCase(c.Request.Context(), testCase); err != nil {
+	if err = s.store.UpdateTestCase(ctx, testCase); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("test case not found"))
 			return
@@ -329,6 +384,9 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 }
 
 func (s *Server) DeleteTestCase(c *gin.Context) {
+	ctx, span := Span(c, "api.deleteTestCase")
+	defer span.End()
+
 	var (
 		err error
 		id  ulid.ULID
@@ -341,7 +399,7 @@ func (s *Server) DeleteTestCase(c *gin.Context) {
 	}
 
 	// Delete the test case from the store
-	if err = s.store.DeleteTestCase(c.Request.Context(), id); err != nil {
+	if err = s.store.DeleteTestCase(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("test case not found"))
 			return
@@ -360,6 +418,9 @@ func (s *Server) DeleteTestCase(c *gin.Context) {
 }
 
 func (s *Server) PreviewTestCase(c *gin.Context) {
+	ctx, span := Span(c, "api.previewTestCase")
+	defer span.End()
+
 	var (
 		testCase *models.TestCase
 		in       *api.PromptPreviewRequest
@@ -383,7 +444,7 @@ func (s *Server) PreviewTestCase(c *gin.Context) {
 	}
 
 	// Fetch the test case from the store
-	if testCase, err = s.store.RetrieveTestCase(c.Request.Context(), in.TestCaseID); err != nil {
+	if testCase, err = s.store.RetrieveTestCase(ctx, in.TestCaseID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("test case not found"))
 			return
@@ -412,6 +473,9 @@ func (s *Server) PreviewTestCase(c *gin.Context) {
 }
 
 func (s *Server) DownloadTestCases(c *gin.Context) {
+	ctx, span := Span(c, "api.downloadTestCases")
+	defer span.End()
+
 	var (
 		err       error
 		taskID    ulid.ULID
@@ -436,7 +500,7 @@ func (s *Server) DownloadTestCases(c *gin.Context) {
 	}
 
 	// Start a read-only transaction to retrieve the task and its test cases
-	if tx, err = s.store.Begin(c.Request.Context(), &sql.TxOptions{ReadOnly: true}); err != nil {
+	if tx, err = s.store.Begin(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not download test cases"))
 		return
@@ -484,6 +548,9 @@ func (s *Server) DownloadTestCases(c *gin.Context) {
 }
 
 func (s *Server) UploadTestCases(c *gin.Context) {
+	ctx, span := Span(c, "api.uploadTestCases")
+	defer span.End()
+
 	var (
 		err    error
 		taskID ulid.ULID
@@ -531,7 +598,7 @@ func (s *Server) UploadTestCases(c *gin.Context) {
 	}
 
 	// Start a read-write transaction to upload test cases
-	if tx, err = s.store.Begin(c.Request.Context(), nil); err != nil {
+	if tx, err = s.store.Begin(ctx, nil); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not upload test cases"))
 		return
