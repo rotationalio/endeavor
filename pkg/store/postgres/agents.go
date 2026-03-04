@@ -58,6 +58,9 @@ const (
 )
 
 func (t *Tx) CreateAgent(in *models.Agent) (err error) {
+	_, spanClose := t.Span("createAgent")
+	defer func() { spanClose(err) }()
+
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -110,6 +113,9 @@ const (
 )
 
 func (t *Tx) AgentExists(identifier any) (agentID ulid.ULID, err error) {
+	_, spanClose := t.Span("agentExists")
+	defer func() { spanClose(err) }()
+
 	var (
 		stmt string
 		arg  any
@@ -153,6 +159,9 @@ const (
 //
 // NOTE: it would be easy to adapt this to an incrementing numeric suffix instead.
 func (t *Tx) SlugifyAgent(title string) (slug string, err error) {
+	_, spanClose := t.Span("slugifyAgent")
+	defer func() { spanClose(err) }()
+
 	if title == "" {
 		return "", errors.ErrEmptySlug
 	}
@@ -272,6 +281,9 @@ const (
 )
 
 func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
+	_, spanClose := t.Span("updateAgent")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -347,6 +359,9 @@ const (
 )
 
 func (t *Tx) DeleteAgent(agentID ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteAgent")
+	defer func() { spanClose(err) }()
+
 	if agentID.IsZero() {
 		return errors.ErrMissingID
 	}

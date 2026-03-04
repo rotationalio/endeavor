@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -18,6 +19,9 @@ const (
 )
 
 func (t *Tx) ListLLMs(page *models.ULIDCursor) (out *models.LLMPage, err error) {
+	span, spanClose := t.Span("listLLMs")
+	defer func() { spanClose(err) }()
+
 	// TODO: handle pagination
 	out = &models.LLMPage{
 		LLMs: make([]*models.LLM, 0),
@@ -41,6 +45,7 @@ func (t *Tx) ListLLMs(page *models.ULIDCursor) (out *models.LLMPage, err error) 
 		return nil, dbe(err)
 	}
 
+	span.SetAttributes(attribute.Int("llms.count", len(out.LLMs)))
 	return out, nil
 }
 
@@ -49,6 +54,9 @@ const (
 )
 
 func (t *Tx) CreateLLM(in *models.LLM) (err error) {
+	_, spanClose := t.Span("createLLM")
+	defer func() { spanClose(err) }()
+
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -70,6 +78,9 @@ const (
 )
 
 func (t *Tx) RetrieveLLM(identifier any) (out *models.LLM, err error) {
+	_, spanClose := t.Span("retrieveLLM")
+	defer func() { spanClose(err) }()
+
 	var (
 		stmt string
 		arg  any
@@ -107,6 +118,9 @@ const (
 )
 
 func (t *Tx) UpdateLLM(in *models.LLM) (err error) {
+	_, spanClose := t.Span("updateLLM")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -132,6 +146,9 @@ const (
 )
 
 func (t *Tx) DeleteLLM(llmID ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteLLM")
+	defer func() { spanClose(err) }()
+
 	if llmID.IsZero() {
 		return errors.ErrMissingID
 	}

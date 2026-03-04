@@ -12,6 +12,9 @@ const (
 )
 
 func (t *Tx) RetrieveDashboardSetupBannerCounts() (out *models.SetupDashboardBannerCounts, err error) {
+	_, spanClose := t.Span("retrieveDashboardSetupBannerCounts")
+	defer func() { spanClose(err) }()
+
 	out = &models.SetupDashboardBannerCounts{}
 
 	if err = t.QueryRow(retrieveLLMCountSQL).Scan(&out.LLMCount); err != nil {

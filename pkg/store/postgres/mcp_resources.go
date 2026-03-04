@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -18,6 +19,9 @@ const (
 )
 
 func (t *Tx) ListMCPResources(integrationID ulid.ULID, page *models.ULIDCursor) (out *models.MCPResourcePage, err error) {
+	span, spanClose := t.Span("listMCPResources")
+	defer func() { spanClose(err) }()
+
 	// TODO: Handle pagination
 	out = &models.MCPResourcePage{
 		Resources: make([]*models.MCPResource, 0),
@@ -40,6 +44,8 @@ func (t *Tx) ListMCPResources(integrationID ulid.ULID, page *models.ULIDCursor) 
 	if err = rows.Err(); err != nil {
 		return nil, dbe(err)
 	}
+
+	span.SetAttributes(attribute.Int("resources.count", len(out.Resources)))
 	return out, nil
 }
 
@@ -48,6 +54,9 @@ const (
 )
 
 func (t *Tx) CreateMCPResource(in *models.MCPResource) (err error) {
+	_, spanClose := t.Span("createMCPResource")
+	defer func() { spanClose(err) }()
+
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -68,6 +77,9 @@ const (
 )
 
 func (t *Tx) RetrieveMCPResource(resourceID ulid.ULID) (out *models.MCPResource, err error) {
+	_, spanClose := t.Span("retrieveMCPResource")
+	defer func() { spanClose(err) }()
+
 	if resourceID.IsZero() {
 		return nil, errors.ErrMissingID
 	}
@@ -85,6 +97,9 @@ const (
 )
 
 func (t *Tx) UpdateMCPResource(in *models.MCPResource) (err error) {
+	_, spanClose := t.Span("updateMCPResource")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -110,6 +125,9 @@ const (
 )
 
 func (t *Tx) DeleteMCPResource(resourceID ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteMCPResource")
+	defer func() { spanClose(err) }()
+
 	if resourceID.IsZero() {
 		return errors.ErrMissingID
 	}

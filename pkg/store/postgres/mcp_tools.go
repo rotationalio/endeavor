@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -18,6 +19,9 @@ const (
 )
 
 func (t *Tx) ListMCPTools(integrationID ulid.ULID, page *models.ULIDCursor) (out *models.MCPToolPage, err error) {
+	span, spanClose := t.Span("listMCPTools")
+	defer func() { spanClose(err) }()
+
 	// TODO: Handle pagination
 	out = &models.MCPToolPage{
 		Tools: make([]*models.MCPTool, 0),
@@ -41,6 +45,7 @@ func (t *Tx) ListMCPTools(integrationID ulid.ULID, page *models.ULIDCursor) (out
 		return nil, dbe(err)
 	}
 
+	span.SetAttributes(attribute.Int("tools.count", len(out.Tools)))
 	return out, nil
 }
 
@@ -49,6 +54,9 @@ const (
 )
 
 func (t *Tx) CreateMCPTool(in *models.MCPTool) (err error) {
+	_, spanClose := t.Span("createMCPTool")
+	defer func() { spanClose(err) }()
+
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -69,6 +77,9 @@ const (
 )
 
 func (t *Tx) RetrieveMCPTool(toolID ulid.ULID) (out *models.MCPTool, err error) {
+	_, spanClose := t.Span("retrieveMCPTool")
+	defer func() { spanClose(err) }()
+
 	if toolID.IsZero() {
 		return nil, errors.ErrMissingID
 	}
@@ -86,6 +97,9 @@ const (
 )
 
 func (t *Tx) UpdateMCPTool(in *models.MCPTool) (err error) {
+	_, spanClose := t.Span("updateMCPTool")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -111,6 +125,9 @@ const (
 )
 
 func (t *Tx) DeleteMCPTool(toolID ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteMCPTool")
+	defer func() { spanClose(err) }()
+
 	if toolID.IsZero() {
 		return errors.ErrMissingID
 	}

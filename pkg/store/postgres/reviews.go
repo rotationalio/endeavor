@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -21,6 +22,9 @@ const (
 )
 
 func (t *Tx) ListReviews(page *models.ReviewCursor) (out *models.ReviewPage, err error) {
+	span, spanClose := t.Span("listReviews")
+	defer func() { spanClose(err) }()
+
 	// TODO: handle pagination
 	out = &models.ReviewPage{
 		Reviews: make([]*models.Review, 0),
@@ -62,6 +66,7 @@ func (t *Tx) ListReviews(page *models.ReviewCursor) (out *models.ReviewPage, err
 		return nil, dbe(err)
 	}
 
+	span.SetAttributes(attribute.Int("reviews.count", len(out.Reviews)))
 	return out, nil
 }
 
@@ -70,6 +75,9 @@ const (
 )
 
 func (t *Tx) CreateReview(in *models.Review) (err error) {
+	_, spanClose := t.Span("createReview")
+	defer func() { spanClose(err) }()
+
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -90,6 +98,9 @@ const (
 )
 
 func (t *Tx) RetrieveReview(reviewID ulid.ULID) (out *models.Review, err error) {
+	_, spanClose := t.Span("retrieveReview")
+	defer func() { spanClose(err) }()
+
 	if reviewID.IsZero() {
 		return nil, errors.ErrMissingID
 	}
@@ -107,6 +118,9 @@ const (
 )
 
 func (t *Tx) LookupReview(experimentID ulid.ULID, userID ulid.ULID) (out *models.Review, err error) {
+	_, spanClose := t.Span("lookupReview")
+	defer func() { spanClose(err) }()
+
 	if experimentID.IsZero() || userID.IsZero() {
 		return nil, errors.ErrMissingID
 	}
@@ -124,6 +138,9 @@ const (
 )
 
 func (t *Tx) UpdateReview(in *models.Review) (err error) {
+	_, spanClose := t.Span("updateReview")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -146,6 +163,9 @@ const (
 )
 
 func (t *Tx) UpdateReviewCounts(reviewID ulid.ULID) (err error) {
+	_, spanClose := t.Span("updateReviewCounts")
+	defer func() { spanClose(err) }()
+
 	if reviewID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -185,6 +205,9 @@ const (
 )
 
 func (t *Tx) DeleteReview(reviewID ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteReview")
+	defer func() { spanClose(err) }()
+
 	if reviewID.IsZero() {
 		return errors.ErrMissingID
 	}

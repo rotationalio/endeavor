@@ -20,6 +20,9 @@ const (
 )
 
 func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int) (out *models.MainDashboardSummary, err error) {
+	_, spanClose := t.Span("retrieveMainDashboardSummary")
+	defer func() { spanClose(err) }()
+
 	// Ensure that the summary is sometimes refreshed when it is retrieved. This
 	// is important because some generations would otherwise not be counted
 	// because they were generated within the refresh interval of a previous

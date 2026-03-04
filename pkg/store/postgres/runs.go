@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -18,6 +19,9 @@ const (
 )
 
 func (t *Tx) ListRuns(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.RunPage, err error) {
+	span, spanClose := t.Span("listRuns")
+	defer func() { spanClose(err) }()
+
 	// TODO: handle pagination
 	out = &models.RunPage{
 		Runs: make([]*models.Run, 0),
@@ -41,6 +45,7 @@ func (t *Tx) ListRuns(experimentID ulid.ULID, page *models.ULIDCursor) (out *mod
 		return nil, dbe(err)
 	}
 
+	span.SetAttributes(attribute.Int("runs.count", len(out.Runs)))
 	return out, nil
 }
 
@@ -49,6 +54,9 @@ const (
 )
 
 func (t *Tx) CreateRun(in *models.Run) (err error) {
+	_, spanClose := t.Span("createRun")
+	defer func() { spanClose(err) }()
+
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -79,6 +87,9 @@ const (
 )
 
 func (t *Tx) RetrieveRun(runID ulid.ULID) (out *models.Run, err error) {
+	_, spanClose := t.Span("retrieveRun")
+	defer func() { spanClose(err) }()
+
 	if runID.IsZero() {
 		return nil, errors.ErrMissingID
 	}
@@ -95,6 +106,9 @@ const (
 )
 
 func (t *Tx) UpdateRun(in *models.Run) (err error) {
+	_, spanClose := t.Span("updateRun")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -120,6 +134,9 @@ const (
 )
 
 func (t *Tx) DeleteRun(runID ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteRun")
+	defer func() { spanClose(err) }()
+
 	if runID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -145,6 +162,9 @@ const (
 )
 
 func (t *Tx) ListRunTasks(runID ulid.ULID) (out []*models.RunTask, err error) {
+	span, spanClose := t.Span("listRunTasks")
+	defer func() { spanClose(err) }()
+
 	out = make([]*models.RunTask, 0)
 
 	var rows *sql.Rows
@@ -165,6 +185,7 @@ func (t *Tx) ListRunTasks(runID ulid.ULID) (out []*models.RunTask, err error) {
 		return nil, dbe(err)
 	}
 
+	span.SetAttributes(attribute.Int("run_tasks.count", len(out)))
 	return out, nil
 }
 
@@ -173,6 +194,9 @@ const (
 )
 
 func (t *Tx) CreateRunTask(in *models.RunTask) (err error) {
+	_, spanClose := t.Span("createRunTask")
+	defer func() { spanClose(err) }()
+
 	if in.RunID.IsZero() || in.TestCaseID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -193,6 +217,9 @@ const (
 )
 
 func (t *Tx) RetrieveRunTask(runID, testCaseID ulid.ULID) (out *models.RunTask, err error) {
+	_, spanClose := t.Span("retrieveRunTask")
+	defer func() { spanClose(err) }()
+
 	if runID.IsZero() || testCaseID.IsZero() {
 		return nil, errors.ErrMissingID
 	}
@@ -209,6 +236,9 @@ const (
 )
 
 func (t *Tx) LookupRunTask(generationID ulid.ULID) (out *models.RunTask, err error) {
+	_, spanClose := t.Span("lookupRunTask")
+	defer func() { spanClose(err) }()
+
 	if generationID.IsZero() {
 		return nil, errors.ErrMissingID
 	}
@@ -226,6 +256,9 @@ const (
 )
 
 func (t *Tx) UpdateRunTask(in *models.RunTask) (err error) {
+	_, spanClose := t.Span("updateRunTask")
+	defer func() { spanClose(err) }()
+
 	if in.RunID.IsZero() || in.TestCaseID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -251,6 +284,9 @@ const (
 )
 
 func (t *Tx) DeleteRunTask(runID, testCaseID ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteRunTask")
+	defer func() { spanClose(err) }()
+
 	if runID.IsZero() || testCaseID.IsZero() {
 		return errors.ErrMissingID
 	}

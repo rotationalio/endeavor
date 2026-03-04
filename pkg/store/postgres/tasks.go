@@ -5,6 +5,7 @@ import (
 	"database/sql"
 
 	"github.com/rs/zerolog/log"
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -22,6 +23,9 @@ const (
 )
 
 func (t *Tx) ListTasks(agentID ulid.ULID, page *models.ULIDCursor) (out *models.TaskPage, err error) {
+	span, spanClose := t.Span("listTasks")
+	defer func() { spanClose(err) }()
+
 	// TODO: handle pagination
 	out = &models.TaskPage{
 		Tasks: make([]*models.Task, 0),
@@ -44,6 +48,8 @@ func (t *Tx) ListTasks(agentID ulid.ULID, page *models.ULIDCursor) (out *models.
 	if err = rows.Err(); err != nil {
 		return nil, dbe(err)
 	}
+
+	span.SetAttributes(attribute.Int("tasks.count", len(out.Tasks)))
 	return out, nil
 }
 
@@ -52,6 +58,9 @@ const (
 )
 
 func (t *Tx) CreateTask(in *models.Task) (err error) {
+	_, spanClose := t.Span("createTask")
+	defer func() { spanClose(err) }()
+
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
 	}
@@ -100,6 +109,9 @@ const (
 )
 
 func (t *Tx) TaskExists(identifier any) (taskID ulid.ULID, err error) {
+	_, spanClose := t.Span("taskExists")
+	defer func() { spanClose(err) }()
+
 	var (
 		stmt string
 		arg  any
@@ -143,6 +155,9 @@ const (
 //
 // NOTE: this method could be adapted to use an increasing numeric suffix instead.
 func (t *Tx) SlugifyTask(title string, agentID ulid.ULID) (slug string, err error) {
+	_, spanClose := t.Span("slugifyTask")
+	defer func() { spanClose(err) }()
+
 	if title == "" {
 		return "", errors.ErrEmptySlug
 	}
@@ -223,6 +238,9 @@ const (
 )
 
 func (t *Tx) RetrieveTask(identifier any) (out *models.Task, err error) {
+	_, spanClose := t.Span("retrieveTask")
+	defer func() { spanClose(err) }()
+
 	var taskID ulid.ULID
 	switch v := identifier.(type) {
 	case ulid.ULID:
@@ -256,6 +274,9 @@ const (
 )
 
 func (t *Tx) UpdateTask(in *models.Task) (err error) {
+	_, spanClose := t.Span("updateTask")
+	defer func() { spanClose(err) }()
+
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -288,6 +309,9 @@ const (
 )
 
 func (t *Tx) DeleteTask(taskID ulid.ULID) (err error) {
+	_, spanClose := t.Span("deleteTask")
+	defer func() { spanClose(err) }()
+
 	if taskID.IsZero() {
 		return errors.ErrMissingID
 	}
@@ -322,6 +346,9 @@ const (
 // TODO: VerifyAndUpdateTaskState currently only supports updating the draft and experimenting states.
 // The deployed state will need to be handled once we have a way to deploy tasks.
 func (t *Tx) VerifyAndUpdateTaskState(taskID ulid.ULID) (err error) {
+	_, spanClose := t.Span("verifyAndUpdateTaskState")
+	defer func() { spanClose(err) }()
+
 	var experimentCount, testcaseCount, metricCount int64
 	var currentTaskState enum.TaskState
 	if err = t.QueryRow(verifyTaskStateSQL, taskID).Scan(&experimentCount, &testcaseCount, &metricCount, &currentTaskState); err != nil {
