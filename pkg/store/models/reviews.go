@@ -2,6 +2,7 @@ package models
 
 import (
 	"fmt"
+	"math"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -100,7 +101,7 @@ func (r *Review) Progress() float64 {
 }
 
 func (r *Review) ProgressString() string {
-	return fmt.Sprintf("%0.2f%%", r.Progress()*100)
+	return fmt.Sprintf("%0.0f%%", math.Round(r.Progress()*100))
 }
 
 //===========================================================================

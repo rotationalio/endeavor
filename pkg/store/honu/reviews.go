@@ -60,6 +60,10 @@ func (s *Store) UpdateReview(context.Context, *models.Review) error {
 	return errors.ErrNotImplemented
 }
 
+func (s *Store) UpdateReviewCounts(ctx context.Context, reviewID ulid.ULID) error {
+	return errors.ErrNotImplemented
+}
+
 func (s *Store) DeleteReview(context.Context, ulid.ULID) error {
 	return errors.ErrNotImplemented
 }

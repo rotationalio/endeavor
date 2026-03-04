@@ -167,6 +167,7 @@ type ReviewTxn interface {
 	RetrieveReview(ulid.ULID) (*models.Review, error)
 	LookupReview(experimentID ulid.ULID, userID ulid.ULID) (*models.Review, error)
 	UpdateReview(*models.Review) error
+	UpdateReviewCounts(ulid.ULID) error
 	DeleteReview(ulid.ULID) error
 }
 

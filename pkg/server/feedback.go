@@ -97,6 +97,15 @@ func ReviewFeedback(tx txn.Txn, feedback *models.Feedback) *HTTPError {
 
 		// Set the review ID on the feedback
 		feedback.ReviewID = ulid.NullULID{ULID: review.ID, Valid: !review.ID.IsZero()}
+
+		// Update the review counts for the review.
+		if err = tx.UpdateReviewCounts(review.ID); err != nil {
+			return &HTTPError{
+				err:   err,
+				code:  http.StatusInternalServerError,
+				reply: api.Error("could not update review counts"),
+			}
+		}
 	}
 
 	if err = tx.CreateFeedback(feedback); err != nil {
@@ -588,7 +597,11 @@ func (s *Server) CreateFeedback(c *gin.Context) {
 		return
 	}
 
-	// TODO: create an async task to update the review status based on the feedback.
+	if err = tx.Commit(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create feedback"))
+		return
+	}
 
 	if out, err = api.NewFeedback(feedback); err != nil {
 		c.Error(err)
@@ -653,6 +666,7 @@ func (s *Server) UpdateFeedback(c *gin.Context) {
 		err        error
 		feedbackID ulid.ULID
 		in         *api.Feedback
+		tx         txn.Txn
 		feedback   *models.Feedback
 		out        *api.Feedback
 	)
@@ -701,8 +715,17 @@ func (s *Server) UpdateFeedback(c *gin.Context) {
 		return
 	}
 
+	// Begin a database transaction for the feedback creation as the business logic
+	// requires multiple database operations.
+	if tx, err = s.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not update feedback"))
+		return
+	}
+	defer tx.Rollback()
+
 	// Update the feedback in the store.
-	if err = s.store.UpdateFeedback(ctx, feedback); err != nil {
+	if err = tx.UpdateFeedback(feedback); err != nil {
 		switch {
 		case errors.Is(err, errors.ErrNotFound):
 			c.JSON(http.StatusNotFound, api.Error("feedback not found"))
@@ -715,7 +738,26 @@ func (s *Server) UpdateFeedback(c *gin.Context) {
 		return
 	}
 
-	// TODO: create an async task to update the review status based on the feedback.
+	// Fetch the newly updated feedback from the store
+	if feedback, err = tx.RetrieveFeedback(feedbackID); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not update feedback"))
+		return
+	}
+
+	// Update the review counts for the review.
+	if feedback.ReviewID.Valid {
+		if err = tx.UpdateReviewCounts(feedback.ReviewID.ULID); err != nil {
+			c.Error(err)
+			return
+		}
+	}
+
+	if err = tx.Commit(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not update feedback"))
+		return
+	}
 
 	if out, err = api.NewFeedback(feedback); err != nil {
 		c.Error(err)
@@ -735,6 +777,8 @@ func (s *Server) DeleteFeedback(c *gin.Context) {
 
 	var (
 		err        error
+		tx         txn.Txn
+		feedback   *models.Feedback
 		feedbackID ulid.ULID
 	)
 
@@ -744,8 +788,26 @@ func (s *Server) DeleteFeedback(c *gin.Context) {
 		return
 	}
 
+	if tx, err = s.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not delete feedback"))
+		return
+	}
+	defer tx.Rollback()
+
+	// Get the feedback from the store to update the review counts
+	if feedback, err = tx.RetrieveFeedback(feedbackID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("feedback not found"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve feedback"))
+		return
+	}
+
 	// Delete the feedback from the store
-	if err = s.store.DeleteFeedback(ctx, feedbackID); err != nil {
+	if err = tx.DeleteFeedback(feedbackID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("feedback not found"))
 			return
@@ -755,7 +817,19 @@ func (s *Server) DeleteFeedback(c *gin.Context) {
 		return
 	}
 
-	// TODO: create an async task to update the review status based on the feedback.
+	// Update the review counts for the review.
+	if feedback.ReviewID.Valid {
+		if err = tx.UpdateReviewCounts(feedback.ReviewID.ULID); err != nil {
+			c.Error(err)
+			return
+		}
+	}
+
+	if err = tx.Commit(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not delete feedback"))
+		return
+	}
 
 	// Handle HTMX requests
 	if htmx.TriggerDeleteEvent(c, htmx.HTMXFeedback) {

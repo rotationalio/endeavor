@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -139,6 +140,47 @@ func (t *Tx) UpdateReview(in *models.Review) (err error) {
 }
 
 const (
+	countReviewCompletedSQL = "SELECT COUNT(id) AS completed FROM feedback WHERE review_id=$1 AND scores IS NOT NULL AND scores != '{}'::jsonb"
+	countReviewTotalSQL     = "SELECT COUNT(id) AS total FROM generations WHERE experiment_id=(SELECT experiment_id FROM reviews WHERE id=$1)"
+	updateReviewCountsSQL   = "UPDATE reviews SET status=$1, completed=$2, total=$3, modified=NOW() WHERE id=$4"
+)
+
+func (t *Tx) UpdateReviewCounts(reviewID ulid.ULID) (err error) {
+	if reviewID.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	var (
+		completed int64
+		total     int64
+		status    enum.ReviewStatus
+	)
+
+	if err = t.QueryRow(countReviewCompletedSQL, reviewID).Scan(&completed); err != nil {
+		return dbe(err)
+	}
+
+	if err = t.QueryRow(countReviewTotalSQL, reviewID).Scan(&total); err != nil {
+		return dbe(err)
+	}
+
+	switch {
+	case completed == 0:
+		status = enum.ReviewStatusStarted
+	case completed == total:
+		status = enum.ReviewStatusCompleted
+	default:
+		status = enum.ReviewStatusInProgress
+	}
+
+	if _, err = t.Exec(updateReviewCountsSQL, status, completed, total, reviewID); err != nil {
+		return dbe(err)
+	}
+
+	return nil
+}
+
+const (
 	deleteReviewSQL = "DELETE FROM reviews WHERE id=$1"
 )
 
@@ -236,6 +278,20 @@ func (s *Store) UpdateReview(ctx context.Context, in *models.Review) (err error)
 	defer tx.Rollback()
 
 	if err = tx.UpdateReview(in); err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func (s *Store) UpdateReviewCounts(ctx context.Context, reviewID ulid.ULID) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.UpdateReviewCounts(reviewID); err != nil {
 		return err
 	}
 

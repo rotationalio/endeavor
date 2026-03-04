@@ -193,6 +193,7 @@ type ReviewStore interface {
 	RetrieveReview(context.Context, ulid.ULID) (*models.Review, error)
 	LookupReview(ctx context.Context, experimentID ulid.ULID, userID ulid.ULID) (*models.Review, error)
 	UpdateReview(context.Context, *models.Review) error
+	UpdateReviewCounts(context.Context, ulid.ULID) error
 	DeleteReview(context.Context, ulid.ULID) error
 }
 
