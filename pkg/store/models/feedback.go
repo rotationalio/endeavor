@@ -1,6 +1,7 @@
 package models
 
 import (
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
 )
 
@@ -21,6 +22,7 @@ type Feedback struct {
 	ReviewID     ulid.NullULID `json:"review_id"`     // The ID of the review associated with this feedback (if any)
 	RunID        ulid.NullULID `json:"run_id"`        // The ID of the run associated with this feedback (if any)
 	Scores       Scores        `json:"scores"`        // The scores provided by the user for this generation
+	user         *User         `json:"-"`             // The user who provided this feedback
 }
 
 type FeedbackPage struct {
@@ -56,6 +58,8 @@ func (f *Feedback) Params() []any {
 		f.UserID,
 		f.ExperimentID,
 		f.TestCaseID,
+		f.ReviewID,
+		f.RunID,
 		f.Scores,
 		f.Created,
 		f.Modified,
@@ -64,11 +68,19 @@ func (f *Feedback) Params() []any {
 
 func (f *Feedback) UpdateParams() []any {
 	return []any{
-		f.UserID,
-		f.ExperimentID,
-		f.TestCaseID,
 		f.Scores,
 		f.Modified,
 		f.ID,
 	}
+}
+
+func (f *Feedback) User() (*User, error) {
+	if f.user == nil {
+		return nil, errors.ErrMissingAssociation
+	}
+	return f.user, nil
+}
+
+func (f *Feedback) SetUser(user *User) {
+	f.user = user
 }

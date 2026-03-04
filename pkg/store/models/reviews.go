@@ -2,8 +2,10 @@ package models
 
 import (
 	"fmt"
+	"math"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
 )
 
@@ -16,14 +18,21 @@ type Review struct {
 	UserID       ulid.ULID         `json:"user_id"`       // The ID of the user this review is for
 	Status       enum.ReviewStatus `json:"status"`        // The status of the review (e.g. pending, completed)
 	NextCase     ulid.ULID         `json:"next_case"`     // The ID of the next test case the user should review
-	feedback     []*Feedback       // The feedback items associated with this review
-	testCases    int64             // Number of test cases in the experiment
-	completed    int64             // Number of test cases the user has provided feedback for
+	Completed    int64             `json:"completed"`     // The number of test cases the user has completed
+	Total        int64             `json:"total"`         // The total number of test cases in the experiment
+	user         *User             `json:"-"`             // The user who is reviewing the experiment
 }
 
 type ReviewPage struct {
 	Page
 	Reviews []*Review
+}
+
+// Allows filter of reviews by experiment ID and user ID.
+type ReviewCursor struct {
+	ULIDCursor
+	ExperimentID ulid.ULID
+	UserID       ulid.ULID
 }
 
 var _ Model = (*Review)(nil)
@@ -34,14 +43,23 @@ var _ Model = (*Review)(nil)
 
 func (r *Review) Scan(scanner Scanner) error {
 	// TODO: load the number of test cases and completed feedback from the database
+	r.user = &User{}
 	return scanner.Scan(
 		&r.ID,
 		&r.ExperimentID,
 		&r.UserID,
 		&r.Status,
 		&r.NextCase,
+		&r.Completed,
+		&r.Total,
 		&r.Created,
 		&r.Modified,
+		&r.user.ID,
+		&r.user.Name,
+		&r.user.Email,
+		&r.user.Avatar,
+		&r.user.Created,
+		&r.user.Modified,
 	)
 }
 
@@ -52,6 +70,8 @@ func (r *Review) Params() []any {
 		r.UserID,
 		r.Status,
 		r.NextCase,
+		r.Completed,
+		r.Total,
 		r.Created,
 		r.Modified,
 	}
@@ -62,6 +82,8 @@ func (r *Review) UpdateParams() []any {
 		r.UserID,
 		r.Status,
 		r.NextCase,
+		r.Completed,
+		r.Total,
 		r.Modified,
 		r.ID,
 	}
@@ -72,32 +94,27 @@ func (r *Review) UpdateParams() []any {
 //===========================================================================
 
 func (r *Review) Progress() float64 {
-	if r.testCases == 0 {
+	if r.Total == 0 {
 		return 0.0
 	}
-	return float64(r.completed) / float64(r.testCases)
+	return float64(r.Completed) / float64(r.Total)
 }
 
 func (r *Review) ProgressString() string {
-	return fmt.Sprintf("%0.2f%%", r.Progress()*100)
-}
-
-func (r *Review) Completed() int64 {
-	return r.completed
-}
-
-func (r *Review) Total() int64 {
-	return r.testCases
+	return fmt.Sprintf("%0.0f%%", math.Round(r.Progress()*100))
 }
 
 //===========================================================================
 // Associations
 //===========================================================================
 
-func (r *Review) Feedback() []*Feedback {
-	return r.feedback
+func (r *Review) User() (*User, error) {
+	if r.user == nil {
+		return nil, errors.ErrMissingAssociation
+	}
+	return r.user, nil
 }
 
-func (r *Review) SetFeedback(feedback []*Feedback) {
-	r.feedback = feedback
+func (r *Review) SetUser(user *User) {
+	r.user = user
 }

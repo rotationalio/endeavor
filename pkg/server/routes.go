@@ -287,6 +287,11 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/:id/generations", s.ListGenerations)
 			experiments.GET("/:id/scores", s.ExperimentScores)
 
+			reviews := experiments.Group("/:id/reviews")
+			{
+				reviews.GET("/", s.ListExperimentReviews)
+			}
+
 			comments := experiments.Group("/:id/comments", SetParam("ctype", "experiment"))
 			{
 				comments.GET("/", s.ListComments)

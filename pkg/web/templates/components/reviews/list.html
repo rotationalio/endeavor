@@ -1,0 +1,56 @@
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 class="card-title">REVIEWERS</h2>
+      <!--
+      <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addReviewerModal">
+        <i class="fa-solid fa-plus"></i> Add Reviewer
+      </button>
+      -->
+    </div>
+
+    {{ with .ReviewersList }}
+    <div class="table-responsive">
+      <table class="table w-100" style="table-layout: fixed;">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Email</th>
+            <th scope="col" class="text-center">Status</th>
+            <th scope="col">% Complete</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range .Reviews }}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-1">
+                {{ with .User }}
+                <img src="{{ .Avatar }}" class="img-fluid rounded-circle me-1" alt="" width="32" height="32" />
+                <span>{{ .Name }}</span>
+                {{ end }}
+              </div>
+            </td>
+            <td>{{ if .User }}{{ .User.Email }}{{ end }}</td>
+            <td class="text-center">
+              <span class="badge badge-subtle-{{ .Status.BadgeColor }}" data-bs-toggle="tooltip" data-bs-placement="top"
+                title="Review Status">{{ uppercase .Status.String }}</span>
+            </td>
+            <td>
+              <div class="progress">
+                <div class="progress-bar bg-success" role="progressbar" aria-valuenow="{{ .Percent }}" aria-valuemin="0"
+                  aria-valuemax="100" {{ .ProgressStyleTag }}>{{ .Progress }}</div>
+              </div>
+            </td>
+          </tr>
+          {{ else }}
+          <tr>
+            <td colspan="4" class="text-center">No reviewers added to experiment yet</td>
+          </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+    {{ end }}
+  </div>
+</div>

@@ -31,6 +31,10 @@ func (t *Tx) UpdateFeedback(*models.Feedback) error {
 	return nil
 }
 
+func (t *Tx) UpdateReviewCounts(reviewID ulid.ULID) (err error) {
+	return nil
+}
+
 func (t *Tx) DeleteFeedback(ulid.ULID) error {
 	return nil
 }
@@ -56,6 +60,10 @@ func (s *Store) GenerationFeedback(ctx context.Context, generationID, userID uli
 }
 
 func (s *Store) UpdateFeedback(context.Context, *models.Feedback) error {
+	return nil
+}
+
+func (s *Store) UpdateReviewCounts(ctx context.Context, reviewID ulid.ULID) error {
 	return nil
 }
 

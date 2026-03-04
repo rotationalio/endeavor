@@ -2,6 +2,7 @@ package server
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -17,6 +18,8 @@ var (
 	ErrNotAllowed  = errors.New("method not allowed")
 	ErrNoTestCases = errors.New("no test cases found for this task")
 	ErrNotAccepted = errors.New("the accepted formats are not offered by the server")
+	ErrAPIOnly     = errors.New("this is an API-only endpoint, htmx requests are not supported")
+	ErrHTMXOnly    = errors.New("this is a front-end support endpoint, API requests are not supported")
 )
 
 // Log the error and return an appropriate response to the client. If HTML is requested
@@ -63,4 +66,21 @@ func (s *Server) InternalError(c *gin.Context) {
 		HTMLData: scene.New(c).Error(nil),
 		JSONData: api.InternalError,
 	})
+}
+
+// HTTPError is a custom error type that allows us to return an HTTP status code and
+// a JSON reply from a function. This is useful for functions that need to indicate
+// what to return in a gin handler without having to accept the gin context.
+type HTTPError struct {
+	code  int
+	err   error
+	reply api.Reply
+}
+
+func (e *HTTPError) Error() string {
+	return fmt.Sprintf("[%d] %s", e.code, e.reply.Error)
+}
+
+func (e *HTTPError) Unwrap() error {
+	return e.err
 }

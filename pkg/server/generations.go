@@ -179,7 +179,7 @@ func (s *Server) UpdateGeneration(c *gin.Context) {
 // request is not an HTMX request then a Not Acceptable response is returned.
 func (s *Server) GenerationMetrics(c *gin.Context) {
 	if !htmx.IsHTMXRequest(c) {
-		c.JSON(http.StatusNotAcceptable, api.Error("only HTMX requests are accepted"))
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
 	}
 
@@ -251,6 +251,9 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 	}
 
 	// Fetch the feedback for this user and generation
+	// NOTE: if feedback does not exist, it is created. The semantics of create feedback
+	// must match the semantics of the create feedback API endpoint. It would be better
+	// in the future if we could unify this functionality.
 	if feedback, err = tx.GenerationFeedback(generationID, user.ID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			// Create a new feedback object if one does not exist
@@ -261,9 +264,12 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 				Scores:       make(models.Scores),
 			}
 
-			if err = tx.CreateFeedback(feedback); err != nil {
-				c.Error(err)
-				c.JSON(http.StatusInternalServerError, api.Error("could not create user feedback for generation"))
+			// Create the feedback and review, associated with all related objects.
+			if httpErr := ReviewFeedback(tx, feedback); httpErr != nil {
+				if httpErr.err != nil {
+					c.Error(httpErr.err)
+				}
+				c.JSON(httpErr.code, httpErr.reply)
 				return
 			}
 

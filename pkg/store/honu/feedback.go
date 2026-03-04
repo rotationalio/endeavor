@@ -32,6 +32,10 @@ func (t *Tx) UpdateFeedback(*models.Feedback) error {
 	return errors.ErrNotImplemented
 }
 
+func (t *Tx) UpdateReviewCounts(reviewID ulid.ULID) (err error) {
+	return errors.ErrNotImplemented
+}
+
 func (t *Tx) DeleteFeedback(ulid.ULID) error {
 	return errors.ErrNotImplemented
 }
