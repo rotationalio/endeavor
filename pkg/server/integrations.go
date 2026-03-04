@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -19,8 +20,15 @@ import (
 )
 
 func (s *Server) ListIntegrations(c *gin.Context) {
-	out, err := s.fetchIntegrationList(c)
+	ctx, span := Span(c, "api.listIntegrations")
+	defer span.End()
+
+	out, err := s.fetchIntegrationList(ctx, c)
 	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
 		return
 	}
 
@@ -33,8 +41,15 @@ func (s *Server) ListIntegrations(c *gin.Context) {
 }
 
 func (s *Server) ListIntegrationOptions(c *gin.Context) {
-	out, err := s.fetchIntegrationList(c)
-	if err != nil {
+	ctx, span := Span(c, "api.listIntegrationOptions")
+	defer span.End()
+
+	out, herr := s.fetchIntegrationList(ctx, c)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
+		}
+		c.JSON(herr.code, herr.reply)
 		return
 	}
 
@@ -44,19 +59,20 @@ func (s *Server) ListIntegrationOptions(c *gin.Context) {
 		selectedIntegrationID = ulid.ULID{}
 	}
 
-	ctx := scene.New(c).WithAPIData(out)
-	ctx["SelectedIntegrationID"] = selectedIntegrationID
+	data := scene.New(c).WithAPIData(out)
+	data["SelectedIntegrationID"] = selectedIntegrationID
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "workspace/tools/partials/options.html",
-		HTMLData: ctx,
+		HTMLData: data,
 	})
 }
 
-func (s *Server) fetchIntegrationList(c *gin.Context) (out *api.IntegrationList, err error) {
+func (s *Server) fetchIntegrationList(ctx context.Context, c *gin.Context) (out *api.IntegrationList, _ *HTTPError) {
 	var (
+		err    error
 		in     *api.IntegrationListQuery
 		cursor *models.ULIDCursor
 		page   *models.IntegrationsPage
@@ -65,35 +81,47 @@ func (s *Server) fetchIntegrationList(c *gin.Context) (out *api.IntegrationList,
 	// Parse URL parameters from the input request.
 	in = &api.IntegrationListQuery{}
 	if err = c.BindQuery(in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse integration list query"))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusBadRequest,
+			reply: api.Error("could not parse integration list query"),
+		}
 	}
 
 	// Get cursor for pagination requests.
 	if cursor, err = in.Cursor(); err != nil {
-		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusUnprocessableEntity,
+			reply: api.Error("could not parse integration list query"),
+		}
 	}
 
 	// Fetch list of integrations from the store.
-	if page, err = s.store.ListIntegrations(c.Request.Context(), cursor); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not list integrations"))
-		return
+	if page, err = s.store.ListIntegrations(ctx, cursor); err != nil {
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not list integrations"),
+		}
 	}
 
 	// Convert integration page to an API response.
 	if out, err = api.NewIntegrationList(page); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process integration list request"))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not process integration list request"),
+		}
 	}
 
 	return out, nil
 }
 
 func (s *Server) CreateIntegration(c *gin.Context) {
+	ctx, span := Span(c, "api.createIntegration")
+	defer span.End()
+
 	var (
 		err         error
 		in          *api.Integration
@@ -124,7 +152,7 @@ func (s *Server) CreateIntegration(c *gin.Context) {
 	}
 
 	// Create integration in the store.
-	if err = s.store.CreateIntegration(c.Request.Context(), integration); err != nil {
+	if err = s.store.CreateIntegration(ctx, integration); err != nil {
 		if errors.Is(err, errors.ErrAlreadyExists) {
 			c.JSON(http.StatusConflict, api.Error("integration already exists"))
 			return
@@ -166,6 +194,9 @@ func (s *Server) CreateIntegration(c *gin.Context) {
 }
 
 func (s *Server) RetrieveIntegration(c *gin.Context) {
+	ctx, span := Span(c, "api.retrieveIntegration")
+	defer span.End()
+
 	var (
 		err error
 		id  ulid.ULID
@@ -177,8 +208,12 @@ func (s *Server) RetrieveIntegration(c *gin.Context) {
 		return
 	}
 
-	out, err := s.retrieveIntegration(c, id)
-	if err != nil {
+	out, herr := s.retrieveIntegration(ctx, c, id)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
+		}
+		c.JSON(herr.code, herr.reply)
 		return
 	}
 
@@ -191,6 +226,9 @@ func (s *Server) RetrieveIntegration(c *gin.Context) {
 }
 
 func (s *Server) IntegrationCard(c *gin.Context) {
+	ctx, span := Span(c, "api.integrationCard")
+	defer span.End()
+
 	var (
 		err error
 		id  ulid.ULID
@@ -201,12 +239,14 @@ func (s *Server) IntegrationCard(c *gin.Context) {
 		return
 	}
 
-	out, err := s.retrieveIntegration(c, id)
-	if err != nil {
+	out, herr := s.retrieveIntegration(ctx, c, id)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
+		}
+		c.JSON(herr.code, herr.reply)
 		return
 	}
-
-	ctx := scene.New(c).WithAPIData(out)
 
 	selectedTools := make(map[string]bool)
 	allToolsSelected := false
@@ -233,38 +273,41 @@ func (s *Server) IntegrationCard(c *gin.Context) {
 		}
 	}
 
-	ctx["SelectedTools"] = selectedTools
-	ctx["AllToolsSelected"] = allToolsSelected
+	data := scene.New(c).WithAPIData(out)
+	data["SelectedTools"] = selectedTools
+	data["AllToolsSelected"] = allToolsSelected
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "workspace/tools/partials/card.html",
-		HTMLData: ctx,
+		HTMLData: data,
 	})
 }
 
-func (s *Server) retrieveIntegration(c *gin.Context, id ulid.ULID) (out *api.Integration, err error) {
+func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id ulid.ULID) (out *api.Integration, _ *HTTPError) {
 	var (
+		err          error
 		integration  *models.Integration
 		cursor       *models.ULIDCursor
-		prompts      []*models.MCPPrompt
 		promptPage   *models.MCPPromptPage
-		resources    []*models.MCPResource
 		resourcePage *models.MCPResourcePage
-		tools        []*models.MCPTool
 		toolPage     *models.MCPToolPage
 	)
 
 	// Fetch integration from the store.
-	if integration, err = s.store.RetrieveIntegration(c.Request.Context(), id); err != nil {
+	if integration, err = s.store.RetrieveIntegration(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("integration not found"))
-			return
+			return nil, &HTTPError{
+				code:  http.StatusNotFound,
+				reply: api.Error("integration not found"),
+			}
 		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve integration"))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not retrieve integration"),
+		}
 	}
 
 	// Create a new cursor for pagination requests with the default page size.
@@ -272,52 +315,57 @@ func (s *Server) retrieveIntegration(c *gin.Context, id ulid.ULID) (out *api.Int
 	cursor = models.NewULIDCursor(ulid.Null, ulid.Null, pagination.DefaultPageSize)
 
 	// Get the prompt, resource, and tool primitives for the integration.
-	promptPage, err = s.store.ListMCPPrompts(c.Request.Context(), integration.ID, cursor)
-	if err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not list integration prompts"))
-		return
+	if promptPage, err = s.store.ListMCPPrompts(ctx, integration.ID, cursor); err != nil {
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not list integration prompts"),
+		}
 	}
-	prompts = promptPage.Prompts
 
-	resourcePage, err = s.store.ListMCPResources(c.Request.Context(), integration.ID, cursor)
-	if err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not list integration resources"))
-		return
+	if resourcePage, err = s.store.ListMCPResources(c.Request.Context(), integration.ID, cursor); err != nil {
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not list integration resources"),
+		}
 	}
-	resources = resourcePage.Resources
 
-	toolPage, err = s.store.ListMCPTools(c.Request.Context(), integration.ID, cursor)
-	if err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not list integration tools"))
-		return
+	if toolPage, err = s.store.ListMCPTools(c.Request.Context(), integration.ID, cursor); err != nil {
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not list integration tools"),
+		}
 	}
-	tools = toolPage.Tools
 
 	// Set the prompts, resources, and tools on the integration model.
-	integration.SetPrompts(prompts)
-	integration.SetResources(resources)
-	integration.SetTools(tools)
+	integration.SetPrompts(promptPage.Prompts)
+	integration.SetResources(resourcePage.Resources)
+	integration.SetTools(toolPage.Tools)
 
 	// Check for delete integration HTMX request.
 	if modal := c.Query("modal"); modal != "" && modal == "delete" {
 		s.DeleteModalView(c, "tool", integration.Name, "/v1/integrations/"+integration.ID.String())
-		return
+		return nil, nil
 	}
 
 	// Convert integration to API type.
 	if out, err = api.NewIntegrationDetail(integration); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process integration data"))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not process integration data"),
+		}
 	}
 
 	return out, nil
 }
 
 func (s *Server) UpdateIntegration(c *gin.Context) {
+	ctx, span := Span(c, "api.updateIntegration")
+	defer span.End()
+
 	var (
 		err         error
 		id          ulid.ULID
@@ -364,7 +412,7 @@ func (s *Server) UpdateIntegration(c *gin.Context) {
 	integration.ID = id
 
 	// Update the integration in the store.
-	if err = s.store.UpdateIntegration(c.Request.Context(), integration); err != nil {
+	if err = s.store.UpdateIntegration(ctx, integration); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("integration not found"))
 			return
@@ -390,6 +438,9 @@ func (s *Server) UpdateIntegration(c *gin.Context) {
 }
 
 func (s *Server) DeleteIntegration(c *gin.Context) {
+	ctx, span := Span(c, "api.deleteIntegration")
+	defer span.End()
+
 	var (
 		err error
 		id  ulid.ULID
@@ -403,7 +454,7 @@ func (s *Server) DeleteIntegration(c *gin.Context) {
 	}
 
 	// Delete integration from the store.
-	if err = s.store.DeleteIntegration(c.Request.Context(), id); err != nil {
+	if err = s.store.DeleteIntegration(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("integration not found"))
 			return
@@ -422,6 +473,9 @@ func (s *Server) DeleteIntegration(c *gin.Context) {
 }
 
 func (s *Server) RefreshIntegration(c *gin.Context) {
+	_, span := Span(c, "api.refreshIntegration")
+	defer span.End()
+
 	var (
 		err error
 		id  ulid.ULID

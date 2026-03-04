@@ -19,6 +19,9 @@ import (
 //===========================================================================
 
 func (s *Server) LoginPage(c *gin.Context) {
+	_, span := Span(c, "ui.loginPage")
+	defer span.End()
+
 	prepareURL := s.conf.Auth.PrepareLoginURL()
 	if next := c.Query("next"); next != "" {
 		params := url.Values{}
@@ -43,6 +46,9 @@ const (
 // ForgotPasswordPage displays the reset password form for the UI so that the user can
 // enter their email address and receive a password reset link.
 func (s *Server) ForgotPasswordPage(c *gin.Context) {
+	_, span := Span(c, "ui.forgotPasswordPage")
+	defer span.End()
+
 	c.HTML(http.StatusOK, "auth/reset/forgot.html", scene.New(c))
 }
 
@@ -51,12 +57,18 @@ func (s *Server) ForgotPasswordPage(c *gin.Context) {
 // ensure they close the window (e.g. if they were logged in) and to prevent a conflict
 // when cookies are reset during the password reset process.
 func (s *Server) ForgotPasswordSentPage(c *gin.Context) {
+	_, span := Span(c, "ui.forgotPasswordSentPage")
+	defer span.End()
+
 	c.HTML(http.StatusOK, "auth/reset/sent.html", scene.New(c))
 }
 
 // ResetPasswordPage allows the user to enter a new password if the reset password link
 // is verified and change their password as necessary.
 func (s *Server) ResetPasswordPage(c *gin.Context) {
+	_, span := Span(c, "ui.resetPasswordPage")
+	defer span.End()
+
 	// Read the token string from the URL parameters.
 	in := &verification.URLVerification{}
 	if err := c.BindQuery(in); err != nil {
@@ -80,6 +92,9 @@ func (s *Server) ResetPasswordPage(c *gin.Context) {
 //===========================================================================
 
 func (s *Server) Dashboard(c *gin.Context) {
+	_, span := Span(c, "ui.dashboard")
+	defer span.End()
+
 	// Clear the session
 	scene.ClearSession(c)
 
@@ -95,6 +110,9 @@ func (s *Server) Dashboard(c *gin.Context) {
 }
 
 func (s *Server) CompassIndexPage(c *gin.Context) {
+	_, span := Span(c, "ui.compassIndexPage")
+	defer span.End()
+
 	// Clear the session
 	scene.ClearSession(c)
 
@@ -104,6 +122,9 @@ func (s *Server) CompassIndexPage(c *gin.Context) {
 }
 
 func (s *Server) CompassPreviewAgentPage(c *gin.Context) {
+	_, span := Span(c, "ui.compassPreviewAgentPage")
+	defer span.End()
+
 	// Clear the session
 	scene.ClearSession(c)
 
@@ -113,6 +134,9 @@ func (s *Server) CompassPreviewAgentPage(c *gin.Context) {
 }
 
 func (s *Server) CompassTasksPage(c *gin.Context) {
+	_, span := Span(c, "ui.compassTasksPage")
+	defer span.End()
+
 	// Clear the session
 	scene.ClearSession(c)
 
@@ -122,6 +146,9 @@ func (s *Server) CompassTasksPage(c *gin.Context) {
 }
 
 func (s *Server) CompassTestCasesPage(c *gin.Context) {
+	_, span := Span(c, "ui.compassTestCasesPage")
+	defer span.End()
+
 	// Clear the session
 	scene.ClearSession(c)
 
@@ -131,6 +158,9 @@ func (s *Server) CompassTestCasesPage(c *gin.Context) {
 }
 
 func (s *Server) CompassExperimentsPage(c *gin.Context) {
+	_, span := Span(c, "ui.compassExperimentsPage")
+	defer span.End()
+
 	// Clear the session
 	scene.ClearSession(c)
 
@@ -140,6 +170,9 @@ func (s *Server) CompassExperimentsPage(c *gin.Context) {
 }
 
 func (s *Server) CompassTeamPage(c *gin.Context) {
+	_, span := Span(c, "ui.compassTeamPage")
+	defer span.End()
+
 	// Clear the session
 	scene.ClearSession(c)
 
@@ -149,6 +182,9 @@ func (s *Server) CompassTeamPage(c *gin.Context) {
 }
 
 func (s *Server) AgentsPage(c *gin.Context) {
+	_, span := Span(c, "ui.agentsPage")
+	defer span.End()
+
 	// Clear the session
 	scene.ClearSession(c)
 
@@ -156,6 +192,9 @@ func (s *Server) AgentsPage(c *gin.Context) {
 }
 
 func (s *Server) LLMRegistryPage(c *gin.Context) {
+	_, span := Span(c, "ui.llmRegistryPage")
+	defer span.End()
+
 	// Clear the session
 	scene.ClearSession(c)
 
@@ -163,6 +202,9 @@ func (s *Server) LLMRegistryPage(c *gin.Context) {
 }
 
 func (s *Server) LLMDetailPage(c *gin.Context) {
+	ctx, span := Span(c, "ui.llmDetailPage")
+	defer span.End()
+
 	var (
 		err   error
 		llmID ulid.ULID
@@ -174,17 +216,20 @@ func (s *Server) LLMDetailPage(c *gin.Context) {
 		return
 	}
 
-	ctx := scene.New(c).ForPage("llms")
-	ctx["ID"] = llmID
+	out := scene.New(c).ForPage("llms")
+	out["ID"] = llmID
 
-	if llm, err := s.store.RetrieveLLM(c.Request.Context(), llmID); err == nil {
-		ctx["Name"] = llm.Name
+	if llm, err := s.store.RetrieveLLM(ctx, llmID); err == nil {
+		out["Name"] = llm.Name
 	}
 
-	c.HTML(http.StatusOK, "workspace/registry/detail.html", ctx)
+	c.HTML(http.StatusOK, "workspace/registry/detail.html", out)
 }
 
 func (s *Server) ToolsPage(c *gin.Context) {
+	_, span := Span(c, "ui.toolsPage")
+	defer span.End()
+
 	// Clear the session
 	scene.ClearSession(c)
 
@@ -192,16 +237,25 @@ func (s *Server) ToolsPage(c *gin.Context) {
 }
 
 func (s *Server) ToolCreatePage(c *gin.Context) {
+	_, span := Span(c, "ui.toolCreatePage")
+	defer span.End()
+
 	scene.ClearSession(c)
 	c.HTML(http.StatusOK, "workspace/tools/new.html", scene.New(c).ForPage("tools"))
 }
 
 func (s *Server) ToolCreateServerPage(c *gin.Context) {
+	_, span := Span(c, "ui.toolCreateServerPage")
+	defer span.End()
+
 	scene.ClearSession(c)
 	c.HTML(http.StatusOK, "workspace/tools/server.html", scene.New(c).ForPage("tools"))
 }
 
 func (s *Server) ToolDetailPage(c *gin.Context) {
+	ctx, span := Span(c, "ui.toolDetailPage")
+	defer span.End()
+
 	var (
 		err           error
 		integrationID ulid.ULID
@@ -212,17 +266,20 @@ func (s *Server) ToolDetailPage(c *gin.Context) {
 		return
 	}
 
-	ctx := scene.New(c).ForPage("tools")
-	ctx["ID"] = integrationID
+	out := scene.New(c).ForPage("tools")
+	out["ID"] = integrationID
 
-	if integration, err := s.store.RetrieveIntegration(c.Request.Context(), integrationID); err == nil {
-		ctx["Name"] = integration.Name
+	if integration, err := s.store.RetrieveIntegration(ctx, integrationID); err == nil {
+		out["Name"] = integration.Name
 	}
 
-	c.HTML(http.StatusOK, "workspace/tools/detail.html", ctx)
+	c.HTML(http.StatusOK, "workspace/tools/detail.html", out)
 }
 
 func (s *Server) TeamPage(c *gin.Context) {
+	_, span := Span(c, "ui.teamPage")
+	defer span.End()
+
 	// Clear the session
 	scene.ClearSession(c)
 
@@ -230,6 +287,9 @@ func (s *Server) TeamPage(c *gin.Context) {
 }
 
 func (s *Server) WorkspaceSettingsPage(c *gin.Context) {
+	_, span := Span(c, "ui.workspaceSettingsPage")
+	defer span.End()
+
 	// Clear the session
 	scene.ClearSession(c)
 
@@ -237,6 +297,9 @@ func (s *Server) WorkspaceSettingsPage(c *gin.Context) {
 }
 
 func (s *Server) GovernancePage(c *gin.Context) {
+	_, span := Span(c, "ui.governancePage")
+	defer span.End()
+
 	// Clear the session
 	scene.ClearSession(c)
 
@@ -244,6 +307,9 @@ func (s *Server) GovernancePage(c *gin.Context) {
 }
 
 func (s *Server) ActivityPage(c *gin.Context) {
+	_, span := Span(c, "ui.activityPage")
+	defer span.End()
+
 	// Clear the session
 	scene.ClearSession(c)
 
@@ -251,6 +317,9 @@ func (s *Server) ActivityPage(c *gin.Context) {
 }
 
 func (s *Server) DataPage(c *gin.Context) {
+	_, span := Span(c, "ui.dataPage")
+	defer span.End()
+
 	// Clear the session
 	scene.ClearSession(c)
 
@@ -263,7 +332,10 @@ func (s *Server) DataPage(c *gin.Context) {
 
 // Retrieve the LLM and team member counts and determine if the banner should be displayed. If yes, set the message and href that will inform users what to do next.
 func (s *Server) DashboardSetupBanner(c *gin.Context) (showBanner bool, message string, href string) {
-	counts, err := s.store.RetrieveDashboardSetupBannerCounts(c.Request.Context())
+	ctx, span := Span(c, "ui.dashboardSetupBanner")
+	defer span.End()
+
+	counts, err := s.store.RetrieveDashboardSetupBannerCounts(ctx)
 	if err != nil {
 		log.Error().Err(err).Msg("could not retrieve dashboard setup banner counts")
 		return false, "", "#"
@@ -292,6 +364,9 @@ func (s *Server) DashboardSetupBanner(c *gin.Context) (showBanner bool, message 
 //===========================================================================
 
 func (s *Server) AgentsDetailPage(c *gin.Context) {
+	ctx, span := Span(c, "ui.agentsDetailPage")
+	defer span.End()
+
 	var (
 		err     error
 		agentID ulid.ULID
@@ -305,7 +380,7 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 		identifier = c.Param("id")
 	}
 
-	if agentID, err = s.store.AgentExists(c.Request.Context(), identifier); err != nil {
+	if agentID, err = s.store.AgentExists(ctx, identifier); err != nil {
 		s.NotFound(c)
 		return
 	}
@@ -313,40 +388,49 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 	// Ensure the agent has been added to the session.
 	s.AgentSession(c, agentID)
 
-	ctx := scene.New(c).ForPage("dashboard")
-	ctx["ID"] = agentID
-	ctx["Slug"] = scene.GetSession(c).AgentSlug
-	ctx["CompassURL"] = s.conf.CompassURL
-	c.HTML(http.StatusOK, "studio/dashboard/index.html", ctx)
+	out := scene.New(c).ForPage("dashboard")
+	out["ID"] = agentID
+	out["Slug"] = scene.GetSession(c).AgentSlug
+	out["CompassURL"] = s.conf.CompassURL
+	c.HTML(http.StatusOK, "studio/dashboard/index.html", out)
 }
 
 func (s *Server) ExperimentsPage(c *gin.Context) {
-	ctx := scene.New(c).ForPage("experiments")
+	_, span := Span(c, "ui.experimentsPage")
+	defer span.End()
+
+	out := scene.New(c).ForPage("experiments")
 
 	// Set task ID to get the list of experiments
 	if session := scene.GetSession(c); session != nil {
-		ctx["AgentID"] = session.AgentID
-		ctx["AgentSlug"] = session.AgentSlug
-		ctx["TaskID"] = session.TaskID
-		ctx["TaskSlug"] = session.TaskSlug
+		out["AgentID"] = session.AgentID
+		out["AgentSlug"] = session.AgentSlug
+		out["TaskID"] = session.TaskID
+		out["TaskSlug"] = session.TaskSlug
 	}
 
-	c.HTML(http.StatusOK, "studio/experiments/index.html", ctx)
+	c.HTML(http.StatusOK, "studio/experiments/index.html", out)
 }
 
 func (s *Server) ExperimentsCreate(c *gin.Context) {
-	ctx := scene.New(c).ForPage("experiments")
+	ctx, span := Span(c, "ui.experimentsCreate")
+	defer span.End()
+
+	out := scene.New(c).ForPage("experiments")
 
 	// Get the agent created date to display in the experiment form.
 	if session := scene.GetSession(c); session != nil && session.AgentID != nil {
-		if agent, err := s.store.RetrieveAgent(c.Request.Context(), *session.AgentID); err == nil {
-			ctx["AgentCreated"] = agent.Created
+		if agent, err := s.store.RetrieveAgent(ctx, *session.AgentID); err == nil {
+			out["AgentCreated"] = agent.Created
 		}
 	}
-	c.HTML(http.StatusOK, "studio/experiments/create.html", ctx)
+	c.HTML(http.StatusOK, "studio/experiments/create.html", out)
 }
 
 func (s *Server) ExperimentsEdit(c *gin.Context) {
+	ctx, span := Span(c, "ui.experimentsEdit")
+	defer span.End()
+
 	var (
 		err          error
 		experimentID ulid.ULID
@@ -359,7 +443,7 @@ func (s *Server) ExperimentsEdit(c *gin.Context) {
 		identifier = c.Param("id")
 	}
 
-	if experimentID, err = s.store.ExperimentExists(c.Request.Context(), identifier); err != nil {
+	if experimentID, err = s.store.ExperimentExists(ctx, identifier); err != nil {
 		s.NotFound(c)
 		return
 	}
@@ -368,14 +452,17 @@ func (s *Server) ExperimentsEdit(c *gin.Context) {
 	s.SetSessionExperiment(c, experimentID)
 
 	// Generate the scene and pass the experiment ID.
-	ctx := scene.New(c).ForPage("experiments")
-	ctx["ID"] = experimentID
-	ctx["Slug"] = scene.GetSession(c).ExperimentSlug
+	out := scene.New(c).ForPage("experiments")
+	out["ID"] = experimentID
+	out["Slug"] = scene.GetSession(c).ExperimentSlug
 
-	c.HTML(http.StatusOK, "studio/experiments/edit.html", ctx)
+	c.HTML(http.StatusOK, "studio/experiments/edit.html", out)
 }
 
 func (s *Server) ExperimentsDetailPage(c *gin.Context) {
+	ctx, span := Span(c, "ui.experimentsDetailPage")
+	defer span.End()
+
 	var (
 		err          error
 		experimentID ulid.ULID
@@ -388,7 +475,7 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 		identifier = c.Param("id")
 	}
 
-	if experimentID, err = s.store.ExperimentExists(c.Request.Context(), identifier); err != nil {
+	if experimentID, err = s.store.ExperimentExists(ctx, identifier); err != nil {
 		s.NotFound(c)
 		return
 	}
@@ -397,13 +484,16 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 	s.SetSessionExperiment(c, experimentID)
 
 	// Generate the scene and pass the experiment ID.
-	ctx := scene.New(c).ForPage("experiments")
-	ctx["ID"] = experimentID
-	ctx["Slug"] = scene.GetSession(c).ExperimentSlug
-	c.HTML(http.StatusOK, "studio/experiments/detail.html", ctx)
+	out := scene.New(c).ForPage("experiments")
+	out["ID"] = experimentID
+	out["Slug"] = scene.GetSession(c).ExperimentSlug
+	c.HTML(http.StatusOK, "studio/experiments/detail.html", out)
 }
 
 func (s *Server) GenerationsDetailPage(c *gin.Context) {
+	ctx, span := Span(c, "ui.generationsDetailPage")
+	defer span.End()
+
 	var (
 		err   error
 		genID ulid.ULID
@@ -413,18 +503,21 @@ func (s *Server) GenerationsDetailPage(c *gin.Context) {
 		return
 	}
 
-	ctx := scene.New(c).ForPage("generations")
-	ctx["ID"] = genID
+	out := scene.New(c).ForPage("generations")
+	out["ID"] = genID
 
 	// TODO: this would be better as a projection lookup
-	if generation, err := s.store.RetrieveGeneration(c.Request.Context(), genID); err == nil {
-		ctx["Name"] = generation.Name
+	if generation, err := s.store.RetrieveGeneration(ctx, genID); err == nil {
+		out["Name"] = generation.Name
 	}
 
-	c.HTML(http.StatusOK, "studio/generations/detail.html", ctx)
+	c.HTML(http.StatusOK, "studio/generations/detail.html", out)
 }
 
 func (s *Server) TasksDetailPage(c *gin.Context) {
+	ctx, span := Span(c, "ui.tasksDetailPage")
+	defer span.End()
+
 	var (
 		err    error
 		taskID ulid.ULID
@@ -438,7 +531,7 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 		identifier = c.Param("id")
 	}
 
-	if taskID, err = s.store.TaskExists(c.Request.Context(), identifier); err != nil {
+	if taskID, err = s.store.TaskExists(ctx, identifier); err != nil {
 		s.NotFound(c)
 		return
 	}
@@ -448,47 +541,60 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 	session := scene.GetSession(c)
 
 	// Generate the scene and pass the task ID.
-	ctx := scene.New(c).ForPage("tasks")
-	ctx["ID"] = taskID
-	ctx["Slug"] = session.TaskSlug
-	ctx["InputType"] = session.InputType
-	c.HTML(http.StatusOK, "studio/tasks/detail.html", ctx)
+	out := scene.New(c).ForPage("tasks")
+	out["ID"] = taskID
+	out["Slug"] = session.TaskSlug
+	out["InputType"] = session.InputType
+	c.HTML(http.StatusOK, "studio/tasks/detail.html", out)
 }
 
 func (s *Server) TasksPage(c *gin.Context) {
-	ctx := scene.New(c).ForPage("tasks")
+	_, span := Span(c, "ui.tasksPage")
+	defer span.End()
 
 	// Set agent ID to get the list of tasks
+	out := scene.New(c).ForPage("tasks")
 	if session := scene.GetSession(c); session != nil {
-		ctx["AgentID"] = session.AgentID
-		ctx["AgentSlug"] = session.AgentSlug
+		out["AgentID"] = session.AgentID
+		out["AgentSlug"] = session.AgentSlug
 	}
 
-	c.HTML(http.StatusOK, "studio/tasks/index.html", ctx)
+	c.HTML(http.StatusOK, "studio/tasks/index.html", out)
 }
 
 func (s *Server) TestCasesPage(c *gin.Context) {
-	ctx := scene.New(c).ForPage("testcases")
+	_, span := Span(c, "ui.testCasesPage")
+	defer span.End()
 
 	// Set task ID to get the list of test cases
+	out := scene.New(c).ForPage("testcases")
 	if session := scene.GetSession(c); session != nil {
-		ctx["AgentID"] = session.AgentID
-		ctx["AgentSlug"] = session.AgentSlug
-		ctx["ID"] = session.TaskID
-		ctx["Slug"] = session.TaskSlug
+		out["AgentID"] = session.AgentID
+		out["AgentSlug"] = session.AgentSlug
+		out["ID"] = session.TaskID
+		out["Slug"] = session.TaskSlug
 	}
 
-	c.HTML(http.StatusOK, "studio/testcases/index.html", ctx)
+	c.HTML(http.StatusOK, "studio/testcases/index.html", out)
 }
 
 func (s *Server) WorkflowsPage(c *gin.Context) {
+	_, span := Span(c, "ui.workflowsPage")
+	defer span.End()
+
 	c.HTML(http.StatusOK, "studio/workflows/index.html", scene.New(c).ForPage("workflows"))
 }
 
 func (s *Server) EnvironmentsPage(c *gin.Context) {
+	_, span := Span(c, "ui.environmentsPage")
+	defer span.End()
+
 	c.HTML(http.StatusOK, "studio/environments/index.html", scene.New(c).ForPage("environments"))
 }
 
 func (s *Server) RegistryPage(c *gin.Context) {
+	_, span := Span(c, "ui.registryPage")
+	defer span.End()
+
 	c.HTML(http.StatusOK, "studio/registry/index.html", scene.New(c).ForPage("registry"))
 }

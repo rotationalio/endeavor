@@ -16,6 +16,9 @@ import (
 )
 
 func (s *Server) ListGenerations(c *gin.Context) {
+	ctx, span := Span(c, "api.listGenerations")
+	defer span.End()
+
 	var (
 		err          error
 		in           *api.GenerationListQuery
@@ -47,7 +50,7 @@ func (s *Server) ListGenerations(c *gin.Context) {
 
 	// Fetch the list of model results from the store
 	// TODO: need to be able to filter generations by the experiment ID.
-	if page, err = s.store.ListGenerations(c.Request.Context(), experimentID, cursor); err != nil {
+	if page, err = s.store.ListGenerations(ctx, experimentID, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list model results"))
 		return
@@ -69,6 +72,9 @@ func (s *Server) ListGenerations(c *gin.Context) {
 }
 
 func (s *Server) RetrieveGeneration(c *gin.Context) {
+	ctx, span := Span(c, "api.retrieveGeneration")
+	defer span.End()
+
 	var (
 		err        error
 		id         ulid.ULID
@@ -83,7 +89,7 @@ func (s *Server) RetrieveGeneration(c *gin.Context) {
 	}
 
 	// Fetch the generation from the store
-	if generation, err = s.store.RetrieveGeneration(c.Request.Context(), id); err != nil {
+	if generation, err = s.store.RetrieveGeneration(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("generation not found"))
 			return
@@ -108,6 +114,9 @@ func (s *Server) RetrieveGeneration(c *gin.Context) {
 }
 
 func (s *Server) UpdateGeneration(c *gin.Context) {
+	ctx, span := Span(c, "api.updateGeneration")
+	defer span.End()
+
 	var (
 		err        error
 		id         ulid.ULID
@@ -152,7 +161,7 @@ func (s *Server) UpdateGeneration(c *gin.Context) {
 	}
 
 	// Update the generation in the store
-	if err = s.store.UpdateGeneration(c.Request.Context(), generation); err != nil {
+	if err = s.store.UpdateGeneration(ctx, generation); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("generation not found"))
 			return
@@ -178,6 +187,9 @@ func (s *Server) UpdateGeneration(c *gin.Context) {
 // user. It renders computed metrics in a separate box as number values. If the
 // request is not an HTMX request then a Not Acceptable response is returned.
 func (s *Server) GenerationMetrics(c *gin.Context) {
+	ctx, span := Span(c, "api.generationMetrics")
+	defer span.End()
+
 	if !htmx.IsHTMXRequest(c) {
 		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
@@ -203,7 +215,6 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 
 	// Open a read-only transaction to perform database interactions
 	// TODO: we need foreign-key indexes in Honu to optimize this query
-	ctx := c.Request.Context()
 	if tx, err = s.store.Begin(ctx, nil); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not handle generation feedback request"))

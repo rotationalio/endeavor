@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 
@@ -21,6 +22,9 @@ import (
 )
 
 func (s *Server) ListExperiments(c *gin.Context) {
+	ctx, span := Span(c, "api.listExperiments")
+	defer span.End()
+
 	var (
 		err    error
 		taskID ulid.ULID
@@ -55,7 +59,7 @@ func (s *Server) ListExperiments(c *gin.Context) {
 	}
 
 	// Fetch the list of experiments from the store
-	if page, err = s.store.ListExperiments(c.Request.Context(), taskID, cursor); err != nil {
+	if page, err = s.store.ListExperiments(ctx, taskID, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list experiments"))
 		return
@@ -76,6 +80,9 @@ func (s *Server) ListExperiments(c *gin.Context) {
 }
 
 func (s *Server) CreateExperiment(c *gin.Context) {
+	ctx, span := Span(c, "api.createExperiment")
+	defer span.End()
+
 	var (
 		err        error
 		taskID     ulid.ULID
@@ -113,7 +120,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	experiment.TaskID = taskID
 
 	// Create the experiment in the store
-	if err = s.store.CreateExperiment(c.Request.Context(), experiment); err != nil {
+	if err = s.store.CreateExperiment(ctx, experiment); err != nil {
 		switch {
 		case errors.Is(err, errors.ErrAlreadyExists):
 			c.JSON(http.StatusConflict, api.Error("experiment already exists"))
@@ -133,7 +140,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	// then modified again before the run is created. The Flask run method checks for
 	// this and handles it by returning an error which is simply logged here.
 	if experiment.Status == enum.ExperimentStatusReady {
-		if err = s.flask.Run(c.Request.Context(), experiment.ID); err != nil {
+		if err = s.flask.Run(ctx, experiment.ID); err != nil {
 			// NOTE: if the experiment is ready but not runable, we do not return an
 			// error since the experiment was created successfully, just not run. The
 			// user will have to mark the experiment as a draft and re-run it again.
@@ -144,7 +151,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 
 	// Telemetry metric
 	if telemetry.RunsCreatedCounter != nil {
-		telemetry.RunsCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
+		telemetry.RunsCreatedCounter.Add(ctx, 1, metric.WithAttributeSet(attribute.NewSet(
 			telemetry.UserAttributes(c)...,
 		)))
 	}
@@ -171,8 +178,15 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 }
 
 func (s *Server) RetrieveExperiment(c *gin.Context) {
-	out, err := s.retrieveExperiment(c)
+	ctx, span := Span(c, "api.retrieveExperiment")
+	defer span.End()
+
+	out, err := s.retrieveExperiment(ctx, c)
 	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
 		return
 	}
 
@@ -185,17 +199,24 @@ func (s *Server) RetrieveExperiment(c *gin.Context) {
 }
 
 func (s *Server) EditExperiment(c *gin.Context) {
-	out, err := s.retrieveExperiment(c)
+	ctx, span := Span(c, "api.editExperiment")
+	defer span.End()
+
+	out, err := s.retrieveExperiment(ctx, c)
 	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
 		return
 	}
 
-	ctx := scene.New(c).WithAPIData(out)
+	data := scene.New(c).WithAPIData(out)
 
 	// Get the agent created date to display in the experiment form.
 	if session := scene.GetSession(c); session != nil && session.AgentID != nil {
-		if agent, err := s.store.RetrieveAgent(c.Request.Context(), *session.AgentID); err == nil {
-			ctx["AgentCreated"] = agent.Created
+		if agent, err := s.store.RetrieveAgent(ctx, *session.AgentID); err == nil {
+			data["AgentCreated"] = agent.Created
 		}
 	}
 
@@ -203,47 +224,56 @@ func (s *Server) EditExperiment(c *gin.Context) {
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "studio/experiments/partials/draft.html",
-		HTMLData: ctx,
+		HTMLData: data,
 	})
 }
 
-func (s *Server) retrieveExperiment(c *gin.Context) (out *api.Experiment, err error) {
+func (s *Server) retrieveExperiment(ctx context.Context, c *gin.Context) (out *api.Experiment, _ *HTTPError) {
 	var (
+		err        error
 		id         ulid.ULID
 		experiment *models.Experiment
 	)
 
 	// Parse the ID from the URL
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
-		return
+		return nil, &HTTPError{
+			code:  http.StatusNotFound,
+			reply: api.Error("experiment not found"),
+		}
 	}
 
 	modal := c.Query("modal")
 
 	// Fetch the experiment from the store
-	if experiment, err = s.store.RetrieveExperiment(c.Request.Context(), id); err != nil {
+	if experiment, err = s.store.RetrieveExperiment(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
-			return
+			return nil, &HTTPError{
+				code:  http.StatusNotFound,
+				reply: api.Error("experiment not found"),
+			}
 		}
 
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not get experiment"))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not retrieve experiment"),
+		}
 	}
 
 	// Handle modal requests as early as possible
 	if modal != "" && modal == "delete" {
 		s.DeleteModalView(c, "experiment", experiment.Name, "/v1/experiments/"+id.String())
-		return
+		return nil, nil
 	}
 
 	// Convert the experiment to the API type
 	if out, err = api.NewExperiment(experiment); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve experiment"))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not retrieve experiment"),
+		}
 	}
 
 	return out, nil
@@ -252,6 +282,9 @@ func (s *Server) retrieveExperiment(c *gin.Context) (out *api.Experiment, err er
 // Returns the task's metric scores for all of the experiment's generations as
 // JSON to be used with charts on the experiment detail page.
 func (s *Server) ExperimentScores(c *gin.Context) {
+	ctx, span := Span(c, "api.experimentScores")
+	defer span.End()
+
 	var (
 		err          error
 		experimentID ulid.ULID
@@ -272,7 +305,7 @@ func (s *Server) ExperimentScores(c *gin.Context) {
 	//
 	// TODO: replace these transaction calls with a single SQL JOIN between the
 	// experiment, metrics, and generations tables to get scores with type names
-	if tx, err = s.store.Begin(c.Request.Context(), nil); err != nil {
+	if tx, err = s.store.Begin(ctx, nil); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not begin transaction"))
 		return
@@ -328,6 +361,9 @@ func (s *Server) ExperimentScores(c *gin.Context) {
 }
 
 func (s *Server) UpdateExperiment(c *gin.Context) {
+	ctx, span := Span(c, "api.updateExperiment")
+	defer span.End()
+
 	var (
 		err        error
 		tx         txn.Txn
@@ -338,8 +374,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 		createRun  bool
 	)
 
-	// Get the method and context from the request
-	ctx := c.Request.Context()
+	// Get the method from the request
 	method := c.Request.Method
 
 	// Parse the ID from the URL
@@ -464,6 +499,9 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 }
 
 func (s *Server) DeleteExperiment(c *gin.Context) {
+	ctx, span := Span(c, "api.deleteExperiment")
+	defer span.End()
+
 	var (
 		err error
 		id  ulid.ULID
@@ -475,7 +513,7 @@ func (s *Server) DeleteExperiment(c *gin.Context) {
 		return
 	}
 
-	if err = s.store.DeleteExperiment(c.Request.Context(), id); err != nil {
+	if err = s.store.DeleteExperiment(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 			return

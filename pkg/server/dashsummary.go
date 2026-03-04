@@ -13,7 +13,10 @@ import (
 var defaultMainDashboardNewestAgents = 5
 
 func (s *Server) RetrieveMainDashboardSummary(c *gin.Context) {
-	model, err := s.store.RetrieveMainDashboardSummary(c.Request.Context(), defaultMainDashboardNewestAgents)
+	ctx, span := Span(c, "api.retrieveMainDashboardSummary")
+	defer span.End()
+
+	model, err := s.store.RetrieveMainDashboardSummary(ctx, defaultMainDashboardNewestAgents)
 	if err != nil {
 		log.Error().Err(err).Msg("could not retrieve main dashboard summary")
 		return

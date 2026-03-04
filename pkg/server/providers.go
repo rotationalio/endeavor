@@ -12,6 +12,9 @@ import (
 )
 
 func (s *Server) ProviderLLM(c *gin.Context) {
+	ctx, span := Span(c, "api.providerLLM")
+	defer span.End()
+
 	var (
 		err  error
 		in   *api.LLMSearchQuery
@@ -28,7 +31,7 @@ func (s *Server) ProviderLLM(c *gin.Context) {
 	}
 
 	// Fetch the LLM from the provider
-	if info, err = s.inference.ModelInfo(c.Request.Context(), in.Slug); err != nil {
+	if info, err = s.inference.ModelInfo(ctx, in.Slug); err != nil {
 		if errors.Is(err, ai.ErrModelNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("LLM not found"))
 			return

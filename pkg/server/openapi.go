@@ -25,6 +25,9 @@ const (
 // If this is an HTML request it renders the OpenAPI documentation page; otherwise if
 // this is an API request, then it returns a list of the available endpoints in JSON.
 func (s *Server) APIDocs(c *gin.Context) {
+	_, span := Span(c, "api.docs")
+	defer span.End()
+
 	switch c.NegotiateFormat(binding.MIMEHTML, binding.MIMEJSON) {
 	case binding.MIMEHTML:
 		c.HTML(http.StatusOK, "docs/openapi/openapi.html", gin.H{})
@@ -77,6 +80,9 @@ func (s *Server) OpenAPI() gin.HandlerFunc {
 	}
 
 	return func(c *gin.Context) {
+		_, span := Span(c, "api.openapi")
+		defer span.End()
+
 		switch strings.ToLower(c.Param("ext")) {
 		case "json":
 			templates.ExecuteTemplate(c.Writer, "openapi.json", data)

@@ -17,6 +17,9 @@ import (
 )
 
 func (s *Server) ListUsers(c *gin.Context) {
+	ctx, span := Span(c, "api.listUsers")
+	defer span.End()
+
 	var (
 		err    error
 		in     *api.UserListQuery
@@ -37,7 +40,7 @@ func (s *Server) ListUsers(c *gin.Context) {
 		return
 	}
 
-	if page, err = s.store.ListUsers(c.Request.Context(), cursor); err != nil {
+	if page, err = s.store.ListUsers(ctx, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list users"))
 		return
@@ -98,6 +101,9 @@ func (s *Server) getOrCreateUser(c *gin.Context, tx txn.Txn) (user *models.User,
 
 // Sync webhook to update or create a user's cached record from Quarterdeck.
 func (s *Server) SyncUpdateOrCreateUser(c *gin.Context) {
+	ctx, span := Span(c, "api.syncUpdateOrCreateUser")
+	defer span.End()
+
 	var (
 		err  error
 		in   *api.User
@@ -121,7 +127,7 @@ func (s *Server) SyncUpdateOrCreateUser(c *gin.Context) {
 	user.Modified = user.Cached.Time
 
 	// Try to update the user, creating them if they don't exist
-	if err = s.store.UpdateUser(c.Request.Context(), user); err != nil {
+	if err = s.store.UpdateUser(ctx, user); err != nil {
 		// For any error other than "not found", return the error
 		if !errors.Is(err, errors.ErrNotFound) {
 			c.Error(err)
@@ -130,7 +136,7 @@ func (s *Server) SyncUpdateOrCreateUser(c *gin.Context) {
 		}
 
 		// User not found, so create the user instead
-		if err = s.store.CreateUser(c.Request.Context(), user); err != nil {
+		if err = s.store.CreateUser(ctx, user); err != nil {
 			c.Error(err)
 			c.JSON(http.StatusInternalServerError, api.Error("could not create user"))
 			return
@@ -143,6 +149,9 @@ func (s *Server) SyncUpdateOrCreateUser(c *gin.Context) {
 
 // Sync webhook to delete a user's cached record from Quarterdeck.
 func (s *Server) SyncDeleteUser(c *gin.Context) {
+	ctx, span := Span(c, "api.syncDeleteUser")
+	defer span.End()
+
 	var (
 		err error
 		id  ulid.ULID
@@ -156,7 +165,7 @@ func (s *Server) SyncDeleteUser(c *gin.Context) {
 	}
 
 	// Try to delete the user
-	if err = s.store.DeleteUser(c.Request.Context(), id); err != nil {
+	if err = s.store.DeleteUser(ctx, id); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete user"))
 		return

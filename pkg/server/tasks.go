@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"database/sql"
 	"net/http"
 
@@ -20,8 +21,15 @@ import (
 )
 
 func (s *Server) ListTasks(c *gin.Context) {
-	out, err := s.fetchTasks(c)
+	ctx, span := Span(c, "api.listTasks")
+	defer span.End()
+
+	out, err := s.fetchTasks(ctx, c)
 	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
 		return
 	}
 
@@ -34,8 +42,15 @@ func (s *Server) ListTasks(c *gin.Context) {
 }
 
 func (s *Server) ListExperimentsByTask(c *gin.Context) {
-	out, err := s.fetchTasks(c)
+	ctx, span := Span(c, "api.listExperimentsByTask")
+	defer span.End()
+
+	out, err := s.fetchTasks(ctx, c)
 	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
 		return
 	}
 
@@ -48,8 +63,15 @@ func (s *Server) ListExperimentsByTask(c *gin.Context) {
 }
 
 func (s *Server) ListTestCasesByTask(c *gin.Context) {
-	out, err := s.fetchTasks(c)
+	ctx, span := Span(c, "api.listTestCasesByTask")
+	defer span.End()
+
+	out, err := s.fetchTasks(ctx, c)
 	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
 		return
 	}
 
@@ -62,30 +84,38 @@ func (s *Server) ListTestCasesByTask(c *gin.Context) {
 }
 
 func (s *Server) ListTaskOptions(c *gin.Context) {
-	out, err := s.fetchTasks(c)
+	ctx, span := Span(c, "api.listTaskOptions")
+	defer span.End()
+
+	out, err := s.fetchTasks(ctx, c)
 	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
 		return
 	}
 
 	// Set the task ID to match the task selected in the session or the first task in the list.
-	selectedTaskID, err := ulid.Parse(c.Query("selected"))
-	if err != nil {
+	selectedTaskID, perr := ulid.Parse(c.Query("selected"))
+	if perr != nil {
 		selectedTaskID = ulid.ULID{}
 	}
 
-	ctx := scene.New(c).WithAPIData(out)
-	ctx["SelectedTaskID"] = selectedTaskID
+	data := scene.New(c).WithAPIData(out)
+	data["SelectedTaskID"] = selectedTaskID
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "studio/tasks/partials/options.html",
-		HTMLData: ctx,
+		HTMLData: data,
 	})
 }
 
-func (s *Server) fetchTasks(c *gin.Context) (out *api.TaskList, err error) {
+func (s *Server) fetchTasks(ctx context.Context, c *gin.Context) (out *api.TaskList, _ *HTTPError) {
 	var (
+		err     error
 		agentID ulid.ULID
 		tasks   *models.TaskPage
 		in      *api.TaskListQuery
@@ -94,40 +124,53 @@ func (s *Server) fetchTasks(c *gin.Context) (out *api.TaskList, err error) {
 
 	// Parse the agent ID from the URL parameters
 	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("agent not found"))
-		return
+		return nil, &HTTPError{
+			code:  http.StatusNotFound,
+			reply: api.Error("agent not found"),
+		}
 	}
 
 	// Parse the list query parameters
 	in = &api.TaskListQuery{}
 	if err = c.BindQuery(in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse task list query"))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusBadRequest,
+			reply: api.Error("could not parse task list query"),
+		}
 	}
 
 	// Create the cursor for pagination requests
 	if cursor, err = in.Cursor(); err != nil {
-		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
-		return
+		return nil, &HTTPError{
+			code:  http.StatusUnprocessableEntity,
+			reply: api.Error(err),
+		}
 	}
 
-	if tasks, err = s.store.ListTasks(c.Request.Context(), agentID, cursor); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not list tasks"))
-		return
+	if tasks, err = s.store.ListTasks(ctx, agentID, cursor); err != nil {
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not list tasks"),
+		}
 	}
 
 	if out, err = api.NewTaskList(tasks); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process tasks list request"))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not process tasks list request"),
+		}
 	}
 
 	return out, nil
 }
 
 func (s *Server) CreateTask(c *gin.Context) {
+	ctx, span := Span(c, "api.createTask")
+	defer span.End()
+
 	var (
 		err     error
 		in      *api.Task
@@ -136,8 +179,6 @@ func (s *Server) CreateTask(c *gin.Context) {
 		agentID ulid.ULID
 		tx      txn.Txn
 	)
-
-	ctx := c.Request.Context()
 
 	// Parse the agent ID from the URL parameters
 	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
@@ -221,8 +262,15 @@ func (s *Server) CreateTask(c *gin.Context) {
 }
 
 func (s *Server) RetrieveTask(c *gin.Context) {
-	out, err := s.retrieveTask(c)
+	ctx, span := Span(c, "api.retrieveTask")
+	defer span.End()
+
+	out, err := s.retrieveTask(ctx, c)
 	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
 		return
 	}
 
@@ -235,8 +283,15 @@ func (s *Server) RetrieveTask(c *gin.Context) {
 }
 
 func (s *Server) EditTask(c *gin.Context) {
-	out, err := s.retrieveTask(c)
+	ctx, span := Span(c, "api.editTask")
+	defer span.End()
+
+	out, err := s.retrieveTask(ctx, c)
 	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
 		return
 	}
 
@@ -248,45 +303,57 @@ func (s *Server) EditTask(c *gin.Context) {
 	})
 }
 
-func (s *Server) retrieveTask(c *gin.Context) (out *api.Task, err error) {
+func (s *Server) retrieveTask(ctx context.Context, c *gin.Context) (out *api.Task, _ *HTTPError) {
 	var (
+		err  error
 		id   ulid.ULID
 		task *models.Task
 	)
 
 	// Parse the task ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("task not found"))
-		return
+		return nil, &HTTPError{
+			code:  http.StatusNotFound,
+			reply: api.Error("task not found"),
+		}
 	}
 
 	// Get the task from the store
-	if task, err = s.store.RetrieveTask(c.Request.Context(), id); err != nil {
+	if task, err = s.store.RetrieveTask(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("task not found"))
-			return
+			return nil, &HTTPError{
+				code:  http.StatusNotFound,
+				reply: api.Error("task not found"),
+			}
 		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve task"))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not retrieve task"),
+		}
 	}
 
 	if modal := c.Query("modal"); modal != "" && modal == "delete" {
 		s.DeleteModalView(c, "task", task.Name, "/v1/tasks/"+id.String())
-		return
+		return nil, nil
 	}
 
 	// Convert the task to the API type
 	if out, err = api.NewTask(task); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process task retrieval request"))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not process task retrieval request"),
+		}
 	}
 
 	return out, nil
 }
 
 func (s *Server) UpdateTask(c *gin.Context) {
+	ctx, span := Span(c, "api.updateTask")
+	defer span.End()
+
 	var (
 		err  error
 		id   ulid.ULID
@@ -331,7 +398,7 @@ func (s *Server) UpdateTask(c *gin.Context) {
 	}
 
 	// Update the task in the store
-	if err = s.store.UpdateTask(c.Request.Context(), task); err != nil {
+	if err = s.store.UpdateTask(ctx, task); err != nil {
 		switch {
 		case errors.Is(err, errors.ErrNotFound):
 			c.JSON(http.StatusNotFound, api.Error("task not found"))
@@ -360,6 +427,9 @@ func (s *Server) UpdateTask(c *gin.Context) {
 }
 
 func (s *Server) DeleteTask(c *gin.Context) {
+	ctx, span := Span(c, "api.deleteTask")
+	defer span.End()
+
 	var (
 		err error
 		id  ulid.ULID
@@ -372,7 +442,7 @@ func (s *Server) DeleteTask(c *gin.Context) {
 	}
 
 	// Delete the task from the store
-	if err = s.store.DeleteTask(c.Request.Context(), id); err != nil {
+	if err = s.store.DeleteTask(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("task not found"))
 			return

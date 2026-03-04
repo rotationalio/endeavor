@@ -13,6 +13,9 @@ import (
 )
 
 func (s *Server) ListMetrics(c *gin.Context) {
+	ctx, span := Span(c, "api.listMetrics")
+	defer span.End()
+
 	var (
 		err    error
 		id     ulid.ULID
@@ -44,7 +47,7 @@ func (s *Server) ListMetrics(c *gin.Context) {
 	}
 
 	// Fetch the metrics from the store
-	if page, err = s.store.ListMetrics(c.Request.Context(), id, cursor); err != nil {
+	if page, err = s.store.ListMetrics(ctx, id, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list metrics"))
 		return
@@ -65,6 +68,9 @@ func (s *Server) ListMetrics(c *gin.Context) {
 }
 
 func (s *Server) RetrieveMetric(c *gin.Context) {
+	ctx, span := Span(c, "api.retrieveMetric")
+	defer span.End()
+
 	var (
 		err error
 		id  ulid.ULID
@@ -79,7 +85,7 @@ func (s *Server) RetrieveMetric(c *gin.Context) {
 	}
 
 	// Fetch the metric from the store
-	if out, err = s.store.RetrieveMetric(c.Request.Context(), id); err != nil {
+	if out, err = s.store.RetrieveMetric(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("metric not found"))
 			return
@@ -97,6 +103,9 @@ func (s *Server) RetrieveMetric(c *gin.Context) {
 }
 
 func (s *Server) CreateMetric(c *gin.Context) {
+	ctx, span := Span(c, "api.createMetric")
+	defer span.End()
+
 	var (
 		err    error
 		in     *api.Metric
@@ -130,7 +139,7 @@ func (s *Server) CreateMetric(c *gin.Context) {
 	metric = in.Model()
 	metric.TaskID = taskID
 
-	if err = s.store.CreateMetric(c.Request.Context(), metric); err != nil {
+	if err = s.store.CreateMetric(ctx, metric); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create metric"))
 		return
@@ -145,6 +154,9 @@ func (s *Server) CreateMetric(c *gin.Context) {
 }
 
 func (s *Server) UpdateMetric(c *gin.Context) {
+	ctx, span := Span(c, "api.updateMetric")
+	defer span.End()
+
 	var (
 		err    error
 		id     ulid.ULID
@@ -176,7 +188,7 @@ func (s *Server) UpdateMetric(c *gin.Context) {
 
 	// Set the ID from the URL parameter
 	in.ID = id
-	if err = s.store.UpdateMetric(c.Request.Context(), in.Model()); err != nil {
+	if err = s.store.UpdateMetric(ctx, in.Model()); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("metric not found"))
 			return
@@ -195,6 +207,9 @@ func (s *Server) UpdateMetric(c *gin.Context) {
 }
 
 func (s *Server) DeleteMetric(c *gin.Context) {
+	ctx, span := Span(c, "api.deleteMetric")
+	defer span.End()
+
 	var (
 		err error
 		id  ulid.ULID
@@ -208,7 +223,7 @@ func (s *Server) DeleteMetric(c *gin.Context) {
 	}
 
 	// Delete the metric from the store
-	if err = s.store.DeleteMetric(c.Request.Context(), id); err != nil {
+	if err = s.store.DeleteMetric(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("metric not found"))
 			return

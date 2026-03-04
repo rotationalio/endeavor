@@ -15,6 +15,9 @@ import (
 )
 
 func (s *Server) ListMedia(c *gin.Context) {
+	ctx, span := Span(c, "api.listMedia")
+	defer span.End()
+
 	var (
 		err  error
 		page *models.MediaPage
@@ -29,7 +32,7 @@ func (s *Server) ListMedia(c *gin.Context) {
 		return
 	}
 
-	if page, err = s.store.ListMedia(c.Request.Context(), in.MediaCursor()); err != nil {
+	if page, err = s.store.ListMedia(ctx, in.MediaCursor()); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list media"))
 		return
@@ -45,6 +48,9 @@ func (s *Server) ListMedia(c *gin.Context) {
 }
 
 func (s *Server) CreateMedia(c *gin.Context) {
+	ctx, span := Span(c, "api.createMedia")
+	defer span.End()
+
 	var (
 		err    error
 		in     *api.Media
@@ -79,15 +85,15 @@ func (s *Server) CreateMedia(c *gin.Context) {
 	}
 	media.CreatedBy = ulid.NullULID{ULID: userID, Valid: true}
 
-	media.URI, err = s.blobs.Put(c.Request.Context(), media.Data())
+	media.URI, err = s.blobs.Put(ctx, media.Data())
 	if err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not store media file"))
 		return
 	}
 
-	if err = s.store.CreateMedia(c.Request.Context(), media); err != nil {
-		if delErr := s.blobs.Delete(c.Request.Context(), media.URI); delErr != nil {
+	if err = s.store.CreateMedia(ctx, media); err != nil {
+		if delErr := s.blobs.Delete(ctx, media.URI); delErr != nil {
 			log.Error().Err(delErr).Str("media_uri", media.URI).Msg("could not delete orphan blob after create media failure")
 		}
 
@@ -105,6 +111,9 @@ func (s *Server) CreateMedia(c *gin.Context) {
 }
 
 func (s *Server) RetrieveMedia(c *gin.Context) {
+	ctx, span := Span(c, "api.retrieveMedia")
+	defer span.End()
+
 	var (
 		err   error
 		id    ulid.ULID
@@ -117,7 +126,7 @@ func (s *Server) RetrieveMedia(c *gin.Context) {
 		return
 	}
 
-	if media, err = s.store.RetrieveMedia(c.Request.Context(), id); err != nil {
+	if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("media not found"))
 			return
@@ -128,7 +137,7 @@ func (s *Server) RetrieveMedia(c *gin.Context) {
 		return
 	}
 
-	if data, err = s.blobs.Get(c.Request.Context(), media.URI); err != nil {
+	if data, err = s.blobs.Get(ctx, media.URI); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not get media file"))
 		return
@@ -144,6 +153,9 @@ func (s *Server) RetrieveMedia(c *gin.Context) {
 }
 
 func (s *Server) UpdateMedia(c *gin.Context) {
+	ctx, span := Span(c, "api.updateMedia")
+	defer span.End()
+
 	var (
 		err   error
 		id    ulid.ULID
@@ -156,7 +168,7 @@ func (s *Server) UpdateMedia(c *gin.Context) {
 		return
 	}
 
-	if media, err = s.store.RetrieveMedia(c.Request.Context(), id); err != nil {
+	if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("media not found"))
 			return
@@ -185,7 +197,7 @@ func (s *Server) UpdateMedia(c *gin.Context) {
 		media.Description = sql.NullString{String: in.Description, Valid: in.Description != ""}
 	}
 
-	if err = s.store.UpdateMedia(c.Request.Context(), media); err != nil {
+	if err = s.store.UpdateMedia(ctx, media); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("media not found"))
 			return
@@ -200,6 +212,9 @@ func (s *Server) UpdateMedia(c *gin.Context) {
 }
 
 func (s *Server) DeleteMedia(c *gin.Context) {
+	ctx, span := Span(c, "api.deleteMedia")
+	defer span.End()
+
 	var (
 		err   error
 		id    ulid.ULID
@@ -211,7 +226,7 @@ func (s *Server) DeleteMedia(c *gin.Context) {
 		return
 	}
 
-	if media, err = s.store.RetrieveMedia(c.Request.Context(), id); err != nil {
+	if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("media not found"))
 			return
@@ -222,7 +237,7 @@ func (s *Server) DeleteMedia(c *gin.Context) {
 		return
 	}
 
-	if err = s.store.DeleteMedia(c.Request.Context(), id); err != nil {
+	if err = s.store.DeleteMedia(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("media not found"))
 			return
@@ -233,7 +248,7 @@ func (s *Server) DeleteMedia(c *gin.Context) {
 		return
 	}
 
-	if err = s.blobs.Delete(c.Request.Context(), media.URI); err != nil {
+	if err = s.blobs.Delete(ctx, media.URI); err != nil {
 		log.Error().Err(err).Str("media_uri", media.URI).Msg("could not delete blob after deleting media; orphan blob remains")
 	}
 

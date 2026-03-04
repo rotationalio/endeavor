@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -17,6 +18,9 @@ import (
 )
 
 func (s *Server) ListAgents(c *gin.Context) {
+	ctx, span := Span(c, "api.listAgents")
+	defer span.End()
+
 	var (
 		err    error
 		in     *api.AgentListQuery
@@ -40,7 +44,7 @@ func (s *Server) ListAgents(c *gin.Context) {
 	}
 
 	// Fetch the list of agents from the store
-	if page, err = s.store.ListAgents(c.Request.Context(), cursor); err != nil {
+	if page, err = s.store.ListAgents(ctx, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list agents"))
 		return
@@ -62,6 +66,9 @@ func (s *Server) ListAgents(c *gin.Context) {
 }
 
 func (s *Server) CreateAgent(c *gin.Context) {
+	ctx, span := Span(c, "api.createAgent")
+	defer span.End()
+
 	var (
 		err   error
 		in    *api.Agent
@@ -91,7 +98,7 @@ func (s *Server) CreateAgent(c *gin.Context) {
 	}
 
 	// Create the agent in the store
-	if err = s.store.CreateAgent(c.Request.Context(), agent); err != nil {
+	if err = s.store.CreateAgent(ctx, agent); err != nil {
 		if errors.Is(err, errors.ErrAlreadyExists) {
 			c.JSON(http.StatusConflict, api.Error("agent already exists"))
 			return
@@ -103,7 +110,7 @@ func (s *Server) CreateAgent(c *gin.Context) {
 
 	// Telemetry metric
 	if telemetry.AgentsCreatedCounter != nil {
-		telemetry.AgentsCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
+		telemetry.AgentsCreatedCounter.Add(ctx, 1, metric.WithAttributeSet(attribute.NewSet(
 			telemetry.UserAttributes(c)...,
 		)))
 	}
@@ -125,25 +132,39 @@ func (s *Server) CreateAgent(c *gin.Context) {
 }
 
 func (s *Server) RetrieveAgent(c *gin.Context) {
-	out, err := s.retrieveAgent(c)
+	ctx, span := Span(c, "api.retrieveAgent")
+	defer span.End()
+
+	out, err := s.retrieveAgent(ctx, c)
 	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
 		return
 	}
 
-	ctx := scene.New(c).WithAPIData(out)
-	ctx["CompassURL"] = s.conf.CompassURL
+	data := scene.New(c).WithAPIData(out)
+	data["CompassURL"] = s.conf.CompassURL
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "studio/dashboard/partials/single.html",
-		HTMLData: ctx,
+		HTMLData: data,
 	})
 }
 
 func (s *Server) EditAgent(c *gin.Context) {
-	out, err := s.retrieveAgent(c)
+	ctx, span := Span(c, "api.editAgent")
+	defer span.End()
+
+	out, err := s.retrieveAgent(ctx, c)
 	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
 		return
 	}
 
@@ -155,41 +176,51 @@ func (s *Server) EditAgent(c *gin.Context) {
 	})
 }
 
-func (s *Server) retrieveAgent(c *gin.Context) (out *api.Agent, err error) {
+func (s *Server) retrieveAgent(ctx context.Context, c *gin.Context) (out *api.Agent, _ *HTTPError) {
 	var (
 		id    ulid.ULID
+		err   error
 		agent *models.Agent
 	)
 
 	// Parse the agent ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("agent not found"))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusNotFound,
+			reply: api.Error("agent not found"),
+		}
 	}
 
 	// Fetch the agent from the store
-	if agent, err = s.store.RetrieveAgent(c.Request.Context(), id); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not get agent"))
-		return
+	if agent, err = s.store.RetrieveAgent(ctx, id); err != nil {
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not retrieve agent"),
+		}
 	}
 
 	if modal := c.Query("modal"); modal != "" && modal == "delete" {
 		s.DeleteModalView(c, "agent", agent.Name, "/v1/agents/"+agent.ID.String())
-		return
+		return nil, nil
 	}
 
 	if out, err = api.NewAgent(agent); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process agent data"))
-		return
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not process agent data"),
+		}
 	}
 
 	return out, nil
 }
 
 func (s *Server) UpdateAgent(c *gin.Context) {
+	ctx, span := Span(c, "api.updateAgent")
+	defer span.End()
+
 	var (
 		err   error
 		id    ulid.ULID
@@ -228,7 +259,7 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 	agent.ID = id
 
 	// Update the agent in the store
-	if err = s.store.UpdateAgent(c.Request.Context(), agent); err != nil {
+	if err = s.store.UpdateAgent(ctx, agent); err != nil {
 		switch {
 		case errors.Is(err, errors.ErrNotFound):
 			c.JSON(http.StatusNotFound, api.Error("agent not found"))
@@ -260,6 +291,9 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 }
 
 func (s *Server) DeleteAgent(c *gin.Context) {
+	ctx, span := Span(c, "api.deleteAgent")
+	defer span.End()
+
 	var (
 		err error
 		id  ulid.ULID
@@ -273,7 +307,7 @@ func (s *Server) DeleteAgent(c *gin.Context) {
 	}
 
 	// Delete the agent from the store
-	if err = s.store.DeleteAgent(c.Request.Context(), id); err != nil {
+	if err = s.store.DeleteAgent(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("agent not found"))
 			return
