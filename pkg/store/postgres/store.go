@@ -133,6 +133,7 @@ func (s *Store) BeginTx(ctx context.Context, opts *sql.TxOptions) (_ *Tx, err er
 
 	var tx *sql.Tx
 	if tx, err = conn.BeginTx(ctx, opts); err != nil {
+		conn.Close()
 		span.SetAttributes(attribute.String("error", err.Error()))
 		span.SetStatus(codes.Error, "could not begin transaction")
 		span.End()
@@ -271,7 +272,13 @@ var defaultOptions = map[string]string{
 	"fallback_application_name": "endeavor",
 }
 
-func ConnectionOptions(dsn *dsn.DSN) (connStr string, opts *PostgresOptions, err error) {
+func ConnectionOptions(databaseURL *dsn.DSN) (connStr string, opts *PostgresOptions, err error) {
+	// Make a copy of the database URL to avoid modifying the original.
+	dsn := databaseURL.Clone()
+	if dsn.Options == nil {
+		dsn.Options = make(map[string]string, 0)
+	}
+
 	// Add default parameter configuration if not provided.
 	for key, value := range defaultOptions {
 		if _, ok := dsn.Options[key]; !ok {
@@ -300,24 +307,28 @@ func ConnectionOptions(dsn *dsn.DSN) (connStr string, opts *PostgresOptions, err
 		if opts.MaxIdleConns, err = strconv.Atoi(val); err != nil {
 			return "", nil, errors.Fmt("could not parse max idle conns: %w", err)
 		}
+		delete(dsn.Options, "max_idle_conns")
 	}
 
 	if val, ok := dsn.Options["max_open_conns"]; ok {
 		if opts.MaxOpenConns, err = strconv.Atoi(val); err != nil {
 			return "", nil, errors.Fmt("could not parse max open conns: %w", err)
 		}
+		delete(dsn.Options, "max_open_conns")
 	}
 
 	if val, ok := dsn.Options["conn_max_lifetime"]; ok {
 		if opts.ConnMaxLifetime, err = time.ParseDuration(val); err != nil {
 			return "", nil, errors.Fmt("could not parse conn max lifetime: %w", err)
 		}
+		delete(dsn.Options, "conn_max_lifetime")
 	}
 
 	if val, ok := dsn.Options["conn_max_idle_time"]; ok {
 		if opts.ConnMaxIdleTime, err = time.ParseDuration(val); err != nil {
 			return "", nil, errors.Fmt("could not parse conn max idle time: %w", err)
 		}
+		delete(dsn.Options, "conn_max_idle_time")
 	}
 
 	return dsn.String(), opts, nil

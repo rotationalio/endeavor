@@ -19,8 +19,9 @@ func TestParse(t *testing.T) {
 		{
 			dsn: "bolt:////tmp/test.db",
 			expected: &dsn.DSN{
-				Scheme: "bolt",
-				Path:   "/tmp/test.db",
+				Scheme:  "bolt",
+				Path:    "/tmp/test.db",
+				Options: make(map[string]string, 0),
 			},
 		},
 		{
@@ -32,14 +33,15 @@ func TestParse(t *testing.T) {
 				Username: "user",
 				Password: "pass",
 				ReadOnly: true,
+				Options:  make(map[string]string, 0),
 			},
 		},
 		{
-			dsn: "postgres://tester:secret@localhost:6543/testdb?readonly=true&sslmode=disable",
+			dsn: "postgres://tester:secret@localhost:6543/testing?readonly=true&sslmode=disable",
 			expected: &dsn.DSN{
 				Scheme:   "postgres",
 				Host:     "localhost:6543",
-				Path:     "testdb",
+				Path:     "testing",
 				Username: "tester",
 				Password: "secret",
 				ReadOnly: true,
@@ -49,8 +51,9 @@ func TestParse(t *testing.T) {
 		{
 			dsn: "honu://trtl.time.rtnl.ai",
 			expected: &dsn.DSN{
-				Scheme: "honu",
-				Host:   "trtl.time.rtnl.ai",
+				Scheme:  "honu",
+				Host:    "trtl.time.rtnl.ai",
+				Options: make(map[string]string, 0),
 			},
 		},
 		{
@@ -152,4 +155,23 @@ func TestHostPort(t *testing.T) {
 		require.Equal(t, "", host)
 		require.Equal(t, 0, port)
 	})
+}
+
+func TestClone(t *testing.T) {
+	dsn := &dsn.DSN{
+		Scheme:   "postgres",
+		Host:     "localhost",
+		Path:     "testing",
+		Username: "tester",
+		Password: "secret",
+		ReadOnly: true,
+		Options:  map[string]string{"sslmode": "disable"},
+	}
+
+	clone := dsn.Clone()
+	require.Equal(t, dsn, clone)
+	require.NotSame(t, dsn, clone)
+	require.NotSame(t, &dsn.Options, &clone.Options)
+	require.Equal(t, dsn.Options, clone.Options)
+	require.Equal(t, dsn.Options["sslmode"], clone.Options["sslmode"])
 }

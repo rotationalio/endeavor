@@ -76,9 +76,8 @@ func Parse(uri string) (dsn *DSN, err error) {
 				dsn.Options[k] = v[0]
 			}
 		}
-		if len(dsn.Options) == 0 {
-			dsn.Options = nil
-		}
+	} else {
+		dsn.Options = make(map[string]string, 0)
 	}
 
 	return dsn, nil
@@ -118,4 +117,20 @@ func (d *DSN) HostPort() (string, int, error) {
 	}
 
 	return host, portInt, nil
+}
+
+func (d *DSN) Clone() *DSN {
+	clone := &DSN{
+		Scheme:   d.Scheme,
+		Host:     d.Host,
+		Path:     d.Path,
+		Username: d.Username,
+		Password: d.Password,
+		ReadOnly: d.ReadOnly,
+		Options:  make(map[string]string, len(d.Options)),
+	}
+	for key, value := range d.Options {
+		clone.Options[key] = value
+	}
+	return clone
 }
