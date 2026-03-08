@@ -2,13 +2,13 @@ package mcp
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"net/http"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
@@ -63,7 +63,7 @@ func newSession(integrationID ulid.ULID) (session *mcpsdk.ClientSession, err err
 
 	// Start a transaction
 	ctx := context.Background()
-	if txn, err = gw.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+	if txn, err = gw.store.Begin(ctx, store.WriteOpts); err != nil {
 		return nil, err
 	}
 	defer txn.Rollback()
@@ -113,7 +113,7 @@ func closeSessionWithStatusUpdate(integrationID ulid.ULID, session *mcpsdk.Clien
 
 		// Start a transaction
 		ctx := context.Background()
-		if txn, err = gw.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+		if txn, err = gw.store.Begin(ctx, store.WriteOpts); err != nil {
 			return err
 		}
 		defer txn.Rollback()

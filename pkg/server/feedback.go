@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"database/sql"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -10,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -581,7 +581,7 @@ func (s *Server) CreateFeedback(c *gin.Context) {
 
 	// Begin a database transaction for the feedback creation as the business logic
 	// requires multiple database operations.
-	if tx, err = s.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+	if tx, err = s.store.Begin(ctx, store.WriteOpts); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create feedback"))
 		return
@@ -717,7 +717,7 @@ func (s *Server) UpdateFeedback(c *gin.Context) {
 
 	// Begin a database transaction for the feedback creation as the business logic
 	// requires multiple database operations.
-	if tx, err = s.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+	if tx, err = s.store.Begin(ctx, store.WriteOpts); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update feedback"))
 		return
@@ -788,7 +788,7 @@ func (s *Server) DeleteFeedback(c *gin.Context) {
 		return
 	}
 
-	if tx, err = s.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+	if tx, err = s.store.Begin(ctx, store.WriteOpts); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete feedback"))
 		return

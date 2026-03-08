@@ -2,6 +2,7 @@ package dsn
 
 import (
 	"fmt"
+	"net"
 	"net/url"
 	"strconv"
 	"strings"
@@ -103,4 +104,18 @@ func (d *DSN) String() string {
 	}
 
 	return u.String()
+}
+
+func (d *DSN) HostPort() (string, int, error) {
+	host, port, err := net.SplitHostPort(d.Host)
+	if err != nil {
+		return "", 0, err
+	}
+
+	portInt, err := strconv.Atoi(port)
+	if err != nil {
+		return "", 0, err
+	}
+
+	return host, portInt, nil
 }

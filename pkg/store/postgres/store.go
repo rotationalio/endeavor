@@ -3,6 +3,8 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"strconv"
+	"time"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -11,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/telemetry"
 
 	"github.com/lib/pq"
 )
@@ -26,6 +29,7 @@ type Store struct {
 // Tx implements the txn.Txn interface for a Postgres transaction.
 type Tx struct {
 	tx   *sql.Tx
+	conn *sql.Conn
 	ctx  context.Context
 	opts *sql.TxOptions
 }
@@ -38,13 +42,27 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 		return nil, errors.ErrUnknownScheme
 	}
 
+	var (
+		connStr string
+		opts    *PostgresOptions
+	)
+	if connStr, opts, err = ConnectionOptions(uri); err != nil {
+		return nil, err
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), initializeTimeout)
 	defer cancel()
 
 	s := &Store{readonly: uri.ReadOnly}
-	if s.conn, err = sql.Open("postgres", uri.String()); err != nil {
+	if s.conn, err = sql.Open("postgres", connStr); err != nil {
 		return nil, errors.Fmt("could not connect to postgres: %w", err)
 	}
+
+	// Apply any options to the connection string.
+	s.conn.SetMaxIdleConns(opts.MaxIdleConns)
+	s.conn.SetMaxOpenConns(opts.MaxOpenConns)
+	s.conn.SetConnMaxLifetime(opts.ConnMaxLifetime)
+	s.conn.SetConnMaxIdleTime(opts.ConnMaxIdleTime)
 
 	// Ping the database to ensure the connection is valid
 	if err = s.conn.Ping(); err != nil {
@@ -104,15 +122,24 @@ func (s *Store) BeginTx(ctx context.Context, opts *sql.TxOptions) (_ *Tx, err er
 		return nil, errors.ErrReadOnly
 	}
 
+	// Ensure a transaction is started on a single connection from the pool.
+	var conn *sql.Conn
+	if conn, err = s.conn.Conn(ctx); err != nil {
+		span.SetAttributes(attribute.String("error", err.Error()))
+		span.SetStatus(codes.Error, "could not get connection")
+		span.End()
+		return nil, err
+	}
+
 	var tx *sql.Tx
-	if tx, err = s.conn.BeginTx(ctx, opts); err != nil {
+	if tx, err = conn.BeginTx(ctx, opts); err != nil {
 		span.SetAttributes(attribute.String("error", err.Error()))
 		span.SetStatus(codes.Error, "could not begin transaction")
 		span.End()
 		return nil, err
 	}
 
-	return &Tx{tx: tx, ctx: ctx, opts: opts}, nil
+	return &Tx{conn: conn, tx: tx, ctx: ctx, opts: opts}, nil
 }
 
 //===========================================================================
@@ -125,6 +152,9 @@ var (
 )
 
 func (t *Tx) Commit() (err error) {
+	// Ensure the connection is returned to the pool.
+	defer t.conn.Close()
+
 	span := trace.SpanFromContext(t.ctx)
 	if !span.IsRecording() {
 		return t.tx.Commit()
@@ -142,6 +172,9 @@ func (t *Tx) Commit() (err error) {
 }
 
 func (t *Tx) Rollback() (err error) {
+	// Ensure the connection is returned to the pool.
+	defer t.conn.Close()
+
 	span := trace.SpanFromContext(t.ctx)
 	if !span.IsRecording() {
 		return t.tx.Rollback()
@@ -223,4 +256,69 @@ func dbe(err error) error {
 	}
 
 	return errors.Fmt("pgx error: %w", err)
+}
+
+type PostgresOptions struct {
+	MaxIdleConns    int
+	MaxOpenConns    int
+	ConnMaxLifetime time.Duration
+	ConnMaxIdleTime time.Duration
+}
+
+var defaultOptions = map[string]string{
+	"sslmode":                   "prefer",
+	"connect_timeout":           "60",
+	"fallback_application_name": "endeavor",
+}
+
+func ConnectionOptions(dsn *dsn.DSN) (connStr string, opts *PostgresOptions, err error) {
+	// Add default parameter configuration if not provided.
+	for key, value := range defaultOptions {
+		if _, ok := dsn.Options[key]; !ok {
+			dsn.Options[key] = value
+		}
+	}
+
+	// Add the application name to the options.
+	// NOTE: because ServiceName() calls config.Get() it must be called in this method
+	// instead of when the package is initialized to ensure the environment is correct.
+	if _, ok := dsn.Options["application_name"]; !ok {
+		if serviceName := telemetry.ServiceName(); serviceName != "" {
+			dsn.Options["application_name"] = serviceName
+		}
+	}
+
+	// Parse the options into a PostgresOptions struct.
+	opts = &PostgresOptions{
+		MaxIdleConns:    128,
+		MaxOpenConns:    512,
+		ConnMaxLifetime: 60 * time.Minute,
+		ConnMaxIdleTime: 6 * time.Minute,
+	}
+
+	if val, ok := dsn.Options["max_idle_conns"]; ok {
+		if opts.MaxIdleConns, err = strconv.Atoi(val); err != nil {
+			return "", nil, errors.Fmt("could not parse max idle conns: %w", err)
+		}
+	}
+
+	if val, ok := dsn.Options["max_open_conns"]; ok {
+		if opts.MaxOpenConns, err = strconv.Atoi(val); err != nil {
+			return "", nil, errors.Fmt("could not parse max open conns: %w", err)
+		}
+	}
+
+	if val, ok := dsn.Options["conn_max_lifetime"]; ok {
+		if opts.ConnMaxLifetime, err = time.ParseDuration(val); err != nil {
+			return "", nil, errors.Fmt("could not parse conn max lifetime: %w", err)
+		}
+	}
+
+	if val, ok := dsn.Options["conn_max_idle_time"]; ok {
+		if opts.ConnMaxIdleTime, err = time.ParseDuration(val); err != nil {
+			return "", nil, errors.Fmt("could not parse conn max idle time: %w", err)
+		}
+	}
+
+	return dsn.String(), opts, nil
 }

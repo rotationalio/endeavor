@@ -1,13 +1,13 @@
 package server
 
 import (
-	"database/sql"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -49,7 +49,7 @@ func (s *Server) ListComments(c *gin.Context) {
 	}
 
 	// Start a read-only transaction
-	if tx, err = s.store.Begin(ctx, nil); err != nil {
+	if tx, err = s.store.Begin(ctx, store.ReadOpts); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not handle comments request"))
 		return
@@ -232,7 +232,7 @@ func (s *Server) UpdateComment(c *gin.Context) {
 	}
 
 	// Start a transaction to update the comment
-	if tx, err = s.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+	if tx, err = s.store.Begin(ctx, store.WriteOpts); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update comment"))
 		return
@@ -338,7 +338,7 @@ func (s *Server) DeleteComment(c *gin.Context) {
 	}
 
 	// Start a transaction to delete the comment
-	if tx, err = s.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+	if tx, err = s.store.Begin(ctx, store.WriteOpts); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete comment"))
 		return

@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -213,9 +214,10 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 		return
 	}
 
-	// Open a read-only transaction to perform database interactions
+	// Create a read-write transaction to perform database interactions since a user
+	// or feedback may be created in the course of processing the request.
 	// TODO: we need foreign-key indexes in Honu to optimize this query
-	if tx, err = s.store.Begin(ctx, nil); err != nil {
+	if tx, err = s.store.Begin(ctx, store.WriteOpts); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not handle generation feedback request"))
 		return

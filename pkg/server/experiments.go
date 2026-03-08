@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
@@ -305,7 +306,7 @@ func (s *Server) ExperimentScores(c *gin.Context) {
 	//
 	// TODO: replace these transaction calls with a single SQL JOIN between the
 	// experiment, metrics, and generations tables to get scores with type names
-	if tx, err = s.store.Begin(ctx, nil); err != nil {
+	if tx, err = s.store.Begin(ctx, store.ReadOpts); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not begin transaction"))
 		return
@@ -399,7 +400,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 	}
 
 	// Start a database transaction to begin the update operation
-	if tx, err = s.store.Begin(ctx, nil); err != nil {
+	if tx, err = s.store.Begin(ctx, store.WriteOpts); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not update experiment"))
 		return

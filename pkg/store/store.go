@@ -16,6 +16,11 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+var (
+	ReadOpts  = &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelReadCommitted}
+	WriteOpts = &sql.TxOptions{ReadOnly: false, Isolation: sql.LevelReadCommitted}
+)
+
 // Open a key-value store with the specified URI.
 func Open(databaseURL string) (s Store, err error) {
 	var uri *dsn.DSN

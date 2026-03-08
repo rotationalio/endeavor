@@ -7,6 +7,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
@@ -60,7 +61,7 @@ func (t *CheckExperimentStatusTask) Do(ctx context.Context) (err error) {
 // being run in an external task context and does not manage retries itself.
 func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 	log.Debug().Str("run_id", t.RunID.String()).Msg("checking experiment run status")
-	if t.tx, err = t.flask.store.Begin(ctx, nil); err != nil {
+	if t.tx, err = t.flask.store.Begin(ctx, store.WriteOpts); err != nil {
 		return err
 	}
 	defer t.tx.Rollback()
