@@ -70,7 +70,10 @@ func (s *Store) InitializeSchema(ctx context.Context) (err error) {
 	lastApplied := -1
 	if migrationsTableExists {
 		if err = conn.QueryRowContext(ctx, lastAppliedSQL).Scan(&lastApplied); err != nil {
-			return errors.Fmt("could not fetch last applied migration: %w", err)
+			if !errors.Is(err, sql.ErrNoRows) {
+				return errors.Fmt("could not fetch last applied migration: %w", err)
+			}
+			lastApplied = -1
 		}
 	}
 
