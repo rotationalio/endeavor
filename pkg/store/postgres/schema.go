@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
 	"embed"
 	"io/fs"
 	"path/filepath"
@@ -18,9 +19,14 @@ import (
 )
 
 const (
-	lastAppliedSQL     = `SELECT id FROM migrations ORDER BY id DESC LIMIT 1;`
-	insertMigrationSQL = `INSERT INTO migrations (id, name, version) VALUES ($1, $2, $3);`
-	initializeTimeout  = 90 * time.Second
+	lastAppliedSQL          = `SELECT id FROM migrations ORDER BY id DESC LIMIT 1;`
+	insertMigrationSQL      = `INSERT INTO migrations (id, name, version) VALUES ($1, $2, $3);`
+	checkMigrationsTableSQL = `SELECT to_regclass('migrations') IS NOT NULL AS migrations_exists;`
+	acquireMigrationLockSQL = `SELECT pg_advisory_lock($1);`
+	releaseMigrationLockSQL = `SELECT pg_advisory_unlock($1);`
+
+	initializeTimeout = 90 * time.Second
+	AdvisoryLockID    = int64(4006367007158143198)
 )
 
 // Initialize schema applies any unapplied migrations to the database and should be run
@@ -30,17 +36,42 @@ const (
 //
 // This method is called on Open() and should not be directly applied by the user.
 func (s *Store) InitializeSchema(ctx context.Context) (err error) {
-	lastApplied := -1
-
-	// Fetch the latest migration applied to the database
-	if err = s.conn.QueryRowContext(ctx, lastAppliedSQL).Scan(&lastApplied); err != nil {
-		log.Debug().Err(err).Msg("could not fetch last applied migration, assuming empty database")
-		lastApplied = -1
+	// Acquire a single connection so that we can acquire the advisory lock.
+	var conn *sql.Conn
+	if conn, err = s.conn.Conn(ctx); err != nil {
+		return errors.Fmt("could not get connection: %w", err)
 	}
+	defer conn.Close()
+
+	// Acquire the advisory lock.
+	if _, err = conn.ExecContext(ctx, acquireMigrationLockSQL, AdvisoryLockID); err != nil {
+		return errors.Fmt("could not acquire advisory lock: %w", err)
+	}
+
+	// Ensure the advisory lock is released.
+	defer func() {
+		if _, err := conn.ExecContext(ctx, releaseMigrationLockSQL, AdvisoryLockID); err != nil {
+			log.Error().Err(err).Msg("could not release advisory lock")
+		}
+	}()
 
 	var migrations []*Migration
 	if migrations, err = Migrations(); err != nil {
 		return err
+	}
+
+	// Check if the migrations table exists.
+	var migrationsTableExists bool
+	if err = conn.QueryRowContext(ctx, checkMigrationsTableSQL).Scan(&migrationsTableExists); err != nil {
+		return errors.Fmt("could not check if migrations table exists: %w", err)
+	}
+
+	// Fetch the latest migration applied to the database
+	lastApplied := -1
+	if migrationsTableExists {
+		if err = conn.QueryRowContext(ctx, lastAppliedSQL).Scan(&lastApplied); err != nil {
+			return errors.Fmt("could not fetch last applied migration: %w", err)
+		}
 	}
 
 	for _, migration := range migrations {
@@ -50,12 +81,12 @@ func (s *Store) InitializeSchema(ctx context.Context) (err error) {
 				return err
 			}
 
-			if _, err = s.conn.ExecContext(ctx, query); err != nil {
-				return errors.Fmt("could not apply schema %d: %s", migration.ID, err)
+			if _, err = conn.ExecContext(ctx, query); err != nil {
+				return errors.Fmt("could not apply schema %d: %w", migration.ID, err)
 			}
 
-			if _, err = s.conn.ExecContext(ctx, insertMigrationSQL, migration.ID, migration.Name, pkg.Version(true)); err != nil {
-				return errors.Fmt("could not insert migration record for %d: %s", migration.ID, err)
+			if _, err = conn.ExecContext(ctx, insertMigrationSQL, migration.ID, migration.Name, pkg.Version(true)); err != nil {
+				return errors.Fmt("could not insert migration record for %d: %w", migration.ID, err)
 			}
 		}
 	}

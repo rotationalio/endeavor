@@ -62,40 +62,41 @@ func (s *storeTestSuite) connectDB() {
 }
 
 func (s *storeTestSuite) createDB() {
+	require := s.Require()
 	s.connectDB()
 
 	// Create the database
 	_, err := s.conn.Exec(fmt.Sprintf("CREATE DATABASE %s;", testDB))
-	s.NoError(err, "could not create test database")
+	require.NoError(err, "could not create test database")
 
 	// Create store client which initializes the schema
-	dsn := *s.dsn
+	dsn := s.dsn.Clone()
 	dsn.Path = testDB
-	s.store, err = postgres.Open(&dsn)
-	s.NoError(err, "could not create database client")
+	s.store, err = postgres.Open(dsn)
+	require.NoError(err, "could not create database client")
 
 	// Connect to the test database
 	conn, err := sql.Open("postgres", dsn.String())
-	s.NoError(err, "could not connect to the test database")
+	require.NoError(err, "could not connect to the test database")
 	defer conn.Close()
 
 	// Load the test data
 	paths, err := filepath.Glob("testdata/*.sql")
-	s.NoError(err, "could not list test data files")
+	require.NoError(err, "could not list test data files")
 
 	tx, err := conn.BeginTx(context.Background(), nil)
-	s.NoError(err, "could not begin transaction to load test data")
+	require.NoError(err, "could not begin transaction to load test data")
 	defer tx.Rollback()
 
 	for _, path := range paths {
 		stmt, err := os.ReadFile(path)
-		s.NoError(err, "could not read test data file %s", path)
+		require.NoError(err, "could not read test data file %s", path)
 
 		_, err = tx.Exec(string(stmt))
-		s.NoError(err, "could not execute test data file %s", path)
+		require.NoError(err, "could not execute test data file %s", path)
 	}
 
-	s.NoError(tx.Commit(), "could not commit test data transaction")
+	require.NoError(tx.Commit(), "could not commit test data transaction")
 }
 
 func (s *storeTestSuite) dropDB() {
