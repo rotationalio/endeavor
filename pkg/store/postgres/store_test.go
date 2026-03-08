@@ -124,6 +124,7 @@ func MustParseHexULID(s string) ulid.ULID {
 }
 
 func LoadEnv(t *testing.T) {
+	os.Setenv("ENDEAVOR_STATIC_ROOT", "../../web/static")
 	env := filepath.Join("..", "..", "..", ".env")
 	err := godotenv.Load(env)
 	if err != nil {

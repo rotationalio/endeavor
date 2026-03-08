@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"mime/multipart"
@@ -14,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -500,7 +500,7 @@ func (s *Server) DownloadTestCases(c *gin.Context) {
 	}
 
 	// Start a read-only transaction to retrieve the task and its test cases
-	if tx, err = s.store.Begin(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
+	if tx, err = s.store.Begin(ctx, store.ReadOpts); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not download test cases"))
 		return
@@ -598,7 +598,7 @@ func (s *Server) UploadTestCases(c *gin.Context) {
 	}
 
 	// Start a read-write transaction to upload test cases
-	if tx, err = s.store.Begin(ctx, nil); err != nil {
+	if tx, err = s.store.Begin(ctx, store.WriteOpts); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not upload test cases"))
 		return

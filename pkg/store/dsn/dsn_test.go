@@ -120,3 +120,36 @@ func TestString(t *testing.T) {
 		})
 	}
 }
+
+func TestHostPort(t *testing.T) {
+	t.Run("HappyPath", func(t *testing.T) {
+		dsn := &dsn.DSN{
+			Scheme: "postgres",
+			Host:   "localhost:5432",
+		}
+		host, port, err := dsn.HostPort()
+		require.NoError(t, err)
+		require.Equal(t, "localhost", host)
+		require.Equal(t, 5432, port)
+	})
+	t.Run("InvalidHost", func(t *testing.T) {
+		dsn := &dsn.DSN{
+			Scheme: "postgres",
+			Host:   "localhost:5432:8080",
+		}
+		host, port, err := dsn.HostPort()
+		require.Error(t, err)
+		require.Equal(t, "", host)
+		require.Equal(t, 0, port)
+	})
+	t.Run("InvalidPort", func(t *testing.T) {
+		dsn := &dsn.DSN{
+			Scheme: "postgres",
+			Host:   "localhost:foo",
+		}
+		host, port, err := dsn.HostPort()
+		require.Error(t, err)
+		require.Equal(t, "", host)
+		require.Equal(t, 0, port)
+	})
+}

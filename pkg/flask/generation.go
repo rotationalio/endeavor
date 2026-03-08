@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/mcp"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
@@ -181,7 +182,7 @@ func (t *GenerationTask) fetchAssociations(ctx context.Context) (err error) {
 	t.experiment = nil
 
 	var tx txn.Txn
-	if tx, err = t.flask.store.Begin(ctx, nil); err != nil {
+	if tx, err = t.flask.store.Begin(ctx, store.ReadOpts); err != nil {
 		return err
 	}
 	defer tx.Rollback()
@@ -423,7 +424,7 @@ var _ radish.Task = (*AggregateGenerationsTask)(nil)
 // Execute the aggregate generations task.
 func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 	t.Log().Debug().Msg("aggregating generations for run")
-	if t.tx, err = t.flask.store.Begin(ctx, nil); err != nil {
+	if t.tx, err = t.flask.store.Begin(ctx, store.WriteOpts); err != nil {
 		return err
 	}
 	defer t.tx.Rollback()

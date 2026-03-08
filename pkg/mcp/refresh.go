@@ -3,7 +3,6 @@ package mcp
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"time"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -142,7 +141,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	}
 
 	// Start a transaction
-	if txn, err = t.Store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+	if txn, err = t.Store.Begin(ctx, store.WriteOpts); err != nil {
 		t.logError(err, "could not begin transaction", false)
 		return err
 	}

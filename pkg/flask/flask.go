@@ -49,7 +49,7 @@ func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
 	log.Debug().Str("experiment_id", experimentID.String()).Msg("starting experiment run")
 
 	var tx txn.Txn
-	if tx, err = f.store.Begin(ctx, nil); err != nil {
+	if tx, err = f.store.Begin(ctx, store.WriteOpts); err != nil {
 		return err
 	}
 	defer tx.Rollback()
@@ -176,7 +176,7 @@ func (f *Flask) RunAll(ctx context.Context, taskID ulid.ULID) (err error) {
 	log.Debug().Str("task_id", taskID.String()).Msg("running all ready experiments for task")
 
 	var tx txn.Txn
-	if tx, err = f.store.Begin(ctx, nil); err != nil {
+	if tx, err = f.store.Begin(ctx, store.WriteOpts); err != nil {
 		return err
 	}
 	defer tx.Rollback()

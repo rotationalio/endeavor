@@ -2,12 +2,12 @@ package flask
 
 import (
 	"context"
-	"database/sql"
 
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/nlp/mathematics"
@@ -83,7 +83,7 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 	t.Log().Debug().Msg("computing automated metrics")
 
 	// Initializations
-	if t.tx, err = t.flask.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+	if t.tx, err = t.flask.store.Begin(ctx, store.WriteOpts); err != nil {
 		return err
 	}
 	defer t.tx.Rollback()
@@ -263,7 +263,7 @@ func (t *MetricsAggregationTask) Do(ctx context.Context) (err error) {
 	t.Log().Debug().Msg("computing metrics aggregations")
 
 	// Initialize txn
-	if t.tx, err = t.flask.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+	if t.tx, err = t.flask.store.Begin(ctx, store.WriteOpts); err != nil {
 		return err
 	}
 	defer t.tx.Rollback()
@@ -404,7 +404,7 @@ func (t *PromptResponseCoherenceTask) Do(ctx context.Context) (err error) {
 	t.Log().Debug().Msg("computing prompt-response coherence")
 
 	// Initializations
-	if t.tx, err = t.flask.store.Begin(ctx, &sql.TxOptions{ReadOnly: false}); err != nil {
+	if t.tx, err = t.flask.store.Begin(ctx, store.WriteOpts); err != nil {
 		t.Log().Error().Err(err).Msg("could not initialize db transaction")
 		return err
 	}
