@@ -8,25 +8,25 @@ import (
 )
 
 type ClientConfig struct {
-	ID          ulid.ULID       `json:"id"`
-	Type        enum.ClientType `json:"client_type"`
-	Credentials *Credentials    `json:"credentials,omitempty"`
+	ID          ulid.ULID       `json:"id"`                    // The ID of the client
+	Type        enum.ClientType `json:"client_type"`           // The type of the client for the "tagged union"
+	Credentials *Credentials    `json:"credentials,omitempty"` // The optionalcredentials of the client
 
 	// enum.ClientTypeMCP
-	MCP *MCPClientConfig `json:"mcp,omitempty"`
+	MCP *MCPClientConfig `json:"mcp,omitempty"` // The MCP client configuration if the client is an MCP client
 
 	// enum.ClientTypeInference
-	Inference *InferenceClientConfig `json:"inference,omitempty"`
+	Inference *InferenceClientConfig `json:"inference,omitempty"` // The inference client configuration if the client is an inference client
 }
 
 type MCPClientConfig struct {
-	Name     string  `json:"name"`
-	Endpoint url.URL `json:"endpoint"`
+	Name     string  `json:"name"`     // The name of the MCP client
+	Endpoint url.URL `json:"endpoint"` // The endpoint of the MCP client
 }
 
 type InferenceClientConfig struct {
-	Name     string  `json:"name"`
-	Endpoint url.URL `json:"endpoint"`
+	Name     string  `json:"name"`     // The name of the inference client
+	Endpoint url.URL `json:"endpoint"` // The endpoint of the inference client
 }
 
 type Credentials struct {
