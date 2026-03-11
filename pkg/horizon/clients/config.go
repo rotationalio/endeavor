@@ -8,14 +8,15 @@ import (
 )
 
 type ClientConfig struct {
-	ID   ulid.ULID       `json:"id"`
-	Type enum.ClientType `json:"client_type"`
+	ID          ulid.ULID       `json:"id"`
+	Type        enum.ClientType `json:"client_type"`
+	Credentials *Credentials    `json:"credentials,omitempty"`
 
 	// enum.ClientTypeMCP
-	MCP *MCPClientConfig `json:"mcp"`
+	MCP *MCPClientConfig `json:"mcp,omitempty"`
 
 	// enum.ClientTypeInference
-	Inference *InferenceClientConfig `json:"inference"`
+	Inference *InferenceClientConfig `json:"inference,omitempty"`
 }
 
 type MCPClientConfig struct {
@@ -24,34 +25,27 @@ type MCPClientConfig struct {
 }
 
 type InferenceClientConfig struct {
-	Name        string      `json:"name"`
-	Endpoint    url.URL     `json:"endpoint"`
-	LLM         LLM         `json:"llm"`
-	Credentials Credentials `json:"credentials,omitempty"`
-}
-
-type LLM struct {
-	Slug        string         `json:"slug"`
-	ModelParams map[string]any `json:"model_params,omitempty"`
+	Name     string  `json:"name"`
+	Endpoint url.URL `json:"endpoint"`
 }
 
 type Credentials struct {
 	Type enum.CredentialsType `json:"type"`
 
 	// enum.CredentialsTypeAPIKey
-	APIKey string `json:"api_key"`
+	APIKey string `json:"api_key,omitempty"`
 
 	// enum.CredentialsTypeToken
-	Token string `json:"token"`
+	Token string `json:"token,omitempty"`
 
 	// enum.CredentialsTypeBasic
-	Username string `json:"username"`
-	Password string `json:"password"`
+	Username string `json:"username,omitempty"`
+	Password string `json:"password,omitempty"`
 
 	// enum.CredentialsTypeOAuth2Client
-	ClientID     string `json:"client_id"`
-	ClientSecret string `json:"client_secret"`
+	ClientID     string `json:"client_id,omitempty"`
+	ClientSecret string `json:"client_secret,omitempty"`
 
 	// enum.CredentialsTypeOAuth2Refresh
-	RefreshToken string `json:"refresh_token"`
+	RefreshToken string `json:"refresh_token,omitempty"`
 }

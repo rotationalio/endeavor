@@ -14,9 +14,15 @@ type HorizonTask struct {
 	InputSchema  string                 `json:"input_schema,omitempty"`
 	OutputType   enum.MimeType          `json:"output_type"`
 	OutputSchema string                 `json:"output_schema,omitempty"`
+	LLM          LLM                    `json:"llm"`
 	Prompts      []Prompt               `json:"prompts"`
 	Clients      []clients.ClientConfig `json:"clients"`
 	Environment  Environment            `json:"environment"`
+}
+
+type LLM struct {
+	Slug        string         `json:"slug"`
+	ModelParams map[string]any `json:"model_params,omitempty"`
 }
 
 type Prompt struct {
