@@ -1,10 +1,15 @@
 package config
 
 import (
+	"net/url"
+
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/horizon/clients"
 	"go.rtnl.ai/ulid"
 )
+
+//============================================================================
+// Horizon Task and Related Types
+//============================================================================
 
 type HorizonTask struct {
 	ID                    ulid.ULID              `json:"id"`                               // The ID of the task
@@ -17,7 +22,7 @@ type HorizonTask struct {
 	OutputSchema          string                 `json:"output_schema,omitempty"`          // The output schema of the task
 	LLM                   LLM                    `json:"llm"`                              // The LLM used for the task
 	Prompts               []Prompt               `json:"prompts"`                          // The prompts used for the task
-	Clients               []clients.ClientConfig `json:"clients"`                          // The clients used for the task
+	Clients               []ClientConfig         `json:"clients"`                          // The clients used for the task
 	AvailableCapabilities *AvailableCapabilities `json:"available_capabilities,omitempty"` // The capabilities enabled for the task
 }
 
@@ -44,4 +49,40 @@ type AvailableCapabilities struct {
 	Tools     []string  `json:"tools,omitempty"`     // The tools enabled for the task
 	Resources []string  `json:"resources,omitempty"` // The resources enabled for the task
 	Prompts   []string  `json:"prompts,omitempty"`   // The prompts enabled for the task
+}
+
+//============================================================================
+// Client Configuration
+//============================================================================
+
+// ClientConfig is the configuration for a client (MCP, inference, etc.).
+type ClientConfig struct {
+	ID          ulid.ULID       `json:"id"`                    // The ID of the client
+	Type        enum.ClientType `json:"client_type"`           // The type of the client
+	Name        string          `json:"name"`                  // The name of the client
+	Endpoint    url.URL         `json:"endpoint"`              // The endpoint of the client
+	Credentials *Credentials    `json:"credentials,omitempty"` // The optional credentials of the client
+}
+
+// Credentials is a union of all the possible credential types.
+// SECURITY NOTE: The credentials are stored and exported in plain text!
+type Credentials struct {
+	Type enum.CredentialsType `json:"type"`
+
+	// enum.CredentialsTypeAPIKey
+	APIKey string `json:"api_key,omitempty"`
+
+	// enum.CredentialsTypeToken
+	Token string `json:"token,omitempty"`
+
+	// enum.CredentialsTypeBasic
+	Username string `json:"username,omitempty"`
+	Password string `json:"password,omitempty"`
+
+	// enum.CredentialsTypeOAuth2Client
+	ClientID     string `json:"client_id,omitempty"`
+	ClientSecret string `json:"client_secret,omitempty"`
+
+	// enum.CredentialsTypeOAuth2Refresh
+	RefreshToken string `json:"refresh_token,omitempty"`
 }

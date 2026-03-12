@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"time"
@@ -9,7 +10,10 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1/credentials"
 	"go.rtnl.ai/endeavor/pkg/cache"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/enum"
+	horizonconfig "go.rtnl.ai/endeavor/pkg/horizon/config"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
+	"go.rtnl.ai/ulid"
 )
 
 // Create a new OpenRouter API v1 client from the configuration.
@@ -209,4 +213,53 @@ func (c *OpenRouterV1) ChatCompleteBatch(ctx context.Context, model string, mess
 			Message: "client method not implemented",
 		},
 	}
+}
+
+// ===========================================================================
+// Import and Export
+// ===========================================================================
+
+// Creates a new OpenRouter API v1 client from a client configuration.
+func Import(clientConfig *horizonconfig.ClientConfig) (*OpenRouterV1, error) {
+	if clientConfig.Type != enum.ClientTypeInference {
+		return nil, fmt.Errorf("client type is not inference: %s", clientConfig.Type)
+	}
+
+	if clientConfig.Credentials.Type != enum.CredentialsTypeAPIKey {
+		return nil, fmt.Errorf("client credentials type is not api key: %s", clientConfig.Credentials.Type)
+	}
+
+	return New(config.InferenceConfig{
+		EndpointURL: clientConfig.Endpoint.String(),
+		APIKey:      clientConfig.Credentials.APIKey,
+	})
+}
+
+// Exports the client configuration for the OpenRouter API v1 client.
+// SECURITY NOTE: The credentials are stored and exported in plain text!
+func (c *OpenRouterV1) Export() (*horizonconfig.ClientConfig, error) {
+	var (
+		token    string
+		endpoint *url.URL
+		err      error
+	)
+
+	if token, err = c.creds.AccessToken(); err != nil {
+		return nil, err
+	}
+
+	if endpoint, err = url.Parse(c.endpoint.String()); err != nil {
+		return nil, err
+	}
+
+	return &horizonconfig.ClientConfig{
+		ID:       ulid.Zero, // ID is not used for OpenRouter API v1 clients
+		Type:     enum.ClientTypeInference,
+		Name:     "Rotational.ai OpenRouter API v1 Client",
+		Endpoint: *endpoint,
+		Credentials: &horizonconfig.Credentials{
+			Type:   enum.CredentialsTypeAPIKey,
+			APIKey: token,
+		},
+	}, nil
 }

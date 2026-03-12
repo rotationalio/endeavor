@@ -72,6 +72,12 @@ func Shutdown() {
 	}
 }
 
+// Returns the [models.Integration.ID] for a given session ID, or nil if there is no
+// reverse entry.
+func ReverseLookup(sid string) *ulid.ULID {
+	return gw.sessions.ReverseLookup(sid)
+}
+
 // ############################################################################
 // Session Cache
 // ############################################################################
