@@ -1,6 +1,7 @@
 package config
 
 import (
+	"encoding/json"
 	"net/url"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -85,4 +86,16 @@ type Credentials struct {
 
 	// enum.CredentialsTypeOAuth2Refresh
 	RefreshToken string `json:"refresh_token,omitempty"`
+}
+
+//============================================================================
+// Serialization and Deserialization
+//============================================================================
+
+func (h *HorizonTask) MarshalJSON() ([]byte, error) {
+	return json.Marshal(h)
+}
+
+func (h *HorizonTask) UnmarshalJSON(data []byte) error {
+	return json.Unmarshal(data, h)
 }
