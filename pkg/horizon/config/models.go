@@ -2,7 +2,6 @@ package config
 
 import (
 	"encoding/json"
-	"net/url"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/ulid"
@@ -61,7 +60,7 @@ type ClientConfig struct {
 	ID          ulid.ULID       `json:"id"`                    // The ID of the client
 	Type        enum.ClientType `json:"client_type"`           // The type of the client
 	Name        string          `json:"name"`                  // The name of the client
-	Endpoint    url.URL         `json:"endpoint"`              // The endpoint of the client
+	Endpoint    string          `json:"endpoint"`              // The endpoint URL of the client
 	Credentials *Credentials    `json:"credentials,omitempty"` // The optional credentials of the client
 }
 
@@ -92,10 +91,12 @@ type Credentials struct {
 // Serialization and Deserialization
 //============================================================================
 
-func (h *HorizonTask) MarshalJSON() ([]byte, error) {
+// Serialize serializes the HorizonTask to a JSON byte slice.
+func (h *HorizonTask) Serialize() ([]byte, error) {
 	return json.Marshal(h)
 }
 
-func (h *HorizonTask) UnmarshalJSON(data []byte) error {
+// Deserialize deserializes the HorizonTask from a JSON byte slice.
+func (h *HorizonTask) Deserialize(data []byte) error {
 	return json.Unmarshal(data, h)
 }

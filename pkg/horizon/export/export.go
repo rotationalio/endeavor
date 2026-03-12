@@ -3,7 +3,6 @@ package export
 import (
 	"context"
 	"fmt"
-	"net/url"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -166,22 +165,13 @@ func exportInferenceClient(client inference.Client) (*config.ClientConfig, error
 
 // exportMCPClientConfig exports the MCP client to a client config.
 func exportMCPClientConfig(client *mcpsdk.ClientSession) (*config.ClientConfig, error) {
-	var (
-		id          *ulid.ULID
-		integration *models.Integration
-		url         *url.URL
-		err         error
-	)
-
-	if id = mcp.ReverseLookup(client.ID()); id == nil {
+	id := mcp.ReverseLookup(client.ID())
+	if id == nil {
 		return nil, errors.ErrSessionNotFound
 	}
 
-	if integration, err = storeInstance.RetrieveIntegration(context.Background(), *id); err != nil {
-		return nil, err
-	}
-
-	if url, err = url.Parse(integration.Endpoint); err != nil {
+	integration, err := storeInstance.RetrieveIntegration(context.Background(), *id)
+	if err != nil {
 		return nil, err
 	}
 
@@ -189,6 +179,6 @@ func exportMCPClientConfig(client *mcpsdk.ClientSession) (*config.ClientConfig, 
 		ID:       *id,
 		Type:     enum.ClientTypeMCP,
 		Name:     integration.Name,
-		Endpoint: *url,
+		Endpoint: integration.Endpoint,
 	}, nil
 }

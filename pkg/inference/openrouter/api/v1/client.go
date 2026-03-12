@@ -230,7 +230,7 @@ func Import(clientConfig *horizonconfig.ClientConfig) (*OpenRouterV1, error) {
 	}
 
 	return New(config.InferenceConfig{
-		EndpointURL: clientConfig.Endpoint.String(),
+		EndpointURL: clientConfig.Endpoint,
 		APIKey:      clientConfig.Credentials.APIKey,
 	})
 }
@@ -238,17 +238,8 @@ func Import(clientConfig *horizonconfig.ClientConfig) (*OpenRouterV1, error) {
 // Exports the client configuration for the OpenRouter API v1 client.
 // SECURITY NOTE: The credentials are stored and exported in plain text!
 func (c *OpenRouterV1) Export() (*horizonconfig.ClientConfig, error) {
-	var (
-		token    string
-		endpoint *url.URL
-		err      error
-	)
-
-	if token, err = c.creds.AccessToken(); err != nil {
-		return nil, err
-	}
-
-	if endpoint, err = url.Parse(c.endpoint.String()); err != nil {
+	token, err := c.creds.AccessToken()
+	if err != nil {
 		return nil, err
 	}
 
@@ -256,7 +247,7 @@ func (c *OpenRouterV1) Export() (*horizonconfig.ClientConfig, error) {
 		ID:       ulid.Zero, // ID is not used for OpenRouter API v1 clients
 		Type:     enum.ClientTypeInference,
 		Name:     "Rotational.ai OpenRouter API v1 Client",
-		Endpoint: *endpoint,
+		Endpoint: c.endpoint.String(),
 		Credentials: &horizonconfig.Credentials{
 			Type:   enum.CredentialsTypeAPIKey,
 			APIKey: token,

@@ -3,7 +3,6 @@ package mock
 import (
 	"context"
 	"errors"
-	"net/url"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	horizonconfig "go.rtnl.ai/endeavor/pkg/horizon/config"
@@ -143,13 +142,10 @@ func Import(clientConfig *horizonconfig.ClientConfig) (*Client, error) {
 // Returns a new client configuration that is useless for anything other than mocking.
 func (c *Client) Export() (*horizonconfig.ClientConfig, error) {
 	return &horizonconfig.ClientConfig{
-		ID:   ulid.MakeSecure(),
-		Type: enum.ClientTypeInference,
-		Name: "Mock Client",
-		Endpoint: url.URL{
-			Scheme: "mock",
-			Host:   "localhost:8080",
-		},
+		ID:       ulid.MakeSecure(),
+		Type:     enum.ClientTypeInference,
+		Name:     "Mock Client",
+		Endpoint: "mock://localhost:8080",
 		Credentials: &horizonconfig.Credentials{
 			Type:   enum.CredentialsTypeAPIKey,
 			APIKey: "mock",
