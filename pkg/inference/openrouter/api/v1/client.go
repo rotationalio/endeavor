@@ -225,8 +225,16 @@ func Import(clientConfig *horizon.ClientConfig) (*OpenRouterV1, error) {
 		return nil, fmt.Errorf("client type is not inference: %s", clientConfig.Type)
 	}
 
+	if clientConfig.Credentials == nil {
+		return nil, fmt.Errorf("client credentials are required")
+	}
+
 	if clientConfig.Credentials.Type != enum.CredentialsTypeAPIKey {
 		return nil, fmt.Errorf("client credentials type is not api key: %s", clientConfig.Credentials.Type)
+	}
+
+	if clientConfig.Credentials.APIKey == "" {
+		return nil, fmt.Errorf("client api key is required")
 	}
 
 	return New(config.InferenceConfig{

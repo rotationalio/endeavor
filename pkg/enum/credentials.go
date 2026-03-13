@@ -23,7 +23,7 @@ const (
 	// added above it.
 	// NOTE: you should not reorder the enums, just append them to the list above
 	// to add new values.
-	CredentialsTypeTerminator
+	credentialsTypeTerminator
 )
 
 var credentialsTypeNames = [6]string{
@@ -61,7 +61,7 @@ func ParseCredentialsType(s any) (CredentialsType, error) {
 }
 
 func (d CredentialsType) String() string {
-	if d >= CredentialsTypeTerminator {
+	if d >= credentialsTypeTerminator {
 		return credentialsTypeNames[0]
 	}
 	return credentialsTypeNames[d]
