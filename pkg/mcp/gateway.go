@@ -38,7 +38,6 @@ func Initialize(store store.Store, queue *radish.TaskManager, config config.MCPC
 			queue:  queue,
 			client: newGatewayClient(),
 		}
-		gw.cache.Initialize()
 	})
 }
 

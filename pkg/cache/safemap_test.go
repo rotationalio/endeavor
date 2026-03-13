@@ -15,7 +15,6 @@ import (
 // an empty cache. It does not stress concurrency.
 func TestDoubleCheckedCache_FindKey(t *testing.T) {
 	c := cache.SafeMap[string, int]{}
-	c.Initialize()
 	c.Put("a", 1)
 	c.Put("b", 2)
 	c.Put("c", 3)
@@ -40,7 +39,6 @@ func TestDoubleCheckedCache_FindKey(t *testing.T) {
 
 	t.Run("empty cache returns false", func(t *testing.T) {
 		empty := cache.SafeMap[string, int]{}
-		empty.Initialize()
 		k, found := empty.FindKey(func(v int) bool { return true })
 		assert.False(t, found)
 		assert.Empty(t, k)
@@ -54,7 +52,6 @@ func TestDoubleCheckedCache_FindKey(t *testing.T) {
 // Run with -race to verify.
 func TestDoubleCheckedCache_ConcurrentGetPutDeleteFindKey(t *testing.T) {
 	c := cache.SafeMap[int, int]{}
-	c.Initialize()
 
 	const numKeys = 32
 	const numGoroutines = 32
@@ -94,7 +91,6 @@ func TestDoubleCheckedCache_ConcurrentGetPutDeleteFindKey(t *testing.T) {
 // second check and do not call create.
 func TestDoubleCheckedCache_GetOrCreateOnlyCreatesOnce(t *testing.T) {
 	c := cache.SafeMap[string, int]{}
-	c.Initialize()
 
 	const key = "single"
 	var createCalls atomic.Int32
@@ -127,7 +123,6 @@ func TestDoubleCheckedCache_GetOrCreateOnlyCreatesOnce(t *testing.T) {
 // state must be consistent (no lost or duplicate entries due to lock issues).
 func TestDoubleCheckedCache_ConcurrentGetOrCreateDifferentKeys(t *testing.T) {
 	c := cache.SafeMap[int, int]{}
-	c.Initialize()
 
 	const numKeys = 50
 	const numGoroutines = 4
@@ -158,7 +153,6 @@ func TestDoubleCheckedCache_ConcurrentGetOrCreateDifferentKeys(t *testing.T) {
 // writers are correctly serialized, with no deadlock or inconsistent reads.
 func TestDoubleCheckedCache_FindKeyConcurrentWithWrites(t *testing.T) {
 	c := cache.SafeMap[int, int]{}
-	c.Initialize()
 
 	for i := 0; i < 20; i++ {
 		c.Put(i, i)
@@ -192,7 +186,6 @@ func TestDoubleCheckedCache_FindKeyConcurrentWithWrites(t *testing.T) {
 // finish and CloseAll completes—and no panic from concurrent access.
 func TestDoubleCheckedCache_CloseAllUnderConcurrentAccess(t *testing.T) {
 	c := cache.SafeMap[int, int]{}
-	c.Initialize()
 	for i := 0; i < 20; i++ {
 		c.Put(i, i)
 	}
