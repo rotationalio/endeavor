@@ -1,9 +1,7 @@
-package export
+package db_test
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -17,14 +15,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	endeavorerrors "go.rtnl.ai/endeavor/pkg/errors"
-	horizonconfig "go.rtnl.ai/endeavor/pkg/horizon/config"
-	"go.rtnl.ai/endeavor/pkg/inference"
+	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/db"
 	infmock "go.rtnl.ai/endeavor/pkg/inference/mock"
 	"go.rtnl.ai/endeavor/pkg/mcp"
-	"go.rtnl.ai/endeavor/pkg/store"
-	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
 )
 
@@ -32,8 +27,8 @@ import (
 // Tests
 //============================================================================
 
-// TestExportHorizonTask_SuccessMaximal asserts that ExportHorizonTask returns a fully populated
-// HorizonTask when the experiment has all fields set: task, LLM, two prompts, and
+// TestExportHorizonTask_SuccessMaximal asserts that Export returns a fully populated
+// horizon.Task when the experiment has all fields set: task, LLM, two prompts, and
 // available capabilities with at least two tools, two resources, and two prompts.
 func TestExportHorizonTask_SuccessMaximal(t *testing.T) {
 	// --- Setup: IDs for experiment, task, LLM, and capability entities (two of each for lists). ---
@@ -84,46 +79,35 @@ func TestExportHorizonTask_SuccessMaximal(t *testing.T) {
 	mcpPrompt1 := &models.MCPPrompt{BaseModel: models.BaseModel{ID: capPromptID1}, Name: "my_prompt"}
 	mcpPrompt2 := &models.MCPPrompt{BaseModel: models.BaseModel{ID: capPromptID2}, Name: "my_prompt_2"}
 
-	// --- Setup: Transaction that stubs all retrieves; callCount tracks Begin calls (main + capabilities). ---
-	callCount := 0
-	tx := newExportTestTx()
-	tx.onRetrieveExperiment = func(any) (*models.Experiment, error) { return experiment, nil }
-	tx.onRetrieveTask = func(any) (*models.Task, error) { return task, nil }
-	tx.onRetrieveLLM = func(any) (*models.LLM, error) { return llm, nil }
-	tx.onRetrieveMCPTool = func(id ulid.ULID) (*models.MCPTool, error) {
-		if id == toolID1 {
-			return tool1, nil
-		}
-		return tool2, nil
+	tx := &exportTestTx{
+		onRetrieveExperiment: func(any) (*models.Experiment, error) { return experiment, nil },
+		onRetrieveTask:       func(any) (*models.Task, error) { return task, nil },
+		onRetrieveLLM:        func(any) (*models.LLM, error) { return llm, nil },
+		onRetrieveMCPTool: func(id ulid.ULID) (*models.MCPTool, error) {
+			if id == toolID1 {
+				return tool1, nil
+			}
+			return tool2, nil
+		},
+		onRetrieveMCPResource: func(id ulid.ULID) (*models.MCPResource, error) {
+			if id == resourceID1 {
+				return resource1, nil
+			}
+			return resource2, nil
+		},
+		onRetrieveMCPPrompt: func(id ulid.ULID) (*models.MCPPrompt, error) {
+			if id == capPromptID1 {
+				return mcpPrompt1, nil
+			}
+			return mcpPrompt2, nil
+		},
 	}
-	tx.onRetrieveMCPResource = func(id ulid.ULID) (*models.MCPResource, error) {
-		if id == resourceID1 {
-			return resource1, nil
-		}
-		return resource2, nil
-	}
-	tx.onRetrieveMCPPrompt = func(id ulid.ULID) (*models.MCPPrompt, error) {
-		if id == capPromptID1 {
-			return mcpPrompt1, nil
-		}
-		return mcpPrompt2, nil
-	}
-	// --- Setup: Store that returns our tx from Begin; wire export package to it. ---
-	baseStore, err := mock.Open(nil)
-	require.NoError(t, err)
-	ms := &exportTestStore{
-		Store:   baseStore,
-		onBegin: func(context.Context, *sql.TxOptions) (txn.Txn, error) { callCount++; return tx, nil },
-	}
-	Initialize(ms)
-	defer func() { storeInstance = nil }()
 
-	// --- Run export and assert full HorizonTask. ---
-	got, err := ExportHorizonTask(expID)
+	got, err := db.Export(tx, expID)
 	require.NoError(t, err)
 	require.NotNil(t, got)
 
-	// Core task (ID, name, description). Clients are not populated by ExportHorizonTask.
+	// Core task (ID, name, description). Clients are not populated by Export.
 	assert.Equal(t, taskID, got.ID)
 	assert.Equal(t, "maximal-task", got.Name)
 	assert.Equal(t, "Full task description for export", got.Description)
@@ -161,51 +145,23 @@ func TestExportHorizonTask_SuccessMaximal(t *testing.T) {
 	assert.Equal(t, []string{"my_tool", "my_tool_2"}, got.AvailableCapabilities.Tools)
 	assert.Equal(t, []string{"my_resource", "my_resource_2"}, got.AvailableCapabilities.Resources)
 	assert.Equal(t, []string{"my_prompt", "my_prompt_2"}, got.AvailableCapabilities.Prompts)
-
-	// Export uses multiple transactions (main tx rolled back, capabilities tx committed).
-	assert.GreaterOrEqual(t, callCount, 2)
 }
 
-// TestExportHorizonTask_ErrorBeginFails ensures ExportHorizonTask returns the error when store.Begin fails.
-// Setup: Store whose Begin returns a fixed error. When export calls Begin, it gets that error immediately
-// and never reaches experiment/task/LLM retrieval. We assert the returned error is the same instance.
-func TestExportHorizonTask_ErrorBeginFails(t *testing.T) {
-	expID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FCX")
-	beginErr := errors.New("begin failed")
-	baseStore, err := mock.Open(nil)
-	require.NoError(t, err)
-	ms := &exportTestStore{
-		Store:   baseStore,
-		onBegin: func(context.Context, *sql.TxOptions) (txn.Txn, error) { return nil, beginErr },
-	}
-	Initialize(ms)
-	defer func() { storeInstance = nil }()
-
-	got, err := ExportHorizonTask(expID)
-	assert.Nil(t, got)
-	assert.Same(t, beginErr, err)
-}
-
-// TestExportHorizonTask_ErrorExperimentNotFound ensures ExportHorizonTask returns ErrNotFound when the experiment is missing.
-// Setup: Begin succeeds and returns a tx; RetrieveExperiment(expID) returns nil, ErrNotFound. Export
-// fails at the first retrieval and returns that error; no task/LLM/capabilities are requested.
+// TestExportHorizonTask_ErrorExperimentNotFound ensures Export returns ErrNotFound when the experiment is missing.
+// Setup: RetrieveExperiment(expID) returns nil, ErrNotFound. Export fails at the first retrieval and returns that error.
 func TestExportHorizonTask_ErrorExperimentNotFound(t *testing.T) {
 	expID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FCX")
 	expErr := endeavorerrors.ErrNotFound
-	tx := newExportTestTx()
-	tx.onRetrieveExperiment = func(any) (*models.Experiment, error) { return nil, expErr }
-	baseStore, err := mock.Open(nil)
-	require.NoError(t, err)
-	ms := &exportTestStore{Store: baseStore, onBegin: func(context.Context, *sql.TxOptions) (txn.Txn, error) { return tx, nil }}
-	Initialize(ms)
-	defer func() { storeInstance = nil }()
+	tx := &exportTestTx{
+		onRetrieveExperiment: func(any) (*models.Experiment, error) { return nil, expErr },
+	}
 
-	got, err := ExportHorizonTask(expID)
+	got, err := db.Export(tx, expID)
 	assert.Nil(t, got)
 	assert.ErrorIs(t, err, expErr)
 }
 
-// TestExportHorizonTask_ErrorTaskNotFound ensures ExportHorizonTask returns ErrNotFound when the task is missing.
+// TestExportHorizonTask_ErrorTaskNotFound ensures Export returns ErrNotFound when the task is missing.
 // Setup: Experiment is returned (with TaskID/LLMID); RetrieveTask returns nil, ErrNotFound. Export loads
 // the experiment, then fails when resolving the task and returns that error; LLM is never requested.
 func TestExportHorizonTask_ErrorTaskNotFound(t *testing.T) {
@@ -213,23 +169,19 @@ func TestExportHorizonTask_ErrorTaskNotFound(t *testing.T) {
 	taskID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
 	llmID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FBW")
 	taskErr := endeavorerrors.ErrNotFound
-	tx := newExportTestTx()
-	tx.onRetrieveExperiment = func(any) (*models.Experiment, error) {
-		return &models.Experiment{TaskID: taskID, LLMID: llmID, Prompts: models.Prompts{}}, nil
+	tx := &exportTestTx{
+		onRetrieveExperiment: func(any) (*models.Experiment, error) {
+			return &models.Experiment{TaskID: taskID, LLMID: llmID, Prompts: models.Prompts{}}, nil
+		},
+		onRetrieveTask: func(any) (*models.Task, error) { return nil, taskErr },
 	}
-	tx.onRetrieveTask = func(any) (*models.Task, error) { return nil, taskErr }
-	baseStore, err := mock.Open(nil)
-	require.NoError(t, err)
-	ms := &exportTestStore{Store: baseStore, onBegin: func(context.Context, *sql.TxOptions) (txn.Txn, error) { return tx, nil }}
-	Initialize(ms)
-	defer func() { storeInstance = nil }()
 
-	got, err := ExportHorizonTask(expID)
+	got, err := db.Export(tx, expID)
 	assert.Nil(t, got)
 	assert.ErrorIs(t, err, taskErr)
 }
 
-// TestExportHorizonTask_ErrorLLMNotFound ensures ExportHorizonTask returns ErrNotFound when the LLM is missing.
+// TestExportHorizonTask_ErrorLLMNotFound ensures Export returns ErrNotFound when the LLM is missing.
 // Setup: Experiment and task are returned; RetrieveLLM returns nil, ErrNotFound. Export loads experiment
 // and task, then fails when resolving the LLM and returns that error.
 func TestExportHorizonTask_ErrorLLMNotFound(t *testing.T) {
@@ -237,28 +189,23 @@ func TestExportHorizonTask_ErrorLLMNotFound(t *testing.T) {
 	taskID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
 	llmID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FBW")
 	llmErr := endeavorerrors.ErrNotFound
-	tx := newExportTestTx()
-	tx.onRetrieveExperiment = func(any) (*models.Experiment, error) {
-		return &models.Experiment{TaskID: taskID, LLMID: llmID, Prompts: models.Prompts{}}, nil
+	tx := &exportTestTx{
+		onRetrieveExperiment: func(any) (*models.Experiment, error) {
+			return &models.Experiment{TaskID: taskID, LLMID: llmID, Prompts: models.Prompts{}}, nil
+		},
+		onRetrieveTask: func(any) (*models.Task, error) { return &models.Task{BaseModel: models.BaseModel{ID: taskID}}, nil },
+		onRetrieveLLM:  func(any) (*models.LLM, error) { return nil, llmErr },
 	}
-	tx.onRetrieveTask = func(any) (*models.Task, error) { return &models.Task{BaseModel: models.BaseModel{ID: taskID}}, nil }
-	tx.onRetrieveLLM = func(any) (*models.LLM, error) { return nil, llmErr }
-	baseStore, err := mock.Open(nil)
-	require.NoError(t, err)
-	ms := &exportTestStore{Store: baseStore, onBegin: func(context.Context, *sql.TxOptions) (txn.Txn, error) { return tx, nil }}
-	Initialize(ms)
-	defer func() { storeInstance = nil }()
 
-	got, err := ExportHorizonTask(expID)
+	got, err := db.Export(tx, expID)
 	assert.Nil(t, got)
 	assert.ErrorIs(t, err, llmErr)
 }
 
-// TestExportHorizonTask_ErrorCapabilitiesPath ensures ExportHorizonTask returns the error when
+// TestExportHorizonTask_ErrorCapabilitiesPath ensures Export returns the error when
 // resolving a capability (e.g. MCP tool) fails during exportCapabilities.
-// Setup: Experiment has AvailableCapabilities with one tool ID. Main path (experiment, task, LLM) succeeds.
-// A second Begin is used for exportCapabilities; RetrieveMCPTool(toolID) returns nil, ErrNotFound. Export
-// fails inside exportCapabilities and returns that error.
+// Setup: Experiment has AvailableCapabilities with one tool ID. RetrieveMCPTool(toolID) returns nil, ErrNotFound.
+// Export fails inside exportCapabilities and returns that error.
 func TestExportHorizonTask_ErrorCapabilitiesPath(t *testing.T) {
 	expID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FCX")
 	taskID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
@@ -274,33 +221,30 @@ func TestExportHorizonTask_ErrorCapabilitiesPath(t *testing.T) {
 	}
 	task := &models.Task{BaseModel: models.BaseModel{ID: taskID}, Name: "x", InputType: enum.MimeTypeTextPlain, OutputType: enum.MimeTypeTextPlain}
 	llm := &models.LLM{BaseModel: models.BaseModel{ID: llmID}, Slug: "m"}
-	tx := newExportTestTx()
-	tx.onRetrieveExperiment = func(any) (*models.Experiment, error) { return experiment, nil }
-	tx.onRetrieveTask = func(any) (*models.Task, error) { return task, nil }
-	tx.onRetrieveLLM = func(any) (*models.LLM, error) { return llm, nil }
-	tx.onRetrieveMCPTool = func(ulid.ULID) (*models.MCPTool, error) { return nil, capErr }
-	baseStore, err := mock.Open(nil)
-	require.NoError(t, err)
-	ms := &exportTestStore{Store: baseStore, onBegin: func(context.Context, *sql.TxOptions) (txn.Txn, error) { return tx, nil }}
-	Initialize(ms)
-	defer func() { storeInstance = nil }()
+	tx := &exportTestTx{
+		onRetrieveExperiment: func(any) (*models.Experiment, error) { return experiment, nil },
+		onRetrieveTask:       func(any) (*models.Task, error) { return task, nil },
+		onRetrieveLLM:        func(any) (*models.LLM, error) { return llm, nil },
+		onRetrieveMCPTool:    func(ulid.ULID) (*models.MCPTool, error) { return nil, capErr },
+	}
 
-	got, err := ExportHorizonTask(expID)
+	got, err := db.Export(tx, expID)
 	assert.Nil(t, got)
 	assert.ErrorIs(t, err, capErr)
 }
 
-// TestExportClient_InferenceClient asserts ExportClient returns a full ClientConfig for an inference client
+// TestExportClient_InferenceClient asserts db.ExportClient returns a full ClientConfig for an inference client
 // (type, name, endpoint, credentials type and API key).
-// Setup: Use the mock inference client (no server). ExportClient(type switch) calls client.Export() and
+// Setup: Use the mock inference client (no server). db.ExportClient(type switch) calls client.Export() and
 // we assert all fields of the returned ClientConfig.
 func TestExportClient_InferenceClient(t *testing.T) {
 	infClient := infmock.New()
+	tx := &exportTestTx{}
 
-	got, err := ExportClient(infClient)
+	got, err := db.ExportClient(tx, infClient)
 	require.NoError(t, err)
 	require.NotNil(t, got)
-	require.IsType(t, (*horizonconfig.ClientConfig)(nil), got)
+	require.IsType(t, (*horizon.ClientConfig)(nil), got)
 
 	// Identity and endpoint.
 	assert.False(t, got.ID.IsZero(), "inference export uses generated ID")
@@ -313,6 +257,95 @@ func TestExportClient_InferenceClient(t *testing.T) {
 	assert.Equal(t, enum.CredentialsTypeAPIKey, got.Credentials.Type)
 	assert.Equal(t, "mock", got.Credentials.APIKey)
 }
+
+// TestExportClient_MCPClient asserts db.ExportClient returns a full ClientConfig for an MCP session
+// (ID, type, name, endpoint). MCP export does not populate credentials.
+// Setup: Real MCP server (httptest), client connects to get a session. Session is registered with
+// RegisterSessionForTest(integrationID, session) so ReverseLookup(session.ID()) returns integrationID.
+// Tx stubs RetrieveIntegration to return the integration (name, endpoint). db.ExportClient(tx, session)
+// looks up integration by session ID and builds ClientConfig from it.
+func TestExportClient_MCPClient(t *testing.T) {
+	setExportTestConfig(t)
+	mcp.Initialize(nil, nil, config.MCPConfig{})
+
+	srv := mcpsdk.NewServer(&mcpsdk.Implementation{Name: "test"}, nil)
+	h := mcpsdk.NewStreamableHTTPHandler(func(*http.Request) *mcpsdk.Server { return srv }, nil)
+	ts := httptest.NewServer(h)
+	defer ts.Close()
+
+	client := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "test-client"}, nil)
+	session, err := client.Connect(context.Background(), &mcpsdk.StreamableClientTransport{Endpoint: ts.URL}, nil)
+	require.NoError(t, err)
+	defer session.Close()
+
+	integrationID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
+	mcp.RegisterSessionForTest(integrationID, session)
+
+	integration := &models.Integration{
+		BaseModel: models.BaseModel{ID: integrationID},
+		Name:      "Test MCP Integration",
+		Endpoint:  ts.URL,
+	}
+
+	tx := &exportTestTx{
+		onRetrieveIntegration: func(ulid.ULID) (*models.Integration, error) {
+			return integration, nil
+		},
+	}
+
+	got, err := db.ExportClient(tx, session)
+	require.NoError(t, err)
+	require.NotNil(t, got)
+
+	// Identity, type, name, endpoint (credentials not set by MCP export).
+	assert.Equal(t, integrationID, got.ID)
+	assert.Equal(t, enum.ClientTypeMCP, got.Type)
+	assert.Equal(t, "Test MCP Integration", got.Name)
+	assert.Equal(t, ts.URL, got.Endpoint)
+	assert.Nil(t, got.Credentials)
+}
+
+// TestExportClient_MCPClient_SessionNotFound ensures db.ExportClient returns ErrSessionNotFound
+// when the MCP session is not registered (ReverseLookup returns nil).
+// Setup: Real MCP server and a connected session, but we do NOT call RegisterSessionForTest. So when
+// db.ExportClient(tx, session) runs, ReverseLookup(session.ID()) returns nil; exportMCPClientConfig returns
+// ErrSessionNotFound before it ever calls the txn.
+func TestExportClient_MCPClient_SessionNotFound(t *testing.T) {
+	setExportTestConfig(t)
+	mcp.Initialize(nil, nil, config.MCPConfig{})
+
+	srv := mcpsdk.NewServer(&mcpsdk.Implementation{Name: "test"}, nil)
+	h := mcpsdk.NewStreamableHTTPHandler(func(*http.Request) *mcpsdk.Server { return srv }, nil)
+	ts := httptest.NewServer(h)
+	defer ts.Close()
+
+	client := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "test-client"}, nil)
+	session, err := client.Connect(context.Background(), &mcpsdk.StreamableClientTransport{Endpoint: ts.URL}, nil)
+	require.NoError(t, err)
+	defer session.Close()
+
+	tx := &exportTestTx{}
+
+	got, err := db.ExportClient(tx, session)
+	assert.Nil(t, got)
+	assert.ErrorIs(t, err, endeavorerrors.ErrSessionNotFound)
+}
+
+// TestExportClient_UnknownType ensures db.ExportClient returns an error for unsupported client types.
+// Setup: Pass a value that is not *ClientSession, ClientSession, or inference.Client (e.g. int). The
+// type switch fails, db.ExportClient returns an error whose message includes "unknown type" and the type name.
+func TestExportClient_UnknownType(t *testing.T) {
+	tx := &exportTestTx{}
+	got, err := db.ExportClient(tx, 42)
+	assert.Nil(t, got)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "unknown type")
+	assert.Contains(t, err.Error(), "int")
+}
+
+//============================================================================
+// Test Helpers
+//============================================================================
 
 // setExportTestConfig sets the global config to a valid testing config so that
 // mcp.RegisterSessionForTest (which calls config.Get().IsTesting()) does not trigger env-based config load.
@@ -342,199 +375,62 @@ func setExportTestConfig(t *testing.T) {
 	config.Set(conf)
 }
 
-// TestExportClient_MCPClient asserts ExportClient returns a full ClientConfig for an MCP session
-// (ID, type, name, endpoint). MCP export does not populate credentials.
-// Setup: Real MCP server (httptest), client connects to get a session. Session is registered with
-// RegisterSessionForTest(integrationID, session) so ReverseLookup(session.ID()) returns integrationID.
-// Store stubs RetrieveIntegration to return the integration (name, endpoint). ExportClient(session)
-// looks up integration by session ID and builds ClientConfig from it.
-func TestExportClient_MCPClient(t *testing.T) {
-	setExportTestConfig(t)
-	mcp.Initialize(nil, nil, config.MCPConfig{})
-
-	srv := mcpsdk.NewServer(&mcpsdk.Implementation{Name: "test"}, nil)
-	h := mcpsdk.NewStreamableHTTPHandler(func(*http.Request) *mcpsdk.Server { return srv }, nil)
-	ts := httptest.NewServer(h)
-	defer ts.Close()
-
-	client := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "test-client"}, nil)
-	session, err := client.Connect(context.Background(), &mcpsdk.StreamableClientTransport{Endpoint: ts.URL}, nil)
-	require.NoError(t, err)
-	defer session.Close()
-
-	integrationID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
-	mcp.RegisterSessionForTest(integrationID, session)
-
-	integration := &models.Integration{
-		BaseModel: models.BaseModel{ID: integrationID},
-		Name:      "Test MCP Integration",
-		Endpoint:  ts.URL,
-	}
-
-	baseStore, err := mock.Open(nil)
-	require.NoError(t, err)
-	ms := &exportTestStore{
-		Store: baseStore,
-		onRetrieveIntegration: func(context.Context, ulid.ULID) (*models.Integration, error) {
-			return integration, nil
-		},
-	}
-	Initialize(ms)
-	defer func() { storeInstance = nil }()
-
-	got, err := ExportClient(session)
-	require.NoError(t, err)
-	require.NotNil(t, got)
-
-	// Identity, type, name, endpoint (credentials not set by MCP export).
-	assert.Equal(t, integrationID, got.ID)
-	assert.Equal(t, enum.ClientTypeMCP, got.Type)
-	assert.Equal(t, "Test MCP Integration", got.Name)
-	assert.Equal(t, ts.URL, got.Endpoint)
-	assert.Nil(t, got.Credentials)
-}
-
-// TestExportClient_MCPClient_SessionNotFound ensures ExportClient returns ErrSessionNotFound
-// when the MCP session is not registered (ReverseLookup returns nil).
-// Setup: Real MCP server and a connected session, but we do NOT call RegisterSessionForTest. So when
-// ExportClient(session) runs, ReverseLookup(session.ID()) returns nil; exportMCPClientConfig returns
-// ErrSessionNotFound before it ever calls the store.
-func TestExportClient_MCPClient_SessionNotFound(t *testing.T) {
-	setExportTestConfig(t)
-	mcp.Initialize(nil, nil, config.MCPConfig{})
-
-	srv := mcpsdk.NewServer(&mcpsdk.Implementation{Name: "test"}, nil)
-	h := mcpsdk.NewStreamableHTTPHandler(func(*http.Request) *mcpsdk.Server { return srv }, nil)
-	ts := httptest.NewServer(h)
-	defer ts.Close()
-
-	client := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "test-client"}, nil)
-	session, err := client.Connect(context.Background(), &mcpsdk.StreamableClientTransport{Endpoint: ts.URL}, nil)
-	require.NoError(t, err)
-	defer session.Close()
-	// Do NOT register this session — ReverseLookup(session.ID()) will return nil.
-
-	ms, err := mock.Open(nil)
-	require.NoError(t, err)
-	Initialize(ms)
-	defer func() { storeInstance = nil }()
-
-	got, err := ExportClient(session)
-	assert.Nil(t, got)
-	assert.ErrorIs(t, err, endeavorerrors.ErrSessionNotFound)
-}
-
-// TestExportClient_UnknownType ensures ExportClient returns an error for unsupported client types.
-// Setup: Pass a value that is not *ClientSession, ClientSession, or inference.Client (e.g. int). The
-// type switch fails, ExportClient returns an error whose message includes "unknown type" and the type name.
-func TestExportClient_UnknownType(t *testing.T) {
-	got, err := ExportClient(42)
-	assert.Nil(t, got)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "unknown type")
-	assert.Contains(t, err.Error(), "int")
-}
-
-//============================================================================
-// Test Helpers
-//============================================================================
-
-// exportTestStore wraps *mock.Store and overrides Close, Begin, and RetrieveIntegration
-// so export tests can stub behavior without changing the mock package.
-type exportTestStore struct {
-	*mock.Store
-	onClose               func() error
-	onBegin               func(context.Context, *sql.TxOptions) (txn.Txn, error)
-	onRetrieveIntegration func(context.Context, ulid.ULID) (*models.Integration, error)
-}
-
-func (s *exportTestStore) Close() error {
-	if s.onClose != nil {
-		return s.onClose()
-	}
-	return s.Store.Close()
-}
-
-func (s *exportTestStore) Begin(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error) {
-	if s.onBegin != nil {
-		return s.onBegin(ctx, opts)
-	}
-	return s.Store.Begin(ctx, opts)
-}
-
-func (s *exportTestStore) RetrieveIntegration(ctx context.Context, id ulid.ULID) (*models.Integration, error) {
-	if s.onRetrieveIntegration != nil {
-		return s.onRetrieveIntegration(ctx, id)
-	}
-	return s.Store.RetrieveIntegration(ctx, id)
-}
-
-// exportTestTx implements txn.Txn by embedding *mock.Tx and overriding
-// the retrieve methods used by ExportHorizonTask and exportCapabilities.
+// exportTestTx implements ExportTxn.
 type exportTestTx struct {
-	*mock.Tx
 	onRetrieveExperiment  func(any) (*models.Experiment, error)
 	onRetrieveTask        func(any) (*models.Task, error)
 	onRetrieveLLM         func(any) (*models.LLM, error)
 	onRetrieveMCPTool     func(ulid.ULID) (*models.MCPTool, error)
 	onRetrieveMCPResource func(ulid.ULID) (*models.MCPResource, error)
 	onRetrieveMCPPrompt   func(ulid.ULID) (*models.MCPPrompt, error)
+	onRetrieveIntegration func(ulid.ULID) (*models.Integration, error)
 }
 
 func (t *exportTestTx) RetrieveExperiment(id any) (*models.Experiment, error) {
 	if t.onRetrieveExperiment != nil {
 		return t.onRetrieveExperiment(id)
 	}
-	return t.Tx.RetrieveExperiment(id)
+	panic("RetrieveExperiment not set on exportTestTx")
 }
 
 func (t *exportTestTx) RetrieveTask(id any) (*models.Task, error) {
 	if t.onRetrieveTask != nil {
 		return t.onRetrieveTask(id)
 	}
-	return t.Tx.RetrieveTask(id)
+	panic("RetrieveTask not set on exportTestTx")
 }
 
 func (t *exportTestTx) RetrieveLLM(id any) (*models.LLM, error) {
 	if t.onRetrieveLLM != nil {
 		return t.onRetrieveLLM(id)
 	}
-	return t.Tx.RetrieveLLM(id)
+	panic("RetrieveLLM not set on exportTestTx")
 }
 
 func (t *exportTestTx) RetrieveMCPTool(id ulid.ULID) (*models.MCPTool, error) {
 	if t.onRetrieveMCPTool != nil {
 		return t.onRetrieveMCPTool(id)
 	}
-	return t.Tx.RetrieveMCPTool(id)
+	panic("RetrieveMCPTool not set on exportTestTx")
 }
 
 func (t *exportTestTx) RetrieveMCPResource(id ulid.ULID) (*models.MCPResource, error) {
 	if t.onRetrieveMCPResource != nil {
 		return t.onRetrieveMCPResource(id)
 	}
-	return t.Tx.RetrieveMCPResource(id)
+	panic("RetrieveMCPResource not set on exportTestTx")
 }
 
 func (t *exportTestTx) RetrieveMCPPrompt(id ulid.ULID) (*models.MCPPrompt, error) {
 	if t.onRetrieveMCPPrompt != nil {
 		return t.onRetrieveMCPPrompt(id)
 	}
-	return t.Tx.RetrieveMCPPrompt(id)
+	panic("RetrieveMCPPrompt not set on exportTestTx")
 }
 
-// Ensure ExportClient accepts inference.Client interface (not only *mock.Client).
-var _ inference.Client = (*infmock.Client)(nil)
-
-// newExportTestTx returns an exportTestTx with a properly initialized *mock.Tx.
-func newExportTestTx() *exportTestTx {
-	ms, err := mock.Open(nil)
-	if err != nil {
-		panic(err)
+func (t *exportTestTx) RetrieveIntegration(id ulid.ULID) (*models.Integration, error) {
+	if t.onRetrieveIntegration != nil {
+		return t.onRetrieveIntegration(id)
 	}
-	baseTx, err := ms.Begin(context.Background(), store.ReadOpts)
-	if err != nil {
-		panic(err)
-	}
-	return &exportTestTx{Tx: baseTx.(*mock.Tx)}
+	panic("RetrieveIntegration not set on exportTestTx")
 }

@@ -1,4 +1,4 @@
-package config
+package horizon
 
 import (
 	"encoding/json"
@@ -8,10 +8,10 @@ import (
 )
 
 //============================================================================
-// Horizon Task and Related Types
+// Type Structs
 //============================================================================
 
-type HorizonTask struct {
+type Task struct {
 	ID                    ulid.ULID              `json:"id"`                               // The ID of the task
 	Name                  string                 `json:"name"`                             // The name of the task
 	Description           string                 `json:"description,omitempty"`            // The description of the task
@@ -45,16 +45,6 @@ type Prompt struct {
 	Renderer enum.TemplateFormat `json:"renderer"` // prompt template format (f-string, jinja, go)
 }
 
-type AvailableCapabilities struct {
-	Tools     []string `json:"tools,omitempty"`     // The tools enabled for the task
-	Resources []string `json:"resources,omitempty"` // The resources enabled for the task
-	Prompts   []string `json:"prompts,omitempty"`   // The prompts enabled for the task
-}
-
-//============================================================================
-// Client Configuration
-//============================================================================
-
 // ClientConfig is the configuration for a client (MCP, inference, etc.).
 type ClientConfig struct {
 	ID          ulid.ULID       `json:"id"`                    // The ID of the client
@@ -87,16 +77,22 @@ type Credentials struct {
 	RefreshToken string `json:"refresh_token,omitempty"`
 }
 
+type AvailableCapabilities struct {
+	Tools     []string `json:"tools,omitempty"`     // The tools enabled for the task
+	Resources []string `json:"resources,omitempty"` // The resources enabled for the task
+	Prompts   []string `json:"prompts,omitempty"`   // The prompts enabled for the task
+}
+
 //============================================================================
 // Serialization and Deserialization
 //============================================================================
 
 // Serialize serializes the HorizonTask to a JSON byte slice.
-func (h *HorizonTask) Serialize() ([]byte, error) {
+func (h *Task) Serialize() ([]byte, error) {
 	return json.Marshal(h)
 }
 
 // Deserialize deserializes the HorizonTask from a JSON byte slice.
-func (h *HorizonTask) Deserialize(data []byte) error {
+func (h *Task) Deserialize(data []byte) error {
 	return json.Unmarshal(data, h)
 }
