@@ -1,7 +1,7 @@
 package clients
 
 // FIXME: implement a client factory that can create clients for the different
-// client types. (use sync.Map)
+// client types.
 
 // TODO: func MCP(config)
 

@@ -21,7 +21,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/flask"
-	"go.rtnl.ai/endeavor/pkg/horizon/export"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -107,9 +106,6 @@ func New(conf config.Config) (s *Server, err error) {
 	if s.csrf, err = csrf.NewTokenHandler(conf.CSRF.CookieTTL, "/", conf.CookieDomains(), conf.CSRF.GetSecret()); err != nil {
 		return nil, err
 	}
-
-	// Initialize the clients subsystem
-	export.Initialize(s.store)
 
 	// Connect to the inference server for LLM requests
 	if s.inference, err = inference.New(conf.Inference); err != nil {

@@ -84,20 +84,3 @@ func getIntegrationIDForSession(sessionID string) (ulid.ULID, bool) {
 		return c != nil && c.ClientSession != nil && c.ClientSession.ID() == sessionID
 	})
 }
-
-// RegisterSessionForTest registers a client in the gateway's cache for use by tests
-// (e.g. horizon export tests). Must be called after [Initialize]. If the server is
-// not running in testing mode or the gateway is not initialized, this function will panic.
-func RegisterSessionForTest(integrationID ulid.ULID, client *Client) {
-	// Enforce that the server is running in testing mode
-	if !config.Get().IsTesting() {
-		panic("RegisterSessionForTest can only be called in testing mode")
-	}
-
-	// Ensure the gateway is initialized
-	if gw == nil {
-		panic("RegisterSessionForTest must be called after Initialize")
-	}
-
-	gw.cache.Put(integrationID, client)
-}
