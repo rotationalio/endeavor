@@ -18,12 +18,14 @@ import (
 )
 
 // ############################################################################
-// Client
+// Gateway MCP Client
+// NOTE: in the MCP spec the client is a singleton used to connect to many
+// different MCP servers.
 // ############################################################################
 
 // Creates and returns an MCP SDK client configured as the Endeavor gateway
 // client with handlers.
-func newClient() *mcpsdk.Client {
+func newGatewayClient() *mcpsdk.Client {
 	return mcpsdk.NewClient(&mcpsdk.Implementation{
 		Name:    "endeavor_mcp_gateway",
 		Title:   "Rotational Endeavor MCP Gateway (https://rotational.ai)",
@@ -50,15 +52,25 @@ func newClient() *mcpsdk.Client {
 }
 
 // ############################################################################
-// Client Session
+// MCP Server Client
+// NOTE: in the MCP spec the "client session" is a connection to a single MCP
+// server.
 // ############################################################################
+
+// Client is a wrapper around the MCP SDK client session that contains the
+// [models.Integration] that the client is connected to.
+type Client struct {
+	*mcpsdk.ClientSession
+	Integration *models.Integration
+}
 
 // Creates and returns an MCP SDK client sesison configured for the given
 // [models.Integration]'s HTTP endpoint.
-func newSession(integrationID ulid.ULID) (session *mcpsdk.ClientSession, err error) {
+func NewClient(integrationID ulid.ULID) (client *Client, err error) {
 	var (
 		txn         txn.Txn
 		integration *models.Integration
+		session     *mcpsdk.ClientSession
 	)
 
 	// Start a transaction
@@ -95,21 +107,24 @@ func newSession(integrationID ulid.ULID) (session *mcpsdk.ClientSession, err err
 	}
 	txn.Commit()
 
-	return session, nil
+	return &Client{
+		ClientSession: session,
+		Integration:   integration,
+	}, nil
 }
 
-// Closes the MCP SDK client sesison configured for the given
-// [models.Integration]'s HTTP endpoint and ensures that the
-// [models.Integration]'s status is updated to "disconnected".
-func closeSessionWithStatusUpdate(integrationID ulid.ULID, session *mcpsdk.ClientSession) (err error) {
+// Closes the MCP SDK client sesison configured for the given [models.Integration]'s
+// HTTP endpoint and ensures that the [models.Integration]'s status is updated
+// to "disconnected".
+func (c *Client) Close() (err error) {
 	var (
 		txn         txn.Txn
 		integration *models.Integration
 	)
 
 	// Close the session and update its status if it exists
-	if session != nil {
-		session.Close()
+	if c.ClientSession != nil {
+		c.ClientSession.Close()
 
 		// Start a transaction
 		ctx := context.Background()
@@ -119,7 +134,7 @@ func closeSessionWithStatusUpdate(integrationID ulid.ULID, session *mcpsdk.Clien
 		defer txn.Rollback()
 
 		// Retrieve the integration
-		if integration, err = txn.RetrieveIntegration(integrationID); err != nil {
+		if integration, err = txn.RetrieveIntegration(c.Integration.ID); err != nil {
 			return err
 		}
 
@@ -188,27 +203,26 @@ func logClientRequest[P mcpsdk.Params](request *mcpsdk.ClientRequest[P], handler
 	var (
 		params        []byte
 		err           error
-		integrationID *ulid.ULID
+		integrationID = ulid.Zero
+		sessionID     = ""
 	)
 
-	if integrationID = gw.sessions.ReverseLookup(request.Session.ID()); integrationID == nil {
-		log.Debug().
-			Str("session_id", request.Session.ID()).
-			Msg("no integration ID was found during reverse lookup")
-		integrationID = &ulid.Zero
+	if request.Session != nil {
+		integrationID, _ = getIntegrationIDForSession(request.Session.ID())
+		sessionID = request.Session.ID()
 	}
 
 	if params, err = json.Marshal(request.Params); err != nil {
 		log.Debug().
 			Err(err).
-			Str("session_id", request.Session.ID()).
+			Str("session_id", sessionID).
 			Str("integration_id", integrationID.String()).
 			Msg("error marshaling client request params to json")
-		params = []byte("")
+		params = []byte("error marshaling client request params to json")
 	}
 
 	log.Debug().
-		Str("session_id", request.Session.ID()).
+		Str("session_id", sessionID).
 		Str("integration_id", integrationID.String()).
 		Str("handler_name", handlerName).
 		RawJSON("params", params).

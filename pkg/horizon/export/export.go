@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/config"
@@ -147,9 +146,9 @@ func exportCapabilities(capabilities *models.ExperimentCapabilities) (*config.Av
 // ExportClient exports any client handled by the clients package to a client config.
 func ExportClient(client any) (*config.ClientConfig, error) {
 	switch v := client.(type) {
-	case *mcpsdk.ClientSession:
+	case *mcp.Client:
 		return exportMCPClientConfig(v)
-	case mcpsdk.ClientSession:
+	case mcp.Client:
 		return exportMCPClientConfig(&v)
 	case inference.Client:
 		return exportInferenceClient(v)
@@ -164,21 +163,15 @@ func exportInferenceClient(client inference.Client) (*config.ClientConfig, error
 }
 
 // exportMCPClientConfig exports the MCP client to a client config.
-func exportMCPClientConfig(client *mcpsdk.ClientSession) (*config.ClientConfig, error) {
-	id := mcp.ReverseLookup(client.ID())
-	if id == nil {
+func exportMCPClientConfig(client *mcp.Client) (*config.ClientConfig, error) {
+	if client == nil || client.Integration == nil {
 		return nil, errors.ErrSessionNotFound
 	}
 
-	integration, err := storeInstance.RetrieveIntegration(context.Background(), *id)
-	if err != nil {
-		return nil, err
-	}
-
 	return &config.ClientConfig{
-		ID:       *id,
+		ID:       client.Integration.ID,
 		Type:     enum.ClientTypeMCP,
-		Name:     integration.Name,
-		Endpoint: integration.Endpoint,
+		Name:     client.Integration.Name,
+		Endpoint: client.Integration.Endpoint,
 	}, nil
 }

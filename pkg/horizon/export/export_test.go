@@ -342,12 +342,10 @@ func setExportTestConfig(t *testing.T) {
 	config.Set(conf)
 }
 
-// TestExportClient_MCPClient asserts ExportClient returns a full ClientConfig for an MCP session
+// TestExportClient_MCPClient asserts ExportClient returns a full ClientConfig for an MCP client
 // (ID, type, name, endpoint). MCP export does not populate credentials.
-// Setup: Real MCP server (httptest), client connects to get a session. Session is registered with
-// RegisterSessionForTest(integrationID, session) so ReverseLookup(session.ID()) returns integrationID.
-// Store stubs RetrieveIntegration to return the integration (name, endpoint). ExportClient(session)
-// looks up integration by session ID and builds ClientConfig from it.
+// Setup: Real MCP server (httptest), SDK client connects to get a session. We build *mcp.MCPServerClient
+// with that session and an integration; ExportClient(mcpClient) uses client.Integration to build ClientConfig.
 func TestExportClient_MCPClient(t *testing.T) {
 	setExportTestConfig(t)
 	mcp.Initialize(nil, nil, config.MCPConfig{})
@@ -357,19 +355,19 @@ func TestExportClient_MCPClient(t *testing.T) {
 	ts := httptest.NewServer(h)
 	defer ts.Close()
 
-	client := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "test-client"}, nil)
-	session, err := client.Connect(context.Background(), &mcpsdk.StreamableClientTransport{Endpoint: ts.URL}, nil)
+	sdkClient := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "test-client"}, nil)
+	session, err := sdkClient.Connect(context.Background(), &mcpsdk.StreamableClientTransport{Endpoint: ts.URL}, nil)
 	require.NoError(t, err)
 	defer session.Close()
 
 	integrationID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
-	mcp.RegisterSessionForTest(integrationID, session)
-
 	integration := &models.Integration{
 		BaseModel: models.BaseModel{ID: integrationID},
 		Name:      "Test MCP Integration",
 		Endpoint:  ts.URL,
 	}
+
+	mcpClient := &mcp.Client{ClientSession: session, Integration: integration}
 
 	baseStore, err := mock.Open(nil)
 	require.NoError(t, err)
@@ -382,7 +380,7 @@ func TestExportClient_MCPClient(t *testing.T) {
 	Initialize(ms)
 	defer func() { storeInstance = nil }()
 
-	got, err := ExportClient(session)
+	got, err := ExportClient(mcpClient)
 	require.NoError(t, err)
 	require.NotNil(t, got)
 
@@ -395,10 +393,7 @@ func TestExportClient_MCPClient(t *testing.T) {
 }
 
 // TestExportClient_MCPClient_SessionNotFound ensures ExportClient returns ErrSessionNotFound
-// when the MCP session is not registered (ReverseLookup returns nil).
-// Setup: Real MCP server and a connected session, but we do NOT call RegisterSessionForTest. So when
-// ExportClient(session) runs, ReverseLookup(session.ID()) returns nil; exportMCPClientConfig returns
-// ErrSessionNotFound before it ever calls the store.
+// when the MCP client has no Integration (nil).
 func TestExportClient_MCPClient_SessionNotFound(t *testing.T) {
 	setExportTestConfig(t)
 	mcp.Initialize(nil, nil, config.MCPConfig{})
@@ -408,18 +403,20 @@ func TestExportClient_MCPClient_SessionNotFound(t *testing.T) {
 	ts := httptest.NewServer(h)
 	defer ts.Close()
 
-	client := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "test-client"}, nil)
-	session, err := client.Connect(context.Background(), &mcpsdk.StreamableClientTransport{Endpoint: ts.URL}, nil)
+	sdkClient := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "test-client"}, nil)
+	session, err := sdkClient.Connect(context.Background(), &mcpsdk.StreamableClientTransport{Endpoint: ts.URL}, nil)
 	require.NoError(t, err)
 	defer session.Close()
-	// Do NOT register this session — ReverseLookup(session.ID()) will return nil.
+
+	// MCPServerClient with nil Integration — exportMCPClientConfig returns ErrSessionNotFound.
+	mcpClient := &mcp.Client{ClientSession: session, Integration: nil}
 
 	ms, err := mock.Open(nil)
 	require.NoError(t, err)
 	Initialize(ms)
 	defer func() { storeInstance = nil }()
 
-	got, err := ExportClient(session)
+	got, err := ExportClient(mcpClient)
 	assert.Nil(t, got)
 	assert.ErrorIs(t, err, endeavorerrors.ErrSessionNotFound)
 }
