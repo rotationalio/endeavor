@@ -21,7 +21,7 @@ const (
 	// added above it.
 	// NOTE: you should not reorder the enums, just append them to the list above
 	// to add new values.
-	ContentTypeTerminator
+	contentTypeTerminator
 )
 
 var ContentTypeNames = [3]string{
@@ -62,14 +62,14 @@ func ParseContentType(s any) (ContentType, error) {
 }
 
 func (d ContentType) String() string {
-	if d >= ContentTypeTerminator {
+	if d >= contentTypeTerminator {
 		return ContentTypeNames[0]
 	}
 	return ContentTypeNames[d]
 }
 
 func (d ContentType) Pluralize() string {
-	if d >= ContentTypeTerminator {
+	if d >= contentTypeTerminator {
 		return ContentTypePlurals[0]
 	}
 	return ContentTypePlurals[d]

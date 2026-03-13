@@ -1,51 +1,49 @@
-package export
+package db
 
 import (
-	"context"
 	"fmt"
 
+	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/config"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/mcp"
-	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
 )
 
-var storeInstance store.Store
-
-func Initialize(store store.Store) {
-	storeInstance = store
+// ExportTxn is a copy of the [txn.Txn] interface that only includes the methods
+// needed for exporting an experiment to a [horizon.Task].
+type ExportTxn interface {
+	RetrieveExperiment(id any) (*models.Experiment, error)
+	RetrieveIntegration(id ulid.ULID) (*models.Integration, error)
+	RetrieveLLM(id any) (*models.LLM, error)
+	RetrieveMCPPrompt(id ulid.ULID) (*models.MCPPrompt, error)
+	RetrieveMCPResource(id ulid.ULID) (*models.MCPResource, error)
+	RetrieveMCPTool(id ulid.ULID) (*models.MCPTool, error)
+	RetrieveTask(id any) (*models.Task, error)
 }
 
-//============================================================================
-// Export Horizon Task Config
-//============================================================================
+// Ensure ExportTxn is implemented by [txn.Txn].
+var _ ExportTxn = (txn.Txn)(nil)
 
-func ExportHorizonTask(experimentID ulid.ULID) (*config.HorizonTask, error) {
+func Export(txn ExportTxn, experimentID ulid.ULID) (*horizon.Task, error) {
 	var (
-		txn          txn.Txn
 		experiment   *models.Experiment
 		task         *models.Task
 		llm          *models.LLM
-		capabilities *config.AvailableCapabilities
+		capabilities *horizon.AvailableCapabilities
 		err          error
 	)
-
-	if txn, err = storeInstance.Begin(context.Background(), store.ReadOpts); err != nil {
-		return nil, err
-	}
-	defer txn.Rollback()
 
 	if experiment, err = txn.RetrieveExperiment(experimentID); err != nil {
 		return nil, err
 	}
 
 	if experiment.AvailableCapabilities != nil {
-		if capabilities, err = exportCapabilities(experiment.AvailableCapabilities); err != nil {
+		if capabilities, err = exportCapabilities(txn, experiment.AvailableCapabilities); err != nil {
 			return nil, err
 		}
 	}
@@ -58,11 +56,11 @@ func ExportHorizonTask(experimentID ulid.ULID) (*config.HorizonTask, error) {
 		return nil, err
 	}
 
-	return &config.HorizonTask{
+	return &horizon.Task{
 		ID:          task.ID,
 		Name:        task.Name,
 		Description: task.Description,
-		Environment: config.Environment{
+		Environment: horizon.Environment{
 			// TODO: get the environment name and version from the experiment's
 			// production deployment metadata when implemented.
 			Name:    "production",
@@ -72,7 +70,7 @@ func ExportHorizonTask(experimentID ulid.ULID) (*config.HorizonTask, error) {
 		InputSchema:  "", //TODO: implement these schemas from experiment IO
 		OutputType:   task.OutputType,
 		OutputSchema: "", //TODO: implement these schemas from experiment IO
-		LLM: config.LLM{
+		LLM: horizon.LLM{
 			Slug:        llm.Slug,
 			ModelParams: llm.GetParameters(),
 		},
@@ -81,10 +79,10 @@ func ExportHorizonTask(experimentID ulid.ULID) (*config.HorizonTask, error) {
 	}, nil
 }
 
-func exportPrompts(prompts models.Prompts) config.Prompts {
-	configPrompts := make(config.Prompts, 0, len(prompts))
+func exportPrompts(prompts models.Prompts) horizon.Prompts {
+	configPrompts := make(horizon.Prompts, 0, len(prompts))
 	for _, prompt := range prompts {
-		configPrompts = append(configPrompts, config.Prompt{
+		configPrompts = append(configPrompts, horizon.Prompt{
 			Index:    prompt.Index,
 			Role:     prompt.Role,
 			Template: prompt.Template,
@@ -95,22 +93,12 @@ func exportPrompts(prompts models.Prompts) config.Prompts {
 	return configPrompts
 }
 
-func exportCapabilities(capabilities *models.ExperimentCapabilities) (*config.AvailableCapabilities, error) {
-	var (
-		txn txn.Txn
-		err error
-	)
-
-	configCapabilities := &config.AvailableCapabilities{
+func exportCapabilities(txn ExportTxn, capabilities *models.ExperimentCapabilities) (*horizon.AvailableCapabilities, error) {
+	configCapabilities := &horizon.AvailableCapabilities{
 		Tools:     make([]string, 0, len(capabilities.Tools)),
 		Resources: make([]string, 0, len(capabilities.Resources)),
 		Prompts:   make([]string, 0, len(capabilities.Prompts)),
 	}
-
-	if txn, err = storeInstance.Begin(context.Background(), store.ReadOpts); err != nil {
-		return nil, err
-	}
-	defer txn.Rollback()
 
 	for _, toolID := range capabilities.Tools {
 		tool, err := txn.RetrieveMCPTool(toolID)
@@ -136,20 +124,20 @@ func exportCapabilities(capabilities *models.ExperimentCapabilities) (*config.Av
 		configCapabilities.Prompts = append(configCapabilities.Prompts, prompt.Name)
 	}
 
-	return configCapabilities, txn.Commit()
+	return configCapabilities, nil
 }
 
 //============================================================================
 // Export Client
 //============================================================================
 
-// ExportClient exports any client handled by the clients package to a client config.
-func ExportClient(client any) (*config.ClientConfig, error) {
+// ExportClient exports any client handled by the clients package to a client horizon.
+func ExportClient(txn ExportTxn, client any) (*horizon.ClientConfig, error) {
 	switch v := client.(type) {
-	case *mcp.Client:
-		return exportMCPClientConfig(v)
-	case mcp.Client:
-		return exportMCPClientConfig(&v)
+	case *mcpsdk.ClientSession:
+		return exportMCPClientConfig(txn, v)
+	case mcpsdk.ClientSession:
+		return exportMCPClientConfig(txn, &v)
 	case inference.Client:
 		return exportInferenceClient(v)
 	default:
@@ -157,21 +145,27 @@ func ExportClient(client any) (*config.ClientConfig, error) {
 	}
 }
 
-// exportInferenceClient exports the inference client to a client config.
-func exportInferenceClient(client inference.Client) (*config.ClientConfig, error) {
+// exportInferenceClient exports the inference client to a client horizon.
+func exportInferenceClient(client inference.Client) (*horizon.ClientConfig, error) {
 	return client.Export()
 }
 
-// exportMCPClientConfig exports the MCP client to a client config.
-func exportMCPClientConfig(client *mcp.Client) (*config.ClientConfig, error) {
-	if client == nil || client.Integration == nil {
+// exportMCPClientConfig exports the MCP client to a client horizon.
+func exportMCPClientConfig(txn ExportTxn, client *mcpsdk.ClientSession) (*horizon.ClientConfig, error) {
+	id := mcp.ReverseLookup(client.ID())
+	if id == nil {
 		return nil, errors.ErrSessionNotFound
 	}
 
-	return &config.ClientConfig{
-		ID:       client.Integration.ID,
+	integration, err := txn.RetrieveIntegration(*id)
+	if err != nil {
+		return nil, err
+	}
+
+	return &horizon.ClientConfig{
+		ID:       *id,
 		Type:     enum.ClientTypeMCP,
-		Name:     client.Integration.Name,
-		Endpoint: client.Integration.Endpoint,
+		Name:     integration.Name,
+		Endpoint: integration.Endpoint,
 	}, nil
 }

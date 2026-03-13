@@ -1,4 +1,4 @@
-package config
+package horizon_test
 
 import (
 	"encoding/json"
@@ -7,34 +7,35 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/ulid"
 )
 
-func maximalHorizonTask() HorizonTask {
-	return HorizonTask{
+func maximalHorizonTask() horizon.Task {
+	return horizon.Task{
 		ID:           ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV"),
 		Name:         "maximal",
 		Description:  "Full task description",
-		Environment:  Environment{Name: "staging", Version: 2},
+		Environment:  horizon.Environment{Name: "staging", Version: 2},
 		InputType:    enum.MimeTypeTextPlain,
 		InputSchema:  `{"type":"string"}`,
 		OutputType:   enum.MimeTypeApplicationJSON,
 		OutputSchema: `{"type":"object"}`,
-		LLM: LLM{
+		LLM: horizon.LLM{
 			Slug:        "gpt-4",
 			ModelParams: map[string]any{"temperature": 0.7, "max_tokens": 100},
 		},
-		Prompts: Prompts{
+		Prompts: horizon.Prompts{
 			{Index: 0, Role: enum.RoleTypeSystem, Template: "You are helpful.", Renderer: enum.TemplateFormatSprintf},
 			{Index: 1, Role: enum.RoleTypeUser, Template: "Hello {{name}}", Renderer: enum.TemplateFormatJinja},
 		},
-		Clients: []ClientConfig{
+		Clients: []horizon.ClientConfig{
 			{
 				ID:       ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FBW"),
 				Type:     enum.ClientTypeMCP,
 				Name:     "MCP Client",
 				Endpoint: "https://mcp.example.com/sse",
-				Credentials: &Credentials{
+				Credentials: &horizon.Credentials{
 					Type:   enum.CredentialsTypeAPIKey,
 					APIKey: "secret",
 				},
@@ -44,13 +45,13 @@ func maximalHorizonTask() HorizonTask {
 				Type:     enum.ClientTypeInference,
 				Name:     "Inference Client",
 				Endpoint: "https://api.inference.example.com/v1",
-				Credentials: &Credentials{
+				Credentials: &horizon.Credentials{
 					Type:   enum.CredentialsTypeAPIKey,
 					APIKey: "inference-key",
 				},
 			},
 		},
-		AvailableCapabilities: &AvailableCapabilities{
+		AvailableCapabilities: &horizon.AvailableCapabilities{
 			Tools:     []string{"tool1", "tool2"},
 			Resources: []string{"res1", "res2"},
 			Prompts:   []string{"prompt1", "prompt2"},
@@ -182,7 +183,7 @@ func TestHorizonTask_Deserialize_Maximal(t *testing.T) {
 		],
 		"available_capabilities": {"tools": ["tool1", "tool2"], "resources": ["res1", "res2"], "prompts": ["prompt1", "prompt2"]}
 	}`)
-	var task HorizonTask
+	var task horizon.Task
 	err := task.Deserialize(jsonBytes)
 	require.NoError(t, err)
 
@@ -239,7 +240,7 @@ func TestHorizonTask_Roundtrip_Maximal(t *testing.T) {
 	task := maximalHorizonTask()
 	data, err := task.Serialize()
 	require.NoError(t, err)
-	var got HorizonTask
+	var got horizon.Task
 	require.NoError(t, got.Deserialize(data))
 
 	// Core task, environment, I/O types, LLM (including model_params).

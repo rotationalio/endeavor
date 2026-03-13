@@ -6,7 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	horizonconfig "go.rtnl.ai/endeavor/pkg/horizon/config"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/inference/mock"
 	"go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
@@ -45,7 +45,7 @@ type Client interface {
 	ChatCompleteBatch(ctx context.Context, model string, messages [][]*ai.ChatMessage, opts ...ai.Option) ([]*ai.ChatResponse, error)
 
 	// Export to a client configuration
-	Export() (*horizonconfig.ClientConfig, error)
+	Export() (*horizon.ClientConfig, error)
 }
 
 // Ensure that all clients implement the Client interface.
