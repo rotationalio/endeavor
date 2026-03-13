@@ -72,6 +72,31 @@ func Shutdown() {
 	}
 }
 
+// Returns the [models.Integration.ID] for a given session ID, or nil if there is no
+// reverse entry.
+func ReverseLookup(sid string) *ulid.ULID {
+	return gw.sessions.ReverseLookup(sid)
+}
+
+// RegisterSessionForTest registers a session in the gateway's cache for use by tests
+// (e.g. horizon export tests). Must be called after [Initialize]. It is intended only
+// for tests so that [ReverseLookup] returns the given integration ID. If the server is
+// not running in testing mode or the gateway is not initialized, this function will panic.
+func RegisterSessionForTest(integrationID ulid.ULID, session *mcpsdk.ClientSession) {
+	// Enforce that the server is running in testing mode
+	if !config.Get().IsTesting() {
+		panic("RegisterSessionForTest can only be called in testing mode")
+	}
+
+	// Ensure the gateway is initialized
+	if gw == nil {
+		panic("RegisterSessionForTest must be called after Initialize")
+	}
+
+	// Register the session
+	gw.sessions.Put(integrationID, session)
+}
+
 // ############################################################################
 // Session Cache
 // ############################################################################
@@ -94,6 +119,21 @@ type sessionCache struct {
 func (s *sessionCache) Initialize() {
 	s.sessions = make(map[ulid.ULID]*mcpsdk.ClientSession)
 	s.reverse = make(map[string]ulid.ULID)
+}
+
+// Put inserts a session into the cache and the reverse lookup map, overwriting
+// any existing session.
+func (s *sessionCache) Put(id ulid.ULID, session *mcpsdk.ClientSession) {
+	s.Lock()
+	defer s.Unlock()
+
+	// Store the session
+	s.sessions[id] = session
+
+	// Store the reverse entry if the session has an ID
+	if sid := session.ID(); sid != "" {
+		s.reverse[sid] = id
+	}
 }
 
 // Retrieves the session associated with the given [ulid.ULID], creating a new
