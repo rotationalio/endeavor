@@ -14,7 +14,7 @@ import (
 // when the predicate matches, returns false when nothing matches, and handles
 // an empty cache. It does not stress concurrency.
 func TestDoubleCheckedCache_FindKey(t *testing.T) {
-	c := cache.DoubleChecked[string, int]{}
+	c := cache.SafeMap[string, int]{}
 	c.Initialize()
 	c.Put("a", 1)
 	c.Put("b", 2)
@@ -39,7 +39,7 @@ func TestDoubleCheckedCache_FindKey(t *testing.T) {
 	})
 
 	t.Run("empty cache returns false", func(t *testing.T) {
-		empty := cache.DoubleChecked[string, int]{}
+		empty := cache.SafeMap[string, int]{}
 		empty.Initialize()
 		k, found := empty.FindKey(func(v int) bool { return true })
 		assert.False(t, found)
@@ -53,7 +53,7 @@ func TestDoubleCheckedCache_FindKey(t *testing.T) {
 // serializes writers and allows concurrent readers without data races.
 // Run with -race to verify.
 func TestDoubleCheckedCache_ConcurrentGetPutDeleteFindKey(t *testing.T) {
-	c := cache.DoubleChecked[int, int]{}
+	c := cache.SafeMap[int, int]{}
 	c.Initialize()
 
 	const numKeys = 32
@@ -93,7 +93,7 @@ func TestDoubleCheckedCache_ConcurrentGetPutDeleteFindKey(t *testing.T) {
 // goroutine to take the write lock creates the value; others see it on the
 // second check and do not call create.
 func TestDoubleCheckedCache_GetOrCreateOnlyCreatesOnce(t *testing.T) {
-	c := cache.DoubleChecked[string, int]{}
+	c := cache.SafeMap[string, int]{}
 	c.Initialize()
 
 	const key = "single"
@@ -126,7 +126,7 @@ func TestDoubleCheckedCache_GetOrCreateOnlyCreatesOnce(t *testing.T) {
 // by multiple goroutines; all should receive the same value and the final cache
 // state must be consistent (no lost or duplicate entries due to lock issues).
 func TestDoubleCheckedCache_ConcurrentGetOrCreateDifferentKeys(t *testing.T) {
-	c := cache.DoubleChecked[int, int]{}
+	c := cache.SafeMap[int, int]{}
 	c.Initialize()
 
 	const numKeys = 50
@@ -157,7 +157,7 @@ func TestDoubleCheckedCache_ConcurrentGetOrCreateDifferentKeys(t *testing.T) {
 // concurrently with writers (Put). Ensures RLock allows multiple readers while
 // writers are correctly serialized, with no deadlock or inconsistent reads.
 func TestDoubleCheckedCache_FindKeyConcurrentWithWrites(t *testing.T) {
-	c := cache.DoubleChecked[int, int]{}
+	c := cache.SafeMap[int, int]{}
 	c.Initialize()
 
 	for i := 0; i < 20; i++ {
@@ -191,7 +191,7 @@ func TestDoubleCheckedCache_FindKeyConcurrentWithWrites(t *testing.T) {
 // write lock and clears the cache). Verifies no deadlock—readers eventually
 // finish and CloseAll completes—and no panic from concurrent access.
 func TestDoubleCheckedCache_CloseAllUnderConcurrentAccess(t *testing.T) {
-	c := cache.DoubleChecked[int, int]{}
+	c := cache.SafeMap[int, int]{}
 	c.Initialize()
 	for i := 0; i < 20; i++ {
 		c.Put(i, i)

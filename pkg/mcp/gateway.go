@@ -26,7 +26,7 @@ type Gateway struct {
 	store  store.Store
 	queue  *radish.TaskManager
 	client *mcpsdk.Client
-	cache  cache.DoubleChecked[ulid.ULID, *Client]
+	cache  cache.SafeMap[ulid.ULID, *Client]
 }
 
 // Initializes the mcp package. Is a no-op if called more than one time.
