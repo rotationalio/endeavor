@@ -8,9 +8,8 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/horizon/db/sql"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -68,14 +67,14 @@ type Client struct {
 // [models.Integration]'s HTTP endpoint.
 func NewClient(integrationID ulid.ULID) (client *Client, err error) {
 	var (
-		txn         txn.Txn
+		txn         MCPTransaction
 		integration *models.Integration
 		session     *mcpsdk.ClientSession
 	)
 
 	// Start a transaction
 	ctx := context.Background()
-	if txn, err = gw.store.Begin(ctx, store.WriteOpts); err != nil {
+	if txn, err = gw.store.Begin(ctx, sql.WriteOpts); err != nil {
 		return nil, err
 	}
 	defer txn.Rollback()
@@ -96,7 +95,7 @@ func NewClient(integrationID ulid.ULID) (client *Client, err error) {
 	}
 
 	// Connect to the session
-	if session, err = gw.client.Connect(ctx, transport, nil); err != nil {
+	if session, err = gw.sdkClient.Connect(ctx, transport, nil); err != nil {
 		return nil, err
 	}
 
@@ -118,7 +117,7 @@ func NewClient(integrationID ulid.ULID) (client *Client, err error) {
 // to "disconnected".
 func (c *Client) Close() (err error) {
 	var (
-		txn         txn.Txn
+		txn         MCPTransaction
 		integration *models.Integration
 	)
 
@@ -128,7 +127,7 @@ func (c *Client) Close() (err error) {
 
 		// Start a transaction
 		ctx := context.Background()
-		if txn, err = gw.store.Begin(ctx, store.WriteOpts); err != nil {
+		if txn, err = gw.store.Begin(ctx, sql.WriteOpts); err != nil {
 			return err
 		}
 		defer txn.Rollback()
@@ -208,8 +207,12 @@ func logClientRequest[P mcpsdk.Params](request *mcpsdk.ClientRequest[P], handler
 	)
 
 	if request.Session != nil {
-		integrationID, _ = getIntegrationIDForSession(request.Session.ID())
 		sessionID = request.Session.ID()
+		if gw != nil {
+			integrationID, _ = gw.cache.FindKey(func(c *Client) bool {
+				return c != nil && c.ClientSession != nil && c.ClientSession.ID() == sessionID
+			})
+		}
 	}
 
 	if params, err = json.Marshal(request.Params); err != nil {

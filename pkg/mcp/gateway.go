@@ -6,7 +6,6 @@ import (
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.rtnl.ai/endeavor/pkg/cache"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
@@ -22,21 +21,21 @@ var (
 // Handles the context, pagination, conversion of Endeavor datatypes to and from
 // MCP SDK datatypes, connections, logging, error handling, retries, and backoff.
 type Gateway struct {
-	config config.MCPConfig
-	store  store.Store
-	queue  *radish.TaskManager
-	client *mcpsdk.Client
-	cache  cache.SafeMap[ulid.ULID, *Client]
+	config    config.MCPConfig
+	store     MCPStore
+	queue     *radish.TaskManager
+	sdkClient *mcpsdk.Client
+	cache     cache.SafeMap[ulid.ULID, *Client]
 }
 
 // Initializes the mcp package. Is a no-op if called more than one time.
-func Initialize(store store.Store, queue *radish.TaskManager, config config.MCPConfig) {
+func Initialize(store MCPStore, queue *radish.TaskManager, config config.MCPConfig) {
 	initonce.Do(func() {
 		gw = &Gateway{
-			config: config,
-			store:  store,
-			queue:  queue,
-			client: newGatewayClient(),
+			config:    config,
+			store:     store,
+			queue:     queue,
+			sdkClient: newGatewayClient(),
 		}
 	})
 }
@@ -70,16 +69,4 @@ func Shutdown() {
 		gw.cache.CloseAll(func(_ ulid.ULID, client *Client) { _ = client.Close() })
 		gw = nil
 	}
-}
-
-// getIntegrationIDForSession returns the integration ID for the cached client whose
-// session ID matches, or zero ULID and false if not found (e.g. session not in cache).
-func getIntegrationIDForSession(sessionID string) (ulid.ULID, bool) {
-	if gw == nil {
-		return ulid.ULID{}, false
-	}
-
-	return gw.cache.FindKey(func(c *Client) bool {
-		return c != nil && c.ClientSession != nil && c.ClientSession.ID() == sessionID
-	})
 }

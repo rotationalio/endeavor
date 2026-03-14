@@ -165,7 +165,7 @@ func (s *Server) CreateIntegration(c *gin.Context) {
 	// Queue an integration refresh task immediately
 	if err := s.tasks.Queue(
 		&mcp.IntegrationRefreshTask{
-			Store:         s.store,
+			Store:         s.store.(mcp.MCPStore), //FIXME: hack to get the MCPStore interface
 			IntegrationID: integration.ID,
 		},
 		radish.WithRetries(3),
@@ -490,7 +490,7 @@ func (s *Server) RefreshIntegration(c *gin.Context) {
 	// Queue an integration refresh task
 	if err := s.tasks.Queue(
 		&mcp.IntegrationRefreshTask{
-			Store:         s.store,
+			Store:         s.store.(mcp.MCPStore), //FIXME: hack to get the MCPStore interface
 			IntegrationID: id,
 		},
 		radish.WithRetries(3),
