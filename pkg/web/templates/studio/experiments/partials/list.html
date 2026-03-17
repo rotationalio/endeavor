@@ -41,9 +41,26 @@
             <td>{{ datetime .Created }}</td>
             <td>{{ moment .Modified }}</td>
             <td>
-              <button class="btn btn-danger" hx-get="/v1/experiments/{{ .ID }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
-                Delete
-              </button>
+              <div class="card-actions">
+                <div class="dropdown position-relative">
+                  <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                    <span class="visually-hidden">View Experiment Actions</span>
+                    <i class="fas fa-fw fa-ellipsis-h"></i>
+                  </a>
+                  <div class="dropdown-menu dropdown-menu-end">
+                    <button type="button" class="dropdown-item" hx-post="/v1/experiments/{{ .ID }}/clone"
+                      hx-swap="none">
+                      <i class="align-middle far fa-fw fa-copy"></i>
+                      <span class="align-middle">Copy</span>
+                    </button>
+                    <button type="button" class="dropdown-item" hx-get="/v1/experiments/{{ .ID }}?modal=delete"
+                      data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
+                      <i class="align-middle far fa-fw fa-trash-alt"></i>
+                      <span class="align-middle">Delete</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
             </td>
           </tr>
           {{ end }}
