@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -20,6 +21,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/randstr"
 )
 
 func (s *Server) ListExperiments(c *gin.Context) {
@@ -531,4 +533,90 @@ func (s *Server) DeleteExperiment(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusNoContent, nil)
+}
+
+// CloneExperiment creates a new experiment with the same configuration as the
+// original experiment and then redirects to the edit page for the new experiment.
+// The name of the new experiment is the original name with 6 random alpha
+// characters appended to it and the status is set to "Draft".
+func (s *Server) CloneExperiment(c *gin.Context) {
+	ctx, span := Span(c, "api.cloneExperiment")
+	defer span.End()
+
+	var (
+		err      error
+		id       ulid.ULID
+		tx       txn.Txn
+		original *models.Experiment
+		clone    *models.Experiment
+		out      *api.Experiment
+	)
+
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+		return
+	}
+
+	if tx, err = s.store.Begin(ctx, store.WriteOpts); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not begin transaction"))
+		return
+	}
+	defer tx.Rollback()
+
+	if original, err = tx.RetrieveExperiment(id); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve experiment"))
+		return
+	}
+
+	clone = &models.Experiment{
+		Name:        original.Name + " - " + randstr.Alpha(6),
+		Status:      enum.ExperimentStatusDraft,
+		TaskID:      original.TaskID,
+		LLMID:       original.LLMID,
+		Prompts:     make(models.Prompts, len(original.Prompts)),
+		ModelParams: make(models.ModelParameters, len(original.ModelParams)),
+		TestCases:   original.TestCases,
+	}
+
+	copy(clone.Prompts, original.Prompts)
+	maps.Copy(clone.ModelParams, original.ModelParams)
+
+	if original.AvailableCapabilities != nil {
+		clone.AvailableCapabilities = &models.ExperimentCapabilities{
+			Integration: original.AvailableCapabilities.Integration,
+			Tools:       append([]ulid.ULID(nil), original.AvailableCapabilities.Tools...),
+			Resources:   append([]ulid.ULID(nil), original.AvailableCapabilities.Resources...),
+			Prompts:     append([]ulid.ULID(nil), original.AvailableCapabilities.Prompts...),
+		}
+	}
+
+	if err = tx.CreateExperiment(clone); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not clone experiment"))
+		return
+	}
+
+	if err = tx.Commit(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not commit transaction"))
+		return
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+clone.ID.String()+"/edit")
+		return
+	}
+
+	if out, err = api.NewExperiment(clone); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not serialize experiment"))
+		return
+	}
+	c.JSON(http.StatusCreated, out)
 }

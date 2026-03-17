@@ -99,3 +99,15 @@ func (s *serverTestSuite) TestDeleteExperiment() {
 		// Should return a 404 error if the experiment does not exist
 	})
 }
+
+func (s *serverTestSuite) TestCloneExperiment() {
+	s.T().Skip("Skipping test due to models refactor")
+
+	s.Run("Success", func() {
+		// Should clone the experiment successfully
+	})
+
+	s.Run("NotFound", func() {
+		// Should return a 404 error if the experiment does not exist
+	})
+}
