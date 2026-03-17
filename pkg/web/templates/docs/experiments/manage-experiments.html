@@ -9,6 +9,7 @@
     <li class="mb-2"><a href="#create-experiment">Creating an Experiment</a></li>
     <li class="mb-2"><a href="#draft-vs-create">Save Draft vs. Create &amp; Run Experiment</a></li>
     <li class="mb-2"><a href="#edit-experiment">Editing an Experiment</a></li>
+    <li class="mb-2"><a href="#copy-experiment">Copying an Experiment</a></li>
     <li class="mb-2"><a href="#delete-experiment">Deleting an Experiment</a></li>
   </ul>
 </section>
@@ -18,7 +19,7 @@
 <section class="mb-4" id="locate-experiments">
   <h2>Where to Locate Experiments in the Endeavor UI</h2>
   <p>
-    Experiments may be created, viewed, edited, or deleted in multiple locations in the Endeavor UI.
+    Experiments may be created, viewed, edited, copied, or deleted in multiple locations in the Endeavor UI.
   </p>
   <!-- TODO: Add demo video here -->
   <ul class="text-lg">
@@ -219,7 +220,7 @@
     </p>
     <ol class="text-lg">
       <li class="mb-2">
-        If MCP servers have been previously added, they will be displayed as selectable options. See the 
+        If MCP servers have been previously added, they will be displayed as selectable options. See the
         <a href="/docs/mcp/manage-mcp#add-mcp">Adding an MCP Server</a> documentation for
         instructions on how to add MCP servers.
       </li>
@@ -363,6 +364,26 @@
     <span class="fw-semibold">Note:</span> Clicking the <span class="fw-semibold">Save Draft</span> button will update
     the experiment with the changes made, but will not begin a run.
   </p>
+</section>
+
+<hr class="mb-4" />
+
+<section class="mb-4" id="copy-experiment">
+  <h2>Copying an Experiment</h2>
+  <p>An experiment can be copied to create a new experiment with the same configuration. The name of the new experiment will be the name of the original experiment with a random suffix and it will be created in "Draft" status.</p>
+  <!-- TODO: Add demo video here -->
+  <p>Follow the steps below to copy an experiment:</p>
+  <ol class="text-lg">
+    <li class="mb-2">
+      Click the name of the task you want to copy an experiment for and navigate to the <span class="fw-semibold">Task Management</span> page.
+    </li>
+    <li class="mb-2">
+      In the <span class="fw-semibold">Task Experiments</span> section, click the <span class="fw-semibold">Copy</span> menu item in the <span class="fw-semibold">Actions</span> column for the experiment you want to copy.
+    </li>
+    <li class="mb-2">
+      The new experiment will be created with the same configuration as the original experiment and you will be navigated to the <span class="fw-semibold">Experiment Management</span> page to view it.
+    </li>
+  </ol>
 </section>
 
 <hr class="mb-4" />
