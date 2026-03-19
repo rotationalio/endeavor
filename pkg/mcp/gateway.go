@@ -6,6 +6,7 @@ import (
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.rtnl.ai/endeavor/pkg/cache"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
@@ -22,14 +23,14 @@ var (
 // MCP SDK datatypes, connections, logging, error handling, retries, and backoff.
 type Gateway struct {
 	config    config.MCPConfig
-	store     MCPStore
+	store     store.Store
 	queue     *radish.TaskManager
 	sdkClient *mcpsdk.Client
 	cache     cache.SafeMap[ulid.ULID, *Client]
 }
 
 // Initializes the mcp package. Is a no-op if called more than one time.
-func Initialize(store MCPStore, queue *radish.TaskManager, config config.MCPConfig) {
+func Initialize(store store.Store, queue *radish.TaskManager, config config.MCPConfig) {
 	initonce.Do(func() {
 		gw = &Gateway{
 			config:    config,

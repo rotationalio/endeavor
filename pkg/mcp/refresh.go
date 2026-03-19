@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/mcp/compare"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
@@ -26,7 +27,7 @@ import (
 // capabilities (such as [models.MCPTool]) require refreshing. If so, it will
 // queue an [IntegrationRefreshTask].
 type RefreshControllerTask struct {
-	store  MCPStore
+	store  store.Store
 	queue  *radish.TaskManager
 	config config.MCPConfig
 }
@@ -101,7 +102,7 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 // Refreshes an [models.Integration] and related MCP capabilities (such as
 // [models.MCPTool])
 type IntegrationRefreshTask struct {
-	Store         MCPStore
+	Store         store.Store
 	IntegrationID ulid.ULID
 }
 
@@ -111,7 +112,7 @@ var _ radish.Task = (*IntegrationRefreshTask)(nil)
 // Refreshes the integration and it's capabilities in the store if necessary.
 func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	var (
-		txn    MCPTransaction
+		txn    txn.Txn
 		client *Client
 
 		// Store integration and capabilities
@@ -251,7 +252,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 // ############################################################################
 
 // Compares the two integrations and performs required updates using the transaction
-func (t *IntegrationRefreshTask) doIntegrationUpdates(txn MCPTransaction, storeInteg, serverIntegration *models.Integration) (err error) {
+func (t *IntegrationRefreshTask) doIntegrationUpdates(txn txn.Txn, storeInteg, serverIntegration *models.Integration) (err error) {
 	storeCmp := compare.New(storeInteg)
 	serverCmp := compare.New(serverIntegration)
 

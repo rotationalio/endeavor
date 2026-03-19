@@ -123,7 +123,7 @@ func New(conf config.Config) (s *Server, err error) {
 	}
 
 	// Initialize the mcp subsystem
-	mcp.Initialize(s.store.(mcp.MCPStore), s.tasks, s.conf.MCP) //FIXME: hack to get the MCPStore interface
+	mcp.Initialize(s.store, s.tasks, s.conf.MCP)
 
 	// Configure the gin router if enabled
 	gin.SetMode(s.conf.Mode)

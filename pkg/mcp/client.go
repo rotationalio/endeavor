@@ -8,8 +8,9 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/horizon/db/sql"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -67,14 +68,14 @@ type Client struct {
 // [models.Integration]'s HTTP endpoint.
 func NewClient(integrationID ulid.ULID) (client *Client, err error) {
 	var (
-		txn         MCPTransaction
+		txn         txn.Txn
 		integration *models.Integration
 		session     *mcpsdk.ClientSession
 	)
 
 	// Start a transaction
 	ctx := context.Background()
-	if txn, err = gw.store.Begin(ctx, sql.WriteOpts); err != nil {
+	if txn, err = gw.store.Begin(ctx, store.WriteOpts); err != nil {
 		return nil, err
 	}
 	defer txn.Rollback()
@@ -117,7 +118,7 @@ func NewClient(integrationID ulid.ULID) (client *Client, err error) {
 // to "disconnected".
 func (c *Client) Close() (err error) {
 	var (
-		txn         MCPTransaction
+		txn         txn.Txn
 		integration *models.Integration
 	)
 
@@ -127,7 +128,7 @@ func (c *Client) Close() (err error) {
 
 		// Start a transaction
 		ctx := context.Background()
-		if txn, err = gw.store.Begin(ctx, sql.WriteOpts); err != nil {
+		if txn, err = gw.store.Begin(ctx, store.WriteOpts); err != nil {
 			return err
 		}
 		defer txn.Rollback()
