@@ -133,6 +133,8 @@ func exportCapabilities(txn ExportTxn, capabilities *models.ExperimentCapabiliti
 func ExportClient(client any) (*horizon.ClientConfig, error) {
 	switch v := client.(type) {
 	case *mcp.Client:
+		return exportMCPClientConfig(*v)
+	case mcp.Client:
 		return exportMCPClientConfig(v)
 	case inference.Client:
 		return exportInferenceClient(v)
@@ -147,15 +149,7 @@ func exportInferenceClient(client inference.Client) (*horizon.ClientConfig, erro
 }
 
 // exportMCPClientConfig exports the MCP client to a client horizon.
-func exportMCPClientConfig(client *mcp.Client) (*horizon.ClientConfig, error) {
-	if client == nil {
-		return nil, fmt.Errorf("client is nil")
-	}
-
-	if client.Integration == nil {
-		return nil, fmt.Errorf("integration is nil")
-	}
-
+func exportMCPClientConfig(client mcp.Client) (*horizon.ClientConfig, error) {
 	return &horizon.ClientConfig{
 		ID:       client.Integration.ID,
 		Type:     enum.ClientTypeMCP,

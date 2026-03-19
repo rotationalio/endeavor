@@ -113,7 +113,7 @@ var _ radish.Task = (*IntegrationRefreshTask)(nil)
 func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	var (
 		txn    txn.Txn
-		client *Client
+		client Client
 
 		// Store integration and capabilities
 
@@ -241,7 +241,15 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		return err
 	}
 
-	txn.Commit()
+	// Commit the transaction
+	if err = txn.Commit(); err != nil {
+		t.logError(err, "could not commit the transaction", false)
+		return err
+	}
+
+	// Update the client's integration and update the client in the cache
+	client.Integration = *serverIntegration
+	gw.cache.Put(t.IntegrationID, client)
 
 	log.Debug().Str("integration_id", t.IntegrationID.String()).Msg("completed mcp integration refresh task")
 	return nil

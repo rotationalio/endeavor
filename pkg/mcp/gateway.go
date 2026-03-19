@@ -26,7 +26,7 @@ type Gateway struct {
 	store     store.Store
 	queue     *radish.TaskManager
 	sdkClient *mcpsdk.Client
-	cache     cache.SafeMap[ulid.ULID, *Client]
+	cache     cache.SafeMap[ulid.ULID, Client]
 }
 
 // Initializes the mcp package. Is a no-op if called more than one time.
@@ -67,7 +67,7 @@ func Shutdown() {
 	shutdownMu.Lock()
 	defer shutdownMu.Unlock()
 	if gw != nil {
-		gw.cache.CloseAll(func(_ ulid.ULID, client *Client) { _ = client.Close() })
+		gw.cache.CloseAll(func(_ ulid.ULID, client Client) { _ = client.Close() })
 		gw = nil
 	}
 }

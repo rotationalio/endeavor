@@ -61,12 +61,12 @@ func newGatewayClient() *mcpsdk.Client {
 // [models.Integration] that the client is connected to.
 type Client struct {
 	*mcpsdk.ClientSession
-	Integration *models.Integration
+	Integration models.Integration
 }
 
 // Creates and returns an MCP SDK client sesison configured for the given
 // [models.Integration]'s HTTP endpoint.
-func NewClient(integrationID ulid.ULID) (client *Client, err error) {
+func NewClient(integrationID ulid.ULID) (client Client, err error) {
 	var (
 		txn         txn.Txn
 		integration *models.Integration
@@ -76,13 +76,13 @@ func NewClient(integrationID ulid.ULID) (client *Client, err error) {
 	// Start a transaction
 	ctx := context.Background()
 	if txn, err = gw.store.Begin(ctx, store.WriteOpts); err != nil {
-		return nil, err
+		return Client{}, err
 	}
 	defer txn.Rollback()
 
 	// Retrieve the integration
 	if integration, err = txn.RetrieveIntegration(integrationID); err != nil {
-		return nil, err
+		return Client{}, err
 	}
 
 	// Create an HTTP transport
@@ -97,19 +97,19 @@ func NewClient(integrationID ulid.ULID) (client *Client, err error) {
 
 	// Connect to the session
 	if session, err = gw.sdkClient.Connect(ctx, transport, nil); err != nil {
-		return nil, err
+		return Client{}, err
 	}
 
 	// Update the integration status to connected
 	integration.Status = enum.IntegrationStatusConnected
 	if err = txn.UpdateIntegration(integration); err != nil {
-		return nil, err
+		return Client{}, err
 	}
 	txn.Commit()
 
-	return &Client{
+	return Client{
 		ClientSession: session,
-		Integration:   integration,
+		Integration:   *integration,
 	}, nil
 }
 
@@ -210,8 +210,8 @@ func logClientRequest[P mcpsdk.Params](request *mcpsdk.ClientRequest[P], handler
 	if request.Session != nil {
 		sessionID = request.Session.ID()
 		if gw != nil {
-			integrationID, _ = gw.cache.FindKey(func(c *Client) bool {
-				return c != nil && c.ClientSession != nil && c.ClientSession.ID() == sessionID
+			integrationID, _ = gw.cache.FindKey(func(c Client) bool {
+				return c.ClientSession != nil && c.ClientSession.ID() == sessionID
 			})
 		}
 	}

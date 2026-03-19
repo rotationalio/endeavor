@@ -13,7 +13,7 @@ import (
 // Returns the tools from the MCP server associated with the integration.
 func ListTools(integration *models.Integration) (tools []*models.MCPTool, err error) {
 	var (
-		client *Client
+		client Client
 		res    *mcpsdk.ListToolsResult
 	)
 
@@ -75,7 +75,7 @@ func ListTools(integration *models.Integration) (tools []*models.MCPTool, err er
 // marshalled to JSON and the structure must match the tools input schema.
 func CallTool(tool *models.MCPTool, input any) (result string, err error) {
 	var (
-		client *Client
+		client Client
 		res    *mcpsdk.CallToolResult
 	)
 

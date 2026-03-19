@@ -254,13 +254,12 @@ func TestExportClient_InferenceClient(t *testing.T) {
 func TestExportClient_MCPClient(t *testing.T) {
 	integrationID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
 	endpoint := "https://example.com/mcp"
-	integration := &models.Integration{
+
+	mcpClient := &mcp.Client{Integration: models.Integration{
 		BaseModel: models.BaseModel{ID: integrationID},
 		Name:      "Test MCP Integration",
 		Endpoint:  endpoint,
-	}
-
-	mcpClient := &mcp.Client{Integration: integration}
+	}}
 	got, err := db.ExportClient(mcpClient)
 	require.NoError(t, err)
 	require.NotNil(t, got)

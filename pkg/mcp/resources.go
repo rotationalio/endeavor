@@ -13,7 +13,7 @@ import (
 // Returns the resources from the MCP server associated with the integration.
 func ListResources(integration *models.Integration) (resources []*models.MCPResource, err error) {
 	var (
-		client *Client
+		client Client
 		res    *mcpsdk.ListResourcesResult
 	)
 
@@ -74,7 +74,7 @@ func ListResources(integration *models.Integration) (resources []*models.MCPReso
 // Reads and returns the requested MCP resource.
 func ReadResource(resource *models.MCPResource) (result string, err error) {
 	var (
-		client *Client
+		client Client
 		res    *mcpsdk.ReadResourceResult
 	)
 

@@ -15,7 +15,7 @@ import (
 // Returns the prompts from the MCP server associated with the integration.
 func ListPrompts(integration *models.Integration) (prompts []*models.MCPPrompt, err error) {
 	var (
-		client *Client
+		client Client
 		res    *mcpsdk.ListPromptsResult
 	)
 
@@ -77,7 +77,7 @@ func ListPrompts(integration *models.Integration) (prompts []*models.MCPPrompt, 
 // prompt templating.
 func GetPrompt(prompt *models.MCPPrompt, arguments map[string]string) (result []*openrouter.Message, err error) {
 	var (
-		client *Client
+		client Client
 		res    *mcpsdk.GetPromptResult
 	)
 
