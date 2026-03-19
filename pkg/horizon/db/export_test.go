@@ -231,9 +231,7 @@ func TestExport_ErrorCapabilitiesPath(t *testing.T) {
 // we assert all fields of the returned ClientConfig.
 func TestExportClient_InferenceClient(t *testing.T) {
 	infClient := infmock.New()
-	tx := &exportTestTx{}
-
-	got, err := db.ExportClient(tx, infClient)
+	got, err := db.ExportClient(infClient)
 	require.NoError(t, err)
 	require.NotNil(t, got)
 	require.IsType(t, (*horizon.ClientConfig)(nil), got)
@@ -252,8 +250,7 @@ func TestExportClient_InferenceClient(t *testing.T) {
 
 // TestExportClient_MCPClient asserts db.ExportClient returns a full ClientConfig for an MCP client
 // (ID, type, name, endpoint). MCP export does not populate credentials.
-// Setup: Build mcp.Client with Integration set. Tx stubs RetrieveIntegration to return the integration.
-// db.ExportClient(tx, &mcpClient) uses client.Integration.ID and builds ClientConfig from the txn.
+// Setup: Build mcp.Client with Integration set. db.ExportClient uses client.Integration directly.
 func TestExportClient_MCPClient(t *testing.T) {
 	integrationID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
 	endpoint := "https://example.com/mcp"
@@ -264,14 +261,7 @@ func TestExportClient_MCPClient(t *testing.T) {
 	}
 
 	mcpClient := &mcp.Client{Integration: integration}
-
-	tx := &exportTestTx{
-		onRetrieveIntegration: func(ulid.ULID) (*models.Integration, error) {
-			return integration, nil
-		},
-	}
-
-	got, err := db.ExportClient(tx, mcpClient)
+	got, err := db.ExportClient(mcpClient)
 	require.NoError(t, err)
 	require.NotNil(t, got)
 
@@ -284,11 +274,10 @@ func TestExportClient_MCPClient(t *testing.T) {
 }
 
 // TestExportClient_UnknownType ensures db.ExportClient returns an error for unsupported client types.
-// Setup: Pass a value that is not *mcp.Client, mcp.Client, or inference.Client (e.g. int). The
-// type switch fails, db.ExportClient returns an error whose message includes "unknown type" and the type name.
+// Setup: Pass a value that is not *mcp.Client or inference.Client (e.g. int). The type switch fails,
+// db.ExportClient returns an error whose message includes "unknown type" and the type name.
 func TestExportClient_UnknownType(t *testing.T) {
-	tx := &exportTestTx{}
-	got, err := db.ExportClient(tx, 42)
+	got, err := db.ExportClient(42)
 	assert.Nil(t, got)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "unknown type")
