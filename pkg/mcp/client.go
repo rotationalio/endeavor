@@ -2,7 +2,6 @@ package mcp
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"time"
 
@@ -201,8 +200,6 @@ func progressNotificationHandler(_ context.Context, request *mcpsdk.ProgressNoti
 // Logs an [mcpsdk.ClientRequest] by dumping its Params field to raw JSON bytes.
 func logClientRequest[P mcpsdk.Params](request *mcpsdk.ClientRequest[P], handlerName string) {
 	var (
-		params        []byte
-		err           error
 		integrationID = ulid.Zero
 		sessionID     = ""
 	)
@@ -216,19 +213,10 @@ func logClientRequest[P mcpsdk.Params](request *mcpsdk.ClientRequest[P], handler
 		}
 	}
 
-	if params, err = json.Marshal(request.Params); err != nil {
-		log.Debug().
-			Err(err).
-			Str("session_id", sessionID).
-			Str("integration_id", integrationID.String()).
-			Msg("error marshaling client request params to json")
-		params = []byte("error marshaling client request params to json")
-	}
-
 	log.Debug().
 		Str("session_id", sessionID).
 		Str("integration_id", integrationID.String()).
 		Str("handler_name", handlerName).
-		RawJSON("params", params).
-		Msg(handlerName + " called")
+		Interface("params", request.Params).
+		Msg("mcp client request " + handlerName + " called")
 }
