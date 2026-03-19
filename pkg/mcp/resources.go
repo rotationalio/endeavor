@@ -13,8 +13,8 @@ import (
 // Returns the resources from the MCP server associated with the integration.
 func ListResources(integration *models.Integration) (resources []*models.MCPResource, err error) {
 	var (
-		session *mcpsdk.ClientSession
-		res     *mcpsdk.ListResourcesResult
+		client Client
+		res    *mcpsdk.ListResourcesResult
 	)
 
 	// Ensure the gateway is not shutdown
@@ -27,10 +27,11 @@ func ListResources(integration *models.Integration) (resources []*models.MCPReso
 		return nil, errors.Join(errors.ErrServerNotCapable, errors.New("server has no resources"))
 	}
 
-	// Get this integration's client session
-	if session, err = gw.sessions.GetOrCreate(integration.ID); err != nil {
+	// Get this integration's client
+	if client, err = gw.cache.GetOrCreate(integration.ID, NewClient); err != nil {
 		return nil, err
 	}
+	session := client.ClientSession
 
 	// Collect all resources, looping until there are no more resources to collect
 	ctx := context.Background()
@@ -73,8 +74,8 @@ func ListResources(integration *models.Integration) (resources []*models.MCPReso
 // Reads and returns the requested MCP resource.
 func ReadResource(resource *models.MCPResource) (result string, err error) {
 	var (
-		session *mcpsdk.ClientSession
-		res     *mcpsdk.ReadResourceResult
+		client Client
+		res    *mcpsdk.ReadResourceResult
 	)
 
 	// Ensure the gateway is not shutdown
@@ -82,10 +83,11 @@ func ReadResource(resource *models.MCPResource) (result string, err error) {
 		return "", errors.ErrMCPShutdown
 	}
 
-	// Get this integration's client session
-	if session, err = gw.sessions.GetOrCreate(resource.IntegrationID); err != nil {
+	// Get this integration's client
+	if client, err = gw.cache.GetOrCreate(resource.IntegrationID, NewClient); err != nil {
 		return "", err
 	}
+	session := client.ClientSession
 
 	// Read resource
 	params := &mcpsdk.ReadResourceParams{
