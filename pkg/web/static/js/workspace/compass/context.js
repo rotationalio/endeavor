@@ -44,12 +44,12 @@ const transcriptHeading = document.getElementById("transcript-heading");
 
 // Start recording and transcribe audio.
 recordBttn.addEventListener("click", async () => {
+  await recordAndTranscribeAudio();
   startCol.classList.add("col-lg-5");
   transcriptCol.classList.remove("d-none");
   startControls.classList.add("d-none");
   stopControls.classList.remove("d-none");
   transcriptHeading.innerHTML = `Transcribing<span class="recording-dot">.</span><span class="recording-dot">.</span><span class="recording-dot">.</span>`;
-  await recordAndTranscribeAudio();
 });
 
 // Stop recording and close the audio context.
@@ -66,16 +66,12 @@ stopBttn.addEventListener("click", async () => {
 
 async function loadTransformersModel() {
   const { pipeline } = await import(
-    "https://cdn.jsdelivr.net/npm/@xenova/transformers"
+    "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js"
   );
-
-  // Run the model on GPU if its supported in the browser.
-  const device = (await navigator.gpu?.requestAdapter()) ? "webgpu" : "wasm";
 
   transformersModel = await pipeline(
     "automatic-speech-recognition",
     "Xenova/whisper-tiny.en", {
-    device: device
   }
   );
 }
