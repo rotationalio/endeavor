@@ -18,13 +18,13 @@
         data-bs-target="#recordConversation" type="button" role="tab">
         <div class="p-3">
           <div class="">
-            <h2 class="h5">Record a Conversation</h2>
+            <h2 class="h5">Record Audio</h2>
             <div class="d-inline-block py-2">
               <div class="context-icon-container bg-light rounded-circle p-2">
                 <i class="context-icon fas fa-fw fa-microphone text-muted" style="font-size: 1.25rem;"></i>
               </div>
             </div>
-            <p class="mb-0 text-muted">Capture business context by recording a conversation</p>
+            <p class="mb-0 text-muted">Capture business context with an audio recording</p>
           </div>
         </div>
       </button>
@@ -58,8 +58,8 @@
       </button>
     </div>
     <div class="tab-content mt-4">
-      <div id="recordConversation" class="tab-pane fade show active">
-        {{ template "record_conversation" . }}
+      <div id="recordAudio" class="tab-pane fade show active">
+        {{ template "record_audio" . }}
       </div>
 
       <div id="uploadDocuments" class="tab-pane fade">
