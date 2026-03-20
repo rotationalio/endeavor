@@ -6,6 +6,7 @@
       <p class="fs-4">Capture business context with an audio recording.</p>
     </div>
     <div class="row g-4">
+
       <!-- Recording Controls -->
       <div id="start-col" class="">
         <div class="card border h-100">
@@ -31,32 +32,35 @@
                       <i class="fas fa-fw fa-stop text-danger fa-2x"></i>
                     </button>
                   </div>
-                  <span class="fs-6 mb-0 fw-semibold text-danger ">RECORDING<span class="recording-dot">.</span><span class="recording-dot">.</span><span class="recording-dot">.</span></span>
+                  <span class="fs-6 mb-0 fw-semibold text-danger ">RECORDING<span class="recording-dot">.</span><span
+                      class="recording-dot">.</span><span class="recording-dot">.</span></span>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </div>
-    <!-- Transcribed Audio Hide until the user clicks record. Transcribing... so that the user knows that it's coming. Change to Transcript when done. -->
-    <div id="transcript-col" class="col-lg-7 d-none">
-      <div class="card border h-100">
-        <div class="card-body">
-          <div class="mb-3">
-            <h3 id="transcript-heading"></h3>
-          </div>
-          <div class="mb-3">
-            <textarea id="transcript" class="form-control" rows="6"></textarea>
+
+      <!-- Transcribed Audio -->
+      <div id="transcript-col" class="col-lg-7 d-none">
+        <div class="card border h-100">
+          <div class="card-body">
+            <div class="mb-3">
+              <h3 id="transcript-heading"></h3>
+            </div>
+            <div class="mb-3">
+              <textarea id="transcript" class="form-control" rows="6"></textarea>
+            </div>
           </div>
         </div>
       </div>
+
+    </div>
+
+    <!-- Save Recording -->
+    <div class="mt-4 d-flex justify-content-end">
+      <button type="button" class="btn btn-primary btn-lg">Save Recording</button>
     </div>
   </div>
-
-  <!-- Save Recording -->
-  <div class="mt-4 d-flex justify-content-end">
-    <button type="button" class="btn btn-primary btn-lg">Save Recording</button>
-  </div>
-</div>
 </div>
 {{ end }}
