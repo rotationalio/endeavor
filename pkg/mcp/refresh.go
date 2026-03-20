@@ -112,8 +112,8 @@ var _ radish.Task = (*IntegrationRefreshTask)(nil)
 // Refreshes the integration and it's capabilities in the store if necessary.
 func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	var (
-		txn     txn.Txn
-		session *mcpsdk.ClientSession
+		txn    txn.Txn
+		client Client
 
 		// Store integration and capabilities
 
@@ -132,13 +132,14 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 
 	log.Debug().Str("integration_id", t.IntegrationID.String()).Msg("started mcp integration refresh task")
 
-	// Get an MCP client session
+	// Get an MCP client
 	// NOTE: this ensures that the integration is marked as "connected" before
 	// we start our transaction below
-	if session, err = gw.sessions.GetOrCreate(t.IntegrationID); err != nil {
+	if client, err = gw.cache.GetOrCreate(t.IntegrationID, NewClient); err != nil {
 		t.logError(err, "could not get or create client session", false)
 		return err
 	}
+	session := client.ClientSession
 
 	// Start a transaction
 	if txn, err = t.Store.Begin(ctx, store.WriteOpts); err != nil {
@@ -174,23 +175,24 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 
 	// Session health check
 	if err = session.Ping(ctx, &mcpsdk.PingParams{}); err != nil {
-		// Close/delete the old session
-		session.Close()
-		gw.sessions.Delete(t.IntegrationID)
+		// Close/delete the old client
+		_ = client.Close()
+		gw.cache.Delete(t.IntegrationID)
 
-		// Create a brand new session
-		if session, err = gw.sessions.GetOrCreate(t.IntegrationID); err != nil {
+		// Create a brand new client
+		if client, err = gw.cache.GetOrCreate(t.IntegrationID, NewClient); err != nil {
 			t.logError(err, "could not get or create client session", false)
 			return err
 		}
+		session = client.ClientSession
 
 		// Session health check two
 		if err = session.Ping(ctx, &mcpsdk.PingParams{}); err != nil {
 			t.logError(err, "could not ping mcp server after creating a new session", false)
 
-			// Close/delete the session again
-			session.Close()
-			gw.sessions.Delete(t.IntegrationID)
+			// Close/delete the client again
+			_ = client.Close()
+			gw.cache.Delete(t.IntegrationID)
 
 			// Update the integration status to 'error'
 			integration.Status = enum.IntegrationStatusError
@@ -239,7 +241,15 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		return err
 	}
 
-	txn.Commit()
+	// Commit the transaction
+	if err = txn.Commit(); err != nil {
+		t.logError(err, "could not commit the transaction", false)
+		return err
+	}
+
+	// Update the client's integration and update the client in the cache
+	client.Integration = *serverIntegration
+	gw.cache.Put(t.IntegrationID, client)
 
 	log.Debug().Str("integration_id", t.IntegrationID.String()).Msg("completed mcp integration refresh task")
 	return nil

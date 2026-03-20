@@ -1,18 +1,10 @@
 package db_test
 
 import (
-	"context"
-	"net/http"
-	"net/http/httptest"
 	"testing"
-	"time"
 
-	"github.com/gin-gonic/gin"
-	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/blobs"
-	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	endeavorerrors "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
@@ -27,10 +19,10 @@ import (
 // Tests
 //============================================================================
 
-// TestExportHorizonTask_SuccessMaximal asserts that Export returns a fully populated
+// TestExport_SuccessMaximal asserts that Export returns a fully populated
 // horizon.Task when the experiment has all fields set: task, LLM, two prompts, and
 // available capabilities with at least two tools, two resources, and two prompts.
-func TestExportHorizonTask_SuccessMaximal(t *testing.T) {
+func TestExport_SuccessMaximal(t *testing.T) {
 	// --- Setup: IDs for experiment, task, LLM, and capability entities (two of each for lists). ---
 	taskID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
 	llmID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FBW")
@@ -147,9 +139,9 @@ func TestExportHorizonTask_SuccessMaximal(t *testing.T) {
 	assert.Equal(t, []string{"my_prompt", "my_prompt_2"}, got.AvailableCapabilities.Prompts)
 }
 
-// TestExportHorizonTask_ErrorExperimentNotFound ensures Export returns ErrNotFound when the experiment is missing.
+// TestExport_ErrorExperimentNotFound ensures Export returns ErrNotFound when the experiment is missing.
 // Setup: RetrieveExperiment(expID) returns nil, ErrNotFound. Export fails at the first retrieval and returns that error.
-func TestExportHorizonTask_ErrorExperimentNotFound(t *testing.T) {
+func TestExport_ErrorExperimentNotFound(t *testing.T) {
 	expID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FCX")
 	expErr := endeavorerrors.ErrNotFound
 	tx := &exportTestTx{
@@ -161,10 +153,10 @@ func TestExportHorizonTask_ErrorExperimentNotFound(t *testing.T) {
 	assert.ErrorIs(t, err, expErr)
 }
 
-// TestExportHorizonTask_ErrorTaskNotFound ensures Export returns ErrNotFound when the task is missing.
+// TestExport_ErrorTaskNotFound ensures Export returns ErrNotFound when the task is missing.
 // Setup: Experiment is returned (with TaskID/LLMID); RetrieveTask returns nil, ErrNotFound. Export loads
 // the experiment, then fails when resolving the task and returns that error; LLM is never requested.
-func TestExportHorizonTask_ErrorTaskNotFound(t *testing.T) {
+func TestExport_ErrorTaskNotFound(t *testing.T) {
 	expID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FCX")
 	taskID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
 	llmID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FBW")
@@ -181,10 +173,10 @@ func TestExportHorizonTask_ErrorTaskNotFound(t *testing.T) {
 	assert.ErrorIs(t, err, taskErr)
 }
 
-// TestExportHorizonTask_ErrorLLMNotFound ensures Export returns ErrNotFound when the LLM is missing.
+// TestExport_ErrorLLMNotFound ensures Export returns ErrNotFound when the LLM is missing.
 // Setup: Experiment and task are returned; RetrieveLLM returns nil, ErrNotFound. Export loads experiment
 // and task, then fails when resolving the LLM and returns that error.
-func TestExportHorizonTask_ErrorLLMNotFound(t *testing.T) {
+func TestExport_ErrorLLMNotFound(t *testing.T) {
 	expID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FCX")
 	taskID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
 	llmID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FBW")
@@ -202,11 +194,11 @@ func TestExportHorizonTask_ErrorLLMNotFound(t *testing.T) {
 	assert.ErrorIs(t, err, llmErr)
 }
 
-// TestExportHorizonTask_ErrorCapabilitiesPath ensures Export returns the error when
+// TestExport_ErrorCapabilitiesPath ensures Export returns the error when
 // resolving a capability (e.g. MCP tool) fails during exportCapabilities.
 // Setup: Experiment has AvailableCapabilities with one tool ID. RetrieveMCPTool(toolID) returns nil, ErrNotFound.
 // Export fails inside exportCapabilities and returns that error.
-func TestExportHorizonTask_ErrorCapabilitiesPath(t *testing.T) {
+func TestExport_ErrorCapabilitiesPath(t *testing.T) {
 	expID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FCX")
 	taskID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
 	llmID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FBW")
@@ -239,9 +231,7 @@ func TestExportHorizonTask_ErrorCapabilitiesPath(t *testing.T) {
 // we assert all fields of the returned ClientConfig.
 func TestExportClient_InferenceClient(t *testing.T) {
 	infClient := infmock.New()
-	tx := &exportTestTx{}
-
-	got, err := db.ExportClient(tx, infClient)
+	got, err := db.ExportClient(infClient)
 	require.NoError(t, err)
 	require.NotNil(t, got)
 	require.IsType(t, (*horizon.ClientConfig)(nil), got)
@@ -258,42 +248,19 @@ func TestExportClient_InferenceClient(t *testing.T) {
 	assert.Equal(t, "mock", got.Credentials.APIKey)
 }
 
-// TestExportClient_MCPClient asserts db.ExportClient returns a full ClientConfig for an MCP session
+// TestExportClient_MCPClient asserts db.ExportClient returns a full ClientConfig for an MCP client
 // (ID, type, name, endpoint). MCP export does not populate credentials.
-// Setup: Real MCP server (httptest), client connects to get a session. Session is registered with
-// RegisterSessionForTest(integrationID, session) so ReverseLookup(session.ID()) returns integrationID.
-// Tx stubs RetrieveIntegration to return the integration (name, endpoint). db.ExportClient(tx, session)
-// looks up integration by session ID and builds ClientConfig from it.
+// Setup: Build mcp.Client with Integration set. db.ExportClient uses client.Integration directly.
 func TestExportClient_MCPClient(t *testing.T) {
-	setExportTestConfig(t)
-	mcp.Initialize(nil, nil, config.MCPConfig{})
-
-	srv := mcpsdk.NewServer(&mcpsdk.Implementation{Name: "test"}, nil)
-	h := mcpsdk.NewStreamableHTTPHandler(func(*http.Request) *mcpsdk.Server { return srv }, nil)
-	ts := httptest.NewServer(h)
-	defer ts.Close()
-
-	client := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "test-client"}, nil)
-	session, err := client.Connect(context.Background(), &mcpsdk.StreamableClientTransport{Endpoint: ts.URL}, nil)
-	require.NoError(t, err)
-	defer session.Close()
-
 	integrationID := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
-	mcp.RegisterSessionForTest(integrationID, session)
+	endpoint := "https://example.com/mcp"
 
-	integration := &models.Integration{
+	mcpClient := &mcp.Client{Integration: models.Integration{
 		BaseModel: models.BaseModel{ID: integrationID},
 		Name:      "Test MCP Integration",
-		Endpoint:  ts.URL,
-	}
-
-	tx := &exportTestTx{
-		onRetrieveIntegration: func(ulid.ULID) (*models.Integration, error) {
-			return integration, nil
-		},
-	}
-
-	got, err := db.ExportClient(tx, session)
+		Endpoint:  endpoint,
+	}}
+	got, err := db.ExportClient(mcpClient)
 	require.NoError(t, err)
 	require.NotNil(t, got)
 
@@ -301,42 +268,15 @@ func TestExportClient_MCPClient(t *testing.T) {
 	assert.Equal(t, integrationID, got.ID)
 	assert.Equal(t, enum.ClientTypeMCP, got.Type)
 	assert.Equal(t, "Test MCP Integration", got.Name)
-	assert.Equal(t, ts.URL, got.Endpoint)
+	assert.Equal(t, endpoint, got.Endpoint)
 	assert.Nil(t, got.Credentials)
 }
 
-// TestExportClient_MCPClient_SessionNotFound ensures db.ExportClient returns ErrSessionNotFound
-// when the MCP session is not registered (ReverseLookup returns nil).
-// Setup: Real MCP server and a connected session, but we do NOT call RegisterSessionForTest. So when
-// db.ExportClient(tx, session) runs, ReverseLookup(session.ID()) returns nil; exportMCPClientConfig returns
-// ErrSessionNotFound before it ever calls the txn.
-func TestExportClient_MCPClient_SessionNotFound(t *testing.T) {
-	setExportTestConfig(t)
-	mcp.Initialize(nil, nil, config.MCPConfig{})
-
-	srv := mcpsdk.NewServer(&mcpsdk.Implementation{Name: "test"}, nil)
-	h := mcpsdk.NewStreamableHTTPHandler(func(*http.Request) *mcpsdk.Server { return srv }, nil)
-	ts := httptest.NewServer(h)
-	defer ts.Close()
-
-	client := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "test-client"}, nil)
-	session, err := client.Connect(context.Background(), &mcpsdk.StreamableClientTransport{Endpoint: ts.URL}, nil)
-	require.NoError(t, err)
-	defer session.Close()
-
-	tx := &exportTestTx{}
-
-	got, err := db.ExportClient(tx, session)
-	assert.Nil(t, got)
-	assert.ErrorIs(t, err, endeavorerrors.ErrSessionNotFound)
-}
-
 // TestExportClient_UnknownType ensures db.ExportClient returns an error for unsupported client types.
-// Setup: Pass a value that is not *ClientSession, ClientSession, or inference.Client (e.g. int). The
-// type switch fails, db.ExportClient returns an error whose message includes "unknown type" and the type name.
+// Setup: Pass a value that is not *mcp.Client or inference.Client (e.g. int). The type switch fails,
+// db.ExportClient returns an error whose message includes "unknown type" and the type name.
 func TestExportClient_UnknownType(t *testing.T) {
-	tx := &exportTestTx{}
-	got, err := db.ExportClient(tx, 42)
+	got, err := db.ExportClient(42)
 	assert.Nil(t, got)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "unknown type")
@@ -344,36 +284,8 @@ func TestExportClient_UnknownType(t *testing.T) {
 }
 
 //============================================================================
-// Test Helpers
+// exportTestTx mock transaction for testing
 //============================================================================
-
-// setExportTestConfig sets the global config to a valid testing config so that
-// mcp.RegisterSessionForTest (which calls config.Get().IsTesting()) does not trigger env-based config load.
-func setExportTestConfig(t *testing.T) {
-	t.Helper()
-	conf, err := (config.Config{
-		Mode:         gin.TestMode,
-		BindAddr:     ":0",
-		Origin:       "http://localhost:8000",
-		AllowOrigins: []string{"http://localhost:8000"},
-		DatabaseURL:  "mock:///",
-		Static: config.StaticConfig{
-			Serve: false,
-			URL:   "https://example.com/static",
-		},
-		Auth: config.AuthConfig{
-			QuarterdeckURL: "http://localhost:8888",
-			Audience:       "http://localhost:8000",
-		},
-		CSRF:      config.CSRFConfig{CookieTTL: 15 * time.Minute},
-		Inference: config.InferenceConfig{EndpointURL: "mock://", APIKey: "apikey"},
-		Radish:    config.RadishConfig{Workers: 1, QueueSize: 0},
-		MCP:       config.MCPConfig{RefreshControllerInterval: time.Minute, IntegrationRefreshInterval: time.Hour},
-		Blobs:     blobs.Config{URI: "file:///blobs"},
-	}).Mark()
-	require.NoError(t, err)
-	config.Set(conf)
-}
 
 // exportTestTx implements ExportTxn.
 type exportTestTx struct {

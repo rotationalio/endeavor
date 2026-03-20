@@ -420,8 +420,3 @@ func (c MCPConfig) Validate() (err error) {
 
 	return err
 }
-
-// Returns true if the server is running in testing mode.
-func (c Config) IsTesting() bool {
-	return c.Mode == gin.TestMode
-}
