@@ -291,3 +291,16 @@ pre.llm-io {
         font-size: 12px;
     }
 }
+
+/* Recording Dot Pulse Animation */
+.recording-dot {
+    animation: recording-dot-pulse 1.2s ease-in-out infinite;
+  }
+  .recording-dot:nth-child(1) { animation-delay: 0s; }
+  .recording-dot:nth-child(2) { animation-delay: 0.2s; }
+  .recording-dot:nth-child(3) { animation-delay: 0.4s; }
+  
+  @keyframes recording-dot-pulse {
+    0%, 80%, 100% { opacity: 0.25; }
+    40% { opacity: 1; }
+  }

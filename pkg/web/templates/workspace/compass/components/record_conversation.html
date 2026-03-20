@@ -7,47 +7,56 @@
     </div>
     <div class="row g-4">
       <!-- Recording Controls -->
-      <div class="col-lg-5">
-        <div class="card border">
-          <div class="card-body">
-            <div class="mb-3 text-center">
-              <div class="bg-primary-subtle rounded-circle p-4 d-inline-flex align-items-center justify-content-center">
-                <i class="fas fa-fw fa-microphone text-primary" style="font-size: 2rem;"></i>
+      <div id="start-col" class="">
+        <div class="card border h-100">
+          <div class="card-body d-flex flex-column justify-content-center">
+            <div id="record-controls">
+              <div id="start-controls">
+                <div class="mb-2 d-flex flex-column align-items-center justify-content-center">
+                  <div
+                    class="bg-primary-subtle rounded-circle mb-2 p-3 d-inline-flex align-items-center justify-content-center">
+                    <button id="record-bttn" type="button" class="border-0 bg-transparent p-0">
+                      <i class="fas fa-fw fa-microphone text-primary fa-2x"></i>
+                    </button>
+                  </div>
+                  <span class="fs-6 mb-0 fw-semibold">READY TO RECORD</span>
+                </div>
+              </div>
+
+              <div id="stop-controls" class="d-none">
+                <div class="mb-2 d-flex flex-column align-items-center justify-content-center">
+                  <div
+                    class="bg-danger-subtle rounded-circle mb-2 p-3 d-inline-flex align-items-center justify-content-center">
+                    <button id="stop-bttn" type="button" class="border-0 bg-transparent p-0">
+                      <i class="fas fa-fw fa-stop text-danger fa-2x"></i>
+                    </button>
+                  </div>
+                  <span class="fs-6 mb-0 fw-semibold text-danger ">RECORDING<span class="recording-dot">.</span><span class="recording-dot">.</span><span class="recording-dot">.</span></span>
+                </div>
               </div>
             </div>
-            <div class="mb-3 text-center">
-              <time datetime="00:00">00:00</time>
-              <p class="fs-6 mb-0 text-muted">Ready to record</p>
-            </div>
-            <button type="button" class="btn btn-primary w-100">
-              <i class="fas fa-fw fa-microphone me-2"></i>Start
-            </button>
           </div>
-          <!-- TODO: Add pause and stop buttons that will be displayed after user clicks Start -->
         </div>
       </div>
-
-      <!-- Add Speaker Names  -->
-      <div class="col-lg-7">
-        <div class="card border p-4">
+    <!-- Transcribed Audio Hide until the user clicks record. Transcribing... so that the user knows that it's coming. Change to Transcript when done. -->
+    <div id="transcript-col" class="col-lg-7 d-none">
+      <div class="card border h-100">
+        <div class="card-body">
           <div class="mb-3">
-            <h3 class="mb-3">
-              <i class="fas fa-fw fa-users me-2"></i>Speakers
-            </h3>
-            <p class="fs-5">Identify the participants in this conversation</p>
+            <h3 id="transcript-heading"></h3>
           </div>
-          <div class="input-group">
-            <input type="text" class="form-control" placeholder="Add speaker name">
-            <button type="button" class="btn btn-primary">Add</button>
+          <div class="mb-3">
+            <textarea id="transcript" class="form-control" rows="6"></textarea>
           </div>
         </div>
       </div>
-    </div>
-
-    <!-- Save Recording -->
-    <div class="mt-4 d-flex justify-content-end">
-      <button type="button" class="btn btn-primary btn-lg">Save Recording</button>
     </div>
   </div>
+
+  <!-- Save Recording -->
+  <div class="mt-4 d-flex justify-content-end">
+    <button type="button" class="btn btn-primary btn-lg">Save Recording</button>
+  </div>
+</div>
 </div>
 {{ end }}
