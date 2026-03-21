@@ -15,8 +15,8 @@ import (
 // Returns the prompts from the MCP server associated with the integration.
 func ListPrompts(integration *models.Integration) (prompts []*models.MCPPrompt, err error) {
 	var (
-		session *mcpsdk.ClientSession
-		res     *mcpsdk.ListPromptsResult
+		client Client
+		res    *mcpsdk.ListPromptsResult
 	)
 
 	// Ensure the gateway is not shutdown
@@ -29,10 +29,11 @@ func ListPrompts(integration *models.Integration) (prompts []*models.MCPPrompt, 
 		return nil, errors.Join(errors.ErrServerNotCapable, errors.New("server has no prompts"))
 	}
 
-	// Get this integration's client session
-	if session, err = gw.sessions.GetOrCreate(integration.ID); err != nil {
+	// Get this integration's client
+	if client, err = gw.cache.GetOrCreate(integration.ID, NewClient); err != nil {
 		return nil, err
 	}
+	session := client.ClientSession
 
 	// Collect all prompts, looping until there are no more prompts to collect
 	ctx := context.Background()
@@ -76,8 +77,8 @@ func ListPrompts(integration *models.Integration) (prompts []*models.MCPPrompt, 
 // prompt templating.
 func GetPrompt(prompt *models.MCPPrompt, arguments map[string]string) (result []*openrouter.Message, err error) {
 	var (
-		session *mcpsdk.ClientSession
-		res     *mcpsdk.GetPromptResult
+		client Client
+		res    *mcpsdk.GetPromptResult
 	)
 
 	// Ensure the gateway is not shutdown
@@ -85,10 +86,11 @@ func GetPrompt(prompt *models.MCPPrompt, arguments map[string]string) (result []
 		return nil, errors.ErrMCPShutdown
 	}
 
-	// Get this integration's client session
-	if session, err = gw.sessions.GetOrCreate(prompt.IntegrationID); err != nil {
+	// Get this integration's client
+	if client, err = gw.cache.GetOrCreate(prompt.IntegrationID, NewClient); err != nil {
 		return nil, err
 	}
+	session := client.ClientSession
 
 	// Read resource
 	params := &mcpsdk.GetPromptParams{

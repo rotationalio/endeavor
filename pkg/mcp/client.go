@@ -2,7 +2,6 @@ package mcp
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"time"
 
@@ -18,12 +17,14 @@ import (
 )
 
 // ############################################################################
-// Client
+// Gateway MCP Client
+// NOTE: in the MCP spec the client is a singleton used to connect to many
+// different MCP servers.
 // ############################################################################
 
 // Creates and returns an MCP SDK client configured as the Endeavor gateway
 // client with handlers.
-func newClient() *mcpsdk.Client {
+func newGatewayClient() *mcpsdk.Client {
 	return mcpsdk.NewClient(&mcpsdk.Implementation{
 		Name:    "endeavor_mcp_gateway",
 		Title:   "Rotational Endeavor MCP Gateway (https://rotational.ai)",
@@ -50,27 +51,37 @@ func newClient() *mcpsdk.Client {
 }
 
 // ############################################################################
-// Client Session
+// MCP Server Client
+// NOTE: in the MCP spec the "client session" is a connection to a single MCP
+// server.
 // ############################################################################
+
+// Client is a wrapper around the MCP SDK client session that contains the
+// [models.Integration] that the client is connected to.
+type Client struct {
+	*mcpsdk.ClientSession
+	Integration models.Integration
+}
 
 // Creates and returns an MCP SDK client sesison configured for the given
 // [models.Integration]'s HTTP endpoint.
-func newSession(integrationID ulid.ULID) (session *mcpsdk.ClientSession, err error) {
+func NewClient(integrationID ulid.ULID) (client Client, err error) {
 	var (
 		txn         txn.Txn
 		integration *models.Integration
+		session     *mcpsdk.ClientSession
 	)
 
 	// Start a transaction
 	ctx := context.Background()
 	if txn, err = gw.store.Begin(ctx, store.WriteOpts); err != nil {
-		return nil, err
+		return Client{}, err
 	}
 	defer txn.Rollback()
 
 	// Retrieve the integration
 	if integration, err = txn.RetrieveIntegration(integrationID); err != nil {
-		return nil, err
+		return Client{}, err
 	}
 
 	// Create an HTTP transport
@@ -84,32 +95,35 @@ func newSession(integrationID ulid.ULID) (session *mcpsdk.ClientSession, err err
 	}
 
 	// Connect to the session
-	if session, err = gw.client.Connect(ctx, transport, nil); err != nil {
-		return nil, err
+	if session, err = gw.sdkClient.Connect(ctx, transport, nil); err != nil {
+		return Client{}, err
 	}
 
 	// Update the integration status to connected
 	integration.Status = enum.IntegrationStatusConnected
 	if err = txn.UpdateIntegration(integration); err != nil {
-		return nil, err
+		return Client{}, err
 	}
 	txn.Commit()
 
-	return session, nil
+	return Client{
+		ClientSession: session,
+		Integration:   *integration,
+	}, nil
 }
 
-// Closes the MCP SDK client sesison configured for the given
-// [models.Integration]'s HTTP endpoint and ensures that the
-// [models.Integration]'s status is updated to "disconnected".
-func closeSessionWithStatusUpdate(integrationID ulid.ULID, session *mcpsdk.ClientSession) (err error) {
+// Closes the MCP SDK client sesison configured for the given [models.Integration]'s
+// HTTP endpoint and ensures that the [models.Integration]'s status is updated
+// to "disconnected".
+func (c *Client) Close() (err error) {
 	var (
 		txn         txn.Txn
 		integration *models.Integration
 	)
 
 	// Close the session and update its status if it exists
-	if session != nil {
-		session.Close()
+	if c.ClientSession != nil {
+		c.ClientSession.Close()
 
 		// Start a transaction
 		ctx := context.Background()
@@ -119,7 +133,7 @@ func closeSessionWithStatusUpdate(integrationID ulid.ULID, session *mcpsdk.Clien
 		defer txn.Rollback()
 
 		// Retrieve the integration
-		if integration, err = txn.RetrieveIntegration(integrationID); err != nil {
+		if integration, err = txn.RetrieveIntegration(c.Integration.ID); err != nil {
 			return err
 		}
 
@@ -186,31 +200,23 @@ func progressNotificationHandler(_ context.Context, request *mcpsdk.ProgressNoti
 // Logs an [mcpsdk.ClientRequest] by dumping its Params field to raw JSON bytes.
 func logClientRequest[P mcpsdk.Params](request *mcpsdk.ClientRequest[P], handlerName string) {
 	var (
-		params        []byte
-		err           error
-		integrationID *ulid.ULID
+		integrationID = ulid.Zero
+		sessionID     = ""
 	)
 
-	if integrationID = gw.sessions.ReverseLookup(request.Session.ID()); integrationID == nil {
-		log.Debug().
-			Str("session_id", request.Session.ID()).
-			Msg("no integration ID was found during reverse lookup")
-		integrationID = &ulid.Zero
-	}
-
-	if params, err = json.Marshal(request.Params); err != nil {
-		log.Debug().
-			Err(err).
-			Str("session_id", request.Session.ID()).
-			Str("integration_id", integrationID.String()).
-			Msg("error marshaling client request params to json")
-		params = []byte("")
+	if request.Session != nil {
+		sessionID = request.Session.ID()
+		if gw != nil {
+			integrationID, _ = gw.cache.FindKey(func(c Client) bool {
+				return c.ClientSession != nil && c.ClientSession.ID() == sessionID
+			})
+		}
 	}
 
 	log.Debug().
-		Str("session_id", request.Session.ID()).
+		Str("session_id", sessionID).
 		Str("integration_id", integrationID.String()).
 		Str("handler_name", handlerName).
-		RawJSON("params", params).
-		Msg(handlerName + " called")
+		Interface("params", request.Params).
+		Msg("mcp client request " + handlerName + " called")
 }

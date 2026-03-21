@@ -13,8 +13,8 @@ import (
 // Returns the tools from the MCP server associated with the integration.
 func ListTools(integration *models.Integration) (tools []*models.MCPTool, err error) {
 	var (
-		session *mcpsdk.ClientSession
-		res     *mcpsdk.ListToolsResult
+		client Client
+		res    *mcpsdk.ListToolsResult
 	)
 
 	// Ensure the gateway is not shutdown
@@ -27,10 +27,11 @@ func ListTools(integration *models.Integration) (tools []*models.MCPTool, err er
 		return nil, errors.Join(errors.ErrServerNotCapable, errors.New("server has no tools"))
 	}
 
-	// Get this integration's client session
-	if session, err = gw.sessions.GetOrCreate(integration.ID); err != nil {
+	// Get this integration's client
+	if client, err = gw.cache.GetOrCreate(integration.ID, NewClient); err != nil {
 		return nil, err
 	}
+	session := client.ClientSession
 
 	// Collect all tools, looping until there are no more tools to collect
 	ctx := context.Background()
@@ -74,8 +75,8 @@ func ListTools(integration *models.Integration) (tools []*models.MCPTool, err er
 // marshalled to JSON and the structure must match the tools input schema.
 func CallTool(tool *models.MCPTool, input any) (result string, err error) {
 	var (
-		session *mcpsdk.ClientSession
-		res     *mcpsdk.CallToolResult
+		client Client
+		res    *mcpsdk.CallToolResult
 	)
 
 	// Ensure the gateway is not shutdown
@@ -83,10 +84,11 @@ func CallTool(tool *models.MCPTool, input any) (result string, err error) {
 		return "", errors.ErrMCPShutdown
 	}
 
-	// Get this integration's client session
-	if session, err = gw.sessions.GetOrCreate(tool.IntegrationID); err != nil {
+	// Get this integration's client
+	if client, err = gw.cache.GetOrCreate(tool.IntegrationID, NewClient); err != nil {
 		return "", err
 	}
+	session := client.ClientSession
 
 	// Call tool
 	params := &mcpsdk.CallToolParams{
