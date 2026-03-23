@@ -1,7 +1,7 @@
 {{ $userID := .UserID }}
 {{ with .UserList }}
 <div class="mb-3">
-  <select id="reviewer-select" class="form-select select2" name="user_id" multiple data-toggle="select2" data-placeholder="Select a reviewer" required>
+  <select id="reviewer-select" class="form-select select2" name="user_id[]" multiple data-toggle="select2" data-placeholder="Select a reviewer" required>
     {{ range .Users }}
     {{ if ne .ID.String $userID }}
     <option value="{{ .ID }}">{{ .Name }}</option>

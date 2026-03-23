@@ -340,6 +340,90 @@ func (s *Server) CreateReview(c *gin.Context) {
 	c.JSON(http.StatusCreated, out)
 }
 
+func (s *Server) CreateReviews(c *gin.Context) {
+	ctx, span := Span(c, "api.createReviews")
+	defer span.End()
+
+	var (
+		err    error
+		in     *api.ReviewRequest
+		review *models.Review
+		out    *api.Review
+	)
+
+	in = &api.ReviewRequest{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse create reviews request"))
+		return
+	}
+
+	if len(in.UserID) == 0 {
+		var userID ulid.ULID
+		if userID, err = s.subjectFor(c, auth.SubjectUser); err != nil {
+			c.Error(err)
+			if errors.Is(err, errors.ErrWrongSubjectType) {
+				c.JSON(http.StatusBadRequest, api.Error("only users can create reviews for themselves; set user ID on review or authenticate as a user"))
+				return
+			}
+
+			c.JSON(http.StatusForbidden, api.Error("authentication and authorization failed"))
+			return
+		}
+
+		in.UserID = []ulid.ULID{userID}
+	}
+
+	seen := make(map[ulid.ULID]struct{}, len(in.UserID))
+	deduped := make([]ulid.ULID, 0, len(in.UserID))
+	for _, userID := range in.UserID {
+		if _, ok := seen[userID]; !ok {
+			seen[userID] = struct{}{}
+			deduped = append(deduped, userID)
+		}
+	}
+
+	results := make([]*api.Review, 0, len(deduped))
+	for _, userID := range deduped {
+		reviewer := &api.Review{
+			ExperimentID: in.ExperimentID,
+			UserID:       userID,
+		}
+
+		if err = reviewer.Validate(); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+			return
+		}
+
+		if review, err = reviewer.Model(); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not process create reviews request"))
+			return
+		}
+
+		if err = s.store.CreateReview(ctx, review); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not create review"))
+			return
+		}
+
+		if out, err = api.NewReview(review); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not process create reviews request"))
+			return
+		}
+
+		results = append(results, out)
+	}
+
+	if htmx.TriggerCreateEvent(c, htmx.HTMXReview) {
+		return
+	}
+
+	c.JSON(http.StatusCreated, results)
+}
+
 func (s *Server) RetrieveReview(c *gin.Context) {
 	ctx, span := Span(c, "api.retrieveReview")
 	defer span.End()

@@ -118,14 +118,14 @@ function readingEaseDistributionData(data) {
 // the mean prompt-response coherence for the set of generations.
 function meanPromptResponseCoherence(data) {
   // Get the scores
-  var prScores = data["pr-coherence"];
+  const prScores = data["pr-coherence"];
 
   // Determine the mean
-  sum = prScores.reduce((accumulator, currentValue) => accumulator + currentValue, 0)
-  mean = sum / prScores.length
+  const sum = prScores.reduce((accumulator, currentValue) => accumulator + currentValue, 0)
+  const mean = sum / prScores.length
 
   // The needle is pointing at the mean
-  chartData = [mean, 0.05, 1 - mean]
+  const chartData = [mean, 0.05, 1 - mean]
 
   return chartData;
 };
