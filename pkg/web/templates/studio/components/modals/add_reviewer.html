@@ -10,7 +10,7 @@
         <p>Invite a reviewer to review this experiment.</p>
         <form id="addReviewerForm" hx-post="/v1/reviews" hx-ext="form-json">
           <input type="hidden" name="experiment_id" value="{{ .ExperimentID }}">
-          <div hx-get="/v1/reviewers" hx-trigger="load"></div>
+          <div hx-get="/v1/reviewers?experiment_id={{ .ExperimentID }}" hx-trigger="load"></div>
           <div class="d-flex justify-content-end">
             <button type="submit" class="btn btn-primary text-nowrap">Invite Reviewer</button>
           </div>

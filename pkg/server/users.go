@@ -42,14 +42,38 @@ func (s *Server) ListReviewers(c *gin.Context) {
 	ctx, span := Span(c, "api.listReviewers")
 	defer span.End()
 
-	out, err := s.fetchUsers(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
-		}
-		c.JSON(err.code, err.reply)
+	var (
+		err          error
+		experimentID ulid.ULID
+		reviewers    map[ulid.ULID]struct{}
+	)
+
+	// Parse the experiment ID from the query params.
+	if experimentID, err = ulid.Parse(c.Query("experiment_id")); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse experiment_id"))
 		return
 	}
+
+	// Fetch the list of users from the store.
+	out, herr := s.fetchUsers(ctx, c)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
+		}
+		c.JSON(herr.code, herr.reply)
+		return
+	}
+
+	// Fetch the list of reviewers for the experiment.
+	if reviewers, err = s.reviewerUserIDsForExperiment(ctx, experimentID); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list experiment reviewers"))
+		return
+	}
+
+	// Remove users assigned to review the experiment from the user list.
+	out = filterUserListExcludingReviewerIDs(out, reviewers)
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
@@ -92,6 +116,53 @@ func (s *Server) fetchUsers(ctx context.Context, c *gin.Context) (out *api.UserL
 	}
 
 	return out, nil
+}
+
+// reviewerUserIDsForExperiment returns the set of user IDs that have been assigned to review an experiment.
+func (s *Server) reviewerUserIDsForExperiment(ctx context.Context, experimentID ulid.ULID) (map[ulid.ULID]struct{}, error) {
+	var (
+		err  error
+		page *models.ReviewPage
+	)
+
+	cursor := &models.ReviewCursor{
+		ULIDCursor:   *models.NewULIDCursor(ulid.Null, ulid.Null, 0),
+		ExperimentID: experimentID,
+	}
+
+	if page, err = s.store.ListReviews(ctx, cursor); err != nil {
+		return nil, err
+	}
+
+	out := make(map[ulid.ULID]struct{}, len(page.Reviews))
+	for _, r := range page.Reviews {
+		if r != nil && !r.UserID.IsZero() {
+			out[r.UserID] = struct{}{}
+		}
+	}
+
+	return out, nil
+}
+
+// filterUserListExcludingReviewerIDs removes users from the list that have been assigned to review an experiment.
+func filterUserListExcludingReviewerIDs(users *api.UserList, exclude map[ulid.ULID]struct{}) *api.UserList {
+	if users == nil || len(exclude) == 0 {
+		return users
+	}
+
+	filtered := make([]*api.User, 0, len(users.Users))
+	for _, u := range users.Users {
+		if u == nil {
+			continue
+		}
+		if _, skip := exclude[u.ID]; skip {
+			continue
+		}
+		filtered = append(filtered, u)
+	}
+
+	users.Users = filtered
+	return users
 }
 
 // Retrieve the cached user record from the store from the subject info, or create the
