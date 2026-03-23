@@ -356,6 +356,11 @@ func (s *Server) setupRoutes() (err error) {
 			reviews.DELETE("/:id", s.DeleteReview)
 		}
 
+		reviewers := v1.Group("/reviewers")
+		{
+			reviewers.GET("/", s.ListReviewers)
+		}
+
 		// Feedback endpoint
 		feedback := v1.Group("/feedback")
 		{

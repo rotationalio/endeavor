@@ -1,3 +1,10 @@
+import { initializeSelect2 } from "../../ui/select2.js";
+
+// Initialize Select2
+htmx.onLoad((content) => {
+  initializeSelect2(content);
+})
+
 // Initialize Quill editor. This is a workaround for theme switch re-initialization issue per the AppStack documentation.
 let isQuillInitialized = false;
 let editor;
@@ -29,10 +36,12 @@ document.addEventListener("DOMContentLoaded", (e) => {
 })
 
 document.body.addEventListener("htmx:configRequest", function (e) {
-  const form = e.detail.parameters;
-  const commentInput = document.getElementById("comment-input");
-  if (commentInput) {
-    form.content = editor.root.innerHTML;
+  if (e.detail.target.id === "comment-form") {
+    const form = e.detail.parameters;
+    const commentInput = document.getElementById("comment-input");
+    if (commentInput) {
+      form.content = editor.root.innerHTML;
+    }
   }
 });
 

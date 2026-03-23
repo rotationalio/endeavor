@@ -1,4 +1,4 @@
-import { initializeExperimentsTable } from "../experiments/datatables.js";
+import { initializeExperimentsTable } from "../studio/experiments/datatables.js";
 import { formValidation } from "../main.js";
 import { initializeMetricsTable } from "../metrics/datatables.js";
 import { initializeTestCasesTable } from "../testCases/datatables.js";

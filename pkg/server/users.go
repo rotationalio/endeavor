@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"database/sql"
 	"net/http"
 	"time"
@@ -20,12 +21,50 @@ func (s *Server) ListUsers(c *gin.Context) {
 	ctx, span := Span(c, "api.listUsers")
 	defer span.End()
 
+	out, err := s.fetchUsers(ctx, c)
+	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/team/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) ListReviewers(c *gin.Context) {
+	ctx, span := Span(c, "api.listReviewers")
+	defer span.End()
+
+	out, err := s.fetchUsers(ctx, c)
+	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/experiments/partials/reviewers.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) fetchUsers(ctx context.Context, c *gin.Context) (out *api.UserList, _ *HTTPError) {
 	var (
 		err    error
 		in     *api.UserListQuery
 		cursor *models.ULIDCursor
 		page   *models.UserPage
-		out    *api.UserList
 	)
 
 	in = &api.UserListQuery{}
@@ -52,12 +91,7 @@ func (s *Server) ListUsers(c *gin.Context) {
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "workspace/team/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	return out, nil
 }
 
 // Retrieve the cached user record from the store from the subject info, or create the

@@ -1,6 +1,6 @@
-import { formValidation } from "../main.js";
-import { initializeTestCasesTable } from "../testCases/datatables.js";
-import { initializeSelect2 } from "../ui/select2.js";
+import { formValidation } from "../../main.js";
+import { initializeTestCasesTable } from "../../testCases/datatables.js";
+import { initializeSelect2 } from "../../ui/select2.js";
 
 // Initialize select2 and datatables elements
 htmx.onLoad((content) => {
