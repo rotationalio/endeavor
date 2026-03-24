@@ -374,6 +374,7 @@ func (s *Server) CreateReviews(c *gin.Context) {
 		in.UserID = []ulid.ULID{userID}
 	}
 
+    // Deduplicate users from the request to ensure only one review invite is created per user.
 	seen := make(map[ulid.ULID]struct{}, len(in.UserID))
 	deduped := make([]ulid.ULID, 0, len(in.UserID))
 	for _, userID := range in.UserID {

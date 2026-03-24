@@ -119,6 +119,7 @@ func (s *Server) fetchUsers(ctx context.Context, c *gin.Context) (out *api.UserL
 }
 
 // reviewerUserIDsForExperiment returns the set of user IDs that have been assigned to review an experiment.
+// TODO: once filtering is part of the database query, we can eliminate this method. 
 func (s *Server) reviewerUserIDsForExperiment(ctx context.Context, experimentID ulid.ULID) (map[ulid.ULID]struct{}, error) {
 	var (
 		err  error
@@ -145,6 +146,7 @@ func (s *Server) reviewerUserIDsForExperiment(ctx context.Context, experimentID 
 }
 
 // filterUserListExcludingReviewerIDs removes users from the list that have been assigned to review an experiment.
+// TODO: push the filtering operation back to the database
 func filterUserListExcludingReviewerIDs(users *api.UserList, exclude map[ulid.ULID]struct{}) *api.UserList {
 	if users == nil || len(exclude) == 0 {
 		return users

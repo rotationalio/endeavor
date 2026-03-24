@@ -61,9 +61,9 @@ type ReviewList struct {
 	Reviews []*Review    `json:"reviews"`
 }
 
-type ReviewRequest struct {
+type InviteReviewers struct {
 	ExperimentID ulid.ULID   `json:"experiment_id"`
-	UserID       []ulid.ULID `json:"user_id"`
+	Reviewers       []ulid.ULID `json:"reviewers"`
 }
 
 //===========================================================================
