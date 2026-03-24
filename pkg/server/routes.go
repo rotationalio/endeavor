@@ -351,7 +351,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			reviews.GET("/", s.ListReviews)
 			reviews.POST("/", s.CreateReview)
-			reviews.POST("/batch", s.CreateReviews)
+			reviews.POST("/batch", s.InviteReviewers)
 			reviews.GET("/:id", s.RetrieveReview)
 			reviews.PUT("/:id", s.UpdateReview)
 			reviews.DELETE("/:id", s.DeleteReview)

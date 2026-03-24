@@ -340,55 +340,51 @@ func (s *Server) CreateReview(c *gin.Context) {
 	c.JSON(http.StatusCreated, out)
 }
 
-func (s *Server) CreateReviews(c *gin.Context) {
-	ctx, span := Span(c, "api.createReviews")
+// InviteReviewers is an HTMX endpoint designed to make it possible for users
+// to send invitations to multiple reviewers for a single experiment at once.
+func (s *Server) InviteReviewers(c *gin.Context) {
+	ctx, span := Span(c, "api.inviteReviewers")
 	defer span.End()
+
+	if !htmx.IsHTMXRequest(c) {
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
 
 	var (
 		err    error
-		in     *api.ReviewRequest
+		in     *api.InviteReviewers
 		review *models.Review
 		out    *api.Review
 	)
 
-	in = &api.ReviewRequest{}
+	in = &api.InviteReviewers{}
 	if err = c.BindJSON(in); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse create reviews request"))
+		c.JSON(http.StatusBadRequest, api.Error("could not parse invite reviewers request"))
 		return
 	}
 
-	if len(in.UserID) == 0 {
-		var userID ulid.ULID
-		if userID, err = s.subjectFor(c, auth.SubjectUser); err != nil {
-			c.Error(err)
-			if errors.Is(err, errors.ErrWrongSubjectType) {
-				c.JSON(http.StatusBadRequest, api.Error("only users can create reviews for themselves; set user ID on review or authenticate as a user"))
-				return
-			}
-
-			c.JSON(http.StatusForbidden, api.Error("authentication and authorization failed"))
-			return
-		}
-
-		in.UserID = []ulid.ULID{userID}
+	if len(in.Reviewers) == 0 {
+		c.JSON(http.StatusUnprocessableEntity, api.Error("at least one reviewer is required"))
+		return
 	}
 
-    // Deduplicate users from the request to ensure only one review invite is created per user.
-	seen := make(map[ulid.ULID]struct{}, len(in.UserID))
-	deduped := make([]ulid.ULID, 0, len(in.UserID))
-	for _, userID := range in.UserID {
-		if _, ok := seen[userID]; !ok {
-			seen[userID] = struct{}{}
-			deduped = append(deduped, userID)
+	// Deduplicate reviewers from the request to ensure only one review invite is created per reviewer.
+	seen := make(map[ulid.ULID]struct{}, len(in.Reviewers))
+	deduped := make([]ulid.ULID, 0, len(in.Reviewers))
+	for _, reviewerID := range in.Reviewers {
+		if _, ok := seen[reviewerID]; !ok {
+			seen[reviewerID] = struct{}{}
+			deduped = append(deduped, reviewerID)
 		}
 	}
 
 	results := make([]*api.Review, 0, len(deduped))
-	for _, userID := range deduped {
+	for _, reviewerID := range deduped {
 		reviewer := &api.Review{
 			ExperimentID: in.ExperimentID,
-			UserID:       userID,
+			UserID:       reviewerID,
 		}
 
 		if err = reviewer.Validate(); err != nil {
@@ -399,11 +395,16 @@ func (s *Server) CreateReviews(c *gin.Context) {
 
 		if review, err = reviewer.Model(); err != nil {
 			c.Error(err)
-			c.JSON(http.StatusInternalServerError, api.Error("could not process create reviews request"))
+			c.JSON(http.StatusInternalServerError, api.Error("could not process invite reviewer request"))
 			return
 		}
 
 		if err = s.store.CreateReview(ctx, review); err != nil {
+			if errors.Is(err, errors.ErrAlreadyExists) {
+				c.JSON(http.StatusConflict, api.Error("reviewer already invited"))
+				return
+			}
+
 			c.Error(err)
 			c.JSON(http.StatusInternalServerError, api.Error("could not create review"))
 			return
@@ -418,10 +419,7 @@ func (s *Server) CreateReviews(c *gin.Context) {
 		results = append(results, out)
 	}
 
-	if htmx.TriggerCreateEvent(c, htmx.HTMXReview) {
-		return
-	}
-
+	htmx.TriggerCreateEvent(c, htmx.HTMXReview)
 	c.JSON(http.StatusCreated, results)
 }
 
