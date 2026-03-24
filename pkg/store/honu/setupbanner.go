@@ -1,3 +1,5 @@
+//go:build honu
+
 package honu
 
 import (
