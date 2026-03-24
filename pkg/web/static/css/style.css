@@ -21,6 +21,50 @@ textarea {
     }
 }
 
+.select2-container--bootstrap-5 .select2-selection--multiple {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    min-height: 38px !important;
+}
+
+.select2-container--bootstrap-5 .select2-selection--multiple .select2-selection__rendered {
+    display: inline-flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    flex: 1 1 auto !important;
+    padding: 2px 4px !important;
+    margin: 0 !important;
+    list-style: none !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+}
+
+.select2-container--bootstrap-5 .select2-selection__choice {
+    display: inline-flex !important;
+    align-items: center !important;
+}
+
+/* Search sits naturally to the right of the tags */
+.select2-container--bootstrap-5 .select2-search--inline {
+    display: inline-flex !important;
+    align-items: center !important;
+    flex: 0 1 auto !important;
+}
+
+.select2-container--bootstrap-5 .select2-search--inline textarea {
+    height: 1.5em !important;
+    min-height: unset !important;
+    max-height: 1.5em !important;
+    resize: none !important;
+    overflow: hidden !important;
+    line-height: 1.5 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+}
+
 /* Align alert icon center with text */
 .align-icon-middle {
     margin-top: 10px !important;

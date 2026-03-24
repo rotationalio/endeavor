@@ -2,6 +2,7 @@ import { initializeAgentModalEvents } from "./events/agents.js";
 import { initializeExperimentModalEvents } from "./events/experiments.js";
 import { initializeLLMModalEvents } from "./events/llms.js";
 import { initializeMetricModalEvents } from "./events/metrics.js";
+import { initializeReviewModalEvents } from "./events/reviews.js";
 import { initializeTaskModalEvents } from "./events/tasks.js";
 import { initializeTestCaseModalEvents } from "./events/testCases.js";
 import { initializeToolModalEvents } from "./events/tools.js";
@@ -196,6 +197,7 @@ export function getCookie(name) {
 // Initialize modal events.
 initializeAgentModalEvents();
 initializeExperimentModalEvents();
+initializeReviewModalEvents();
 initializeLLMModalEvents();
 initializeMetricModalEvents();
 initializeTaskModalEvents();
