@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -112,7 +113,7 @@ func TestConfig(t *testing.T) {
 	require.NoError(t, err, "could not process config from environment")
 	require.True(t, conf.Maintenance)
 	require.Equal(t, testEnv["ENDEAVOR_MODE"], conf.Mode)
-	require.Equal(t, testEnv["ENDEAVOR_LOG_LEVEL"], conf.LogLevel.String())
+	require.Equal(t, strings.ToUpper(testEnv["ENDEAVOR_LOG_LEVEL"]), conf.LogLevel.String())
 	require.Equal(t, true, conf.ConsoleLog)
 	require.Equal(t, testEnv["ENDEAVOR_DATABASE_URL"], conf.DatabaseURL)
 	require.Equal(t, testEnv["ENDEAVOR_BIND_ADDR"], conf.BindAddr)
