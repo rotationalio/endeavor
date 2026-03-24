@@ -43,6 +43,17 @@ func applyFatalHookTo(l *rlog.Logger) {
 	}
 }
 
+// LoggerFromDefault returns a new *rlog.Logger with attributes merged from the default
+// logger and reapplies the fatal shutdown hook from RegisterFatalShutdown when set.
+//
+// Prefer this over rlog.New(rlog.Default().With(...)), which drops SetExitFunc on the
+// wrapper until rlog adds With methods on *rlog.Logger that preserve it.
+func LoggerFromDefault(args ...any) *rlog.Logger {
+	l := rlog.New(rlog.Default().With(args...))
+	applyFatalHookTo(l)
+	return l
+}
+
 // setRlogDefault applies the fatal hook, then rlog.SetDefault and slog.SetDefault.
 func setRlogDefault(l *rlog.Logger) {
 	applyFatalHookTo(l)
