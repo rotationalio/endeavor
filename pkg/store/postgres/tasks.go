@@ -3,14 +3,15 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"log/slog"
 
-	"github.com/rs/zerolog/log"
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/randstr"
+	"go.rtnl.ai/x/rlog"
 	"go.rtnl.ai/x/slugify"
 )
 
@@ -97,7 +98,10 @@ func (t *Tx) CreateTask(in *models.Task) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		log.Debug().Err(err).Str("operation", "CreateTask").Msg("could not refresh dashboard summary")
+		rlog.DebugAttrs(context.Background(), "could not refresh dashboard summary",
+			slog.String("operation", "CreateTask"),
+			slog.Any("err", err),
+		)
 	}
 
 	return nil
@@ -186,7 +190,7 @@ func (t *Tx) SlugifyTask(title string, agentID ulid.ULID) (slug string, err erro
 	// Try adding the agent slug as a prefix
 	var prefix string
 	if err = t.QueryRow(fetchAgentSlugSQL, agentID).Scan(&prefix); err != nil {
-		log.Warn().Err(err).Msg("could not fetch agent slug for task slugification")
+		rlog.WarnAttrs(context.Background(), "could not fetch agent slug for task slugification", slog.Any("err", err))
 	} else {
 		slug = slugify.Slugify(prefix + "-" + title)
 		checkSlugExists()
@@ -327,7 +331,10 @@ func (t *Tx) DeleteTask(taskID ulid.ULID) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		log.Debug().Err(err).Str("operation", "DeleteTask").Msg("could not refresh dashboard summary")
+		rlog.DebugAttrs(context.Background(), "could not refresh dashboard summary",
+			slog.String("operation", "DeleteTask"),
+			slog.Any("err", err),
+		)
 	}
 
 	return nil

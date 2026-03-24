@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 
+	"log/slog"
+
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/rs/zerolog/log"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/x/rlog"
 )
 
 // Returns the tools from the MCP server associated with the integration.
@@ -52,11 +55,11 @@ func ListTools(integration *models.Integration) (tools []*models.MCPTool, err er
 		for _, tool := range res.Tools {
 			var mcptool *models.MCPTool
 			if mcptool, err = convertTool(tool, integration); err != nil {
-				log.Warn().
-					Err(err).
-					Str("integration_id", integration.ID.String()).
-					Str("tool_name", tool.Name).
-					Msg("could not convert mcp sdk tool to mcptool model")
+				rlog.WarnAttrs(ctx, "could not convert mcp sdk tool to mcptool model",
+					slog.Any("err", err),
+					slog.String("integration_id", integration.ID.String()),
+					slog.String("tool_name", tool.Name),
+				)
 				continue
 			}
 			tools = append(tools, mcptool)

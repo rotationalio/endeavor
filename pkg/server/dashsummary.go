@@ -1,13 +1,14 @@
 package server
 
 import (
+	"log/slog"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
-	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/x/rlog"
 )
 
 var defaultMainDashboardNewestAgents = 5
@@ -18,13 +19,13 @@ func (s *Server) RetrieveMainDashboardSummary(c *gin.Context) {
 
 	model, err := s.store.RetrieveMainDashboardSummary(ctx, defaultMainDashboardNewestAgents)
 	if err != nil {
-		log.Error().Err(err).Msg("could not retrieve main dashboard summary")
+		rlog.ErrorAttrs(ctx, "could not retrieve main dashboard summary", slog.Any("err", err))
 		return
 	}
 
 	out, err := api.NewMainDashboardSummary(model)
 	if err != nil {
-		log.Error().Err(err).Msg("could not convert main dashboard summary to the api type")
+		rlog.ErrorAttrs(ctx, "could not convert main dashboard summary to the api type", slog.Any("err", err))
 		return
 	}
 

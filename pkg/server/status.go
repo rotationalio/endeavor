@@ -2,19 +2,19 @@ package server
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rs/zerolog"
-	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/probez"
+	"go.rtnl.ai/x/rlog"
 )
 
 //===========================================================================
@@ -31,7 +31,7 @@ const (
 // Status returns the status of the server.
 func (s *Server) Status(c *gin.Context) {
 	// Reduce logging verbosity for the status endpoint
-	c.Set(logger.LogLevelKey, zerolog.DebugLevel)
+	c.Set(logger.LogLevelKey, slog.LevelDebug)
 
 	healthy := s.IsHealthy()
 	ready := s.IsReady()
@@ -103,17 +103,19 @@ func (s *Server) WaitForReady(ctx context.Context) (err error) {
 
 	// Create a notification function to log readiness check failures
 	notify := func(err error, delay time.Duration) {
-		logger := log.With().Dur("delay", delay)
-
+		ctx := context.Background()
 		var rerr errors.ReadinessError
 		if errors.As(err, &rerr) {
-			logger = logger.Errs("errors", rerr.Unwrap())
-		} else {
-			logger = logger.Err(err)
+			rlog.WarnAttrs(ctx, "readiness check failed, retrying after delay",
+				slog.Duration("delay", delay),
+				slog.Any("errors", rerr.Unwrap()),
+			)
+			return
 		}
-
-		log := logger.Logger()
-		log.Warn().Msg("readiness check failed, retrying after delay")
+		rlog.WarnAttrs(ctx, "readiness check failed, retrying after delay",
+			slog.Duration("delay", delay),
+			slog.Any("err", err),
+		)
 	}
 
 	if _, err = backoff.Retry(ctx, checkReady, backoff.WithNotify(notify)); err != nil {

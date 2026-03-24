@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"maps"
 	"net/http"
 
@@ -148,7 +149,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 			// error since the experiment was created successfully, just not run. The
 			// user will have to mark the experiment as a draft and re-run it again.
 			log := logger.Tracing(c)
-			log.Error().Err(err).Msg("could not run experiment after update")
+			log.ErrorAttrs(ctx, "could not run experiment after update", slog.Any("err", err))
 		}
 	}
 
@@ -476,7 +477,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 			// error since the experiment was updated successfully, just not run. The
 			// user will have to mark the experiment as a draft and re-run it again.
 			log := logger.Tracing(c)
-			log.Error().Err(err).Msg("could not run experiment after update")
+			log.ErrorAttrs(c.Request.Context(), "could not run experiment after update", slog.Any("err", err))
 		}
 	}
 

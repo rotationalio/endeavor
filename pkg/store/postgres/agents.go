@@ -3,13 +3,14 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"log/slog"
 
-	"github.com/rs/zerolog/log"
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/randstr"
+	"go.rtnl.ai/x/rlog"
 	"go.rtnl.ai/x/slugify"
 )
 
@@ -101,7 +102,10 @@ func (t *Tx) CreateAgent(in *models.Agent) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		log.Debug().Err(err).Str("operation", "CreateAgent").Msg("could not refresh dashboard summary")
+		rlog.DebugAttrs(context.Background(), "could not refresh dashboard summary",
+			slog.String("operation", "CreateAgent"),
+			slog.Any("err", err),
+		)
 	}
 
 	return nil
@@ -377,7 +381,10 @@ func (t *Tx) DeleteAgent(agentID ulid.ULID) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		log.Debug().Err(err).Str("operation", "DeleteAgent").Msg("could not refresh dashboard summary")
+		rlog.DebugAttrs(context.Background(), "could not refresh dashboard summary",
+			slog.String("operation", "DeleteAgent"),
+			slog.Any("err", err),
+		)
 	}
 
 	return nil

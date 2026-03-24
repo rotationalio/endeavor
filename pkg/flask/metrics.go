@@ -2,14 +2,15 @@ package flask
 
 import (
 	"context"
+	"fmt"
+	"log/slog"
 
-	"github.com/rs/zerolog"
-	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/nlp/mathematics"
 	"go.rtnl.ai/nlp/text"
 	"go.rtnl.ai/nlp/vector"
@@ -17,6 +18,7 @@ import (
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
+	"go.rtnl.ai/x/rlog"
 	"go.rtnl.ai/x/stats"
 )
 
@@ -80,7 +82,7 @@ var _ radish.Task = (*AutomatedMetricsTask)(nil)
 
 // Computes automated metrics for a [models.Generation].
 func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
-	t.Log().Debug().Msg("computing automated metrics")
+	t.Log().DebugContext(ctx, "computing automated metrics")
 
 	// Initializations
 	if t.tx, err = t.flask.store.Begin(ctx, store.WriteOpts); err != nil {
@@ -92,18 +94,24 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 	if t.generation, err = t.tx.RetrieveGeneration(t.GenerationID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			// Generation must have been deleted, do not retry
-			t.Log().Warn().Msg("generation not found")
+			t.Log().WarnContext(ctx, "generation not found")
 			return nil
 		}
 
-		t.Log().Error().Err(err).Str("generation_id", t.GenerationID.String()).Msg("could not retrieve generation from the database")
+		t.Log().ErrorAttrs(ctx, "could not retrieve generation from the database",
+			slog.String("generation_id", t.GenerationID.String()),
+			slog.Any("err", err),
+		)
 		return ErrRetryAutomatedMetrics
 	}
 
 	// Load the metrics for the TaskID
 	var metrics *models.MetricPage
 	if metrics, err = t.tx.ListMetrics(t.TaskID, &models.ULIDCursor{}); err != nil {
-		t.Log().Error().Str("task_id", t.TaskID.String()).Err(err).Msg("could not list metrics for task")
+		t.Log().ErrorAttrs(ctx, "could not list metrics for task",
+			slog.String("task_id", t.TaskID.String()),
+			slog.Any("err", err),
+		)
 		return ErrRetryAutomatedMetrics
 	}
 
@@ -130,19 +138,31 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 			switch metric.Type {
 			case enum.MetricTypeGradeLevel:
 				if score, err = t.readabilityFKGL(); err != nil {
-					t.Log().Warn().Str("metric_id", metric.ID.String()).Str("metric_type", metric.Type.String()).Msgf("error calculating metric '%s'", metric.Name)
+					t.Log().WarnAttrs(ctx, fmt.Sprintf("error calculating metric '%s'", metric.Name),
+						slog.String("metric_id", metric.ID.String()),
+						slog.String("metric_type", metric.Type.String()),
+						slog.Any("err", err),
+					)
 					// Errors returned from this function will not be fixed by a retry; ignore this metric for now
 					continue
 				}
 			case enum.MetricTypeReadingEase:
 				if score, err = t.readabilityFRE(); err != nil {
-					t.Log().Warn().Str("metric_id", metric.ID.String()).Str("metric_type", metric.Type.String()).Msgf("error calculating metric '%s'", metric.Name)
+					t.Log().WarnAttrs(ctx, fmt.Sprintf("error calculating metric '%s'", metric.Name),
+						slog.String("metric_id", metric.ID.String()),
+						slog.String("metric_type", metric.Type.String()),
+						slog.Any("err", err),
+					)
 					// Errors returned from this function will not be fixed by a retry; ignore this metric for now
 					continue
 				}
 			case enum.MetricTypeWordTokenCount:
 				if score, err = t.wordTokenCount(); err != nil {
-					t.Log().Warn().Str("metric_id", metric.ID.String()).Str("metric_type", metric.Type.String()).Msgf("error calculating metric '%s'", metric.Name)
+					t.Log().WarnAttrs(ctx, fmt.Sprintf("error calculating metric '%s'", metric.Name),
+						slog.String("metric_id", metric.ID.String()),
+						slog.String("metric_type", metric.Type.String()),
+						slog.Any("err", err),
+					)
 					// Errors returned from this function will not be fixed by a retry; ignore this metric for now
 					continue
 				}
@@ -157,7 +177,10 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 				}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 				continue // this metric score will be added by the task, so we're done now
 			default:
-				t.Log().Warn().Str("metric_id", metric.ID.String()).Str("computation", metric.Type.String()).Msg("unhandled computation for automated metric")
+				t.Log().WarnAttrs(ctx, "unhandled computation for automated metric",
+					slog.String("metric_id", metric.ID.String()),
+					slog.String("computation", metric.Type.String()),
+				)
 				continue
 			}
 
@@ -168,24 +191,26 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 
 	// Update the generation
 	if err = t.tx.UpdateGeneration(t.generation); err != nil {
-		t.Log().Error().Err(err).Msg("could not update generation with automated metrics")
+		t.Log().ErrorAttrs(ctx, "could not update generation with automated metrics", slog.Any("err", err))
 		return ErrRetryAutomatedMetrics
 	}
 
 	// Commit the transaction
 	if err = t.tx.Commit(); err != nil {
-		t.Log().Error().Err(err).Msg("could not commit transaction")
+		t.Log().ErrorAttrs(ctx, "could not commit transaction", slog.Any("err", err))
 		return ErrRetryAutomatedMetrics
 	}
 
-	t.Log().Debug().Str("task_id", t.TaskID.String()).Str("generation_id", t.GenerationID.String()).Msg("computed generation metrics")
+	t.Log().DebugAttrs(ctx, "computed generation metrics",
+		slog.String("task_id", t.TaskID.String()),
+		slog.String("generation_id", t.GenerationID.String()),
+	)
 	return nil
 }
 
 // Logging helper
-func (t *AutomatedMetricsTask) Log() *zerolog.Logger {
-	logger := log.With().Str("generation_id", t.GenerationID.String()).Logger()
-	return &logger
+func (t *AutomatedMetricsTask) Log() *rlog.Logger {
+	return telemetry.LoggerFromDefault(slog.String("generation_id", t.GenerationID.String()))
 }
 
 // ############################################################################
@@ -260,7 +285,7 @@ var _ radish.Task = (*MetricsAggregationTask)(nil)
 
 // Aggregates metrics for a [models.Run]. This method is idempotent and can be re-run.
 func (t *MetricsAggregationTask) Do(ctx context.Context) (err error) {
-	t.Log().Debug().Msg("computing metrics aggregations")
+	t.Log().DebugContext(ctx, "computing metrics aggregations")
 
 	// Initialize txn
 	if t.tx, err = t.flask.store.Begin(ctx, store.WriteOpts); err != nil {
@@ -276,14 +301,17 @@ func (t *MetricsAggregationTask) Do(ctx context.Context) (err error) {
 		}
 
 		// Probably a database error so retry the run
-		t.Log().Error().Err(err).Msg("could not retrieve run from the database")
+		t.Log().ErrorAttrs(ctx, "could not retrieve run from the database", slog.Any("err", err))
 		return ErrRetryMetricsAggregation
 	}
 
 	// Load the metrics for the TaskID
 	var metrics *models.MetricPage
 	if metrics, err = t.tx.ListMetrics(t.TaskID, &models.ULIDCursor{}); err != nil {
-		t.Log().Error().Str("task_id", t.TaskID.String()).Err(err).Msg("could not list metrics for task")
+		t.Log().ErrorAttrs(ctx, "could not list metrics for task",
+			slog.String("task_id", t.TaskID.String()),
+			slog.Any("err", err),
+		)
 		return ErrRetryMetricsAggregation
 	}
 
@@ -303,7 +331,7 @@ func (t *MetricsAggregationTask) Do(ctx context.Context) (err error) {
 	// TODO: handle pagination if there are many generations
 	var tasks []*models.RunTask
 	if tasks, err = t.tx.ListRunTasks(t.run.ID); err != nil {
-		t.Log().Error().Err(err).Msg("could not list run tasks for run")
+		t.Log().ErrorAttrs(ctx, "could not list run tasks for run", slog.Any("err", err))
 		return ErrRetryMetricsAggregation
 	}
 
@@ -311,9 +339,9 @@ func (t *MetricsAggregationTask) Do(ctx context.Context) (err error) {
 	for _, task := range tasks {
 		if !task.GenerationID.Valid {
 			// There should have been a generation created for this task
-			t.Log().Error().
-				Str("test_case_id", task.TestCaseID.String()).
-				Msg("run task marked completed but no generation found")
+			t.Log().ErrorAttrs(ctx, "run task marked completed but no generation found",
+				slog.String("test_case_id", task.TestCaseID.String()),
+			)
 
 			// No generation was created for this task yet, so continue
 			continue
@@ -323,11 +351,15 @@ func (t *MetricsAggregationTask) Do(ctx context.Context) (err error) {
 		if generation, err = t.tx.RetrieveGeneration(task.GenerationID.ULID); err != nil {
 			if errors.Is(err, errors.ErrNotFound) {
 				// Generation must have been deleted so skip it
-				t.Log().Warn().Str("generation_id", task.GenerationID.ULID.String()).Msg("generation not found, skipping")
+				t.Log().WarnAttrs(ctx, "generation not found, skipping",
+					slog.String("generation_id", task.GenerationID.ULID.String()))
 				continue
 			}
 
-			t.Log().Error().Err(err).Str("generation_id", task.GenerationID.ULID.String()).Msg("could not retrieve generation from the database")
+			t.Log().ErrorAttrs(ctx, "could not retrieve generation from the database",
+				slog.String("generation_id", task.GenerationID.ULID.String()),
+				slog.Any("err", err),
+			)
 			return ErrRetryMetricsAggregation
 		}
 
@@ -351,28 +383,30 @@ func (t *MetricsAggregationTask) Do(ctx context.Context) (err error) {
 
 	// Debug logging for each metric's completed aggregation
 	for metricID, statsScores := range t.run.Scores {
-		t.Log().Debug().Str("metric_id", metricID.String()).Str("scores", statsScores.String()).Msgf("finished aggregating scores for metric '%s", metricNames[metricID])
+		t.Log().DebugAttrs(ctx, fmt.Sprintf("finished aggregating scores for metric '%s'", metricNames[metricID]),
+			slog.String("metric_id", metricID.String()),
+			slog.String("scores", statsScores.String()),
+		)
 	}
 
 	// Store the updated run
 	if err = t.tx.UpdateRun(t.run); err != nil {
-		t.Log().Error().Err(err).Msg("could not update run with metrics aggregations")
+		t.Log().ErrorAttrs(ctx, "could not update run with metrics aggregations", slog.Any("err", err))
 		return ErrRetryMetricsAggregation
 	}
 
 	if err = t.tx.Commit(); err != nil {
-		t.Log().Error().Err(err).Msg("could not commit transaction")
+		t.Log().ErrorAttrs(ctx, "could not commit transaction", slog.Any("err", err))
 		return ErrRetryMetricsAggregation
 	}
 
-	t.Log().Debug().Msg("completed computing metrics aggregations")
+	t.Log().DebugContext(ctx, "completed computing metrics aggregations")
 	return nil
 }
 
 // Logging helper
-func (t *MetricsAggregationTask) Log() *zerolog.Logger {
-	logger := log.With().Str("run_id", t.RunID.String()).Logger()
-	return &logger
+func (t *MetricsAggregationTask) Log() *rlog.Logger {
+	return telemetry.LoggerFromDefault(slog.String("run_id", t.RunID.String()))
 }
 
 // ############################################################################
@@ -401,11 +435,11 @@ var _ radish.Task = (*PromptResponseCoherenceTask)(nil)
 
 // Computes prompt-response coherence for a [models.Generation].
 func (t *PromptResponseCoherenceTask) Do(ctx context.Context) (err error) {
-	t.Log().Debug().Msg("computing prompt-response coherence")
+	t.Log().DebugContext(ctx, "computing prompt-response coherence")
 
 	// Initializations
 	if t.tx, err = t.flask.store.Begin(ctx, store.WriteOpts); err != nil {
-		t.Log().Error().Err(err).Msg("could not initialize db transaction")
+		t.Log().ErrorAttrs(ctx, "could not initialize db transaction", slog.Any("err", err))
 		return err
 	}
 	defer t.tx.Rollback()
@@ -414,11 +448,11 @@ func (t *PromptResponseCoherenceTask) Do(ctx context.Context) (err error) {
 	if t.generation, err = t.tx.RetrieveGeneration(t.GenerationID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			// Generation must have been deleted, do not retry
-			t.Log().Warn().Msg("generation not found")
+			t.Log().WarnContext(ctx, "generation not found")
 			return nil
 		}
 
-		t.Log().Error().Err(err).Msg("could not retrieve generation from the database")
+		t.Log().ErrorAttrs(ctx, "could not retrieve generation from the database", slog.Any("err", err))
 		return ErrRetryPromptResponseCoherence
 	}
 
@@ -432,7 +466,7 @@ func (t *PromptResponseCoherenceTask) Do(ctx context.Context) (err error) {
 	var voyageAI *vectorize.VoyageAIEmbedder
 	if voyageAI, err = vectorize.NewVoyageAIEmbedder(); err != nil {
 		// An error here is not likely to be retryable
-		t.Log().Error().Err(err).Msg("could not initialize VoyageAIEmbedder")
+		t.Log().ErrorAttrs(ctx, "could not initialize VoyageAIEmbedder", slog.Any("err", err))
 		return err
 	}
 
@@ -440,7 +474,10 @@ func (t *PromptResponseCoherenceTask) Do(ctx context.Context) (err error) {
 	var embeddings []vector.Vector
 	if embeddings, err = voyageAI.VectorizeAll([]string{t.generation.RenderedPrompt.Transcript(), t.generation.Output}); err != nil || len(embeddings) != 2 {
 		// An error making this request could be retryable
-		t.Log().Error().Err(err).Int("len_embeddings", len(embeddings)).Msg("text embeddings request failed")
+		t.Log().ErrorAttrs(ctx, "text embeddings request failed",
+			slog.Any("err", err),
+			slog.Int("len_embeddings", len(embeddings)),
+		)
 		return ErrRetryPromptResponseCoherence
 	}
 
@@ -451,7 +488,7 @@ func (t *PromptResponseCoherenceTask) Do(ctx context.Context) (err error) {
 	var score float64
 	if score, err = vector.Cosine(embeddings[0], embeddings[1]); err != nil {
 		// The error here would be "div/0" which is not retryable
-		t.Log().Error().Err(err).Msg("failed to calculate cosine similarity")
+		t.Log().ErrorAttrs(ctx, "failed to calculate cosine similarity", slog.Any("err", err))
 		return err
 	}
 
@@ -460,26 +497,26 @@ func (t *PromptResponseCoherenceTask) Do(ctx context.Context) (err error) {
 
 	// Update the generation
 	if err = t.tx.UpdateGeneration(t.generation); err != nil {
-		t.Log().Error().Err(err).Msg("could not update generation")
+		t.Log().ErrorAttrs(ctx, "could not update generation", slog.Any("err", err))
 		return ErrRetryPromptResponseCoherence
 	}
 
 	// Commit the transaction
 	if err = t.tx.Commit(); err != nil {
-		t.Log().Error().Err(err).Msg("could not commit transaction")
+		t.Log().ErrorAttrs(ctx, "could not commit transaction", slog.Any("err", err))
 		return ErrRetryPromptResponseCoherence
 	}
 
-	t.Log().Debug().Msg("computed prompt-response coherence")
+	t.Log().DebugContext(ctx, "computed prompt-response coherence")
 	return nil
 }
 
 // Logging helper
-func (t *PromptResponseCoherenceTask) Log() *zerolog.Logger {
-	logger := log.With().
-		Str("task_id", t.TaskID.String()).
-		Str("generation_id", t.GenerationID.String()).
-		Str("metric_id", t.MetricID.String()).
-		Str("metric_name", enum.MetricPromptResponseCoherence.String()).Logger()
-	return &logger
+func (t *PromptResponseCoherenceTask) Log() *rlog.Logger {
+	return telemetry.LoggerFromDefault(
+		slog.String("task_id", t.TaskID.String()),
+		slog.String("generation_id", t.GenerationID.String()),
+		slog.String("metric_id", t.MetricID.String()),
+		slog.String("metric_name", enum.MetricPromptResponseCoherence.String()),
+	)
 }
