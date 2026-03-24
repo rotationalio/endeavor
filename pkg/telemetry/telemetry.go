@@ -147,6 +147,8 @@ func setup(ctx context.Context) {
 	}
 	shutdown = append(shutdown, evLoggerProvider.Shutdown)
 	global.SetLoggerProvider(evLoggerProvider)
+
+	installAppLogging()
 }
 
 func Shutdown(ctx context.Context) error {

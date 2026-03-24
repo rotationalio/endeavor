@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -11,8 +12,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rs/zerolog"
-	"github.com/rs/zerolog/log"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
@@ -32,6 +31,7 @@ import (
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/probez"
 	"go.rtnl.ai/x/radish"
+	"go.rtnl.ai/x/rlog"
 )
 
 const (
@@ -73,15 +73,10 @@ func New(conf config.Config) (s *Server, err error) {
 	// Set the global configuration to the provided configuration
 	config.Set(conf)
 
-	// Set the global level
-	zerolog.SetGlobalLevel(conf.GetLogLevel())
+	// Set the rlog level to the configured log level.
+	rlog.SetLevel(conf.GetLogLevel())
 
-	// Set human readable logging if configured
-	if conf.ConsoleLog {
-		console := zerolog.ConsoleWriter{Out: os.Stdout, TimeFormat: time.RFC3339}
-		log.Logger = zerolog.New(console).With().Timestamp().Logger()
-	}
-
+	// Create a new server with the configuration.
 	s = &Server{
 		conf: conf,
 		errc: make(chan error, 1),
@@ -150,6 +145,13 @@ func New(conf config.Config) (s *Server, err error) {
 
 	// Configure the HTML template data
 	scene.Configure(s.conf)
+
+	// After rlog.Fatal, run graceful shutdown then exit.
+	telemetry.RegisterFatalShutdown(func() {
+		_ = s.Shutdown()
+		os.Exit(1)
+	})
+
 	return s, nil
 }
 
@@ -205,11 +207,11 @@ func (s *Server) Serve() (err error) {
 	// Now the server is live and ready
 	s.Ready()
 
-	log.Info().
-		Str("url", s.URL()).
-		Bool("maintenance", s.conf.Maintenance).
-		Str("version", pkg.Version(false)).
-		Msg("endeavor server started")
+	rlog.InfoAttrs(context.Background(), "endeavor server started",
+		slog.String("url", s.URL()),
+		slog.Bool("maintenance", s.conf.Maintenance),
+		slog.String("version", pkg.Version(false)),
+	)
 	return <-s.errc
 }
 
@@ -223,7 +225,7 @@ func (s *Server) serve(sock net.Listener) error {
 
 // Shutdown the web server gracefully.
 func (s *Server) Shutdown() (err error) {
-	log.Info().Msg("gracefully shutting down the endeavor server")
+	rlog.Info("gracefully shutting down the endeavor server")
 	s.NotReady()
 	defer s.Unhealthy()
 
