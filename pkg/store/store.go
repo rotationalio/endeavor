@@ -8,8 +8,6 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
-	// TODO: Uncomment the honu import and the dsn.Honu branch in Open when Honu is ready for production use.
-	// "go.rtnl.ai/endeavor/pkg/store/honu"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/postgres"
@@ -32,9 +30,6 @@ func Open(databaseURL string) (s Store, err error) {
 	switch uri.Scheme {
 	case dsn.Postgres:
 		return postgres.Open(uri)
-	case dsn.Honu:
-		// TODO: When Honu is ready, restore the honu import and `return honu.Open(uri)` here.
-		return nil, fmt.Errorf("honu backend is temporarily disabled until Honu integration is ready")
 	case dsn.Mock:
 		return mock.Open(uri)
 	default:
