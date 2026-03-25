@@ -104,8 +104,7 @@ func TestOtelslogBridgeRecordShape(t *testing.T) {
 			exp.reset()
 
 			// Log a record with structured args that become OTEL attributes.
-			var args []any
-			args = []any{slog.String("widget_id", "w-1"), slog.Int("temp_c", 42)}
+			args := []any{slog.String("widget_id", "w-1"), slog.Int("temp_c", 42)}
 			log.Log(context.Background(), tc.level, "widget warmed up", args...)
 
 			// One record: SimpleProcessor calls Export synchronously, so one slog line yields one sdklog.Record.
