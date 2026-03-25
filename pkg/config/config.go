@@ -34,7 +34,7 @@ type Config struct {
 	Maintenance    bool              `default:"false" desc:"if true, the server will start in maintenance mode"`
 	Mode           string            `default:"release" desc:"specify the mode of the server (release, debug, testing)"`
 	LogLevel       rlog.LevelDecoder `split_words:"true" default:"info" desc:"specify the verbosity of logging (trace, debug, info, warn, error, fatal, or panic)"`
-	ConsoleLog     bool              `split_words:"true" default:"false" desc:"if true logs colorized human readable output instead of json"`
+	ConsoleLog     bool              `split_words:"true" default:"false" desc:"if true logs human readable text output instead of json"`
 	DatabaseURL    string            `split_words:"true" default:"bolt:///endeavor.db" desc:"dsn containing backend database configuration"`
 	BindAddr       string            `default:":8000" split_words:"true" desc:"the ip address and port to bind the web server on"`
 	Origin         string            `default:"http://localhost:8000" desc:"origin (url) of the web ui for creating endpoints and CORS access"`
