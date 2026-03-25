@@ -4,12 +4,15 @@ import (
 	"context"
 	"encoding/json"
 
+	"log/slog"
+
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/rs/zerolog/log"
+
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	openrouter "go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/x/rlog"
 )
 
 // Returns the prompts from the MCP server associated with the integration.
@@ -54,11 +57,11 @@ func ListPrompts(integration *models.Integration) (prompts []*models.MCPPrompt, 
 		for _, prompt := range res.Prompts {
 			var mcpprompt *models.MCPPrompt
 			if mcpprompt, err = convertPrompt(prompt, integration); err != nil {
-				log.Warn().
-					Err(err).
-					Str("integration_id", integration.ID.String()).
-					Str("prompt_name", prompt.Name).
-					Msg("could not convert mcp sdk prompt to mcpprompt model")
+				rlog.WarnAttrs(ctx, "could not convert mcp sdk prompt to mcpprompt model",
+					slog.Any("err", err),
+					slog.String("integration_id", integration.ID.String()),
+					slog.String("prompt_name", prompt.Name),
+				)
 				continue
 			}
 			prompts = append(prompts, mcpprompt)

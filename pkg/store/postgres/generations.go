@@ -3,13 +3,14 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"log/slog"
 
-	"github.com/rs/zerolog/log"
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/rlog"
 )
 
 //===========================================================================
@@ -72,7 +73,10 @@ func (t *Tx) CreateGeneration(in *models.Generation) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		log.Debug().Err(err).Str("operation", "CreateGeneration").Msg("could not refresh dashboard summary")
+		rlog.DebugAttrs(context.Background(), "could not refresh dashboard summary",
+			slog.String("operation", "CreateGeneration"),
+			slog.Any("err", err),
+		)
 	}
 
 	return nil
@@ -146,7 +150,10 @@ func (t *Tx) UpdateGeneration(in *models.Generation) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		log.Debug().Err(err).Str("operation", "UpdateGeneration").Msg("could not refresh dashboard summary")
+		rlog.DebugAttrs(context.Background(), "could not refresh dashboard summary",
+			slog.String("operation", "UpdateGeneration"),
+			slog.Any("err", err),
+		)
 	}
 
 	return nil
@@ -180,7 +187,10 @@ func (t *Tx) DeleteGeneration(generationID ulid.ULID) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		log.Debug().Err(err).Str("operation", "DeleteGeneration").Msg("could not refresh dashboard summary")
+		rlog.DebugAttrs(context.Background(), "could not refresh dashboard summary",
+			slog.String("operation", "DeleteGeneration"),
+			slog.Any("err", err),
+		)
 	}
 
 	return nil

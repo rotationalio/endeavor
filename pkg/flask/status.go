@@ -2,9 +2,9 @@ package flask
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
-	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
+	"go.rtnl.ai/x/rlog"
 )
 
 var ErrRetryCheckExperimentStatus = errors.New("retry check experiment status task")
@@ -39,7 +40,10 @@ var _ radish.Task = (*CheckExperimentStatusTask)(nil)
 // Execute the check experiment status task.
 func (t *CheckExperimentStatusTask) Do(ctx context.Context) (err error) {
 	if err = t.Check(ctx); err != nil {
-		log.Error().Err(err).Str("run_id", t.RunID.String()).Msg("could not check experiment status")
+		rlog.ErrorAttrs(ctx, "could not check experiment status",
+			slog.Any("err", err),
+			slog.String("run_id", t.RunID.String()),
+		)
 		return ErrRetryCheckExperimentStatus
 	}
 
@@ -50,7 +54,7 @@ func (t *CheckExperimentStatusTask) Do(ctx context.Context) (err error) {
 			RunID: t.RunID,
 			flask: t.flask,
 		}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
-		log.Debug().Str("run_id", t.run.ID.String()).Msg("scheduled another run/experiment status check")
+		rlog.DebugAttrs(ctx, "scheduled another run/experiment status check", slog.String("run_id", t.run.ID.String()))
 	}
 	return nil
 }
@@ -60,7 +64,7 @@ func (t *CheckExperimentStatusTask) Do(ctx context.Context) (err error) {
 // the GenerationTask when they complete; however this method assumes that the check is
 // being run in an external task context and does not manage retries itself.
 func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
-	log.Debug().Str("run_id", t.RunID.String()).Msg("checking experiment run status")
+	rlog.DebugAttrs(ctx, "checking experiment run status", slog.String("run_id", t.RunID.String()))
 	if t.tx, err = t.flask.store.Begin(ctx, store.WriteOpts); err != nil {
 		return err
 	}
@@ -72,7 +76,7 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 
 	if t.run.Status >= enum.TaskStatusCompleted {
 		// The run is already completed, nothing to do.
-		log.Debug().Str("run_id", t.run.ID.String()).Msg("run is already completed, nothing to do")
+		rlog.DebugAttrs(ctx, "run is already completed, nothing to do", slog.String("run_id", t.run.ID.String()))
 		return nil
 	}
 
@@ -90,11 +94,11 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 	for _, task := range t.tasks {
 		// If we find at least one generation that is not completed, the run is still active.
 		if task.Status < enum.TaskStatusCompleted {
-			log.Debug().
-				Str("run_id", task.RunID.String()).
-				Str("testcase_id", task.TestCaseID.String()).
-				Str("status", task.Status.String()).
-				Msg("run task is not complete")
+			rlog.DebugAttrs(ctx, "run task is not complete",
+				slog.String("run_id", task.RunID.String()),
+				slog.String("testcase_id", task.TestCaseID.String()),
+				slog.String("status", task.Status.String()),
+			)
 			break
 		}
 
@@ -115,18 +119,18 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 		}
 	}
 
-	log.Debug().
-		Str("run_id", t.run.ID.String()).
-		Str("status", t.run.Status.String()).
-		Int("total_test_cases", len(t.tasks)).
-		Int("completed_test_cases", len(cases)).
-		Int("failed_test_cases", failures).
-		Msg("checked run status")
+	rlog.DebugAttrs(ctx, "checked run status",
+		slog.String("run_id", t.run.ID.String()),
+		slog.String("status", t.run.Status.String()),
+		slog.Int("total_test_cases", len(t.tasks)),
+		slog.Int("completed_test_cases", len(cases)),
+		slog.Int("failed_test_cases", failures),
+	)
 
 	// If the run is still not complete and we've reached max processing time,
 	// mark the run as canceled including all generations that are not completed.
 	if time.Now().After(t.run.Created.Add(MaxRunProcessingTime)) && t.run.Status < enum.TaskStatusCompleted {
-		log.Warn().Str("run_id", t.run.ID.String()).Msg("run has exceeded maximum processing time, marking as canceled")
+		rlog.WarnAttrs(ctx, "run has exceeded maximum processing time, marking as canceled", slog.String("run_id", t.run.ID.String()))
 		t.run.Status = enum.TaskStatusCanceled
 
 		// Mark all incomplete tasks as canceled.

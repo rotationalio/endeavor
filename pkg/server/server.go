@@ -3,16 +3,16 @@ package server
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"os/signal"
 	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rs/zerolog"
-	"github.com/rs/zerolog/log"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
@@ -32,10 +32,15 @@ import (
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/probez"
 	"go.rtnl.ai/x/radish"
+	"go.rtnl.ai/x/rlog"
 )
 
 const (
-	ServiceName = "endeavor"
+	ServiceName       = "endeavor"
+	ReadHeaderTimeout = 20 * time.Second
+	WriteTimeout      = 20 * time.Second
+	IdleTimeout       = 180 * time.Second
+	ShutdownTimeout   = 45 * time.Second
 )
 
 var (
@@ -73,15 +78,11 @@ func New(conf config.Config) (s *Server, err error) {
 	// Set the global configuration to the provided configuration
 	config.Set(conf)
 
-	// Set the global level
-	zerolog.SetGlobalLevel(conf.GetLogLevel())
+	// Setup telemetry (also initializes logging)
+	telemetry.Setup(context.Background())
+	rlog.SetLevel(conf.GetLogLevel())
 
-	// Set human readable logging if configured
-	if conf.ConsoleLog {
-		console := zerolog.ConsoleWriter{Out: os.Stdout, TimeFormat: time.RFC3339}
-		log.Logger = zerolog.New(console).With().Timestamp().Logger()
-	}
-
+	// Create a new server with the configuration.
 	s = &Server{
 		conf: conf,
 		errc: make(chan error, 1),
@@ -143,18 +144,36 @@ func New(conf config.Config) (s *Server, err error) {
 		Addr:              s.conf.BindAddr,
 		Handler:           s.router,
 		ErrorLog:          nil,
-		ReadHeaderTimeout: 20 * time.Second,
-		WriteTimeout:      20 * time.Second,
-		IdleTimeout:       120 * time.Second,
+		ReadHeaderTimeout: ReadHeaderTimeout,
+		WriteTimeout:      WriteTimeout,
+		IdleTimeout:       IdleTimeout,
 	}
 
 	// Configure the HTML template data
 	scene.Configure(s.conf)
+
+	// After rlog.Fatal, run graceful shutdown then exit.
+	// NOTE: this is done after the server is fully initialized.
+	telemetry.RegisterFatalShutdown(func() {
+		if err := s.Shutdown(); err != nil {
+			rlog.ErrorAttrs(context.Background(), "error(s) during fatal shutdown of endeavor server", slog.Any("err", err))
+		}
+		os.Exit(1)
+	})
+
 	return s, nil
 }
 
 // Serve the compliance and administrative user interfaces in its own go routine.
 func (s *Server) Serve() (err error) {
+	// Catch OS signals for graceful shutdowns
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, os.Interrupt)
+	go func() {
+		<-quit
+		s.errc <- s.Shutdown()
+	}()
+
 	// Create a socket to listen on and infer the final URL.
 	// NOTE: if the bindaddr is 127.0.0.1:0 for testing, a random port will be assigned,
 	// manually creating the listener will allow us to determine which port.
@@ -205,11 +224,11 @@ func (s *Server) Serve() (err error) {
 	// Now the server is live and ready
 	s.Ready()
 
-	log.Info().
-		Str("url", s.URL()).
-		Bool("maintenance", s.conf.Maintenance).
-		Str("version", pkg.Version(false)).
-		Msg("endeavor server started")
+	rlog.InfoAttrs(context.Background(), "endeavor server started",
+		slog.String("url", s.URL()),
+		slog.Bool("maintenance", s.conf.Maintenance),
+		slog.String("version", pkg.Version(false)),
+	)
 	return <-s.errc
 }
 
@@ -223,32 +242,33 @@ func (s *Server) serve(sock net.Listener) error {
 
 // Shutdown the web server gracefully.
 func (s *Server) Shutdown() (err error) {
-	log.Info().Msg("gracefully shutting down the endeavor server")
+	rlog.Info("gracefully shutting down the endeavor server")
 	s.NotReady()
 	defer s.Unhealthy()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), ShutdownTimeout)
 	defer cancel()
 
 	// Shut down the server
 	s.srv.SetKeepAlivesEnabled(false)
-	if serr := s.srv.Shutdown(ctx); err != nil {
-		err = errors.Join(err, fmt.Errorf("could not shutdown the server: %s", serr))
+	if serr := s.srv.Shutdown(ctx); serr != nil {
+		err = errors.Join(err, fmt.Errorf("could not shutdown the server: %w", serr))
 	}
 
 	// Shutdown OTLP telemetry
-	if serr := telemetry.Shutdown(ctx); err != nil {
-		err = errors.Join(err, fmt.Errorf("could not shutdown telemetry: %s", serr))
+	if serr := telemetry.Shutdown(ctx); serr != nil {
+		err = errors.Join(err, fmt.Errorf("could not shutdown telemetry: %w", serr))
 	}
 
 	// Shutdown the blob store
-	if serr := s.blobs.Close(); err != nil {
-		err = errors.Join(err, fmt.Errorf("could not shutdown blob store: %s", serr))
+	if serr := s.blobs.Close(); serr != nil {
+		err = errors.Join(err, fmt.Errorf("could not shutdown blob store: %w", serr))
 	}
 
 	// Shutdown the mcp subsystem
 	mcp.Shutdown()
 
+	rlog.DebugAttrs(context.Background(), "endeavor server shutdown", slog.Any("err", err))
 	return err
 }
 
@@ -276,18 +296,6 @@ func (s *Server) setURL(addr net.Addr) {
 	if tcp, ok := addr.(*net.TCPAddr); ok && tcp.IP.IsUnspecified() {
 		s.url.Host = fmt.Sprintf("127.0.0.1:%d", tcp.Port)
 	}
-}
-
-// Return an error if the two ULIDs do not match or are null.
-func checkULIDMatch(a, b ulid.ULID) error {
-	if a.Compare(ulid.Null) == 0 {
-		return ErrMissingID
-	}
-
-	if a.Compare(b) != 0 {
-		return ErrIDMismatch
-	}
-	return nil
 }
 
 //===========================================================================
@@ -341,6 +349,26 @@ func (s *Server) StopTasks() {
 	}
 }
 
+//============================================================================
+// Service Helpers
+//============================================================================
+
+func Span(c *gin.Context, name string, attributes ...attribute.KeyValue) (context.Context, trace.Span) {
+	return tracer.Start(c.Request.Context(), name, trace.WithAttributes(attributes...))
+}
+
+// Return an error if the two ULIDs do not match or are null.
+func checkULIDMatch(a, b ulid.ULID) error {
+	if a.Compare(ulid.Null) == 0 {
+		return ErrMissingID
+	}
+
+	if a.Compare(b) != 0 {
+		return ErrIDMismatch
+	}
+	return nil
+}
+
 // Returns the authenticated entity from the claims, enforcing the specified subject type.
 // If there are no claims on the request, an unauthorized error is returned. If the
 // subject type doesn't match the expected type, a forbidden error is returned.
@@ -360,8 +388,4 @@ func (s *Server) subjectFor(c *gin.Context, subject auth.SubjectType) (id ulid.U
 	}
 
 	return id, nil
-}
-
-func Span(c *gin.Context, name string, attributes ...attribute.KeyValue) (context.Context, trace.Span) {
-	return tracer.Start(c.Request.Context(), name, trace.WithAttributes(attributes...))
 }

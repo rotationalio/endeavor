@@ -4,10 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"log/slog"
 	"time"
 
-	"github.com/rs/zerolog"
-	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
@@ -15,9 +14,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
+	"go.rtnl.ai/x/rlog"
 )
 
 // ############################################################################
@@ -57,17 +58,17 @@ var _ radish.Task = (*GenerationTask)(nil)
 func (t *GenerationTask) Do(ctx context.Context) (err error) {
 	// Fetch the run, testCase, and experiment from the database
 	if err = t.fetchAssociations(ctx); err != nil {
-		t.Log().Error().Err(err).Msg("could not fetch associations for generation task")
+		t.Log().ErrorAttrs(ctx, "could not fetch associations for generation task", slog.Any("err", err))
 		return ErrRetryGenerationTask
 	}
 
 	// Check the task status
 	if t.Task.Status >= enum.TaskStatusCompleted {
-		t.Log().Info().
-			Str("status", t.Task.Status.String()).
-			Str("run_id", t.Task.RunID.String()).
-			Str("testcase_id", t.Task.TestCaseID.String()).
-			Msg("task is already completed, skipping")
+		t.Log().InfoAttrs(ctx, "task is already completed, skipping",
+			slog.String("status", t.Task.Status.String()),
+			slog.String("run_id", t.Task.RunID.String()),
+			slog.String("testcase_id", t.Task.TestCaseID.String()),
+		)
 		return nil
 	}
 
@@ -84,9 +85,9 @@ func (t *GenerationTask) Do(ctx context.Context) (err error) {
 	// If the prompt cannot be rendered, then mark the generation as failed and do not
 	// retry the generation task in the future.
 	if t.generation.RenderedPrompt, err = t.experiment.Prompts.Render(t.testCase.InputContext); err != nil {
-		t.Log().Warn().Err(err).Msg("could not construct context for generation")
+		t.Log().WarnAttrs(ctx, "could not construct context for generation", slog.Any("err", err))
 		if err = t.generationFailed(ctx, err); err != nil {
-			t.Log().Error().Err(err).Msg("could not mark generation as failed")
+			t.Log().ErrorAttrs(ctx, "could not mark generation as failed", slog.Any("err", err))
 		}
 		return nil
 	}
@@ -98,9 +99,9 @@ func (t *GenerationTask) Do(ctx context.Context) (err error) {
 	if err = t.inference(ctx); err != nil {
 		// These errors require manual intervention and should not be retried automatically.
 		if errors.In(err, aiFailureErrors...) {
-			t.Log().Warn().Err(err).Msg("generation failed due to inference error")
+			t.Log().WarnAttrs(ctx, "generation failed due to inference error", slog.Any("err", err))
 			if err = t.generationFailed(ctx, err); err != nil {
-				t.Log().Error().Err(err).Msg("could not mark generation as failed")
+				t.Log().ErrorAttrs(ctx, "could not mark generation as failed", slog.Any("err", err))
 			}
 			return nil
 		}
@@ -115,7 +116,7 @@ func (t *GenerationTask) Do(ctx context.Context) (err error) {
 	if err = t.flask.store.CreateGeneration(ctx, t.generation); err != nil {
 		// NOTE: if the generation cannot be updated, we retry the task in hopes that
 		// another inference will update the generation record.
-		t.Log().Error().Err(err).Msg("could not update generation after inference")
+		t.Log().ErrorAttrs(ctx, "could not update generation after inference", slog.Any("err", err))
 		return ErrRetryGenerationTask
 	}
 
@@ -125,7 +126,7 @@ func (t *GenerationTask) Do(ctx context.Context) (err error) {
 	if err = t.flask.store.UpdateRunTask(ctx, t.Task); err != nil {
 		// NOTE: if the run task cannot be updated, we retry the task in hopes that
 		// another inference will update the run task record.
-		t.Log().Error().Err(err).Msg("could not update run task after generation")
+		t.Log().ErrorAttrs(ctx, "could not update run task after generation", slog.Any("err", err))
 		return ErrRetryGenerationTask
 	}
 
@@ -133,7 +134,7 @@ func (t *GenerationTask) Do(ctx context.Context) (err error) {
 	// NOTE: if this errors do not retry the generation task, hopefully another
 	// inference will update the status of the run and experiment.
 	if err = t.updateRunStatus(ctx); err != nil {
-		t.Log().Error().Err(err).Msg("could not update run status after generation")
+		t.Log().ErrorAttrs(ctx, "could not update run status after generation", slog.Any("err", err))
 	}
 
 	// Enqueue an automated metrics task to score this Generation.
@@ -149,19 +150,17 @@ func (t *GenerationTask) Do(ctx context.Context) (err error) {
 	return nil
 }
 
-func (t *GenerationTask) Log() *zerolog.Logger {
+func (t *GenerationTask) Log() *rlog.Logger {
 	var generationID string
 	if t.generation != nil {
 		generationID = t.generation.ID.String()
 	}
-
-	logger := log.With().
-		Str("run_id", t.Task.RunID.String()).
-		Str("test_case_id", t.Task.TestCaseID.String()).
-		Str("generation_id", generationID).
-		Str("task", "generation").
-		Logger()
-	return &logger
+	return telemetry.LoggerFromDefault(
+		slog.String("run_id", t.Task.RunID.String()),
+		slog.String("test_case_id", t.Task.TestCaseID.String()),
+		slog.String("generation_id", generationID),
+		slog.String("task", "generation"),
+	)
 }
 
 // Cleanup attempts to free up memory by setting all internal references to nil.
@@ -316,15 +315,19 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 			}
 
 			messages = append(messages, toolMsg)
-			log.Debug().Str("function_name", call.Function.Name).Str("function_args", call.Function.Arguments).Str("tool_response_content", toolMsg.Content).Msg("tool call completed")
+			rlog.DebugAttrs(ctx, "tool call completed",
+				slog.String("function_name", call.Function.Name),
+				slog.String("function_args", call.Function.Arguments),
+				slog.String("tool_response_content", toolMsg.Content),
+			)
 		}
 	}
 
-	log.Debug().
-		Str("generation_id", t.generation.ID.String()).
-		Str("llm", t.LLM.Slug).
-		Str("responseID", response.ID).
-		Msg("inference completed successfully")
+	rlog.DebugAttrs(ctx, "inference completed successfully",
+		slog.String("generation_id", t.generation.ID.String()),
+		slog.String("llm", t.LLM.Slug),
+		slog.String("responseID", response.ID),
+	)
 
 	// TODO: capture multiple generations here?
 	t.generation.Output = response.Choices[0].Message.Content
@@ -423,7 +426,7 @@ var _ radish.Task = (*AggregateGenerationsTask)(nil)
 
 // Execute the aggregate generations task.
 func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
-	t.Log().Debug().Msg("aggregating generations for run")
+	t.Log().DebugContext(ctx, "aggregating generations for run")
 	if t.tx, err = t.flask.store.Begin(ctx, store.WriteOpts); err != nil {
 		return err
 	}
@@ -436,7 +439,7 @@ func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 		}
 
 		// Probably a database error so retry the run
-		t.Log().Error().Err(err).Msg("could not retrieve run from the database")
+		t.Log().ErrorAttrs(ctx, "could not retrieve run from the database", slog.Any("err", err))
 		return ErrRetryCheckAggregateGenerations
 	}
 
@@ -454,7 +457,7 @@ func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 	// TODO: handle pagination if there are many generations
 	var tasks []*models.RunTask
 	if tasks, err = t.tx.ListRunTasks(t.run.ID); err != nil {
-		t.Log().Error().Err(err).Msg("could not list run tasks for run")
+		t.Log().ErrorAttrs(ctx, "could not list run tasks for run", slog.Any("err", err))
 		return ErrRetryCheckAggregateGenerations
 	}
 
@@ -471,10 +474,10 @@ func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 		if !task.GenerationID.Valid {
 			if task.Status == enum.TaskStatusCompleted {
 				// There should have been a generation created for this task
-				t.Log().Error().
-					Str("run_id", task.RunID.String()).
-					Str("test_case_id", task.TestCaseID.String()).
-					Msg("run task marked completed but no generation found")
+				t.Log().ErrorAttrs(ctx, "run task marked completed but no generation found",
+					slog.String("run_id", task.RunID.String()),
+					slog.String("test_case_id", task.TestCaseID.String()),
+				)
 			}
 
 			// No generation was created for this task yet, so continue
@@ -485,11 +488,15 @@ func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 		if generation, err = t.tx.RetrieveGeneration(task.GenerationID.ULID); err != nil {
 			if errors.Is(err, errors.ErrNotFound) {
 				// Generation must have been deleted so skip it
-				t.Log().Warn().Str("generation_id", task.GenerationID.ULID.String()).Msg("generation not found, skipping")
+				t.Log().WarnAttrs(ctx, "generation not found, skipping",
+					slog.String("generation_id", task.GenerationID.ULID.String()))
 				continue
 			}
 
-			t.Log().Error().Err(err).Str("generation_id", task.GenerationID.ULID.String()).Msg("could not retrieve generation from the database")
+			t.Log().ErrorAttrs(ctx, "could not retrieve generation from the database",
+				slog.String("generation_id", task.GenerationID.ULID.String()),
+				slog.Any("err", err),
+			)
 			return ErrRetryCheckAggregateGenerations
 		}
 
@@ -501,20 +508,19 @@ func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 	}
 
 	if err = t.tx.UpdateRun(t.run); err != nil {
-		t.Log().Error().Err(err).Msg("could not update run with aggregated generation statistics")
+		t.Log().ErrorAttrs(ctx, "could not update run with aggregated generation statistics", slog.Any("err", err))
 		return ErrRetryCheckAggregateGenerations
 	}
 
 	if err = t.tx.Commit(); err != nil {
-		t.Log().Error().Err(err).Msg("could not commit transaction")
+		t.Log().ErrorAttrs(ctx, "could not commit transaction", slog.Any("err", err))
 		return ErrRetryCheckAggregateGenerations
 	}
 
-	t.Log().Debug().Msg("completed aggregation of run statistics from generations")
+	t.Log().DebugContext(ctx, "completed aggregation of run statistics from generations")
 	return nil
 }
 
-func (t *AggregateGenerationsTask) Log() *zerolog.Logger {
-	logger := log.With().Str("run_id", t.RunID.String()).Logger()
-	return &logger
+func (t *AggregateGenerationsTask) Log() *rlog.Logger {
+	return telemetry.LoggerFromDefault(slog.String("run_id", t.RunID.String()))
 }

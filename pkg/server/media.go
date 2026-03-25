@@ -3,15 +3,16 @@ package server
 import (
 	"database/sql"
 	"fmt"
+	"log/slog"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/rlog"
 )
 
 func (s *Server) ListMedia(c *gin.Context) {
@@ -94,7 +95,10 @@ func (s *Server) CreateMedia(c *gin.Context) {
 
 	if err = s.store.CreateMedia(ctx, media); err != nil {
 		if delErr := s.blobs.Delete(ctx, media.URI); delErr != nil {
-			log.Error().Err(delErr).Str("media_uri", media.URI).Msg("could not delete orphan blob after create media failure")
+			rlog.ErrorAttrs(ctx, "could not delete orphan blob after create media failure",
+				slog.Any("err", delErr),
+				slog.String("media_uri", media.URI),
+			)
 		}
 
 		switch {
@@ -249,7 +253,10 @@ func (s *Server) DeleteMedia(c *gin.Context) {
 	}
 
 	if err = s.blobs.Delete(ctx, media.URI); err != nil {
-		log.Error().Err(err).Str("media_uri", media.URI).Msg("could not delete blob after deleting media; orphan blob remains")
+		rlog.ErrorAttrs(ctx, "could not delete blob after deleting media; orphan blob remains",
+			slog.Any("err", err),
+			slog.String("media_uri", media.URI),
+		)
 	}
 
 	c.JSON(http.StatusNoContent, nil)
