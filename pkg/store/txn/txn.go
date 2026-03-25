@@ -248,3 +248,12 @@ type MediaTxn interface {
 	UpdateMedia(*models.Media) error
 	DeleteMedia(ulid.ULID) error
 }
+
+// NotificationTxn is an interface for storing and retrieving notifications.
+type NotificationTxn interface {
+	ListNotifications(recipientID ulid.ULID, page *models.ULIDCursor) (*models.NotificationPage, error)
+	CreateNotification(*models.Notification) error
+	RetrieveNotification(ulid.ULID) (*models.Notification, error)
+	UpdateNotification(*models.Notification) error
+	DeleteNotification(ulid.ULID) error
+}
