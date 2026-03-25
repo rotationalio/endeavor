@@ -167,11 +167,12 @@ func TestDoubleCheckedCache_FindKeyConcurrentWithWrites(t *testing.T) {
 			for i := 0; i < 100; i++ {
 				key := (worker + i) % 30
 				// Spread work: 1/3 writers, 1/3 FindKey, 1/3 Get.
-				if worker%3 == 0 {
+				switch worker % 3 {
+				case 0:
 					c.Put(key, key)
-				} else if worker%3 == 1 {
+				case 1:
 					c.FindKey(func(v int) bool { return v == key })
-				} else {
+				default:
 					_ = c.Get(key)
 				}
 			}
