@@ -29,7 +29,7 @@ func initializeIndividualMetrics(serviceName string) (err error) {
 	var jerr error
 
 	// Get the meter
-	meter := otel.Meter(serviceName, metric.WithInstrumentationVersion(pkg.Version(true)))
+	meter := otel.Meter(serviceName, metric.WithInstrumentationVersion(pkg.Version(false)))
 
 	// AgentsCreatedCounter
 	if AgentsCreatedCounter, jerr = meter.Int64Counter("agents.created.count",

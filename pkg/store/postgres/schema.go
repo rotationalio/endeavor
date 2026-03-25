@@ -5,15 +5,16 @@ import (
 	"database/sql"
 	"embed"
 	"io/fs"
+	"log/slog"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/x/rlog"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 )
@@ -51,7 +52,7 @@ func (s *Store) InitializeSchema(ctx context.Context) (err error) {
 	// Ensure the advisory lock is released.
 	defer func() {
 		if _, err := conn.ExecContext(ctx, releaseMigrationLockSQL, AdvisoryLockID); err != nil {
-			log.Error().Err(err).Msg("could not release advisory lock")
+			rlog.ErrorAttrs(ctx, "could not release advisory lock", slog.Any("err", err))
 		}
 	}()
 

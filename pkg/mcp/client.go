@@ -12,8 +12,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
 
+	"log/slog"
+
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/rs/zerolog/log"
+
+	"go.rtnl.ai/x/rlog"
 )
 
 // ############################################################################
@@ -213,10 +216,10 @@ func logClientRequest[P mcpsdk.Params](request *mcpsdk.ClientRequest[P], handler
 		}
 	}
 
-	log.Debug().
-		Str("session_id", sessionID).
-		Str("integration_id", integrationID.String()).
-		Str("handler_name", handlerName).
-		Interface("params", request.Params).
-		Msg("mcp client request " + handlerName + " called")
+	rlog.DebugAttrs(context.Background(), "mcp client request "+handlerName+" called",
+		slog.String("session_id", sessionID),
+		slog.String("integration_id", integrationID.String()),
+		slog.String("handler_name", handlerName),
+		slog.Any("params", request.Params),
+	)
 }

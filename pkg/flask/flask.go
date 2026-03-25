@@ -3,6 +3,7 @@ package flask
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -46,7 +47,7 @@ func New(store store.Store, queue *radish.TaskManager, router inference.Client) 
 // inference tasks needed to finish the execution of the experiment.
 func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
 	log := logger.Tracing(ctx)
-	log.Debug().Str("experiment_id", experimentID.String()).Msg("starting experiment run")
+	log.DebugAttrs(ctx, "starting experiment run", slog.String("experiment_id", experimentID.String()))
 
 	var tx txn.Txn
 	if tx, err = f.store.Begin(ctx, store.WriteOpts); err != nil {
@@ -63,7 +64,10 @@ func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
 	var tasks []radish.Task
 	if experiment.Status == enum.ExperimentStatusReady {
 		if tasks, err = f.run(tx, experiment); err != nil {
-			log.Error().Err(err).Str("experiment_id", experiment.ID.String()).Msg("could not run experiment")
+			log.ErrorAttrs(ctx, "could not run experiment",
+				slog.String("experiment_id", experiment.ID.String()),
+				slog.Any("err", err),
+			)
 			return err
 		}
 	}
@@ -88,7 +92,7 @@ func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
 		}
 	}
 
-	log.Debug().Str("experiment_id", experiment.ID.String()).Msg("experiment run started")
+	log.DebugAttrs(ctx, "experiment run started", slog.String("experiment_id", experiment.ID.String()))
 	return nil
 }
 
@@ -173,7 +177,7 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (out []radish.Tas
 // RunAll runs all ready experiments that have been defined for a specific task.
 func (f *Flask) RunAll(ctx context.Context, taskID ulid.ULID) (err error) {
 	log := logger.Tracing(ctx)
-	log.Debug().Str("task_id", taskID.String()).Msg("running all ready experiments for task")
+	log.DebugAttrs(ctx, "running all ready experiments for task", slog.String("task_id", taskID.String()))
 
 	var tx txn.Txn
 	if tx, err = f.store.Begin(ctx, store.WriteOpts); err != nil {
@@ -202,7 +206,10 @@ func (f *Flask) RunAll(ctx context.Context, taskID ulid.ULID) (err error) {
 				// NOTE: if the experiment is ready but not runable, we do not return an
 				// error since the experiment was created successfully, just not run. The
 				// user will have to mark the experiment as a draft and re-run it again.
-				log.Error().Err(err).Str("experiment_id", experiment.ID.String()).Msg("could not run experiment")
+				log.ErrorAttrs(ctx, "could not run experiment",
+					slog.String("experiment_id", experiment.ID.String()),
+					slog.Any("err", err),
+				)
 			}
 			tasks = append(tasks, subtasks...)
 		}
@@ -228,6 +235,9 @@ func (f *Flask) RunAll(ctx context.Context, taskID ulid.ULID) (err error) {
 		}
 	}
 
-	log.Debug().Str("task_id", taskID.String()).Str("task", task.Name).Msg("started all ready experiments for task")
+	log.DebugAttrs(ctx, "started all ready experiments for task",
+		slog.String("task_id", taskID.String()),
+		slog.String("task", task.Name),
+	)
 	return nil
 }

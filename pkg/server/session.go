@@ -1,11 +1,13 @@
 package server
 
 import (
+	"log/slog"
+
 	"github.com/gin-gonic/gin"
-	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/rlog"
 )
 
 // AgentSession ensures that the session is set correctly for the specified agent ID.
@@ -26,7 +28,7 @@ func (s *Server) AgentSession(c *gin.Context, agentID ulid.ULID) {
 		)
 
 		if agent, err = s.store.RetrieveAgent(c.Request.Context(), agentID); err != nil {
-			log.Warn().Err(err).Msg("could not retrieve agent for session")
+			rlog.WarnAttrs(c.Request.Context(), "could not retrieve agent for session", slog.Any("err", err))
 			return
 		}
 
@@ -68,7 +70,7 @@ func (s *Server) SetSessionTask(c *gin.Context, taskID ulid.ULID) {
 		)
 
 		if task, err = s.store.RetrieveTask(c.Request.Context(), taskID); err != nil {
-			log.Warn().Err(err).Msg("could not retrieve task for session")
+			rlog.WarnAttrs(c.Request.Context(), "could not retrieve task for session", slog.Any("err", err))
 			return
 		}
 
@@ -96,7 +98,7 @@ func (s *Server) SetSessionExperiment(c *gin.Context, experimentID ulid.ULID) {
 		)
 
 		if experiment, err = s.store.RetrieveExperiment(c.Request.Context(), experimentID); err != nil {
-			log.Warn().Err(err).Msg("could not retrieve experiment for session")
+			rlog.WarnAttrs(c.Request.Context(), "could not retrieve experiment for session", slog.Any("err", err))
 			return
 		}
 

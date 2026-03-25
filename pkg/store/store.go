@@ -8,7 +8,6 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
-	"go.rtnl.ai/endeavor/pkg/store/honu"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/postgres"
@@ -31,8 +30,6 @@ func Open(databaseURL string) (s Store, err error) {
 	switch uri.Scheme {
 	case dsn.Postgres:
 		return postgres.Open(uri)
-	case dsn.Honu:
-		return honu.Open(uri)
 	case dsn.Mock:
 		return mock.Open(uri)
 	default:

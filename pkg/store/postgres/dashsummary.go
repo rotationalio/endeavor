@@ -2,13 +2,14 @@ package postgres
 
 import (
 	"context"
+	"log/slog"
 	"slices"
 	"sync"
 	"time"
 
-	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/x/rlog"
 )
 
 //===========================================================================
@@ -30,7 +31,10 @@ func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int) (out *models.Main
 	// store events occur.
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		log.Debug().Err(err).Str("operation", "RetrieveMainDashboardSummary").Msg("could not refresh dashboard summary")
+		rlog.DebugAttrs(context.Background(), "could not refresh dashboard summary",
+			slog.String("operation", "RetrieveMainDashboardSummary"),
+			slog.Any("err", err),
+		)
 	}
 
 	out = &models.MainDashboardSummary{}
@@ -116,7 +120,10 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 	refreshedDashboardSummary.RLock()
 	if refreshedDashboardSummary.refreshed.Add(*refreshInterval).After(time.Now()) {
 		// Refresh due in future; do nothing
-		log.Debug().Dur("refresh_interval", *refreshInterval).Time("refreshed", refreshedDashboardSummary.refreshed).Msg("no dashboard summary refresh needed")
+		rlog.DebugAttrs(context.Background(), "no dashboard summary refresh needed",
+			slog.Duration("refresh_interval", *refreshInterval),
+			slog.Time("refreshed", refreshedDashboardSummary.refreshed),
+		)
 		refreshedDashboardSummary.RUnlock()
 		return errors.New("no dashboard summary refresh needed")
 	}
@@ -126,20 +133,31 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 	defer refreshedDashboardSummary.Unlock()
 	if refreshedDashboardSummary.refreshed.Add(*refreshInterval).After(time.Now()) {
 		// The MV was refreshed in the time it took to swap locks; do nothing
-		log.Debug().Dur("refresh_interval", *refreshInterval).Time("refreshed", refreshedDashboardSummary.refreshed).Msg("no dashboard summary refresh needed")
+		rlog.DebugAttrs(context.Background(), "no dashboard summary refresh needed",
+			slog.Duration("refresh_interval", *refreshInterval),
+			slog.Time("refreshed", refreshedDashboardSummary.refreshed),
+		)
 		return errors.New("no dashboard summary refresh needed")
 	}
 
 	if _, err = t.Exec(concurrentlyRefreshDashboardSummarySQL); err != nil {
-		log.Warn().Err(err).Time("refreshed", refreshedDashboardSummary.refreshed).Msg("could not refresh the dashboard summary mv concurrently")
+		rlog.WarnAttrs(context.Background(), "could not refresh the dashboard summary mv concurrently",
+			slog.Any("err", err),
+			slog.Time("refreshed", refreshedDashboardSummary.refreshed),
+		)
 		// Try the refresh without 'CONCURRENTLY'
 		if _, err = t.Exec(refreshDashboardSummarySQL); err != nil {
-			log.Warn().Err(err).Time("refreshed", refreshedDashboardSummary.refreshed).Msg("failed to refresh the dashboard summary")
+			rlog.WarnAttrs(context.Background(), "failed to refresh the dashboard summary",
+				slog.Any("err", err),
+				slog.Time("refreshed", refreshedDashboardSummary.refreshed),
+			)
 			return dbe(err)
 		}
 	}
 	refreshedDashboardSummary.refreshed = time.Now()
-	log.Debug().Dur("refresh_interval", *refreshInterval).Msg("refreshed the dashboard summary")
+	rlog.DebugAttrs(context.Background(), "refreshed the dashboard summary",
+		slog.Duration("refresh_interval", *refreshInterval),
+	)
 
 	return nil
 }

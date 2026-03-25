@@ -27,4 +27,5 @@ func disableTelemetry(ctx context.Context) {
 	global.SetLoggerProvider(nooplog.NewLoggerProvider())
 
 	disabled = true
+	installAppLogging()
 }

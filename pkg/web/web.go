@@ -2,11 +2,13 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"embed"
 	"encoding/json"
 	"fmt"
 	"html/template"
 	"io/fs"
+	"log/slog"
 	"net/url"
 	"path/filepath"
 	"strconv"
@@ -14,11 +16,11 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin/render"
-	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/web/markdown"
 	"go.rtnl.ai/x/humanize"
+	"go.rtnl.ai/x/rlog"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 )
@@ -136,7 +138,10 @@ func (r *Render) AddPattern(fsys fs.FS, pattern string, includes ...string) (err
 			return err
 		}
 
-		log.Trace().Str("template", name).Strs("patterns", patterns).Msg("parsed template")
+		rlog.TraceAttrs(context.Background(), "parsed template",
+			slog.String("template", name),
+			slog.Any("patterns", patterns),
+		)
 	}
 	return nil
 }
@@ -405,7 +410,10 @@ func static() func(path string) string {
 		// Treat the base URL as a remote URL and use url resolution
 		baseURL, err := url.Parse(conf.Static.URL)
 		if err != nil {
-			log.Fatal().Err(err).Str("url", conf.Static.URL).Msg("failed to parse static URL as a remote URL")
+			rlog.FatalAttrs(context.Background(), "failed to parse static URL as a remote URL",
+				slog.String("url", conf.Static.URL),
+				slog.Any("err", err),
+			)
 			return nil
 		}
 

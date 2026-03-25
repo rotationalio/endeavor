@@ -3,10 +3,11 @@ package scene
 import (
 	"encoding/base64"
 	"encoding/json"
+	"log/slog"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rs/zerolog/log"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/x/rlog"
 )
 
 const (
@@ -29,7 +30,7 @@ func Middleware(cookieDomain string) gin.HandlerFunc {
 		if session, err = getSessionCookie(c); err != nil {
 			// If the error isn't session not found error, log it.
 			if !errors.Is(err, errors.ErrSessionNotFound) {
-				log.Warn().Err(err).Msg("could not retrieve session")
+				rlog.WarnAttrs(c.Request.Context(), "could not retrieve session", slog.Any("err", err))
 			}
 		}
 
@@ -73,7 +74,7 @@ func setSessionCookie(c *gin.Context, session *Session, domain string) {
 	)
 
 	if data, err = json.Marshal(session); err != nil {
-		log.Warn().Err(err).Msg("could not serialize session")
+		rlog.WarnAttrs(c.Request.Context(), "could not serialize session", slog.Any("err", err))
 		return
 	}
 

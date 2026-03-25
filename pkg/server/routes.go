@@ -40,7 +40,7 @@ func (s *Server) setupRoutes() (err error) {
 		gin.Recovery(),
 
 		// Optional logging middleware
-		logger.Logger(ServiceName, pkg.Version(true)),
+		logger.Logger(ServiceName, pkg.Version(false)),
 
 		// Security middleware sets security policy headers
 		secure.Secure(&s.conf.Secure),

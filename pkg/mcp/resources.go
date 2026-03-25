@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 
+	"log/slog"
+
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/rs/zerolog/log"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/x/rlog"
 )
 
 // Returns the resources from the MCP server associated with the integration.
@@ -52,11 +55,11 @@ func ListResources(integration *models.Integration) (resources []*models.MCPReso
 		for _, resource := range res.Resources {
 			var mcpresource *models.MCPResource
 			if mcpresource, err = convertResource(resource, integration); err != nil {
-				log.Warn().
-					Err(err).
-					Str("integration_id", integration.ID.String()).
-					Str("resource_name", resource.Name).
-					Msg("could not convert mcp sdk resource to mcpresource model")
+				rlog.WarnAttrs(ctx, "could not convert mcp sdk resource to mcpresource model",
+					slog.Any("err", err),
+					slog.String("integration_id", integration.ID.String()),
+					slog.String("resource_name", resource.Name),
+				)
 				continue
 			}
 			resources = append(resources, mcpresource)
