@@ -340,6 +340,89 @@ func (s *Server) CreateReview(c *gin.Context) {
 	c.JSON(http.StatusCreated, out)
 }
 
+// InviteReviewers is an HTMX endpoint designed to make it possible for users
+// to send invitations to multiple reviewers for a single experiment at once.
+func (s *Server) InviteReviewers(c *gin.Context) {
+	ctx, span := Span(c, "api.inviteReviewers")
+	defer span.End()
+
+	if !htmx.IsHTMXRequest(c) {
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	var (
+		err    error
+		in     *api.InviteReviewers
+		review *models.Review
+		out    *api.Review
+	)
+
+	in = &api.InviteReviewers{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse invite reviewers request"))
+		return
+	}
+
+	if len(in.Reviewers) == 0 {
+		c.JSON(http.StatusUnprocessableEntity, api.Error("at least one reviewer is required"))
+		return
+	}
+
+	// Deduplicate reviewers from the request to ensure only one review invite is created per reviewer.
+	seen := make(map[ulid.ULID]struct{}, len(in.Reviewers))
+	deduped := make([]ulid.ULID, 0, len(in.Reviewers))
+	for _, reviewerID := range in.Reviewers {
+		if _, ok := seen[reviewerID]; !ok {
+			seen[reviewerID] = struct{}{}
+			deduped = append(deduped, reviewerID)
+		}
+	}
+
+	results := make([]*api.Review, 0, len(deduped))
+	for _, reviewerID := range deduped {
+		reviewer := &api.Review{
+			ExperimentID: in.ExperimentID,
+			UserID:       reviewerID,
+		}
+
+		if err = reviewer.Validate(); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+			return
+		}
+
+		if review, err = reviewer.Model(); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not process invite reviewer request"))
+			return
+		}
+
+		if err = s.store.CreateReview(ctx, review); err != nil {
+			if errors.Is(err, errors.ErrAlreadyExists) {
+				c.JSON(http.StatusConflict, api.Error("reviewer already invited"))
+				return
+			}
+
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not create review"))
+			return
+		}
+
+		if out, err = api.NewReview(review); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not process create reviews request"))
+			return
+		}
+
+		results = append(results, out)
+	}
+
+	htmx.TriggerCreateEvent(c, htmx.HTMXReview)
+	c.JSON(http.StatusCreated, results)
+}
+
 func (s *Server) RetrieveReview(c *gin.Context) {
 	ctx, span := Span(c, "api.retrieveReview")
 	defer span.End()

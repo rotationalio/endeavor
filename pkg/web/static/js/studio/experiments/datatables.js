@@ -1,4 +1,4 @@
-import { initializeDatatables } from "../ui/datatables.js"
+import { initializeDatatables } from "../../ui/datatables.js"
 
 export function initializeExperimentsTable(content) {
   const experimentsTableSelector = "#experiments-table"
