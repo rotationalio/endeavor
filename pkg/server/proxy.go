@@ -33,11 +33,13 @@ func (s *Server) QuarterdeckProxy() gin.HandlerFunc {
 
 		proxy := &httputil.ReverseProxy{
 			Rewrite: func(r *httputil.ProxyRequest) {
+				// Set the URL to the proxy URL.
 				r.SetURL(proxyURL)
 
-				// Preserve the client's host for the upstream (Director left In.Host on the request).
-				r.Out.Header.Set("X-Forwarded-Host", r.In.Host)
-				r.Out.Host = proxyURL.Host
+				// Save any X-Forwarded-For headers from the client and append
+				// to them for the upstream.
+				r.Out.Header["X-Forwarded-For"] = r.In.Header["X-Forwarded-For"]
+				r.SetXForwarded()
 
 				// Set the origin to the proxy URL. This is required for CSRF protection.
 				origin := &url.URL{
