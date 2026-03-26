@@ -31,25 +31,21 @@ func (s *Server) QuarterdeckProxy() gin.HandlerFunc {
 			return
 		}
 
-		proxy := httputil.NewSingleHostReverseProxy(proxyURL)
+		proxy := &httputil.ReverseProxy{
+			Rewrite: func(r *httputil.ProxyRequest) {
+				r.SetURL(proxyURL)
 
-		// Rewrite request headers with a custom director.
-		director := proxy.Director
-		proxy.Director = func(req *http.Request) {
-			director(req)
+				// Preserve the client's host for the upstream (Director left In.Host on the request).
+				r.Out.Header.Set("X-Forwarded-Host", r.In.Host)
+				r.Out.Host = proxyURL.Host
 
-			// Keep the host URL
-			req.Header.Set("X-Forwarded-Host", req.Host)
-
-			// Set the host to the proxy URL host.
-			req.Host = proxyURL.Host
-
-			// Set the origin to the proxy URL. This is required for CSRF protection.
-			origin := &url.URL{
-				Scheme: proxyURL.Scheme,
-				Host:   proxyURL.Host,
-			}
-			req.Header.Set("Origin", origin.String())
+				// Set the origin to the proxy URL. This is required for CSRF protection.
+				origin := &url.URL{
+					Scheme: proxyURL.Scheme,
+					Host:   proxyURL.Host,
+				}
+				r.Out.Header.Set("Origin", origin.String())
+			},
 		}
 
 		quarterdeckProxy = gin.WrapH(proxy)
