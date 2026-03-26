@@ -10,6 +10,27 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 )
 
+// quarterdeckProxyRewrite returns a function that rewrites the request to the Quarterdeck origin,
+// sets the Origin header for CSRF protection, and preserves the X-Forwarded-* headers.
+func quarterdeckProxyRewrite(proxyURL *url.URL) func(*httputil.ProxyRequest) {
+	return func(r *httputil.ProxyRequest) {
+		// Set the URL to the proxy URL like httputil.NewSingleHostReverseProxy does.
+		r.SetURL(proxyURL)
+
+		// Save any X-Forwarded-For headers from the client and append
+		// to them for the upstream.
+		r.Out.Header["X-Forwarded-For"] = r.In.Header["X-Forwarded-For"]
+		r.SetXForwarded()
+
+		// Set the origin to the proxy URL. This is required for CSRF protection.
+		origin := &url.URL{
+			Scheme: proxyURL.Scheme,
+			Host:   proxyURL.Host,
+		}
+		r.Out.Header.Set("Origin", origin.String())
+	}
+}
+
 var (
 	quarterdeckProxySetup sync.Once
 	quarterdeckProxy      gin.HandlerFunc
@@ -32,22 +53,7 @@ func (s *Server) QuarterdeckProxy() gin.HandlerFunc {
 		}
 
 		proxy := &httputil.ReverseProxy{
-			Rewrite: func(r *httputil.ProxyRequest) {
-				// Set the URL to the proxy URL.
-				r.SetURL(proxyURL)
-
-				// Save any X-Forwarded-For headers from the client and append
-				// to them for the upstream.
-				r.Out.Header["X-Forwarded-For"] = r.In.Header["X-Forwarded-For"]
-				r.SetXForwarded()
-
-				// Set the origin to the proxy URL. This is required for CSRF protection.
-				origin := &url.URL{
-					Scheme: proxyURL.Scheme,
-					Host:   proxyURL.Host,
-				}
-				r.Out.Header.Set("Origin", origin.String())
-			},
+			Rewrite: quarterdeckProxyRewrite(proxyURL),
 		}
 
 		quarterdeckProxy = gin.WrapH(proxy)
