@@ -78,9 +78,8 @@ func New(conf config.Config) (s *Server, err error) {
 	// Set the global configuration to the provided configuration
 	config.Set(conf)
 
-	// Setup telemetry (also initializes logging)
+	// Setup telemetry (also initializes logging, root handler, and log level from config).
 	telemetry.Setup(context.Background())
-	rlog.SetLevel(conf.GetLogLevel())
 
 	// Create a new server with the configuration.
 	s = &Server{
@@ -154,7 +153,7 @@ func New(conf config.Config) (s *Server, err error) {
 
 	// After rlog.Fatal, run graceful shutdown then exit.
 	// NOTE: this is done after the server is fully initialized.
-	telemetry.RegisterFatalShutdown(func() {
+	rlog.SetFatalHook(func() {
 		if err := s.Shutdown(); err != nil {
 			rlog.ErrorAttrs(context.Background(), "error(s) during fatal shutdown of endeavor server", slog.Any("err", err))
 		}

@@ -1,6 +1,6 @@
 module go.rtnl.ai/endeavor
 
-go 1.25.3
+go 1.26.1
 
 require (
 	github.com/gin-contrib/cors v1.7.6
@@ -26,10 +26,10 @@ require (
 	go.opentelemetry.io/otel/sdk/log v0.17.0
 	go.opentelemetry.io/otel/sdk/metric v1.41.0
 	go.opentelemetry.io/otel/trace v1.42.0
-	go.rtnl.ai/gimlet v1.6.0
+	go.rtnl.ai/gimlet v1.6.1
 	go.rtnl.ai/nlp v0.2.0
 	go.rtnl.ai/ulid v1.2.0
-	go.rtnl.ai/x v1.12.0
+	go.rtnl.ai/x v1.12.1
 	golang.org/x/text v0.34.0
 )
 

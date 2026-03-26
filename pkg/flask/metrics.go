@@ -10,7 +10,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
-	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/nlp/mathematics"
 	"go.rtnl.ai/nlp/text"
 	"go.rtnl.ai/nlp/vector"
@@ -210,7 +209,7 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 
 // Logging helper
 func (t *AutomatedMetricsTask) Log() *rlog.Logger {
-	return telemetry.LoggerFromDefault(slog.String("generation_id", t.GenerationID.String()))
+	return rlog.With(slog.String("generation_id", t.GenerationID.String()))
 }
 
 // ############################################################################
@@ -406,7 +405,7 @@ func (t *MetricsAggregationTask) Do(ctx context.Context) (err error) {
 
 // Logging helper
 func (t *MetricsAggregationTask) Log() *rlog.Logger {
-	return telemetry.LoggerFromDefault(slog.String("run_id", t.RunID.String()))
+	return rlog.With(slog.String("run_id", t.RunID.String()))
 }
 
 // ############################################################################
@@ -513,7 +512,7 @@ func (t *PromptResponseCoherenceTask) Do(ctx context.Context) (err error) {
 
 // Logging helper
 func (t *PromptResponseCoherenceTask) Log() *rlog.Logger {
-	return telemetry.LoggerFromDefault(
+	return rlog.With(
 		slog.String("task_id", t.TaskID.String()),
 		slog.String("generation_id", t.GenerationID.String()),
 		slog.String("metric_id", t.MetricID.String()),
