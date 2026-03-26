@@ -79,7 +79,9 @@ func New(conf config.Config) (s *Server, err error) {
 	config.Set(conf)
 
 	// Setup telemetry (also initializes logging, root handler, and log level from config).
-	telemetry.Setup(context.Background())
+	if err = telemetry.Setup(context.Background()); err != nil {
+		return nil, err
+	}
 
 	// Create a new server with the configuration.
 	s = &Server{
