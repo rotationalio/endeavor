@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -78,9 +79,10 @@ func New(conf config.Config) (s *Server, err error) {
 	// Set the global configuration to the provided configuration
 	config.Set(conf)
 
-	// Setup telemetry (also initializes logging)
-	telemetry.Setup(context.Background())
-	rlog.SetLevel(conf.GetLogLevel())
+	// Setup telemetry (also initializes logging, root handler, and log level from config).
+	if err = telemetry.Setup(context.Background()); err != nil {
+		return nil, err
+	}
 
 	// Create a new server with the configuration.
 	s = &Server{
@@ -154,7 +156,7 @@ func New(conf config.Config) (s *Server, err error) {
 
 	// After rlog.Fatal, run graceful shutdown then exit.
 	// NOTE: this is done after the server is fully initialized.
-	telemetry.RegisterFatalShutdown(func() {
+	rlog.SetFatalHook(func() {
 		if err := s.Shutdown(); err != nil {
 			rlog.ErrorAttrs(context.Background(), "error(s) during fatal shutdown of endeavor server", slog.Any("err", err))
 		}
@@ -168,7 +170,7 @@ func New(conf config.Config) (s *Server, err error) {
 func (s *Server) Serve() (err error) {
 	// Catch OS signals for graceful shutdowns
 	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, os.Interrupt)
+	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
 	go func() {
 		<-quit
 		s.errc <- s.Shutdown()
