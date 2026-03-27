@@ -14,7 +14,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
-	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
@@ -155,7 +154,7 @@ func (t *GenerationTask) Log() *rlog.Logger {
 	if t.generation != nil {
 		generationID = t.generation.ID.String()
 	}
-	return telemetry.LoggerFromDefault(
+	return rlog.With(
 		slog.String("run_id", t.Task.RunID.String()),
 		slog.String("test_case_id", t.Task.TestCaseID.String()),
 		slog.String("generation_id", generationID),
@@ -522,5 +521,5 @@ func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 }
 
 func (t *AggregateGenerationsTask) Log() *rlog.Logger {
-	return telemetry.LoggerFromDefault(slog.String("run_id", t.RunID.String()))
+	return rlog.With(slog.String("run_id", t.RunID.String()))
 }
