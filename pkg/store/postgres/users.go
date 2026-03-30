@@ -7,6 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
 
@@ -19,8 +20,8 @@ const (
 )
 
 func (t *Tx) ListUsers(page *models.ULIDCursor) (out *models.UserPage, err error) {
-	span, spanClose := t.Span("listUsers")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("listUsers", ulidCursorAttrs(page)...)
+	defer func() { spanEnd("listed users", err) }()
 
 	// TODO: handle pagination
 	out = &models.UserPage{
@@ -54,8 +55,8 @@ const (
 )
 
 func (t *Tx) CreateUser(in *models.User) (err error) {
-	_, spanClose := t.Span("createUser")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("createUser")
+	defer func() { spanEnd("created user", err) }()
 
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
@@ -64,6 +65,7 @@ func (t *Tx) CreateUser(in *models.User) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	span.SetAttributes(teltrace.UlidAttrs("user.id", in.ID)...)
 
 	if _, err = t.Exec(createUserSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -77,8 +79,8 @@ const (
 )
 
 func (t *Tx) RetrieveUser(id ulid.ULID) (out *models.User, err error) {
-	_, spanClose := t.Span("retrieveUser")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("retrieveUser", teltrace.UlidAttrs("user.id", id)...)
+	defer func() { spanEnd("retrieved user", err) }()
 
 	out = &models.User{}
 
@@ -95,8 +97,8 @@ const (
 )
 
 func (t *Tx) UpdateUser(in *models.User) (err error) {
-	_, spanClose := t.Span("updateUser")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("updateUser", teltrace.UlidAttrs("user.id", in.ID)...)
+	defer func() { spanEnd("updated user", err) }()
 
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
@@ -122,8 +124,8 @@ const (
 )
 
 func (t *Tx) DeleteUser(id ulid.ULID) (err error) {
-	_, spanClose := t.Span("deleteUser")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("deleteUser", teltrace.UlidAttrs("user.id", id)...)
+	defer func() { spanEnd("deleted user", err) }()
 
 	var result sql.Result
 	if result, err = t.Exec(deleteUserSQL, id); err != nil {

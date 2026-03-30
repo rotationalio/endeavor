@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/pagination"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
@@ -21,15 +22,25 @@ import (
 )
 
 func (s *Server) ListIntegrations(c *gin.Context) {
-	ctx, span := Span(c, "api.listIntegrations")
-	defer span.End()
-
-	out, err := s.fetchIntegrationList(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		herr *HTTPError
+		out  *api.IntegrationList
+	)
+	ctx, _, spanEnd := newSpan(c, "api.listIntegrations")
+	defer func() {
+		var e error
+		if herr != nil && herr.err != nil {
+			e = herr.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("listed integrations", e)
+	}()
+
+	out, herr = s.fetchIntegrationList(ctx, c)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
+		}
+		c.JSON(herr.code, herr.reply)
 		return
 	}
 
@@ -42,10 +53,20 @@ func (s *Server) ListIntegrations(c *gin.Context) {
 }
 
 func (s *Server) ListIntegrationOptions(c *gin.Context) {
-	ctx, span := Span(c, "api.listIntegrationOptions")
-	defer span.End()
+	var (
+		herr *HTTPError
+		out  *api.IntegrationList
+	)
+	ctx, _, spanEnd := newSpan(c, "api.listIntegrationOptions")
+	defer func() {
+		var e error
+		if herr != nil && herr.err != nil {
+			e = herr.err
+		}
+		spanEnd("listed integration options", e)
+	}()
 
-	out, herr := s.fetchIntegrationList(ctx, c)
+	out, herr = s.fetchIntegrationList(ctx, c)
 	if herr != nil {
 		if herr.err != nil {
 			c.Error(herr.err)
@@ -120,15 +141,14 @@ func (s *Server) fetchIntegrationList(ctx context.Context, c *gin.Context) (out 
 }
 
 func (s *Server) CreateIntegration(c *gin.Context) {
-	ctx, span := Span(c, "api.createIntegration")
-	defer span.End()
-
 	var (
 		err         error
 		in          *api.Integration
 		integration *models.Integration
 		out         *api.Integration
 	)
+	ctx, _, spanEnd := newSpan(c, "api.createIntegration")
+	defer func() { spanEnd("created integration", err) }()
 
 	// Bind request body to the integration model.
 	in = &api.Integration{}
@@ -198,19 +218,19 @@ func (s *Server) CreateIntegration(c *gin.Context) {
 }
 
 func (s *Server) RetrieveIntegration(c *gin.Context) {
-	ctx, span := Span(c, "api.retrieveIntegration")
-	defer span.End()
-
 	var (
 		err error
 		id  ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "api.retrieveIntegration")
+	defer func() { spanEnd("retrieved integration", err) }()
 
 	// Parse integration ID from the URL params.
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("integration.id", id)...)
 
 	out, herr := s.retrieveIntegration(ctx, c, id)
 	if herr != nil {
@@ -230,18 +250,18 @@ func (s *Server) RetrieveIntegration(c *gin.Context) {
 }
 
 func (s *Server) IntegrationCard(c *gin.Context) {
-	ctx, span := Span(c, "api.integrationCard")
-	defer span.End()
-
 	var (
 		err error
 		id  ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "api.integrationCard")
+	defer func() { spanEnd("rendered integration card", err) }()
 
 	if id, err = ulid.Parse(c.Query("available_capabilities.integration")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("integration.id", id)...)
 
 	out, herr := s.retrieveIntegration(ctx, c, id)
 	if herr != nil {
@@ -367,9 +387,6 @@ func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id uli
 }
 
 func (s *Server) UpdateIntegration(c *gin.Context) {
-	ctx, span := Span(c, "api.updateIntegration")
-	defer span.End()
-
 	var (
 		err         error
 		id          ulid.ULID
@@ -377,12 +394,15 @@ func (s *Server) UpdateIntegration(c *gin.Context) {
 		integration *models.Integration
 		out         *api.Integration
 	)
+	ctx, span, spanEnd := newSpan(c, "api.updateIntegration")
+	defer func() { spanEnd("updated integration", err) }()
 
 	// Parse integration ID from URL params.
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("integration.id", id)...)
 
 	// Bind request body to the integration model.
 	in = &api.Integration{}
@@ -442,13 +462,12 @@ func (s *Server) UpdateIntegration(c *gin.Context) {
 }
 
 func (s *Server) DeleteIntegration(c *gin.Context) {
-	ctx, span := Span(c, "api.deleteIntegration")
-	defer span.End()
-
 	var (
 		err error
 		id  ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "api.deleteIntegration")
+	defer func() { spanEnd("deleted integration", err) }()
 
 	// Parse integration ID from URL params.
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
@@ -456,6 +475,7 @@ func (s *Server) DeleteIntegration(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("integration.id", id)...)
 
 	// Delete integration from the store.
 	if err = s.store.DeleteIntegration(ctx, id); err != nil {
@@ -477,19 +497,19 @@ func (s *Server) DeleteIntegration(c *gin.Context) {
 }
 
 func (s *Server) RefreshIntegration(c *gin.Context) {
-	_, span := Span(c, "api.refreshIntegration")
-	defer span.End()
-
 	var (
 		err error
 		id  ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "api.refreshIntegration")
+	defer func() { spanEnd("refreshed integration", err) }()
 
 	// Parse integration ID from the URL params.
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("integration.id", id)...)
 
 	// Queue an integration refresh task
 	if err := s.tasks.Queue(
@@ -500,7 +520,7 @@ func (s *Server) RefreshIntegration(c *gin.Context) {
 		radish.WithRetries(3),
 		radish.WithBackOff(backoff.NewExponentialBackOff()),
 	); err != nil {
-		rlog.WarnAttrs(c.Request.Context(), "could not queue integration refresh task manually",
+		rlog.WarnAttrs(ctx, "could not queue integration refresh task manually",
 			slog.Any("err", err),
 			slog.String("integration_id", id.String()),
 		)

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -14,6 +15,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
@@ -39,6 +41,9 @@ var _ radish.Task = (*RefreshControllerTask)(nil)
 // Checks for [models.Integration] that need refreshing and queues an
 // [IntegrationRefreshTask] to run if so.
 func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
+	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.refresh.controller")
+	defer func() { spanEnd("refresh controller cycle completed", err) }()
+
 	rlog.DebugAttrs(ctx, "started mcp refresh controller task",
 		slog.Duration("refresh_controller_interval", t.config.RefreshControllerInterval),
 		slog.Duration("integration_refresh_interval", t.config.IntegrationRefreshInterval),
@@ -55,6 +60,7 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 		rlog.ErrorAttrs(ctx, "could not list the integrations from the store", slog.Any("err", err))
 		return err
 	}
+	span.SetAttributes(teltrace.EndeavorInt("mcp.integrations.scanned", len(integrations.Integrations)))
 
 	// If an active integration needs to be refreshed, queue an integration
 	// refresh task
@@ -115,6 +121,10 @@ var _ radish.Task = (*IntegrationRefreshTask)(nil)
 
 // Refreshes the integration and it's capabilities in the store if necessary.
 func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
+	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.refresh",
+		trace.WithAttributes(teltrace.EndeavorString("integration.id", t.IntegrationID.String())))
+	defer func() { spanEnd("integration refresh committed", err) }()
+
 	var (
 		txn    txn.Txn
 		client Client
@@ -240,10 +250,12 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	serverIntegration.SetPrompts(serverPrompts)
 
 	// Perform required updates using integration comparisons
-	if err = t.doIntegrationUpdates(ctx, txn, integration, serverIntegration); err != nil {
+	var changed bool
+	if changed, err = t.doIntegrationUpdates(ctx, txn, integration, serverIntegration); err != nil {
 		t.logError(ctx, err, "could not perform required comparisons and updates", false)
 		return err
 	}
+	span.SetAttributes(teltrace.EndeavorBool("mcp.integration.changed", changed))
 
 	// Commit the transaction
 	if err = txn.Commit(); err != nil {
@@ -263,8 +275,9 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 // Integration Refresh Task Helpers
 // ############################################################################
 
-// Compares the two integrations and performs required updates using the transaction
-func (t *IntegrationRefreshTask) doIntegrationUpdates(ctx context.Context, txn txn.Txn, storeInteg, serverIntegration *models.Integration) (err error) {
+// Compares the two integrations and performs required updates using the
+// transaction. Returns true if the integration was changed, false otherwise.
+func (t *IntegrationRefreshTask) doIntegrationUpdates(ctx context.Context, txn txn.Txn, storeInteg, serverIntegration *models.Integration) (changed bool, err error) {
 	storeCmp := compare.New(storeInteg)
 	serverCmp := compare.New(serverIntegration)
 
@@ -275,21 +288,21 @@ func (t *IntegrationRefreshTask) doIntegrationUpdates(ctx context.Context, txn t
 			for _, tool := range compare.CreateTools(storeCmp, serverCmp) {
 				if err = txn.CreateMCPTool(tool); err != nil {
 					t.logError(ctx, err, "could not create a tool in the store", false)
-					return err
+					return false, err
 				}
 			}
 
 			for _, tool := range compare.UpdateTools(storeCmp, serverCmp) {
 				if err = txn.UpdateMCPTool(tool); err != nil {
 					t.logError(ctx, err, "could not update a tool in the store", false)
-					return err
+					return false, err
 				}
 			}
 
 			for _, tool := range compare.DeleteTools(storeCmp, serverCmp) {
 				if err = txn.DeleteMCPTool(tool.ID); err != nil {
 					t.logError(ctx, err, "could not delete a tool in the store", false)
-					return err
+					return false, err
 				}
 			}
 		}
@@ -299,21 +312,21 @@ func (t *IntegrationRefreshTask) doIntegrationUpdates(ctx context.Context, txn t
 			for _, resource := range compare.CreateResources(storeCmp, serverCmp) {
 				if err = txn.CreateMCPResource(resource); err != nil {
 					t.logError(ctx, err, "could not create a resource in the store", false)
-					return err
+					return false, err
 				}
 			}
 
 			for _, resource := range compare.UpdateResources(storeCmp, serverCmp) {
 				if err = txn.UpdateMCPResource(resource); err != nil {
 					t.logError(ctx, err, "could not update a resource in the store", false)
-					return err
+					return false, err
 				}
 			}
 
 			for _, resource := range compare.DeleteResources(storeCmp, serverCmp) {
 				if err = txn.DeleteMCPResource(resource.ID); err != nil {
 					t.logError(ctx, err, "could not delete a resource in the store", false)
-					return err
+					return false, err
 				}
 			}
 		}
@@ -323,21 +336,21 @@ func (t *IntegrationRefreshTask) doIntegrationUpdates(ctx context.Context, txn t
 			for _, prompt := range compare.CreatePrompts(storeCmp, serverCmp) {
 				if err = txn.CreateMCPPrompt(prompt); err != nil {
 					t.logError(ctx, err, "could not create a prompt in the store", false)
-					return err
+					return false, err
 				}
 			}
 
 			for _, prompt := range compare.UpdatePrompts(storeCmp, serverCmp) {
 				if err = txn.UpdateMCPPrompt(prompt); err != nil {
 					t.logError(ctx, err, "could not update a prompt in the store", false)
-					return err
+					return false, err
 				}
 			}
 
 			for _, prompt := range compare.DeletePrompts(storeCmp, serverCmp) {
 				if err = txn.DeleteMCPPrompt(prompt.ID); err != nil {
 					t.logError(ctx, err, "could not delete a prompt in the store", false)
-					return err
+					return false, err
 				}
 			}
 		}
@@ -347,10 +360,10 @@ func (t *IntegrationRefreshTask) doIntegrationUpdates(ctx context.Context, txn t
 	// even if nothing else changed
 	if err = txn.UpdateIntegration(serverIntegration); err != nil {
 		t.logError(ctx, err, "could not update an integration in the store", false)
-		return err
+		return false, err
 	}
 
-	return nil
+	return bytes.Equal(storeCmp.RootHash.Sum(nil), serverCmp.RootHash.Sum(nil)), nil
 }
 
 // Logs an error, optionally as just a warning.

@@ -9,11 +9,13 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
+	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 
 	"github.com/lib/pq"
 )
@@ -26,15 +28,16 @@ type Store struct {
 	conn     *sql.DB
 }
 
-// Tx implements the txn.Txn interface for a Postgres transaction.
+// Tx implements [txn.Txn] using a Postgres [database/sql.Tx]. Pass the same context into [Store.BeginTx] that
+// your handler or job already uses for tracing. After that, SQL from [Tx.Query], [Tx.QueryRow],
+// and [Tx.Exec] is executed with that trace. [Tx.Span] adds a child span for one logical store
+// operation; defer the returned [teltrace.SpanEnd] with a success message and the error.
 type Tx struct {
 	tx   *sql.Tx
 	conn *sql.Conn
 	ctx  context.Context
 	opts *sql.TxOptions
 }
-
-type SpanCloser func(err error)
 
 func Open(uri *dsn.DSN) (_ *Store, err error) {
 	// Check the configuration
@@ -98,12 +101,15 @@ func (s *Store) Begin(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error)
 	return s.BeginTx(ctx, opts)
 }
 
+// BeginTx opens a transaction and starts an OpenTelemetry span named store.transaction
+// as a child of ctx. Use the request (or job) context so this transaction appears under
+// the caller's trace.
 func (s *Store) BeginTx(ctx context.Context, opts *sql.TxOptions) (_ *Tx, err error) {
 	var span trace.Span
 	ctx, span = tracer.Start(ctx, "store.transaction")
 
 	attributes := []attribute.KeyValue{
-		attribute.String("txn.db", "postgres"),
+		semconv.DBSystemNamePostgreSQL,
 	}
 
 	if opts != nil {
@@ -193,35 +199,36 @@ func (t *Tx) Rollback() (err error) {
 }
 
 func (t *Tx) Query(query string, args ...any) (rows *sql.Rows, err error) {
-	// NOTE: this is a helper method and should not be traced.
-	return t.tx.Query(query, args...)
+	// NOTE: this is a helper method and should not be traced. Maintains context
+	// for tracing purposes.
+	return t.tx.QueryContext(t.ctx, query, args...)
 }
 
 func (t *Tx) QueryRow(query string, args ...any) *sql.Row {
-	// NOTE: this is a helper method and should not be traced.
-	return t.tx.QueryRow(query, args...)
+	// NOTE: this is a helper method and should not be traced. Maintains context
+	// for tracing purposes.
+	return t.tx.QueryRowContext(t.ctx, query, args...)
 }
 
 func (t *Tx) Exec(query string, args ...any) (result sql.Result, err error) {
-	// NOTE: this is a helper method and should not be traced.
-	return t.tx.Exec(query, args...)
+	// NOTE: this is a helper method and should not be traced. Maintains context
+	// for tracing purposes.
+	return t.tx.ExecContext(t.ctx, query, args...)
 }
 
-func (t *Tx) Span(name string, attributes ...attribute.KeyValue) (span trace.Span, closer SpanCloser) {
-	_, span = tracer.Start(t.ctx, "store."+name)
-	span.SetAttributes(attributes...)
-
-	return span, func(err error) {
-		if !span.IsRecording() {
-			return
-		}
-
-		if err != nil {
-			span.SetStatus(codes.Error, err.Error())
-		} else {
-			span.SetStatus(codes.Ok, "query complete")
-		}
-		span.End()
+// Span starts store.<name> as a child of the current transaction context. The returned
+// spanEnd uses the same okMsg/error contract as tracing.SpanEnd in
+// go.rtnl.ai/endeavor/pkg/telemetry/tracing. Until spanEnd runs, queries on this Tx use
+// the child span's context.
+func (t *Tx) Span(name string, attributes ...attribute.KeyValue) (trace.Span, teltrace.SpanEnd) {
+	parentCtx := t.ctx
+	var sp trace.Span
+	var end teltrace.SpanEnd
+	t.ctx, sp, end = teltrace.StartSpan(parentCtx, tracer, "store."+name,
+		trace.WithAttributes(attributes...))
+	return sp, func(okMsg string, err error) {
+		end(okMsg, err)
+		t.ctx = parentCtx
 	}
 }
 

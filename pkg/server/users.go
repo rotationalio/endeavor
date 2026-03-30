@@ -12,21 +12,32 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) ListUsers(c *gin.Context) {
-	ctx, span := Span(c, "api.listUsers")
-	defer span.End()
-
-	out, err := s.fetchUsers(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		herr *HTTPError
+		out  *api.UserList
+	)
+	ctx, _, spanEnd := newSpan(c, "api.listUsers")
+	defer func() {
+		var e error
+		if herr != nil && herr.err != nil {
+			e = herr.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("listed users", e)
+	}()
+
+	out, herr = s.fetchUsers(ctx, c)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
+		}
+		c.JSON(herr.code, herr.reply)
 		return
 	}
 
@@ -39,14 +50,13 @@ func (s *Server) ListUsers(c *gin.Context) {
 }
 
 func (s *Server) ListReviewers(c *gin.Context) {
-	ctx, span := Span(c, "api.listReviewers")
-	defer span.End()
-
 	var (
 		err          error
 		experimentID ulid.ULID
 		reviewers    map[ulid.ULID]struct{}
 	)
+	ctx, _, spanEnd := newSpan(c, "api.listReviewers")
+	defer func() { spanEnd("listed reviewers", err) }()
 
 	// Parse the experiment ID from the query params.
 	if experimentID, err = ulid.Parse(c.Query("experiment_id")); err != nil {
@@ -119,7 +129,7 @@ func (s *Server) fetchUsers(ctx context.Context, c *gin.Context) (out *api.UserL
 }
 
 // reviewerUserIDsForExperiment returns the set of user IDs that have been assigned to review an experiment.
-// TODO: once filtering is part of the database query, we can eliminate this method. 
+// TODO: once filtering is part of the database query, we can eliminate this method.
 func (s *Server) reviewerUserIDsForExperiment(ctx context.Context, experimentID ulid.ULID) (map[ulid.ULID]struct{}, error) {
 	var (
 		err  error
@@ -208,14 +218,13 @@ func (s *Server) getOrCreateUser(c *gin.Context, tx txn.Txn) (user *models.User,
 
 // Sync webhook to update or create a user's cached record from Quarterdeck.
 func (s *Server) SyncUpdateOrCreateUser(c *gin.Context) {
-	ctx, span := Span(c, "api.syncUpdateOrCreateUser")
-	defer span.End()
-
 	var (
 		err  error
 		in   *api.User
 		user *models.User
 	)
+	ctx, _, spanEnd := newSpan(c, "api.syncUpdateOrCreateUser")
+	defer func() { spanEnd("synced user upsert", err) }()
 
 	// Bind the request body to the model input
 	// NOTE: any JSON keys sent by Quarterdeck that aren't used here will be
@@ -256,13 +265,12 @@ func (s *Server) SyncUpdateOrCreateUser(c *gin.Context) {
 
 // Sync webhook to delete a user's cached record from Quarterdeck.
 func (s *Server) SyncDeleteUser(c *gin.Context) {
-	ctx, span := Span(c, "api.syncDeleteUser")
-	defer span.End()
-
 	var (
 		err error
 		id  ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "api.syncDeleteUser")
+	defer func() { spanEnd("synced user delete", err) }()
 
 	// Parse the user ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
@@ -270,6 +278,7 @@ func (s *Server) SyncDeleteUser(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("user id not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("user.id", id)...)
 
 	// Try to delete the user
 	if err = s.store.DeleteUser(ctx, id); err != nil {

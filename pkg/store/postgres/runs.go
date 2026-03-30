@@ -7,6 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
 
@@ -19,8 +20,8 @@ const (
 )
 
 func (t *Tx) ListRuns(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.RunPage, err error) {
-	span, spanClose := t.Span("listRuns")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("listRuns", concatAttrs(teltrace.UlidAttrs("experiment.id", experimentID), ulidCursorAttrs(page))...)
+	defer func() { spanEnd("listed runs", err) }()
 
 	// TODO: handle pagination
 	out = &models.RunPage{
@@ -54,8 +55,8 @@ const (
 )
 
 func (t *Tx) CreateRun(in *models.Run) (err error) {
-	_, spanClose := t.Span("createRun")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("createRun", teltrace.UlidAttrs("experiment.id", in.ExperimentID)...)
+	defer func() { spanEnd("created run", err) }()
 
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
@@ -64,6 +65,7 @@ func (t *Tx) CreateRun(in *models.Run) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	span.SetAttributes(concatAttrs(teltrace.UlidAttrs("run.id", in.ID), teltrace.UlidAttrs("experiment.id", in.ExperimentID))...)
 
 	if _, err = t.Exec(createRunSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -87,8 +89,8 @@ const (
 )
 
 func (t *Tx) RetrieveRun(runID ulid.ULID) (out *models.Run, err error) {
-	_, spanClose := t.Span("retrieveRun")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("retrieveRun", teltrace.UlidAttrs("run.id", runID)...)
+	defer func() { spanEnd("retrieved run", err) }()
 
 	if runID.IsZero() {
 		return nil, errors.ErrMissingID
@@ -98,6 +100,7 @@ func (t *Tx) RetrieveRun(runID ulid.ULID) (out *models.Run, err error) {
 	if err = out.Scan(t.QueryRow(retrieveRunSQL, runID)); err != nil {
 		return nil, dbe(err)
 	}
+	span.SetAttributes(concatAttrs(teltrace.UlidAttrs("run.id", out.ID), teltrace.UlidAttrs("experiment.id", out.ExperimentID))...)
 	return out, nil
 }
 
@@ -106,8 +109,8 @@ const (
 )
 
 func (t *Tx) UpdateRun(in *models.Run) (err error) {
-	_, spanClose := t.Span("updateRun")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("updateRun", concatAttrs(teltrace.UlidAttrs("run.id", in.ID), teltrace.UlidAttrs("experiment.id", in.ExperimentID))...)
+	defer func() { spanEnd("updated run", err) }()
 
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
@@ -116,6 +119,7 @@ func (t *Tx) UpdateRun(in *models.Run) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	span.SetAttributes(enumStringAttr("run.status", in.Status))
 
 	var result sql.Result
 	if result, err = t.Exec(updateRunSQL, in.UpdateParams()...); err != nil {
@@ -134,8 +138,8 @@ const (
 )
 
 func (t *Tx) DeleteRun(runID ulid.ULID) (err error) {
-	_, spanClose := t.Span("deleteRun")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("deleteRun", teltrace.UlidAttrs("run.id", runID)...)
+	defer func() { spanEnd("deleted run", err) }()
 
 	if runID.IsZero() {
 		return errors.ErrMissingID
@@ -162,8 +166,8 @@ const (
 )
 
 func (t *Tx) ListRunTasks(runID ulid.ULID) (out []*models.RunTask, err error) {
-	span, spanClose := t.Span("listRunTasks")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("listRunTasks", teltrace.UlidAttrs("run.id", runID)...)
+	defer func() { spanEnd("listed run tasks", err) }()
 
 	out = make([]*models.RunTask, 0)
 
@@ -194,8 +198,8 @@ const (
 )
 
 func (t *Tx) CreateRunTask(in *models.RunTask) (err error) {
-	_, spanClose := t.Span("createRunTask")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("createRunTask", concatAttrs(teltrace.UlidAttrs("run.id", in.RunID), teltrace.UlidAttrs("testcase.id", in.TestCaseID))...)
+	defer func() { spanEnd("created run task", err) }()
 
 	if in.RunID.IsZero() || in.TestCaseID.IsZero() {
 		return errors.ErrMissingID
@@ -204,6 +208,11 @@ func (t *Tx) CreateRunTask(in *models.RunTask) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	attrs := concatAttrs(teltrace.UlidAttrs("run.id", in.RunID), teltrace.UlidAttrs("testcase.id", in.TestCaseID))
+	if in.GenerationID.Valid {
+		attrs = concatAttrs(attrs, teltrace.UlidAttrs("generation.id", in.GenerationID.ULID))
+	}
+	span.SetAttributes(attrs...)
 
 	if _, err = t.Exec(createRunTaskSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -217,8 +226,8 @@ const (
 )
 
 func (t *Tx) RetrieveRunTask(runID, testCaseID ulid.ULID) (out *models.RunTask, err error) {
-	_, spanClose := t.Span("retrieveRunTask")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("retrieveRunTask", concatAttrs(teltrace.UlidAttrs("run.id", runID), teltrace.UlidAttrs("testcase.id", testCaseID))...)
+	defer func() { spanEnd("retrieved run task", err) }()
 
 	if runID.IsZero() || testCaseID.IsZero() {
 		return nil, errors.ErrMissingID
@@ -228,6 +237,11 @@ func (t *Tx) RetrieveRunTask(runID, testCaseID ulid.ULID) (out *models.RunTask, 
 	if err = out.Scan(t.QueryRow(retrieveRunTaskSQL, runID, testCaseID)); err != nil {
 		return nil, dbe(err)
 	}
+	attrs := concatAttrs(teltrace.UlidAttrs("run.id", out.RunID), teltrace.UlidAttrs("testcase.id", out.TestCaseID))
+	if out.GenerationID.Valid {
+		attrs = concatAttrs(attrs, teltrace.UlidAttrs("generation.id", out.GenerationID.ULID))
+	}
+	span.SetAttributes(attrs...)
 	return out, nil
 }
 
@@ -236,8 +250,8 @@ const (
 )
 
 func (t *Tx) LookupRunTask(generationID ulid.ULID) (out *models.RunTask, err error) {
-	_, spanClose := t.Span("lookupRunTask")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("lookupRunTask", teltrace.UlidAttrs("generation.id", generationID)...)
+	defer func() { spanEnd("looked up run task", err) }()
 
 	if generationID.IsZero() {
 		return nil, errors.ErrMissingID
@@ -247,7 +261,11 @@ func (t *Tx) LookupRunTask(generationID ulid.ULID) (out *models.RunTask, err err
 	if err = out.Scan(t.QueryRow(lookupRunTaskSQL, generationID)); err != nil {
 		return nil, dbe(err)
 	}
-
+	attrs := concatAttrs(teltrace.UlidAttrs("run.id", out.RunID), teltrace.UlidAttrs("testcase.id", out.TestCaseID))
+	if out.GenerationID.Valid {
+		attrs = concatAttrs(attrs, teltrace.UlidAttrs("generation.id", out.GenerationID.ULID))
+	}
+	span.SetAttributes(attrs...)
 	return out, nil
 }
 
@@ -256,8 +274,8 @@ const (
 )
 
 func (t *Tx) UpdateRunTask(in *models.RunTask) (err error) {
-	_, spanClose := t.Span("updateRunTask")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("updateRunTask", concatAttrs(teltrace.UlidAttrs("run.id", in.RunID), teltrace.UlidAttrs("testcase.id", in.TestCaseID))...)
+	defer func() { spanEnd("updated run task", err) }()
 
 	if in.RunID.IsZero() || in.TestCaseID.IsZero() {
 		return errors.ErrMissingID
@@ -266,6 +284,7 @@ func (t *Tx) UpdateRunTask(in *models.RunTask) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	span.SetAttributes(enumStringAttr("run_task.status", in.Status))
 
 	var result sql.Result
 	if result, err = t.Exec(updateRunTaskSQL, in.UpdateParams()...); err != nil {
@@ -284,8 +303,8 @@ const (
 )
 
 func (t *Tx) DeleteRunTask(runID, testCaseID ulid.ULID) (err error) {
-	_, spanClose := t.Span("deleteRunTask")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("deleteRunTask", concatAttrs(teltrace.UlidAttrs("run.id", runID), teltrace.UlidAttrs("testcase.id", testCaseID))...)
+	defer func() { spanEnd("deleted run task", err) }()
 
 	if runID.IsZero() || testCaseID.IsZero() {
 		return errors.ErrMissingID

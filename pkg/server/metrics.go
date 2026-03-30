@@ -8,14 +8,12 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) ListMetrics(c *gin.Context) {
-	ctx, span := Span(c, "api.listMetrics")
-	defer span.End()
-
 	var (
 		err    error
 		id     ulid.ULID
@@ -24,6 +22,8 @@ func (s *Server) ListMetrics(c *gin.Context) {
 		page   *models.MetricPage
 		cursor *models.ULIDCursor
 	)
+	ctx, span, spanEnd := newSpan(c, "api.listMetrics")
+	defer func() { spanEnd("listed metrics", err) }()
 
 	// Parse the task ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
@@ -31,6 +31,7 @@ func (s *Server) ListMetrics(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, api.Error("invalid task ID"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("task.id", id)...)
 
 	// Parse the list query from the request
 	in = &api.MetricListQuery{}
@@ -68,14 +69,13 @@ func (s *Server) ListMetrics(c *gin.Context) {
 }
 
 func (s *Server) RetrieveMetric(c *gin.Context) {
-	ctx, span := Span(c, "api.retrieveMetric")
-	defer span.End()
-
 	var (
 		err error
 		id  ulid.ULID
 		out *models.Metric
 	)
+	ctx, span, spanEnd := newSpan(c, "api.retrieveMetric")
+	defer func() { spanEnd("retrieved metric", err) }()
 
 	// Parse the metric ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
@@ -83,6 +83,7 @@ func (s *Server) RetrieveMetric(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, api.Error("invalid metric ID"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("metric.id", id)...)
 
 	// Fetch the metric from the store
 	if out, err = s.store.RetrieveMetric(ctx, id); err != nil {
@@ -103,15 +104,14 @@ func (s *Server) RetrieveMetric(c *gin.Context) {
 }
 
 func (s *Server) CreateMetric(c *gin.Context) {
-	ctx, span := Span(c, "api.createMetric")
-	defer span.End()
-
 	var (
 		err    error
 		in     *api.Metric
 		taskID ulid.ULID
 		metric *models.Metric
 	)
+	ctx, span, spanEnd := newSpan(c, "api.createMetric")
+	defer func() { spanEnd("created metric", err) }()
 
 	// Parse the task ID from the URL parameters
 	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
@@ -119,6 +119,7 @@ func (s *Server) CreateMetric(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
 
 	// Bind the request body to the metric input
 	in = &api.Metric{}
@@ -154,15 +155,14 @@ func (s *Server) CreateMetric(c *gin.Context) {
 }
 
 func (s *Server) UpdateMetric(c *gin.Context) {
-	ctx, span := Span(c, "api.updateMetric")
-	defer span.End()
-
 	var (
 		err    error
 		id     ulid.ULID
 		in     *api.Metric
 		metric *models.Metric
 	)
+	ctx, span, spanEnd := newSpan(c, "api.updateMetric")
+	defer func() { spanEnd("updated metric", err) }()
 
 	// Parse the metric ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
@@ -170,6 +170,7 @@ func (s *Server) UpdateMetric(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("metric not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("metric.id", id)...)
 
 	// Bind the request body to the metric input
 	in = &api.Metric{}
@@ -188,7 +189,8 @@ func (s *Server) UpdateMetric(c *gin.Context) {
 
 	// Set the ID from the URL parameter
 	in.ID = id
-	if err = s.store.UpdateMetric(ctx, in.Model()); err != nil {
+	metric = in.Model()
+	if err = s.store.UpdateMetric(ctx, metric); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("metric not found"))
 			return
@@ -207,13 +209,12 @@ func (s *Server) UpdateMetric(c *gin.Context) {
 }
 
 func (s *Server) DeleteMetric(c *gin.Context) {
-	ctx, span := Span(c, "api.deleteMetric")
-	defer span.End()
-
 	var (
 		err error
 		id  ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "api.deleteMetric")
+	defer func() { spanEnd("deleted metric", err) }()
 
 	// Parse the metric ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
@@ -221,6 +222,7 @@ func (s *Server) DeleteMetric(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("metric not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("metric.id", id)...)
 
 	// Delete the metric from the store
 	if err = s.store.DeleteMetric(ctx, id); err != nil {

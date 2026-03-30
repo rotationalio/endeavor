@@ -7,6 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
 
@@ -19,8 +20,8 @@ const (
 )
 
 func (t *Tx) ListMetrics(taskID ulid.ULID, page *models.ULIDCursor) (out *models.MetricPage, err error) {
-	span, spanClose := t.Span("listMetrics")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("listMetrics", concatAttrs(teltrace.UlidAttrs("task.id", taskID), ulidCursorAttrs(page))...)
+	defer func() { spanEnd("listed metrics", err) }()
 
 	// TODO: Handle pagination
 	out = &models.MetricPage{
@@ -54,8 +55,8 @@ const (
 )
 
 func (t *Tx) CreateMetric(in *models.Metric) (err error) {
-	_, spanClose := t.Span("createMetric")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("createMetric", teltrace.UlidAttrs("task.id", in.TaskID)...)
+	defer func() { spanEnd("created metric", err) }()
 
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
@@ -64,6 +65,7 @@ func (t *Tx) CreateMetric(in *models.Metric) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	span.SetAttributes(concatAttrs(teltrace.UlidAttrs("metric.id", in.ID), teltrace.UlidAttrs("task.id", in.TaskID))...)
 
 	if _, err = t.Exec(createMetricSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -82,8 +84,8 @@ const (
 )
 
 func (t *Tx) RetrieveMetric(metricID ulid.ULID) (out *models.Metric, err error) {
-	_, spanClose := t.Span("retrieveMetric")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("retrieveMetric", teltrace.UlidAttrs("metric.id", metricID)...)
+	defer func() { spanEnd("retrieved metric", err) }()
 
 	if metricID.IsZero() {
 		return nil, errors.ErrMissingID
@@ -93,7 +95,7 @@ func (t *Tx) RetrieveMetric(metricID ulid.ULID) (out *models.Metric, err error) 
 	if err = out.Scan(t.QueryRow(retrieveMetricByIDSQL, metricID)); err != nil {
 		return nil, dbe(err)
 	}
-
+	span.SetAttributes(concatAttrs(teltrace.UlidAttrs("metric.id", out.ID), teltrace.UlidAttrs("task.id", out.TaskID))...)
 	return out, nil
 }
 
@@ -102,8 +104,8 @@ const (
 )
 
 func (t *Tx) UpdateMetric(in *models.Metric) (err error) {
-	_, spanClose := t.Span("updateMetric")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("updateMetric", concatAttrs(teltrace.UlidAttrs("metric.id", in.ID), teltrace.UlidAttrs("task.id", in.TaskID))...)
+	defer func() { spanEnd("updated metric", err) }()
 
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
@@ -112,6 +114,7 @@ func (t *Tx) UpdateMetric(in *models.Metric) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	span.SetAttributes(enumStringAttr("metric.type", in.Type))
 
 	var result sql.Result
 	if result, err = t.Exec(updateMetricSQL, in.UpdateParams()...); err != nil {
@@ -130,8 +133,8 @@ const (
 )
 
 func (t *Tx) DeleteMetric(metricID ulid.ULID) (err error) {
-	_, spanClose := t.Span("deleteMetric")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("deleteMetric", teltrace.UlidAttrs("metric.id", metricID)...)
+	defer func() { spanEnd("deleted metric", err) }()
 
 	if metricID.IsZero() {
 		return errors.ErrMissingID

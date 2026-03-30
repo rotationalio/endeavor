@@ -27,8 +27,8 @@ const (
 // If this is an HTML request it renders the OpenAPI documentation page; otherwise if
 // this is an API request, then it returns a list of the available endpoints in JSON.
 func (s *Server) APIDocs(c *gin.Context) {
-	_, span := Span(c, "api.docs")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "api.docs")
+	defer func() { spanEnd("served API docs", nil) }()
 
 	switch c.NegotiateFormat(binding.MIMEHTML, binding.MIMEJSON) {
 	case binding.MIMEHTML:
@@ -82,8 +82,8 @@ func (s *Server) OpenAPI() gin.HandlerFunc {
 	}
 
 	return func(c *gin.Context) {
-		_, span := Span(c, "api.openapi")
-		defer span.End()
+		_, _, spanEnd := newSpan(c, "api.openapi")
+		defer func() { spanEnd("served OpenAPI spec", nil) }()
 
 		switch strings.ToLower(c.Param("ext")) {
 		case "json":

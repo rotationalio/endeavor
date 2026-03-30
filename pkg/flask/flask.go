@@ -6,12 +6,15 @@ import (
 	"log/slog"
 	"time"
 
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
@@ -21,6 +24,9 @@ import (
 var (
 	queueDelay = 600 * time.Millisecond
 	checkDelay = 150 * time.Second
+
+	// tracer instruments asynchronous flask work (runs, generations, metrics tasks, etc.).
+	tracer = otel.Tracer("go.rtnl.ai/endeavor/flask")
 )
 
 // Flask is a handler for managing experiment runs. It is constructed with the same
@@ -46,6 +52,10 @@ func New(store store.Store, queue *radish.TaskManager, router inference.Client) 
 // creates an experimental run record in the database and enqueues the required
 // inference tasks needed to finish the execution of the experiment.
 func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
+	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.run",
+		trace.WithAttributes(teltrace.UlidAttrs("experiment.id", experimentID)...))
+	defer func() { spanEnd("experiment run completed", err) }()
+
 	log := logger.Tracing(ctx)
 	log.DebugAttrs(ctx, "starting experiment run", slog.String("experiment_id", experimentID.String()))
 
@@ -176,6 +186,10 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (out []radish.Tas
 
 // RunAll runs all ready experiments that have been defined for a specific task.
 func (f *Flask) RunAll(ctx context.Context, taskID ulid.ULID) (err error) {
+	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.run_all",
+		trace.WithAttributes(teltrace.UlidAttrs("task.id", taskID)...))
+	defer func() { spanEnd("run-all batch completed", err) }()
+
 	log := logger.Tracing(ctx)
 	log.DebugAttrs(ctx, "running all ready experiments for task", slog.String("task_id", taskID.String()))
 

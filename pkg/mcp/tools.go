@@ -8,8 +8,10 @@ import (
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -19,6 +21,15 @@ func ListTools(integration *models.Integration) (tools []*models.MCPTool, err er
 		client Client
 		res    *mcpsdk.ListToolsResult
 	)
+
+	ctx, span, spanEnd := teltrace.StartSpan(context.Background(), tracer, "mcp.server.list_tools",
+		trace.WithAttributes(teltrace.EndeavorString("integration.id", integration.ID.String())))
+	defer func() {
+		if err == nil {
+			span.SetAttributes(teltrace.EndeavorInt("mcp.tools.count", len(tools)))
+		}
+		spanEnd("listed MCP tools", err)
+	}()
 
 	// Ensure the gateway is not shutdown
 	if gw == nil {
@@ -37,7 +48,6 @@ func ListTools(integration *models.Integration) (tools []*models.MCPTool, err er
 	session := client.ClientSession
 
 	// Collect all tools, looping until there are no more tools to collect
-	ctx := context.Background()
 	params := &mcpsdk.ListToolsParams{}
 	for {
 		// If there is a next cursor from the previous results then set it on
@@ -82,6 +92,13 @@ func CallTool(tool *models.MCPTool, input any) (result string, err error) {
 		res    *mcpsdk.CallToolResult
 	)
 
+	ctx, _, spanEnd := teltrace.StartSpan(context.Background(), tracer, "mcp.server.call_tool",
+		trace.WithAttributes(
+			teltrace.EndeavorString("integration.id", tool.IntegrationID.String()),
+			teltrace.EndeavorString("mcp.tool.name", tool.Name),
+		))
+	defer func() { spanEnd("MCP tool call completed", err) }()
+
 	// Ensure the gateway is not shutdown
 	if gw == nil {
 		return "", errors.ErrMCPShutdown
@@ -98,7 +115,7 @@ func CallTool(tool *models.MCPTool, input any) (result string, err error) {
 		Name:      tool.Name,
 		Arguments: input,
 	}
-	if res, err = session.CallTool(context.Background(), params); err != nil {
+	if res, err = session.CallTool(ctx, params); err != nil {
 		return "", errors.Join(errors.ErrToolCallFailed, err)
 	}
 

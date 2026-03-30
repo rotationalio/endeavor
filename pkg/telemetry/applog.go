@@ -7,6 +7,7 @@ import (
 	otelslog "go.opentelemetry.io/contrib/bridges/otelslog"
 
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -22,9 +23,9 @@ func installAppLogging() {
 	// Create the stdout handler: text or JSON.
 	var stdout slog.Handler
 	if conf.ConsoleLog {
-		stdout = slog.NewTextHandler(os.Stdout, opts)
+		stdout = tracing.WrapHandlerWithSpanContext(slog.NewTextHandler(os.Stdout, opts))
 	} else {
-		stdout = slog.NewJSONHandler(os.Stdout, opts)
+		stdout = tracing.WrapHandlerWithSpanContext(slog.NewJSONHandler(os.Stdout, opts))
 	}
 
 	// If telemetry is enabled, fan-out to OpenTelemetry logs via otelslog.

@@ -10,7 +10,9 @@ import (
 	"net/http"
 	"net/url"
 
+	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.rtnl.ai/endeavor/pkg"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
 
 const (
@@ -78,13 +80,25 @@ func (c *OpenRouterV1) NewRequest(ctx context.Context, method, path string, opti
 	return req, nil
 }
 
-// Execute an HTTP request against the server, perform error handling, and deserialize
-// the response body into the specified struct.
+// Do executes an HTTP request, wraps the context with an OpenTelemetry client span
+// (method and URL attributes), handles errors, and decodes a JSON body into data when provided.
 func (c *OpenRouterV1) Do(req *http.Request, data any) (rep *http.Response, err error) {
+	ctx := req.Context()
+	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "openrouter.http.client")
+	defer func() { spanEnd("OpenRouter HTTP request completed", err) }()
+	req = req.WithContext(ctx)
+
+	span.SetAttributes(
+		semconv.HTTPRequestMethodOriginal(req.Method),
+		semconv.URLFull(req.URL.String()),
+	)
+
 	if rep, err = c.client.Do(req); err != nil {
 		return nil, fmt.Errorf("failed to execute request: %w", err)
 	}
 	defer rep.Body.Close()
+
+	span.SetAttributes(semconv.HTTPResponseStatusCode(rep.StatusCode))
 
 	// Capture status errors
 	if rep.StatusCode < 200 || rep.StatusCode >= 300 {

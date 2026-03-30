@@ -10,21 +10,21 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
 
 func (s *Server) ListMedia(c *gin.Context) {
-	ctx, span := Span(c, "api.listMedia")
-	defer span.End()
-
 	var (
 		err  error
 		page *models.MediaPage
 		in   *api.MediaListQuery
 		out  *api.MediaList
 	)
+	ctx, _, spanEnd := newSpan(c, "api.listMedia")
+	defer func() { spanEnd("listed media", err) }()
 
 	in = &api.MediaListQuery{}
 	if err = c.BindQuery(in); err != nil {
@@ -49,15 +49,14 @@ func (s *Server) ListMedia(c *gin.Context) {
 }
 
 func (s *Server) CreateMedia(c *gin.Context) {
-	ctx, span := Span(c, "api.createMedia")
-	defer span.End()
-
 	var (
 		err    error
 		in     *api.Media
 		media  *models.Media
 		userID ulid.ULID
 	)
+	ctx, _, spanEnd := newSpan(c, "api.createMedia")
+	defer func() { spanEnd("created media", err) }()
 
 	in = &api.Media{}
 	if err = c.BindJSON(in); err != nil {
@@ -115,20 +114,20 @@ func (s *Server) CreateMedia(c *gin.Context) {
 }
 
 func (s *Server) RetrieveMedia(c *gin.Context) {
-	ctx, span := Span(c, "api.retrieveMedia")
-	defer span.End()
-
 	var (
 		err   error
 		id    ulid.ULID
 		media *models.Media
 		data  []byte
 	)
+	ctx, span, spanEnd := newSpan(c, "api.retrieveMedia")
+	defer func() { spanEnd("retrieved media", err) }()
 
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("media not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("media.id", id)...)
 
 	if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
@@ -157,20 +156,20 @@ func (s *Server) RetrieveMedia(c *gin.Context) {
 }
 
 func (s *Server) UpdateMedia(c *gin.Context) {
-	ctx, span := Span(c, "api.updateMedia")
-	defer span.End()
-
 	var (
 		err   error
 		id    ulid.ULID
 		in    *api.Media
 		media *models.Media
 	)
+	ctx, span, spanEnd := newSpan(c, "api.updateMedia")
+	defer func() { spanEnd("updated media", err) }()
 
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("media not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("media.id", id)...)
 
 	if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
@@ -216,19 +215,19 @@ func (s *Server) UpdateMedia(c *gin.Context) {
 }
 
 func (s *Server) DeleteMedia(c *gin.Context) {
-	ctx, span := Span(c, "api.deleteMedia")
-	defer span.End()
-
 	var (
 		err   error
 		id    ulid.ULID
 		media *models.Media
 	)
+	ctx, span, spanEnd := newSpan(c, "api.deleteMedia")
+	defer func() { spanEnd("deleted media", err) }()
 
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("media not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("media.id", id)...)
 
 	if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {

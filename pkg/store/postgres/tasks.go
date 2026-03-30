@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/randstr"
 	"go.rtnl.ai/x/rlog"
@@ -24,8 +25,8 @@ const (
 )
 
 func (t *Tx) ListTasks(agentID ulid.ULID, page *models.ULIDCursor) (out *models.TaskPage, err error) {
-	span, spanClose := t.Span("listTasks")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("listTasks", concatAttrs(teltrace.UlidAttrs("agent.id", agentID), ulidCursorAttrs(page))...)
+	defer func() { spanEnd("listed tasks", err) }()
 
 	// TODO: handle pagination
 	out = &models.TaskPage{
@@ -59,8 +60,8 @@ const (
 )
 
 func (t *Tx) CreateTask(in *models.Task) (err error) {
-	_, spanClose := t.Span("createTask")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("createTask", teltrace.UlidAttrs("agent.id", in.AgentID)...)
+	defer func() { spanEnd("created task", err) }()
 
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
@@ -76,6 +77,7 @@ func (t *Tx) CreateTask(in *models.Task) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	span.SetAttributes(append(teltrace.UlidAttrs("task.id", in.ID), slugResultAttr(in.Slug))...)
 
 	if _, err = t.Exec(createTaskSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -113,8 +115,8 @@ const (
 )
 
 func (t *Tx) TaskExists(identifier any) (taskID ulid.ULID, err error) {
-	_, spanClose := t.Span("taskExists")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("taskExists", teltrace.IdentifierAttrs(identifier)...)
+	defer func() { spanEnd("checked task exists", err) }()
 
 	var (
 		stmt string
@@ -159,8 +161,8 @@ const (
 //
 // NOTE: this method could be adapted to use an increasing numeric suffix instead.
 func (t *Tx) SlugifyTask(title string, agentID ulid.ULID) (slug string, err error) {
-	_, spanClose := t.Span("slugifyTask")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("slugifyTask", append(teltrace.UlidAttrs("agent.id", agentID), titlePrefixAttr(title))...)
+	defer func() { spanEnd("resolved task slug", err) }()
 
 	if title == "" {
 		return "", errors.ErrEmptySlug
@@ -184,6 +186,7 @@ func (t *Tx) SlugifyTask(title string, agentID ulid.ULID) (slug string, err erro
 	if err != nil {
 		return "", err
 	} else if !exists {
+		span.SetAttributes(slugResultAttr(slug))
 		return slug, nil
 	}
 
@@ -197,6 +200,7 @@ func (t *Tx) SlugifyTask(title string, agentID ulid.ULID) (slug string, err erro
 		if err != nil {
 			return "", err
 		} else if !exists {
+			span.SetAttributes(slugResultAttr(slug))
 			return slug, nil
 		}
 	}
@@ -208,6 +212,7 @@ func (t *Tx) SlugifyTask(title string, agentID ulid.ULID) (slug string, err erro
 		if err != nil {
 			return "", err
 		} else if !exists {
+			span.SetAttributes(slugResultAttr(slug))
 			return slug, nil
 		}
 	}
@@ -242,8 +247,8 @@ const (
 )
 
 func (t *Tx) RetrieveTask(identifier any) (out *models.Task, err error) {
-	_, spanClose := t.Span("retrieveTask")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("retrieveTask", teltrace.IdentifierAttrs(identifier)...)
+	defer func() { spanEnd("retrieved task", err) }()
 
 	var taskID ulid.ULID
 	switch v := identifier.(type) {
@@ -269,6 +274,7 @@ func (t *Tx) RetrieveTask(identifier any) (out *models.Task, err error) {
 	if err = out.Scan(t.QueryRow(retrieveTaskSQL, taskID)); err != nil {
 		return nil, dbe(err)
 	}
+	span.SetAttributes(concatAttrs(teltrace.UlidAttrs("task.id", out.ID), teltrace.UlidAttrs("agent.id", out.AgentID))...)
 
 	return out, nil
 }
@@ -278,8 +284,8 @@ const (
 )
 
 func (t *Tx) UpdateTask(in *models.Task) (err error) {
-	_, spanClose := t.Span("updateTask")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("updateTask", concatAttrs(teltrace.UlidAttrs("task.id", in.ID), teltrace.UlidAttrs("agent.id", in.AgentID))...)
+	defer func() { spanEnd("updated task", err) }()
 
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
@@ -295,6 +301,7 @@ func (t *Tx) UpdateTask(in *models.Task) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	span.SetAttributes(slugResultAttr(in.Slug))
 
 	var result sql.Result
 	if result, err = t.Exec(updateTaskSQL, in.UpdateParams()...); err != nil {
@@ -313,8 +320,8 @@ const (
 )
 
 func (t *Tx) DeleteTask(taskID ulid.ULID) (err error) {
-	_, spanClose := t.Span("deleteTask")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("deleteTask", teltrace.UlidAttrs("task.id", taskID)...)
+	defer func() { spanEnd("deleted task", err) }()
 
 	if taskID.IsZero() {
 		return errors.ErrMissingID
@@ -353,8 +360,8 @@ const (
 // TODO: VerifyAndUpdateTaskState currently only supports updating the draft and experimenting states.
 // The deployed state will need to be handled once we have a way to deploy tasks.
 func (t *Tx) VerifyAndUpdateTaskState(taskID ulid.ULID) (err error) {
-	_, spanClose := t.Span("verifyAndUpdateTaskState")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("verifyAndUpdateTaskState", teltrace.UlidAttrs("task.id", taskID)...)
+	defer func() { spanEnd("verified and updated task state", err) }()
 
 	var experimentCount, testcaseCount, metricCount int64
 	var currentTaskState enum.TaskState
@@ -370,6 +377,10 @@ func (t *Tx) VerifyAndUpdateTaskState(taskID ulid.ULID) (err error) {
 	} else {
 		newTaskState = enum.TaskStateDraft
 	}
+	span.SetAttributes(
+		enumStringAttr("task.state.current", currentTaskState),
+		enumStringAttr("task.state.new", newTaskState),
+	)
 
 	// Determine if the task state needs to be updated before performing the update.
 	if currentTaskState == newTaskState {

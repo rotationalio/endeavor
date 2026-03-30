@@ -7,14 +7,21 @@ import (
 	"net/url"
 	"time"
 
+	"go.opentelemetry.io/otel"
+	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1/credentials"
 	"go.rtnl.ai/endeavor/pkg/cache"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
+
+// tracer instruments HTTP calls made by this OpenRouter client.
+var tracer = otel.Tracer("go.rtnl.ai/endeavor/inference/openrouter")
 
 // Create a new OpenRouter API v1 client from the configuration.
 func New(conf config.InferenceConfig) (_ *OpenRouterV1, err error) {
@@ -51,7 +58,11 @@ type OpenRouterV1 struct {
 
 const modelsEP = "/api/v1/models"
 
+// Models lists models from the OpenRouter API and refreshes the client cache.
 func (c *OpenRouterV1) Models(ctx context.Context) (models []*ai.Model, err error) {
+	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "openrouter.models.list")
+	defer func() { spanEnd("listed OpenRouter models", err) }()
+
 	var req *http.Request
 	if req, err = c.NewRequest(ctx, http.MethodGet, modelsEP); err != nil {
 		return nil, err
@@ -70,6 +81,8 @@ func (c *OpenRouterV1) Models(ctx context.Context) (models []*ai.Model, err erro
 		return nil, err
 	}
 
+	span.SetAttributes(teltrace.EndeavorInt("inference.models.count", len(models)))
+
 	for _, m := range models {
 		c.cache.Add(m)
 	}
@@ -77,16 +90,24 @@ func (c *OpenRouterV1) Models(ctx context.Context) (models []*ai.Model, err erro
 	return models, nil
 }
 
-// TODO: OpenRouter does not have a dedicated model info endpoint so currently we have
-// to use the list endpoint to simulate it.
+// ModelInfo returns metadata for a single model, using the cache or refreshing via Models.
+//
+// TODO: OpenRouter does not expose a dedicated model-info endpoint; this uses the list endpoint.
 func (c *OpenRouterV1) ModelInfo(ctx context.Context, model string) (out *ai.Model, err error) {
+	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "openrouter.models.info",
+		trace.WithAttributes(semconv.GenAIRequestModel(model)))
+	defer func() { spanEnd("resolved OpenRouter model", err) }()
+
 	var obj any
 	// Check if model is in the cache and return if it is found.
 	if obj = c.cache.Get(model); obj != nil {
 		if out, ok := obj.(*ai.Model); ok {
+			span.SetAttributes(teltrace.EndeavorBool("inference.models.cache_hit", true))
 			return out, nil
 		}
 	}
+
+	span.SetAttributes(teltrace.EndeavorBool("inference.models.cache_hit", false))
 
 	// If model is not in the cache or has expired, refresh the cache and try again.
 	if _, err = c.Models(ctx); err != nil {
@@ -151,6 +172,7 @@ func (c *OpenRouterV1) GenerateBatch(ctx context.Context, model string, prompts 
 
 const chatCompletionsEP = "/api/v1/chat/completions"
 
+// ChatComplete performs a non-streaming chat completion against OpenRouter.
 func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages []*ai.ChatMessage, opts ...ai.Option) (response *ai.ChatResponse, err error) {
 	var options *ai.Options
 	if options, err = ai.ParseOptions(opts...); err != nil {
@@ -185,6 +207,10 @@ func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages 
 	}
 
 	var out ChatCompletionResponse
+	ctx, _, chatEnd := teltrace.StartSpan(ctx, tracer, "openrouter.chat.completions",
+		trace.WithAttributes(semconv.GenAIRequestModel(model)))
+	defer func() { chatEnd("chat completion returned", err) }()
+	req = req.WithContext(ctx)
 	if _, err = c.Do(req, &out); err != nil {
 		return nil, err
 	}
