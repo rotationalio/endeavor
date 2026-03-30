@@ -56,7 +56,7 @@ func ParseNotificationSubject(s any) (NotificationSubject, error) {
 		}
 
 		for i, name := range notificationSubjectNames {
-			if name[0] == s {
+			if name == s {
 				return NotificationSubject(i), nil
 			}
 		}
