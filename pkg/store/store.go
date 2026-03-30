@@ -276,3 +276,12 @@ type MediaStore interface {
 	UpdateMedia(context.Context, *models.Media) error
 	DeleteMedia(context.Context, ulid.ULID) error
 }
+
+// NotificationStore is an interface for storing and retrieving notifications.
+type NotificationStore interface {
+	ListNotifications(context.Context, ulid.ULID, *models.ULIDCursor) (*models.NotificationPage, error)
+	CreateNotification(context.Context, *models.Notification) error
+	RetrieveNotification(context.Context, ulid.ULID) (*models.Notification, error)
+	UpdateNotification(context.Context, *models.Notification) error
+	DeleteNotification(context.Context, ulid.ULID) error
+}
