@@ -10,10 +10,10 @@ func TestNotificationSubject(t *testing.T) {
 	testCase := &TestCase{
 		Name: "NotificationSubject",
 		Values: []TestEnum{
-			enum.NotificationSubjectUnknown,
-			enum.NotificationSubjectAgent,
-			enum.NotificationSubjectTask,
-			enum.NotificationSubjectExperiment,
+			enum.NotificationReferenceUnknown,
+			enum.NotificationReferenceAgent,
+			enum.NotificationReferenceTask,
+			enum.NotificationReferenceExperiment,
 		},
 		Strings: []string{
 			"unknown", "agent", "task", "experiment",
@@ -22,11 +22,11 @@ func TestNotificationSubject(t *testing.T) {
 		ICase:    true,
 		ISpace:   true,
 		New: func(v uint8) Serializable {
-			val := enum.NotificationSubject(v)
+			val := enum.NotificationReference(v)
 			return &val
 		},
 		Parse: func(v any) (TestEnum, error) {
-			return enum.ParseNotificationSubject(v)
+			return enum.ParseNotificationReference(v)
 		},
 	}
 

@@ -7,15 +7,20 @@ import (
 	"strings"
 )
 
-type NotificationSubject uint8
+type NotificationReference uint8
 type NotificationType uint8
 
+type NullNotificationReference struct {
+	NotificationReference NotificationReference
+	Valid                 bool
+}
+
 const (
-	NotificationSubjectUnknown NotificationSubject = iota
-	NotificationSubjectAgent
-	NotificationSubjectTask
-	NotificationSubjectExperiment
-	notificationSubjectTerminator
+	NotificationReferenceUnknown NotificationReference = iota
+	NotificationReferenceAgent
+	NotificationReferenceTask
+	NotificationReferenceExperiment
+	notificationReferenceTerminator
 )
 
 const (
@@ -27,7 +32,7 @@ const (
 	notificationTypeTerminator
 )
 
-var notificationSubjectNames = [4]string{
+var notificationReferenceNames = [4]string{
 	"unknown",
 	"agent",
 	"task",
@@ -44,54 +49,54 @@ var notificationTypeNames = [5][2]string{
 }
 
 //===========================================================================
-// NotificationSubject Parsing
+// NotificationReference Parsing
 //===========================================================================
 
-func ParseNotificationSubject(s any) (NotificationSubject, error) {
+func ParseNotificationReference(s any) (NotificationReference, error) {
 	switch v := s.(type) {
 	case string:
 		s = strings.TrimSpace(strings.ToLower(v))
 		if s == "" {
-			return NotificationSubjectUnknown, nil
+			return NotificationReferenceUnknown, nil
 		}
 
-		for i, name := range notificationSubjectNames {
+		for i, name := range notificationReferenceNames {
 			if name == s {
-				return NotificationSubject(i), nil
+				return NotificationReference(i), nil
 			}
 		}
 
-		return NotificationSubjectUnknown, fmt.Errorf("invalid notification subject: %q", s)
+		return NotificationReferenceUnknown, fmt.Errorf("invalid notification reference: %q", s)
 	case float64:
 		if v < 0 || v > float64(^uint8(0)) || v != float64(uint8(v)) {
-			return NotificationSubjectUnknown, fmt.Errorf("cannot parse %v to notification subject", v)
+			return NotificationReferenceUnknown, fmt.Errorf("cannot parse %v to notification reference", v)
 		}
-		return NotificationSubject(uint8(v)), nil
+		return NotificationReference(uint8(v)), nil
 	case uint8:
-		return NotificationSubject(v), nil
-	case NotificationSubject:
+		return NotificationReference(v), nil
+	case NotificationReference:
 		return v, nil
 	default:
-		return NotificationSubjectUnknown, fmt.Errorf("cannot parse %T to notification subject", s)
+		return NotificationReferenceUnknown, fmt.Errorf("cannot parse %T to notification reference", s)
 	}
 }
 
-func (n NotificationSubject) names() string {
+func (n NotificationReference) names() string {
 	switch {
-	case n < notificationSubjectTerminator:
-		return notificationSubjectNames[n]
+	case n < notificationReferenceTerminator:
+		return notificationReferenceNames[n]
 	default:
-		return notificationSubjectNames[NotificationSubjectUnknown]
+		return notificationReferenceNames[NotificationReferenceUnknown]
 	}
 }
 
-// Return string representation of the NotificationSubject.
-func (n NotificationSubject) String() string {
+// Return string representation of the NotificationReference.
+func (n NotificationReference) String() string {
 	return n.names()
 }
 
-// Return the uint8 value of the NotificationSubject.
-func (n NotificationSubject) Uint8() uint8 {
+// Return the uint8 value of the NotificationReference.
+func (n NotificationReference) Uint8() uint8 {
 	return uint8(n)
 }
 
@@ -153,20 +158,20 @@ func (n NotificationType) Uint8() uint8 {
 }
 
 //============================================================================
-// NotificationSubject JSON Serialization and Deserialization
+// NotificationReference JSON Serialization and Deserialization
 //============================================================================
 
-func (n NotificationSubject) MarshalJSON() ([]byte, error) {
+func (n NotificationReference) MarshalJSON() ([]byte, error) {
 	return json.Marshal(n.String())
 }
 
-func (n *NotificationSubject) UnmarshalJSON(data []byte) (err error) {
+func (n *NotificationReference) UnmarshalJSON(data []byte) (err error) {
 	var v any
 	if err = json.Unmarshal(data, &v); err != nil {
 		return err
 	}
 
-	if *n, err = ParseNotificationSubject(v); err != nil {
+	if *n, err = ParseNotificationReference(v); err != nil {
 		return err
 	}
 	return nil
@@ -193,24 +198,24 @@ func (n *NotificationType) UnmarshalJSON(data []byte) (err error) {
 }
 
 //===========================================================================
-// NotificationSubject Database Interaction
+// NotificationReference Database Interaction
 //===========================================================================
 
-func (n *NotificationSubject) Scan(src interface{}) (err error) {
+func (n *NotificationReference) Scan(src interface{}) (err error) {
 	switch x := src.(type) {
 	case nil:
 		return nil
 	case string:
-		*n, err = ParseNotificationSubject(x)
+		*n, err = ParseNotificationReference(x)
 		return err
 	case []byte:
-		*n, err = ParseNotificationSubject(string(x))
+		*n, err = ParseNotificationReference(string(x))
 		return err
 	}
-	return fmt.Errorf("cannot scan %T into a notification subject", src)
+	return fmt.Errorf("cannot scan %T into a notification reference", src)
 }
 
-func (n NotificationSubject) Value() (driver.Value, error) {
+func (n NotificationReference) Value() (driver.Value, error) {
 	return n.String(), nil
 }
 
@@ -234,4 +239,26 @@ func (n *NotificationType) Scan(src interface{}) (err error) {
 
 func (n NotificationType) Value() (driver.Value, error) {
 	return n.String(), nil
+}
+
+func (n *NullNotificationReference) Scan(src interface{}) (err error) {
+	if src == nil {
+		n.NotificationReference, n.Valid = NotificationReferenceUnknown, false
+		return nil
+	}
+
+	if err = n.NotificationReference.Scan(src); err != nil {
+		n.Valid = false
+		return err
+	}
+
+	n.Valid = true
+	return nil
+}
+
+func (n NullNotificationReference) Value() (driver.Value, error) {
+	if !n.Valid {
+		return nil, nil
+	}
+	return n.NotificationReference.Value()
 }

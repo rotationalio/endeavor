@@ -15,7 +15,7 @@ import (
 //===========================================================================
 
 const (
-	listNotificationsSQL = "SELECT id, sender_id, recipient_id, title, message, subject, subject_id, type, is_read, created, modified FROM notifications WHERE recipient_id=$1"
+	listNotificationsSQL = "SELECT id, sender_id, recipient_id, type title, message, is_read, reference, reference_id, created, modified FROM notifications WHERE recipient_id=$1"
 )
 
 func (t *Tx) ListNotifications(recipientID ulid.ULID, page *models.ULIDCursor) (out *models.NotificationPage, err error) {
@@ -55,7 +55,7 @@ func (t *Tx) ListNotifications(recipientID ulid.ULID, page *models.ULIDCursor) (
 }
 
 const (
-	createNotificationSQL = "INSERT INTO notifications (id, sender_id, recipient_id, title, message, subject, subject_id, type, is_read, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"
+	createNotificationSQL = "INSERT INTO notifications (id, sender_id, recipient_id, type, title, message, is_read, reference, reference_id, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"
 )
 
 func (t *Tx) CreateNotification(in *models.Notification) (err error) {
@@ -79,7 +79,7 @@ func (t *Tx) CreateNotification(in *models.Notification) (err error) {
 }
 
 const (
-	retrieveNotificationSQL = "SELECT id, sender_id, recipient_id, title, message, subject, subject_id, type, is_read, created, modified FROM notifications WHERE id=$1"
+	retrieveNotificationSQL = "SELECT id, sender_id, recipient_id, type, title, message, is_read, reference, reference_id, created, modified FROM notifications WHERE id=$1"
 )
 
 func (t *Tx) RetrieveNotification(id ulid.ULID) (out *models.Notification, err error) {
@@ -99,7 +99,7 @@ func (t *Tx) RetrieveNotification(id ulid.ULID) (out *models.Notification, err e
 }
 
 const (
-	updateNotificationSQL = "UPDATE notifications SET sender_id=$1, recipient_id=$2, title=$3, message=$4, subject=$5, subject_id=$6, type=$7, is_read=$8, modified=$9 WHERE id=$10"
+	updateNotificationSQL = "UPDATE notifications SET sender_id=$1, recipient_id=$2, type=$3, title=$4, message=$5, is_read=$6, reference=$7, reference_id=$8, modified=$9 WHERE id=$10"
 )
 
 func (t *Tx) UpdateNotification(in *models.Notification) (err error) {

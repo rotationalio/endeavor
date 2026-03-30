@@ -7,14 +7,15 @@ import (
 
 type Notification struct {
 	BaseModel
-	SenderID    ulid.ULID                // The ID of the sender of the notification
-	RecipientID ulid.ULID                // The ID of the recipient of the notification
-	Title       string                   // The title of the notification
-	Message     string                   // The notification message
-	Subject     enum.NotificationSubject // The subject the notification is associated with (ex. agent, experiment)
-	SubjectID   ulid.ULID                // The subject id
-	Type        enum.NotificationType    // The type of notification (ex. review request)
-	IsRead      bool                     // Whether the notification has been read by the recipient
+	SenderID    ulid.NullULID                  // The ID of the sender of the notification
+	RecipientID ulid.ULID                      // The ID of the recipient of the notification
+	Type        enum.NotificationType          // The type of notification (ex. review request)
+	Title       string                         // The title of the notification
+	Message     string                         // The notification message
+	IsRead      bool                           // Whether the notification has been read by the recipient
+	Reference   enum.NullNotificationReference // The reference object type the notification is associated with (ex. agent, experiment)
+	ReferenceID ulid.NullULID                  // The reference object id
+
 }
 
 type NotificationPage struct {
@@ -33,12 +34,12 @@ func (n *Notification) Scan(scanner Scanner) error {
 		&n.ID,
 		&n.SenderID,
 		&n.RecipientID,
+		&n.Type,
 		&n.Title,
 		&n.Message,
-		&n.Subject,
-		&n.SubjectID,
-		&n.Type,
 		&n.IsRead,
+		&n.Reference,
+		&n.ReferenceID,
 		&n.Created,
 		&n.Modified,
 	)
@@ -49,12 +50,12 @@ func (n *Notification) Params() []any {
 		n.ID,
 		n.SenderID,
 		n.RecipientID,
+		n.Type,
 		n.Title,
 		n.Message,
-		n.Subject,
-		n.SubjectID,
-		n.Type,
 		n.IsRead,
+		n.Reference,
+		n.ReferenceID,
 		n.Created,
 		n.Modified,
 	}
@@ -64,12 +65,12 @@ func (n *Notification) UpdateParams() []any {
 	return []any{
 		n.SenderID,
 		n.RecipientID,
+		n.Type,
 		n.Title,
 		n.Message,
-		n.Subject,
-		n.SubjectID,
-		n.Type,
 		n.IsRead,
+		n.Reference,
+		n.ReferenceID,
 		n.Modified,
 		n.ID,
 	}

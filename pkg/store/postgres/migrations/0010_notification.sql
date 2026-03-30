@@ -9,8 +9,8 @@ CREATE TABLE IF NOT EXISTS notifications (
     title           VARCHAR(255) NOT NULL,
     message         TEXT NOT NULL,
     is_read         BOOLEAN DEFAULT FALSE NOT NULL,
-    subject         VARCHAR(32) NOT NULL,
-    subject_id      BYTEA NOT NULL,
+    reference       VARCHAR(32) DEFAULT NULL,
+    reference_id    BYTEA DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -21,8 +21,8 @@ ALTER TABLE notifications
     ADD CONSTRAINT fk_notifications_sender FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE SET NULL,
     ADD CONSTRAINT fk_notifications_recipient FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE;
 
--- The subject_id column is a generic object reference to another table in the database.
--- The subject column specifies which table to perform the reference lookup on.
-CREATE INDEX IF NOT EXISTS idx_notifications_subject ON notifications(subject, subject_id);
+-- The reference_id column is a generic object reference to another table in the database.
+-- The reference column specifies which table to perform the reference lookup on.
+CREATE INDEX IF NOT EXISTS idx_notifications_reference ON notifications(reference, reference_id);
 
 COMMIT;
