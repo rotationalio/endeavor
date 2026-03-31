@@ -22,7 +22,10 @@ func EnrichHTTPSpanWithUserAttributesEnabled(telemetryEnabled bool) gin.HandlerF
 	return func(c *gin.Context) {
 		c.Next()
 		if span := trace.SpanFromContext(c.Request.Context()); span.IsRecording() {
-			span.SetAttributes(UserAttributes(c)...)
+			attrs := UserAttributes(c)
+			if len(attrs) > 0 {
+				span.SetAttributes(attrs...)
+			}
 		}
 	}
 }
@@ -38,11 +41,12 @@ func EnrichHTTPSpanWithUserAttributes() gin.HandlerFunc {
 // gimlet claims, or no attributes if claims cannot be read.
 func UserAttributes(c *gin.Context) []attribute.KeyValue {
 	if claims, err := auth.GetClaims(c); err == nil {
+		attrs := make([]attribute.KeyValue, 0, 2)
 		if subject, subjectID, err := claims.SubjectID(); err == nil {
-			idAttr = semconv.UserID(subjectID.String())
-			typeAttr = attribute.String("user.type", subject.String())
+			attrs = append(attrs, semconv.UserID(subjectID.String()))
+			attrs = append(attrs, attribute.String("user.type", subject.String()))
 		}
-		return []attribute.KeyValue{idAttr, typeAttr}
+		return attrs
 	}
-	return []attribute.KeyValue{}
+	return nil
 }
