@@ -19,18 +19,25 @@ func (s *Server) ListNotifications(c *gin.Context) {
 	defer span.End()
 
 	var (
-		err    error
-		in     *api.NotificationListQuery
-		out    *api.NotificationList
-		cursor *models.ULIDCursor
-		page   *models.NotificationPage
+		err         error
+		recipientID ulid.ULID
+		in          api.NotificationListQuery
+		out         *api.NotificationList
+		cursor      *models.ULIDCursor
+		page        *models.NotificationPage
 	)
 
 	// Parse URL parameters from the input request.
-	in = &api.NotificationListQuery{}
-	if err = c.BindQuery(in); err != nil {
+	if err = c.ShouldBindQuery(&in); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("could not parse notification list query"))
+		return
+	}
+
+	// Parse recipient ID from URL parameters.
+	if recipientID, err = ulid.Parse(in.RecipientID); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse recipient ID"))
 		return
 	}
 
@@ -41,7 +48,7 @@ func (s *Server) ListNotifications(c *gin.Context) {
 	}
 
 	// Fetch list of notifications from the store.
-	if page, err = s.store.ListNotifications(ctx, in.RecipientID, cursor); err != nil {
+	if page, err = s.store.ListNotifications(ctx, recipientID, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list notifications"))
 		return

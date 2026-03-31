@@ -31,7 +31,7 @@ type NotificationList struct {
 
 type NotificationListQuery struct {
 	paging.PageQuery
-	RecipientID ulid.ULID `json:"recipient_id" url:"recipient_id" form:"recipient_id"`
+	RecipientID string `form:"recipient_id"`
 }
 
 func NewNotification(n *models.Notification) (out *Notification, err error) {

@@ -15,7 +15,7 @@ import (
 //===========================================================================
 
 const (
-	listNotificationsSQL = "SELECT id, sender_id, recipient_id, type title, message, is_read, reference, reference_id, created, modified FROM notifications WHERE recipient_id=$1"
+	listNotificationsSQL = "SELECT id, sender_id, recipient_id, type, title, message, is_read, reference, reference_id, created, modified FROM notifications WHERE recipient_id=$1"
 )
 
 func (t *Tx) ListNotifications(recipientID ulid.ULID, page *models.ULIDCursor) (out *models.NotificationPage, err error) {

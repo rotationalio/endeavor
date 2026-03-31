@@ -370,6 +370,14 @@ func (s *Server) InviteReviewers(c *gin.Context) {
 		return
 	}
 
+	// Get the ID of the user who requested the review.
+	requesterID, err := s.subjectFor(c, auth.SubjectUser)
+	if err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not get requester ID"))
+		return
+	}
+
 	// Deduplicate reviewers from the request to ensure only one review invite is created per reviewer.
 	seen := make(map[ulid.ULID]struct{}, len(in.Reviewers))
 	deduped := make([]ulid.ULID, 0, len(in.Reviewers))
@@ -407,6 +415,21 @@ func (s *Server) InviteReviewers(c *gin.Context) {
 
 			c.Error(err)
 			c.JSON(http.StatusInternalServerError, api.Error("could not create review"))
+			return
+		}
+
+		// Send review request notification.
+		if err = s.store.CreateNotification(ctx, &models.Notification{
+			SenderID:    ulid.NullULID{ULID: requesterID, Valid: !requesterID.IsZero()},
+			RecipientID: review.UserID,
+			Type:        enum.NotificationTypeReviewRequest,
+			Title:       "Experiment Review Request",
+			Message:     "You have been invited to review an experiment",
+			Reference:   enum.NullNotificationReference{NotificationReference: enum.NotificationReferenceExperiment, Valid: true},
+			ReferenceID: ulid.NullULID{ULID: review.ExperimentID, Valid: !review.ExperimentID.IsZero()},
+		}); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not create review request notification"))
 			return
 		}
 
