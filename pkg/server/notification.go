@@ -1,0 +1,281 @@
+package server
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
+	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/ulid"
+)
+
+func (s *Server) ListNotifications(c *gin.Context) {
+	ctx, span := Span(c, "api.listNotifications")
+	defer span.End()
+
+	var (
+		err    error
+		in     *api.NotificationListQuery
+		out    *api.NotificationList
+		cursor *models.ULIDCursor
+		page   *models.NotificationPage
+	)
+
+	// Parse URL parameters from the input request.
+	in = &api.NotificationListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse notification list query"))
+		return
+	}
+
+	// Get cursor for pagination requests.
+	if cursor, err = in.Cursor(); err != nil {
+		c.JSON(http.StatusUnprocessableEntity, api.Error("could not parse notification list query"))
+		return
+	}
+
+	// Fetch list of notifications from the store.
+	if page, err = s.store.ListNotifications(ctx, in.RecipientID, cursor); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list notifications"))
+		return
+	}
+
+	// Convert notifications page to an API response.
+	if out, err = api.NewNotificationList(page); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process notification list request"))
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/notifications/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
+func (s *Server) CreateNotification(c *gin.Context) {
+	ctx, span := Span(c, "api.createNotifications")
+	defer span.End()
+
+	var (
+		err          error
+		in           *api.Notification
+		notification *models.Notification
+		out          *api.Notification
+	)
+
+	// Bind request body to the notification model.
+	in = &api.Notification{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse notification data"))
+		return
+	}
+
+	// Validate the notification request.
+	if err = in.Validate(true); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// Convert the API type to the notification database model.
+	if notification, err = in.Model(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("invalid notification data"))
+		return
+	}
+
+	// Create the notification in the store.
+	if err = s.store.CreateNotification(ctx, notification); err != nil {
+		if errors.Is(err, errors.ErrAlreadyExists) {
+			c.JSON(http.StatusConflict, api.Error("notification already exists"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create notification"))
+		return
+	}
+
+	// Convert notification to API type.
+	if out, err = api.NewNotification(notification); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process create notification request"))
+		return
+	}
+
+	// Send HTMX create event.
+	if htmx.TriggerCreateEvent(c, htmx.HTMXNotification) {
+		return
+	}
+
+	c.JSON(http.StatusCreated, out)
+}
+
+func (s *Server) RetrieveNotification(c *gin.Context) {
+	ctx, span := Span(c, "api.retrieveNotifications")
+	defer span.End()
+
+	out, err := s.retrieveNotification(ctx, c)
+	if err != nil {
+		if err.err != nil {
+			c.Error(err.err)
+		}
+		c.JSON(err.code, err.reply)
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/notifications/single.html",
+		HTMLData: out,
+	})
+}
+
+func (s *Server) retrieveNotification(ctx context.Context, c *gin.Context) (out *api.Notification, _ *HTTPError) {
+	var (
+		err          error
+		id           ulid.ULID
+		notification *models.Notification
+	)
+
+	// Parse notification from the URL params.
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("notification not found"))
+		return
+	}
+
+	// Fetch notification from the store.
+	if notification, err = s.store.RetrieveNotification(ctx, id); err != nil {
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not retrieve notification"),
+		}
+	}
+
+	if out, err = api.NewNotification(notification); err != nil {
+		return nil, &HTTPError{
+			err:   err,
+			code:  http.StatusInternalServerError,
+			reply: api.Error("could not process notification data"),
+		}
+	}
+
+	return out, nil
+}
+
+func (s *Server) UpdateNotification(c *gin.Context) {
+	ctx, span := Span(c, "api.updateNotifications")
+	defer span.End()
+
+	var (
+		err          error
+		id           ulid.ULID
+		in           *api.Notification
+		notification *models.Notification
+		out          *api.Notification
+	)
+
+	// Parse notification id from URL params.
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("notification not found"))
+		return
+	}
+
+	// Bind request body to the notification model.
+	in = &api.Notification{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse notification data"))
+		return
+	}
+
+	// Verify ID in the request matches the URL parameter.
+	if err = checkULIDMatch(in.ID, id); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error(err))
+		return
+	}
+
+	// Validate the notification data.
+	if err = in.Validate(false); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// Convert API type to the notification database model.
+	if notification, err = in.Model(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("invalid notification data"))
+		return
+	}
+
+	// Update the notification in the store.
+	if err = s.store.UpdateNotification(ctx, notification); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("notification not found"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not update notification"))
+		return
+	}
+
+	// Convert the notification to the API type.
+	if out, err = api.NewNotification(notification); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process updated notification"))
+		return
+	}
+
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXNotification) {
+		return
+	}
+
+	c.JSON(http.StatusOK, out)
+}
+
+func (s *Server) DeleteNotification(c *gin.Context) {
+	ctx, span := Span(c, "api.deleteNotification")
+	defer span.End()
+
+	var (
+		err error
+		id  ulid.ULID
+	)
+
+	// Parse notification id from URL params.
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("notification not found"))
+		return
+	}
+
+	// Delete notification from the store.
+	if err = s.store.DeleteNotification(ctx, id); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("notification not found"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not delete notification"))
+		return
+	}
+
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXNotification) {
+		return
+	}
+
+	c.JSON(http.StatusOK, api.Reply{Success: true})
+}

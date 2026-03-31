@@ -64,6 +64,7 @@ type Store interface {
 	DashboardSummaryStore
 	SetupBannerStore
 	MediaStore
+	NotificationStore
 }
 
 // LLMStore handles storing and retrieving metadata about available LLMs that can be
