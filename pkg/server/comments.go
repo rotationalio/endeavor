@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
@@ -19,14 +20,6 @@ import (
 // List comments for the object type and object ID specified in the URL parameters.
 // Comments are allowed via HTMX requests and via authenticated users.
 func (s *Server) ListComments(c *gin.Context) {
-	ctx, span := Span(c, "api.listComments")
-	defer span.End()
-
-	if !htmx.IsHTMXRequest(c) {
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
-	}
-
 	var (
 		err        error
 		objectID   ulid.ULID
@@ -35,6 +28,14 @@ func (s *Server) ListComments(c *gin.Context) {
 		page       *models.CommentPage
 		tx         txn.Txn
 	)
+	ctx, span, spanEnd := newSpan(c, "api.listComments")
+	defer func() { spanEnd("listed comments", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
 
 	// Parse the object type from the middleware parameters
 	if objectType, err = enum.ParseContentType(c.GetString("ctype")); err != nil {
@@ -47,6 +48,7 @@ func (s *Server) ListComments(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("object not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("object.id", objectID)...)
 
 	// Start a read-only transaction
 	if tx, err = s.store.Begin(ctx, store.ReadOpts); err != nil {
@@ -88,14 +90,6 @@ func (s *Server) ListComments(c *gin.Context) {
 }
 
 func (s *Server) CreateComment(c *gin.Context) {
-	ctx, span := Span(c, "api.createComment")
-	defer span.End()
-
-	if !htmx.IsHTMXRequest(c) {
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
-	}
-
 	var (
 		err        error
 		objectID   ulid.ULID
@@ -104,6 +98,14 @@ func (s *Server) CreateComment(c *gin.Context) {
 		comment    *models.Comment
 		out        *api.Comment
 	)
+	ctx, span, spanEnd := newSpan(c, "api.createComment")
+	defer func() { spanEnd("created comment", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
 
 	// Parse the object type from the middleware parameters
 	if objectType, err = enum.ParseContentType(c.GetString("ctype")); err != nil {
@@ -116,6 +118,7 @@ func (s *Server) CreateComment(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("object not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("object.id", objectID)...)
 
 	// Bind the request body to the comment input
 	in = &api.Comment{}
@@ -166,17 +169,9 @@ func (s *Server) CreateComment(c *gin.Context) {
 }
 
 func (s *Server) UpdateComment(c *gin.Context) {
-	ctx, span := Span(c, "api.updateComment")
-	defer span.End()
-
-	if !htmx.IsHTMXRequest(c) {
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
-	}
-
 	var (
-		tx         txn.Txn
 		err        error
+		tx         txn.Txn
 		userID     ulid.ULID
 		objectID   ulid.ULID
 		objectType enum.ContentType
@@ -185,6 +180,14 @@ func (s *Server) UpdateComment(c *gin.Context) {
 		comment    *models.Comment
 		out        *api.Comment
 	)
+	ctx, span, spanEnd := newSpan(c, "api.updateComment")
+	defer func() { spanEnd("updated comment", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
 
 	// Parse the object type from the middleware parameters
 	if objectType, err = enum.ParseContentType(c.GetString("ctype")); err != nil {
@@ -197,12 +200,14 @@ func (s *Server) UpdateComment(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("object not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("object.id", objectID)...)
 
 	// Parse the comment ID from the URL parameters
 	if commentID, err = ulid.Parse(c.Param("commentID")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("comment not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("comment.id", commentID)...)
 
 	// Bind the request body to the comment input
 	in = &api.Comment{}
@@ -289,14 +294,6 @@ func (s *Server) UpdateComment(c *gin.Context) {
 }
 
 func (s *Server) DeleteComment(c *gin.Context) {
-	ctx, span := Span(c, "api.deleteComment")
-	defer span.End()
-
-	if !htmx.IsHTMXRequest(c) {
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
-	}
-
 	var (
 		err        error
 		userID     ulid.ULID
@@ -306,6 +303,14 @@ func (s *Server) DeleteComment(c *gin.Context) {
 		tx         txn.Txn
 		comment    *models.Comment
 	)
+	ctx, span, spanEnd := newSpan(c, "api.deleteComment")
+	defer func() { spanEnd("deleted comment", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
 
 	// Parse the object type from the middleware parameters
 	if objectType, err = enum.ParseContentType(c.GetString("ctype")); err != nil {
@@ -318,12 +323,14 @@ func (s *Server) DeleteComment(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("object not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("object.id", objectID)...)
 
 	// Parse the comment ID from the URL parameters
 	if commentID, err = ulid.Parse(c.Param("commentID")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("comment not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("comment.id", commentID)...)
 
 	// Get the userID from the auth claims
 	if userID, err = s.subjectFor(c, auth.SubjectUser); err != nil {

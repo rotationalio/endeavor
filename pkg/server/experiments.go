@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -18,6 +19,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/logger"
@@ -26,9 +28,6 @@ import (
 )
 
 func (s *Server) ListExperiments(c *gin.Context) {
-	ctx, span := Span(c, "api.listExperiments")
-	defer span.End()
-
 	var (
 		err    error
 		taskID ulid.ULID
@@ -37,12 +36,15 @@ func (s *Server) ListExperiments(c *gin.Context) {
 		in     *api.ExperimentListQuery
 		out    *api.ExperimentList
 	)
+	ctx, span, spanEnd := newSpan(c, "api.listExperiments")
+	defer func() { spanEnd("listed experiments", err) }()
 
 	// Parse the task ID from the URL parameters
 	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
 
 	// Set the task ID on the session. This will ensure that when a user selects an experiment
 	// from the experiments list view that the session is updated with the correct task ID.
@@ -84,9 +86,6 @@ func (s *Server) ListExperiments(c *gin.Context) {
 }
 
 func (s *Server) CreateExperiment(c *gin.Context) {
-	ctx, span := Span(c, "api.createExperiment")
-	defer span.End()
-
 	var (
 		err        error
 		taskID     ulid.ULID
@@ -94,12 +93,15 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 		experiment *models.Experiment
 		out        *api.Experiment
 	)
+	ctx, span, spanEnd := newSpan(c, "api.createExperiment")
+	defer func() { spanEnd("created experiment", err) }()
 
 	// Parse the task ID from the URL parameters
 	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
 
 	// Bind the request body to the experiment model
 	in = &api.Experiment{}
@@ -182,15 +184,25 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 }
 
 func (s *Server) RetrieveExperiment(c *gin.Context) {
-	ctx, span := Span(c, "api.retrieveExperiment")
-	defer span.End()
-
-	out, err := s.retrieveExperiment(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		hep *HTTPError
+		out *api.Experiment
+	)
+	ctx, _, spanEnd := newSpan(c, "api.retrieveExperiment")
+	defer func() {
+		var e error
+		if hep != nil && hep.err != nil {
+			e = hep.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("retrieved experiment", e)
+	}()
+
+	out, hep = s.retrieveExperiment(ctx, c)
+	if hep != nil {
+		if hep.err != nil {
+			c.Error(hep.err)
+		}
+		c.JSON(hep.code, hep.reply)
 		return
 	}
 
@@ -203,15 +215,25 @@ func (s *Server) RetrieveExperiment(c *gin.Context) {
 }
 
 func (s *Server) EditExperiment(c *gin.Context) {
-	ctx, span := Span(c, "api.editExperiment")
-	defer span.End()
-
-	out, err := s.retrieveExperiment(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		hep *HTTPError
+		out *api.Experiment
+	)
+	ctx, _, spanEnd := newSpan(c, "api.editExperiment")
+	defer func() {
+		var e error
+		if hep != nil && hep.err != nil {
+			e = hep.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("loaded experiment for edit", e)
+	}()
+
+	out, hep = s.retrieveExperiment(ctx, c)
+	if hep != nil {
+		if hep.err != nil {
+			c.Error(hep.err)
+		}
+		c.JSON(hep.code, hep.reply)
 		return
 	}
 
@@ -246,6 +268,7 @@ func (s *Server) retrieveExperiment(ctx context.Context, c *gin.Context) (out *a
 			reply: api.Error("experiment not found"),
 		}
 	}
+	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("experiment.id", id)...)
 
 	modal := c.Query("modal")
 
@@ -286,9 +309,6 @@ func (s *Server) retrieveExperiment(ctx context.Context, c *gin.Context) (out *a
 // Returns the task's metric scores for all of the experiment's generations as
 // JSON to be used with charts on the experiment detail page.
 func (s *Server) ExperimentScores(c *gin.Context) {
-	ctx, span := Span(c, "api.experimentScores")
-	defer span.End()
-
 	var (
 		err          error
 		experimentID ulid.ULID
@@ -298,12 +318,15 @@ func (s *Server) ExperimentScores(c *gin.Context) {
 		metrics      *models.MetricPage
 		out          *api.ExperimentScores
 	)
+	ctx, span, spanEnd := newSpan(c, "api.experimentScores")
+	defer func() { spanEnd("retrieved experiment scores", err) }()
 
 	// Parse the experiment ID from the URL
 	if experimentID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("experiment.id", experimentID)...)
 
 	// Start a readonly transaction
 	//
@@ -365,9 +388,6 @@ func (s *Server) ExperimentScores(c *gin.Context) {
 }
 
 func (s *Server) UpdateExperiment(c *gin.Context) {
-	ctx, span := Span(c, "api.updateExperiment")
-	defer span.End()
-
 	var (
 		err        error
 		tx         txn.Txn
@@ -377,6 +397,8 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 		experiment *models.Experiment
 		createRun  bool
 	)
+	ctx, span, spanEnd := newSpan(c, "api.updateExperiment")
+	defer func() { spanEnd("updated experiment", err) }()
 
 	// Get the method from the request
 	method := c.Request.Method
@@ -386,6 +408,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("experiment.id", id)...)
 
 	// Bind the request body to the experiment model
 	in = &api.Experiment{}
@@ -503,19 +526,19 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 }
 
 func (s *Server) DeleteExperiment(c *gin.Context) {
-	ctx, span := Span(c, "api.deleteExperiment")
-	defer span.End()
-
 	var (
 		err error
 		id  ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "api.deleteExperiment")
+	defer func() { spanEnd("deleted experiment", err) }()
 
 	// Parse the ID from the URL
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("experiment.id", id)...)
 
 	if err = s.store.DeleteExperiment(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
@@ -541,9 +564,6 @@ func (s *Server) DeleteExperiment(c *gin.Context) {
 // The name of the new experiment is the original name with 6 random alpha
 // characters appended to it and the status is set to "Draft".
 func (s *Server) CloneExperiment(c *gin.Context) {
-	ctx, span := Span(c, "api.cloneExperiment")
-	defer span.End()
-
 	var (
 		err      error
 		id       ulid.ULID
@@ -552,11 +572,14 @@ func (s *Server) CloneExperiment(c *gin.Context) {
 		clone    *models.Experiment
 		out      *api.Experiment
 	)
+	ctx, span, spanEnd := newSpan(c, "api.cloneExperiment")
+	defer func() { spanEnd("cloned experiment", err) }()
 
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("experiment.id", id)...)
 
 	if tx, err = s.store.Begin(ctx, store.WriteOpts); err != nil {
 		c.Error(err)

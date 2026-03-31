@@ -12,15 +12,14 @@ import (
 )
 
 func (s *Server) ProviderLLM(c *gin.Context) {
-	ctx, span := Span(c, "api.providerLLM")
-	defer span.End()
-
 	var (
 		err  error
 		in   *api.LLMSearchQuery
 		info *ai.Model
 		out  *api.LLM
 	)
+	ctx, _, spanEnd := newSpan(c, "api.providerLLM")
+	defer func() { spanEnd("rendered provider LLM partial", err) }()
 
 	// Parse the LLM search query from the request
 	in = &api.LLMSearchQuery{}

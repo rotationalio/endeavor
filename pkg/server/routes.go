@@ -36,6 +36,9 @@ func (s *Server) setupRoutes() (err error) {
 		// NOTE: o11y panics will not recover due to middleware ordering.
 		observability,
 
+		// Right after o11y: still inside its span when post-Next enrichment runs; c.Next runs auth.
+		telemetry.EnrichHTTPSpanWithUserAttributes(),
+
 		// Panic recovery middleware
 		gin.Recovery(),
 
@@ -53,9 +56,6 @@ func (s *Server) setupRoutes() (err error) {
 
 		// Session middleware keeps track of application state in cookies
 		scene.Middleware(s.conf.CookieDomain()),
-
-		// Session telemetry tracking middleware
-		telemetry.SessionTelemetryTracking(),
 	}
 
 	// Kubernetes liveness probes added before middleware.

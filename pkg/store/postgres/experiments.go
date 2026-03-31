@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/randstr"
 	"go.rtnl.ai/x/rlog"
@@ -24,8 +25,8 @@ const (
 )
 
 func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (out *models.ExperimentPage, err error) {
-	span, spanClose := t.Span("listExperiments")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("listExperiments", concatAttrs(teltrace.UlidAttrs("task.id", taskID), ulidCursorAttrs(page))...)
+	defer func() { spanEnd("listed experiments", err) }()
 
 	// TODO: handle pagination
 	out = &models.ExperimentPage{
@@ -59,8 +60,8 @@ const (
 )
 
 func (t *Tx) CreateExperiment(in *models.Experiment) (err error) {
-	_, spanClose := t.Span("createExperiment")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("createExperiment", teltrace.UlidAttrs("task.id", in.TaskID)...)
+	defer func() { spanEnd("created experiment", err) }()
 
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
@@ -76,6 +77,7 @@ func (t *Tx) CreateExperiment(in *models.Experiment) (err error) {
 	if _, err := in.Prepare(); err != nil {
 		return err
 	}
+	span.SetAttributes(append(teltrace.UlidAttrs("experiment.id", in.ID), slugResultAttr(in.Slug))...)
 
 	if _, err = t.Exec(createExperimentSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -103,8 +105,8 @@ const (
 )
 
 func (t *Tx) ExperimentExists(identifier any) (out ulid.ULID, err error) {
-	_, spanClose := t.Span("experimentExists")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("experimentExists", teltrace.IdentifierAttrs(identifier)...)
+	defer func() { spanEnd("checked experiment exists", err) }()
 
 	var (
 		stmt string
@@ -148,8 +150,8 @@ const (
 //
 // NOTE: we could adapt this method to add an incrementing numeric suffix instead.
 func (t *Tx) SlugifyExperiment(title string, taskID ulid.ULID) (slug string, err error) {
-	_, spanClose := t.Span("slugifyExperiment")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("slugifyExperiment", append(teltrace.UlidAttrs("task.id", taskID), titlePrefixAttr(title))...)
+	defer func() { spanEnd("resolved experiment slug", err) }()
 
 	if title == "" {
 		return "", errors.ErrEmptySlug
@@ -173,6 +175,7 @@ func (t *Tx) SlugifyExperiment(title string, taskID ulid.ULID) (slug string, err
 	if err != nil {
 		return "", err
 	} else if !exists {
+		span.SetAttributes(slugResultAttr(slug))
 		return slug, nil
 	}
 
@@ -186,6 +189,7 @@ func (t *Tx) SlugifyExperiment(title string, taskID ulid.ULID) (slug string, err
 		if err != nil {
 			return "", err
 		} else if !exists {
+			span.SetAttributes(slugResultAttr(slug))
 			return slug, nil
 		}
 	}
@@ -197,6 +201,7 @@ func (t *Tx) SlugifyExperiment(title string, taskID ulid.ULID) (slug string, err
 		if err != nil {
 			return "", err
 		} else if !exists {
+			span.SetAttributes(slugResultAttr(slug))
 			return slug, nil
 		}
 	}
@@ -211,8 +216,8 @@ const (
 )
 
 func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err error) {
-	_, spanClose := t.Span("retrieveExperiment")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("retrieveExperiment", teltrace.IdentifierAttrs(identifier)...)
+	defer func() { spanEnd("retrieved experiment", err) }()
 
 	var (
 		stmt string
@@ -240,6 +245,7 @@ func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err err
 	if err = out.Scan(t.QueryRow(stmt, arg)); err != nil {
 		return nil, dbe(err)
 	}
+	span.SetAttributes(concatAttrs(teltrace.UlidAttrs("experiment.id", out.ID), teltrace.UlidAttrs("task.id", out.TaskID))...)
 
 	return out, nil
 }
@@ -249,8 +255,8 @@ const (
 )
 
 func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
-	_, spanClose := t.Span("updateExperiment")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("updateExperiment", concatAttrs(teltrace.UlidAttrs("experiment.id", in.ID), teltrace.UlidAttrs("task.id", in.TaskID))...)
+	defer func() { spanEnd("updated experiment", err) }()
 
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
@@ -266,6 +272,7 @@ func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	span.SetAttributes(slugResultAttr(in.Slug))
 
 	var result sql.Result
 	if result, err = t.Exec(updateExperimentSQL, in.UpdateParams()...); err != nil {
@@ -284,8 +291,8 @@ const (
 )
 
 func (t *Tx) DeleteExperiment(experimentID ulid.ULID) (err error) {
-	_, spanClose := t.Span("deleteExperiment")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("deleteExperiment", teltrace.UlidAttrs("experiment.id", experimentID)...)
+	defer func() { spanEnd("deleted experiment", err) }()
 
 	if experimentID.IsZero() {
 		return errors.ErrMissingID

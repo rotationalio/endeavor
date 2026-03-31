@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"go.opentelemetry.io/otel"
 	"go.rtnl.ai/endeavor/pkg/cache"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -17,6 +18,9 @@ var (
 	initonce    sync.Once
 	refreshonce sync.Once
 	shutdownMu  sync.Mutex
+
+	// tracer instruments MCP operations in this package.
+	tracer = otel.Tracer("go.rtnl.ai/endeavor/mcp")
 )
 
 // Handles the context, pagination, conversion of Endeavor datatypes to and from

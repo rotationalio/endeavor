@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
 
 const (
@@ -12,8 +13,8 @@ const (
 )
 
 func (t *Tx) RetrieveDashboardSetupBannerCounts() (out *models.SetupDashboardBannerCounts, err error) {
-	_, spanClose := t.Span("retrieveDashboardSetupBannerCounts")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("retrieveDashboardSetupBannerCounts")
+	defer func() { spanEnd("retrieved setup banner counts", err) }()
 
 	out = &models.SetupDashboardBannerCounts{}
 
@@ -25,6 +26,10 @@ func (t *Tx) RetrieveDashboardSetupBannerCounts() (out *models.SetupDashboardBan
 		return nil, dbe(err)
 	}
 
+	span.SetAttributes(
+		teltrace.EndeavorInt64("setup.llm_count", out.LLMCount),
+		teltrace.EndeavorInt64("setup.team_member_count", out.TeamMemberCount),
+	)
 	return out, nil
 }
 

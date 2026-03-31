@@ -8,10 +8,12 @@ import (
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	openrouter "go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -21,6 +23,15 @@ func ListPrompts(integration *models.Integration) (prompts []*models.MCPPrompt, 
 		client Client
 		res    *mcpsdk.ListPromptsResult
 	)
+
+	ctx, span, spanEnd := teltrace.StartSpan(context.Background(), tracer, "mcp.server.list_prompts",
+		trace.WithAttributes(teltrace.EndeavorString("integration.id", integration.ID.String())))
+	defer func() {
+		if err == nil {
+			span.SetAttributes(teltrace.EndeavorInt("mcp.prompts.count", len(prompts)))
+		}
+		spanEnd("listed MCP prompts", err)
+	}()
 
 	// Ensure the gateway is not shutdown
 	if gw == nil {
@@ -39,7 +50,6 @@ func ListPrompts(integration *models.Integration) (prompts []*models.MCPPrompt, 
 	session := client.ClientSession
 
 	// Collect all prompts, looping until there are no more prompts to collect
-	ctx := context.Background()
 	params := &mcpsdk.ListPromptsParams{}
 	for {
 		// If there is a next cursor from the previous results then set it on
@@ -84,6 +94,13 @@ func GetPrompt(prompt *models.MCPPrompt, arguments map[string]string) (result []
 		res    *mcpsdk.GetPromptResult
 	)
 
+	ctx, _, spanEnd := teltrace.StartSpan(context.Background(), tracer, "mcp.server.get_prompt",
+		trace.WithAttributes(
+			teltrace.EndeavorString("integration.id", prompt.IntegrationID.String()),
+			teltrace.EndeavorString("mcp.prompt.name", prompt.Name),
+		))
+	defer func() { spanEnd("fetched MCP prompt", err) }()
+
 	// Ensure the gateway is not shutdown
 	if gw == nil {
 		return nil, errors.ErrMCPShutdown
@@ -95,12 +112,12 @@ func GetPrompt(prompt *models.MCPPrompt, arguments map[string]string) (result []
 	}
 	session := client.ClientSession
 
-	// Read resource
+	// Read prompt
 	params := &mcpsdk.GetPromptParams{
 		Name:      prompt.Name,
 		Arguments: arguments,
 	}
-	if res, err = session.GetPrompt(context.Background(), params); err != nil {
+	if res, err = session.GetPrompt(ctx, params); err != nil {
 		return nil, errors.Join(errors.ErrGetPromptFailed, err)
 	}
 

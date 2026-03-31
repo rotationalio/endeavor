@@ -6,24 +6,36 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) ListLLMs(c *gin.Context) {
-	ctx, span := Span(c, "api.listLLMs")
-	defer span.End()
-
-	out, err := s.fetchLLMList(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		herr *HTTPError
+		out  *api.LLMList
+	)
+	ctx, _, spanEnd := newSpan(c, "api.listLLMs")
+	defer func() {
+		var e error
+		if herr != nil && herr.err != nil {
+			e = herr.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("listed LLMs", e)
+	}()
+
+	out, herr = s.fetchLLMList(ctx, c)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
+		}
+		c.JSON(herr.code, herr.reply)
 		return
 	}
 
@@ -36,15 +48,25 @@ func (s *Server) ListLLMs(c *gin.Context) {
 }
 
 func (s *Server) ListLLMOptions(c *gin.Context) {
-	ctx, span := Span(c, "api.listLLMOptions")
-	defer span.End()
-
-	out, err := s.fetchLLMList(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		herr *HTTPError
+		out  *api.LLMList
+	)
+	ctx, _, spanEnd := newSpan(c, "api.listLLMOptions")
+	defer func() {
+		var e error
+		if herr != nil && herr.err != nil {
+			e = herr.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("listed LLM options", e)
+	}()
+
+	out, herr = s.fetchLLMList(ctx, c)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
+		}
+		c.JSON(herr.code, herr.reply)
 		return
 	}
 
@@ -110,15 +132,14 @@ func (s *Server) fetchLLMList(ctx context.Context, c *gin.Context) (out *api.LLM
 }
 
 func (s *Server) CreateLLM(c *gin.Context) {
-	ctx, span := Span(c, "api.createLLM")
-	defer span.End()
-
 	var (
 		err   error
 		in    *api.LLM
 		model *models.LLM
 		out   *api.LLM
 	)
+	ctx, _, spanEnd := newSpan(c, "api.createLLM")
+	defer func() { spanEnd("created LLM", err) }()
 
 	// Bind the request body to the model
 	in = &api.LLM{}
@@ -166,15 +187,25 @@ func (s *Server) CreateLLM(c *gin.Context) {
 }
 
 func (s *Server) RetrieveLLM(c *gin.Context) {
-	ctx, span := Span(c, "api.retrieveLLM")
-	defer span.End()
-
-	out, err := s.fetchLLM(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		hep *HTTPError
+		out *api.LLM
+	)
+	ctx, _, spanEnd := newSpan(c, "api.retrieveLLM")
+	defer func() {
+		var e error
+		if hep != nil && hep.err != nil {
+			e = hep.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("retrieved LLM", e)
+	}()
+
+	out, hep = s.fetchLLM(ctx, c)
+	if hep != nil {
+		if hep.err != nil {
+			c.Error(hep.err)
+		}
+		c.JSON(hep.code, hep.reply)
 		return
 	}
 
@@ -187,15 +218,25 @@ func (s *Server) RetrieveLLM(c *gin.Context) {
 }
 
 func (s *Server) PreviewLLM(c *gin.Context) {
-	ctx, span := Span(c, "api.previewLLM")
-	defer span.End()
-
-	out, err := s.fetchLLM(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		hep *HTTPError
+		out *api.LLM
+	)
+	ctx, _, spanEnd := newSpan(c, "api.previewLLM")
+	defer func() {
+		var e error
+		if hep != nil && hep.err != nil {
+			e = hep.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("previewed LLM", e)
+	}()
+
+	out, hep = s.fetchLLM(ctx, c)
+	if hep != nil {
+		if hep.err != nil {
+			c.Error(hep.err)
+		}
+		c.JSON(hep.code, hep.reply)
 		return
 	}
 
@@ -221,6 +262,7 @@ func (s *Server) fetchLLM(ctx context.Context, c *gin.Context) (out *api.LLM, _ 
 			reply: api.Error("llm not found"),
 		}
 	}
+	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("llm.id", id)...)
 
 	// Fetch the model from the store
 	if llm, err = s.store.RetrieveLLM(ctx, id); err != nil {
@@ -255,9 +297,6 @@ func (s *Server) fetchLLM(ctx context.Context, c *gin.Context) (out *api.LLM, _ 
 }
 
 func (s *Server) UpdateLLM(c *gin.Context) {
-	ctx, span := Span(c, "api.updateLLM")
-	defer span.End()
-
 	var (
 		err   error
 		id    ulid.ULID
@@ -265,12 +304,15 @@ func (s *Server) UpdateLLM(c *gin.Context) {
 		out   *api.LLM
 		model *models.LLM
 	)
+	ctx, span, spanEnd := newSpan(c, "api.updateLLM")
+	defer func() { spanEnd("updated LLM", err) }()
 
 	// Parse the model ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("model not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("llm.id", id)...)
 
 	// Bind the request body to the model input
 	in = &api.LLM{}
@@ -325,19 +367,19 @@ func (s *Server) UpdateLLM(c *gin.Context) {
 }
 
 func (s *Server) DeleteLLM(c *gin.Context) {
-	ctx, span := Span(c, "api.deleteLLM")
-	defer span.End()
-
 	var (
 		err error
 		id  ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "api.deleteLLM")
+	defer func() { spanEnd("deleted LLM", err) }()
 
 	// Parse the model ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("model not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("llm.id", id)...)
 
 	// Delete the model from the store
 	if err = s.store.DeleteLLM(ctx, id); err != nil {

@@ -7,6 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
 
@@ -19,8 +20,8 @@ const (
 )
 
 func (t *Tx) ListIntegrations(page *models.ULIDCursor) (out *models.IntegrationsPage, err error) {
-	span, spanClose := t.Span("listIntegrations")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("listIntegrations", ulidCursorAttrs(page)...)
+	defer func() { spanEnd("listed integrations", err) }()
 
 	// TODO: handle pagination with page cursor
 	out = &models.IntegrationsPage{
@@ -54,8 +55,8 @@ const (
 )
 
 func (t *Tx) CreateIntegration(in *models.Integration) (err error) {
-	_, spanClose := t.Span("createIntegration")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("createIntegration")
+	defer func() { spanEnd("created integration", err) }()
 
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
@@ -65,6 +66,7 @@ func (t *Tx) CreateIntegration(in *models.Integration) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	span.SetAttributes(teltrace.UlidAttrs("integration.id", in.ID)...)
 
 	if _, err = t.Exec(createIntegrationSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -78,8 +80,8 @@ const (
 )
 
 func (t *Tx) RetrieveIntegration(id ulid.ULID) (out *models.Integration, err error) {
-	_, spanClose := t.Span("retrieveIntegration")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("retrieveIntegration", teltrace.UlidAttrs("integration.id", id)...)
+	defer func() { spanEnd("retrieved integration", err) }()
 
 	if id.IsZero() {
 		return nil, errors.ErrMissingID
@@ -88,7 +90,7 @@ func (t *Tx) RetrieveIntegration(id ulid.ULID) (out *models.Integration, err err
 	if err = out.Scan(t.QueryRow(retrieveIntegrationByIDSQL, id)); err != nil {
 		return nil, dbe(err)
 	}
-
+	span.SetAttributes(teltrace.UlidAttrs("integration.id", out.ID)...)
 	return out, nil
 }
 
@@ -97,8 +99,8 @@ const (
 )
 
 func (t *Tx) UpdateIntegration(in *models.Integration) (err error) {
-	_, spanClose := t.Span("updateIntegration")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("updateIntegration", teltrace.UlidAttrs("integration.id", in.ID)...)
+	defer func() { spanEnd("updated integration", err) }()
 
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
@@ -107,6 +109,7 @@ func (t *Tx) UpdateIntegration(in *models.Integration) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	span.SetAttributes(enumStringAttr("integration.status", in.Status))
 
 	var result sql.Result
 	if result, err = t.Exec(updateIntegrationSQL, in.UpdateParams()...); err != nil {
@@ -125,8 +128,8 @@ const (
 )
 
 func (t *Tx) DeleteIntegration(id ulid.ULID) (err error) {
-	_, spanClose := t.Span("deleteIntegration")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("deleteIntegration", teltrace.UlidAttrs("integration.id", id)...)
+	defer func() { spanEnd("deleted integration", err) }()
 
 	if id.IsZero() {
 		return errors.ErrMissingID

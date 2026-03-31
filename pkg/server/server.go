@@ -26,6 +26,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
@@ -45,6 +46,7 @@ const (
 )
 
 var (
+	// tracer creates handler and helper spans for the HTTP server.
 	tracer = otel.Tracer("go.rtnl.ai/endeavor/server")
 )
 
@@ -355,8 +357,19 @@ func (s *Server) StopTasks() {
 // Service Helpers
 //============================================================================
 
-func Span(c *gin.Context, name string, attributes ...attribute.KeyValue) (context.Context, trace.Span) {
-	return tracer.Start(c.Request.Context(), name, trace.WithAttributes(attributes...))
+// newSpan starts a child span under the request trace with semconv user attributes,
+// the matched HTTP route (when known), and any extra attributes. The caller must invoke
+// spanEnd from defer with a short human-readable success phrase when err is nil (for example
+// "listed agents", "retrieved task") so OK status matches go.rtnl.ai/endeavor/pkg/telemetry/tracing.StartSpan;
+// the returned trace.Span (often bound as span) remains available for mid-handler attributes.
+func newSpan(c *gin.Context, name string, attributes ...attribute.KeyValue) (context.Context, trace.Span, teltrace.SpanEnd) {
+	userAttrs := telemetry.UserAttributes(c)
+	routeAttrs := teltrace.HTTPHandlerSpanAttrs(c)
+	merged := make([]attribute.KeyValue, 0, len(userAttrs)+len(routeAttrs)+len(attributes))
+	merged = append(merged, userAttrs...)
+	merged = append(merged, routeAttrs...)
+	merged = append(merged, attributes...)
+	return teltrace.StartSpan(c.Request.Context(), tracer, name, trace.WithAttributes(merged...))
 }
 
 // Return an error if the two ULIDs do not match or are null.

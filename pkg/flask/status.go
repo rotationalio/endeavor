@@ -5,11 +5,13 @@ import (
 	"log/slog"
 	"time"
 
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
@@ -39,6 +41,10 @@ var _ radish.Task = (*CheckExperimentStatusTask)(nil)
 
 // Execute the check experiment status task.
 func (t *CheckExperimentStatusTask) Do(ctx context.Context) (err error) {
+	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.check_experiment_status",
+		trace.WithAttributes(teltrace.UlidAttrs("run.id", t.RunID)...))
+	defer func() { spanEnd("experiment status check completed", err) }()
+
 	if err = t.Check(ctx); err != nil {
 		rlog.ErrorAttrs(ctx, "could not check experiment status",
 			slog.Any("err", err),
@@ -53,7 +59,8 @@ func (t *CheckExperimentStatusTask) Do(ctx context.Context) (err error) {
 		t.flask.queue.Schedule(time.Now().Add(5*time.Minute), &CheckExperimentStatusTask{
 			RunID: t.RunID,
 			flask: t.flask,
-		}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
+		}, radish.WithContext(teltrace.DetachContextForAsync(ctx)),
+			radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 		rlog.DebugAttrs(ctx, "scheduled another run/experiment status check", slog.String("run_id", t.run.ID.String()))
 	}
 	return nil
@@ -178,13 +185,15 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 		t.flask.queue.Queue(&AggregateGenerationsTask{
 			RunID: t.run.ID,
 			flask: t.flask,
-		}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
+		}, radish.WithContext(teltrace.DetachContextForAsync(ctx)),
+			radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 
 		t.flask.queue.Queue(&MetricsAggregationTask{
 			RunID:  t.run.ID,
 			TaskID: t.experiment.TaskID,
 			flask:  t.flask,
-		}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
+		}, radish.WithContext(teltrace.DetachContextForAsync(ctx)),
+			radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 	}
 	return nil
 }

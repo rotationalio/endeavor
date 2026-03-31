@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/api/v1/verification"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	web "go.rtnl.ai/endeavor/pkg/web/compass"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
@@ -20,8 +21,8 @@ import (
 //===========================================================================
 
 func (s *Server) LoginPage(c *gin.Context) {
-	_, span := Span(c, "ui.loginPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.loginPage")
+	defer func() { spanEnd("rendered login page", nil) }()
 
 	prepareURL := s.conf.Auth.PrepareLoginURL()
 	if next := c.Query("next"); next != "" {
@@ -47,8 +48,8 @@ const (
 // ForgotPasswordPage displays the reset password form for the UI so that the user can
 // enter their email address and receive a password reset link.
 func (s *Server) ForgotPasswordPage(c *gin.Context) {
-	_, span := Span(c, "ui.forgotPasswordPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.forgotPasswordPage")
+	defer func() { spanEnd("rendered forgot password page", nil) }()
 
 	c.HTML(http.StatusOK, "auth/reset/forgot.html", scene.New(c))
 }
@@ -58,8 +59,8 @@ func (s *Server) ForgotPasswordPage(c *gin.Context) {
 // ensure they close the window (e.g. if they were logged in) and to prevent a conflict
 // when cookies are reset during the password reset process.
 func (s *Server) ForgotPasswordSentPage(c *gin.Context) {
-	_, span := Span(c, "ui.forgotPasswordSentPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.forgotPasswordSentPage")
+	defer func() { spanEnd("rendered forgot password sent page", nil) }()
 
 	c.HTML(http.StatusOK, "auth/reset/sent.html", scene.New(c))
 }
@@ -67,8 +68,8 @@ func (s *Server) ForgotPasswordSentPage(c *gin.Context) {
 // ResetPasswordPage allows the user to enter a new password if the reset password link
 // is verified and change their password as necessary.
 func (s *Server) ResetPasswordPage(c *gin.Context) {
-	_, span := Span(c, "ui.resetPasswordPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.resetPasswordPage")
+	defer func() { spanEnd("rendered reset password page", nil) }()
 
 	// Read the token string from the URL parameters.
 	in := &verification.URLVerification{}
@@ -93,8 +94,8 @@ func (s *Server) ResetPasswordPage(c *gin.Context) {
 //===========================================================================
 
 func (s *Server) Dashboard(c *gin.Context) {
-	_, span := Span(c, "ui.dashboard")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.dashboard")
+	defer func() { spanEnd("rendered dashboard", nil) }()
 
 	// Clear the session
 	scene.ClearSession(c)
@@ -111,8 +112,8 @@ func (s *Server) Dashboard(c *gin.Context) {
 }
 
 func (s *Server) CompassIndexPage(c *gin.Context) {
-	_, span := Span(c, "ui.compassIndexPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.compassIndexPage")
+	defer func() { spanEnd("rendered compass index", nil) }()
 
 	// Clear the session
 	scene.ClearSession(c)
@@ -123,8 +124,8 @@ func (s *Server) CompassIndexPage(c *gin.Context) {
 }
 
 func (s *Server) CompassPreviewAgentPage(c *gin.Context) {
-	_, span := Span(c, "ui.compassPreviewAgentPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.compassPreviewAgentPage")
+	defer func() { spanEnd("rendered compass agent preview", nil) }()
 
 	// Clear the session
 	scene.ClearSession(c)
@@ -135,8 +136,8 @@ func (s *Server) CompassPreviewAgentPage(c *gin.Context) {
 }
 
 func (s *Server) CompassTasksPage(c *gin.Context) {
-	_, span := Span(c, "ui.compassTasksPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.compassTasksPage")
+	defer func() { spanEnd("rendered compass tasks", nil) }()
 
 	// Clear the session
 	scene.ClearSession(c)
@@ -147,8 +148,8 @@ func (s *Server) CompassTasksPage(c *gin.Context) {
 }
 
 func (s *Server) CompassTestCasesPage(c *gin.Context) {
-	_, span := Span(c, "ui.compassTestCasesPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.compassTestCasesPage")
+	defer func() { spanEnd("rendered compass test cases", nil) }()
 
 	// Clear the session
 	scene.ClearSession(c)
@@ -159,8 +160,8 @@ func (s *Server) CompassTestCasesPage(c *gin.Context) {
 }
 
 func (s *Server) CompassExperimentsPage(c *gin.Context) {
-	_, span := Span(c, "ui.compassExperimentsPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.compassExperimentsPage")
+	defer func() { spanEnd("rendered compass experiments", nil) }()
 
 	// Clear the session
 	scene.ClearSession(c)
@@ -171,8 +172,8 @@ func (s *Server) CompassExperimentsPage(c *gin.Context) {
 }
 
 func (s *Server) CompassTeamPage(c *gin.Context) {
-	_, span := Span(c, "ui.compassTeamPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.compassTeamPage")
+	defer func() { spanEnd("rendered compass team", nil) }()
 
 	// Clear the session
 	scene.ClearSession(c)
@@ -183,8 +184,8 @@ func (s *Server) CompassTeamPage(c *gin.Context) {
 }
 
 func (s *Server) AgentsPage(c *gin.Context) {
-	_, span := Span(c, "ui.agentsPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.agentsPage")
+	defer func() { spanEnd("rendered agents page", nil) }()
 
 	// Clear the session
 	scene.ClearSession(c)
@@ -193,8 +194,8 @@ func (s *Server) AgentsPage(c *gin.Context) {
 }
 
 func (s *Server) LLMRegistryPage(c *gin.Context) {
-	_, span := Span(c, "ui.llmRegistryPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.llmRegistryPage")
+	defer func() { spanEnd("rendered LLM registry", nil) }()
 
 	// Clear the session
 	scene.ClearSession(c)
@@ -203,19 +204,19 @@ func (s *Server) LLMRegistryPage(c *gin.Context) {
 }
 
 func (s *Server) LLMDetailPage(c *gin.Context) {
-	ctx, span := Span(c, "ui.llmDetailPage")
-	defer span.End()
-
 	var (
 		err   error
 		llmID ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "ui.llmDetailPage")
+	defer func() { spanEnd("rendered LLM detail", err) }()
 
 	// Parse the LLM ID from the URL parameters
 	if llmID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("LLM not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("llm.id", llmID)...)
 
 	out := scene.New(c).ForPage("llms")
 	out["ID"] = llmID
@@ -228,8 +229,8 @@ func (s *Server) LLMDetailPage(c *gin.Context) {
 }
 
 func (s *Server) ToolsPage(c *gin.Context) {
-	_, span := Span(c, "ui.toolsPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.toolsPage")
+	defer func() { spanEnd("rendered tools page", nil) }()
 
 	// Clear the session
 	scene.ClearSession(c)
@@ -238,34 +239,34 @@ func (s *Server) ToolsPage(c *gin.Context) {
 }
 
 func (s *Server) ToolCreatePage(c *gin.Context) {
-	_, span := Span(c, "ui.toolCreatePage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.toolCreatePage")
+	defer func() { spanEnd("rendered tool create", nil) }()
 
 	scene.ClearSession(c)
 	c.HTML(http.StatusOK, "workspace/tools/new.html", scene.New(c).ForPage("tools"))
 }
 
 func (s *Server) ToolCreateServerPage(c *gin.Context) {
-	_, span := Span(c, "ui.toolCreateServerPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.toolCreateServerPage")
+	defer func() { spanEnd("rendered tool create server", nil) }()
 
 	scene.ClearSession(c)
 	c.HTML(http.StatusOK, "workspace/tools/server.html", scene.New(c).ForPage("tools"))
 }
 
 func (s *Server) ToolDetailPage(c *gin.Context) {
-	ctx, span := Span(c, "ui.toolDetailPage")
-	defer span.End()
-
 	var (
 		err           error
 		integrationID ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "ui.toolDetailPage")
+	defer func() { spanEnd("rendered tool detail", err) }()
 
 	if integrationID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("integration.id", integrationID)...)
 
 	out := scene.New(c).ForPage("tools")
 	out["ID"] = integrationID
@@ -278,8 +279,8 @@ func (s *Server) ToolDetailPage(c *gin.Context) {
 }
 
 func (s *Server) TeamPage(c *gin.Context) {
-	_, span := Span(c, "ui.teamPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.teamPage")
+	defer func() { spanEnd("rendered team page", nil) }()
 
 	// Clear the session
 	scene.ClearSession(c)
@@ -288,8 +289,8 @@ func (s *Server) TeamPage(c *gin.Context) {
 }
 
 func (s *Server) WorkspaceSettingsPage(c *gin.Context) {
-	_, span := Span(c, "ui.workspaceSettingsPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.workspaceSettingsPage")
+	defer func() { spanEnd("rendered workspace settings", nil) }()
 
 	// Clear the session
 	scene.ClearSession(c)
@@ -298,8 +299,8 @@ func (s *Server) WorkspaceSettingsPage(c *gin.Context) {
 }
 
 func (s *Server) GovernancePage(c *gin.Context) {
-	_, span := Span(c, "ui.governancePage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.governancePage")
+	defer func() { spanEnd("rendered governance page", nil) }()
 
 	// Clear the session
 	scene.ClearSession(c)
@@ -308,8 +309,8 @@ func (s *Server) GovernancePage(c *gin.Context) {
 }
 
 func (s *Server) ActivityPage(c *gin.Context) {
-	_, span := Span(c, "ui.activityPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.activityPage")
+	defer func() { spanEnd("rendered activity page", nil) }()
 
 	// Clear the session
 	scene.ClearSession(c)
@@ -318,8 +319,8 @@ func (s *Server) ActivityPage(c *gin.Context) {
 }
 
 func (s *Server) DataPage(c *gin.Context) {
-	_, span := Span(c, "ui.dataPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.dataPage")
+	defer func() { spanEnd("rendered data page", nil) }()
 
 	// Clear the session
 	scene.ClearSession(c)
@@ -333,8 +334,9 @@ func (s *Server) DataPage(c *gin.Context) {
 
 // Retrieve the LLM and team member counts and determine if the banner should be displayed. If yes, set the message and href that will inform users what to do next.
 func (s *Server) DashboardSetupBanner(c *gin.Context) (showBanner bool, message string, href string) {
-	ctx, span := Span(c, "ui.dashboardSetupBanner")
-	defer span.End()
+	var err error
+	ctx, _, spanEnd := newSpan(c, "ui.dashboardSetupBanner")
+	defer func() { spanEnd("rendered dashboard setup banner", err) }()
 
 	counts, err := s.store.RetrieveDashboardSetupBannerCounts(ctx)
 	if err != nil {
@@ -365,16 +367,15 @@ func (s *Server) DashboardSetupBanner(c *gin.Context) (showBanner bool, message 
 //===========================================================================
 
 func (s *Server) AgentsDetailPage(c *gin.Context) {
-	ctx, span := Span(c, "ui.agentsDetailPage")
-	defer span.End()
-
 	var (
-		err     error
-		agentID ulid.ULID
+		err        error
+		agentID    ulid.ULID
+		identifier any
 	)
+	ctx, span, spanEnd := newSpan(c, "ui.agentsDetailPage")
+	defer func() { spanEnd("rendered agent detail", err) }()
 
 	// Parse the agent ID from the slug
-	var identifier any
 	if agentID, err = ulid.Parse(c.Param("id")); err == nil {
 		identifier = agentID
 	} else {
@@ -385,6 +386,7 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 		s.NotFound(c)
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("agent.id", agentID)...)
 
 	// Ensure the agent has been added to the session.
 	s.AgentSession(c, agentID)
@@ -397,8 +399,8 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 }
 
 func (s *Server) ExperimentsPage(c *gin.Context) {
-	_, span := Span(c, "ui.experimentsPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.experimentsPage")
+	defer func() { spanEnd("rendered experiments page", nil) }()
 
 	out := scene.New(c).ForPage("experiments")
 
@@ -414,8 +416,8 @@ func (s *Server) ExperimentsPage(c *gin.Context) {
 }
 
 func (s *Server) ExperimentsCreate(c *gin.Context) {
-	ctx, span := Span(c, "ui.experimentsCreate")
-	defer span.End()
+	ctx, _, spanEnd := newSpan(c, "ui.experimentsCreate")
+	defer func() { spanEnd("rendered experiment create", nil) }()
 
 	out := scene.New(c).ForPage("experiments")
 
@@ -429,15 +431,14 @@ func (s *Server) ExperimentsCreate(c *gin.Context) {
 }
 
 func (s *Server) ExperimentsEdit(c *gin.Context) {
-	ctx, span := Span(c, "ui.experimentsEdit")
-	defer span.End()
-
 	var (
 		err          error
 		experimentID ulid.ULID
+		identifier   any
 	)
+	ctx, span, spanEnd := newSpan(c, "ui.experimentsEdit")
+	defer func() { spanEnd("rendered experiment edit", err) }()
 
-	var identifier any
 	if experimentID, err = ulid.Parse(c.Param("id")); err == nil {
 		identifier = experimentID
 	} else {
@@ -448,6 +449,7 @@ func (s *Server) ExperimentsEdit(c *gin.Context) {
 		s.NotFound(c)
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("experiment.id", experimentID)...)
 
 	// Ensure the experiment has been added to the session.
 	s.SetSessionExperiment(c, experimentID)
@@ -461,15 +463,14 @@ func (s *Server) ExperimentsEdit(c *gin.Context) {
 }
 
 func (s *Server) ExperimentsDetailPage(c *gin.Context) {
-	ctx, span := Span(c, "ui.experimentsDetailPage")
-	defer span.End()
-
 	var (
 		err          error
 		experimentID ulid.ULID
+		identifier   any
 	)
+	ctx, span, spanEnd := newSpan(c, "ui.experimentsDetailPage")
+	defer func() { spanEnd("rendered experiment detail", err) }()
 
-	var identifier any
 	if experimentID, err = ulid.Parse(c.Param("id")); err == nil {
 		identifier = experimentID
 	} else {
@@ -480,6 +481,7 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 		s.NotFound(c)
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("experiment.id", experimentID)...)
 
 	// Ensure the experiment has been added to the session.
 	s.SetSessionExperiment(c, experimentID)
@@ -492,17 +494,17 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 }
 
 func (s *Server) GenerationsDetailPage(c *gin.Context) {
-	ctx, span := Span(c, "ui.generationsDetailPage")
-	defer span.End()
-
 	var (
 		err   error
 		genID ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "ui.generationsDetailPage")
+	defer func() { spanEnd("rendered generation detail", err) }()
 
 	if genID, err = ulid.Parse(c.Param("id")); err != nil {
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("generation.id", genID)...)
 
 	out := scene.New(c).ForPage("generations")
 	out["ID"] = genID
@@ -516,16 +518,15 @@ func (s *Server) GenerationsDetailPage(c *gin.Context) {
 }
 
 func (s *Server) TasksDetailPage(c *gin.Context) {
-	ctx, span := Span(c, "ui.tasksDetailPage")
-	defer span.End()
-
 	var (
-		err    error
-		taskID ulid.ULID
+		err        error
+		taskID     ulid.ULID
+		identifier any
 	)
+	ctx, span, spanEnd := newSpan(c, "ui.tasksDetailPage")
+	defer func() { spanEnd("rendered task detail", err) }()
 
 	// Parse the task ID from the slug
-	var identifier any
 	if taskID, err = ulid.Parse(c.Param("id")); err == nil {
 		identifier = taskID
 	} else {
@@ -536,6 +537,7 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 		s.NotFound(c)
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
 
 	// Ensure the task has been added to the session.
 	s.SetSessionTask(c, taskID)
@@ -550,8 +552,8 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 }
 
 func (s *Server) TasksPage(c *gin.Context) {
-	_, span := Span(c, "ui.tasksPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.tasksPage")
+	defer func() { spanEnd("rendered tasks page", nil) }()
 
 	// Set agent ID to get the list of tasks
 	out := scene.New(c).ForPage("tasks")
@@ -564,8 +566,8 @@ func (s *Server) TasksPage(c *gin.Context) {
 }
 
 func (s *Server) TestCasesPage(c *gin.Context) {
-	_, span := Span(c, "ui.testCasesPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.testCasesPage")
+	defer func() { spanEnd("rendered test cases page", nil) }()
 
 	// Set task ID to get the list of test cases
 	out := scene.New(c).ForPage("testcases")
@@ -580,22 +582,22 @@ func (s *Server) TestCasesPage(c *gin.Context) {
 }
 
 func (s *Server) WorkflowsPage(c *gin.Context) {
-	_, span := Span(c, "ui.workflowsPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.workflowsPage")
+	defer func() { spanEnd("rendered workflows page", nil) }()
 
 	c.HTML(http.StatusOK, "studio/workflows/index.html", scene.New(c).ForPage("workflows"))
 }
 
 func (s *Server) EnvironmentsPage(c *gin.Context) {
-	_, span := Span(c, "ui.environmentsPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.environmentsPage")
+	defer func() { spanEnd("rendered environments page", nil) }()
 
 	c.HTML(http.StatusOK, "studio/environments/index.html", scene.New(c).ForPage("environments"))
 }
 
 func (s *Server) RegistryPage(c *gin.Context) {
-	_, span := Span(c, "ui.registryPage")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "ui.registryPage")
+	defer func() { spanEnd("rendered registry page", nil) }()
 
 	c.HTML(http.StatusOK, "studio/registry/index.html", scene.New(c).ForPage("registry"))
 }

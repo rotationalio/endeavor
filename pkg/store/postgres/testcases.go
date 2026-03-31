@@ -7,6 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
 
@@ -19,8 +20,8 @@ const (
 )
 
 func (t *Tx) ListTestCases(taskID ulid.ULID, page *models.ULIDCursor) (out *models.TestCasePage, err error) {
-	span, spanClose := t.Span("listTestCases")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("listTestCases", concatAttrs(teltrace.UlidAttrs("task.id", taskID), ulidCursorAttrs(page))...)
+	defer func() { spanEnd("listed test cases", err) }()
 
 	// TODO: handle pagination
 	out = &models.TestCasePage{
@@ -54,8 +55,8 @@ const (
 )
 
 func (t *Tx) CreateTestCase(in *models.TestCase) (err error) {
-	_, spanClose := t.Span("createTestCase")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("createTestCase", teltrace.UlidAttrs("task.id", in.TaskID)...)
+	defer func() { spanEnd("created test case", err) }()
 
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
@@ -64,6 +65,7 @@ func (t *Tx) CreateTestCase(in *models.TestCase) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return dbe(err)
 	}
+	span.SetAttributes(teltrace.UlidAttrs("testcase.id", in.ID)...)
 
 	if _, err = t.Exec(createTestCaseSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -82,8 +84,8 @@ const (
 )
 
 func (t *Tx) RetrieveTestCase(testcaseID ulid.ULID) (out *models.TestCase, err error) {
-	_, spanClose := t.Span("retrieveTestCase")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("retrieveTestCase", teltrace.UlidAttrs("testcase.id", testcaseID)...)
+	defer func() { spanEnd("retrieved test case", err) }()
 
 	if testcaseID.IsZero() {
 		return nil, errors.ErrMissingID
@@ -93,6 +95,7 @@ func (t *Tx) RetrieveTestCase(testcaseID ulid.ULID) (out *models.TestCase, err e
 	if err = out.Scan(t.QueryRow(retrieveTestCaseByIDSQL, testcaseID)); err != nil {
 		return nil, dbe(err)
 	}
+	span.SetAttributes(teltrace.UlidAttrs("task.id", out.TaskID)...)
 
 	return out, nil
 }
@@ -102,8 +105,8 @@ const (
 )
 
 func (t *Tx) UpdateTestCase(in *models.TestCase) (err error) {
-	_, spanClose := t.Span("updateTestCase")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("updateTestCase", concatAttrs(teltrace.UlidAttrs("testcase.id", in.ID), teltrace.UlidAttrs("task.id", in.TaskID))...)
+	defer func() { spanEnd("updated test case", err) }()
 
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
@@ -129,8 +132,8 @@ const (
 )
 
 func (t *Tx) DeleteTestCase(testcaseID ulid.ULID) (err error) {
-	_, spanClose := t.Span("deleteTestCase")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("deleteTestCase", teltrace.UlidAttrs("testcase.id", testcaseID)...)
+	defer func() { spanEnd("deleted test case", err) }()
 
 	if testcaseID.IsZero() {
 		return errors.ErrMissingID
