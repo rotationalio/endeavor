@@ -11,15 +11,13 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) ListGenerations(c *gin.Context) {
-	ctx, span := Span(c, "api.listGenerations")
-	defer span.End()
-
 	var (
 		err          error
 		in           *api.GenerationListQuery
@@ -28,12 +26,15 @@ func (s *Server) ListGenerations(c *gin.Context) {
 		page         *models.GenerationPage
 		out          *api.GenerationList
 	)
+	ctx, span, spanEnd := newSpan(c, "api.listGenerations")
+	defer func() { spanEnd("listed generations", err) }()
 
 	// Parse the experiment ID from the URL parameters
 	if experimentID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("experiment run not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("experiment.id", experimentID)...)
 
 	// Parse the URL parameters from the input request
 	in = &api.GenerationListQuery{}
@@ -73,21 +74,21 @@ func (s *Server) ListGenerations(c *gin.Context) {
 }
 
 func (s *Server) RetrieveGeneration(c *gin.Context) {
-	ctx, span := Span(c, "api.retrieveGeneration")
-	defer span.End()
-
 	var (
 		err        error
 		id         ulid.ULID
 		generation *models.Generation
 		out        *api.Generation
 	)
+	ctx, span, spanEnd := newSpan(c, "api.retrieveGeneration")
+	defer func() { spanEnd("retrieved generation", err) }()
 
 	// Parse the generation ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("generation not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("generation.id", id)...)
 
 	// Fetch the generation from the store
 	if generation, err = s.store.RetrieveGeneration(ctx, id); err != nil {
@@ -115,9 +116,6 @@ func (s *Server) RetrieveGeneration(c *gin.Context) {
 }
 
 func (s *Server) UpdateGeneration(c *gin.Context) {
-	ctx, span := Span(c, "api.updateGeneration")
-	defer span.End()
-
 	var (
 		err        error
 		id         ulid.ULID
@@ -125,12 +123,15 @@ func (s *Server) UpdateGeneration(c *gin.Context) {
 		out        *api.Generation
 		generation *models.Generation
 	)
+	ctx, span, spanEnd := newSpan(c, "api.updateGeneration")
+	defer func() { spanEnd("updated generation", err) }()
 
 	// Parse the generation ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("generation not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("generation.id", id)...)
 
 	// Bind the request body to the generation input
 	in = &api.Generation{}
@@ -188,14 +189,6 @@ func (s *Server) UpdateGeneration(c *gin.Context) {
 // user. It renders computed metrics in a separate box as number values. If the
 // request is not an HTMX request then a Not Acceptable response is returned.
 func (s *Server) GenerationMetrics(c *gin.Context) {
-	ctx, span := Span(c, "api.generationMetrics")
-	defer span.End()
-
-	if !htmx.IsHTMXRequest(c) {
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
-	}
-
 	var (
 		err          error
 		tx           txn.Txn
@@ -207,12 +200,21 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 		feedback     *models.Feedback
 		out          *api.MetricList
 	)
+	ctx, span, spanEnd := newSpan(c, "api.generationMetrics")
+	defer func() { spanEnd("retrieved generation metrics", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
 
 	// Parse the generation ID from the URL parameters
 	if generationID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("generation not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("generation.id", generationID)...)
 
 	// Create a read-write transaction to perform database interactions since a user
 	// or feedback may be created in the course of processing the request.

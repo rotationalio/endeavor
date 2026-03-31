@@ -8,6 +8,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/randstr"
 	"go.rtnl.ai/x/rlog"
@@ -23,8 +24,8 @@ const (
 )
 
 func (t *Tx) ListAgents(page *models.ULIDCursor) (out *models.AgentPage, err error) {
-	span, spanClose := t.Span("listAgents")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("listAgents", ulidCursorAttrs(page)...)
+	defer func() { spanEnd("listed agents", err) }()
 
 	// TODO: Handle pagination
 	out = &models.AgentPage{
@@ -59,8 +60,8 @@ const (
 )
 
 func (t *Tx) CreateAgent(in *models.Agent) (err error) {
-	_, spanClose := t.Span("createAgent")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("createAgent")
+	defer func() { spanEnd("created agent", err) }()
 
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
@@ -77,6 +78,8 @@ func (t *Tx) CreateAgent(in *models.Agent) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+
+	span.SetAttributes(append(teltrace.UlidAttrs("agent.id", in.ID), slugResultAttr(in.Slug))...)
 
 	if _, err = t.Exec(createAgentSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -98,6 +101,7 @@ func (t *Tx) CreateAgent(in *models.Agent) (err error) {
 		if err = in.SetBAO(bao); err != nil {
 			return err
 		}
+		span.SetAttributes(teltrace.UlidAttrs("bao.id", bao.ID)...)
 	}
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
@@ -117,8 +121,8 @@ const (
 )
 
 func (t *Tx) AgentExists(identifier any) (agentID ulid.ULID, err error) {
-	_, spanClose := t.Span("agentExists")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("agentExists", teltrace.IdentifierAttrs(identifier)...)
+	defer func() { spanEnd("checked agent exists", err) }()
 
 	var (
 		stmt string
@@ -163,8 +167,8 @@ const (
 //
 // NOTE: it would be easy to adapt this to an incrementing numeric suffix instead.
 func (t *Tx) SlugifyAgent(title string) (slug string, err error) {
-	_, spanClose := t.Span("slugifyAgent")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("slugifyAgent", titlePrefixAttr(title))
+	defer func() { spanEnd("resolved agent slug", err) }()
 
 	if title == "" {
 		return "", errors.ErrEmptySlug
@@ -188,6 +192,7 @@ func (t *Tx) SlugifyAgent(title string) (slug string, err error) {
 	if err != nil {
 		return "", err
 	} else if !exists {
+		span.SetAttributes(slugResultAttr(slug))
 		return slug, nil
 	}
 
@@ -198,6 +203,7 @@ func (t *Tx) SlugifyAgent(title string) (slug string, err error) {
 		if err != nil {
 			return "", err
 		} else if !exists {
+			span.SetAttributes(slugResultAttr(slug))
 			return slug, nil
 		}
 	}
@@ -237,8 +243,8 @@ const (
 )
 
 func (t *Tx) RetrieveAgent(identifier any) (out *models.Agent, err error) {
-	_, spanClose := t.Span("retrieveAgent")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("retrieveAgent", teltrace.IdentifierAttrs(identifier)...)
+	defer func() { spanEnd("retrieved agent", err) }()
 
 	var agentID ulid.ULID
 
@@ -264,6 +270,7 @@ func (t *Tx) RetrieveAgent(identifier any) (out *models.Agent, err error) {
 	if err = out.Scan(t.QueryRow(retrieveAgentSQL, agentID)); err != nil {
 		return nil, dbe(err)
 	}
+	span.SetAttributes(teltrace.UlidAttrs("agent.id", out.ID)...)
 
 	// Retrieve the BAO if it exists
 	if out.BAOID.Valid {
@@ -285,8 +292,8 @@ const (
 )
 
 func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
-	_, spanClose := t.Span("updateAgent")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("updateAgent", teltrace.UlidAttrs("agent.id", in.ID)...)
+	defer func() { spanEnd("updated agent", err) }()
 
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
@@ -345,6 +352,7 @@ func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	span.SetAttributes(slugResultAttr(in.Slug))
 
 	var result sql.Result
 	if result, err = t.Exec(updateAgentSQL, in.UpdateParams()...); err != nil {
@@ -363,8 +371,8 @@ const (
 )
 
 func (t *Tx) DeleteAgent(agentID ulid.ULID) (err error) {
-	_, spanClose := t.Span("deleteAgent")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("deleteAgent", teltrace.UlidAttrs("agent.id", agentID)...)
+	defer func() { spanEnd("deleted agent", err) }()
 
 	if agentID.IsZero() {
 		return errors.ErrMissingID

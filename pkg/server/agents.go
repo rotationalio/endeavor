@@ -8,19 +8,18 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) ListAgents(c *gin.Context) {
-	ctx, span := Span(c, "api.listAgents")
-	defer span.End()
-
 	var (
 		err    error
 		in     *api.AgentListQuery
@@ -28,6 +27,8 @@ func (s *Server) ListAgents(c *gin.Context) {
 		page   *models.AgentPage
 		out    *api.AgentList
 	)
+	ctx, _, spanEnd := newSpan(c, "api.listAgents")
+	defer func() { spanEnd("listed agents", err) }()
 
 	// Parse the URL parameters from the input request
 	in = &api.AgentListQuery{}
@@ -66,15 +67,14 @@ func (s *Server) ListAgents(c *gin.Context) {
 }
 
 func (s *Server) CreateAgent(c *gin.Context) {
-	ctx, span := Span(c, "api.createAgent")
-	defer span.End()
-
 	var (
 		err   error
 		in    *api.Agent
 		agent *models.Agent
 		out   *api.Agent
 	)
+	ctx, _, spanEnd := newSpan(c, "api.createAgent")
+	defer func() { spanEnd("created agent", err) }()
 
 	// Bind the request body to the agent model
 	in = &api.Agent{}
@@ -132,15 +132,25 @@ func (s *Server) CreateAgent(c *gin.Context) {
 }
 
 func (s *Server) RetrieveAgent(c *gin.Context) {
-	ctx, span := Span(c, "api.retrieveAgent")
-	defer span.End()
-
-	out, err := s.retrieveAgent(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		hep *HTTPError
+		out *api.Agent
+	)
+	ctx, _, spanEnd := newSpan(c, "api.retrieveAgent")
+	defer func() {
+		var e error
+		if hep != nil && hep.err != nil {
+			e = hep.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("retrieved agent", e)
+	}()
+
+	out, hep = s.retrieveAgent(ctx, c)
+	if hep != nil {
+		if hep.err != nil {
+			c.Error(hep.err)
+		}
+		c.JSON(hep.code, hep.reply)
 		return
 	}
 
@@ -156,15 +166,25 @@ func (s *Server) RetrieveAgent(c *gin.Context) {
 }
 
 func (s *Server) EditAgent(c *gin.Context) {
-	ctx, span := Span(c, "api.editAgent")
-	defer span.End()
-
-	out, err := s.retrieveAgent(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		hep *HTTPError
+		out *api.Agent
+	)
+	ctx, _, spanEnd := newSpan(c, "api.editAgent")
+	defer func() {
+		var e error
+		if hep != nil && hep.err != nil {
+			e = hep.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("loaded agent for edit", e)
+	}()
+
+	out, hep = s.retrieveAgent(ctx, c)
+	if hep != nil {
+		if hep.err != nil {
+			c.Error(hep.err)
+		}
+		c.JSON(hep.code, hep.reply)
 		return
 	}
 
@@ -191,6 +211,7 @@ func (s *Server) retrieveAgent(ctx context.Context, c *gin.Context) (out *api.Ag
 			reply: api.Error("agent not found"),
 		}
 	}
+	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("agent.id", id)...)
 
 	// Fetch the agent from the store
 	if agent, err = s.store.RetrieveAgent(ctx, id); err != nil {
@@ -218,9 +239,6 @@ func (s *Server) retrieveAgent(ctx context.Context, c *gin.Context) (out *api.Ag
 }
 
 func (s *Server) UpdateAgent(c *gin.Context) {
-	ctx, span := Span(c, "api.updateAgent")
-	defer span.End()
-
 	var (
 		err   error
 		id    ulid.ULID
@@ -228,6 +246,8 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 		agent *models.Agent
 		out   *api.Agent
 	)
+	ctx, span, spanEnd := newSpan(c, "api.updateAgent")
+	defer func() { spanEnd("updated agent", err) }()
 
 	// Parse the agent ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
@@ -235,6 +255,7 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, api.Error("agent not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("agent.id", id)...)
 
 	// Bind the request body to the agent model
 	in = &api.Agent{}
@@ -291,13 +312,12 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 }
 
 func (s *Server) DeleteAgent(c *gin.Context) {
-	ctx, span := Span(c, "api.deleteAgent")
-	defer span.End()
-
 	var (
 		err error
 		id  ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "api.deleteAgent")
+	defer func() { spanEnd("deleted agent", err) }()
 
 	// Parse the agent ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
@@ -305,6 +325,7 @@ func (s *Server) DeleteAgent(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, api.Error("agent not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("agent.id", id)...)
 
 	// Delete the agent from the store
 	if err = s.store.DeleteAgent(ctx, id); err != nil {

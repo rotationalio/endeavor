@@ -7,6 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
 
@@ -19,8 +20,8 @@ const (
 )
 
 func (t *Tx) ListNotifications(recipientID ulid.ULID, page *models.ULIDCursor) (out *models.NotificationPage, err error) {
-	span, spanClose := t.Span("listNotifications")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("listNotifications", concatAttrs(teltrace.UlidAttrs("recipient.id", recipientID), ulidCursorAttrs(page))...)
+	defer func() { spanEnd("listed notifications", err) }()
 
 	if recipientID.IsZero() {
 		return nil, errors.ErrMissingRecipient
@@ -59,8 +60,8 @@ const (
 )
 
 func (t *Tx) CreateNotification(in *models.Notification) (err error) {
-	_, spanClose := t.Span("createNotification")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("createNotification", teltrace.UlidAttrs("recipient.id", in.RecipientID)...)
+	defer func() { spanEnd("created notification", err) }()
 
 	// Prepare the notification to insert into the database.
 	if !in.ID.IsZero() {
@@ -70,6 +71,12 @@ func (t *Tx) CreateNotification(in *models.Notification) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	post := concatAttrs(teltrace.UlidAttrs("notification.id", in.ID), teltrace.UlidAttrs("recipient.id", in.RecipientID))
+	if in.SenderID.Valid {
+		post = concatAttrs(post, teltrace.UlidAttrs("sender.id", in.SenderID.ULID))
+	}
+	post = append(post, enumStringAttr("notification.type", in.Type))
+	span.SetAttributes(post...)
 
 	if _, err = t.Exec(createNotificationSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -83,8 +90,8 @@ const (
 )
 
 func (t *Tx) RetrieveNotification(id ulid.ULID) (out *models.Notification, err error) {
-	_, spanClose := t.Span("retrieveNotification")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("retrieveNotification", teltrace.UlidAttrs("notification.id", id)...)
+	defer func() { spanEnd("retrieved notification", err) }()
 
 	if id.IsZero() {
 		return nil, errors.ErrMissingID
@@ -94,7 +101,11 @@ func (t *Tx) RetrieveNotification(id ulid.ULID) (out *models.Notification, err e
 	if err = out.Scan(t.QueryRow(retrieveNotificationSQL, id)); err != nil {
 		return nil, dbe(err)
 	}
-
+	post := concatAttrs(teltrace.UlidAttrs("notification.id", out.ID), teltrace.UlidAttrs("recipient.id", out.RecipientID))
+	if out.SenderID.Valid {
+		post = concatAttrs(post, teltrace.UlidAttrs("sender.id", out.SenderID.ULID))
+	}
+	span.SetAttributes(post...)
 	return out, nil
 }
 
@@ -103,8 +114,8 @@ const (
 )
 
 func (t *Tx) UpdateNotification(in *models.Notification) (err error) {
-	_, spanClose := t.Span("updateNotification")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("updateNotification", concatAttrs(teltrace.UlidAttrs("notification.id", in.ID), teltrace.UlidAttrs("recipient.id", in.RecipientID))...)
+	defer func() { spanEnd("updated notification", err) }()
 
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
@@ -131,8 +142,8 @@ const (
 )
 
 func (t *Tx) DeleteNotification(id ulid.ULID) (err error) {
-	_, spanClose := t.Span("deleteNotification")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("deleteNotification", teltrace.UlidAttrs("notification.id", id)...)
+	defer func() { spanEnd("deleted notification", err) }()
 
 	if id.IsZero() {
 		return errors.ErrMissingID

@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
 
@@ -22,8 +23,8 @@ const (
 )
 
 func (t *Tx) ListReviews(page *models.ReviewCursor) (out *models.ReviewPage, err error) {
-	span, spanClose := t.Span("listReviews")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("listReviews", concatAttrs(reviewCursorAttrs(page), ulidCursorAttrs(&page.ULIDCursor))...)
+	defer func() { spanEnd("listed reviews", err) }()
 
 	// TODO: handle pagination
 	out = &models.ReviewPage{
@@ -75,8 +76,8 @@ const (
 )
 
 func (t *Tx) CreateReview(in *models.Review) (err error) {
-	_, spanClose := t.Span("createReview")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("createReview", concatAttrs(teltrace.UlidAttrs("experiment.id", in.ExperimentID), teltrace.UlidAttrs("user.id", in.UserID))...)
+	defer func() { spanEnd("created review", err) }()
 
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
@@ -85,6 +86,7 @@ func (t *Tx) CreateReview(in *models.Review) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	span.SetAttributes(concatAttrs(teltrace.UlidAttrs("review.id", in.ID), teltrace.UlidAttrs("experiment.id", in.ExperimentID), teltrace.UlidAttrs("user.id", in.UserID))...)
 
 	if _, err = t.Exec(createReviewSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -98,8 +100,8 @@ const (
 )
 
 func (t *Tx) RetrieveReview(reviewID ulid.ULID) (out *models.Review, err error) {
-	_, spanClose := t.Span("retrieveReview")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("retrieveReview", teltrace.UlidAttrs("review.id", reviewID)...)
+	defer func() { spanEnd("retrieved review", err) }()
 
 	if reviewID.IsZero() {
 		return nil, errors.ErrMissingID
@@ -109,7 +111,7 @@ func (t *Tx) RetrieveReview(reviewID ulid.ULID) (out *models.Review, err error) 
 	if err = out.Scan(t.QueryRow(retrieveReviewByIDSQL, reviewID)); err != nil {
 		return nil, dbe(err)
 	}
-
+	span.SetAttributes(concatAttrs(teltrace.UlidAttrs("review.id", out.ID), teltrace.UlidAttrs("experiment.id", out.ExperimentID), teltrace.UlidAttrs("user.id", out.UserID))...)
 	return out, nil
 }
 
@@ -118,8 +120,8 @@ const (
 )
 
 func (t *Tx) LookupReview(experimentID ulid.ULID, userID ulid.ULID) (out *models.Review, err error) {
-	_, spanClose := t.Span("lookupReview")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("lookupReview", concatAttrs(teltrace.UlidAttrs("experiment.id", experimentID), teltrace.UlidAttrs("user.id", userID))...)
+	defer func() { spanEnd("looked up review", err) }()
 
 	if experimentID.IsZero() || userID.IsZero() {
 		return nil, errors.ErrMissingID
@@ -129,7 +131,7 @@ func (t *Tx) LookupReview(experimentID ulid.ULID, userID ulid.ULID) (out *models
 	if err = out.Scan(t.QueryRow(lookupReviewSQL, experimentID, userID)); err != nil {
 		return nil, dbe(err)
 	}
-
+	span.SetAttributes(concatAttrs(teltrace.UlidAttrs("review.id", out.ID), teltrace.UlidAttrs("experiment.id", out.ExperimentID), teltrace.UlidAttrs("user.id", out.UserID))...)
 	return out, nil
 }
 
@@ -138,8 +140,8 @@ const (
 )
 
 func (t *Tx) UpdateReview(in *models.Review) (err error) {
-	_, spanClose := t.Span("updateReview")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("updateReview", concatAttrs(teltrace.UlidAttrs("review.id", in.ID), teltrace.UlidAttrs("experiment.id", in.ExperimentID), teltrace.UlidAttrs("user.id", in.UserID))...)
+	defer func() { spanEnd("updated review", err) }()
 
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
@@ -148,6 +150,7 @@ func (t *Tx) UpdateReview(in *models.Review) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	span.SetAttributes(enumStringAttr("review.status", in.Status))
 
 	if _, err = t.Exec(updateReviewSQL, in.UpdateParams()...); err != nil {
 		return dbe(err)
@@ -163,8 +166,8 @@ const (
 )
 
 func (t *Tx) UpdateReviewCounts(reviewID ulid.ULID) (err error) {
-	_, spanClose := t.Span("updateReviewCounts")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("updateReviewCounts", teltrace.UlidAttrs("review.id", reviewID)...)
+	defer func() { spanEnd("updated review counts", err) }()
 
 	if reviewID.IsZero() {
 		return errors.ErrMissingID
@@ -197,6 +200,11 @@ func (t *Tx) UpdateReviewCounts(reviewID ulid.ULID) (err error) {
 		return dbe(err)
 	}
 
+	span.SetAttributes(
+		enumStringAttr("review.status", status),
+		attribute.Int64("review.completed", completed),
+		attribute.Int64("review.total", total),
+	)
 	return nil
 }
 
@@ -205,8 +213,8 @@ const (
 )
 
 func (t *Tx) DeleteReview(reviewID ulid.ULID) (err error) {
-	_, spanClose := t.Span("deleteReview")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("deleteReview", teltrace.UlidAttrs("review.id", reviewID)...)
+	defer func() { spanEnd("deleted review", err) }()
 
 	if reviewID.IsZero() {
 		return errors.ErrMissingID

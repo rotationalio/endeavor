@@ -9,10 +9,9 @@ import (
 	"time"
 
 	"go.opentelemetry.io/otel"
-	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/codes"
-	"go.opentelemetry.io/otel/trace"
+	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/dsn"
 )
 
@@ -22,6 +21,7 @@ const (
 	defaultFileMode = os.FileMode(0644)
 )
 
+// tracer instruments blob store operations for this package.
 var tracer = otel.Tracer("go.rtnl.ai/endeavor/blobs/filefolder")
 
 // Store stores data in a folder on the local filesystem. It is safe for
@@ -49,8 +49,8 @@ func (s *Store) Close() error {
 
 // Puts the data into the root directory under the URI: "file:///[Store.Root]/{YEAR}/{MONTH}/{SHA256}"
 func (s *Store) Put(ctx context.Context, data []byte) (uri string, err error) {
-	span, closer := s.span(ctx, "put")
-	defer func() { closer(err) }()
+	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "blobs.filefolder.put")
+	defer func() { spanEnd("blob written", err) }()
 
 	var path strings.Builder
 
@@ -66,28 +66,28 @@ func (s *Store) Put(ctx context.Context, data []byte) (uri string, err error) {
 	}
 
 	fpath := path.String()
-	span.SetAttributes(attribute.String("path", fpath))
+	span.SetAttributes(semconv.FilePath(fpath), teltrace.EndeavorInt64("blob.size_bytes", int64(len(data))))
 	if err = s.Root.WriteFile(fpath, data, defaultFileMode); err != nil {
 		return "", err
 	}
 
 	uri = fmt.Sprintf("file://%s/%s", s.Root.Name(), fpath)
-	span.SetAttributes(attribute.String("uri", uri))
+	span.SetAttributes(semconv.URLFull(uri))
 	return uri, nil
 }
 
 // Get the data from the file at the given URI. Will return an error if the URI
 // is not valid for this store.
 func (s *Store) Get(ctx context.Context, uri string) (data []byte, err error) {
-	span, closer := s.span(ctx, "get")
-	defer func() { closer(err) }()
+	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "blobs.filefolder.get")
+	defer func() { spanEnd("blob read", err) }()
 
 	var path string
 	if path, err = s.filePath(uri); err != nil {
 		return nil, err
 	}
 
-	span.SetAttributes(attribute.String("path", path))
+	span.SetAttributes(semconv.FilePath(path))
 	if data, err = s.Root.ReadFile(path); err != nil {
 		return nil, err
 	}
@@ -98,15 +98,15 @@ func (s *Store) Get(ctx context.Context, uri string) (data []byte, err error) {
 // Delete the file at the given URI. Will return an error if the URI is not
 // valid for this store.
 func (s *Store) Delete(ctx context.Context, uri string) (err error) {
-	span, closer := s.span(ctx, "delete")
-	defer func() { closer(err) }()
+	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "blobs.filefolder.delete")
+	defer func() { spanEnd("blob deleted", err) }()
 
 	var path string
 	if path, err = s.filePath(uri); err != nil {
 		return err
 	}
 
-	span.SetAttributes(attribute.String("path", path))
+	span.SetAttributes(semconv.FilePath(path))
 	if err = s.Root.Remove(path); err != nil {
 		return err
 	}
@@ -135,25 +135,4 @@ func (s *Store) filePath(uri string) (relativePath string, err error) {
 	relativePath = strings.TrimPrefix(fullPath, s.Root.Name()+"/")
 
 	return relativePath, nil
-}
-
-type SpanCloser func(err error)
-
-func (s *Store) span(ctx context.Context, name string, attributes ...attribute.KeyValue) (span trace.Span, closer SpanCloser) {
-	_, span = tracer.Start(ctx, "blobs.filefolder."+name)
-	span.SetAttributes(attributes...)
-
-	return span, func(err error) {
-		if !span.IsRecording() {
-			return
-		}
-
-		if err != nil {
-			span.SetStatus(codes.Error, err.Error())
-		} else {
-			span.SetStatus(codes.Ok, "blobstore operation complete")
-		}
-
-		span.End()
-	}
 }

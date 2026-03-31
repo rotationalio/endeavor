@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/flask"
@@ -15,21 +16,32 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) ListTasks(c *gin.Context) {
-	ctx, span := Span(c, "api.listTasks")
-	defer span.End()
-
-	out, err := s.fetchTasks(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		herr *HTTPError
+		out  *api.TaskList
+	)
+	ctx, _, spanEnd := newSpan(c, "api.listTasks")
+	defer func() {
+		var e error
+		if herr != nil && herr.err != nil {
+			e = herr.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("listed tasks", e)
+	}()
+
+	out, herr = s.fetchTasks(ctx, c)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
+		}
+		c.JSON(herr.code, herr.reply)
 		return
 	}
 
@@ -42,15 +54,25 @@ func (s *Server) ListTasks(c *gin.Context) {
 }
 
 func (s *Server) ListExperimentsByTask(c *gin.Context) {
-	ctx, span := Span(c, "api.listExperimentsByTask")
-	defer span.End()
-
-	out, err := s.fetchTasks(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		herr *HTTPError
+		out  *api.TaskList
+	)
+	ctx, _, spanEnd := newSpan(c, "api.listExperimentsByTask")
+	defer func() {
+		var e error
+		if herr != nil && herr.err != nil {
+			e = herr.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("listed experiments for task", e)
+	}()
+
+	out, herr = s.fetchTasks(ctx, c)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
+		}
+		c.JSON(herr.code, herr.reply)
 		return
 	}
 
@@ -63,15 +85,25 @@ func (s *Server) ListExperimentsByTask(c *gin.Context) {
 }
 
 func (s *Server) ListTestCasesByTask(c *gin.Context) {
-	ctx, span := Span(c, "api.listTestCasesByTask")
-	defer span.End()
-
-	out, err := s.fetchTasks(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		herr *HTTPError
+		out  *api.TaskList
+	)
+	ctx, _, spanEnd := newSpan(c, "api.listTestCasesByTask")
+	defer func() {
+		var e error
+		if herr != nil && herr.err != nil {
+			e = herr.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("listed test cases for task", e)
+	}()
+
+	out, herr = s.fetchTasks(ctx, c)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
+		}
+		c.JSON(herr.code, herr.reply)
 		return
 	}
 
@@ -84,15 +116,25 @@ func (s *Server) ListTestCasesByTask(c *gin.Context) {
 }
 
 func (s *Server) ListTaskOptions(c *gin.Context) {
-	ctx, span := Span(c, "api.listTaskOptions")
-	defer span.End()
-
-	out, err := s.fetchTasks(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		herr *HTTPError
+		out  *api.TaskList
+	)
+	ctx, _, spanEnd := newSpan(c, "api.listTaskOptions")
+	defer func() {
+		var e error
+		if herr != nil && herr.err != nil {
+			e = herr.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("listed task options", e)
+	}()
+
+	out, herr = s.fetchTasks(ctx, c)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
+		}
+		c.JSON(herr.code, herr.reply)
 		return
 	}
 
@@ -129,6 +171,7 @@ func (s *Server) fetchTasks(ctx context.Context, c *gin.Context) (out *api.TaskL
 			reply: api.Error("agent not found"),
 		}
 	}
+	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("agent.id", agentID)...)
 
 	// Parse the list query parameters
 	in = &api.TaskListQuery{}
@@ -168,9 +211,6 @@ func (s *Server) fetchTasks(ctx context.Context, c *gin.Context) (out *api.TaskL
 }
 
 func (s *Server) CreateTask(c *gin.Context) {
-	ctx, span := Span(c, "api.createTask")
-	defer span.End()
-
 	var (
 		err     error
 		in      *api.Task
@@ -179,12 +219,15 @@ func (s *Server) CreateTask(c *gin.Context) {
 		agentID ulid.ULID
 		tx      txn.Txn
 	)
+	ctx, span, spanEnd := newSpan(c, "api.createTask")
+	defer func() { spanEnd("created task", err) }()
 
 	// Parse the agent ID from the URL parameters
 	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("agent not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("agent.id", agentID)...)
 
 	// Bind the request body to the task model
 	in = &api.Task{}
@@ -262,15 +305,25 @@ func (s *Server) CreateTask(c *gin.Context) {
 }
 
 func (s *Server) RetrieveTask(c *gin.Context) {
-	ctx, span := Span(c, "api.retrieveTask")
-	defer span.End()
-
-	out, err := s.retrieveTask(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		hep *HTTPError
+		out *api.Task
+	)
+	ctx, _, spanEnd := newSpan(c, "api.retrieveTask")
+	defer func() {
+		var e error
+		if hep != nil && hep.err != nil {
+			e = hep.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("retrieved task", e)
+	}()
+
+	out, hep = s.retrieveTask(ctx, c)
+	if hep != nil {
+		if hep.err != nil {
+			c.Error(hep.err)
+		}
+		c.JSON(hep.code, hep.reply)
 		return
 	}
 
@@ -283,15 +336,25 @@ func (s *Server) RetrieveTask(c *gin.Context) {
 }
 
 func (s *Server) EditTask(c *gin.Context) {
-	ctx, span := Span(c, "api.editTask")
-	defer span.End()
-
-	out, err := s.retrieveTask(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		hep *HTTPError
+		out *api.Task
+	)
+	ctx, _, spanEnd := newSpan(c, "api.editTask")
+	defer func() {
+		var e error
+		if hep != nil && hep.err != nil {
+			e = hep.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("loaded task for edit", e)
+	}()
+
+	out, hep = s.retrieveTask(ctx, c)
+	if hep != nil {
+		if hep.err != nil {
+			c.Error(hep.err)
+		}
+		c.JSON(hep.code, hep.reply)
 		return
 	}
 
@@ -317,6 +380,7 @@ func (s *Server) retrieveTask(ctx context.Context, c *gin.Context) (out *api.Tas
 			reply: api.Error("task not found"),
 		}
 	}
+	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("task.id", id)...)
 
 	// Get the task from the store
 	if task, err = s.store.RetrieveTask(ctx, id); err != nil {
@@ -351,9 +415,6 @@ func (s *Server) retrieveTask(ctx context.Context, c *gin.Context) (out *api.Tas
 }
 
 func (s *Server) UpdateTask(c *gin.Context) {
-	ctx, span := Span(c, "api.updateTask")
-	defer span.End()
-
 	var (
 		err  error
 		id   ulid.ULID
@@ -361,12 +422,15 @@ func (s *Server) UpdateTask(c *gin.Context) {
 		task *models.Task
 		out  *api.Task
 	)
+	ctx, span, spanEnd := newSpan(c, "api.updateTask")
+	defer func() { spanEnd("updated task", err) }()
 
 	// Parse the task ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("task.id", id)...)
 
 	// Bind the request body to the task model
 	in = &api.Task{}
@@ -427,19 +491,19 @@ func (s *Server) UpdateTask(c *gin.Context) {
 }
 
 func (s *Server) DeleteTask(c *gin.Context) {
-	ctx, span := Span(c, "api.deleteTask")
-	defer span.End()
-
 	var (
 		err error
 		id  ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "api.deleteTask")
+	defer func() { spanEnd("deleted task", err) }()
 
 	// Parse the task ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("task.id", id)...)
 
 	// Delete the task from the store
 	if err = s.store.DeleteTask(ctx, id); err != nil {

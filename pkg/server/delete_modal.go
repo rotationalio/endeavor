@@ -8,8 +8,8 @@ import (
 )
 
 func (s *Server) DeleteModalView(c *gin.Context, resource, name, path string) {
-	_, span := Span(c, "api.deleteModalView")
-	defer span.End()
+	_, _, spanEnd := newSpan(c, "api.deleteModalView")
+	defer func() { spanEnd("rendered delete modal", nil) }()
 
 	ctx := scene.New(c)
 	ctx["Resource"] = resource

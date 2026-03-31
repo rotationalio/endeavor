@@ -8,8 +8,10 @@ import (
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -19,6 +21,15 @@ func ListResources(integration *models.Integration) (resources []*models.MCPReso
 		client Client
 		res    *mcpsdk.ListResourcesResult
 	)
+
+	ctx, span, spanEnd := teltrace.StartSpan(context.Background(), tracer, "mcp.server.list_resources",
+		trace.WithAttributes(teltrace.EndeavorString("integration.id", integration.ID.String())))
+	defer func() {
+		if err == nil {
+			span.SetAttributes(teltrace.EndeavorInt("mcp.resources.count", len(resources)))
+		}
+		spanEnd("listed MCP resources", err)
+	}()
 
 	// Ensure the gateway is not shutdown
 	if gw == nil {
@@ -37,7 +48,6 @@ func ListResources(integration *models.Integration) (resources []*models.MCPReso
 	session := client.ClientSession
 
 	// Collect all resources, looping until there are no more resources to collect
-	ctx := context.Background()
 	params := &mcpsdk.ListResourcesParams{}
 	for {
 		// If there is a next cursor from the previous results then set it on
@@ -81,6 +91,13 @@ func ReadResource(resource *models.MCPResource) (result string, err error) {
 		res    *mcpsdk.ReadResourceResult
 	)
 
+	ctx, _, spanEnd := teltrace.StartSpan(context.Background(), tracer, "mcp.server.read_resource",
+		trace.WithAttributes(
+			teltrace.EndeavorString("integration.id", resource.IntegrationID.String()),
+			teltrace.EndeavorString("mcp.resource.name", resource.Name),
+		))
+	defer func() { spanEnd("read MCP resource", err) }()
+
 	// Ensure the gateway is not shutdown
 	if gw == nil {
 		return "", errors.ErrMCPShutdown
@@ -96,7 +113,7 @@ func ReadResource(resource *models.MCPResource) (result string, err error) {
 	params := &mcpsdk.ReadResourceParams{
 		URI: resource.URI,
 	}
-	if res, err = session.ReadResource(context.Background(), params); err != nil {
+	if res, err = session.ReadResource(ctx, params); err != nil {
 		return "", errors.Join(errors.ErrReadResourceFailed, err)
 	}
 

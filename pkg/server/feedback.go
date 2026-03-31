@@ -2,16 +2,17 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"go.opentelemetry.io/otel/codes"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
@@ -127,18 +128,17 @@ func ReviewFeedback(tx txn.Txn, feedback *models.Feedback) *HTTPError {
 }
 
 func (s *Server) ListReviews(c *gin.Context) {
-	ctx, span := Span(c, "api.listReviews")
-	defer span.End()
-
 	var (
 		err    error
 		cursor *models.ReviewCursor
 		in     *api.ReviewListQuery
 		out    *api.ReviewList
 	)
+	ctx, _, spanEnd := newSpan(c, "api.listReviews")
+	defer func() { spanEnd("listed reviews", err) }()
 
 	if htmx.IsHTMXRequest(c) {
-		span.SetStatus(codes.Error, ErrAPIOnly.Error())
+		err = ErrAPIOnly
 		c.JSON(http.StatusNotAcceptable, api.Error(ErrAPIOnly))
 		return
 	}
@@ -167,15 +167,14 @@ func (s *Server) ListReviews(c *gin.Context) {
 }
 
 func (s *Server) ListExperimentReviews(c *gin.Context) {
-	ctx, span := Span(c, "api.listExperimentReviews")
-	defer span.End()
-
 	var (
 		err    error
 		cursor *models.ReviewCursor
 		in     *api.ReviewListQuery
 		out    *api.ReviewList
 	)
+	ctx, span, spanEnd := newSpan(c, "api.listExperimentReviews")
+	defer func() { spanEnd("listed experiment reviews", err) }()
 
 	// Parse the list query
 	in = &api.ReviewListQuery{}
@@ -191,6 +190,7 @@ func (s *Server) ListExperimentReviews(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("experiment.id", in.ExperimentID)...)
 
 	if cursor, err = in.Cursor(); err != nil {
 		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
@@ -212,15 +212,14 @@ func (s *Server) ListExperimentReviews(c *gin.Context) {
 }
 
 func (s *Server) ListUserReviews(c *gin.Context) {
-	ctx, span := Span(c, "api.listUserReviews")
-	defer span.End()
-
 	var (
 		err    error
 		cursor *models.ReviewCursor
 		in     *api.ReviewListQuery
 		out    *api.ReviewList
 	)
+	ctx, span, spanEnd := newSpan(c, "api.listUserReviews")
+	defer func() { spanEnd("listed user reviews", err) }()
 
 	// Parse the list query
 	in = &api.ReviewListQuery{}
@@ -234,6 +233,7 @@ func (s *Server) ListUserReviews(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("user not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("user.id", in.UserID)...)
 
 	if cursor, err = in.Cursor(); err != nil {
 		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
@@ -269,15 +269,14 @@ func (s *Server) listReviews(ctx context.Context, cursor *models.ReviewCursor) (
 }
 
 func (s *Server) CreateReview(c *gin.Context) {
-	ctx, span := Span(c, "api.createReview")
-	defer span.End()
-
 	var (
 		err    error
 		in     *api.Review
 		review *models.Review
 		out    *api.Review
 	)
+	ctx, _, spanEnd := newSpan(c, "api.createReview")
+	defer func() { spanEnd("created review", err) }()
 
 	// Bind the request body to the experiment model.
 	in = &api.Review{}
@@ -343,20 +342,20 @@ func (s *Server) CreateReview(c *gin.Context) {
 // InviteReviewers is an HTMX endpoint designed to make it possible for users
 // to send invitations to multiple reviewers for a single experiment at once.
 func (s *Server) InviteReviewers(c *gin.Context) {
-	ctx, span := Span(c, "api.inviteReviewers")
-	defer span.End()
-
-	if !htmx.IsHTMXRequest(c) {
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
-	}
-
 	var (
 		err    error
 		in     *api.InviteReviewers
 		review *models.Review
 		out    *api.Review
 	)
+	ctx, _, spanEnd := newSpan(c, "api.inviteReviewers")
+	defer func() { spanEnd("invited reviewers", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
 
 	in = &api.InviteReviewers{}
 	if err = c.BindJSON(in); err != nil {
@@ -366,6 +365,7 @@ func (s *Server) InviteReviewers(c *gin.Context) {
 	}
 
 	if len(in.Reviewers) == 0 {
+		err = fmt.Errorf("at least one reviewer is required")
 		c.JSON(http.StatusUnprocessableEntity, api.Error("at least one reviewer is required"))
 		return
 	}
@@ -424,21 +424,21 @@ func (s *Server) InviteReviewers(c *gin.Context) {
 }
 
 func (s *Server) RetrieveReview(c *gin.Context) {
-	ctx, span := Span(c, "api.retrieveReview")
-	defer span.End()
-
 	var (
 		err      error
 		reviewID ulid.ULID
 		review   *models.Review
 		out      *api.Review
 	)
+	ctx, span, spanEnd := newSpan(c, "api.retrieveReview")
+	defer func() { spanEnd("retrieved review", err) }()
 
 	// Parse the review ID from the URL parameters
 	if reviewID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("review not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("review.id", reviewID)...)
 
 	// Get the review from the store
 	if review, err = s.store.RetrieveReview(ctx, reviewID); err != nil {
@@ -467,9 +467,6 @@ func (s *Server) RetrieveReview(c *gin.Context) {
 }
 
 func (s *Server) UpdateReview(c *gin.Context) {
-	ctx, span := Span(c, "api.updateReview")
-	defer span.End()
-
 	var (
 		err      error
 		reviewID ulid.ULID
@@ -477,12 +474,15 @@ func (s *Server) UpdateReview(c *gin.Context) {
 		review   *models.Review
 		out      *api.Review
 	)
+	ctx, span, spanEnd := newSpan(c, "api.updateReview")
+	defer func() { spanEnd("updated review", err) }()
 
 	// Parse the review ID from the URL parameters
 	if reviewID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("review not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("review.id", reviewID)...)
 
 	// Bind the request body to the review model.
 	in = &api.Review{}
@@ -535,19 +535,19 @@ func (s *Server) UpdateReview(c *gin.Context) {
 }
 
 func (s *Server) DeleteReview(c *gin.Context) {
-	ctx, span := Span(c, "api.deleteReview")
-	defer span.End()
-
 	var (
 		err      error
 		reviewID ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "api.deleteReview")
+	defer func() { spanEnd("deleted review", err) }()
 
 	// Parse the review ID from the URL parameters
 	if reviewID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("review not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("review.id", reviewID)...)
 
 	// Delete the review from the store
 	if err = s.store.DeleteReview(ctx, reviewID); err != nil {
@@ -568,9 +568,6 @@ func (s *Server) DeleteReview(c *gin.Context) {
 }
 
 func (s *Server) ListFeedback(c *gin.Context) {
-	ctx, span := Span(c, "api.listFeedback")
-	defer span.End()
-
 	var (
 		err    error
 		page   *models.FeedbackPage
@@ -578,6 +575,8 @@ func (s *Server) ListFeedback(c *gin.Context) {
 		in     *api.FeedbackListQuery
 		out    *api.FeedbackList
 	)
+	ctx, _, spanEnd := newSpan(c, "api.listFeedback")
+	defer func() { spanEnd("listed feedback", err) }()
 
 	// Parse the list query
 	in = &api.FeedbackListQuery{}
@@ -616,9 +615,6 @@ func (s *Server) ListFeedback(c *gin.Context) {
 }
 
 func (s *Server) CreateFeedback(c *gin.Context) {
-	ctx, span := Span(c, "api.createFeedback")
-	defer span.End()
-
 	var (
 		err      error
 		in       *api.Feedback
@@ -626,6 +622,8 @@ func (s *Server) CreateFeedback(c *gin.Context) {
 		out      *api.Feedback
 		tx       txn.Txn
 	)
+	ctx, _, spanEnd := newSpan(c, "api.createFeedback")
+	defer func() { spanEnd("created feedback", err) }()
 
 	// Bind the request body to the feedback model.
 	in = &api.Feedback{}
@@ -699,21 +697,21 @@ func (s *Server) CreateFeedback(c *gin.Context) {
 }
 
 func (s *Server) RetrieveFeedback(c *gin.Context) {
-	ctx, span := Span(c, "api.retrieveFeedback")
-	defer span.End()
-
 	var (
 		err        error
 		feedbackID ulid.ULID
 		feedback   *models.Feedback
 		out        *api.Feedback
 	)
+	ctx, span, spanEnd := newSpan(c, "api.retrieveFeedback")
+	defer func() { spanEnd("retrieved feedback", err) }()
 
 	// Parse the feedback ID from the URL parameters
 	if feedbackID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("feedback not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("feedback.id", feedbackID)...)
 
 	// Get the feedback from the store
 	if feedback, err = s.store.RetrieveFeedback(ctx, feedbackID); err != nil {
@@ -742,9 +740,6 @@ func (s *Server) RetrieveFeedback(c *gin.Context) {
 }
 
 func (s *Server) UpdateFeedback(c *gin.Context) {
-	ctx, span := Span(c, "api.updateFeedback")
-	defer span.End()
-
 	var (
 		err        error
 		feedbackID ulid.ULID
@@ -753,12 +748,15 @@ func (s *Server) UpdateFeedback(c *gin.Context) {
 		feedback   *models.Feedback
 		out        *api.Feedback
 	)
+	ctx, span, spanEnd := newSpan(c, "api.updateFeedback")
+	defer func() { spanEnd("updated feedback", err) }()
 
 	// Parse the feedback ID from the URL parameters
 	if feedbackID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("feedback not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("feedback.id", feedbackID)...)
 
 	// Bind the request body to the feedback model.
 	in = &api.Feedback{}
@@ -855,21 +853,21 @@ func (s *Server) UpdateFeedback(c *gin.Context) {
 }
 
 func (s *Server) DeleteFeedback(c *gin.Context) {
-	ctx, span := Span(c, "api.deleteFeedback")
-	defer span.End()
-
 	var (
 		err        error
 		tx         txn.Txn
 		feedback   *models.Feedback
 		feedbackID ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "api.deleteFeedback")
+	defer func() { spanEnd("deleted feedback", err) }()
 
 	// Parse the feedback ID from the URL parameters
 	if feedbackID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("feedback not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("feedback.id", feedbackID)...)
 
 	if tx, err = s.store.Begin(ctx, store.WriteOpts); err != nil {
 		c.Error(err)

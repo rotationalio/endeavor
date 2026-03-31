@@ -1,6 +1,8 @@
 package models
 
 import (
+	"errors"
+
 	"go.rtnl.ai/endeavor/pkg/pagination"
 	"go.rtnl.ai/ulid"
 )
@@ -69,9 +71,15 @@ func ParseULIDCursor(token string) (cursor *ULIDCursor, err error) {
 }
 
 func (c *ULIDCursor) PageSize() uint32 {
+	if c == nil || c.cursor == nil {
+		return 0
+	}
 	return c.cursor.PageSize
 }
 
 func (c *ULIDCursor) Token() (string, error) {
+	if c == nil || c.cursor == nil {
+		return "", errors.New("ulid cursor not initialized")
+	}
 	return c.cursor.Token()
 }

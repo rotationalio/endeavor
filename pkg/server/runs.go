@@ -7,15 +7,13 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) ListRuns(c *gin.Context) {
-	ctx, span := Span(c, "api.listRuns")
-	defer span.End()
-
 	var (
 		err    error
 		in     *api.RunListQuery
@@ -24,12 +22,15 @@ func (s *Server) ListRuns(c *gin.Context) {
 		page   *models.RunPage
 		out    *api.RunList
 	)
+	ctx, span, spanEnd := newSpan(c, "api.listRuns")
+	defer func() { spanEnd("listed runs", err) }()
 
 	// Parse the task ID from the URL parameters
 	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
 
 	// Parse the URL parameters from the input request
 	in = &api.RunListQuery{}
@@ -68,21 +69,21 @@ func (s *Server) ListRuns(c *gin.Context) {
 }
 
 func (s *Server) RetrieveRun(c *gin.Context) {
-	ctx, span := Span(c, "api.retrieveRun")
-	defer span.End()
-
 	var (
 		err error
 		id  ulid.ULID
 		run *models.Run
 		out *api.Run
 	)
+	ctx, span, spanEnd := newSpan(c, "api.retrieveRun")
+	defer func() { spanEnd("retrieved run", err) }()
 
 	// Parse the run ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("run not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("run.id", id)...)
 
 	// Fetch the run from the store
 	if run, err = s.store.RetrieveRun(ctx, id); err != nil {
@@ -112,19 +113,19 @@ func (s *Server) RetrieveRun(c *gin.Context) {
 }
 
 func (s *Server) DeleteRun(c *gin.Context) {
-	ctx, span := Span(c, "api.deleteRun")
-	defer span.End()
-
 	var (
 		err error
 		id  ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "api.deleteRun")
+	defer func() { spanEnd("deleted run", err) }()
 
 	// Parse the run ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("run not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("run.id", id)...)
 
 	// Delete the run from the store
 	if err = s.store.DeleteRun(ctx, id); err != nil {

@@ -2,13 +2,14 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"slices"
 	"sync"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -21,8 +22,8 @@ const (
 )
 
 func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int) (out *models.MainDashboardSummary, err error) {
-	_, spanClose := t.Span("retrieveMainDashboardSummary")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("retrieveMainDashboardSummary", teltrace.EndeavorInt("dashboard.num_newest_agents", numNewestAgents))
+	defer func() { spanEnd("retrieved main dashboard summary", err) }()
 
 	// Ensure that the summary is sometimes refreshed when it is retrieved. This
 	// is important because some generations would otherwise not be counted
@@ -101,6 +102,7 @@ type refreshedTime struct {
 }
 
 var (
+	errDashboardSummaryRefreshSkipped      = errors.New("no dashboard summary refresh needed") // returned when the materialized view did not need a refresh yet; it is not a failure for span status.
 	refreshedDashboardSummary              *refreshedTime
 	defaultDashboardSummaryRefreshInterval = 5 * time.Minute
 )
@@ -113,6 +115,21 @@ const (
 // Refreshes the dashboard summary. If the refresh interval is nil or negative
 // then the default will be used. Safe to use concurrently.
 func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error) {
+	span, spanEnd := t.Span("refreshDashboardSummary")
+	defer func() {
+		if errors.Is(err, errDashboardSummaryRefreshSkipped) {
+			span.SetAttributes(
+				teltrace.EndeavorBool("dashboard_summary.skipped", true),
+			)
+			spanEnd("dashboard summary refresh skipped", nil)
+			return
+		}
+		if err == nil {
+			span.SetAttributes(teltrace.EndeavorBool("dashboard_summary.refreshed", true))
+		}
+		spanEnd("refreshed dashboard summary", err)
+	}()
+
 	if refreshInterval == nil || *refreshInterval < 0*time.Second {
 		refreshInterval = &defaultDashboardSummaryRefreshInterval
 	}
@@ -125,7 +142,7 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 			slog.Time("refreshed", refreshedDashboardSummary.refreshed),
 		)
 		refreshedDashboardSummary.RUnlock()
-		return errors.New("no dashboard summary refresh needed")
+		return errDashboardSummaryRefreshSkipped
 	}
 
 	refreshedDashboardSummary.RUnlock()
@@ -137,7 +154,7 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 			slog.Duration("refresh_interval", *refreshInterval),
 			slog.Time("refreshed", refreshedDashboardSummary.refreshed),
 		)
-		return errors.New("no dashboard summary refresh needed")
+		return errDashboardSummaryRefreshSkipped
 	}
 
 	if _, err = t.Exec(concurrentlyRefreshDashboardSummarySQL); err != nil {
@@ -153,6 +170,9 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 			)
 			return dbe(err)
 		}
+		span.SetAttributes(teltrace.EndeavorBool("dashboard_summary.concurrent", false))
+	} else {
+		span.SetAttributes(teltrace.EndeavorBool("dashboard_summary.concurrent", true))
 	}
 	refreshedDashboardSummary.refreshed = time.Now()
 	rlog.DebugAttrs(context.Background(), "refreshed the dashboard summary",

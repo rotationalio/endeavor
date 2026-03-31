@@ -10,27 +10,39 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) ListTestCases(c *gin.Context) {
-	ctx, span := Span(c, "api.listTestCases")
-	defer span.End()
-
-	out, err := s.fetchTestCases(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		herr *HTTPError
+		out  *api.TestCaseList
+	)
+	ctx, _, spanEnd := newSpan(c, "api.listTestCases")
+	defer func() {
+		var e error
+		if herr != nil && herr.err != nil {
+			e = herr.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("listed test cases", e)
+	}()
+
+	out, herr = s.fetchTestCases(ctx, c)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
+		}
+		c.JSON(herr.code, herr.reply)
 		return
 	}
 
@@ -53,15 +65,25 @@ func (s *Server) ListTestCases(c *gin.Context) {
 }
 
 func (s *Server) PreviewTestCases(c *gin.Context) {
-	ctx, span := Span(c, "api.previewTestCases")
-	defer span.End()
-
-	out, err := s.fetchTestCases(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		herr *HTTPError
+		out  *api.TestCaseList
+	)
+	ctx, _, spanEnd := newSpan(c, "api.previewTestCases")
+	defer func() {
+		var e error
+		if herr != nil && herr.err != nil {
+			e = herr.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("previewed test cases", e)
+	}()
+
+	out, herr = s.fetchTestCases(ctx, c)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
+		}
+		c.JSON(herr.code, herr.reply)
 	}
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
@@ -88,6 +110,7 @@ func (s *Server) fetchTestCases(ctx context.Context, c *gin.Context) (out *api.T
 			reply: api.Error("task not found"),
 		}
 	}
+	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
 
 	// Parse the URL parameters from the input request
 	in = &api.TestCaseListQuery{}
@@ -130,9 +153,6 @@ func (s *Server) fetchTestCases(ctx context.Context, c *gin.Context) (out *api.T
 }
 
 func (s *Server) CreateTestCase(c *gin.Context) {
-	ctx, span := Span(c, "api.createTestCase")
-	defer span.End()
-
 	var (
 		err      error
 		in       *api.TestCase
@@ -141,12 +161,15 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 		taskID   ulid.ULID
 		testCase *models.TestCase
 	)
+	ctx, span, spanEnd := newSpan(c, "api.createTestCase")
+	defer func() { spanEnd("created test case", err) }()
 
 	// Parse the task ID from the URL parameters
 	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
 
 	// Bind the request body to the test case model
 	in = &api.TestCase{}
@@ -219,15 +242,25 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 }
 
 func (s *Server) RetrieveTestCase(c *gin.Context) {
-	ctx, span := Span(c, "api.retrieveTestCase")
-	defer span.End()
-
-	out, err := s.retrieveTestCase(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		hep *HTTPError
+		out *api.TestCase
+	)
+	ctx, _, spanEnd := newSpan(c, "api.retrieveTestCase")
+	defer func() {
+		var e error
+		if hep != nil && hep.err != nil {
+			e = hep.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("retrieved test case", e)
+	}()
+
+	out, hep = s.retrieveTestCase(ctx, c)
+	if hep != nil {
+		if hep.err != nil {
+			c.Error(hep.err)
+		}
+		c.JSON(hep.code, hep.reply)
 		return
 	}
 
@@ -240,15 +273,25 @@ func (s *Server) RetrieveTestCase(c *gin.Context) {
 }
 
 func (s *Server) EditTestCase(c *gin.Context) {
-	ctx, span := Span(c, "api.editTestCase")
-	defer span.End()
-
-	out, err := s.retrieveTestCase(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		hep *HTTPError
+		out *api.TestCase
+	)
+	ctx, _, spanEnd := newSpan(c, "api.editTestCase")
+	defer func() {
+		var e error
+		if hep != nil && hep.err != nil {
+			e = hep.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("loaded test case for edit", e)
+	}()
+
+	out, hep = s.retrieveTestCase(ctx, c)
+	if hep != nil {
+		if hep.err != nil {
+			c.Error(hep.err)
+		}
+		c.JSON(hep.code, hep.reply)
 		return
 	}
 
@@ -274,6 +317,7 @@ func (s *Server) retrieveTestCase(ctx context.Context, c *gin.Context) (out *api
 			reply: api.Error("test case not found"),
 		}
 	}
+	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("testcase.id", id)...)
 
 	// Fetch the test case from the store
 	if testCase, err = s.store.RetrieveTestCase(ctx, id); err != nil {
@@ -310,9 +354,6 @@ func (s *Server) retrieveTestCase(ctx context.Context, c *gin.Context) (out *api
 }
 
 func (s *Server) UpdateTestCase(c *gin.Context) {
-	ctx, span := Span(c, "api.updateTestCase")
-	defer span.End()
-
 	var (
 		err      error
 		id       ulid.ULID
@@ -320,12 +361,15 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 		testCase *models.TestCase
 		out      *api.TestCase
 	)
+	ctx, span, spanEnd := newSpan(c, "api.updateTestCase")
+	defer func() { spanEnd("updated test case", err) }()
 
 	// Parse the test case ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("test case not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("testcase.id", id)...)
 
 	// Bind the request body to the test case model
 	in = &api.TestCase{}
@@ -384,19 +428,19 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 }
 
 func (s *Server) DeleteTestCase(c *gin.Context) {
-	ctx, span := Span(c, "api.deleteTestCase")
-	defer span.End()
-
 	var (
 		err error
 		id  ulid.ULID
 	)
+	ctx, span, spanEnd := newSpan(c, "api.deleteTestCase")
+	defer func() { spanEnd("deleted test case", err) }()
 
 	// Parse the test case ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("test case not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("testcase.id", id)...)
 
 	// Delete the test case from the store
 	if err = s.store.DeleteTestCase(ctx, id); err != nil {
@@ -418,15 +462,14 @@ func (s *Server) DeleteTestCase(c *gin.Context) {
 }
 
 func (s *Server) PreviewTestCase(c *gin.Context) {
-	ctx, span := Span(c, "api.previewTestCase")
-	defer span.End()
-
 	var (
+		err      error
 		testCase *models.TestCase
 		in       *api.PromptPreviewRequest
 		out      *api.RenderedPrompt
-		err      error
 	)
+	ctx, _, spanEnd := newSpan(c, "api.previewTestCase")
+	defer func() { spanEnd("previewed test case prompt", err) }()
 
 	// Parse the request body
 	in = &api.PromptPreviewRequest{}
@@ -473,9 +516,6 @@ func (s *Server) PreviewTestCase(c *gin.Context) {
 }
 
 func (s *Server) DownloadTestCases(c *gin.Context) {
-	ctx, span := Span(c, "api.downloadTestCases")
-	defer span.End()
-
 	var (
 		err       error
 		taskID    ulid.ULID
@@ -486,12 +526,15 @@ func (s *Server) DownloadTestCases(c *gin.Context) {
 		tx        txn.Txn
 		testCases *api.TestCaseList
 	)
+	ctx, span, spanEnd := newSpan(c, "api.downloadTestCases")
+	defer func() { spanEnd("downloaded test cases", err) }()
 
 	// Parse the task ID from the URL parameters
 	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
 
 	// Get the format type from the query parameters
 	if format = c.DefaultQuery("format", "json"); format != "json" && format != "csv" {
@@ -548,9 +591,6 @@ func (s *Server) DownloadTestCases(c *gin.Context) {
 }
 
 func (s *Server) UploadTestCases(c *gin.Context) {
-	ctx, span := Span(c, "api.uploadTestCases")
-	defer span.End()
-
 	var (
 		err    error
 		taskID ulid.ULID
@@ -559,12 +599,15 @@ func (s *Server) UploadTestCases(c *gin.Context) {
 		out    []*api.TestCase
 		file   *multipart.FileHeader
 	)
+	ctx, span, spanEnd := newSpan(c, "api.uploadTestCases")
+	defer func() { spanEnd("uploaded test cases", err) }()
 
 	// Parse the task ID from the URL parameters
 	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
+	span.SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
 
 	// Process the uploaded file
 	if file, err = c.FormFile("file"); err != nil {

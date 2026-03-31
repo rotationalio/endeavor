@@ -7,6 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
 
@@ -19,8 +20,8 @@ const (
 )
 
 func (t *Tx) ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.FeedbackPage, err error) {
-	span, spanClose := t.Span("listFeedback")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("listFeedback", concatAttrs(teltrace.UlidAttrs("experiment.id", experimentID), ulidCursorAttrs(page))...)
+	defer func() { spanEnd("listed feedback", err) }()
 
 	// TODO: handle pagination
 	out = &models.FeedbackPage{
@@ -54,8 +55,12 @@ const (
 )
 
 func (t *Tx) CreateFeedback(in *models.Feedback) (err error) {
-	_, spanClose := t.Span("createFeedback")
-	defer func() { spanClose(err) }()
+	attrs := concatAttrs(teltrace.UlidAttrs("generation.id", in.GenerationID), teltrace.UlidAttrs("user.id", in.UserID))
+	if in.ExperimentID.Valid {
+		attrs = concatAttrs(attrs, teltrace.UlidAttrs("experiment.id", in.ExperimentID.ULID))
+	}
+	span, spanEnd := t.Span("createFeedback", attrs...)
+	defer func() { spanEnd("created feedback", err) }()
 
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
@@ -64,6 +69,20 @@ func (t *Tx) CreateFeedback(in *models.Feedback) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	post := concatAttrs(teltrace.UlidAttrs("feedback.id", in.ID), teltrace.UlidAttrs("generation.id", in.GenerationID), teltrace.UlidAttrs("user.id", in.UserID))
+	if in.ExperimentID.Valid {
+		post = concatAttrs(post, teltrace.UlidAttrs("experiment.id", in.ExperimentID.ULID))
+	}
+	if in.TestCaseID.Valid {
+		post = concatAttrs(post, teltrace.UlidAttrs("testcase.id", in.TestCaseID.ULID))
+	}
+	if in.ReviewID.Valid {
+		post = concatAttrs(post, teltrace.UlidAttrs("review.id", in.ReviewID.ULID))
+	}
+	if in.RunID.Valid {
+		post = concatAttrs(post, teltrace.UlidAttrs("run.id", in.RunID.ULID))
+	}
+	span.SetAttributes(post...)
 
 	if _, err = t.Exec(createFeedbackSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -77,13 +96,27 @@ const (
 )
 
 func (t *Tx) RetrieveFeedback(feedbackID ulid.ULID) (out *models.Feedback, err error) {
-	_, spanClose := t.Span("retrieveFeedback")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("retrieveFeedback", teltrace.UlidAttrs("feedback.id", feedbackID)...)
+	defer func() { spanEnd("retrieved feedback", err) }()
 
 	out = &models.Feedback{}
 	if err = out.Scan(t.QueryRow(retrieveFeedbackSQL, feedbackID)); err != nil {
 		return nil, dbe(err)
 	}
+	post := concatAttrs(teltrace.UlidAttrs("feedback.id", out.ID), teltrace.UlidAttrs("generation.id", out.GenerationID), teltrace.UlidAttrs("user.id", out.UserID))
+	if out.ExperimentID.Valid {
+		post = concatAttrs(post, teltrace.UlidAttrs("experiment.id", out.ExperimentID.ULID))
+	}
+	if out.TestCaseID.Valid {
+		post = concatAttrs(post, teltrace.UlidAttrs("testcase.id", out.TestCaseID.ULID))
+	}
+	if out.ReviewID.Valid {
+		post = concatAttrs(post, teltrace.UlidAttrs("review.id", out.ReviewID.ULID))
+	}
+	if out.RunID.Valid {
+		post = concatAttrs(post, teltrace.UlidAttrs("run.id", out.RunID.ULID))
+	}
+	span.SetAttributes(post...)
 	return out, nil
 }
 
@@ -92,13 +125,18 @@ const (
 )
 
 func (t *Tx) GenerationFeedback(generationID, userID ulid.ULID) (out *models.Feedback, err error) {
-	_, spanClose := t.Span("generationFeedback")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("generationFeedback", concatAttrs(teltrace.UlidAttrs("generation.id", generationID), teltrace.UlidAttrs("user.id", userID))...)
+	defer func() { spanEnd("loaded generation feedback", err) }()
 
 	out = &models.Feedback{}
 	if err = out.Scan(t.QueryRow(generationFeedbackSQL, generationID, userID)); err != nil {
 		return nil, dbe(err)
 	}
+	post := concatAttrs(teltrace.UlidAttrs("feedback.id", out.ID), teltrace.UlidAttrs("generation.id", out.GenerationID), teltrace.UlidAttrs("user.id", out.UserID))
+	if out.ExperimentID.Valid {
+		post = concatAttrs(post, teltrace.UlidAttrs("experiment.id", out.ExperimentID.ULID))
+	}
+	span.SetAttributes(post...)
 	return out, nil
 }
 
@@ -107,8 +145,8 @@ const (
 )
 
 func (t *Tx) UpdateFeedback(in *models.Feedback) (err error) {
-	_, spanClose := t.Span("updateFeedback")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("updateFeedback", teltrace.UlidAttrs("feedback.id", in.ID)...)
+	defer func() { spanEnd("updated feedback", err) }()
 
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
@@ -135,8 +173,8 @@ const (
 )
 
 func (t *Tx) DeleteFeedback(feedbackID ulid.ULID) (err error) {
-	_, spanClose := t.Span("deleteFeedback")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("deleteFeedback", teltrace.UlidAttrs("feedback.id", feedbackID)...)
+	defer func() { spanEnd("deleted feedback", err) }()
 
 	if feedbackID.IsZero() {
 		return errors.ErrMissingID

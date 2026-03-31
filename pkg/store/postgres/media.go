@@ -9,6 +9,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
 
@@ -21,8 +22,8 @@ const (
 )
 
 func (t *Tx) ListMedia(cursor *models.MediaCursor) (out *models.MediaPage, err error) {
-	span, spanClose := t.Span("listMedia")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("listMedia", mediaCursorAttrs(cursor)...)
+	defer func() { spanEnd("listed media", err) }()
 
 	out = &models.MediaPage{
 		Page:  models.NewPage(models.NewULIDCursor(ulid.Null, ulid.Null, 0), ulid.Null, ulid.Null, 0),
@@ -85,8 +86,8 @@ const (
 )
 
 func (t *Tx) CreateMedia(in *models.Media) (err error) {
-	_, spanClose := t.Span("createMedia")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("createMedia")
+	defer func() { spanEnd("created media", err) }()
 
 	if !in.ID.IsZero() {
 		return errors.ErrNoIDOnCreate
@@ -95,6 +96,11 @@ func (t *Tx) CreateMedia(in *models.Media) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
+	attrs := teltrace.UlidAttrs("media.id", in.ID)
+	if in.CreatedBy.Valid {
+		attrs = concatAttrs(attrs, teltrace.UlidAttrs("user.id", in.CreatedBy.ULID))
+	}
+	span.SetAttributes(attrs...)
 
 	if _, err = t.Exec(createMediaSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -108,8 +114,8 @@ const (
 )
 
 func (t *Tx) RetrieveMedia(id ulid.ULID) (out *models.Media, err error) {
-	_, spanClose := t.Span("retrieveMedia")
-	defer func() { spanClose(err) }()
+	span, spanEnd := t.Span("retrieveMedia", teltrace.UlidAttrs("media.id", id)...)
+	defer func() { spanEnd("retrieved media", err) }()
 
 	if id.IsZero() {
 		return nil, errors.ErrMissingID
@@ -119,7 +125,14 @@ func (t *Tx) RetrieveMedia(id ulid.ULID) (out *models.Media, err error) {
 	if err = out.Scan(t.QueryRow(retrieveMediaSQL, id)); err != nil {
 		return nil, dbe(err)
 	}
-
+	attrs := teltrace.UlidAttrs("media.id", out.ID)
+	if out.CreatedBy.Valid {
+		attrs = concatAttrs(attrs, teltrace.UlidAttrs("user.id", out.CreatedBy.ULID))
+	}
+	if out.ConvertedFrom.Valid {
+		attrs = concatAttrs(attrs, teltrace.UlidAttrs("media.converted_from", out.ConvertedFrom.ULID))
+	}
+	span.SetAttributes(attrs...)
 	return out, nil
 }
 
@@ -128,8 +141,8 @@ const (
 )
 
 func (t *Tx) UpdateMedia(in *models.Media) (err error) {
-	_, spanClose := t.Span("updateMedia")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("updateMedia", teltrace.UlidAttrs("media.id", in.ID)...)
+	defer func() { spanEnd("updated media", err) }()
 
 	if in.ID.IsZero() {
 		return errors.ErrMissingID
@@ -156,8 +169,8 @@ const (
 )
 
 func (t *Tx) DeleteMedia(id ulid.ULID) (err error) {
-	_, spanClose := t.Span("deleteMedia")
-	defer func() { spanClose(err) }()
+	_, spanEnd := t.Span("deleteMedia", teltrace.UlidAttrs("media.id", id)...)
+	defer func() { spanEnd("deleted media", err) }()
 
 	if id.IsZero() {
 		return errors.ErrMissingID
