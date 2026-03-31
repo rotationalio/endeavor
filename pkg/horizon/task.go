@@ -35,19 +35,19 @@ type Task struct {
 	Output       Schema         `json:"output" yaml:"output" msg:"output"`                                                 // The output type of the task
 	LLM          LLM            `json:"llm" yaml:"llm" msg:"llm"`                                                          // The LLM used for the task
 	Prompts      Prompts        `json:"prompts" yaml:"prompts" msg:"prompts"`                                              // The prompts used for the task
-	Clients      []ClientConfig `json:"clients" yaml:"clients" msg:"clients"`                                              // The clients used for the task
+	Clients      []ClientConfig `json:"clients,omitempty" yaml:"clients,omitempty" msg:"clients,omitempty"`                // The clients used for the task
 	Capabilities *Capabilities  `json:"capabilities,omitempty" yaml:"capabilities,omitempty" msg:"capabilities,omitempty"` // The capabilities enabled for the task
 }
 
 type Environments []Environment
 
 type Environment struct {
-	ID      ulid.ULID      `json:"id,omitempty" yaml:"id,omitempty" msg:"id,omitempty"`       // the ID of the environment
-	Slug    string         `json:"slug,omitempty" yaml:"slug,omitempty" msg:"slug,omitempty"` // the slug of the environment
-	Name    string         `json:"name" yaml:"name" msg:"name"`                               // production, staging, development, etc.
-	Version semver.Version `json:"version" yaml:"version" msg:"version"`                      // the current, global version of the environment
-	Region  region.Info    `json:"region" yaml:"region" msg:"region"`                         // the region of the environment (only regionID and cluster need be specified)
-	Tasks   []TaskVersion  `json:"tasks" yaml:"tasks" msg:"tasks"`                            // the tasks available in the environment and their versions
+	ID      ulid.ULID      `json:"id,omitempty" yaml:"id,omitempty" msg:"id,omitempty"`             // the ID of the environment
+	Slug    string         `json:"slug,omitempty" yaml:"slug,omitempty" msg:"slug,omitempty"`       // the slug of the environment
+	Name    string         `json:"name" yaml:"name" msg:"name"`                                     // production, staging, development, etc.
+	Version semver.Version `json:"version" yaml:"version" msg:"version"`                            // the current, global version of the environment
+	Region  region.Info    `json:"region,omitempty" yaml:"region,omitempty" msg:"region,omitempty"` // the region of the environment (only regionID and cluster need be specified)
+	Tasks   []TaskVersion  `json:"tasks" yaml:"tasks" msg:"tasks"`                                  // the tasks available in the environment and their versions
 }
 
 type TaskVersion struct {
