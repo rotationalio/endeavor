@@ -12,7 +12,9 @@ import (
 // EnrichHTTPSpanWithUserAttributesEnabled returns nil when telemetryEnabled is false;
 // otherwise it returns middleware that calls c.Next first, then sets user attributes on
 // the span from the request context (Authenticate runs inside Next).
-// NOTE: Useful for tests that want to bypass calling [config.Get]().
+// NOTE: Useful for tests that want to bypass calling [config.Get](), but
+// [EnrichHTTPSpanWithUserAttributes] should be called in a production system so telemetry
+// can be enabled or disabled in realtime.
 func EnrichHTTPSpanWithUserAttributesEnabled(telemetryEnabled bool) gin.HandlerFunc {
 	if !telemetryEnabled {
 		return nil
@@ -33,17 +35,14 @@ func EnrichHTTPSpanWithUserAttributes() gin.HandlerFunc {
 }
 
 // UserAttributes returns semconv user id plus user.type (custom; not in semconv) from
-// gimlet claims, or unknown when there are no claims or the subject cannot be read.
+// gimlet claims, or no attributes if claims cannot be read.
 func UserAttributes(c *gin.Context) []attribute.KeyValue {
-	idAttr := semconv.UserID("unknown")
-	typeAttr := attribute.String("user.type", "unknown")
-
 	if claims, err := auth.GetClaims(c); err == nil {
 		if subject, subjectID, err := claims.SubjectID(); err == nil {
 			idAttr = semconv.UserID(subjectID.String())
 			typeAttr = attribute.String("user.type", subject.String())
 		}
+		return []attribute.KeyValue{idAttr, typeAttr}
 	}
-
-	return []attribute.KeyValue{idAttr, typeAttr}
+	return []attribute.KeyValue{}
 }
