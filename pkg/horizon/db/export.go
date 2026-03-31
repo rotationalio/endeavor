@@ -32,7 +32,7 @@ func Export(txn ExportTxn, experimentID ulid.ULID) (*horizon.Task, error) {
 		experiment   *models.Experiment
 		task         *models.Task
 		llm          *models.LLM
-		capabilities *horizon.AvailableCapabilities
+		capabilities *horizon.Capabilities
 		err          error
 	)
 
@@ -58,22 +58,20 @@ func Export(txn ExportTxn, experimentID ulid.ULID) (*horizon.Task, error) {
 		ID:          task.ID,
 		Name:        task.Name,
 		Description: task.Description,
-		Environment: horizon.Environment{
-			// TODO: get the environment name and version from the experiment's
-			// production deployment metadata when implemented.
-			Name:    "production",
-			Version: 1,
+		Input: horizon.Schema{
+			MimeType: task.InputType,
+			Schema:   "", //TODO: implement these schemas from experiment IO
 		},
-		InputType:    task.InputType,
-		InputSchema:  "", //TODO: implement these schemas from experiment IO
-		OutputType:   task.OutputType,
-		OutputSchema: "", //TODO: implement these schemas from experiment IO
+		Output: horizon.Schema{
+			MimeType: task.OutputType,
+			Schema:   "", //TODO: implement these schemas from experiment IO
+		},
 		LLM: horizon.LLM{
-			Slug:        llm.Slug,
-			ModelParams: llm.GetParameters(),
+			Slug:   llm.Slug,
+			Params: llm.GetParameters(),
 		},
-		Prompts:               exportPrompts(experiment.Prompts),
-		AvailableCapabilities: capabilities,
+		Prompts:      exportPrompts(experiment.Prompts),
+		Capabilities: capabilities,
 	}, nil
 }
 
@@ -91,8 +89,8 @@ func exportPrompts(prompts models.Prompts) horizon.Prompts {
 	return configPrompts
 }
 
-func exportCapabilities(txn ExportTxn, capabilities *models.ExperimentCapabilities) (*horizon.AvailableCapabilities, error) {
-	configCapabilities := &horizon.AvailableCapabilities{
+func exportCapabilities(txn ExportTxn, capabilities *models.ExperimentCapabilities) (*horizon.Capabilities, error) {
+	configCapabilities := &horizon.Capabilities{
 		Tools:     make([]string, 0, len(capabilities.Tools)),
 		Resources: make([]string, 0, len(capabilities.Resources)),
 		Prompts:   make([]string, 0, len(capabilities.Prompts)),

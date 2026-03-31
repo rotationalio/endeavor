@@ -42,6 +42,7 @@ type Config struct {
 	DocsName       string            `split_words:"true" default:"endeavor" desc:"the display name for the API docs server in the Swagger app"`
 	CompassURL     string            `split_words:"true" default:"" desc:"the URL for initiating a compass agent workflow"`
 	OrganizationID string            `split_words:"true" default:"endeavor" desc:"a string identifier for the organization that this endeavor instance serves"`
+	Tasks          TasksConfig
 	Static         StaticConfig
 	Auth           AuthConfig
 	CSRF           CSRFConfig
@@ -91,6 +92,15 @@ type RadishConfig struct {
 type MCPConfig struct {
 	RefreshControllerInterval  time.Duration `split_words:"true" default:"5m" desc:"the interval between checking if MCP integrations require refreshing and if so running the integration refresh task for that specific integration (deafult every 5 minutes)"`
 	IntegrationRefreshInterval time.Duration `split_words:"true" default:"60m" desc:"the time interval between refreshing an integration by requesting all of it's MCP server's metadata and listing all capabilities (default every 60 minutes)"`
+}
+
+// TasksConfig specifies the configuration for production tasks and loading tasks from a directory
+// The loader path should be a directory that contains agent/task.json files for each task
+// NOTE: this config is semi-temporary: import/export functionality will change this configuration
+// TODO: add config tests for this once finalized
+type TasksConfig struct {
+	EnableLoader bool   `split_words:"true" default:"false" desc:"if true, tasks will be loaded from the specified path"`
+	LoaderPath   string `split_words:"true" default:"tasks" desc:"the path to the tasks directory"`
 }
 
 // Telemetry is primarily configured via the open telemetry sdk environment variables.

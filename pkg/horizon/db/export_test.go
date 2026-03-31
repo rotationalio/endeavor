@@ -105,21 +105,17 @@ func TestExport_SuccessMaximal(t *testing.T) {
 	assert.Equal(t, "Full task description for export", got.Description)
 	assert.Nil(t, got.Clients)
 
-	// Environment (name, version) — currently fixed in export.
-	assert.Equal(t, "production", got.Environment.Name)
-	assert.Equal(t, uint(1), got.Environment.Version)
-
 	// I/O types and schemas (schemas are empty until implemented in export).
-	assert.Equal(t, enum.MimeTypeTextPlain, got.InputType)
-	assert.Equal(t, "", got.InputSchema)
-	assert.Equal(t, enum.MimeTypeApplicationJSON, got.OutputType)
-	assert.Equal(t, "", got.OutputSchema)
+	assert.Equal(t, enum.MimeTypeTextPlain, got.Input.MimeType)
+	assert.Equal(t, "", got.Input.Schema)
+	assert.Equal(t, enum.MimeTypeApplicationJSON, got.Output.MimeType)
+	assert.Equal(t, "", got.Output.Schema)
 
 	// LLM (slug and model_params; at least two keys).
 	assert.Equal(t, "gpt-4", got.LLM.Slug)
-	require.Len(t, got.LLM.ModelParams, 2)
-	assert.Equal(t, 0.7, got.LLM.ModelParams["temperature"])
-	assert.EqualValues(t, 100, got.LLM.ModelParams["max_tokens"])
+	require.Len(t, got.LLM.Params, 2)
+	assert.Equal(t, 0.7, got.LLM.Params["temperature"])
+	assert.EqualValues(t, 100, got.LLM.Params["max_tokens"])
 
 	// Prompts (index, role, template, renderer) for both.
 	require.Len(t, got.Prompts, 2)
@@ -133,10 +129,10 @@ func TestExport_SuccessMaximal(t *testing.T) {
 	assert.Equal(t, enum.TemplateFormatSprintf, got.Prompts[1].Renderer)
 
 	// Available capabilities (tools, resources, prompts — at least two each).
-	require.NotNil(t, got.AvailableCapabilities)
-	assert.Equal(t, []string{"my_tool", "my_tool_2"}, got.AvailableCapabilities.Tools)
-	assert.Equal(t, []string{"my_resource", "my_resource_2"}, got.AvailableCapabilities.Resources)
-	assert.Equal(t, []string{"my_prompt", "my_prompt_2"}, got.AvailableCapabilities.Prompts)
+	require.NotNil(t, got.Capabilities)
+	assert.Equal(t, []string{"my_tool", "my_tool_2"}, got.Capabilities.Tools)
+	assert.Equal(t, []string{"my_resource", "my_resource_2"}, got.Capabilities.Resources)
+	assert.Equal(t, []string{"my_prompt", "my_prompt_2"}, got.Capabilities.Prompts)
 }
 
 // TestExport_ErrorExperimentNotFound ensures Export returns ErrNotFound when the experiment is missing.

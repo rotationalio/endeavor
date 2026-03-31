@@ -13,17 +13,20 @@ import (
 
 func maximalHorizonTask() horizon.Task {
 	return horizon.Task{
-		ID:           ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV"),
-		Name:         "maximal",
-		Description:  "Full task description",
-		Environment:  horizon.Environment{Name: "staging", Version: 2},
-		InputType:    enum.MimeTypeTextPlain,
-		InputSchema:  `{"type":"string"}`,
-		OutputType:   enum.MimeTypeApplicationJSON,
-		OutputSchema: `{"type":"object"}`,
+		ID:          ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV"),
+		Name:        "maximal",
+		Description: "Full task description",
+		Input: horizon.Schema{
+			MimeType: enum.MimeTypeTextPlain,
+			Schema:   `{"type":"string"}`,
+		},
+		Output: horizon.Schema{
+			MimeType: enum.MimeTypeApplicationJSON,
+			Schema:   `{"type":"object"}`,
+		},
 		LLM: horizon.LLM{
-			Slug:        "gpt-4",
-			ModelParams: map[string]any{"temperature": 0.7, "max_tokens": 100},
+			Slug:   "gpt-4",
+			Params: map[string]any{"temperature": 0.7, "max_tokens": 100},
 		},
 		Prompts: horizon.Prompts{
 			{Index: 0, Role: enum.RoleTypeSystem, Template: "You are helpful.", Renderer: enum.TemplateFormatSprintf},
@@ -51,7 +54,7 @@ func maximalHorizonTask() horizon.Task {
 				},
 			},
 		},
-		AvailableCapabilities: &horizon.AvailableCapabilities{
+		Capabilities: &horizon.Capabilities{
 			Tools:     []string{"tool1", "tool2"},
 			Resources: []string{"res1", "res2"},
 			Prompts:   []string{"prompt1", "prompt2"},
@@ -72,32 +75,23 @@ func TestHorizonTask_Serialize_Maximal(t *testing.T) {
 	assert.Contains(t, m, "id")
 	assert.Contains(t, m, "name")
 	assert.Contains(t, m, "description")
-	assert.Contains(t, m, "environment")
-	assert.Contains(t, m, "input_type")
-	assert.Contains(t, m, "input_schema")
-	assert.Contains(t, m, "output_type")
-	assert.Contains(t, m, "output_schema")
+	assert.Contains(t, m, "input")
+	assert.Contains(t, m, "output")
 	assert.Contains(t, m, "llm")
 	assert.Contains(t, m, "prompts")
 	assert.Contains(t, m, "clients")
-	assert.Contains(t, m, "available_capabilities")
+	assert.Contains(t, m, "capabilities")
 	assert.Equal(t, "01ARZ3NDEKTSV4RRFFQ69G5FAV", m["id"])
 	assert.Equal(t, "maximal", m["name"])
 	assert.Equal(t, "Full task description", m["description"])
-	assert.Equal(t, `{"type":"string"}`, m["input_schema"])
-	assert.Equal(t, `{"type":"object"}`, m["output_schema"])
+	assert.Equal(t, `{"type":"string"}`, m["input"].(map[string]any)["schema"])
+	assert.Equal(t, `{"type":"object"}`, m["output"].(map[string]any)["schema"])
 
-	// Environment (name, version).
-	env, _ := m["environment"].(map[string]any)
-	require.NotNil(t, env)
-	assert.Equal(t, "staging", env["name"])
-	assert.Equal(t, float64(2), env["version"])
-
-	// LLM (slug, model_params).
+	// LLM (slug, model params).
 	llm, _ := m["llm"].(map[string]any)
 	require.NotNil(t, llm)
 	assert.Equal(t, "gpt-4", llm["slug"])
-	modelParams, _ := llm["model_params"].(map[string]any)
+	modelParams, _ := llm["params"].(map[string]any)
 	require.NotNil(t, modelParams)
 	assert.Equal(t, 0.7, modelParams["temperature"])
 	assert.Equal(t, float64(100), modelParams["max_tokens"])
@@ -124,26 +118,26 @@ func TestHorizonTask_Serialize_Maximal(t *testing.T) {
 	mcp, _ := clients[0].(map[string]any)
 	require.NotNil(t, mcp)
 	assert.Equal(t, "01ARZ3NDEKTSV4RRFFQ69G5FBW", mcp["id"])
-	assert.Equal(t, "mcp", mcp["client_type"])
+	assert.Equal(t, "mcp", mcp["type"])
 	assert.Equal(t, "MCP Client", mcp["name"])
 	assert.Equal(t, "https://mcp.example.com/sse", mcp["endpoint"])
 	mcpCreds, _ := mcp["credentials"].(map[string]any)
 	require.NotNil(t, mcpCreds)
 	assert.Equal(t, "api_key", mcpCreds["type"])
-	assert.Equal(t, "secret", mcpCreds["api_key"])
+	assert.Equal(t, "secret", mcpCreds["apikey"])
 	inf, _ := clients[1].(map[string]any)
 	require.NotNil(t, inf)
 	assert.Equal(t, "01ARZ3NDEKTSV4RRFFQ69G5FCX", inf["id"])
-	assert.Equal(t, "inference", inf["client_type"])
+	assert.Equal(t, "inference", inf["type"])
 	assert.Equal(t, "Inference Client", inf["name"])
 	assert.Equal(t, "https://api.inference.example.com/v1", inf["endpoint"])
 	infCreds, _ := inf["credentials"].(map[string]any)
 	require.NotNil(t, infCreds)
 	assert.Equal(t, "api_key", infCreds["type"])
-	assert.Equal(t, "inference-key", infCreds["api_key"])
+	assert.Equal(t, "inference-key", infCreds["apikey"])
 
 	// Available capabilities (tools, resources, prompts).
-	caps, _ := m["available_capabilities"].(map[string]any)
+	caps, _ := m["capabilities"].(map[string]any)
 	require.NotNil(t, caps)
 	assert.Equal(t, []any{"tool1", "tool2"}, caps["tools"])
 	assert.Equal(t, []any{"res1", "res2"}, caps["resources"])
@@ -155,12 +149,9 @@ func TestHorizonTask_Deserialize_Maximal(t *testing.T) {
 		"id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
 		"name": "maximal",
 		"description": "Full task description",
-		"environment": {"name": "staging", "version": 2},
-		"input_type": "text/plain",
-		"input_schema": "{\"type\":\"string\"}",
-		"output_type": "application/json",
-		"output_schema": "{\"type\":\"object\"}",
-		"llm": {"slug": "gpt-4", "model_params": {"temperature": 0.7, "max_tokens": 100}},
+		"input": {"mimetype": "text/plain", "schema": "{\"type\":\"string\"}"},
+		"output": {"mimetype": "application/json", "schema": "{\"type\":\"object\"}"},
+		"llm": {"slug": "gpt-4", "params": {"temperature": 0.7, "max_tokens": 100}},
 		"prompts": [
 			{"index": 0, "role": "system", "template": "You are helpful.", "renderer": "sprintf"},
 			{"index": 1, "role": "user", "template": "Hello {{name}}", "renderer": "jinja"}
@@ -168,20 +159,20 @@ func TestHorizonTask_Deserialize_Maximal(t *testing.T) {
 		"clients": [
 			{
 				"id": "01ARZ3NDEKTSV4RRFFQ69G5FBW",
-				"client_type": "mcp",
+				"type": "mcp",
 				"name": "MCP Client",
 				"endpoint": "https://mcp.example.com/sse",
-				"credentials": {"type": "api_key", "api_key": "secret"}
+				"credentials": {"type": "api_key", "apikey": "secret"}
 			},
 			{
 				"id": "01ARZ3NDEKTSV4RRFFQ69G5FCX",
-				"client_type": "inference",
+				"type": "inference",
 				"name": "Inference Client",
 				"endpoint": "https://api.inference.example.com/v1",
-				"credentials": {"type": "api_key", "api_key": "inference-key"}
+				"credentials": {"type": "api_key", "apikey": "inference-key"}
 			}
 		],
-		"available_capabilities": {"tools": ["tool1", "tool2"], "resources": ["res1", "res2"], "prompts": ["prompt1", "prompt2"]}
+		"capabilities": {"tools": ["tool1", "tool2"], "resources": ["res1", "res2"], "prompts": ["prompt1", "prompt2"]}
 	}`)
 	var task horizon.Task
 	err := task.Deserialize(jsonBytes)
@@ -191,15 +182,13 @@ func TestHorizonTask_Deserialize_Maximal(t *testing.T) {
 	assert.Equal(t, ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV"), task.ID)
 	assert.Equal(t, "maximal", task.Name)
 	assert.Equal(t, "Full task description", task.Description)
-	assert.Equal(t, "staging", task.Environment.Name)
-	assert.Equal(t, uint(2), task.Environment.Version)
-	assert.Equal(t, enum.MimeTypeTextPlain, task.InputType)
-	assert.Equal(t, `{"type":"string"}`, task.InputSchema)
-	assert.Equal(t, enum.MimeTypeApplicationJSON, task.OutputType)
-	assert.Equal(t, `{"type":"object"}`, task.OutputSchema)
+	assert.Equal(t, enum.MimeTypeTextPlain, task.Input.MimeType)
+	assert.Equal(t, `{"type":"string"}`, task.Input.Schema)
+	assert.Equal(t, enum.MimeTypeApplicationJSON, task.Output.MimeType)
+	assert.Equal(t, `{"type":"object"}`, task.Output.Schema)
 	assert.Equal(t, "gpt-4", task.LLM.Slug)
-	assert.Equal(t, 0.7, task.LLM.ModelParams["temperature"])
-	assert.Equal(t, float64(100), task.LLM.ModelParams["max_tokens"])
+	assert.Equal(t, 0.7, task.LLM.Params["temperature"])
+	assert.Equal(t, float64(100), task.LLM.Params["max_tokens"])
 
 	// Prompts (index, role, template, renderer) for both.
 	require.Len(t, task.Prompts, 2)
@@ -230,10 +219,10 @@ func TestHorizonTask_Deserialize_Maximal(t *testing.T) {
 	assert.Equal(t, "inference-key", task.Clients[1].Credentials.APIKey)
 
 	// Available capabilities (tools, resources, prompts).
-	require.NotNil(t, task.AvailableCapabilities)
-	assert.Equal(t, []string{"tool1", "tool2"}, task.AvailableCapabilities.Tools)
-	assert.Equal(t, []string{"res1", "res2"}, task.AvailableCapabilities.Resources)
-	assert.Equal(t, []string{"prompt1", "prompt2"}, task.AvailableCapabilities.Prompts)
+	require.NotNil(t, task.Capabilities)
+	assert.Equal(t, []string{"tool1", "tool2"}, task.Capabilities.Tools)
+	assert.Equal(t, []string{"res1", "res2"}, task.Capabilities.Resources)
+	assert.Equal(t, []string{"prompt1", "prompt2"}, task.Capabilities.Prompts)
 }
 
 func TestHorizonTask_Roundtrip_Maximal(t *testing.T) {
@@ -243,20 +232,18 @@ func TestHorizonTask_Roundtrip_Maximal(t *testing.T) {
 	var got horizon.Task
 	require.NoError(t, got.Deserialize(data))
 
-	// Core task, environment, I/O types, LLM (including model_params).
+	// Core task, environment, I/O types, LLM (including params).
 	assert.Equal(t, task.ID, got.ID)
 	assert.Equal(t, task.Name, got.Name)
 	assert.Equal(t, task.Description, got.Description)
-	assert.Equal(t, task.Environment.Name, got.Environment.Name)
-	assert.Equal(t, task.Environment.Version, got.Environment.Version)
-	assert.Equal(t, task.InputType, got.InputType)
-	assert.Equal(t, task.InputSchema, got.InputSchema)
-	assert.Equal(t, task.OutputType, got.OutputType)
-	assert.Equal(t, task.OutputSchema, got.OutputSchema)
+	assert.Equal(t, task.Input.MimeType, got.Input.MimeType)
+	assert.Equal(t, task.Input.Schema, got.Input.Schema)
+	assert.Equal(t, task.Output.MimeType, got.Output.MimeType)
+	assert.Equal(t, task.Output.Schema, got.Output.Schema)
 	assert.Equal(t, task.LLM.Slug, got.LLM.Slug)
-	require.Len(t, got.LLM.ModelParams, len(task.LLM.ModelParams))
-	assert.Equal(t, task.LLM.ModelParams["temperature"], got.LLM.ModelParams["temperature"])
-	assert.Equal(t, float64(100), got.LLM.ModelParams["max_tokens"]) // JSON unmarshals numbers as float64
+	require.Len(t, got.LLM.Params, len(task.LLM.Params))
+	assert.Equal(t, task.LLM.Params["temperature"], got.LLM.Params["temperature"])
+	assert.Equal(t, float64(100), got.LLM.Params["max_tokens"]) // JSON unmarshals numbers as float64
 
 	// Prompts roundtrip (index, role, template, renderer).
 	require.Len(t, got.Prompts, len(task.Prompts))
@@ -280,8 +267,8 @@ func TestHorizonTask_Roundtrip_Maximal(t *testing.T) {
 	}
 
 	// Available capabilities roundtrip.
-	require.NotNil(t, got.AvailableCapabilities)
-	assert.Equal(t, task.AvailableCapabilities.Tools, got.AvailableCapabilities.Tools)
-	assert.Equal(t, task.AvailableCapabilities.Resources, got.AvailableCapabilities.Resources)
-	assert.Equal(t, task.AvailableCapabilities.Prompts, got.AvailableCapabilities.Prompts)
+	require.NotNil(t, got.Capabilities)
+	assert.Equal(t, task.Capabilities.Tools, got.Capabilities.Tools)
+	assert.Equal(t, task.Capabilities.Resources, got.Capabilities.Resources)
+	assert.Equal(t, task.Capabilities.Prompts, got.Capabilities.Prompts)
 }
