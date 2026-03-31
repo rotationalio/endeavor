@@ -30,9 +30,7 @@ func TestUserAttributes_noClaims(t *testing.T) {
 	c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
 
 	attrs := telemetry.UserAttributes(c)
-	require.Len(t, attrs, 2)
-	require.Equal(t, semconv.UserID("unknown"), attrs[0])
-	require.Equal(t, "unknown", attrs[1].Value.AsString())
+	require.Len(t, attrs, 0)
 }
 
 // TestUserAttributes_authenticatedLikeMiddleware verifies semconv user id and
@@ -54,7 +52,7 @@ func TestUserAttributes_authenticatedLikeMiddleware(t *testing.T) {
 }
 
 // TestUserAttributes_wrongTypeInContext verifies GetClaims failure (wrong type in context)
-// falls back to unknown user attributes without panicking.
+// falls back to no user attributes without panicking.
 func TestUserAttributes_wrongTypeInContext(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	c, _ := gin.CreateTestContext(httptest.NewRecorder())
@@ -62,8 +60,7 @@ func TestUserAttributes_wrongTypeInContext(t *testing.T) {
 	gimlet.Set(c, gimlet.KeyUserClaims, "not-claims")
 
 	attrs := telemetry.UserAttributes(c)
-	require.Len(t, attrs, 2)
-	require.Equal(t, semconv.UserID("unknown"), attrs[0])
+	require.Len(t, attrs, 0)
 }
 
 // --- EnrichHTTPSpanWithUserAttributes ------------------------------------------
