@@ -365,7 +365,8 @@ func (t *IntegrationRefreshTask) doIntegrationUpdates(ctx context.Context, txn t
 		return false, err
 	}
 
-	return bytes.Equal(storeCmp.RootHash.Sum(nil), serverCmp.RootHash.Sum(nil)), nil
+	changed = !bytes.Equal(storeCmp.RootHash.Sum(nil), serverCmp.RootHash.Sum(nil))
+	return changed, nil
 }
 
 // Logs an error, optionally as just a warning.
