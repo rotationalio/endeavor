@@ -204,6 +204,7 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 	defer func() { spanEnd("retrieved generation metrics", err) }()
 
 	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
 		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
 	}

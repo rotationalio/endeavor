@@ -69,11 +69,12 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 		isRefreshable := !integration.LastRefresh.Valid || time.Now().After(integration.LastRefresh.Time.Add(t.config.IntegrationRefreshInterval))
 
 		if !isDisabled && isRefreshable {
-			if err := t.queue.Queue(
+			if err = t.queue.Queue(
 				&IntegrationRefreshTask{
 					Store:         gw.store,
 					IntegrationID: integration.ID,
 				},
+				radish.WithContext(teltrace.DetachContextForAsync(ctx)),
 				radish.WithRetries(3),
 				radish.WithBackOff(backoff.NewExponentialBackOff()),
 			); err != nil {
@@ -87,13 +88,14 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 	}
 
 	// Schedule this task to run again
-	if err := t.queue.Delay(
+	if err = t.queue.Delay(
 		t.config.RefreshControllerInterval,
 		&RefreshControllerTask{
 			store:  t.store,
 			queue:  t.queue,
 			config: t.config,
 		},
+		radish.WithContext(teltrace.DetachContextForAsync(ctx)),
 		radish.WithRetries(3),
 		radish.WithBackOff(backoff.NewExponentialBackOff()),
 	); err != nil {

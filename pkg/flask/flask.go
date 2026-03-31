@@ -90,11 +90,15 @@ func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
 	for _, task := range tasks {
 		switch task.(type) {
 		case *GenerationTask:
-			if err = f.queue.Delay(queueDelay, task, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff())); err != nil {
+			if err = f.queue.Delay(queueDelay, task,
+				radish.WithContext(teltrace.DetachContextForAsync(ctx)),
+				radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff())); err != nil {
 				return err
 			}
 		case *CheckExperimentStatusTask:
-			if err = f.queue.Delay(checkDelay, task, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff())); err != nil {
+			if err = f.queue.Delay(checkDelay, task,
+				radish.WithContext(teltrace.DetachContextForAsync(ctx)),
+				radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff())); err != nil {
 				return err
 			}
 		default:
@@ -237,11 +241,15 @@ func (f *Flask) RunAll(ctx context.Context, taskID ulid.ULID) (err error) {
 	for _, task := range tasks {
 		switch task.(type) {
 		case *GenerationTask:
-			if err = f.queue.Delay(queueDelay, task, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff())); err != nil {
+			if err = f.queue.Delay(queueDelay, task,
+				radish.WithContext(teltrace.DetachContextForAsync(ctx)),
+				radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff())); err != nil {
 				return err
 			}
 		case *CheckExperimentStatusTask:
-			if err = f.queue.Delay(checkDelay, task, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff())); err != nil {
+			if err = f.queue.Delay(checkDelay, task,
+				radish.WithContext(teltrace.DetachContextForAsync(ctx)),
+				radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff())); err != nil {
 				return err
 			}
 		default:

@@ -20,14 +20,13 @@ type SpanEnd func(okMsg string, err error)
 func StartSpan(ctx context.Context, tr trace.Tracer, name string, opts ...trace.SpanStartOption) (context.Context, trace.Span, SpanEnd) {
 	ctx, span := tr.Start(ctx, name, opts...)
 	end := func(okMsg string, err error) {
-		if !span.IsRecording() {
-			return
-		}
-		if err != nil {
-			span.RecordError(err)
-			span.SetStatus(codes.Error, err.Error())
-		} else {
-			span.SetStatus(codes.Ok, okMsg)
+		if span.IsRecording() {
+			if err != nil {
+				span.RecordError(err)
+				span.SetStatus(codes.Error, err.Error())
+			} else {
+				span.SetStatus(codes.Ok, okMsg)
+			}
 		}
 		span.End()
 	}

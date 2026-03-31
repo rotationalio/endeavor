@@ -209,7 +209,7 @@ func (s *Server) LLMDetailPage(c *gin.Context) {
 		llmID ulid.ULID
 	)
 	ctx, span, spanEnd := newSpan(c, "ui.llmDetailPage")
-	defer func() { spanEnd("rendered LLM detail", nil) }()
+	defer func() { spanEnd("rendered LLM detail", err) }()
 
 	// Parse the LLM ID from the URL parameters
 	if llmID, err = ulid.Parse(c.Param("id")); err != nil {
@@ -260,7 +260,7 @@ func (s *Server) ToolDetailPage(c *gin.Context) {
 		integrationID ulid.ULID
 	)
 	ctx, span, spanEnd := newSpan(c, "ui.toolDetailPage")
-	defer func() { spanEnd("rendered tool detail", nil) }()
+	defer func() { spanEnd("rendered tool detail", err) }()
 
 	if integrationID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
@@ -336,7 +336,7 @@ func (s *Server) DataPage(c *gin.Context) {
 func (s *Server) DashboardSetupBanner(c *gin.Context) (showBanner bool, message string, href string) {
 	var err error
 	ctx, _, spanEnd := newSpan(c, "ui.dashboardSetupBanner")
-	defer func() { spanEnd("rendered dashboard setup banner", nil) }()
+	defer func() { spanEnd("rendered dashboard setup banner", err) }()
 
 	counts, err := s.store.RetrieveDashboardSetupBannerCounts(ctx)
 	if err != nil {
@@ -373,7 +373,7 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 		identifier any
 	)
 	ctx, span, spanEnd := newSpan(c, "ui.agentsDetailPage")
-	defer func() { spanEnd("rendered agent detail", nil) }()
+	defer func() { spanEnd("rendered agent detail", err) }()
 
 	// Parse the agent ID from the slug
 	if agentID, err = ulid.Parse(c.Param("id")); err == nil {
@@ -437,7 +437,7 @@ func (s *Server) ExperimentsEdit(c *gin.Context) {
 		identifier   any
 	)
 	ctx, span, spanEnd := newSpan(c, "ui.experimentsEdit")
-	defer func() { spanEnd("rendered experiment edit", nil) }()
+	defer func() { spanEnd("rendered experiment edit", err) }()
 
 	if experimentID, err = ulid.Parse(c.Param("id")); err == nil {
 		identifier = experimentID
@@ -469,7 +469,7 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 		identifier   any
 	)
 	ctx, span, spanEnd := newSpan(c, "ui.experimentsDetailPage")
-	defer func() { spanEnd("rendered experiment detail", nil) }()
+	defer func() { spanEnd("rendered experiment detail", err) }()
 
 	if experimentID, err = ulid.Parse(c.Param("id")); err == nil {
 		identifier = experimentID
@@ -499,7 +499,7 @@ func (s *Server) GenerationsDetailPage(c *gin.Context) {
 		genID ulid.ULID
 	)
 	ctx, span, spanEnd := newSpan(c, "ui.generationsDetailPage")
-	defer func() { spanEnd("rendered generation detail", nil) }()
+	defer func() { spanEnd("rendered generation detail", err) }()
 
 	if genID, err = ulid.Parse(c.Param("id")); err != nil {
 		return
@@ -524,7 +524,7 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 		identifier any
 	)
 	ctx, span, spanEnd := newSpan(c, "ui.tasksDetailPage")
-	defer func() { spanEnd("rendered task detail", nil) }()
+	defer func() { spanEnd("rendered task detail", err) }()
 
 	// Parse the task ID from the slug
 	if taskID, err = ulid.Parse(c.Param("id")); err == nil {

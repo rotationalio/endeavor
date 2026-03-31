@@ -151,7 +151,8 @@ func (t *GenerationTask) Do(ctx context.Context) (err error) {
 		GenerationID: t.generation.ID,
 		TaskID:       t.experiment.TaskID,
 		flask:        t.flask,
-	}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
+	}, radish.WithContext(teltrace.DetachContextForAsync(ctx)),
+		radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 
 	// Success! Cleanup the task to free up memory.
 	// NOTE: do not cleanup if the task has to be retried.
@@ -226,11 +227,6 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 		trace.WithAttributes(teltrace.UlidAttrs("run.id", t.Task.RunID)...))
 	defer func() { spanEnd("inference completed", err) }()
 
-	var (
-		messages []*ai.ChatMessage
-		response *ai.ChatResponse
-	)
-
 	// Options
 	opts := []ai.Option{
 		ai.ReturnUsage(),
@@ -257,11 +253,8 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 	}
 	span.SetAttributes(teltrace.EndeavorInt("inference.tool_count", len(toolsMap)))
 
-	// Initial messages
-	messages = t.generation.RenderedPrompt.Messages()
+	messages := t.generation.RenderedPrompt.Messages()
 
-	// Inference loop: runs until we don't have anymore tool calls to service
-	// or a limit is exceeded
 	start := time.Now()
 	toolCycles := 0
 	t.generation.InputTokens = 0
@@ -269,86 +262,15 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 	t.generation.TotalTokens = 0
 	t.generation.APICost = 0.0
 	t.generation.EnergyCost = 0.0
+	var response *ai.ChatResponse
 	for {
-		ctx, loopSpan, loopSpanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.generation.inference.loop",
-			trace.WithAttributes(teltrace.EndeavorInt("inference.loop.cycle", toolCycles)))
-		defer func() { loopSpanEnd("inference loop iteration completed", err) }()
-
-		// Check for canceled or exceeded deadline
-		if err := ctx.Err(); err != nil {
+		var done bool
+		ctx, messages, toolCycles, response, done, err = t.inferenceLoopRound(ctx, messages, toolCycles, opts, toolsMap)
+		if err != nil {
 			return err
 		}
-
-		// LLM chat completion
-		if response, err = t.flask.router.ChatComplete(ctx, t.LLM.Slug, messages, opts...); err != nil {
-			return err
-		}
-
-		if len(response.Choices) == 0 {
-			return ai.ErrNoCompletions
-		}
-
-		// Capture usage for this completion
-		t.generation.InputTokens += response.Usage.InputTokens
-		t.generation.OutputTokens += response.Usage.OutputTokens
-		t.generation.TotalTokens += response.Usage.TotalTokens
-		t.generation.APICost += response.Usage.APICost
-		t.generation.EnergyCost += response.Usage.EnergyCost
-
-		loopSpan.SetAttributes(teltrace.EndeavorInt64("inference.input_tokens", t.generation.InputTokens))
-		loopSpan.SetAttributes(teltrace.EndeavorInt64("inference.output_tokens", t.generation.OutputTokens))
-		loopSpan.SetAttributes(teltrace.EndeavorInt64("inference.total_tokens", t.generation.TotalTokens))
-		loopSpan.SetAttributes(teltrace.EndeavorFloat64("inference.api_cost", t.generation.APICost))
-		loopSpan.SetAttributes(teltrace.EndeavorFloat64("inference.energy_cost", t.generation.EnergyCost))
-
-		// Append the 'assistant' message
-		// TODO: capture multiple generations here?
-		messages = append(messages, &response.Choices[0].Message)
-
-		// Determine if there are tool calls to perform
-		if response.Choices[0].FinishReason != "tool_calls" {
+		if done {
 			break
-		}
-
-		// Limit the number of tool call cycles
-		// TODO: limit is hard-coded to 7 at this time but should be made into
-		// a config value when the AI/inference client is refactored
-		toolCycles += 1
-		if 7 <= toolCycles {
-			loopSpan.SetAttributes(teltrace.EndeavorBool("inference.loop.tool_call_limit_exceeded", true))
-			return ai.ErrToolCallLimitExceeded
-		}
-
-		// Perform tool calls
-		// TODO: do tool calls for multiple 'choices'?
-		for _, call := range response.Choices[0].Message.ToolCalls {
-			ctx, _, toolSpanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.generation.inference.loop.tool_call",
-				trace.WithAttributes(teltrace.EndeavorString("inference.loop.tool_call.id", call.ID)))
-			defer func() { toolSpanEnd("tool call completed", err) }()
-
-			var (
-				tool *models.MCPTool
-				ok   bool
-			)
-
-			toolMsg := &ai.ChatMessage{
-				Role:       enum.RoleTypeTool,
-				Content:    "",
-				ToolCallID: call.ID,
-			}
-
-			if tool, ok = toolsMap[call.Function.Name]; !ok {
-				toolMsg.Content = "error: there is no tool with the name " + tool.Name
-			} else if toolMsg.Content, err = mcp.CallTool(tool, json.RawMessage(call.Function.Arguments)); err != nil {
-				toolMsg.Content = "tool call returned the following error: " + err.Error()
-			}
-
-			messages = append(messages, toolMsg)
-			rlog.DebugAttrs(ctx, "tool call completed",
-				slog.String("function_name", call.Function.Name),
-				slog.String("function_args", call.Function.Arguments),
-				slog.String("tool_response_content", toolMsg.Content),
-			)
 		}
 	}
 
@@ -364,6 +286,125 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 	t.generation.Latency = time.Since(start)
 
 	return nil
+}
+
+// inferenceLoopRound runs one ChatComplete and, if the model requests tool_calls, executes
+// each tool with its own span. done is true when the model finished without tool_calls.
+func (t *GenerationTask) inferenceLoopRound(
+	ctx context.Context,
+	messages []*ai.ChatMessage,
+	toolCycles int,
+	opts []ai.Option,
+	toolsMap map[string]*models.MCPTool,
+) (
+	ctxOut context.Context,
+	messagesOut []*ai.ChatMessage,
+	toolCyclesOut int,
+	responseOut *ai.ChatResponse,
+	done bool,
+	err error,
+) {
+	// Start a span
+	ctx, loopSpan, loopSpanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.generation.inference.loop",
+		trace.WithAttributes(teltrace.EndeavorInt("inference.loop.cycle", toolCycles)))
+	defer func() { loopSpanEnd("inference loop iteration completed", err) }()
+	ctxOut = ctx
+
+	// Check for context errors
+	if err = ctx.Err(); err != nil {
+		messagesOut = messages
+		toolCyclesOut = toolCycles
+		return
+	}
+
+	// Perform the inference request
+	var response *ai.ChatResponse
+	if response, err = t.flask.router.ChatComplete(ctx, t.LLM.Slug, messages, opts...); err != nil {
+		messagesOut = messages
+		toolCyclesOut = toolCycles
+		return
+	}
+
+	// Check for no completions
+	if len(response.Choices) == 0 {
+		err = ai.ErrNoCompletions
+		messagesOut = messages
+		toolCyclesOut = toolCycles
+		return
+	}
+
+	// Update the generation statistics
+	t.generation.InputTokens += response.Usage.InputTokens
+	t.generation.OutputTokens += response.Usage.OutputTokens
+	t.generation.TotalTokens += response.Usage.TotalTokens
+	t.generation.APICost += response.Usage.APICost
+	t.generation.EnergyCost += response.Usage.EnergyCost
+
+	loopSpan.SetAttributes(teltrace.EndeavorInt64("inference.input_tokens", t.generation.InputTokens))
+	loopSpan.SetAttributes(teltrace.EndeavorInt64("inference.output_tokens", t.generation.OutputTokens))
+	loopSpan.SetAttributes(teltrace.EndeavorInt64("inference.total_tokens", t.generation.TotalTokens))
+	loopSpan.SetAttributes(teltrace.EndeavorFloat64("inference.api_cost", t.generation.APICost))
+	loopSpan.SetAttributes(teltrace.EndeavorFloat64("inference.energy_cost", t.generation.EnergyCost))
+
+	// Add the first message to the output
+	//TODO: collect multiple generations here?
+	messagesOut = append(messages, &response.Choices[0].Message)
+
+	// Check if the generation is complete
+	if response.Choices[0].FinishReason != "tool_calls" {
+		responseOut = response
+		done = true
+		toolCyclesOut = toolCycles
+		return
+	}
+
+	// Check if the tool call limit has been exceeded
+	toolCyclesOut = toolCycles + 1
+	if toolCyclesOut >= 7 {
+		loopSpan.SetAttributes(teltrace.EndeavorBool("inference.loop.tool_call_limit_exceeded", true))
+		err = ai.ErrToolCallLimitExceeded
+		return
+	}
+
+	// Execute each tool call with its own span
+	for _, call := range response.Choices[0].Message.ToolCalls {
+		ctx, _, toolSpanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.generation.inference.loop.tool_call",
+			trace.WithAttributes(teltrace.EndeavorString("inference.loop.tool_call.id", call.ID)))
+		var toolCallErr error
+		func() {
+			defer func() { toolSpanEnd("tool call completed", toolCallErr) }()
+
+			var (
+				tool *models.MCPTool
+				ok   bool
+			)
+
+			toolMsg := &ai.ChatMessage{
+				Role:       enum.RoleTypeTool,
+				Content:    "",
+				ToolCallID: call.ID,
+			}
+
+			if tool, ok = toolsMap[call.Function.Name]; !ok {
+				toolMsg.Content = "error: there is no tool with the name " + call.Function.Name
+			} else if toolMsg.Content, toolCallErr = mcp.CallTool(tool, json.RawMessage(call.Function.Arguments)); toolCallErr != nil {
+				toolMsg.Content = "tool call returned the following error: " + toolCallErr.Error()
+			}
+
+			messagesOut = append(messagesOut, toolMsg)
+			rlog.DebugAttrs(ctx, "tool call completed", slog.String("function_name", call.Function.Name))
+			rlog.TraceAttrs(ctx, "tool call completed (more details)",
+				slog.String("function_name", call.Function.Name),
+				slog.String("function_args", call.Function.Arguments),
+				slog.String("tool_response_content", toolMsg.Content),
+			)
+		}()
+	}
+
+	// Set the final output parameters
+	ctxOut = ctx
+	responseOut = response
+	return
 }
 
 // If the generation failed, mark it as such in the database and update the experiment

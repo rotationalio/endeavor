@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -351,6 +352,7 @@ func (s *Server) InviteReviewers(c *gin.Context) {
 	defer func() { spanEnd("invited reviewers", err) }()
 
 	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
 		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
 	}
@@ -363,6 +365,7 @@ func (s *Server) InviteReviewers(c *gin.Context) {
 	}
 
 	if len(in.Reviewers) == 0 {
+		err = fmt.Errorf("at least one reviewer is required")
 		c.JSON(http.StatusUnprocessableEntity, api.Error("at least one reviewer is required"))
 		return
 	}

@@ -184,11 +184,12 @@ func (s *Server) CreateIntegration(c *gin.Context) {
 	}
 
 	// Queue an integration refresh task immediately
-	if err := s.tasks.Queue(
+	if err = s.tasks.Queue(
 		&mcp.IntegrationRefreshTask{
 			Store:         s.store,
 			IntegrationID: integration.ID,
 		},
+		radish.WithContext(teltrace.DetachContextForAsync(ctx)),
 		radish.WithRetries(3),
 		radish.WithBackOff(backoff.NewExponentialBackOff()),
 	); err != nil {
@@ -512,11 +513,12 @@ func (s *Server) RefreshIntegration(c *gin.Context) {
 	span.SetAttributes(teltrace.UlidAttrs("integration.id", id)...)
 
 	// Queue an integration refresh task
-	if err := s.tasks.Queue(
+	if err = s.tasks.Queue(
 		&mcp.IntegrationRefreshTask{
 			Store:         s.store,
 			IntegrationID: id,
 		},
+		radish.WithContext(teltrace.DetachContextForAsync(ctx)),
 		radish.WithRetries(3),
 		radish.WithBackOff(backoff.NewExponentialBackOff()),
 	); err != nil {

@@ -59,7 +59,8 @@ func (t *CheckExperimentStatusTask) Do(ctx context.Context) (err error) {
 		t.flask.queue.Schedule(time.Now().Add(5*time.Minute), &CheckExperimentStatusTask{
 			RunID: t.RunID,
 			flask: t.flask,
-		}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
+		}, radish.WithContext(teltrace.DetachContextForAsync(ctx)),
+			radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 		rlog.DebugAttrs(ctx, "scheduled another run/experiment status check", slog.String("run_id", t.run.ID.String()))
 	}
 	return nil
@@ -184,13 +185,15 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 		t.flask.queue.Queue(&AggregateGenerationsTask{
 			RunID: t.run.ID,
 			flask: t.flask,
-		}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
+		}, radish.WithContext(teltrace.DetachContextForAsync(ctx)),
+			radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 
 		t.flask.queue.Queue(&MetricsAggregationTask{
 			RunID:  t.run.ID,
 			TaskID: t.experiment.TaskID,
 			flask:  t.flask,
-		}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
+		}, radish.WithContext(teltrace.DetachContextForAsync(ctx)),
+			radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 	}
 	return nil
 }

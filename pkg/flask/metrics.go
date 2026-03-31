@@ -181,7 +181,8 @@ func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 					TaskID:       t.generation.TaskID,
 					MetricID:     metric.ID,
 					flask:        t.flask,
-				}, radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
+				}, radish.WithContext(teltrace.DetachContextForAsync(ctx)),
+					radish.WithRetries(3), radish.WithBackOff(backoff.NewExponentialBackOff()))
 				continue // this metric score will be added by the task, so we're done now
 			default:
 				t.Log().WarnAttrs(ctx, "unhandled computation for automated metric",

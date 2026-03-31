@@ -32,6 +32,7 @@ func (s *Server) ListComments(c *gin.Context) {
 	defer func() { spanEnd("listed comments", err) }()
 
 	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
 		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
 	}
@@ -101,6 +102,7 @@ func (s *Server) CreateComment(c *gin.Context) {
 	defer func() { spanEnd("created comment", err) }()
 
 	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
 		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
 	}
@@ -182,6 +184,7 @@ func (s *Server) UpdateComment(c *gin.Context) {
 	defer func() { spanEnd("updated comment", err) }()
 
 	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
 		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
 	}
@@ -304,6 +307,7 @@ func (s *Server) DeleteComment(c *gin.Context) {
 	defer func() { spanEnd("deleted comment", err) }()
 
 	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
 		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
 	}

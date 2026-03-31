@@ -131,7 +131,7 @@ func (s *Store) BeginTx(ctx context.Context, opts *sql.TxOptions) (_ *Tx, err er
 	// Ensure a transaction is started on a single connection from the pool.
 	var conn *sql.Conn
 	if conn, err = s.conn.Conn(ctx); err != nil {
-		span.SetAttributes(attribute.String("error", err.Error()))
+		span.SetAttributes(attribute.String("err", err.Error()))
 		span.SetStatus(codes.Error, "could not get connection")
 		span.End()
 		return nil, err
@@ -140,7 +140,7 @@ func (s *Store) BeginTx(ctx context.Context, opts *sql.TxOptions) (_ *Tx, err er
 	var tx *sql.Tx
 	if tx, err = conn.BeginTx(ctx, opts); err != nil {
 		conn.Close()
-		span.SetAttributes(attribute.String("error", err.Error()))
+		span.SetAttributes(attribute.String("err", err.Error()))
 		span.SetStatus(codes.Error, "could not begin transaction")
 		span.End()
 		return nil, err
@@ -164,12 +164,14 @@ func (t *Tx) Commit() (err error) {
 
 	span := trace.SpanFromContext(t.ctx)
 	if !span.IsRecording() {
-		return t.tx.Commit()
+		err = t.tx.Commit()
+		span.End()
+		return err
 	}
 
 	defer span.End()
 	if err = t.tx.Commit(); err != nil {
-		span.SetAttributes(attribute.String("error", err.Error()))
+		span.SetAttributes(attribute.String("err", err.Error()))
 		span.SetStatus(codes.Error, "could not commit transaction")
 		return err
 	}
@@ -184,12 +186,14 @@ func (t *Tx) Rollback() (err error) {
 
 	span := trace.SpanFromContext(t.ctx)
 	if !span.IsRecording() {
-		return t.tx.Rollback()
+		err = t.tx.Rollback()
+		span.End()
+		return err
 	}
 
 	defer span.End()
 	if err = t.tx.Rollback(); err != nil {
-		span.SetAttributes(attribute.String("error", err.Error()))
+		span.SetAttributes(attribute.String("err", err.Error()))
 		span.SetStatus(codes.Error, "could not rollback transaction")
 		return err
 	}
