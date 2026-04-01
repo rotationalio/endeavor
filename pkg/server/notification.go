@@ -6,18 +6,17 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) ListNotifications(c *gin.Context) {
-	ctx, span := Span(c, "api.listNotifications")
-	defer span.End()
-
 	var (
 		err         error
 		recipientID ulid.ULID
@@ -26,6 +25,9 @@ func (s *Server) ListNotifications(c *gin.Context) {
 		cursor      *models.ULIDCursor
 		page        *models.NotificationPage
 	)
+
+	ctx, _, spanEnd := newSpan(c, "api.listNotifications")
+	defer func() { spanEnd("listed notifications", err) }()
 
 	// Parse URL parameters from the input request.
 	if err = c.ShouldBindQuery(&in); err != nil {
@@ -70,15 +72,15 @@ func (s *Server) ListNotifications(c *gin.Context) {
 }
 
 func (s *Server) CreateNotification(c *gin.Context) {
-	ctx, span := Span(c, "api.createNotifications")
-	defer span.End()
-
 	var (
 		err          error
 		in           *api.Notification
 		notification *models.Notification
 		out          *api.Notification
 	)
+
+	ctx, _, spanEnd := newSpan(c, "api.createNotifications")
+	defer func() { spanEnd("created notification", err) }()
 
 	// Bind request body to the notification model.
 	in = &api.Notification{}
@@ -129,15 +131,25 @@ func (s *Server) CreateNotification(c *gin.Context) {
 }
 
 func (s *Server) RetrieveNotification(c *gin.Context) {
-	ctx, span := Span(c, "api.retrieveNotifications")
-	defer span.End()
-
-	out, err := s.retrieveNotification(ctx, c)
-	if err != nil {
-		if err.err != nil {
-			c.Error(err.err)
+	var (
+		hep *HTTPError
+		out *api.Notification
+	)
+	ctx, _, spanEnd := newSpan(c, "api.retrieveNotifications")
+	defer func() {
+		var e error
+		if hep != nil && hep.err != nil {
+			e = hep.err
 		}
-		c.JSON(err.code, err.reply)
+		spanEnd("retrieved notification", e)
+	}()
+
+	out, hep = s.retrieveNotification(ctx, c)
+	if hep != nil {
+		if hep.err != nil {
+			c.Error(hep.err)
+		}
+		c.JSON(hep.code, hep.reply)
 		return
 	}
 
@@ -162,6 +174,8 @@ func (s *Server) retrieveNotification(ctx context.Context, c *gin.Context) (out 
 		return
 	}
 
+	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("notification.id", id)...)
+
 	// Fetch notification from the store.
 	if notification, err = s.store.RetrieveNotification(ctx, id); err != nil {
 		return nil, &HTTPError{
@@ -183,9 +197,6 @@ func (s *Server) retrieveNotification(ctx context.Context, c *gin.Context) (out 
 }
 
 func (s *Server) UpdateNotification(c *gin.Context) {
-	ctx, span := Span(c, "api.updateNotifications")
-	defer span.End()
-
 	var (
 		err          error
 		id           ulid.ULID
@@ -194,11 +205,16 @@ func (s *Server) UpdateNotification(c *gin.Context) {
 		out          *api.Notification
 	)
 
+	ctx, span, spanEnd := newSpan(c, "api.updateNotifications")
+	defer func() { spanEnd("updated notification", err) }()
+
 	// Parse notification id from URL params.
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("notification not found"))
 		return
 	}
+
+	span.SetAttributes(teltrace.UlidAttrs("notification.id", id)...)
 
 	// Bind request body to the notification model.
 	in = &api.Notification{}
@@ -255,19 +271,21 @@ func (s *Server) UpdateNotification(c *gin.Context) {
 }
 
 func (s *Server) DeleteNotification(c *gin.Context) {
-	ctx, span := Span(c, "api.deleteNotification")
-	defer span.End()
-
 	var (
 		err error
 		id  ulid.ULID
 	)
+
+	ctx, span, spanEnd := newSpan(c, "api.deleteNotification")
+	defer func() { spanEnd("deleted notification", err) }()
 
 	// Parse notification id from URL params.
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("notification not found"))
 		return
 	}
+
+	span.SetAttributes(teltrace.UlidAttrs("notification.id", id)...)
 
 	// Delete notification from the store.
 	if err = s.store.DeleteNotification(ctx, id); err != nil {
