@@ -6,7 +6,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
-	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -132,24 +131,26 @@ func (s *Server) CreateNotification(c *gin.Context) {
 
 func (s *Server) RetrieveNotification(c *gin.Context) {
 	var (
-		hep *HTTPError
-		out *api.Notification
+		err error
+		id  ulid.ULID
 	)
-	ctx, _, spanEnd := newSpan(c, "api.retrieveNotifications")
-	defer func() {
-		var e error
-		if hep != nil && hep.err != nil {
-			e = hep.err
-		}
-		spanEnd("retrieved notification", e)
-	}()
+	ctx, span, spanEnd := newSpan(c, "api.retrieveNotifications")
+	defer func() { spanEnd("retrieved notification", err) }()
 
-	out, hep = s.retrieveNotification(ctx, c)
-	if hep != nil {
-		if hep.err != nil {
-			c.Error(hep.err)
+	// Parse notification from the URL params.
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("notification not found"))
+		return
+	}
+
+	span.SetAttributes(teltrace.UlidAttrs("notification.id", id)...)
+
+	out, herr := s.retrieveNotification(ctx, c, id)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
 		}
-		c.JSON(hep.code, hep.reply)
+		c.JSON(herr.code, herr.reply)
 		return
 	}
 
@@ -161,23 +162,20 @@ func (s *Server) RetrieveNotification(c *gin.Context) {
 	})
 }
 
-func (s *Server) retrieveNotification(ctx context.Context, c *gin.Context) (out *api.Notification, _ *HTTPError) {
+func (s *Server) retrieveNotification(ctx context.Context, c *gin.Context, id ulid.ULID) (out *api.Notification, _ *HTTPError) {
 	var (
 		err          error
-		id           ulid.ULID
 		notification *models.Notification
 	)
 
-	// Parse notification from the URL params.
-	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("notification not found"))
-		return
-	}
-
-	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("notification.id", id)...)
-
 	// Fetch notification from the store.
 	if notification, err = s.store.RetrieveNotification(ctx, id); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			return nil, &HTTPError{
+				code:  http.StatusNotFound,
+				reply: api.Error("notification not found"),
+			}
+		}
 		return nil, &HTTPError{
 			err:   err,
 			code:  http.StatusInternalServerError,
@@ -302,5 +300,5 @@ func (s *Server) DeleteNotification(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, api.Reply{Success: true})
+	c.JSON(http.StatusNoContent, api.Reply{Success: true})
 }
