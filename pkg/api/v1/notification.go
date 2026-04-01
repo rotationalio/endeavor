@@ -110,7 +110,7 @@ func (n *Notification) Validate(create bool) (err error) {
 		err = ValidationError(err, MissingField("recipient_id"))
 	}
 
-	if !create && n.Type == enum.NotificationTypeUnknown {
+	if n.Type == enum.NotificationTypeUnknown {
 		err = ValidationError(err, MissingField("type"))
 	}
 
