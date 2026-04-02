@@ -14,16 +14,14 @@ var (
 	ErrNotImplemented = errors.New("mock function is not implemented")
 )
 
+// Client is a mock inference client. Set the On* functions to mock the behavior of the client.
 type Client struct {
-	modelsFunc             func(ctx context.Context) ([]*ai.Model, error)
-	modelInfoFunc          func(ctx context.Context, model string) (*ai.Model, error)
-	balanceFunc            func(ctx context.Context, opts ...ai.Option) (float64, error)
-	generateFunc           func(ctx context.Context, model string, prompt string, opts ...ai.Option) (*ai.TextResponse, error)
-	generateStreamFunc     func(ctx context.Context, model string, prompt string, opts ...ai.Option) (chan *ai.TextResponse, error)
-	generateBatchFunc      func(ctx context.Context, model string, prompts []string, opts ...ai.Option) ([]*ai.TextResponse, error)
-	chatCompleteFunc       func(ctx context.Context, model string, messages []*ai.ChatMessage, opts ...ai.Option) (*ai.ChatResponse, error)
-	chatCompleteStreamFunc func(ctx context.Context, model string, messages []*ai.ChatMessage, opts ...ai.Option) (chan *ai.ChatResponse, error)
-	chatCompleteBatchFunc  func(ctx context.Context, model string, messages [][]*ai.ChatMessage, opts ...ai.Option) ([]*ai.ChatResponse, error)
+	OnModels             func(ctx context.Context) ([]*ai.Model, error)
+	OnModelInfo          func(ctx context.Context, model string) (*ai.Model, error)
+	OnBalance            func(ctx context.Context, opts ...ai.Option) (float64, error)
+	OnChatComplete       func(ctx context.Context, model string, messages []*ai.ChatMessage, opts ...ai.Option) (*ai.ChatResponse, error)
+	OnChatCompleteStream func(ctx context.Context, model string, messages []*ai.ChatMessage, opts ...ai.Option) (chan *ai.ChatResponse, error)
+	OnChatCompleteBatch  func(ctx context.Context, model string, messages [][]*ai.ChatMessage, opts ...ai.Option) ([]*ai.ChatResponse, error)
 }
 
 // New creates a new mock inference client.
@@ -32,102 +30,45 @@ func New() *Client {
 }
 
 func (c *Client) Models(ctx context.Context) ([]*ai.Model, error) {
-	if c.modelsFunc != nil {
-		return c.modelsFunc(ctx)
+	if c.OnModels != nil {
+		return c.OnModels(ctx)
 	}
 	return nil, ErrNotImplemented
 }
 
 func (c *Client) ModelInfo(ctx context.Context, model string) (*ai.Model, error) {
-	if c.modelInfoFunc != nil {
-		return c.modelInfoFunc(ctx, model)
+	if c.OnModelInfo != nil {
+		return c.OnModelInfo(ctx, model)
 	}
 	return nil, ErrNotImplemented
 }
 
 func (c *Client) RemainingBalance(ctx context.Context, opts ...ai.Option) (float64, error) {
-	if c.balanceFunc != nil {
-		return c.balanceFunc(ctx, opts...)
+	if c.OnBalance != nil {
+		return c.OnBalance(ctx, opts...)
 	}
 	return 0, ErrNotImplemented
 }
 
-func (c *Client) Generate(ctx context.Context, model string, prompt string, opts ...ai.Option) (*ai.TextResponse, error) {
-	if c.generateFunc != nil {
-		return c.generateFunc(ctx, model, prompt, opts...)
-	}
-	return nil, ErrNotImplemented
-}
-
-func (c *Client) SetRemainingBalanceFunc(f func(ctx context.Context, opts ...ai.Option) (float64, error)) {
-	c.balanceFunc = f
-}
-
-func (c *Client) GenerateStream(ctx context.Context, model string, prompt string, opts ...ai.Option) (chan *ai.TextResponse, error) {
-	if c.generateStreamFunc != nil {
-		return c.generateStreamFunc(ctx, model, prompt, opts...)
-	}
-	return nil, ErrNotImplemented
-}
-
-func (c *Client) GenerateBatch(ctx context.Context, model string, prompts []string, opts ...ai.Option) ([]*ai.TextResponse, error) {
-	if c.generateBatchFunc != nil {
-		return c.generateBatchFunc(ctx, model, prompts, opts...)
-	}
-	return nil, ErrNotImplemented
-}
-
 func (c *Client) ChatComplete(ctx context.Context, model string, messages []*ai.ChatMessage, opts ...ai.Option) (*ai.ChatResponse, error) {
-	if c.chatCompleteFunc != nil {
-		return c.chatCompleteFunc(ctx, model, messages, opts...)
+	if c.OnChatComplete != nil {
+		return c.OnChatComplete(ctx, model, messages, opts...)
 	}
 	return nil, ErrNotImplemented
 }
 
 func (c *Client) ChatCompleteStream(ctx context.Context, model string, messages []*ai.ChatMessage, opts ...ai.Option) (chan *ai.ChatResponse, error) {
-	if c.chatCompleteStreamFunc != nil {
-		return c.chatCompleteStreamFunc(ctx, model, messages, opts...)
+	if c.OnChatCompleteStream != nil {
+		return c.OnChatCompleteStream(ctx, model, messages, opts...)
 	}
 	return nil, ErrNotImplemented
 }
 
 func (c *Client) ChatCompleteBatch(ctx context.Context, model string, messages [][]*ai.ChatMessage, opts ...ai.Option) ([]*ai.ChatResponse, error) {
-	if c.chatCompleteBatchFunc != nil {
-		return c.chatCompleteBatchFunc(ctx, model, messages, opts...)
+	if c.OnChatCompleteBatch != nil {
+		return c.OnChatCompleteBatch(ctx, model, messages, opts...)
 	}
 	return nil, ErrNotImplemented
-}
-
-func (c *Client) SetModelsFunc(f func(ctx context.Context) ([]*ai.Model, error)) {
-	c.modelsFunc = f
-}
-
-func (c *Client) SetBalanceFunc(f func(ctx context.Context, opts ...ai.Option) (float64, error)) {
-	c.balanceFunc = f
-}
-
-func (c *Client) SetGenerateFunc(f func(ctx context.Context, model string, prompt string, opts ...ai.Option) (*ai.TextResponse, error)) {
-	c.generateFunc = f
-}
-
-func (c *Client) SetGenerateStreamFunc(f func(ctx context.Context, model string, prompt string, opts ...ai.Option) (chan *ai.TextResponse, error)) {
-	c.generateStreamFunc = f
-}
-
-func (c *Client) SetGenerateBatchFunc(f func(ctx context.Context, model string, prompts []string, opts ...ai.Option) ([]*ai.TextResponse, error)) {
-	c.generateBatchFunc = f
-}
-
-func (c *Client) SetChatCompleteFunc(f func(ctx context.Context, model string, messages []*ai.ChatMessage, opts ...ai.Option) (*ai.ChatResponse, error)) {
-	c.chatCompleteFunc = f
-}
-
-func (c *Client) SetChatCompleteStreamFunc(f func(ctx context.Context, model string, messages []*ai.ChatMessage, opts ...ai.Option) (chan *ai.ChatResponse, error)) {
-	c.chatCompleteStreamFunc = f
-}
-
-func (c *Client) SetChatCompleteBatchFunc(f func(ctx context.Context, model string, messages [][]*ai.ChatMessage, opts ...ai.Option) ([]*ai.ChatResponse, error)) {
-	c.chatCompleteBatchFunc = f
 }
 
 // ===========================================================================

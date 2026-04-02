@@ -230,7 +230,7 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 	// Options
 	opts := []ai.Option{
 		ai.ReturnUsage(),
-		ai.WithModelParams(t.generation.ModelParams),
+		ai.WithParams(t.generation.ModelParams),
 		ai.WithAPIKey(t.LLM.APIKey()),
 	}
 

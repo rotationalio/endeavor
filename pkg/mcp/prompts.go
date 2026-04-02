@@ -11,7 +11,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	openrouter "go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
+	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
@@ -88,7 +88,7 @@ func ListPrompts(integration *models.Integration) (prompts []*models.MCPPrompt, 
 
 // Reads and returns the requested MCP prompt, including arguments for optional
 // prompt templating.
-func GetPrompt(prompt *models.MCPPrompt, arguments map[string]string) (result []*openrouter.Message, err error) {
+func GetPrompt(prompt *models.MCPPrompt, arguments map[string]string) (result []*ai.ChatMessage, err error) {
 	var (
 		client Client
 		res    *mcpsdk.GetPromptResult
@@ -125,7 +125,7 @@ func GetPrompt(prompt *models.MCPPrompt, arguments map[string]string) (result []
 	for _, msg := range res.Messages {
 		if text, ok := msg.Content.(*mcpsdk.TextContent); ok {
 			roletype, _ := enum.ParseRoleType(msg.Role)
-			result = append(result, &openrouter.Message{
+			result = append(result, &ai.ChatMessage{
 				Role:    roletype,
 				Content: text.Text,
 			})
