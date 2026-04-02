@@ -1,6 +1,11 @@
 {{ with .NotificationList }}
+{{ if gt (len .Notifications) 0 }}
 <!-- Num of unread notifications -->
-<span id="notification-count" class="indicator" hx-swap-oob="innerHTML:#notification-count">{{ .Counts.UnreadCount }}</span>
+ <div hx-swap-oob="innerHTML:#notification-count">
+  {{ if gt .Counts.UnreadCount 0 }}
+  <span class="indicator">{{ .Counts.UnreadCount }}</span>
+  {{ end }}
+ </div>
 <!-- Num of notifications -->
 <h4 class="dropdown-menu-header">
   {{ .Counts.TotalCount }} Notifications
@@ -29,4 +34,16 @@
   <!-- TODO: Add page to display all notifications if there are more than 5 -->
   <a href="#" class="text-muted">Show all notifications</a>
 </div>
+{{ else }}
+<div hx-swap-oob="innerHTML:#notification-count">
+  <span></span>
+</div>
+<div class="mt-3">
+  <p class="mb-1 text-center fw-semibold">You're all caught up! </p>
+  <div class="mb-1 text-center">
+    <i class="fas fa-fw fa-comments"></i>
+  </div>
+  <p class="text-muted text-center">You have no notifications.</p>
+</div>
+{{ end }}
 {{ end }}
