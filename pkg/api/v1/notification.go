@@ -25,8 +25,14 @@ type Notification struct {
 }
 
 type NotificationList struct {
-	Page          *paging.Page    `json:"page"`
-	Notifications []*Notification `json:"notifications"`
+	Page          *paging.Page        `json:"page"`
+	Notifications []*Notification     `json:"notifications"`
+	Counts        *NotificationCounts `json:"counts"`
+}
+
+type NotificationCounts struct {
+	TotalCount  int64 `json:"total_count"`
+	UnreadCount int64 `json:"unread_count"`
 }
 
 type NotificationListQuery struct {
@@ -64,6 +70,10 @@ func NewNotification(n *models.Notification) (out *Notification, err error) {
 func NewNotificationList(page *models.NotificationPage) (out *NotificationList, err error) {
 	out = &NotificationList{
 		Notifications: make([]*Notification, 0, len(page.Notifications)),
+		Counts: &NotificationCounts{
+			TotalCount:  page.Counts.TotalCount,
+			UnreadCount: page.Counts.UnreadCount,
+		},
 	}
 
 	if out.Page, err = paging.NewPage(page.Page, len(page.Notifications)); err != nil {

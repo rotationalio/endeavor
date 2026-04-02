@@ -29,66 +29,10 @@
         <a class="nav-icon dropdown-toggle text-decoration-none" href="#" id="alertsDropdown" data-bs-toggle="dropdown">
           <div class="position-relative">
             <i class="align-middle text-body" data-lucide="bell"></i>
+            <span id="notification-count" class="indicator"></span>
           </div>
           <div class="dropdown-menu dropdown-menu-lg dropdown-menu-end py-0" aria-labelledby="alertsDropdown">
-            <!-- Num of notifications -->
-            <h4 class="dropdown-menu-header">
-              4 New Notifications
-            </h4>
-            <div class="list-group">
-              <!-- Begin range for the list group items / notifications -->
-              <a href="#" class="list-group-item">
-                <div class="row g-0 align-items-center">
-                  <div class="col-2">
-                    <i class="text-danger" data-lucide="alert-circle"></i>
-                  </div>
-                  <div class="col-10">
-                    <div>Update completed</div>
-                    <div class="text-muted small mt-1">Restart server 12 to complete the update.</div>
-                    <div class="text-muted small mt-1">2h ago</div>
-                  </div>
-                </div>
-              </a>
-              <a href="#" class="list-group-item">
-                <div class="row g-0 align-items-center">
-                  <div class="col-2">
-                    <i class="text-warning" data-lucide="bell"></i>
-                  </div>
-                  <div class="col-10">
-                    <div>Lorem ipsum</div>
-                    <div class="text-muted small mt-1">Aliquam ex eros, imperdiet vulputate hendrerit et.</div>
-                    <div class="text-muted small mt-1">6h ago</div>
-                  </div>
-                </div>
-              </a>
-              <a href="#" class="list-group-item">
-                <div class="row g-0 align-items-center">
-                  <div class="col-2">
-                    <i class="text-primary" data-lucide="home"></i>
-                  </div>
-                  <div class="col-10">
-                    <div>Login from 192.186.1.1</div>
-                    <div class="text-muted small mt-1">8h ago</div>
-                  </div>
-                </div>
-              </a>
-              <a href="#" class="list-group-item">
-                <div class="row g-0 align-items-center">
-                  <div class="col-2">
-                    <i class="text-success" data-lucide="user-plus"></i>
-                  </div>
-                  <div class="col-10">
-                    <div>New connection</div>
-                    <div class="text-muted small mt-1">Anna accepted your request.</div>
-                    <div class="text-muted small mt-1">12h ago</div>
-                  </div>
-                </div>
-              </a>
-            </div>
-            <div class="dropdown-menu-footer">
-              <!-- TODO: Add page to display all notifications if there are more than 5 -->
-              <a href="#" class="text-muted">Show all notifications</a>
-            </div>
+            {{ template "notifications" . }}
           </div>
         </a>
       </li>
