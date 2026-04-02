@@ -318,6 +318,15 @@ func (s Scene) CommentList() *api.CommentList {
 	return nil
 }
 
+func (s Scene) NotificationList() *api.NotificationList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.NotificationList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 //===========================================================================
 // Configure the Scene from the Environment
 //===========================================================================

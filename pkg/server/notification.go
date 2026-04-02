@@ -65,7 +65,7 @@ func (s *Server) ListNotifications(c *gin.Context) {
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "workspace/notifications/list.html",
+		HTMLName: "components/notifications/partials/list.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 }
