@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	endeavorerrors "go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/db"
 	infmock "go.rtnl.ai/endeavor/pkg/inference/mock"
 	"go.rtnl.ai/endeavor/pkg/mcp"
@@ -230,7 +230,7 @@ func TestExportClient_InferenceClient(t *testing.T) {
 	got, err := db.ExportClient(infClient)
 	require.NoError(t, err)
 	require.NotNil(t, got)
-	require.IsType(t, (*horizon.ClientConfig)(nil), got)
+	require.IsType(t, (*client.Config)(nil), got)
 
 	// Identity and endpoint.
 	assert.False(t, got.ID.IsZero(), "inference export uses generated ID")
