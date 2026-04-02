@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -16,6 +17,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/ulid"
 )
 
@@ -370,6 +372,14 @@ func (s *Server) InviteReviewers(c *gin.Context) {
 		return
 	}
 
+	// Get the ID of the user who requested the review.
+	requesterID, err := s.subjectFor(c, auth.SubjectUser)
+	if err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not get requester ID"))
+		return
+	}
+
 	// Deduplicate reviewers from the request to ensure only one review invite is created per reviewer.
 	seen := make(map[ulid.ULID]struct{}, len(in.Reviewers))
 	deduped := make([]ulid.ULID, 0, len(in.Reviewers))
@@ -410,6 +420,17 @@ func (s *Server) InviteReviewers(c *gin.Context) {
 			return
 		}
 
+		// Create notification for requested reviewer(s) in the database.
+		if nerr := s.createReviewNotification(ctx, requesterID, review); nerr != nil {
+			log := logger.Tracing(c)
+			log.ErrorAttrs(ctx, "could not create review request notification",
+				slog.Any("err", nerr),
+				slog.String("recipient_id", review.UserID.String()),
+				slog.String("experiment_id", review.ExperimentID.String()),
+			)
+			c.Error(nerr)
+		}
+
 		if out, err = api.NewReview(review); err != nil {
 			c.Error(err)
 			c.JSON(http.StatusInternalServerError, api.Error("could not process create reviews request"))
@@ -421,6 +442,22 @@ func (s *Server) InviteReviewers(c *gin.Context) {
 
 	htmx.TriggerCreateEvent(c, htmx.HTMXReview)
 	c.JSON(http.StatusCreated, results)
+}
+
+// createReviewNotification is a helper function that creates a review request notification for a given review.
+func (s *Server) createReviewNotification(ctx context.Context, requesterID ulid.ULID, review *models.Review) (err error) {
+	if err = s.store.CreateNotification(ctx, &models.Notification{
+		SenderID:    ulid.NullULID{ULID: requesterID, Valid: !requesterID.IsZero()},
+		RecipientID: review.UserID,
+		Type:        enum.NotificationTypeReviewRequest,
+		Title:       "Experiment Review Request",
+		Message:     "You have been invited to review an experiment",
+		Reference:   enum.NullNotificationReference{NotificationReference: enum.NotificationReferenceExperiment, Valid: true},
+		ReferenceID: ulid.NullULID{ULID: review.ExperimentID, Valid: !review.ExperimentID.IsZero()},
+	}); err != nil {
+		return err
+	}
+	return nil
 }
 
 func (s *Server) RetrieveReview(c *gin.Context) {

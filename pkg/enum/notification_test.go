@@ -48,7 +48,7 @@ func TestNotificationType(t *testing.T) {
 			enum.NotificationTypeReviewRejected,
 		},
 		Strings: []string{
-			"unknown", "review request", "review response", "review accepted", "review rejected",
+			"unknown", "review_request", "review_response", "review_accepted", "review_rejected",
 		},
 		Unknowns: "unknown",
 		ICase:    true,

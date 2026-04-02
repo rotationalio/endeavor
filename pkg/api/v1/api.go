@@ -95,6 +95,13 @@ type Client interface {
 	GetIntegration(context.Context, ulid.ULID) (*Integration, error)
 	UpdateIntegration(context.Context, *Integration) (*Integration, error)
 	DeleteIntegration(context.Context, ulid.ULID) error
+
+	// Notifications
+	ListNotifications(context.Context, *NotificationListQuery) (*NotificationList, error)
+	CreateNotification(context.Context, *Notification) (*Notification, error)
+	GetNotification(context.Context, ulid.ULID) (*Notification, error)
+	UpdateNotification(context.Context, *Notification) (*Notification, error)
+	DeleteNotification(context.Context, ulid.ULID) error
 }
 
 // Reply contains standard fields for generic API replies.

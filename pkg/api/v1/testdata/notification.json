@@ -1,0 +1,11 @@
+{
+  "id": "01JWVPRRNDEJ9ECPPCTXNHNNT2",
+  "sender_id": "01JWVPRRNDEJ9ECPPCTXNHNNT2",
+  "recipient_id": "01JWVPRRNDEJ9ECPPCTXNHNNT2",
+  "type": "review_request",
+  "title": "Review Experiment 1",
+  "message": "Please review experiment 1",
+  "is_read": false,
+  "reference": "experiment",
+  "reference_id": "01JWVPRRNDEJ9ECPPCTXNHNNT2"
+}

@@ -71,6 +71,7 @@ const (
 	HTMXFeedback       = "feedback"
 	HTMXComment        = "comment"
 	HTMXIntegration    = "integration"
+	HTMXNotification   = "notification"
 )
 
 // HXTrigger is both a request and a response header
