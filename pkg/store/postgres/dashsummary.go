@@ -32,7 +32,7 @@ func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int) (out *models.Main
 	// store events occur.
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		rlog.DebugAttrs(context.Background(), "could not refresh dashboard summary",
+		rlog.DebugAttrs(t.ctx, "could not refresh dashboard summary",
 			slog.String("operation", "RetrieveMainDashboardSummary"),
 			slog.Any("err", err),
 		)
@@ -137,7 +137,7 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 	refreshedDashboardSummary.RLock()
 	if refreshedDashboardSummary.refreshed.Add(*refreshInterval).After(time.Now()) {
 		// Refresh due in future; do nothing
-		rlog.DebugAttrs(context.Background(), "no dashboard summary refresh needed",
+		rlog.DebugAttrs(t.ctx, "no dashboard summary refresh needed",
 			slog.Duration("refresh_interval", *refreshInterval),
 			slog.Time("refreshed", refreshedDashboardSummary.refreshed),
 		)
@@ -150,7 +150,7 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 	defer refreshedDashboardSummary.Unlock()
 	if refreshedDashboardSummary.refreshed.Add(*refreshInterval).After(time.Now()) {
 		// The MV was refreshed in the time it took to swap locks; do nothing
-		rlog.DebugAttrs(context.Background(), "no dashboard summary refresh needed",
+		rlog.DebugAttrs(t.ctx, "no dashboard summary refresh needed",
 			slog.Duration("refresh_interval", *refreshInterval),
 			slog.Time("refreshed", refreshedDashboardSummary.refreshed),
 		)
@@ -158,15 +158,21 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 	}
 
 	if _, err = t.Exec(concurrentlyRefreshDashboardSummarySQL); err != nil {
-		rlog.WarnAttrs(context.Background(), "could not refresh the dashboard summary mv concurrently",
+		rlog.WarnAttrs(t.ctx, "could not refresh the dashboard summary mv concurrently",
 			slog.Any("err", err),
 			slog.Time("refreshed", refreshedDashboardSummary.refreshed),
 		)
+		teltrace.AddSpanEvent(t.ctx, "dashboard_summary.refresh_concurrent_failed",
+			teltrace.EndeavorString("error", err.Error()),
+		)
 		// Try the refresh without 'CONCURRENTLY'
 		if _, err = t.Exec(refreshDashboardSummarySQL); err != nil {
-			rlog.WarnAttrs(context.Background(), "failed to refresh the dashboard summary",
+			rlog.WarnAttrs(t.ctx, "failed to refresh the dashboard summary",
 				slog.Any("err", err),
 				slog.Time("refreshed", refreshedDashboardSummary.refreshed),
+			)
+			teltrace.AddSpanEvent(t.ctx, "dashboard_summary.refresh_failed",
+				teltrace.EndeavorString("error", err.Error()),
 			)
 			return dbe(err)
 		}
@@ -175,7 +181,7 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 		span.SetAttributes(teltrace.EndeavorBool("dashboard_summary.concurrent", true))
 	}
 	refreshedDashboardSummary.refreshed = time.Now()
-	rlog.DebugAttrs(context.Background(), "refreshed the dashboard summary",
+	rlog.DebugAttrs(t.ctx, "refreshed the dashboard summary",
 		slog.Duration("refresh_interval", *refreshInterval),
 	)
 

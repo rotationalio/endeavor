@@ -5,8 +5,10 @@ import (
 	"database/sql"
 	"encoding/json"
 	"log/slog"
+	"slices"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -274,11 +276,14 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 		}
 	}
 
-	rlog.DebugAttrs(ctx, "inference completed successfully",
-		slog.String("generation_id", t.generation.ID.String()),
-		slog.String("llm", t.LLM.Slug),
-		slog.String("responseID", response.ID),
+	infAttrs := slices.Concat(
+		teltrace.UlidAttrs("generation.id", t.generation.ID),
+		[]attribute.KeyValue{
+			teltrace.EndeavorString("inference.llm.slug", t.LLM.Slug),
+			teltrace.EndeavorString("inference.response_id", response.ID),
+		},
 	)
+	span.SetAttributes(infAttrs...)
 
 	// TODO: capture multiple generations here?
 	t.generation.Output = response.Choices[0].Message.Content
@@ -307,6 +312,7 @@ func (t *GenerationTask) inferenceLoopRound(
 	// Start a span
 	ctx, loopSpan, loopSpanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.generation.inference.loop",
 		trace.WithAttributes(teltrace.EndeavorInt("inference.loop.cycle", toolCycles)))
+	loopCtx := ctx
 	defer func() { loopSpanEnd("inference loop iteration completed", err) }()
 	ctxOut = ctx
 
@@ -369,10 +375,19 @@ func (t *GenerationTask) inferenceLoopRound(
 	// Execute each tool call with its own span
 	for _, call := range response.Choices[0].Message.ToolCalls {
 		ctx, _, toolSpanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.generation.inference.loop.tool_call",
-			trace.WithAttributes(teltrace.EndeavorString("inference.loop.tool_call.id", call.ID)))
+			trace.WithAttributes(
+				teltrace.EndeavorString("inference.loop.tool_call.id", call.ID),
+				teltrace.EndeavorString("inference.loop.tool_call.function", call.Function.Name),
+			))
 		var toolCallErr error
 		func() {
-			defer func() { toolSpanEnd("tool call completed", toolCallErr) }()
+			defer func() {
+				toolSpanEnd("tool call completed", toolCallErr)
+				teltrace.AddSpanEvent(loopCtx, "inference.loop.tool_finished",
+					teltrace.EndeavorString("function", call.Function.Name),
+					teltrace.EndeavorBool("ok", toolCallErr == nil),
+				)
+			}()
 
 			var (
 				tool *models.MCPTool
@@ -387,12 +402,11 @@ func (t *GenerationTask) inferenceLoopRound(
 
 			if tool, ok = toolsMap[call.Function.Name]; !ok {
 				toolMsg.Content = "error: there is no tool with the name " + call.Function.Name
-			} else if toolMsg.Content, toolCallErr = mcp.CallTool(tool, json.RawMessage(call.Function.Arguments)); toolCallErr != nil {
+			} else if toolMsg.Content, toolCallErr = mcp.CallTool(ctx, tool, json.RawMessage(call.Function.Arguments)); toolCallErr != nil {
 				toolMsg.Content = "tool call returned the following error: " + toolCallErr.Error()
 			}
 
 			messagesOut = append(messagesOut, toolMsg)
-			rlog.DebugAttrs(ctx, "tool call completed", slog.String("function_name", call.Function.Name))
 			rlog.TraceAttrs(ctx, "tool call completed (more details)",
 				slog.String("function_name", call.Function.Name),
 				slog.String("function_args", call.Function.Arguments),

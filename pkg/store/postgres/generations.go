@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"log/slog"
+	"slices"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -67,7 +68,10 @@ func (t *Tx) CreateGeneration(in *models.Generation) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
-	span.SetAttributes(append(teltrace.UlidAttrs("generation.id", in.ID), teltrace.EndeavorString("llm.slug", in.LLMSlug))...)
+	span.SetAttributes(slices.Concat(
+		teltrace.UlidAttrs("generation.id", in.ID),
+		[]attribute.KeyValue{teltrace.EndeavorString("llm.slug", in.LLMSlug)},
+	)...)
 
 	if _, err = t.Exec(createGenerationSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -75,7 +79,7 @@ func (t *Tx) CreateGeneration(in *models.Generation) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		rlog.DebugAttrs(context.Background(), "could not refresh dashboard summary",
+		rlog.DebugAttrs(t.ctx, "could not refresh dashboard summary",
 			slog.String("operation", "CreateGeneration"),
 			slog.Any("err", err),
 		)
@@ -153,7 +157,7 @@ func (t *Tx) UpdateGeneration(in *models.Generation) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		rlog.DebugAttrs(context.Background(), "could not refresh dashboard summary",
+		rlog.DebugAttrs(t.ctx, "could not refresh dashboard summary",
 			slog.String("operation", "UpdateGeneration"),
 			slog.Any("err", err),
 		)
@@ -190,7 +194,7 @@ func (t *Tx) DeleteGeneration(generationID ulid.ULID) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		rlog.DebugAttrs(context.Background(), "could not refresh dashboard summary",
+		rlog.DebugAttrs(t.ctx, "could not refresh dashboard summary",
 			slog.String("operation", "DeleteGeneration"),
 			slog.Any("err", err),
 		)

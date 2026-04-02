@@ -247,7 +247,7 @@ func TestParseChatCompletionResponse_MultimodalAssistant(t *testing.T) {
 	raw, err := os.ReadFile("testdata/chat_completion_multimodal.json")
 	require.NoError(t, err)
 
-	resp, err := api.ParseChatCompletionResponse(raw)
+	resp, err := api.ParseChatCompletionResponse(t.Context(), raw)
 	require.NoError(t, err)
 
 	// Top-level completion envelope
@@ -280,7 +280,7 @@ func TestParseChatCompletionResponse_ToolCalls(t *testing.T) {
 	raw, err := os.ReadFile("testdata/chat_completion_tool_calls.json")
 	require.NoError(t, err)
 
-	resp, err := api.ParseChatCompletionResponse(raw)
+	resp, err := api.ParseChatCompletionResponse(t.Context(), raw)
 	require.NoError(t, err)
 	msg := resp.Choices[0].Message
 	// One function call with id, type, name, and JSON arguments string.
@@ -297,7 +297,7 @@ func TestParseChatCompletionResponse_Refusal(t *testing.T) {
 	raw, err := os.ReadFile("testdata/chat_completion_refusal.json")
 	require.NoError(t, err)
 
-	resp, err := api.ParseChatCompletionResponse(raw)
+	resp, err := api.ParseChatCompletionResponse(t.Context(), raw)
 	require.NoError(t, err)
 	require.Equal(t, "I cannot help with that.", resp.Choices[0].Message.Refusal)
 }
@@ -310,7 +310,7 @@ func TestParseChatCompletionResponse_SkipsMalformedContentParts(t *testing.T) {
 	require.NoError(t, err)
 
 	// Unknown "type" values fail decodeAssistantContentPart; the content-array loop skips them and keeps later elements.
-	resp, err := api.ParseChatCompletionResponse(raw)
+	resp, err := api.ParseChatCompletionResponse(t.Context(), raw)
 	require.NoError(t, err)
 	parts := resp.Choices[0].Message.Parts
 	// Only the text part survives; "unknown_future_type" is not a known assistant part kind.

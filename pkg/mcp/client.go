@@ -169,39 +169,39 @@ func (c *Client) Close() (err error) {
 // }
 
 // NOT IMPLEMENTED; this function only logs the server's request.
-func toolListChangedHandler(_ context.Context, request *mcpsdk.ToolListChangedRequest) {
-	logClientRequest(request, "toolListChangedHandler")
+func toolListChangedHandler(ctx context.Context, request *mcpsdk.ToolListChangedRequest) {
+	logClientRequest(ctx, request, "toolListChangedHandler")
 }
 
 // NOT IMPLEMENTED; this function only logs the server's request.
-func promptListChangedHandler(_ context.Context, request *mcpsdk.PromptListChangedRequest) {
-	logClientRequest(request, "promptListChangedHandler")
+func promptListChangedHandler(ctx context.Context, request *mcpsdk.PromptListChangedRequest) {
+	logClientRequest(ctx, request, "promptListChangedHandler")
 }
 
 // NOT IMPLEMENTED; this function only logs the server's request.
-func resourceListChangedHandler(_ context.Context, request *mcpsdk.ResourceListChangedRequest) {
-	logClientRequest(request, "resourceListChangedHandler")
+func resourceListChangedHandler(ctx context.Context, request *mcpsdk.ResourceListChangedRequest) {
+	logClientRequest(ctx, request, "resourceListChangedHandler")
 }
 
 // NOT IMPLEMENTED; this function only logs the server's request.
-func resourceUpdatedHandler(_ context.Context, request *mcpsdk.ResourceUpdatedNotificationRequest) {
-	logClientRequest(request, "resourceUpdatedHandler")
+func resourceUpdatedHandler(ctx context.Context, request *mcpsdk.ResourceUpdatedNotificationRequest) {
+	logClientRequest(ctx, request, "resourceUpdatedHandler")
 }
 
 // Logs server logging message requests.
-func loggingMessageHandler(_ context.Context, request *mcpsdk.LoggingMessageRequest) {
+func loggingMessageHandler(ctx context.Context, request *mcpsdk.LoggingMessageRequest) {
 	// NOTE: logClientRequest effectively implements this handler since it is a
 	// logging request :)
-	logClientRequest(request, "loggingMessageHandler")
+	logClientRequest(ctx, request, "loggingMessageHandler")
 }
 
 // NOT IMPLEMENTED; this function only logs the server's request.
-func progressNotificationHandler(_ context.Context, request *mcpsdk.ProgressNotificationClientRequest) {
-	logClientRequest(request, "progressNotificationHandler")
+func progressNotificationHandler(ctx context.Context, request *mcpsdk.ProgressNotificationClientRequest) {
+	logClientRequest(ctx, request, "progressNotificationHandler")
 }
 
 // Logs an [mcpsdk.ClientRequest] by dumping its Params field to raw JSON bytes.
-func logClientRequest[P mcpsdk.Params](request *mcpsdk.ClientRequest[P], handlerName string) {
+func logClientRequest[P mcpsdk.Params](ctx context.Context, request *mcpsdk.ClientRequest[P], handlerName string) {
 	var (
 		integrationID = ulid.Zero
 		sessionID     = ""
@@ -216,7 +216,7 @@ func logClientRequest[P mcpsdk.Params](request *mcpsdk.ClientRequest[P], handler
 		}
 	}
 
-	rlog.DebugAttrs(context.Background(), "mcp client request "+handlerName+" called",
+	rlog.DebugAttrs(ctx, "mcp client request "+handlerName+" called",
 		slog.String("session_id", sessionID),
 		slog.String("integration_id", integrationID.String()),
 		slog.String("handler_name", handlerName),

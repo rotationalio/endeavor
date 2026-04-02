@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+	"slices"
 	"time"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -58,6 +60,11 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 	var integrations *models.IntegrationsPage
 	if integrations, err = t.store.ListIntegrations(ctx, &models.ULIDCursor{}); err != nil || integrations == nil {
 		rlog.ErrorAttrs(ctx, "could not list the integrations from the store", slog.Any("err", err))
+		if err != nil {
+			teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.list_integrations_failed",
+				teltrace.EndeavorString("error", err.Error()),
+			)
+		}
 		return err
 	}
 	span.SetAttributes(teltrace.EndeavorInt("mcp.integrations.scanned", len(integrations.Integrations)))
@@ -82,6 +89,11 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 					slog.Any("err", err),
 					slog.String("integration_id", integration.ID.String()),
 				)
+				qev := slices.Concat(
+					teltrace.UlidAttrs("integration.id", integration.ID),
+					[]attribute.KeyValue{teltrace.EndeavorString("error", err.Error())},
+				)
+				teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.queue_refresh_failed", qev...)
 				return err
 			}
 		}
@@ -100,6 +112,9 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 		radish.WithBackOff(backoff.NewExponentialBackOff()),
 	); err != nil {
 		rlog.ErrorAttrs(ctx, "could not schedule next refresh controller task run", slog.Any("err", err))
+		teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.schedule_next_failed",
+			teltrace.EndeavorString("error", err.Error()),
+		)
 		return err
 	}
 
@@ -227,7 +242,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	}
 
 	// Get the server's capabilities
-	if serverTools, err = ListTools(serverIntegration); err != nil {
+	if serverTools, err = ListTools(ctx, serverIntegration); err != nil {
 		if !errors.Is(err, errors.ErrServerNotCapable) {
 			t.logError(ctx, err, "could not list mcp server tools", false)
 			return err
@@ -235,7 +250,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	}
 	serverIntegration.SetTools(serverTools)
 
-	if serverResources, err = ListResources(serverIntegration); err != nil {
+	if serverResources, err = ListResources(ctx, serverIntegration); err != nil {
 		if !errors.Is(err, errors.ErrServerNotCapable) {
 			t.logError(ctx, err, "could not list mcp server resources", false)
 			return err
@@ -243,7 +258,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	}
 	serverIntegration.SetResources(serverResources)
 
-	if serverPrompts, err = ListPrompts(serverIntegration); err != nil {
+	if serverPrompts, err = ListPrompts(ctx, serverIntegration); err != nil {
 		if !errors.Is(err, errors.ErrServerNotCapable) {
 			t.logError(ctx, err, "could not list mcp server prompts", false)
 			return err

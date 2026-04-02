@@ -16,13 +16,13 @@ import (
 )
 
 // Returns the resources from the MCP server associated with the integration.
-func ListResources(integration *models.Integration) (resources []*models.MCPResource, err error) {
+func ListResources(ctx context.Context, integration *models.Integration) (resources []*models.MCPResource, err error) {
 	var (
 		client Client
 		res    *mcpsdk.ListResourcesResult
 	)
 
-	ctx, span, spanEnd := teltrace.StartSpan(context.Background(), tracer, "mcp.server.list_resources",
+	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.list_resources",
 		trace.WithAttributes(teltrace.EndeavorString("integration.id", integration.ID.String())))
 	defer func() {
 		if err == nil {
@@ -70,6 +70,10 @@ func ListResources(integration *models.Integration) (resources []*models.MCPReso
 					slog.String("integration_id", integration.ID.String()),
 					slog.String("resource_name", resource.Name),
 				)
+				teltrace.AddSpanEvent(ctx, "mcp.list_resources.convert_skipped",
+					teltrace.EndeavorString("mcp.resource.name", resource.Name),
+					teltrace.EndeavorString("convert.error", err.Error()),
+				)
 				continue
 			}
 			resources = append(resources, mcpresource)
@@ -85,13 +89,13 @@ func ListResources(integration *models.Integration) (resources []*models.MCPReso
 }
 
 // Reads and returns the requested MCP resource.
-func ReadResource(resource *models.MCPResource) (result string, err error) {
+func ReadResource(ctx context.Context, resource *models.MCPResource) (result string, err error) {
 	var (
 		client Client
 		res    *mcpsdk.ReadResourceResult
 	)
 
-	ctx, _, spanEnd := teltrace.StartSpan(context.Background(), tracer, "mcp.server.read_resource",
+	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.read_resource",
 		trace.WithAttributes(
 			teltrace.EndeavorString("integration.id", resource.IntegrationID.String()),
 			teltrace.EndeavorString("mcp.resource.name", resource.Name),

@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"slices"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -65,7 +66,10 @@ func (t *Tx) CreateLLM(in *models.LLM) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
-	span.SetAttributes(append(teltrace.UlidAttrs("llm.id", in.ID), slugResultAttr(in.Slug))...)
+	span.SetAttributes(slices.Concat(
+		teltrace.UlidAttrs("llm.id", in.ID),
+		[]attribute.KeyValue{slugResultAttr(in.Slug)},
+	)...)
 
 	if _, err = t.Exec(createLLMSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -111,7 +115,10 @@ func (t *Tx) RetrieveLLM(identifier any) (out *models.LLM, err error) {
 	if err = out.Scan(t.QueryRow(stmt, arg)); err != nil {
 		return nil, dbe(err)
 	}
-	span.SetAttributes(append(teltrace.UlidAttrs("llm.id", out.ID), slugResultAttr(out.Slug))...)
+	span.SetAttributes(slices.Concat(
+		teltrace.UlidAttrs("llm.id", out.ID),
+		[]attribute.KeyValue{slugResultAttr(out.Slug)},
+	)...)
 	return out, nil
 }
 

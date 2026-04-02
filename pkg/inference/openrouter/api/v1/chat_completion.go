@@ -9,6 +9,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -227,8 +228,10 @@ type chatUsageScalars struct {
 	Cost             float64 `json:"cost"`
 }
 
-// ParseChatCompletionResponse unmarshals provider JSON into [ai.ChatResponse].
-func ParseChatCompletionResponse(data []byte) (*ai.ChatResponse, error) {
+// ParseChatCompletionResponse unmarshals provider JSON into [ai.ChatResponse]. Pass the same
+// context as the outbound HTTP span (e.g. from [OpenRouterV1.ChatComplete]) so logs and span
+// events from decode paths correlate with the request trace.
+func ParseChatCompletionResponse(ctx context.Context, data []byte) (*ai.ChatResponse, error) {
 	var (
 		w   chatCompletionPayload
 		err error
@@ -260,7 +263,7 @@ func ParseChatCompletionResponse(data []byte) (*ai.ChatResponse, error) {
 	for i := range w.Choices {
 		c := w.Choices[i]
 		var msg ai.ChatMessage
-		if msg, err = decodeChatChoiceMessage(c.Message.Role, c.Message.Content, c.Message.Refusal, c.Message.ToolCalls); err != nil {
+		if msg, err = decodeChatChoiceMessage(ctx, c.Message.Role, c.Message.Content, c.Message.Refusal, c.Message.ToolCalls); err != nil {
 			return nil, err
 		}
 		out.Choices = append(out.Choices, ai.ChatChoice{
@@ -274,7 +277,7 @@ func ParseChatCompletionResponse(data []byte) (*ai.ChatResponse, error) {
 }
 
 // decodeChatChoiceMessage builds [ai.ChatMessage] from one choice's message fields.
-func decodeChatChoiceMessage(roleStr string, content json.RawMessage, refusal string, toolCalls json.RawMessage) (ai.ChatMessage, error) {
+func decodeChatChoiceMessage(ctx context.Context, roleStr string, content json.RawMessage, refusal string, toolCalls json.RawMessage) (ai.ChatMessage, error) {
 	var (
 		role enum.RoleType
 		err  error
@@ -312,10 +315,15 @@ func decodeChatChoiceMessage(roleStr string, content json.RawMessage, refusal st
 		var part ai.ContentPart
 		if part, err = decodeAssistantContentPart(rp); err != nil {
 			// Unknown or malformed part: keep going so other parts still apply.
-			rlog.WarnAttrs(context.Background(), "unknown or malformed content part",
+			rlog.WarnAttrs(ctx, "unknown or malformed content part",
 				slog.String("role", roleStr),
-				slog.String("content", string(content)),
 				slog.String("error", err.Error()),
+				slog.Int("content_len", len(content)),
+			)
+			teltrace.AddSpanEvent(ctx, "openrouter.decode.skipped_content_part",
+				teltrace.EndeavorString("role", roleStr),
+				teltrace.EndeavorString("decode.error", err.Error()),
+				teltrace.EndeavorInt("content.len", len(content)),
 			)
 			continue
 		}

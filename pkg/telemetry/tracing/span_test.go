@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
@@ -62,4 +63,25 @@ func TestStartSpan_endNeverSampledNoPanic(t *testing.T) {
 	require.False(t, span.IsRecording())
 	require.NotPanics(t, func() { end("ok", nil) })
 	require.NotPanics(t, func() { end("ignored", errors.New("fail")) })
+}
+
+// TestAddEvent_recordsOnRecordingSpan asserts AddEvent attaches a named event with attributes to the active span.
+func TestAddEvent_recordsOnRecordingSpan(t *testing.T) {
+	sr := tracetest.NewSpanRecorder()
+	tp := sdktrace.NewTracerProvider(
+		sdktrace.WithSampler(sdktrace.AlwaysSample()),
+		sdktrace.WithSpanProcessor(sr),
+	)
+	tr := tp.Tracer("test")
+
+	ctx, span := tr.Start(context.Background(), "parent")
+	tracing.AddSpanEvent(ctx, "milestone", attribute.String("k", "v"))
+	span.End()
+
+	ended := sr.Ended()
+	require.Len(t, ended, 1)
+	evs := ended[0].Events()
+	require.Len(t, evs, 1)
+	require.Equal(t, "milestone", evs[0].Name)
+	require.Contains(t, evs[0].Attributes, attribute.String("k", "v"))
 }

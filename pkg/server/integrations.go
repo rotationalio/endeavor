@@ -4,9 +4,11 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"slices"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/mcp"
@@ -197,6 +199,11 @@ func (s *Server) CreateIntegration(c *gin.Context) {
 			slog.Any("err", err),
 			slog.String("integration_id", integration.ID.String()),
 		)
+		qfAttrs := slices.Concat(
+			teltrace.UlidAttrs("integration.id", integration.ID),
+			[]attribute.KeyValue{teltrace.EndeavorString("api.operation", "createIntegration")},
+		)
+		teltrace.AddSpanEvent(ctx, "api.integration_refresh.queue_failed", qfAttrs...)
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not refresh integration"))
 		return
@@ -526,6 +533,11 @@ func (s *Server) RefreshIntegration(c *gin.Context) {
 			slog.Any("err", err),
 			slog.String("integration_id", id.String()),
 		)
+		qfAttrs := slices.Concat(
+			teltrace.UlidAttrs("integration.id", id),
+			[]attribute.KeyValue{teltrace.EndeavorString("api.operation", "refreshIntegration")},
+		)
+		teltrace.AddSpanEvent(ctx, "api.integration_refresh.queue_failed", qfAttrs...)
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not refresh integration"))
 		return
