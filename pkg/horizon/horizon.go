@@ -3,6 +3,12 @@ package horizon
 import (
 	"io"
 	"iter"
+
+	"go.opentelemetry.io/otel"
+)
+
+var (
+	tracer = otel.Tracer("go.rtnl.ai/endeavor/horizon")
 )
 
 //============================================================================

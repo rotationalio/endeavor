@@ -395,6 +395,11 @@ func (s *Server) setupRoutes() (err error) {
 
 // Load task routes from disk.
 func (s *Server) taskRoutes() (err error) {
+	if !s.conf.Tasks.EnableLoader {
+		return nil
+	}
+
+	// Load the task routes from disk.
 	var loader *horizon.File
 	if loader, err = horizon.Open(s.conf.Tasks.LoaderPath, 'r'); err != nil {
 		return err
@@ -406,13 +411,13 @@ func (s *Server) taskRoutes() (err error) {
 	}
 
 	// Create the authenticate middleware for the taskRoutes.
-	var authenticate gin.HandlerFunc
-	if authenticate, err = auth.Authenticate(s.auth); err != nil {
-		return err
-	}
+	// var authenticate gin.HandlerFunc
+	// if authenticate, err = auth.Authenticate(s.auth); err != nil {
+	// 	return err
+	// }
 
 	// Create the API group and add the task handlers.
-	api := s.router.Group("/api", authenticate)
+	api := s.router.Group("/api")
 	for _, handler := range handlers {
 		handler.Route(api)
 	}

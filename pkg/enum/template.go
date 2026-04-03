@@ -87,6 +87,22 @@ func (m *TemplateFormat) UnmarshalJSON(data []byte) (err error) {
 	return nil
 }
 
+func (m TemplateFormat) MarshalYAML() (any, error) {
+	return m.String(), nil
+}
+
+func (m *TemplateFormat) UnmarshalYAML(unmarshal func(any) error) (err error) {
+	var s string
+	if err = unmarshal(&s); err != nil {
+		return err
+	}
+
+	if *m, err = ParseTemplateFormat(s); err != nil {
+		return err
+	}
+	return nil
+}
+
 //===========================================================================
 // Database Interaction
 //===========================================================================
