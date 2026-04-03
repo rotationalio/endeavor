@@ -28,8 +28,8 @@ func userAgent() string {
 }
 
 // NewRequest resolves method and path against the client endpoint, applies query params and
-// options, and sets JSON Accept/Content-Type plus Bearer auth. Body data: []byte is sent raw;
-// any other non-nil value is JSON-encoded.
+// options, and sets JSON Accept/Content-Type plus Bearer auth. Non-nil body bytes from
+// [WithData] are sent as the raw request body.
 func (c *OpenRouterV1) NewRequest(ctx context.Context, method, path string, options ...RequestOption) (req *http.Request, err error) {
 	opts := &Options{}
 	for _, opt := range options {
@@ -44,18 +44,9 @@ func (c *OpenRouterV1) NewRequest(ctx context.Context, method, path string, opti
 		url.RawQuery = opts.params.Encode()
 	}
 
-	// If the data is a byte slice, use it as is. Otherwise, encode it to JSON.
 	var body io.Reader
 	if opts.data != nil {
-		if data, ok := opts.data.([]byte); ok {
-			body = bytes.NewReader(data)
-		} else {
-			buf := &bytes.Buffer{}
-			if err = json.NewEncoder(buf).Encode(opts.data); err != nil {
-				return nil, fmt.Errorf("failed to serialize request body to JSON: %w", err)
-			}
-			body = buf
-		}
+		body = bytes.NewReader(opts.data)
 	}
 
 	// Create the http request

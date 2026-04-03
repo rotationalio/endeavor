@@ -5,34 +5,36 @@ import (
 	"net/url"
 )
 
+// RequestOption allows us to configure the request when it is created.
 type RequestOption func(o *Options) error
 
+// Options collects per-request inference settings.
 type Options struct {
-	data        any
+	data        []byte
 	params      *url.Values
 	accessToken string
 }
 
-// WithData sets the request body to the given data. If the data is a byte slice,
-// a copy is stored. If the data is any other type, it will be encoded to JSON when
-// the request is built (the value is stored by reference).
-func WithData(data any) RequestOption {
+// WithData takes a snapshot of body and sets it as the raw HTTP request body when the option is
+// applied. Nil body means no body. Caller's slice may be mutated afterward without affecting the
+// stored snapshot.
+func WithData(body []byte) RequestOption {
+	var snap []byte
+	if body != nil {
+		snap = bytes.Clone(body)
+	}
 	return func(o *Options) error {
-		switch v := data.(type) {
-		case []byte:
-			o.data = bytes.Clone(v)
-		default:
-			o.data = data
-		}
+		o.data = snap
 		return nil
 	}
 }
 
-// WithParams sets the query parameters for the request. The map and each value
-// slice are copied so later mutations to the caller's [url.Values] do not apply.
+// WithParams sets query parameters from a snapshot of params taken when WithParams is called.
+// Later mutations to the caller's [url.Values] do not affect the stored snapshot.
 func WithParams(params *url.Values) RequestOption {
+	snap := cloneURLValues(params)
 	return func(o *Options) error {
-		o.params = cloneURLValues(params)
+		o.params = snap
 		return nil
 	}
 }
