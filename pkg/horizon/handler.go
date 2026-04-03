@@ -200,7 +200,7 @@ func (h Handler) inference(ctx context.Context, messages models.MessagePrompt) (
 	// TODO directly use the LLM model instead of the databaser model
 	opts := []ai.Option{
 		ai.ReturnUsage(),
-		ai.WithModelParams(h.task.LLM.Params),
+		ai.WithParams(h.task.LLM.Params),
 		ai.WithAPIKey(conf.Inference.APIKey),
 	}
 

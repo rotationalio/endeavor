@@ -11,6 +11,7 @@ import (
 	"net/url"
 
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
@@ -21,12 +22,14 @@ const (
 	contentType = "application/json; charset=utf-8"
 )
 
-// Returns the user agent string to include in HTTP requests.
+// userAgent is the User-Agent header value, including the Endeavor release version.
 func userAgent() string {
 	return fmt.Sprintf("Endeavor Inference Client %s", pkg.Version(true))
 }
 
-// Create a new HTTP request object
+// NewRequest resolves method and path against the client endpoint, applies query params and
+// options, and sets JSON Accept/Content-Type plus Bearer auth. Non-nil body bytes from
+// [WithData] are sent as the raw request body.
 func (c *OpenRouterV1) NewRequest(ctx context.Context, method, path string, options ...RequestOption) (req *http.Request, err error) {
 	opts := &Options{}
 	for _, opt := range options {
@@ -41,15 +44,9 @@ func (c *OpenRouterV1) NewRequest(ctx context.Context, method, path string, opti
 		url.RawQuery = opts.params.Encode()
 	}
 
-	var body io.ReadWriter
-	switch opts.data {
-	case nil:
-		body = nil
-	default:
-		body = &bytes.Buffer{}
-		if err = json.NewEncoder(body).Encode(opts.data); err != nil {
-			return nil, fmt.Errorf("failed to serialize request body to JSON: %w", err)
-		}
+	var body io.Reader
+	if opts.data != nil {
+		body = bytes.NewReader(opts.data)
 	}
 
 	// Create the http request
@@ -80,56 +77,65 @@ func (c *OpenRouterV1) NewRequest(ctx context.Context, method, path string, opti
 	return req, nil
 }
 
-// Do executes an HTTP request, wraps the context with an OpenTelemetry client span
-// (method and URL attributes), handles errors, and decodes a JSON body into data when provided.
-func (c *OpenRouterV1) Do(req *http.Request, data any) (rep *http.Response, err error) {
+// do performs the request under an OpenTelemetry span, reads the entire success body into raw,
+// and unmarshals into dst when dst is non-nil and status is not 204 (JSON Content-Type is checked
+// except for 204). Non-2xx responses decode the error body into AIError.
+func (c *OpenRouterV1) do(req *http.Request, dst any) (raw []byte, err error) {
+	// Trace this HTTP round-trip; span ends when the function returns (success or failure).
 	ctx := req.Context()
-	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "openrouter.http.client")
+	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "openrouter.http.client",
+		trace.WithAttributes(semconv.HTTPRequestMethodOriginal(req.Method), semconv.URLFull(req.URL.String())))
 	defer func() { spanEnd("OpenRouter HTTP request completed", err) }()
 	req = req.WithContext(ctx)
 
-	span.SetAttributes(
-		semconv.HTTPRequestMethodOriginal(req.Method),
-		semconv.URLFull(req.URL.String()),
-	)
-
+	// Send the request; transport errors return before any response body handling.
+	var rep *http.Response
 	if rep, err = c.client.Do(req); err != nil {
 		return nil, fmt.Errorf("failed to execute request: %w", err)
 	}
-	defer rep.Body.Close()
-
 	span.SetAttributes(semconv.HTTPResponseStatusCode(rep.StatusCode))
 
-	// Capture status errors
+	// Non-success: read and decode the API error payload, close the body, and surface AIError.
 	if rep.StatusCode < 200 || rep.StatusCode >= 300 {
+		defer rep.Body.Close()
 		errRep := &ErrorResponse{}
-		if err = json.NewDecoder(rep.Body).Decode(errRep); err != nil {
+		if decErr := json.NewDecoder(rep.Body).Decode(errRep); decErr != nil {
 			errRep.Details = ErrorDetails{
 				Code:    rep.StatusCode,
 				Message: http.StatusText(rep.StatusCode),
 			}
 		}
-
-		return rep, AIError(errRep)
+		return nil, AIError(errRep)
 	}
+	defer rep.Body.Close()
 
-	if data != nil && rep.StatusCode >= 200 && rep.StatusCode < 300 && rep.StatusCode != http.StatusNoContent {
-		ct := rep.Header.Get("Content-Type")
-		if ct != "" {
-			mt, _, err := mime.ParseMediaType(ct)
-			if err != nil {
-				return nil, fmt.Errorf("malformed content-type header: %w", err)
+	// Success with a body: if Content-Type is set, require application/json (204 may omit it).
+	if rep.StatusCode != http.StatusNoContent {
+		if ct := rep.Header.Get("Content-Type"); ct != "" {
+			var (
+				mt    string
+				ctErr error
+			)
+			if mt, _, ctErr = mime.ParseMediaType(ct); ctErr != nil {
+				return nil, fmt.Errorf("malformed content-type header: %w", ctErr)
 			}
-
 			if mt != accept {
 				return nil, fmt.Errorf("unexpected content type: %q", mt)
 			}
 		}
+	}
 
-		if err = json.NewDecoder(rep.Body).Decode(data); err != nil {
-			return nil, fmt.Errorf("could not deserialize response data: %s", err)
+	// Buffer the full response for callers and for optional JSON decode into dst.
+	if raw, err = io.ReadAll(rep.Body); err != nil {
+		return nil, err
+	}
+
+	// When dst is set and there is JSON content, unmarshal into the caller's value.
+	if dst != nil && rep.StatusCode != http.StatusNoContent {
+		if err = json.Unmarshal(raw, dst); err != nil {
+			return nil, fmt.Errorf("could not deserialize response data: %w", err)
 		}
 	}
 
-	return rep, nil
+	return raw, nil
 }

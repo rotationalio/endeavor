@@ -63,19 +63,18 @@ func (c *OpenRouterV1) Models(ctx context.Context) (models []*ai.Model, err erro
 	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "openrouter.models.list")
 	defer func() { spanEnd("listed OpenRouter models", err) }()
 
-	var req *http.Request
+	var (
+		req *http.Request
+		out ModelList
+	)
+
 	if req, err = c.NewRequest(ctx, http.MethodGet, modelsEP); err != nil {
 		return nil, err
 	}
 
-	var (
-		rep *http.Response
-		out ModelList
-	)
-	if rep, err = c.Do(req, &out); err != nil {
+	if _, err = c.do(req, &out); err != nil {
 		return nil, err
 	}
-	defer rep.Body.Close()
 
 	if models, err = out.Generic(); err != nil {
 		return nil, err
@@ -125,101 +124,71 @@ func (c *OpenRouterV1) ModelInfo(ctx context.Context, model string) (out *ai.Mod
 
 const balanceEP = "/api/v1/credits"
 
+// RemainingBalance fetches remaining account credits from the provider.
 func (c *OpenRouterV1) RemainingBalance(ctx context.Context, opts ...ai.Option) (_ float64, err error) {
-	var req *http.Request
+	var (
+		req *http.Request
+		out CreditUsage
+	)
+
 	if req, err = c.NewRequest(ctx, http.MethodGet, balanceEP); err != nil {
 		return 0, err
 	}
 
-	var (
-		rep *http.Response
-		out CreditUsage
-	)
-	if rep, err = c.Do(req, &out); err != nil {
+	if _, err = c.do(req, &out); err != nil {
 		return 0, err
 	}
-	defer rep.Body.Close()
 
 	return out.RemainingCredits(), nil
 }
 
-func (c *OpenRouterV1) Generate(ctx context.Context, model string, prompt string, opts ...ai.Option) (*ai.TextResponse, error) {
-	return nil, &ErrorResponse{
-		Details: ErrorDetails{
-			Code:    http.StatusNotImplemented,
-			Message: "client method not implemented",
-		},
-	}
-}
-
-func (c *OpenRouterV1) GenerateStream(ctx context.Context, model string, prompt string, opts ...ai.Option) (chan *ai.TextResponse, error) {
-	return nil, &ErrorResponse{
-		Details: ErrorDetails{
-			Code:    http.StatusNotImplemented,
-			Message: "client method not implemented",
-		},
-	}
-}
-
-func (c *OpenRouterV1) GenerateBatch(ctx context.Context, model string, prompts []string, opts ...ai.Option) ([]*ai.TextResponse, error) {
-	return nil, &ErrorResponse{
-		Details: ErrorDetails{
-			Code:    http.StatusNotImplemented,
-			Message: "client method not implemented",
-		},
-	}
-}
-
 const chatCompletionsEP = "/api/v1/chat/completions"
 
-// ChatComplete performs a non-streaming chat completion against OpenRouter.
+// ChatComplete requests a non-streaming chat completion and maps the JSON into [ai.ChatResponse].
+// It sets Usage.InferenceStart and Usage.InferenceEnd around the HTTP round trip.
 func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages []*ai.ChatMessage, opts ...ai.Option) (response *ai.ChatResponse, err error) {
-	var options *ai.Options
+	var (
+		options *ai.Options
+		body    []byte
+		req     *http.Request
+		raw     []byte
+	)
+
+	// Parse the options.
 	if options, err = ai.ParseOptions(opts...); err != nil {
 		return nil, err
 	}
 
-	// Create request body from the parameters
-	in := &ChatCompletionRequest{
-		Model:    model,
-		Usage:    UsageRequest{Include: options.ReturnUsage()},
-		Messages: make([]Message, 0, len(messages)),
-		Tools:    options.Tools(),
-	}
-
-	for _, msg := range messages {
-		in.Messages = append(in.Messages, Message{
-			Role:       msg.Role,
-			Content:    msg.Content,
-			ToolCalls:  msg.ToolCalls,
-			ToolCallID: msg.ToolCallID,
-		})
-	}
-
-	if err = in.ParseParams(options.Params()); err != nil {
+	// Build the POST body: messages, usage flag, tools, modalities, and merged model params.
+	if body, err = BuildChatCompletionJSON(model, messages, options); err != nil {
 		return nil, err
 	}
 
-	var req *http.Request
-	start := time.Now()
-	if req, err = c.NewRequest(ctx, http.MethodPost, chatCompletionsEP, WithData(in), WithAccessToken(options.APIKey())); err != nil {
+	// Create the HTTP request.
+	if req, err = c.NewRequest(ctx, http.MethodPost, chatCompletionsEP, WithData(body), WithAccessToken(options.APIKey())); err != nil {
 		return nil, err
 	}
 
-	var out ChatCompletionResponse
+	// Trace the HTTP round-trip.
 	ctx, _, chatEnd := teltrace.StartSpan(ctx, tracer, "openrouter.chat.completions",
 		trace.WithAttributes(semconv.GenAIRequestModel(model)))
 	defer func() { chatEnd("chat completion returned", err) }()
 	req = req.WithContext(ctx)
-	if _, err = c.Do(req, &out); err != nil {
+
+	// Execute the HTTP request and read the response body.
+	start := time.Now()
+	if raw, err = c.do(req, nil); err != nil {
 		return nil, err
 	}
 	end := time.Now()
 
-	// Convert the API response to a generic AI response with usage info
-	response = out.Generic()
+	// Map provider JSON into ai.ChatResponse, then attach client-observed latency.
+	if response, err = ParseChatCompletionResponse(raw); err != nil {
+		return nil, err
+	}
 	response.Usage.InferenceStart = start
 	response.Usage.InferenceEnd = end
+
 	return response, nil
 }
 

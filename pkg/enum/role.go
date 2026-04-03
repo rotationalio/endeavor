@@ -16,6 +16,8 @@ const (
 	RoleTypeUser
 	RoleTypeAssistant
 	RoleTypeTool
+	// RoleTypeDeveloper is the "developer" role used by some chat APIs (distinct from system).
+	RoleTypeDeveloper
 
 	// The terminator is used to determine the last value of the enum. It should be
 	// the last value in the list and is automatically incremented when enums are
@@ -25,7 +27,7 @@ const (
 	roleTypeTerminator
 )
 
-var roleTypeNames = [5]string{"unknown", "system", "user", "assistant", "tool"}
+var roleTypeNames = [...]string{"unknown", "system", "user", "assistant", "tool", "developer"}
 
 // ParseRoleType parses the given value into a RoleType.
 func ParseRoleType(s any) (RoleType, error) {
