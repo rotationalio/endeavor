@@ -138,6 +138,53 @@ func (t *Tx) DeleteUser(id ulid.ULID) (err error) {
 	return nil
 }
 
+const (
+	listUsersExcludingExperimentReviewersSQL = `
+		SELECT u.id, u.name, u.email, u.avatar, u.created, u.modified
+		FROM users u
+		WHERE NOT EXISTS (
+			SELECT 1 FROM reviews r
+			WHERE r.experiment_id = $1 AND r.user_id = u.id
+		)
+	`
+)
+
+// ListUsersExcludingExperimentReviewers get a list of users and checks if any were previously invited
+// to review an experiment. If so, the user will be excluded from the list to prevent duplicate invites.
+func (t *Tx) ListUsersExcludingExperimentReviewers(experimentID ulid.ULID) (out *models.UserPage, err error) {
+	span, spanEnd := t.Span("listUsersExcludingExperimentReviewers", teltrace.UlidAttrs("experiment.id", experimentID)...)
+	defer func() { spanEnd("listed users excluding experiment reviewers", err) }()
+
+	if experimentID.IsZero() {
+		return nil, errors.ErrMissingID
+	}
+
+	out = &models.UserPage{
+		Users: make([]*models.User, 0),
+	}
+
+	var rows *sql.Rows
+	if rows, err = t.Query(listUsersExcludingExperimentReviewersSQL, experimentID); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		user := &models.User{}
+		if err = user.ReviewerScan(rows); err != nil {
+			return nil, dbe(err)
+		}
+		out.Users = append(out.Users, user)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, dbe(err)
+	}
+
+	span.SetAttributes(attribute.Int("users.count", len(out.Users)))
+	return out, nil
+}
+
 //===========================================================================
 // User Store Methods
 //===========================================================================
@@ -210,4 +257,17 @@ func (s *Store) DeleteUser(ctx context.Context, id ulid.ULID) (err error) {
 	}
 
 	return tx.Commit()
+}
+
+func (s *Store) ListUsersExcludingExperimentReviewers(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (out *models.UserPage, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.ListUsersExcludingExperimentReviewers(experimentID); err != nil {
+		return nil, err
+	}
+	return out, tx.Commit()
 }

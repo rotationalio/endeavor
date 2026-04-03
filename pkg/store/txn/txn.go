@@ -193,6 +193,7 @@ type UserTxn interface {
 	UpdateUser(*models.User) error
 	RetrieveUser(ulid.ULID) (*models.User, error)
 	DeleteUser(ulid.ULID) error
+	ListUsersExcludingExperimentReviewers(experimentID ulid.ULID) (*models.UserPage, error)
 }
 
 // IntegrationTxn is an interface for storing and retrieving integrations.
