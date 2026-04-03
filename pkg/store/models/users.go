@@ -40,6 +40,17 @@ func (u *User) Scan(scanner Scanner) error {
 	)
 }
 
+func (u *User) ReviewerScan(scanner Scanner) error {
+	return scanner.Scan(
+		&u.ID,
+		&u.Name,
+		&u.Email,
+		&u.Avatar,
+		&u.Created,
+		&u.Modified,
+	)
+}
+
 func (u *User) Params() []any {
 	return []any{
 		u.ID,
