@@ -10,8 +10,11 @@ import (
 	"iter"
 	"os"
 	"path/filepath"
+	"strings"
 
+	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/semver"
 	yaml "gopkg.in/yaml.v2"
 )
 
@@ -25,7 +28,17 @@ const (
 	ModeRead   Mode = 'r'
 	ModeWrite  Mode = 'w'
 	ModeAppend Mode = 'a'
+
+	// The default output type for exported agents and tasks.
+	DefaultExtension = ".json"
 )
+
+// The version of the manifest for compatibility checking.
+var Version = semver.Version{
+	Major: pkg.VersionMajor,
+	Minor: 1,
+	Patch: 0,
+}
 
 // File allows for the import and export of agents and tasks from a zip file and
 // implements both the Importer and Exporter interfaces. The mode the File is opened
@@ -45,8 +58,9 @@ var _ Exporter = (*File)(nil)
 
 // Manifest is a record of the agents and tasks available in the zip file.
 type Manifest struct {
-	Agents []Entry `json:"agents" yaml:"agents" msg:"agents"` // the agents available in the manifest
-	Tasks  []Entry `json:"tasks" yaml:"tasks" msg:"tasks"`    // the tasks available in the manifest
+	Version semver.Version `json:"version" yaml:"version" msg:"version"` // the version of the manifest
+	Agents  []*Entry       `json:"agents" yaml:"agents" msg:"agents"`    // the agents available in the manifest
+	Tasks   []*Entry       `json:"tasks" yaml:"tasks" msg:"tasks"`       // the tasks available in the manifest
 }
 
 // Entry is a record of the path to the agent or task in the zip file.
@@ -56,6 +70,9 @@ type Entry struct {
 	Path string    `json:"path" yaml:"path" msg:"path"`                               // the path of the entry
 }
 
+// Open a horizon zip file for reading, writing, or appending. If opened for reading,
+// the file implements the Importer interface without error. If opened for writing or
+// appending, the file implements the Exporter interface without error.
 func Open(path string, mode Mode) (f *File, err error) {
 	f = &File{
 		mode: mode,
@@ -74,11 +91,14 @@ func Open(path string, mode Mode) (f *File, err error) {
 		if f.file, err = os.Create(path); err != nil {
 			return nil, err
 		}
+
 		f.writer = zip.NewWriter(f.file)
+		f.manifest = &Manifest{Version: Version, Agents: make([]*Entry, 0), Tasks: make([]*Entry, 0)}
 	case ModeAppend:
 		// Copy the existing zip file to a temporary file. Open the existing zip file
 		// for writing (truncating it) then copy the contents to the new file, which is
 		// now ready to have new agents and tasks added to it.
+		//
 		// If the above process fails at any point, make a good faith effort to restore
 		// the original file.
 		var (
@@ -95,6 +115,12 @@ func Open(path string, mode Mode) (f *File, err error) {
 			return nil, errors.Join(err, restore())
 		}
 
+		f.writer = zip.NewWriter(f.file)
+		f.manifest = &Manifest{Version: Version, Agents: make([]*Entry, 0), Tasks: make([]*Entry, 0)}
+
+		if err = copyArchive(f.writer, tmp); err != nil {
+			return nil, errors.Join(err, restore())
+		}
 	default:
 		return nil, fmt.Errorf("unsupported mode: %q", mode)
 	}
@@ -102,35 +128,141 @@ func Open(path string, mode Mode) (f *File, err error) {
 }
 
 // Close the file and clean up any resources.
+// NOTE: in export mode the file must be closed before the archive is written to disk.
 func (f *File) Close() (err error) {
 	if f.reader != nil {
-		err = errors.Join(err, fmt.Errorf("failed to close reader: %w", f.reader.Close()))
+		if cerr := f.reader.Close(); cerr != nil {
+			err = errors.Join(err, fmt.Errorf("failed to close reader: %w", cerr))
+		}
 		f.reader = nil
 	}
 	if f.writer != nil {
-		err = errors.Join(err, fmt.Errorf("failed to close writer: %w", f.writer.Close()))
+		// Save the manifest to the zip file.
+		if werr := f.writeFile("manifest"+DefaultExtension, f.manifest); werr != nil {
+			err = errors.Join(err, fmt.Errorf("failed to save manifest: %w", werr))
+		}
+
+		if cerr := f.writer.Close(); cerr != nil {
+			err = errors.Join(err, fmt.Errorf("failed to close writer: %w", cerr))
+		}
 		f.writer = nil
 	}
 	if f.file != nil {
-		err = errors.Join(err, fmt.Errorf("failed to close archive file: %w", f.file.Close()))
+		if cerr := f.file.Close(); cerr != nil {
+			err = errors.Join(err, fmt.Errorf("failed to close archive file: %w", cerr))
+		}
 		f.file = nil
 	}
 	return err
 }
 
+//============================================================================
+// Importer Methods
+//============================================================================
+
 // Import agents from the zip file as long as the file is open for reading.
 // NOTE: this method is not safe for concurrent use.
 func (f *File) Agents() iter.Seq[*Agent] {
-	return func(yield func(*Agent) bool) {
+	if f.mode != ModeRead {
+		f.err = errors.Join(f.err, fmt.Errorf("cannot import agents from a file in %q mode", f.mode))
+		return empty[*Agent]()
+	}
 
+	if f.reader == nil {
+		f.err = errors.Join(f.err, ErrClosed)
+		return empty[*Agent]()
+	}
+
+	if f.manifest == nil {
+		if err := f.loadManifest(); err != nil {
+			f.err = errors.Join(f.err, err)
+			return empty[*Agent]()
+		}
+	}
+
+	return func(yield func(*Agent) bool) {
+		for _, entry := range f.manifest.Agents {
+			agent := &Agent{}
+			if err := f.readFile(entry.Path, agent); err != nil {
+				f.err = errors.Join(f.err, err)
+				return
+			}
+
+			if agent.ID.IsZero() && !entry.ID.IsZero() {
+				agent.ID = entry.ID
+			} else if !agent.ID.IsZero() && !entry.ID.IsZero() {
+				if agent.ID != entry.ID {
+					f.err = errors.Join(f.err, fmt.Errorf("manifest agent ID mismatch for agent at %q", entry.Path))
+					continue
+				}
+			}
+
+			if agent.Slug == "" && entry.Slug != "" {
+				agent.Slug = entry.Slug
+			} else if agent.Slug != "" && entry.Slug != "" {
+				if agent.Slug != entry.Slug {
+					f.err = errors.Join(f.err, fmt.Errorf("manifest agent slug mismatch for agent at %q", entry.Path))
+					continue
+				}
+			}
+
+			if !yield(agent) {
+				return
+			}
+		}
 	}
 }
 
 // Import tasks from the zip file as long as the file is open for reading.
 // NOTE: this method is not safe for concurrent use.
 func (f *File) Tasks() iter.Seq[*Task] {
-	return func(yield func(*Task) bool) {
+	if f.mode != ModeRead {
+		f.err = errors.Join(f.err, fmt.Errorf("cannot import tasks from a file in %q mode", f.mode))
+		return empty[*Task]()
+	}
 
+	if f.reader == nil {
+		f.err = errors.Join(f.err, ErrClosed)
+		return empty[*Task]()
+	}
+
+	if f.manifest == nil {
+		if err := f.loadManifest(); err != nil {
+			f.err = errors.Join(f.err, err)
+			return empty[*Task]()
+		}
+	}
+
+	return func(yield func(*Task) bool) {
+		for _, entry := range f.manifest.Tasks {
+			task := &Task{}
+			if err := f.readFile(entry.Path, task); err != nil {
+				f.err = errors.Join(f.err, err)
+				return
+			}
+
+			if task.ID.IsZero() && !entry.ID.IsZero() {
+				task.ID = entry.ID
+			} else if !task.ID.IsZero() && !entry.ID.IsZero() {
+				if task.ID != entry.ID {
+					f.err = errors.Join(f.err, fmt.Errorf("manifest task ID mismatch for task at %q", entry.Path))
+					continue
+				}
+			}
+
+			if task.Slug == "" && entry.Slug != "" {
+				task.Slug = entry.Slug
+			} else if task.Slug != "" && entry.Slug != "" {
+				if task.Slug != entry.Slug {
+					f.err = errors.Join(f.err, fmt.Errorf("manifest task slug mismatch for task at %q", entry.Path))
+					continue
+				}
+			}
+
+			if !yield(task) {
+				return
+			}
+		}
 	}
 }
 
@@ -140,94 +272,229 @@ func (f *File) Err() error {
 	return f.err
 }
 
+//============================================================================
+// Exporter Methods
+//============================================================================
+
 // Export agents to the zip file as long as the file is open for writing.
 // NOTE: this method is not safe for concurrent use.
-func (f *File) Agent(...*Agent) error {
-	return f.err
+func (f *File) Agent(agents ...*Agent) (err error) {
+	if f.mode != ModeWrite && f.mode != ModeAppend {
+		return fmt.Errorf("cannot export agents to a file in %q mode", f.mode)
+	}
+
+	if f.writer == nil || f.manifest == nil {
+		return ErrClosed
+	}
+
+	for _, agent := range agents {
+		var entry *Entry
+		if entry, err = f.manifest.Add(agent); err != nil {
+			return err
+		}
+
+		if err = f.writeFile(entry.Path, agent); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // Export tasks to the zip file as long as the file is open for writing.
 // NOTE: this method is not safe for concurrent use.
-func (f *File) Task(...*Task) error {
-	return f.err
-}
-
-// Loads agent and task configurations from a zip file on disk. The loader depends
-// entirely on the presence of a top-level manifest.yaml or manifest.json file. The only
-// objects read are the ones described in the manifest. All other files in the zip are
-// ignored so that other resources can be included in the zip file without error.
-func Load(path string) (agents Agents, tasks Tasks, err error) {
-	var (
-		archive  *zip.ReadCloser
-		mf       *zip.File
-		manifest Manifest
-	)
-
-	if archive, err = zip.OpenReader(path); err != nil {
-		return nil, nil, err
-	}
-	defer archive.Close()
-
-	// Load the manifest from the zip file.
-	if mf, err = findManifest(archive); err != nil {
-		return nil, nil, err
+func (f *File) Task(tasks ...*Task) (err error) {
+	if f.mode != ModeWrite && f.mode != ModeAppend {
+		return fmt.Errorf("cannot export tasks to a file in %q mode", f.mode)
 	}
 
-	// Read the manifest from the zip file.
-	if err = readFile(archive, mf.Name, &manifest); err != nil {
-		return nil, nil, err
+	if f.writer == nil || f.manifest == nil {
+		return ErrClosed
 	}
 
-	// Load the agents from the zip file.
-	agents = make(Agents, len(manifest.Agents))
-	for i, agent := range manifest.Agents {
-		if err = readFile(archive, agent.Path, &agents[i]); err != nil {
-			return nil, nil, fmt.Errorf("failed to read agent %d from %s: %w", i, agent.Path, err)
+	for _, task := range tasks {
+		var entry *Entry
+		if entry, err = f.manifest.Add(task); err != nil {
+			return err
+		}
+
+		if err = f.writeFile(entry.Path, task); err != nil {
+			return err
 		}
 	}
 
-	// Load the tasks from the zip file.
-	tasks = make(Tasks, len(manifest.Tasks))
-	for i, task := range manifest.Tasks {
-		if err = readFile(archive, task.Path, &tasks[i]); err != nil {
-			return nil, nil, fmt.Errorf("failed to read task %d from %s: %w", i, task.Path, err)
-		}
-	}
-
-	return agents, tasks, nil
+	return nil
 }
 
-func findManifest(archive *zip.ReadCloser) (f *zip.File, err error) {
-	for _, f = range archive.File {
-		if f.Name == "manifest.yaml" || f.Name == "manifest.json" {
-			return f, nil
+//============================================================================
+// Internal Functions
+//============================================================================
+
+func (f *File) loadManifest() (err error) {
+	var z *zip.File
+	if z, err = f.findManifest(); err != nil {
+		return err
+	}
+
+	f.manifest = &Manifest{}
+	return f.readFile(z, f.manifest)
+}
+
+func (f *File) findManifest() (z *zip.File, err error) {
+	for _, z := range f.reader.File {
+		if z.Name == "manifest.yaml" || z.Name == "manifest.json" {
+			return z, nil
 		}
 	}
 	return nil, ErrManifestNotFound
 }
 
-func readFile(archive *zip.ReadCloser, path string, v any) (err error) {
-	var f fs.File
-	if f, err = archive.Open(path); err != nil {
-		return err
-	}
-	defer f.Close()
+func (f *File) readFile(src, v any) (err error) {
+	var (
+		r    io.ReadCloser
+		name string
+	)
 
-	switch filepath.Ext(path) {
+	switch src := src.(type) {
+	case *zip.File:
+		if r, err = src.Open(); err != nil {
+			return err
+		}
+		name = src.Name
+	case string:
+		if r, err = f.reader.Open(src); err != nil {
+			return err
+		}
+		name = src
+	default:
+		return fmt.Errorf("unsupported file type: %T", src)
+	}
+	defer r.Close()
+
+	switch filepath.Ext(name) {
 	case ".yaml", ".yml":
-		if err = yaml.NewDecoder(f).Decode(v); err != nil {
+		if err = yaml.NewDecoder(r).Decode(v); err != nil {
 			return err
 		}
 	case ".json":
-		if err = json.NewDecoder(f).Decode(v); err != nil {
+		if err = json.NewDecoder(r).Decode(v); err != nil {
 			return err
 		}
 	default:
-		err = fmt.Errorf("unsupported file type: %s", filepath.Ext(path))
+		return fmt.Errorf("unsupported file extension: %q", filepath.Ext(name))
 	}
+
 	return nil
 }
 
+func (f *File) writeFile(name string, v any) (err error) {
+	var w io.Writer
+	if w, err = f.writer.Create(name); err != nil {
+		return err
+	}
+
+	switch filepath.Ext(name) {
+	case ".yaml", ".yml":
+		return yaml.NewEncoder(w).Encode(v)
+	case ".json":
+		return json.NewEncoder(w).Encode(v)
+	default:
+		return fmt.Errorf("unsupported file extension: %q", filepath.Ext(name))
+	}
+}
+
+//============================================================================
+// Manifest Methods
+//============================================================================
+
+// Add an agent or task to the manifest. Returns an error if the entry ID or slug has
+// already been added to the manifest. A filename will be generated for the entry based
+// on the slug or ID of the agent or task. If the entry has no slug or ID, then a ULID
+// is created for the filename but will not be assigned to the entry or object.
+func (m *Manifest) Add(obj any) (*Entry, error) {
+	switch obj := obj.(type) {
+	case *Agent:
+		return m.agentEntry(obj)
+	case *Task:
+		return m.taskEntry(obj)
+	default:
+		return nil, fmt.Errorf("unsupported manifest object type: %T", obj)
+	}
+}
+
+func (m *Manifest) agentEntry(agent *Agent) (entry *Entry, err error) {
+	// Check to see if the agent has already been added to the manifest.
+	if !agent.ID.IsZero() || agent.Slug != "" {
+		for _, other := range m.Agents {
+			if (!other.ID.IsZero() && other.ID == agent.ID) || (other.Slug != "" && other.Slug == agent.Slug) {
+				return nil, ErrDuplicateAgent
+			}
+		}
+	}
+
+	// Create the entry to add to the manifest.
+	entry = &Entry{
+		ID:   agent.ID,
+		Slug: agent.Slug,
+	}
+
+	// Determine the filename for the agent.
+	switch {
+	case entry.Slug != "":
+		entry.Path = "agents/" + normalize(entry.Slug) + DefaultExtension
+	case !entry.ID.IsZero():
+		entry.Path = "agents/" + entry.ID.String() + DefaultExtension
+	default:
+		entry.Path = "agents/" + ulid.Make().String() + DefaultExtension
+	}
+
+	m.Agents = append(m.Agents, entry)
+	return entry, nil
+}
+
+func (m *Manifest) taskEntry(task *Task) (entry *Entry, err error) {
+	// Check to see if the task has already been added to the manifest.
+	if !task.ID.IsZero() || task.Slug != "" {
+		for _, other := range m.Tasks {
+			if (!other.ID.IsZero() && other.ID == task.ID) || (other.Slug != "" && other.Slug == task.Slug) {
+				return nil, ErrDuplicateTask
+			}
+		}
+	}
+
+	// Create the entry to add to the manifest.
+	entry = &Entry{
+		ID:   task.ID,
+		Slug: task.Slug,
+	}
+
+	// Determine the filename for the task.
+	switch {
+	case entry.Slug != "":
+		entry.Path = "tasks/" + normalize(entry.Slug) + DefaultExtension
+	case !entry.ID.IsZero():
+		entry.Path = "tasks/" + entry.ID.String() + DefaultExtension
+	default:
+		entry.Path = "tasks/" + ulid.Make().String() + DefaultExtension
+	}
+
+	// Determine the filename for the task.
+	m.Tasks = append(m.Tasks, entry)
+	return entry, nil
+}
+
+//============================================================================
+// Helper Functions
+//============================================================================
+
+// Return an empty sequence of the given type.
+func empty[T any]() iter.Seq[T] {
+	return func(yield func(T) bool) {}
+}
+
+// Create a temporary archive file and copy the contents of the source into it. Returns
+// the path to the temporary file, and a function to restore the original file if
+// a subsequent operation fails. This is the first step in the append to archive process.
 func tempArchive(in string) (out string, restore func() error, err error) {
 	var tmp *os.File
 	if tmp, err = os.CreateTemp("", "horizon-*.zip"); err != nil {
@@ -269,4 +536,30 @@ func tempArchive(in string) (out string, restore func() error, err error) {
 	}
 
 	return out, restore, nil
+}
+
+// Copy the contents of the source archive to the destination archive in preparation
+// for making additions to the archive (used in the append path).
+func copyArchive(dst *zip.Writer, src string) (err error) {
+	// Open the source archive for reading.
+	var s *zip.ReadCloser
+	if s, err = zip.OpenReader(src); err != nil {
+		return fmt.Errorf("failed to open temporary archive for copying: %w", err)
+	}
+	defer s.Close()
+
+	// Copy the contents of the source archive to the destination archive.
+	for _, f := range s.File {
+		if err = dst.Copy(f); err != nil {
+			return fmt.Errorf("failed to copy file %q from temporary archive to new appending archive: %w", f.Name, err)
+		}
+	}
+	return nil
+}
+
+// Normalize a slug by converting it to lowercase and replacing dashes with underscores.
+func normalize(slug string) string {
+	slug = strings.ToLower(strings.ReplaceAll(slug, "-", "_"))
+	slug = strings.Trim(slug, "/\\-_ \t\n\r\v\f")
+	return slug
 }
