@@ -31,6 +31,10 @@ func (t *Tx) DeleteUser(_ ulid.ULID) error {
 	return nil
 }
 
+func (t *Tx) ListUsersExcludingExperimentReviewers(experimentID ulid.ULID, page *models.ULIDCursor) (*models.UserPage, error) {
+	return nil, nil
+}
+
 //===========================================================================
 // User Store Methods
 //===========================================================================
@@ -53,4 +57,8 @@ func (s *Store) RetrieveUser(_ context.Context, _ ulid.ULID) (*models.User, erro
 
 func (s *Store) DeleteUser(_ context.Context, _ ulid.ULID) error {
 	return nil
+}
+
+func (s *Store) ListUsersExcludingExperimentReviewers(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.UserPage, error) {
+	return nil, nil
 }
