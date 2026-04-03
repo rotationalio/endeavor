@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/docs"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -379,5 +380,31 @@ func (s *Server) setupRoutes() (err error) {
 		}
 	}
 
+	return nil
+}
+
+// Load task routes from disk.
+func (s *Server) taskRoutes() (err error) {
+	var loader *horizon.File
+	if loader, err = horizon.Open(s.conf.Tasks.LoaderPath, 'r'); err != nil {
+		return err
+	}
+
+	var handlers []horizon.Handler
+	if handlers, err = horizon.Handlers(loader); err != nil {
+		return err
+	}
+
+	// Create the authenticate middleware for the taskRoutes.
+	var authenticate gin.HandlerFunc
+	if authenticate, err = auth.Authenticate(s.auth); err != nil {
+		return err
+	}
+
+	// Create the API group and add the task handlers.
+	api := s.router.Group("/api", authenticate)
+	for _, handler := range handlers {
+		handler.Route(api)
+	}
 	return nil
 }

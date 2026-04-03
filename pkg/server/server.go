@@ -143,6 +143,13 @@ func New(conf config.Config) (s *Server, err error) {
 		return nil, err
 	}
 
+	// Import compass routes if enabled
+	if s.conf.Tasks.EnableLoader {
+		if err = s.taskRoutes(); err != nil {
+			return nil, err
+		}
+	}
+
 	// Create the http server if enabled
 	s.srv = &http.Server{
 		Addr:              s.conf.BindAddr,

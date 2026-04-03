@@ -89,6 +89,22 @@ func (m *RoleType) UnmarshalJSON(data []byte) (err error) {
 	return nil
 }
 
+func (m RoleType) MarshalYAML() (any, error) {
+	return m.String(), nil
+}
+
+func (m *RoleType) UnmarshalYAML(unmarshal func(any) error) (err error) {
+	var s string
+	if err = unmarshal(&s); err != nil {
+		return err
+	}
+
+	if *m, err = ParseRoleType(s); err != nil {
+		return err
+	}
+	return nil
+}
+
 //===========================================================================
 // Database Interaction
 //===========================================================================
