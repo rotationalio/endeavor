@@ -5,6 +5,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -32,7 +33,7 @@ func Export(txn ExportTxn, experimentID ulid.ULID) (*horizon.Task, error) {
 		experiment   *models.Experiment
 		task         *models.Task
 		llm          *models.LLM
-		capabilities *horizon.AvailableCapabilities
+		capabilities *horizon.Capabilities
 		err          error
 	)
 
@@ -58,22 +59,20 @@ func Export(txn ExportTxn, experimentID ulid.ULID) (*horizon.Task, error) {
 		ID:          task.ID,
 		Name:        task.Name,
 		Description: task.Description,
-		Environment: horizon.Environment{
-			// TODO: get the environment name and version from the experiment's
-			// production deployment metadata when implemented.
-			Name:    "production",
-			Version: 1,
+		Input: horizon.Schema{
+			MimeType: task.InputType,
+			Schema:   "", //TODO: implement these schemas from experiment IO
 		},
-		InputType:    task.InputType,
-		InputSchema:  "", //TODO: implement these schemas from experiment IO
-		OutputType:   task.OutputType,
-		OutputSchema: "", //TODO: implement these schemas from experiment IO
+		Output: horizon.Schema{
+			MimeType: task.OutputType,
+			Schema:   "", //TODO: implement these schemas from experiment IO
+		},
 		LLM: horizon.LLM{
-			Slug:        llm.Slug,
-			ModelParams: llm.GetParameters(),
+			Slug:   llm.Slug,
+			Params: llm.GetParameters(),
 		},
-		Prompts:               exportPrompts(experiment.Prompts),
-		AvailableCapabilities: capabilities,
+		Prompts:      exportPrompts(experiment.Prompts),
+		Capabilities: capabilities,
 	}, nil
 }
 
@@ -91,8 +90,8 @@ func exportPrompts(prompts models.Prompts) horizon.Prompts {
 	return configPrompts
 }
 
-func exportCapabilities(txn ExportTxn, capabilities *models.ExperimentCapabilities) (*horizon.AvailableCapabilities, error) {
-	configCapabilities := &horizon.AvailableCapabilities{
+func exportCapabilities(txn ExportTxn, capabilities *models.ExperimentCapabilities) (*horizon.Capabilities, error) {
+	configCapabilities := &horizon.Capabilities{
 		Tools:     make([]string, 0, len(capabilities.Tools)),
 		Resources: make([]string, 0, len(capabilities.Resources)),
 		Prompts:   make([]string, 0, len(capabilities.Prompts)),
@@ -130,7 +129,7 @@ func exportCapabilities(txn ExportTxn, capabilities *models.ExperimentCapabiliti
 //============================================================================
 
 // ExportClient exports any client handled by the clients package to a client horizon.
-func ExportClient(client any) (*horizon.ClientConfig, error) {
+func ExportClient(client any) (*client.Config, error) {
 	switch v := client.(type) {
 	case *mcp.Client:
 		return exportMCPClientConfig(*v)
@@ -144,16 +143,16 @@ func ExportClient(client any) (*horizon.ClientConfig, error) {
 }
 
 // exportInferenceClient exports the inference client to a client horizon.
-func exportInferenceClient(client inference.Client) (*horizon.ClientConfig, error) {
+func exportInferenceClient(client inference.Client) (*client.Config, error) {
 	return client.Export()
 }
 
 // exportMCPClientConfig exports the MCP client to a client horizon.
-func exportMCPClientConfig(client mcp.Client) (*horizon.ClientConfig, error) {
-	return &horizon.ClientConfig{
-		ID:       client.Integration.ID,
+func exportMCPClientConfig(c mcp.Client) (*client.Config, error) {
+	return &client.Config{
+		ID:       c.Integration.ID,
 		Type:     enum.ClientTypeMCP,
-		Name:     client.Integration.Name,
-		Endpoint: client.Integration.Endpoint,
+		Name:     c.Integration.Name,
+		Endpoint: c.Integration.Endpoint,
 	}, nil
 }

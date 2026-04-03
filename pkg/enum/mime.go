@@ -23,6 +23,7 @@ const (
 	MimeTypeApplicationPDF
 	MimeTypeApplicationMSWord
 	MimeTypeApplicationMSExcel
+	MimeTypeAudioMP4
 )
 
 var MimeTypeStrings = map[string]MimeType{
@@ -37,6 +38,7 @@ var MimeTypeStrings = map[string]MimeType{
 	"application/pdf":          MimeTypeApplicationPDF,
 	"application/msword":       MimeTypeApplicationMSWord,
 	"application/vnd.ms-excel": MimeTypeApplicationMSExcel,
+	"audio/mp4":                MimeTypeAudioMP4,
 }
 
 func ParseMimeType(s any) (MimeType, error) {
@@ -125,6 +127,22 @@ func (m MimeType) MarshalJSON() ([]byte, error) {
 func (m *MimeType) UnmarshalJSON(data []byte) (err error) {
 	var s string
 	if err := json.Unmarshal(data, &s); err != nil {
+		return err
+	}
+
+	if *m, err = ParseMimeType(s); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (m MimeType) MarshalYAML() (any, error) {
+	return m.String(), nil
+}
+
+func (m *MimeType) UnmarshalYAML(unmarshal func(any) error) (err error) {
+	var s string
+	if err = unmarshal(&s); err != nil {
 		return err
 	}
 
