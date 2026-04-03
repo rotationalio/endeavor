@@ -1,0 +1,42 @@
+{
+    "page": {
+        "page_size": 1,
+        "prev_page_token": "token",
+        "next_page_token": "token"
+    },
+    "notifications": [
+        {
+            "id": "01JWVPRRNDEJ9ECPPCTXNHNNT2",
+            "sender_id": "01JWVPRRNDEJ9ECPPCTXNHNNT2",
+            "recipient_id": "01JWVPRRNDEJ9ECPPCTXNHNNT2",
+            "type": "review_request",
+            "title": "Review Experiment 1",
+            "message": "Please review experiment 1",
+            "is_read": false,
+            "reference": "experiment",
+            "reference_id": "01JWVPRRNDEJ9ECPPCTXNHNNT2"
+        },
+        {
+            "id": "01JWVPS20S25Z8DH3YWA5QP7DY",
+            "sender_id": "01JWVPS20S25Z8DH3YWA5QP7DY",
+            "recipient_id": "01JWVPS20S25Z8DH3YWA5QP7DY",
+            "type": "review_accepted",
+            "title": "Experiment 1 Accepted",
+            "message": "Experiment 1 has been accepted",
+            "is_read": false,
+            "reference": "experiment",
+            "reference_id": "01JWVPS20S25Z8DH3YWA5QP7DY"
+        },
+        {
+            "id": "01JWVPS20S25Z8DH3YWA5QP7DY",
+            "sender_id": "01JWVPS20S25Z8DH3YWA5QP7DY",
+            "recipient_id": "01JWVPS20S25Z8DH3YWA5QP7DY",
+            "type": "review_rejected",
+            "title": "Experiment 2 Rejected",
+            "message": "Experiment 2 has been rejected",
+            "is_read": false,
+            "reference": "experiment",
+            "reference_id": "01JWVPS20S25Z8DH3YWA5QP7DY"
+        }
+    ]
+}

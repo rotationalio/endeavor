@@ -373,6 +373,16 @@ func (s *Server) setupRoutes() (err error) {
 			feedback.DELETE("/:id", s.DeleteFeedback)
 		}
 
+		// Notifications endpoint
+		notifications := v1.Group("/notifications")
+		{
+			notifications.GET("", s.ListNotifications)
+			notifications.POST("", s.CreateNotification)
+			notifications.GET("/:id", s.RetrieveNotification)
+			notifications.PUT("/:id", s.UpdateNotification)
+			notifications.DELETE("/:id", s.DeleteNotification)
+		}
+
 		// Dashboard summaries
 		dashboardSummary := v1.Group("/dashboard-summary")
 		{

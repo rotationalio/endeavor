@@ -726,6 +726,50 @@ func (s *APIv1) DeleteIntegration(ctx context.Context, id ulid.ULID) (err error)
 }
 
 //===========================================================================
+// Notification Methods
+//===========================================================================
+
+const notificationEP = "/v1/notifications"
+
+func (s *APIv1) ListNotifications(ctx context.Context, in *NotificationListQuery) (out *NotificationList, err error) {
+	if err = s.List(ctx, notificationEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) CreateNotification(ctx context.Context, in *Notification) (out *Notification, err error) {
+	if err = s.Create(ctx, notificationEP, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) GetNotification(ctx context.Context, notificationID ulid.ULID) (out *Notification, err error) {
+	endpoint, _ := url.JoinPath(notificationEP, notificationID.String())
+	if err = s.Detail(ctx, endpoint, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) UpdateNotification(ctx context.Context, in *Notification) (out *Notification, err error) {
+	endpoint, _ := url.JoinPath(notificationEP, in.ID.String())
+	if err = s.Update(ctx, endpoint, in, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *APIv1) DeleteNotification(ctx context.Context, notificationID ulid.ULID) (err error) {
+	endpoint, _ := url.JoinPath(notificationEP, notificationID.String())
+	if err = s.Delete(ctx, endpoint); err != nil {
+		return err
+	}
+	return nil
+}
+
+//===========================================================================
 // REST Resource Methods
 //===========================================================================
 
