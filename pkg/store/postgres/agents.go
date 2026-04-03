@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"log/slog"
+	"slices"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -79,7 +80,10 @@ func (t *Tx) CreateAgent(in *models.Agent) (err error) {
 		return err
 	}
 
-	span.SetAttributes(append(teltrace.UlidAttrs("agent.id", in.ID), slugResultAttr(in.Slug))...)
+	span.SetAttributes(slices.Concat(
+		teltrace.UlidAttrs("agent.id", in.ID),
+		[]attribute.KeyValue{slugResultAttr(in.Slug)},
+	)...)
 
 	if _, err = t.Exec(createAgentSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -106,7 +110,7 @@ func (t *Tx) CreateAgent(in *models.Agent) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		rlog.DebugAttrs(context.Background(), "could not refresh dashboard summary",
+		rlog.DebugAttrs(t.ctx, "could not refresh dashboard summary",
 			slog.String("operation", "CreateAgent"),
 			slog.Any("err", err),
 		)
@@ -389,7 +393,7 @@ func (t *Tx) DeleteAgent(agentID ulid.ULID) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		rlog.DebugAttrs(context.Background(), "could not refresh dashboard summary",
+		rlog.DebugAttrs(t.ctx, "could not refresh dashboard summary",
 			slog.String("operation", "DeleteAgent"),
 			slog.Any("err", err),
 		)

@@ -16,13 +16,13 @@ import (
 )
 
 // Returns the tools from the MCP server associated with the integration.
-func ListTools(integration *models.Integration) (tools []*models.MCPTool, err error) {
+func ListTools(ctx context.Context, integration *models.Integration) (tools []*models.MCPTool, err error) {
 	var (
 		client Client
 		res    *mcpsdk.ListToolsResult
 	)
 
-	ctx, span, spanEnd := teltrace.StartSpan(context.Background(), tracer, "mcp.server.list_tools",
+	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.list_tools",
 		trace.WithAttributes(teltrace.EndeavorString("integration.id", integration.ID.String())))
 	defer func() {
 		if err == nil {
@@ -70,6 +70,10 @@ func ListTools(integration *models.Integration) (tools []*models.MCPTool, err er
 					slog.String("integration_id", integration.ID.String()),
 					slog.String("tool_name", tool.Name),
 				)
+				teltrace.AddSpanEvent(ctx, "mcp.list_tools.convert_skipped",
+					teltrace.EndeavorString("mcp.tool.name", tool.Name),
+					teltrace.EndeavorString("convert.error", err.Error()),
+				)
 				continue
 			}
 			tools = append(tools, mcptool)
@@ -86,13 +90,13 @@ func ListTools(integration *models.Integration) (tools []*models.MCPTool, err er
 
 // Calls the MCP tool with the given input. The input must be able to be
 // marshalled to JSON and the structure must match the tools input schema.
-func CallTool(tool *models.MCPTool, input any) (result string, err error) {
+func CallTool(ctx context.Context, tool *models.MCPTool, input any) (result string, err error) {
 	var (
 		client Client
 		res    *mcpsdk.CallToolResult
 	)
 
-	ctx, _, spanEnd := teltrace.StartSpan(context.Background(), tracer, "mcp.server.call_tool",
+	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.call_tool",
 		trace.WithAttributes(
 			teltrace.EndeavorString("integration.id", tool.IntegrationID.String()),
 			teltrace.EndeavorString("mcp.tool.name", tool.Name),

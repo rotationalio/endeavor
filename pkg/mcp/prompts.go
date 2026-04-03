@@ -18,13 +18,13 @@ import (
 )
 
 // Returns the prompts from the MCP server associated with the integration.
-func ListPrompts(integration *models.Integration) (prompts []*models.MCPPrompt, err error) {
+func ListPrompts(ctx context.Context, integration *models.Integration) (prompts []*models.MCPPrompt, err error) {
 	var (
 		client Client
 		res    *mcpsdk.ListPromptsResult
 	)
 
-	ctx, span, spanEnd := teltrace.StartSpan(context.Background(), tracer, "mcp.server.list_prompts",
+	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.list_prompts",
 		trace.WithAttributes(teltrace.EndeavorString("integration.id", integration.ID.String())))
 	defer func() {
 		if err == nil {
@@ -72,6 +72,10 @@ func ListPrompts(integration *models.Integration) (prompts []*models.MCPPrompt, 
 					slog.String("integration_id", integration.ID.String()),
 					slog.String("prompt_name", prompt.Name),
 				)
+				teltrace.AddSpanEvent(ctx, "mcp.list_prompts.convert_skipped",
+					teltrace.EndeavorString("mcp.prompt.name", prompt.Name),
+					teltrace.EndeavorString("convert.error", err.Error()),
+				)
 				continue
 			}
 			prompts = append(prompts, mcpprompt)
@@ -88,13 +92,13 @@ func ListPrompts(integration *models.Integration) (prompts []*models.MCPPrompt, 
 
 // Reads and returns the requested MCP prompt, including arguments for optional
 // prompt templating.
-func GetPrompt(prompt *models.MCPPrompt, arguments map[string]string) (result []*ai.ChatMessage, err error) {
+func GetPrompt(ctx context.Context, prompt *models.MCPPrompt, arguments map[string]string) (result []*ai.ChatMessage, err error) {
 	var (
 		client Client
 		res    *mcpsdk.GetPromptResult
 	)
 
-	ctx, _, spanEnd := teltrace.StartSpan(context.Background(), tracer, "mcp.server.get_prompt",
+	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.get_prompt",
 		trace.WithAttributes(
 			teltrace.EndeavorString("integration.id", prompt.IntegrationID.String()),
 			teltrace.EndeavorString("mcp.prompt.name", prompt.Name),

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"log/slog"
+	"slices"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -77,7 +78,10 @@ func (t *Tx) CreateTask(in *models.Task) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
-	span.SetAttributes(append(teltrace.UlidAttrs("task.id", in.ID), slugResultAttr(in.Slug))...)
+	span.SetAttributes(slices.Concat(
+		teltrace.UlidAttrs("task.id", in.ID),
+		[]attribute.KeyValue{slugResultAttr(in.Slug)},
+	)...)
 
 	if _, err = t.Exec(createTaskSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -100,7 +104,7 @@ func (t *Tx) CreateTask(in *models.Task) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		rlog.DebugAttrs(context.Background(), "could not refresh dashboard summary",
+		rlog.DebugAttrs(t.ctx, "could not refresh dashboard summary",
 			slog.String("operation", "CreateTask"),
 			slog.Any("err", err),
 		)
@@ -161,7 +165,10 @@ const (
 //
 // NOTE: this method could be adapted to use an increasing numeric suffix instead.
 func (t *Tx) SlugifyTask(title string, agentID ulid.ULID) (slug string, err error) {
-	span, spanEnd := t.Span("slugifyTask", append(teltrace.UlidAttrs("agent.id", agentID), titlePrefixAttr(title))...)
+	span, spanEnd := t.Span("slugifyTask", slices.Concat(
+		teltrace.UlidAttrs("agent.id", agentID),
+		[]attribute.KeyValue{titlePrefixAttr(title)},
+	)...)
 	defer func() { spanEnd("resolved task slug", err) }()
 
 	if title == "" {
@@ -193,7 +200,10 @@ func (t *Tx) SlugifyTask(title string, agentID ulid.ULID) (slug string, err erro
 	// Try adding the agent slug as a prefix
 	var prefix string
 	if err = t.QueryRow(fetchAgentSlugSQL, agentID).Scan(&prefix); err != nil {
-		rlog.WarnAttrs(context.Background(), "could not fetch agent slug for task slugification", slog.Any("err", err))
+		rlog.WarnAttrs(t.ctx, "could not fetch agent slug for task slugification", slog.Any("err", err))
+		teltrace.AddSpanEvent(t.ctx, "store.slugify.agent_prefix_unavailable",
+			teltrace.EndeavorString("error", err.Error()),
+		)
 	} else {
 		slug = slugify.Slugify(prefix + "-" + title)
 		checkSlugExists()
@@ -338,7 +348,7 @@ func (t *Tx) DeleteTask(taskID ulid.ULID) (err error) {
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
 		// Refreshing the dashboard summary should not cause the op to fail
-		rlog.DebugAttrs(context.Background(), "could not refresh dashboard summary",
+		rlog.DebugAttrs(t.ctx, "could not refresh dashboard summary",
 			slog.String("operation", "DeleteTask"),
 			slog.Any("err", err),
 		)

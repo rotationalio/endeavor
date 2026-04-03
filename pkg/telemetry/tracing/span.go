@@ -1,11 +1,12 @@
 // Package tracing provides small OpenTelemetry helpers: span start/end via [StartSpan]
-// and [SpanEnd], Gin [HTTPHandlerSpanAttrs], endeavor.* keys ([EndeavorKey] and related
-// in endeavor.go), [UlidAttrs] / [IdentifierAttrs] (endeavorattrs.go).
+// and [SpanEnd], [AddSpanEvent], Gin [HTTPHandlerSpanAttrs], endeavor.* keys
+// ([EndeavorKey] and related in endeavor.go), [UlidAttrs] / [IdentifierAttrs] (endeavorattrs.go).
 package tracing
 
 import (
 	"context"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 )
@@ -31,4 +32,11 @@ func StartSpan(ctx context.Context, tr trace.Tracer, name string, opts ...trace.
 		span.End()
 	}
 	return ctx, span, end
+}
+
+// AddSpanEvent records a named event on the current span when it is recording; no-op otherwise.
+func AddSpanEvent(ctx context.Context, name string, attrs ...attribute.KeyValue) {
+	if s := trace.SpanFromContext(ctx); s.IsRecording() {
+		s.AddEvent(name, trace.WithAttributes(attrs...))
+	}
 }

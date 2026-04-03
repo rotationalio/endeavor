@@ -200,7 +200,7 @@ func TestChatCompletion(t *testing.T) {
 		// Same bytes serve as the mock response and as the golden struct after parse (no double-encoding drift).
 		raw, err := os.ReadFile("testdata/chat_completion.json")
 		require.NoError(t, err)
-		expected, err := api.ParseChatCompletionResponse(raw)
+		expected, err := api.ParseChatCompletionResponse(t.Context(), raw)
 		require.NoError(t, err)
 		require.Equal(t, "openai/gpt-3.5-turbo", expected.Model)
 

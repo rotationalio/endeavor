@@ -3,7 +3,10 @@ package flask
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"time"
+
+	"go.opentelemetry.io/otel/attribute"
 
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -71,6 +74,7 @@ func (t *CheckExperimentStatusTask) Do(ctx context.Context) (err error) {
 // the GenerationTask when they complete; however this method assumes that the check is
 // being run in an external task context and does not manage retries itself.
 func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
+	teltrace.AddSpanEvent(ctx, "experiment_status.check_started", teltrace.UlidAttrs("run.id", t.RunID)...)
 	rlog.DebugAttrs(ctx, "checking experiment run status", slog.String("run_id", t.RunID.String()))
 	if t.tx, err = t.flask.store.Begin(ctx, store.WriteOpts); err != nil {
 		return err
@@ -83,6 +87,7 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 
 	if t.run.Status >= enum.TaskStatusCompleted {
 		// The run is already completed, nothing to do.
+		teltrace.AddSpanEvent(ctx, "experiment_status.run_already_complete", teltrace.UlidAttrs("run.id", t.run.ID)...)
 		rlog.DebugAttrs(ctx, "run is already completed, nothing to do", slog.String("run_id", t.run.ID.String()))
 		return nil
 	}
@@ -101,6 +106,12 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 	for _, task := range t.tasks {
 		// If we find at least one generation that is not completed, the run is still active.
 		if task.Status < enum.TaskStatusCompleted {
+			attrs := slices.Concat(
+				teltrace.UlidAttrs("run.id", task.RunID),
+				teltrace.UlidAttrs("testcase.id", task.TestCaseID),
+				[]attribute.KeyValue{teltrace.EndeavorString("run_task.status", task.Status.String())},
+			)
+			teltrace.AddSpanEvent(ctx, "experiment_status.run_task_incomplete", attrs...)
 			rlog.DebugAttrs(ctx, "run task is not complete",
 				slog.String("run_id", task.RunID.String()),
 				slog.String("testcase_id", task.TestCaseID.String()),
@@ -126,6 +137,12 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 		}
 	}
 
+	teltrace.AddSpanEvent(ctx, "experiment_status.evaluated",
+		teltrace.EndeavorString("run.status", t.run.Status.String()),
+		teltrace.EndeavorInt("run.tasks.total", len(t.tasks)),
+		teltrace.EndeavorInt("run.tasks.completed_cases", len(cases)),
+		teltrace.EndeavorInt("run.tasks.failures", failures),
+	)
 	rlog.DebugAttrs(ctx, "checked run status",
 		slog.String("run_id", t.run.ID.String()),
 		slog.String("status", t.run.Status.String()),
@@ -138,6 +155,11 @@ func (t *CheckExperimentStatusTask) Check(ctx context.Context) (err error) {
 	// mark the run as canceled including all generations that are not completed.
 	if time.Now().After(t.run.Created.Add(MaxRunProcessingTime)) && t.run.Status < enum.TaskStatusCompleted {
 		rlog.WarnAttrs(ctx, "run has exceeded maximum processing time, marking as canceled", slog.String("run_id", t.run.ID.String()))
+		cancelAttrs := slices.Concat(
+			teltrace.UlidAttrs("run.id", t.run.ID),
+			[]attribute.KeyValue{teltrace.EndeavorDuration("run.max_processing_time", MaxRunProcessingTime)},
+		)
+		teltrace.AddSpanEvent(ctx, "experiment_status.canceled_max_processing_time", cancelAttrs...)
 		t.run.Status = enum.TaskStatusCanceled
 
 		// Mark all incomplete tasks as canceled.

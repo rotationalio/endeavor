@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/probez"
@@ -103,7 +104,9 @@ func (s *Server) WaitForReady(ctx context.Context) (err error) {
 
 	// Create a notification function to log readiness check failures
 	notify := func(err error, delay time.Duration) {
-		ctx := context.Background()
+		teltrace.AddSpanEvent(ctx, "server.readiness.retry",
+			teltrace.EndeavorDuration("readiness.retry_delay", delay),
+		)
 		var rerr errors.ReadinessError
 		if errors.As(err, &rerr) {
 			rlog.WarnAttrs(ctx, "readiness check failed, retrying after delay",

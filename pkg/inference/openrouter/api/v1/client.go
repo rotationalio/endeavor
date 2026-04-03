@@ -183,7 +183,7 @@ func (c *OpenRouterV1) ChatComplete(ctx context.Context, model string, messages 
 	end := time.Now()
 
 	// Map provider JSON into ai.ChatResponse, then attach client-observed latency.
-	if response, err = ParseChatCompletionResponse(raw); err != nil {
+	if response, err = ParseChatCompletionResponse(ctx, raw); err != nil {
 		return nil, err
 	}
 	response.Usage.InferenceStart = start
