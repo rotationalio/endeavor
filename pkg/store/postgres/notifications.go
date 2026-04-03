@@ -16,7 +16,19 @@ import (
 //===========================================================================
 
 const (
-	listNotificationsSQL = "SELECT id, sender_id, recipient_id, type title, message, is_read, reference, reference_id, created, modified FROM notifications WHERE recipient_id=$1"
+	listNotificationsSQL = `
+	WITH counts AS (
+	  SELECT
+		  COUNT(*) AS total_count,
+			COUNT(*) FILTER (WHERE NOT is_read) AS unread_count
+		FROM notifications
+		WHERE recipient_id=$1
+	)
+	SELECT n.id, n.sender_id, n.recipient_id, n.type, n.title, n.message, n.is_read, n.reference, n.reference_id, n.created, n.modified, 
+	c.total_count, c.unread_count 
+	FROM notifications n, counts c
+	WHERE n.recipient_id=$1
+	`
 )
 
 func (t *Tx) ListNotifications(recipientID ulid.ULID, page *models.ULIDCursor) (out *models.NotificationPage, err error) {
@@ -38,10 +50,22 @@ func (t *Tx) ListNotifications(recipientID ulid.ULID, page *models.ULIDCursor) (
 	}
 	defer rows.Close()
 
+	// Set the firstRow flag to true so that we can set the counts on the first row.
+	firstRow := true
 	for rows.Next() {
 		notification := &models.Notification{}
-		if err = notification.Scan(rows); err != nil {
+		var total, unread int64
+
+		if total, unread, err = notification.ScanCounts(rows); err != nil {
 			return nil, dbe(err)
+		}
+
+		// Set the counts on the first row and then set the firstRow flag to false
+		// so that they aren't overwritten on subsequent rows.
+		if firstRow {
+			out.Counts.TotalCount = total
+			out.Counts.UnreadCount = unread
+			firstRow = false
 		}
 
 		out.Notifications = append(out.Notifications, notification)

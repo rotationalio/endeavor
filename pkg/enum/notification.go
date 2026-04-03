@@ -42,10 +42,10 @@ var notificationReferenceNames = [4]string{
 // Notification type names and icons for front end display, associated to types by index.
 var notificationTypeNames = [5][2]string{
 	{"unknown", "far fa-fw fa-question-circle"},
-	{"review request", "far fa-fw fa-envelope"},
-	{"review response", "fas fa-fw fa-reply"},
-	{"review accepted", "far fa-fw fa-check-circle"},
-	{"review rejected", "far fa-fw fa-times-circle"},
+	{"review_request", "far fa-fw fa-envelope"},
+	{"review_response", "fas fa-fw fa-reply"},
+	{"review_accepted", "far fa-fw fa-check-circle"},
+	{"review_rejected", "far fa-fw fa-times-circle"},
 }
 
 //===========================================================================
