@@ -1,0 +1,3 @@
+{{ define "notifications" }}
+<div hx-get="/v1/notifications?recipient_id={{ .UserID }}" hx-trigger="load"></div>
+{{ end }}

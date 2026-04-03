@@ -16,7 +16,7 @@ type Options struct {
 	apiKey           string
 	tools            []*Tool
 	outputModalities []OutputModality
-	imageConfigJSON  json.RawMessage
+	imageConfigJSON  []byte
 }
 
 // ParseOptions applies options and returns the aggregate.
@@ -44,16 +44,15 @@ func ReturnUsage() Option {
 // WithParams merges arbitrary top-level JSON keys into the chat-completions
 // body (e.g. temperature, max_tokens, modalities, etc.). Unknown keys are sent
 // as-is; callers should not rely on the server accepting them. Overwrites
-// previous calls.
+// previous calls. A shallow copy of params is taken when WithParams is called.
 func WithParams(params map[string]any) Option {
+	var snap map[string]any
+	if params != nil {
+		snap = make(map[string]any, len(params))
+		maps.Copy(snap, params)
+	}
 	return func(o *Options) error {
-		if params == nil {
-			o.params = nil
-			return nil
-		}
-		cp := make(map[string]any, len(params))
-		maps.Copy(cp, params)
-		o.params = cp
+		o.params = snap
 		return nil
 	}
 }
@@ -67,10 +66,11 @@ func WithAPIKey(apiKey string) Option {
 }
 
 // WithTools attaches tool definitions for tool-calling models. Overwrites
-// previous calls.
+// previous calls. A deep copy is taken when WithTools is called.
 func WithTools(tools []*Tool) Option {
+	snap := cloneTools(tools)
 	return func(o *Options) error {
-		o.tools = cloneTools(tools)
+		o.tools = snap
 		return nil
 	}
 }
@@ -85,19 +85,23 @@ const (
 )
 
 // WithOutputModalities requests output kinds (e.g. text, image, audio) for
-// capable models. Overwrites previous calls.
+// capable models. Overwrites previous calls. A copy of modalities is taken
+// when WithOutputModalities is called.
 func WithOutputModalities(modalities []OutputModality) Option {
+	snap := slices.Clone(modalities)
 	return func(o *Options) error {
-		o.outputModalities = slices.Clone(modalities)
+		o.outputModalities = snap
 		return nil
 	}
 }
 
 // WithImageConfigJSON sets provider-specific image generation options as raw
-// JSON. Overwrites previous calls.
+// JSON. Overwrites previous calls. A copy of raw is taken when
+// WithImageConfigJSON is called.
 func WithImageConfigJSON(raw json.RawMessage) Option {
+	snap := slices.Clone([]byte(raw))
 	return func(o *Options) error {
-		o.imageConfigJSON = json.RawMessage(slices.Clone([]byte(raw)))
+		o.imageConfigJSON = snap
 		return nil
 	}
 }

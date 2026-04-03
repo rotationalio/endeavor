@@ -34,6 +34,7 @@ type Txn interface {
 	DashboardSummaryTxn
 	SetupBannerTxn
 	MediaTxn
+	NotificationTxn
 }
 
 // LLMTxn handles storing and retrieving metadata about available LLMs that can be

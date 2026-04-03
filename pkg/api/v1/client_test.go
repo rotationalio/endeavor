@@ -730,6 +730,93 @@ func TestIntegrations(t *testing.T) {
 	})
 }
 
+func TestNotifications(t *testing.T) {
+	t.Run("List", func(t *testing.T) {
+		fixture := &api.NotificationList{}
+		err := loadFixture("testdata/notification_list.json", fixture)
+		require.NoError(t, err, "could not load notification list fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/notifications",
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		query := &api.NotificationListQuery{}
+		rep, err := client.ListNotifications(ctx, query)
+		require.NoError(t, err, "could not execute list notifications request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Create", func(t *testing.T) {
+		fixture := &api.Notification{}
+		err := loadFixture("testdata/notification.json", fixture)
+		require.NoError(t, err, "could not load notification fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPost,
+			expectedPath:   "/v1/notifications",
+			fixture:        fixture,
+			statusCode:     http.StatusCreated,
+		})
+
+		rep, err := client.CreateNotification(ctx, fixture)
+		require.NoError(t, err, "could not execute create notification request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Get", func(t *testing.T) {
+		fixture := &api.Notification{}
+		err := loadFixture("testdata/notification.json", fixture)
+		require.NoError(t, err, "could not load notification fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodGet,
+			expectedPath:   "/v1/notifications/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		rep, err := client.GetNotification(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute get notification request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Update", func(t *testing.T) {
+		fixture := &api.Notification{}
+		err := loadFixture("testdata/notification.json", fixture)
+		require.NoError(t, err, "could not load notification fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodPut,
+			expectedPath:   "/v1/notifications/" + fixture.ID.String(),
+			fixture:        fixture,
+			statusCode:     http.StatusOK,
+		})
+
+		rep, err := client.UpdateNotification(ctx, fixture)
+		require.NoError(t, err, "could not execute update notification request")
+		require.Equal(t, fixture, rep, "expected reply to be equal to the fixture")
+	})
+
+	t.Run("Delete", func(t *testing.T) {
+		fixture := &api.Notification{}
+		err := loadFixture("testdata/notification.json", fixture)
+		require.NoError(t, err, "could not load notification fixture")
+
+		_, client := testServer(t, &testServerConfig{
+			expectedMethod: http.MethodDelete,
+			expectedPath:   "/v1/notifications/" + fixture.ID.String(),
+			fixture:        nil,
+			statusCode:     http.StatusNoContent,
+		})
+
+		err = client.DeleteNotification(ctx, fixture.ID)
+		require.NoError(t, err, "could not execute delete notification request")
+	})
+}
+
 type testServerConfig struct {
 	expectedMethod string
 	expectedPath   string
