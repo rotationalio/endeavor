@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
@@ -414,10 +414,10 @@ func TestExport(t *testing.T) {
 // TestImport checks [api.Import] preconditions: inference client type, API-key credentials shape, and non-empty key.
 // Success path should produce a client whose Export matches the supplied endpoint and key.
 func TestImport(t *testing.T) {
-	valid := &horizon.ClientConfig{
+	valid := &client.Config{
 		Type:     enum.ClientTypeInference,
 		Endpoint: "https://openrouter.ai/api/v1",
-		Credentials: &horizon.Credentials{
+		Credentials: &client.Credentials{
 			Type:   enum.CredentialsTypeAPIKey,
 			APIKey: "k",
 		},
@@ -455,7 +455,7 @@ func TestImport(t *testing.T) {
 	t.Run("wrong_credentials_type", func(t *testing.T) {
 		// OAuth/token-style creds are not supported for this importer; only API key.
 		bad := *valid
-		bad.Credentials = &horizon.Credentials{Type: enum.CredentialsTypeToken, Token: "t"}
+		bad.Credentials = &client.Credentials{Type: enum.CredentialsTypeToken, Token: "t"}
 		_, err := api.Import(&bad)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "credentials type is not api key")
@@ -464,7 +464,7 @@ func TestImport(t *testing.T) {
 	t.Run("empty_api_key", func(t *testing.T) {
 		// API key string must be non-empty so the client can set Authorization on requests.
 		bad := *valid
-		bad.Credentials = &horizon.Credentials{Type: enum.CredentialsTypeAPIKey, APIKey: ""}
+		bad.Credentials = &client.Credentials{Type: enum.CredentialsTypeAPIKey, APIKey: ""}
 		_, err := api.Import(&bad)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "api key is required")

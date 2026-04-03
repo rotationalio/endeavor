@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/ulid"
 )
@@ -76,18 +76,18 @@ func (c *Client) ChatCompleteBatch(ctx context.Context, model string, messages [
 // ===========================================================================
 
 // Ignores the client configuration and returns a freshly created mock client.
-func Import(clientConfig *horizon.ClientConfig) (*Client, error) {
+func Import(clientConfig *client.Config) (*Client, error) {
 	return New(), nil
 }
 
 // Returns a new client configuration that is useless for anything other than mocking.
-func (c *Client) Export() (*horizon.ClientConfig, error) {
-	return &horizon.ClientConfig{
+func (c *Client) Export() (*client.Config, error) {
+	return &client.Config{
 		ID:       ulid.MakeSecure(),
 		Type:     enum.ClientTypeInference,
 		Name:     "Mock Client",
 		Endpoint: "mock://localhost:8080",
-		Credentials: &horizon.Credentials{
+		Credentials: &client.Credentials{
 			Type:   enum.CredentialsTypeAPIKey,
 			APIKey: "mock",
 		},

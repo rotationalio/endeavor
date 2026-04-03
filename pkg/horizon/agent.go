@@ -1,0 +1,38 @@
+package horizon
+
+import (
+	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/region"
+	"go.rtnl.ai/x/semver"
+)
+
+//============================================================================
+// Detailed Agent Definition
+//============================================================================
+
+type Agents []Agent
+
+type Agent struct {
+	ID           ulid.ULID    `json:"id,omitempty" yaml:"id,omitempty" msg:"id,omitempty"`                            // The database-specific ID of the agent
+	Slug         string       `json:"slug" yaml:"slug" msg:"slug"`                                                    // The slug of the agent for the URL component
+	Name         string       `json:"name" yaml:"name" msg:"name"`                                                    // The name of the agent
+	Description  string       `json:"description,omitempty" yaml:"description,omitempty" msg:"description,omitempty"` // The description of the agent
+	Environments Environments `json:"environments" yaml:"environments" msg:"environments"`                            // The environments of the agent
+}
+
+type Environments []Environment
+
+type Environment struct {
+	ID      ulid.ULID      `json:"id,omitempty" yaml:"id,omitempty" msg:"id,omitempty"`             // the ID of the environment
+	Slug    string         `json:"slug,omitempty" yaml:"slug,omitempty" msg:"slug,omitempty"`       // the slug of the environment
+	Name    string         `json:"name" yaml:"name" msg:"name"`                                     // production, staging, development, etc.
+	Version semver.Version `json:"version" yaml:"version" msg:"version"`                            // the current, global version of the environment
+	Region  region.Info    `json:"region,omitempty" yaml:"region,omitempty" msg:"region,omitempty"` // the region of the environment (only regionID and cluster need be specified)
+	Tasks   []TaskVersion  `json:"tasks" yaml:"tasks" msg:"tasks"`                                  // the tasks available in the environment and their versions
+}
+
+type TaskVersion struct {
+	ID      ulid.ULID      `json:"id,omitempty" yaml:"id,omitempty" msg:"id,omitempty"` // the ID of the task version
+	Slug    string         `json:"slug" yaml:"slug" msg:"slug"`                         // the slug of the task version
+	Version semver.Version `json:"version" yaml:"version" msg:"version"`                // the specified version of the task
+}

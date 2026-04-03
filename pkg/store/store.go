@@ -221,6 +221,7 @@ type UserStore interface {
 	UpdateUser(context.Context, *models.User) error
 	RetrieveUser(context.Context, ulid.ULID) (*models.User, error)
 	DeleteUser(context.Context, ulid.ULID) error
+	ListUsersExcludingExperimentReviewers(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.UserPage, error)
 }
 
 // IntegrationStore is an interface for storing and retrieving integrations.
