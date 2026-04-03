@@ -53,8 +53,10 @@ func (s *Server) ListReviewers(c *gin.Context) {
 	var (
 		err          error
 		experimentID ulid.ULID
+		in           *api.UserListQuery
 		cursor       *models.ULIDCursor
 		page         *models.UserPage
+		out          *api.UserList
 	)
 	ctx, _, spanEnd := newSpan(c, "api.listReviewers")
 	defer func() { spanEnd("listed reviewers", err) }()
@@ -66,13 +68,15 @@ func (s *Server) ListReviewers(c *gin.Context) {
 		return
 	}
 
-	// Fetch the list of users from the store.
-	out, herr := s.fetchUsers(ctx, c)
-	if herr != nil {
-		if herr.err != nil {
-			c.Error(herr.err)
-		}
-		c.JSON(herr.code, herr.reply)
+	in = &api.UserListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse reviewers list query"))
+		return
+	}
+
+	if cursor, err = in.Cursor(); err != nil {
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
 		return
 	}
 
@@ -85,7 +89,7 @@ func (s *Server) ListReviewers(c *gin.Context) {
 
 	if out, err = api.NewUserList(page); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process user list request"))
+		c.JSON(http.StatusInternalServerError, api.Error("could not process reviewers list request"))
 		return
 	}
 

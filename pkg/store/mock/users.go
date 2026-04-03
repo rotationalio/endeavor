@@ -31,7 +31,7 @@ func (t *Tx) DeleteUser(_ ulid.ULID) error {
 	return nil
 }
 
-func (t *Tx) ListUsersExcludingExperimentReviewers(experimentID ulid.ULID) (*models.UserPage, error) {
+func (t *Tx) ListUsersExcludingExperimentReviewers(experimentID ulid.ULID, page *models.ULIDCursor) (*models.UserPage, error) {
 	return nil, nil
 }
 

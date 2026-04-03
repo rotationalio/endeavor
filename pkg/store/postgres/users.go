@@ -151,8 +151,8 @@ const (
 
 // ListUsersExcludingExperimentReviewers get a list of users and checks if any were previously invited
 // to review an experiment. If so, the user will be excluded from the list to prevent duplicate invites.
-func (t *Tx) ListUsersExcludingExperimentReviewers(experimentID ulid.ULID) (out *models.UserPage, err error) {
-	span, spanEnd := t.Span("listUsersExcludingExperimentReviewers", teltrace.UlidAttrs("experiment.id", experimentID)...)
+func (t *Tx) ListUsersExcludingExperimentReviewers(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.UserPage, err error) {
+	span, spanEnd := t.Span("listUsersExcludingExperimentReviewers", concatAttrs(ulidCursorAttrs(page), teltrace.UlidAttrs("experiment.id", experimentID))...)
 	defer func() { spanEnd("listed users excluding experiment reviewers", err) }()
 
 	if experimentID.IsZero() {
@@ -266,7 +266,7 @@ func (s *Store) ListUsersExcludingExperimentReviewers(ctx context.Context, exper
 	}
 	defer tx.Rollback()
 
-	if out, err = tx.ListUsersExcludingExperimentReviewers(experimentID); err != nil {
+	if out, err = tx.ListUsersExcludingExperimentReviewers(experimentID, page); err != nil {
 		return nil, err
 	}
 	return out, tx.Commit()
