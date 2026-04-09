@@ -61,19 +61,12 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (*Client, error) {
 	defer func() { spanEnd("mcp integration connect finished", err) }()
 
 	var (
-		txn         txn.Txn
 		integration *models.Integration
 		session     *mcpsdk.ClientSession
 	)
 
-	// Start a transaction
-	if txn, err = gw.store.Begin(ctx, store.WriteOpts); err != nil {
-		return nil, err
-	}
-	defer txn.Rollback()
-
-	// Retrieve the integration and create the client
-	if integration, err = txn.RetrieveIntegration(integrationID); err != nil {
+	// Retrieve the integration from the store and create a new client.
+	if integration, err = gw.store.RetrieveIntegration(ctx, integrationID); err != nil {
 		return nil, err
 	}
 	client := &Client{Integration: *integration}
@@ -89,12 +82,10 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (*Client, error) {
 	if err == nil {
 		endAnon("connected to mcp server without oauth", nil)
 		client.ClientSession = session
-		integration.Status = enum.IntegrationStatusConnected
-		if err = txn.UpdateIntegration(integration); err != nil {
+		if err = persistIntegrationConnected(ctx, integrationID); err != nil {
 			_ = client.ClientSession.Close()
 			return nil, err
 		}
-		txn.Commit()
 		return client, nil
 	}
 
@@ -230,13 +221,30 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (*Client, error) {
 	}
 	client.ClientSession = session
 
-	integration.Status = enum.IntegrationStatusConnected
-	if err = txn.UpdateIntegration(integration); err != nil {
+	if err = persistIntegrationConnected(ctx, integrationID); err != nil {
+		_ = client.ClientSession.Close()
 		return nil, err
 	}
-	txn.Commit()
 
 	return client, nil
+}
+
+// persistIntegrationConnected re-fetches the integration and sets status to connected in a short write transaction.
+func persistIntegrationConnected(ctx context.Context, integrationID ulid.ULID) error {
+	txn, err := gw.store.Begin(ctx, store.WriteOpts)
+	if err != nil {
+		return err
+	}
+	defer txn.Rollback()
+	integration, err := txn.RetrieveIntegration(integrationID)
+	if err != nil {
+		return errors.Join(ErrIntegrationNotFound, err)
+	}
+	integration.Status = enum.IntegrationStatusConnected
+	if err = txn.UpdateIntegration(integration); err != nil {
+		return err
+	}
+	return txn.Commit()
 }
 
 // CloseSession closes the MCP streamable session only. It does not clear OAuth tokens or

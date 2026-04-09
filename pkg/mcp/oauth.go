@@ -59,13 +59,21 @@ func BeginIntegrationOAuthConnect(integrationID ulid.ULID) error {
 		gw.oauthConnectJobs.CompareAndDelete(idStr, v)
 	}
 
+	// Create a new job.
 	job := &oauthConnectJob{phase: OAuthPhaseRunning}
 	if _, loaded := gw.oauthConnectJobs.LoadOrStore(idStr, job); loaded {
 		return ErrOAuthConnectBusy
 	}
 
+	// Evict the cached client.
+	if cli := gw.cache.Get(integrationID); cli != nil {
+		cli.CloseSession()
+	}
 	gw.cache.Delete(integrationID)
+
+	// Run the OAuth connect job in a background goroutine.
 	go runIntegrationOAuthConnect(gw, integrationID, job)
+
 	return nil
 }
 

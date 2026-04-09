@@ -437,36 +437,12 @@ func TestOAuthE2E_CompleteOAuthRedirectUnknownState(t *testing.T) {
 // =============================================================================
 //
 // Everything below supports the tests above: fake HTTP surface, valid global
-// [config.Config], mock store transaction, and small wait loops for async connect jobs.
+// [config.Config], mock store + txn stubs, and small wait loops for async connect jobs.
 
 const (
 	mcpSessionIDHeader       = "Mcp-Session-Id"
 	mcpProtocolVersionHeader = "Mcp-Protocol-Version"
 )
-
-// integrationTxn is a [txn.Txn] that reads/writes one shared [models.Integration].
-// Every [mock.Store.Begin] returns a new txn instance pointing at the same struct
-// so status updates from [mcp.NewClient] commits are visible across transactions.
-type integrationTxn struct {
-	*mock.Tx
-	integ *models.Integration
-}
-
-func (t *integrationTxn) RetrieveIntegration(id ulid.ULID) (*models.Integration, error) {
-	if t.integ == nil || t.integ.ID != id {
-		return nil, mcp.ErrIntegrationNotFound
-	}
-	cp := *t.integ
-	return &cp, nil
-}
-
-func (t *integrationTxn) UpdateIntegration(u *models.Integration) error {
-	if t.integ == nil || t.integ.ID != u.ID {
-		return mcp.ErrIntegrationNotFound
-	}
-	*t.integ = *u
-	return nil
-}
 
 // oauthE2EHarness is the in-memory fake: one [httptest.Server] muxes MCP, OAuth, and callback.
 type oauthE2EHarness struct {
@@ -894,14 +870,33 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 
 	st, err = mock.Open(nil)
 	require.NoError(t, err)
+	st.OnRetrieveIntegration = func(_ context.Context, id ulid.ULID) (*models.Integration, error) {
+		if shared == nil || shared.ID != id {
+			return nil, mcp.ErrIntegrationNotFound
+		}
+		cp := *shared
+		return &cp, nil
+	}
 	st.OnBegin = func(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error) {
 		if opts == nil {
 			opts = &sql.TxOptions{ReadOnly: false, Isolation: sql.LevelReadCommitted}
 		}
-		return &integrationTxn{
-			Tx:    mock.NewTx(opts),
-			integ: shared,
-		}, nil
+		tx := mock.NewTx(opts)
+		tx.OnRetrieveIntegration = func(id ulid.ULID) (*models.Integration, error) {
+			if shared == nil || shared.ID != id {
+				return nil, mcp.ErrIntegrationNotFound
+			}
+			cp := *shared
+			return &cp, nil
+		}
+		tx.OnUpdateIntegration = func(u *models.Integration) error {
+			if shared == nil || shared.ID != u.ID {
+				return mcp.ErrIntegrationNotFound
+			}
+			*shared = *u
+			return nil
+		}
+		return tx, nil
 	}
 
 	// Initialize reads config.Origin for oauth redirect and registers the gateway singleton used by NewClient.
