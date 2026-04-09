@@ -43,7 +43,7 @@ func (s *Server) MCPIntegrationOAuthCallback(c *gin.Context) {
 		},
 		// QueueSideEffects queues an integration refresh when the OAuth flow is successful.
 		QueueSideEffects: func(c *gin.Context, contextKey callbacks.ContextKey) {
-			id, perr := ulid.Parse(contextKey)
+			id, perr := ulid.Parse(string(contextKey))
 			if perr != nil {
 				rlog.WarnAttrs(c.Request.Context(), "oauth callback: parse integration id failed",
 					slog.Any("err", perr), slog.String("integration_id", string(contextKey)))
