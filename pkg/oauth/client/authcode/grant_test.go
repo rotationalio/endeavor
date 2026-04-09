@@ -82,8 +82,7 @@ func TestPerform_fetchReturnsWrongState(t *testing.T) {
 
 // TestPerform_success_tokenExchange runs PKCE + token POST against a minimal fake AS (no browser).
 func TestPerform_success_tokenExchange(t *testing.T) {
-	var srv *httptest.Server
-	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/token" {
 			http.NotFound(w, r)
 			return
