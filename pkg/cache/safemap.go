@@ -17,6 +17,14 @@ func (c *SafeMap[K, V]) Put(id K, value V) {
 	c.Store(id, value)
 }
 
+// LoadOrStore returns the stored value, inserting value if the key is absent.
+// The loaded result reports whether the key was already present. Does not
+// serialize concurrent LoadOrStore calls for different keys.
+func (c *SafeMap[K, V]) LoadOrStore(id K, value V) (actual V, loaded bool) {
+	v, ok := c.Map.LoadOrStore(id, value)
+	return v.(V), ok
+}
+
 // GetOrCreate returns the value for the given key, creating it with create if
 // necessary.
 func (c *SafeMap[K, V]) GetOrCreate(id K, create func(K) (V, error)) (V, error) {

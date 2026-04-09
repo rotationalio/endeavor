@@ -21,6 +21,14 @@ type Tx struct {
 	OnRollback func() error
 }
 
+// NewTx returns a mock transaction with the given options for test doubles that embed [*Tx].
+func NewTx(opts *sql.TxOptions) *Tx {
+	if opts == nil {
+		opts = &sql.TxOptions{ReadOnly: false, Isolation: sql.LevelReadCommitted}
+	}
+	return &Tx{opts: opts, calls: make(map[string]int)}
+}
+
 // Transaction method names
 const (
 	Commit   = "Commit"

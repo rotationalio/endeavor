@@ -17,10 +17,11 @@ const (
 	IntegrationStatusInitializing
 	IntegrationStatusConnected
 	IntegrationStatusError
+	IntegrationStatusAuthRequired
 	integrationStatusTerminator
 )
 
-var integrationStatusNames = [7][3]string{
+var integrationStatusNames = [integrationStatusTerminator][3]string{
 	{"unknown", "badge rounded-pill badge-subtle-secondary", "far fa-question-circle"},
 	{"pending", "badge rounded-pill badge-subtle-info", "far fa-clock"},
 	{"disabled", "badge rounded-pill badge-subtle-secondary", "far fa-ban"},
@@ -28,6 +29,7 @@ var integrationStatusNames = [7][3]string{
 	{"initializing", "badge rounded-pill badge-subtle-warning", "far fa-spinner"},
 	{"connected", "badge rounded-pill badge-subtle-success", "far fa-check-circle"},
 	{"error", "badge rounded-pill badge-subtle-danger", "far fa-circle-xmark"},
+	{"auth_required", "badge rounded-pill badge-subtle-warning", "far fa-key"},
 }
 
 func ParseIntegrationStatus(s any) (IntegrationStatus, error) {
