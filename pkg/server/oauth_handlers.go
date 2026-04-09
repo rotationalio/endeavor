@@ -6,7 +6,9 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/mcp"
+	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/oauth/client/callbacks"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
@@ -37,8 +39,33 @@ func (s *Server) MCPIntegrationOAuthCallback(c *gin.Context) {
 
 	h := callbacks.RedirectHandler(callbacks.RedirectHandlerOptions{
 		// Deliver completes the OAuth flow interactively and returns the integration ID if successful.
+		// NOTE: this is traced extensively for troubleshooting auth issues.
 		Deliver: func(c *gin.Context, state, code, stateQuery, oauthErr string) (callbacks.ContextKey, bool, error) {
+			reqCtx := c.Request.Context()
+			teltrace.AddSpanEvent(reqCtx, "oauth.callback.request_shape",
+				teltrace.EndeavorInt("oauth.state.len", len(state)),
+				attribute.Bool("oauth.code.present", code != ""),
+				attribute.Bool("oauth.error_param.present", oauthErr != ""),
+				teltrace.EndeavorString("http.request.host", c.Request.Host),
+			)
 			integrationID, ok, err := mcp.CompleteOAuthRedirect(state, code, stateQuery, oauthErr)
+			if err != nil {
+				ev := []attribute.KeyValue{
+					attribute.Bool("oauth.callback.success", false),
+					attribute.Bool("oauth.callback.delivery_error", true),
+				}
+				if errors.Is(err, oauthclient.ErrOAuthUnknownOrExpiredState) {
+					ev = append(ev, teltrace.EndeavorString("oauth.callback.error_class", "unknown_state"))
+				} else {
+					ev = append(ev, teltrace.EndeavorString("oauth.callback.error_class", "other"))
+				}
+				teltrace.AddSpanEvent(reqCtx, "oauth.callback.complete", ev...)
+				return callbacks.ContextKey(integrationID.String()), ok, err
+			}
+			teltrace.AddSpanEvent(reqCtx, "oauth.callback.complete",
+				attribute.Bool("oauth.callback.success", ok),
+				attribute.Bool("oauth.callback.delivery_error", false),
+			)
 			return callbacks.ContextKey(integrationID.String()), ok, err
 		},
 		// QueueSideEffects queues an integration refresh when the OAuth flow is successful.

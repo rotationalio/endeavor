@@ -17,7 +17,17 @@
 # Local environment variables and secrets
 .env
 .secret
-tmp
+
+# Scratch under tmp/ is ignored except placeholders for local storage (blobs, logs, traces).
+tmp/**
+!tmp/traces/
+!tmp/traces/.keep
+!tmp/logs/
+!tmp/logs/.keep
+!tmp/endeavor/
+!tmp/endeavor/.keep
+!tmp/endeavor/blobs/
+!tmp/endeavor/blobs/.keep
 
 # IDEs
 .vscode

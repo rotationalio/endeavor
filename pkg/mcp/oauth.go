@@ -7,7 +7,9 @@ import (
 	"sync"
 	"time"
 
+	"go.opentelemetry.io/otel/trace"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
@@ -39,7 +41,11 @@ type OAuthConnectStatus struct {
 
 // BeginIntegrationOAuthConnect evicts the cached MCP client and runs [NewClient] with
 // [oauthclient.WithInteractive] in a background goroutine.
-func BeginIntegrationOAuthConnect(integrationID ulid.ULID) error {
+func BeginIntegrationOAuthConnect(ctx context.Context, integrationID ulid.ULID) (err error) {
+	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.oauth_connect.begin",
+		trace.WithAttributes(teltrace.UlidAttrs("integration.id", integrationID)...))
+	defer func() { spanEnd("integration oauth connect job started", err) }()
+
 	if !GatewayAvailable() {
 		return ErrMCPShutdown
 	}
@@ -72,20 +78,32 @@ func BeginIntegrationOAuthConnect(integrationID ulid.ULID) error {
 	gw.cache.Delete(integrationID)
 
 	// Run the OAuth connect job in a background goroutine.
-	go runIntegrationOAuthConnect(gw, integrationID, job)
+	asyncCtx := teltrace.DetachContextForAsync(ctx)
+	go runIntegrationOAuthConnect(asyncCtx, gw, integrationID, job)
 
 	return nil
 }
 
 // IntegrationOAuthConnectStatus reports progress for [BeginIntegrationOAuthConnect].
-func IntegrationOAuthConnectStatus(integrationID ulid.ULID) OAuthConnectStatus {
+func IntegrationOAuthConnectStatus(ctx context.Context, integrationID ulid.ULID) (st OAuthConnectStatus) {
+	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.oauth_connect.status",
+		trace.WithAttributes(teltrace.UlidAttrs("integration.id", integrationID)...))
+	defer func() {
+		if span.IsRecording() {
+			span.SetAttributes(teltrace.EndeavorString("mcp.oauth_connect.status.phase", st.Phase))
+		}
+		spanEnd("integration oauth connect job status retrieved", nil)
+	}()
+
 	if !GatewayAvailable() {
-		return OAuthConnectStatus{Phase: OAuthPhaseFailed, Error: "MCP gateway is not available."}
+		st = OAuthConnectStatus{Phase: OAuthPhaseFailed, Error: "MCP gateway is not available."}
+		return st
 	}
 
 	v, ok := gw.oauthConnectJobs.Load(integrationID.String())
 	if !ok {
-		return OAuthConnectStatus{Phase: OAuthPhaseIdle}
+		st = OAuthConnectStatus{Phase: OAuthPhaseIdle}
+		return st
 	}
 
 	j := v.(*oauthConnectJob)
@@ -94,19 +112,20 @@ func IntegrationOAuthConnectStatus(integrationID ulid.ULID) OAuthConnectStatus {
 	switch j.phase {
 	case OAuthPhaseRunning:
 		// Phase 1: submitting the OAuth request to the IdP.
-		return OAuthConnectStatus{Phase: OAuthPhaseRunning}
+		st = OAuthConnectStatus{Phase: OAuthPhaseRunning}
 	case OAuthPhaseAwaitingBrowser:
 		// Phase 2: the IdP wants us to redirect the user to the callback URL.
-		return OAuthConnectStatus{Phase: OAuthPhaseAwaitingBrowser, AuthorizationURL: j.authURL}
+		st = OAuthConnectStatus{Phase: OAuthPhaseAwaitingBrowser, AuthorizationURL: j.authURL}
 	case OAuthPhaseSucceeded:
 		// Phase 3: the user completed the OAuth flow and the tokens were exchanged.
-		return OAuthConnectStatus{Phase: OAuthPhaseSucceeded}
+		st = OAuthConnectStatus{Phase: OAuthPhaseSucceeded}
 	case OAuthPhaseFailed:
 		// Phase 4: the OAuth flow failed.
-		return OAuthConnectStatus{Phase: OAuthPhaseFailed, Error: j.errMsg}
+		st = OAuthConnectStatus{Phase: OAuthPhaseFailed, Error: j.errMsg}
 	default:
-		return OAuthConnectStatus{Phase: OAuthPhaseIdle}
+		st = OAuthConnectStatus{Phase: OAuthPhaseIdle}
 	}
+	return st
 }
 
 // CompleteOAuthRedirect delivers the browser callback to the in-memory waiter for OAuth state.
@@ -168,16 +187,24 @@ func publishOAuthAuthURL(g *Gateway, integrationID ulid.ULID, authURL string) {
 }
 
 // runIntegrationOAuthConnect runs the OAuth connect job as a background goroutine.
-func runIntegrationOAuthConnect(gw *Gateway, integrationID ulid.ULID, job *oauthConnectJob) {
+func runIntegrationOAuthConnect(parentCtx context.Context, gw *Gateway, integrationID ulid.ULID, job *oauthConnectJob) {
 	defer scheduleOAuthJobRemoval(gw, integrationID.String(), job, 2*time.Minute)
 
-	ctx := oauthclient.WithInteractive(context.Background())
-	ctx, cancel := context.WithTimeout(ctx, 25*time.Minute)
+	ctxRun, _, spanEnd := teltrace.StartSpan(parentCtx, tracer, "mcp.integration.oauth_connect.run",
+		trace.WithAttributes(teltrace.UlidAttrs("integration.id", integrationID)...))
+	var err error
+	defer func() { spanEnd("integration oauth connect run finished", err) }()
+
+	ctxCache, _, endCache := teltrace.StartSpan(ctxRun, tracer, "mcp.integration.oauth_connect.cache_get_or_create",
+		trace.WithAttributes(teltrace.UlidAttrs("integration.id", integrationID)...))
+	oauthCtx := oauthclient.WithInteractive(ctxCache)
+	oauthCtx, cancel := context.WithTimeout(oauthCtx, 25*time.Minute)
 	defer cancel()
 
-	_, err := gw.cache.GetOrCreate(integrationID, func(id ulid.ULID) (*Client, error) {
-		return NewClient(ctx, id) // interactive wait occurs in NewClient
+	_, err = gw.cache.GetOrCreate(integrationID, func(id ulid.ULID) (*Client, error) {
+		return NewClient(oauthCtx, id) // interactive wait occurs in NewClient
 	})
+	endCache("oauth connect cache get or create finished", err)
 
 	job.mu.Lock()
 	defer job.mu.Unlock()

@@ -17,6 +17,7 @@ In short, Endeavor is for teams that want to stop guessing about AI and start co
 ## Current Status
 
 We’re building the MVP focused on:
+
 - Principal Investigators: configure, re-run, and compare experiments
 - Supporting Reviewers: evaluate model outputs with consistent frameworks
 - Local-first development: bootstrap UI + HTMX frontend, Go backend, OpenAI API for inference
@@ -27,12 +28,13 @@ Self-hosted model support and orchestration integrations coming Summer 2025.
 
 OpenRouter is the default inference service for Endeavor. To use Endeavor locally, you should first create an API key from [OpenRouter](https://openrouter.ai/). Then, create a `.env` file in the same directory as `docker-compose.yaml` and put your API key there.
 
-```bash
-$ cp .env.template .env
+```shell
+cp .env.template .env
 ```
 
 **.env**
-```
+
+```shell
 # Inference client
 ENDEAVOR_INFERENCE_ENDPOINT_URL=https://openrouter.ai
 ENDEAVOR_INFERENCE_API_KEY=your_api_key_here
@@ -44,29 +46,40 @@ For local development, you'll need to run Endeavor's dependencies such as the Mo
 
 First make sure that you have your `$GOPATH` environment variable set. The `docker-compose.yaml` depends on that environment variable. In your `$GOPATH/src` directory, create a directory called `go.rtnl.ai`, then clone the Endeavor and Quarterdeck repositories into it if you haven't already:
 
-```
-$ cd $GOPATH/src
-$ mkdir go.rtnl.ai && cd go.rtnl.ai
-$ git clone https://github.com/rotationalio/quarterdeck.git
-$ git clone https://github.com/rotationalio/endeavor.git
-$ cd endeavor
+```shell
+cd $GOPATH/src
+mkdir go.rtnl.ai && cd go.rtnl.ai
+git clone https://github.com/rotationalio/quarterdeck.git
+git clone https://github.com/rotationalio/endeavor.git
+cd endeavor
 ```
 
 Build the latest versions of the dependencies with docker compose:
 
-```
-$ docker compose build
+```shell
+docker compose build
 ```
 
 Note that if changes are made to Quarterdeck or other dependencies, you should re-run this command to ensure you have the most up-to-date development code.
 
 Then you can run docker compose:
 
-```
-$ docker compose up
+```shell
+docker compose up
 ```
 
-Make sure to have a terminal window running with the dependencies while you're developing or run docker compose in the background with `docker compose up -d`
+Make sure to have a terminal window running with the dependencies while you're developing or run docker compose in the background with `docker compose up -d` (for 'detach').
+
+Stop the services with:
+
+```shell
+# Ctrl + C if you didn't run with '-d', then:
+docker compose down
+```
+
+#### Development Telemetry Setup
+
+**OpenObserve** uses the upstream image as-is (distroless, so compose does not HTTP-probe it; `otel-collector` starts after OpenObserve’s container is up). The **`otel-collector`** service is **built** from [`dev/deploy/otel-collector`](./dev/deploy/otel-collector) (upstream contrib binary plus `wget` for Docker health checks). Run `docker compose build otel-collector` or `docker compose up --build` after changing that Dockerfile or bumping the upstream tag. It receives OTLP on **localhost:4317** (gRPC) and **localhost:4318** (HTTP) and forwards telemetry to **OpenObserve** (UI at [http://localhost:5080](http://localhost:5080)) while also writing **JSON lines** under `./tmp/traces` and `./tmp/logs`. Each collector start uses a new UTC timestamp in filenames, so **files accumulate**; delete old runs when you want disk back. Configure `OO_OTLP_*` in `.env` as in `.env.template`.
 
 ### Authenticating Locally
 
@@ -84,7 +97,7 @@ This command will prompt you to type in your password and confirm it; at which p
 The `db` command is used to manage the endeavor studio database. For example, to load the default task templates into the database, you can use the following command.
 
 ```bash
-$ go run cmd/db/main.go import -f templates
+go run cmd/db/main.go import -f templates
 ```
 
 ## License

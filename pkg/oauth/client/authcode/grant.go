@@ -12,9 +12,12 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"slices"
+	"strings"
 
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
@@ -125,7 +128,40 @@ func Perform(p PerformParams) (*Result, error) {
 	}
 	authURL := cfg.AuthCodeURL(state, authOpts...)
 
+	// Span Event:
+	// oauth.authcode.authorize_url_built — only when [oauthclient.InteractiveAllowed] (browser / workspace
+	// connect path). Records safe shape of the IdP authorize request: our public redirect_uri, authorize
+	// endpoint host and path, sorted query parameter names only (no values), lengths for state and
+	// code_challenge, and whether redirect_uri in the query matches our configured URL. Omits the full
+	// authorize URL and any secret material.
+	if oauthclient.InteractiveAllowed(ctx) {
+		ev := []attribute.KeyValue{
+			teltrace.EndeavorString("oauth.callback.redirect_uri", p.RedirectURL),
+			teltrace.EndeavorInt("oauth.state.len", len(state)),
+		}
+		if u, uerr := url.Parse(authURL); uerr == nil {
+			ev = append(ev,
+				teltrace.EndeavorString("oauth.authorize.endpoint.host", u.Host),
+				teltrace.EndeavorString("oauth.authorize.endpoint.path", u.Path),
+			)
+			q := u.Query()
+			names := make([]string, 0, len(q))
+			for k := range q {
+				names = append(names, k)
+			}
+			slices.Sort(names)
+			ev = append(ev, teltrace.EndeavorString("oauth.authorize.query_param_names", strings.Join(names, ",")))
+			ruQ := q.Get("redirect_uri")
+			decRU, _ := url.QueryUnescape(ruQ)
+			matches := p.RedirectURL == decRU || p.RedirectURL == ruQ
+			ev = append(ev, attribute.Bool("redirect_uri.matches_config", matches))
+			ev = append(ev, teltrace.EndeavorInt("oauth.code_challenge.len", len(q.Get("code_challenge"))))
+		}
+		teltrace.AddSpanEvent(ctx, "oauth.authcode.authorize_url_built", ev...)
+	}
+
 	// --- User/agent step: obtain ?code=… and state from redirect (caller-defined). ---
+	// NOTE: will usually block in FetchCode for user interaction
 	code, returnedState, ferr := p.FetchCode(ctx, authURL)
 	if ferr != nil {
 		err = ferr
@@ -150,6 +186,39 @@ func Perform(p PerformParams) (*Result, error) {
 	exOpts := []oauth2.AuthCodeOption{oauth2.VerifierOption(verifier)}
 	if p.ResourceURL != "" {
 		exOpts = append(exOpts, oauth2.SetAuthURLParam("resource", p.ResourceURL))
+	}
+
+	// Span Event:
+	// oauth.authcode.token_request — only when [oauthclient.InteractiveAllowed]. Emitted immediately before
+	// the token endpoint POST: public client_id, whether a client_secret exists (not its value), and how
+	// golang.org/x/oauth2 will send the secret (header vs body vs auto-detect) when present.
+	if oauthclient.InteractiveAllowed(ctx) {
+		sec := p.App.ClientSecret != ""
+		ev := []attribute.KeyValue{
+			teltrace.EndeavorString("oauth.client_id", p.App.ClientID),
+			attribute.Bool("oauth.client_secret_present", sec),
+		}
+		if sec {
+			switch cfg.Endpoint.AuthStyle {
+			case oauth2.AuthStyleInHeader:
+				ev = append(ev,
+					attribute.Bool("oauth.token.client_secret_in_header", true),
+					attribute.Bool("oauth.token.client_secret_in_body", false),
+				)
+			case oauth2.AuthStyleInParams:
+				ev = append(ev,
+					attribute.Bool("oauth.token.client_secret_in_header", false),
+					attribute.Bool("oauth.token.client_secret_in_body", true),
+				)
+			default:
+				ev = append(ev,
+					attribute.Bool("oauth.token.client_secret_in_header", false),
+					attribute.Bool("oauth.token.client_secret_in_body", false),
+					teltrace.EndeavorString("oauth.token.client_secret_auth_style", "auto_detect"),
+				)
+			}
+		}
+		teltrace.AddSpanEvent(ctx, "oauth.authcode.token_request", ev...)
 	}
 
 	var tok *oauth2.Token

@@ -44,7 +44,7 @@ func (s *Server) PostIntegrationOAuthBegin(c *gin.Context) {
 	}
 
 	// Begin the OAuth connect job (a goroutine is started in the background).
-	if err = mcp.BeginIntegrationOAuthConnect(id); err != nil {
+	if err = mcp.BeginIntegrationOAuthConnect(ctx, id); err != nil {
 		// If the error is that the OAuth connect is already in progress, return a 409.
 		if errors.Is(err, mcp.ErrOAuthConnectBusy) {
 			c.JSON(http.StatusConflict, api.Error("An OAuth sign-in flow is already in progress for this integration."))
@@ -88,6 +88,6 @@ func (s *Server) GetIntegrationOAuthStatus(c *gin.Context) {
 	}
 
 	// Return the status of the OAuth connect job.
-	st := mcp.IntegrationOAuthConnectStatus(id)
+	st := mcp.IntegrationOAuthConnectStatus(ctx, id)
 	c.JSON(http.StatusOK, st)
 }

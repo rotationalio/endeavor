@@ -182,6 +182,8 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	// Get an MCP client
 	// NOTE: this ensures that the integration is marked as "connected" before
 	// we start our transaction below
+	teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.cache_get_or_create_attempt",
+		teltrace.UlidAttrs("integration.id", t.IntegrationID)...)
 	if client, err = gw.cache.GetOrCreate(t.IntegrationID, func(id ulid.ULID) (*Client, error) {
 		return NewClient(ctx, id)
 	}); err != nil {

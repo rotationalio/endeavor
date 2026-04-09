@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"sync"
@@ -55,7 +56,7 @@ type Client struct {
 // Authenticated MCP traffic uses [golang.org/x/oauth2] on the streamable transport’s HTTP client
 // with [StreamableClientTransport.OAuthHandler] unset (bearer tokens are attached by oauth2.Transport).
 func NewClient(ctx context.Context, integrationID ulid.ULID) (*Client, error) {
-	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.connect",
+	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.newclient",
 		trace.WithAttributes(teltrace.EndeavorString("integration.id", integrationID.String())))
 	var err error
 	defer func() { spanEnd("mcp integration connect finished", err) }()
@@ -77,7 +78,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (*Client, error) {
 
 	// Step 1 - Try to connect without OAuthHandler. Open servers complete here.
 	// Servers that require auth return 401/403.
-	ctxAnon, _, endAnon := teltrace.StartSpan(ctx, tracer, "mcp.integration.connect.anonymous_try")
+	ctxAnon, _, endAnon := teltrace.StartSpan(ctx, tracer, "mcp.integration.newclient.anonymous_try")
 	session, err = connectStreamable(ctxAnon, integration.Endpoint, httpClient)
 	if err == nil {
 		endAnon("connected to mcp server without oauth", nil)
@@ -118,6 +119,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	span.SetAttributes(teltrace.EndeavorString("mcp.oauth.callback_redirect_uri", redirectURL))
 
 	// Step 3 — dynamic registration or load stored client_id (and optional secret).
 	var regApp oauthclient.RegisteredApp
@@ -132,6 +134,12 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (*Client, error) {
 				ClientName:  GatewayClientTitle,
 				RedirectURI: redirectURL,
 			})
+		if gerr == nil {
+			trace.SpanFromContext(ctx3).SetAttributes(
+				teltrace.EndeavorString("oauth.client_id", regApp.ClientID),
+				attribute.Bool("oauth.client_secret_present", regApp.ClientSecret != ""),
+			)
+		}
 		end3("registration resolved", gerr)
 		if gerr != nil {
 			teltrace.AddSpanEvent(ctx, "mcp.oauth.registration_failed")
@@ -159,14 +167,29 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (*Client, error) {
 		ch := gw.oauthWait.Register(st, integration.ID)
 		defer gw.oauthWait.Cancel(st)
 
+		authHost := ""
+		if u, uerr := url.Parse(authURL); uerr == nil {
+			authHost = u.Host
+		}
+		teltrace.AddSpanEvent(ctx2, "mcp.oauth.wait_registered",
+			append(teltrace.UlidAttrs("integration.id", integration.ID),
+				teltrace.EndeavorInt("oauth.state.len", len(st)),
+				teltrace.EndeavorString("oauth.authorize_url.host", authHost))...)
+
 		// Block until the browser callback completes the code exchange.
 		select {
 		case r := <-ch:
 			if r.Err != nil {
+				teltrace.AddSpanEvent(ctx2, "mcp.oauth.wait_resolved",
+					teltrace.EndeavorString("mcp.oauth.wait.outcome", "waiter_error"))
 				return "", "", r.Err
 			}
+			teltrace.AddSpanEvent(ctx2, "mcp.oauth.wait_resolved",
+				teltrace.EndeavorString("mcp.oauth.wait.outcome", "code_ok"))
 			return r.Code.Code, r.Code.State, nil
 		case <-ctx2.Done():
+			teltrace.AddSpanEvent(ctx2, "mcp.oauth.wait_resolved",
+				teltrace.EndeavorString("mcp.oauth.wait.outcome", "ctx_canceled"))
 			return "", "", ctx2.Err()
 		}
 	}
@@ -213,7 +236,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (*Client, error) {
 	})
 
 	// Step 5 — connect with oauth2-backed HTTP client; no SDK OAuthHandler (bearer from Transport).
-	ctxOAuthConn, _, endOAuthConn := teltrace.StartSpan(ctx, tracer, "mcp.integration.connect.oauth_transport")
+	ctxOAuthConn, _, endOAuthConn := teltrace.StartSpan(ctx, tracer, "mcp.integration.newclient.oauth_transport")
 	session, err = connectStreamable(ctxOAuthConn, integration.Endpoint, authHTTP)
 	endOAuthConn("streamable connect with oauth2 http client", err)
 	if err != nil {

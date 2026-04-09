@@ -67,7 +67,7 @@ func TestOAuthE2E_Success(t *testing.T) {
 	id, shared, h, _ := setupOAuthE2E(t, nil)
 
 	// Start the same background path as the workspace “connect” UI: evict cache, run NewClient with browser allowed.
-	err := mcp.BeginIntegrationOAuthConnect(id)
+	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
 	require.NoError(t, err, "BeginIntegrationOAuthConnect should accept when no other job is running")
 
 	// Until the SDK needs interactive auth, the job may be "running"; we wait until it publishes the IdP URL.
@@ -105,7 +105,7 @@ func TestOAuthE2E_ReconnectSessionPreservesOAuth(t *testing.T) {
 	id, shared, _, _ := setupOAuthE2E(t, nil)
 
 	// Exercise — full connect, then recycle session in-process (not gateway shutdown Close).
-	err := mcp.BeginIntegrationOAuthConnect(id)
+	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
 	require.NoError(t, err)
 	authURL := waitOAuthAuthURL(t, id, 15*time.Second)
 	resp, err := http.Get(authURL)
@@ -141,7 +141,7 @@ func TestOAuthE2E_RefreshAfterPingRejectPreservesConnected(t *testing.T) {
 	})
 
 	// Exercise — connect, then run refresh (loads capabilities; ping/reconnect/ping path).
-	err := mcp.BeginIntegrationOAuthConnect(id)
+	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
 	require.NoError(t, err)
 	authURL := waitOAuthAuthURL(t, id, 15*time.Second)
 	resp, err := http.Get(authURL)
@@ -176,7 +176,7 @@ func TestOAuthE2E_RefreshMarksAuthRequiredWhenAccessTokenRotated(t *testing.T) {
 	// Setup — happy OAuth connect, then change the token the fake MCP accepts.
 	id, shared, h, st := setupOAuthE2E(t, nil)
 
-	err := mcp.BeginIntegrationOAuthConnect(id)
+	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
 	require.NoError(t, err)
 	authURL := waitOAuthAuthURL(t, id, 15*time.Second)
 	resp, err := http.Get(authURL)
@@ -217,7 +217,7 @@ func TestOAuthE2E_RefreshSkipsAuthRequiredDuringBrowserOAuth(t *testing.T) {
 	id, shared, _, st := setupOAuthE2E(t, nil)
 
 	// Start workspace-style OAuth connect; wait until the job publishes the IdP URL (phase awaiting_browser).
-	err := mcp.BeginIntegrationOAuthConnect(id)
+	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
 	require.NoError(t, err)
 	authURL := waitOAuthAuthURL(t, id, 15*time.Second)
 
@@ -270,7 +270,7 @@ func TestOAuthE2E_AccessDeniedRedirect(t *testing.T) {
 		h.authorizeErr = "access_denied"
 	})
 
-	err := mcp.BeginIntegrationOAuthConnect(id)
+	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
 	require.NoError(t, err, "job should start; failure comes later from IdP redirect")
 
 	authURL := waitOAuthAuthURL(t, id, 15*time.Second)
@@ -298,7 +298,7 @@ func TestOAuthE2E_TokenExchangeFails(t *testing.T) {
 		h.tokenFail = true
 	})
 
-	err := mcp.BeginIntegrationOAuthConnect(id)
+	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
 	require.NoError(t, err, "job should start; token endpoint failure happens after callback")
 
 	authURL := waitOAuthAuthURL(t, id, 15*time.Second)
@@ -328,7 +328,7 @@ func TestOAuthE2E_CallbackStateMismatch(t *testing.T) {
 	// Harness: default happy IdP; we bypass the real redirect and invoke CompleteOAuthRedirect like a buggy gateway would.
 	id, shared, _, _ := setupOAuthE2E(t, nil)
 
-	err := mcp.BeginIntegrationOAuthConnect(id)
+	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
 	require.NoError(t, err, "fetcher must block waiting for callback so we can inject a bad redirect")
 
 	authURL := waitOAuthAuthURL(t, id, 15*time.Second)
@@ -356,7 +356,7 @@ func TestOAuthE2E_CallbackMissingCode(t *testing.T) {
 	// Harness: default; we synthesize a callback that has state but no code (truncated redirect, IdP bug, etc.).
 	id, shared, _, _ := setupOAuthE2E(t, nil)
 
-	err := mcp.BeginIntegrationOAuthConnect(id)
+	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
 	require.NoError(t, err, "need an active OAuth wait entry")
 
 	authURL := waitOAuthAuthURL(t, id, 15*time.Second)
@@ -913,7 +913,7 @@ func waitOAuthAuthURL(t *testing.T, id ulid.ULID, timeout time.Duration) string 
 	t.Helper()
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
-		st := mcp.IntegrationOAuthConnectStatus(id)
+		st := mcp.IntegrationOAuthConnectStatus(context.Background(), id)
 
 		// Stop early: authorize URL is ready for the test “browser” to GET.
 		if st.AuthorizationURL != "" {
@@ -940,7 +940,7 @@ func waitOAuthConnectDone(t *testing.T, id ulid.ULID, timeout time.Duration) mcp
 	t.Helper()
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
-		st := mcp.IntegrationOAuthConnectStatus(id)
+		st := mcp.IntegrationOAuthConnectStatus(context.Background(), id)
 
 		// Terminal phases: background goroutine from BeginIntegrationOAuthConnect has finished.
 		if st.Phase == "succeeded" || st.Phase == "failed" {
