@@ -140,7 +140,6 @@ func CallTool(ctx context.Context, tool *models.MCPTool, input any) (result stri
 			result = result + text.Text + "\n\n"
 		}
 	}
-	result = result[0 : len(result)-3] // remove final 2 newlines
 
 	// If the tool call was an error, return an error
 	if res.IsError {
