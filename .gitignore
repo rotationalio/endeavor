@@ -24,6 +24,8 @@ tmp/**
 !tmp/traces/.keep
 !tmp/logs/
 !tmp/logs/.keep
+!tmp/metrics/
+!tmp/metrics/.keep
 !tmp/endeavor/
 !tmp/endeavor/.keep
 !tmp/endeavor/blobs/

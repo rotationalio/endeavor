@@ -1,4 +1,4 @@
-# OpenTelemetry Collector (contrib): OTLP in → OpenObserve + local files.
+# OpenTelemetry Collector (contrib): OTLP in → OpenObserve + local files (traces, logs, metrics).
 # OTEL_RUN_ID is set by the docker-compose entrypoint (UTC timestamp per container start).
 # OO_OTLP_* vars come from .env (see .env.template).
 
@@ -30,6 +30,8 @@ exporters:
     path: /tmp/traces/traces-${env:OTEL_RUN_ID}.jsonl
   file/logs:
     path: /tmp/logs/logs-${env:OTEL_RUN_ID}.jsonl
+  file/metrics:
+    path: /tmp/metrics/metrics-${env:OTEL_RUN_ID}.jsonl
 
 service:
   extensions: [health_check]
@@ -45,4 +47,4 @@ service:
     metrics:
       receivers: [otlp]
       processors: [batch]
-      exporters: [otlphttp]
+      exporters: [otlphttp, file/metrics]

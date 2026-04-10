@@ -94,7 +94,7 @@ services:
     volumes:
       - openobserveData:/data
 
-  # OpenTelemetry Collector: OTLP (4317/4318) → OpenObserve + timestamped files under ./tmp/traces and ./tmp/logs
+  # OpenTelemetry Collector: OTLP (4317/4318) → OpenObserve + timestamped files under ./tmp/traces, ./tmp/logs, ./tmp/metrics
   otel-collector:
     build:
       context: ./dev/deploy/otel-collector
@@ -111,10 +111,11 @@ services:
       - ./dev/deploy/otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
       - ./tmp/traces:/tmp/traces
       - ./tmp/logs:/tmp/logs
+      - ./tmp/metrics:/tmp/metrics
     # Image ENTRYPOINT is /otelcol-contrib; override so `command` runs in a shell (otherwise /bin/sh is passed as a collector arg).
     entrypoint: ["/bin/sh", "-c"]
     command:
-      - "export OTEL_RUN_ID=$$(date -u +%Y%m%dT%H%M%SZ) && mkdir -p /tmp/traces /tmp/logs && exec /otelcol-contrib --config=/etc/otelcol/config.yaml"
+      - "export OTEL_RUN_ID=$$(date -u +%Y%m%dT%H%M%SZ) && mkdir -p /tmp/traces /tmp/logs /tmp/metrics && exec /otelcol-contrib --config=/etc/otelcol/config.yaml"
     # Dependent services: quarterdeck
     healthcheck:
       test:
