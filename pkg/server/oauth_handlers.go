@@ -37,6 +37,8 @@ func (s *Server) MCPIntegrationOAuthCallback(c *gin.Context) {
 		return
 	}
 
+	// TODO: if this is used for other OAuth flows, we should consider building
+	// this once on server startup and reusing it.
 	h := callbacks.RedirectHandler(callbacks.RedirectHandlerOptions{
 		// Deliver completes the OAuth flow interactively and returns the integration ID if successful.
 		// NOTE: this is traced extensively for troubleshooting auth issues.
