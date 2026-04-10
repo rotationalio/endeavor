@@ -18,14 +18,10 @@
 .env
 .secret
 
-# Scratch under tmp/ is ignored except placeholders for local storage (blobs, logs, traces).
+# Scratch under tmp/ is ignored except placeholders for local storage (blobs, telemetry export, etc.).
 tmp/**
-!tmp/traces/
-!tmp/traces/.keep
-!tmp/logs/
-!tmp/logs/.keep
-!tmp/metrics/
-!tmp/metrics/.keep
+!tmp/telemetry/
+!tmp/telemetry/.keep
 !tmp/endeavor/
 !tmp/endeavor/.keep
 !tmp/endeavor/blobs/
