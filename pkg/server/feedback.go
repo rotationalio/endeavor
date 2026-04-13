@@ -446,12 +446,13 @@ func (s *Server) InviteReviewers(c *gin.Context) {
 
 // createReviewNotification is a helper function that creates a review request notification for a given review.
 func (s *Server) createReviewNotification(ctx context.Context, requesterID ulid.ULID, review *models.Review) (err error) {
+	fmt.Println("experiment ID", review.ExperimentID)
 	if err = s.store.CreateNotification(ctx, &models.Notification{
 		SenderID:    ulid.NullULID{ULID: requesterID, Valid: !requesterID.IsZero()},
 		RecipientID: review.UserID,
 		Type:        enum.NotificationTypeReviewRequest,
-		Title:       "Experiment Review Request",
-		Message:     "You have been invited to review an experiment",
+		Title:       enum.NotificationTitle(enum.NotificationReferenceExperiment, enum.NotificationTypeReviewRequest),
+		Message:     enum.NotificationTypeReviewRequest.Message(),
 		Reference:   enum.NullNotificationReference{NotificationReference: enum.NotificationReferenceExperiment, Valid: true},
 		ReferenceID: ulid.NullULID{ULID: review.ExperimentID, Valid: !review.ExperimentID.IsZero()},
 	}); err != nil {

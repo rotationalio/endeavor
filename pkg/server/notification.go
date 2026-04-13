@@ -268,6 +268,84 @@ func (s *Server) UpdateNotification(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
+func (s *Server) UpdateNotificationRead(c *gin.Context) {
+	var (
+		err          error
+		id           ulid.ULID
+		in           *api.NotificationReadRequest
+		notification *models.Notification
+		out          *api.Notification
+	)
+
+	ctx, span, spanEnd := newSpan(c, "api.updateNotificationRead")
+	defer func() { spanEnd("updated notification read", err) }()
+
+	// Parse notification id from URL params.
+	if id, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("notification not found"))
+		return
+	}
+
+	span.SetAttributes(teltrace.UlidAttrs("notification.id", id)...)
+
+	// Bind request body to the notification read request model.
+	in = &api.NotificationReadRequest{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse notification read request"))
+		return
+	}
+
+	// Retrieve the notification from the store.
+	if notification, err = s.store.RetrieveNotification(ctx, id); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("notification not found"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve notification"))
+		return
+	}
+
+	// Verify the notification IDs matches the URL parameter.
+	if err = checkULIDMatch(notification.ID, id); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error(err))
+		return
+	}
+
+	// Update the notification read status.
+	notification.IsRead = in.IsRead
+
+	if err = s.store.UpdateNotification(ctx, notification); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("notification not found"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not update notification read"))
+		return
+	}
+
+	// Convert the notification back to the API type.
+	if out, err = api.NewNotification(notification); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process updated notification"))
+		return
+	}
+
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXNotification) {
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "components/notifications/partials/update.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
 func (s *Server) DeleteNotification(c *gin.Context) {
 	var (
 		err error

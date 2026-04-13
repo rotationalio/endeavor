@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
 )
 
 type NotificationReference uint8
@@ -34,18 +37,18 @@ const (
 
 var notificationReferenceNames = [4]string{
 	"unknown",
-	"agent",
-	"task",
-	"experiment",
+	"agents",
+	"tasks",
+	"experiments",
 }
 
 // Notification type names and icons for front end display, associated to types by index.
-var notificationTypeNames = [5][2]string{
-	{"unknown", "far fa-fw fa-question-circle"},
-	{"review_request", "far fa-fw fa-envelope"},
-	{"review_response", "fas fa-fw fa-reply"},
-	{"review_accepted", "far fa-fw fa-check-circle"},
-	{"review_rejected", "far fa-fw fa-times-circle"},
+var notificationTypeNames = [5][3]string{
+	{"unknown", "far fa-fw fa-question-circle", "Unknown notification type."},
+	{"review_request", "far fa-fw fa-envelope", "You have been invited to review an experiment."},
+	{"review_response", "fas fa-fw fa-reply", "You have responded to a review request."},
+	{"review_accepted", "far fa-fw fa-check-circle", "Your review has been accepted."},
+	{"review_rejected", "far fa-fw fa-times-circle", "Your review has been rejected."},
 }
 
 //===========================================================================
@@ -95,6 +98,12 @@ func (n NotificationReference) String() string {
 	return n.names()
 }
 
+// Return the title case for the NotificationReference.
+func (n NotificationReference) TitleCase() string {
+	nref := n.names()
+	return cases.Title(language.English).String(nref)
+}
+
 // Return the uint8 value of the NotificationReference.
 func (n NotificationReference) Uint8() uint8 {
 	return uint8(n)
@@ -133,7 +142,7 @@ func ParseNotificationType(s any) (NotificationType, error) {
 	}
 }
 
-func (n NotificationType) names() [2]string {
+func (n NotificationType) names() [3]string {
 	switch {
 	case n < notificationTypeTerminator:
 		return notificationTypeNames[n]
@@ -152,9 +161,20 @@ func (n NotificationType) Icon() string {
 	return n.names()[1]
 }
 
+// Return the message for the NotificationType.
+func (n NotificationType) Message() string {
+	return n.names()[2]
+}
+
 // Return the uint8 value of the NotificationType.
 func (n NotificationType) Uint8() uint8 {
 	return uint8(n)
+}
+
+// Return the title case for the NotificationType.
+func (n NotificationType) TitleCase() string {
+	ntype := strings.ReplaceAll(n.String(), "_", " ")
+	return cases.Title(language.English).String(ntype)
 }
 
 //============================================================================
@@ -261,4 +281,17 @@ func (n NullNotificationReference) Value() (driver.Value, error) {
 		return nil, nil
 	}
 	return n.NotificationReference.Value()
+}
+
+// Return the title for a notification displayed in the UI.
+func NotificationTitle(notificationReference NotificationReference, notificationType NotificationType) string {
+	if notificationReference == NotificationReferenceUnknown || notificationType == NotificationTypeUnknown {
+		return ""
+	}
+
+	nref := notificationReference.TitleCase()
+
+	ntype := notificationType.TitleCase()
+
+	return fmt.Sprintf("%s %s", nref, ntype)
 }

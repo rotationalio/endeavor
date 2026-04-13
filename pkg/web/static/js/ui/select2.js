@@ -9,14 +9,22 @@ const select2Options = {
 // Initialize select2 elements that have been swapped into the DOM via HTMX.
 export function initializeSelect2(content) {
   content.querySelectorAll(".select2").forEach(function (select) {
-    // Check if a select2 element has already been initialized. If it has, don't reinitialize it.
-    const alreadyInitialized = $(select).hasClass("select2-hidden-accessible");
+    // Set the select element ID with getAttribute if it is missing.
+    // This is a workaround for a Firefox bug where the select element ID is not set correctly.
+    if (!select.id && select.getAttribute("id")) {
+      select.id = select.getAttribute("id");
+    }
 
-    if (!alreadyInitialized) {
-      $(select).select2(select2Options);
+    // Check if a select2 element has already been initialized. If it has, don't reinitialize it.
+    const $select = $(select);
+    if ($select.hasClass("select2-hidden-accessible")) {
+      $select.select2("destroy");
+    }
       
-      // Dispatch a change event when a select2 option is selected or unselected.
-      $(select).on("select2:select select2:unselect", (e) => {
+    // Dispatch a change event when a select2 option is selected or unselected.
+    if (select.id) {
+      $select.select2(select2Options);
+      $select.on("select2:select select2:unselect", (e) => {
         e.currentTarget.dispatchEvent(new Event("change", { bubbles: true }));
       });
     }

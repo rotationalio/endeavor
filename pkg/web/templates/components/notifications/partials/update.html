@@ -1,0 +1,22 @@
+{{ with .NotificationUpdate }}
+<div hx-swap-oob="innerHTML:#notification-count">
+  {{ if gt .Counts.UnreadCount 0 }}
+  <span class="indicator">{{ .Counts.UnreadCount }}</span>
+  {{ end }}
+ </div>
+ 
+<a href="#" class="list-group-item">
+  <div class="row g-0 align-items-start">
+    <div class="col-2">
+      {{ if not .IsRead }}
+      <i class="fas fa-fw fa-circle text-info" style="font-size: 0.5rem;"></i>
+      {{ end }}
+    </div>
+    <div class="col-10">
+      <h5 class="mb-0">{{ .Title }}</h5>
+      <p class="text-muted small mt-1 mb-0">{{ .Message }}</p>
+      <span class="text-muted small mt-1">{{ moment .Created }}</span>
+    </div>
+  </div>
+</a>
+{{ end }}

@@ -16,7 +16,7 @@ func TestNotificationSubject(t *testing.T) {
 			enum.NotificationReferenceExperiment,
 		},
 		Strings: []string{
-			"unknown", "agent", "task", "experiment",
+			"unknown", "agents", "tasks", "experiments",
 		},
 		Unknowns: "unknown",
 		ICase:    true,
