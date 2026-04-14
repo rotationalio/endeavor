@@ -11,8 +11,14 @@ const (
 	RoleTypeUser
 	RoleTypeAssistant
 	RoleTypeTool
-	// RoleTypeDeveloper is the "developer" role used by some chat APIs (distinct from system).
 	RoleTypeDeveloper
 )
 
-var roleTypeNames = []string{"unknown", "system", "user", "assistant", "tool", "developer"}
+var roleTypeNames = []string{
+	"unknown",
+	"system",
+	"user",
+	"assistant",
+	"tool",
+	"developer",
+}

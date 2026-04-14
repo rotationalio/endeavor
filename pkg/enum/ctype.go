@@ -13,11 +13,19 @@ const (
 )
 
 var ContentTypeNames = []string{
-	"unknown", "generation", "experiment",
+	"unknown",
+	"generation",
+	"experiment",
 }
 
+//===========================================================================
+// ContentType Pluralization
+//===========================================================================
+
 var ContentTypePlurals = []string{
-	"unknown", "generations", "experiments",
+	"unknown",
+	"generations",
+	"experiments",
 }
 
 func (d ContentType) Pluralize() string {

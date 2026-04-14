@@ -15,5 +15,10 @@ const (
 )
 
 var credentialsTypeNames = []string{
-	"unknown", "api_key", "token", "basic", "oauth2_client", "oauth2_refresh",
+	"unknown",
+	"api_key",
+	"token",
+	"basic",
+	"oauth2_client",
+	"oauth2_refresh",
 }

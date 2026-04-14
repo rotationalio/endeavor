@@ -16,9 +16,39 @@ const (
 )
 
 var integrationStatusNames = [][]string{
-	{"unknown", "pending", "disabled", "disconnected", "initializing", "connected", "error", "auth_required"},
-	{"badge-subtle-secondary", "badge-subtle-info", "badge-subtle-secondary", "badge-subtle-secondary", "badge-subtle-warning", "badge-subtle-success", "badge-subtle-danger", "badge-subtle-warning"},
-	{"fa-question-circle", "fa-clock", "fa-ban", "fa-plug", "fa-spinner", "fa-check-circle", "fa-circle-xmark", "fa-key"},
+	// Names (parse / string representation)
+	{
+		"unknown",
+		"pending",
+		"disabled",
+		"disconnected",
+		"initializing",
+		"connected",
+		"error",
+		"auth_required",
+	},
+	// Pill badge style tokens (without "badge rounded-pill " prefix; added in BadgeColor)
+	{
+		"badge-subtle-secondary",
+		"badge-subtle-info",
+		"badge-subtle-secondary",
+		"badge-subtle-secondary",
+		"badge-subtle-warning",
+		"badge-subtle-success",
+		"badge-subtle-danger",
+		"badge-subtle-warning",
+	},
+	// Font Awesome icon glyph names (without "far " prefix; added in Icon)
+	{
+		"fa-question-circle",
+		"fa-clock",
+		"fa-ban",
+		"fa-plug",
+		"fa-spinner",
+		"fa-check-circle",
+		"fa-circle-xmark",
+		"fa-key",
+	},
 }
 
 // BadgeColor returns the CSS class for the badge display of this IntegrationStatus.

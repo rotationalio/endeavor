@@ -10,5 +10,7 @@ const (
 )
 
 var mcpServerTypeNames = []string{
-	"unknown", "stdio", "remote",
+	"unknown",
+	"stdio",
+	"remote",
 }

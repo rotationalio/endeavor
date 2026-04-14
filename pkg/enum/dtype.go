@@ -15,5 +15,12 @@ const (
 )
 
 var dataTypeNames = []string{
-	"unknown", "boolean", "uint", "int", "float", "string", "date", "document",
+	"unknown",
+	"boolean",
+	"uint",
+	"int",
+	"float",
+	"string",
+	"date",
+	"document",
 }

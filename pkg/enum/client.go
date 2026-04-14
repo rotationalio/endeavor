@@ -11,4 +11,8 @@ const (
 	ClientTypeInference
 )
 
-var clientTypeNames = []string{"unknown", "mcp", "inference"}
+var clientTypeNames = []string{
+	"unknown",
+	"mcp",
+	"inference",
+}

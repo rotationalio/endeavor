@@ -1,11 +1,6 @@
 package enum
 
-import (
-	"database/sql/driver"
-	"encoding/json"
-	"fmt"
-	"strings"
-)
+//go:generate enumify -names resultTypeNames
 
 type ResultType uint8
 
@@ -15,99 +10,12 @@ const (
 	ResultCanceled
 	ResultFailure
 	ResultSuccess
-
-	// The terminator is used to determine the last value of the enum. It should be
-	// the last value in the list and is automatically incremented when enums are
-	// added above it.
-	// NOTE: you should not reorder the enums, just append them to the list above
-	// to add new values.
-	resultTypeTerminator
 )
 
-var resultTypeNames = [5]string{
-	"unknown", "unexecuted", "canceled", "failure", "success",
-}
-
-func ParseResultType(s any) (ResultType, error) {
-	switch v := s.(type) {
-	case string:
-		s = strings.TrimSpace(strings.ToLower(v))
-		if s == "" {
-			return ResultUnknown, nil
-		}
-
-		for i, name := range resultTypeNames {
-			if name == s {
-				return ResultType(i), nil
-			}
-		}
-
-		return ResultUnknown, fmt.Errorf("invalid result type: %q", s)
-	case float64:
-		if v < 0 || v > float64(^uint8(0)) || v != float64(uint8(v)) {
-			return ResultUnknown, fmt.Errorf("cannot parse %v to ResultType", v)
-		}
-		return ResultType(uint8(v)), nil
-	case uint8:
-		return ResultType(v), nil
-	case ResultType:
-		return v, nil
-	default:
-		return ResultUnknown, fmt.Errorf("cannot parse %T to ResultType", s)
-	}
-}
-
-// String returns the string representation of the ResultType.
-func (t ResultType) String() string {
-	if t >= resultTypeTerminator {
-		return resultTypeNames[0]
-	}
-	return resultTypeNames[t]
-}
-
-func (t ResultType) Uint8() uint8 {
-	return uint8(t)
-}
-
-//============================================================================
-// JSON Serialization and Deserialization
-//============================================================================
-
-func (m ResultType) MarshalJSON() ([]byte, error) {
-	return json.Marshal(m.String())
-}
-
-func (m *ResultType) UnmarshalJSON(data []byte) (err error) {
-	var v any
-	if err = json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-
-	if *m, err = ParseResultType(v); err != nil {
-		return err
-	}
-	return nil
-}
-
-//===========================================================================
-// Database Interaction
-//===========================================================================
-
-func (s *ResultType) Scan(src interface{}) (err error) {
-	switch x := src.(type) {
-	case nil:
-		return nil
-	case string:
-		*s, err = ParseResultType(x)
-		return err
-	case []byte:
-		*s, err = ParseResultType(string(x))
-		return err
-	}
-
-	return fmt.Errorf("cannot scan %T into a result type", src)
-}
-
-func (s ResultType) Value() (driver.Value, error) {
-	return s.String(), nil
+var resultTypeNames = []string{
+	"unknown",
+	"unexecuted",
+	"canceled",
+	"failure",
+	"success",
 }

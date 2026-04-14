@@ -17,8 +17,28 @@ const (
 
 // Experiment status names and colors for front-end display, associated to statuses by index.
 var experimentStatusNames = [][]string{
-	{"unknown", "draft", "ready", "active", "review", "completed", "error", "archived"},
-	{"secondary", "info", "primary", "success", "primary", "success", "danger", "secondary"},
+	// Names (parse / string representation)
+	{
+		"unknown",
+		"draft",
+		"ready",
+		"active",
+		"review",
+		"completed",
+		"error",
+		"archived",
+	},
+	// Badge color tokens (Bootstrap subtle palette)
+	{
+		"secondary",
+		"info",
+		"primary",
+		"success",
+		"primary",
+		"success",
+		"danger",
+		"secondary",
+	},
 }
 
 func (s ExperimentStatus) Color() string {
