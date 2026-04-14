@@ -26,7 +26,7 @@ require (
 	go.opentelemetry.io/otel/sdk/log v0.18.0
 	go.opentelemetry.io/otel/sdk/metric v1.42.0
 	go.opentelemetry.io/otel/trace v1.42.0
-	go.rtnl.ai/enumify v0.0.0-20260408002519-9fc9c101698b
+	go.rtnl.ai/enumify v1.0.0
 	go.rtnl.ai/gimlet v1.6.2
 	go.rtnl.ai/nlp v0.2.0
 	go.rtnl.ai/ulid v1.2.0

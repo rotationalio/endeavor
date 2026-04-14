@@ -201,8 +201,8 @@ go.opentelemetry.io/otel/trace v1.42.0 h1:OUCgIPt+mzOnaUTpOQcBiM/PLQ/Op7oq6g4Len
 go.opentelemetry.io/otel/trace v1.42.0/go.mod h1:f3K9S+IFqnumBkKhRJMeaZeNk9epyhnCmQh/EysQCdc=
 go.opentelemetry.io/proto/otlp v1.10.0 h1:IQRWgT5srOCYfiWnpqUYz9CVmbO8bFmKcwYxpuCSL2g=
 go.opentelemetry.io/proto/otlp v1.10.0/go.mod h1:/CV4QoCR/S9yaPj8utp3lvQPoqMtxXdzn7ozvvozVqk=
-go.rtnl.ai/enumify v0.0.0-20260408002519-9fc9c101698b h1:PT7TIztVBBKTDzw4Xrj909GuUC6ePb3SNxs2Ex89HdU=
-go.rtnl.ai/enumify v0.0.0-20260408002519-9fc9c101698b/go.mod h1:ExQlUwdR5dZV2N2Q0ugI4B+7mucBevkazQptgXWsoaI=
+go.rtnl.ai/enumify v1.0.0 h1:cOf0rejowmBpP1t1gnuv8WfIxOPwVjS4A1BBkLZ/2ug=
+go.rtnl.ai/enumify v1.0.0/go.mod h1:ExQlUwdR5dZV2N2Q0ugI4B+7mucBevkazQptgXWsoaI=
 go.rtnl.ai/gimlet v1.6.2 h1:BC1fA3nHSjCcREhZVhy1mGUwaO0kqwmX+ElmWqe5ckI=
 go.rtnl.ai/gimlet v1.6.2/go.mod h1:xrRsL1kopxcGJ17uDu2qj0yLhxlkkIZOic19zkg0mWQ=
 go.rtnl.ai/nlp v0.2.0 h1:/UiISe73CKPtditfD42Xie+CY2oq4aTOPZ3IMMBCemk=
