@@ -12,12 +12,13 @@ const (
 	IntegrationStatusInitializing
 	IntegrationStatusConnected
 	IntegrationStatusError
+	IntegrationStatusAuthRequired
 )
 
 var integrationStatusNames = [][]string{
-	{"unknown", "pending", "disabled", "disconnected", "initializing", "connected", "error"},
-	{"badge-subtle-secondary", "badge-subtle-info", "badge-subtle-secondary", "badge-subtle-secondary", "badge-subtle-warning", "badge-subtle-success", "badge-subtle-danger"},
-	{"fa-question-circle", "fa-clock", "fa-ban", "fa-plug", "fa-spinner", "fa-check-circle", "fa-circle-xmark"},
+	{"unknown", "pending", "disabled", "disconnected", "initializing", "connected", "error", "auth_required"},
+	{"badge-subtle-secondary", "badge-subtle-info", "badge-subtle-secondary", "badge-subtle-secondary", "badge-subtle-warning", "badge-subtle-success", "badge-subtle-danger", "badge-subtle-warning"},
+	{"fa-question-circle", "fa-clock", "fa-ban", "fa-plug", "fa-spinner", "fa-check-circle", "fa-circle-xmark", "fa-key"},
 }
 
 // BadgeColor returns the CSS class for the badge display of this IntegrationStatus.

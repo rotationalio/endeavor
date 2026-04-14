@@ -7,6 +7,8 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.rtnl.ai/endeavor/pkg/cache"
 	"go.rtnl.ai/endeavor/pkg/config"
+	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
+	"go.rtnl.ai/endeavor/pkg/oauth/client/wait"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
@@ -30,17 +32,28 @@ type Gateway struct {
 	store     store.Store
 	queue     *radish.TaskManager
 	sdkClient *mcpsdk.Client
-	cache     cache.SafeMap[ulid.ULID, Client]
+	cache     cache.SafeMap[ulid.ULID, *Client]
+
+	// OAuth state server for MCP integration OAuth.
+	registrationStore *oauthclient.RegistrationStore
+	oauthWait         *wait.Registry[ulid.ULID]
+	oauthConnectJobs  sync.Map
+	oauthPublicOrigin string
 }
 
 // Initializes the mcp package. Is a no-op if called more than one time.
-func Initialize(store store.Store, queue *radish.TaskManager, config config.MCPConfig) {
+// oauthPublicOrigin must be [config.Config.Origin] (or equivalent public base URL).
+func Initialize(store store.Store, queue *radish.TaskManager) {
 	initonce.Do(func() {
+		config := config.Get()
 		gw = &Gateway{
-			config:    config,
-			store:     store,
-			queue:     queue,
-			sdkClient: newGatewayClient(),
+			config:            config.MCP,
+			store:             store,
+			queue:             queue,
+			sdkClient:         newGatewayClient(),
+			registrationStore: oauthclient.NewRegistrationStore(),
+			oauthWait:         wait.NewRegistry[ulid.ULID](wait.DefaultTTL),
+			oauthPublicOrigin: config.Origin,
 		}
 	})
 }
@@ -65,13 +78,21 @@ func Start() {
 	})
 }
 
+// GatewayAvailable reports whether [Initialize] has run and [Shutdown] has not
+// cleared the gateway.
+func GatewayAvailable() bool {
+	return gw != nil
+}
+
 // Shutdown the mcp package [Gateway] gracefully. Is a no-op if called more than
 // one time.
 func Shutdown() {
 	shutdownMu.Lock()
 	defer shutdownMu.Unlock()
-	if gw != nil {
-		gw.cache.CloseAll(func(_ ulid.ULID, client Client) { _ = client.Close() })
+	if GatewayAvailable() {
+		gw.cache.CloseAll(func(_ ulid.ULID, client *Client) { _ = client.Close() })
 		gw = nil
+		initonce = sync.Once{}    // allow re-Initialize in tests
+		refreshonce = sync.Once{} // allow re-Start in tests
 	}
 }

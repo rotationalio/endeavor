@@ -1,14 +1,21 @@
 {{ with .IntegrationDetail }}
 <section>
   <div class="mb-3">
-    <div class="d-flex align-items-center gap-1">
+    <div class="d-flex align-items-center gap-1 flex-wrap">
       <h1>{{ .Name }}</h1>
       <div class="{{ .Status.BadgeColor }}">
         <i class="{{ .Status.Icon }}"></i>
         <span>{{ titlecase .Status.String }}</span>
       </div>
+      {{ if and .AuthRequired (not $.OAuthComplete) }}
+      <a class="btn btn-sm btn-warning ms-2" href="/tools/{{ .ID }}/oauth">
+        <i class="fas fa-key fa-fw"></i> Sign-in with provider
+      </a>
+      {{ end }}
     </div>
-    <!-- TODO: Display Connect/Disconnect buttons depending on the status -->
+    {{ if and .AuthRequired (not $.OAuthComplete) }}
+    <p class="text-muted small mb-0">OAuth is required before tools and resources can load.</p>
+    {{ end }}
   </div>
 
   <!-- Connection Details -->

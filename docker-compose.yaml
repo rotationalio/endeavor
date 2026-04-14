@@ -17,10 +17,10 @@ services:
     healthcheck:
       # Dependent services: mcp-toolbox
       test: ["CMD-SHELL", "pg_isready -U rotational -d endeavor"]
-      start_period: 5s
-      timeout: 10s
-      interval: 60s
-      retries: 3
+      start_period: 3s
+      interval: 3s
+      timeout: 3s
+      retries: 7
 
   # Quarterdeck
   # UI: http://127.0.0.1:8888/
@@ -31,6 +31,9 @@ services:
       args:
         GIT_REVISION: 72386cc
         BUILD_DATE: "2021-01-21"
+    depends_on:
+      otel-collector:
+        condition: service_healthy
     restart: always
     ports:
       - "127.0.0.1:8888:8888"
@@ -69,7 +72,7 @@ services:
       # the debugger, and we override the endpoint because we need to use the
       # special 'host.docker.internal' here.
       OTEL_SERVICE_NAME: "quarterdeck"
-      OTEL_EXPORTER_OTLP_ENDPOINT: "http://host.docker.internal:5080/api/default"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://host.docker.internal:4318"
     volumes:
       - quarterdeckData:/data
       # Map the welcome email templates into Quarterdeck's docker container
@@ -77,6 +80,7 @@ services:
 
   # OpenObserve (telemetry collection and dashboards)
   # UI: http://localhost:5080
+  # otel-collector uses depends_on: service_started because there is no healthcheck on the OpenObserve image.
   openobserve:
     image: public.ecr.aws/zinclabs/openobserve:latest
     ports:
@@ -89,6 +93,42 @@ services:
       ZO_ALLOW_USER_DEFINED_SCHEMAS: true
     volumes:
       - openobserveData:/data
+
+  # OpenTelemetry Collector: OTLP (4317/4318) → OpenObserve + one timestamped JSONL under ./tmp/telemetry (traces, logs, metrics)
+  otel-collector:
+    build:
+      context: ./dev/deploy/otel-collector
+      dockerfile: Dockerfile
+    depends_on:
+      openobserve:
+        condition: service_started
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    env_file:
+      - ./.env
+    volumes:
+      - ./dev/deploy/otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
+      - ./tmp/telemetry:/tmp/telemetry
+    # Override entrypoint so `command` runs in a shell.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "export OTEL_RUN_ID=$$(date -u +%Y-%m-%dT%H-%M-%SZ) && mkdir -p /tmp/telemetry && exec /otelcol-contrib --config=/etc/otelcol/config.yaml"
+    healthcheck:
+      # Dependent services: quarterdeck
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://127.0.0.1:13133/",
+        ]
+      start_period: 3s
+      interval: 3s
+      timeout: 3s
+      retries: 7
 
   # MCP Toolbox for DBs
   # MCP server: http://127.0.0.1:5000/mcp
@@ -134,10 +174,10 @@ services:
       # Dependent services: mcp-toolbox
       test:
         ["CMD", "mongosh", "--eval", "db.adminCommand({ping: 1})", "--quiet"]
-      start_period: 5s
-      timeout: 5s
-      interval: 60s
-      retries: 3
+      start_period: 3s
+      interval: 3s
+      timeout: 3s
+      retries: 7
 
 volumes:
   quarterdeckData:

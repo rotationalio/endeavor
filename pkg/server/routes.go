@@ -114,6 +114,7 @@ func (s *Server) setupRoutes() (err error) {
 		ui.GET("/tools/new", s.ToolCreatePage)
 		ui.GET("/tools/new/server", s.ToolCreateServerPage)
 		ui.GET("/tools/:id", s.ToolDetailPage)
+		ui.GET("/tools/:id/oauth", s.ToolOAuthPage)
 		ui.GET("/team", s.TeamPage)
 		ui.GET("/settings", s.WorkspaceSettingsPage)
 		ui.GET("/governance", s.GovernancePage)
@@ -192,6 +193,10 @@ func (s *Server) setupRoutes() (err error) {
 		// Forgot/Reset password proxy endpoint
 		v1o.Any("/forgot-password", s.QuarterdeckProxy())
 		v1o.Any("/reset-password", s.QuarterdeckProxy())
+
+		// MCP integration OAuth redirect (browser; unauthenticated — validated via OAuth state server-side)
+		// NOTE: Path should match [mcp.IntegrationOAuthCallbackPath].
+		v1o.GET("/oauth/callback/mcp", s.MCPIntegrationOAuthCallback)
 	}
 
 	// Authenticated API Routes (Including Content Negotiated Partials)
@@ -234,6 +239,8 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			integrations.GET("/", s.ListIntegrations)
 			integrations.POST("/", s.CreateIntegration)
+			integrations.POST("/:id/oauth/begin", s.PostIntegrationOAuthBegin)
+			integrations.GET("/:id/oauth/status", s.GetIntegrationOAuthStatus)
 			integrations.GET("/:id", s.RetrieveIntegration)
 			integrations.PUT("/:id", s.UpdateIntegration)
 			integrations.DELETE("/:id", s.DeleteIntegration)

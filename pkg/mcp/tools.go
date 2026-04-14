@@ -3,46 +3,55 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 
 	"log/slog"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"go.opentelemetry.io/otel/trace"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
 
 // Returns the tools from the MCP server associated with the integration.
 func ListTools(ctx context.Context, integration *models.Integration) (tools []*models.MCPTool, err error) {
 	var (
-		client Client
+		client *Client
 		res    *mcpsdk.ListToolsResult
 	)
 
 	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.list_tools",
 		trace.WithAttributes(teltrace.EndeavorString("integration.id", integration.ID.String())))
 	defer func() {
-		if err == nil {
-			span.SetAttributes(teltrace.EndeavorInt("mcp.tools.count", len(tools)))
+		span.SetAttributes(teltrace.EndeavorInt("mcp.tools.count", len(tools)))
+		if errors.Is(err, ErrServerNotCapable) {
+			rlog.DebugAttrs(ctx, "mcp list tools skipped: server has no tools capability",
+				slog.String("integration_id", integration.ID.String()),
+				slog.Any("err", err))
+			teltrace.AddSpanEvent(ctx, "mcp.list_tools.capability_skipped")
+			spanEnd("skipped: no tools capability", nil)
+			return
 		}
 		spanEnd("listed MCP tools", err)
 	}()
 
 	// Ensure the gateway is not shutdown
-	if gw == nil {
-		return nil, errors.ErrMCPShutdown
+	if !GatewayAvailable() {
+		return nil, ErrMCPShutdown
 	}
 
 	// Ensure the server has this capability
 	if integration.Capabilities == nil || integration.Capabilities.Tools == nil {
-		return nil, errors.Join(errors.ErrServerNotCapable, errors.New("server has no tools"))
+		return nil, errors.Join(ErrServerNotCapable, ErrServerHasNoTools)
 	}
 
 	// Get this integration's client
-	if client, err = gw.cache.GetOrCreate(integration.ID, NewClient); err != nil {
+	if client, err = gw.cache.GetOrCreate(integration.ID, func(id ulid.ULID) (*Client, error) {
+		return NewClient(ctx, id)
+	}); err != nil {
 		return nil, err
 	}
 	session := client.ClientSession
@@ -72,7 +81,6 @@ func ListTools(ctx context.Context, integration *models.Integration) (tools []*m
 				)
 				teltrace.AddSpanEvent(ctx, "mcp.list_tools.convert_skipped",
 					teltrace.EndeavorString("mcp.tool.name", tool.Name),
-					teltrace.EndeavorString("convert.error", err.Error()),
 				)
 				continue
 			}
@@ -92,7 +100,7 @@ func ListTools(ctx context.Context, integration *models.Integration) (tools []*m
 // marshalled to JSON and the structure must match the tools input schema.
 func CallTool(ctx context.Context, tool *models.MCPTool, input any) (result string, err error) {
 	var (
-		client Client
+		client *Client
 		res    *mcpsdk.CallToolResult
 	)
 
@@ -104,12 +112,14 @@ func CallTool(ctx context.Context, tool *models.MCPTool, input any) (result stri
 	defer func() { spanEnd("MCP tool call completed", err) }()
 
 	// Ensure the gateway is not shutdown
-	if gw == nil {
-		return "", errors.ErrMCPShutdown
+	if !GatewayAvailable() {
+		return "", ErrMCPShutdown
 	}
 
 	// Get this integration's client
-	if client, err = gw.cache.GetOrCreate(tool.IntegrationID, NewClient); err != nil {
+	if client, err = gw.cache.GetOrCreate(tool.IntegrationID, func(id ulid.ULID) (*Client, error) {
+		return NewClient(ctx, id)
+	}); err != nil {
 		return "", err
 	}
 	session := client.ClientSession
@@ -120,7 +130,7 @@ func CallTool(ctx context.Context, tool *models.MCPTool, input any) (result stri
 		Arguments: input,
 	}
 	if res, err = session.CallTool(ctx, params); err != nil {
-		return "", errors.Join(errors.ErrToolCallFailed, err)
+		return "", errors.Join(ErrToolCallFailed, err)
 	}
 
 	// Process the result of the tool call by concatenating all of the textual
@@ -130,11 +140,10 @@ func CallTool(ctx context.Context, tool *models.MCPTool, input any) (result stri
 			result = result + text.Text + "\n\n"
 		}
 	}
-	result = result[0 : len(result)-3] // remove final 2 newlines
 
 	// If the tool call was an error, return an error
 	if res.IsError {
-		return "", errors.Join(errors.ErrToolCallFailed, errors.New(result))
+		return "", errors.Join(ErrToolCallFailed, errors.New(result))
 	}
 
 	return result, nil

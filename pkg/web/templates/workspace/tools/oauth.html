@@ -1,0 +1,81 @@
+{{ template "workspace.html" . }}
+{{ define "content" }}
+<section class="container py-5">
+  <h1 class="h3 mb-3">Connect account</h1>
+  <p id="oauth-flow-status" class="text-muted">Starting…</p>
+  <p id="oauth-flow-error" class="text-danger d-none"></p>
+  <p class="mt-3"><a href="/tools/{{ .ID }}" class="btn btn-outline-secondary">Cancel</a></p>
+  <script>
+    // Drive browser OAuth for this integration: POST begin (starts server-side connect), then poll
+    // status until we get an IdP URL, success, or failure. User returns via /v1/oauth/callback/mcp → detail page.
+    (function () {
+      const id = "{{ .ID }}";
+      const statusEl = document.getElementById("oauth-flow-status");
+      const errEl = document.getElementById("oauth-flow-error");
+
+      // Show a hard error and hide the status line (errors use #oauth-flow-error).
+      function fail(msg) {
+        statusEl.textContent = "";
+        errEl.textContent = msg;
+        errEl.classList.remove("d-none");
+      }
+
+      // Begin evicts cache and kicks off background NewClient with browser OAuth allowed.
+      fetch("/v1/integrations/" + id + "/oauth/begin", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+      })
+        .then(function (r) {
+          // 409 = another connect job still running or not yet cleaned up (ErrOAuthConnectBusy).
+          if (r.status === 409) {
+            fail("A sign-in is already in progress. Try again shortly.");
+            return Promise.reject();
+          }
+          // Other errors.
+          if (!r.ok) {
+            fail("Could not start sign-in (HTTP " + r.status + ").");
+            return Promise.reject();
+          }
+
+          // Poll until the server publishes authorization_url (awaiting_browser) or finishes.
+          // Interval is a simple tradeoff: fast enough UX, light load; not long-polling.
+          statusEl.textContent = "Contacting the integration…";
+          const poll = setInterval(function () {
+            fetch("/v1/integrations/" + id + "/oauth/status", { credentials: "same-origin" })
+              .then(function (r) {
+                return r.json();
+              })
+              .then(function (j) {
+                // MCP fetcher registered the OAuth state; redirect user to IdP consent screen.
+                if (j.phase === "awaiting_browser" && j.authorization_url) {
+                  clearInterval(poll);
+                  window.location.href = j.authorization_url;
+                }
+
+                // User may complete OAuth in another tab or flow finished without needing IdP redirect.
+                if (j.phase === "succeeded") {
+                  clearInterval(poll);
+                  window.location.href = "/tools/" + id + "?oauth=complete";
+                }
+
+                // The OAuth flow failed; show the error message.
+                if (j.phase === "failed") {
+                  clearInterval(poll);
+                  fail(j.error || "Connection failed");
+                }
+
+                // phase "running" / "idle": keep polling.
+              })
+              .catch(function () {
+                clearInterval(poll);
+                fail("Lost connection while waiting for sign-in.");
+              });
+          }, 500);
+        })
+        // begin() already called fail() on error; empty catch avoids unhandled rejection noise.
+        .catch(function () { });
+    })();
+  </script>
+</section>
+{{ end }}
