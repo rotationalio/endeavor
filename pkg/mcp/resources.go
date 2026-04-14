@@ -3,46 +3,55 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 
 	"log/slog"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"go.opentelemetry.io/otel/trace"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
 
 // Returns the resources from the MCP server associated with the integration.
 func ListResources(ctx context.Context, integration *models.Integration) (resources []*models.MCPResource, err error) {
 	var (
-		client Client
+		client *Client
 		res    *mcpsdk.ListResourcesResult
 	)
 
 	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.list_resources",
 		trace.WithAttributes(teltrace.EndeavorString("integration.id", integration.ID.String())))
 	defer func() {
-		if err == nil {
-			span.SetAttributes(teltrace.EndeavorInt("mcp.resources.count", len(resources)))
+		span.SetAttributes(teltrace.EndeavorInt("mcp.resources.count", len(resources)))
+		if errors.Is(err, ErrServerNotCapable) {
+			rlog.DebugAttrs(ctx, "mcp list resources skipped: server has no resources capability",
+				slog.String("integration_id", integration.ID.String()),
+				slog.Any("err", err))
+			teltrace.AddSpanEvent(ctx, "mcp.list_resources.capability_skipped")
+			spanEnd("skipped: no resources capability", nil)
+			return
 		}
 		spanEnd("listed MCP resources", err)
 	}()
 
 	// Ensure the gateway is not shutdown
-	if gw == nil {
-		return nil, errors.ErrMCPShutdown
+	if !GatewayAvailable() {
+		return nil, ErrMCPShutdown
 	}
 
 	// Ensure the server has this capability
 	if integration.Capabilities == nil || integration.Capabilities.Resources == nil {
-		return nil, errors.Join(errors.ErrServerNotCapable, errors.New("server has no resources"))
+		return nil, errors.Join(ErrServerNotCapable, ErrServerHasNoResources)
 	}
 
 	// Get this integration's client
-	if client, err = gw.cache.GetOrCreate(integration.ID, NewClient); err != nil {
+	if client, err = gw.cache.GetOrCreate(integration.ID, func(id ulid.ULID) (*Client, error) {
+		return NewClient(ctx, id)
+	}); err != nil {
 		return nil, err
 	}
 	session := client.ClientSession
@@ -72,7 +81,6 @@ func ListResources(ctx context.Context, integration *models.Integration) (resour
 				)
 				teltrace.AddSpanEvent(ctx, "mcp.list_resources.convert_skipped",
 					teltrace.EndeavorString("mcp.resource.name", resource.Name),
-					teltrace.EndeavorString("convert.error", err.Error()),
 				)
 				continue
 			}
@@ -91,7 +99,7 @@ func ListResources(ctx context.Context, integration *models.Integration) (resour
 // Reads and returns the requested MCP resource.
 func ReadResource(ctx context.Context, resource *models.MCPResource) (result string, err error) {
 	var (
-		client Client
+		client *Client
 		res    *mcpsdk.ReadResourceResult
 	)
 
@@ -103,12 +111,14 @@ func ReadResource(ctx context.Context, resource *models.MCPResource) (result str
 	defer func() { spanEnd("read MCP resource", err) }()
 
 	// Ensure the gateway is not shutdown
-	if gw == nil {
-		return "", errors.ErrMCPShutdown
+	if !GatewayAvailable() {
+		return "", ErrMCPShutdown
 	}
 
 	// Get this integration's client
-	if client, err = gw.cache.GetOrCreate(resource.IntegrationID, NewClient); err != nil {
+	if client, err = gw.cache.GetOrCreate(resource.IntegrationID, func(id ulid.ULID) (*Client, error) {
+		return NewClient(ctx, id)
+	}); err != nil {
 		return "", err
 	}
 	session := client.ClientSession
@@ -118,7 +128,7 @@ func ReadResource(ctx context.Context, resource *models.MCPResource) (result str
 		URI: resource.URI,
 	}
 	if res, err = session.ReadResource(ctx, params); err != nil {
-		return "", errors.Join(errors.ErrReadResourceFailed, err)
+		return "", errors.Join(ErrReadResourceFailed, err)
 	}
 
 	// Process the result of the read resource by concatenating all of the

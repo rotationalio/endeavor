@@ -8,6 +8,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
 )
 
 type Tx struct {
@@ -19,6 +21,17 @@ type Tx struct {
 	// Txn callbacks
 	OnCommit   func() error
 	OnRollback func() error
+
+	OnRetrieveIntegration func(ulid.ULID) (*models.Integration, error)
+	OnUpdateIntegration   func(*models.Integration) error
+}
+
+// NewTx returns a mock transaction with the given options for test doubles that embed [*Tx].
+func NewTx(opts *sql.TxOptions) *Tx {
+	if opts == nil {
+		opts = &sql.TxOptions{ReadOnly: false, Isolation: sql.LevelReadCommitted}
+	}
+	return &Tx{opts: opts, calls: make(map[string]int)}
 }
 
 // Transaction method names

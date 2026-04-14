@@ -3,6 +3,7 @@ package mcp
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"slices"
 	"time"
@@ -10,10 +11,11 @@ import (
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
+
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/mcp/compare"
+	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -52,7 +54,9 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 	)
 
 	// If the MCP server was shutdown then exit this task immediately
-	if gw == nil {
+	if !GatewayAvailable() {
+		rlog.DebugAttrs(ctx, "mcp refresh: skip; gateway not initialized")
+		teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.skip_no_gateway")
 		return nil
 	}
 
@@ -61,9 +65,7 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 	if integrations, err = t.store.ListIntegrations(ctx, &models.ULIDCursor{}); err != nil || integrations == nil {
 		rlog.ErrorAttrs(ctx, "could not list the integrations from the store", slog.Any("err", err))
 		if err != nil {
-			teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.list_integrations_failed",
-				teltrace.EndeavorString("error", err.Error()),
-			)
+			teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.list_integrations_failed")
 		}
 		return err
 	}
@@ -73,12 +75,14 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 	// refresh task
 	for _, integration := range integrations.Integrations {
 		isDisabled := integration.Status == enum.IntegrationStatusDisabled
+		// Skip until the user finishes browser OAuth; avoids repeated ErrOAuthInteractiveRequired noise.
+		needsBrowserOAuth := integration.Status == enum.IntegrationStatusAuthRequired
 		isRefreshable := !integration.LastRefresh.Valid || time.Now().After(integration.LastRefresh.Time.Add(t.config.IntegrationRefreshInterval))
 
-		if !isDisabled && isRefreshable {
+		if !isDisabled && !needsBrowserOAuth && isRefreshable {
 			if err = t.queue.Queue(
 				&IntegrationRefreshTask{
-					Store:         gw.store,
+					Store:         t.store,
 					IntegrationID: integration.ID,
 				},
 				radish.WithContext(teltrace.DetachContextForAsync(ctx)),
@@ -91,7 +95,6 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 				)
 				qev := slices.Concat(
 					teltrace.UlidAttrs("integration.id", integration.ID),
-					[]attribute.KeyValue{teltrace.EndeavorString("error", err.Error())},
 				)
 				teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.queue_refresh_failed", qev...)
 				return err
@@ -112,9 +115,7 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 		radish.WithBackOff(backoff.NewExponentialBackOff()),
 	); err != nil {
 		rlog.ErrorAttrs(ctx, "could not schedule next refresh controller task run", slog.Any("err", err))
-		teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.schedule_next_failed",
-			teltrace.EndeavorString("error", err.Error()),
-		)
+		teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.schedule_next_failed")
 		return err
 	}
 
@@ -144,7 +145,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 
 	var (
 		txn    txn.Txn
-		client Client
+		client *Client
 
 		// Store integration and capabilities
 
@@ -161,12 +162,49 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		serverPrompts     []*models.MCPPrompt
 	)
 
+	if !GatewayAvailable() {
+		rlog.DebugAttrs(ctx, "mcp refresh: skip; gateway not initialized", slog.String("integration_id", t.IntegrationID.String()))
+		teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.skip_no_gateway")
+		return nil
+	}
+
 	rlog.DebugAttrs(ctx, "started mcp integration refresh task", slog.String("integration_id", t.IntegrationID.String()))
+
+	// If an OAuth connect job is in progress, skip the refresh. Another refresh
+	// will be started after the OAuth connect job completes.
+	if oauthConnectInProgress(gw, t.IntegrationID) {
+		rlog.DebugAttrs(ctx, "mcp refresh: skip; oauth connect job in progress",
+			slog.String("integration_id", t.IntegrationID.String()))
+		teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.skip_oauth_connect_busy")
+		return nil
+	}
 
 	// Get an MCP client
 	// NOTE: this ensures that the integration is marked as "connected" before
 	// we start our transaction below
-	if client, err = gw.cache.GetOrCreate(t.IntegrationID, NewClient); err != nil {
+	teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.cache_get_or_create_attempt",
+		teltrace.UlidAttrs("integration.id", t.IntegrationID)...)
+	if client, err = gw.cache.GetOrCreate(t.IntegrationID, func(id ulid.ULID) (*Client, error) {
+		return NewClient(ctx, id)
+	}); err != nil {
+		if errors.Is(err, oauthclient.ErrOAuthInteractiveRequired) {
+			// If an OAuth connect job is in progress, skip the refresh and do
+			// not mark the integration as auth_required.
+			if oauthConnectInProgress(gw, t.IntegrationID) {
+				rlog.DebugAttrs(ctx, "mcp refresh: skip marking auth_required; oauth connect job in progress",
+					slog.String("integration_id", t.IntegrationID.String()))
+				teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.skip_auth_required_race")
+				return nil
+			}
+
+			// Mark the integration as auth_required
+			if uerr := t.markIntegrationAuthRequired(ctx); uerr != nil {
+				t.logError(ctx, uerr, "could not mark integration auth_required", false)
+				return uerr
+			}
+			t.logError(ctx, err, "integration marked auth_required pending browser oauth", true)
+			return nil
+		}
 		t.logError(ctx, err, "could not get or create client session", false)
 		return err
 	}
@@ -190,47 +228,48 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		t.logError(ctx, err, "could not list mcp tools from the store", false)
 		return err
 	}
-	integration.SetTools(tools.Tools)
+	if tools != nil {
+		integration.SetTools(tools.Tools)
+	}
 
 	if resources, err = txn.ListMCPResources(t.IntegrationID, nil); err != nil {
 		t.logError(ctx, err, "could not list mcp resources from the store", false)
 		return err
 	}
-	integration.SetResources(resources.Resources)
+	if resources != nil {
+		integration.SetResources(resources.Resources)
+	}
 
 	if prompts, err = txn.ListMCPPrompts(t.IntegrationID, nil); err != nil {
 		t.logError(ctx, err, "could not list mcp prompts from the store", false)
 		return err
 	}
-	integration.SetPrompts(prompts.Prompts)
+	if prompts != nil {
+		integration.SetPrompts(prompts.Prompts)
+	}
 
-	// Session health check
+	// Session health check: recycle the streamable session in-process so OAuth tokens stay
+	// in memory.
 	if err = session.Ping(ctx, &mcpsdk.PingParams{}); err != nil {
-		// Close/delete the old client
-		_ = client.Close()
-		gw.cache.Delete(t.IntegrationID)
+		teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.ping_failed_reconnect")
 
-		// Create a brand new client
-		if client, err = gw.cache.GetOrCreate(t.IntegrationID, NewClient); err != nil {
-			t.logError(ctx, err, "could not get or create client session", false)
-			return err
+		// Reconnect the session
+		if rerr := client.ReconnectSession(ctx); rerr != nil {
+			if refreshErrIndicatesReauth(rerr) {
+				return t.finishRefreshWithAuthRequired(ctx, rerr)
+			}
+			t.logError(ctx, rerr, "mcp refresh: reconnect after ping failure", false)
+			return rerr
 		}
 		session = client.ClientSession
+		gw.cache.Put(t.IntegrationID, client)
 
-		// Session health check two
+		// Ping the session again
 		if err = session.Ping(ctx, &mcpsdk.PingParams{}); err != nil {
-			t.logError(ctx, err, "could not ping mcp server after creating a new session", false)
-
-			// Close/delete the client again
-			_ = client.Close()
-			gw.cache.Delete(t.IntegrationID)
-
-			// Update the integration status to 'error'
-			integration.Status = enum.IntegrationStatusError
-			if uerr := txn.UpdateIntegration(integration); uerr != nil {
-				t.logError(ctx, uerr, "error updating integration status", false)
+			if refreshErrIndicatesReauth(err) {
+				return t.finishRefreshWithAuthRequired(ctx, err)
 			}
-
+			t.logError(ctx, err, "mcp refresh: ping failed after reconnect", false)
 			return err
 		}
 	}
@@ -243,7 +282,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 
 	// Get the server's capabilities
 	if serverTools, err = ListTools(ctx, serverIntegration); err != nil {
-		if !errors.Is(err, errors.ErrServerNotCapable) {
+		if !errors.Is(err, ErrServerNotCapable) {
 			t.logError(ctx, err, "could not list mcp server tools", false)
 			return err
 		}
@@ -251,7 +290,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	serverIntegration.SetTools(serverTools)
 
 	if serverResources, err = ListResources(ctx, serverIntegration); err != nil {
-		if !errors.Is(err, errors.ErrServerNotCapable) {
+		if !errors.Is(err, ErrServerNotCapable) {
 			t.logError(ctx, err, "could not list mcp server resources", false)
 			return err
 		}
@@ -259,7 +298,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	serverIntegration.SetResources(serverResources)
 
 	if serverPrompts, err = ListPrompts(ctx, serverIntegration); err != nil {
-		if !errors.Is(err, errors.ErrServerNotCapable) {
+		if !errors.Is(err, ErrServerNotCapable) {
 			t.logError(ctx, err, "could not list mcp server prompts", false)
 			return err
 		}
@@ -291,6 +330,56 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 // ############################################################################
 // Integration Refresh Task Helpers
 // ############################################################################
+
+// finishRefreshWithAuthRequired persists auth_required via [IntegrationRefreshTask.markIntegrationAuthRequired]
+// when no workspace OAuth job is in flight; otherwise skips and returns nil. cause is logged as a warning
+// after a successful persist.
+func (t *IntegrationRefreshTask) finishRefreshWithAuthRequired(ctx context.Context, cause error) error {
+	if oauthConnectInProgress(gw, t.IntegrationID) {
+		rlog.DebugAttrs(ctx, "mcp refresh: skip marking auth_required; oauth connect job in progress",
+			slog.String("integration_id", t.IntegrationID.String()))
+		teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.skip_auth_required_race")
+		return nil
+	}
+	if err := t.markIntegrationAuthRequired(ctx); err != nil {
+		t.logError(ctx, err, "could not mark integration auth_required", false)
+		return err
+	}
+	t.logError(ctx, cause, "integration marked auth_required pending browser oauth", true)
+	return nil
+}
+
+// refreshErrIndicatesReauth reports whether err should surface as auth_required for the
+// refresh worker (interactive OAuth or streamable 401/403 semantics).
+func refreshErrIndicatesReauth(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, oauthclient.ErrOAuthInteractiveRequired) {
+		return true
+	}
+	return errChainIndicatesStreamableAuthFailure(err)
+}
+
+// markIntegrationAuthRequired persists [enum.IntegrationStatusAuthRequired] so the UI can offer sign-in.
+// Used when [NewClient] returns [oauthclient.ErrOAuthInteractiveRequired] outside the refresh transaction,
+// and from [IntegrationRefreshTask.finishRefreshWithAuthRequired] (separate txn so the refresh txn can roll back).
+func (t *IntegrationRefreshTask) markIntegrationAuthRequired(ctx context.Context) error {
+	txn, err := t.Store.Begin(ctx, store.WriteOpts)
+	if err != nil {
+		return err
+	}
+	defer txn.Rollback()
+	integration, err := txn.RetrieveIntegration(t.IntegrationID)
+	if err != nil {
+		return err
+	}
+	integration.Status = enum.IntegrationStatusAuthRequired
+	if err := txn.UpdateIntegration(integration); err != nil {
+		return err
+	}
+	return txn.Commit()
+}
 
 // Compares the two integrations and performs required updates using the
 // transaction. Returns true if the integration was changed, false otherwise.
@@ -386,6 +475,15 @@ func (t *IntegrationRefreshTask) doIntegrationUpdates(ctx context.Context, txn t
 
 // Logs an error, optionally as just a warning.
 func (t *IntegrationRefreshTask) logError(ctx context.Context, err error, msg string, asWarning bool) {
+	ev := slices.Concat(
+		teltrace.UlidAttrs("integration.id", t.IntegrationID),
+		[]attribute.KeyValue{
+			teltrace.EndeavorString("mcp.refresh.message", msg),
+			teltrace.EndeavorBool("warning", asWarning),
+		},
+	)
+	teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.error", ev...)
+
 	full := "integration refresh task error: " + msg
 	if asWarning {
 		rlog.WarnAttrs(ctx, full, slog.Any("err", err), slog.String("integration_id", t.IntegrationID.String()))

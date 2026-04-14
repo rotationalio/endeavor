@@ -1,6 +1,7 @@
 package db
 
 import (
+	"errors"
 	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -132,9 +133,10 @@ func exportCapabilities(txn ExportTxn, capabilities *models.ExperimentCapabiliti
 func ExportClient(client any) (*client.Config, error) {
 	switch v := client.(type) {
 	case *mcp.Client:
-		return exportMCPClientConfig(*v)
-	case mcp.Client:
 		return exportMCPClientConfig(v)
+	case mcp.Client:
+		// Do not copy the full struct by value (vet: Client embeds a mutex). Export uses Integration only.
+		return exportMCPClientConfig(&mcp.Client{Integration: v.Integration})
 	case inference.Client:
 		return exportInferenceClient(v)
 	default:
@@ -148,7 +150,10 @@ func exportInferenceClient(client inference.Client) (*client.Config, error) {
 }
 
 // exportMCPClientConfig exports the MCP client to a client horizon.
-func exportMCPClientConfig(c mcp.Client) (*client.Config, error) {
+func exportMCPClientConfig(c *mcp.Client) (*client.Config, error) {
+	if c == nil {
+		return nil, errors.New("cannot export client: nil mcp client")
+	}
 	return &client.Config{
 		ID:       c.Integration.ID,
 		Type:     enum.ClientTypeMCP,

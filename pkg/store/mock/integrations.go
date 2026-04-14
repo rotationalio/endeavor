@@ -19,11 +19,17 @@ func (t *Tx) CreateIntegration(*models.Integration) error {
 	return nil
 }
 
-func (t *Tx) RetrieveIntegration(ulid.ULID) (*models.Integration, error) {
+func (t *Tx) RetrieveIntegration(id ulid.ULID) (*models.Integration, error) {
+	if t.OnRetrieveIntegration != nil {
+		return t.OnRetrieveIntegration(id)
+	}
 	return nil, nil
 }
 
-func (t *Tx) UpdateIntegration(*models.Integration) error {
+func (t *Tx) UpdateIntegration(u *models.Integration) error {
+	if t.OnUpdateIntegration != nil {
+		return t.OnUpdateIntegration(u)
+	}
 	return nil
 }
 
@@ -43,7 +49,10 @@ func (s *Store) CreateIntegration(context.Context, *models.Integration) error {
 	return nil
 }
 
-func (s *Store) RetrieveIntegration(context.Context, ulid.ULID) (*models.Integration, error) {
+func (s *Store) RetrieveIntegration(ctx context.Context, id ulid.ULID) (*models.Integration, error) {
+	if s.OnRetrieveIntegration != nil {
+		return s.OnRetrieveIntegration(ctx, id)
+	}
 	return nil, nil
 }
 

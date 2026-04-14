@@ -162,7 +162,7 @@ func (s *Server) RetrieveNotification(c *gin.Context) {
 	})
 }
 
-func (s *Server) retrieveNotification(ctx context.Context, c *gin.Context, id ulid.ULID) (out *api.Notification, _ *HTTPError) {
+func (s *Server) retrieveNotification(ctx context.Context, _ *gin.Context, id ulid.ULID) (out *api.Notification, _ *HTTPError) {
 	var (
 		err          error
 		notification *models.Notification

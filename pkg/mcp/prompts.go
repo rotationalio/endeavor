@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 
 	"log/slog"
 
@@ -10,41 +11,49 @@ import (
 
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
 
 // Returns the prompts from the MCP server associated with the integration.
 func ListPrompts(ctx context.Context, integration *models.Integration) (prompts []*models.MCPPrompt, err error) {
 	var (
-		client Client
+		client *Client
 		res    *mcpsdk.ListPromptsResult
 	)
 
 	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.list_prompts",
 		trace.WithAttributes(teltrace.EndeavorString("integration.id", integration.ID.String())))
 	defer func() {
-		if err == nil {
-			span.SetAttributes(teltrace.EndeavorInt("mcp.prompts.count", len(prompts)))
+		span.SetAttributes(teltrace.EndeavorInt("mcp.prompts.count", len(prompts)))
+		if errors.Is(err, ErrServerNotCapable) {
+			rlog.DebugAttrs(ctx, "mcp list prompts skipped: server has no prompts capability",
+				slog.String("integration_id", integration.ID.String()),
+				slog.Any("err", err))
+			teltrace.AddSpanEvent(ctx, "mcp.list_prompts.capability_skipped")
+			spanEnd("skipped: no prompts capability", nil)
+			return
 		}
 		spanEnd("listed MCP prompts", err)
 	}()
 
 	// Ensure the gateway is not shutdown
-	if gw == nil {
-		return nil, errors.ErrMCPShutdown
+	if !GatewayAvailable() {
+		return nil, ErrMCPShutdown
 	}
 
 	// Ensure the server has this capability
 	if integration.Capabilities == nil || integration.Capabilities.Prompts == nil {
-		return nil, errors.Join(errors.ErrServerNotCapable, errors.New("server has no prompts"))
+		return nil, errors.Join(ErrServerNotCapable, ErrServerHasNoPrompts)
 	}
 
 	// Get this integration's client
-	if client, err = gw.cache.GetOrCreate(integration.ID, NewClient); err != nil {
+	if client, err = gw.cache.GetOrCreate(integration.ID, func(id ulid.ULID) (*Client, error) {
+		return NewClient(ctx, id)
+	}); err != nil {
 		return nil, err
 	}
 	session := client.ClientSession
@@ -74,7 +83,6 @@ func ListPrompts(ctx context.Context, integration *models.Integration) (prompts 
 				)
 				teltrace.AddSpanEvent(ctx, "mcp.list_prompts.convert_skipped",
 					teltrace.EndeavorString("mcp.prompt.name", prompt.Name),
-					teltrace.EndeavorString("convert.error", err.Error()),
 				)
 				continue
 			}
@@ -94,7 +102,7 @@ func ListPrompts(ctx context.Context, integration *models.Integration) (prompts 
 // prompt templating.
 func GetPrompt(ctx context.Context, prompt *models.MCPPrompt, arguments map[string]string) (result []*ai.ChatMessage, err error) {
 	var (
-		client Client
+		client *Client
 		res    *mcpsdk.GetPromptResult
 	)
 
@@ -106,12 +114,14 @@ func GetPrompt(ctx context.Context, prompt *models.MCPPrompt, arguments map[stri
 	defer func() { spanEnd("fetched MCP prompt", err) }()
 
 	// Ensure the gateway is not shutdown
-	if gw == nil {
-		return nil, errors.ErrMCPShutdown
+	if !GatewayAvailable() {
+		return nil, ErrMCPShutdown
 	}
 
 	// Get this integration's client
-	if client, err = gw.cache.GetOrCreate(prompt.IntegrationID, NewClient); err != nil {
+	if client, err = gw.cache.GetOrCreate(prompt.IntegrationID, func(id ulid.ULID) (*Client, error) {
+		return NewClient(ctx, id)
+	}); err != nil {
 		return nil, err
 	}
 	session := client.ClientSession
@@ -122,7 +132,7 @@ func GetPrompt(ctx context.Context, prompt *models.MCPPrompt, arguments map[stri
 		Arguments: arguments,
 	}
 	if res, err = session.GetPrompt(ctx, params); err != nil {
-		return nil, errors.Join(errors.ErrGetPromptFailed, err)
+		return nil, errors.Join(ErrGetPromptFailed, err)
 	}
 
 	// Process the result of the get prompt request by converting messages
