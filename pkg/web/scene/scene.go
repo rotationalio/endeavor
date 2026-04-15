@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/compass/v1"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/gimlet/auth"
 )
@@ -321,6 +322,24 @@ func (s Scene) CommentList() *api.CommentList {
 func (s Scene) NotificationList() *api.NotificationList {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.NotificationList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) CompassDomain() *compass.DomainExtractionResponse {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*compass.DomainExtractionResponse); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) CompassPreviewAgent() *compass.PreviewAgentResponse {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*compass.PreviewAgentResponse); ok {
 			return out
 		}
 	}

@@ -55,6 +55,7 @@ var testEnv = map[string]string{
 	"OTEL_SERVICE_NAME":                                              "chaindrive",
 	"GIMLET_OTEL_SERVICE_ADDR":                                       "example.com:8000",
 	"ENDEAVOR_BLOBS_URI":                                             "file:///blobs",
+	"ENDEAVOR_COMPASS_ENDPOINT_URL":                                  "http://compass.example.com/",
 }
 
 // This config should always pass validation
@@ -91,6 +92,9 @@ var validConfig = config.Config{
 	},
 	Blobs: blobs.Config{
 		URI: "file:///blobs",
+	},
+	Compass: config.CompassConfig{
+		EndpointURL: "http://compass.example.com/",
 	},
 }
 
@@ -147,6 +151,7 @@ func TestConfig(t *testing.T) {
 	require.Equal(t, testEnv["OTEL_SERVICE_NAME"], conf.Telemetry.ServiceName)
 	require.Equal(t, testEnv["GIMLET_OTEL_SERVICE_ADDR"], conf.Telemetry.ServiceAddr)
 	require.Equal(t, testEnv["ENDEAVOR_BLOBS_URI"], conf.Blobs.URI)
+	require.Equal(t, testEnv["ENDEAVOR_COMPASS_ENDPOINT_URL"], conf.Compass.EndpointURL)
 
 	// A processed config should not be zero valued
 	require.False(t, conf.IsZero(), "processed config should not be zero valued")

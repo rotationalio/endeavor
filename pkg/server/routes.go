@@ -383,6 +383,16 @@ func (s *Server) setupRoutes() (err error) {
 			notifications.DELETE("/:id", s.DeleteNotification)
 		}
 
+		// Compass endpoint
+		compass := v1.Group("/compass")
+		{
+			compass.POST("/domain", s.GetDomain)
+			compass.POST("/define-business-objective", s.DefineBusinessObjective)
+			compass.POST("/create-tasks-and-metrics", s.CreateTasksAndMetrics)
+			compass.POST("/test-case-generation", s.TestCaseGeneration)
+			compass.POST("/experimentation", s.Experimentation)
+		}
+
 		// Dashboard summaries
 		dashboardSummary := v1.Group("/dashboard-summary")
 		{

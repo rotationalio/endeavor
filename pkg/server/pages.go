@@ -115,9 +115,6 @@ func (s *Server) CompassIndexPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.compassIndexPage")
 	defer func() { spanEnd("rendered compass index", nil) }()
 
-	// Clear the session
-	scene.ClearSession(c)
-
 	ctx := scene.New(c).ForPage("compass")
 	ctx["Compass"] = web.GetCompassPageData(c.Request.URL.Path)
 	c.HTML(http.StatusOK, "workspace/compass/index.html", ctx)
@@ -127,20 +124,14 @@ func (s *Server) CompassPreviewAgentPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.compassPreviewAgentPage")
 	defer func() { spanEnd("rendered compass agent preview", nil) }()
 
-	// Clear the session
-	scene.ClearSession(c)
-
 	ctx := scene.New(c).ForPage("compass")
 	ctx["Compass"] = web.GetCompassPageData(c.Request.URL.Path)
-	c.HTML(http.StatusOK, "workspace/compass/preview_agent.html", ctx)
+	c.HTML(http.StatusOK, "workspace/compass/partials/preview_agent.html", ctx)
 }
 
 func (s *Server) CompassTasksPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.compassTasksPage")
 	defer func() { spanEnd("rendered compass tasks", nil) }()
-
-	// Clear the session
-	scene.ClearSession(c)
 
 	ctx := scene.New(c).ForPage("compass")
 	ctx["Compass"] = web.GetCompassPageData(c.Request.URL.Path)

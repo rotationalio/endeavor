@@ -52,6 +52,7 @@ type Config struct {
 	MCP            MCPConfig
 	Telemetry      TelemetryConfig
 	Blobs          blobs.Config
+	Compass        CompassConfig
 	cookieDomain   string
 	processed      bool
 }
@@ -117,6 +118,11 @@ type TelemetryConfig struct {
 	Enabled     bool   `default:"true" desc:"disable telemetry by setting this environment variable to false"`
 	ServiceName string `split_words:"true" env:"OTEL_SERVICE_NAME" desc:"override the default name of the service, used for logging and telemetry"`
 	ServiceAddr string `split_words:"true" env:"GIMLET_OTEL_SERVICE_ADDR" desc:"the primary server name if it is known. E.g. the server name directive in an Nginx config. Should include host identifier and port if it is used; empty if not known."`
+}
+
+// CompassConfig specifies the configuration for the compass client.
+type CompassConfig struct {
+	EndpointURL string `split_words:"true" default:"http://localhost:8000" desc:"the url of the compass endpoint"`
 }
 
 var (
@@ -196,6 +202,10 @@ func (c Config) Mark() (_ Config, err error) {
 	}
 
 	if err = c.Blobs.Validate(); err != nil {
+		return c, err
+	}
+
+	if err = c.Compass.Validate(); err != nil {
 		return c, err
 	}
 
@@ -428,6 +438,14 @@ func (c MCPConfig) Validate() (err error) {
 	// Integration refresh interval cannot be less than 1 second
 	if c.IntegrationRefreshInterval < 1*time.Second {
 		err = errors.ConfigError(err, errors.InvalidConfig("mcp", "integrationRefreshInterval", "cannot be less than 1 second"))
+	}
+
+	return err
+}
+
+func (c CompassConfig) Validate() (err error) {
+	if c.EndpointURL == "" {
+		err = errors.ConfigError(err, errors.RequiredConfig("compass", "endpointURL"))
 	}
 
 	return err
