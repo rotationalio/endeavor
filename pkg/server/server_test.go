@@ -109,6 +109,9 @@ func (s *serverTestSuite) SetupSuite() {
 			EndpointURL: "mock://",
 			APIKey:      "apikey",
 		},
+		Compass: config.CompassConfig{
+			EndpointURL: "http://localhost:8000/",
+		},
 		Radish: config.RadishConfig{
 			Workers:   1,
 			QueueSize: 0,
