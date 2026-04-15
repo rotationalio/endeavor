@@ -4,6 +4,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -47,9 +48,7 @@ func TestDoubleCheckedCache_FindKey(t *testing.T) {
 
 // TestDoubleCheckedCache_ConcurrentGetPutDeleteFindKey stresses the cache under
 // mixed concurrent read/write load. Many goroutines repeatedly perform Put, Get,
-// FindKey, and Delete on a shared set of keys. Ensures the RWMutex correctly
-// serializes writers and allows concurrent readers without data races.
-// Run with -race to verify.
+// FindKey, and Delete on a shared set of keys. Run with -race to verify.
 func TestDoubleCheckedCache_ConcurrentGetPutDeleteFindKey(t *testing.T) {
 	c := cache.SafeMap[int, int]{}
 
@@ -86,9 +85,7 @@ func TestDoubleCheckedCache_ConcurrentGetPutDeleteFindKey(t *testing.T) {
 
 // TestDoubleCheckedCache_GetOrCreateOnlyCreatesOnce verifies that when many
 // goroutines call GetOrCreate for the same key, the create function is invoked
-// only once. This validates the double-checked locking pattern: the first
-// goroutine to take the write lock creates the value; others see it on the
-// second check and do not call create.
+// only once (per-key mutex; other keys do not participate).
 func TestDoubleCheckedCache_GetOrCreateOnlyCreatesOnce(t *testing.T) {
 	c := cache.SafeMap[string, int]{}
 
@@ -149,8 +146,7 @@ func TestDoubleCheckedCache_ConcurrentGetOrCreateDifferentKeys(t *testing.T) {
 }
 
 // TestDoubleCheckedCache_FindKeyConcurrentWithWrites runs readers (FindKey, Get)
-// concurrently with writers (Put). Ensures RLock allows multiple readers while
-// writers are correctly serialized, with no deadlock or inconsistent reads.
+// concurrently with writers (Put).
 func TestDoubleCheckedCache_FindKeyConcurrentWithWrites(t *testing.T) {
 	c := cache.SafeMap[int, int]{}
 
@@ -182,9 +178,8 @@ func TestDoubleCheckedCache_FindKeyConcurrentWithWrites(t *testing.T) {
 }
 
 // TestDoubleCheckedCache_CloseAllUnderConcurrentAccess runs Get and FindKey in
-// several goroutines while another goroutine calls CloseAll (which takes the
-// write lock and clears the cache). Verifies no deadlock—readers eventually
-// finish and CloseAll completes—and no panic from concurrent access.
+// several goroutines while another goroutine calls CloseAll. Verifies no deadlock
+// and no panic from concurrent access.
 func TestDoubleCheckedCache_CloseAllUnderConcurrentAccess(t *testing.T) {
 	c := cache.SafeMap[int, int]{}
 	for i := 0; i < 20; i++ {
@@ -209,4 +204,44 @@ func TestDoubleCheckedCache_CloseAllUnderConcurrentAccess(t *testing.T) {
 	}()
 	wg.Wait()
 	<-closed // wait for CloseAll so the test does not exit with goroutines still running
+}
+
+// TestSafeMap_GetOrCreateDifferentKeysParallelCreate asserts that a blocked create
+// for key A does not prevent GetOrCreate for key B from completing.
+func TestSafeMap_GetOrCreateDifferentKeysParallelCreate(t *testing.T) {
+	c := cache.SafeMap[int, int]{}
+
+	blockA := make(chan struct{})
+	doneA := make(chan struct{})
+	var callsA atomic.Int32
+
+	go func() {
+		defer close(doneA)
+		_, _ = c.GetOrCreate(1, func(int) (int, error) {
+			callsA.Add(1)
+			<-blockA
+			return 1, nil
+		})
+	}()
+
+	require.Eventually(t, func() bool { return callsA.Load() == 1 }, time.Second, 10*time.Millisecond,
+		"create for key 1 should start")
+
+	doneB := make(chan struct{})
+	go func() {
+		defer close(doneB)
+		v, err := c.GetOrCreate(2, func(int) (int, error) { return 2, nil })
+		require.NoError(t, err)
+		assert.Equal(t, 2, v)
+	}()
+
+	select {
+	case <-doneB:
+	case <-time.After(2 * time.Second):
+		close(blockA)
+		t.Fatal("GetOrCreate for key 2 blocked while key 1’s create was waiting")
+	}
+
+	close(blockA)
+	<-doneA
 }

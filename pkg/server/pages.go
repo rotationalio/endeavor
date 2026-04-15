@@ -241,23 +241,46 @@ func (s *Server) ToolDetailPage(c *gin.Context) {
 		err           error
 		integrationID ulid.ULID
 	)
-	ctx, span, spanEnd := newSpan(c, "ui.toolDetailPage")
+	_, span, spanEnd := newSpan(c, "ui.toolDetailPage")
 	defer func() { spanEnd("rendered tool detail", err) }()
 
 	if integrationID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("integration not found"))
+		c.JSON(http.StatusNotFound, api.Error("integration id is required"))
 		return
 	}
 	span.SetAttributes(teltrace.UlidAttrs("integration.id", integrationID)...)
 
 	out := scene.New(c).ForPage("tools")
 	out["ID"] = integrationID
-
-	if integration, err := s.store.RetrieveIntegration(ctx, integrationID); err == nil {
-		out["Name"] = integration.Name
-	}
+	out["OAuthComplete"] = c.Query("oauth") == "complete"
 
 	c.HTML(http.StatusOK, "workspace/tools/detail.html", out)
+}
+
+// ToolOAuthPage is a minimal flow page that drives browser OAuth and returns the user to the integration.
+func (s *Server) ToolOAuthPage(c *gin.Context) {
+	var (
+		err           error
+		integrationID ulid.ULID
+	)
+	ctx, span, spanEnd := newSpan(c, "ui.toolOAuthPage")
+	defer func() { spanEnd("rendered tool oauth flow", err) }()
+
+	if integrationID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("integration id is required"))
+		return
+	}
+	span.SetAttributes(teltrace.UlidAttrs("integration.id", integrationID)...)
+
+	// Ensures the integration exists.
+	if _, err = s.store.RetrieveIntegration(ctx, integrationID); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("integration not found"))
+		return
+	}
+
+	out := scene.New(c).ForPage("tools")
+	out["ID"] = integrationID
+	c.HTML(http.StatusOK, "workspace/tools/oauth.html", out)
 }
 
 func (s *Server) TeamPage(c *gin.Context) {

@@ -249,11 +249,16 @@ func (s *Server) RetrieveIntegration(c *gin.Context) {
 		return
 	}
 
+	// Pass the OAuth complete flag to the template, if it is set, so we avoid
+	// showing the login button while we refresh the integration in the background.
+	data := scene.New(c).WithAPIData(out)
+	data["OAuthComplete"] = c.Query("oauth") == "complete"
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "workspace/tools/partials/single.html",
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: data,
 	})
 }
 

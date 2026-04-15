@@ -74,6 +74,7 @@ jobs:
       - name: Install Dependencies
         run: |
           go version
+          go install go.rtnl.ai/enumify/cmd/enumify@latest
 
       - name: Code Generation
         run: go generate ./...

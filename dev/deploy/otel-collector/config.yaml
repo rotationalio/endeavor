@@ -1,0 +1,51 @@
+# OpenTelemetry Collector (contrib): OTLP in → OpenObserve + one JSONL file (traces, logs, metrics interleaved).
+# OTEL_RUN_ID is set by the docker-compose entrypoint (UTC timestamp per container start).
+# OO_OTLP_* vars come from .env (see .env.template).
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch: {}
+
+exporters:
+  otlphttp:
+    endpoint: http://openobserve:5080/api/default
+    tls:
+      insecure: true
+    headers:
+      Authorization: ${env:OO_OTLP_AUTHORIZATION}
+      organization: ${env:OO_OTLP_ORGANIZATION}
+      stream-name: ${env:OO_OTLP_STREAM_NAME}
+  # Same path for all signals so one file can be loaded as mixed JSONL (resourceSpans / resourceLogs / resourceMetrics).
+  file/traces:
+    path: /tmp/telemetry/telemetry-${env:OTEL_RUN_ID}.jsonl
+  file/logs:
+    path: /tmp/telemetry/telemetry-${env:OTEL_RUN_ID}.jsonl
+  file/metrics:
+    path: /tmp/telemetry/telemetry-${env:OTEL_RUN_ID}.jsonl
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp, file/traces]
+    logs:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp, file/logs]
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp, file/metrics]
