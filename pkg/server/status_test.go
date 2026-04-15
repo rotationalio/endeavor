@@ -69,6 +69,9 @@ func TestAvailableMaintenance(t *testing.T) {
 		Inference: config.InferenceConfig{
 			EndpointURL: "http://localhost:3002",
 		},
+		Compass: config.CompassConfig{
+			EndpointURL: "http://localhost:8000/",
+		},
 		Radish: config.RadishConfig{
 			Workers: 1,
 		},

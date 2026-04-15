@@ -72,15 +72,15 @@ func (s *Server) GenerateAgentPreview(c *gin.Context) {
 		return
 	}
 
-	/* 	if in.Name == "" {
-	   		c.JSON(http.StatusBadRequest, api.Error("name is required"))
-	   		return
-	   	}
+	if in.Name == "" {
+		c.JSON(http.StatusBadRequest, api.Error("name is required"))
+		return
+	}
 
-	   	if in.Description == "" {
-	   		c.JSON(http.StatusBadRequest, api.Error("description is required"))
-	   		return
-	   	} */
+	if in.Description == "" {
+		c.JSON(http.StatusBadRequest, api.Error("description is required"))
+		return
+	}
 
 	out, err := s.compass.GenerateAgentPreview(c, in)
 	if err != nil {
@@ -90,8 +90,10 @@ func (s *Server) GenerateAgentPreview(c *gin.Context) {
 	}
 
 	// Set the name and description in the response.
-	out.Name = in.Name
-	out.Description = in.Description
+	if out != nil {
+		out.Name = in.Name
+		out.Description = in.Description
+	}
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
