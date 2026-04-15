@@ -328,18 +328,18 @@ func (s Scene) NotificationList() *api.NotificationList {
 	return nil
 }
 
-func (s Scene) CompassDomain() *compass.DomainExtractionResponse {
+func (s Scene) CompassDomain() *compass.GenerateDomainResponse {
 	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*compass.DomainExtractionResponse); ok {
+		if out, ok := data.(*compass.GenerateDomainResponse); ok {
 			return out
 		}
 	}
 	return nil
 }
 
-func (s Scene) CompassPreviewAgent() *compass.PreviewAgentResponse {
+func (s Scene) CompassPreviewAgent() *compass.GenerateAgentPreviewResponse {
 	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*compass.PreviewAgentResponse); ok {
+		if out, ok := data.(*compass.GenerateAgentPreviewResponse); ok {
 			return out
 		}
 	}
