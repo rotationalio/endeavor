@@ -2,8 +2,6 @@ package compass
 
 import (
 	"context"
-
-	"go.rtnl.ai/endeavor/pkg/api/v1"
 )
 
 // Client defines the client interface for the API.
@@ -47,35 +45,75 @@ type KPI struct {
 	Status   string `json:"status"`
 }
 
+type BusinessCase struct {
+	Objectives string   `json:"objectives"`
+	Status     string   `json:"status"`
+	KPIs       []*KPI   `json:"kpis"`
+	EndUsers   []string `json:"end_users"`
+}
+
 type GenerateTasksAndMetricsRequest struct {
-	Document string   `json:"document"`
-	Domain   string   `json:"domain"`
-	BAO      *api.BAO `json:"bao"`
+	Document string        `json:"document"`
+	Domain   string        `json:"domain"`
+	Task0    *BusinessCase `json:"task0"`
+}
+
+type Task struct {
+	Task            string    `json:"task"`
+	TaskDescription string    `json:"taskDescription"`
+	TaskOutputType  string    `json:"taskOutputType"`
+	Metrics         []*Metric `json:"metrics"`
+}
+
+type Metric struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Type        string `json:"type"`
 }
 
 type GenerateTasksAndMetricsResponse struct {
-	Tasks []*api.Task `json:"tasks"`
+	Tasks []*Task `json:"tasks"`
 }
 
 type GenerateTestCasesRequest struct {
-	Domain   string      `json:"domain"`
-	Document string      `json:"document"`
-	BAO      *api.BAO    `json:"bao"`
-	Tasks    []*api.Task `json:"tasks"`
+	Domain   string        `json:"domain"`
+	Document string        `json:"document"`
+	Task0    *BusinessCase `json:"task0"`
+	Task1    *Task         `json:"task1"`
+}
+
+type TestCase struct {
+	Name     string `json:"name"`
+	TestCase string `json:"testCase"`
 }
 
 type GenerateTestCasesResponse struct {
-	TestCases []*api.TestCase `json:"test_cases"`
+	TestCases []TestCase `json:"test_cases"`
 }
 
 type GenerateExperimentationRequest struct {
-	Domain    string          `json:"domain"`
-	Document  string          `json:"document"`
-	BAO       *api.BAO        `json:"bao"`
-	Tasks     []*api.Task     `json:"tasks"`
-	TestCases []*api.TestCase `json:"test_cases"`
+	Domain   string                          `json:"domain"`
+	Document string                          `json:"document"`
+	Task0    BusinessCase                    `json:"task0"`
+	Task1    GenerateTasksAndMetricsResponse `json:"task1"`
+	Task2    GenerateTestCasesResponse       `json:"task2"`
+	LLMs     AvailableLLMs                   `json:"llms"`
 }
 
+type AvailableLLMs []string
+
 type GenerateExperimentationResponse struct {
-	Experiments []*api.Experiment `json:"experiments"`
+	Experiments []*Experiment `json:"experiments"`
+}
+
+type Experiment struct {
+	Name         string       `json:"name"`
+	SystemPrompt string       `json:"systemPrompt"`
+	UserPrompt   string       `json:"userPrompt"`
+	LLMSelection LLMSelection `json:"llmSelection"`
+}
+
+type LLMSelection struct {
+	RecommendedModel string `json:"recommendedModel"`
+	Justification    string `json:"justification"`
 }

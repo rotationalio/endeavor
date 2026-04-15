@@ -12,7 +12,6 @@ import (
 	"net/url"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/api/v1/credentials"
 )
 
@@ -203,7 +202,7 @@ func (c *Compassv1) Do(req *http.Request, data interface{}, checkStatus bool) (r
 	if checkStatus {
 		if rep.StatusCode < 200 || rep.StatusCode >= 300 {
 			// Attempt to read the error response from JSON, if available.
-			serr := &api.StatusError{
+			serr := &StatusError{
 				StatusCode: rep.StatusCode,
 			}
 
@@ -212,7 +211,7 @@ func (c *Compassv1) Do(req *http.Request, data interface{}, checkStatus bool) (r
 			}
 
 			// If we can't read a reply from JSON return a generic response.
-			serr.Reply = api.Reply{
+			serr.Reply = Reply{
 				Success: false,
 				Error:   http.StatusText(rep.StatusCode),
 			}
