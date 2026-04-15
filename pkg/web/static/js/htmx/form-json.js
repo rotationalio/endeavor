@@ -70,7 +70,7 @@
     }
 
     // Remove newlines from a textarea to prevent errors when sending a JSON request.
-    if (inputType === 'textarea' && input.dataset.noNewlines) {
+    if (inputType === 'textarea' && input.dataset.noNewlines !== undefined) {
       return value.replace(/[\r\n]+/gm, ' ')
     }
 
