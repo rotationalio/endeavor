@@ -61,6 +61,7 @@ func (s *Server) GenerateAgentPreview(c *gin.Context) {
 		return
 	}
 
+	// TODO: Move to a validate method.
 	if in.Document == "" {
 		c.JSON(http.StatusBadRequest, api.Error("document is required"))
 		return
@@ -70,6 +71,16 @@ func (s *Server) GenerateAgentPreview(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, api.Error("domain is required"))
 		return
 	}
+
+	/* 	if in.Name == "" {
+	   		c.JSON(http.StatusBadRequest, api.Error("name is required"))
+	   		return
+	   	}
+
+	   	if in.Description == "" {
+	   		c.JSON(http.StatusBadRequest, api.Error("description is required"))
+	   		return
+	   	} */
 
 	out, err := s.compass.GenerateAgentPreview(c, in)
 	if err != nil {

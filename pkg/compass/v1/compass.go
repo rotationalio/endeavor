@@ -29,8 +29,8 @@ type GenerateDomainResponse struct {
 type GenerateAgentPreviewRequest struct {
 	Document    string `json:"document"`
 	Domain      string `json:"domain"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
+	Name        string `json:"name,omitempty"`
+	Description string `json:"description,omitempty"`
 }
 
 type GenerateAgentPreviewResponse struct {
@@ -38,8 +38,8 @@ type GenerateAgentPreviewResponse struct {
 	Status      string   `json:"status"`
 	KPIs        []*KPI   `json:"kpis"`
 	EndUsers    []string `json:"end_users"`
-	Name        string   `json:"name"`
-	Description string   `json:"description"`
+	Name        string   `json:"name,omitempty"`
+	Description string   `json:"description,omitempty"`
 }
 
 type KPI struct {
