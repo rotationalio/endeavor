@@ -141,7 +141,6 @@ func (s *Server) setupRoutes() (err error) {
 		compass := ui.Group("/compass")
 		{
 			compass.GET("/", s.CompassIndexPage)
-			compass.GET("/preview", s.CompassPreviewAgentPage)
 			compass.GET("/tasks", s.CompassTasksPage)
 			compass.GET("/testcases", s.CompassTestCasesPage)
 			compass.GET("/experiments", s.CompassExperimentsPage)
@@ -386,11 +385,11 @@ func (s *Server) setupRoutes() (err error) {
 		// Compass endpoint
 		compass := v1.Group("/compass")
 		{
-			compass.POST("/domain", s.GetDomain)
-			compass.POST("/define-business-objective", s.DefineBusinessObjective)
-			compass.POST("/create-tasks-and-metrics", s.CreateTasksAndMetrics)
-			compass.POST("/test-case-generation", s.TestCaseGeneration)
-			compass.POST("/experimentation", s.Experimentation)
+			compass.POST("/domain", s.GenerateDomain)
+			compass.POST("/preview-agent", s.GenerateAgentPreview)
+			compass.POST("/tasks", s.GenerateTasksAndMetrics)
+			compass.POST("/testcases", s.GenerateTestCases)
+			compass.POST("/experiments", s.GenerateExperimentation)
 		}
 
 		// Dashboard summaries

@@ -8,32 +8,32 @@ import (
 
 // Client defines the client interface for the API.
 type Client interface {
-	DomainExtraction(ctx context.Context, in *DomainExtractionRequest) (*DomainExtractionResponse, error)
-	PreviewAgent(ctx context.Context, in *PreviewAgentRequest) (*PreviewAgentResponse, error)
-	CreateTasksAndMetrics(ctx context.Context, in *CreateTasksAndMetricsRequest) (*CreateTasksAndMetricsResponse, error)
-	TestCaseGeneration(ctx context.Context, in *TestCasesRequest) (*TestCasesResponse, error)
-	Experimentation(ctx context.Context, in *ExperimentationRequest) (*ExperimentationResponse, error)
+	GenerateDomain(ctx context.Context, in *GenerateDomainRequest) (*GenerateDomainResponse, error)
+	GenerateAgentPreview(ctx context.Context, in *GenerateAgentPreviewRequest) (*GenerateAgentPreviewResponse, error)
+	GenerateTasksAndMetrics(ctx context.Context, in *GenerateTasksAndMetricsRequest) (*GenerateTasksAndMetricsResponse, error)
+	GenerateTestCases(ctx context.Context, in *GenerateTestCasesRequest) (*GenerateTestCasesResponse, error)
+	GenerateExperimentation(ctx context.Context, in *GenerateExperimentationRequest) (*GenerateExperimentationResponse, error)
 }
 
-type DomainExtractionRequest struct {
+type GenerateDomainRequest struct {
 	Document string `json:"document"`
 }
 
-type DomainExtractionResponse struct {
+type GenerateDomainResponse struct {
 	Domain      string `json:"domain"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	Document    string `json:"document"`
 }
 
-type PreviewAgentRequest struct {
+type GenerateAgentPreviewRequest struct {
 	Document    string `json:"document"`
 	Domain      string `json:"domain"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
 }
 
-type PreviewAgentResponse struct {
+type GenerateAgentPreviewResponse struct {
 	Objectives  string   `json:"objectives"`
 	Status      string   `json:"status"`
 	KPIs        []*KPI   `json:"kpis"`
@@ -47,28 +47,28 @@ type KPI struct {
 	Status   string `json:"status"`
 }
 
-type CreateTasksAndMetricsRequest struct {
+type GenerateTasksAndMetricsRequest struct {
 	Document string   `json:"document"`
 	Domain   string   `json:"domain"`
 	BAO      *api.BAO `json:"bao"`
 }
 
-type CreateTasksAndMetricsResponse struct {
+type GenerateTasksAndMetricsResponse struct {
 	Tasks []*api.Task `json:"tasks"`
 }
 
-type TestCasesRequest struct {
+type GenerateTestCasesRequest struct {
 	Domain   string      `json:"domain"`
 	Document string      `json:"document"`
 	BAO      *api.BAO    `json:"bao"`
 	Tasks    []*api.Task `json:"tasks"`
 }
 
-type TestCasesResponse struct {
+type GenerateTestCasesResponse struct {
 	TestCases []*api.TestCase `json:"test_cases"`
 }
 
-type ExperimentationRequest struct {
+type GenerateExperimentationRequest struct {
 	Domain    string          `json:"domain"`
 	Document  string          `json:"document"`
 	BAO       *api.BAO        `json:"bao"`
@@ -76,6 +76,6 @@ type ExperimentationRequest struct {
 	TestCases []*api.TestCase `json:"test_cases"`
 }
 
-type ExperimentationResponse struct {
+type GenerateExperimentationResponse struct {
 	Experiments []*api.Experiment `json:"experiments"`
 }

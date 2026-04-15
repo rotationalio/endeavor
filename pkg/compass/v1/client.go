@@ -54,7 +54,7 @@ type Compassv1 struct {
 }
 
 // Ensure the Compassv1 implements the client interface
-var _Client = &Compassv1{}
+var _ Client = &Compassv1{}
 
 //===========================================================================
 // Client Methods
@@ -62,7 +62,7 @@ var _Client = &Compassv1{}
 
 const domainExtractionEP = "/api/compass/domain-extraction"
 
-func (c *Compassv1) DomainExtraction(ctx context.Context, in *DomainExtractionRequest) (out *DomainExtractionResponse, err error) {
+func (c *Compassv1) GenerateDomain(ctx context.Context, in *GenerateDomainRequest) (out *GenerateDomainResponse, err error) {
 	if err = c.Create(ctx, domainExtractionEP, in, &out); err != nil {
 		return nil, err
 	}
@@ -72,7 +72,7 @@ func (c *Compassv1) DomainExtraction(ctx context.Context, in *DomainExtractionRe
 
 const previewAgentEP = "/api/compass/define-business-objective"
 
-func (c *Compassv1) PreviewAgent(ctx context.Context, in *PreviewAgentRequest) (out *PreviewAgentResponse, err error) {
+func (c *Compassv1) GenerateAgentPreview(ctx context.Context, in *GenerateAgentPreviewRequest) (out *GenerateAgentPreviewResponse, err error) {
 	if err = c.Create(ctx, previewAgentEP, in, &out); err != nil {
 		return nil, err
 	}
@@ -82,7 +82,7 @@ func (c *Compassv1) PreviewAgent(ctx context.Context, in *PreviewAgentRequest) (
 
 const createTasksAndMetricsEP = "/api/compass/create-tasks-and-metrics"
 
-func (c *Compassv1) CreateTasksAndMetrics(ctx context.Context, in *CreateTasksAndMetricsRequest) (out *CreateTasksAndMetricsResponse, err error) {
+func (c *Compassv1) GenerateTasksAndMetrics(ctx context.Context, in *GenerateTasksAndMetricsRequest) (out *GenerateTasksAndMetricsResponse, err error) {
 	if err = c.Create(ctx, createTasksAndMetricsEP, in, &out); err != nil {
 		return nil, err
 	}
@@ -92,7 +92,7 @@ func (c *Compassv1) CreateTasksAndMetrics(ctx context.Context, in *CreateTasksAn
 
 const testCasesEP = "/api/compass/test-case-generation"
 
-func (c *Compassv1) TestCaseGeneration(ctx context.Context, in *TestCasesRequest) (out *TestCasesResponse, err error) {
+func (c *Compassv1) GenerateTestCases(ctx context.Context, in *GenerateTestCasesRequest) (out *GenerateTestCasesResponse, err error) {
 	if err = c.Create(ctx, testCasesEP, in, &out); err != nil {
 		return nil, err
 	}
@@ -102,7 +102,7 @@ func (c *Compassv1) TestCaseGeneration(ctx context.Context, in *TestCasesRequest
 
 const experimentationEP = "/api/compass/experimentation"
 
-func (c *Compassv1) Experimentation(ctx context.Context, in *ExperimentationRequest) (out *ExperimentationResponse, err error) {
+func (c *Compassv1) GenerateExperimentation(ctx context.Context, in *GenerateExperimentationRequest) (out *GenerateExperimentationResponse, err error) {
 	if err = c.Create(ctx, experimentationEP, in, &out); err != nil {
 		return nil, err
 	}

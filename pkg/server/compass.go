@@ -7,23 +7,22 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/compass/v1"
-	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 )
 
-func (s *Server) GetDomain(c *gin.Context) {
+func (s *Server) GenerateDomain(c *gin.Context) {
 	var (
-		in  *compass.DomainExtractionRequest
+		in  *compass.GenerateDomainRequest
 		err error
 	)
 
 	_, _, spanEnd := newSpan(c, "api.getDomain")
 	defer func() { spanEnd("got domain", err) }()
 
-	in = &compass.DomainExtractionRequest{}
+	in = &compass.GenerateDomainRequest{}
 	if err = c.BindJSON(in); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse domain extraction request"))
+		c.JSON(http.StatusBadRequest, api.Error("could not parse generate domain request"))
 		return
 	}
 
@@ -32,10 +31,10 @@ func (s *Server) GetDomain(c *gin.Context) {
 		return
 	}
 
-	out, err := s.compass.DomainExtraction(c, in)
+	out, err := s.compass.GenerateDomain(c, in)
 	if err != nil {
 		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not get domain"))
+		c.JSON(http.StatusInternalServerError, api.Error("could not generate domain"))
 		return
 	}
 
@@ -45,23 +44,17 @@ func (s *Server) GetDomain(c *gin.Context) {
 		HTMLName: "workspace/compass/partials/domain.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
-
-	// Trigger the domain created event to initiate a request
-	// to define the business objective.
-	if htmx.TriggerCreateEvent(c, htmx.HTMXDomain) {
-		return
-	}
 }
 
-func (s *Server) DefineBusinessObjective(c *gin.Context) {
+func (s *Server) GenerateAgentPreview(c *gin.Context) {
 	var (
-		in  *compass.PreviewAgentRequest
+		in  *compass.GenerateAgentPreviewRequest
 		err error
 	)
 	_, _, spanEnd := newSpan(c, "api.defineBusinessObjective")
 	defer func() { spanEnd("defined business objective", err) }()
 
-	in = &compass.PreviewAgentRequest{}
+	in = &compass.GenerateAgentPreviewRequest{}
 	if err = c.BindJSON(in); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("could not parse preview agent request"))
@@ -78,7 +71,7 @@ func (s *Server) DefineBusinessObjective(c *gin.Context) {
 		return
 	}
 
-	out, err := s.compass.PreviewAgent(c, in)
+	out, err := s.compass.GenerateAgentPreview(c, in)
 	if err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not define business objective"))
@@ -97,14 +90,14 @@ func (s *Server) DefineBusinessObjective(c *gin.Context) {
 	})
 }
 
-func (s *Server) CreateTasksAndMetrics(c *gin.Context) {
+func (s *Server) GenerateTasksAndMetrics(c *gin.Context) {
 	c.JSON(http.StatusNotImplemented, api.Error("not implemented"))
 }
 
-func (s *Server) TestCaseGeneration(c *gin.Context) {
+func (s *Server) GenerateTestCases(c *gin.Context) {
 	c.JSON(http.StatusNotImplemented, api.Error("not implemented"))
 }
 
-func (s *Server) Experimentation(c *gin.Context) {
+func (s *Server) GenerateExperimentation(c *gin.Context) {
 	c.JSON(http.StatusNotImplemented, api.Error("not implemented"))
 }
