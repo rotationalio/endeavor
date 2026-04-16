@@ -10,7 +10,7 @@ type Client interface {
 	GenerateAgentPreview(ctx context.Context, in *GenerateAgentPreviewRequest) (*GenerateAgentPreviewResponse, error)
 	GenerateTasksAndMetrics(ctx context.Context, in *GenerateTasksAndMetricsRequest) (*GenerateTasksAndMetricsResponse, error)
 	GenerateTestCases(ctx context.Context, in *GenerateTestCasesRequest) (*GenerateTestCasesResponse, error)
-	GenerateExperimentation(ctx context.Context, in *GenerateExperimentationRequest) (*GenerateExperimentationResponse, error)
+	GenerateExperimentation(ctx context.Context, in *GenerateExperimentRequest) (*Experiment, error)
 }
 
 type GenerateDomainRequest struct {
@@ -34,7 +34,7 @@ type GenerateAgentPreviewRequest struct {
 type GenerateAgentPreviewResponse struct {
 	Objectives  string   `json:"objectives"`
 	Status      string   `json:"status"`
-	KPIs        []*KPI   `json:"kpis"`
+	KPIs        []KPI    `json:"kpis"`
 	EndUsers    []string `json:"end_users"`
 	Name        string   `json:"name,omitempty"`
 	Description string   `json:"description,omitempty"`
@@ -48,21 +48,21 @@ type KPI struct {
 type BusinessCase struct {
 	Objectives string   `json:"objectives"`
 	Status     string   `json:"status"`
-	KPIs       []*KPI   `json:"kpis"`
+	KPIs       []KPI    `json:"kpis"`
 	EndUsers   []string `json:"end_users"`
 }
 
 type GenerateTasksAndMetricsRequest struct {
-	Document string        `json:"document"`
-	Domain   string        `json:"domain"`
-	Task0    *BusinessCase `json:"task0"`
+	Document string       `json:"document"`
+	Domain   string       `json:"domain"`
+	Task0    BusinessCase `json:"task0"`
 }
 
 type Task struct {
-	Task            string    `json:"task"`
-	TaskDescription string    `json:"taskDescription"`
-	TaskOutputType  string    `json:"taskOutputType"`
-	Metrics         []*Metric `json:"metrics"`
+	Task            string   `json:"task"`
+	TaskDescription string   `json:"taskDescription"`
+	TaskOutputType  string   `json:"taskOutputType"`
+	Metrics         []Metric `json:"metrics"`
 }
 
 type Metric struct {
@@ -72,14 +72,14 @@ type Metric struct {
 }
 
 type GenerateTasksAndMetricsResponse struct {
-	Tasks []*Task `json:"tasks"`
+	Tasks []Task `json:"tasks"`
 }
 
 type GenerateTestCasesRequest struct {
-	Domain   string        `json:"domain"`
-	Document string        `json:"document"`
-	Task0    *BusinessCase `json:"task0"`
-	Task1    *Task         `json:"task1"`
+	Domain   string       `json:"domain"`
+	Document string       `json:"document"`
+	Task0    BusinessCase `json:"task0"`
+	Task1    Task         `json:"task1"`
 }
 
 type TestCase struct {
@@ -91,20 +91,16 @@ type GenerateTestCasesResponse struct {
 	TestCases []TestCase `json:"test_cases"`
 }
 
-type GenerateExperimentationRequest struct {
+type GenerateExperimentRequest struct {
 	Domain   string                          `json:"domain"`
 	Document string                          `json:"document"`
 	Task0    BusinessCase                    `json:"task0"`
 	Task1    GenerateTasksAndMetricsResponse `json:"task1"`
-	Task2    GenerateTestCasesResponse       `json:"task2"`
+	Task2    GenerateTestCasesResponse       `json:"task2,omitempty"`
 	LLMs     AvailableLLMs                   `json:"llms"`
 }
 
 type AvailableLLMs []string
-
-type GenerateExperimentationResponse struct {
-	Experiments []*Experiment `json:"experiments"`
-}
 
 type Experiment struct {
 	Name         string       `json:"name"`

@@ -110,13 +110,100 @@ func (s *Server) GenerateAgentPreview(c *gin.Context) {
 }
 
 func (s *Server) GenerateTasksAndMetrics(c *gin.Context) {
-	c.JSON(http.StatusNotImplemented, api.Error("not implemented"))
+	var (
+		in  *compass.GenerateTasksAndMetricsRequest
+		err error
+	)
+	_, _, spanEnd := newSpan(c, "api.createTasksAndMetrics")
+	defer func() { spanEnd("created tasks and metrics", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	in = &compass.GenerateTasksAndMetricsRequest{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse generate tasks and metrics request"))
+		return
+	}
+
+	out, err := s.compass.GenerateTasksAndMetrics(c, in)
+	if err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not generate tasks and metrics"))
+		return
+	}
+
+	data := scene.New(c).WithAPIData(out)
+
+	c.HTML(http.StatusOK, "workspace/compass/partials/tasks_and_metrics.html", data)
 }
 
 func (s *Server) GenerateTestCases(c *gin.Context) {
-	c.JSON(http.StatusNotImplemented, api.Error("not implemented"))
+	var (
+		in  *compass.GenerateTestCasesRequest
+		err error
+	)
+	_, _, spanEnd := newSpan(c, "api.generateTestCases")
+	defer func() { spanEnd("generated test cases", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	in = &compass.GenerateTestCasesRequest{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse generate test cases request"))
+		return
+	}
+
+	out, err := s.compass.GenerateTestCases(c, in)
+	if err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not generate test cases"))
+		return
+	}
+
+	data := scene.New(c).WithAPIData(out)
+
+	c.HTML(http.StatusOK, "workspace/compass/partials/test_cases.html", data)
 }
 
 func (s *Server) GenerateExperimentation(c *gin.Context) {
-	c.JSON(http.StatusNotImplemented, api.Error("not implemented"))
+	var (
+		in  *compass.GenerateExperimentRequest
+		err error
+	)
+	_, _, spanEnd := newSpan(c, "api.generateExperimentation")
+	defer func() { spanEnd("generated experiment", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	in = &compass.GenerateExperimentRequest{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse generate experimentation request"))
+		return
+	}
+
+	out, err := s.compass.GenerateExperimentation(c, in)
+	if err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not generate experimentation"))
+		return
+	}
+
+	data := scene.New(c).WithAPIData(out)
+
+	c.HTML(http.StatusOK, "workspace/compass/partials/experiment.html", data)
 }
