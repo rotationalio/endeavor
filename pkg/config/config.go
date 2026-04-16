@@ -52,6 +52,7 @@ type Config struct {
 	MCP            MCPConfig
 	Telemetry      TelemetryConfig
 	Blobs          blobs.Config
+	Compass        CompassConfig
 	cookieDomain   string
 	processed      bool
 }
@@ -117,6 +118,12 @@ type TelemetryConfig struct {
 	Enabled     bool   `default:"true" desc:"disable telemetry by setting this environment variable to false"`
 	ServiceName string `split_words:"true" env:"OTEL_SERVICE_NAME" desc:"override the default name of the service, used for logging and telemetry"`
 	ServiceAddr string `split_words:"true" env:"GIMLET_OTEL_SERVICE_ADDR" desc:"the primary server name if it is known. E.g. the server name directive in an Nginx config. Should include host identifier and port if it is used; empty if not known."`
+}
+
+// CompassConfig specifies the configuration for the compass client.
+type CompassConfig struct {
+	Base    string        `default:"http://127.0.0.1:8000" desc:"the base url of the compass endpoint"`
+	Timeout time.Duration `default:"150s" desc:"the timeout for the compass client"`
 }
 
 var (
@@ -196,6 +203,10 @@ func (c Config) Mark() (_ Config, err error) {
 	}
 
 	if err = c.Blobs.Validate(); err != nil {
+		return c, err
+	}
+
+	if err = c.Compass.Validate(); err != nil {
 		return c, err
 	}
 
@@ -431,4 +442,20 @@ func (c MCPConfig) Validate() (err error) {
 	}
 
 	return err
+}
+
+func (c CompassConfig) Validate() (err error) {
+	if c.Base == "" {
+		err = errors.ConfigError(err, errors.RequiredConfig("compass", "baseURL"))
+	}
+
+	if c.GetTimeout() <= 0 {
+		err = errors.ConfigError(err, errors.InvalidConfig("compass", "timeout", "must be greater than 0"))
+	}
+
+	return err
+}
+
+func (c CompassConfig) GetTimeout() time.Duration {
+	return c.Timeout
 }

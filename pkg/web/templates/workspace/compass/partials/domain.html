@@ -1,0 +1,34 @@
+{{ with .CompassDomain }}
+<li>
+  <div class="card border rounded mb-2 captured-context-card">
+    <div class="card-header d-flex align-items-center justify-content-between border-bottom">
+      <div class="d-flex align-items-center gap-1">
+        <i class="fas fa-fw fa-microphone text-muted" aria-hidden="true"></i>
+        <span class="fw-semibold">Recorded Conversation</span>
+      </div>
+      <button type="button" class="btn btn-link btn-sm text-danger p-0 border-0" aria-label="Delete">
+        <i class="fas fa-fw fa-trash" aria-hidden="true"></i>
+        <span class="visually-hidden">Delete</span>
+      </button>
+    </div>
+    <div class="card-body">
+      <p class="captured-conversation-preview text-muted mb-2">{{ truncate .Document 180 }}</p>
+      <div class="captured-conversation-full d-none text-muted mb-2" aria-label="Full conversation">
+        <p class="mb-1">{{ .Document }}</p>
+      </div>
+      <button type="button" class="btn btn-link p-0 text-primary captured-context-show-toggle"
+        aria-expanded="false">
+        Show more
+      </button>
+    </div>
+  </div>
+</li>
+<div class="d-none">
+  <form hx-post="/v1/compass/preview-agent" hx-ext="form-json" hx-trigger="load" hx-target="#compass-content" hx-swap="outerHTML">
+    <input type="hidden" name="document" value="{{- .Document -}}">
+    <input type="hidden" name="domain" value="{{- .Domain -}}">
+    <input type="hidden" name="name" value="{{- .Name -}}">
+    <input type="hidden" name="description" value="{{- .Description -}}">
+  </form>
+</div>
+{{ end }}

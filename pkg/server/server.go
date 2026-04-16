@@ -19,6 +19,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/blobs"
+	"go.rtnl.ai/endeavor/pkg/compass/v1"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/flask"
@@ -59,6 +60,7 @@ type Server struct {
 	blobs     blobs.Store
 	srv       *http.Server
 	router    *gin.Engine
+	compass   compass.Client
 	inference inference.Client
 	tasks     *radish.TaskManager
 	flask     *flask.Flask
@@ -99,6 +101,11 @@ func New(conf config.Config) (s *Server, err error) {
 
 	// Connect to the configured blob store.
 	if s.blobs, err = blobs.Open(conf.Blobs); err != nil {
+		return nil, err
+	}
+
+	// Connect to the compass client.
+	if s.compass, err = compass.New(conf.Compass.Base); err != nil {
 		return nil, err
 	}
 
