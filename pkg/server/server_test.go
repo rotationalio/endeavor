@@ -110,7 +110,7 @@ func (s *serverTestSuite) SetupSuite() {
 			APIKey:      "apikey",
 		},
 		Compass: config.CompassConfig{
-			URL:     "http://localhost:8000/",
+			Base:    "http://localhost:8000/",
 			Timeout: 150 * time.Second,
 		},
 		Radish: config.RadishConfig{

@@ -55,7 +55,7 @@ var testEnv = map[string]string{
 	"OTEL_SERVICE_NAME":                                              "chaindrive",
 	"GIMLET_OTEL_SERVICE_ADDR":                                       "example.com:8000",
 	"ENDEAVOR_BLOBS_URI":                                             "file:///blobs",
-	"ENDEAVOR_COMPASS_ENDPOINT_URL":                                  "http://compass.example.com/",
+	"ENDEAVOR_COMPASS_BASE":                                          "http://compass.example.com/",
 	"ENDEAVOR_COMPASS_TIMEOUT":                                       "150s",
 }
 
@@ -95,7 +95,7 @@ var validConfig = config.Config{
 		URI: "file:///blobs",
 	},
 	Compass: config.CompassConfig{
-		URL:     "http://compass.example.com/",
+		Base:    "http://compass.example.com/",
 		Timeout: 150 * time.Second,
 	},
 }
@@ -153,7 +153,7 @@ func TestConfig(t *testing.T) {
 	require.Equal(t, testEnv["OTEL_SERVICE_NAME"], conf.Telemetry.ServiceName)
 	require.Equal(t, testEnv["GIMLET_OTEL_SERVICE_ADDR"], conf.Telemetry.ServiceAddr)
 	require.Equal(t, testEnv["ENDEAVOR_BLOBS_URI"], conf.Blobs.URI)
-	require.Equal(t, testEnv["ENDEAVOR_COMPASS_URL"], conf.Compass.URL)
+	require.Equal(t, testEnv["ENDEAVOR_COMPASS_BASE"], conf.Compass.Base)
 	require.Equal(t, 150*time.Second, conf.Compass.Timeout)
 	// A processed config should not be zero valued
 	require.False(t, conf.IsZero(), "processed config should not be zero valued")

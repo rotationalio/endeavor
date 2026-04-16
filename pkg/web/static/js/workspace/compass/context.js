@@ -139,7 +139,7 @@ async function stopRecording() {
       const output = await transformersModel(tailAudio, { sampling_rate: 16000 });
       transcript.value += output.text.trim() + " ";
     } catch (err) {
-      console.error(`[Error: ${err.message}] `);
+      transcript.value += `[Error: ${err.message}] `;
     }
   }
 }

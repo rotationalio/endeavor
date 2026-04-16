@@ -1,7 +1,6 @@
 package server
 
 import (
-	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -20,9 +19,14 @@ func (s *Server) GenerateDomain(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "api.getDomain")
 	defer func() { spanEnd("got domain", err) }()
 
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
 	in = &compass.GenerateDomainRequest{}
 	if err = c.BindJSON(in); err != nil {
-		fmt.Println("error binding json", err)
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("could not parse generate domain request"))
 		return
@@ -35,16 +39,8 @@ func (s *Server) GenerateDomain(c *gin.Context) {
 
 	out, err := s.compass.GenerateDomain(c, in)
 	if err != nil {
-		fmt.Println("error generating domain", err)
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not generate domain"))
-		return
-	}
-
-	if !htmx.IsHTMXRequest(c) {
-		fmt.Println("not an htmx request")
-		err = ErrHTMXOnly
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
 	}
 
@@ -60,6 +56,12 @@ func (s *Server) GenerateAgentPreview(c *gin.Context) {
 	)
 	_, _, spanEnd := newSpan(c, "api.defineBusinessObjective")
 	defer func() { spanEnd("defined business objective", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
 
 	in = &compass.GenerateAgentPreviewRequest{}
 	if err = c.BindJSON(in); err != nil {
@@ -100,12 +102,6 @@ func (s *Server) GenerateAgentPreview(c *gin.Context) {
 	if out != nil {
 		out.Name = in.Name
 		out.Description = in.Description
-	}
-
-	if !htmx.IsHTMXRequest(c) {
-		err = ErrHTMXOnly
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
 	}
 
 	data := scene.New(c).WithAPIData(out)
