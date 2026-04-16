@@ -105,7 +105,7 @@ func New(conf config.Config) (s *Server, err error) {
 	}
 
 	// Connect to the compass client.
-	if s.compass, err = compass.New(conf.Compass.EndpointURL); err != nil {
+	if s.compass, err = compass.New(conf.Compass.URL); err != nil {
 		return nil, err
 	}
 

@@ -122,7 +122,8 @@ type TelemetryConfig struct {
 
 // CompassConfig specifies the configuration for the compass client.
 type CompassConfig struct {
-	EndpointURL string `split_words:"true" default:"http://localhost:8000" desc:"the url of the compass endpoint"`
+	URL     string        `default:"http://127.0.0.1:8000" desc:"the url of the compass endpoint"`
+	Timeout time.Duration `default:"150s" desc:"the timeout for the compass client"`
 }
 
 var (
@@ -444,9 +445,17 @@ func (c MCPConfig) Validate() (err error) {
 }
 
 func (c CompassConfig) Validate() (err error) {
-	if c.EndpointURL == "" {
+	if c.URL == "" {
 		err = errors.ConfigError(err, errors.RequiredConfig("compass", "endpointURL"))
 	}
 
+	if c.GetTimeout() <= 0 {
+		err = errors.ConfigError(err, errors.InvalidConfig("compass", "timeout", "must be greater than 0"))
+	}
+
 	return err
+}
+
+func (c CompassConfig) GetTimeout() time.Duration {
+	return c.Timeout
 }

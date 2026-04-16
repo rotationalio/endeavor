@@ -10,9 +10,9 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
-	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v1/credentials"
+	"go.rtnl.ai/endeavor/pkg/config"
 )
 
 // New creates a new Compassv1 client that implements the client interface.
@@ -34,7 +34,7 @@ func New(endpoint string, opts ...ClientOption) (_ Client, err error) {
 		c.client = &http.Client{
 			Transport:     nil,
 			CheckRedirect: nil,
-			Timeout:       30 * time.Second,
+			Timeout:       config.Get().Compass.GetTimeout(),
 		}
 
 		// Create cookie jar for CSRF

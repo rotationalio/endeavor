@@ -808,7 +808,8 @@ func oauthE2ETestConfig(t *testing.T, origin string) config.Config {
 			APIKey:      "apikey",
 		},
 		Compass: config.CompassConfig{
-			EndpointURL: "http://localhost:8000/",
+			URL:     "http://localhost:8000/",
+			Timeout: 150 * time.Second,
 		},
 		Radish: config.RadishConfig{
 			Workers:   1,

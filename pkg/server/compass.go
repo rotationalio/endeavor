@@ -1,12 +1,13 @@
 package server
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/compass/v1"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 )
 
@@ -21,6 +22,7 @@ func (s *Server) GenerateDomain(c *gin.Context) {
 
 	in = &compass.GenerateDomainRequest{}
 	if err = c.BindJSON(in); err != nil {
+		fmt.Println("error binding json", err)
 		c.Error(err)
 		c.JSON(http.StatusBadRequest, api.Error("could not parse generate domain request"))
 		return
@@ -33,17 +35,22 @@ func (s *Server) GenerateDomain(c *gin.Context) {
 
 	out, err := s.compass.GenerateDomain(c, in)
 	if err != nil {
+		fmt.Println("error generating domain", err)
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not generate domain"))
 		return
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "workspace/compass/partials/domain.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	if !htmx.IsHTMXRequest(c) {
+		fmt.Println("not an htmx request")
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	data := scene.New(c).WithAPIData(out)
+
+	c.HTML(http.StatusOK, "workspace/compass/partials/domain.html", data)
 }
 
 func (s *Server) GenerateAgentPreview(c *gin.Context) {
@@ -95,12 +102,15 @@ func (s *Server) GenerateAgentPreview(c *gin.Context) {
 		out.Description = in.Description
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "workspace/compass/partials/preview_agent.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	data := scene.New(c).WithAPIData(out)
+
+	c.HTML(http.StatusOK, "workspace/compass/partials/preview_agent.html", data)
 }
 
 func (s *Server) GenerateTasksAndMetrics(c *gin.Context) {
