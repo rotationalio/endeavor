@@ -71,7 +71,10 @@ var notificationTypeNames = [][]string{
 
 // TitleCase returns title case English for the NotificationReference string.
 func (n NotificationReference) TitleCase() string {
-	s := n.String()
+	s := notificationReferenceNames[NotificationReferenceUnknown]
+	if n < NotificationReference(len(notificationReferenceNames)) {
+		s = notificationReferenceNames[n]
+	}
 	return cases.Title(language.English).String(s)
 }
 
@@ -93,7 +96,11 @@ func (n NotificationType) Message() string {
 
 // TitleCase returns title case English for the NotificationType string (underscores to spaces).
 func (n NotificationType) TitleCase() string {
-	s := strings.ReplaceAll(n.String(), "_", " ")
+	s := notificationTypeNames[0][NotificationTypeUnknown]
+	if n < NotificationType(len(notificationTypeNames[0])) {
+		s = notificationTypeNames[0][n]
+	}
+	s = strings.ReplaceAll(s, "_", " ")
 	return cases.Title(language.English).String(s)
 }
 
