@@ -446,7 +446,6 @@ func (s *Server) InviteReviewers(c *gin.Context) {
 
 // createReviewNotification is a helper function that creates a review request notification for a given review.
 func (s *Server) createReviewNotification(ctx context.Context, requesterID ulid.ULID, review *models.Review) (err error) {
-	fmt.Println("experiment ID", review.ExperimentID)
 	if err = s.store.CreateNotification(ctx, &models.Notification{
 		SenderID:    ulid.NullULID{ULID: requesterID, Valid: !requesterID.IsZero()},
 		RecipientID: review.UserID,
