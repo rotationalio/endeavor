@@ -17,7 +17,15 @@
 # Local environment variables and secrets
 .env
 .secret
-tmp
+
+# Scratch under tmp/ is ignored except placeholders for local storage (blobs, telemetry export, etc.).
+tmp/**
+!tmp/telemetry/
+!tmp/telemetry/.keep
+!tmp/endeavor/
+!tmp/endeavor/.keep
+!tmp/endeavor/blobs/
+!tmp/endeavor/blobs/.keep
 
 # IDEs
 .vscode

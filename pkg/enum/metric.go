@@ -1,15 +1,14 @@
 package enum
 
-import (
-	"database/sql/driver"
-	"encoding/json"
-	"fmt"
-	"strings"
-)
+// NOTE:Enumify’s generated tests are turned off here because the enum uses
+// non-contiguous values with blank spaces and custom terminators.
+//go:generate enumify -names metricTypeNames -no-tests
 
 type MetricType uint8
 
-// User defined metrics
+// =============================================================================
+// User-defined metrics
+// =============================================================================
 const (
 	MetricTypeUnknown MetricType = iota
 	MetricTypeBoolean
@@ -19,11 +18,44 @@ const (
 	MetricTypeNumeric
 	MetricTypeRanking
 
-	// Terminator for user defined metrics
+	// Terminator for user defined metrics; normally not required for enumify enums
+	// but due to quirks of MetricType it is required here.
+	// NOTE: you should not reorder the enums, just append them to the list above
+	// to add new values.
 	metricTypeUserTerminator
 )
 
+// metricTypeUserSlugIcons holds user-defined metric type slugs and icons for enumify;
+// newMetricTypeNames copies these into metricTypeNames starting at index 0.
+//
+// NOTE: keep the same order as the MetricType iota block above (excluding the terminator);
+// append only.
+var metricTypeUserSlugIcons = [][]string{
+	// Slugs (same order as user-defined MetricType constants above)
+	{
+		"unknown",
+		"boolean",
+		"3-point-likert",
+		"5-point-likert",
+		"categorical",
+		"numeric",
+		"ranking",
+	},
+	// Font Awesome icon classes
+	{
+		"far fa-fw fa-question-circle",
+		"far fa-fw fa-lightbulb",
+		"fas fa-fw fa-balance-scale",
+		"fas fa-fw fa-star-half-alt",
+		"fas fa-fw fa-tags",
+		"fas fa-fw fa-hashtag",
+		"fas fa-fw fa-list-ol",
+	},
+}
+
+// =============================================================================
 // Computed metrics
+// =============================================================================
 const (
 	MetricTypeComputed MetricType = iota + 64
 	MetricTypeGradeLevel
@@ -31,134 +63,92 @@ const (
 	MetricTypeWordTokenCount
 	MetricPromptResponseCoherence
 
-	// The terminator is used to determine the last value of the enum. It should be
-	// the last value in the list and is automatically incremented when enums are
-	// added above it.
+	// Terminator for computed metrics; normally not required for enumify enums
+	// but due to quirks of MetricType it is required here.
 	// NOTE: you should not reorder the enums, just append them to the list above
 	// to add new values.
 	metricTypeComputedTerminator
 )
 
-// Metric names and icons for front end display, associated to metrics by index.
-var userMetricNames = [7][2]string{
-	{"unknown", "far fa-fw fa-question-circle"},
-	{"boolean", "far fa-fw fa-lightbulb"},
-	{"3-point-likert", "fas fa-fw fa-balance-scale"},
-	{"5-point-likert", "fas fa-fw fa-star-half-alt"},
-	{"categorical", "fas fa-fw fa-tags"},
-	{"numeric", "fas fa-fw fa-hashtag"},
-	{"ranking", "fas fa-fw fa-list-ol"},
+// metricTypeComputedSlugIcons holds computed metric type slugs and icons for enumify;
+// newMetricTypeNames copies these into metricTypeNames starting at MetricTypeComputed.
+//
+// NOTE: keep the same order as the MetricType iota block above (excluding the terminator);
+// append only.
+var metricTypeComputedSlugIcons = [][]string{
+	// Slugs (same order as computed MetricType constants above)
+	{
+		"computed",
+		"grade-level",
+		"reading-ease",
+		"token-count",
+		"pr-coherence",
+	},
+	// Font Awesome icon classes
+	{
+		"fas fa-fw fa-calculator",
+		"fas fa-fw fa-graduation-cap",
+		"fas fa-fw fa-book-open",
+		"fas fa-fw fa-hashtag",
+		"fas fa-fw fa-puzzle-piece",
+	},
 }
 
-var computedMetricNames = [5][2]string{
-	{"computed", "fas fa-fw fa-calculator"},
-	{"grade-level", "fas fa-fw fa-graduation-cap"},
-	{"reading-ease", "fas fa-fw fa-book-open"},
-	{"token-count", "fas fa-fw fa-hashtag"},
-	{"pr-coherence", "fas fa-fw fa-puzzle-piece"},
-}
+// =============================================================================
+// MetricType Methods
+// =============================================================================
 
-func ParseMetricType(s any) (MetricType, error) {
-	switch v := s.(type) {
-	case string:
-		s = strings.TrimSpace(strings.ToLower(v))
-		if s == "" {
-			return MetricTypeUnknown, nil
-		}
-
-		for i, name := range userMetricNames {
-			if name[0] == s {
-				return MetricType(i), nil
-			}
-		}
-
-		for i, name := range computedMetricNames {
-			if name[0] == s {
-				return MetricType(i + 64), nil
-			}
-		}
-
-		return MetricTypeUnknown, fmt.Errorf("invalid metric type: %q", s)
-	case float64:
-		if v < 0 || v > float64(^uint8(0)) || v != float64(uint8(v)) {
-			return MetricTypeUnknown, fmt.Errorf("cannot parse %v to MetricType", v)
-		}
-		return MetricType(uint8(v)), nil
-	case uint8:
-		return MetricType(v), nil
-	case MetricType:
-		return v, nil
-	default:
-		return MetricTypeUnknown, fmt.Errorf("cannot parse %T to MetricType", s)
-	}
-}
-
-func (m MetricType) names() [2]string {
+// Icon returns the Font Awesome icon class for this metric type.
+func (m MetricType) Icon() string {
 	switch {
 	case m < metricTypeUserTerminator:
-		return userMetricNames[m]
+		if int(m) < len(metricTypeNames[1]) {
+			return metricTypeNames[1][m]
+		}
 	case m >= MetricTypeComputed && m < metricTypeComputedTerminator:
-		return computedMetricNames[m-MetricTypeComputed]
-	default:
-		return userMetricNames[0]
+		if int(m) < len(metricTypeNames[1]) {
+			return metricTypeNames[1][m]
+		}
 	}
+	return metricTypeNames[1][MetricTypeUnknown]
 }
 
-func (m MetricType) String() string {
-	return m.names()[0]
-}
-
-func (m MetricType) Icon() string {
-	return m.names()[1]
-}
-
-func (m MetricType) Uint8() uint8 {
-	return uint8(m)
-}
-
+// IsComputed reports whether m is a computed (system-derived) metric type.
 func (m MetricType) IsComputed() bool {
 	return m >= MetricTypeComputed && m < metricTypeComputedTerminator
 }
 
 //============================================================================
-// JSON Serialization and Deserialization
+// MetricTypeNames
 //============================================================================
 
-func (m MetricType) MarshalJSON() ([]byte, error) {
-	return json.Marshal(m.String())
-}
+// This runs a single time when the package loads (package-level var initialization,
+// before any init function here); all goroutines read the same table. See
+// https://go.dev/ref/spec#Package_initialization
+var metricTypeNames = newMetricTypeNames()
 
-func (m *MetricType) UnmarshalJSON(data []byte) (err error) {
-	var v any
-	if err = json.Unmarshal(data, &v); err != nil {
-		return err
-	}
+// newMetricTypeNames builds the metricTypeNames table for enumify: two parallel rows
+// (short names / slugs and Font Awesome icon classes), each index aligned with the
+// numeric value of MetricType. Indexes 0–6 are user-defined types; 7–63 are left
+// blank for reserved or unused values; 64 onward are computed types. The row length
+// is metricTypeComputedTerminator+1 so every constant fits, including terminators.
+func newMetricTypeNames() [][]string {
+	// Calculate the total number of cells needed (including terminators) and
+	// create the rows
+	n := int(metricTypeComputedTerminator + 1)
+	row0 := make([]string, n)
+	row1 := make([]string, n)
 
-	if *m, err = ParseMetricType(v); err != nil {
-		return err
-	}
-	return nil
-}
+	// Copy user-defined slugs and icons into row0 and row1 (starting at index 0)
+	u0, u1 := metricTypeUserSlugIcons[0], metricTypeUserSlugIcons[1]
+	copy(row0[:len(u0)], u0)
+	copy(row1[:len(u1)], u1)
 
-//===========================================================================
-// Database Interaction
-//===========================================================================
+	// Copy computed slugs and icons into row0 and row1 (starting at index MetricTypeComputed)
+	base := int(MetricTypeComputed)
+	c0, c1 := metricTypeComputedSlugIcons[0], metricTypeComputedSlugIcons[1]
+	copy(row0[base:base+len(c0)], c0)
+	copy(row1[base:base+len(c1)], c1)
 
-func (s *MetricType) Scan(src interface{}) (err error) {
-	switch x := src.(type) {
-	case nil:
-		return nil
-	case string:
-		*s, err = ParseMetricType(x)
-		return err
-	case []byte:
-		*s, err = ParseMetricType(string(x))
-		return err
-	}
-
-	return fmt.Errorf("cannot scan %T into a metric type", src)
-}
-
-func (s MetricType) Value() (driver.Value, error) {
-	return s.String(), nil
+	return [][]string{row0, row1}
 }

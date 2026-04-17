@@ -114,6 +114,7 @@ func (s *Server) setupRoutes() (err error) {
 		ui.GET("/tools/new", s.ToolCreatePage)
 		ui.GET("/tools/new/server", s.ToolCreateServerPage)
 		ui.GET("/tools/:id", s.ToolDetailPage)
+		ui.GET("/tools/:id/oauth", s.ToolOAuthPage)
 		ui.GET("/team", s.TeamPage)
 		ui.GET("/settings", s.WorkspaceSettingsPage)
 		ui.GET("/governance", s.GovernancePage)
@@ -141,7 +142,6 @@ func (s *Server) setupRoutes() (err error) {
 		compass := ui.Group("/compass")
 		{
 			compass.GET("/", s.CompassIndexPage)
-			compass.GET("/preview", s.CompassPreviewAgentPage)
 			compass.GET("/tasks", s.CompassTasksPage)
 			compass.GET("/testcases", s.CompassTestCasesPage)
 			compass.GET("/experiments", s.CompassExperimentsPage)
@@ -192,6 +192,10 @@ func (s *Server) setupRoutes() (err error) {
 		// Forgot/Reset password proxy endpoint
 		v1o.Any("/forgot-password", s.QuarterdeckProxy())
 		v1o.Any("/reset-password", s.QuarterdeckProxy())
+
+		// MCP integration OAuth redirect (browser; unauthenticated — validated via OAuth state server-side)
+		// NOTE: Path should match [mcp.IntegrationOAuthCallbackPath].
+		v1o.GET("/oauth/callback/mcp", s.MCPIntegrationOAuthCallback)
 	}
 
 	// Authenticated API Routes (Including Content Negotiated Partials)
@@ -234,6 +238,8 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			integrations.GET("/", s.ListIntegrations)
 			integrations.POST("/", s.CreateIntegration)
+			integrations.POST("/:id/oauth/begin", s.PostIntegrationOAuthBegin)
+			integrations.GET("/:id/oauth/status", s.GetIntegrationOAuthStatus)
 			integrations.GET("/:id", s.RetrieveIntegration)
 			integrations.PUT("/:id", s.UpdateIntegration)
 			integrations.DELETE("/:id", s.DeleteIntegration)
@@ -382,6 +388,16 @@ func (s *Server) setupRoutes() (err error) {
 			notifications.PUT("/:id", s.UpdateNotification)
 			notifications.PATCH("/:id/read", s.UpdateNotificationRead)
 			notifications.DELETE("/:id", s.DeleteNotification)
+		}
+
+		// Compass endpoint
+		compass := v1.Group("/compass")
+		{
+			compass.POST("/domain", s.GenerateDomain)
+			compass.POST("/preview-agent", s.GenerateAgentPreview)
+			compass.POST("/tasks", s.GenerateTasksAndMetrics)
+			compass.POST("/testcases", s.GenerateTestCases)
+			compass.POST("/experiments", s.GenerateExperimentation)
 		}
 
 		// Dashboard summaries

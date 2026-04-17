@@ -19,6 +19,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/blobs"
+	"go.rtnl.ai/endeavor/pkg/compass/v1"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/flask"
@@ -59,6 +60,7 @@ type Server struct {
 	blobs     blobs.Store
 	srv       *http.Server
 	router    *gin.Engine
+	compass   compass.Client
 	inference inference.Client
 	tasks     *radish.TaskManager
 	flask     *flask.Flask
@@ -102,6 +104,11 @@ func New(conf config.Config) (s *Server, err error) {
 		return nil, err
 	}
 
+	// Connect to the compass client.
+	if s.compass, err = compass.New(conf.Compass.Base); err != nil {
+		return nil, err
+	}
+
 	// Initialize the claims issuer for JWT tokens.
 	if s.auth, err = quarterdeck.New(conf.Auth.ConfigURL(), conf.Auth.Audience, conf.Auth.Options()...); err != nil {
 		return nil, err
@@ -128,7 +135,7 @@ func New(conf config.Config) (s *Server, err error) {
 	}
 
 	// Initialize the mcp subsystem
-	mcp.Initialize(s.store, s.tasks, s.conf.MCP)
+	mcp.Initialize(s.store, s.tasks)
 
 	// Configure the gin router if enabled
 	gin.SetMode(s.conf.Mode)

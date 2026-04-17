@@ -69,6 +69,10 @@ func TestAvailableMaintenance(t *testing.T) {
 		Inference: config.InferenceConfig{
 			EndpointURL: "http://localhost:3002",
 		},
+		Compass: config.CompassConfig{
+			Base:    "http://localhost:8000/",
+			Timeout: 150 * time.Second,
+		},
 		Radish: config.RadishConfig{
 			Workers: 1,
 		},

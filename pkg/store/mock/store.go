@@ -10,7 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/ulid"
 )
 
 type Store struct {
@@ -18,8 +20,9 @@ type Store struct {
 	readonly bool
 
 	// Store Callbacks
-	OnClose func() error
-	OnBegin func(context.Context, *sql.TxOptions) (txn.Txn, error)
+	OnClose               func() error
+	OnBegin               func(context.Context, *sql.TxOptions) (txn.Txn, error)
+	OnRetrieveIntegration func(context.Context, ulid.ULID) (*models.Integration, error)
 }
 
 func Open(uri *dsn.DSN) (*Store, error) {
