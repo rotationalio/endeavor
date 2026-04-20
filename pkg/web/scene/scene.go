@@ -328,6 +328,15 @@ func (s Scene) NotificationList() *api.NotificationList {
 	return nil
 }
 
+func (s Scene) NotificationUpdate() *api.Notification {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Notification); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) CompassDomain() *compass.GenerateDomainResponse {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*compass.GenerateDomainResponse); ok {

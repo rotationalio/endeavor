@@ -386,6 +386,7 @@ func (s *Server) setupRoutes() (err error) {
 			notifications.POST("", s.CreateNotification)
 			notifications.GET("/:id", s.RetrieveNotification)
 			notifications.PUT("/:id", s.UpdateNotification)
+			notifications.PATCH("/:id/read", s.UpdateNotificationRead)
 			notifications.DELETE("/:id", s.DeleteNotification)
 		}
 

@@ -28,6 +28,7 @@ const (
 	c.total_count, c.unread_count 
 	FROM notifications n, counts c
 	WHERE n.recipient_id=$1
+	ORDER BY n.created DESC
 	`
 )
 

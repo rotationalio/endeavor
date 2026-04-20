@@ -40,6 +40,10 @@ type NotificationListQuery struct {
 	RecipientID string `url:"recipient_id" form:"recipient_id"`
 }
 
+type NotificationReadRequest struct {
+	IsRead bool `json:"is_read"`
+}
+
 func NewNotification(n *models.Notification) (out *Notification, err error) {
 	out = &Notification{
 		ID:          n.ID,

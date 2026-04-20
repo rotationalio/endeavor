@@ -7,32 +7,29 @@
   {{ end }}
  </div>
 <!-- Num of notifications -->
-<h4 class="dropdown-menu-header">
-  {{ .Counts.TotalCount }} Notifications
-</h4>
+ {{ $notificationCount := .Counts.TotalCount }}
+<h4 class="dropdown-menu-header">{{ $notificationCount }} {{ if gt $notificationCount 1 }} Notifications {{ else }} Notification {{ end }}</h4>
 <div class="list-group">
   <!-- Begin range for the list group items / notifications -->
   {{ range .Notifications }}
   <!-- TODO: If the reference is an experiment get its name and URL -->
-  <a href="#" class="list-group-item">
-    <div class="row g-0 align-items-start">
-      <div class="col-2">
-        {{ if not .IsRead }}
-        <i class="fas fa-fw fa-circle text-info" style="font-size: 0.5rem;"></i>
-        {{ end }}
-      </div>
-      <div class="col-10">
-        <h5 class="mb-0">{{ .Title }}</h5>
-        <p class="text-muted small mt-1 mb-0">{{ .Message }}</p>
-        <span class="text-muted small mt-1">{{ moment .Created }}</span>
+   <form {{ if not .IsRead }} hx-ext="form-json" hx-patch="/v1/notifications/{{ .ID }}/read" hx-trigger="mouseenter once" hx-swap="outerHTML" hx-vals='{ "is_read": true }'{{ end }} data-stayopen="true">
+    <div class="list-group-item">
+      <div class="row g-0 align-items-start">
+        <div class="col-2">
+          {{ if not .IsRead }}
+          <i class="fas fa-fw fa-circle text-info" style="font-size: 0.5rem;"></i>
+          {{ end }}
+        </div>
+        <div class="col-10">
+          <h5 class="mb-0">{{ .Title }}</h5>
+          <p class="text-muted small mt-1 mb-0">{{ .Message }}</p>
+          <span class="text-muted small mt-1 d-block">{{ moment .Created }}</span>
+        </div>
       </div>
     </div>
-  </a>
+   </form>
   {{ end }}
-</div>
-<div class="dropdown-menu-footer">
-  <!-- TODO: Add page to display all notifications if there are more than 5 -->
-  <a href="#" class="text-muted">Show all notifications</a>
 </div>
 {{ else }}
 <div hx-swap-oob="innerHTML:#notification-count">

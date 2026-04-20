@@ -13,7 +13,7 @@
             "title": "Review Experiment 1",
             "message": "Please review experiment 1",
             "is_read": false,
-            "reference": "experiment",
+            "reference": "experiments",
             "reference_id": "01JWVPRRNDEJ9ECPPCTXNHNNT2"
         },
         {
@@ -24,7 +24,7 @@
             "title": "Experiment 1 Accepted",
             "message": "Experiment 1 has been accepted",
             "is_read": false,
-            "reference": "experiment",
+            "reference": "experiments",
             "reference_id": "01JWVPS20S25Z8DH3YWA5QP7DY"
         },
         {
@@ -35,7 +35,7 @@
             "title": "Experiment 2 Rejected",
             "message": "Experiment 2 has been rejected",
             "is_read": false,
-            "reference": "experiment",
+            "reference": "experiments",
             "reference_id": "01JWVPS20S25Z8DH3YWA5QP7DY"
         }
     ]
