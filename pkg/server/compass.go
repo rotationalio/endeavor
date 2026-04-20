@@ -109,10 +109,12 @@ func (s *Server) GenerateAgentPreview(c *gin.Context) {
 		return
 	}
 
-	// Set the name and description in the response.
+	// Carry request fields the UI and follow-up Compass steps need (upstream JSON may omit them).
 	if out != nil {
 		out.Name = in.Name
 		out.Description = in.Description
+		out.Document = in.Document
+		out.Domain = in.Domain
 	}
 
 	data := scene.New(c).WithAPIData(out)

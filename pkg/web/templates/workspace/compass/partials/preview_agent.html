@@ -3,10 +3,15 @@
   <form id="tasks-form" hx-post="/v1/compass/tasks" hx-ext="form-json" hx-trigger="agent-created from:body" hx-target="#compass-content" hx-swap="outerHTML">
     <input type="hidden" name="document" value="{{- .Document -}}">
     <input type="hidden" name="domain" value="{{- .Domain -}}">
-    <input type="hidden" name="objectives" value="{{- .Objectives -}}">
-    <input type="hidden" name="status" value="{{- .Status -}}">
-    <input type="hidden" name="kpis" value="{{- .KPIs -}}">
-    <input type="hidden" name="end_users" value="{{- .EndUsers -}}">
+    <input type="hidden" name="task0.objectives" value="{{- .Objectives -}}">
+    <input type="hidden" name="task0.status" value="{{- .Status -}}">
+    {{ range $i, $k := .KPIs }}
+    <input type="hidden" name="task0.kpis[{{ $i }}].criteria" value="{{- $k.Criteria -}}">
+    <input type="hidden" name="task0.kpis[{{ $i }}].status" value="{{- $k.Status -}}">
+    {{ end }}
+    {{ range $i, $u := .EndUsers }}
+    <input type="hidden" name="task0.end_users[{{ $i }}]" value="{{- $u -}}">
+    {{ end }}
   </form>
 </div>
 <div id="compass-content">
