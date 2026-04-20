@@ -32,6 +32,8 @@ type GenerateAgentPreviewRequest struct {
 }
 
 type GenerateAgentPreviewResponse struct {
+	Domain      string   `json:"domain"`
+	Document    string   `json:"document"`
 	Objectives  string   `json:"objectives"`
 	Status      string   `json:"status"`
 	KPIs        []KPI    `json:"kpis"`

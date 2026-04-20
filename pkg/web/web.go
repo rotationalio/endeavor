@@ -172,10 +172,35 @@ func (r *Render) FuncMap() template.FuncMap {
 			"static":        static(),
 			"titlecase":     titlecase,
 			"truncate":      truncate,
-			"uppercase":     uppercase,
+			"uppercase":         uppercase,
+			"compassOutputMime": compassOutputMime,
+			"compassMetricType": compassNormalizeMetricType,
 		}
 	}
 	return r.funcs
+}
+
+// compassOutputMime maps Compass task output hints to API mime types (e.g. text/plain, application/json).
+func compassOutputMime(s string) string {
+	s = strings.TrimSpace(strings.ToLower(s))
+	switch s {
+	case "", "text", "plain":
+		return enum.MimeTypeTextPlain.String()
+	case "json":
+		return enum.MimeTypeApplicationJSON.String()
+	default:
+		if strings.Contains(s, "/") {
+			return strings.TrimSpace(s)
+		}
+		return enum.MimeTypeTextPlain.String()
+	}
+}
+
+// compassNormalizeMetricType normalizes LLM metric type strings for API MetricType parsing.
+func compassNormalizeMetricType(s string) string {
+	s = strings.TrimSpace(strings.ToLower(s))
+	s = strings.ReplaceAll(s, "_", "-")
+	return s
 }
 
 func globExists(fsys fs.FS, pattern string) (exists bool) {

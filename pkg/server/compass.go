@@ -2,12 +2,23 @@ package server
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/metric"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/compass/v1"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/flask"
+	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/telemetry"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) GenerateDomain(c *gin.Context) {
@@ -140,6 +151,137 @@ func (s *Server) GenerateTasksAndMetrics(c *gin.Context) {
 	data := scene.New(c).WithAPIData(out)
 
 	c.HTML(http.StatusOK, "workspace/compass/partials/tasks_and_metrics.html", data)
+}
+
+// bulkCreateCompassAgentTasksRequest is the JSON body for [Server.BulkCreateCompassAgentTasks].
+type bulkCreateCompassAgentTasksRequest struct {
+	Tasks []*api.Task `json:"tasks"`
+}
+
+// bulkCreateCompassAgentTasksResponse is returned after successfully creating all tasks.
+type bulkCreateCompassAgentTasksResponse struct {
+	Tasks []*api.Task `json:"tasks"`
+}
+
+// BulkCreateCompassAgentTasks creates multiple tasks (and their embedded metrics) for an
+// agent in one request, intended for the Compass flow. Tasks are deduplicated by trimmed
+// name (case-insensitive, first occurrence wins). All creates run in a single transaction.
+func (s *Server) BulkCreateCompassAgentTasks(c *gin.Context) {
+	var (
+		in      bulkCreateCompassAgentTasksRequest
+		err     error
+		agentID ulid.ULID
+		tx      txn.Txn
+	)
+	ctx, span, spanEnd := newSpan(c, "api.bulkCreateCompassAgentTasks")
+	defer func() { spanEnd("bulk created compass agent tasks", err) }()
+
+	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("agent not found"))
+		return
+	}
+	span.SetAttributes(teltrace.UlidAttrs("agent.id", agentID)...)
+
+	if err = c.BindJSON(&in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse bulk create tasks request"))
+		return
+	}
+
+	if len(in.Tasks) == 0 {
+		c.JSON(http.StatusBadRequest, api.Error("tasks must not be empty"))
+		return
+	}
+
+	// Deduplicate by normalized task name so only one row is created per title.
+	seen := make(map[string]struct{}, len(in.Tasks))
+	deduped := make([]*api.Task, 0, len(in.Tasks))
+	for _, t := range in.Tasks {
+		if t == nil {
+			continue
+		}
+		key := strings.ToLower(strings.TrimSpace(t.Name))
+		if key == "" {
+			continue
+		}
+		if _, ok := seen[key]; ok {
+			continue
+		}
+		seen[key] = struct{}{}
+		deduped = append(deduped, t)
+	}
+
+	if len(deduped) == 0 {
+		c.JSON(http.StatusBadRequest, api.Error("tasks must not be empty"))
+		return
+	}
+
+	createdModels := make([]*models.Task, 0, len(deduped))
+
+	if tx, err = s.store.Begin(ctx, store.WriteOpts); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create tasks"))
+		return
+	}
+	defer tx.Rollback()
+
+	for _, taskIn := range deduped {
+		var task *models.Task
+
+		if err = taskIn.Validate(true); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+			return
+		}
+
+		if task, err = taskIn.Model(); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not convert task data"))
+			return
+		}
+		task.AgentID = agentID
+
+		task.AddMetrics(flask.ListComputedMetrics()...)
+
+		if err = tx.CreateTask(task); err != nil {
+			if errors.Is(err, errors.ErrAlreadyExists) {
+				c.JSON(http.StatusConflict, api.Error("task already exists"))
+				return
+			}
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not create task"))
+			return
+		}
+
+		createdModels = append(createdModels, task)
+	}
+
+	if err = tx.Commit(); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create tasks"))
+		return
+	}
+
+	if telemetry.TasksCreatedCounter != nil {
+		for range createdModels {
+			telemetry.TasksCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
+				telemetry.UserAttributes(c)...,
+			)))
+		}
+	}
+
+	out := make([]*api.Task, 0, len(createdModels))
+	for _, task := range createdModels {
+		var apiTask *api.Task
+		if apiTask, err = api.NewTask(task); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not process created tasks"))
+			return
+		}
+		out = append(out, apiTask)
+	}
+
+	c.JSON(http.StatusCreated, bulkCreateCompassAgentTasksResponse{Tasks: out})
 }
 
 func (s *Server) GenerateTestCases(c *gin.Context) {

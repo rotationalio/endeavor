@@ -246,6 +246,12 @@ pre.llm-io {
     color: var(--bs-primary) !important;
 }
 
+/* Compass tasks: vertical list drives Bootstrap tab panes */
+.compass-tasks-card .compass-task-tablist .compass-task-tab.active {
+    background-color: var(--bs-secondary-bg);
+    border-color: var(--bs-border-color) !important;
+}
+
 /* Compass stepper: progress indicator at top of compass pages */
 .compass-stepper-list {
     position: relative;
