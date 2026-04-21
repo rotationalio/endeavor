@@ -209,3 +209,54 @@ func TestCommalist(t *testing.T) {
 		require.Equal(t, tc.expected, commalist(tc.values), "unexpected result for test case %d", i)
 	}
 }
+
+func TestCompassOutputMime(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected string
+	}{
+		{input: "", expected: "unknown"},
+		{input: "text/plain", expected: "text/plain"},
+		{input: "application/json", expected: "application/json"},
+		{input: "text/markdown", expected: "text/markdown"},
+		{input: "text", expected: "text/plain"},
+		{input: "plain", expected: "text/plain"},
+		{input: "json", expected: "application/json"},
+		{input: "markdown", expected: "text/markdown"},
+		{input: "unknown", expected: "unknown"},
+	}
+
+	for i, tc := range tests {
+		require.Equal(t, tc.expected, compassOutputMime(tc.input), "unexpected result for test case %d", i)
+	}
+}
+
+func TestCompassNormalizeMetricType(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected string
+	}{
+		{input: "", expected: ""},
+		{input: "3-point-likert", expected: "3-point-likert"},
+		{input: "5-point-likert", expected: "5-point-likert"},
+		{input: "boolean", expected: "boolean"},
+		{input: "numeric", expected: "numeric"},
+		{input: "3_point_likert", expected: "3-point-likert"},
+		{input: "5_point_likert", expected: "5-point-likert"},
+		{input: "boolean_", expected: "boolean"},
+		{input: "numeric_", expected: "numeric"},
+		{input: "  BOOLEAN  ", expected: "boolean"},
+		{input: "bool ean", expected: "boolean"},
+		{input: "NUMERIC", expected: "numeric"},
+		{input: "3 point likert", expected: "3-point-likert"},
+		{input: "5  point  likert", expected: "5-point-likert"},
+		{input: "3_point likert", expected: "3-point-likert"},
+		{input: "5_point likert", expected: "5-point-likert"},
+		{input: "categorical", expected: "categorical"},
+		{input: "cat egorical", expected: "categorical"},
+	}
+
+	for i, tc := range tests {
+		require.Equal(t, tc.expected, compassNormalizeMetricType(tc.input), "unexpected result for test case %d", i)
+	}
+}
