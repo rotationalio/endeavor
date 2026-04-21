@@ -104,7 +104,7 @@
                   </div>
                   <div class="mb-0">
                     <label class="form-label fw-semibold" for="compass-metric-type-{{ $i }}-{{ $mi }}">Type</label>
-                    <select class="form-control select2" id="compass-metric-type-{{ $i }}-{{ $mi }}" data-toggle="select2" data-placeholder="Select Metric Type">
+                    <select class="form-control select2" id="compass-metric-type-{{ $i }}-{{ $mi }}" data-toggle="select2" data-placeholder="Select Metric Type"
                       name="tasks[{{ $i }}].metrics[{{ $mi }}].type">
                       <option value="3-point-likert" {{ if eq $mt "3-point-likert" }}selected{{ end }}>
                         3-point Likert
