@@ -1,4 +1,4 @@
-// Keep the left-rail tab label in sync with the editable task name field.
+// Ensure the task names in the left column below Core Agent Tasks sync with the editable task name field.
 document.body.addEventListener("input", (e) => {
   const t = e.target;
   if (!(t instanceof HTMLInputElement) || !t.id.startsWith("compass-task-name-")) return;

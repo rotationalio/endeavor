@@ -94,6 +94,7 @@ type AgentStore interface {
 type TaskStore interface {
 	ListTasks(ctx context.Context, agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error)
 	CreateTask(context.Context, *models.Task) error
+	CreateCompassAgentTasks(context.Context, []*models.Task) ([]*models.Task, error)
 	TaskExists(context.Context, any) (ulid.ULID, error)
 	RetrieveTask(context.Context, any) (*models.Task, error)
 	UpdateTask(context.Context, *models.Task) error

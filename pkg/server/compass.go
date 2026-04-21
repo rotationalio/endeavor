@@ -11,9 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/compass/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/flask"
-	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -109,7 +107,6 @@ func (s *Server) GenerateAgentPreview(c *gin.Context) {
 		return
 	}
 
-	// Carry request fields the UI and follow-up Compass steps need (upstream JSON may omit them).
 	if out != nil {
 		out.Name = in.Name
 		out.Description = in.Description
@@ -155,27 +152,15 @@ func (s *Server) GenerateTasksAndMetrics(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/compass/partials/tasks_and_metrics.html", data)
 }
 
-// bulkCreateCompassAgentTasksRequest is the JSON body for [Server.BulkCreateCompassAgentTasks].
-type bulkCreateCompassAgentTasksRequest struct {
-	Tasks []*api.Task `json:"tasks"`
-}
-
-// bulkCreateCompassAgentTasksResponse is returned after successfully creating all tasks.
-type bulkCreateCompassAgentTasksResponse struct {
-	Tasks []*api.Task `json:"tasks"`
-}
-
-// BulkCreateCompassAgentTasks creates multiple tasks (and their embedded metrics) for an
-// agent in one request, intended for the Compass flow. Tasks are deduplicated by trimmed
-// name (case-insensitive, first occurrence wins). All creates run in a single transaction.
-func (s *Server) BulkCreateCompassAgentTasks(c *gin.Context) {
+// CreateCompassAgentTasks creates multiple tasks and their associated metrics for an
+// agent in one request for the Compass workflow.
+func (s *Server) CreateCompassAgentTasks(c *gin.Context) {
 	var (
-		in      bulkCreateCompassAgentTasksRequest
+		in      compass.TasksAndMetrics
 		err     error
 		agentID ulid.ULID
-		tx      txn.Txn
 	)
-	ctx, span, spanEnd := newSpan(c, "api.bulkCreateCompassAgentTasks")
+	ctx, span, spanEnd := newSpan(c, "api.createCompassAgentTasks")
 	defer func() { spanEnd("bulk created compass agent tasks", err) }()
 
 	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
@@ -186,7 +171,7 @@ func (s *Server) BulkCreateCompassAgentTasks(c *gin.Context) {
 
 	if err = c.BindJSON(&in); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse bulk create tasks request"))
+		c.JSON(http.StatusBadRequest, api.Error("could not parse create compass agent tasks request"))
 		return
 	}
 
@@ -218,15 +203,7 @@ func (s *Server) BulkCreateCompassAgentTasks(c *gin.Context) {
 		return
 	}
 
-	createdModels := make([]*models.Task, 0, len(deduped))
-
-	if tx, err = s.store.Begin(ctx, store.WriteOpts); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not create tasks"))
-		return
-	}
-	defer tx.Rollback()
-
+	prepared := make([]*models.Task, 0, len(deduped))
 	for _, taskIn := range deduped {
 		var task *models.Task
 
@@ -242,38 +219,31 @@ func (s *Server) BulkCreateCompassAgentTasks(c *gin.Context) {
 			return
 		}
 		task.AgentID = agentID
-
 		task.AddMetrics(flask.ListComputedMetrics()...)
-
-		if err = tx.CreateTask(task); err != nil {
-			if errors.Is(err, errors.ErrAlreadyExists) {
-				c.JSON(http.StatusConflict, api.Error("task already exists"))
-				return
-			}
-			c.Error(err)
-			c.JSON(http.StatusInternalServerError, api.Error("could not create task"))
-			return
-		}
-
-		createdModels = append(createdModels, task)
+		prepared = append(prepared, task)
 	}
 
-	if err = tx.Commit(); err != nil {
+	var createdTasks []*models.Task
+	if createdTasks, err = s.store.CreateCompassAgentTasks(ctx, prepared); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not create tasks"))
+		if errors.Is(err, errors.ErrAlreadyExists) {
+			c.JSON(http.StatusConflict, api.Error("task already exist"))
+			return
+		}
+		c.JSON(http.StatusInternalServerError, api.Error("could not create compass agent tasks"))
 		return
 	}
 
 	if telemetry.TasksCreatedCounter != nil {
-		for range createdModels {
+		for range createdTasks {
 			telemetry.TasksCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
 				telemetry.UserAttributes(c)...,
 			)))
 		}
 	}
 
-	out := make([]*api.Task, 0, len(createdModels))
-	for _, task := range createdModels {
+	out := make([]*api.Task, 0, len(createdTasks))
+	for _, task := range createdTasks {
 		var apiTask *api.Task
 		if apiTask, err = api.NewTask(task); err != nil {
 			c.Error(err)
@@ -283,7 +253,12 @@ func (s *Server) BulkCreateCompassAgentTasks(c *gin.Context) {
 		out = append(out, apiTask)
 	}
 
-	c.JSON(http.StatusCreated, bulkCreateCompassAgentTasksResponse{Tasks: out})
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerCreateEvent(c, htmx.HTMXTask)
+		return
+	}
+
+	c.JSON(http.StatusCreated, compass.TasksAndMetrics{Tasks: out})
 }
 
 func (s *Server) GenerateTestCases(c *gin.Context) {

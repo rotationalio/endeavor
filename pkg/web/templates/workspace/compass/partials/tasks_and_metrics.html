@@ -1,8 +1,7 @@
-{{ $page := . }}
 {{ with .CompassTasks }}
 <div id="compass-content">
 <form id="compass-bulk-tasks-form" class="compass-bulk-tasks-form"
-  hx-post="/v1/compass/agents/{{ if $page.Session.AgentID }}{{ $page.Session.AgentID.String }}{{ end }}/tasks"
+  hx-post="/v1/compass/agents/{{ if .Session.AgentID }}{{ .Session.AgentID.String }}{{ end }}/tasks"
   hx-ext="form-json" hx-disabled-elt="#compass-bulk-tasks-submit">
 <section class="mb-4 text-center">
   <h1>Identify Tasks</h1>
@@ -119,7 +118,7 @@
     </div>
     <div class="card-footer bg-transparent border-top d-flex justify-content-end py-3">
       <button id="compass-bulk-tasks-submit" type="submit" class="btn btn-primary px-4"
-        {{ if not $page.Session.AgentID }}disabled{{ end }}>
+        {{ if not .Session.AgentID }}disabled{{ end }}>
         Save Tasks
       </button>
     </div>

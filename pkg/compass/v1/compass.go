@@ -2,6 +2,8 @@ package compass
 
 import (
 	"context"
+
+	"go.rtnl.ai/endeavor/pkg/api/v1"
 )
 
 // Client defines the client interface for the API.
@@ -75,6 +77,10 @@ type Metric struct {
 
 type GenerateTasksAndMetricsResponse struct {
 	Tasks []Task `json:"tasks"`
+}
+
+type TasksAndMetrics struct {
+	Tasks []*api.Task `json:"tasks"`
 }
 
 type GenerateTestCasesRequest struct {

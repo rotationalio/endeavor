@@ -396,7 +396,7 @@ func (s *Server) setupRoutes() (err error) {
 			compass.POST("/domain", s.GenerateDomain)
 			compass.POST("/preview-agent", s.GenerateAgentPreview)
 			compass.POST("/tasks", s.GenerateTasksAndMetrics)
-			compass.POST("/agents/:id/tasks", s.BulkCreateCompassAgentTasks)
+			compass.POST("/agents/:id/tasks", s.CreateCompassAgentTasks)
 			compass.POST("/testcases", s.GenerateTestCases)
 			compass.POST("/experiments", s.GenerateExperimentation)
 		}
