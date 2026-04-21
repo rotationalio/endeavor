@@ -1,129 +1,138 @@
+{{ $page := . }}
 {{ with .CompassTasks }}
 <div id="compass-content">
-<form id="compass-bulk-tasks-form" class="compass-bulk-tasks-form"
-  hx-post="/v1/compass/agents/{{ if .Session.AgentID }}{{ .Session.AgentID.String }}{{ end }}/tasks"
-  hx-ext="form-json" hx-disabled-elt="#compass-bulk-tasks-submit">
-<section class="mb-4 text-center">
-  <h1>Identify Tasks</h1>
-  <p class="fs-4">
-    Tasks are the individual actions your agent will perform. Below are the core tasks that Compass has identified for
-    your agent. Edit names, descriptions, types, and metrics as needed before saving.
-  </p>
-</section>
-<section>
-  <div class="card compass-tasks-card">
-    <div class="row g-0">
-      <div class="col-12 col-lg-5 col-xl-3 border-end d-flex flex-column min-vh-0">
-        <div class="card-body d-flex flex-column min-vh-0 py-3">
-          <div class="d-flex justify-content-between align-items-center gap-2 mb-3 flex-shrink-0">
-            <h3 class="h6 mb-0">CORE AGENT TASKS</h3>
-            <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0">
-              <i class="fas fa-fw fa-sync"></i>
-              Regenerate
-            </button>
-          </div>
-          <nav class="nav nav-pills flex-column compass-pills gap-2 w-100 compass-task-nav flex-grow-1 overflow-auto"
-            role="tablist" aria-label="Compass tasks">
-            {{ range $i, $t := .Tasks }}
-            <button type="button" id="compass-task-tab-{{ $i }}"
-              class="nav-link border rounded compass-link text-start py-2 px-3 w-100{{ if eq $i 0 }} active{{ end }}"
-              data-bs-toggle="pill" data-bs-target="#compass-task-pane-{{ $i }}" role="tab"
-              aria-controls="compass-task-pane-{{ $i }}" aria-selected="{{ if eq $i 0 }}true{{ else }}false{{ end }}">
-              <span class="compass-task-tab-label text-break d-block fw-semibold">{{ $t.Task }}</span>
-            </button>
-            {{ end }}
-          </nav>
-        </div>
-      </div>
-      <div class="col-12 col-lg-7 col-xl-9">
-        <div class="card-body tab-content compass-task-tab-content" id="compass-task-tab-content">
-          {{ range $i, $t := .Tasks }}
-          {{ $outMime := compassOutputMime $t.TaskOutputType }}
-          <div class="tab-pane fade compass-task-pane{{ if eq $i 0 }} show active{{ end }}"
-            id="compass-task-pane-{{ $i }}" role="tabpanel" aria-labelledby="compass-task-tab-{{ $i }}">
-            <h3 class="h4 mb-4">Task {{ add $i 1 }}</h3>
-            <div class="mb-3">
-              <label class="form-label fw-semibold" for="compass-task-name-{{ $i }}">Name</label>
-              <input type="text" class="form-control" id="compass-task-name-{{ $i }}" name="tasks[{{ $i }}].name"
-                value="{{ $t.Task }}" autocomplete="off">
-            </div>
-            <div class="mb-3">
-              <label class="form-label fw-semibold" for="compass-task-desc-{{ $i }}">Description</label>
-              <textarea class="form-control" id="compass-task-desc-{{ $i }}" name="tasks[{{ $i }}].description"
-                rows="5">{{ $t.TaskDescription }}</textarea>
-            </div>
-            <div class="mb-3">
-              <label class="form-label fw-semibold" for="compass-task-in-{{ $i }}">Input type</label>
-              <select class="form-select" id="compass-task-in-{{ $i }}" name="tasks[{{ $i }}].input_type">
-                <option value="application/json" selected>application/json</option>
-                <option value="text/plain">text/plain</option>
-              </select>
-            </div>
-            <div class="mb-4">
-              <label class="form-label fw-semibold" for="compass-task-out-{{ $i }}">Output type</label>
-              <select class="form-select" id="compass-task-out-{{ $i }}" name="tasks[{{ $i }}].output_type">
-                <option value="text/plain" {{ if eq $outMime "text/plain" }}selected{{ end }}>text/plain</option>
-                <option value="application/json" {{ if eq $outMime "application/json" }}selected{{ end }}>application/json</option>
-                <option value="text/markdown" {{ if eq $outMime "text/markdown" }}selected{{ end }}>text/markdown</option>
-                {{ if and (ne $outMime "text/plain") (ne $outMime "application/json") (ne $outMime "text/markdown") }}
-                <option value="{{ $outMime }}" selected>{{ $outMime }}</option>
+  <form id="compass-tasks-form" class="compass-tasks-form"
+    hx-post="/v1/compass/agents/{{ if $page.Session.AgentID }}{{ $page.Session.AgentID.String }}{{ end }}/tasks?compass=true"
+    hx-ext="form-json" hx-disabled-elt="#compass-tasks-submit">
+    <section class="mb-4 text-center">
+      <h1>Identify Tasks</h1>
+      <p class="fs-4">
+        Tasks are the individual actions your agent will perform. Below are the core tasks that Compass has identified
+        for your agent. Edit names, descriptions, types, and metrics as needed before saving.
+      </p>
+    </section>
+    <section>
+      <div class="card compass-tasks-card">
+        <div class="row g-0">
+          <div class="col-12 col-lg-5 col-xl-3 border-end d-flex flex-column min-vh-0">
+            <div class="card-body d-flex flex-column min-vh-0 py-3">
+              <div class="d-flex justify-content-between align-items-center gap-2 mb-3 flex-shrink-0">
+                <h3 class="h6 mb-0">CORE AGENT TASKS</h3>
+                <!-- TODO: Unhide the regenerate button when it is possible to make a request for new tasks and metrics -->
+                <button type="button" class="d-none btn btn-sm btn-outline-secondary flex-shrink-0">
+                  <i class="fas fa-fw fa-sync"></i>
+                  Regenerate
+                </button>
+              </div>
+              <nav
+                class="nav nav-pills flex-column compass-pills gap-2 w-100 compass-task-nav flex-grow-1 overflow-auto"
+                role="tablist" aria-label="Compass tasks">
+                {{ range $i, $t := .Tasks }}
+                <button type="button" id="compass-task-tab-{{ $i }}"
+                  class="nav-link border rounded compass-link text-start py-2 px-3 w-100{{ if eq $i 0 }} active{{ end }}"
+                  data-bs-toggle="pill" data-bs-target="#compass-task-pane-{{ $i }}" role="tab"
+                  aria-controls="compass-task-pane-{{ $i }}"
+                  aria-selected="{{ if eq $i 0 }}true{{ else }}false{{ end }}">
+                  <span class="compass-task-tab-label text-break d-block fw-semibold">{{ $t.Task }}</span>
+                </button>
                 {{ end }}
-              </select>
+              </nav>
             </div>
-            <hr class="my-4" />
-            <div class="d-flex align-items-center gap-1 mb-3">
-              <i class="fas fa-fw fa-calculator"></i>
-              <h3 class="h4 mb-0">Metrics</h3>
-              <span class="badge badge-subtle-secondary">{{ len $t.Metrics }}</span>
-            </div>
-            <p class="text-muted mb-4">
-              Each task must have at least one metric. Edit the fields below; they are saved with this task when you click
-              <span class="fw-semibold">Save tasks</span>.
-            </p>
-            {{ range $mi, $m := $t.Metrics }}
-            {{ $mt := compassMetricType $m.Type }}
-            <div class="border rounded p-3 mb-4">
-              <h4 class="h5 mb-3">Metric {{ add $mi 1 }}</h4>
-              <div class="mb-3">
-                <label class="form-label fw-semibold" for="compass-metric-name-{{ $i }}-{{ $mi }}">Name</label>
-                <input type="text" class="form-control" id="compass-metric-name-{{ $i }}-{{ $mi }}"
-                  name="tasks[{{ $i }}].metrics[{{ $mi }}].name" value="{{ $m.Name }}" autocomplete="off">
-              </div>
-              <div class="mb-3">
-                <label class="form-label fw-semibold" for="compass-metric-desc-{{ $i }}-{{ $mi }}">Description</label>
-                <textarea class="form-control" id="compass-metric-desc-{{ $i }}-{{ $mi }}"
-                  name="tasks[{{ $i }}].metrics[{{ $mi }}].description" rows="3">{{ $m.Description }}</textarea>
-              </div>
-              <div class="mb-0">
-                <label class="form-label fw-semibold" for="compass-metric-type-{{ $i }}-{{ $mi }}">Type</label>
-                <select class="form-select" id="compass-metric-type-{{ $i }}-{{ $mi }}"
-                  name="tasks[{{ $i }}].metrics[{{ $mi }}].type">
-                  <option value="boolean" {{ if eq $mt "boolean" }}selected{{ end }}>boolean</option>
-                  <option value="numeric" {{ if eq $mt "numeric" }}selected{{ end }}>numeric</option>
-                  <option value="3-point-likert" {{ if eq $mt "3-point-likert" }}selected{{ end }}>3-point-likert</option>
-                  <option value="5-point-likert" {{ if eq $mt "5-point-likert" }}selected{{ end }}>5-point-likert</option>
-                  <option value="categorical" {{ if eq $mt "categorical" }}selected{{ end }}>categorical</option>
-                  <option value="ranking" {{ if eq $mt "ranking" }}selected{{ end }}>ranking</option>
-                  {{ if and (ne $mt "boolean") (ne $mt "numeric") (ne $mt "3-point-likert") (ne $mt "5-point-likert") (ne $mt "categorical") (ne $mt "ranking") }}
-                  <option value="{{ $mt }}" selected>{{ $mt }}</option>
-                  {{ end }}
-                </select>
-              </div>
-            </div>
-            {{ end }}
           </div>
-          {{ end }}
+          <div class="col-12 col-lg-7 col-xl-9">
+            <!-- TODO: Add delete button -->
+            <div class="card-body tab-content compass-task-tab-content" id="compass-task-tab-content">
+              {{ range $i, $t := .Tasks }}
+              {{ $outMime := compassOutputMime $t.TaskOutputType }}
+              <div class="tab-pane fade compass-task-pane{{ if eq $i 0 }} show active{{ end }}"
+                id="compass-task-pane-{{ $i }}" role="tabpanel" aria-labelledby="compass-task-tab-{{ $i }}">
+                <h3 class="h4 mb-4">Task {{ add $i 1 }}</h3>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold" for="compass-task-name-{{ $i }}">Name</label>
+                  <input type="text" class="form-control" id="compass-task-name-{{ $i }}" name="tasks[{{ $i }}].name"
+                    value="{{ $t.Task }}" autocomplete="off">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold" for="compass-task-desc-{{ $i }}">Description</label>
+                  <textarea class="form-control" id="compass-task-desc-{{ $i }}" name="tasks[{{ $i }}].description"
+                    rows="5">{{ $t.TaskDescription }}</textarea>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold" for="compass-task-in-{{ $i }}">Input Type</label>
+                  <select class="form-select" id="compass-task-in-{{ $i }}" name="tasks[{{ $i }}].input_type">
+                    <option value="application/json" selected>application/json</option>
+                    <option value="text/plain">text/plain</option>
+                  </select>
+                </div>
+                <div class="mb-4">
+                  <label class="form-label fw-semibold" for="compass-task-out-{{ $i }}">Output Type</label>
+                  <select class="form-select" id="compass-task-out-{{ $i }}" name="tasks[{{ $i }}].output_type">
+                    <option value="text/plain" {{ if eq $outMime "text/plain" }}selected{{ end }}>text/plain</option>
+                    <option value="application/json" {{ if eq $outMime "application/json" }}selected{{ end }}>
+                      application/json</option>
+                    <option value="text/markdown" {{ if eq $outMime "text/markdown" }}selected{{ end }}>text/markdown
+                    </option>
+                    {{ if and (ne $outMime "text/plain") (ne $outMime "application/json") (ne $outMime "text/markdown") }}
+                    <option value="{{ $outMime }}" selected>{{ $outMime }}</option>
+                    {{ end }}
+                  </select>
+                </div>
+                <hr class="my-4" />
+                <div class="d-flex align-items-center gap-1 mb-3">
+                  <i class="fas fa-fw fa-calculator"></i>
+                  <h3 class="h4 mb-0">Metrics</h3>
+                  <span class="badge badge-subtle-secondary">{{ len $t.Metrics }}</span>
+                </div>
+                <p class="text-muted mb-4">
+                  Each task must have at least one metric. The fields below may be edited as needed before saving the
+                  task.
+                </p>
+                {{ range $mi, $m := $t.Metrics }}
+                {{ $mt := compassMetricType $m.Type }}
+                <div class="border rounded p-3 mb-4">
+                  <h4 class="h5 mb-3">Metric {{ add $mi 1 }}</h4>
+                  <div class="mb-3">
+                    <label class="form-label fw-semibold" for="compass-metric-name-{{ $i }}-{{ $mi }}">Name</label>
+                    <input type="text" class="form-control" id="compass-metric-name-{{ $i }}-{{ $mi }}"
+                      name="tasks[{{ $i }}].metrics[{{ $mi }}].name" value="{{ $m.Name }}" autocomplete="off">
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label fw-semibold"
+                      for="compass-metric-desc-{{ $i }}-{{ $mi }}">Description</label>
+                    <textarea class="form-control" id="compass-metric-desc-{{ $i }}-{{ $mi }}"
+                      name="tasks[{{ $i }}].metrics[{{ $mi }}].description" rows="3">{{ $m.Description }}</textarea>
+                  </div>
+                  <div class="mb-0">
+                    <label class="form-label fw-semibold" for="compass-metric-type-{{ $i }}-{{ $mi }}">Type</label>
+                    <select class="form-control select2" id="compass-metric-type-{{ $i }}-{{ $mi }}" data-toggle="select2" data-placeholder="Select Metric Type">
+                      name="tasks[{{ $i }}].metrics[{{ $mi }}].type">
+                      <option value="3-point-likert" {{ if eq $mt "3-point-likert" }}selected{{ end }}>
+                        3-point Likert
+                      </option>
+                      <option value="5-point-likert" {{ if eq $mt "5-point-likert" }}selected{{ end }}>
+                        5-point Likert
+                      </option>
+                      <option value="boolean" {{ if eq $mt "boolean" }}selected{{ end }}>Boolean</option>
+                      <option value="numeric" {{ if eq $mt "numeric" }}selected{{ end }}>Numeric</option>
+                      {{ if and (ne $mt "boolean") (ne $mt "numeric") (ne $mt "3-point-likert") (ne $mt "5-point-likert") }}
+                      <option value="{{ $mt }}" selected>{{ $mt }}</option>
+                      {{ end }}
+                    </select>
+                  </div>
+                </div>
+                {{ end }}
+              </div>
+              {{ end }}
+            </div>
+          </div>
+        </div>
+        <div class="card-footer bg-transparent border-top d-flex justify-content-end py-3">
+          <button id="compass-tasks-submit" type="submit" class="btn btn-primary px-4" {{ if not $page.Session.AgentID }}disabled{{ end }}>
+            Save Tasks
+          </button>
         </div>
       </div>
-    </div>
-    <div class="card-footer bg-transparent border-top d-flex justify-content-end py-3">
-      <button id="compass-bulk-tasks-submit" type="submit" class="btn btn-primary px-4"
-        {{ if not .Session.AgentID }}disabled{{ end }}>
-        Save Tasks
-      </button>
-    </div>
-  </div>
-</section>
-</form>
+    </section>
+  </form>
 </div>
 {{ end }}
