@@ -95,6 +95,9 @@ func (c *Compassv1) GenerateTestCases(ctx context.Context, in *GenerateTestCases
 	if err = c.Create(ctx, testCasesEP, in, &out); err != nil {
 		return nil, err
 	}
+	if err = out.Validate(); err != nil {
+		return nil, err
+	}
 
 	return out, nil
 }

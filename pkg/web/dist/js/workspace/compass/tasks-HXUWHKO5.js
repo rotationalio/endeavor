@@ -1,0 +1,1 @@
+document.body.addEventListener("input",a=>{let t=a.target;if(!(t instanceof HTMLInputElement)||!t.id.startsWith("compass-task-name-"))return;let e=t.id.slice(18),s=document.getElementById(`compass-task-tab-${e}`)?.querySelector(".compass-task-tab-label");if(!s)return;let n=t.value.trim();s.textContent=n||`Task ${Number(e)+1}`});

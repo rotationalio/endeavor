@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestCompassPrepareJSONBody(t *testing.T) {
+func TestClient_CompassPrepareJSONBody(t *testing.T) {
 	tests := []struct {
 		name     string
 		input    string

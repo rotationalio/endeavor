@@ -3,6 +3,8 @@ package compass
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/ulid"
@@ -157,6 +159,29 @@ type Experiment struct {
 type LLMSelection struct {
 	RecommendedModel string `json:"recommendedModel"`
 	Justification    string `json:"justification"`
+}
+
+// Validate checks test case generation output after JSON decode from Compass.
+func (r *GenerateTestCasesResponse) Validate() error {
+	if r == nil {
+		return errors.New("test case generation response is nil")
+	}
+
+	if len(r.TestCases) == 0 {
+		return errors.New("test_cases must not be empty")
+	}
+
+	for i, tc := range r.TestCases {
+		if strings.TrimSpace(tc.Name) == "" {
+			return fmt.Errorf("test_cases[%d].name is required", i)
+		}
+
+		if strings.TrimSpace(tc.TestCase) == "" {
+			return fmt.Errorf("test_cases[%d].testCase is required", i)
+		}
+	}
+
+	return nil
 }
 
 // ValidateGroup checks one per-task group: non-nil group, non-zero task_id, non-empty
