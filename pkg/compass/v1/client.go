@@ -198,6 +198,11 @@ func (c *Compassv1) Do(req *http.Request, data interface{}, checkStatus bool) (r
 	}
 	defer rep.Body.Close()
 
+	body, err := io.ReadAll(rep.Body)
+	if err != nil {
+		return rep, fmt.Errorf("could not read response body: %w", err)
+	}
+
 	// Detect http status errors if they've occurred.
 	if checkStatus {
 		if rep.StatusCode < 200 || rep.StatusCode >= 300 {
@@ -206,7 +211,8 @@ func (c *Compassv1) Do(req *http.Request, data interface{}, checkStatus bool) (r
 				StatusCode: rep.StatusCode,
 			}
 
-			if err = json.NewDecoder(rep.Body).Decode(&serr.Reply); err == nil {
+			prep := compassPrepareJSONBody(body)
+			if err = json.Unmarshal(prep, &serr.Reply); err == nil {
 				return rep, serr
 			}
 
@@ -233,10 +239,97 @@ func (c *Compassv1) Do(req *http.Request, data interface{}, checkStatus bool) (r
 			}
 		}
 
-		if err = json.NewDecoder(rep.Body).Decode(data); err != nil {
-			return nil, fmt.Errorf("could not deserialize response data: %s", err)
+		prep := compassPrepareJSONBody(body)
+		if err = json.Unmarshal(prep, data); err != nil {
+			return nil, fmt.Errorf("could not deserialize response data: %w", err)
 		}
 	}
 
 	return rep, nil
+}
+
+//===========================================================================
+// JSON Body Normalization
+//===========================================================================
+
+// compassStripMarkdownCodeFences removes a leading/trailing ``` or ```json wrapper
+// sometimes returned by LLMs despite instructions to emit raw JSON only.
+func compassStripMarkdownCodeFences(b []byte) []byte {
+	b = bytes.TrimSpace(b)
+
+	// Remove leading ``` or ```json wrappers (may repeat). Do not split on the
+	// first newline inside the JSON object; only strip the optional "json"
+	// label immediately after the opening fence.
+	for bytes.HasPrefix(bytes.TrimSpace(b), []byte("```")) {
+		b = bytes.TrimSpace(b)
+		b = bytes.TrimPrefix(b, []byte("```"))
+		if bytes.HasPrefix(b, []byte("json")) {
+			b = b[len("json"):]
+		}
+		b = bytes.TrimSpace(b)
+	}
+
+	// Remove trailing ``` or ```json wrappers.
+	b = bytes.TrimSpace(b)
+	for {
+		before, ok := bytes.CutSuffix(b, []byte("```"))
+		if !ok {
+			break
+		}
+		b = bytes.TrimSpace(before)
+	}
+	return b
+}
+
+// compassExtractJSONObject returns the first top-level JSON object slice in b,
+// respecting string literals so braces inside strings do not end the object early.
+func compassExtractJSONObject(b []byte) []byte {
+	// Find the first top-level JSON object.
+	start, _, ok := bytes.Cut(b, []byte{'{'})
+	if !ok {
+		return b
+	}
+
+	// Count the depth of the JSON object.
+	depth := 0
+	inString := false
+	escape := false
+
+	// Iterate over the bytes in the buffer.
+	for i, c := range b {
+		if escape {
+			escape = false
+			continue
+		}
+		if inString {
+			if c == '\\' {
+				escape = true
+				continue
+			}
+			if c == '"' {
+				inString = false
+			}
+			continue
+		}
+
+		// If we encounter a string literal, set the inString flag to true.
+		switch c {
+		case '"':
+			inString = true
+		case '{':
+			depth++
+		case '}':
+			depth--
+			if depth == 0 {
+				return b[len(start) : i+1]
+			}
+		}
+	}
+	return b[len(start):]
+}
+
+// compassPrepareJSONBody normalizes common LLM formatting issues before json.Unmarshal.
+func compassPrepareJSONBody(b []byte) []byte {
+	b = compassStripMarkdownCodeFences(b)
+	return compassExtractJSONObject(b)
 }

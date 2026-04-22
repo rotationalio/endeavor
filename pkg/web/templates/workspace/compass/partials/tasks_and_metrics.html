@@ -2,8 +2,21 @@
 {{ with .CompassTasks }}
 <div id="compass-content">
   <form id="compass-tasks-form" class="compass-tasks-form"
-    hx-post="/v1/compass/agents/{{ if $page.Session.AgentID }}{{ $page.Session.AgentID.String }}{{ end }}/tasks?compass=true"
-    hx-ext="form-json" hx-disabled-elt="#compass-tasks-submit">
+    hx-post="/v1/compass/agents/{{ if $page.Session.AgentID }}{{ $page.Session.AgentID.String }}{{ end }}/tasks"
+    hx-ext="form-json" hx-disabled-elt="#compass-tasks-submit" hx-target="#compass-content" hx-swap="outerHTML">
+    <div class="d-none" aria-hidden="true">
+      <input type="hidden" name="document" value="{{- .Document -}}">
+      <input type="hidden" name="domain" value="{{- .Domain -}}">
+      <input type="hidden" name="task0.objectives" value="{{- .Task0.Objectives -}}">
+      <input type="hidden" name="task0.status" value="{{- .Task0.Status -}}">
+      {{ range $i, $k := .Task0.KPIs }}
+      <input type="hidden" name="task0.kpis[{{ $i }}].criteria" value="{{- $k.Criteria -}}">
+      <input type="hidden" name="task0.kpis[{{ $i }}].status" value="{{- $k.Status -}}">
+      {{ end }}
+      {{ range $i, $u := .Task0.EndUsers }}
+      <input type="hidden" name="task0.end_users[{{ $i }}]" value="{{- $u -}}">
+      {{ end }}
+    </div>
     <section class="mb-4 text-center">
       <h1>Identify Tasks</h1>
       <p class="fs-4">

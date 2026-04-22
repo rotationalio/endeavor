@@ -147,6 +147,12 @@ func (s *Server) GenerateTasksAndMetrics(c *gin.Context) {
 		return
 	}
 
+	if out != nil {
+		out.Document = in.Document
+		out.Domain = in.Domain
+		out.Task0 = in.Task0
+	}
+
 	data := scene.New(c).WithAPIData(out)
 
 	c.HTML(http.StatusOK, "workspace/compass/partials/tasks_and_metrics.html", data)
@@ -156,12 +162,19 @@ func (s *Server) GenerateTasksAndMetrics(c *gin.Context) {
 // agent in one request for the Compass workflow.
 func (s *Server) CreateCompassAgentTasks(c *gin.Context) {
 	var (
-		in      compass.TasksAndMetrics
-		err     error
-		agentID ulid.ULID
+		in       *compass.TasksAndMetrics
+		err      error
+		agentID  ulid.ULID
+		response *compass.CompassTasksAndMetricsResponse
 	)
 	ctx, span, spanEnd := newSpan(c, "api.createCompassAgentTasks")
 	defer func() { spanEnd("bulk created compass agent tasks", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
 
 	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("agent not found"))
@@ -253,14 +266,19 @@ func (s *Server) CreateCompassAgentTasks(c *gin.Context) {
 		out = append(out, apiTask)
 	}
 
-	if htmx.IsHTMXRequest(c) {
-		htmx.TriggerCreateEvent(c, htmx.HTMXTask)
-		return
+	response = &compass.CompassTasksAndMetricsResponse{
+		Domain:   in.Domain,
+		Document: in.Document,
+		Task0:    in.Task0,
+		Tasks:    out,
 	}
 
-	c.JSON(http.StatusCreated, compass.TasksAndMetrics{Tasks: out})
+	data := scene.New(c).WithAPIData(response)
+
+	c.HTML(http.StatusOK, "workspace/compass/partials/test_cases.html", data)
 }
 
+// GenerateTestCases returns an HTML fragment for test cases generated for a task.
 func (s *Server) GenerateTestCases(c *gin.Context) {
 	var (
 		in  *compass.GenerateTestCasesRequest
@@ -291,7 +309,7 @@ func (s *Server) GenerateTestCases(c *gin.Context) {
 
 	data := scene.New(c).WithAPIData(out)
 
-	c.HTML(http.StatusOK, "workspace/compass/partials/test_cases.html", data)
+	c.HTML(http.StatusOK, "workspace/compass/partials/test_cases_list.html", data)
 }
 
 func (s *Server) GenerateExperimentation(c *gin.Context) {

@@ -76,11 +76,24 @@ type Metric struct {
 }
 
 type GenerateTasksAndMetricsResponse struct {
-	Tasks []Task `json:"tasks"`
+	Tasks    []Task       `json:"tasks"`
+	Domain   string       `json:"domain"`
+	Document string       `json:"document"`
+	Task0    BusinessCase `json:"task0"`
 }
 
 type TasksAndMetrics struct {
-	Tasks []*api.Task `json:"tasks"`
+	Tasks    []*api.Task  `json:"tasks"`
+	Document string       `json:"document"`
+	Domain   string       `json:"domain"`
+	Task0    BusinessCase `json:"task0"`
+}
+
+type CompassTasksAndMetricsResponse struct {
+	Domain   string       `json:"domain"`
+	Document string       `json:"document"`
+	Task0    BusinessCase `json:"task0"`
+	Tasks    []*api.Task  `json:"tasks"`
 }
 
 type GenerateTestCasesRequest struct {
