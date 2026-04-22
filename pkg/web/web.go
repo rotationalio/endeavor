@@ -151,31 +151,67 @@ func (r *Render) FuncMap() template.FuncMap {
 
 	if r.funcs == nil {
 		r.funcs = template.FuncMap{
-			"add":           add,
-			"agentcolor":    agentColor,
-			"astype":        asType,
-			"autoformat":    autoFormat,
-			"commalist":     commalist,
-			"compact":       compact,
-			"datetime":      datetime,
-			"dict":          templateDict,
-			"indentjson":    indentJSON,
-			"initials":      getinitials,
-			"isNil":         isNil,
-			"join":          join,
-			"lowercase":     lowercase,
-			"moment":        humanize.Time,
-			"richtext":      markdown.RenderHTMLWithDefaults,
-			"roundDecimals": roundDecimals,
-			"scoreEq":       scoreEq,
-			"sub":           sub,
-			"static":        static(),
-			"titlecase":     titlecase,
-			"truncate":      truncate,
-			"uppercase":     uppercase,
+			"add":               add,
+			"agentcolor":        agentColor,
+			"astype":            asType,
+			"autoformat":        autoFormat,
+			"commalist":         commalist,
+			"compact":           compact,
+			"datetime":          datetime,
+			"dict":              templateDict,
+			"indentjson":        indentJSON,
+			"initials":          getinitials,
+			"isNil":             isNil,
+			"join":              join,
+			"lowercase":         lowercase,
+			"moment":            humanize.Time,
+			"richtext":          markdown.RenderHTMLWithDefaults,
+			"roundDecimals":     roundDecimals,
+			"scoreEq":           scoreEq,
+			"sub":               sub,
+			"static":            static(),
+			"titlecase":         titlecase,
+			"truncate":          truncate,
+			"uppercase":         uppercase,
+			"compassOutputMime": compassOutputMime,
+			"compassMetricType": compassNormalizeMetricType,
 		}
 	}
 	return r.funcs
+}
+
+// compassOutputMime maps Compass task output hints to API mime types (e.g. text/plain, application/json).
+func compassOutputMime(s string) string {
+	s = strings.TrimSpace(strings.ToLower(s))
+	switch s {
+	case "text", "plain", "text/plain":
+		return enum.MimeTypeTextPlain.String()
+	case "json", "application/json":
+		return enum.MimeTypeApplicationJSON.String()
+	case "markdown", "text/markdown":
+		return enum.MimeTypeTextMarkdown.String()
+	default:
+		return enum.MimeTypeUnknown.String()
+	}
+}
+
+// compassNormalizeMetricType normalizes LLM metric type strings for API MetricType parsing.
+func compassNormalizeMetricType(s string) string {
+	s = strings.TrimSpace(strings.ToLower(s))
+	if s == "" {
+		return ""
+	}
+	if strings.Contains(s, "likert") {
+		s = strings.ReplaceAll(s, "_", "-")
+		s = strings.ReplaceAll(s, " ", "-")
+		for strings.Contains(s, "--") {
+			s = strings.ReplaceAll(s, "--", "-")
+		}
+		return strings.Trim(s, "-")
+	}
+	s = strings.ReplaceAll(s, "_", "")
+	s = strings.ReplaceAll(s, " ", "")
+	return s
 }
 
 func globExists(fsys fs.FS, pattern string) (exists bool) {

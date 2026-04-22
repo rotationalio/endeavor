@@ -24,7 +24,7 @@
   </div>
 </li>
 <div class="d-none">
-  <form hx-post="/v1/compass/preview-agent" hx-ext="form-json" hx-trigger="load" hx-target="#compass-content" hx-swap="outerHTML">
+  <form id="preview-agent-form" hx-post="/v1/compass/preview-agent" hx-ext="form-json" hx-target="#compass-content" hx-swap="outerHTML">
     <input type="hidden" name="document" value="{{- .Document -}}">
     <input type="hidden" name="domain" value="{{- .Domain -}}">
     <input type="hidden" name="name" value="{{- .Name -}}">
