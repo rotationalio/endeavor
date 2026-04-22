@@ -440,6 +440,31 @@ func (s *Store) CreateTask(ctx context.Context, in *models.Task) (err error) {
 	return tx.Commit()
 }
 
+func (s *Store) CreateCompassAgentTasks(ctx context.Context, tasks []*models.Task) (created []*models.Task, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	created = make([]*models.Task, 0, len(tasks))
+	for _, task := range tasks {
+		if task == nil {
+			continue
+		}
+		if err = tx.CreateTask(task); err != nil {
+			return nil, err
+		}
+		created = append(created, task)
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+
+	return created, nil
+}
+
 func (s *Store) TaskExists(ctx context.Context, identifier any) (taskID ulid.ULID, err error) {
 	var tx *Tx
 	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {

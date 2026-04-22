@@ -2,12 +2,21 @@ package server
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/metric"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/compass/v1"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/flask"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/telemetry"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) GenerateDomain(c *gin.Context) {
@@ -98,10 +107,11 @@ func (s *Server) GenerateAgentPreview(c *gin.Context) {
 		return
 	}
 
-	// Set the name and description in the response.
 	if out != nil {
 		out.Name = in.Name
 		out.Description = in.Description
+		out.Document = in.Document
+		out.Domain = in.Domain
 	}
 
 	data := scene.New(c).WithAPIData(out)
@@ -110,13 +120,209 @@ func (s *Server) GenerateAgentPreview(c *gin.Context) {
 }
 
 func (s *Server) GenerateTasksAndMetrics(c *gin.Context) {
-	c.JSON(http.StatusNotImplemented, api.Error("not implemented"))
+	var (
+		in  *compass.GenerateTasksAndMetricsRequest
+		err error
+	)
+	_, _, spanEnd := newSpan(c, "api.createTasksAndMetrics")
+	defer func() { spanEnd("created tasks and metrics", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	in = &compass.GenerateTasksAndMetricsRequest{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse generate tasks and metrics request"))
+		return
+	}
+
+	out, err := s.compass.GenerateTasksAndMetrics(c, in)
+	if err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not generate tasks and metrics"))
+		return
+	}
+
+	data := scene.New(c).WithAPIData(out)
+
+	c.HTML(http.StatusOK, "workspace/compass/partials/tasks_and_metrics.html", data)
+}
+
+// CreateCompassAgentTasks creates multiple tasks and their associated metrics for an
+// agent in one request for the Compass workflow.
+func (s *Server) CreateCompassAgentTasks(c *gin.Context) {
+	var (
+		in      compass.TasksAndMetrics
+		err     error
+		agentID ulid.ULID
+	)
+	ctx, span, spanEnd := newSpan(c, "api.createCompassAgentTasks")
+	defer func() { spanEnd("bulk created compass agent tasks", err) }()
+
+	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("agent not found"))
+		return
+	}
+	span.SetAttributes(teltrace.UlidAttrs("agent.id", agentID)...)
+
+	if err = c.BindJSON(&in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse create compass agent tasks request"))
+		return
+	}
+
+	if len(in.Tasks) == 0 {
+		c.JSON(http.StatusBadRequest, api.Error("tasks must not be empty"))
+		return
+	}
+
+	// Deduplicate by normalized task name so only one row is created per title.
+	seen := make(map[string]struct{}, len(in.Tasks))
+	deduped := make([]*api.Task, 0, len(in.Tasks))
+	for _, t := range in.Tasks {
+		if t == nil {
+			continue
+		}
+		key := strings.ToLower(strings.TrimSpace(t.Name))
+		if key == "" {
+			continue
+		}
+		if _, ok := seen[key]; ok {
+			continue
+		}
+		seen[key] = struct{}{}
+		deduped = append(deduped, t)
+	}
+
+	if len(deduped) == 0 {
+		c.JSON(http.StatusBadRequest, api.Error("tasks must not be empty"))
+		return
+	}
+
+	prepared := make([]*models.Task, 0, len(deduped))
+	for _, taskIn := range deduped {
+		var task *models.Task
+
+		if err = taskIn.Validate(true); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+			return
+		}
+
+		if task, err = taskIn.Model(); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not convert task data"))
+			return
+		}
+		task.AgentID = agentID
+		task.AddMetrics(flask.ListComputedMetrics()...)
+		prepared = append(prepared, task)
+	}
+
+	var createdTasks []*models.Task
+	if createdTasks, err = s.store.CreateCompassAgentTasks(ctx, prepared); err != nil {
+		c.Error(err)
+		if errors.Is(err, errors.ErrAlreadyExists) {
+			c.JSON(http.StatusConflict, api.Error("task already exist"))
+			return
+		}
+		c.JSON(http.StatusInternalServerError, api.Error("could not create compass agent tasks"))
+		return
+	}
+
+	if telemetry.TasksCreatedCounter != nil {
+		for range createdTasks {
+			telemetry.TasksCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
+				telemetry.UserAttributes(c)...,
+			)))
+		}
+	}
+
+	out := make([]*api.Task, 0, len(createdTasks))
+	for _, task := range createdTasks {
+		var apiTask *api.Task
+		if apiTask, err = api.NewTask(task); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not process created tasks"))
+			return
+		}
+		out = append(out, apiTask)
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerCreateEvent(c, htmx.HTMXTask)
+		return
+	}
+
+	c.JSON(http.StatusCreated, compass.TasksAndMetrics{Tasks: out})
 }
 
 func (s *Server) GenerateTestCases(c *gin.Context) {
-	c.JSON(http.StatusNotImplemented, api.Error("not implemented"))
+	var (
+		in  *compass.GenerateTestCasesRequest
+		err error
+	)
+	_, _, spanEnd := newSpan(c, "api.generateTestCases")
+	defer func() { spanEnd("generated test cases", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	in = &compass.GenerateTestCasesRequest{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse generate test cases request"))
+		return
+	}
+
+	out, err := s.compass.GenerateTestCases(c, in)
+	if err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not generate test cases"))
+		return
+	}
+
+	data := scene.New(c).WithAPIData(out)
+
+	c.HTML(http.StatusOK, "workspace/compass/partials/test_cases.html", data)
 }
 
 func (s *Server) GenerateExperimentation(c *gin.Context) {
-	c.JSON(http.StatusNotImplemented, api.Error("not implemented"))
+	var (
+		in  *compass.GenerateExperimentRequest
+		err error
+	)
+	_, _, spanEnd := newSpan(c, "api.generateExperimentation")
+	defer func() { spanEnd("generated experiment", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	in = &compass.GenerateExperimentRequest{}
+	if err = c.BindJSON(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse generate experimentation request"))
+		return
+	}
+
+	out, err := s.compass.GenerateExperimentation(c, in)
+	if err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not generate experimentation"))
+		return
+	}
+
+	data := scene.New(c).WithAPIData(out)
+
+	c.HTML(http.StatusOK, "workspace/compass/partials/experiment.html", data)
 }

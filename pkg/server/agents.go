@@ -84,6 +84,9 @@ func (s *Server) CreateAgent(c *gin.Context) {
 		return
 	}
 
+	// Check if this is a Compass request.
+	compassRequest := c.Query("compass") != ""
+
 	// Validate the create request
 	if err = in.Validate(true); err != nil {
 		c.Error(err)
@@ -117,7 +120,14 @@ func (s *Server) CreateAgent(c *gin.Context) {
 
 	// If this is an HTMX request, redirect to the agent detail page.
 	if htmx.IsHTMXRequest(c) {
-		htmx.Redirect(c, http.StatusSeeOther, "/agents/"+agent.Slug)
+		if compassRequest {
+			// Persist the new agent on the session so follow-up Compass HTMX calls
+			// (e.g. generate tasks, create tasks) can resolve /v1/agents/:id/tasks.
+			s.AgentSession(c, agent.ID)
+			htmx.TriggerCreateEvent(c, htmx.HTMXAgent)
+		} else {
+			htmx.Redirect(c, http.StatusSeeOther, "/agents/"+agent.Slug)
+		}
 		return
 	}
 

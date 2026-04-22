@@ -246,6 +246,25 @@ pre.llm-io {
     color: var(--bs-primary) !important;
 }
 
+/* Compass tasks: vertical nav-pills; scroll when many tasks so every name stays reachable */
+.compass-tasks-card .compass-task-nav {
+    min-height: 0;
+    max-height: min(70vh, 28rem);
+}
+
+.compass-tasks-card .compass-task-nav > .nav-link:not(.active) {
+    background-color: var(--bs-body-bg);
+}
+
+/*
+ * Index compass pills set .active to white bg; Bootstrap nav-pills .active keeps light pill text color.
+ * Together that yields invisible labels. Force readable text on the tasks left rail only.
+ */
+.compass-tasks-card .compass-task-nav > .nav-link.active,
+.compass-tasks-card .compass-task-nav > .nav-link.active .compass-task-tab-label {
+    color: var(--bs-body-color) !important;
+}
+
 /* Compass stepper: progress indicator at top of compass pages */
 .compass-stepper-list {
     position: relative;
