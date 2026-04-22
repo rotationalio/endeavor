@@ -32,7 +32,7 @@ OpenRouter is the default inference service for Endeavor. To use Endeavor locall
 cp .env.template .env
 ```
 
-**.env**
+in `.env`:
 
 ```shell
 # Inference client
