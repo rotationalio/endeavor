@@ -11,6 +11,7 @@ import (
 //===========================================================================
 
 func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int) (summary *models.MainDashboardSummary, err error) {
+	t.incCall("RetrieveMainDashboardSummary")
 	mustOn("OnRetrieveMainDashboardSummary", t.OnRetrieveMainDashboardSummary)
 	return t.OnRetrieveMainDashboardSummary(numNewestAgents)
 }
@@ -20,6 +21,8 @@ func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int) (summary *models.
 //===========================================================================
 
 func (s *Store) RetrieveMainDashboardSummary(ctx context.Context, numNewestAgents int) (summary *models.MainDashboardSummary, err error) {
-	mustOn("OnRetrieveMainDashboardSummary", s.OnRetrieveMainDashboardSummary)
-	return s.OnRetrieveMainDashboardSummary(ctx, numNewestAgents)
+	s.incCall("RetrieveMainDashboardSummary")
+	fn, _ := s.takeOn("OnRetrieveMainDashboardSummary").(func(ctx context.Context, numNewestAgents int) (*models.MainDashboardSummary, error))
+	mustOn("OnRetrieveMainDashboardSummary", fn)
+	return fn(ctx, numNewestAgents)
 }

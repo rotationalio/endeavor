@@ -11,6 +11,7 @@ import (
 //===========================================================================
 
 func (t *Tx) RetrieveDashboardSetupBannerCounts() (*models.SetupDashboardBannerCounts, error) {
+	t.incCall("RetrieveDashboardSetupBannerCounts")
 	mustOn("OnRetrieveDashboardSetupBannerCounts", t.OnRetrieveDashboardSetupBannerCounts)
 	return t.OnRetrieveDashboardSetupBannerCounts()
 }
@@ -20,6 +21,8 @@ func (t *Tx) RetrieveDashboardSetupBannerCounts() (*models.SetupDashboardBannerC
 //===========================================================================
 
 func (s *Store) RetrieveDashboardSetupBannerCounts(ctx context.Context) (*models.SetupDashboardBannerCounts, error) {
-	mustOn("OnRetrieveDashboardSetupBannerCounts", s.OnRetrieveDashboardSetupBannerCounts)
-	return s.OnRetrieveDashboardSetupBannerCounts(ctx)
+	s.incCall("RetrieveDashboardSetupBannerCounts")
+	fn, _ := s.takeOn("OnRetrieveDashboardSetupBannerCounts").(func(ctx context.Context) (*models.SetupDashboardBannerCounts, error))
+	mustOn("OnRetrieveDashboardSetupBannerCounts", fn)
+	return fn(ctx)
 }

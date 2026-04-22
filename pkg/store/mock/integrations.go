@@ -12,26 +12,31 @@ import (
 //===========================================================================
 
 func (t *Tx) ListIntegrations(page *models.ULIDCursor) (*models.IntegrationsPage, error) {
+	t.incCall("ListIntegrations")
 	mustOn("OnListIntegrations", t.OnListIntegrations)
 	return t.OnListIntegrations(page)
 }
 
 func (t *Tx) CreateIntegration(in *models.Integration) error {
+	t.incCall("CreateIntegration")
 	mustOn("OnCreateIntegration", t.OnCreateIntegration)
 	return t.OnCreateIntegration(in)
 }
 
 func (t *Tx) RetrieveIntegration(id ulid.ULID) (*models.Integration, error) {
+	t.incCall("RetrieveIntegration")
 	mustOn("OnRetrieveIntegration", t.OnRetrieveIntegration)
 	return t.OnRetrieveIntegration(id)
 }
 
 func (t *Tx) UpdateIntegration(u *models.Integration) error {
+	t.incCall("UpdateIntegration")
 	mustOn("OnUpdateIntegration", t.OnUpdateIntegration)
 	return t.OnUpdateIntegration(u)
 }
 
 func (t *Tx) DeleteIntegration(id ulid.ULID) error {
+	t.incCall("DeleteIntegration")
 	mustOn("OnDeleteIntegration", t.OnDeleteIntegration)
 	return t.OnDeleteIntegration(id)
 }
@@ -41,26 +46,36 @@ func (t *Tx) DeleteIntegration(id ulid.ULID) error {
 //===========================================================================
 
 func (s *Store) ListIntegrations(ctx context.Context, page *models.ULIDCursor) (*models.IntegrationsPage, error) {
-	mustOn("OnListIntegrations", s.OnListIntegrations)
-	return s.OnListIntegrations(ctx, page)
+	s.incCall("ListIntegrations")
+	fn, _ := s.takeOn("OnListIntegrations").(func(ctx context.Context, page *models.ULIDCursor) (*models.IntegrationsPage, error))
+	mustOn("OnListIntegrations", fn)
+	return fn(ctx, page)
 }
 
 func (s *Store) CreateIntegration(ctx context.Context, in *models.Integration) error {
-	mustOn("OnCreateIntegration", s.OnCreateIntegration)
-	return s.OnCreateIntegration(ctx, in)
+	s.incCall("CreateIntegration")
+	fn, _ := s.takeOn("OnCreateIntegration").(func(context.Context, *models.Integration) error)
+	mustOn("OnCreateIntegration", fn)
+	return fn(ctx, in)
 }
 
 func (s *Store) RetrieveIntegration(ctx context.Context, id ulid.ULID) (*models.Integration, error) {
-	mustOn("OnRetrieveIntegration", s.OnRetrieveIntegration)
-	return s.OnRetrieveIntegration(ctx, id)
+	s.incCall("RetrieveIntegration")
+	fn, _ := s.takeOn("OnRetrieveIntegration").(func(ctx context.Context, id ulid.ULID) (*models.Integration, error))
+	mustOn("OnRetrieveIntegration", fn)
+	return fn(ctx, id)
 }
 
 func (s *Store) UpdateIntegration(ctx context.Context, u *models.Integration) error {
-	mustOn("OnUpdateIntegration", s.OnUpdateIntegration)
-	return s.OnUpdateIntegration(ctx, u)
+	s.incCall("UpdateIntegration")
+	fn, _ := s.takeOn("OnUpdateIntegration").(func(ctx context.Context, u *models.Integration) error)
+	mustOn("OnUpdateIntegration", fn)
+	return fn(ctx, u)
 }
 
 func (s *Store) DeleteIntegration(ctx context.Context, id ulid.ULID) error {
-	mustOn("OnDeleteIntegration", s.OnDeleteIntegration)
-	return s.OnDeleteIntegration(ctx, id)
+	s.incCall("DeleteIntegration")
+	fn, _ := s.takeOn("OnDeleteIntegration").(func(context.Context, ulid.ULID) error)
+	mustOn("OnDeleteIntegration", fn)
+	return fn(ctx, id)
 }

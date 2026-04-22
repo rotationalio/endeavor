@@ -13,6 +13,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/server"
+	"go.rtnl.ai/endeavor/pkg/store/mock"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/gimlet/auth/authtest"
 	"go.rtnl.ai/gimlet/logger"
 )
@@ -88,6 +90,16 @@ func TestAvailableMaintenance(t *testing.T) {
 
 	srv, err := server.New(conf)
 	require.NoError(t, err, "could not create server in maintenance mode")
+
+	// mcp.Start queues a refresh controller that lists integrations; stub the mock store
+	// like [serverTestSuite.SetupSuite] so the background task does not panic.
+	if m, ok := srv.Store().(*mock.Store); ok {
+		m.PatchCallbacks(func(m *mock.Store) {
+			m.OnListIntegrations = func(_ context.Context, _ *models.ULIDCursor) (*models.IntegrationsPage, error) {
+				return &models.IntegrationsPage{}, nil
+			}
+		})
+	}
 
 	logger.Discard()
 	t.Cleanup(logger.ResetLogger)

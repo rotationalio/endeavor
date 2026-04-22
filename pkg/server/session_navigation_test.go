@@ -263,73 +263,74 @@ func newSessionNavCase() sessionNavCase {
 // installSessionNavHooks sets mock callbacks for a session graph (agent → task → experiment → generation).
 func installSessionNavHooks(t *testing.T, m *mock.Store, c sessionNavCase) {
 	t.Helper()
-	m.Reset()
-	m.OnListIntegrations = func(_ context.Context, _ *models.ULIDCursor) (*models.IntegrationsPage, error) {
-		return &models.IntegrationsPage{}, nil
-	}
-	m.OnRetrieveDashboardSetupBannerCounts = func(_ context.Context) (*models.SetupDashboardBannerCounts, error) {
-		return &models.SetupDashboardBannerCounts{}, nil
-	}
-	now := time.Now()
-	agent := &models.Agent{BaseModel: models.BaseModel{ID: c.AgentID, Created: now, Modified: now}, Name: c.agentName, Slug: "session-nav-agent"}
-	task := &models.Task{
-		BaseModel:  models.BaseModel{ID: c.TaskID, Created: now, Modified: now},
-		AgentID:    c.AgentID,
-		Name:       c.taskName,
-		Slug:       "session-nav-task",
-		State:      enum.TaskStateDraft,
-		InputType:  enum.MimeTypeTextPlain,
-		OutputType: enum.MimeTypeTextPlain,
-	}
-	experiment := &models.Experiment{
-		BaseModel:   models.BaseModel{ID: c.ExperimentID, Created: now, Modified: now},
-		Name:        c.experimentName,
-		Slug:        "session-nav-experiment",
-		Status:      enum.ExperimentStatusDraft,
-		TaskID:      c.TaskID,
-		LLMID:       c.LLMID,
-		Prompts:     models.Prompts{},
-		ModelParams: models.ModelParameters{},
-	}
-	generation := &models.Generation{
-		BaseModel:      models.BaseModel{ID: c.GenerationID, Created: now, Modified: now},
-		TaskID:         c.TaskID,
-		ExperimentID:   c.ExperimentID,
-		Name:           c.generationName,
-		LLMSlug:        "mock-llm",
-		Output:         "ok",
-		OutputType:     enum.MimeTypeTextPlain,
-		InferenceStart: now,
-	}
+	m.WithReset(func(m *mock.Store) {
+		m.OnListIntegrations = func(_ context.Context, _ *models.ULIDCursor) (*models.IntegrationsPage, error) {
+			return &models.IntegrationsPage{}, nil
+		}
+		m.OnRetrieveDashboardSetupBannerCounts = func(_ context.Context) (*models.SetupDashboardBannerCounts, error) {
+			return &models.SetupDashboardBannerCounts{}, nil
+		}
+		now := time.Now()
+		agent := &models.Agent{BaseModel: models.BaseModel{ID: c.AgentID, Created: now, Modified: now}, Name: c.agentName, Slug: "session-nav-agent"}
+		task := &models.Task{
+			BaseModel:  models.BaseModel{ID: c.TaskID, Created: now, Modified: now},
+			AgentID:    c.AgentID,
+			Name:       c.taskName,
+			Slug:       "session-nav-task",
+			State:      enum.TaskStateDraft,
+			InputType:  enum.MimeTypeTextPlain,
+			OutputType: enum.MimeTypeTextPlain,
+		}
+		experiment := &models.Experiment{
+			BaseModel:   models.BaseModel{ID: c.ExperimentID, Created: now, Modified: now},
+			Name:        c.experimentName,
+			Slug:        "session-nav-experiment",
+			Status:      enum.ExperimentStatusDraft,
+			TaskID:      c.TaskID,
+			LLMID:       c.LLMID,
+			Prompts:     models.Prompts{},
+			ModelParams: models.ModelParameters{},
+		}
+		generation := &models.Generation{
+			BaseModel:      models.BaseModel{ID: c.GenerationID, Created: now, Modified: now},
+			TaskID:         c.TaskID,
+			ExperimentID:   c.ExperimentID,
+			Name:           c.generationName,
+			LLMSlug:        "mock-llm",
+			Output:         "ok",
+			OutputType:     enum.MimeTypeTextPlain,
+			InferenceStart: now,
+		}
 
-	m.OnAgentExists = func(_ context.Context, id any) (ulid.ULID, error) {
-		mustMatchID(t, id, c.AgentID)
-		return c.AgentID, nil
-	}
-	m.OnRetrieveAgent = func(_ context.Context, id any) (*models.Agent, error) {
-		mustMatchID(t, id, c.AgentID)
-		return agent, nil
-	}
-	m.OnTaskExists = func(_ context.Context, id any) (ulid.ULID, error) {
-		mustMatchID(t, id, c.TaskID)
-		return c.TaskID, nil
-	}
-	m.OnRetrieveTask = func(_ context.Context, id any) (*models.Task, error) {
-		mustMatchID(t, id, c.TaskID)
-		return task, nil
-	}
-	m.OnExperimentExists = func(_ context.Context, id any) (ulid.ULID, error) {
-		mustMatchID(t, id, c.ExperimentID)
-		return c.ExperimentID, nil
-	}
-	m.OnRetrieveExperiment = func(_ context.Context, id any) (*models.Experiment, error) {
-		mustMatchID(t, id, c.ExperimentID)
-		return experiment, nil
-	}
-	m.OnRetrieveGeneration = func(_ context.Context, id ulid.ULID) (*models.Generation, error) {
-		require.Equal(t, c.GenerationID, id)
-		return generation, nil
-	}
+		m.OnAgentExists = func(_ context.Context, id any) (ulid.ULID, error) {
+			mustMatchID(t, id, c.AgentID)
+			return c.AgentID, nil
+		}
+		m.OnRetrieveAgent = func(_ context.Context, id any) (*models.Agent, error) {
+			mustMatchID(t, id, c.AgentID)
+			return agent, nil
+		}
+		m.OnTaskExists = func(_ context.Context, id any) (ulid.ULID, error) {
+			mustMatchID(t, id, c.TaskID)
+			return c.TaskID, nil
+		}
+		m.OnRetrieveTask = func(_ context.Context, id any) (*models.Task, error) {
+			mustMatchID(t, id, c.TaskID)
+			return task, nil
+		}
+		m.OnExperimentExists = func(_ context.Context, id any) (ulid.ULID, error) {
+			mustMatchID(t, id, c.ExperimentID)
+			return c.ExperimentID, nil
+		}
+		m.OnRetrieveExperiment = func(_ context.Context, id any) (*models.Experiment, error) {
+			mustMatchID(t, id, c.ExperimentID)
+			return experiment, nil
+		}
+		m.OnRetrieveGeneration = func(_ context.Context, id ulid.ULID) (*models.Generation, error) {
+			require.Equal(t, c.GenerationID, id)
+			return generation, nil
+		}
+	})
 }
 
 // mustMatchID asserts a handler argument id (ULID or string) matches want.

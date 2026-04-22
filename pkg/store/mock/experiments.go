@@ -12,36 +12,43 @@ import (
 //===========================================================================
 
 func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error) {
+	t.incCall("ListExperiments")
 	mustOn("OnListExperiments", t.OnListExperiments)
 	return t.OnListExperiments(taskID, page)
 }
 
 func (t *Tx) CreateExperiment(in *models.Experiment) error {
+	t.incCall("CreateExperiment")
 	mustOn("OnCreateExperiment", t.OnCreateExperiment)
 	return t.OnCreateExperiment(in)
 }
 
 func (t *Tx) ExperimentExists(id any) (ulid.ULID, error) {
+	t.incCall("ExperimentExists")
 	mustOn("OnExperimentExists", t.OnExperimentExists)
 	return t.OnExperimentExists(id)
 }
 
 func (t *Tx) SlugifyExperiment(title string, taskID ulid.ULID) (string, error) {
+	t.incCall("SlugifyExperiment")
 	mustOn("OnSlugifyExperiment", t.OnSlugifyExperiment)
 	return t.OnSlugifyExperiment(title, taskID)
 }
 
 func (t *Tx) RetrieveExperiment(id any) (*models.Experiment, error) {
+	t.incCall("RetrieveExperiment")
 	mustOn("OnRetrieveExperiment", t.OnRetrieveExperiment)
 	return t.OnRetrieveExperiment(id)
 }
 
 func (t *Tx) UpdateExperiment(in *models.Experiment) error {
+	t.incCall("UpdateExperiment")
 	mustOn("OnUpdateExperiment", t.OnUpdateExperiment)
 	return t.OnUpdateExperiment(in)
 }
 
 func (t *Tx) DeleteExperiment(id ulid.ULID) error {
+	t.incCall("DeleteExperiment")
 	mustOn("OnDeleteExperiment", t.OnDeleteExperiment)
 	return t.OnDeleteExperiment(id)
 }
@@ -51,31 +58,43 @@ func (t *Tx) DeleteExperiment(id ulid.ULID) error {
 //===========================================================================
 
 func (s *Store) ListExperiments(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error) {
-	mustOn("OnListExperiments", s.OnListExperiments)
-	return s.OnListExperiments(ctx, taskID, page)
+	s.incCall("ListExperiments")
+	fn, _ := s.takeOn("OnListExperiments").(func(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error))
+	mustOn("OnListExperiments", fn)
+	return fn(ctx, taskID, page)
 }
 
 func (s *Store) CreateExperiment(ctx context.Context, in *models.Experiment) error {
-	mustOn("OnCreateExperiment", s.OnCreateExperiment)
-	return s.OnCreateExperiment(ctx, in)
+	s.incCall("CreateExperiment")
+	fn, _ := s.takeOn("OnCreateExperiment").(func(context.Context, *models.Experiment) error)
+	mustOn("OnCreateExperiment", fn)
+	return fn(ctx, in)
 }
 
 func (s *Store) ExperimentExists(ctx context.Context, id any) (ulid.ULID, error) {
-	mustOn("OnExperimentExists", s.OnExperimentExists)
-	return s.OnExperimentExists(ctx, id)
+	s.incCall("ExperimentExists")
+	fn, _ := s.takeOn("OnExperimentExists").(func(context.Context, any) (ulid.ULID, error))
+	mustOn("OnExperimentExists", fn)
+	return fn(ctx, id)
 }
 
 func (s *Store) RetrieveExperiment(ctx context.Context, id any) (*models.Experiment, error) {
-	mustOn("OnRetrieveExperiment", s.OnRetrieveExperiment)
-	return s.OnRetrieveExperiment(ctx, id)
+	s.incCall("RetrieveExperiment")
+	fn, _ := s.takeOn("OnRetrieveExperiment").(func(context.Context, any) (*models.Experiment, error))
+	mustOn("OnRetrieveExperiment", fn)
+	return fn(ctx, id)
 }
 
 func (s *Store) UpdateExperiment(ctx context.Context, in *models.Experiment) error {
-	mustOn("OnUpdateExperiment", s.OnUpdateExperiment)
-	return s.OnUpdateExperiment(ctx, in)
+	s.incCall("UpdateExperiment")
+	fn, _ := s.takeOn("OnUpdateExperiment").(func(context.Context, *models.Experiment) error)
+	mustOn("OnUpdateExperiment", fn)
+	return fn(ctx, in)
 }
 
 func (s *Store) DeleteExperiment(ctx context.Context, id ulid.ULID) error {
-	mustOn("OnDeleteExperiment", s.OnDeleteExperiment)
-	return s.OnDeleteExperiment(ctx, id)
+	s.incCall("DeleteExperiment")
+	fn, _ := s.takeOn("OnDeleteExperiment").(func(context.Context, ulid.ULID) error)
+	mustOn("OnDeleteExperiment", fn)
+	return fn(ctx, id)
 }

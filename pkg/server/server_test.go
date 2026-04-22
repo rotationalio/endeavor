@@ -138,9 +138,11 @@ func (s *serverTestSuite) SetupSuite() {
 	s.NoError(err, "could not create web server")
 
 	if m, ok := s.srv.Store().(*mock.Store); ok {
-		m.OnListIntegrations = func(_ context.Context, _ *models.ULIDCursor) (*models.IntegrationsPage, error) {
-			return &models.IntegrationsPage{}, nil
-		}
+		m.PatchCallbacks(func(m *mock.Store) {
+			m.OnListIntegrations = func(_ context.Context, _ *models.ULIDCursor) (*models.IntegrationsPage, error) {
+				return &models.IntegrationsPage{}, nil
+			}
+		})
 	}
 
 	go s.srv.Serve()
@@ -159,9 +161,11 @@ func (s *serverTestSuite) TearDownSuite() {
 	}
 	mcp.Shutdown()
 	if m, ok := s.srv.Store().(*mock.Store); ok {
-		m.OnListIntegrations = func(_ context.Context, _ *models.ULIDCursor) (*models.IntegrationsPage, error) {
-			return &models.IntegrationsPage{}, nil
-		}
+		m.PatchCallbacks(func(m *mock.Store) {
+			m.OnListIntegrations = func(_ context.Context, _ *models.ULIDCursor) (*models.IntegrationsPage, error) {
+				return &models.IntegrationsPage{}, nil
+			}
+		})
 	}
 	s.srv.StopTasks()
 	s.NoError(s.srv.Shutdown(), "could not shutdown web server")
