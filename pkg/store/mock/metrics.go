@@ -8,49 +8,59 @@ import (
 )
 
 //===========================================================================
-// Metrics Transaction Methods
+// Metric Transaction methods
 //===========================================================================
 
 func (t *Tx) ListMetrics(taskID ulid.ULID, page *models.ULIDCursor) (*models.MetricPage, error) {
-	return nil, nil
+	mustOn("OnListMetrics", t.OnListMetrics)
+	return t.OnListMetrics(taskID, page)
 }
 
-func (t *Tx) CreateMetric(*models.Metric) error {
-	return nil
+func (t *Tx) CreateMetric(in *models.Metric) error {
+	mustOn("OnCreateMetric", t.OnCreateMetric)
+	return t.OnCreateMetric(in)
 }
 
-func (t *Tx) RetrieveMetric(ulid.ULID) (*models.Metric, error) {
-	return nil, nil
+func (t *Tx) RetrieveMetric(id ulid.ULID) (*models.Metric, error) {
+	mustOn("OnRetrieveMetric", t.OnRetrieveMetric)
+	return t.OnRetrieveMetric(id)
 }
 
-func (t *Tx) UpdateMetric(*models.Metric) error {
-	return nil
+func (t *Tx) UpdateMetric(in *models.Metric) error {
+	mustOn("OnUpdateMetric", t.OnUpdateMetric)
+	return t.OnUpdateMetric(in)
 }
 
-func (t *Tx) DeleteMetric(ulid.ULID) error {
-	return nil
+func (t *Tx) DeleteMetric(id ulid.ULID) error {
+	mustOn("OnDeleteMetric", t.OnDeleteMetric)
+	return t.OnDeleteMetric(id)
 }
 
 //===========================================================================
-// Metrics Store Methods
+// Metric Store methods
 //===========================================================================
 
 func (s *Store) ListMetrics(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.MetricPage, error) {
-	return nil, nil
+	mustOn("OnListMetrics", s.OnListMetrics)
+	return s.OnListMetrics(ctx, taskID, page)
 }
 
-func (s *Store) CreateMetric(context.Context, *models.Metric) error {
-	return nil
+func (s *Store) CreateMetric(ctx context.Context, in *models.Metric) error {
+	mustOn("OnCreateMetric", s.OnCreateMetric)
+	return s.OnCreateMetric(ctx, in)
 }
 
-func (s *Store) RetrieveMetric(context.Context, ulid.ULID) (*models.Metric, error) {
-	return nil, nil
+func (s *Store) RetrieveMetric(ctx context.Context, id ulid.ULID) (*models.Metric, error) {
+	mustOn("OnRetrieveMetric", s.OnRetrieveMetric)
+	return s.OnRetrieveMetric(ctx, id)
 }
 
-func (s *Store) UpdateMetric(context.Context, *models.Metric) error {
-	return nil
+func (s *Store) UpdateMetric(ctx context.Context, in *models.Metric) error {
+	mustOn("OnUpdateMetric", s.OnUpdateMetric)
+	return s.OnUpdateMetric(ctx, in)
 }
 
-func (s *Store) DeleteMetric(context.Context, ulid.ULID) error {
-	return nil
+func (s *Store) DeleteMetric(ctx context.Context, id ulid.ULID) error {
+	mustOn("OnDeleteMetric", s.OnDeleteMetric)
+	return s.OnDeleteMetric(ctx, id)
 }

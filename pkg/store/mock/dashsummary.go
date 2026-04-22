@@ -7,17 +7,19 @@ import (
 )
 
 //===========================================================================
-// Dashboard Summary Transaction Methods
+// Dashboard summary Transaction methods
 //===========================================================================
 
 func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int) (summary *models.MainDashboardSummary, err error) {
-	return nil, nil
+	mustOn("OnRetrieveMainDashboardSummary", t.OnRetrieveMainDashboardSummary)
+	return t.OnRetrieveMainDashboardSummary(numNewestAgents)
 }
 
 //===========================================================================
-// Dashboard Summary Store Methods
+// Dashboard summary Store methods
 //===========================================================================
 
 func (s *Store) RetrieveMainDashboardSummary(ctx context.Context, numNewestAgents int) (summary *models.MainDashboardSummary, err error) {
-	return nil, nil
+	mustOn("OnRetrieveMainDashboardSummary", s.OnRetrieveMainDashboardSummary)
+	return s.OnRetrieveMainDashboardSummary(ctx, numNewestAgents)
 }

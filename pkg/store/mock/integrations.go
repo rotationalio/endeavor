@@ -8,58 +8,59 @@ import (
 )
 
 //===========================================================================
-// Integration Transaction Methods
+// Integration Transaction methods
 //===========================================================================
 
-func (t *Tx) ListIntegrations(*models.ULIDCursor) (*models.IntegrationsPage, error) {
-	return nil, nil
+func (t *Tx) ListIntegrations(page *models.ULIDCursor) (*models.IntegrationsPage, error) {
+	mustOn("OnListIntegrations", t.OnListIntegrations)
+	return t.OnListIntegrations(page)
 }
 
-func (t *Tx) CreateIntegration(*models.Integration) error {
-	return nil
+func (t *Tx) CreateIntegration(in *models.Integration) error {
+	mustOn("OnCreateIntegration", t.OnCreateIntegration)
+	return t.OnCreateIntegration(in)
 }
 
 func (t *Tx) RetrieveIntegration(id ulid.ULID) (*models.Integration, error) {
-	if t.OnRetrieveIntegration != nil {
-		return t.OnRetrieveIntegration(id)
-	}
-	return nil, nil
+	mustOn("OnRetrieveIntegration", t.OnRetrieveIntegration)
+	return t.OnRetrieveIntegration(id)
 }
 
 func (t *Tx) UpdateIntegration(u *models.Integration) error {
-	if t.OnUpdateIntegration != nil {
-		return t.OnUpdateIntegration(u)
-	}
-	return nil
+	mustOn("OnUpdateIntegration", t.OnUpdateIntegration)
+	return t.OnUpdateIntegration(u)
 }
 
-func (t *Tx) DeleteIntegration(ulid.ULID) error {
-	return nil
+func (t *Tx) DeleteIntegration(id ulid.ULID) error {
+	mustOn("OnDeleteIntegration", t.OnDeleteIntegration)
+	return t.OnDeleteIntegration(id)
 }
 
 //===========================================================================
-// Integration Store Methods
+// Integration Store methods
 //===========================================================================
 
-func (s *Store) ListIntegrations(context.Context, *models.ULIDCursor) (*models.IntegrationsPage, error) {
-	return nil, nil
+func (s *Store) ListIntegrations(ctx context.Context, page *models.ULIDCursor) (*models.IntegrationsPage, error) {
+	mustOn("OnListIntegrations", s.OnListIntegrations)
+	return s.OnListIntegrations(ctx, page)
 }
 
-func (s *Store) CreateIntegration(context.Context, *models.Integration) error {
-	return nil
+func (s *Store) CreateIntegration(ctx context.Context, in *models.Integration) error {
+	mustOn("OnCreateIntegration", s.OnCreateIntegration)
+	return s.OnCreateIntegration(ctx, in)
 }
 
 func (s *Store) RetrieveIntegration(ctx context.Context, id ulid.ULID) (*models.Integration, error) {
-	if s.OnRetrieveIntegration != nil {
-		return s.OnRetrieveIntegration(ctx, id)
-	}
-	return nil, nil
+	mustOn("OnRetrieveIntegration", s.OnRetrieveIntegration)
+	return s.OnRetrieveIntegration(ctx, id)
 }
 
-func (s *Store) UpdateIntegration(context.Context, *models.Integration) error {
-	return nil
+func (s *Store) UpdateIntegration(ctx context.Context, u *models.Integration) error {
+	mustOn("OnUpdateIntegration", s.OnUpdateIntegration)
+	return s.OnUpdateIntegration(ctx, u)
 }
 
-func (s *Store) DeleteIntegration(context.Context, ulid.ULID) error {
-	return nil
+func (s *Store) DeleteIntegration(ctx context.Context, id ulid.ULID) error {
+	mustOn("OnDeleteIntegration", s.OnDeleteIntegration)
+	return s.OnDeleteIntegration(ctx, id)
 }

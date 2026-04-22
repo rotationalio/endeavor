@@ -9,57 +9,69 @@ import (
 )
 
 //===========================================================================
-// Generation Comments Transaction Methods
+// Comment Transaction methods
 //===========================================================================
 
 func (t *Tx) CreateComment(comment *models.Comment) error {
-	return nil
+	mustOn("OnCreateComment", t.OnCreateComment)
+	return t.OnCreateComment(comment)
 }
 
 func (t *Tx) ListComments(objectID ulid.ULID, objectType enum.ContentType, page *models.ULIDCursor) (*models.CommentPage, error) {
-	return nil, nil
+	mustOn("OnListComments", t.OnListComments)
+	return t.OnListComments(objectID, objectType, page)
 }
 
 func (t *Tx) RetrieveComment(commentID ulid.ULID) (*models.Comment, error) {
-	return nil, nil
+	mustOn("OnRetrieveComment", t.OnRetrieveComment)
+	return t.OnRetrieveComment(commentID)
 }
 
 func (t *Tx) UpdateComment(comment *models.Comment) error {
-	return nil
+	mustOn("OnUpdateComment", t.OnUpdateComment)
+	return t.OnUpdateComment(comment)
 }
 
 func (t *Tx) DeleteComment(commentID ulid.ULID) error {
-	return nil
+	mustOn("OnDeleteComment", t.OnDeleteComment)
+	return t.OnDeleteComment(commentID)
 }
 
 func (t *Tx) DeleteAllComments(objectID ulid.ULID, objectType enum.ContentType) error {
-	return nil
+	mustOn("OnDeleteAllComments", t.OnDeleteAllComments)
+	return t.OnDeleteAllComments(objectID, objectType)
 }
 
 //===========================================================================
-// Generation Comments Store Methods
+// Comment Store methods
 //===========================================================================
 
 func (s *Store) ListComments(ctx context.Context, objectID ulid.ULID, objectType enum.ContentType, page *models.ULIDCursor) (*models.CommentPage, error) {
-	return nil, nil
+	mustOn("OnListComments", s.OnListComments)
+	return s.OnListComments(ctx, objectID, objectType, page)
 }
 
 func (s *Store) CreateComment(ctx context.Context, comment *models.Comment) error {
-	return nil
+	mustOn("OnCreateComment", s.OnCreateComment)
+	return s.OnCreateComment(ctx, comment)
 }
 
 func (s *Store) RetrieveComment(ctx context.Context, commentID ulid.ULID) (*models.Comment, error) {
-	return nil, nil
+	mustOn("OnRetrieveComment", s.OnRetrieveComment)
+	return s.OnRetrieveComment(ctx, commentID)
 }
 
 func (s *Store) UpdateComment(ctx context.Context, comment *models.Comment) error {
-	return nil
+	mustOn("OnUpdateComment", s.OnUpdateComment)
+	return s.OnUpdateComment(ctx, comment)
 }
 
 func (s *Store) DeleteComment(ctx context.Context, commentID ulid.ULID) error {
-	return nil
+	mustOn("OnDeleteComment", s.OnDeleteComment)
+	return s.OnDeleteComment(ctx, commentID)
 }
 
 func (s *Store) DeleteAllComments(ctx context.Context, objectID ulid.ULID, objectType enum.ContentType) error {
-	return nil
+	mustOn("OnDeleteAllComments", s.OnDeleteAllComments)
+	return s.OnDeleteAllComments(ctx, objectID, objectType)
 }

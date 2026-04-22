@@ -1,6 +1,7 @@
 package server_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -9,7 +10,10 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/server"
+	"go.rtnl.ai/endeavor/pkg/store/mock"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/auth/authtest"
 	"go.rtnl.ai/gimlet/logger"
@@ -133,6 +137,12 @@ func (s *serverTestSuite) SetupSuite() {
 	s.srv, err = server.New(s.conf)
 	s.NoError(err, "could not create web server")
 
+	if m, ok := s.srv.Store().(*mock.Store); ok {
+		m.OnListIntegrations = func(_ context.Context, _ *models.ULIDCursor) (*models.IntegrationsPage, error) {
+			return &models.IntegrationsPage{}, nil
+		}
+	}
+
 	go s.srv.Serve()
 	time.Sleep(100 * time.Millisecond) // Give the server a moment to start
 
@@ -144,10 +154,17 @@ func (s *serverTestSuite) SetupSuite() {
 }
 
 func (s *serverTestSuite) TearDownSuite() {
-	if s.srv != nil {
-		err := s.srv.Shutdown()
-		s.NoError(err, "could not shutdown web server")
+	if s.srv == nil {
+		return
 	}
+	mcp.Shutdown()
+	if m, ok := s.srv.Store().(*mock.Store); ok {
+		m.OnListIntegrations = func(_ context.Context, _ *models.ULIDCursor) (*models.IntegrationsPage, error) {
+			return &models.IntegrationsPage{}, nil
+		}
+	}
+	s.srv.StopTasks()
+	s.NoError(s.srv.Shutdown(), "could not shutdown web server")
 }
 
 func (s *serverTestSuite) CheckStatusCode(err error, code int) {
