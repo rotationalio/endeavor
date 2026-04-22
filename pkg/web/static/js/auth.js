@@ -41,7 +41,7 @@ document.body.addEventListener('htmx:responseError', (e) => {
   }
 });
 
-export function getCookie(name) {
+function getCookie(name) {
   const nameEQ = name + "=";
   const cookies = document.cookie.split(';');
 

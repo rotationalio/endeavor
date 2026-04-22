@@ -3,6 +3,7 @@ module go.rtnl.ai/endeavor
 go 1.26.1
 
 require (
+	github.com/evanw/esbuild v0.28.0
 	github.com/gin-contrib/cors v1.7.7
 	github.com/gin-gonic/gin v1.12.0
 	github.com/gomarkdown/markdown v0.0.0-20260412113850-134a5b2cce7f

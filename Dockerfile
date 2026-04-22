@@ -37,6 +37,10 @@ RUN go mod verify
 COPY pkg/ pkg/
 COPY cmd/ cmd/
 
+# Bundle/minify web assets into pkg/web/dist (esbuild Go API; no Node/npm in image)
+RUN rm -rf pkg/web/dist
+RUN go run ./cmd/build-assets
+
 # Build the Endeavor binary
 RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} xx-go build -o /go/bin/endeavor -ldflags="-X 'go.rtnl.ai/endeavor/pkg.GitVersion=${GIT_REVISION}'" ./cmd/endeavor && xx-verify /go/bin/endeavor
 
@@ -54,9 +58,8 @@ RUN apt-get update && \
 # Copy the Endeavor binary from the builder stage
 COPY --from=builder /go/bin/endeavor /usr/local/bin/endeavor
 
-# Copy the static files from the builder stage
-# TODO: ensure the the static files are compiled using esbuild
-COPY --from=builder /go/src/go.rtnl.ai/endeavor/pkg/web/static /var/www/endeavor/static
+# Copy compiled static assets (see cmd/build-assets)
+COPY --from=builder /go/src/go.rtnl.ai/endeavor/pkg/web/dist /var/www/endeavor/static
 
 ENV ENDEAVOR_STATIC_SERVE=true
 ENV ENDEAVOR_STATIC_URL=/static
