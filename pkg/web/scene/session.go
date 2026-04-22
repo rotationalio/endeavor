@@ -8,7 +8,9 @@ import (
 // Session holds user-specific information for a single session of the web application
 // and is generally stored as a base64 encoded JSON blob inside of a cookie. The session
 // data is used to prevent extraneous database lookups when rendering server-side
-// templates for common views such as names or titles or sidebar pins.
+// templates for common views such as names or titles or sidebar pins. For studio
+// HTML, handlers set it with [server.BindStudioSession] and the [server.StudioView]
+// helpers.
 //
 // NOTE: session contains data that does not need to be secured and is accessible via
 // Javascript. It should not contain any sensitive information.
@@ -54,6 +56,7 @@ func SetSession(c *gin.Context, session *Session) {
 }
 
 // ClearSession removes the session from the context and clears the session cookie.
+// The studio agent hint ([StudioAgentHintCookie]) is not cleared; see [SetStudioAgentHint].
 func ClearSession(c *gin.Context) {
 	c.Set(SessionCookie, nil)
 	clearSessionCookie(c, getSessionDomain(c))
