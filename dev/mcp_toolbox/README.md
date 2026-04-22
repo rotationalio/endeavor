@@ -44,6 +44,12 @@ The following are data sets created with the Python `faker` library:
 * "Noir Hawk" sample data for MongoDB - a set of fake document data in JSONL format with 5 types of cybersecurity document data
 * "Floormart" sample data for Postgres - a set of fake relational data in SQL format with 5 tables for a business that sells a physical stock of goods
 
+### mcp-seed container
+
+If you start the local stack with `docker compose up --build` or run `docker compose build` then the `mcp-seed` service inside the `docker-compose.yaml` file will do the loading of data automatically for you. The `mcp-toolbox` service depends on the `mcp-seed` service, but if you find that `mcp-toolbox` fails to load properly, simply restart the stack once the `mcp-seed` service completes the first time.
+
+If this does not work, then the section "Generation and Loading Scripts" details how to load it manually.
+
 ### Generation and Loading Scripts
 
 A set of data is already provided as `FOLDER/pregen.ext` (where `.ext` is the extension for that data type) which can be loaded with the sample databases and sample MCP configurations for those database and other sources.
