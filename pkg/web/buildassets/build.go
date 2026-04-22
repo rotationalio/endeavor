@@ -35,6 +35,7 @@ var EntrySourcePaths = []string{
 	"js/workspace/team/index.js",
 	"js/workspace/team/createUserForm.js",
 	"js/workspace/compass/context.js",
+	"js/workspace/compass/tasks.js",
 	"js/studio/sidebar.js",
 	"js/workspace/tools/index.js",
 	"js/workspace/registry/index.js",
@@ -260,8 +261,7 @@ func mergeMetafile(metaJSON string, absStatic, absDist string, manifest map[stri
 // entrySkipSet returns the set of static-relative paths that must not be copied verbatim to dist,
 // because bundled outputs already replace them.
 func entrySkipSet() map[string]struct{} {
-	var m map[string]struct{}
-	m = make(map[string]struct{}, len(EntrySourcePaths))
+	m := make(map[string]struct{}, len(EntrySourcePaths))
 	for _, e := range EntrySourcePaths {
 		m[filepath.ToSlash(e)] = struct{}{}
 	}
