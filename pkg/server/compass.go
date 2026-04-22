@@ -357,13 +357,8 @@ func (s *Server) CreateCompassTestCases(c *gin.Context) {
 		return
 	}
 
-	preparedCap := 0
-	for _, g := range in.TestCasesGroups {
-		preparedCap += len(g.TestCases)
-	}
-	prepared := make([]*models.TestCase, 0, preparedCap)
-
 	seenTask := make(map[ulid.ULID]struct{}, len(in.TestCasesGroups))
+	preparedCap := 0
 	for _, g := range in.TestCasesGroups {
 		if err = in.ValidateGroup(g, seenTask); err != nil {
 			c.Error(err)
@@ -372,7 +367,12 @@ func (s *Server) CreateCompassTestCases(c *gin.Context) {
 		}
 
 		seenTask[g.TaskID] = struct{}{}
+		preparedCap += len(g.TestCases)
+	}
 
+	prepared := make([]*models.TestCase, 0, preparedCap)
+
+	for _, g := range in.TestCasesGroups {
 		var dbTask *models.Task
 		if dbTask, err = s.store.RetrieveTask(ctx, g.TaskID); err != nil {
 			if errors.Is(err, errors.ErrNotFound) {

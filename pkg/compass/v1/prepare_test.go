@@ -82,6 +82,16 @@ func TestClient_CompassPrepareJSONBody(t *testing.T) {
 			`[1,2]`,
 			`[1,2]`,
 		},
+		{
+			"stray closing brace in preamble before json object",
+			"Analysis } final: " + `{"z":3}`,
+			`{"z":3}`,
+		},
+		{
+			"balanced template token before json object",
+			"The {domain} analysis: " + `{"z":3}`,
+			`{"z":3}`,
+		},
 	}
 	for i, tc := range tests {
 		result := compassPrepareJSONBody([]byte(tc.input))

@@ -284,22 +284,30 @@ func compassStripMarkdownCodeFences(b []byte) []byte {
 	return b
 }
 
-// compassExtractJSONObject returns the first top-level JSON object slice in b,
-// respecting string literals so braces inside strings do not end the object early.
-func compassExtractJSONObject(b []byte) []byte {
-	// Find the first top-level JSON object.
-	start, _, ok := bytes.Cut(b, []byte{'{'})
-	if !ok {
-		return b
+// compassBraceBlockLooksLikeTemplateToken reports whether obj is a balanced {...}
+// segment that cannot be a JSON object with keys (e.g. LLM "{domain}" placeholders).
+// Empty objects `{}` / `{ }` are not treated as templates.
+func compassBraceBlockLooksLikeTemplateToken(obj []byte) bool {
+	if len(obj) < 2 || obj[0] != '{' || obj[len(obj)-1] != '}' {
+		return false
 	}
+	if bytes.Contains(obj, []byte{'"'}) {
+		return false
+	}
+	inner := bytes.TrimSpace(obj[1 : len(obj)-1])
+	return len(inner) > 0
+}
 
-	// Count the depth of the JSON object.
+// compassExtractJSONObjectFromOpen returns the exclusive end index of the object
+// starting at open (which must point at '{'). If the object is not closed, it returns
+// len(b) and complete==false.
+func compassExtractJSONObjectFromOpen(b []byte, open int) (end int, complete bool) {
 	depth := 0
 	inString := false
 	escape := false
 
-	// Iterate over the bytes in the buffer.
-	for i, c := range b {
+	for i := open; i < len(b); i++ {
+		c := b[i]
 		if escape {
 			escape = false
 			continue
@@ -315,7 +323,6 @@ func compassExtractJSONObject(b []byte) []byte {
 			continue
 		}
 
-		// If we encounter a string literal, set the inString flag to true.
 		switch c {
 		case '"':
 			inString = true
@@ -324,11 +331,40 @@ func compassExtractJSONObject(b []byte) []byte {
 		case '}':
 			depth--
 			if depth == 0 {
-				return b[len(start) : i+1]
+				return i + 1, true
 			}
 		}
 	}
-	return b[len(start):]
+	return len(b), false
+}
+
+// compassExtractJSONObject returns the first top-level JSON object slice in b,
+// respecting string literals so braces inside strings do not end the object early.
+// Scanning begins at each candidate '{' so stray '}' in preamble text cannot throw off
+// depth tracking; shallow "{token}" blocks without JSON strings (e.g. "{domain}") are
+// skipped so the following JSON object can be selected.
+func compassExtractJSONObject(b []byte) []byte {
+	search := 0
+	for search < len(b) {
+		idx := bytes.IndexByte(b[search:], '{')
+		if idx < 0 {
+			return b
+		}
+		open := search + idx
+
+		end, complete := compassExtractJSONObjectFromOpen(b, open)
+		if !complete {
+			return b[open:]
+		}
+
+		obj := b[open:end]
+		if compassBraceBlockLooksLikeTemplateToken(obj) {
+			search = end
+			continue
+		}
+		return obj
+	}
+	return b
 }
 
 // compassPrepareJSONBody normalizes common LLM formatting issues before json.Unmarshal.
