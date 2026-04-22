@@ -39,3 +39,6 @@ venv/
 
 # Cursor files
 .cursor
+
+# Generated web assets (see cmd/build-assets and go generate ./pkg/web/...)
+pkg/web/dist/

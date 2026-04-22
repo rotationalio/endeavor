@@ -832,7 +832,8 @@ func oauthE2ETestConfig(t *testing.T, origin string) config.Config {
 
 // setupOAuthE2E wires globals for one test: [config.Set] before [mcp.Initialize] (critical —
 // the first [config.Get] inside Initialize must see a marked config, not env [config.New]),
-// radish workers, mock store with shared integration, and the harness server.
+// a [radish.TaskManager] instance (not started — these tests do not run [mcp.Start]),
+// mock store with shared integration, and the harness server.
 //
 // mutate tweaks harness fields (e.g. authorizeErr, tokenFail) before the server starts.
 func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
@@ -859,9 +860,11 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 	cfg := oauthE2ETestConfig(t, strings.TrimSuffix(h.srv.URL, "/"))
 	config.Set(cfg)
 
+	// TaskManager is stored on the gateway for production [mcp.Start] (refresh controller).
+	// These tests never call Start or Queue work; starting workers here races with t.Cleanup(qm.Stop)
+	// under -race when a test body returns immediately (e.g. CompleteOAuthRedirectUnknownState).
 	qm, err := radish.New(radish.WithWorkers(1), radish.WithQueueSize(8))
-	require.NoError(t, err, "radish must start for Initialize(store, queue) contract")
-	qm.Start()
+	require.NoError(t, err, "radish.New for Initialize(store, queue)")
 	t.Cleanup(qm.Stop)
 
 	integrationID = ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
