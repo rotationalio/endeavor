@@ -51,6 +51,10 @@ func (s *Store) CreateTask(context.Context, *models.Task) error {
 	return nil
 }
 
+func (s *Store) CreateCompassAgentTasks(context.Context, []*models.Task) ([]*models.Task, error) {
+	return nil, nil
+}
+
 func (s *Store) TaskExists(context.Context, any) (ulid.ULID, error) {
 	return ulid.ULID{}, nil
 }

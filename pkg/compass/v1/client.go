@@ -101,7 +101,7 @@ func (c *Compassv1) GenerateTestCases(ctx context.Context, in *GenerateTestCases
 
 const experimentationEP = "/api/compass/experimentation"
 
-func (c *Compassv1) GenerateExperimentation(ctx context.Context, in *GenerateExperimentationRequest) (out *GenerateExperimentationResponse, err error) {
+func (c *Compassv1) GenerateExperimentation(ctx context.Context, in *GenerateExperimentRequest) (out *Experiment, err error) {
 	if err = c.Create(ctx, experimentationEP, in, &out); err != nil {
 		return nil, err
 	}

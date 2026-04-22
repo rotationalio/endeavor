@@ -355,6 +355,15 @@ func (s Scene) CompassPreviewAgent() *compass.GenerateAgentPreviewResponse {
 	return nil
 }
 
+func (s Scene) CompassTasks() *compass.GenerateTasksAndMetricsResponse {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*compass.GenerateTasksAndMetricsResponse); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 //===========================================================================
 // Configure the Scene from the Environment
 //===========================================================================

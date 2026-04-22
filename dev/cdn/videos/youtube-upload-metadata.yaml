@@ -1,0 +1,152 @@
+# YouTube metadata for videos embedded in the Endeavor documentation.
+#
+# When uploading, set as unlisted. Disable auto-generated settings, comments,
+# remixing, and publishing to subscribers. Ensure embedding is enabled.
+#
+# All videos should be added to the "Endeavor Documentation" playlist:
+# https://www.youtube.com/playlist?list=PLlnni7rvnwHSBkvJIsxfknkt56zkQT9DQ
+
+videos:
+  - file: dev/cdn/videos/docs/agents/add-agent.mp4
+    title: Add Agent
+    description: Learn how to create a new agent in Endeavor.
+    url: https://youtu.be/dn87_o7DALI
+    docs: pkg/web/templates/docs/agents/managing-agents.html#create-agent
+
+  - file: dev/cdn/videos/docs/agents/edit-agent.mp4
+    title: Edit Agent
+    description: Learn how to update an agent's name, description, or slug in Endeavor.
+    url: https://youtu.be/bTlnweva-F8
+    docs: pkg/web/templates/docs/agents/managing-agents.html#edit-agent
+
+  - file: dev/cdn/videos/docs/agents/delete-agent.mp4
+    title: Delete Agent
+    description: Learn how to remove an agent from your workspace in Endeavor.
+    url: https://youtu.be/oXZkVxUO1F8
+    docs: pkg/web/templates/docs/agents/managing-agents.html#delete-agent
+
+  - file: dev/cdn/videos/docs/agents/add-bao.mp4
+    title: Add BAO
+    description: Learn how to add a Business-Aligned Objective to an agent in Endeavor.
+    url: https://youtu.be/mFA-hDqpgcY
+    docs: pkg/web/templates/docs/agents/bao.html#add-bao
+
+  - file: dev/cdn/videos/docs/agents/edit-bao.mp4
+    title: Edit BAO
+    description: Learn how to edit a Business-Aligned Objective in Endeavor.
+    url: https://youtu.be/a0Oj9TnQPs4
+    docs: pkg/web/templates/docs/agents/bao.html#edit-bao
+
+  - file: dev/cdn/videos/docs/access-compass.mp4
+    title: Open Compass
+    description: Learn how to open Compass from the Endeavor UI.
+    url: https://youtu.be/2kQfOdIIPq0
+    docs: pkg/web/templates/docs/introduction/compass.html#access-compass
+
+  - file: dev/cdn/videos/docs/upload-document.mp4
+    title: Upload Document
+    description: Learn how to upload a document with Compass in Endeavor.
+    url: https://youtu.be/DB9WNViqsls
+    docs: pkg/web/templates/docs/introduction/compass.html#upload-document
+
+  - file: dev/cdn/videos/docs/compass/generate-prototype.mp4
+    title: Generate a Prototype
+    description: Learn how to use Compass, Endeavor's AI assistant, to generate a prototype.
+    url: https://youtu.be/1oL0P5dh7CU
+    docs: pkg/web/templates/docs/introduction/compass.html#generate-prototype
+
+  - file: dev/cdn/videos/docs/compass/record-upload-audio.mp4
+    title: Record or Upload Audio
+    description: Learn how to record an audio message to generate a prototype using Compass, Endeavor's AI assistant.
+    url: https://youtu.be/i3nklYfoPpE
+    docs: pkg/web/templates/docs/introduction/compass.html#record-or-upload-audio
+
+  - file: dev/cdn/videos/docs/tasks/add-task.mp4
+    title: Add Task
+    description: Learn how to create a task for an agent in Endeavor.
+    url: https://youtu.be/OwW-jPBIfhQ
+    docs: pkg/web/templates/docs/tasks/managing-tasks.html#create-task
+
+  - file: dev/cdn/videos/docs/tasks/edit-task.mp4
+    title: Edit Task
+    description: Learn how to change a task's settings or content in Endeavor.
+    url: https://youtu.be/cVbiphSL8ow
+    docs: pkg/web/templates/docs/tasks/managing-tasks.html#edit-task
+
+  - file: dev/cdn/videos/docs/tasks/delete-task.mp4
+    title: Delete Task
+    description: Learn how to delete a task from an agent in Endeavor.
+    url: https://youtu.be/n0mMUtgANT4
+    docs: pkg/web/templates/docs/tasks/managing-tasks.html#delete-task
+
+  - file: dev/cdn/videos/docs/test_cases/test-case-locations.mp4
+    title: Test Case Paths
+    description: Learn how to find where test cases live in Endeavor.
+    url: https://youtu.be/ZgfNb6FvC08
+    docs: pkg/web/templates/docs/test_cases/manage-test-cases.html#locate-test-cases
+
+  - file: dev/cdn/videos/docs/test_cases/add-test-case.mp4
+    title: Add Test Case
+    description: Learn how to add a test case to a task in Endeavor.
+    url: https://youtu.be/X8WIvVb_RlY
+    docs: pkg/web/templates/docs/test_cases/manage-test-cases.html#create-test-cases
+
+  - file: dev/cdn/videos/docs/test_cases/edit-test-case.mp4
+    title: Edit Test Case
+    description: Learn how to edit a test case in Endeavor.
+    url: https://youtu.be/LUrO4XIzd74
+    docs: pkg/web/templates/docs/test_cases/manage-test-cases.html#edit-test-cases
+
+  - file: dev/cdn/videos/docs/test_cases/delete-test-case.mp4
+    title: Delete Test Case
+    description: Learn how to delete a test case in Endeavor.
+    url: https://youtu.be/YkTPtNqMk6o
+    docs: pkg/web/templates/docs/test_cases/manage-test-cases.html#delete-test-cases
+
+  - file: dev/cdn/videos/docs/metrics/creating-user-feedback.mp4
+    title: Create Metric
+    description: Learn how to define a user-feedback metric on a task in Endeavor.
+    url: https://youtu.be/iIJw9c7TZIU
+    docs: pkg/web/templates/docs/metrics/user-feedback.html#adding-metrics
+
+  - file: dev/cdn/videos/docs/metrics/submitting-user-feedback.mp4
+    title: Submit Feedback
+    description: Learn how to submit human scores for user-feedback metrics in Endeavor.
+    url: https://youtu.be/x9rnG_6G5rI
+    docs: pkg/web/templates/docs/metrics/user-feedback.html#submitting-scores
+
+  - file: dev/cdn/videos/docs/registry/get-llm-slug.mp4
+    title: Copy LLM Slug
+    description: Learn how to find and copy an LLM slug for the registry in Endeavor.
+    url: https://youtu.be/IQZMmFAn_ck
+    docs: pkg/web/templates/docs/registry/index.html#get-llm-slug
+
+  - file: dev/cdn/videos/docs/registry/add-llm.mp4
+    title: Add LLM
+    description: Learn how to register a new model in the LLM registry in Endeavor.
+    url: https://youtu.be/zJicI7uRlt4
+    docs: pkg/web/templates/docs/registry/manage-llms.html#add-llm
+
+  - file: dev/cdn/videos/docs/registry/view-llm.mp4
+    title: View LLM
+    description: Learn how to open and review a registered LLM in Endeavor.
+    url: https://youtu.be/5PGm4nwINEc
+    docs: pkg/web/templates/docs/registry/manage-llms.html#view-llm
+
+  - file: dev/cdn/videos/docs/registry/delete-llm.mp4
+    title: Delete LLM
+    description: Learn how to remove an LLM from the registry in Endeavor.
+    url: https://youtu.be/_JAmdq0ODIc
+    docs: pkg/web/templates/docs/registry/manage-llms.html#delete-llm
+
+  - file: dev/cdn/videos/docs/mcp/add-mcp-server.mp4
+    title: Add MCP Server
+    description: Learn how to connect an MCP server to Endeavor.
+    url: https://youtu.be/R7cXoqnki7Y
+    docs: pkg/web/templates/docs/mcp/manage-mcp.html#add-mcp
+
+  - file: dev/cdn/videos/docs/mcp/delete-mcp-server.mp4
+    title: Delete MCP Server
+    description: Learn how to disconnect or remove an MCP server integration in Endeavor.
+    url: https://youtu.be/YkA5vEMslYo
+    docs: pkg/web/templates/docs/mcp/manage-mcp.html#delete-mcp
