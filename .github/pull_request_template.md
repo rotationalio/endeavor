@@ -12,7 +12,7 @@ https://www.conventionalcommits.org/en/v1.0.0-beta.2/
 
 Fixes SC-XXXXX
 
-### Estimated PR Size:
+### Estimated PR Size
 
 - [ ] Tiny
 - [ ] Small
@@ -30,6 +30,7 @@ Fixes SC-XXXXX
 - [ ] I have updated the dependencies list
 - [ ] I have added new test fixtures as needed to support added tests
 - [ ] I have added or updated the documentation
+- [ ] I have added any new static files in accordance with the README section "Web static assets"
 - [ ] I have run go generate to update generated code
 - [ ] Check this box if a reviewer can merge this pull request after approval (leave it unchecked if you want to do it yourself)
 
