@@ -20,7 +20,7 @@ func TestGenerateTestCasesResponse(t *testing.T) {
 		r := &compass.GenerateTestCasesResponse{TestCases: nil}
 		err := r.Validate()
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "no test cases")
+		require.Contains(t, err.Error(), "test_cases must not be empty")
 	})
 
 	t.Run("empty name", func(t *testing.T) {
@@ -38,7 +38,7 @@ func TestGenerateTestCasesResponse(t *testing.T) {
 		}
 		err := r.Validate()
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "test case")
+		require.Contains(t, err.Error(), "testCase is required")
 	})
 
 	t.Run("valid", func(t *testing.T) {
