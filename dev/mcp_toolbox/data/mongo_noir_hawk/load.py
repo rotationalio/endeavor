@@ -1,19 +1,42 @@
 import json
-from pymongo import MongoClient
+import os
 import sys
 
-# The default connection string will connect to the MongoDB instance in the
-# docker compose for development.
-MONGO_CONNECTION = "mongodb://rotational:theeaglefliesatdawn@localhost:27017"
+from pymongo import MongoClient
+
+# Default matches local docker-compose port mapping; override for in-network seeding.
+MONGO_CONNECTION = os.environ.get(
+    "MONGO_CONNECTION",
+    "mongodb://rotational:theeaglefliesatdawn@localhost:27017",
+)
 
 # Ensure this DB name is unique because the whole DB will get dropped when
 # this file runs.
 MONGO_DB_NAME = "noir_hawk"
 
 
-def load_into_mongo(filename):
+def seed_force() -> bool:
+    return os.environ.get("MCP_SEED_FORCE", "").lower() in ("1", "true", "yes")
+
+
+def noir_hawk_already_seeded() -> bool:
+    """True if noir_hawk exists and has at least one document."""
+    mongo = MongoClient(MONGO_CONNECTION)
     try:
-        # Connect to mongo
+        if MONGO_DB_NAME not in mongo.list_database_names():
+            return False
+        db = mongo[MONGO_DB_NAME]
+        for name in db.list_collection_names():
+            if db[name].count_documents({}) > 0:
+                return True
+        return False
+    finally:
+        mongo.close()
+
+
+def load_into_mongo(filename):
+    mongo = None
+    try:
         mongo = MongoClient(MONGO_CONNECTION)
 
         # Drop the db first to clear it out
@@ -37,11 +60,13 @@ def load_into_mongo(filename):
                 print(
                     f"* Loaded {db.get_collection(collection['name']).count_documents({})} documents into {collection['name']}"  # noqa:E501
                 )
+        print("Loaded noir_hawk database.")
     except Exception as exc:
         print(exc)
+        raise
     finally:
-        mongo.close()
-        print("Loaded noir_hawk database.")
+        if mongo is not None:
+            mongo.close()
 
 
 if __name__ == "__main__":
@@ -49,4 +74,12 @@ if __name__ == "__main__":
         print("Usage: python load.py <filename>.jsonl")
         sys.exit(1)
     filename = sys.argv[1]
+
+    if not seed_force() and noir_hawk_already_seeded():
+        print(
+            "MongoDB noir_hawk already has data; skipping "
+            "(set MCP_SEED_FORCE=1 to reload)."
+        )
+        sys.exit(0)
+
     load_into_mongo(filename)

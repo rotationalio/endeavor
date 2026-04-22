@@ -85,6 +85,7 @@ type Store struct {
 	//===========================================================================
 	OnListTestCases   func(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.TestCasePage, error)
 	OnCreateTestCase  func(context.Context, *models.TestCase) error
+	OnCreateCompassTestCases func(context.Context, []*models.TestCase) ([]*models.TestCase, error)
 	OnRetrieveTestCase func(context.Context, ulid.ULID) (*models.TestCase, error)
 	OnUpdateTestCase  func(context.Context, *models.TestCase) error
 	OnDeleteTestCase  func(context.Context, ulid.ULID) error

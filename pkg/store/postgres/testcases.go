@@ -185,6 +185,30 @@ func (s *Store) CreateTestCase(ctx context.Context, in *models.TestCase) (err er
 	return tx.Commit()
 }
 
+func (s *Store) CreateCompassTestCases(ctx context.Context, testCases []*models.TestCase) (created []*models.TestCase, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	created = make([]*models.TestCase, 0, len(testCases))
+	for _, testCase := range testCases {
+		if testCase == nil {
+			continue
+		}
+		if err = tx.CreateTestCase(testCase); err != nil {
+			return nil, err
+		}
+		created = append(created, testCase)
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return created, nil
+}
+
 func (s *Store) RetrieveTestCase(ctx context.Context, testcaseID ulid.ULID) (out *models.TestCase, err error) {
 	var tx *Tx
 	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {

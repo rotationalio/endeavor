@@ -50,6 +50,11 @@ func (s *Store) CreateTestCase(ctx context.Context, in *models.TestCase) error {
 	return s.OnCreateTestCase(ctx, in)
 }
 
+func (s *Store) CreateCompassTestCases(ctx context.Context, in []*models.TestCase) ([]*models.TestCase, error) {
+	mustOn("OnCreateCompassTestCases", s.OnCreateCompassTestCases)
+	return s.OnCreateCompassTestCases(ctx, in)
+}
+
 func (s *Store) RetrieveTestCase(ctx context.Context, id ulid.ULID) (*models.TestCase, error) {
 	mustOn("OnRetrieveTestCase", s.OnRetrieveTestCase)
 	return s.OnRetrieveTestCase(ctx, id)

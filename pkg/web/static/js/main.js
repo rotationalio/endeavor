@@ -113,7 +113,7 @@ document.body.addEventListener('htmx:afterRequest', (e) => {
     return;
   }
 
-  if ((e?.detail.requestConfig.verb === "post" || e?.detail.requestConfig.verb === "put" || e?.detail.requestConfig.verb === "delete") && e?.detail?.successful) {
+  if (e?.detail.requestConfig.verb === "delete" && e?.detail?.successful) {
     const xhr = e.detail.xhr;
     const triggerHeader = xhr.getResponseHeader('HX-Trigger');
     notyf.success(getSuccessMessage(triggerHeader));

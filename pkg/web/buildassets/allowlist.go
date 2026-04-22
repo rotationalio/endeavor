@@ -11,6 +11,7 @@ var CopyAllowlistExactFiles = []string{
 	"css/appstack.css",
 	"favicon.ico",
 	"robots.txt",
+	"js/workspace/compass/floatProcessor.js",
 }
 
 // CopyAllowlistPrefixes are directory prefixes (always use a trailing slash). Any file
@@ -24,6 +25,7 @@ var CopyAllowlistPrefixes = []string{
 	"js/rapidoc/",
 	"js/vendor/",
 	"templates/",
+	"fonts/",
 }
 
 // pathAllowlisted reports whether rel (relative to static/, slash-separated) should be

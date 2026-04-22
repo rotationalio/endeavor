@@ -2,8 +2,12 @@ package compass
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/ulid"
 )
 
 // Client defines the client interface for the API.
@@ -76,14 +80,48 @@ type Metric struct {
 }
 
 type GenerateTasksAndMetricsResponse struct {
-	Tasks []Task `json:"tasks"`
+	Tasks    []Task       `json:"tasks"`
+	Domain   string       `json:"domain"`
+	Document string       `json:"document"`
+	Task0    BusinessCase `json:"task0"`
 }
 
 type TasksAndMetrics struct {
-	Tasks []*api.Task `json:"tasks"`
+	Tasks    []*api.Task  `json:"tasks"`
+	Document string       `json:"document"`
+	Domain   string       `json:"domain"`
+	Task0    BusinessCase `json:"task0"`
+}
+
+type CompassTasksAndMetricsResponse struct {
+	Domain   string       `json:"domain"`
+	Document string       `json:"document"`
+	Task0    BusinessCase `json:"task0"`
+	Tasks    []*api.Task  `json:"tasks"`
 }
 
 type GenerateTestCasesRequest struct {
+	Domain   string       `json:"domain"`
+	Document string       `json:"document"`
+	Task0    BusinessCase `json:"task0"`
+	Task1    Task         `json:"task1"`
+}
+
+type CreateCompassTestCasesRequest struct {
+	Document        string                             `json:"document"`
+	Domain          string                             `json:"domain"`
+	Task0           BusinessCase                       `json:"task0"`
+	Task1           Task                               `json:"task1"`
+	TestCasesGroups []*CreateCompassTestCasesTaskGroup `json:"test_cases"` // A list of test cases per task.
+}
+
+// CreateCompassTestCasesTaskGroup is one task's test cases within a batch create request.
+type CreateCompassTestCasesTaskGroup struct {
+	TaskID    ulid.ULID       `json:"task_id"`
+	TestCases []*api.TestCase `json:"test_cases"`
+}
+
+type CompassTestCasesResponse struct {
 	Domain   string       `json:"domain"`
 	Document string       `json:"document"`
 	Task0    BusinessCase `json:"task0"`
@@ -97,6 +135,7 @@ type TestCase struct {
 
 type GenerateTestCasesResponse struct {
 	TestCases []TestCase `json:"test_cases"`
+	Pane      int        `json:"pane"`
 }
 
 type GenerateExperimentRequest struct {
@@ -120,4 +159,54 @@ type Experiment struct {
 type LLMSelection struct {
 	RecommendedModel string `json:"recommendedModel"`
 	Justification    string `json:"justification"`
+}
+
+// Validate checks test case generation output after JSON decode from Compass.
+func (r *GenerateTestCasesResponse) Validate() error {
+	if r == nil {
+		return errors.New("test case generation response is nil")
+	}
+
+	if len(r.TestCases) == 0 {
+		return errors.New("test_cases must not be empty")
+	}
+
+	for i, tc := range r.TestCases {
+		if strings.TrimSpace(tc.Name) == "" {
+			return fmt.Errorf("test_cases[%d].name is required", i)
+		}
+
+		if strings.TrimSpace(tc.TestCase) == "" {
+			return fmt.Errorf("test_cases[%d].testCase is required", i)
+		}
+	}
+
+	return nil
+}
+
+// ValidateGroup validates a single task's test cases within a batch create request.
+func (*CreateCompassTestCasesRequest) ValidateGroup(g *CreateCompassTestCasesTaskGroup, seen map[ulid.ULID]struct{}) error {
+	if g == nil {
+		return errors.New("invalid test_cases entry")
+	}
+
+	if g.TaskID.IsZero() {
+		return errors.New("task_id must be set for each test_cases group")
+	}
+
+	if len(g.TestCases) == 0 {
+		return errors.New("test cases must not be empty")
+	}
+
+	for _, tc := range g.TestCases {
+		if tc == nil {
+			return errors.New("invalid test case in batch")
+		}
+	}
+
+	if _, dup := seen[g.TaskID]; dup {
+		return errors.New("duplicate task_id in batch")
+	}
+
+	return nil
 }
