@@ -2,8 +2,10 @@ package compass
 
 import (
 	"context"
+	"errors"
 
 	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/ulid"
 )
 
 // Client defines the client interface for the API.
@@ -103,6 +105,39 @@ type GenerateTestCasesRequest struct {
 	Task1    Task         `json:"task1"`
 }
 
+// CreateCompassTestCasesRequest is the JSON body for POST /v1/compass/testcases/batch
+// (HTMX + form-json from the Compass test cases step).
+//
+// Top-level fields carry shared Compass context into the next workflow step
+// ([CompassTestCasesResponse] / experiment generation). Task1 must be populated;
+// it is required for experimentation after test cases are saved.
+//
+// The "test_cases" array is a list of per-task groups (not a flat list of cases).
+// Each group has a ULID "task_id" (JSON string) and a nested "test_cases" array of
+// [api.TestCase] objects. The HTTP handler rejects an empty top-level "test_cases"
+// array; [CreateCompassTestCasesRequest.ValidateGroup] checks each group and duplicate
+// task_id against a caller-maintained seen set (the handler records each accepted id).
+type CreateCompassTestCasesRequest struct {
+	Document        string                             `json:"document"`
+	Domain          string                             `json:"domain"`
+	Task0           BusinessCase                       `json:"task0"`
+	Task1           Task                               `json:"task1"`
+	TestCasesGroups []*CreateCompassTestCasesTaskGroup `json:"test_cases"`
+}
+
+// CreateCompassTestCasesTaskGroup is one task's test cases within a batch create request.
+type CreateCompassTestCasesTaskGroup struct {
+	TaskID    ulid.ULID       `json:"task_id"`
+	TestCases []*api.TestCase `json:"test_cases"`
+}
+
+type CompassTestCasesResponse struct {
+	Domain   string       `json:"domain"`
+	Document string       `json:"document"`
+	Task0    BusinessCase `json:"task0"`
+	Task1    Task         `json:"task1"`
+}
+
 type TestCase struct {
 	Name     string `json:"name"`
 	TestCase string `json:"testCase"`
@@ -110,6 +145,7 @@ type TestCase struct {
 
 type GenerateTestCasesResponse struct {
 	TestCases []TestCase `json:"test_cases"`
+	Pane      int        `json:"pane"`
 }
 
 type GenerateExperimentRequest struct {
@@ -133,4 +169,33 @@ type Experiment struct {
 type LLMSelection struct {
 	RecommendedModel string `json:"recommendedModel"`
 	Justification    string `json:"justification"`
+}
+
+// ValidateGroup checks one per-task group: non-nil group, non-zero task_id, non-empty
+// nested test_cases, no nil *api.TestCase, and task_id not already present in seen.
+// The caller must set seen[g.TaskID] = struct{}{} after this returns nil.
+func (*CreateCompassTestCasesRequest) ValidateGroup(g *CreateCompassTestCasesTaskGroup, seen map[ulid.ULID]struct{}) error {
+	if g == nil {
+		return errors.New("invalid test_cases entry")
+	}
+
+	if g.TaskID.IsZero() {
+		return errors.New("task_id must be set for each test_cases group")
+	}
+
+	if len(g.TestCases) == 0 {
+		return errors.New("test cases must not be empty")
+	}
+
+	for _, tc := range g.TestCases {
+		if tc == nil {
+			return errors.New("invalid test case in batch")
+		}
+	}
+
+	if _, dup := seen[g.TaskID]; dup {
+		return errors.New("duplicate task_id in batch")
+	}
+
+	return nil
 }

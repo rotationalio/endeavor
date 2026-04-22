@@ -1,3 +1,4 @@
+{{ $pane := .CompassTestCasesList.Pane }}
 {{ with .CompassTestCasesList }}
 {{ if .TestCases }}
 <div class="compass-testcases-list">
@@ -5,17 +6,17 @@
   <div class="border rounded p-3 mb-3">
     <ul class="list-unstyled mb-0">
       <li class="row align-items-center mb-3">
-        <label class="col-12 col-sm-3 fw-semibold col-form-label" for="compass-tc-name-{{ $i }}">Name</label>
+        <label class="col-12 col-sm-3 fw-semibold col-form-label" for="compass-tc-name-{{ $pane }}-{{ $i }}">Name</label>
         <div class="col-12 col-sm">
-          <input type="text" class="form-control" id="compass-tc-name-{{ $i }}" name="test_cases[{{ $i }}].name"
-            value="{{ $tc.Name }}">
+          <input type="text" class="form-control" id="compass-tc-name-{{ $pane }}-{{ $i }}"
+            name="test_cases[{{ $pane }}].test_cases[{{ $i }}].name" value="{{ $tc.Name }}">
         </div>
       </li>
       <li class="row align-items-start mb-0">
-        <label class="col-12 col-sm-3 fw-semibold col-form-label" for="compass-tc-context-{{ $i }}">Context</label>
+        <label class="col-12 col-sm-3 fw-semibold col-form-label" for="compass-tc-context-{{ $pane }}-{{ $i }}">Context</label>
         <div class="col-12 col-sm">
-          <textarea class="form-control small" id="compass-tc-context-{{ $i }}" name="test_cases[{{ $i }}].testCase"
-            rows="5">{{ $tc.TestCase }}</textarea>
+          <textarea class="form-control" id="compass-tc-context-{{ $pane }}-{{ $i }}"
+            name="test_cases[{{ $pane }}].test_cases[{{ $i }}].input_context.context" rows="5">{{ $tc.TestCase }}</textarea>
         </div>
       </li>
     </ul>
@@ -23,6 +24,6 @@
   {{ end }}
 </div>
 {{ else }}
-<p class="text-muted small mb-0">No test cases were returned.</p>
+<p class="text-muted mb-0">No test cases were returned.</p>
 {{ end }}
 {{ end }}

@@ -43,6 +43,10 @@ func (s *Store) CreateTestCase(context.Context, *models.TestCase) error {
 	return nil
 }
 
+func (s *Store) CreateCompassTestCases(context.Context, []*models.TestCase) ([]*models.TestCase, error) {
+	return nil, nil
+}
+
 func (s *Store) RetrieveTestCase(context.Context, ulid.ULID) (*models.TestCase, error) {
 	return nil, nil
 }

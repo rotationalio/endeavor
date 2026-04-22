@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -9,6 +10,7 @@ import (
 	"go.opentelemetry.io/otel/metric"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/compass/v1"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/flask"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -238,11 +240,11 @@ func (s *Server) CreateCompassAgentTasks(c *gin.Context) {
 
 	var createdTasks []*models.Task
 	if createdTasks, err = s.store.CreateCompassAgentTasks(ctx, prepared); err != nil {
-		c.Error(err)
 		if errors.Is(err, errors.ErrAlreadyExists) {
 			c.JSON(http.StatusConflict, api.Error("task already exist"))
 			return
 		}
+		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create compass agent tasks"))
 		return
 	}
@@ -281,8 +283,9 @@ func (s *Server) CreateCompassAgentTasks(c *gin.Context) {
 // GenerateTestCases returns an HTML fragment for test cases generated for a task.
 func (s *Server) GenerateTestCases(c *gin.Context) {
 	var (
-		in  *compass.GenerateTestCasesRequest
-		err error
+		in   *compass.GenerateTestCasesRequest
+		err  error
+		pane int
 	)
 	_, _, spanEnd := newSpan(c, "api.generateTestCases")
 	defer func() { spanEnd("generated test cases", err) }()
@@ -300,6 +303,11 @@ func (s *Server) GenerateTestCases(c *gin.Context) {
 		return
 	}
 
+	if pane, err = strconv.Atoi(c.Query("pane")); err != nil {
+		c.JSON(http.StatusBadRequest, api.Error("pane must be a valid integer"))
+		return
+	}
+
 	out, err := s.compass.GenerateTestCases(c, in)
 	if err != nil {
 		c.Error(err)
@@ -307,9 +315,129 @@ func (s *Server) GenerateTestCases(c *gin.Context) {
 		return
 	}
 
+	out.Pane = pane
+
 	data := scene.New(c).WithAPIData(out)
 
 	c.HTML(http.StatusOK, "workspace/compass/partials/test_cases_list.html", data)
+}
+
+func (s *Server) CreateCompassTestCases(c *gin.Context) {
+	var (
+		in  compass.CreateCompassTestCasesRequest
+		err error
+	)
+
+	ctx, span, spanEnd := newSpan(c, "api.createCompassTestCases")
+	defer func() { spanEnd("created compass test cases", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	// Get the agent ID from the session.
+	session := scene.GetSession(c)
+	if session == nil || session.AgentID == nil {
+		c.JSON(http.StatusBadRequest, api.Error("agent not found"))
+		return
+	}
+	agentID := *session.AgentID
+	span.SetAttributes(teltrace.UlidAttrs("agent.id", agentID)...)
+
+	if err = c.BindJSON(&in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse create compass test cases request"))
+		return
+	}
+
+	if len(in.TestCasesGroups) == 0 {
+		c.JSON(http.StatusBadRequest, api.Error("test_cases must not be empty"))
+		return
+	}
+
+	preparedCap := 0
+	for _, g := range in.TestCasesGroups {
+		preparedCap += len(g.TestCases)
+	}
+	prepared := make([]*models.TestCase, 0, preparedCap)
+
+	seenTask := make(map[ulid.ULID]struct{}, len(in.TestCasesGroups))
+	for _, g := range in.TestCasesGroups {
+		if err = in.ValidateGroup(g, seenTask); err != nil {
+			c.Error(err)
+			c.JSON(http.StatusBadRequest, api.Error(err))
+			return
+		}
+
+		seenTask[g.TaskID] = struct{}{}
+
+		var dbTask *models.Task
+		if dbTask, err = s.store.RetrieveTask(ctx, g.TaskID); err != nil {
+			if errors.Is(err, errors.ErrNotFound) {
+				c.JSON(http.StatusNotFound, api.Error("task not found"))
+				return
+			}
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not load task"))
+			return
+		}
+
+		// Verify the task belongs to the agent.
+		if dbTask.AgentID != agentID {
+			c.JSON(http.StatusNotFound, api.Error("task not found"))
+			return
+		}
+
+		for _, tc := range g.TestCases {
+			if tc.InputType == enum.MimeTypeUnknown {
+				tc.InputType = dbTask.InputType
+			}
+
+			if tc.OutputType == enum.MimeTypeUnknown {
+				tc.OutputType = dbTask.OutputType
+			}
+
+			if err = tc.Validate(true); err != nil {
+				c.Error(err)
+				c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+				return
+			}
+
+			var testCase *models.TestCase
+			if testCase, err = tc.Model(); err != nil {
+				c.Error(err)
+				c.JSON(http.StatusInternalServerError, api.Error("could not convert test case data"))
+				return
+			}
+
+			testCase.TaskID = g.TaskID
+			prepared = append(prepared, testCase)
+		}
+	}
+
+	// Store test cases in the database.
+	if _, err = s.store.CreateCompassTestCases(ctx, prepared); err != nil {
+		if errors.Is(err, errors.ErrAlreadyExists) {
+			c.JSON(http.StatusConflict, api.Error("test case already exists"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not create compass test cases"))
+		return
+	}
+
+	response := &compass.CompassTestCasesResponse{
+		Domain:   in.Domain,
+		Document: in.Document,
+		Task0:    in.Task0,
+		Task1:    in.Task1,
+	}
+
+	data := scene.New(c).WithAPIData(response)
+
+	c.HTML(http.StatusOK, "workspace/compass/partials/experiment.html", data)
 }
 
 func (s *Server) GenerateExperimentation(c *gin.Context) {
