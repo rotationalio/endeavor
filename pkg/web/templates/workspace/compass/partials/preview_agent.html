@@ -35,7 +35,7 @@
           </div>
           <div class="mb-4">
             <label for="objective" class="form-label fw-semibold">Business-Aligned Objective</label>
-            <textarea class="form-control" id="objective" name="objective" rows="2">{{ if .Objectives }}{{ .Objectives }}{{ end }}</textarea>
+            <textarea class="form-control" id="objective" name="bao.objectives" rows="2">{{ if .Objectives }}{{ .Objectives }}{{ end }}</textarea>
           </div>
           {{ $endUsers := "" }}
           {{ if gt (len .EndUsers) 0 }}
@@ -43,7 +43,7 @@
           {{ end }}
           <div class="mb-4">
             <label for="end_users" class="form-label fw-semibold">Target End Users</label>
-            <input type="text" class="form-control" id="end_users" name="end_users" value="{{ $endUsers }}">
+            <input type="text" class="form-control" id="end_users" name="bao.end_users[]" value="{{ $endUsers }}">
           </div>
           {{ $criteria := "" }}
           {{ if gt (len .KPIs) 0 }}
@@ -51,7 +51,7 @@
           {{ end }}
           <div class="mb-4">
             <label for="kpis" class="form-label fw-semibold">Success Criteria</label>
-            <textarea class="form-control" id="kpis" name="kpis" rows="2">{{- $criteria -}}</textarea>
+            <textarea class="form-control" id="kpis" name="bao.kpis[0].criteria" rows="2">{{- $criteria -}}</textarea>
           </div>
           <div class="d-flex justify-content-end">
             <button type="submit" class="btn btn-primary">Save Agent</button>
