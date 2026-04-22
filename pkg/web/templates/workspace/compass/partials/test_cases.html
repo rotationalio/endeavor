@@ -103,6 +103,18 @@
       </div>
     </section>
   </form>
+<div id="compass-shared-context" class="d-none" hx-swap-oob="true" aria-hidden="true">
+  <input type="hidden" name="document" value="{{- .Document -}}">
+  <input type="hidden" name="domain" value="{{- .Domain -}}">
+  <input type="hidden" name="task0.objectives" value="{{- .Task0.Objectives -}}">
+  <input type="hidden" name="task0.status" value="{{- .Task0.Status -}}">
+  {{ range $i, $k := .Task0.KPIs }}
+  <input type="hidden" name="task0.kpis[{{ $i }}].criteria" value="{{- $k.Criteria -}}">
+  <input type="hidden" name="task0.kpis[{{ $i }}].status" value="{{- $k.Status -}}">
+  {{ end }}
+  {{ range $i, $u := .Task0.EndUsers }}
+  <input type="hidden" name="task0.end_users[{{ $i }}]" value="{{- $u -}}">
+  {{ end }}
 </div>
 {{ range $i, $t := .Tasks }}
 {{ if $t }}
@@ -120,17 +132,5 @@
 </div>
 {{ end }}
 {{ end }}
-<div id="compass-shared-context" class="d-none" hx-swap-oob="true" aria-hidden="true">
-  <input type="hidden" name="document" value="{{- .Document -}}">
-  <input type="hidden" name="domain" value="{{- .Domain -}}">
-  <input type="hidden" name="task0.objectives" value="{{- .Task0.Objectives -}}">
-  <input type="hidden" name="task0.status" value="{{- .Task0.Status -}}">
-  {{ range $i, $k := .Task0.KPIs }}
-  <input type="hidden" name="task0.kpis[{{ $i }}].criteria" value="{{- $k.Criteria -}}">
-  <input type="hidden" name="task0.kpis[{{ $i }}].status" value="{{- $k.Status -}}">
-  {{ end }}
-  {{ range $i, $u := .Task0.EndUsers }}
-  <input type="hidden" name="task0.end_users[{{ $i }}]" value="{{- $u -}}">
-  {{ end }}
 </div>
 {{ end }}

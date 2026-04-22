@@ -105,24 +105,12 @@ type GenerateTestCasesRequest struct {
 	Task1    Task         `json:"task1"`
 }
 
-// CreateCompassTestCasesRequest is the JSON body for POST /v1/compass/testcases/batch
-// (HTMX + form-json from the Compass test cases step).
-//
-// Top-level fields carry shared Compass context into the next workflow step
-// ([CompassTestCasesResponse] / experiment generation). Task1 must be populated;
-// it is required for experimentation after test cases are saved.
-//
-// The "test_cases" array is a list of per-task groups (not a flat list of cases).
-// Each group has a ULID "task_id" (JSON string) and a nested "test_cases" array of
-// [api.TestCase] objects. The HTTP handler rejects an empty top-level "test_cases"
-// array; [CreateCompassTestCasesRequest.ValidateGroup] checks each group and duplicate
-// task_id against a caller-maintained seen set (the handler records each accepted id).
 type CreateCompassTestCasesRequest struct {
 	Document        string                             `json:"document"`
 	Domain          string                             `json:"domain"`
 	Task0           BusinessCase                       `json:"task0"`
 	Task1           Task                               `json:"task1"`
-	TestCasesGroups []*CreateCompassTestCasesTaskGroup `json:"test_cases"`
+	TestCasesGroups []*CreateCompassTestCasesTaskGroup `json:"test_cases"` // A list of test cases per task.
 }
 
 // CreateCompassTestCasesTaskGroup is one task's test cases within a batch create request.
