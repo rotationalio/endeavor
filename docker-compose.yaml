@@ -138,8 +138,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      mongodb:
-        condition: service_healthy
+      # mongodb:
+      #   condition: service_healthy
     ports:
       - "127.0.0.1:5000:5000"
     volumes:
@@ -159,25 +159,25 @@ services:
 
   # MongoDB
   # Connection string: mongodb://rotational:theeaglefliesatdawn@localhost:27017/
-  mongodb:
-    image: mongodb/mongodb-community-server:latest
-    ports:
-      - "127.0.0.1:27017:27017"
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: rotational
-      MONGO_INITDB_ROOT_PASSWORD: theeaglefliesatdawn
-    volumes:
-      - mongoData:/data/db
-      # NOTE: below is used to load pregenerated data for MCP server testing
-      - ./dev/mcp_toolbox/data:/mongo_noir_hawk
-    healthcheck:
-      # Dependent services: mcp-toolbox
-      test:
-        ["CMD", "mongosh", "--eval", "db.adminCommand({ping: 1})", "--quiet"]
-      start_period: 3s
-      interval: 3s
-      timeout: 3s
-      retries: 7
+  # mongodb:
+  #   image: mongodb/mongodb-community-server:latest
+  #   ports:
+  #     - "127.0.0.1:27017:27017"
+  #   environment:
+  #     MONGO_INITDB_ROOT_USERNAME: rotational
+  #     MONGO_INITDB_ROOT_PASSWORD: theeaglefliesatdawn
+  #   volumes:
+  #     - mongoData:/data/db
+  #     # NOTE: below is used to load pregenerated data for MCP server testing
+  #     - ./dev/mcp_toolbox/data:/mongo_noir_hawk
+  #   healthcheck:
+  #     # Dependent services: mcp-toolbox
+  #     test:
+  #       ["CMD", "mongosh", "--eval", "db.adminCommand({ping: 1})", "--quiet"]
+  #     start_period: 3s
+  #     interval: 3s
+  #     timeout: 3s
+  #     retries: 7
 
 volumes:
   quarterdeckData:

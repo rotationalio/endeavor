@@ -31,7 +31,7 @@ document.addEventListener("DOMContentLoaded", (e) => {
     },
     placeholder: "Add a comment...",
     bounds: "#quill-editor"
-  })
+  });
   editor.root.style.minHeight = "100px";
 })
 
