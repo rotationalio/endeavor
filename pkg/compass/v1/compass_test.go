@@ -16,36 +16,36 @@ func TestGenerateTestCasesResponse(t *testing.T) {
 		require.Contains(t, err.Error(), "nil")
 	})
 
-	t.Run("empty test_cases", func(t *testing.T) {
+	t.Run("no test cases", func(t *testing.T) {
 		r := &compass.GenerateTestCasesResponse{TestCases: nil}
 		err := r.Validate()
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "empty")
+		require.Contains(t, err.Error(), "no test cases")
 	})
 
 	t.Run("empty name", func(t *testing.T) {
 		r := &compass.GenerateTestCasesResponse{
-			TestCases: []compass.TestCase{{Name: " ", TestCase: "body"}},
+			TestCases: []compass.TestCase{{Name: " ", TestCase: "A test case."}},
 		}
 		err := r.Validate()
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "name")
 	})
 
-	t.Run("empty testCase", func(t *testing.T) {
+	t.Run("empty test case", func(t *testing.T) {
 		r := &compass.GenerateTestCasesResponse{
-			TestCases: []compass.TestCase{{Name: "n", TestCase: "\t"}},
+			TestCases: []compass.TestCase{{Name: "Test Case 1", TestCase: " "}},
 		}
 		err := r.Validate()
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "testCase")
+		require.Contains(t, err.Error(), "test case")
 	})
 
 	t.Run("valid", func(t *testing.T) {
 		r := &compass.GenerateTestCasesResponse{
 			TestCases: []compass.TestCase{
-				{Name: "a", TestCase: "x"},
-				{Name: "b", TestCase: "y"},
+				{Name: "Test Case 1", TestCase: "A test case."},
+				{Name: "Test Case 2", TestCase: "Another test case."},
 			},
 		}
 		require.NoError(t, r.Validate())

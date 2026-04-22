@@ -184,9 +184,7 @@ func (r *GenerateTestCasesResponse) Validate() error {
 	return nil
 }
 
-// ValidateGroup checks one per-task group: non-nil group, non-zero task_id, non-empty
-// nested test_cases, no nil *api.TestCase, and task_id not already present in seen.
-// The caller must set seen[g.TaskID] = struct{}{} after this returns nil.
+// ValidateGroup validates a single task's test cases within a batch create request.
 func (*CreateCompassTestCasesRequest) ValidateGroup(g *CreateCompassTestCasesTaskGroup, seen map[ulid.ULID]struct{}) error {
 	if g == nil {
 		return errors.New("invalid test_cases entry")
