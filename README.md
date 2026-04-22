@@ -85,7 +85,7 @@ docker compose down
 
 When you first run the Quarterdeck service, you'll have to create a user locally in order to login and start using Endeavor. You can do this from the command line when the docker compose is running as follows:
 
-```
+```shell
 $ docker compose exec quarterdeck \
     quarterdeck createuser -n "Your Name" -e "you@example.com"
 ```
@@ -96,9 +96,34 @@ This command will prompt you to type in your password and confirm it; at which p
 
 The `db` command is used to manage the endeavor studio database. For example, to load the default task templates into the database, you can use the following command.
 
-```bash
+```shell
 go run cmd/db/main.go import -f templates
 ```
+
+## Frontend assets
+
+Sources live in [`pkg/web/static`](pkg/web/static). Day-to-day dev can serve that tree as-is; Docker builds run [`cmd/build-assets`](./cmd/build-assets) and ship [`pkg/web/dist`](pkg/web/dist) (gitignored). From the module root:
+
+```shell
+go run ./cmd/build-assets
+```
+
+or run `go generate` (which also generates other code/files in addition to `dist/`):
+
+```shell
+go generate ./...
+```
+
+### Adding static files
+
+1. Add the file under `pkg/web/static`.
+2. Decide how the file should be handled:
+   A. **If it's first-party JS/CSS that should be bundled** — add its path to `EntrySourcePaths` in [`pkg/web/buildassets/build.go`](pkg/web/buildassets/build.go).
+   B. **If it's any other asset the browser loads directly** — make sure its path is included in the copy allowlist in [`pkg/web/buildassets/allowlist.go`](pkg/web/buildassets/allowlist.go), either as an exact file or a prefix; extend those lists if necessary.
+3. Reference it in templates with `{{ static "/path/under/static" }}` (leading slash, forward slashes).
+4. Run `go run ./cmd/build-assets` and `go test ./pkg/web/buildassets/...`.
+
+To run the app against `pkg/web/dist` locally, set `ENDEAVOR_STATIC_ROOT` as in `.env.template`.
 
 ## License
 

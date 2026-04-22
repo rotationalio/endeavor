@@ -10,14 +10,17 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin/render"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/web/buildassets"
 	"go.rtnl.ai/endeavor/pkg/web/markdown"
 	"go.rtnl.ai/x/humanize"
 	"go.rtnl.ai/x/rlog"
@@ -34,8 +37,11 @@ var (
 
 // Template returns a FileSystem that contains the HTML templates.
 func Templates() fs.FS {
-	templateFiles, err := fs.Sub(content, "templates")
-	if err != nil {
+	var (
+		templateFiles fs.FS
+		err           error
+	)
+	if templateFiles, err = fs.Sub(content, "templates"); err != nil {
 		panic(fmt.Errorf("failed to create template file system: %w", err))
 	}
 	return templateFiles
@@ -206,14 +212,14 @@ func getinitials(name string) string {
 		return ""
 	}
 
-	initials := ""
+	initials := strings.Builder{}
 
 	for _, word := range words {
 		if len(word) > 0 {
-			initials += string(word[0])
+			initials.WriteString(string(word[0]))
 		}
 	}
-	return strings.ToUpper(initials)
+	return strings.ToUpper(initials.String())
 }
 
 func truncate(s string, n int) string {
@@ -228,7 +234,8 @@ func datetime(t time.Time) string {
 }
 
 func indentJSON(input json.RawMessage) (s string, err error) {
-	var buf bytes.Buffer
+	buf := bytes.Buffer{}
+
 	if err = json.Indent(&buf, input, "", "  "); err != nil {
 		return s, err
 	}
@@ -360,12 +367,12 @@ func compact(t int64) string {
 // Template Helpers
 // ===========================================================================
 
-func templateDict(values ...interface{}) map[string]interface{} {
+func templateDict(values ...any) map[string]any {
 	if len(values)%2 != 0 {
 		return nil
 	}
 
-	dict := make(map[string]interface{})
+	dict := make(map[string]any)
 
 	for i := range values {
 		if i%2 == 0 {
@@ -402,14 +409,109 @@ func agentColor(name string) string {
 	}
 }
 
+// assetManifestCache stores the last load outcome for a given static root.
+// When Static.Root is pkg/web/dist (after build-assets), data holds the map for URL rewriting.
+// loaded is true once we have attempted a read for root (including “file missing” in dev);
+// data may be nil in that case so callers must not treat nil alone as “uncached.”
+var assetManifestCache = struct {
+	mu     sync.Mutex
+	root   string
+	data   map[string]string
+	loaded bool
+}{}
+
+// loadAssetManifest reads asset-manifest.json from the filesystem static root, if present.
+// Returns nil when serving from pkg/web/static during normal development (no manifest file),
+// or when staticRoot is empty (e.g. CDN-only config with no local tree for manifest reads).
+// Results are cached per root (including “no manifest”); change Static.Root to force a re-read.
+func loadAssetManifest(staticRoot string) map[string]string {
+	var (
+		b   []byte
+		err error
+	)
+
+	staticRoot = strings.TrimSpace(staticRoot)
+	if staticRoot == "" {
+		return nil
+	}
+
+	assetManifestCache.mu.Lock()
+	defer assetManifestCache.mu.Unlock()
+
+	// Return cached data if the root and loaded state match.
+	if assetManifestCache.root == staticRoot && assetManifestCache.loaded {
+		return assetManifestCache.data
+	}
+
+	// Read the asset manifest file from the static root.
+	p := filepath.Join(staticRoot, buildassets.AssetManifestFilename)
+	if b, err = os.ReadFile(p); err != nil {
+		assetManifestCache.root = staticRoot
+		assetManifestCache.data = nil
+		assetManifestCache.loaded = true
+		return nil
+	}
+
+	// Parse the JSON manifest into a map.
+	m := make(map[string]string)
+
+	if err = json.Unmarshal(b, &m); err != nil {
+		assetManifestCache.root = staticRoot
+		assetManifestCache.data = nil
+		assetManifestCache.loaded = true
+		return nil
+	}
+
+	// Cache the manifest data.
+	assetManifestCache.root = staticRoot
+	assetManifestCache.data = m
+	assetManifestCache.loaded = true
+
+	return m
+}
+
+// joinStaticURL joins a URL path prefix (e.g. /static) with an asset path (e.g. js/x.js).
+func joinStaticURL(prefix, assetPath string) string {
+	assetPath = strings.TrimPrefix(strings.TrimSpace(assetPath), "/")
+	prefix = strings.TrimRight(strings.TrimSpace(prefix), "/")
+	if prefix == "" {
+		return "/" + assetPath
+	}
+	return prefix + "/" + assetPath
+}
+
+// staticAssetPathFromManifest turns a template asset path into the path segment used in
+// the final URL (no leading slash), for joining with Static.URL or a CDN base.
+func staticAssetPathFromManifest(root, path string) string {
+	// Normalize the path to a leading slash; asset-manifest.json keys are
+	// always prefixed with a slash.
+	p := strings.TrimSpace(path)
+	if !strings.HasPrefix(p, "/") {
+		p = "/" + p
+	}
+
+	// If the root contains an asset-manifest.json file, use it to map the path
+	// to a hashed filename.
+	if m := loadAssetManifest(root); m != nil {
+		if mapped, ok := m[p]; ok {
+			return strings.TrimPrefix(strings.TrimSpace(mapped), "/")
+		}
+	}
+
+	return strings.TrimPrefix(p, "/")
+}
+
+// static returns a function that resolves template asset paths into static URLs.
 func static() func(path string) string {
-	// Load the configuration to get the static URL.
 	conf := config.Get()
 
+	// Serve from a CDN.
 	if !conf.Static.Serve {
-		// Treat the base URL as a remote URL and use url resolution
-		baseURL, err := url.Parse(conf.Static.URL)
-		if err != nil {
+		var (
+			baseURL *url.URL
+			err     error
+		)
+		if baseURL, err = url.Parse(conf.Static.URL); err != nil {
 			rlog.FatalAttrs(context.Background(), "failed to parse static URL as a remote URL",
 				slog.String("url", conf.Static.URL),
 				slog.Any("err", err),
@@ -417,14 +519,18 @@ func static() func(path string) string {
 			return nil
 		}
 
+		root := conf.Static.Root
 		return func(path string) string {
-			return baseURL.ResolveReference(&url.URL{Path: path}).String()
+			rel := staticAssetPathFromManifest(root, path)
+			return baseURL.JoinPath(rel).String()
 		}
 	}
 
-	// Otherwise treat the URL as a prefix and return a prepended path
-	baseURL := conf.Static.URL
+	// Serve from the filesystem.
+	prefix := conf.Static.URL
+	root := conf.Static.Root
 	return func(path string) string {
-		return filepath.Join(baseURL, path)
+		rel := staticAssetPathFromManifest(root, path)
+		return joinStaticURL(prefix, rel)
 	}
 }
