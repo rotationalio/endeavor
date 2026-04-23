@@ -48,7 +48,7 @@ func (s *Server) ListExperiments(c *gin.Context) {
 
 	// Set the task ID on the session. This will ensure that when a user selects an experiment
 	// from the experiments list view that the session is updated with the correct task ID.
-	s.SetSessionTask(c, taskID)
+	s.BindStudioSession(c, StudioViewTask(taskID))
 
 	// Parse the list query
 	in = &api.ExperimentListQuery{}

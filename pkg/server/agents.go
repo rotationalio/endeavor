@@ -123,7 +123,7 @@ func (s *Server) CreateAgent(c *gin.Context) {
 		if compassRequest {
 			// Persist the new agent on the session so follow-up Compass HTMX calls
 			// (e.g. generate tasks, create tasks) can resolve /v1/agents/:id/tasks.
-			s.AgentSession(c, agent.ID)
+			s.BindStudioSession(c, StudioViewAgent(agent.ID))
 			htmx.TriggerCreateEvent(c, htmx.HTMXAgent)
 		} else {
 			htmx.Redirect(c, http.StatusSeeOther, "/agents/"+agent.Slug)
@@ -289,6 +289,21 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 	}
 	agent.ID = id
 
+	// Slug used for the HTMX redirect decision (compare to post-update [models.Agent.Slug]).
+	// We prefer the studio [scene.Session] when it already points at this agent so
+	// a typical in-page update avoids an extra [store.Store.RetrieveAgent] round trip.
+	var prevSlug string
+	if prevSlug, err = s.previousAgentSlugBeforeUpdate(c, ctx, id); err != nil {
+		switch {
+		case errors.Is(err, errors.ErrNotFound):
+			c.JSON(http.StatusNotFound, api.Error("agent not found"))
+		default:
+			c.Error(err)
+			c.JSON(http.StatusInternalServerError, api.Error("could not load agent"))
+		}
+		return
+	}
+
 	// Update the agent in the store
 	if err = s.store.UpdateAgent(ctx, agent); err != nil {
 		switch {
@@ -303,11 +318,16 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 		return
 	}
 
-	// Handle HTMX requests
-	// TODO: We only need to redirect if the slug changed, but it's difficult to
-	// determine that from this context.
+	// Handle HTMX requests: when the shell URL is /agents/<slug>, redirect if the
+	// canonical slug changed so the location bar matches; otherwise [htmx.TriggerUpdateEvent]
+	// matches [UpdateTask] and avoids a full redirect when only names/descriptions change.
 	if htmx.IsHTMXRequest(c) {
 		s.UpdateAgentSession(c, agent)
+		if agent.Slug == prevSlug {
+			if htmx.TriggerUpdateEvent(c, htmx.HTMXAgent) {
+				return
+			}
+		}
 		htmx.Redirect(c, http.StatusSeeOther, "/agents/"+agent.Slug)
 		return
 	}
@@ -319,6 +339,20 @@ func (s *Server) UpdateAgent(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, out)
+}
+
+// previousAgentSlugBeforeUpdate returns the agent's current slug before a mutating
+// [store.Store.UpdateAgent]. It prefers [scene.GetSession] when the session is already
+// bound to this agent (typical studio HTMX) to avoid a [store.Store.RetrieveAgent] read.
+func (s *Server) previousAgentSlugBeforeUpdate(c *gin.Context, ctx context.Context, id ulid.ULID) (string, error) {
+	if se := scene.GetSession(c); se != nil && se.AgentID != nil && *se.AgentID == id && se.AgentSlug != "" {
+		return se.AgentSlug, nil
+	}
+	a, err := s.store.RetrieveAgent(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	return a.Slug, nil
 }
 
 func (s *Server) DeleteAgent(c *gin.Context) {

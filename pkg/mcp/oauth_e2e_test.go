@@ -889,6 +889,15 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 			opts = &sql.TxOptions{ReadOnly: false, Isolation: sql.LevelReadCommitted}
 		}
 		tx := mock.NewTx(opts)
+		tx.OnListMCPTools = func(ulid.ULID, *models.ULIDCursor) (*models.MCPToolPage, error) {
+			return &models.MCPToolPage{}, nil
+		}
+		tx.OnListMCPResources = func(ulid.ULID, *models.ULIDCursor) (*models.MCPResourcePage, error) {
+			return &models.MCPResourcePage{}, nil
+		}
+		tx.OnListMCPPrompts = func(ulid.ULID, *models.ULIDCursor) (*models.MCPPromptPage, error) {
+			return &models.MCPPromptPage{}, nil
+		}
 		tx.OnRetrieveIntegration = func(id ulid.ULID) (*models.Integration, error) {
 			if shared == nil || shared.ID != id {
 				return nil, mcp.ErrIntegrationNotFound

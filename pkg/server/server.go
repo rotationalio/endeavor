@@ -341,6 +341,12 @@ func (s *Server) Store() store.Store {
 	return nil
 }
 
+// HTTPHandler returns the root [http.Handler] (the [gin.Engine]) for in-process tests such as
+// [httptest.Server]. It is the same handler used when the server is listening for connections.
+func (s *Server) HTTPHandler() http.Handler {
+	return s.router
+}
+
 func (s *Server) InferenceClient() inference.Client {
 	if s.conf.Mode == gin.TestMode {
 		return s.inference

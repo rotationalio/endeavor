@@ -8,49 +8,74 @@ import (
 )
 
 //===========================================================================
-// MCP Prompt Transaction Methods
+// MCPPrompt Transaction methods
 //===========================================================================
 
 func (t *Tx) ListMCPPrompts(integrationID ulid.ULID, page *models.ULIDCursor) (*models.MCPPromptPage, error) {
-	return nil, nil
+	t.incCall("ListMCPPrompts")
+	mustOn("OnListMCPPrompts", t.OnListMCPPrompts)
+	return t.OnListMCPPrompts(integrationID, page)
 }
 
-func (t *Tx) CreateMCPPrompt(*models.MCPPrompt) error {
-	return nil
+func (t *Tx) CreateMCPPrompt(in *models.MCPPrompt) error {
+	t.incCall("CreateMCPPrompt")
+	mustOn("OnCreateMCPPrompt", t.OnCreateMCPPrompt)
+	return t.OnCreateMCPPrompt(in)
 }
 
-func (t *Tx) RetrieveMCPPrompt(ulid.ULID) (*models.MCPPrompt, error) {
-	return nil, nil
+func (t *Tx) RetrieveMCPPrompt(id ulid.ULID) (*models.MCPPrompt, error) {
+	t.incCall("RetrieveMCPPrompt")
+	mustOn("OnRetrieveMCPPrompt", t.OnRetrieveMCPPrompt)
+	return t.OnRetrieveMCPPrompt(id)
 }
 
-func (t *Tx) UpdateMCPPrompt(*models.MCPPrompt) error {
-	return nil
+func (t *Tx) UpdateMCPPrompt(in *models.MCPPrompt) error {
+	t.incCall("UpdateMCPPrompt")
+	mustOn("OnUpdateMCPPrompt", t.OnUpdateMCPPrompt)
+	return t.OnUpdateMCPPrompt(in)
 }
 
-func (t *Tx) DeleteMCPPrompt(ulid.ULID) error {
-	return nil
+func (t *Tx) DeleteMCPPrompt(id ulid.ULID) error {
+	t.incCall("DeleteMCPPrompt")
+	mustOn("OnDeleteMCPPrompt", t.OnDeleteMCPPrompt)
+	return t.OnDeleteMCPPrompt(id)
 }
 
 //===========================================================================
-// MCP Prompt Store Methods
+// MCPPrompt Store methods
 //===========================================================================
 
 func (s *Store) ListMCPPrompts(ctx context.Context, integrationID ulid.ULID, page *models.ULIDCursor) (*models.MCPPromptPage, error) {
-	return nil, nil
+	s.incCall("ListMCPPrompts")
+	fn, _ := s.takeOn("OnListMCPPrompts").(func(ctx context.Context, integrationID ulid.ULID, page *models.ULIDCursor) (*models.MCPPromptPage, error))
+	mustOn("OnListMCPPrompts", fn)
+	return fn(ctx, integrationID, page)
 }
 
-func (s *Store) CreateMCPPrompt(context.Context, *models.MCPPrompt) error {
-	return nil
+func (s *Store) CreateMCPPrompt(ctx context.Context, in *models.MCPPrompt) error {
+	s.incCall("CreateMCPPrompt")
+	fn, _ := s.takeOn("OnCreateMCPPrompt").(func(context.Context, *models.MCPPrompt) error)
+	mustOn("OnCreateMCPPrompt", fn)
+	return fn(ctx, in)
 }
 
-func (s *Store) RetrieveMCPPrompt(context.Context, ulid.ULID) (*models.MCPPrompt, error) {
-	return nil, nil
+func (s *Store) RetrieveMCPPrompt(ctx context.Context, id ulid.ULID) (*models.MCPPrompt, error) {
+	s.incCall("RetrieveMCPPrompt")
+	fn, _ := s.takeOn("OnRetrieveMCPPrompt").(func(context.Context, ulid.ULID) (*models.MCPPrompt, error))
+	mustOn("OnRetrieveMCPPrompt", fn)
+	return fn(ctx, id)
 }
 
-func (s *Store) UpdateMCPPrompt(context.Context, *models.MCPPrompt) error {
-	return nil
+func (s *Store) UpdateMCPPrompt(ctx context.Context, in *models.MCPPrompt) error {
+	s.incCall("UpdateMCPPrompt")
+	fn, _ := s.takeOn("OnUpdateMCPPrompt").(func(context.Context, *models.MCPPrompt) error)
+	mustOn("OnUpdateMCPPrompt", fn)
+	return fn(ctx, in)
 }
 
-func (s *Store) DeleteMCPPrompt(context.Context, ulid.ULID) error {
-	return nil
+func (s *Store) DeleteMCPPrompt(ctx context.Context, id ulid.ULID) error {
+	s.incCall("DeleteMCPPrompt")
+	fn, _ := s.takeOn("OnDeleteMCPPrompt").(func(context.Context, ulid.ULID) error)
+	mustOn("OnDeleteMCPPrompt", fn)
+	return fn(ctx, id)
 }

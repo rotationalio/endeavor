@@ -394,7 +394,7 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 	span.SetAttributes(teltrace.UlidAttrs("agent.id", agentID)...)
 
 	// Ensure the agent has been added to the session.
-	s.AgentSession(c, agentID)
+	s.BindStudioSession(c, StudioViewAgent(agentID))
 
 	out := scene.New(c).ForPage("dashboard")
 	out["ID"] = agentID
@@ -406,6 +406,8 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 func (s *Server) ExperimentsPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.experimentsPage")
 	defer func() { spanEnd("rendered experiments page", nil) }()
+
+	s.BindStudioSession(c, StudioListView())
 
 	out := scene.New(c).ForPage("experiments")
 
@@ -457,7 +459,7 @@ func (s *Server) ExperimentsEdit(c *gin.Context) {
 	span.SetAttributes(teltrace.UlidAttrs("experiment.id", experimentID)...)
 
 	// Ensure the experiment has been added to the session.
-	s.SetSessionExperiment(c, experimentID)
+	s.BindStudioSession(c, StudioViewExperiment(experimentID))
 
 	// Generate the scene and pass the experiment ID.
 	out := scene.New(c).ForPage("experiments")
@@ -489,7 +491,7 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 	span.SetAttributes(teltrace.UlidAttrs("experiment.id", experimentID)...)
 
 	// Ensure the experiment has been added to the session.
-	s.SetSessionExperiment(c, experimentID)
+	s.BindStudioSession(c, StudioViewExperiment(experimentID))
 
 	// Generate the scene and pass the experiment ID.
 	out := scene.New(c).ForPage("experiments")
@@ -511,11 +513,17 @@ func (s *Server) GenerationsDetailPage(c *gin.Context) {
 	}
 	span.SetAttributes(teltrace.UlidAttrs("generation.id", genID)...)
 
+	// Bind session before scene.New: [scene.Scene] carries a [scene.Session] snapshot; if we New() first
+	// the template still sees the pre-cookie state (breadcrumbs, sidebar, title).
+	// TODO: this would be better as a projection lookup
+	generation, genErr := s.store.RetrieveGeneration(ctx, genID)
+	if genErr == nil && generation != nil {
+		s.BindStudioSession(c, StudioViewExperiment(generation.ExperimentID))
+	}
+
 	out := scene.New(c).ForPage("generations")
 	out["ID"] = genID
-
-	// TODO: this would be better as a projection lookup
-	if generation, err := s.store.RetrieveGeneration(ctx, genID); err == nil {
+	if genErr == nil && generation != nil {
 		out["Name"] = generation.Name
 	}
 
@@ -545,7 +553,7 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 	span.SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
 
 	// Ensure the task has been added to the session.
-	s.SetSessionTask(c, taskID)
+	s.BindStudioSession(c, StudioViewTask(taskID))
 	session := scene.GetSession(c)
 
 	// Generate the scene and pass the task ID.
@@ -560,6 +568,8 @@ func (s *Server) TasksPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.tasksPage")
 	defer func() { spanEnd("rendered tasks page", nil) }()
 
+	s.BindStudioSession(c, StudioListView())
+
 	// Set agent ID to get the list of tasks
 	out := scene.New(c).ForPage("tasks")
 	if session := scene.GetSession(c); session != nil {
@@ -573,6 +583,8 @@ func (s *Server) TasksPage(c *gin.Context) {
 func (s *Server) TestCasesPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.testCasesPage")
 	defer func() { spanEnd("rendered test cases page", nil) }()
+
+	s.BindStudioSession(c, StudioListView())
 
 	// Set task ID to get the list of test cases
 	out := scene.New(c).ForPage("testcases")
