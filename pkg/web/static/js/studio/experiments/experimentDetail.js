@@ -31,15 +31,17 @@ document.addEventListener("DOMContentLoaded", (e) => {
     },
     placeholder: "Add a comment...",
     bounds: "#quill-editor"
-  });
+  })
   editor.root.style.minHeight = "100px";
 })
 
 document.body.addEventListener("htmx:configRequest", function (e) {
-  const form = e.detail.parameters;
-  const commentInput = document.getElementById("comment-input");
-  if (commentInput) {
-    form.content = editor.root.innerHTML;
+  if (e.detail.target.id === "comment-form") {
+    const form = e.detail.parameters;
+    const commentInput = document.getElementById("comment-input");
+    if (commentInput) {
+      form.content = editor.root.innerHTML;
+    }
   }
 });
 

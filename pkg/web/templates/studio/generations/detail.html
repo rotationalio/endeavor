@@ -31,9 +31,6 @@
   let isQuillInitialized = false;
   let editor;
   document.addEventListener("htmx:afterSwap", (e) => {
-    // Only run if the target is the comment form
-    if (e.detail.target.id !== "comment-form") return;
-
     if (isQuillInitialized) return;
     isQuillInitialized = true;
 
