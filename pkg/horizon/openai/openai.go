@@ -1,0 +1,67 @@
+// Package openai provides runners for both the Responses and ChatCompletions endpoints
+// using the OpenAI API specification. This runner is the most common runner for LLM
+// calls and is used both for direct access to OpenAI but also to openrouter, litellm,
+// and other providers that support the OpenAI API specification.
+package openai
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	oai "github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/option"
+	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/http"
+)
+
+// Default options for the OpenAI client.
+var defaultOptions = []option.RequestOption{
+	option.WithHTTPClient(http.DefaultClient),                                      // Use the default endeavor http client from the http package.
+	option.WithHeader("User-Agent", fmt.Sprintf("Endeavor/%s", pkg.Version(true))), // Set the User-Agent header to the Endeavor version
+	option.WithEnvironmentProduction(),                                             // Use the production environment by default
+	option.WithMaxRetries(0),                                                       // Endeavor handles retries internally
+	option.WithRequestTimeout(client.DefaultTimeout),                               // Set the default request timeout
+}
+
+// Creates a new OpenAI client from the Endeavor configuration.
+// TODO: allow passing in an http client to use for testing.
+func New(conf client.Config) (*oai.Client, error) {
+	if conf.Type != enum.ClientTypeInference {
+		return nil, errors.New("invalid client type")
+	}
+
+	opts := make([]option.RequestOption, 0, len(defaultOptions)+5)
+	opts = append(opts, defaultOptions...)
+
+	// Add the endpoint to the options. If not set, the client will use the default
+	// endpoint, which might come from environment variables (via the sdk).
+	if conf.Endpoint != "" {
+		opts = append(opts, option.WithBaseURL(conf.Endpoint))
+	}
+
+	// Add the credentials. APIKey and the older style organization credentials are
+	// supported in addition to the token based credentials from an identity provider.
+	if conf.Credentials != nil {
+		switch conf.Credentials.Type {
+		case enum.CredentialsTypeAPIKey:
+			opts = append(opts, option.WithAPIKey(conf.Credentials.APIKey))
+		case enum.CredentialsTypeOpenAIOrganization:
+			opts = append(opts,
+				option.WithAPIKey(conf.Credentials.APIKey),
+				option.WithOrganization(conf.Credentials.Organization),
+				option.WithProject(conf.Credentials.Project),
+			)
+		default:
+			return nil, errors.New("invalid credential type")
+		}
+	}
+
+	client := oai.NewClient(opts...)
+	return &client, nil
+}
+
+func Call(ctx context.Context) {
+}
