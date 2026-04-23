@@ -120,6 +120,7 @@ type MetricStore interface {
 type TestCaseStore interface {
 	ListTestCases(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.TestCasePage, error)
 	CreateTestCase(context.Context, *models.TestCase) error
+	CreateCompassTestCases(context.Context, []*models.TestCase) ([]*models.TestCase, error)
 	RetrieveTestCase(context.Context, ulid.ULID) (*models.TestCase, error)
 	UpdateTestCase(context.Context, *models.TestCase) error
 	DeleteTestCase(context.Context, ulid.ULID) error

@@ -364,6 +364,24 @@ func (s Scene) CompassTasks() *compass.GenerateTasksAndMetricsResponse {
 	return nil
 }
 
+func (s Scene) CompassTestCases() *compass.CompassTasksAndMetricsResponse {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*compass.CompassTasksAndMetricsResponse); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) CompassTestCasesList() *compass.GenerateTestCasesResponse {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*compass.GenerateTestCasesResponse); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 //===========================================================================
 // Configure the Scene from the Environment
 //===========================================================================

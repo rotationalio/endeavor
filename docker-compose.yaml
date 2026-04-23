@@ -16,7 +16,7 @@ services:
       - ./dev/mcp_toolbox/data/postgres_floormart:/tmp/postgres_floormart
     healthcheck:
       # Dependent services: mcp-toolbox
-      test: ["CMD-SHELL", "pg_isready -U rotational -d endeavor"]
+      test: [ "CMD-SHELL", "pg_isready -U rotational -d endeavor" ]
       start_period: 3s
       interval: 3s
       timeout: 3s
@@ -111,9 +111,11 @@ services:
       - ./dev/deploy/otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
       - ./tmp/telemetry:/tmp/telemetry
     # Override entrypoint so `command` runs in a shell.
-    entrypoint: ["/bin/sh", "-c"]
+    entrypoint: [ "/bin/sh", "-c" ]
     command:
-      - "export OTEL_RUN_ID=$$(date -u +%Y-%m-%dT%H-%M-%SZ) && mkdir -p /tmp/telemetry && exec /otelcol-contrib --config=/etc/otelcol/config.yaml"
+      - "export OTEL_RUN_ID=$$(date -u +%Y-%m-%dT%H-%M-%SZ) && mkdir -p
+        /tmp/telemetry && exec /otelcol-contrib
+        --config=/etc/otelcol/config.yaml"
     healthcheck:
       # Dependent services: quarterdeck
       test:
@@ -138,8 +140,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      # mongodb:
-      #   condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      mcp-seed:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:5000:5000"
     volumes:
@@ -159,25 +163,49 @@ services:
 
   # MongoDB
   # Connection string: mongodb://rotational:theeaglefliesatdawn@localhost:27017/
-  # mongodb:
-  #   image: mongodb/mongodb-community-server:latest
-  #   ports:
-  #     - "127.0.0.1:27017:27017"
-  #   environment:
-  #     MONGO_INITDB_ROOT_USERNAME: rotational
-  #     MONGO_INITDB_ROOT_PASSWORD: theeaglefliesatdawn
-  #   volumes:
-  #     - mongoData:/data/db
-  #     # NOTE: below is used to load pregenerated data for MCP server testing
-  #     - ./dev/mcp_toolbox/data:/mongo_noir_hawk
-  #   healthcheck:
-  #     # Dependent services: mcp-toolbox
-  #     test:
-  #       ["CMD", "mongosh", "--eval", "db.adminCommand({ping: 1})", "--quiet"]
-  #     start_period: 3s
-  #     interval: 3s
-  #     timeout: 3s
-  #     retries: 7
+  mongodb:
+    image: mongodb/mongodb-community-server:latest
+    ports:
+      - "127.0.0.1:27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: rotational
+      MONGO_INITDB_ROOT_PASSWORD: theeaglefliesatdawn
+    volumes:
+      - mongoData:/data/db
+      # NOTE: below is used to load pregenerated data for MCP server testing
+      - ./dev/mcp_toolbox/data:/mongo_noir_hawk
+    healthcheck:
+      # Dependent services: mcp-toolbox
+      test: [ "CMD", "mongosh", "--eval", "db.adminCommand({ping: 1})", "--quiet" ]
+      start_period: 3s
+      interval: 3s
+      timeout: 3s
+      retries: 7
+
+  # One-shot: loads MCP toolbox fixture DBs (see dev/mcp_toolbox/data).
+  # Skips a DB if it already has fixture data; set MCP_SEED_FORCE=1 to drop and reload.
+  mcp-seed:
+    image: python:3.12-slim-bookworm
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      MONGO_CONNECTION: mongodb://rotational:theeaglefliesatdawn@mongodb:27017
+      # MCP_SEED_FORCE: "1"
+    volumes:
+      - ./dev/mcp_toolbox/data:/data:ro
+    working_dir: /data
+    entrypoint: [ "/bin/sh", "-c" ]
+    command:
+      - |
+        set -e
+        pip install --no-cache-dir -q -r requirements.txt
+        python postgres_floormart/load.py postgres_floormart/pregen.sql
+        python mongo_noir_hawk/load.py mongo_noir_hawk/pregen.jsonl
 
 volumes:
   quarterdeckData:

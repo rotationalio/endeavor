@@ -123,8 +123,12 @@
                     <div class="d-flex align-items-start">
                       <div class="flex-grow-1">
                         <h3 class="card-title">Business Sponsor</h3>
+                        {{ if .Sponsor }}
                         <p class="mb-0">{{ .Sponsor.Name }}</p>
                         <p class="mb-0">{{ .Sponsor.Email }}</p>
+                        {{ else }}
+                        <p class="mb-0">N/A</p>
+                        {{ end }}
                       </div>
                       <div class="d-inline-block ms-3">
                         <div class="stat">
