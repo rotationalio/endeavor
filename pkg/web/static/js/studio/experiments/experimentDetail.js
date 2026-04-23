@@ -36,12 +36,10 @@ document.addEventListener("DOMContentLoaded", (e) => {
 })
 
 document.body.addEventListener("htmx:configRequest", function (e) {
-  if (e.detail.target.id === "comment-form") {
-    const form = e.detail.parameters;
-    const commentInput = document.getElementById("comment-input");
-    if (commentInput) {
-      form.content = editor.root.innerHTML;
-    }
+  const form = e.detail.parameters;
+  const commentInput = document.getElementById("comment-input");
+  if (commentInput) {
+    form.content = editor.root.innerHTML;
   }
 });
 
