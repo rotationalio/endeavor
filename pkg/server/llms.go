@@ -130,7 +130,7 @@ func (s *Server) ListLLMOptionsForCompass(c *gin.Context) {
 	// is provided, set the field name and select ID in the data.
 	if pane := c.Query("pane"); pane != "" {
 		data["FieldName"] = "experiments[" + pane + "].experiments[0].llm_id"
-		data["SelectID"] = "compass-experiment-llm-" + pane
+		data["Pane"] = pane
 	}
 
 	c.HTML(http.StatusOK, "workspace/compass/partials/llm_options.html", data)

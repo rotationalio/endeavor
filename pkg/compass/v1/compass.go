@@ -118,7 +118,7 @@ type TestCase struct {
 
 type GenerateTestCasesResponse struct {
 	TestCases []TestCase `json:"test_cases"`
-	Pane      int        `json:"-"`
+	Pane      int        `json:"pane"`
 }
 
 type GenerateExperimentsRequest struct {
@@ -156,7 +156,7 @@ type GenerateExperimentsResponse struct {
 	SystemPrompt string       `json:"systemPrompt"`
 	UserPrompt   string       `json:"userPrompt"`
 	LLMSelection LLMSelection `json:"llmSelection"`
-	Pane         int          `json:"-"`
+	Pane         int          `json:"pane"`
 }
 
 // Validate checks test case generation output after JSON decode from Compass.

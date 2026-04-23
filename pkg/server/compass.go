@@ -588,17 +588,6 @@ func (s *Server) CreateCompassExperiments(c *gin.Context) {
 		return
 	}
 
-	out := make([]*api.Experiment, 0, len(prepared))
-	for _, e := range prepared {
-		var apiExperiment *api.Experiment
-		if apiExperiment, err = api.NewExperiment(e); err != nil {
-			c.Error(err)
-			c.JSON(http.StatusInternalServerError, api.Error("could not process created experiments"))
-			return
-		}
-		out = append(out, apiExperiment)
-	}
-
 	// Redirect to the agent detail page.
 	htmx.Redirect(c, http.StatusSeeOther, "/agents/"+agentID.String())
 }

@@ -15,7 +15,7 @@
     </ul>
     <ul class="list-unstyled mb-0">
       <li class="row align-items-start mb-3">
-        <label class="col-12 col-sm-3 fw-semibold col-form-label"
+        <label class="col-12 col-sm-3 fw-semibold col-form-label" 
           for="compass-experiment-system-prompt-{{ $pane }}">System Prompt</label>
         <div class="col-12 col-sm">
           <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[0].index" value="0" data-json-type="number">
@@ -42,14 +42,14 @@
       </li>
     </ul>
     <ul class="list-unstyled mb-0">
-      <li class="row align-items-center mb-3">
+      <li class="row align-items-start mb-3">
         <label class="col-12 col-sm-3 fw-semibold col-form-label"
           for="compass-experiment-llm-{{ $pane }}">LLM</label>
         <div class="col-12 col-sm">
           <div id="compass-experiment-llm-options-{{ $pane }}" hx-get="/v1/compass/llms/options?pane={{ $pane }}&recommended_model={{ .LLMSelection.RecommendedModel }}" hx-trigger="load" hx-target="#compass-experiment-llm-options-{{ $pane }}" hx-swap="outerHTML">
           </div>
           {{ if .LLMSelection.Justification }}
-          <span class="d-block text-muted small mt-1">{{ .LLMSelection.Justification }}</span>
+          <span class="d-block text-muted small mt-2">{{ .LLMSelection.Justification }}</span>
           {{ end }}
         </div>
       </li>
