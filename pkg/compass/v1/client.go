@@ -215,9 +215,6 @@ func (c *Compassv1) Do(req *http.Request, data interface{}, checkStatus bool) (r
 			}
 
 			prep := compassPrepareJSONBody(body)
-			if len(prep) == 0 {
-				return nil, fmt.Errorf("no response body: (%d raw bytes)", len(body))
-			}
 
 			if err = json.Unmarshal(prep, &serr.Reply); err == nil {
 				return rep, serr
@@ -247,6 +244,10 @@ func (c *Compassv1) Do(req *http.Request, data interface{}, checkStatus bool) (r
 		}
 
 		prep := compassPrepareJSONBody(body)
+		if len(prep) == 0 {
+			return nil, fmt.Errorf("no response body: (%d raw bytes)", len(body))
+		}
+
 		if err = json.Unmarshal(prep, data); err != nil {
 			return nil, fmt.Errorf("could not deserialize response data: %w", err)
 		}

@@ -106,12 +106,6 @@ type CreateCompassTestCasesTaskGroup struct {
 	TestCases []*api.TestCase `json:"test_cases"`
 }
 
-// ExperimentFormTestCase carries values for experiment HTMX hidden fields only (not public API JSON).
-type ExperimentFormTestCase struct {
-	Name     string
-	TestCase string // JSON text of input context for the Compass experimentation request
-}
-
 type CompassTestCasesResponse struct {
 	TestCases []*api.TestCase `json:"test_cases"`
 	Tasks     []*api.Task     `json:"tasks"`

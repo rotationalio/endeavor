@@ -83,6 +83,9 @@ func (s *Server) ListLLMOptions(c *gin.Context) {
 	})
 }
 
+// ListLLMOptionsForCompass is for the UI only and returns a partial that will display
+// all LLMs added to the registry in Compass. The recommended model will have the
+// selected attribute set.
 func (s *Server) ListLLMOptionsForCompass(c *gin.Context) {
 	var (
 		herr *HTTPError
@@ -112,14 +115,19 @@ func (s *Server) ListLLMOptionsForCompass(c *gin.Context) {
 	}
 
 	data := scene.New(c).WithAPIData(out)
+
+	// If an LLM ID is provided, set the selected LLM ID in the data.
 	if id, err := ulid.Parse(c.Query("llm_id")); err == nil {
 		data["SelectedLLMID"] = id.String()
 	}
 
+	// If a recommended model is provided, set the slug of the recommended model in the data.
 	if slug := c.Query("recommended_model"); slug != "" {
 		data["RecommendedModel"] = slug
 	}
 
+	// If a pane (the tab index of the column displaying experiment data in Compass)
+	// is provided, set the field name and select ID in the data.
 	if pane := c.Query("pane"); pane != "" {
 		data["FieldName"] = "experiments[" + pane + "].experiments[0].llm_id"
 		data["SelectID"] = "compass-experiment-llm-" + pane

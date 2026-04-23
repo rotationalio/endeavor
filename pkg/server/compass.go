@@ -442,16 +442,17 @@ func (s *Server) GenerateExperiments(c *gin.Context) {
 		in     *compass.GenerateExperimentsRequest
 		err    error
 		pane   int
+		llms   *models.LLMPage
 		cursor *models.ULIDCursor
 	)
 	ctx, _, spanEnd := newSpan(c, "api.generateExperiments")
 	defer func() { spanEnd("generated experiments", err) }()
 
-	/* 	if !htmx.IsHTMXRequest(c) {
+	if !htmx.IsHTMXRequest(c) {
 		err = ErrHTMXOnly
 		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
 		return
-	} */
+	}
 
 	if err = c.BindJSON(&in); err != nil {
 		c.Error(err)
@@ -460,7 +461,7 @@ func (s *Server) GenerateExperiments(c *gin.Context) {
 	}
 
 	// Get the names of LLMs saved in the registry.
-	if llms, err := s.store.ListLLMs(ctx, cursor); err != nil {
+	if llms, err = s.store.ListLLMs(ctx, cursor); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not list LLMs"))
 		return
