@@ -118,7 +118,7 @@ type TestCase struct {
 
 type GenerateTestCasesResponse struct {
 	TestCases []TestCase `json:"test_cases"`
-	Pane      int        `json:"pane"`
+	Pane      int        `json:"-"`
 }
 
 type GenerateExperimentsRequest struct {

@@ -375,15 +375,13 @@ func compassExtractJSONObject(b []byte) []byte {
 // compassEscapeLiteralNewlinesInStrings replaces bare newline (\n) and carriage-return
 // (\r) bytes that appear inside JSON string literals with their two-character JSON escape
 // sequences. LLMs occasionally emit multi-line string values with literal line breaks,
-// which are invalid per the JSON spec and cause json.Unmarshal to fail with
-// "invalid character '\n' in string literal". The function is allocation-free when no
-// substitution is needed.
+// and cause json.Unmarshal to fail with  "invalid character '\n' in string literal".
 func compassEscapeLiteralNewlinesInStrings(b []byte) []byte {
 	var out []byte
 	inString := false
 	escape := false
 
-	for i := 0; i < len(b); i++ {
+	for i := range len(b) {
 		c := b[i]
 
 		if escape {
