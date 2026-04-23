@@ -14,6 +14,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/oauth/client/authcode"
 	oauthmcpextra "go.rtnl.ai/endeavor/pkg/oauth/client/mcpextra"
@@ -47,16 +48,31 @@ const (
 // Public: Client type and construction
 // -----------------------------------------------------------------------------
 
-// Client is a wrapper around the MCP SDK client session that contains the
-// [models.Integration] that the client is connected to.
+// Client is the cached MCP gateway client for one [models.Integration]: store
+// metadata on the struct, streamable SDK connection state in session, OAuth access
+// token in oauthToken (guarded by oauthMu).
 //
-// In the MCP spec a "client session" is a connection to a single MCP server.
+// The session field is a [session.Session]: it stores the [*mcpsdk.ClientSession]
+// pointer and its own mutex. Use [session.RunWithSessionRLock],
+// [session.RunWithSessionSnapshot], or [session.RunWithSessionExclusive] with
+// &c.session from package mcp. Read helpers report a missing live session with
+// [session.ErrNoLiveSession]; map as needed (see [errNoClientSessionIfNoLive]).
+//
+// [Client.repairSession] takes session’s exclusive lock; do not call it from code
+// that already holds that lock (for example from inside the callback passed to
+// [session.RunWithSessionExclusive]). [Client.EnsureSessionHealthy] runs Ping
+// under session’s read lock, releases it, then may call repairSession.
+//
+// oauthMu protects only oauthToken. Close locks oauthMu, clears oauthToken,
+// unlocks, then closes the SDK session inside [session.RunWithSessionExclusive]
+// (those two locks are never held together). Reconnect and repair run entirely
+// under session’s exclusive lock; they take oauthMu only for brief token reads and
+// writes (including while dialing, from [oauthclient.SavingTokenSource]).
 type Client struct {
 	Integration models.Integration
-	*mcpsdk.ClientSession
-	sessionMu  sync.RWMutex // protects ClientSession
-	oauthToken *oauth2.Token
-	oauthMu    sync.Mutex // protects oauthToken
+	session     session.Session
+	oauthToken  *oauth2.Token
+	oauthMu     sync.Mutex // protects oauthToken
 }
 
 // NewClient creates an MCP session for the integration's HTTP endpoint using OAuth when
@@ -98,10 +114,22 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 	if err != nil {
 		return nil, err
 	}
+
 	if anonSession != nil {
-		client.ClientSession = anonSession
+		// Connected: set the session pointer in the client and persist the integration as connected.
+		if err = session.RunWithSessionExclusive(&client.session, func(e *session.ExclusiveSession) error {
+			e.SetSession(anonSession)
+			return nil
+		}); err != nil {
+			return nil, err
+		}
+
 		if err = persistIntegrationConnected(ctx, integrationID); err != nil {
-			_ = client.ClientSession.Close()
+			// Persist failed: close the session we attached so the cached client does not look connected.
+			_ = session.RunWithSessionExclusive(&client.session, func(e *session.ExclusiveSession) error {
+				e.CloseAndClear()
+				return nil
+			})
 			return nil, err
 		}
 		return client, nil
@@ -257,10 +285,22 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 	if err != nil {
 		return nil, err
 	}
-	client.ClientSession = oauthSession
 
+	// Connected: set the session pointer in the client.
+	if err = session.RunWithSessionExclusive(&client.session, func(e *session.ExclusiveSession) error {
+		e.SetSession(oauthSession)
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+
+	// Persist the integration as connected.
 	if err = persistIntegrationConnected(ctx, integrationID); err != nil {
-		_ = client.ClientSession.Close()
+		// Persist failed: close the session we attached so the cached client does not look connected.
+		_ = session.RunWithSessionExclusive(&client.session, func(e *session.ExclusiveSession) error {
+			e.CloseAndClear()
+			return nil
+		})
 		return nil, err
 	}
 
@@ -271,30 +311,42 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 // Public: Client session lifecycle
 // -----------------------------------------------------------------------------
 
+// errNoClientSessionIfNoLive maps [session.ErrNoLiveSession] to [ErrNoClientSession].
+func errNoClientSessionIfNoLive(err error) error {
+	if err == nil {
+		return nil
+	}
+	if errors.Is(err, session.ErrNoLiveSession) {
+		return ErrNoClientSession
+	}
+	return err
+}
+
 // EnsureSessionHealthy pings the session and reconnects when missing or unhealthy.
 func (c *Client) EnsureSessionHealthy(ctx context.Context) (err error) {
 	if c == nil {
 		return errors.New("mcp: nil client")
 	}
 
-	c.sessionMu.RLock()
-	sess := c.ClientSession
-
-	if sess == nil {
-		c.sessionMu.RUnlock()
-
-		return c.repairSession(ctx)
-	}
-
-	if err = sess.Ping(ctx, &mcpsdk.PingParams{}); err == nil {
-		c.sessionMu.RUnlock()
-
+	// Ping under the session read lock; missing session or ping failure → reconnect + verify ping.
+	if err = c.pingSession(ctx, &mcpsdk.PingParams{}); err == nil {
 		return nil
 	}
 
-	c.sessionMu.RUnlock()
-
 	return c.repairSession(ctx)
+}
+
+// pingSession invokes [mcpsdk.ClientSession.Ping] on the current session while holding the session read lock.
+func (c *Client) pingSession(ctx context.Context, params *mcpsdk.PingParams) error {
+	if c == nil {
+		return errors.New("mcp: nil client")
+	}
+
+	_, err := session.RunWithSessionRLock(&c.session, func(s *mcpsdk.ClientSession) (struct{}, error) {
+		return struct{}{}, s.Ping(ctx, params)
+	})
+
+	return errNoClientSessionIfNoLive(err)
 }
 
 // CloseSession closes only the streamable session, leaving OAuth state intact.
@@ -303,10 +355,10 @@ func (c *Client) CloseSession() {
 		return
 	}
 
-	c.sessionMu.Lock()
-	defer c.sessionMu.Unlock()
-
-	c.closeSessionUnlocked()
+	_ = session.RunWithSessionExclusive(&c.session, func(e *session.ExclusiveSession) error {
+		c.closeSession(e)
+		return nil
+	})
 }
 
 // ReconnectSession replaces the streamable session; auth follows the same rules as [NewClient].
@@ -314,14 +366,14 @@ func (c *Client) ReconnectSession(ctx context.Context) (err error) {
 	if c == nil {
 		return nil
 	}
+
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.reconnect_session",
 		trace.WithAttributes(teltrace.EndeavorString("integration.id", c.Integration.ID.String())))
 	defer func() { spanEnd("mcp integration reconnect session finished", err) }()
 
-	c.sessionMu.Lock()
-	defer c.sessionMu.Unlock()
-
-	return c.reconnectSessionUnlocked(ctx)
+	return session.RunWithSessionExclusive(&c.session, func(e *session.ExclusiveSession) error {
+		return c.reconnectSession(ctx, e)
+	})
 }
 
 // Close closes the MCP session, clears OAuth state, and marks the integration disconnected.
@@ -335,10 +387,12 @@ func (c *Client) Close() (err error) {
 	c.oauthToken = nil
 	c.oauthMu.Unlock()
 
-	c.sessionMu.Lock()
-	hadSession := c.ClientSession != nil
-	c.closeSessionUnlocked()
-	c.sessionMu.Unlock()
+	var hadSession bool
+	_ = session.RunWithSessionExclusive(&c.session, func(e *session.ExclusiveSession) error {
+		hadSession = e.Session() != nil
+		c.closeSession(e)
+		return nil
+	})
 
 	if hadSession {
 		ctx := context.Background()
@@ -430,7 +484,8 @@ func httpClientForMCPStream(transport http.RoundTripper) *http.Client {
 // -----------------------------------------------------------------------------
 
 // reconnectAnonymous attempts to reconnect to the MCP server without OAuth.
-func (c *Client) reconnectAnonymous(ctx context.Context) (err error) {
+// Caller must hold sess’s exclusive lock via e.
+func (c *Client) reconnectAnonymous(ctx context.Context, e *session.ExclusiveSession) (err error) {
 	var (
 		sess         *mcpsdk.ClientSession
 		httpRecorder = newLastHTTPStatusTransport()
@@ -444,14 +499,16 @@ func (c *Client) reconnectAnonymous(ctx context.Context) (err error) {
 		}
 		return err
 	}
-	// Attach the new streamable session to the cached client.
-	c.ClientSession = sess
+
+	// Attach the new streamable session; caller holds the session exclusive lock via e.
+	e.SetSession(sess)
 	return nil
 }
 
 // reconnectWithOAuthToken runs PRM/AS discovery and DCR on httpClient, then dials MCP with
 // oauth2.Transport (base round-tripper records status for 401 classification).
-func (c *Client) reconnectWithOAuthToken(ctx context.Context) (err error) {
+// Caller must hold sess’s exclusive lock via e.
+func (c *Client) reconnectWithOAuthToken(ctx context.Context, e *session.ExclusiveSession) (err error) {
 	// Discovery + token refresh reuse one HTTP client (oauth2.TokenSource POSTs use oauth2.HTTPClient from ctx).
 	httpRecorder := newLastHTTPStatusTransport()
 	httpClient := httpClientForMCPStream(httpRecorder)
@@ -483,7 +540,7 @@ func (c *Client) reconnectWithOAuthToken(ctx context.Context) (err error) {
 	curTok = c.oauthToken
 	c.oauthMu.Unlock()
 	if curTok == nil {
-		return c.reconnectAnonymous(ctx)
+		return c.reconnectAnonymous(ctx, e)
 	}
 
 	// MCP requests: Bearer from oauth2.Transport; base records status for 401/403 classification.
@@ -511,72 +568,69 @@ func (c *Client) reconnectWithOAuthToken(ctx context.Context) (err error) {
 		}
 		return err
 	}
-	// Attach the new streamable session to the cached client.
-	c.ClientSession = sess
+
+	// Attach the new streamable session; caller holds the session exclusive lock via e.
+	e.SetSession(sess)
 	return nil
 }
 
-// closeSessionUnlocked closes ClientSession; caller must hold sessionMu for write.
-func (c *Client) closeSessionUnlocked() {
-	if c == nil || c.ClientSession == nil {
+// closeSession closes the SDK session. Caller must already hold sess’s
+// exclusive lock (for example inside [session.RunWithSessionExclusive]).
+func (c *Client) closeSession(e *session.ExclusiveSession) {
+	if c == nil || e == nil {
 		return
 	}
-
-	_ = c.ClientSession.Close()
-	c.ClientSession = nil
+	e.CloseAndClear()
 }
 
-// reconnectSessionUnlocked replaces the streamable session; caller must hold sessionMu for write.
-func (c *Client) reconnectSessionUnlocked(ctx context.Context) (err error) {
-	c.closeSessionUnlocked()
+// reconnectSession replaces the streamable session. Caller must already hold
+// sess’s exclusive lock via e.
+func (c *Client) reconnectSession(ctx context.Context, e *session.ExclusiveSession) (err error) {
+	// Close and clear any existing SDK session before dialing a replacement.
+	c.closeSession(e)
 
 	c.oauthMu.Lock()
 	hasToken := c.oauthToken != nil
 	c.oauthMu.Unlock()
 
 	if hasToken {
-		return c.reconnectWithOAuthToken(ctx)
+		return c.reconnectWithOAuthToken(ctx, e)
 	}
 
-	return c.reconnectAnonymous(ctx)
+	return c.reconnectAnonymous(ctx, e)
 }
 
-// wrapPersistReauth persists auth_required when appropriate; store failures replace err.
-func (c *Client) wrapPersistReauth(ctx context.Context, err error) error {
-	if err == nil || c == nil {
-		return err
-	}
-
-	var persistErr error
-	if _, persistErr = persistIntegrationAuthRequiredIfReauth(ctx, c.Integration.ID, err); persistErr != nil {
-		return persistErr
-	}
-
-	return err
-}
-
-// repairSession reconnects and pings; must not be called with sessionMu held.
+// repairSession reconnects and pings; must not be called while holding sess’s exclusive lock.
 func (c *Client) repairSession(ctx context.Context) (err error) {
 	if c == nil {
 		return errors.New("mcp: nil client")
 	}
 
-	c.sessionMu.Lock()
-	defer c.sessionMu.Unlock()
+	return session.RunWithSessionExclusive(&c.session, func(e *session.ExclusiveSession) error {
+		// Replace the streamable session (anonymous or OAuth) while holding the exclusive lock.
+		if err = c.reconnectSession(ctx, e); err != nil {
+			var persistErr error
+			if _, persistErr = persistIntegrationAuthRequiredIfReauth(ctx, c.Integration.ID, err); persistErr != nil {
+				return persistErr
+			}
+			return err
+		}
 
-	if err = c.reconnectSessionUnlocked(ctx); err != nil {
-		return c.wrapPersistReauth(ctx, err)
-	}
+		sess := e.Session()
+		if sess == nil {
+			return ErrNoClientSession
+		}
 
-	if c.ClientSession == nil {
-		return ErrNoClientSession
-	}
+		// Confirm the new session responds before releasing the lock.
+		if err = sess.Ping(ctx, &mcpsdk.PingParams{}); err != nil {
+			if _, persistErr := persistIntegrationAuthRequiredIfReauth(ctx, c.Integration.ID, err); persistErr != nil {
+				return persistErr
+			}
+			return err
+		}
 
-	if err = c.ClientSession.Ping(ctx, &mcpsdk.PingParams{}); err != nil {
-		return c.wrapPersistReauth(ctx, err)
-	}
-
-	return nil
+		return nil
+	})
 }
 
 // -----------------------------------------------------------------------------
@@ -745,7 +799,7 @@ func logClientRequest[P mcpsdk.Params](ctx context.Context, request *mcpsdk.Clie
 		sessionID = request.Session.ID()
 		if GatewayAvailable() {
 			integrationID, _ = gw.cache.FindKey(func(c *Client) bool {
-				return c != nil && c.ClientSession != nil && c.ClientSession.ID() == sessionID
+				return c != nil && session.SessionIDEquals(&c.session, sessionID)
 			})
 		}
 	}

@@ -10,6 +10,7 @@ import (
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"go.opentelemetry.io/otel/trace"
+	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
@@ -52,59 +53,55 @@ func ListTools(ctx context.Context, integration *models.Integration) (tools []*m
 		return nil, err
 	}
 
-	client.sessionMu.RLock()
-	defer client.sessionMu.RUnlock()
-	session := client.ClientSession
-	if session == nil {
-		return nil, ErrNoClientSession
-	}
-
-	// Collect all tools, looping until there are no more tools to collect
-	params := &mcpsdk.ListToolsParams{}
-	for {
-		// If there is a next cursor from the previous results then set it on
-		// the request params
-		if res != nil && res.NextCursor != "" {
-			params.Cursor = res.NextCursor
-		}
-
-		// List tools from the server
-		if res, err = session.ListTools(ctx, params); err != nil {
-			return nil, err
-		}
-
-		// Convert all of the tools
-		for _, tool := range res.Tools {
-			var mcptool *models.MCPTool
-			if mcptool, err = convertTool(tool, integration); err != nil {
-				rlog.WarnAttrs(ctx, "could not convert mcp sdk tool to mcptool model",
-					slog.Any("err", err),
-					slog.String("integration_id", integration.ID.String()),
-					slog.String("tool_name", tool.Name),
-				)
-				teltrace.AddSpanEvent(ctx, "mcp.list_tools.convert_skipped",
-					teltrace.EndeavorString("mcp.tool.name", tool.Name),
-				)
-				continue
+	// Paginate list_tools under the session read lock. Missing session returns [session.ErrNoLiveSession]
+	// from the helper; map to [ErrNoClientSession] below for this RPC shape.
+	tools, err = session.RunWithSessionRLock(&client.session, func(session *mcpsdk.ClientSession) ([]*models.MCPTool, error) {
+		// Collect all tools, looping until there are no more tools to collect.
+		params := &mcpsdk.ListToolsParams{}
+		for {
+			// If there is a next cursor from the previous results then set it on the request params.
+			if res != nil && res.NextCursor != "" {
+				params.Cursor = res.NextCursor
 			}
-			tools = append(tools, mcptool)
+
+			// List tools from the server.
+			if res, err = session.ListTools(ctx, params); err != nil {
+				return nil, err
+			}
+
+			// Convert all of the tools.
+			for _, tool := range res.Tools {
+				var mcptool *models.MCPTool
+				if mcptool, err = convertTool(tool, integration); err != nil {
+					rlog.WarnAttrs(ctx, "could not convert mcp sdk tool to mcptool model",
+						slog.Any("err", err),
+						slog.String("integration_id", integration.ID.String()),
+						slog.String("tool_name", tool.Name),
+					)
+					teltrace.AddSpanEvent(ctx, "mcp.list_tools.convert_skipped",
+						teltrace.EndeavorString("mcp.tool.name", tool.Name),
+					)
+					continue
+				}
+				tools = append(tools, mcptool)
+			}
+
+			// If there is no next cursor, there are no more tools to retrieve.
+			if res.NextCursor == "" {
+				break
+			}
 		}
 
-		// If there is no next cursor, there are no more tools to retrieve
-		if res.NextCursor == "" {
-			break
-		}
-	}
-
-	return tools, nil
+		return tools, nil
+	})
+	return tools, errNoClientSessionIfNoLive(err)
 }
 
 // CallTool invokes an MCP tool. Retries once after reconnect when the transport likely failed.
 func CallTool(ctx context.Context, tool *models.MCPTool, input any) (result string, err error) {
 	var (
-		client  *Client
-		res     *mcpsdk.CallToolResult
-		callErr error
+		client *Client
+		res    *mcpsdk.CallToolResult
 	)
 
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.call_tool",
@@ -131,26 +128,18 @@ func CallTool(ctx context.Context, tool *models.MCPTool, input any) (result stri
 
 	// Up to two attempts: retry once after transport-level repair.
 	for attempt := range 2 {
-		client.sessionMu.RLock()
-		if client.ClientSession == nil {
-			client.sessionMu.RUnlock()
-
-			return "", errors.Join(ErrToolCallFailed, ErrNoClientSession)
-		}
-
-		sess := client.ClientSession
-		res, callErr = sess.CallTool(ctx, params)
-		client.sessionMu.RUnlock()
-
-		if callErr == nil {
-			err = nil
-
+		// Run with snapshot to avoid holding the session lock while calling CallTool.
+		err = session.RunWithSessionSnapshot(&client.session, func(sess *mcpsdk.ClientSession) error {
+			var cerr error
+			res, cerr = sess.CallTool(ctx, params)
+			return cerr
+		})
+		if err == nil {
 			break
 		}
+		err = errNoClientSessionIfNoLive(err)
 
-		err = callErr
-
-		if attempt == 0 && transportLikelyEndedSession(callErr) {
+		if attempt == 0 && transportLikelyEndedSession(err) {
 			if rerr := client.repairSession(ctx); rerr != nil {
 				return "", errors.Join(ErrToolCallFailed, rerr)
 			}

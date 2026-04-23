@@ -12,6 +12,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
+	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
@@ -54,51 +55,47 @@ func ListPrompts(ctx context.Context, integration *models.Integration) (prompts 
 		return nil, err
 	}
 
-	client.sessionMu.RLock()
-	defer client.sessionMu.RUnlock()
-	session := client.ClientSession
-	if session == nil {
-		return nil, ErrNoClientSession
-	}
-
-	// Collect all prompts, looping until there are no more prompts to collect
-	params := &mcpsdk.ListPromptsParams{}
-	for {
-		// If there is a next cursor from the previous results then set it on
-		// the request params
-		if res != nil && res.NextCursor != "" {
-			params.Cursor = res.NextCursor
-		}
-
-		// List prompts from the server
-		if res, err = session.ListPrompts(ctx, params); err != nil {
-			return nil, err
-		}
-
-		// Convert all of the prompts
-		for _, prompt := range res.Prompts {
-			var mcpprompt *models.MCPPrompt
-			if mcpprompt, err = convertPrompt(prompt, integration); err != nil {
-				rlog.WarnAttrs(ctx, "could not convert mcp sdk prompt to mcpprompt model",
-					slog.Any("err", err),
-					slog.String("integration_id", integration.ID.String()),
-					slog.String("prompt_name", prompt.Name),
-				)
-				teltrace.AddSpanEvent(ctx, "mcp.list_prompts.convert_skipped",
-					teltrace.EndeavorString("mcp.prompt.name", prompt.Name),
-				)
-				continue
+	// Paginate list_prompts under the session read lock; missing session is mapped to [ErrNoClientSession] below.
+	prompts, err = session.RunWithSessionRLock(&client.session, func(session *mcpsdk.ClientSession) ([]*models.MCPPrompt, error) {
+		// Collect all prompts, looping until there are no more prompts to collect.
+		params := &mcpsdk.ListPromptsParams{}
+		for {
+			// If there is a next cursor from the previous results then set it on the request params.
+			if res != nil && res.NextCursor != "" {
+				params.Cursor = res.NextCursor
 			}
-			prompts = append(prompts, mcpprompt)
+
+			// List prompts from the server.
+			if res, err = session.ListPrompts(ctx, params); err != nil {
+				return nil, err
+			}
+
+			// Convert all of the prompts.
+			for _, prompt := range res.Prompts {
+				var mcpprompt *models.MCPPrompt
+				if mcpprompt, err = convertPrompt(prompt, integration); err != nil {
+					rlog.WarnAttrs(ctx, "could not convert mcp sdk prompt to mcpprompt model",
+						slog.Any("err", err),
+						slog.String("integration_id", integration.ID.String()),
+						slog.String("prompt_name", prompt.Name),
+					)
+					teltrace.AddSpanEvent(ctx, "mcp.list_prompts.convert_skipped",
+						teltrace.EndeavorString("mcp.prompt.name", prompt.Name),
+					)
+					continue
+				}
+				prompts = append(prompts, mcpprompt)
+			}
+
+			// If there is no next cursor, there are no more prompts to retrieve.
+			if res.NextCursor == "" {
+				break
+			}
 		}
 
-		// If there is no next cursor, there are no more prompts to retrieve
-		if res.NextCursor == "" {
-			break
-		}
-	}
-
-	return prompts, nil
+		return prompts, nil
+	})
+	return prompts, errNoClientSessionIfNoLive(err)
 }
 
 // GetPrompt fetches an MCP prompt with optional arguments.
@@ -125,34 +122,31 @@ func GetPrompt(ctx context.Context, prompt *models.MCPPrompt, arguments map[stri
 		return nil, err
 	}
 
-	client.sessionMu.RLock()
-	defer client.sessionMu.RUnlock()
-	session := client.ClientSession
-	if session == nil {
-		return nil, ErrNoClientSession
-	}
-
-	// Read prompt
-	params := &mcpsdk.GetPromptParams{
-		Name:      prompt.Name,
-		Arguments: arguments,
-	}
-	if res, err = session.GetPrompt(ctx, params); err != nil {
-		return nil, errors.Join(ErrGetPromptFailed, err)
-	}
-
-	// Process the result of the get prompt request by converting messages
-	for _, msg := range res.Messages {
-		if text, ok := msg.Content.(*mcpsdk.TextContent); ok {
-			roletype, _ := enum.ParseRoleType(msg.Role)
-			result = append(result, &ai.ChatMessage{
-				Role:    roletype,
-				Content: text.Text,
-			})
+	// Fetches the prompt from the MCP server for the integration using a read lock.
+	result, err = session.RunWithSessionRLock(&client.session, func(session *mcpsdk.ClientSession) ([]*ai.ChatMessage, error) {
+		// Fetch prompt from the server.
+		params := &mcpsdk.GetPromptParams{
+			Name:      prompt.Name,
+			Arguments: arguments,
 		}
-	}
+		if res, err = session.GetPrompt(ctx, params); err != nil {
+			return nil, errors.Join(ErrGetPromptFailed, err)
+		}
 
-	return result, nil
+		// Turn MCP prompt messages into our chat messages (text content only).
+		for _, msg := range res.Messages {
+			if text, ok := msg.Content.(*mcpsdk.TextContent); ok {
+				roletype, _ := enum.ParseRoleType(msg.Role)
+				result = append(result, &ai.ChatMessage{
+					Role:    roletype,
+					Content: text.Text,
+				})
+			}
+		}
+
+		return result, nil
+	})
+	return result, errNoClientSessionIfNoLive(err)
 }
 
 // Converts an [mcpsdk.Prompt] to an [models.MCPPrompt].

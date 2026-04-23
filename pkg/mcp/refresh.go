@@ -15,6 +15,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/mcp/compare"
+	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -243,12 +244,17 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	}
 
 	// Snapshot initialize result for serverIntegration copy (stable view under read lock).
-	var initRes *mcpsdk.InitializeResult
-	client.sessionMu.RLock()
-	if client.ClientSession != nil {
-		initRes = client.ClientSession.InitializeResult()
+	initRes, err := session.RunWithSessionRLock(&client.session, func(s *mcpsdk.ClientSession) (*mcpsdk.InitializeResult, error) {
+		return s.InitializeResult(), nil
+	})
+	if err != nil {
+		if errors.Is(err, session.ErrNoLiveSession) {
+			t.logError(ctx, err, "mcp refresh: no session after health check", false)
+			return ErrNoClientSession
+		}
+		t.logError(ctx, err, "mcp refresh: read initialize result failed", false)
+		return err
 	}
-	client.sessionMu.RUnlock()
 
 	if initRes == nil {
 		t.logError(ctx, ErrNoClientSession, "mcp refresh: no session after health check", false)

@@ -34,7 +34,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
@@ -122,7 +121,7 @@ func TestOAuthE2E_ReconnectSessionPreservesOAuth(t *testing.T) {
 	ctx := context.Background()
 	cl.CloseSession()
 	require.NoError(t, cl.ReconnectSession(ctx))
-	require.NoError(t, cl.Ping(ctx, &mcpsdk.PingParams{}))
+	require.NoError(t, cl.EnsureSessionHealthy(ctx))
 
 	// Assert — reconnect path must not write disconnected / auth_required.
 	require.Equal(t, enum.IntegrationStatusConnected, shared.Status,
