@@ -15,6 +15,20 @@ const notyf = new Notyf({
   ripple: false,
 });
 
+// Handle errors when we cannot connect to Quarterdeck or the backend.
+document.body.addEventListener('htmx:sendError', (e) => {
+  console.error("could not load authentication htmx partial");
+  e.detail.target.innerHTML = `
+    <div class="alert alert-danger" role="alert">
+      <div class="alert-icon">
+        <i class="far fa-fw fa-times-circle"></i>
+      </div>
+      <div class="alert-message">
+        Authentication unavailable &mdash; please try again later.
+      </div>
+    </div>
+  `;
+});
 
 // Ensure that all 500 errors redirect to the error page; otherwise display a toast
 // notification with the error message.

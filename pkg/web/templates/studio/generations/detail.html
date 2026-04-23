@@ -32,7 +32,6 @@
   let editor;
   document.addEventListener("htmx:afterSwap", (e) => {
     if (isQuillInitialized) return;
-
     isQuillInitialized = true;
 
     const toolbarOptions = [
@@ -52,7 +51,7 @@
       },
       placeholder: "Add a comment...",
       bounds: "#quill-editor"
-    })
+    });
     editor.root.style.minHeight = "100px";
   });
 
