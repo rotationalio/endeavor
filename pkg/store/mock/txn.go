@@ -165,11 +165,12 @@ type Tx struct {
 	//===========================================================================
 	// IntegrationTxn
 	//===========================================================================
-	OnListIntegrations    func(*models.ULIDCursor) (*models.IntegrationsPage, error)
-	OnCreateIntegration   func(*models.Integration) error
-	OnRetrieveIntegration func(ulid.ULID) (*models.Integration, error)
-	OnUpdateIntegration   func(*models.Integration) error
-	OnDeleteIntegration   func(ulid.ULID) error
+	OnListIntegrations        func(*models.ULIDCursor) (*models.IntegrationsPage, error)
+	OnCreateIntegration       func(*models.Integration) error
+	OnRetrieveIntegration     func(ulid.ULID) (*models.Integration, error)
+	OnUpdateIntegration       func(*models.Integration) error
+	OnUpdateIntegrationStatus func(ulid.ULID, enum.IntegrationStatus) error
+	OnDeleteIntegration       func(ulid.ULID) error
 
 	//===========================================================================
 	// MCPPromptTxn

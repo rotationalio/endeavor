@@ -232,6 +232,7 @@ type IntegrationStore interface {
 	CreateIntegration(context.Context, *models.Integration) error
 	RetrieveIntegration(context.Context, ulid.ULID) (*models.Integration, error)
 	UpdateIntegration(context.Context, *models.Integration) error
+	UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, status enum.IntegrationStatus) error
 	DeleteIntegration(context.Context, ulid.ULID) error
 }
 
