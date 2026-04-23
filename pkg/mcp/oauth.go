@@ -201,9 +201,7 @@ func runIntegrationOAuthConnect(parentCtx context.Context, gw *Gateway, integrat
 	oauthCtx, cancel := context.WithTimeout(oauthCtx, 25*time.Minute)
 	defer cancel()
 
-	_, err = gw.cache.GetOrCreate(integrationID, func(id ulid.ULID) (*Client, error) {
-		return NewClient(oauthCtx, id) // interactive wait occurs in NewClient
-	})
+	_, err = getOrCreateIntegrationClient(oauthCtx, integrationID) // interactive OAuth may block in NewClient
 	endCache("oauth connect cache get or create finished", err)
 
 	job.mu.Lock()

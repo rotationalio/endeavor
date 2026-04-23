@@ -184,31 +184,25 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	// we start our transaction below
 	teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.cache_get_or_create_attempt",
 		teltrace.UlidAttrs("integration.id", t.IntegrationID)...)
-	if client, err = gw.cache.GetOrCreate(t.IntegrationID, func(id ulid.ULID) (*Client, error) {
-		return NewClient(ctx, id)
-	}); err != nil {
-		if errors.Is(err, oauthclient.ErrOAuthInteractiveRequired) {
-			// If an OAuth connect job is in progress, skip the refresh and do
-			// not mark the integration as auth_required.
-			if oauthConnectInProgress(gw, t.IntegrationID) {
-				rlog.DebugAttrs(ctx, "mcp refresh: skip marking auth_required; oauth connect job in progress",
-					slog.String("integration_id", t.IntegrationID.String()))
-				teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.skip_auth_required_race")
-				return nil
-			}
-
-			// Mark the integration as auth_required
-			if uerr := t.markIntegrationAuthRequired(ctx); uerr != nil {
-				t.logError(ctx, uerr, "could not mark integration auth_required", false)
-				return uerr
-			}
-			t.logError(ctx, err, "integration marked auth_required pending browser oauth", true)
-			return nil
+	if client, err = getOrCreateIntegrationClient(ctx, t.IntegrationID); err != nil {
+		if refreshErrIndicatesReauth(err) {
+			return t.finishRefreshWithAuthRequired(ctx, err)
 		}
 		t.logError(ctx, err, "could not get or create client session", false)
 		return err
 	}
-	session := client.ClientSession
+
+	// Session health: ping under read lock; reconnect + verify ping on failure.
+	if err = client.EnsureSessionHealthy(ctx); err != nil {
+		if refreshErrIndicatesReauth(err) {
+			return t.finishRefreshWithAuthRequired(ctx, err)
+		}
+		t.logError(ctx, err, "mcp refresh: ensure session healthy failed", false)
+		return err
+	}
+
+	// Update the client in the cache
+	gw.cache.Put(t.IntegrationID, client)
 
 	// Start a transaction
 	if txn, err = t.Store.Begin(ctx, store.WriteOpts); err != nil {
@@ -248,34 +242,21 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		integration.SetPrompts(prompts.Prompts)
 	}
 
-	// Session health check: recycle the streamable session in-process so OAuth tokens stay
-	// in memory.
-	if err = session.Ping(ctx, &mcpsdk.PingParams{}); err != nil {
-		teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.ping_failed_reconnect")
+	// Snapshot initialize result for serverIntegration copy (stable view under read lock).
+	var initRes *mcpsdk.InitializeResult
+	client.sessionMu.RLock()
+	if client.ClientSession != nil {
+		initRes = client.ClientSession.InitializeResult()
+	}
+	client.sessionMu.RUnlock()
 
-		// Reconnect the session
-		if rerr := client.ReconnectSession(ctx); rerr != nil {
-			if refreshErrIndicatesReauth(rerr) {
-				return t.finishRefreshWithAuthRequired(ctx, rerr)
-			}
-			t.logError(ctx, rerr, "mcp refresh: reconnect after ping failure", false)
-			return rerr
-		}
-		session = client.ClientSession
-		gw.cache.Put(t.IntegrationID, client)
-
-		// Ping the session again
-		if err = session.Ping(ctx, &mcpsdk.PingParams{}); err != nil {
-			if refreshErrIndicatesReauth(err) {
-				return t.finishRefreshWithAuthRequired(ctx, err)
-			}
-			t.logError(ctx, err, "mcp refresh: ping failed after reconnect", false)
-			return err
-		}
+	if initRes == nil {
+		t.logError(ctx, ErrNoClientSession, "mcp refresh: no session after health check", false)
+		return ErrNoClientSession
 	}
 
 	// Create a the server integration copy
-	if serverIntegration, err = integration.CopyFromInit(session.InitializeResult()); err != nil {
+	if serverIntegration, err = integration.CopyFromInit(initRes); err != nil {
 		t.logError(ctx, err, "could not copy mcp integration with new server data", false)
 		return err
 	}
@@ -331,9 +312,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 // Integration Refresh Task Helpers
 // ############################################################################
 
-// finishRefreshWithAuthRequired persists auth_required via [IntegrationRefreshTask.markIntegrationAuthRequired]
-// when no workspace OAuth job is in flight; otherwise skips and returns nil. cause is logged as a warning
-// after a successful persist.
+// finishRefreshWithAuthRequired logs reauth outcomes; status persistence happens in the client layer.
 func (t *IntegrationRefreshTask) finishRefreshWithAuthRequired(ctx context.Context, cause error) error {
 	if oauthConnectInProgress(gw, t.IntegrationID) {
 		rlog.DebugAttrs(ctx, "mcp refresh: skip marking auth_required; oauth connect job in progress",
@@ -341,11 +320,11 @@ func (t *IntegrationRefreshTask) finishRefreshWithAuthRequired(ctx context.Conte
 		teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.skip_auth_required_race")
 		return nil
 	}
-	if err := t.markIntegrationAuthRequired(ctx); err != nil {
-		t.logError(ctx, err, "could not mark integration auth_required", false)
-		return err
+
+	if refreshErrIndicatesReauth(cause) {
+		t.logError(ctx, cause, "integration marked auth_required pending browser oauth", true)
 	}
-	t.logError(ctx, cause, "integration marked auth_required pending browser oauth", true)
+
 	return nil
 }
 
@@ -359,26 +338,6 @@ func refreshErrIndicatesReauth(err error) bool {
 		return true
 	}
 	return errChainIndicatesStreamableAuthFailure(err)
-}
-
-// markIntegrationAuthRequired persists [enum.IntegrationStatusAuthRequired] so the UI can offer sign-in.
-// Used when [NewClient] returns [oauthclient.ErrOAuthInteractiveRequired] outside the refresh transaction,
-// and from [IntegrationRefreshTask.finishRefreshWithAuthRequired] (separate txn so the refresh txn can roll back).
-func (t *IntegrationRefreshTask) markIntegrationAuthRequired(ctx context.Context) error {
-	txn, err := t.Store.Begin(ctx, store.WriteOpts)
-	if err != nil {
-		return err
-	}
-	defer txn.Rollback()
-	integration, err := txn.RetrieveIntegration(t.IntegrationID)
-	if err != nil {
-		return err
-	}
-	integration.Status = enum.IntegrationStatusAuthRequired
-	if err := txn.UpdateIntegration(integration); err != nil {
-		return err
-	}
-	return txn.Commit()
 }
 
 // Compares the two integrations and performs required updates using the

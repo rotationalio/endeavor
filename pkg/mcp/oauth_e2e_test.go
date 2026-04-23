@@ -85,7 +85,7 @@ func TestOAuthE2E_Success(t *testing.T) {
 	require.Equal(t, "succeeded", st.Phase, st.Error)
 
 	// Persisted integration status after successful txn commit inside NewClient.
-	require.Equal(t, enum.IntegrationStatusConnected, shared.Status, "mock store should reflect UpdateIntegration after connect")
+	require.Equal(t, enum.IntegrationStatusConnected, shared.Status, "mock store should reflect UpdateIntegrationStatus after connect")
 
 	// Observability on the fake MCP server: we actually reached authenticated initialize (not only OAuth).
 	h.mu.Lock()
@@ -884,6 +884,13 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 		cp := *shared
 		return &cp, nil
 	}
+	st.OnUpdateIntegrationStatus = func(_ context.Context, id ulid.ULID, status enum.IntegrationStatus) error {
+		if shared == nil || shared.ID != id {
+			return mcp.ErrIntegrationNotFound
+		}
+		shared.Status = status
+		return nil
+	}
 	st.OnBegin = func(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error) {
 		if opts == nil {
 			opts = &sql.TxOptions{ReadOnly: false, Isolation: sql.LevelReadCommitted}
@@ -910,6 +917,13 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 				return mcp.ErrIntegrationNotFound
 			}
 			*shared = *u
+			return nil
+		}
+		tx.OnUpdateIntegrationStatus = func(id ulid.ULID, status enum.IntegrationStatus) error {
+			if shared == nil || shared.ID != id {
+				return mcp.ErrIntegrationNotFound
+			}
+			shared.Status = status
 			return nil
 		}
 		return tx, nil

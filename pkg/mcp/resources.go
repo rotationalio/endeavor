@@ -12,11 +12,10 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
-	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
 
-// Returns the resources from the MCP server associated with the integration.
+// ListResources lists resources from the MCP server for the integration.
 func ListResources(ctx context.Context, integration *models.Integration) (resources []*models.MCPResource, err error) {
 	var (
 		client *Client
@@ -48,13 +47,17 @@ func ListResources(ctx context.Context, integration *models.Integration) (resour
 		return nil, errors.Join(ErrServerNotCapable, ErrServerHasNoResources)
 	}
 
-	// Get this integration's client
-	if client, err = gw.cache.GetOrCreate(integration.ID, func(id ulid.ULID) (*Client, error) {
-		return NewClient(ctx, id)
-	}); err != nil {
+	// Get this integration's client and session
+	if client, err = getOrCreateIntegrationClient(ctx, integration.ID); err != nil {
 		return nil, err
 	}
+
+	client.sessionMu.RLock()
+	defer client.sessionMu.RUnlock()
 	session := client.ClientSession
+	if session == nil {
+		return nil, ErrNoClientSession
+	}
 
 	// Collect all resources, looping until there are no more resources to collect
 	params := &mcpsdk.ListResourcesParams{}
@@ -96,7 +99,7 @@ func ListResources(ctx context.Context, integration *models.Integration) (resour
 	return resources, nil
 }
 
-// Reads and returns the requested MCP resource.
+// ReadResource reads an MCP resource by name.
 func ReadResource(ctx context.Context, resource *models.MCPResource) (result string, err error) {
 	var (
 		client *Client
@@ -115,13 +118,17 @@ func ReadResource(ctx context.Context, resource *models.MCPResource) (result str
 		return "", ErrMCPShutdown
 	}
 
-	// Get this integration's client
-	if client, err = gw.cache.GetOrCreate(resource.IntegrationID, func(id ulid.ULID) (*Client, error) {
-		return NewClient(ctx, id)
-	}); err != nil {
+	// Get this integration's client and session
+	if client, err = getOrCreateIntegrationClient(ctx, resource.IntegrationID); err != nil {
 		return "", err
 	}
+
+	client.sessionMu.RLock()
+	defer client.sessionMu.RUnlock()
 	session := client.ClientSession
+	if session == nil {
+		return "", ErrNoClientSession
+	}
 
 	// Read resource
 	params := &mcpsdk.ReadResourceParams{

@@ -12,11 +12,10 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
-	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
 
-// Returns the tools from the MCP server associated with the integration.
+// ListTools lists tools from the MCP server for the integration.
 func ListTools(ctx context.Context, integration *models.Integration) (tools []*models.MCPTool, err error) {
 	var (
 		client *Client
@@ -48,13 +47,17 @@ func ListTools(ctx context.Context, integration *models.Integration) (tools []*m
 		return nil, errors.Join(ErrServerNotCapable, ErrServerHasNoTools)
 	}
 
-	// Get this integration's client
-	if client, err = gw.cache.GetOrCreate(integration.ID, func(id ulid.ULID) (*Client, error) {
-		return NewClient(ctx, id)
-	}); err != nil {
+	// Get this integration's client and session
+	if client, err = getOrCreateIntegrationClient(ctx, integration.ID); err != nil {
 		return nil, err
 	}
+
+	client.sessionMu.RLock()
+	defer client.sessionMu.RUnlock()
 	session := client.ClientSession
+	if session == nil {
+		return nil, ErrNoClientSession
+	}
 
 	// Collect all tools, looping until there are no more tools to collect
 	params := &mcpsdk.ListToolsParams{}
@@ -96,12 +99,12 @@ func ListTools(ctx context.Context, integration *models.Integration) (tools []*m
 	return tools, nil
 }
 
-// Calls the MCP tool with the given input. The input must be able to be
-// marshalled to JSON and the structure must match the tools input schema.
+// CallTool invokes an MCP tool. Retries once after reconnect when the transport likely failed.
 func CallTool(ctx context.Context, tool *models.MCPTool, input any) (result string, err error) {
 	var (
-		client *Client
-		res    *mcpsdk.CallToolResult
+		client  *Client
+		res     *mcpsdk.CallToolResult
+		callErr error
 	)
 
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.call_tool",
@@ -117,19 +120,46 @@ func CallTool(ctx context.Context, tool *models.MCPTool, input any) (result stri
 	}
 
 	// Get this integration's client
-	if client, err = gw.cache.GetOrCreate(tool.IntegrationID, func(id ulid.ULID) (*Client, error) {
-		return NewClient(ctx, id)
-	}); err != nil {
+	if client, err = getOrCreateIntegrationClient(ctx, tool.IntegrationID); err != nil {
 		return "", err
 	}
-	session := client.ClientSession
 
-	// Call tool
 	params := &mcpsdk.CallToolParams{
 		Name:      tool.Name,
 		Arguments: input,
 	}
-	if res, err = session.CallTool(ctx, params); err != nil {
+
+	// Up to two attempts: retry once after transport-level repair.
+	for attempt := range 2 {
+		client.sessionMu.RLock()
+		if client.ClientSession == nil {
+			client.sessionMu.RUnlock()
+
+			return "", errors.Join(ErrToolCallFailed, ErrNoClientSession)
+		}
+
+		sess := client.ClientSession
+		res, callErr = sess.CallTool(ctx, params)
+		client.sessionMu.RUnlock()
+
+		if callErr == nil {
+			err = nil
+
+			break
+		}
+
+		err = callErr
+
+		if attempt == 0 && transportLikelyEndedSession(callErr) {
+			if rerr := client.repairSession(ctx); rerr != nil {
+				return "", errors.Join(ErrToolCallFailed, rerr)
+			}
+
+			gw.cache.Put(tool.IntegrationID, client)
+
+			continue
+		}
+
 		return "", errors.Join(ErrToolCallFailed, err)
 	}
 

@@ -14,11 +14,10 @@ import (
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
-	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
 
-// Returns the prompts from the MCP server associated with the integration.
+// ListPrompts lists prompts from the MCP server for the integration.
 func ListPrompts(ctx context.Context, integration *models.Integration) (prompts []*models.MCPPrompt, err error) {
 	var (
 		client *Client
@@ -50,13 +49,17 @@ func ListPrompts(ctx context.Context, integration *models.Integration) (prompts 
 		return nil, errors.Join(ErrServerNotCapable, ErrServerHasNoPrompts)
 	}
 
-	// Get this integration's client
-	if client, err = gw.cache.GetOrCreate(integration.ID, func(id ulid.ULID) (*Client, error) {
-		return NewClient(ctx, id)
-	}); err != nil {
+	// Get this integration's client and session
+	if client, err = getOrCreateIntegrationClient(ctx, integration.ID); err != nil {
 		return nil, err
 	}
+
+	client.sessionMu.RLock()
+	defer client.sessionMu.RUnlock()
 	session := client.ClientSession
+	if session == nil {
+		return nil, ErrNoClientSession
+	}
 
 	// Collect all prompts, looping until there are no more prompts to collect
 	params := &mcpsdk.ListPromptsParams{}
@@ -98,8 +101,7 @@ func ListPrompts(ctx context.Context, integration *models.Integration) (prompts 
 	return prompts, nil
 }
 
-// Reads and returns the requested MCP prompt, including arguments for optional
-// prompt templating.
+// GetPrompt fetches an MCP prompt with optional arguments.
 func GetPrompt(ctx context.Context, prompt *models.MCPPrompt, arguments map[string]string) (result []*ai.ChatMessage, err error) {
 	var (
 		client *Client
@@ -118,13 +120,17 @@ func GetPrompt(ctx context.Context, prompt *models.MCPPrompt, arguments map[stri
 		return nil, ErrMCPShutdown
 	}
 
-	// Get this integration's client
-	if client, err = gw.cache.GetOrCreate(prompt.IntegrationID, func(id ulid.ULID) (*Client, error) {
-		return NewClient(ctx, id)
-	}); err != nil {
+	// Get this integration's client and session
+	if client, err = getOrCreateIntegrationClient(ctx, prompt.IntegrationID); err != nil {
 		return nil, err
 	}
+
+	client.sessionMu.RLock()
+	defer client.sessionMu.RUnlock()
 	session := client.ClientSession
+	if session == nil {
+		return nil, ErrNoClientSession
+	}
 
 	// Read prompt
 	params := &mcpsdk.GetPromptParams{
