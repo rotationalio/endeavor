@@ -31,4 +31,13 @@
     <input type="hidden" name="description" value="{{- .Description -}}">
   </form>
 </div>
+<!-- Store in the compass shared-context-->
+<div class="d-none" aria-hidden="true" hx-swap-oob="innerHTML:#compass-shared-context">
+  <input type="hidden" name="document" value="{{- .Document -}}">
+    <input type="hidden" name="domain" value="{{- .Domain -}}">
+</div>
+<div class="d-none" aria-hidden="true" hx-swap-oob="innerHTML:#agent-details">
+  <input id="agent-name" type="hidden" name="name" value="{{- .Name -}}">
+  <input id="agent-description" type="hidden" name="description" value="{{- .Description -}}">
+</div>
 {{ end }}

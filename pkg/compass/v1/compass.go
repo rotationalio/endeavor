@@ -16,7 +16,7 @@ type Client interface {
 	GenerateAgentPreview(ctx context.Context, in *GenerateAgentPreviewRequest) (*GenerateAgentPreviewResponse, error)
 	GenerateTasksAndMetrics(ctx context.Context, in *GenerateTasksAndMetricsRequest) (*GenerateTasksAndMetricsResponse, error)
 	GenerateTestCases(ctx context.Context, in *GenerateTestCasesRequest) (*GenerateTestCasesResponse, error)
-	GenerateExperimentation(ctx context.Context, in *GenerateExperimentRequest) (*Experiment, error)
+	GenerateExperiments(ctx context.Context, in *GenerateExperimentsRequest) (*GenerateExperimentsResponse, error)
 }
 
 type GenerateDomainRequest struct {
@@ -38,8 +38,6 @@ type GenerateAgentPreviewRequest struct {
 }
 
 type GenerateAgentPreviewResponse struct {
-	Domain      string   `json:"domain"`
-	Document    string   `json:"document"`
 	Objectives  string   `json:"objectives"`
 	Status      string   `json:"status"`
 	KPIs        []KPI    `json:"kpis"`
@@ -80,24 +78,15 @@ type Metric struct {
 }
 
 type GenerateTasksAndMetricsResponse struct {
-	Tasks    []Task       `json:"tasks"`
-	Domain   string       `json:"domain"`
-	Document string       `json:"document"`
-	Task0    BusinessCase `json:"task0"`
+	Tasks []Task `json:"tasks"`
 }
 
 type TasksAndMetrics struct {
-	Tasks    []*api.Task  `json:"tasks"`
-	Document string       `json:"document"`
-	Domain   string       `json:"domain"`
-	Task0    BusinessCase `json:"task0"`
+	Tasks []*api.Task `json:"tasks"`
 }
 
 type CompassTasksAndMetricsResponse struct {
-	Domain   string       `json:"domain"`
-	Document string       `json:"document"`
-	Task0    BusinessCase `json:"task0"`
-	Tasks    []*api.Task  `json:"tasks"`
+	Tasks []*api.Task `json:"tasks"`
 }
 
 type GenerateTestCasesRequest struct {
@@ -108,10 +97,6 @@ type GenerateTestCasesRequest struct {
 }
 
 type CreateCompassTestCasesRequest struct {
-	Document        string                             `json:"document"`
-	Domain          string                             `json:"domain"`
-	Task0           BusinessCase                       `json:"task0"`
-	Task1           Task                               `json:"task1"`
 	TestCasesGroups []*CreateCompassTestCasesTaskGroup `json:"test_cases"` // A list of test cases per task.
 }
 
@@ -121,11 +106,15 @@ type CreateCompassTestCasesTaskGroup struct {
 	TestCases []*api.TestCase `json:"test_cases"`
 }
 
+// ExperimentFormTestCase carries values for experiment HTMX hidden fields only (not public API JSON).
+type ExperimentFormTestCase struct {
+	Name     string
+	TestCase string // JSON text of input context for the Compass experimentation request
+}
+
 type CompassTestCasesResponse struct {
-	Domain   string       `json:"domain"`
-	Document string       `json:"document"`
-	Task0    BusinessCase `json:"task0"`
-	Task1    Task         `json:"task1"`
+	TestCases []*api.TestCase `json:"test_cases"`
+	Tasks     []*api.Task     `json:"tasks"`
 }
 
 type TestCase struct {
@@ -138,13 +127,12 @@ type GenerateTestCasesResponse struct {
 	Pane      int        `json:"pane"`
 }
 
-type GenerateExperimentRequest struct {
-	Domain   string                          `json:"domain"`
-	Document string                          `json:"document"`
-	Task0    BusinessCase                    `json:"task0"`
-	Task1    GenerateTasksAndMetricsResponse `json:"task1"`
-	Task2    GenerateTestCasesResponse       `json:"task2,omitempty"`
-	LLMs     AvailableLLMs                   `json:"llms"`
+type GenerateExperimentsRequest struct {
+	Domain   string        `json:"domain"`
+	Document string        `json:"document"`
+	Task0    BusinessCase  `json:"task0"`
+	Task1    Task          `json:"task1"`
+	LLMs     AvailableLLMs `json:"llms"`
 }
 
 type AvailableLLMs []string
@@ -159,6 +147,22 @@ type Experiment struct {
 type LLMSelection struct {
 	RecommendedModel string `json:"recommendedModel"`
 	Justification    string `json:"justification"`
+}
+
+type CreateCompassExperimentsRequest struct {
+	ExperimentsGroups []*CreateCompassExperimentsTaskGroup `json:"experiments"`
+}
+
+type CreateCompassExperimentsTaskGroup struct {
+	TaskID      ulid.ULID         `json:"task_id"`
+	Experiments []*api.Experiment `json:"experiments"`
+}
+type GenerateExperimentsResponse struct {
+	Name         string       `json:"name"`
+	SystemPrompt string       `json:"systemPrompt"`
+	UserPrompt   string       `json:"userPrompt"`
+	LLMSelection LLMSelection `json:"llmSelection"`
+	Pane         int          `json:"-"`
 }
 
 // Validate checks test case generation output after JSON decode from Compass.
@@ -179,6 +183,34 @@ func (r *GenerateTestCasesResponse) Validate() error {
 		if strings.TrimSpace(tc.TestCase) == "" {
 			return fmt.Errorf("test_cases[%d].testCase is required", i)
 		}
+	}
+
+	return nil
+}
+
+func (d *GenerateDomainRequest) Validate() error {
+	if d.Document == "" {
+		return errors.New("document is required")
+	}
+
+	return nil
+}
+
+func (a *GenerateAgentPreviewRequest) Validate() error {
+	if a.Document == "" {
+		return errors.New("document is required")
+	}
+
+	if a.Domain == "" {
+		return errors.New("domain is required")
+	}
+
+	if a.Name == "" {
+		return errors.New("name is required")
+	}
+
+	if a.Description == "" {
+		return errors.New("description is required")
 	}
 
 	return nil

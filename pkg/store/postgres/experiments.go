@@ -368,6 +368,30 @@ func (s *Store) CreateExperiment(ctx context.Context, in *models.Experiment) (er
 	return tx.Commit()
 }
 
+func (s *Store) CreateCompassExperiments(ctx context.Context, experiments []*models.Experiment) (created []*models.Experiment, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	created = make([]*models.Experiment, 0, len(experiments))
+	for _, experiment := range experiments {
+		if experiment == nil {
+			continue
+		}
+		if err = tx.CreateExperiment(experiment); err != nil {
+			return nil, err
+		}
+		created = append(created, experiment)
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return created, nil
+}
+
 func (s *Store) ExperimentExists(ctx context.Context, identifier any) (experimentID ulid.ULID, err error) {
 	var tx *Tx
 	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {

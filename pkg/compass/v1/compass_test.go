@@ -1,12 +1,30 @@
 package compass_test
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	compass "go.rtnl.ai/endeavor/pkg/compass/v1"
 )
+
+func TestGenerateTestCasesResponse_JSONPane(t *testing.T) {
+	t.Run("pane as quoted string", func(t *testing.T) {
+		const payload = `{"test_cases":[{"name":"TC","testCase":"{\"context\":\"x\"}"}],"pane":"2"}`
+		var r compass.GenerateTestCasesResponse
+		require.NoError(t, json.Unmarshal([]byte(payload), &r))
+		require.Equal(t, 2, int(r.Pane))
+		require.NoError(t, r.Validate())
+	})
+	t.Run("pane as number", func(t *testing.T) {
+		const payload = `{"test_cases":[{"name":"TC","testCase":"body"}],"pane":1}`
+		var r compass.GenerateTestCasesResponse
+		require.NoError(t, json.Unmarshal([]byte(payload), &r))
+		require.Equal(t, 1, int(r.Pane))
+		require.NoError(t, r.Validate())
+	})
+}
 
 func TestGenerateTestCasesResponse(t *testing.T) {
 	t.Run("nil receiver", func(t *testing.T) {

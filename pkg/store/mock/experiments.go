@@ -51,6 +51,10 @@ func (s *Store) CreateExperiment(context.Context, *models.Experiment) error {
 	return nil
 }
 
+func (s *Store) CreateCompassExperiments(context.Context, []*models.Experiment) ([]*models.Experiment, error) {
+	return nil, nil
+}
+
 func (s *Store) ExperimentExists(context.Context, any) (ulid.ULID, error) {
 	return ulid.ULID{}, nil
 }

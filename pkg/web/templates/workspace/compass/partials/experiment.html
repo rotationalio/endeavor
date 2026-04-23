@@ -1,76 +1,94 @@
-<section class="mb-4 text-center">
-  <h1>Baseline Experiments</h1>
-  <p class="fs-4 mb-2">
-    Experiments design controlled tests to validate hypotheses about the agent's approach. Below is the core baseline
-    experiment that Compass has identified for your agent's task(s).
-  </p>
-  <p class="fs-4">
-    You can edit the experiment as needed.
-  </p>
-</section>
-<section>
-  <div class="card">
-    <div class="row g-0">
-      <div class="col-12 col-lg-5 col-xl-3 border-end d-flex flex-column">
-        <div class="card-body">
-          <div class="list-group">
-            <div class="mb-4">
-              <h3 class="h6 mb-0">CORE AGENT TASKS</h3>
+{{ $page := . }}
+{{ with .CompassExperiments }}
+<div id="compass-content">
+  <section class="mb-4 text-center">
+    <h1>Baseline Experiments</h1>
+    <p class="fs-4 mb-2">
+      Experiments design controlled tests to validate hypotheses about the agent's approach. Below is the core baseline
+      experiment that Compass has identified for your agent's task(s).
+    </p>
+    <p class="fs-4">
+      You can edit the experiment as needed.
+    </p>
+  </section>
+  <section>
+    <form id="compass-experiments-form" class="compass-experiments-form"
+      hx-post="/v1/compass/experiments/batch" hx-ext="form-json"
+      hx-disabled-elt="#compass-experiments-submit" hx-swap="none">
+      <div class="card compass-tasks-card">
+        <div class="row g-0">
+          <!-- The sidebar for the experiments. -->
+          <div class="col-12 col-lg-5 col-xl-3 border-end d-flex flex-column min-vh-0">
+            <div class="card-body d-flex flex-column min-vh-0 py-3">
+              <div class="d-flex justify-content-between align-items-center gap-2 mb-3 flex-shrink-0">
+                <h3 class="h6 mb-0">CORE AGENT TASKS</h3>
+              </div>
+              <nav class="nav nav-pills flex-column compass-pills gap-2 w-100 compass-task-nav flex-grow-1 overflow-auto"
+                role="tablist" aria-label="Compass experiments by task">
+                {{ $tabFirst := true }}
+                {{ range $i, $t := .Tasks }}
+                {{ if $t }}
+                <button type="button" id="compass-experiment-tab-{{ $i }}"
+                  class="nav-link border rounded compass-link text-start py-2 px-3 w-100{{ if $tabFirst }} active{{ end }}"
+                  data-bs-toggle="pill" data-bs-target="#compass-experiment-pane-{{ $i }}" role="tab"
+                  aria-controls="compass-experiment-pane-{{ $i }}"
+                  aria-selected="{{ if $tabFirst }}true{{ else }}false{{ end }}"
+                  data-task-id="{{ $t.ID.String }}"
+                  data-task-index="{{ $i }}"
+                  hx-post="/v1/compass/experiments?pane={{ $i }}" hx-ext="form-json"
+                  hx-include="#compass-shared-context,#compass-task1-{{ $i }}"
+                  hx-target="#compass-experiment-results-{{ $i }}" hx-swap="innerHTML"
+                  hx-disabled-elt="this"
+                  hx-on::before-request="document.getElementById('compass-experiment-status-generating-{{ $i }}').classList.remove('d-none'); document.getElementById('compass-experiment-status-hint-{{ $i }}').classList.add('d-none');"
+                  hx-trigger="load once">
+                  <span class="compass-experiment-tab-label text-break d-block fw-semibold">{{ $t.Name }}</span>
+                  <span id="compass-experiment-sidebar-status-{{ $i }}" class="text-muted small d-block mt-1">Generating experiment…</span>
+                </button>
+                {{ if $tabFirst }}{{ $tabFirst = false }}{{ end }}
+                {{ end }}
+                {{ end }}
+              </nav>
             </div>
-            <button type="button" class="list-group-item list-group-item-action border-0">
-              <span>Analyze RFP Requirements</span>
-            </button>
           </div>
-        </div>
-      </div>
-      <div class="col-12 col-lg-7 col-xl-9">
-        <div class="card-body">
-          <div>
-            <div class="d-flex justify-content-between align-items-center mb-4">
-              <h3 class="h4">Experiments for: Analyze RFP Requirements</h3>
-            </div>
-            <div class="border rounded p-3 mb-4">
-              <div class="d-flex justify-content-between align-items-center mb-4">
-                <h3 class="h4">Extract RFP Requirements</h3>
-                <div class="d-flex align-items-center gap-1">
-                  <button type="button" class="btn btn-outline-secondary">
-                    <i class="fas fa-fw fa-pencil" title="Edit"></i>
-                    <span class="visually-hidden">Edit</span>
-                  </button>
-                  <button type="button" class="btn btn-outline-danger" disabled>
-                    <i class="fas fa-fw fa-trash" title="Delete"></i>
-                    <span class="visually-hidden">Delete</span>
-                  </button>
+          <!-- The main content area for the experiments. -->
+          <div class="col-12 col-lg-7 col-xl-9">
+            <div class="card-body tab-content compass-task-tab-content" id="compass-experiment-tab-content">
+              {{ $paneFirst := true }}
+              {{ range $i, $t := .Tasks }}
+              {{ if $t }}
+              <input type="hidden" name="experiments[{{ $i }}].task_id" value="{{ $t.ID.String }}">
+              <div class="tab-pane fade compass-experiment-pane{{ if eq $i 0 }} show active{{ end }}"
+                id="compass-experiment-pane-{{ $i }}" role="tabpanel" aria-labelledby="compass-experiment-tab-{{ $i }}">
+                <div class="border rounded p-3 mb-3" data-task-index="{{ $i }}" data-task-id="{{ $t.ID.String }}">
+                  <h3 class="h4 mb-3">Task {{ add $i 1 }}: {{ $t.Name }}</h3>
+                  <p>{{ $t.Description }}</p>
+                  <dl class="row mb-0">
+                    <dt class="col-sm-3">Input</dt>
+                    <dd class="col-sm-9"><span class="badge badge-subtle-secondary">{{ $t.InputType.String }}</span></dd>
+                    <dt class="col-sm-3">Output</dt>
+                    <dd class="col-sm-9"><span class="badge badge-subtle-secondary">{{ $t.OutputType.String }}</span></dd>
+                  </dl>
+                </div>
+                <div id="compass-experiment-generated-{{ $i }}" class="compass-experiment-generated" aria-live="polite">
+                  <p id="compass-experiment-status-generating-{{ $i }}" class="text-muted mb-0">Generating experiment…</p>
+                  <p id="compass-experiment-status-hint-{{ $i }}" class="text-muted mb-0 d-none">Click this task's name in the sidebar to generate an experiment.</p>
+                  <div id="compass-experiment-results-{{ $i }}" class="compass-experiment-results"
+                    hx-on::after-swap="document.getElementById('compass-experiment-status-generating-{{ $i }}').classList.add('d-none'); document.getElementById('compass-experiment-status-hint-{{ $i }}').classList.add('d-none'); document.getElementById('compass-experiment-sidebar-status-{{ $i }}').classList.add('d-none');"></div>
                 </div>
               </div>
-              <ul class="list-unstyled">
-                <li class="row align-items-center mb-2">
-                  <span class="col-12 col-sm-3 fw-semibold">Name:</span>
-                  <span class="col-12 col-sm">Extract RFP Requirements</span>
-                </li>
-                <li class="row align-items-center mb-2">
-                  <span class="col-12 col-sm-3 fw-semibold">System prompt:</span>
-                  <span class="col-12 col-sm">You are an expert at analyzing RFP documents and extracting requirements,
-                    deadlines, and evaluation criteria.</span>
-                </li>
-                <li class="row align-items-center mb-2">
-                  <span class="col-12 col-sm-3 fw-semibold">User prompt:</span>
-                  <span class="col-12 col-sm">Analyze the following RFP and extract the key requirements: {{"{{"}}
-                    .context {{"}}"}}.</span>
-                </li>
-                <li class="row align-items-center mb-2">
-                  <span class="col-12 col-sm-3 fw-semibold">LLM:</span>
-                  <span class="col-12 col-sm">GPT-4</span>
-                </li>
-                <li class="row align-items-center mb-2">
-                  <span class="col-12 col-sm-3 fw-semibold">MCP Integration:</span>
-                  <span class="col-12 col-sm">None</span>
-                </li>
-              </ul>
+              {{ if $paneFirst }}{{ $paneFirst = false }}{{ end }}
+              {{ end }}
+              {{ end }}
             </div>
           </div>
         </div>
+        <div class="card-footer bg-transparent border-top d-flex justify-content-end py-3">
+          <button id="compass-experiments-submit" type="submit" class="btn btn-primary px-4" {{ if not $page.Session.AgentID }}disabled{{ end }}>
+            Save Experiments
+          </button>
+        </div>
       </div>
-    </div>
-  </div>
-</section>
+    </form>
+  </section>
+</div>
+{{ end }}

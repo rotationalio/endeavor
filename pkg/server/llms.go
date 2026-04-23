@@ -83,6 +83,51 @@ func (s *Server) ListLLMOptions(c *gin.Context) {
 	})
 }
 
+func (s *Server) ListLLMOptionsForCompass(c *gin.Context) {
+	var (
+		herr *HTTPError
+		out  *api.LLMList
+	)
+	ctx, _, spanEnd := newSpan(c, "api.listLLMOptionsForCompass")
+	defer func() {
+		var e error
+		if herr != nil && herr.err != nil {
+			e = herr.err
+		}
+		spanEnd("listed LLM options for Compass", e)
+	}()
+
+	if !htmx.IsHTMXRequest(c) {
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	out, herr = s.fetchLLMList(ctx, c)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
+		}
+		c.JSON(herr.code, herr.reply)
+		return
+	}
+
+	data := scene.New(c).WithAPIData(out)
+	if id, err := ulid.Parse(c.Query("llm_id")); err == nil {
+		data["SelectedLLMID"] = id.String()
+	}
+
+	if slug := c.Query("recommended_model"); slug != "" {
+		data["RecommendedModel"] = slug
+	}
+
+	if pane := c.Query("pane"); pane != "" {
+		data["FieldName"] = "experiments[" + pane + "].experiments[0].llm_id"
+		data["SelectID"] = "compass-experiment-llm-" + pane
+	}
+
+	c.HTML(http.StatusOK, "workspace/compass/partials/llm_options.html", data)
+}
+
 func (s *Server) fetchLLMList(ctx context.Context, c *gin.Context) (out *api.LLMList, _ *HTTPError) {
 	var (
 		err    error
