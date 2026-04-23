@@ -2,6 +2,7 @@ package api
 
 import (
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/prompts"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -10,10 +11,10 @@ import (
 type Prompts []*Prompt
 
 type Prompt struct {
-	Index    uint                `json:"index"`
-	Role     string              `json:"role"`
-	Template string              `json:"template"`
-	Renderer enum.TemplateFormat `json:"renderer"`
+	Index    uint        `json:"index"`
+	Role     string      `json:"role"`
+	Template string      `json:"template"`
+	Renderer render.Type `json:"renderer"`
 }
 
 type PromptPreviewRequest struct {
@@ -60,7 +61,7 @@ func (m *Prompt) Validate(create bool) (err error) {
 		err = ValidationError(err, MissingField("template"))
 	}
 
-	if m.Renderer == enum.TemplateFormatUnknown {
+	if m.Renderer == render.Unknown {
 		err = ValidationError(err, MissingField("renderer"))
 	}
 
@@ -81,7 +82,7 @@ func (p *Prompt) Model() (model *models.Prompt, err error) {
 		return nil, ValidationError(err, IncorrectField("role", err.Error()))
 	}
 
-	if model.Renderer, err = enum.ParseTemplateFormat(p.Renderer); err != nil {
+	if model.Renderer, err = render.ParseType(p.Renderer); err != nil {
 		return nil, ValidationError(err, IncorrectField("renderer", err.Error()))
 	}
 

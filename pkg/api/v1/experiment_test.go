@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -39,7 +40,7 @@ func TestExperimentUpdate(t *testing.T) {
 				{
 					Role:     enum.RoleTypeSystem,
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo,
+					Renderer: render.Go,
 				},
 			},
 			ModelParams: map[string]any{"max_tokens": 1000},
@@ -53,7 +54,7 @@ func TestExperimentUpdate(t *testing.T) {
 				{
 					Role:     enum.RoleTypeSystem.String(),
 					Template: "You are a very helpful assistant.",
-					Renderer: enum.TemplateFormatGo,
+					Renderer: render.Go,
 				},
 			},
 			ModelParams: json.RawMessage(`{"max_tokens": 1500}`),
@@ -76,7 +77,7 @@ func TestExperimentUpdate(t *testing.T) {
 				{
 					Role:     enum.RoleTypeSystem,
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo,
+					Renderer: render.Go,
 				},
 			},
 			Status: enum.ExperimentStatusReady,
@@ -88,7 +89,7 @@ func TestExperimentUpdate(t *testing.T) {
 				{
 					Role:     enum.RoleTypeSystem.String(),
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo,
+					Renderer: render.Go,
 				},
 			},
 			Status: enum.ExperimentStatusReady,
@@ -106,7 +107,7 @@ func TestExperimentUpdate(t *testing.T) {
 				{
 					Role:     enum.RoleTypeSystem,
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo,
+					Renderer: render.Go,
 				},
 			},
 			Status: enum.ExperimentStatusDraft,
@@ -118,7 +119,7 @@ func TestExperimentUpdate(t *testing.T) {
 				{
 					Role:     enum.RoleTypeSystem.String(),
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo,
+					Renderer: render.Go,
 				},
 			},
 			Status: enum.ExperimentStatusReady,
@@ -136,7 +137,7 @@ func TestExperimentUpdate(t *testing.T) {
 				{
 					Role:     enum.RoleTypeSystem,
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo,
+					Renderer: render.Go,
 				},
 			},
 			ModelParams: map[string]any{"max_tokens": 1000},
@@ -149,7 +150,7 @@ func TestExperimentUpdate(t *testing.T) {
 				{
 					Role:     enum.RoleTypeSystem.String(),
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo,
+					Renderer: render.Go,
 				},
 			},
 			ModelParams: json.RawMessage(`{"max_tokens": 1000}`),

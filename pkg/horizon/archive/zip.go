@@ -1,4 +1,4 @@
-package horizon
+package archive
 
 import (
 	"archive/zip"
@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/semver"
 	yaml "gopkg.in/yaml.v2"
@@ -53,8 +54,8 @@ type File struct {
 	file     *os.File
 }
 
-var _ Importer = (*File)(nil)
-var _ Exporter = (*File)(nil)
+var _ horizon.Importer = (*File)(nil)
+var _ horizon.Exporter = (*File)(nil)
 
 // Manifest is a record of the agents and tasks available in the zip file.
 type Manifest struct {
@@ -162,27 +163,27 @@ func (f *File) Close() (err error) {
 
 // Import agents from the zip file as long as the file is open for reading.
 // NOTE: this method is not safe for concurrent use.
-func (f *File) Agents() iter.Seq[*Agent] {
+func (f *File) Agents() iter.Seq[*horizon.Agent] {
 	if f.mode != ModeRead {
 		f.err = errors.Join(f.err, fmt.Errorf("cannot import agents from a file in %q mode", f.mode))
-		return empty[*Agent]()
+		return empty[*horizon.Agent]()
 	}
 
 	if f.reader == nil {
 		f.err = errors.Join(f.err, ErrClosed)
-		return empty[*Agent]()
+		return empty[*horizon.Agent]()
 	}
 
 	if f.manifest == nil {
 		if err := f.loadManifest(); err != nil {
 			f.err = errors.Join(f.err, err)
-			return empty[*Agent]()
+			return empty[*horizon.Agent]()
 		}
 	}
 
-	return func(yield func(*Agent) bool) {
+	return func(yield func(*horizon.Agent) bool) {
 		for _, entry := range f.manifest.Agents {
-			agent := &Agent{}
+			agent := &horizon.Agent{}
 			if err := f.readFile(entry.Path, agent); err != nil {
 				f.err = errors.Join(f.err, err)
 				return
@@ -215,27 +216,27 @@ func (f *File) Agents() iter.Seq[*Agent] {
 
 // Import tasks from the zip file as long as the file is open for reading.
 // NOTE: this method is not safe for concurrent use.
-func (f *File) Tasks() iter.Seq[*Task] {
+func (f *File) Tasks() iter.Seq[*horizon.Task] {
 	if f.mode != ModeRead {
 		f.err = errors.Join(f.err, fmt.Errorf("cannot import tasks from a file in %q mode", f.mode))
-		return empty[*Task]()
+		return empty[*horizon.Task]()
 	}
 
 	if f.reader == nil {
 		f.err = errors.Join(f.err, ErrClosed)
-		return empty[*Task]()
+		return empty[*horizon.Task]()
 	}
 
 	if f.manifest == nil {
 		if err := f.loadManifest(); err != nil {
 			f.err = errors.Join(f.err, err)
-			return empty[*Task]()
+			return empty[*horizon.Task]()
 		}
 	}
 
-	return func(yield func(*Task) bool) {
+	return func(yield func(*horizon.Task) bool) {
 		for _, entry := range f.manifest.Tasks {
-			task := &Task{}
+			task := &horizon.Task{}
 			if err := f.readFile(entry.Path, task); err != nil {
 				f.err = errors.Join(f.err, err)
 				return
@@ -278,7 +279,7 @@ func (f *File) Err() error {
 
 // Export agents to the zip file as long as the file is open for writing.
 // NOTE: this method is not safe for concurrent use.
-func (f *File) Agent(agents ...*Agent) (err error) {
+func (f *File) Agent(agents ...*horizon.Agent) (err error) {
 	if f.mode != ModeWrite && f.mode != ModeAppend {
 		return fmt.Errorf("cannot export agents to a file in %q mode", f.mode)
 	}
@@ -303,7 +304,7 @@ func (f *File) Agent(agents ...*Agent) (err error) {
 
 // Export tasks to the zip file as long as the file is open for writing.
 // NOTE: this method is not safe for concurrent use.
-func (f *File) Task(tasks ...*Task) (err error) {
+func (f *File) Task(tasks ...*horizon.Task) (err error) {
 	if f.mode != ModeWrite && f.mode != ModeAppend {
 		return fmt.Errorf("cannot export tasks to a file in %q mode", f.mode)
 	}
@@ -413,16 +414,16 @@ func (f *File) writeFile(name string, v any) (err error) {
 // is created for the filename but will not be assigned to the entry or object.
 func (m *Manifest) Add(obj any) (*Entry, error) {
 	switch obj := obj.(type) {
-	case *Agent:
+	case *horizon.Agent:
 		return m.agentEntry(obj)
-	case *Task:
+	case *horizon.Task:
 		return m.taskEntry(obj)
 	default:
 		return nil, fmt.Errorf("unsupported manifest object type: %T", obj)
 	}
 }
 
-func (m *Manifest) agentEntry(agent *Agent) (entry *Entry, err error) {
+func (m *Manifest) agentEntry(agent *horizon.Agent) (entry *Entry, err error) {
 	// Check to see if the agent has already been added to the manifest.
 	if !agent.ID.IsZero() || agent.Slug != "" {
 		for _, other := range m.Agents {
@@ -452,7 +453,7 @@ func (m *Manifest) agentEntry(agent *Agent) (entry *Entry, err error) {
 	return entry, nil
 }
 
-func (m *Manifest) taskEntry(task *Task) (entry *Entry, err error) {
+func (m *Manifest) taskEntry(task *horizon.Task) (entry *Entry, err error) {
 	// Check to see if the task has already been added to the manifest.
 	if !task.ID.IsZero() || task.Slug != "" {
 		for _, other := range m.Tasks {

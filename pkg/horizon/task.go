@@ -1,14 +1,19 @@
 package horizon
 
 import (
+	"context"
+
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/semver"
 )
 
+type JSON map[string]any
+
 //============================================================================
-// Detailed Task Definition
+// Detailed Task Data Definitions
 //============================================================================
 
 type Tasks []Task
@@ -35,10 +40,10 @@ type LLM struct {
 type Prompts []Prompt
 
 type Prompt struct {
-	Index    uint                `json:"index" yaml:"index" msg:"index"`          // prompt order in the sequence
-	Role     enum.RoleType       `json:"role" yaml:"role" msg:"role"`             // prompt role (user, assistant, system)
-	Template string              `json:"template" yaml:"template" msg:"template"` // prompt template
-	Renderer enum.TemplateFormat `json:"renderer" yaml:"renderer" msg:"renderer"` // prompt template format (f-string, jinja, go)
+	Index    uint          `json:"index" yaml:"index" msg:"index"`          // prompt order in the sequence
+	Role     enum.RoleType `json:"role" yaml:"role" msg:"role"`             // prompt role (user, assistant, system)
+	Template string        `json:"template" yaml:"template" msg:"template"` // prompt template
+	Renderer render.Type   `json:"renderer" yaml:"renderer" msg:"renderer"` // prompt template format (f-string, jinja, go)
 }
 
 type Schema struct {
@@ -53,4 +58,8 @@ type Capabilities struct {
 	Tools     []string `json:"tools,omitempty" yaml:"tools,omitempty" msg:"tools,omitempty"`             // The tools enabled for the task
 	Resources []string `json:"resources,omitempty" yaml:"resources,omitempty" msg:"resources,omitempty"` // The resources enabled for the task
 	Prompts   []string `json:"prompts,omitempty" yaml:"prompts,omitempty" msg:"prompts,omitempty"`       // The prompts enabled for the task
+}
+
+func (t *Task) Run(ctx context.Context, runner Runner) (result *Result, err error) {
+	return Run(ctx, t, runner)
 }
