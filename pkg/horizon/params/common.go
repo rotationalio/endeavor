@@ -184,6 +184,8 @@ func convertLogitBias(v map[string]any) (out map[string]int64, err error) {
 	out = make(map[string]int64, len(v))
 	for k, v := range v {
 		switch v := v.(type) {
+		case int:
+			out[k] = int64(v)
 		case int64:
 			out[k] = v
 		case int8:
@@ -191,6 +193,8 @@ func convertLogitBias(v map[string]any) (out map[string]int64, err error) {
 		case int16:
 			out[k] = int64(v)
 		case int32:
+			out[k] = int64(v)
+		case uint:
 			out[k] = int64(v)
 		case uint8:
 			out[k] = int64(v)
