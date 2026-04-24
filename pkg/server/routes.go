@@ -111,11 +111,6 @@ func (s *Server) setupRoutes() (err error) {
 	{
 		ui.GET("/", s.Dashboard)
 		ui.GET("/registry", s.LLMRegistryPage)
-		ui.GET("/tools", s.ToolsPage)
-		ui.GET("/tools/new", s.ToolCreatePage)
-		ui.GET("/tools/new/server", s.ToolCreateServerPage)
-		ui.GET("/tools/:id", s.ToolDetailPage)
-		ui.GET("/tools/:id/oauth", s.ToolOAuthPage)
 		ui.GET("/team", s.TeamPage)
 		ui.GET("/settings", s.WorkspaceSettingsPage)
 		ui.GET("/governance", s.GovernancePage)
@@ -134,10 +129,13 @@ func (s *Server) setupRoutes() (err error) {
 			llms.GET("/:id", s.LLMDetailPage)
 		}
 
-		agents := ui.Group("/agents")
+		tools := ui.Group("/tools")
 		{
-			agents.GET("/", s.AgentsPage)
-			agents.GET("/:id", s.AgentsDetailPage)
+			tools.GET("/", s.ToolsPage)
+			tools.GET("/new", s.ToolCreatePage)
+			tools.GET("/new/server", s.ToolCreateServerPage)
+			tools.GET("/:id", s.ToolDetailPage)
+			tools.GET("/:id/oauth", s.ToolOAuthPage)
 		}
 
 		compass := ui.Group("/compass")
@@ -149,28 +147,41 @@ func (s *Server) setupRoutes() (err error) {
 			compass.GET("/team", s.CompassTeamPage)
 		}
 
-		experiments := ui.Group("/experiments")
+		// Studio routes are no-cached to prevent the browser from restoring them
+		// from the back-forward cache (bfcache) without a new GET, which would
+		// skip session re-binding. There is no path appended to these routes, it
+		// is simply a logical grouping of routes that share the session context.
+		studio := ui.Group("", addNoCacheHeaders())
 		{
-			experiments.GET("", s.ExperimentsPage)
-			experiments.GET("/create", s.ExperimentsCreate)
-			experiments.GET("/:id/edit", s.ExperimentsEdit)
-			experiments.GET("/:id", s.ExperimentsDetailPage)
-		}
+			agents := studio.Group("/agents")
+			{
+				agents.GET("/", s.AgentsPage)
+				agents.GET("/:id", s.AgentsDetailPage)
+			}
 
-		generations := ui.Group("/generations")
-		{
-			generations.GET("/:id", s.GenerationsDetailPage)
-		}
+			experiments := studio.Group("/experiments")
+			{
+				experiments.GET("", s.ExperimentsPage)
+				experiments.GET("/create", s.ExperimentsCreate)
+				experiments.GET("/:id/edit", s.ExperimentsEdit)
+				experiments.GET("/:id", s.ExperimentsDetailPage)
+			}
 
-		tasks := ui.Group("/tasks")
-		{
-			tasks.GET("", s.TasksPage)
-			tasks.GET("/:id", s.TasksDetailPage)
-		}
+			generations := studio.Group("/generations")
+			{
+				generations.GET("/:id", s.GenerationsDetailPage)
+			}
 
-		ui.GET("/test-cases", s.TestCasesPage)
-		ui.GET("/workflows", s.WorkflowsPage)
-		ui.GET("/environments", s.EnvironmentsPage)
+			tasks := studio.Group("/tasks")
+			{
+				tasks.GET("", s.TasksPage)
+				tasks.GET("/:id", s.TasksDetailPage)
+			}
+
+			studio.GET("/test-cases", s.TestCasesPage)
+			studio.GET("/workflows", s.WorkflowsPage)
+			studio.GET("/environments", s.EnvironmentsPage)
+		}
 
 		// Add documentation routes
 		docs.Routes(ui.Group("/docs"))
@@ -240,6 +251,7 @@ func (s *Server) setupRoutes() (err error) {
 			integrations.GET("/", s.ListIntegrations)
 			integrations.POST("/", s.CreateIntegration)
 			integrations.POST("/:id/oauth/begin", s.PostIntegrationOAuthBegin)
+			integrations.POST("/:id/oauth/cancel", s.PostIntegrationOAuthCancel)
 			integrations.GET("/:id/oauth/status", s.GetIntegrationOAuthStatus)
 			integrations.GET("/:id", s.RetrieveIntegration)
 			integrations.PUT("/:id", s.UpdateIntegration)
@@ -400,7 +412,9 @@ func (s *Server) setupRoutes() (err error) {
 			compass.POST("/agents/:id/tasks", s.CreateCompassAgentTasks)
 			compass.POST("/testcases", s.GenerateTestCases)
 			compass.POST("/testcases/batch", s.CreateCompassTestCases)
-			compass.POST("/experiments", s.GenerateExperimentation)
+			compass.POST("/experiments", s.GenerateExperiments)
+			compass.POST("/experiments/batch", s.CreateCompassExperiments)
+			compass.GET("/llms/options", s.ListLLMOptionsForCompass)
 		}
 
 		// Dashboard summaries
@@ -411,6 +425,22 @@ func (s *Server) setupRoutes() (err error) {
 	}
 
 	return nil
+}
+
+// ############################################################################
+// Private Routes API
+// ############################################################################
+
+// addNoCacheHeaders sets cache headers on studio HTML routes so the browser does not restore them from
+// the back-forward cache (bfcache) without a new GET, which would skip session re-binding.
+func addNoCacheHeaders() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if c.Request.Method == http.MethodGet {
+			c.Header("Cache-Control", "no-store, no-cache")
+			c.Header("Pragma", "no-cache")
+		}
+		c.Next()
+	}
 }
 
 // Load task routes from disk.

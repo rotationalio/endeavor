@@ -132,6 +132,7 @@ type TestCaseStore interface {
 type ExperimentStore interface {
 	ListExperiments(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error)
 	CreateExperiment(context.Context, *models.Experiment) error
+	CreateCompassExperiments(context.Context, []*models.Experiment) ([]*models.Experiment, error)
 	ExperimentExists(context.Context, any) (ulid.ULID, error)
 	RetrieveExperiment(context.Context, any) (*models.Experiment, error)
 	UpdateExperiment(context.Context, *models.Experiment) error
@@ -232,6 +233,7 @@ type IntegrationStore interface {
 	CreateIntegration(context.Context, *models.Integration) error
 	RetrieveIntegration(context.Context, ulid.ULID) (*models.Integration, error)
 	UpdateIntegration(context.Context, *models.Integration) error
+	UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, status enum.IntegrationStatus) error
 	DeleteIntegration(context.Context, ulid.ULID) error
 }
 

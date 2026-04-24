@@ -1,0 +1,61 @@
+{{ $pane := .CompassExperimentsList.Pane }}
+{{ with .CompassExperimentsList }}
+<input type="hidden" name="experiments[{{ $pane }}].experiments[0].status" value="draft">
+<div class="compass-experiment-list">
+  <div class="border rounded p-3 mb-3">
+    <ul class="list-unstyled mb-0">
+      <li class="row align-items-center mb-3">
+        <label class="col-12 col-sm-3 fw-semibold col-form-label"
+          for="compass-experiment-name-{{ $pane }}">Name</label>
+        <div class="col-12 col-sm">
+          <input type="text" class="form-control" id="compass-experiment-name-{{ $pane }}"
+            name="experiments[{{ $pane }}].experiments[0].name" value="{{ .Name }}">
+        </div>
+      </li>
+    </ul>
+    <ul class="list-unstyled mb-0">
+      <li class="row align-items-start mb-3">
+        <label class="col-12 col-sm-3 fw-semibold col-form-label" 
+          for="compass-experiment-system-prompt-{{ $pane }}">System Prompt</label>
+        <div class="col-12 col-sm">
+          <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[0].index" value="0" data-json-type="number">
+          <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[0].role" value="system">
+          <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[0].renderer" value="go">
+          <textarea class="form-control" id="compass-experiment-system-prompt-{{ $pane }}"
+            name="experiments[{{ $pane }}].experiments[0].prompts[0].template"
+            rows="5">{{ .SystemPrompt }}</textarea>
+        </div>
+      </li>
+    </ul>
+    <ul class="list-unstyled mb-0">
+      <li class="row align-items-start mb-3">
+        <label class="col-12 col-sm-3 fw-semibold col-form-label"
+          for="compass-experiment-user-prompt-{{ $pane }}">User Prompt</label>
+        <div class="col-12 col-sm">
+          <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[1].index" value="1" data-json-type="number">
+          <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[1].role" value="user">
+          <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[1].renderer" value="go">
+          <textarea class="form-control" id="compass-experiment-user-prompt-{{ $pane }}"
+            name="experiments[{{ $pane }}].experiments[0].prompts[1].template"
+            rows="5">{{ .UserPrompt }}</textarea>
+        </div>
+      </li>
+    </ul>
+    <ul class="list-unstyled mb-0">
+      <li class="row align-items-start mb-3">
+        <label class="col-12 col-sm-3 fw-semibold col-form-label"
+          for="compass-experiment-llm-{{ $pane }}">LLM</label>
+        <div class="col-12 col-sm">
+          <div id="compass-experiment-llm-options-{{ $pane }}" hx-get="/v1/compass/llms/options?pane={{ $pane }}&recommended_model={{ .LLMSelection.RecommendedModel }}" hx-trigger="load" hx-target="#compass-experiment-llm-options-{{ $pane }}" hx-swap="outerHTML">
+          </div>
+          {{ if .LLMSelection.Justification }}
+          <span class="d-block text-muted small mt-2">{{ .LLMSelection.Justification }}</span>
+          {{ end }}
+        </div>
+      </li>
+    </ul>
+  </div>
+</div>
+{{ else }}
+<p class="text-muted mb-0">No experiments were returned.</p>
+{{ end }}

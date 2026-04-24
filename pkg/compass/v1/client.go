@@ -104,7 +104,7 @@ func (c *Compassv1) GenerateTestCases(ctx context.Context, in *GenerateTestCases
 
 const experimentationEP = "/api/compass/experimentation"
 
-func (c *Compassv1) GenerateExperimentation(ctx context.Context, in *GenerateExperimentRequest) (out *Experiment, err error) {
+func (c *Compassv1) GenerateExperiments(ctx context.Context, in *GenerateExperimentsRequest) (out *GenerateExperimentsResponse, err error) {
 	if err = c.Create(ctx, experimentationEP, in, &out); err != nil {
 		return nil, err
 	}
@@ -215,6 +215,7 @@ func (c *Compassv1) Do(req *http.Request, data interface{}, checkStatus bool) (r
 			}
 
 			prep := compassPrepareJSONBody(body)
+
 			if err = json.Unmarshal(prep, &serr.Reply); err == nil {
 				return rep, serr
 			}
@@ -243,6 +244,10 @@ func (c *Compassv1) Do(req *http.Request, data interface{}, checkStatus bool) (r
 		}
 
 		prep := compassPrepareJSONBody(body)
+		if len(prep) == 0 {
+			return nil, fmt.Errorf("no response body: (%d raw bytes)", len(body))
+		}
+
 		if err = json.Unmarshal(prep, data); err != nil {
 			return nil, fmt.Errorf("could not deserialize response data: %w", err)
 		}
@@ -367,8 +372,74 @@ func compassExtractJSONObject(b []byte) []byte {
 	return b
 }
 
+// compassEscapeLiteralNewlinesInStrings replaces bare newline (\n) and carriage-return
+// (\r) bytes that appear inside JSON string literals with their two-character JSON escape
+// sequences. LLMs occasionally emit multi-line string values with literal line breaks,
+// and cause json.Unmarshal to fail with  "invalid character '\n' in string literal".
+func compassEscapeLiteralNewlinesInStrings(b []byte) []byte {
+	var out []byte
+	inString := false
+	escape := false
+
+	for i := range len(b) {
+		c := b[i]
+
+		if escape {
+			escape = false
+			if out != nil {
+				out = append(out, c)
+			}
+			continue
+		}
+
+		if inString {
+			switch c {
+			case '\\':
+				escape = true
+				if out != nil {
+					out = append(out, c)
+				}
+			case '"':
+				inString = false
+				if out != nil {
+					out = append(out, c)
+				}
+			case '\n':
+				if out == nil {
+					out = make([]byte, i, len(b)+16)
+					copy(out, b[:i])
+				}
+				out = append(out, '\\', 'n')
+			case '\r':
+				if out == nil {
+					out = make([]byte, i, len(b)+16)
+					copy(out, b[:i])
+				}
+				out = append(out, '\\', 'r')
+			default:
+				if out != nil {
+					out = append(out, c)
+				}
+			}
+		} else {
+			if c == '"' {
+				inString = true
+			}
+			if out != nil {
+				out = append(out, c)
+			}
+		}
+	}
+
+	if out == nil {
+		return b
+	}
+	return out
+}
+
 // compassPrepareJSONBody normalizes common LLM formatting issues before json.Unmarshal.
 func compassPrepareJSONBody(b []byte) []byte {
 	b = compassStripMarkdownCodeFences(b)
-	return compassExtractJSONObject(b)
+	b = compassExtractJSONObject(b)
+	return compassEscapeLiteralNewlinesInStrings(b)
 }

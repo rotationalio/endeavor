@@ -1,5 +1,5 @@
-// Package tracing provides small OpenTelemetry helpers: span start/end via [StartSpan]
-// and [SpanEnd], [AddSpanEvent], Gin [HTTPHandlerSpanAttrs], endeavor.* keys
+// Package tracing provides small OpenTelemetry helpers: span start/end via [StartSpan],
+// [RunInSpan], and [SpanEnd], [AddSpanEvent], Gin [HTTPHandlerSpanAttrs], endeavor.* keys
 // ([EndeavorKey] and related in endeavor.go), [UlidAttrs] / [IdentifierAttrs] (endeavorattrs.go).
 package tracing
 
@@ -39,4 +39,15 @@ func AddSpanEvent(ctx context.Context, name string, attrs ...attribute.KeyValue)
 	if s := trace.SpanFromContext(ctx); s.IsRecording() {
 		s.AddEvent(name, trace.WithAttributes(attrs...))
 	}
+}
+
+// RunInSpan starts a child span named name, runs fn with its context, ends the
+// span, and returns fn's results. opts are passed to StartSpan. If fn returns
+// an error, the span is marked as error and the error is returned, otherwise
+// the span is marked as OK with okMsg.
+func RunInSpan[T any](ctx context.Context, tr trace.Tracer, name, okMsg string, fn func(context.Context) (T, error), opts ...trace.SpanStartOption) (T, error) {
+	ctx, _, end := StartSpan(ctx, tr, name, opts...)
+	v, err := fn(ctx)
+	end(okMsg, err)
+	return v, err
 }

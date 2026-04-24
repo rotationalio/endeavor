@@ -17,9 +17,9 @@ import (
 
 var (
 	gw          *Gateway
+	gwMu        sync.RWMutex // controls concurrent access to gw
 	initonce    sync.Once
 	refreshonce sync.Once
-	shutdownMu  sync.Mutex
 
 	// tracer instruments MCP operations in this package.
 	tracer = otel.Tracer("go.rtnl.ai/endeavor/mcp")
@@ -46,6 +46,8 @@ type Gateway struct {
 func Initialize(store store.Store, queue *radish.TaskManager) {
 	initonce.Do(func() {
 		config := config.Get()
+		gwMu.Lock()
+		defer gwMu.Unlock()
 		gw = &Gateway{
 			config:            config.MCP,
 			store:             store,
@@ -62,13 +64,22 @@ func Initialize(store store.Store, queue *radish.TaskManager) {
 // after the store and queue are healthy and connected.
 func Start() {
 	refreshonce.Do(func() {
+		gwMu.RLock()
+		g := gw
+		gwMu.RUnlock()
+
+		// [Initialize] is required for a non-nil [gw] before [Start] is used.
+		if g == nil {
+			panic("mcp: Start called before Initialize")
+		}
+
 		// Queue the refresh controller task without a delay to run a refresh
 		// cycle immediately
-		if err := gw.queue.Queue(
+		if err := g.queue.Queue(
 			&RefreshControllerTask{
-				store:  gw.store,
-				queue:  gw.queue,
-				config: gw.config,
+				store:  g.store,
+				queue:  g.queue,
+				config: g.config,
 			},
 			radish.WithRetries(3),
 			radish.WithBackOff(backoff.NewExponentialBackOff()),
@@ -81,18 +92,25 @@ func Start() {
 // GatewayAvailable reports whether [Initialize] has run and [Shutdown] has not
 // cleared the gateway.
 func GatewayAvailable() bool {
+	gwMu.RLock()
+	defer gwMu.RUnlock()
 	return gw != nil
 }
 
 // Shutdown the mcp package [Gateway] gracefully. Is a no-op if called more than
 // one time.
 func Shutdown() {
-	shutdownMu.Lock()
-	defer shutdownMu.Unlock()
-	if GatewayAvailable() {
-		gw.cache.CloseAll(func(_ ulid.ULID, client *Client) { _ = client.Close() })
-		gw = nil
-		initonce = sync.Once{}    // allow re-Initialize in tests
-		refreshonce = sync.Once{} // allow re-Start in tests
+	gwMu.Lock()
+	defer gwMu.Unlock()
+
+	// Inlined nil check (not [GatewayAvailable]) so we do not re-enter the RWMutex
+	// with an exclusive [Lock] already held.
+	if gw == nil {
+		return
 	}
+
+	gw.cache.CloseAll(func(_ ulid.ULID, client *Client) { _ = client.Close() })
+	gw = nil
+	initonce = sync.Once{}    // allow re-Initialize in tests
+	refreshonce = sync.Once{} // allow re-Start in tests
 }

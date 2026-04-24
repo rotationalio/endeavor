@@ -1,17 +1,33 @@
 {{ $page := . }}
 {{ with .CompassTestCases }}
+{{ range $i, $t := .Tasks }}
+{{ if $t }}
+<div id="compass-task1-{{ $i }}" class="d-none" aria-hidden="true">
+  <input type="hidden" name="task1.task" value="{{- $t.Name -}}">
+  <input type="hidden" name="task1.taskDescription" value="{{- $t.Description -}}">
+  <input type="hidden" name="task1.taskOutputType" value="{{- $t.OutputType.String -}}">
+  {{ range $mi, $m := $t.Metrics }}
+  {{ if $m }}
+  <input type="hidden" name="task1.metrics[{{ $mi }}].name" value="{{- $m.Name -}}">
+  <input type="hidden" name="task1.metrics[{{ $mi }}].description" value="{{- $m.Description -}}">
+  <input type="hidden" name="task1.metrics[{{ $mi }}].type" value="{{- $m.Type.String -}}">
+  {{ end }}
+  {{ end }}
+</div>
+{{ end }}
+{{ end }}
 <div id="compass-content">
   <form id="compass-testcases-form" class="compass-testcases-form"
     hx-post="/v1/compass/testcases/batch"
-    hx-ext="form-json" hx-include="#compass-shared-context"
+    hx-ext="form-json"
     hx-disabled-elt="#compass-testcases-submit" hx-target="#compass-content" hx-swap="outerHTML">
     <section class="mb-4 text-center">
       <h1>Test Cases</h1>
       <p class="fs-4 mb-2">
-        Test cases define how to verify the agent performs correctly for a given task. Test cases are generated automatically for each task; click a task name to view its test cases.
+        Test cases define how to verify the agent performs correctly for a given task. Select a task name from the sidebar to view its test cases.
       </p>
       <p class="fs-4 text-muted">
-        When test cases are ready, continue to experiments using the flow that triggers <span class="fw-semibold">test-cases-created</span>.
+        Edit test case names or context as needed before saving.
       </p>
     </section>
     <section>
@@ -37,7 +53,7 @@
                   data-task-id="{{ $t.ID.String }}"
                   data-task-index="{{ $i }}"
                   hx-post="/v1/compass/testcases?pane={{ $i }}" hx-ext="form-json"
-                  hx-include="#compass-shared-context,#compass-testcase-task1-{{ $i }}"
+                  hx-include="#compass-shared-context,#compass-task1-{{ $i }}"
                   hx-target="#compass-testcase-results-{{ $i }}" hx-swap="innerHTML"
                   hx-disabled-elt="this"
                   hx-on::before-request="document.getElementById('compass-testcase-status-generating-{{ $i }}').classList.remove('d-none'); document.getElementById('compass-testcase-status-hint-{{ $i }}').classList.add('d-none');"
@@ -63,7 +79,7 @@
                 <div class="d-flex justify-content-end mb-3">
                   <button type="button" class="d-none btn btn-outline-secondary"
                     hx-post="/v1/compass/testcases?pane={{ $i }}" hx-ext="form-json"
-                    hx-include="#compass-shared-context,#compass-testcase-task1-{{ $i }}"
+                    hx-include="#compass-shared-context,#compass-task1-{{ $i }}"
                     hx-target="#compass-testcase-results-{{ $i }}" hx-swap="innerHTML"
                     hx-disabled-elt="this"
                     hx-on::before-request="document.getElementById('compass-testcase-status-generating-{{ $i }}').classList.remove('d-none'); document.getElementById('compass-testcase-status-hint-{{ $i }}').classList.add('d-none');"
@@ -103,34 +119,5 @@
       </div>
     </section>
   </form>
-<div id="compass-shared-context" class="d-none" hx-swap-oob="true" aria-hidden="true">
-  <input type="hidden" name="document" value="{{- .Document -}}">
-  <input type="hidden" name="domain" value="{{- .Domain -}}">
-  <input type="hidden" name="task0.objectives" value="{{- .Task0.Objectives -}}">
-  <input type="hidden" name="task0.status" value="{{- .Task0.Status -}}">
-  {{ range $i, $k := .Task0.KPIs }}
-  <input type="hidden" name="task0.kpis[{{ $i }}].criteria" value="{{- $k.Criteria -}}">
-  <input type="hidden" name="task0.kpis[{{ $i }}].status" value="{{- $k.Status -}}">
-  {{ end }}
-  {{ range $i, $u := .Task0.EndUsers }}
-  <input type="hidden" name="task0.end_users[{{ $i }}]" value="{{- $u -}}">
-  {{ end }}
-</div>
-{{ range $i, $t := .Tasks }}
-{{ if $t }}
-<div id="compass-testcase-task1-{{ $i }}" class="d-none" aria-hidden="true">
-  <input type="hidden" name="task1.task" value="{{- $t.Name -}}">
-  <input type="hidden" name="task1.taskDescription" value="{{- $t.Description -}}">
-  <input type="hidden" name="task1.taskOutputType" value="{{- $t.OutputType.String -}}">
-  {{ range $mi, $m := $t.Metrics }}
-  {{ if $m }}
-  <input type="hidden" name="task1.metrics[{{ $mi }}].name" value="{{- $m.Name -}}">
-  <input type="hidden" name="task1.metrics[{{ $mi }}].description" value="{{- $m.Description -}}">
-  <input type="hidden" name="task1.metrics[{{ $mi }}].type" value="{{- $m.Type.String -}}">
-  {{ end }}
-  {{ end }}
-</div>
-{{ end }}
-{{ end }}
 </div>
 {{ end }}

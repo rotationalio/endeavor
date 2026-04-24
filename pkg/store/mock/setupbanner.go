@@ -7,17 +7,22 @@ import (
 )
 
 //===========================================================================
-// Setup Banner Transaction Methods
+// Setup banner Transaction methods
 //===========================================================================
 
 func (t *Tx) RetrieveDashboardSetupBannerCounts() (*models.SetupDashboardBannerCounts, error) {
-	return nil, nil
+	t.incCall("RetrieveDashboardSetupBannerCounts")
+	mustOn("OnRetrieveDashboardSetupBannerCounts", t.OnRetrieveDashboardSetupBannerCounts)
+	return t.OnRetrieveDashboardSetupBannerCounts()
 }
 
 //===========================================================================
-// Setup Banner Store Methods
+// Setup banner Store methods
 //===========================================================================
 
-func (s *Store) RetrieveDashboardSetupBannerCounts(context.Context) (*models.SetupDashboardBannerCounts, error) {
-	return nil, nil
+func (s *Store) RetrieveDashboardSetupBannerCounts(ctx context.Context) (*models.SetupDashboardBannerCounts, error) {
+	s.incCall("RetrieveDashboardSetupBannerCounts")
+	fn, _ := s.takeOn("OnRetrieveDashboardSetupBannerCounts").(func(ctx context.Context) (*models.SetupDashboardBannerCounts, error))
+	mustOn("OnRetrieveDashboardSetupBannerCounts", fn)
+	return fn(ctx)
 }

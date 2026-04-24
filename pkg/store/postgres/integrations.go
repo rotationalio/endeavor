@@ -3,8 +3,10 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"go.opentelemetry.io/otel/attribute"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
@@ -123,6 +125,30 @@ func (t *Tx) UpdateIntegration(in *models.Integration) (err error) {
 	return nil
 }
 
+const updateIntegrationStatusSQL = "UPDATE integrations SET status=$1, modified=$2 WHERE id=$3"
+
+func (t *Tx) UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStatus) (err error) {
+	span, spanEnd := t.Span("updateIntegrationStatus", teltrace.UlidAttrs("integration.id", id)...)
+	defer func() { spanEnd("updated integration status", err) }()
+
+	if id.IsZero() {
+		return errors.ErrMissingID
+	}
+	span.SetAttributes(enumStringAttr("integration.status", status))
+
+	mod := time.Now().UTC()
+	var result sql.Result
+	if result, err = t.Exec(updateIntegrationStatusSQL, status, mod, id); err != nil {
+		return dbe(err)
+	}
+
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
+		return errors.ErrNotFound
+	}
+
+	return nil
+}
+
 const (
 	deleteIntegrationSQL = "DELETE FROM integrations WHERE id=$1"
 )
@@ -208,6 +234,20 @@ func (s *Store) UpdateIntegration(ctx context.Context, in *models.Integration) (
 	defer tx.Rollback()
 
 	if err = tx.UpdateIntegration(in); err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func (s *Store) UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, status enum.IntegrationStatus) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.UpdateIntegrationStatus(id, status); err != nil {
 		return err
 	}
 
