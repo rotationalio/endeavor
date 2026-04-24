@@ -71,6 +71,13 @@ func (s *Store) CreateExperiment(ctx context.Context, in *models.Experiment) err
 	return fn(ctx, in)
 }
 
+func (s *Store) CreateCompassExperiments(ctx context.Context, experiments []*models.Experiment) ([]*models.Experiment, error) {
+	s.incCall("CreateCompassExperiments")
+	fn, _ := s.takeOn("OnCreateCompassExperiments").(func(context.Context, []*models.Experiment) ([]*models.Experiment, error))
+	mustOn("OnCreateCompassExperiments", fn)
+	return fn(ctx, experiments)
+}
+
 func (s *Store) ExperimentExists(ctx context.Context, id any) (ulid.ULID, error) {
 	s.incCall("ExperimentExists")
 	fn, _ := s.takeOn("OnExperimentExists").(func(context.Context, any) (ulid.ULID, error))
