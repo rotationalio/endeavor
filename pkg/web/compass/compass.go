@@ -35,7 +35,6 @@ var compassSteps = []Step{
 	{Name: "Identify Tasks", Href: "/compass/tasks", Description: "Define tasks and metrics"},
 	{Name: "Test Cases", Href: "/compass/testcases", Description: "Select test cases per task"},
 	{Name: "Baseline Experiments", Href: "/compass/experiments", Description: "Review pre-configured experiments"},
-	{Name: "Set Up Team", Href: "/compass/team", Description: "Invite collaborators (optional)"},
 }
 
 // Get compass stepper and button data for the current path.

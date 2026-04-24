@@ -1,6 +1,6 @@
 {{ $page := . }}
 {{ with .CompassTasks }}
-<div id="compass-content">
+<div id="compass-content" data-step-index="2">
   <form id="compass-tasks-form" class="compass-tasks-form"
     hx-post="/v1/compass/agents/{{ if $page.Session.AgentID }}{{ $page.Session.AgentID.String }}{{ end }}/tasks"
     hx-include="#compass-shared-context" hx-ext="form-json" hx-disabled-elt="#compass-tasks-submit" hx-target="#compass-content" hx-swap="outerHTML">
@@ -50,16 +50,16 @@
                 <div class="mb-3">
                   <label class="form-label fw-semibold" for="compass-task-name-{{ $i }}">Name</label>
                   <input type="text" class="form-control" id="compass-task-name-{{ $i }}" name="tasks[{{ $i }}].name"
-                    value="{{ $t.Task }}" autocomplete="off">
+                    value="{{ $t.Task }}" required>
                 </div>
                 <div class="mb-3">
                   <label class="form-label fw-semibold" for="compass-task-desc-{{ $i }}">Description</label>
                   <textarea class="form-control" id="compass-task-desc-{{ $i }}" name="tasks[{{ $i }}].description"
-                    rows="5">{{ $t.TaskDescription }}</textarea>
+                    rows="5" required>{{ $t.TaskDescription }}</textarea>
                 </div>
                 <div class="mb-3">
                   <label class="form-label fw-semibold" for="compass-task-in-{{ $i }}">Input Type</label>
-                  <select class="form-select" id="compass-task-in-{{ $i }}" name="tasks[{{ $i }}].input_type">
+                  <select class="form-select" id="compass-task-in-{{ $i }}" name="tasks[{{ $i }}].input_type" required>
                     <option value="application/json" selected>application/json</option>
                     <option value="text/plain">text/plain</option>
                   </select>
@@ -94,18 +94,18 @@
                   <div class="mb-3">
                     <label class="form-label fw-semibold" for="compass-metric-name-{{ $i }}-{{ $mi }}">Name</label>
                     <input type="text" class="form-control" id="compass-metric-name-{{ $i }}-{{ $mi }}"
-                      name="tasks[{{ $i }}].metrics[{{ $mi }}].name" value="{{ $m.Name }}" autocomplete="off">
+                      name="tasks[{{ $i }}].metrics[{{ $mi }}].name" value="{{ $m.Name }}" required>
                   </div>
                   <div class="mb-3">
                     <label class="form-label fw-semibold"
                       for="compass-metric-desc-{{ $i }}-{{ $mi }}">Description</label>
                     <textarea class="form-control" id="compass-metric-desc-{{ $i }}-{{ $mi }}"
-                      name="tasks[{{ $i }}].metrics[{{ $mi }}].description" rows="3">{{ $m.Description }}</textarea>
+                      name="tasks[{{ $i }}].metrics[{{ $mi }}].description" rows="3" required>{{ $m.Description }}</textarea>
                   </div>
                   <div class="mb-0">
                     <label class="form-label fw-semibold" for="compass-metric-type-{{ $i }}-{{ $mi }}">Type</label>
                     <select class="form-control select2" id="compass-metric-type-{{ $i }}-{{ $mi }}" data-toggle="select2" data-placeholder="Select Metric Type"
-                      name="tasks[{{ $i }}].metrics[{{ $mi }}].type">
+                      name="tasks[{{ $i }}].metrics[{{ $mi }}].type" required>
                       <option value="3-point-likert" {{ if eq $mt "3-point-likert" }}selected{{ end }}>
                         3-point Likert
                       </option>

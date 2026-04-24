@@ -23,7 +23,7 @@
   <input type="hidden" name="task0.end_users[{{ $i }}]" value="{{- $u -}}">
   {{ end }}
 </div>
-<div id="compass-content" hx-on::after-settle="const n=document.getElementById('agent-name');const d=document.getElementById('agent-description');const ne=document.getElementById('name');const de=document.getElementById('description');if(n&&ne)ne.value=n.value;if(d&&de)de.value=d.value">
+<div id="compass-content" data-step-index="1" hx-on::after-settle="const n=document.getElementById('agent-name');const d=document.getElementById('agent-description');const ne=document.getElementById('name');const de=document.getElementById('description');if(n&&ne)ne.value=n.value;if(d&&de)de.value=d.value">
   <section class="mb-4 text-center">
     <h1>Preview Your Agent</h1>
     <p class="fs-4">
@@ -36,15 +36,15 @@
         <form id="create-agent-form" hx-post="/v1/agents?compass=true" hx-ext="form-json" hx-swap="none">
           <div class="mb-4">
             <label for="name" class="form-label fw-semibold">Agent Name</label>
-            <input type="text" class="form-control" id="name" name="name" value="">
+            <input type="text" class="form-control" id="name" name="name" value="" required>
           </div>
           <div class="mb-4">
             <label for="description" class="form-label fw-semibold">Problem Statement</label>
-            <textarea class="form-control" id="description" name="description" rows="2"></textarea>
+            <textarea class="form-control" id="description" name="description" rows="2" required></textarea>
           </div>
           <div class="mb-4">
             <label for="objective" class="form-label fw-semibold">Business-Aligned Objective</label>
-            <textarea class="form-control" id="objective" name="bao.objectives" rows="2">{{ if .Objectives }}{{ .Objectives }}{{ end }}</textarea>
+            <textarea class="form-control" id="objective" name="bao.objectives" rows="2" required>{{ if .Objectives }}{{ .Objectives }}{{ end }}</textarea>
           </div>
           {{ $endUsers := "" }}
           {{ if gt (len .EndUsers) 0 }}
@@ -52,7 +52,7 @@
           {{ end }}
           <div class="mb-4">
             <label for="end_users" class="form-label fw-semibold">Target End Users</label>
-            <input type="text" class="form-control" id="end_users" name="bao.end_users[]" value="{{ $endUsers }}">
+            <input type="text" class="form-control" id="end_users" name="bao.end_users[]" value="{{ $endUsers }}" required>
           </div>
           {{ $criteria := "" }}
           {{ if gt (len .KPIs) 0 }}
@@ -60,7 +60,7 @@
           {{ end }}
           <div class="mb-4">
             <label for="kpis" class="form-label fw-semibold">Success Criteria</label>
-            <textarea class="form-control" id="kpis" name="bao.kpis[0].criteria" rows="2">{{- $criteria -}}</textarea>
+            <textarea class="form-control" id="kpis" name="bao.kpis[0].criteria" rows="2" required>{{- $criteria -}}</textarea>
           </div>
           <div class="d-flex justify-content-end">
             <button type="submit" class="btn btn-primary">Save Agent</button>
