@@ -5,7 +5,6 @@
 package openai
 
 import (
-	"context"
 	"errors"
 	"fmt"
 
@@ -61,7 +60,4 @@ func New(conf client.Config) (*oai.Client, error) {
 
 	client := oai.NewClient(opts...)
 	return &client, nil
-}
-
-func Call(ctx context.Context) {
 }
