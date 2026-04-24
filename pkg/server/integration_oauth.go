@@ -63,6 +63,37 @@ func (s *Server) PostIntegrationOAuthBegin(c *gin.Context) {
 	c.JSON(http.StatusAccepted, gin.H{"started": true})
 }
 
+// PostIntegrationOAuthCancel aborts an in-flight browser OAuth connect for this integration
+// so the client can call begin again (for example after closing the tab or getting HTTP 409).
+func (s *Server) PostIntegrationOAuthCancel(c *gin.Context) {
+	ctx, span, spanEnd := newSpan(c, "api.integrationOAuthCancel")
+	defer func() { spanEnd("integration oauth cancel", nil) }()
+
+	id, err := ulid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusNotFound, api.Error("integration id is required"))
+		return
+	}
+	span.SetAttributes(teltrace.UlidAttrs("integration.id", id)...)
+
+	if _, err := s.store.RetrieveIntegration(ctx, id); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("integration not found"))
+			return
+		}
+		c.JSON(http.StatusInternalServerError, api.Error("could not verify integration"))
+		return
+	}
+
+	if !mcp.GatewayAvailable() {
+		c.JSON(http.StatusInternalServerError, api.Error("mcp gateway is not available"))
+		return
+	}
+
+	cancelled := mcp.CancelIntegrationOAuthConnect(id)
+	c.JSON(http.StatusOK, gin.H{"cancelled": cancelled})
+}
+
 // GetIntegrationOAuthStatus returns phase + authorization_url for the active
 // connect job (if any). This is called by the workspace/tools/oauth.html template.
 func (s *Server) GetIntegrationOAuthStatus(c *gin.Context) {

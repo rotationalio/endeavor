@@ -34,7 +34,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
@@ -85,13 +84,32 @@ func TestOAuthE2E_Success(t *testing.T) {
 	require.Equal(t, "succeeded", st.Phase, st.Error)
 
 	// Persisted integration status after successful txn commit inside NewClient.
-	require.Equal(t, enum.IntegrationStatusConnected, shared.Status, "mock store should reflect UpdateIntegration after connect")
+	require.Equal(t, enum.IntegrationStatusConnected, shared.Status, "mock store should reflect UpdateIntegrationStatus after connect")
 
 	// Observability on the fake MCP server: we actually reached authenticated initialize (not only OAuth).
 	h.mu.Lock()
 	gotInit := h.gotInitRequest
 	h.mu.Unlock()
 	require.True(t, gotInit, "authenticated MCP initialize should have been received")
+}
+
+// TestOAuthE2E_CancelUnblocksBegin verifies [mcp.CancelIntegrationOAuthConnect] stops an
+// awaiting_browser job so a new [mcp.BeginIntegrationOAuthConnect] succeeds immediately
+// (no HTTP 409 / ErrOAuthConnectBusy race).
+func TestOAuthE2E_CancelUnblocksBegin(t *testing.T) {
+	id, _, _, _ := setupOAuthE2E(t, nil)
+
+	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
+	require.NoError(t, err)
+	authURL := waitOAuthAuthURL(t, id, 15*time.Second)
+	require.Contains(t, authURL, "/authorize")
+
+	require.True(t, mcp.CancelIntegrationOAuthConnect(id))
+
+	err = mcp.BeginIntegrationOAuthConnect(context.Background(), id)
+	require.NoError(t, err, "after cancel, begin must not return ErrOAuthConnectBusy")
+
+	require.True(t, mcp.CancelIntegrationOAuthConnect(id), "cleanup second in-flight job")
 }
 
 // TestOAuthE2E_ReconnectSessionPreservesOAuth ensures [mcp.Client.ReconnectSession] rebuilds the
@@ -122,7 +140,7 @@ func TestOAuthE2E_ReconnectSessionPreservesOAuth(t *testing.T) {
 	ctx := context.Background()
 	cl.CloseSession()
 	require.NoError(t, cl.ReconnectSession(ctx))
-	require.NoError(t, cl.Ping(ctx, &mcpsdk.PingParams{}))
+	require.NoError(t, cl.EnsureSessionHealthy(ctx))
 
 	// Assert — reconnect path must not write disconnected / auth_required.
 	require.Equal(t, enum.IntegrationStatusConnected, shared.Status,
@@ -884,6 +902,13 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 		cp := *shared
 		return &cp, nil
 	}
+	st.OnUpdateIntegrationStatus = func(_ context.Context, id ulid.ULID, status enum.IntegrationStatus) error {
+		if shared == nil || shared.ID != id {
+			return mcp.ErrIntegrationNotFound
+		}
+		shared.Status = status
+		return nil
+	}
 	st.OnBegin = func(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error) {
 		if opts == nil {
 			opts = &sql.TxOptions{ReadOnly: false, Isolation: sql.LevelReadCommitted}
@@ -910,6 +935,13 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 				return mcp.ErrIntegrationNotFound
 			}
 			*shared = *u
+			return nil
+		}
+		tx.OnUpdateIntegrationStatus = func(id ulid.ULID, status enum.IntegrationStatus) error {
+			if shared == nil || shared.ID != id {
+				return mcp.ErrIntegrationNotFound
+			}
+			shared.Status = status
 			return nil
 		}
 		return tx, nil
