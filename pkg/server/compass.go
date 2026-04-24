@@ -93,6 +93,15 @@ func (s *Server) GenerateAgentPreview(c *gin.Context) {
 		return
 	}
 
+	// Carry forward name and description from the request.
+	if in.Name != "" {
+		out.Name = in.Name
+	}
+
+	if in.Description != "" {
+		out.Description = in.Description
+	}
+
 	data := scene.New(c).WithAPIData(out)
 
 	c.HTML(http.StatusOK, "workspace/compass/partials/preview_agent.html", data)

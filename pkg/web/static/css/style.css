@@ -355,6 +355,11 @@ pre.llm-io {
     }
 }
 
+/* Hide sections while tasks are being generated, leaving only the loading indicator visible */
+#compass-content.compass-loading > section {
+    display: none;
+}
+
 /* Recording Dot Pulse Animation */
 .recording-dot {
     animation: recording-dot-pulse 1.2s ease-in-out infinite;

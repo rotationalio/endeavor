@@ -30,17 +30,24 @@
       Review the agent details generated from the context you provided. Edit anything that needs to be adjusted.
     </p>
   </section>
+  <div id="tasks-loading" class="d-none text-center py-5">
+    <div class="spinner-border text-primary mb-3" role="status">
+      <span class="visually-hidden">Loading…</span>
+    </div>
+    <h2>Generating Tasks and Metrics</h2>
+    <p class="fs-4 text-muted">This may take a moment…</p>
+  </div>
   <section>
     <div class="card">
       <div class="card-body">
         <form id="create-agent-form" hx-post="/v1/agents?compass=true" hx-ext="form-json" hx-swap="none">
           <div class="mb-4">
             <label for="name" class="form-label fw-semibold">Agent Name</label>
-            <input type="text" class="form-control" id="name" name="name" value="" required>
+            <input type="text" class="form-control" id="name" name="name" value="{{- .Name -}}" required>
           </div>
           <div class="mb-4">
             <label for="description" class="form-label fw-semibold">Problem Statement</label>
-            <textarea class="form-control" id="description" name="description" rows="2" required></textarea>
+            <textarea class="form-control" id="description" name="description" rows="2" required>{{- .Description -}}</textarea>
           </div>
           <div class="mb-4">
             <label for="objective" class="form-label fw-semibold">Business-Aligned Objective</label>
@@ -63,7 +70,7 @@
             <textarea class="form-control" id="kpis" name="bao.kpis[0].criteria" rows="2" required>{{- $criteria -}}</textarea>
           </div>
           <div class="d-flex justify-content-end">
-            <button type="submit" class="btn btn-primary">Save Agent</button>
+            <button type="submit" class="btn btn-primary" id="create-agent-submit" disabled>Save Agent</button>
           </div>
         </form>
       </div>

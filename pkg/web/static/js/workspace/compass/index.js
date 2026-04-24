@@ -1,12 +1,58 @@
+const fileContent = document.getElementById("file-content");
+const fileInput = document.getElementById("file");
+const filePreviewCol = document.getElementById("file-preview-col");
+const textContent = document.getElementById("text-content");
+const transcript = document.getElementById("transcript");
+const uploadFileCol = document.getElementById("upload-file-col");
 
-// HTMX Event Listeners
+const domainFormConfig = {
+  "save-recording-form": { btnId: "save-recording-btn", statusId: "save-recording-status" },
+  "save-file": { btnId: "save-file-btn", statusId: "save-file-status" },
+  "text-form": { btnId: "save-text-btn", statusId: "save-text-status" },
+};
+
+// ---------------------------------------------------------------------------
+// HTMX Event Handlers
+// ----------------------------------------------------------------------------
+
+document.body.addEventListener("htmx:beforeRequest", (event) => {
+  const cfg = domainFormConfig[event.target.id];
+  if (cfg) {
+    const btn = document.getElementById(cfg.btnId);
+    const status = document.getElementById(cfg.statusId);
+    if (btn) btn.disabled = true;
+    if (status) status.classList.remove("d-none");
+  }
+
+  if (event.target.id === "preview-agent-form") {
+    const btn = document.getElementById("preview-agent-btn");
+    if (btn) btn.disabled = true;
+  }
+});
+
 document.body.addEventListener("htmx:afterRequest", (event) => {
   const targetId = event.target.id;
-  const domainForm =
-    targetId === "save-file" ||
-    targetId === "save-recording-form" ||
-    targetId === "text-form";
+  const cfg = domainFormConfig[targetId];
+
+  if (cfg) {
+    const btn = document.getElementById(cfg.btnId);
+    const status = document.getElementById(cfg.statusId);
+    if (btn) btn.disabled = false;
+    if (status) status.classList.add("d-none");
+  }
+
+  // Re-enable Preview Agent if its request failed (on success the page swaps away).
+  if (targetId === "preview-agent-form" && !event.detail.successful) {
+    const btn = document.getElementById("preview-agent-btn");
+    if (btn) btn.disabled = false;
+  }
+
+  const domainForm = targetId in domainFormConfig;
   if (!domainForm || !event.detail.successful) return;
+
+  // Enable Preview Agent once context has been saved successfully.
+  const previewBtn = document.getElementById("preview-agent-btn");
+  if (previewBtn) previewBtn.disabled = false;
 
   // Clear uploaded file content after obtaining the domain.
   if (fileContent) {
@@ -26,9 +72,9 @@ document.body.addEventListener("htmx:afterRequest", (event) => {
 
 document.body.addEventListener("htmx:afterSettle", (event) => {
   // Change stepper active element after a successful request.
-  // After an outerHTML swap, event.detail.target is the detached original element.
-  // Use getElementById to get the newly swapped-in element which carries data-step-index.
   if (event.detail?.target?.id === "compass-content") {
+    // Get the newly swapped-in element which carries the data-step-index.
+    // The new content is the one that was swapped in, not the original element.
     const newContent = document.getElementById("compass-content");
     if (!newContent) return;
 
@@ -46,14 +92,9 @@ document.body.addEventListener("htmx:afterSettle", (event) => {
   }
 });
 
-// Non-HTMX Event Listeners
-const fileContent = document.getElementById("file-content");
-const fileInput = document.getElementById("file");
-const filePreviewCol = document.getElementById("file-preview-col");
-const textContent = document.getElementById("text-content");
-const transcript = document.getElementById("transcript");
-const uploadFileCol = document.getElementById("upload-file-col");
-
+// ---------------------------------------------------------------------------
+// File input event listener
+// ---------------------------------------------------------------------------
 
 if (fileInput) {
   fileInput.addEventListener("change", (event) => {
