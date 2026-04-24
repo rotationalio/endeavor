@@ -1,46 +1,72 @@
+#:schema https://json.schemastore.org/any.json # ignore schema validation
+
 root = "."
 testdata_dir = "testdata"
 tmp_dir = "tmp"
 
 [build]
-  args_bin = ["serve"]
-  bin = "./tmp/bin/endeavor"
-  cmd = "go build -ldflags=\"-X 'go.rtnl.ai/endeavor/pkg.GitVersion=$(git rev-parse --short HEAD)'\" -o ./tmp/bin/endeavor ./cmd/endeavor"
-  delay = 1000
-  exclude_dir = ["assets", "tmp", "vendor", "testdata", "dev", ".github", ".vscode"]
-  exclude_file = ["docker-compose.yaml", "Dockerfile", ".dockerignore", ".gitignore", ".env.template"]
-  exclude_regex = ["_test.go"]
-  exclude_unchanged = false
-  follow_symlink = false
-  full_bin = ""
-  include_dir = []
-  include_ext = ["go", "tpl", "tmpl", "html", "js", "css", "json", "yaml"]
-  include_file = [".env"]
-  kill_delay = "0s"
-  log = "build-errors.log"
-  poll = false
-  poll_interval = 0
-  post_cmd = []
-  pre_cmd = []
-  rerun = false
-  rerun_delay = 500
-  send_interrupt = false
-  stop_on_error = false
+args_bin = ["serve"]
+bin = "./tmp/bin/endeavor"
+cmd = "go build -ldflags=\"-X 'go.rtnl.ai/endeavor/pkg.GitVersion=$(git rev-parse --short HEAD)'\" -o ./tmp/bin/endeavor ./cmd/endeavor"
+delay = 1000
+exclude_dir = [
+  "assets",
+  "tmp",
+  "vendor",
+  "testdata",
+  "dev",
+  ".github",
+  ".vscode",
+  # ignore generated files so pre_cmd "go generate ./..." does not retrigger a rebuild loop.
+  "pkg/web/dist",
+]
+exclude_file = [
+  "docker-compose.yaml",
+  "Dockerfile",
+  ".dockerignore",
+  ".gitignore",
+  ".env.template",
+]
+# Ignore generated files so pre_cmd "go generate ./..." does not retrigger a rebuild loop.
+exclude_regex = ["_test.go", "_gen\\.go$"]
+exclude_unchanged = false
+follow_symlink = false
+full_bin = ""
+include_dir = ["pkg/web/static/img", "pkg/web/static/fonts"]
+include_ext = ["go", "tpl", "tmpl", "html", "js", "css", "json", "yaml", "sql"]
+include_file = [
+  ".env",
+  "pkg/web/static/robots.txt",
+  "pkg/web/static/favicon.ico",
+  "go.mod",
+  "go.sum",
+]
+kill_delay = "0s"
+log = "build-errors.log"
+poll = false
+poll_interval = 0
+post_cmd = []
+# Run "go generate ./..." each time before building.
+pre_cmd = ["go generate ./..."]
+rerun = false
+rerun_delay = 500
+send_interrupt = false
+stop_on_error = false
 
 [color]
-  app = ""
-  build = "yellow"
-  main = "magenta"
-  runner = "green"
-  watcher = "cyan"
+app = ""
+build = "yellow"
+main = "magenta"
+runner = "green"
+watcher = "cyan"
 
 [log]
-  main_only = false
-  time = true
+main_only = false
+time = true
 
 [misc]
-  clean_on_exit = false
+clean_on_exit = false
 
 [screen]
-  clear_on_rebuild = false
-  keep_scroll = true
+clear_on_rebuild = false
+keep_scroll = true
