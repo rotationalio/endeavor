@@ -49,8 +49,9 @@
               <h3 id="transcript-heading"></h3>
             </div>
             <div class="mb-3">
-              <form id="save-recording-form" hx-post="/v1/compass/domain" hx-ext="form-json" hx-swap="afterbegin" hx-target="#captured-context-list">
-                <textarea id="transcript" name="document" class="form-control" rows="6" data-no-newlines></textarea>
+              <form id="save-recording-form" hx-post="/v1/compass/domain" hx-ext="form-json" hx-swap="afterbegin" hx-target="#captured-context-container">
+                <label for="transcript" class="form-label fw-semibold visually-hidden">Audio Transcript</label>
+                <textarea id="transcript" name="document" class="form-control" rows="8" data-no-newlines style="field-sizing: fixed !important;"></textarea>
               </form>
             </div>
           </div>
@@ -60,8 +61,9 @@
     </div>
 
     <!-- Save Recording -->
-    <div class="mt-4 d-flex justify-content-end">
-      <button type="submit" form="save-recording-form" class="btn btn-primary btn-lg">Save Recording</button>
+    <div class="mt-4 d-flex justify-content-end align-items-center gap-3">
+      <span id="save-recording-status" class="text-muted small d-none">Saving transcript…</span>
+      <button type="submit" form="save-recording-form" class="btn btn-primary btn-lg" id="save-recording-btn">Save</button>
     </div>
   </div>
 </div>

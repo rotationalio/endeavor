@@ -73,18 +73,14 @@
       </div>
     </div>
 
-    <section class="captured-context mb-4" aria-labelledby="captured-context-heading">
-      <h2 id="captured-context-heading" class="h4 mb-3">Captured Context</h2>
-      <ul id="captured-context-list" class="captured-context-list list-unstyled d-flex flex-column gap-3">
-      </ul>
-    </section>
+    <div id="captured-context-container"></div>
   </section>
 
   <section>
     <div class="d-flex justify-content-between align-items-start">
-      <a href="/" class="btn btn-outline-secondary px-4">Back</a>
+      <a href="/" class="btn btn-outline-secondary px-4">Cancel</a>
       <div class="d-flex flex-column align-items-end gap-1">
-        <button type="submit" form="preview-agent-form" class="btn btn-primary px-4">Preview Agent</button>
+        <button type="submit" form="preview-agent-form" class="btn btn-primary px-4" id="preview-agent-btn" disabled>Preview Agent</button>
       </div>
     </div>
   </section>
@@ -93,5 +89,7 @@
 
 {{ define "appcode" }}
 <script src='{{ static "/js/workspace/compass/context.js" }}' type="module"></script>
+<script src='{{ static "/js/workspace/compass/index.js" }}' type="module"></script>
 <script src='{{ static "/js/workspace/compass/tasks.js" }}' type="module"></script>
+<script src='{{ static "/js/workspace/compass/validation.js" }}' type="module"></script>
 {{ end }}

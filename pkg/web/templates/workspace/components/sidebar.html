@@ -14,6 +14,12 @@
           <span class="align-middle">Dashboard</span>
         </a>
       </li>
+      <li class='sidebar-item{{ if eq .Page "compass"}} active{{ end }}'>
+        <a href="/compass" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-compass"></i>
+          <span class="align-middle">Compass</span>
+        </a>
+      </li>
       <li class='sidebar-item{{ if eq .Page "agents"}} active{{ end }}'>
         <a href="/agents" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-robot"></i>
