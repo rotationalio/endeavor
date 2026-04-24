@@ -1,3 +1,10 @@
+export function scheduleIntegrationDetailRefreshAfterRequest(e, timeout) {
+  if (!e.detail?.successful) return;
+  if (!timeout) return;
+  setTimeout(() => window.htmx?.trigger(document.body, "integration-updated"), timeout);
+}
+window.scheduleIntegrationDetailRefreshAfterRequest = scheduleIntegrationDetailRefreshAfterRequest;
+
 export function initializeToolModalEvents() {
   document.body.addEventListener("integration-deleted", (e) => {
     const elt = e.detail?.elt;
