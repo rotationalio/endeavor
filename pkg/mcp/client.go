@@ -13,12 +13,12 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/oauth/client/authcode"
 	oauthmcpextra "go.rtnl.ai/endeavor/pkg/oauth/client/mcpextra"
-	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/store/txn"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 	"golang.org/x/oauth2"
@@ -32,20 +32,47 @@ import (
 	"go.rtnl.ai/x/rlog"
 )
 
+// -----------------------------------------------------------------------------
+// Constants (gateway branding and SDK tuning)
+// -----------------------------------------------------------------------------
+
 const (
 	GatewayClientName  = "endeavor_mcp_gateway"
 	GatewayClientTitle = "Rotational Endeavor MCP Gateway (https://rotational.ai)"
+
+	// gatewayMCPKeepAlive is the MCP SDK gateway client keepalive interval for streamable sessions.
+	gatewayMCPKeepAlive = 5 * time.Minute
 )
 
-// Client is a wrapper around the MCP SDK client session that contains the
-// [models.Integration] that the client is connected to.
+// -----------------------------------------------------------------------------
+// Public: Client type and construction
+// -----------------------------------------------------------------------------
+
+// Client is the cached MCP gateway client for one [models.Integration]: store
+// metadata on the struct, streamable SDK connection state in session, OAuth access
+// token in oauthToken (guarded by oauthMu).
 //
-// In the MCP spec a "client session" is a connection to a single MCP server.
+// The session field is a [session.Session]: it stores the [*mcpsdk.ClientSession]
+// pointer and its own mutex. Use [session.RunWithSessionRLock],
+// [session.RunWithSessionSnapshot], or [session.RunWithSessionExclusive] with
+// &c.session from package mcp. Read helpers report a missing live session with
+// [session.ErrNoLiveSession]; map as needed (see [errNoClientSessionIfNoLive]).
+//
+// [Client.repairSession] takes session’s exclusive lock; do not call it from code
+// that already holds that lock (for example from inside the callback passed to
+// [session.RunWithSessionExclusive]). [Client.EnsureSessionHealthy] runs Ping
+// under session’s read lock, releases it, then may call repairSession.
+//
+// oauthMu protects only oauthToken. Close locks oauthMu, clears oauthToken,
+// unlocks, then closes the SDK session inside [session.RunWithSessionExclusive]
+// (those two locks are never held together). Reconnect and repair run entirely
+// under session’s exclusive lock; they take oauthMu only for brief token reads and
+// writes (including while dialing, from [oauthclient.SavingTokenSource]).
 type Client struct {
-	*mcpsdk.ClientSession
 	Integration models.Integration
-	oauthMu     sync.Mutex // Protects access to oauthToken.
+	session     session.Session
 	oauthToken  *oauth2.Token
+	oauthMu     sync.Mutex // protects oauthToken
 }
 
 // NewClient creates an MCP session for the integration's HTTP endpoint using OAuth when
@@ -55,111 +82,127 @@ type Client struct {
 //
 // Authenticated MCP traffic uses [golang.org/x/oauth2] on the streamable transport’s HTTP client
 // with [StreamableClientTransport.OAuthHandler] unset (bearer tokens are attached by oauth2.Transport).
-func NewClient(ctx context.Context, integrationID ulid.ULID) (*Client, error) {
+func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, err error) {
 	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.newclient",
 		trace.WithAttributes(teltrace.EndeavorString("integration.id", integrationID.String())))
-	var err error
 	defer func() { spanEnd("mcp integration connect finished", err) }()
 
-	var (
-		integration *models.Integration
-		session     *mcpsdk.ClientSession
-	)
-
 	// Retrieve the integration from the store and create a new client.
+	var integration *models.Integration
 	if integration, err = gw.store.RetrieveIntegration(ctx, integrationID); err != nil {
 		return nil, err
 	}
-	client := &Client{Integration: *integration}
+	client = &Client{Integration: *integration}
 
 	// HTTP client for this connection; record last response status for anonymous connect (401/403 → OAuth path).
 	httpRecorder := newLastHTTPStatusTransport()
 	httpClient := httpClientForMCPStream(httpRecorder)
 
 	// Step 1 - Try to connect without OAuthHandler. Open servers complete here.
-	// Servers that require auth return 401/403.
-	ctxAnon, _, endAnon := teltrace.StartSpan(ctx, tracer, "mcp.integration.newclient.anonymous_try")
-	session, err = connectStreamable(ctxAnon, integration.Endpoint, httpClient)
-	if err == nil {
-		endAnon("connected to mcp server without oauth", nil)
-		client.ClientSession = session
+	// Servers that require auth return 401/403; that path ends the span as OK and does not return an error.
+	anonSession, err := teltrace.RunInSpan(ctx, tracer, "mcp.integration.newclient.anonymous_try", "anonymous_try_finished",
+		func(anonCtx context.Context) (*mcpsdk.ClientSession, error) {
+			sess, cerr := connectStreamable(anonCtx, integration.Endpoint, httpClient)
+			if cerr == nil {
+				return sess, nil
+			}
+			if connectFailureIndicatesAuthRequired(cerr, httpRecorder) {
+				return nil, nil
+			}
+			return nil, cerr
+		})
+	if err != nil {
+		return nil, err
+	}
+
+	if anonSession != nil {
+		// Connected: set the session pointer in the client and persist the integration as connected.
+		if err = session.RunWithSessionExclusive(&client.session, func(e *session.ExclusiveSession) error {
+			e.SetSession(anonSession)
+			return nil
+		}); err != nil {
+			return nil, err
+		}
+
 		if err = persistIntegrationConnected(ctx, integrationID); err != nil {
-			_ = client.ClientSession.Close()
+			// Persist failed: close the session we attached so the cached client does not look connected.
+			_ = session.RunWithSessionExclusive(&client.session, func(e *session.ExclusiveSession) error {
+				e.CloseAndClear()
+				return nil
+			})
 			return nil, err
 		}
 		return client, nil
 	}
 
-	// If the error is not an authentication required error, return the error.
-	if !connectFailureIndicatesAuthRequired(err, httpRecorder) {
-		endAnon("connected to mcp server without oauth", err) // not auth required error
-		return nil, err
-	}
-	endAnon("server requires oauth", nil) // auth required error; do not mark span as error
-
 	// Step 2 — RFC 9728 / MCP protected resource metadata + auth server metadata.
 	var octx oauthclient.OAuthContext
-	{
-		var rerr error
-		ctx2, _, end2 := teltrace.StartSpan(ctx, tracer, "mcp.oauth.resolve_service_key")
-		octx, rerr = oauthmcpextra.ResolveOAuthContext(ctx2, integration.Endpoint, httpClient)
-		end2("resolved oauth service key", rerr)
-		if rerr != nil {
-			err = rerr
-			return nil, rerr
-		}
-		span.SetAttributes(
-			teltrace.EndeavorString("mcp.oauth.app_url", octx.ServiceKey.AppURL),
-			teltrace.EndeavorString("mcp.oauth.issuer_url", octx.ServiceKey.IssuerURL),
-		)
+	octx, err = teltrace.RunInSpan(ctx, tracer, "mcp.oauth.resolve_service_key", "resolved oauth service key",
+		func(ctx2 context.Context) (oauthclient.OAuthContext, error) {
+			return oauthmcpextra.ResolveOAuthContext(ctx2, integration.Endpoint, httpClient)
+		})
+	if err != nil {
+		return nil, err
 	}
 
+	span.SetAttributes(
+		teltrace.EndeavorString("mcp.oauth.app_url", octx.ServiceKey.AppURL),
+		teltrace.EndeavorString("mcp.oauth.issuer_url", octx.ServiceKey.IssuerURL),
+	)
+
 	// Callback URL for MCP integration browser OAuth (must match [IntegrationOAuthCallbackPath] route).
-	redirectURL, err := oauthclient.RedirectURL(gw.oauthPublicOrigin, IntegrationOAuthCallbackPath)
-	if err != nil {
+	var redirectURL string
+	if redirectURL, err = oauthclient.RedirectURL(gw.oauthPublicOrigin, IntegrationOAuthCallbackPath); err != nil {
 		return nil, err
 	}
 	span.SetAttributes(teltrace.EndeavorString("mcp.oauth.callback_redirect_uri", redirectURL))
 
 	// Step 3 — dynamic registration or load stored client_id (and optional secret).
 	var regApp oauthclient.RegisteredApp
-	{
-		var gerr error
-		ctx3, _, end3 := teltrace.StartSpan(ctx, tracer, "mcp.oauth.registration_get_or_create",
-			trace.WithAttributes(
-				attribute.Bool("mcp.oauth.has_registration_endpoint", octx.AuthServer.RegistrationEndpoint != ""),
-			))
-		regApp, gerr = gw.registrationStore.GetOrCreate(ctx3, octx.ServiceKey, httpClient, octx.AuthServer.RegistrationEndpoint,
-			oauthclient.RegistrationOptions{
-				ClientName:  GatewayClientTitle,
-				RedirectURI: redirectURL,
-			})
-		if gerr == nil {
-			trace.SpanFromContext(ctx3).SetAttributes(
-				teltrace.EndeavorString("oauth.client_id", regApp.ClientID),
-				attribute.Bool("oauth.client_secret_present", regApp.ClientSecret != ""),
-			)
-		}
-		end3("registration resolved", gerr)
-		if gerr != nil {
-			teltrace.AddSpanEvent(ctx, "mcp.oauth.registration_failed")
-			return nil, gerr
-		}
+	regApp, err = teltrace.RunInSpan(ctx, tracer, "mcp.oauth.registration_get_or_create", "registration resolved",
+		func(regCtx context.Context) (oauthclient.RegisteredApp, error) {
+			r, regErr := gw.registrationStore.GetOrCreate(regCtx, octx.ServiceKey, httpClient, octx.AuthServer.RegistrationEndpoint,
+				oauthclient.RegistrationOptions{
+					ClientName:  GatewayClientTitle,
+					RedirectURI: redirectURL,
+				})
+			if regErr == nil {
+				trace.SpanFromContext(regCtx).SetAttributes(
+					teltrace.EndeavorString("oauth.client_id", r.ClientID),
+					attribute.Bool("oauth.client_secret_present", r.ClientSecret != ""),
+				)
+			}
+			return r, regErr
+		},
+		trace.WithAttributes(
+			attribute.Bool("mcp.oauth.has_registration_endpoint", octx.AuthServer.RegistrationEndpoint != ""),
+		),
+	)
+
+	if err != nil {
+		teltrace.AddSpanEvent(ctx, "mcp.oauth.registration_failed")
+		return nil, err
 	}
 
 	// Step 4 — authorization code + PKCE + token exchange (blocks on redirect callback only when interactive).
 	fetchCode := func(ctx2 context.Context, authURL string) (code, state string, ferr error) {
+		var (
+			st       string
+			authHost string
+		)
+
 		// Browser OAuth is opt-in via the caller's context (see [NewClient] doc). Without it,
 		// return a typed error so the authcode flow can stop instead of blocking indefinitely.
 		if !oauthclient.InteractiveAllowed(ctx2) {
 			return "", "", oauthclient.ErrOAuthInteractiveRequired
 		}
+
 		// Waiters are keyed by the authorize URL’s OAuth `state`; it must match what the
 		// redirect callback delivers so we resume the correct in-flight grant.
-		st, perr := oauthclient.ParseStateFromAuthorizeURL(authURL)
-		if perr != nil {
-			return "", "", perr
+		if st, ferr = oauthclient.ParseStateFromAuthorizeURL(authURL); ferr != nil {
+			return "", "", ferr
 		}
+
 		gw.oauthWait.DropExpired()
 		// Surface the URL to the integration OAuth job (workspace UI) and register for the
 		// HTTP callback that completes the browser leg of the code exchange.
@@ -167,8 +210,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (*Client, error) {
 		ch := gw.oauthWait.Register(st, integration.ID)
 		defer gw.oauthWait.Cancel(st)
 
-		authHost := ""
-		if u, uerr := url.Parse(authURL); uerr == nil {
+		if u, parseErr := url.Parse(authURL); parseErr == nil {
 			authHost = u.Host
 		}
 		teltrace.AddSpanEvent(ctx2, "mcp.oauth.wait_registered",
@@ -196,22 +238,22 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (*Client, error) {
 
 	// Perform code exchange (PKCE + token exchange).
 	var ares *authcode.Result
-	{
-		ctx4, _, end4 := teltrace.StartSpan(ctx, tracer, "mcp.oauth.authcode_grant")
-		ares, err = authcode.Perform(authcode.PerformParams{
-			Ctx:         ctx4,
-			HTTPClient:  httpClient,
-			AuthServer:  octx.AuthServer,
-			App:         regApp,
-			RedirectURL: redirectURL,
-			ResourceURL: octx.ServiceKey.AppURL,
-			FetchCode:   fetchCode,
+	ares, err = teltrace.RunInSpan(ctx, tracer, "mcp.oauth.authcode_grant", "authcode grant finished",
+		func(grantCtx context.Context) (*authcode.Result, error) {
+			return authcode.Perform(authcode.PerformParams{
+				Ctx:         grantCtx,
+				HTTPClient:  httpClient,
+				AuthServer:  octx.AuthServer,
+				App:         regApp,
+				RedirectURL: redirectURL,
+				ResourceURL: octx.ServiceKey.AppURL,
+				FetchCode:   fetchCode,
+			})
 		})
-		end4("authcode grant finished", err)
-		if err != nil {
-			teltrace.AddSpanEvent(ctx, "mcp.oauth.authcode_failed")
-			return nil, err
-		}
+
+	if err != nil {
+		teltrace.AddSpanEvent(ctx, "mcp.oauth.authcode_failed")
+		return nil, err
 	}
 
 	// Cache the token for silent reconnects and wrap it in a SavingTokenSource
@@ -230,126 +272,196 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (*Client, error) {
 			client.oauthMu.Unlock()
 		},
 	}
-	authHTTP := httpClientForMCPStream(&oauth2.Transport{
+	authHTTP := httpClientForMCPStream(oauth2TransportNoCancel{inner: &oauth2.Transport{
 		Base:   http.DefaultTransport,
 		Source: saveWrap,
-	})
+	}})
 
 	// Step 5 — connect with oauth2-backed HTTP client; no SDK OAuthHandler (bearer from Transport).
-	ctxOAuthConn, _, endOAuthConn := teltrace.StartSpan(ctx, tracer, "mcp.integration.newclient.oauth_transport")
-	session, err = connectStreamable(ctxOAuthConn, integration.Endpoint, authHTTP)
-	endOAuthConn("streamable connect with oauth2 http client", err)
+	oauthSession, err := teltrace.RunInSpan(ctx, tracer, "mcp.integration.newclient.oauth_transport", "streamable connect with oauth2 http client",
+		func(oauthCtx context.Context) (*mcpsdk.ClientSession, error) {
+			return connectStreamable(oauthCtx, integration.Endpoint, authHTTP)
+		})
 	if err != nil {
 		return nil, err
 	}
-	client.ClientSession = session
 
+	// Connected: set the session pointer in the client.
+	if err = session.RunWithSessionExclusive(&client.session, func(e *session.ExclusiveSession) error {
+		e.SetSession(oauthSession)
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+
+	// Persist the integration as connected.
 	if err = persistIntegrationConnected(ctx, integrationID); err != nil {
-		_ = client.ClientSession.Close()
+		// Persist failed: close the session we attached so the cached client does not look connected.
+		_ = session.RunWithSessionExclusive(&client.session, func(e *session.ExclusiveSession) error {
+			e.CloseAndClear()
+			return nil
+		})
 		return nil, err
 	}
 
 	return client, nil
 }
 
-// persistIntegrationConnected re-fetches the integration and sets status to connected in a short write transaction.
-func persistIntegrationConnected(ctx context.Context, integrationID ulid.ULID) error {
-	txn, err := gw.store.Begin(ctx, store.WriteOpts)
-	if err != nil {
-		return err
+// -----------------------------------------------------------------------------
+// Public: Client session lifecycle
+// -----------------------------------------------------------------------------
+
+// errNoClientSessionIfNoLive maps [session.ErrNoLiveSession] to [ErrNoClientSession].
+func errNoClientSessionIfNoLive(err error) error {
+	if err == nil {
+		return nil
 	}
-	defer txn.Rollback()
-	integration, err := txn.RetrieveIntegration(integrationID)
-	if err != nil {
-		return errors.Join(ErrIntegrationNotFound, err)
+	if errors.Is(err, session.ErrNoLiveSession) {
+		return ErrNoClientSession
 	}
-	integration.Status = enum.IntegrationStatusConnected
-	if err = txn.UpdateIntegration(integration); err != nil {
-		return err
-	}
-	return txn.Commit()
+	return err
 }
 
-// CloseSession closes the MCP streamable session only. It does not clear OAuth tokens or
-// persist integration status. Used when recycling a dead session while keeping credentials
-// for a silent reconnect (e.g. integration refresh).
+// EnsureSessionHealthy pings the session and reconnects when missing or unhealthy.
+func (c *Client) EnsureSessionHealthy(ctx context.Context) (err error) {
+	if c == nil {
+		return errors.New("mcp: nil client")
+	}
+
+	// Ping under the session read lock; missing session or ping failure → reconnect + verify ping.
+	if err = c.pingSession(ctx, &mcpsdk.PingParams{}); err == nil {
+		return nil
+	}
+
+	return c.repairSession(ctx)
+}
+
+// pingSession invokes [mcpsdk.ClientSession.Ping] on the current session while holding the session read lock.
+func (c *Client) pingSession(ctx context.Context, params *mcpsdk.PingParams) error {
+	if c == nil {
+		return errors.New("mcp: nil client")
+	}
+
+	_, err := session.RunWithSessionRLock(&c.session, func(s *mcpsdk.ClientSession) (struct{}, error) {
+		return struct{}{}, s.Ping(ctx, params)
+	})
+
+	return errNoClientSessionIfNoLive(err)
+}
+
+// CloseSession closes only the streamable session, leaving OAuth state intact.
 func (c *Client) CloseSession() {
 	if c == nil {
 		return
 	}
-	if c.ClientSession == nil {
-		return
-	}
-	_ = c.ClientSession.Close()
-	c.ClientSession = nil
+
+	_ = session.RunWithSessionExclusive(&c.session, func(e *session.ExclusiveSession) error {
+		c.closeSession(e)
+		return nil
+	})
 }
 
-// ReconnectSession tears down the current MCP session and establishes a new one using the
-// same rules as [NewClient]: anonymous connect when there is no cached token, otherwise
-// OAuth metadata + registration + [oauth2.ReuseTokenSource] with the cached token.
+// ReconnectSession replaces the streamable session; auth follows the same rules as [NewClient].
 func (c *Client) ReconnectSession(ctx context.Context) (err error) {
 	if c == nil {
 		return nil
 	}
+
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.reconnect_session",
 		trace.WithAttributes(teltrace.EndeavorString("integration.id", c.Integration.ID.String())))
 	defer func() { spanEnd("mcp integration reconnect session finished", err) }()
 
-	// Tear down the streamable/jsonrpc session only; keep oauthToken for silent OAuth reconnect.
-	c.CloseSession()
-
-	// Bearer path when we hold tokens, else anonymous try.
-	c.oauthMu.Lock()
-	hasToken := c.oauthToken != nil
-	c.oauthMu.Unlock()
-	if hasToken {
-		return c.reconnectWithOAuthToken(ctx)
-	}
-	return c.reconnectAnonymous(ctx)
+	return session.RunWithSessionExclusive(&c.session, func(e *session.ExclusiveSession) error {
+		return c.reconnectSession(ctx, e)
+	})
 }
 
-// Close closes the MCP SDK client session configured for the given [models.Integration]'s
-// HTTP endpoint and ensures that the [models.Integration]'s status is updated
-// to "disconnected".
+// Close closes the MCP session, clears OAuth state, and marks the integration disconnected.
 func (c *Client) Close() (err error) {
 	if c == nil {
 		return nil
 	}
-	var (
-		txn         txn.Txn
-		integration *models.Integration
-	)
 
 	// Drop cached token so a later reconnect does not send a stale Bearer value.
 	c.oauthMu.Lock()
 	c.oauthToken = nil
 	c.oauthMu.Unlock()
 
-	hadSession := c.ClientSession != nil
-	c.CloseSession()
+	var hadSession bool
+	_ = session.RunWithSessionExclusive(&c.session, func(e *session.ExclusiveSession) error {
+		hadSession = e.Session() != nil
+		c.closeSession(e)
+		return nil
+	})
 
 	if hadSession {
-		// Persist disconnected; use background ctx because callers often close from shutdown paths.
 		ctx := context.Background()
-		if txn, err = gw.store.Begin(ctx, store.WriteOpts); err != nil {
+		if err = gw.store.UpdateIntegrationStatus(ctx, c.Integration.ID, enum.IntegrationStatusDisconnected); err != nil {
 			return err
 		}
-		defer txn.Rollback()
-
-		if integration, err = txn.RetrieveIntegration(c.Integration.ID); err != nil {
-			return err
-		}
-
-		integration.Status = enum.IntegrationStatusDisconnected
-		if err = txn.UpdateIntegration(integration); err != nil {
-			return err
-		}
-
-		txn.Commit()
 	}
 
 	return nil
 }
+
+// -----------------------------------------------------------------------------
+// Package: cached client and integration store updates
+// -----------------------------------------------------------------------------
+
+// getOrCreateIntegrationClient returns the cached integration [Client], creating it via [NewClient] if absent.
+func getOrCreateIntegrationClient(ctx context.Context, integrationID ulid.ULID) (client *Client, err error) {
+	if !GatewayAvailable() {
+		return nil, ErrMCPShutdown
+	}
+
+	if client, err = gw.cache.GetOrCreate(integrationID, func(id ulid.ULID) (*Client, error) {
+		return NewClient(ctx, id)
+	}); err != nil {
+		_, perr := persistIntegrationAuthRequiredIfReauth(ctx, integrationID, err)
+		if perr != nil {
+			return nil, errors.Join(err, perr)
+		}
+		return nil, err
+	}
+
+	return client, nil
+}
+
+// persistIntegrationConnected sets integration status to connected in the store.
+func persistIntegrationConnected(ctx context.Context, integrationID ulid.ULID) (err error) {
+	if err = gw.store.UpdateIntegrationStatus(ctx, integrationID, enum.IntegrationStatusConnected); err == nil {
+		return nil
+	}
+	if errors.Is(err, endeavorerrs.ErrNotFound) {
+		return errors.Join(ErrIntegrationNotFound, err)
+	}
+	return err
+}
+
+// persistIntegrationAuthRequiredIfReauth persists auth_required for reauth errors, unless OAuth connect is in flight.
+func persistIntegrationAuthRequiredIfReauth(ctx context.Context, integrationID ulid.ULID, cause error) (persisted bool, persistErr error) {
+	if cause == nil || !GatewayAvailable() || !refreshErrIndicatesReauth(cause) {
+		return false, nil
+	}
+
+	if oauthConnectInProgress(gw, integrationID) {
+		rlog.DebugAttrs(ctx, "mcp: skip marking auth_required; oauth connect job in progress",
+			slog.String("integration_id", integrationID.String()))
+		teltrace.AddSpanEvent(ctx, "mcp.persist_auth_required.skip_oauth_connect_busy")
+
+		return false, nil
+	}
+
+	if persistErr = gw.store.UpdateIntegrationStatus(ctx, integrationID, enum.IntegrationStatusAuthRequired); persistErr != nil {
+		return false, persistErr
+	}
+
+	return true, nil
+}
+
+// -----------------------------------------------------------------------------
+// Private: Streamable MCP dial and HTTP client defaults
+// -----------------------------------------------------------------------------
 
 // connectStreamable opens a streamable MCP session to endpoint using httpClient.
 func connectStreamable(ctx context.Context, endpoint string, httpClient *http.Client) (*mcpsdk.ClientSession, error) {
@@ -358,6 +470,15 @@ func connectStreamable(ctx context.Context, endpoint string, httpClient *http.Cl
 		HTTPClient: httpClient,
 	}
 	return gw.sdkClient.Connect(ctx, t, nil)
+}
+
+// oauth2TransportNoCancel wraps [*oauth2.Transport] so [*http.Client] does not call
+// Transport.CancelRequest on timeouts. golang.org/x/oauth2’s CancelRequest is a no-op
+// that only logs a deprecation line; cancellation is handled via request context instead.
+type oauth2TransportNoCancel struct{ inner *oauth2.Transport }
+
+func (w oauth2TransportNoCancel) RoundTrip(req *http.Request) (*http.Response, error) {
+	return w.inner.RoundTrip(req)
 }
 
 // httpClientForMCPStream is the standard timeout and redirect policy for MCP streamable HTTP.
@@ -369,59 +490,68 @@ func httpClientForMCPStream(transport http.RoundTripper) *http.Client {
 	}
 }
 
+// -----------------------------------------------------------------------------
+// Private: Client session (reconnect, close, repair)
+// -----------------------------------------------------------------------------
+
 // reconnectAnonymous attempts to reconnect to the MCP server without OAuth.
-func (c *Client) reconnectAnonymous(ctx context.Context) error {
+// Caller must hold sess’s exclusive lock via e.
+func (c *Client) reconnectAnonymous(ctx context.Context, e *session.ExclusiveSession) (err error) {
+	var (
+		sess         *mcpsdk.ClientSession
+		httpRecorder = newLastHTTPStatusTransport()
+		httpClient   = httpClientForMCPStream(httpRecorder)
+	)
+
 	// No Bearer: open servers succeed here; auth-gated servers return 401 → interactive required.
-	httpRecorder := newLastHTTPStatusTransport()
-	httpClient := httpClientForMCPStream(httpRecorder)
-	sess, err := connectStreamable(ctx, c.Integration.Endpoint, httpClient)
-	if err != nil {
+	if sess, err = connectStreamable(ctx, c.Integration.Endpoint, httpClient); err != nil {
 		if connectFailureIndicatesAuthRequired(err, httpRecorder) {
 			return oauthclient.ErrOAuthInteractiveRequired
 		}
 		return err
 	}
-	// Attach the new streamable session to the cached client.
-	c.ClientSession = sess
+
+	// Attach the new streamable session; caller holds the session exclusive lock via e.
+	e.SetSession(sess)
 	return nil
 }
 
 // reconnectWithOAuthToken runs PRM/AS discovery and DCR on httpClient, then dials MCP with
 // oauth2.Transport (base round-tripper records status for 401 classification).
-func (c *Client) reconnectWithOAuthToken(ctx context.Context) error {
+// Caller must hold sess’s exclusive lock via e.
+func (c *Client) reconnectWithOAuthToken(ctx context.Context, e *session.ExclusiveSession) (err error) {
 	// Discovery + token refresh reuse one HTTP client (oauth2.TokenSource POSTs use oauth2.HTTPClient from ctx).
 	httpRecorder := newLastHTTPStatusTransport()
 	httpClient := httpClientForMCPStream(httpRecorder)
 
-	// Resolve protected-resource + authorization-server metadata for this MCP endpoint.
-	octx, err := oauthmcpextra.ResolveOAuthContext(ctx, c.Integration.Endpoint, httpClient)
-	if err != nil {
+	var octx oauthclient.OAuthContext
+	if octx, err = oauthmcpextra.ResolveOAuthContext(ctx, c.Integration.Endpoint, httpClient); err != nil {
 		return err
 	}
 
-	// Load or create OAuth client registration (DCR) for streamable redirect_uri.
-	redirectURL, err := oauthclient.RedirectURL(gw.oauthPublicOrigin, IntegrationOAuthCallbackPath)
-	if err != nil {
+	var redirectURL string
+	if redirectURL, err = oauthclient.RedirectURL(gw.oauthPublicOrigin, IntegrationOAuthCallbackPath); err != nil {
 		return err
 	}
 
-	regApp, err := gw.registrationStore.GetOrCreate(ctx, octx.ServiceKey, httpClient, octx.AuthServer.RegistrationEndpoint,
+	var regApp oauthclient.RegisteredApp
+	if regApp, err = gw.registrationStore.GetOrCreate(ctx, octx.ServiceKey, httpClient, octx.AuthServer.RegistrationEndpoint,
 		oauthclient.RegistrationOptions{
 			ClientName:  GatewayClientTitle,
 			RedirectURI: redirectURL,
-		})
-	if err != nil {
+		}); err != nil {
 		return err
 	}
 
 	cfg := authcode.ClientOAuth2Config(octx.AuthServer, regApp, redirectURL)
 
 	// Token may have been cleared between ReconnectSession’s hasToken check and now.
+	var curTok *oauth2.Token
 	c.oauthMu.Lock()
-	curTok := c.oauthToken
+	curTok = c.oauthToken
 	c.oauthMu.Unlock()
 	if curTok == nil {
-		return c.reconnectAnonymous(ctx)
+		return c.reconnectAnonymous(ctx, e)
 	}
 
 	// MCP requests: Bearer from oauth2.Transport; base records status for 401/403 classification.
@@ -436,26 +566,131 @@ func (c *Client) reconnectWithOAuthToken(ctx context.Context) error {
 			c.oauthMu.Unlock()
 		},
 	}
-	authHTTP := httpClientForMCPStream(&oauth2.Transport{
+	authHTTP := httpClientForMCPStream(oauth2TransportNoCancel{inner: &oauth2.Transport{
 		Base:   baseRecorder,
 		Source: saveWrap,
-	})
+	}})
 
 	// New streamable session; refresh persists updated access tokens via SavingTokenSource.
-	sess, err := connectStreamable(ctx, c.Integration.Endpoint, authHTTP)
-	if err != nil {
+	var sess *mcpsdk.ClientSession
+	if sess, err = connectStreamable(ctx, c.Integration.Endpoint, authHTTP); err != nil {
 		if connectFailureIndicatesAuthRequired(err, baseRecorder) {
 			return oauthclient.ErrOAuthInteractiveRequired
 		}
 		return err
 	}
-	// Attach the new streamable session to the cached client.
-	c.ClientSession = sess
+
+	// Attach the new streamable session; caller holds the session exclusive lock via e.
+	e.SetSession(sess)
 	return nil
 }
 
+// closeSession closes the SDK session. Caller must already hold sess’s
+// exclusive lock (for example inside [session.RunWithSessionExclusive]).
+func (c *Client) closeSession(e *session.ExclusiveSession) {
+	if c == nil || e == nil {
+		return
+	}
+	e.CloseAndClear()
+}
+
+// reconnectSession replaces the streamable session. Caller must already hold
+// sess’s exclusive lock via e.
+func (c *Client) reconnectSession(ctx context.Context, e *session.ExclusiveSession) (err error) {
+	// Close and clear any existing SDK session before dialing a replacement.
+	c.closeSession(e)
+
+	c.oauthMu.Lock()
+	hasToken := c.oauthToken != nil
+	c.oauthMu.Unlock()
+
+	if hasToken {
+		return c.reconnectWithOAuthToken(ctx, e)
+	}
+
+	return c.reconnectAnonymous(ctx, e)
+}
+
+// repairSession reconnects and pings; must not be called while holding sess’s exclusive lock.
+func (c *Client) repairSession(ctx context.Context) (err error) {
+	if c == nil {
+		return errors.New("mcp: nil client")
+	}
+
+	return session.RunWithSessionExclusive(&c.session, func(e *session.ExclusiveSession) error {
+		// Replace the streamable session (anonymous or OAuth) while holding the exclusive lock.
+		if err = c.reconnectSession(ctx, e); err != nil {
+			var persistErr error
+			if _, persistErr = persistIntegrationAuthRequiredIfReauth(ctx, c.Integration.ID, err); persistErr != nil {
+				return persistErr
+			}
+			return err
+		}
+
+		sess := e.Session()
+		if sess == nil {
+			return ErrNoClientSession
+		}
+
+		// Confirm the new session responds before releasing the lock.
+		if err = sess.Ping(ctx, &mcpsdk.PingParams{}); err != nil {
+			if _, persistErr := persistIntegrationAuthRequiredIfReauth(ctx, c.Integration.ID, err); persistErr != nil {
+				return persistErr
+			}
+			return err
+		}
+
+		return nil
+	})
+}
+
 // -----------------------------------------------------------------------------
-// Helpers: HTTP response status (anonymous MCP connect)
+// Private: Streamable transport failure heuristics (e.g. CallTool retry)
+// -----------------------------------------------------------------------------
+
+// transportLikelyEndedSession reports whether err likely means the streamable transport died.
+func transportLikelyEndedSession(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return false
+	}
+
+	return errChainLikelyDeadTransport(err)
+}
+
+// errChainLikelyDeadTransport reports whether err’s unwrap chain looks like a transport disconnect.
+func errChainLikelyDeadTransport(err error) bool {
+	var walk func(error) bool
+	walk = func(e error) bool {
+		if e == nil {
+			return false
+		}
+
+		s := e.Error()
+		if strings.Contains(s, "standalone SSE stream") && strings.Contains(s, "retries") {
+			return true
+		}
+		if strings.Contains(s, "tools/call") && strings.Contains(s, "connection closed") {
+			return true
+		}
+
+		type unwrapperMulti interface{ Unwrap() []error }
+		if mw, ok := e.(unwrapperMulti); ok {
+			if slices.ContainsFunc(mw.Unwrap(), walk) {
+				return true
+			}
+		}
+
+		return walk(errors.Unwrap(e))
+	}
+
+	return walk(err)
+}
+
+// -----------------------------------------------------------------------------
+// Private: HTTP status recording for anonymous MCP connect
 // -----------------------------------------------------------------------------
 
 // lastHTTPStatusTransport records the status code of the most recent HTTP response
@@ -474,13 +709,12 @@ func newLastHTTPStatusTransport() *lastHTTPStatusTransport {
 
 // RoundTrip records the HTTP status code of the most recent HTTP response returned
 // from the inner [http.RoundTripper].
-func (t *lastHTTPStatusTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+func (t *lastHTTPStatusTransport) RoundTrip(req *http.Request) (resp *http.Response, err error) {
 	base := t.base
 	if base == nil {
 		base = http.DefaultTransport
 	}
-	resp, err := base.RoundTrip(req)
-	if resp != nil {
+	if resp, err = base.RoundTrip(req); resp != nil {
 		t.seen.Store(true)
 		t.code.Store(int32(resp.StatusCode))
 	}
@@ -496,7 +730,7 @@ func (t *lastHTTPStatusTransport) lastStatusCode() (code int, ok bool) {
 }
 
 // -----------------------------------------------------------------------------
-// Helpers: detect auth-required failures after anonymous connect
+// Private: Anonymous-connect auth-required detection
 // -----------------------------------------------------------------------------
 
 // connectFailureIndicatesAuthRequired checks if the recorder or the error indicates
@@ -539,7 +773,7 @@ func errChainIndicatesStreamableAuthFailure(err error) bool {
 }
 
 // -----------------------------------------------------------------------------
-// Helpers: gateway SDK client — MCP server notification handlers
+// Private: Gateway SDK — MCP server notification handlers
 // -----------------------------------------------------------------------------
 
 func toolListChangedHandler(ctx context.Context, request *mcpsdk.ToolListChangedRequest) {
@@ -576,7 +810,7 @@ func logClientRequest[P mcpsdk.Params](ctx context.Context, request *mcpsdk.Clie
 		sessionID = request.Session.ID()
 		if GatewayAvailable() {
 			integrationID, _ = gw.cache.FindKey(func(c *Client) bool {
-				return c != nil && c.ClientSession != nil && c.ClientSession.ID() == sessionID
+				return c != nil && session.SessionIDEquals(&c.session, sessionID)
 			})
 		}
 	}
@@ -590,12 +824,10 @@ func logClientRequest[P mcpsdk.Params](ctx context.Context, request *mcpsdk.Clie
 }
 
 // -----------------------------------------------------------------------------
-// Helpers: gateway SDK client — construction
+// Private: Gateway SDK client construction
 // -----------------------------------------------------------------------------
 
-// newGatewayClient returns an MCP SDK client configured as the Endeavor gateway
-// client with handlers. In the MCP spec the gateway-side SDK client is a
-// singleton used to connect to many different MCP servers.
+// newGatewayClient constructs the singleton MCP SDK gateway client (handlers + keepalive).
 func newGatewayClient() *mcpsdk.Client {
 	return mcpsdk.NewClient(&mcpsdk.Implementation{
 		Name:    GatewayClientName,
@@ -609,7 +841,7 @@ func newGatewayClient() *mcpsdk.Client {
 			ResourceUpdatedHandler:      resourceUpdatedHandler,
 			LoggingMessageHandler:       loggingMessageHandler,
 			ProgressNotificationHandler: progressNotificationHandler,
-			KeepAlive:                   0 * time.Second,
+			KeepAlive:                   gatewayMCPKeepAlive,
 		},
 	)
 }

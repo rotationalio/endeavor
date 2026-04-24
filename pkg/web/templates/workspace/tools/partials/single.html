@@ -43,7 +43,7 @@
             <div class="d-flex align-items-center gap-2">
               <p class="mb-0">{{ moment .Modified }}</p>
               <button class="btn btn-sm btn-primary" hx-get="/v1/integrations/{{ .ID }}/refresh" hx-trigger="click"
-                hx-swap="none">
+                hx-swap="none" hx-disabled-elt="this">
                 <i class="fas fa-fw fa-refresh"></i>
                 <span>Refresh</span>
               </button>

@@ -548,7 +548,10 @@ func (s *Server) RefreshIntegration(c *gin.Context) {
 		return
 	}
 
-	if htmx.TriggerUpdateEvent(c, htmx.HTMXIntegration) {
+	// HTMX clients delay reloading the detail partial (see tools/partials/single.html)
+	// so the queued refresh task can run first; do not send integration-updated here.
+	if htmx.IsHTMXRequest(c) {
+		c.JSON(http.StatusNoContent, nil)
 		return
 	}
 
