@@ -40,10 +40,10 @@ type LLM struct {
 type Prompts []Prompt
 
 type Prompt struct {
-	Index    uint          `json:"index" yaml:"index" msg:"index"`          // prompt order in the sequence
-	Role     enum.RoleType `json:"role" yaml:"role" msg:"role"`             // prompt role (user, assistant, system)
-	Template string        `json:"template" yaml:"template" msg:"template"` // prompt template
-	Renderer render.Type   `json:"renderer" yaml:"renderer" msg:"renderer"` // prompt template format (f-string, jinja, go)
+	Index    uint        `json:"index" yaml:"index" msg:"index"`          // prompt order in the sequence
+	Role     Role        `json:"role" yaml:"role" msg:"role"`             // prompt role (user, assistant, system)
+	Template string      `json:"template" yaml:"template" msg:"template"` // prompt template
+	Renderer render.Type `json:"renderer" yaml:"renderer" msg:"renderer"` // prompt template format (f-string, jinja, go)
 }
 
 type Schema struct {

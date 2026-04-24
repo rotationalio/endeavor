@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/inference/mock"
@@ -65,7 +65,7 @@ func TestNew_HTTPServerChatComplete(t *testing.T) {
 
 	// End-to-end: constructor picks HTTP backend, request hits our server, response maps to ai types.
 	resp, err := c.ChatComplete(context.Background(), "fixture/model", []*ai.ChatMessage{
-		{Role: enum.RoleTypeUser, Content: "ping"},
+		{Role: horizon.RoleUser, Content: "ping"},
 	})
 	require.NoError(t, err)
 	require.Equal(t, "hello from test server", resp.Choices[0].Message.Content)

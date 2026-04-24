@@ -1,7 +1,7 @@
 package api
 
 import (
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/prompts"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -53,7 +53,7 @@ func (m *Prompt) Validate(create bool) (err error) {
 		err = ValidationError(err, MissingField("role"))
 	}
 
-	if _, verr := enum.ParseRoleType(m.Role); verr != nil {
+	if _, verr := horizon.ParseRole(m.Role); verr != nil {
 		err = ValidationError(err, IncorrectField("role", verr.Error()))
 	}
 
@@ -78,7 +78,7 @@ func (p *Prompt) Model() (model *models.Prompt, err error) {
 		Template: p.Template,
 	}
 
-	if model.Role, err = enum.ParseRoleType(p.Role); err != nil {
+	if model.Role, err = horizon.ParseRole(p.Role); err != nil {
 		return nil, ValidationError(err, IncorrectField("role", err.Error()))
 	}
 

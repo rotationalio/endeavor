@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	endeavorerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/db"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
@@ -41,8 +42,8 @@ func TestExport_SuccessMaximal(t *testing.T) {
 		TaskID:    taskID,
 		LLMID:     llmID,
 		Prompts: models.Prompts{
-			{Index: 0, Role: enum.RoleTypeSystem, Template: "You are {{role}}.", Renderer: render.Jinja},
-			{Index: 1, Role: enum.RoleTypeUser, Template: "Hello {{name}}", Renderer: render.Sprintf},
+			{Index: 0, Role: horizon.RoleSystem, Template: "You are {{role}}.", Renderer: render.Jinja},
+			{Index: 1, Role: horizon.RoleUser, Template: "Hello {{name}}", Renderer: render.Sprintf},
 		},
 		AvailableCapabilities: &models.ExperimentCapabilities{
 			Tools:     []ulid.ULID{toolID1, toolID2},
@@ -121,11 +122,11 @@ func TestExport_SuccessMaximal(t *testing.T) {
 	// Prompts (index, role, template, renderer) for both.
 	require.Len(t, got.Prompts, 2)
 	assert.Equal(t, uint(0), got.Prompts[0].Index)
-	assert.Equal(t, enum.RoleTypeSystem, got.Prompts[0].Role)
+	assert.Equal(t, horizon.RoleSystem, got.Prompts[0].Role)
 	assert.Equal(t, "You are {{role}}.", got.Prompts[0].Template)
 	assert.Equal(t, render.Jinja, got.Prompts[0].Renderer)
 	assert.Equal(t, uint(1), got.Prompts[1].Index)
-	assert.Equal(t, enum.RoleTypeUser, got.Prompts[1].Role)
+	assert.Equal(t, horizon.RoleUser, got.Prompts[1].Role)
 	assert.Equal(t, "Hello {{name}}", got.Prompts[1].Template)
 	assert.Equal(t, render.Sprintf, got.Prompts[1].Renderer)
 

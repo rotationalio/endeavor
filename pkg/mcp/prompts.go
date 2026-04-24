@@ -10,7 +10,7 @@ import (
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"go.opentelemetry.io/otel/trace"
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -136,7 +136,7 @@ func GetPrompt(ctx context.Context, prompt *models.MCPPrompt, arguments map[stri
 		// Turn MCP prompt messages into our chat messages (text content only).
 		for _, msg := range res.Messages {
 			if text, ok := msg.Content.(*mcpsdk.TextContent); ok {
-				roletype, _ := enum.ParseRoleType(msg.Role)
+				roletype, _ := horizon.ParseRole(msg.Role)
 				result = append(result, &ai.ChatMessage{
 					Role:    roletype,
 					Content: text.Text,

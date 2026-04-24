@@ -23,6 +23,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
@@ -88,8 +89,8 @@ func TestClient(t *testing.T) {
 		}
 
 		messages := []*ai.ChatMessage{
-			{
-				Role:    enum.RoleTypeUser,
+			{horizon.RoleUser
+				Role:    horizon.RoleUser,
 				Content: "Reply with one short sentence.",
 			},
 		}
@@ -111,8 +112,8 @@ func TestClient(t *testing.T) {
 		}
 
 		messages := []*ai.ChatMessage{
-			{
-				Role: enum.RoleTypeUser,
+			{horizon.RoleUser
+				Role: horizon.RoleUser,
 				Parts: []ai.ContentPart{
 					{Kind: ai.PartKindText, Text: "What is in this image? Return one word only!"},
 					{Kind: ai.PartKindImageURL, Image: &ai.ImageContent{
@@ -144,7 +145,7 @@ func TestClient(t *testing.T) {
 		b64 := base64.StdEncoding.EncodeToString(integrationTranscriptionWAV)
 		messages := []*ai.ChatMessage{
 			{
-				Role: enum.RoleTypeUser,
+				Role: horizon.RoleUser,
 				Parts: []ai.ContentPart{
 					{Kind: ai.PartKindText, Text: "Transcribe the spoken words verbatim. Reply with only the transcript, no other words."},
 					{Kind: ai.PartKindInputAudio, Audio: &ai.AudioContent{
@@ -178,7 +179,7 @@ func TestClient(t *testing.T) {
 		dataURL := "data:application/pdf;base64," + base64.StdEncoding.EncodeToString(integrationDocumentPDF)
 		messages := []*ai.ChatMessage{
 			{
-				Role: enum.RoleTypeUser,
+				Role: horizon.RoleUser,
 				Parts: []ai.ContentPart{
 					{Kind: ai.PartKindText, Text: "The attached PDF contains a short line of text. Reply with only the exact codeword from that line (alphanumeric, no spaces)."},
 					{Kind: ai.PartKindFile, File: &ai.FileContent{

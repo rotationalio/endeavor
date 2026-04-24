@@ -5,32 +5,27 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/params"
 )
 
+// Request is meant to generalize all task parameters that are being sent in a single
+// call to the LLM. The request should have any and all fields that any api request
+// the runner might make can use. Not all request fields will be used by all runners.
 type Request struct {
-	Model  string
-	Params *params.Params
-}
-
-// Input is the data that we get from the Endeavor user. The data should be the context
-// that we pass to the renderer to generate messages, and any attachments are used for
-// multi-modal media types and attachments. The input should start a generation request
-// but will not contain intermediate messages such as tool calls, use the Message type
-// internerally for this purpose.
-type Input struct {
-	Data        map[string]any
-	Attachments []Attachment
-}
-
-type Attachment struct {
-	MimeType enum.MimeType
-	Filename string
-}
-
-// The type of input that can be passed directly to the LLM.
-type LLMInput interface {
-	~string | Message | []Message
+	Model        string         // The name of the model that the backend will use directly.
+	Params       *params.Params // Parameters to modify model behavior and set on outgoing API requests
+	Input        []Message      // The input text messages to send to the LLM
+	Attachments  []*Attachment  // Any files, images, links, etc. that are attached to the request
+	OutputSchema *Schema        // The schema of the output to return from the LLM
 }
 
 type Message struct {
-	Role    enum.RoleType `json:"role"`
-	Content string        `json:"content"`
+	Role    Role   // The role of the message sender (e.g. system, user, assistant, tool, developer).
+	Content string // The rendered content of the message.
+	Status  string // Any of "in_progress", "completed", "incomplete".
+	Phase   string // Any of "commentary", "final_answer".
+	Type    string // Should be "message"
+}
+
+type Attachment struct {
+	MimeType enum.MimeType // The MIME type of the attachment.
+	Filename string        // The filename of the attachment.
+	URL      string        // The URI of the attachment, either a remote URL or a base64 encoded data URL.
 }

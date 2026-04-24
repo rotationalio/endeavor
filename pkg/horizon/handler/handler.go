@@ -1,4 +1,4 @@
-package horizon
+package handler
 
 import (
 	"context"
@@ -8,27 +8,33 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/ulid"
 
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
 
+var (
+	tracer = otel.Tracer("go.rtnl.ai/endeavor/horizon")
+)
+
 type Handler struct {
-	agent *Agent
-	task  Task
+	agent *horizon.Agent
+	task  horizon.Task
 }
 
-func Handlers(src Importer) (handlers []Handler, err error) {
+func Handlers(src horizon.Importer) (handlers []Handler, err error) {
 	// Load the agents to match the tasks to their agents.
-	agentIDs := make(map[ulid.ULID]*Agent)
-	agentSlugs := make(map[string]*Agent)
+	agentIDs := make(map[ulid.ULID]*horizon.Agent)
+	agentSlugs := make(map[string]*horizon.Agent)
 	for agent := range src.Agents() {
 		for _, environment := range agent.Environments {
 			for _, task := range environment.Tasks {

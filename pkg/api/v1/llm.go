@@ -8,6 +8,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -290,7 +291,7 @@ func (g *Generation) Model() (out *models.Generation, err error) {
 		cm := &models.ChatMessage{
 			Content: msg.Content,
 		}
-		if cm.Role, err = enum.ParseRoleType(msg.Role); err != nil {
+		if cm.Role, err = horizon.ParseRole(msg.Role); err != nil {
 			return nil, err
 		}
 		out.RenderedPrompt = append(out.RenderedPrompt, cm)

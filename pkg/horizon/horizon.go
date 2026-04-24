@@ -5,12 +5,6 @@ import (
 	"io"
 	"iter"
 	"time"
-
-	"go.opentelemetry.io/otel"
-)
-
-var (
-	tracer = otel.Tracer("go.rtnl.ai/endeavor/horizon")
 )
 
 //============================================================================
@@ -37,8 +31,8 @@ type Runner interface {
 
 // Runners can optionally implement the render interface to prepare the input being
 // sent to the LLM.
-type Renderer[T LLMInput] interface {
-	Render(Prompts, map[string]any) (T, error)
+type Renderer interface {
+	Render(Prompts, map[string]any) ([]Message, error)
 }
 
 //============================================================================

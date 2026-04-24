@@ -1,4 +1,4 @@
-package horizon
+package handler
 
 var (
 	JoinURI = joinURI
