@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/openai/openai-go/v3"
-	oai "github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/responses"
 	"github.com/openai/openai-go/v3/shared"
 	"go.rtnl.ai/endeavor/pkg/horizon"
@@ -12,7 +11,7 @@ import (
 )
 
 type ResponsesClient struct {
-	client *oai.Client
+	client *openai.Client
 }
 
 func NewResponses(conf client.Config) (rc *ResponsesClient, err error) {

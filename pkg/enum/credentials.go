@@ -22,5 +22,5 @@ var credentialsTypeNames = []string{
 	"basic",
 	"oauth2_client",
 	"oauth2_refresh",
-	"openai_organization",
+	"oai_organization",
 }

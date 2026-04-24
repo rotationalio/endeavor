@@ -5,7 +5,6 @@ import (
 	"errors"
 
 	"github.com/openai/openai-go/v3"
-	oai "github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
 	"github.com/openai/openai-go/v3/shared"
 	"go.rtnl.ai/endeavor/pkg/horizon"
@@ -13,7 +12,7 @@ import (
 )
 
 type ChatCompletionsClient struct {
-	client *oai.Client
+	client *openai.Client
 }
 
 func NewChatCompletions(conf client.Config) (cc *ChatCompletionsClient, err error) {
@@ -29,7 +28,7 @@ func (cc *ChatCompletionsClient) Generate(ctx context.Context, req *horizon.Requ
 	body := CreateChatCompletionsBody(req)
 
 	// Execute the chat completions API request.
-	var completion *oai.ChatCompletion
+	var completion *openai.ChatCompletion
 	if completion, err = cc.client.Chat.Completions.New(ctx, body, option.WithRequestTimeout(client.DefaultTimeout)); err != nil {
 		// TODO: handle errors in a standardized way
 		return nil, err
@@ -62,14 +61,14 @@ func (cc *ChatCompletionsClient) Generate(ctx context.Context, req *horizon.Requ
 // - N: always set to 1 because in an Endeavor context, we only ever want a single generation.
 //
 // NOTE: we have to keep this function up to date with any OpenAI API changes.
-func CreateChatCompletionsBody(req *horizon.Request) (body oai.ChatCompletionNewParams) {
+func CreateChatCompletionsBody(req *horizon.Request) (body openai.ChatCompletionNewParams) {
 	// TODO: handle Messages
 	// TODO: handle ResponseFormat
 	// TODO: handle Tools
 	// TODO: handle ToolChoice
 	// TODO: handle Audio
 	// TODO: handle WebSearchOptions
-	body = oai.ChatCompletionNewParams{
+	body = openai.ChatCompletionNewParams{
 		Store: openai.Bool(false),
 		Model: req.Model,
 		N:     openai.Int(1), // In an Endeavor context, we only ever want a single generation.
