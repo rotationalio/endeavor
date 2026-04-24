@@ -1,8 +1,6 @@
 {{ with .CompassPreviewAgent }}
 <div class="d-none">
-  <form id="tasks-form" hx-post="/v1/compass/tasks" hx-ext="form-json" hx-trigger="agent-created from:body" hx-target="#compass-content" hx-swap="outerHTML">
-    <input type="hidden" name="document" value="{{- .Document -}}">
-    <input type="hidden" name="domain" value="{{- .Domain -}}">
+  <form id="tasks-form" hx-post="/v1/compass/tasks" hx-include="#compass-shared-context" hx-ext="form-json" hx-trigger="agent-created from:body" hx-target="#compass-content" hx-swap="outerHTML">
     <input type="hidden" name="task0.objectives" value="{{- .Objectives -}}">
     <input type="hidden" name="task0.status" value="{{- .Status -}}">
     {{ range $i, $k := .KPIs }}
@@ -14,7 +12,18 @@
     {{ end }}
   </form>
 </div>
-<div id="compass-content">
+<div class="d-none" aria-hidden="true" hx-swap-oob="beforeend:#compass-shared-context">
+  <input type="hidden" name="task0.objectives" value="{{- .Objectives -}}">
+  <input type="hidden" name="task0.status" value="{{- .Status -}}">
+  {{ range $i, $k := .KPIs }}
+  <input type="hidden" name="task0.kpis[{{ $i }}].criteria" value="{{- $k.Criteria -}}">
+  <input type="hidden" name="task0.kpis[{{ $i }}].status" value="{{- $k.Status -}}">
+  {{ end }}
+  {{ range $i, $u := .EndUsers }}
+  <input type="hidden" name="task0.end_users[{{ $i }}]" value="{{- $u -}}">
+  {{ end }}
+</div>
+<div id="compass-content" hx-on::after-settle="const n=document.getElementById('agent-name');const d=document.getElementById('agent-description');const ne=document.getElementById('name');const de=document.getElementById('description');if(n&&ne)ne.value=n.value;if(d&&de)de.value=d.value">
   <section class="mb-4 text-center">
     <h1>Preview Your Agent</h1>
     <p class="fs-4">
@@ -27,11 +36,11 @@
         <form id="create-agent-form" hx-post="/v1/agents?compass=true" hx-ext="form-json" hx-swap="none">
           <div class="mb-4">
             <label for="name" class="form-label fw-semibold">Agent Name</label>
-            <input type="text" class="form-control" id="name" name="name" value="{{ if .Name }}{{ .Name }}{{ end }}">
+            <input type="text" class="form-control" id="name" name="name" value="">
           </div>
           <div class="mb-4">
             <label for="description" class="form-label fw-semibold">Problem Statement</label>
-            <textarea class="form-control" id="description" name="description" rows="2">{{ if .Description }}{{ .Description }}{{ end }}</textarea>
+            <textarea class="form-control" id="description" name="description" rows="2"></textarea>
           </div>
           <div class="mb-4">
             <label for="objective" class="form-label fw-semibold">Business-Aligned Objective</label>

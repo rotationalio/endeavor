@@ -3,6 +3,7 @@ package mock
 import (
 	"context"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -33,6 +34,12 @@ func (t *Tx) UpdateIntegration(u *models.Integration) error {
 	t.incCall("UpdateIntegration")
 	mustOn("OnUpdateIntegration", t.OnUpdateIntegration)
 	return t.OnUpdateIntegration(u)
+}
+
+func (t *Tx) UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStatus) error {
+	t.incCall("UpdateIntegrationStatus")
+	mustOn("OnUpdateIntegrationStatus", t.OnUpdateIntegrationStatus)
+	return t.OnUpdateIntegrationStatus(id, status)
 }
 
 func (t *Tx) DeleteIntegration(id ulid.ULID) error {
@@ -71,6 +78,13 @@ func (s *Store) UpdateIntegration(ctx context.Context, u *models.Integration) er
 	fn, _ := s.takeOn("OnUpdateIntegration").(func(ctx context.Context, u *models.Integration) error)
 	mustOn("OnUpdateIntegration", fn)
 	return fn(ctx, u)
+}
+
+func (s *Store) UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, status enum.IntegrationStatus) error {
+	s.incCall("UpdateIntegrationStatus")
+	fn, _ := s.takeOn("OnUpdateIntegrationStatus").(func(context.Context, ulid.ULID, enum.IntegrationStatus) error)
+	mustOn("OnUpdateIntegrationStatus", fn)
+	return fn(ctx, id, status)
 }
 
 func (s *Store) DeleteIntegration(ctx context.Context, id ulid.ULID) error {
