@@ -160,10 +160,12 @@ func TestString(t *testing.T) {
 func TestInt(t *testing.T) {
 	t.Run("Valid", func(t *testing.T) {
 		orig := map[string]any{
+			"validInt":     int(42),
 			"validInt64":   int64(42),
 			"validInt32":   int32(42),
 			"validInt16":   int16(42),
 			"validInt8":    int8(42),
+			"validUint":    uint(42),
 			"validUint64":  uint64(42),
 			"validUint32":  uint32(42),
 			"validUint16":  uint16(42),
@@ -225,10 +227,12 @@ func TestFloat(t *testing.T) {
 
 	t.Run("TruncateInt", func(t *testing.T) {
 		orig := map[string]any{
+			"validInt":    int(42),
 			"validInt64":  int64(42),
 			"validInt32":  int32(42),
 			"validInt16":  int16(42),
 			"validInt8":   int8(42),
+			"validUint":   uint(42),
 			"validUint64": uint64(42),
 			"validUint32": uint32(42),
 			"validUint16": uint16(42),

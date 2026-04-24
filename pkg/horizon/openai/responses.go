@@ -61,6 +61,11 @@ func CreateResponseNewParams(req *horizon.Request) (body responses.ResponseNewPa
 		Model:      req.Model,
 	}
 
+	// If there are no parameters on the request, return the body as is.
+	if req.Params == nil || req.Params.Len() == 0 {
+		return body
+	}
+
 	// This will lookup first max_output_tokens and then max_tokens.
 	if maxOutputTokens, ok := req.Params.MaxOutputTokens(); ok {
 		body.MaxOutputTokens = openai.Int(maxOutputTokens)
@@ -101,9 +106,7 @@ func CreateResponseNewParams(req *horizon.Request) (body responses.ResponseNewPa
 	// Reasoning is only added if either ReasoningEffort or ReasoningSummary is set.
 	var reasoning *shared.ReasoningParam
 	if reasoningEffort, ok := req.Params.ReasoningEffort(); ok {
-		if reasoning == nil {
-			reasoning = &shared.ReasoningParam{}
-		}
+		reasoning = &shared.ReasoningParam{}
 		reasoning.Effort = shared.ReasoningEffort(reasoningEffort)
 	}
 
@@ -120,9 +123,7 @@ func CreateResponseNewParams(req *horizon.Request) (body responses.ResponseNewPa
 
 	var text *responses.ResponseTextConfigParam
 	if verbosity, ok := req.Params.Verbosity(); ok {
-		if text == nil {
-			text = &responses.ResponseTextConfigParam{}
-		}
+		text = &responses.ResponseTextConfigParam{}
 		text.Verbosity = responses.ResponseTextConfigVerbosity(verbosity)
 	}
 

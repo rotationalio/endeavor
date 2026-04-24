@@ -114,11 +114,15 @@ func (p *Params) Int(key string) (_ int64, ok bool) {
 	switch v := val.(type) {
 	case int64:
 		return v, true
+	case int:
+		return int64(v), true
 	case int8:
 		return int64(v), true
 	case int16:
 		return int64(v), true
 	case int32:
+		return int64(v), true
+	case uint:
 		return int64(v), true
 	case uint8:
 		return int64(v), true
@@ -170,6 +174,8 @@ func (p *Params) Float(key string) (_ float64, ok bool) {
 			return parsed, true
 		}
 		return 0, false
+	case int:
+		return float64(v), true
 	case int8:
 		return float64(v), true
 	case int16:
@@ -177,6 +183,8 @@ func (p *Params) Float(key string) (_ float64, ok bool) {
 	case int32:
 		return float64(v), true
 	case int64:
+		return float64(v), true
+	case uint:
 		return float64(v), true
 	case uint8:
 		return float64(v), true
