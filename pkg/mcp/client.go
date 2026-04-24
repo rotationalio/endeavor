@@ -272,10 +272,10 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 			client.oauthMu.Unlock()
 		},
 	}
-	authHTTP := httpClientForMCPStream(&oauth2.Transport{
+	authHTTP := httpClientForMCPStream(oauth2TransportNoCancel{inner: &oauth2.Transport{
 		Base:   http.DefaultTransport,
 		Source: saveWrap,
-	})
+	}})
 
 	// Step 5 — connect with oauth2-backed HTTP client; no SDK OAuthHandler (bearer from Transport).
 	oauthSession, err := teltrace.RunInSpan(ctx, tracer, "mcp.integration.newclient.oauth_transport", "streamable connect with oauth2 http client",
@@ -417,8 +417,10 @@ func getOrCreateIntegrationClient(ctx context.Context, integrationID ulid.ULID) 
 	if client, err = gw.cache.GetOrCreate(integrationID, func(id ulid.ULID) (*Client, error) {
 		return NewClient(ctx, id)
 	}); err != nil {
-		_, _ = persistIntegrationAuthRequiredIfReauth(ctx, integrationID, err)
-
+		_, perr := persistIntegrationAuthRequiredIfReauth(ctx, integrationID, err)
+		if perr != nil {
+			return nil, errors.Join(err, perr)
+		}
 		return nil, err
 	}
 
@@ -468,6 +470,15 @@ func connectStreamable(ctx context.Context, endpoint string, httpClient *http.Cl
 		HTTPClient: httpClient,
 	}
 	return gw.sdkClient.Connect(ctx, t, nil)
+}
+
+// oauth2TransportNoCancel wraps [*oauth2.Transport] so [*http.Client] does not call
+// Transport.CancelRequest on timeouts. golang.org/x/oauth2’s CancelRequest is a no-op
+// that only logs a deprecation line; cancellation is handled via request context instead.
+type oauth2TransportNoCancel struct{ inner *oauth2.Transport }
+
+func (w oauth2TransportNoCancel) RoundTrip(req *http.Request) (*http.Response, error) {
+	return w.inner.RoundTrip(req)
 }
 
 // httpClientForMCPStream is the standard timeout and redirect policy for MCP streamable HTTP.
@@ -555,10 +566,10 @@ func (c *Client) reconnectWithOAuthToken(ctx context.Context, e *session.Exclusi
 			c.oauthMu.Unlock()
 		},
 	}
-	authHTTP := httpClientForMCPStream(&oauth2.Transport{
+	authHTTP := httpClientForMCPStream(oauth2TransportNoCancel{inner: &oauth2.Transport{
 		Base:   baseRecorder,
 		Source: saveWrap,
-	})
+	}})
 
 	// New streamable session; refresh persists updated access tokens via SavingTokenSource.
 	var sess *mcpsdk.ClientSession

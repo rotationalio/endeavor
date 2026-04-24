@@ -250,6 +250,7 @@ func (s *Server) setupRoutes() (err error) {
 			integrations.GET("/", s.ListIntegrations)
 			integrations.POST("/", s.CreateIntegration)
 			integrations.POST("/:id/oauth/begin", s.PostIntegrationOAuthBegin)
+			integrations.POST("/:id/oauth/cancel", s.PostIntegrationOAuthCancel)
 			integrations.GET("/:id/oauth/status", s.GetIntegrationOAuthStatus)
 			integrations.GET("/:id", s.RetrieveIntegration)
 			integrations.PUT("/:id", s.UpdateIntegration)

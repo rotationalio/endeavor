@@ -318,7 +318,9 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 // Integration Refresh Task Helpers
 // ############################################################################
 
-// finishRefreshWithAuthRequired logs reauth outcomes; status persistence happens in the client layer.
+// finishRefreshWithAuthRequired persists auth_required for reauth errors (unless an OAuth connect
+// job is in flight) and returns a store error so the refresh task can retry. It only logs
+// “marked auth_required” after a successful status update.
 func (t *IntegrationRefreshTask) finishRefreshWithAuthRequired(ctx context.Context, cause error) error {
 	if oauthConnectInProgress(gw, t.IntegrationID) {
 		rlog.DebugAttrs(ctx, "mcp refresh: skip marking auth_required; oauth connect job in progress",
@@ -327,10 +329,18 @@ func (t *IntegrationRefreshTask) finishRefreshWithAuthRequired(ctx context.Conte
 		return nil
 	}
 
-	if refreshErrIndicatesReauth(cause) {
-		t.logError(ctx, cause, "integration marked auth_required pending browser oauth", true)
+	if !refreshErrIndicatesReauth(cause) {
+		return nil
 	}
 
+	persisted, perr := persistIntegrationAuthRequiredIfReauth(ctx, t.IntegrationID, cause)
+	if perr != nil {
+		t.logError(ctx, perr, "mcp refresh: could not persist auth_required status", false)
+		return perr
+	}
+	if persisted {
+		t.logError(ctx, cause, "integration marked auth_required pending browser oauth", true)
+	}
 	return nil
 }
 

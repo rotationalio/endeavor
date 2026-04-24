@@ -65,9 +65,13 @@ func BeginIntegrationOAuthConnect(ctx context.Context, integrationID ulid.ULID) 
 		gw.oauthConnectJobs.CompareAndDelete(idStr, v)
 	}
 
-	// Create a new job.
-	job := &oauthConnectJob{phase: OAuthPhaseRunning}
+	// Create a new job with a cancelable context so [CancelIntegrationOAuthConnect] can unblock
+	// an abandoned browser flow and allow a fresh [BeginIntegrationOAuthConnect].
+	asyncCtx := teltrace.DetachContextForAsync(ctx)
+	jobCtx, jobCancel := context.WithCancel(asyncCtx)
+	job := &oauthConnectJob{phase: OAuthPhaseRunning, cancel: jobCancel}
 	if _, loaded := gw.oauthConnectJobs.LoadOrStore(idStr, job); loaded {
+		jobCancel()
 		return ErrOAuthConnectBusy
 	}
 
@@ -78,10 +82,40 @@ func BeginIntegrationOAuthConnect(ctx context.Context, integrationID ulid.ULID) 
 	gw.cache.Delete(integrationID)
 
 	// Run the OAuth connect job in a background goroutine.
-	asyncCtx := teltrace.DetachContextForAsync(ctx)
-	go runIntegrationOAuthConnect(asyncCtx, gw, integrationID, job)
+	go runIntegrationOAuthConnect(jobCtx, gw, integrationID, job)
 
 	return nil
+}
+
+// CancelIntegrationOAuthConnect aborts an in-flight OAuth connect job (running or
+// awaiting_browser). It returns whether a job was canceled. There is no active job
+// if it returns false (idle, already finished, or unknown integration from the caller’s view).
+func CancelIntegrationOAuthConnect(integrationID ulid.ULID) (cancelled bool) {
+	if !GatewayAvailable() {
+		return false
+	}
+	idStr := integrationID.String()
+	v, ok := gw.oauthConnectJobs.Load(idStr)
+	if !ok {
+		return false
+	}
+	j := v.(*oauthConnectJob)
+	j.mu.Lock()
+	ph := j.phase
+	if ph != OAuthPhaseRunning && ph != OAuthPhaseAwaitingBrowser {
+		j.mu.Unlock()
+		return false
+	}
+	// Mark failed before canceling so [BeginIntegrationOAuthConnect] can immediately
+	// replace this job without racing the background goroutine’s phase update.
+	j.phase = OAuthPhaseFailed
+	j.errMsg = "Sign-in was canceled."
+	c := j.cancel
+	j.mu.Unlock()
+	if c != nil {
+		c()
+	}
+	return true
 }
 
 // IntegrationOAuthConnectStatus reports progress for [BeginIntegrationOAuthConnect].
@@ -150,6 +184,7 @@ type oauthConnectJob struct {
 	phase   string
 	authURL string
 	errMsg  string
+	cancel  context.CancelFunc // parent of the connect context; ends an in-flight interactive wait
 }
 
 // oauthConnectInProgress checks if there is a running or awaiting browser OAuth
@@ -189,6 +224,9 @@ func publishOAuthAuthURL(g *Gateway, integrationID ulid.ULID, authURL string) {
 // runIntegrationOAuthConnect runs the OAuth connect job as a background goroutine.
 func runIntegrationOAuthConnect(parentCtx context.Context, gw *Gateway, integrationID ulid.ULID, job *oauthConnectJob) {
 	defer scheduleOAuthJobRemoval(gw, integrationID.String(), job, 2*time.Minute)
+	if job.cancel != nil {
+		defer job.cancel()
+	}
 
 	ctxRun, _, spanEnd := teltrace.StartSpan(parentCtx, tracer, "mcp.integration.oauth_connect.run",
 		trace.WithAttributes(teltrace.UlidAttrs("integration.id", integrationID)...))

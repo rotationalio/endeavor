@@ -93,6 +93,25 @@ func TestOAuthE2E_Success(t *testing.T) {
 	require.True(t, gotInit, "authenticated MCP initialize should have been received")
 }
 
+// TestOAuthE2E_CancelUnblocksBegin verifies [mcp.CancelIntegrationOAuthConnect] stops an
+// awaiting_browser job so a new [mcp.BeginIntegrationOAuthConnect] succeeds immediately
+// (no HTTP 409 / ErrOAuthConnectBusy race).
+func TestOAuthE2E_CancelUnblocksBegin(t *testing.T) {
+	id, _, _, _ := setupOAuthE2E(t, nil)
+
+	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
+	require.NoError(t, err)
+	authURL := waitOAuthAuthURL(t, id, 15*time.Second)
+	require.Contains(t, authURL, "/authorize")
+
+	require.True(t, mcp.CancelIntegrationOAuthConnect(id))
+
+	err = mcp.BeginIntegrationOAuthConnect(context.Background(), id)
+	require.NoError(t, err, "after cancel, begin must not return ErrOAuthConnectBusy")
+
+	require.True(t, mcp.CancelIntegrationOAuthConnect(id), "cleanup second in-flight job")
+}
+
 // TestOAuthE2E_ReconnectSessionPreservesOAuth ensures [mcp.Client.ReconnectSession] rebuilds the
 // streamable session using the in-memory OAuth token without [mcp.Client.Close] (which clears
 // tokens and persists disconnected).
