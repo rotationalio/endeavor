@@ -93,12 +93,13 @@ func (s *Server) GenerateAgentPreview(c *gin.Context) {
 		return
 	}
 
-	// Carry forward name and description from the request.
-	if in.Name != "" {
+	// Pass the name and description to be included in the response.
+	// This is needed because the preview step is rendered before the agent is created.
+	if out.Name == "" {
 		out.Name = in.Name
 	}
 
-	if in.Description != "" {
+	if out.Description == "" {
 		out.Description = in.Description
 	}
 
