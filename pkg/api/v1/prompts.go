@@ -3,7 +3,6 @@ package api
 import (
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
-	"go.rtnl.ai/endeavor/pkg/prompts"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -167,7 +166,7 @@ func (p Prompts) Render(data map[string]any) (messages []*ChatMessage, err error
 			Role: m.Role,
 		}
 
-		if msg.Content, err = prompts.Render(m.Template, m.Renderer, data); err != nil {
+		if msg.Content, err = render.Render(m.Renderer, m.Template, data); err != nil {
 			err = ValidationError(err, IncorrectField("template", err.Error()))
 			return nil, err
 		}

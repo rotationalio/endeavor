@@ -3,7 +3,7 @@ package models
 import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/prompts"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/ulid"
 )
 
@@ -13,7 +13,7 @@ type TestCase struct {
 	BaseModel
 	TaskID       ulid.ULID       `json:"task_id"`               // The ID of the task this test case belongs to
 	Name         string          `json:"name"`                  // Name of the test case
-	InputContext prompts.Context `json:"input_context"`         // Input context to be filled into the prompt
+	InputContext horizon.Context `json:"input_context"`         // Input context to be filled into the prompt
 	InputType    enum.MimeType   `json:"input_type,omitempty"`  // The type of input (e.g. text, json, etc.)
 	Expected     string          `json:"expected,omitempty"`    // Expected output from the prompt in string format
 	OutputType   enum.MimeType   `json:"output_type,omitempty"` // The type of output (e.g. text, json, etc.)

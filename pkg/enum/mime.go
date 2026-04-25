@@ -1,9 +1,11 @@
 package enum
 
 import (
+	"mime"
 	"path/filepath"
 )
 
+// TODO: create specialized MIME package like the one in Honu.
 // Tests are skipped: several MIME strings exceed enumify's default DB VARCHAR test limit (16).
 //go:generate enumify -names mimeTypeNames -no-tests
 
@@ -67,4 +69,12 @@ func ParseFileExt(path string) MimeType {
 	default:
 		return MimeTypeUnknown
 	}
+}
+
+func ParseMediaType(s string) (_ MimeType, err error) {
+	var mediaType string
+	if mediaType, _, err = mime.ParseMediaType(s); err != nil {
+		return MimeTypeUnknown, err
+	}
+	return ParseMimeType(mediaType)
 }

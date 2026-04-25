@@ -60,6 +60,6 @@ type Capabilities struct {
 	Prompts   []string `json:"prompts,omitempty" yaml:"prompts,omitempty" msg:"prompts,omitempty"`       // The prompts enabled for the task
 }
 
-func (t *Task) Run(ctx context.Context, runner Runner) (result *Result, err error) {
-	return Run(ctx, t, runner)
+func (t *Task) Run(ctx context.Context, input *Input, runner Runner) (result *Result, err error) {
+	return Run(ctx, input, t, runner)
 }

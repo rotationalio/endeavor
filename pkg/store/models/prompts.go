@@ -7,7 +7,6 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
-	"go.rtnl.ai/endeavor/pkg/prompts"
 )
 
 // Prompt represents a prompt template that can be rendered for an LLM.
@@ -29,7 +28,7 @@ func (p Prompts) Render(context map[string]any) (messages MessagePrompt, err err
 			Role: m.Role,
 		}
 
-		if rendered.Content, err = prompts.Render(m.Template, m.Renderer, context); err != nil {
+		if rendered.Content, err = render.Render(m.Renderer, m.Template, context); err != nil {
 			return nil, err
 		}
 		messages = append(messages, rendered)

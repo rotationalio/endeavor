@@ -9,7 +9,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/prompts"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -23,7 +23,7 @@ type TestCase struct {
 	OutputType   enum.MimeType   `json:"output_type"`
 	Created      time.Time       `json:"created"`
 	Modified     time.Time       `json:"modified"`
-	context      prompts.Context
+	context      horizon.Context
 }
 
 type TestCaseList struct {
@@ -211,26 +211,13 @@ func (t *TestCase) Validate(create bool) (err error) {
 	return err
 }
 
-func (t *TestCase) Context() (context prompts.Context, err error) {
-	if t.context != nil {
-		return t.context, nil
-	}
-
-	switch t.InputType {
-	case enum.MimeTypeApplicationJSON:
-		if context, err = prompts.JSONContext(t.InputContext); err != nil {
+func (t *TestCase) Context() (_ horizon.Context, err error) {
+	if t.context == nil {
+		t.context = make(horizon.Context)
+		if err = json.Unmarshal(t.InputContext, &t.context); err != nil {
 			return nil, err
 		}
-	default:
-		// Assume text string if not JSON
-		var data string
-		if err = json.Unmarshal(t.InputContext, &data); err != nil {
-			return nil, err
-		}
-		context = prompts.StringContext(data)
 	}
-
-	t.context = context
 	return t.context, nil
 }
 
@@ -256,20 +243,12 @@ func (t *TestCase) Title() string {
 }
 
 // ContextString returns the input context as a human-readable string for editing
-// purposes.
+// purposes. If the context is a single string value with the default key, then the
+// string value is returned. Otherwise the context is rendered as indented JSON.
 func (t *TestCase) ContextString() (s string, err error) {
-	var context prompts.Context
+	var context horizon.Context
 	if context, err = t.Context(); err != nil {
 		return "", err
 	}
-
-	// For plain text, return the text without the context key
-	if t.InputType == enum.MimeTypeTextPlain {
-		if text := context.TextString(); text != "" {
-			return text, nil
-		}
-	}
-
-	// Otherwise render the context as a JSON string
-	return context.JSONString()
+	return context.String()
 }
