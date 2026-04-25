@@ -9,7 +9,7 @@
           for="compass-experiment-name-{{ $pane }}">Name</label>
         <div class="col-12 col-sm">
           <input type="text" class="form-control" id="compass-experiment-name-{{ $pane }}"
-            name="experiments[{{ $pane }}].experiments[0].name" value="{{ .Name }}">
+            name="experiments[{{ $pane }}].experiments[0].name" value="{{ .Name }}" required>
         </div>
       </li>
     </ul>
@@ -23,7 +23,7 @@
           <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[0].renderer" value="go">
           <textarea class="form-control" id="compass-experiment-system-prompt-{{ $pane }}"
             name="experiments[{{ $pane }}].experiments[0].prompts[0].template"
-            rows="5">{{ .SystemPrompt }}</textarea>
+            rows="5" required>{{ .SystemPrompt }}</textarea>
         </div>
       </li>
     </ul>
@@ -37,7 +37,7 @@
           <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[1].renderer" value="go">
           <textarea class="form-control" id="compass-experiment-user-prompt-{{ $pane }}"
             name="experiments[{{ $pane }}].experiments[0].prompts[1].template"
-            rows="5">{{ .UserPrompt }}</textarea>
+            rows="5" required>{{ .UserPrompt }}</textarea>
         </div>
       </li>
     </ul>

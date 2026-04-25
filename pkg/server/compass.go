@@ -93,6 +93,16 @@ func (s *Server) GenerateAgentPreview(c *gin.Context) {
 		return
 	}
 
+	// Pass the name and description to be included in the response.
+	// This is needed because the preview step is rendered before the agent is created.
+	if out.Name == "" {
+		out.Name = in.Name
+	}
+
+	if out.Description == "" {
+		out.Description = in.Description
+	}
+
 	data := scene.New(c).WithAPIData(out)
 
 	c.HTML(http.StatusOK, "workspace/compass/partials/preview_agent.html", data)

@@ -111,7 +111,7 @@
                   <p class="form-label fw-semibold mb-0">Preview Prompt(s):</p>
                 </div>
                 <div class="col-9">
-                  <div id="promptPreviewSelect"></div>
+                  <div id="promptPreviewSelectMount"></div>
                 </div>
               </div>
               <div id="testCasePreview" hx-get="/v1/tasks/{{ .Session.TaskID }}/testcases/preview?page_size=1"
@@ -206,7 +206,8 @@
                 Select an MCP server and configure available tools for your experiment.
               </p>
             </div>
-            <div hx-get="/v1/integrations/options?page_size=1000" hx-trigger="load" hx-target="#integrationOptionsList"></div>
+            <div hx-get="/v1/integrations/options?page_size=1000" hx-trigger="load" hx-target="#integrationOptionsList">
+            </div>
           </div>
           <!-- MCP Server Options -->
           <div id="integrationOptionsList"></div>

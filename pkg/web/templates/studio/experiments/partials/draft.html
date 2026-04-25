@@ -116,7 +116,7 @@
                   <p class="form-label fw-semibold mb-0">Preview Prompt(s):</p>
                 </div>
                 <div class="col-9">
-                  <div id="promptPreviewSelect"></div>
+                  <div id="promptPreviewSelectMount"></div>
                 </div>
               </div>
               <div id="testCasePreview" hx-get="/v1/tasks/{{ $taskID }}/testcases/preview?page_size=1" class="mb-3"
@@ -140,7 +140,8 @@
             </div>
           </div>
           <div class="mb-4">
-            <div hx-get="/v1/llms/options?page_size=1000&llm_id={{ .LLMID }}" hx-trigger="load" hx-ext="form-json"></div>
+            <div hx-get="/v1/llms/options?page_size=1000&llm_id={{ .LLMID }}" hx-trigger="load" hx-ext="form-json">
+            </div>
           </div>
           <div class="row">
             <p class="form-label fw-semibold">Model Parameters</p>
@@ -212,20 +213,20 @@
                 experiment.</p>
             </div>
             <div
-            hx-get="/v1/integrations/options?page_size=1000{{ if and .AvailableCapabilities (.AvailableCapabilities.HasIntegration) }}&integration_id={{ .AvailableCapabilities.Integration }}{{ end }}"
-            hx-trigger="load" hx-target="#integrationOptionsList">
+              hx-get="/v1/integrations/options?page_size=1000{{ if and .AvailableCapabilities (.AvailableCapabilities.HasIntegration) }}&integration_id={{ .AvailableCapabilities.Integration }}{{ end }}"
+              hx-trigger="load" hx-target="#integrationOptionsList">
+            </div>
           </div>
-        </div>
-        <!-- MCP Server Options -->
-        {{ if and .AvailableCapabilities (.AvailableCapabilities.HasIntegration) }}
-        <div id="integrationOptionsList"
-          hx-get="/v1/integrations/card?available_capabilities.integration={{ .AvailableCapabilities.Integration}}&experiment_id={{ .ID }}"
-          hx-trigger="load" hx-target="#integrationCardList"></div>
-        <div id="integrationCardList" hx-trigger="load"></div>
-        {{ else }}
-        <div id="integrationOptionsList"></div>
-        <div id="integrationCardList"></div>
-        {{ end }}
+          <!-- MCP Server Options -->
+          {{ if and .AvailableCapabilities (.AvailableCapabilities.HasIntegration) }}
+          <div id="integrationOptionsList"
+            hx-get="/v1/integrations/card?available_capabilities.integration={{ .AvailableCapabilities.Integration}}&experiment_id={{ .ID }}"
+            hx-trigger="load" hx-target="#integrationCardList"></div>
+          <div id="integrationCardList" hx-trigger="load"></div>
+          {{ else }}
+          <div id="integrationOptionsList"></div>
+          <div id="integrationCardList"></div>
+          {{ end }}
         </div>
       </div>
 
