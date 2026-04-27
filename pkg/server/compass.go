@@ -10,9 +10,9 @@ import (
 	"go.opentelemetry.io/otel/metric"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/compass/v1"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/flask"
+	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
@@ -376,11 +376,11 @@ func (s *Server) CreateCompassTestCases(c *gin.Context) {
 		distinctTasks = append(distinctTasks, dbTask)
 
 		for _, tc := range g.TestCases {
-			if tc.InputType == enum.MimeTypeUnknown {
+			if tc.InputType == media.UnknownMediaType {
 				tc.InputType = dbTask.InputType
 			}
 
-			if tc.OutputType == enum.MimeTypeUnknown {
+			if tc.OutputType == media.UnknownMediaType {
 				tc.OutputType = dbTask.OutputType
 			}
 

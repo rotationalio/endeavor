@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
@@ -213,7 +214,7 @@ func TestChatCompletion(t *testing.T) {
 
 		response, err := client.ChatComplete(ctx, "openai/gpt-3.5-turbo", []*ai.ChatMessage{
 			{
-				Role:    enum.RoleTypeUser,
+				Role:    horizon.RoleUser,
 				Content: "What is the meaning of life?",
 			},
 		}, ai.ReturnUsage())
@@ -252,7 +253,7 @@ func TestChatCompletion(t *testing.T) {
 		// Call the API
 		response, err := client.ChatComplete(ctx, "openai/gpt-3.5-turbo", []*ai.ChatMessage{
 			{
-				Role:    enum.RoleTypeUser,
+				Role:    horizon.RoleUser,
 				Content: "What is the meaning of life?",
 			},
 		}, ai.ReturnUsage(), ai.WithParams(options))
@@ -278,7 +279,7 @@ func TestChatCompletion(t *testing.T) {
 		// Call the API with the access token
 		response, err := client.ChatComplete(ctx, "openai/gpt-3.5-turbo", []*ai.ChatMessage{
 			{
-				Role:    enum.RoleTypeUser,
+				Role:    horizon.RoleUser,
 				Content: "What is the meaning of life?",
 			},
 		}, ai.ReturnUsage(), ai.WithAPIKey(apiKey))
@@ -299,7 +300,7 @@ func TestChatCompletion(t *testing.T) {
 		require.NoError(t, err)
 
 		_, err = client.ChatComplete(ctx, "openai/gpt-3.5-turbo", []*ai.ChatMessage{
-			{Role: enum.RoleTypeUser, Content: "hi"},
+			{Role: horizon.RoleUser, Content: "hi"},
 		}, ai.WithImageConfigJSON(badImageCfg))
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "image_config")
@@ -322,7 +323,7 @@ func TestChatCompletion(t *testing.T) {
 		})
 
 		resp, err := client.ChatComplete(ctx, "m", []*ai.ChatMessage{
-			{Role: enum.RoleTypeUser, Content: "go"},
+			{Role: horizon.RoleUser, Content: "go"},
 		})
 		require.NoError(t, err)
 		require.Len(t, resp.Choices, 1)
@@ -346,7 +347,7 @@ func TestChatCompletion(t *testing.T) {
 		})
 
 		_, err := client.ChatComplete(ctx, "m", []*ai.ChatMessage{
-			{Role: enum.RoleTypeUser, Content: "hi"},
+			{Role: horizon.RoleUser, Content: "hi"},
 		})
 		require.Error(t, err)
 		require.True(t, errors.Is(err, ai.ErrInsufficientBalance), "got %T %v", err, err)

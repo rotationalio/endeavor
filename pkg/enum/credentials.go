@@ -12,6 +12,7 @@ const (
 	CredentialsTypeBasic
 	CredentialsTypeOAuth2Client
 	CredentialsTypeOAuth2Refresh
+	CredentialsTypeOpenAIOrganization
 )
 
 var credentialsTypeNames = []string{
@@ -21,4 +22,5 @@ var credentialsTypeNames = []string{
 	"basic",
 	"oauth2_client",
 	"oauth2_refresh",
+	"oai_organization",
 }

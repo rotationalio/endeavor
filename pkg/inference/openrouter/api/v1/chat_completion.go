@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"maps"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
@@ -279,13 +279,13 @@ func ParseChatCompletionResponse(ctx context.Context, data []byte) (*ai.ChatResp
 // decodeChatChoiceMessage builds [ai.ChatMessage] from one choice's message fields.
 func decodeChatChoiceMessage(ctx context.Context, roleStr string, content json.RawMessage, refusal string, toolCalls json.RawMessage) (ai.ChatMessage, error) {
 	var (
-		role enum.RoleType
+		role horizon.Role
 		err  error
 	)
 
-	if role, err = enum.ParseRoleType(roleStr); err != nil {
+	if role, err = horizon.ParseRole(roleStr); err != nil {
 		// Bad role should not fail the whole response.
-		role = enum.RoleTypeUnknown
+		role = horizon.RoleUnknown
 	}
 	msg := ai.ChatMessage{Role: role, Refusal: refusal}
 

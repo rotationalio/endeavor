@@ -8,7 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/docs"
-	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/archive"
+	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -449,8 +450,8 @@ func (s *Server) taskRoutes() (err error) {
 	}
 
 	// Load the task routes from disk.
-	var loader *horizon.File
-	if loader, err = horizon.Open(s.conf.Tasks.LoaderPath, 'r'); err != nil {
+	var loader *archive.File
+	if loader, err = archive.Open(s.conf.Tasks.LoaderPath, archive.ModeRead); err != nil {
 		return err
 	}
 

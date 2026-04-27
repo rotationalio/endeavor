@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 )
 
@@ -174,8 +174,8 @@ func (m MessagePrompt) Messages() []*ai.ChatMessage {
 }
 
 type ChatMessage struct {
-	Role    enum.RoleType `json:"role"`    // The role of the message (e.g. user, assistant)
-	Content string        `json:"content"` // The content of the message
+	Role    horizon.Role `json:"role"`    // The role of the message (e.g. user, assistant)
+	Content string       `json:"content"` // The content of the message
 }
 
 func (p ModelParameters) Scan(src interface{}) (err error) {

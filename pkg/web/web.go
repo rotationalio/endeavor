@@ -19,7 +19,7 @@ import (
 
 	"github.com/gin-gonic/gin/render"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/web/buildassets"
 	"go.rtnl.ai/endeavor/pkg/web/markdown"
 	"go.rtnl.ai/x/humanize"
@@ -191,13 +191,13 @@ func compassOutputMime(s string) string {
 	s = strings.TrimSpace(strings.ToLower(s))
 	switch s {
 	case "text", "plain", "text/plain":
-		return enum.MimeTypeTextPlain.String()
+		return string(media.TextPlain)
 	case "json", "application/json":
-		return enum.MimeTypeApplicationJSON.String()
+		return string(media.ApplicationJSON)
 	case "markdown", "text/markdown":
-		return enum.MimeTypeTextMarkdown.String()
+		return string(media.TextMarkdown)
 	default:
-		return enum.MimeTypeUnknown.String()
+		return string(media.UnknownMediaType)
 	}
 }
 
@@ -296,13 +296,13 @@ func scoreEq(val *float64, cmp float64) bool {
 	return *val == cmp
 }
 
-func asType(s, mime string) any {
+func asType(s string, mime media.Type) any {
 	switch mime {
-	case enum.MimeTypeTextMarkdown.String():
+	case media.TextMarkdown:
 		if md, err := markdown.RenderHTMLWithDefaults(s); err == nil {
 			return md
 		}
-	case enum.MimeTypeApplicationJSON.String():
+	case media.ApplicationJSON:
 		if data, err := indentJSON(json.RawMessage(s)); err == nil {
 			return data
 		}

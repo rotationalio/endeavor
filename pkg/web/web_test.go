@@ -215,7 +215,7 @@ func TestCompassOutputMime(t *testing.T) {
 		input    string
 		expected string
 	}{
-		{input: "", expected: "unknown"},
+		{input: "", expected: "unknown/unknown"},
 		{input: "text/plain", expected: "text/plain"},
 		{input: "application/json", expected: "application/json"},
 		{input: "text/markdown", expected: "text/markdown"},
@@ -223,7 +223,7 @@ func TestCompassOutputMime(t *testing.T) {
 		{input: "plain", expected: "text/plain"},
 		{input: "json", expected: "application/json"},
 		{input: "markdown", expected: "text/markdown"},
-		{input: "unknown", expected: "unknown"},
+		{input: "unknown", expected: "unknown/unknown"},
 	}
 
 	for i, tc := range tests {

@@ -11,7 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
 )
@@ -69,7 +69,7 @@ func TestDo_AIErrorMapping(t *testing.T) {
 
 			// Any ChatComplete call exercises do(); we only care about the returned error chain.
 			_, err = client.ChatComplete(context.Background(), "m", []*ai.ChatMessage{
-				{Role: enum.RoleTypeUser, Content: "hi"},
+				{Role: horizon.RoleUser, Content: "hi"},
 			})
 			require.Error(t, err)
 			require.True(t, errors.Is(err, tc.wantIs), "got %v", err)
@@ -95,7 +95,7 @@ func TestDo_NonJSONErrorBody(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = client.ChatComplete(context.Background(), "m", []*ai.ChatMessage{
-		{Role: enum.RoleTypeUser, Content: "hi"},
+		{Role: horizon.RoleUser, Content: "hi"},
 	})
 	require.Error(t, err)
 	require.True(t, errors.Is(err, ai.ErrUnauthorized), "got %v", err)
@@ -123,7 +123,7 @@ func TestDo_InvalidJSONSuccessBody(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = client.ChatComplete(context.Background(), "m", []*ai.ChatMessage{
-		{Role: enum.RoleTypeUser, Content: "hi"},
+		{Role: horizon.RoleUser, Content: "hi"},
 	})
 	require.Error(t, err)
 	// Exact error type is implementation-defined; the contract is "no panic, caller sees failure".
@@ -150,7 +150,7 @@ func TestDo_UnexpectedSuccessContentType(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = client.ChatComplete(context.Background(), "m", []*ai.ChatMessage{
-		{Role: enum.RoleTypeUser, Content: "hi"},
+		{Role: horizon.RoleUser, Content: "hi"},
 	})
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "unexpected content type")

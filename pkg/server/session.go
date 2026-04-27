@@ -112,7 +112,7 @@ func (s *Server) applyTaskToSession(c *gin.Context, task *models.Task) {
 	session.TaskID = &task.ID
 	session.Task = task.Name
 	session.TaskSlug = task.Slug
-	session.InputType = task.InputType.String()
+	session.InputType = string(task.InputType)
 
 	// Expose the task in context for [bindSessionAgent] but do not call [scene.SetSession] yet: that
 	// would emit a `Set-Cookie` before the agent name is loaded, and the response could carry two

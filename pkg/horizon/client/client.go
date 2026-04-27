@@ -1,9 +1,13 @@
 package client
 
 import (
+	"time"
+
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/ulid"
 )
+
+const DefaultTimeout = 128 * time.Second
 
 // Config manages the configuration for a client (MCP, inference, etc.).
 type Config struct {
@@ -15,12 +19,17 @@ type Config struct {
 }
 
 // Credentials is a union of all the possible credential types.
+// TODO: specify workload identity provider credentials.
 // SECURITY NOTE: The credentials are stored and exported in plain text!
 type Credentials struct {
 	Type enum.CredentialsType `json:"type" yaml:"type" msg:"type"`
 
 	// enum.CredentialsTypeAPIKey
 	APIKey string `json:"apikey,omitempty" yaml:"apikey,omitempty" msg:"apikey,omitempty"`
+
+	// enum.CredentialsOpenAIOrganization
+	Organization string `json:"organization,omitempty" yaml:"organization,omitempty" msg:"organization,omitempty"`
+	Project      string `json:"project,omitempty" yaml:"project,omitempty" msg:"project,omitempty"`
 
 	// enum.CredentialsTypeToken
 	Token string `json:"token,omitempty" yaml:"token,omitempty" msg:"token,omitempty"`

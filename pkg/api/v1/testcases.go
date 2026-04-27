@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
-	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/prompts"
+	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -18,12 +18,12 @@ type TestCase struct {
 	ID           ulid.ULID       `json:"id,omitempty"`
 	Name         string          `json:"name,omitempty"`
 	InputContext json.RawMessage `json:"input_context"`
-	InputType    enum.MimeType   `json:"input_type,omitempty"`
+	InputType    media.Type      `json:"input_type,omitempty"`
 	Expected     string          `json:"expected,omitempty"`
-	OutputType   enum.MimeType   `json:"output_type"`
+	OutputType   media.Type      `json:"output_type"`
 	Created      time.Time       `json:"created"`
 	Modified     time.Time       `json:"modified"`
-	context      prompts.Context
+	context      horizon.Context
 }
 
 type TestCaseList struct {
@@ -93,9 +93,9 @@ func (t *TestCaseList) WriteCSV(writer io.Writer) (err error) {
 		record := []string{
 			tc.Name,
 			context,
-			tc.InputType.String(),
+			string(tc.InputType),
 			tc.Expected,
-			tc.OutputType.String(),
+			string(tc.OutputType),
 		}
 
 		if err = w.Write(record); err != nil {
@@ -144,11 +144,11 @@ func (t *TestCaseList) ReadCSV(reader io.Reader) (err error) {
 					return fmt.Errorf("invalid input context on line %d: %w", len(t.TestCases)+2, err)
 				}
 			case "Input Type":
-				if tc.InputType, err = enum.ParseMimeType(v); err != nil {
+				if tc.InputType, err = media.ParseMimeType(v); err != nil {
 					return fmt.Errorf("invalid input type on line %d: %w", len(t.TestCases)+2, err)
 				}
 			case "Output Type":
-				if tc.OutputType, err = enum.ParseMimeType(v); err != nil {
+				if tc.OutputType, err = media.ParseMimeType(v); err != nil {
 					return fmt.Errorf("invalid output type on line %d: %w", len(t.TestCases)+2, err)
 				}
 			case "Expected Output":
@@ -195,7 +195,7 @@ func (t *TestCase) Validate(create bool) (err error) {
 		err = ValidationError(err, MissingField("input_context"))
 	}
 
-	if t.InputType == enum.MimeTypeUnknown {
+	if t.InputType == media.UnknownMediaType {
 		err = ValidationError(err, MissingField("input_type"))
 	}
 
@@ -204,33 +204,20 @@ func (t *TestCase) Validate(create bool) (err error) {
 		err = ValidationError(err, IncorrectField("input_context", verr.Error()))
 	}
 
-	if t.OutputType == enum.MimeTypeUnknown {
+	if t.OutputType == media.UnknownMediaType {
 		err = ValidationError(err, MissingField("output_type"))
 	}
 
 	return err
 }
 
-func (t *TestCase) Context() (context prompts.Context, err error) {
-	if t.context != nil {
-		return t.context, nil
-	}
-
-	switch t.InputType {
-	case enum.MimeTypeApplicationJSON:
-		if context, err = prompts.JSONContext(t.InputContext); err != nil {
+func (t *TestCase) Context() (_ horizon.Context, err error) {
+	if t.context == nil {
+		t.context = make(horizon.Context)
+		if err = json.Unmarshal(t.InputContext, &t.context); err != nil {
 			return nil, err
 		}
-	default:
-		// Assume text string if not JSON
-		var data string
-		if err = json.Unmarshal(t.InputContext, &data); err != nil {
-			return nil, err
-		}
-		context = prompts.StringContext(data)
 	}
-
-	t.context = context
 	return t.context, nil
 }
 
@@ -256,20 +243,12 @@ func (t *TestCase) Title() string {
 }
 
 // ContextString returns the input context as a human-readable string for editing
-// purposes.
+// purposes. If the context is a single string value with the default key, then the
+// string value is returned. Otherwise the context is rendered as indented JSON.
 func (t *TestCase) ContextString() (s string, err error) {
-	var context prompts.Context
+	var context horizon.Context
 	if context, err = t.Context(); err != nil {
 		return "", err
 	}
-
-	// For plain text, return the text without the context key
-	if t.InputType == enum.MimeTypeTextPlain {
-		if text := context.TextString(); text != "" {
-			return text, nil
-		}
-	}
-
-	// Otherwise render the context as a JSON string
-	return context.JSONString()
+	return context.String()
 }
