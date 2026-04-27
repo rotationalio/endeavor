@@ -1,6 +1,7 @@
 package render
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"regexp"
@@ -8,6 +9,7 @@ import (
 )
 
 // Find all % signs not preceded by another % sign.
+// TODO: this regular expression is not working as expected, see test cases for failrues.
 var directives = regexp.MustCompile(`%([^%]|$)`)
 
 // The Format renderer (also referred to as f-string) is a simple string template
@@ -23,11 +25,13 @@ type Format struct {
 	directives int
 }
 
+var ErrNoDirectives = errors.New("template contains no string format directives")
+
 func NewFormat(template string) (_ *Format, err error) {
 	f := &Format{template: template}
 	f.directives = len(directives.FindAllString(f.template, -1))
 	if f.directives == 0 {
-		return nil, fmt.Errorf("template contains no string format directives")
+		return nil, ErrNoDirectives
 	}
 	return f, nil
 }
