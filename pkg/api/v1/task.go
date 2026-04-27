@@ -7,6 +7,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
@@ -18,8 +19,8 @@ type Task struct {
 	Slug          string         `json:"slug,omitempty"`
 	Description   string         `json:"description"`
 	State         enum.TaskState `json:"state"`
-	InputType     enum.MimeType  `json:"input_type"`
-	OutputType    enum.MimeType  `json:"output_type"`
+	InputType     media.Type     `json:"input_type"`
+	OutputType    media.Type     `json:"output_type"`
 	TestCases     []*TestCase    `json:"test_cases"`
 	Metrics       []*Metric      `json:"metrics"`
 	TaskCounts    *TaskCounts    `json:"task_counts,omitempty"`
@@ -165,7 +166,7 @@ func (t *Task) Validate(create bool) (err error) {
 		// Validate test cases if provided
 		for i, tc := range t.TestCases {
 			// Inherit output type from task if not set
-			if tc.OutputType == enum.MimeTypeUnknown {
+			if tc.OutputType == media.UnknownMediaType {
 				tc.OutputType = t.OutputType
 			}
 
@@ -197,11 +198,11 @@ func (t *Task) Validate(create bool) (err error) {
 		err = ValidationError(err, MissingField("state"))
 	}
 
-	if t.InputType == enum.MimeTypeUnknown {
+	if t.InputType == media.UnknownMediaType {
 		err = ValidationError(err, MissingField("input_type"))
 	}
 
-	if t.OutputType == enum.MimeTypeUnknown {
+	if t.OutputType == media.UnknownMediaType {
 		err = ValidationError(err, MissingField("output_type"))
 	}
 

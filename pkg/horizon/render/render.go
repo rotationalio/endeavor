@@ -6,33 +6,30 @@ import (
 
 // Renderer is the primary interface for converting prompt templates into a fully
 // rendered input for the LLM. They are only responsible for producing text context.
+// Renderers should be stateful and reusable because often templates must be parsed
+// before they can be rendered. Stateful renderers allow reuse of the same parsed
+// template with LRU caches to avoid repeated parsing of the same template.
 type Renderer interface {
-	Render(template string, data map[string]any) (string, error)
+	// Render the template with the provided context data.
+	Render(map[string]any) (string, error)
 }
 
-// If a renderer implements the Validator interface, it will be used to validate the
-// template and data before rendering. Any errors will prevent rendering from occurring.
-type Validator interface {
-	Validate(template string, data map[string]any) error
+// Create a new renderer from a string template with the provided renderer type.
+func New(renderer any, template string) (_ Renderer, err error) {
+	var t Type
+	if t, err = ParseType(renderer); err != nil {
+		return nil, err
+	}
+
+	switch t {
+	case Sprintf:
+		return NewFormat(template)
+	case Go:
+		return NewTemplate(template)
+	default:
+		return nil, fmt.Errorf("unsupported renderer type: %s", t.String())
+	}
 }
-
-// RenderFunc is a function that implements the Renderer interface.
-type RenderFunc func(template string, data map[string]any) (string, error)
-
-func (f RenderFunc) Render(template string, data map[string]any) (string, error) {
-	return f(template, data)
-}
-
-var _ Renderer = RenderFunc(nil)
-
-// ValidateFunc is a function that implements the Validator interface.
-type ValidateFunc func(template string, data map[string]any) error
-
-func (f ValidateFunc) Validate(template string, data map[string]any) error {
-	return f(template, data)
-}
-
-var _ Validator = ValidateFunc(nil)
 
 // an enum of the template format type, the string representation of the template format
 // type, or a Renderer interface that will be used to render the template and data,
@@ -45,11 +42,17 @@ func Render(renderer any, template string, data map[string]any) (_ string, err e
 	case Type:
 		switch val {
 		case Sprintf:
-			rendering = &Format{}
+			// TODO: perform cache lookup of the format template
+			if rendering, err = NewFormat(template); err != nil {
+				return "", err
+			}
 		case Jinja:
 			return "", fmt.Errorf("jinja templates are not currently supported")
 		case Go:
-			rendering = &Template{}
+			// TODO: perform cache lookup of the template
+			if rendering, err = NewTemplate(template); err != nil {
+				return "", err
+			}
 		default:
 			return "", fmt.Errorf("unsupported template format: %s", val)
 		}
@@ -64,50 +67,13 @@ func Render(renderer any, template string, data map[string]any) (_ string, err e
 		return "", fmt.Errorf("unsupported renderer type: %T", renderer)
 	}
 
-	// Validate the the template and data using the validator if it implements the
-	// Validator interface, otherwise ignore the validation step.
-	if validator, ok := rendering.(Validator); ok {
-		if err := validator.Validate(template, data); err != nil {
-			return "", err
-		}
-	}
-
 	// Render the template using the renderer.
-	return rendering.Render(template, data)
+	return rendering.Render(data)
 }
 
-// Make a new renderer that combines the provided renderer with the provided validators.
-func Make(renderer Renderer, validators ...Validator) Renderer {
-	return &generic{
-		renderer:   renderer,
-		validators: validators,
-	}
-}
-
-// A generic renderer that combines a renderer and a list of validators.
-type generic struct {
-	renderer   Renderer
-	validators []Validator
-}
-
-var _ Renderer = (*generic)(nil)
-var _ Validator = (*generic)(nil)
-
-// Implements the Renderer interface (but does not call validators).
-func (r *generic) Render(template string, data map[string]any) (string, error) {
-	if r.renderer == nil {
-		// Subsume the nil pointer panic with a more readable error.
-		panic("cannot render with a nil renderer")
-	}
-	return r.renderer.Render(template, data)
-}
-
-// Implements the Validator interface.
-func (r *generic) Validate(template string, data map[string]any) error {
-	for _, validator := range r.validators {
-		if err := validator.Validate(template, data); err != nil {
-			return err
-		}
-	}
-	return nil
+// Check if a template is valid for a given renderer type.
+// This is basically a shortcut for _, err := New(renderer, template); err == nil.
+func Validate(renderer any, template string) (err error) {
+	_, err = New(renderer, template)
+	return err
 }

@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	infmock "go.rtnl.ai/endeavor/pkg/inference/mock"
 	"go.rtnl.ai/endeavor/pkg/mcp"
+	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -56,8 +57,8 @@ func TestExport_SuccessMaximal(t *testing.T) {
 		BaseModel:   models.BaseModel{ID: taskID},
 		Name:        "maximal-task",
 		Description: "Full task description for export",
-		InputType:   enum.MimeTypeTextPlain,
-		OutputType:  enum.MimeTypeApplicationJSON,
+		InputType:   media.TextPlain,
+		OutputType:  media.ApplicationJSON,
 	}
 	llm := &models.LLM{
 		BaseModel: models.BaseModel{ID: llmID},
@@ -108,9 +109,9 @@ func TestExport_SuccessMaximal(t *testing.T) {
 	assert.Nil(t, got.Clients)
 
 	// I/O types and schemas (schemas are empty until implemented in export).
-	assert.Equal(t, enum.MimeTypeTextPlain, got.Input.MimeType)
+	assert.Equal(t, media.TextPlain, got.Input.MimeType)
 	assert.Equal(t, "", got.Input.Schema)
-	assert.Equal(t, enum.MimeTypeApplicationJSON, got.Output.MimeType)
+	assert.Equal(t, media.ApplicationJSON, got.Output.MimeType)
 	assert.Equal(t, "", got.Output.Schema)
 
 	// LLM (slug and model_params; at least two keys).
@@ -209,7 +210,7 @@ func TestExport_ErrorCapabilitiesPath(t *testing.T) {
 		Prompts:               models.Prompts{},
 		AvailableCapabilities: &models.ExperimentCapabilities{Tools: []ulid.ULID{toolID}},
 	}
-	task := &models.Task{BaseModel: models.BaseModel{ID: taskID}, Name: "x", InputType: enum.MimeTypeTextPlain, OutputType: enum.MimeTypeTextPlain}
+	task := &models.Task{BaseModel: models.BaseModel{ID: taskID}, Name: "x", InputType: media.TextPlain, OutputType: media.TextPlain}
 	llm := &models.LLM{BaseModel: models.BaseModel{ID: llmID}, Slug: "m"}
 	tx := &exportTestTx{
 		onRetrieveExperiment: func(any) (*models.Experiment, error) { return experiment, nil },

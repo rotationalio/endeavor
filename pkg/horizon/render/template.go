@@ -9,20 +9,15 @@ type Template struct {
 	template *text.Template
 }
 
-func (t *Template) Validate(template string, data map[string]any) (err error) {
+func NewTemplate(template string) (_ *Template, err error) {
+	t := &Template{}
 	if t.template, err = text.New("").Parse(template); err != nil {
-		return err
+		return nil, err
 	}
-	return nil
+	return t, nil
 }
 
-func (t *Template) Render(template string, data map[string]any) (_ string, err error) {
-	if t.template == nil {
-		if t.template, err = text.New("").Parse(template); err != nil {
-			return "", err
-		}
-	}
-
+func (t *Template) Render(data map[string]any) (_ string, err error) {
 	var buf bytes.Buffer
 	if err = t.template.Execute(&buf, data); err != nil {
 		return "", err

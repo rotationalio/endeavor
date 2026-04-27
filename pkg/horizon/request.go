@@ -1,8 +1,8 @@
 package horizon
 
 import (
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/params"
+	"go.rtnl.ai/endeavor/pkg/media"
 )
 
 // Request is meant to generalize all task parameters that are being sent in a single
@@ -25,7 +25,7 @@ type Message struct {
 }
 
 type Attachment struct {
-	MimeType enum.MimeType // The MIME type of the attachment.
-	Filename string        // The filename of the attachment.
-	URL      string        // The URI of the attachment, either a remote URL or a base64 encoded data URL.
+	MimeType media.Type // The MIME type of the attachment.
+	Filename string     // The filename of the attachment.
+	URL      string     // The URI of the attachment, either a remote URL or a base64 encoded data URL.
 }

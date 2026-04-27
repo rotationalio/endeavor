@@ -29,42 +29,19 @@ func (m *Mock) Reset() {
 
 type Renderer struct {
 	Mock
-	OnRender func(template string, data map[string]any) (string, error)
+	OnRender func(data map[string]any) (string, error)
 }
 
 var _ render.Renderer = (*Renderer)(nil)
 
-func (r *Renderer) Render(template string, data map[string]any) (string, error) {
+func (r *Renderer) Render(data map[string]any) (string, error) {
 	r.calls++
 	if r.OnRender != nil {
-		return r.OnRender(template, data)
+		return r.OnRender(data)
 	}
 	return "", r.Err
 }
 
 func RenderErr(err error) *Renderer {
 	return &Renderer{Mock: Mock{Err: err}}
-}
-
-// ============================================================================
-// Mock Validator
-// ============================================================================
-
-type Validator struct {
-	Mock
-	OnValidate func(template string, data map[string]any) error
-}
-
-var _ render.Validator = (*Validator)(nil)
-
-func (v *Validator) Validate(template string, data map[string]any) error {
-	v.calls++
-	if v.OnValidate != nil {
-		return v.OnValidate(template, data)
-	}
-	return v.Err
-}
-
-func ValidateErr(err error) *Validator {
-	return &Validator{Mock: Mock{Err: err}}
 }

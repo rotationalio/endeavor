@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -216,7 +217,7 @@ func NewGeneration(r *models.Generation) (out *Generation, err error) {
 		ModelParameters: r.ModelParams,
 		RenderedPrompt:  make([]ChatMessage, 0, len(r.RenderedPrompt)),
 		Output:          r.Output,
-		OutputType:      r.OutputType.String(),
+		OutputType:      string(r.OutputType),
 		Error:           r.Error.String,
 		InputTokens:     r.InputTokens,
 		OutputTokens:    r.OutputTokens,
@@ -283,7 +284,7 @@ func (g *Generation) Model() (out *models.Generation, err error) {
 		EnergyCost:     g.EnergyCost,
 	}
 
-	if out.OutputType, err = enum.ParseMimeType(g.OutputType); err != nil {
+	if out.OutputType, err = media.ParseMimeType(g.OutputType); err != nil {
 		return nil, err
 	}
 

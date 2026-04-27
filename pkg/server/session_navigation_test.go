@@ -16,6 +16,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -278,8 +279,8 @@ func installSessionNavHooks(t *testing.T, m *mock.Store, c sessionNavCase) {
 			Name:       c.taskName,
 			Slug:       "session-nav-task",
 			State:      enum.TaskStateDraft,
-			InputType:  enum.MimeTypeTextPlain,
-			OutputType: enum.MimeTypeTextPlain,
+			InputType:  media.TextPlain,
+			OutputType: media.TextPlain,
 		}
 		experiment := &models.Experiment{
 			BaseModel:   models.BaseModel{ID: c.ExperimentID, Created: now, Modified: now},
@@ -298,7 +299,7 @@ func installSessionNavHooks(t *testing.T, m *mock.Store, c sessionNavCase) {
 			Name:           c.generationName,
 			LLMSlug:        "mock-llm",
 			Output:         "ok",
-			OutputType:     enum.MimeTypeTextPlain,
+			OutputType:     media.TextPlain,
 			InferenceStart: now,
 		}
 

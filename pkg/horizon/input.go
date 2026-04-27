@@ -7,7 +7,7 @@ import (
 	"io"
 	"mime/multipart"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/media"
 )
 
 const DefaultKey = "context"
@@ -59,17 +59,17 @@ func (i *Input) LoadText(s string) (err error) {
 // Load a multipart-mime encoded message into the input context. If a JSON or plain
 // text part is found, it will be loaded into the context using the LoadJSON or LoadText
 // methods respectively. All other parts will be loaded as attachments.
-func (i *Input) LoadMultipart(m multipart.Reader) (err error) {
+func (i *Input) LoadMultipart(m *multipart.Reader) (err error) {
 	// TODO: Handle forms more effectively here.
 	var part *multipart.Part
 	for part, err = m.NextPart(); err == nil; part, err = m.NextPart() {
-		var mediaType enum.MimeType
-		if mediaType, err = enum.ParseMediaType(part.Header.Get("Content-Type")); err != nil {
+		var mediaType media.MediaType
+		if mediaType, err = media.Parse(part.Header.Get("Content-Type")); err != nil {
 			return err
 		}
 
-		switch mediaType {
-		case enum.MimeTypeApplicationJSON:
+		switch mediaType.Type {
+		case media.ApplicationJSON:
 			var data []byte
 			if data, err = io.ReadAll(part); err != nil {
 				return err
@@ -77,7 +77,7 @@ func (i *Input) LoadMultipart(m multipart.Reader) (err error) {
 			if err = i.LoadJSON(data); err != nil {
 				return err
 			}
-		case enum.MimeTypeTextPlain:
+		case media.TextPlain:
 			var data []byte
 			if data, err = io.ReadAll(part); err != nil {
 				return err
@@ -89,7 +89,7 @@ func (i *Input) LoadMultipart(m multipart.Reader) (err error) {
 			// TODO: Handle uploads by storing in the blobstore
 			// TODO: ensure the URL is returned or a data URL is generated
 			i.Attachments = append(i.Attachments, &Attachment{
-				MimeType: mediaType,
+				MimeType: mediaType.Type,
 				Filename: part.FileName(),
 			})
 		}

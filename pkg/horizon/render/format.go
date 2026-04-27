@@ -18,21 +18,30 @@ var directives = regexp.MustCompile(`%([^%]|$)`)
 //
 // TODO: Implement python format style rendering with the use of key names.
 // See: https://github.com/slongfield/pyfmt
-type Format struct{}
-
-func (f *Format) Validate(template string, data map[string]any) error {
-	matches := len(directives.FindAllString(template, -1))
-	if matches != len(data) {
-		return fmt.Errorf("template contains %d directives but received %d values", len(data), matches)
-	}
-	return nil
+type Format struct {
+	template   string
+	directives int
 }
 
-func (f *Format) Render(template string, data map[string]any) (string, error) {
+func NewFormat(template string) (_ *Format, err error) {
+	f := &Format{template: template}
+	f.directives = len(directives.FindAllString(f.template, -1))
+	if f.directives == 0 {
+		return nil, fmt.Errorf("template contains no string format directives")
+	}
+	return f, nil
+}
+
+func (f *Format) Render(data map[string]any) (_ string, err error) {
 	keys := slices.Sorted(maps.Keys(data))
 	values := make([]any, 0, len(data))
 	for _, key := range keys {
 		values = append(values, data[key])
 	}
-	return fmt.Sprintf(template, values...), nil
+
+	if len(values) != f.directives {
+		return "", fmt.Errorf("template contains %d directives but received %d values", f.directives, len(values))
+	}
+
+	return fmt.Sprintf(f.template, values...), nil
 }

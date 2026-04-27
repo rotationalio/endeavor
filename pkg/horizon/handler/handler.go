@@ -14,10 +14,10 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
+	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
@@ -184,9 +184,9 @@ func (h Handler) Handle(c *gin.Context) {
 	// Return the output based on the MIME type
 	// TODO: handle other mime types and better mime handling
 	switch h.task.Output.MimeType {
-	case enum.MimeTypeTextPlain:
+	case media.TextPlain:
 		c.String(http.StatusOK, output.(string))
-	case enum.MimeTypeApplicationJSON:
+	case media.ApplicationJSON:
 		c.JSON(http.StatusOK, output)
 	}
 
@@ -225,7 +225,7 @@ func (h Handler) inference(ctx context.Context, messages models.MessagePrompt) (
 
 	// TODO: collect multiple generations here?
 	outputs := response.Choices[0].Message.Content
-	if h.task.Output.MimeType == enum.MimeTypeApplicationJSON {
+	if h.task.Output.MimeType == media.ApplicationJSON {
 		outputs = strings.TrimPrefix(outputs, "```json")
 		outputs = strings.TrimSuffix(outputs, "```")
 

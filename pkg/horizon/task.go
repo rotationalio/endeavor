@@ -3,9 +3,9 @@ package horizon
 import (
 	"context"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
+	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/semver"
 )
@@ -48,7 +48,7 @@ type Prompt struct {
 
 type Schema struct {
 	Name     string         `json:"name,omitempty" yaml:"name,omitempty" msg:"name,omitempty"`       // The name of the schema
-	MimeType enum.MimeType  `json:"mimetype" yaml:"mimetype" msg:"mimetype"`                         // The MIME type of the schema
+	MimeType media.Type     `json:"mimetype" yaml:"mimetype" msg:"mimetype"`                         // The MIME type of the schema
 	Version  semver.Version `json:"version" yaml:"version" msg:"version"`                            // The version of the schema
 	URI      string         `json:"uri,omitempty" yaml:"uri,omitempty" msg:"uri,omitempty"`          // The URI of the schema definition (usually JSON)
 	Schema   string         `json:"schema,omitempty" yaml:"schema,omitempty" msg:"schema,omitempty"` // The schema definition (usually JSON)
