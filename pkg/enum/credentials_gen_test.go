@@ -8,7 +8,7 @@ import (
 
 func TestCredentialsType(t *testing.T) {
 	suite := enumify.TestSuite[CredentialsType, []string]{
-		Values: []CredentialsType{CredentialsTypeUnknown, CredentialsTypeAPIKey, CredentialsTypeToken, CredentialsTypeBasic, CredentialsTypeOAuth2Client, CredentialsTypeOAuth2Refresh},
+		Values: []CredentialsType{CredentialsTypeUnknown, CredentialsTypeAPIKey, CredentialsTypeToken, CredentialsTypeBasic, CredentialsTypeOAuth2Client, CredentialsTypeOAuth2Refresh, CredentialsTypeOpenAIOrganization},
 		Names:  credentialsTypeNames,
 		ICase:  true,
 		ISpace: true,

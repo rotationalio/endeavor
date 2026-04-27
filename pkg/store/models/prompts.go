@@ -5,16 +5,16 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/prompts"
+	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
 )
 
 // Prompt represents a prompt template that can be rendered for an LLM.
 type Prompt struct {
-	Index    uint                `json:"index"`    // The order of the prompt in a prompt sequence
-	Role     enum.RoleType       `json:"role"`     // The role associated with the prompt (e.g. user, assistant)
-	Template string              `json:"template"` // The template to render
-	Renderer enum.TemplateFormat `json:"renderer"` // How the template should be rendered (e.g. f-string, jinja, go)
+	Index    uint         `json:"index"`    // The order of the prompt in a prompt sequence
+	Role     horizon.Role `json:"role"`     // The role associated with the prompt (e.g. user, assistant)
+	Template string       `json:"template"` // The template to render
+	Renderer render.Type  `json:"renderer"` // How the template should be rendered (e.g. f-string, jinja, go)
 }
 
 type Prompts []*Prompt
@@ -28,7 +28,7 @@ func (p Prompts) Render(context map[string]any) (messages MessagePrompt, err err
 			Role: m.Role,
 		}
 
-		if rendered.Content, err = prompts.Render(m.Template, m.Renderer, context); err != nil {
+		if rendered.Content, err = render.Render(m.Renderer, m.Template, context); err != nil {
 			return nil, err
 		}
 		messages = append(messages, rendered)

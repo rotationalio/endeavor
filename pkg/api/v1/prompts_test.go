@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
 )
 
 func TestValidatePromptTemplate(t *testing.T) {
@@ -14,12 +14,12 @@ func TestValidatePromptTemplate(t *testing.T) {
 			{
 				Role:     "system",
 				Template: "You are a helpful assistant.",
-				Renderer: enum.TemplateFormatSprintf,
+				Renderer: render.Sprintf,
 			},
 			{
 				Role:     "user",
 				Template: "What is the weather like today?",
-				Renderer: enum.TemplateFormatSprintf,
+				Renderer: render.Sprintf,
 			},
 		}
 		require.NoError(t, req.Validate(true), "expected valid prompt template to pass validation")
@@ -29,7 +29,7 @@ func TestValidatePromptTemplate(t *testing.T) {
 		req := &api.Prompts{
 			{
 				Role:     "user",
-				Renderer: enum.TemplateFormatGo,
+				Renderer: render.Go,
 			},
 		}
 		err := req.Validate(true)

@@ -7,10 +7,13 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	endeavorerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/db"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	infmock "go.rtnl.ai/endeavor/pkg/inference/mock"
 	"go.rtnl.ai/endeavor/pkg/mcp"
+	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -40,8 +43,8 @@ func TestExport_SuccessMaximal(t *testing.T) {
 		TaskID:    taskID,
 		LLMID:     llmID,
 		Prompts: models.Prompts{
-			{Index: 0, Role: enum.RoleTypeSystem, Template: "You are {{role}}.", Renderer: enum.TemplateFormatJinja},
-			{Index: 1, Role: enum.RoleTypeUser, Template: "Hello {{name}}", Renderer: enum.TemplateFormatSprintf},
+			{Index: 0, Role: horizon.RoleSystem, Template: "You are {{role}}.", Renderer: render.Jinja},
+			{Index: 1, Role: horizon.RoleUser, Template: "Hello {{name}}", Renderer: render.Sprintf},
 		},
 		AvailableCapabilities: &models.ExperimentCapabilities{
 			Tools:     []ulid.ULID{toolID1, toolID2},
@@ -54,8 +57,8 @@ func TestExport_SuccessMaximal(t *testing.T) {
 		BaseModel:   models.BaseModel{ID: taskID},
 		Name:        "maximal-task",
 		Description: "Full task description for export",
-		InputType:   enum.MimeTypeTextPlain,
-		OutputType:  enum.MimeTypeApplicationJSON,
+		InputType:   media.TextPlain,
+		OutputType:  media.ApplicationJSON,
 	}
 	llm := &models.LLM{
 		BaseModel: models.BaseModel{ID: llmID},
@@ -106,9 +109,9 @@ func TestExport_SuccessMaximal(t *testing.T) {
 	assert.Nil(t, got.Clients)
 
 	// I/O types and schemas (schemas are empty until implemented in export).
-	assert.Equal(t, enum.MimeTypeTextPlain, got.Input.MimeType)
+	assert.Equal(t, media.TextPlain, got.Input.MimeType)
 	assert.Equal(t, "", got.Input.Schema)
-	assert.Equal(t, enum.MimeTypeApplicationJSON, got.Output.MimeType)
+	assert.Equal(t, media.ApplicationJSON, got.Output.MimeType)
 	assert.Equal(t, "", got.Output.Schema)
 
 	// LLM (slug and model_params; at least two keys).
@@ -120,13 +123,13 @@ func TestExport_SuccessMaximal(t *testing.T) {
 	// Prompts (index, role, template, renderer) for both.
 	require.Len(t, got.Prompts, 2)
 	assert.Equal(t, uint(0), got.Prompts[0].Index)
-	assert.Equal(t, enum.RoleTypeSystem, got.Prompts[0].Role)
+	assert.Equal(t, horizon.RoleSystem, got.Prompts[0].Role)
 	assert.Equal(t, "You are {{role}}.", got.Prompts[0].Template)
-	assert.Equal(t, enum.TemplateFormatJinja, got.Prompts[0].Renderer)
+	assert.Equal(t, render.Jinja, got.Prompts[0].Renderer)
 	assert.Equal(t, uint(1), got.Prompts[1].Index)
-	assert.Equal(t, enum.RoleTypeUser, got.Prompts[1].Role)
+	assert.Equal(t, horizon.RoleUser, got.Prompts[1].Role)
 	assert.Equal(t, "Hello {{name}}", got.Prompts[1].Template)
-	assert.Equal(t, enum.TemplateFormatSprintf, got.Prompts[1].Renderer)
+	assert.Equal(t, render.Sprintf, got.Prompts[1].Renderer)
 
 	// Available capabilities (tools, resources, prompts — at least two each).
 	require.NotNil(t, got.Capabilities)
@@ -207,7 +210,7 @@ func TestExport_ErrorCapabilitiesPath(t *testing.T) {
 		Prompts:               models.Prompts{},
 		AvailableCapabilities: &models.ExperimentCapabilities{Tools: []ulid.ULID{toolID}},
 	}
-	task := &models.Task{BaseModel: models.BaseModel{ID: taskID}, Name: "x", InputType: enum.MimeTypeTextPlain, OutputType: enum.MimeTypeTextPlain}
+	task := &models.Task{BaseModel: models.BaseModel{ID: taskID}, Name: "x", InputType: media.TextPlain, OutputType: media.TextPlain}
 	llm := &models.LLM{BaseModel: models.BaseModel{ID: llmID}, Slug: "m"}
 	tx := &exportTestTx{
 		onRetrieveExperiment: func(any) (*models.Experiment, error) { return experiment, nil },

@@ -12,6 +12,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -395,7 +396,7 @@ func (t *GenerationTask) inferenceLoopRound(
 			)
 
 			toolMsg := &ai.ChatMessage{
-				Role:       enum.RoleTypeTool,
+				Role:       horizon.RoleTool,
 				Content:    "",
 				ToolCallID: call.ID,
 			}

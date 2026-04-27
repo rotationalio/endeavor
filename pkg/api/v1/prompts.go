@@ -1,8 +1,8 @@
 package api
 
 import (
-	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/prompts"
+	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -10,10 +10,10 @@ import (
 type Prompts []*Prompt
 
 type Prompt struct {
-	Index    uint                `json:"index"`
-	Role     string              `json:"role"`
-	Template string              `json:"template"`
-	Renderer enum.TemplateFormat `json:"renderer"`
+	Index    uint        `json:"index"`
+	Role     string      `json:"role"`
+	Template string      `json:"template"`
+	Renderer render.Type `json:"renderer"`
 }
 
 type PromptPreviewRequest struct {
@@ -52,7 +52,7 @@ func (m *Prompt) Validate(create bool) (err error) {
 		err = ValidationError(err, MissingField("role"))
 	}
 
-	if _, verr := enum.ParseRoleType(m.Role); verr != nil {
+	if _, verr := horizon.ParseRole(m.Role); verr != nil {
 		err = ValidationError(err, IncorrectField("role", verr.Error()))
 	}
 
@@ -60,7 +60,7 @@ func (m *Prompt) Validate(create bool) (err error) {
 		err = ValidationError(err, MissingField("template"))
 	}
 
-	if m.Renderer == enum.TemplateFormatUnknown {
+	if m.Renderer == render.Unknown {
 		err = ValidationError(err, MissingField("renderer"))
 	}
 
@@ -77,11 +77,11 @@ func (p *Prompt) Model() (model *models.Prompt, err error) {
 		Template: p.Template,
 	}
 
-	if model.Role, err = enum.ParseRoleType(p.Role); err != nil {
+	if model.Role, err = horizon.ParseRole(p.Role); err != nil {
 		return nil, ValidationError(err, IncorrectField("role", err.Error()))
 	}
 
-	if model.Renderer, err = enum.ParseTemplateFormat(p.Renderer); err != nil {
+	if model.Renderer, err = render.ParseType(p.Renderer); err != nil {
 		return nil, ValidationError(err, IncorrectField("renderer", err.Error()))
 	}
 
@@ -166,7 +166,7 @@ func (p Prompts) Render(data map[string]any) (messages []*ChatMessage, err error
 			Role: m.Role,
 		}
 
-		if msg.Content, err = prompts.Render(m.Template, m.Renderer, data); err != nil {
+		if msg.Content, err = render.Render(m.Renderer, m.Template, data); err != nil {
 			err = ValidationError(err, IncorrectField("template", err.Error()))
 			return nil, err
 		}

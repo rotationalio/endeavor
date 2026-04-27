@@ -7,6 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -37,9 +39,9 @@ func TestExperimentUpdate(t *testing.T) {
 			LLMID: ulid.Make(),
 			Prompts: models.Prompts{
 				{
-					Role:     enum.RoleTypeSystem,
+					Role:     horizon.RoleSystem,
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo,
+					Renderer: render.Go,
 				},
 			},
 			ModelParams: map[string]any{"max_tokens": 1000},
@@ -51,9 +53,9 @@ func TestExperimentUpdate(t *testing.T) {
 			LLMID: ulid.Make(),
 			Prompts: api.Prompts{
 				{
-					Role:     enum.RoleTypeSystem.String(),
+					Role:     horizon.RoleSystem.String(),
 					Template: "You are a very helpful assistant.",
-					Renderer: enum.TemplateFormatGo,
+					Renderer: render.Go,
 				},
 			},
 			ModelParams: json.RawMessage(`{"max_tokens": 1500}`),
@@ -74,9 +76,9 @@ func TestExperimentUpdate(t *testing.T) {
 			LLMID: ulid.Make(),
 			Prompts: models.Prompts{
 				{
-					Role:     enum.RoleTypeSystem,
+					Role:     horizon.RoleSystem,
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo,
+					Renderer: render.Go,
 				},
 			},
 			Status: enum.ExperimentStatusReady,
@@ -86,9 +88,9 @@ func TestExperimentUpdate(t *testing.T) {
 			LLMID: existing.LLMID,
 			Prompts: api.Prompts{
 				{
-					Role:     enum.RoleTypeSystem.String(),
+					Role:     horizon.RoleSystem.String(),
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo,
+					Renderer: render.Go,
 				},
 			},
 			Status: enum.ExperimentStatusReady,
@@ -104,9 +106,9 @@ func TestExperimentUpdate(t *testing.T) {
 			LLMID: ulid.Make(),
 			Prompts: models.Prompts{
 				{
-					Role:     enum.RoleTypeSystem,
+					Role:     horizon.RoleSystem,
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo,
+					Renderer: render.Go,
 				},
 			},
 			Status: enum.ExperimentStatusDraft,
@@ -116,9 +118,9 @@ func TestExperimentUpdate(t *testing.T) {
 			LLMID: existing.LLMID,
 			Prompts: api.Prompts{
 				{
-					Role:     enum.RoleTypeSystem.String(),
+					Role:     horizon.RoleSystem.String(),
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo,
+					Renderer: render.Go,
 				},
 			},
 			Status: enum.ExperimentStatusReady,
@@ -134,9 +136,9 @@ func TestExperimentUpdate(t *testing.T) {
 			LLMID: ulid.Make(),
 			Prompts: models.Prompts{
 				{
-					Role:     enum.RoleTypeSystem,
+					Role:     horizon.RoleSystem,
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo,
+					Renderer: render.Go,
 				},
 			},
 			ModelParams: map[string]any{"max_tokens": 1000},
@@ -147,9 +149,9 @@ func TestExperimentUpdate(t *testing.T) {
 			LLMID: ulid.Make(),
 			Prompts: api.Prompts{
 				{
-					Role:     enum.RoleTypeSystem.String(),
+					Role:     horizon.RoleSystem.String(),
 					Template: "You are a helpful assistant.",
-					Renderer: enum.TemplateFormatGo,
+					Renderer: render.Go,
 				},
 			},
 			ModelParams: json.RawMessage(`{"max_tokens": 1000}`),

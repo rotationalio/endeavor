@@ -5,6 +5,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
 )
@@ -18,8 +19,8 @@ type Task struct {
 	Slug           string         // Slug for reference in URLs
 	Description    string         // Brief description of the task
 	State          enum.TaskState // State of the task (e.g. draft, experimenting, deployed)
-	InputType      enum.MimeType  // The type of input expected for the task (e.g. text/plain)
-	OutputType     enum.MimeType  // The type of output expected from the task (e.g. text/plain)
+	InputType      media.Type     // The type of input expected for the task (e.g. text/plain)
+	OutputType     media.Type     // The type of output expected from the task (e.g. text/plain)
 	numExperiments sql.NullInt64  // Number of experiments associated with this task
 	numTestCases   sql.NullInt64  // Number of test cases associated with this task
 	numMetrics     sql.NullInt64  // Number of metrics associated with this task

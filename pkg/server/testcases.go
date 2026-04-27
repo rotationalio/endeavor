@@ -12,8 +12,8 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -191,12 +191,12 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 	}
 
 	// Set input type if not provided
-	if in.InputType == enum.MimeTypeUnknown {
+	if in.InputType == media.UnknownMediaType {
 		in.InputType = task.InputType
 	}
 
 	// Set output type if not provided
-	if in.OutputType == enum.MimeTypeUnknown {
+	if in.OutputType == media.UnknownMediaType {
 		in.OutputType = task.OutputType
 	}
 

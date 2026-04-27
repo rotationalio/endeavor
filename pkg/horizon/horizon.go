@@ -1,18 +1,76 @@
 package horizon
 
 import (
+	"context"
 	"io"
 	"iter"
+	"time"
 
-	"go.opentelemetry.io/otel"
-)
-
-var (
-	tracer = otel.Tracer("go.rtnl.ai/endeavor/horizon")
+	"go.rtnl.ai/endeavor/pkg/horizon/params"
 )
 
 //============================================================================
-// Interface Definition
+// Horizon Interface Definition
+//============================================================================
+
+// A horizon runner defines the methods required to execute a task. Horizon execution
+// uses the runner to manage the execution process and to provide a consistent interface
+// to the results and the audit logging.
+type Runner interface {
+	// The prepare method will always be called first allowing the runner to get access
+	// to the task configuration and to perform any necessary setup. Task validation
+	// should occur at this step as in general, the runner should error as early as
+	// possible in the task flow.
+	Prepare(context.Context, *Task) error
+
+	// Execute an LLM generation or model inference request to the runner backend.
+	Generate(context.Context, *Request) (*Response, error)
+
+	// The finalize method will always be called last allowing the runner to perform any
+	// necessary cleanup or modify the results of the task execution.
+	Finalize(context.Context, *Result) error
+}
+
+// If the runner implements this interface, it will be used to pre-process the input
+// before it is rendered into prompts. This is useful for adding additional context
+// or metadata to the input or managing any attachments with the input.
+type InputPreProcessor interface {
+	Process(*Input) (*Input, error)
+}
+
+// If the runner implements this interface, it will be used to pre-process the context
+// before it is rendered into prompts. Generally speaking this is done to convert the
+// context into a renderable format or to validate the context matches some schema, or
+// otherwise preparing the context for rendering.
+type ContextPreProcessor interface {
+	Process(Context) (Context, error)
+}
+
+// Runners can optionally implement the render interface to prepare the input being
+// sent to the LLM. If a runner does not implement this interface, the prompts will be
+// rendered using the default renderer.
+type Renderer interface {
+	Render(Prompts, Context) ([]Message, error)
+}
+
+// InputGuards are used to validate the input before it is sent to the LLM, particularly
+// to detect security or privacy issues that should be prevented from being sent to the
+// the LLM. The InputGuard interface is used to validate every request, even tool calls
+// before being sent to the LLM.
+type InputGuard interface {
+	ProtectInput(*Request) error
+}
+
+// OutputGuards are used to validate LLM output responses to ensure that they are not
+// leaking sensitive information or other data that should not be returned to the user.
+// The OutputGuard is applied to every LLM response, even ones that are requesting tool
+// calls or other intermediate responses.
+type OutputGuard interface {
+	ProtectOutput(*Response) error
+}
+
+//============================================================================
+// Import/Export Interface Definition
 //============================================================================
 
 type Importer interface {
@@ -49,4 +107,120 @@ func Transfer(src Importer, dst Exporter) error {
 	}
 
 	return src.Err()
+}
+
+//============================================================================
+// Run a task using horizon.
+//============================================================================
+
+// Executes the specified task using the provided runner and input context.
+func Run(ctx context.Context, input *Input, task *Task, runner Runner) (result *Result, err error) {
+	// Step 0: Prepare the runner for the task.
+	if err = runner.Prepare(ctx, task); err != nil {
+		return nil, err
+	}
+
+	// This is a long running operation, check if the context is done.
+	if err = ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	// Create the result object and execute the task.
+	result = &Result{
+		Started: time.Now(),
+	}
+
+	// Step 1a: Input Pre-Processing Before Rendering
+	if preprocessor, ok := runner.(InputPreProcessor); ok {
+		if input, err = preprocessor.Process(input); err != nil {
+			return nil, err
+		}
+	}
+
+	// Step 1b: Context Pre-Processing Before Rendering
+	if preprocessor, ok := runner.(ContextPreProcessor); ok {
+		if input.Context, err = preprocessor.Process(input.Context); err != nil {
+			return nil, err
+		}
+	}
+
+	// This is a long running operation, check if the context is done.
+	if err = ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	// Create the request object to send the first LLM message.
+	request := &Request{
+		Model:        task.LLM.Slug,
+		Params:       params.New(task.LLM.Params),
+		Attachments:  input.Attachments,
+		OutputSchema: &task.Output,
+	}
+
+	// Step 2: Render the prompts.
+	if renderer, ok := runner.(Renderer); ok {
+		if request.Input, err = renderer.Render(task.Prompts, input.Context); err != nil {
+			return nil, err
+		}
+	} else {
+		// Use the default renderer to render the prompts.
+		if request.Input, err = Render(task.Prompts, input.Context); err != nil {
+			return nil, err
+		}
+	}
+
+	// This is a long running operation, check if the context is done.
+	if err = ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	// TODO: Step 3: Execute the tool calling and inference loop.
+	// TODO: The code below is only one pass of the tool calling and inference loop.
+	if _, err = Generate(ctx, request, runner); err != nil {
+		return nil, err
+	}
+
+	// Step 4: Finalize the runner for the task.
+	result.Finished = time.Now()
+	if err = runner.Finalize(ctx, result); err != nil {
+		return nil, err
+	}
+
+	// This is a long running operation, check if the context is done.
+	if err = ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	return result, nil
+}
+
+// TODO: implement this!
+func Render(prompts Prompts, context Context) (input []Message, err error) {
+	return input, nil
+}
+
+// A single generation pass to the LLM. This applies the input guardrails, executes
+// the generation with the LLM, applies the output guardrails, then returns the response.
+// If any error occurs during the generation or the guardrails, an error is returned.
+func Generate(ctx context.Context, request *Request, runner Runner) (response *Response, err error) {
+	// Input Guardrails
+	if guard, ok := runner.(InputGuard); ok {
+		if err = guard.ProtectInput(request); err != nil {
+			return nil, err
+		}
+	}
+
+	// Execute LLM and Tool Calling Requests
+	if _, err = runner.Generate(ctx, request); err != nil {
+		return nil, err
+	}
+
+	// Output Guardrails
+	if guard, ok := runner.(OutputGuard); ok {
+		if err = guard.ProtectOutput(response); err != nil {
+			return nil, err
+		}
+	}
+
+	return response, nil
 }

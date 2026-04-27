@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/prompts"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 )
 
 func TestTemplateArgs(t *testing.T) {
@@ -23,9 +23,9 @@ func TestTemplateArgs(t *testing.T) {
 		data, err := json.Marshal(args)
 		require.NoError(t, err, "failed to marshal TemplateArgs to JSON")
 
-		unmarshalled := prompts.Context{}
-		require.NoError(t, json.Unmarshal(data, &unmarshalled), "failed to unmarshal JSON back to TemplateContext")
-		require.EqualValues(t, args, unmarshalled, "unmarshalled TemplateContext do not match original")
+		unmarshaled := horizon.Context{}
+		require.NoError(t, json.Unmarshal(data, &unmarshaled), "failed to unmarshal JSON back to TemplateContext")
+		require.EqualValues(t, args, unmarshaled, "unmarshaled TemplateContext do not match original")
 	})
 
 	t.Run("TestMarshalInvalidType", func(t *testing.T) {

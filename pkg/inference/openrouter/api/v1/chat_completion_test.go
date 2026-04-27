@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
 )
@@ -46,7 +46,7 @@ func TestBuildChatCompletionJSON_WithTools(t *testing.T) {
 
 	// Request JSON: top-level "tools" array present for OpenAI-style tool calling.
 	body, err := api.BuildChatCompletionJSON("my-model", []*ai.ChatMessage{
-		{Role: enum.RoleTypeUser, Content: "hi"},
+		{Role: horizon.RoleUser, Content: "hi"},
 	}, opts)
 	require.NoError(t, err)
 
@@ -66,7 +66,7 @@ func TestBuildChatCompletionJSON_ReturnUsage(t *testing.T) {
 
 	// Plain string message is enough; usage flags are independent of multimodal Parts.
 	body, err := api.BuildChatCompletionJSON("m", []*ai.ChatMessage{
-		{Role: enum.RoleTypeUser, Content: "x"},
+		{Role: horizon.RoleUser, Content: "x"},
 	}, opts)
 	require.NoError(t, err)
 
@@ -89,7 +89,7 @@ func TestBuildChatCompletionJSON_EncodeValidationErrors(t *testing.T) {
 	// --- image_url ---
 	t.Run("image_url_requires_url", func(t *testing.T) {
 		_, err := api.BuildChatCompletionJSON("m", []*ai.ChatMessage{{
-			Role: enum.RoleTypeUser,
+			Role: horizon.RoleUser,
 			Parts: []ai.ContentPart{
 				{Kind: ai.PartKindImageURL, Image: &ai.ImageContent{URL: ""}},
 			},
@@ -100,7 +100,7 @@ func TestBuildChatCompletionJSON_EncodeValidationErrors(t *testing.T) {
 
 	t.Run("image_url_requires_image", func(t *testing.T) {
 		_, err := api.BuildChatCompletionJSON("m", []*ai.ChatMessage{{
-			Role:  enum.RoleTypeUser,
+			Role:  horizon.RoleUser,
 			Parts: []ai.ContentPart{{Kind: ai.PartKindImageURL, Image: nil}},
 		}}, opts)
 		require.Error(t, err)
@@ -110,7 +110,7 @@ func TestBuildChatCompletionJSON_EncodeValidationErrors(t *testing.T) {
 	// --- input_audio ---
 	t.Run("input_audio_requires_data", func(t *testing.T) {
 		_, err := api.BuildChatCompletionJSON("m", []*ai.ChatMessage{{
-			Role: enum.RoleTypeUser,
+			Role: horizon.RoleUser,
 			Parts: []ai.ContentPart{
 				{Kind: ai.PartKindInputAudio, Audio: &ai.AudioContent{Data: "", Format: "wav"}},
 			},
@@ -121,7 +121,7 @@ func TestBuildChatCompletionJSON_EncodeValidationErrors(t *testing.T) {
 
 	t.Run("input_audio_requires_format", func(t *testing.T) {
 		_, err := api.BuildChatCompletionJSON("m", []*ai.ChatMessage{{
-			Role: enum.RoleTypeUser,
+			Role: horizon.RoleUser,
 			Parts: []ai.ContentPart{
 				{Kind: ai.PartKindInputAudio, Audio: &ai.AudioContent{Data: "Ym9n", Format: ""}},
 			},
@@ -132,7 +132,7 @@ func TestBuildChatCompletionJSON_EncodeValidationErrors(t *testing.T) {
 
 	t.Run("input_audio_requires_audio", func(t *testing.T) {
 		_, err := api.BuildChatCompletionJSON("m", []*ai.ChatMessage{{
-			Role:  enum.RoleTypeUser,
+			Role:  horizon.RoleUser,
 			Parts: []ai.ContentPart{{Kind: ai.PartKindInputAudio, Audio: nil}},
 		}}, opts)
 		require.Error(t, err)
@@ -142,7 +142,7 @@ func TestBuildChatCompletionJSON_EncodeValidationErrors(t *testing.T) {
 	// --- file (nil pointer only; empty File fields are a separate wire-shape case in multimodal tests) ---
 	t.Run("file_requires_file", func(t *testing.T) {
 		_, err := api.BuildChatCompletionJSON("m", []*ai.ChatMessage{{
-			Role:  enum.RoleTypeUser,
+			Role:  horizon.RoleUser,
 			Parts: []ai.ContentPart{{Kind: ai.PartKindFile, File: nil}},
 		}}, opts)
 		require.Error(t, err)
@@ -152,7 +152,7 @@ func TestBuildChatCompletionJSON_EncodeValidationErrors(t *testing.T) {
 	// --- video_url ---
 	t.Run("video_url_requires_url", func(t *testing.T) {
 		_, err := api.BuildChatCompletionJSON("m", []*ai.ChatMessage{{
-			Role: enum.RoleTypeUser,
+			Role: horizon.RoleUser,
 			Parts: []ai.ContentPart{
 				{Kind: ai.PartKindVideoURL, Video: &ai.VideoContent{URL: ""}},
 			},
@@ -163,7 +163,7 @@ func TestBuildChatCompletionJSON_EncodeValidationErrors(t *testing.T) {
 
 	t.Run("video_url_requires_video", func(t *testing.T) {
 		_, err := api.BuildChatCompletionJSON("m", []*ai.ChatMessage{{
-			Role:  enum.RoleTypeUser,
+			Role:  horizon.RoleUser,
 			Parts: []ai.ContentPart{{Kind: ai.PartKindVideoURL, Video: nil}},
 		}}, opts)
 		require.Error(t, err)
@@ -173,7 +173,7 @@ func TestBuildChatCompletionJSON_EncodeValidationErrors(t *testing.T) {
 	// --- switch default + options merge ---
 	t.Run("unknown_part_kind", func(t *testing.T) {
 		_, err := api.BuildChatCompletionJSON("m", []*ai.ChatMessage{{
-			Role:  enum.RoleTypeUser,
+			Role:  horizon.RoleUser,
 			Parts: []ai.ContentPart{{Kind: ai.ContentPartKind("not_a_kind")}},
 		}}, opts)
 		require.Error(t, err)
@@ -187,7 +187,7 @@ func TestBuildChatCompletionJSON_EncodeValidationErrors(t *testing.T) {
 		badOpts, err := ai.ParseOptions(ai.WithImageConfigJSON(json.RawMessage(trunc)))
 		require.NoError(t, err)
 		_, err = api.BuildChatCompletionJSON("m", []*ai.ChatMessage{
-			{Role: enum.RoleTypeUser, Content: "hi"},
+			{Role: horizon.RoleUser, Content: "hi"},
 		}, badOpts)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "image_config:")
@@ -207,7 +207,7 @@ func TestBuildChatCompletionJSON_MergeModelParams(t *testing.T) {
 	require.NoError(t, err)
 
 	body, err := api.BuildChatCompletionJSON("my-model", []*ai.ChatMessage{
-		{Role: enum.RoleTypeUser, Content: "hi"},
+		{Role: horizon.RoleUser, Content: "hi"},
 	}, opts)
 	require.NoError(t, err)
 
@@ -257,7 +257,7 @@ func TestParseChatCompletionResponse_MultimodalAssistant(t *testing.T) {
 
 	// Multimodal assistant message: Parts[0] is text; remaining entries match fixture order.
 	msg := resp.Choices[0].Message
-	require.Equal(t, enum.RoleTypeAssistant, msg.Role)
+	require.Equal(t, horizon.RoleAssistant, msg.Role)
 	require.Equal(t, "Here is output.", primaryText(&msg))
 	require.Len(t, msg.Parts, 4)
 	require.Equal(t, ai.PartKindImageURL, msg.Parts[1].Kind)
@@ -351,7 +351,7 @@ func multimodalUserFixture() *ai.ChatMessage {
 	paperURL := "https://example.com/paper.pdf"
 	fileDataPrefer := "data:application/pdf;base64,QQ=="
 	return &ai.ChatMessage{
-		Role: enum.RoleTypeUser,
+		Role: horizon.RoleUser,
 		Parts: []ai.ContentPart{
 			// text: non-empty and empty (wire still emits a text object)
 			{Kind: ai.PartKindText, Text: "describe"},

@@ -168,8 +168,8 @@ services:
     ports:
       - "127.0.0.1:27017:27017"
     environment:
-      MONGO_INITDB_ROOT_USERNAME: rotational
-      MONGO_INITDB_ROOT_PASSWORD: theeaglefliesatdawn
+      MONGODB_INITDB_ROOT_USERNAME: rotational
+      MONGODB_INITDB_ROOT_PASSWORD: theeaglefliesatdawn
     volumes:
       - mongoData:/data/db
       # NOTE: below is used to load pregenerated data for MCP server testing
