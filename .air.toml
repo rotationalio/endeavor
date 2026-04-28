@@ -21,19 +21,48 @@ exclude_dir = [
   "pkg/web/dist",
 ]
 exclude_file = [
+  "build-errors.log",
   "docker-compose.yaml",
   "Dockerfile",
   ".dockerignore",
   ".gitignore",
   ".env.template",
 ]
-# Ignore generated files so pre_cmd "go generate ./..." does not retrigger a rebuild loop.
-exclude_regex = ["_test.go", "_gen\\.go$"]
+# Ignore enumify outputs so pre_cmd "go generate ./..." does not retrigger a rebuild loop.
+exclude_regex = ["_gen\\.go$", "_gen_test\\.go$"]
 exclude_unchanged = false
 follow_symlink = false
 full_bin = ""
-include_dir = ["pkg/web/static/img", "pkg/web/static/fonts"]
-include_ext = ["go", "tpl", "tmpl", "html", "js", "css", "json", "yaml", "sql"]
+include_ext = [
+  # Go
+  "go",
+  # Web
+  "tpl",
+  "tmpl",
+  "html",
+  "js",
+  "css",
+  # Config and data
+  "json",
+  "yaml",
+  "sql",
+  "txt",
+  "csv",
+  # Images
+  "png",
+  "jpg",
+  "jpeg",
+  "gif",
+  "webp",
+  "svg",
+  "ico",
+  # Fonts
+  "woff",
+  "woff2",
+  "ttf",
+  "otf",
+  "eot",
+]
 include_file = [
   ".env",
   "pkg/web/static/robots.txt",
