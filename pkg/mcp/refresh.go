@@ -145,8 +145,9 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	defer func() { spanEnd("integration refresh committed", err) }()
 
 	var (
-		writeTxn txn.Txn
 		client   *Client
+		readTxn  txn.Txn
+		writeTxn txn.Txn
 
 		// Store integration and capabilities
 
@@ -208,7 +209,6 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	// Read transaction: load integration and persisted capabilities only (no MCP
 	// I/O while holding a DB transaction). Store snapshot may differ from DB
 	// by the time the write transaction runs; refresh still applies server state.
-	var readTxn txn.Txn
 	// Start a read-only transaction
 	if readTxn, err = t.Store.Begin(ctx, store.ReadOpts); err != nil {
 		t.logError(ctx, err, "could not begin read transaction", false)
