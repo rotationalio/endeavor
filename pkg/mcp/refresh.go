@@ -145,8 +145,8 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	defer func() { spanEnd("integration refresh committed", err) }()
 
 	var (
-		txn    txn.Txn
-		client *Client
+		writeTxn txn.Txn
+		client   *Client
 
 		// Store integration and capabilities
 
@@ -182,7 +182,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 
 	// Get an MCP client
 	// NOTE: this ensures that the integration is marked as "connected" before
-	// we start our transaction below
+	// we open the read and write store transactions below.
 	teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.cache_get_or_create_attempt",
 		teltrace.UlidAttrs("integration.id", t.IntegrationID)...)
 	if client, err = getOrCreateIntegrationClient(ctx, t.IntegrationID); err != nil {
@@ -205,21 +205,26 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	// Update the client in the cache
 	gw.cache.Put(t.IntegrationID, client)
 
-	// Start a transaction
-	if txn, err = t.Store.Begin(ctx, store.WriteOpts); err != nil {
-		t.logError(ctx, err, "could not begin transaction", false)
+	// Read transaction: load integration and persisted capabilities only (no MCP
+	// I/O while holding a DB transaction). Store snapshot may differ from DB
+	// by the time the write transaction runs; refresh still applies server state.
+	var readTxn txn.Txn
+	// Start a read-only transaction
+	if readTxn, err = t.Store.Begin(ctx, store.ReadOpts); err != nil {
+		t.logError(ctx, err, "could not begin read transaction", false)
 		return err
 	}
-	defer txn.Rollback()
 
 	// Retrieve the integration from the store
-	if integration, err = txn.RetrieveIntegration(t.IntegrationID); err != nil {
+	if integration, err = readTxn.RetrieveIntegration(t.IntegrationID); err != nil {
+		_ = readTxn.Rollback()
 		t.logError(ctx, err, "could not retrieve the integration from the store", false)
 		return err
 	}
 
 	// Retrieve the integration's capabilities from the store
-	if tools, err = txn.ListMCPTools(t.IntegrationID, nil); err != nil {
+	if tools, err = readTxn.ListMCPTools(t.IntegrationID, nil); err != nil {
+		_ = readTxn.Rollback()
 		t.logError(ctx, err, "could not list mcp tools from the store", false)
 		return err
 	}
@@ -227,7 +232,8 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		integration.SetTools(tools.Tools)
 	}
 
-	if resources, err = txn.ListMCPResources(t.IntegrationID, nil); err != nil {
+	if resources, err = readTxn.ListMCPResources(t.IntegrationID, nil); err != nil {
+		_ = readTxn.Rollback()
 		t.logError(ctx, err, "could not list mcp resources from the store", false)
 		return err
 	}
@@ -235,12 +241,19 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		integration.SetResources(resources.Resources)
 	}
 
-	if prompts, err = txn.ListMCPPrompts(t.IntegrationID, nil); err != nil {
+	if prompts, err = readTxn.ListMCPPrompts(t.IntegrationID, nil); err != nil {
+		_ = readTxn.Rollback()
 		t.logError(ctx, err, "could not list mcp prompts from the store", false)
 		return err
 	}
 	if prompts != nil {
 		integration.SetPrompts(prompts.Prompts)
+	}
+
+	// Commit the read transaction
+	if err = readTxn.Commit(); err != nil {
+		t.logError(ctx, err, "could not commit read transaction", false)
+		return err
 	}
 
 	// Snapshot initialize result for serverIntegration copy (stable view under read lock).
@@ -292,17 +305,24 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	}
 	serverIntegration.SetPrompts(serverPrompts)
 
+	// Start a write transaction
+	if writeTxn, err = t.Store.Begin(ctx, store.WriteOpts); err != nil {
+		t.logError(ctx, err, "could not begin write transaction", false)
+		return err
+	}
+	defer writeTxn.Rollback()
+
 	// Perform required updates using integration comparisons
 	var changed bool
-	if changed, err = t.doIntegrationUpdates(ctx, txn, integration, serverIntegration); err != nil {
+	if changed, err = t.doIntegrationUpdates(ctx, writeTxn, integration, serverIntegration); err != nil {
 		t.logError(ctx, err, "could not perform required comparisons and updates", false)
 		return err
 	}
 	span.SetAttributes(teltrace.EndeavorBool("mcp.integration.changed", changed))
 
-	// Commit the transaction
-	if err = txn.Commit(); err != nil {
-		t.logError(ctx, err, "could not commit the transaction", false)
+	// Commit the write transaction
+	if err = writeTxn.Commit(); err != nil {
+		t.logError(ctx, err, "could not commit write transaction", false)
 		return err
 	}
 
@@ -356,84 +376,104 @@ func refreshErrIndicatesReauth(err error) bool {
 	return errChainIndicatesStreamableAuthFailure(err)
 }
 
+// Creates, updates, and deletes MCP tools in the store based on the comparison.
+func (t *IntegrationRefreshTask) syncMCPTools(ctx context.Context, txn txn.Txn, storeCmp, serverCmp *compare.IntegrationCompare) error {
+	if bytes.Equal(storeCmp.ToolsHash.Sum(nil), serverCmp.ToolsHash.Sum(nil)) {
+		return nil
+	}
+	for _, tool := range compare.CreateTools(storeCmp, serverCmp) {
+		if err := txn.CreateMCPTool(tool); err != nil {
+			t.logError(ctx, err, "could not create a tool in the store", false)
+			return err
+		}
+	}
+	for _, tool := range compare.UpdateTools(storeCmp, serverCmp) {
+		if err := txn.UpdateMCPTool(tool); err != nil {
+			t.logError(ctx, err, "could not update a tool in the store", false)
+			return err
+		}
+	}
+	for _, tool := range compare.DeleteTools(storeCmp, serverCmp) {
+		if err := txn.DeleteMCPTool(tool.ID); err != nil {
+			t.logError(ctx, err, "could not delete a tool in the store", false)
+			return err
+		}
+	}
+	return nil
+}
+
+// Creates, updates, and deletes MCP resources in the store based on the comparison.
+func (t *IntegrationRefreshTask) syncMCPResources(ctx context.Context, txn txn.Txn, storeCmp, serverCmp *compare.IntegrationCompare) error {
+	if bytes.Equal(storeCmp.ResourcesHash.Sum(nil), serverCmp.ResourcesHash.Sum(nil)) {
+		return nil
+	}
+	for _, resource := range compare.CreateResources(storeCmp, serverCmp) {
+		if err := txn.CreateMCPResource(resource); err != nil {
+			t.logError(ctx, err, "could not create a resource in the store", false)
+			return err
+		}
+	}
+	for _, resource := range compare.UpdateResources(storeCmp, serverCmp) {
+		if err := txn.UpdateMCPResource(resource); err != nil {
+			t.logError(ctx, err, "could not update a resource in the store", false)
+			return err
+		}
+	}
+	for _, resource := range compare.DeleteResources(storeCmp, serverCmp) {
+		if err := txn.DeleteMCPResource(resource.ID); err != nil {
+			t.logError(ctx, err, "could not delete a resource in the store", false)
+			return err
+		}
+	}
+	return nil
+}
+
+// Creates, updates, and deletes MCP prompts in the store based on the comparison.
+func (t *IntegrationRefreshTask) syncMCPPrompts(ctx context.Context, txn txn.Txn, storeCmp, serverCmp *compare.IntegrationCompare) error {
+	if bytes.Equal(storeCmp.PromptsHash.Sum(nil), serverCmp.PromptsHash.Sum(nil)) {
+		return nil
+	}
+	for _, prompt := range compare.CreatePrompts(storeCmp, serverCmp) {
+		if err := txn.CreateMCPPrompt(prompt); err != nil {
+			t.logError(ctx, err, "could not create a prompt in the store", false)
+			return err
+		}
+	}
+	for _, prompt := range compare.UpdatePrompts(storeCmp, serverCmp) {
+		if err := txn.UpdateMCPPrompt(prompt); err != nil {
+			t.logError(ctx, err, "could not update a prompt in the store", false)
+			return err
+		}
+	}
+	for _, prompt := range compare.DeletePrompts(storeCmp, serverCmp) {
+		if err := txn.DeleteMCPPrompt(prompt.ID); err != nil {
+			t.logError(ctx, err, "could not delete a prompt in the store", false)
+			return err
+		}
+	}
+	return nil
+}
+
 // Compares the two integrations and performs required updates using the
 // transaction. Returns true if the integration was changed, false otherwise.
 func (t *IntegrationRefreshTask) doIntegrationUpdates(ctx context.Context, txn txn.Txn, storeInteg, serverIntegration *models.Integration) (changed bool, err error) {
 	storeCmp := compare.New(storeInteg)
 	serverCmp := compare.New(serverIntegration)
 
+	capabilitiesChanged := !bytes.Equal(storeCmp.RootHash.Sum(nil), serverCmp.RootHash.Sum(nil))
 	// Make updates to capabilities as needed
-	if !bytes.Equal(storeCmp.RootHash.Sum(nil), serverCmp.RootHash.Sum(nil)) {
+	if capabilitiesChanged {
 		// Tools
-		if !bytes.Equal(storeCmp.ToolsHash.Sum(nil), serverCmp.ToolsHash.Sum(nil)) {
-			for _, tool := range compare.CreateTools(storeCmp, serverCmp) {
-				if err = txn.CreateMCPTool(tool); err != nil {
-					t.logError(ctx, err, "could not create a tool in the store", false)
-					return false, err
-				}
-			}
-
-			for _, tool := range compare.UpdateTools(storeCmp, serverCmp) {
-				if err = txn.UpdateMCPTool(tool); err != nil {
-					t.logError(ctx, err, "could not update a tool in the store", false)
-					return false, err
-				}
-			}
-
-			for _, tool := range compare.DeleteTools(storeCmp, serverCmp) {
-				if err = txn.DeleteMCPTool(tool.ID); err != nil {
-					t.logError(ctx, err, "could not delete a tool in the store", false)
-					return false, err
-				}
-			}
+		if err = t.syncMCPTools(ctx, txn, storeCmp, serverCmp); err != nil {
+			return false, err
 		}
-
 		// Resources
-		if !bytes.Equal(storeCmp.ResourcesHash.Sum(nil), serverCmp.ResourcesHash.Sum(nil)) {
-			for _, resource := range compare.CreateResources(storeCmp, serverCmp) {
-				if err = txn.CreateMCPResource(resource); err != nil {
-					t.logError(ctx, err, "could not create a resource in the store", false)
-					return false, err
-				}
-			}
-
-			for _, resource := range compare.UpdateResources(storeCmp, serverCmp) {
-				if err = txn.UpdateMCPResource(resource); err != nil {
-					t.logError(ctx, err, "could not update a resource in the store", false)
-					return false, err
-				}
-			}
-
-			for _, resource := range compare.DeleteResources(storeCmp, serverCmp) {
-				if err = txn.DeleteMCPResource(resource.ID); err != nil {
-					t.logError(ctx, err, "could not delete a resource in the store", false)
-					return false, err
-				}
-			}
+		if err = t.syncMCPResources(ctx, txn, storeCmp, serverCmp); err != nil {
+			return false, err
 		}
-
 		// Prompts
-		if !bytes.Equal(storeCmp.PromptsHash.Sum(nil), serverCmp.PromptsHash.Sum(nil)) {
-			for _, prompt := range compare.CreatePrompts(storeCmp, serverCmp) {
-				if err = txn.CreateMCPPrompt(prompt); err != nil {
-					t.logError(ctx, err, "could not create a prompt in the store", false)
-					return false, err
-				}
-			}
-
-			for _, prompt := range compare.UpdatePrompts(storeCmp, serverCmp) {
-				if err = txn.UpdateMCPPrompt(prompt); err != nil {
-					t.logError(ctx, err, "could not update a prompt in the store", false)
-					return false, err
-				}
-			}
-
-			for _, prompt := range compare.DeletePrompts(storeCmp, serverCmp) {
-				if err = txn.DeleteMCPPrompt(prompt.ID); err != nil {
-					t.logError(ctx, err, "could not delete a prompt in the store", false)
-					return false, err
-				}
-			}
+		if err = t.syncMCPPrompts(ctx, txn, storeCmp, serverCmp); err != nil {
+			return false, err
 		}
 	}
 
@@ -444,8 +484,7 @@ func (t *IntegrationRefreshTask) doIntegrationUpdates(ctx context.Context, txn t
 		return false, err
 	}
 
-	changed = !bytes.Equal(storeCmp.RootHash.Sum(nil), serverCmp.RootHash.Sum(nil))
-	return changed, nil
+	return capabilitiesChanged, nil
 }
 
 // Logs an error, optionally as just a warning.
