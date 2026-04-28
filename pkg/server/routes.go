@@ -410,6 +410,8 @@ func (s *Server) setupRoutes() (err error) {
 			compass.POST("/preview-agent", s.GenerateAgentPreview)
 			compass.POST("/tasks", s.GenerateTasksAndMetrics)
 			compass.POST("/agents/:id/tasks", s.CreateCompassAgentTasks)
+			compass.DELETE("/tasks", s.DeleteCompassAgentTask)
+			compass.DELETE("/metrics", s.DeleteCompassAgentMetric)
 			compass.POST("/testcases", s.GenerateTestCases)
 			compass.POST("/testcases/batch", s.CreateCompassTestCases)
 			compass.POST("/experiments", s.GenerateExperiments)

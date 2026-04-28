@@ -3,13 +3,15 @@
 <div id="compass-content" data-step-index="2">
   <form id="compass-tasks-form" class="compass-tasks-form"
     hx-post="/v1/compass/agents/{{ if $page.Session.AgentID }}{{ $page.Session.AgentID.String }}{{ end }}/tasks"
-    hx-include="#compass-shared-context" hx-ext="form-json" hx-disabled-elt="#compass-tasks-submit" hx-target="#compass-content" hx-swap="outerHTML">
+    hx-include="#compass-shared-context" hx-ext="form-json" hx-disabled-elt="#compass-tasks-submit"
+    hx-target="#compass-content" hx-swap="outerHTML">
     <section class="mb-4 text-center">
       <h1>Identify Tasks</h1>
       <p class="fs-4">
         Tasks are the individual actions your agent will perform. Below are the core tasks that Compass has identified
         for your agent. Edit names, descriptions, types, and metrics as needed before saving.
       </p>
+      <p class="fs-4">At least one task is required for your agent to be able to perform work.</p>
     </section>
     <section>
       <div class="card compass-tasks-card">
@@ -40,13 +42,23 @@
             </div>
           </div>
           <div class="col-12 col-lg-7 col-xl-9">
-            <!-- TODO: Add delete button -->
+            <!-- Tasks -->
             <div class="card-body tab-content compass-task-tab-content" id="compass-task-tab-content">
+              {{ $tasks := len .Tasks }}
               {{ range $i, $t := .Tasks }}
               {{ $outMime := compassOutputMime $t.TaskOutputType }}
               <div class="tab-pane fade compass-task-pane{{ if eq $i 0 }} show active{{ end }}"
                 id="compass-task-pane-{{ $i }}" role="tabpanel" aria-labelledby="compass-task-tab-{{ $i }}">
-                <h3 class="h4 mb-4">Task {{ add $i 1 }}</h3>
+                <div class="d-flex justify-content-between align-items-center">
+                  <h3 class="h4 mb-4">Task {{ add $i 1 }}</h3>
+                  {{ if gt $tasks 1 }}
+                  <button type="button" class="btn btn-link btn-sm text-danger p-0 border-0" title="Delete Task"
+                    aria-label="Delete Task" hx-delete="/v1/compass/tasks?pane={{ $i }}"
+                    hx-target="#compass-task-pane-{{ $i }}" hx-swap="delete" hx-params="none">
+                    <i class="fas fa-fw fa-trash" aria-hidden="true"></i>
+                  </button>
+                  {{ end }}
+                </div>
                 <div class="mb-3">
                   <label class="form-label fw-semibold" for="compass-task-name-{{ $i }}">Name</label>
                   <input type="text" class="form-control" id="compass-task-name-{{ $i }}" name="tasks[{{ $i }}].name"
@@ -78,10 +90,11 @@
                   </select>
                 </div>
                 <hr class="my-4" />
+                <!-- Metrics -->
                 <div class="d-flex align-items-center gap-1 mb-3">
                   <i class="fas fa-fw fa-calculator"></i>
                   <h3 class="h4 mb-0">Metrics</h3>
-                  <span class="badge badge-subtle-secondary">{{ len $t.Metrics }}</span>
+                  <span class="badge badge-subtle-secondary compass-metric-count">{{ len $t.Metrics }}</span>
                 </div>
                 <p class="text-muted mb-4">
                   Each task must have at least one metric. The fields below may be edited as needed before saving the
@@ -89,8 +102,15 @@
                 </p>
                 {{ range $mi, $m := $t.Metrics }}
                 {{ $mt := compassMetricType $m.Type }}
-                <div class="border rounded p-3 mb-4">
-                  <h4 class="h5 mb-3">Metric {{ add $mi 1 }}</h4>
+                <div class="border rounded p-3 mb-4 compass-metric-pane" id="compass-metric-pane-{{ $i }}-{{ $mi }}">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <h4 class="h5 mb-3">Metric {{ add $mi 1 }}</h4>
+                    {{ if gt (len $t.Metrics) 1 }}
+                    <button type="button" class="btn btn-link btn-sm text-danger p-0 border-0" title="Delete Metric" aria-label="Delete Metric" hx-delete="/v1/compass/metrics?pane={{ $i }}&metric={{ $mi }}" hx-target="#compass-metric-pane-{{ $i }}-{{ $mi }}" hx-swap="delete" hx-params="none">
+                      <i class="fas fa-fw fa-trash"></i>
+                    </button>
+                    {{ end }}
+                  </div>
                   <div class="mb-3">
                     <label class="form-label fw-semibold" for="compass-metric-name-{{ $i }}-{{ $mi }}">Name</label>
                     <input type="text" class="form-control" id="compass-metric-name-{{ $i }}-{{ $mi }}"
@@ -100,11 +120,13 @@
                     <label class="form-label fw-semibold"
                       for="compass-metric-desc-{{ $i }}-{{ $mi }}">Description</label>
                     <textarea class="form-control" id="compass-metric-desc-{{ $i }}-{{ $mi }}"
-                      name="tasks[{{ $i }}].metrics[{{ $mi }}].description" rows="3" required>{{ $m.Description }}</textarea>
+                      name="tasks[{{ $i }}].metrics[{{ $mi }}].description" rows="3"
+                      required>{{ $m.Description }}</textarea>
                   </div>
                   <div class="mb-0">
                     <label class="form-label fw-semibold" for="compass-metric-type-{{ $i }}-{{ $mi }}">Type</label>
-                    <select class="form-control select2" id="compass-metric-type-{{ $i }}-{{ $mi }}" data-toggle="select2" data-placeholder="Select Metric Type"
+                    <select class="form-control select2" id="compass-metric-type-{{ $i }}-{{ $mi }}"
+                      data-toggle="select2" data-placeholder="Select Metric Type"
                       name="tasks[{{ $i }}].metrics[{{ $mi }}].type" required>
                       <option value="3-point-likert" {{ if eq $mt "3-point-likert" }}selected{{ end }}>
                         3-point Likert

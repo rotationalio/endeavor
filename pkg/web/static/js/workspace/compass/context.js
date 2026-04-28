@@ -66,7 +66,7 @@ stopBttn.addEventListener("click", async () => {
 
 async function loadTransformersModel() {
   const { pipeline } = await import(
-    "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js"
+    "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0/dist/transformers.min.js"
   );
 
   transformersModel = await pipeline(
