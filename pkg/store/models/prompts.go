@@ -36,7 +36,7 @@ func (p Prompts) Render(context map[string]any) (messages MessagePrompt, err err
 	return messages, nil
 }
 
-func (p *Prompts) Scan(src interface{}) (err error) {
+func (p *Prompts) Scan(src any) (err error) {
 	switch v := src.(type) {
 	case nil:
 		return nil

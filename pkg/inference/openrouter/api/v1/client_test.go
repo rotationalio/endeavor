@@ -486,7 +486,7 @@ type chatCompletionFixture struct {
 	ID      string              `json:"id,omitempty"`
 	Model   string              `json:"model,omitempty"`
 	Choices []chatChoiceFixture `json:"choices,omitempty"`
-	Usage   usageFixture        `json:"usage,omitempty"`
+	Usage   usageFixture        `json:"usage"`
 }
 
 type chatChoiceFixture struct {

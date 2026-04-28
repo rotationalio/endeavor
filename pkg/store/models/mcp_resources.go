@@ -140,23 +140,13 @@ func (r *MCPResource) Hash() hash.Hash {
 
 // Returns a byte slice of the relevant data for hashing this [MCPResource].
 func (r *MCPResource) HashDataBytes() []byte {
-	// JSON must be compacted for any JSONB fields because Postgres (and
-	// possibly other databases) will return JSON stored in a JSONB with extra
-	// spaces after the colon separating keys and values and after the comma
-	// between the key/value pairs. Fallback is to simply use the JSONB as-is.
-	var compactMeta bytes.Buffer
-	if err := json.Compact(&compactMeta, r.Meta); err != nil {
-		compactMeta.Reset()
-		compactMeta.Write(r.Meta)
-	}
-
 	// We need to prepare the [MCPResource.Size] field
 	sizeBytes := make([]byte, 8)
 	sizeBytes = binary.LittleEndian.AppendUint64(sizeBytes, uint64(r.Size))
 
 	// Not including the BaseModel or IntegrationID fields
 	var buf bytes.Buffer
-	buf.Write(compactMeta.Bytes())
+	buf.Write(JSONBytesForHash(r.Meta))
 	buf.WriteString(r.Description)
 	buf.WriteString(r.Name)
 	buf.WriteString(r.Title)
