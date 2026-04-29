@@ -159,6 +159,10 @@ type GenerateExperimentsResponse struct {
 	Pane         int          `json:"pane"`
 }
 
+type DeleteResponse struct {
+	Pane int `json:"pane"`
+}
+
 // Validate checks test case generation output after JSON decode from Compass.
 func (r *GenerateTestCasesResponse) Validate() error {
 	if r == nil {
