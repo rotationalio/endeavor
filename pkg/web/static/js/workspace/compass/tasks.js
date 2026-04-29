@@ -22,9 +22,16 @@ document.addEventListener("compass-task-deleted", () => {
     const firstTab = document.querySelector(".compass-task-nav .nav-link");
     if (firstTab) bootstrap.Tab.getOrCreateInstance(firstTab).show();
   }
+
+  // Check task count and remove delete button if only 1 task remains.
+  const taskPanes = document.querySelectorAll(".compass-task-pane");
+  if (taskPanes.length === 1) {
+    const deleteButton = document.querySelector(".compass-delete-task");
+    if (deleteButton) deleteButton.remove();
+  }
 });
 
-document.addEventListener("compass-metric-deleted", (e) => {
+document.addEventListener("compass-metric-deleted", () => {
   document.querySelectorAll(".compass-task-pane").forEach((taskPane) => {
     const metricPanes = taskPane.querySelectorAll(".compass-metric-pane");
     if (metricPanes.length === 0) return;
@@ -35,8 +42,14 @@ document.addEventListener("compass-metric-deleted", (e) => {
       if (heading) heading.textContent = `Metric ${i + 1}`;
 
       // Update the metric count badge.
-      const metricCountBadge = metricPane.querySelector(".compass-metric-count");
+      const metricCountBadge = taskPane.querySelector(".compass-metric-count");
       if (metricCountBadge) metricCountBadge.textContent = metricPanes.length;
+
+      // Check metric count and remove delete button if only 1 metric remains.
+      if (metricPanes.length === 1) {
+        const deleteButton = metricPane.querySelector(".compass-delete-metric");
+        if (deleteButton) deleteButton.remove();
+      }
     });
   });
 });

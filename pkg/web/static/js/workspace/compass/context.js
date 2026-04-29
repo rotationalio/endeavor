@@ -70,8 +70,8 @@ async function loadTransformersModel() {
   );
 
   transformersModel = await pipeline(
-    "any-to-any",
-    "onnx-community/gemma-4-E2B-it-ONNX", {
+    "automatic-speech-recognition",
+    "Xenova/whisper-tiny.en", {
   }
   );
 }

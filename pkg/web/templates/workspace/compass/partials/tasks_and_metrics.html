@@ -51,13 +51,11 @@
                 id="compass-task-pane-{{ $i }}" role="tabpanel" aria-labelledby="compass-task-tab-{{ $i }}">
                 <div class="d-flex justify-content-between align-items-center">
                   <h3 class="h4 mb-4">Task {{ add $i 1 }}</h3>
-                  {{ if gt $tasks 1 }}
-                  <button type="button" class="btn btn-link btn-sm text-danger p-0 border-0" title="Delete Task"
+                  <button type="button" class="btn btn-link btn-sm text-danger p-0 border-0 compass-delete-task" title="Delete Task"
                     aria-label="Delete Task" hx-delete="/v1/compass/tasks?pane={{ $i }}"
                     hx-target="#compass-task-pane-{{ $i }}" hx-swap="delete" hx-params="none">
                     <i class="fas fa-fw fa-trash" aria-hidden="true"></i>
                   </button>
-                  {{ end }}
                 </div>
                 <div class="mb-3">
                   <label class="form-label fw-semibold" for="compass-task-name-{{ $i }}">Name</label>
@@ -105,11 +103,9 @@
                 <div class="border rounded p-3 mb-4 compass-metric-pane" id="compass-metric-pane-{{ $i }}-{{ $mi }}">
                   <div class="d-flex justify-content-between align-items-center">
                     <h4 class="h5 mb-3">Metric {{ add $mi 1 }}</h4>
-                    {{ if gt (len $t.Metrics) 1 }}
-                    <button type="button" class="btn btn-link btn-sm text-danger p-0 border-0" title="Delete Metric" aria-label="Delete Metric" hx-delete="/v1/compass/metrics?pane={{ $i }}&metric={{ $mi }}" hx-target="#compass-metric-pane-{{ $i }}-{{ $mi }}" hx-swap="delete" hx-params="none">
+                    <button type="button" class="btn btn-link btn-sm text-danger p-0 border-0 compass-delete-metric" title="Delete Metric" aria-label="Delete Metric" hx-delete="/v1/compass/metrics?pane={{ $i }}&metric={{ $mi }}" hx-target="#compass-metric-pane-{{ $i }}-{{ $mi }}" hx-swap="delete" hx-params="none">
                       <i class="fas fa-fw fa-trash"></i>
                     </button>
-                    {{ end }}
                   </div>
                   <div class="mb-3">
                     <label class="form-label fw-semibold" for="compass-metric-name-{{ $i }}-{{ $mi }}">Name</label>
