@@ -39,7 +39,7 @@ function reindexMetrics(taskPane, taskIndex) {
       htmx.process(deleteBtn);
     }
 
-    // Update the metric name and description fields to point to the correct metric.
+    // Update the metric form fields to point to the correct metric.
     reindexElement(metricPane, "compass-metric-name-", `${taskIndex}-${mi}`, `tasks[${taskIndex}].metrics[${mi}].name`);
     reindexElement(metricPane, "compass-metric-desc-", `${taskIndex}-${mi}`, `tasks[${taskIndex}].metrics[${mi}].description`);
     reindexElement(metricPane, "compass-metric-type-", `${taskIndex}-${mi}`, `tasks[${taskIndex}].metrics[${mi}].type`);
@@ -57,7 +57,7 @@ function reindexTasks() {
     pane.id = `compass-task-pane-${i}`;
     pane.setAttribute("aria-labelledby", `compass-task-tab-${i}`);
 
-    // Update the task heading to reflect the new task count.
+    // Update the task headings to reflect the new task count.
     const heading = pane.querySelector("h3.h4");
     if (heading) heading.textContent = `Task ${i + 1}`;
 
@@ -70,7 +70,7 @@ function reindexTasks() {
       htmx.process(deleteBtn);
     }
 
-    // Update the task name and description fields to point to the correct task.
+    // Update the task form fields to point to the correct task.
     reindexElement(pane, "compass-task-name-", i, `tasks[${i}].name`);
     reindexElement(pane, "compass-task-desc-", i, `tasks[${i}].description`);
     reindexElement(pane, "compass-task-in-",   i, `tasks[${i}].input_type`);
@@ -90,12 +90,13 @@ function reindexTasks() {
 document.addEventListener("compass-task-deleted", () => {
   reindexTasks();
 
+  // Activate the first remaining task tab if the active one was deleted.
   if (!document.querySelector(".compass-task-pane.show.active")) {
     const firstTab = document.querySelector(".compass-task-nav .nav-link");
     if (firstTab) bootstrap.Tab.getOrCreateInstance(firstTab).show();
   }
 
-  // Check task count and remove delete button if only 1 task remains.
+  // Check task count and remove the delete button if only 1 task remains.
   if (document.querySelectorAll(".compass-task-pane").length === 1) {
     const deleteButton = document.querySelector(".compass-delete-task");
     if (deleteButton) deleteButton.remove();
@@ -106,7 +107,7 @@ document.addEventListener("compass-metric-deleted", () => {
   document.querySelectorAll(".compass-task-pane").forEach((taskPane, i) => {
     reindexMetrics(taskPane, i);
 
-    // Check metric count and remove delete button if only 1 metric remains.
+    // Check metric count and remove the delete button if only 1 metric remains.
     const metricPanes = taskPane.querySelectorAll(".compass-metric-pane");
     if (metricPanes.length === 1) {
       const deleteButton = metricPanes[0].querySelector(".compass-delete-metric");
