@@ -128,24 +128,13 @@ func (p *MCPPrompt) Hash() hash.Hash {
 
 // Returns a byte slice of the relevant data for hashing this [MCPPrompt].
 func (p *MCPPrompt) HashDataBytes() []byte {
-	// JSON must be compacted for any JSONB fields because Postgres (and
-	// possibly other databases) will return JSON stored in a JSONB with extra
-	// spaces after the colon separating keys and values and after the comma
-	// between the key/value pairs. Fallback is to simply use the JSONB as-is.
-	var compactMeta bytes.Buffer
-	if err := json.Compact(&compactMeta, p.Meta); err != nil {
-		compactMeta.Reset()
-		compactMeta.Write(p.Meta)
-	}
-
-	// Not hashing the BaseModel or IntegrationID fields
 	var buf bytes.Buffer
-	buf.Write(compactMeta.Bytes())
+	buf.Write(JSONBytesForHash(p.Meta))
 	buf.WriteString(p.Description)
 	buf.WriteString(p.Name)
 	buf.WriteString(p.Title)
-	if annotations, err := json.Marshal(p.Arguments); err == nil {
-		buf.Write(annotations)
+	if argBytes, err := json.Marshal(p.Arguments); err == nil {
+		buf.Write(JSONBytesForHash(argBytes))
 	}
 
 	return buf.Bytes()

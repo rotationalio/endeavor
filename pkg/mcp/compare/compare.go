@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"hash"
+	"maps"
+	"slices"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
 )
@@ -22,6 +24,10 @@ type IntegrationCompare struct {
 	PromptsNode map[string]*models.MCPPrompt
 }
 
+// New builds comparison hashes from integration capabilities. Per-capability
+// aggregate hashes (ToolsHash, etc.) use each name map with names in sorted
+// order so list order matches create/update/delete logic (last slice entry wins
+// when the same name appears twice).
 func New(integration *models.Integration) (cmp *IntegrationCompare) {
 	cmp = &IntegrationCompare{
 		RootHash:      sha256.New(),
@@ -33,11 +39,13 @@ func New(integration *models.Integration) (cmp *IntegrationCompare) {
 		PromptsNode:   make(map[string]*models.MCPPrompt, len(integration.Prompts())),
 	}
 
-	// Tools
+	// Tools — fill map from slice order (last wins per name), then hash by sorted name.
 	if integration.Tools() != nil {
 		for _, tool := range integration.Tools() {
 			cmp.ToolsNode[tool.Name] = tool
-			cmp.ToolsHash.Write(tool.Hash().Sum(nil))
+		}
+		for _, name := range slices.Sorted(maps.Keys(cmp.ToolsNode)) {
+			cmp.ToolsHash.Write(cmp.ToolsNode[name].Hash().Sum(nil))
 		}
 	}
 
@@ -45,7 +53,9 @@ func New(integration *models.Integration) (cmp *IntegrationCompare) {
 	if integration.Resources() != nil {
 		for _, resource := range integration.Resources() {
 			cmp.ResourcesNode[resource.Name] = resource
-			cmp.ResourcesHash.Write(resource.Hash().Sum(nil))
+		}
+		for _, name := range slices.Sorted(maps.Keys(cmp.ResourcesNode)) {
+			cmp.ResourcesHash.Write(cmp.ResourcesNode[name].Hash().Sum(nil))
 		}
 	}
 
@@ -53,7 +63,9 @@ func New(integration *models.Integration) (cmp *IntegrationCompare) {
 	if integration.Prompts() != nil {
 		for _, prompt := range integration.Prompts() {
 			cmp.PromptsNode[prompt.Name] = prompt
-			cmp.PromptsHash.Write(prompt.Hash().Sum(nil))
+		}
+		for _, name := range slices.Sorted(maps.Keys(cmp.PromptsNode)) {
+			cmp.PromptsHash.Write(cmp.PromptsNode[name].Hash().Sum(nil))
 		}
 	}
 
@@ -135,8 +147,8 @@ func DeletePrompts(store, server *IntegrationCompare) (toDelete []*models.MCPPro
 // Generic Capability Comparisons
 // ############################################################################
 
-type Hashable interface {
-	Hash() hash.Hash
+type hashDataCap interface {
+	HashDataBytes() []byte
 }
 
 // Returns the capabilities that are in the 'server' that are not in the
@@ -151,9 +163,9 @@ func creates[C any](store map[string]C, server map[string]C) (creates []C) {
 
 // Returns the capabilities that are in both the 'store' and 'server' by
 // name that have different hashes.
-func updates[H Hashable](store map[string]H, server map[string]H) (updates []H) {
+func updates[H hashDataCap](store map[string]H, server map[string]H) (updates []H) {
 	for _, name := range union(store, server) {
-		if !bytes.Equal(store[name].Hash().Sum(nil), server[name].Hash().Sum(nil)) {
+		if !bytes.Equal(store[name].HashDataBytes(), server[name].HashDataBytes()) {
 			// Return the server version that has the updates; the BaseModel of
 			// the capability will need to be changed to that of the store
 			// version of the capability before updating in the store.

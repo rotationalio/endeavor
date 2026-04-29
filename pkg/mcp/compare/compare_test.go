@@ -312,6 +312,39 @@ func TestIntegrationCompare(t *testing.T) {
 			},
 		})
 	})
+
+	t.Run("Same capabilities different slice order", func(t *testing.T) {
+		toolA := &models.MCPTool{Name: "alpha", Description: "a"}
+		toolB := &models.MCPTool{Name: "bravo", Description: "b"}
+		toolC := &models.MCPTool{Name: "charlie", Description: "c"}
+
+		resA := &models.MCPResource{Name: "r1", Description: "x"}
+		resB := &models.MCPResource{Name: "r2", Description: "y"}
+
+		prA := &models.MCPPrompt{Name: "p1", Description: "m"}
+		prB := &models.MCPPrompt{Name: "p2", Description: "n"}
+
+		storeInteg := &models.Integration{Name: "i"}
+		storeInteg.SetTools([]*models.MCPTool{toolA, toolB, toolC})
+		storeInteg.SetResources([]*models.MCPResource{resA, resB})
+		storeInteg.SetPrompts([]*models.MCPPrompt{prA, prB})
+
+		serverInteg := &models.Integration{Name: "i"}
+		serverInteg.SetTools([]*models.MCPTool{toolC, toolA, toolB})
+		serverInteg.SetResources([]*models.MCPResource{resB, resA})
+		serverInteg.SetPrompts([]*models.MCPPrompt{prB, prA})
+
+		storeCmp := compare.New(storeInteg)
+		serverCmp := compare.New(serverInteg)
+		expectIntegrationCompare(t, storeCmp, serverCmp, &expectedResult{
+			SameTools:     true,
+			SameResources: true,
+			SamePrompts:   true,
+			ToolOps:       expectedOps{Create: 0, Update: 0, Delete: 0},
+			ResourceOps:   expectedOps{Create: 0, Update: 0, Delete: 0},
+			PromptOps:     expectedOps{Create: 0, Update: 0, Delete: 0},
+		})
+	})
 }
 
 // ############################################################################
