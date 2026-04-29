@@ -80,6 +80,11 @@ func (m Type) Validate() (err error) {
 	return nil
 }
 
+// String
+func (m Type) String() string {
+	return string(m)
+}
+
 // Returns the top-level type of the media type; e.g. "text", "image", "audio",
 // "video", "application", etc. Used to collect similar media types together.
 func (m Type) Top() string {

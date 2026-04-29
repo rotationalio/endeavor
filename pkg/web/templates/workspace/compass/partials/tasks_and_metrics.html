@@ -44,7 +44,6 @@
           <div class="col-12 col-lg-7 col-xl-9">
             <!-- Tasks -->
             <div class="card-body tab-content compass-task-tab-content" id="compass-task-tab-content">
-              {{ $tasks := len .Tasks }}
               {{ range $i, $t := .Tasks }}
               {{ $outMime := compassOutputMime $t.TaskOutputType }}
               <div class="tab-pane fade compass-task-pane{{ if eq $i 0 }} show active{{ end }}"
@@ -104,7 +103,7 @@
                   <div class="d-flex justify-content-between align-items-center">
                     <h4 class="h5 mb-3">Metric {{ add $mi 1 }}</h4>
                     <button type="button" class="btn btn-link btn-sm text-danger p-0 border-0 compass-delete-metric" title="Delete Metric" aria-label="Delete Metric" hx-delete="/v1/compass/metrics?pane={{ $i }}&metric={{ $mi }}" hx-target="#compass-metric-pane-{{ $i }}-{{ $mi }}" hx-swap="delete" hx-params="none">
-                      <i class="fas fa-fw fa-trash"></i>
+                      <i class="fas fa-fw fa-trash" aria-hidden="true"></i>
                     </button>
                   </div>
                   <div class="mb-3">
