@@ -59,10 +59,10 @@ func TestPutGetDeleteBlob(t *testing.T) {
 	}
 }
 
-// TestPutGetHashDeleteHash stores bytes, reads them via GetHash(digest),
-// removes the object with DeleteHash, then proves both Get(uri) and GetHash
+// TestPutGetByHashDeleteByHash stores bytes, reads them via GetByHash(digest),
+// removes the object with DeleteByHash, then proves both Get(uri) and GetByHash
 // report normalized not-found.
-func TestPutGetHashDeleteHash(t *testing.T) {
+func TestPutGetByHashDeleteByHash(t *testing.T) {
 	for _, be := range backends {
 		t.Run(be.name, func(t *testing.T) {
 			ctx := context.Background()
@@ -75,20 +75,20 @@ func TestPutGetHashDeleteHash(t *testing.T) {
 			require.NoError(t, err)
 			assertPutURI(t, uri, payload)
 
-			hashRC, err := s.GetHash(ctx, wantHex)
+			hashRC, err := s.GetByHash(ctx, wantHex)
 			require.NoError(t, err)
 			hashData, err := io.ReadAll(hashRC)
 			require.NoError(t, err)
 			require.NoError(t, hashRC.Close())
 			require.Equal(t, payload, hashData)
 
-			require.NoError(t, s.DeleteHash(ctx, wantHex))
+			require.NoError(t, s.DeleteByHash(ctx, wantHex))
 
 			_, err = s.Get(ctx, uri)
 			require.Error(t, err)
 			requireNormalizedBlobNotFound(t, err)
 
-			_, err = s.GetHash(ctx, wantHex)
+			_, err = s.GetByHash(ctx, wantHex)
 			require.Error(t, err)
 			requireNormalizedBlobNotFound(t, err)
 		})
@@ -115,9 +115,9 @@ func TestAlreadyExists(t *testing.T) {
 	}
 }
 
-// TestGetHashCaseInsensitive stores with Put then reads the same bytes via
-// GetHash using uppercase A-F hex (API must accept case-insensitive digests).
-func TestGetHashCaseInsensitive(t *testing.T) {
+// TestGetByHashCaseInsensitive stores with Put then reads the same bytes via
+// GetByHash using uppercase A-F hex (API must accept case-insensitive digests).
+func TestGetByHashCaseInsensitive(t *testing.T) {
 	for _, be := range backends {
 		t.Run(be.name, func(t *testing.T) {
 			ctx := context.Background()
@@ -130,7 +130,7 @@ func TestGetHashCaseInsensitive(t *testing.T) {
 			assertPutURI(t, uri, payload)
 
 			hexUpper := strings.ToUpper(hexLower)
-			rc, err := s.GetHash(ctx, hexUpper)
+			rc, err := s.GetByHash(ctx, hexUpper)
 			require.NoError(t, err)
 			got, err := io.ReadAll(rc)
 			require.NoError(t, err)
@@ -142,26 +142,26 @@ func TestGetHashCaseInsensitive(t *testing.T) {
 
 // --- tests: digest validation ---
 
-// TestInvalidDigestGetHashDeleteHashRejected asserts GetHash and DeleteHash
+// TestInvalidDigestGetByHashDeleteByHashRejected asserts GetByHash and DeleteByHash
 // reject invalid digest strings for every backend (shared contentpath rules).
-func TestInvalidDigestGetHashDeleteHashRejected(t *testing.T) {
+func TestInvalidDigestGetByHashDeleteByHashRejected(t *testing.T) {
 	for _, be := range backends {
 		t.Run(be.name, func(t *testing.T) {
 			ctx := context.Background()
 			s, _ := be.open(t)
 
-			_, err := s.GetHash(ctx, "not-64-hex")
+			_, err := s.GetByHash(ctx, "not-64-hex")
 			require.Error(t, err)
 			require.ErrorIs(t, err, apperrors.ErrInvalidBlobSHA256Hex)
-			err = s.DeleteHash(ctx, "not-64-hex")
+			err = s.DeleteByHash(ctx, "not-64-hex")
 			require.Error(t, err)
 			require.ErrorIs(t, err, apperrors.ErrInvalidBlobSHA256Hex)
 
 			short := strings.Repeat("a", 63)
-			_, err = s.GetHash(ctx, short)
+			_, err = s.GetByHash(ctx, short)
 			require.Error(t, err)
 			require.ErrorIs(t, err, apperrors.ErrInvalidBlobSHA256Hex)
-			err = s.DeleteHash(ctx, short)
+			err = s.DeleteByHash(ctx, short)
 			require.Error(t, err)
 			require.ErrorIs(t, err, apperrors.ErrInvalidBlobSHA256Hex)
 		})
@@ -170,39 +170,39 @@ func TestInvalidDigestGetHashDeleteHashRejected(t *testing.T) {
 
 // --- tests: not found ---
 
-// TestUnknownDigestGetHashNotFound covers an empty store: syntactically valid
-// digests that were never Put must yield ErrBlobNotFound for GetHash, with the
+// TestUnknownDigestGetByHashNotFound covers an empty store: syntactically valid
+// digests that were never Put must yield ErrBlobNotFound for GetByHash, with the
 // same normalized API error as Get on a missing URI.
-func TestUnknownDigestGetHashNotFound(t *testing.T) {
+func TestUnknownDigestGetByHashNotFound(t *testing.T) {
 	for _, be := range backends {
 		t.Run(be.name, func(t *testing.T) {
 			ctx := context.Background()
 			s, _ := be.open(t)
 
 			neverStored := strings.Repeat("0", 64)
-			_, err := s.GetHash(ctx, neverStored)
+			_, err := s.GetByHash(ctx, neverStored)
 			require.Error(t, err)
 			requireNormalizedBlobNotFound(t, err)
 		})
 	}
 }
 
-// TestUnknownDigestDeleteHashSucceeds ensures DeleteHash by digest is
+// TestUnknownDigestDeleteByHashSucceeds ensures DeleteByHash by digest is
 // idempotent on an empty store like Delete by URI: removing a digest that was
 // never stored does not error.
-func TestUnknownDigestDeleteHashSucceeds(t *testing.T) {
+func TestUnknownDigestDeleteByHashSucceeds(t *testing.T) {
 	for _, be := range backends {
 		t.Run(be.name, func(t *testing.T) {
 			ctx := context.Background()
 			s, _ := be.open(t)
 
 			neverStored := strings.Repeat("f", 64)
-			require.NoError(t, s.DeleteHash(ctx, neverStored))
+			require.NoError(t, s.DeleteByHash(ctx, neverStored))
 		})
 	}
 }
 
-// --- tests: Delete and DeleteHash ---
+// --- tests: Delete and DeleteByHash ---
 
 // TestDeleteMissingBlobSucceeds ensures Delete by URI is idempotent: removing
 // a missing blob does not error.
@@ -221,10 +221,10 @@ func TestDeleteMissingBlobSucceeds(t *testing.T) {
 	}
 }
 
-// TestDeleteHashMissingBlobSucceeds ensures DeleteHash by digest is idempotent
+// TestDeleteByHashMissingBlobSucceeds ensures DeleteByHash by digest is idempotent
 // like Delete by URI: a second remove after the file is already gone does not
 // error.
-func TestDeleteHashMissingBlobSucceeds(t *testing.T) {
+func TestDeleteByHashMissingBlobSucceeds(t *testing.T) {
 	for _, be := range backends {
 		t.Run(be.name, func(t *testing.T) {
 			ctx := context.Background()
@@ -235,8 +235,8 @@ func TestDeleteHashMissingBlobSucceeds(t *testing.T) {
 			_, err := s.Put(ctx, bytes.NewReader(payload))
 			require.NoError(t, err)
 
-			require.NoError(t, s.DeleteHash(ctx, hex))
-			require.NoError(t, s.DeleteHash(ctx, hex))
+			require.NoError(t, s.DeleteByHash(ctx, hex))
+			require.NoError(t, s.DeleteByHash(ctx, hex))
 		})
 	}
 }

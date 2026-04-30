@@ -93,28 +93,28 @@ func TestLivePutGetDelete(t *testing.T) {
 	require.ErrorIs(t, err, apperrors.ErrBlobNotFound)
 	require.Equal(t, apperrors.ErrBlobNotFound.Error(), err.Error())
 
-	// --- New logic: Put with GetHash/DeleteHash cycle ---
+	// --- New logic: Put with GetByHash/DeleteByHash cycle ---
 
 	// Put the payload again to get a new URI
 	putURI, err = store.Put(ctx, bytes.NewReader(payload))
 	require.NoError(t, err)
 	require.True(t, strings.HasPrefix(putURI, "s3://"+bucket+"/"), putURI)
 
-	// GetHash: retrieve payload by hash (should succeed and equal to original payload)
+	// GetByHash: retrieve payload by hash (should succeed and equal to original payload)
 	hash := sha256.Sum256(payload)
 	hashStr := fmt.Sprintf("%x", hash)
-	rc, err = store.GetHash(ctx, hashStr)
+	rc, err = store.GetByHash(ctx, hashStr)
 	require.NoError(t, err)
 	got, err = io.ReadAll(rc)
 	require.NoError(t, err)
 	require.NoError(t, rc.Close())
 	require.Equal(t, payload, got)
 
-	// DeleteHash: remove the payload by hash
-	require.NoError(t, store.DeleteHash(ctx, hashStr))
+	// DeleteByHash: remove the payload by hash
+	require.NoError(t, store.DeleteByHash(ctx, hashStr))
 
-	// GetHash after DeleteHash should error with ErrBlobNotFound
-	_, err = store.GetHash(ctx, hashStr)
+	// GetByHash after DeleteByHash should error with ErrBlobNotFound
+	_, err = store.GetByHash(ctx, hashStr)
 	require.Error(t, err)
 	require.ErrorIs(t, err, apperrors.ErrBlobNotFound)
 	require.Equal(t, apperrors.ErrBlobNotFound.Error(), err.Error())

@@ -14,12 +14,12 @@ const Scheme = "mock"
 // Store is a test double; each method delegates to the matching On field (nil
 // panics).
 type Store struct {
-	OnClose      func() error
-	OnPut        func(ctx context.Context, src io.Reader) (uri string, err error)
-	OnGet        func(ctx context.Context, uri string) (io.ReadCloser, error)
-	OnGetHash    func(ctx context.Context, sha256Hex string) (io.ReadCloser, error)
-	OnDelete     func(ctx context.Context, uri string) error
-	OnDeleteHash func(ctx context.Context, sha256Hex string) error
+	OnClose        func() error
+	OnPut          func(ctx context.Context, src io.Reader) (uri string, err error)
+	OnGet          func(ctx context.Context, uri string) (io.ReadCloser, error)
+	OnGetByHash    func(ctx context.Context, sha256Hex string) (io.ReadCloser, error)
+	OnDelete       func(ctx context.Context, uri string) error
+	OnDeleteByHash func(ctx context.Context, sha256Hex string) error
 }
 
 // New returns an empty [Store]; set On* hooks before use.
@@ -48,11 +48,11 @@ func (s *Store) Get(ctx context.Context, uri string) (io.ReadCloser, error) {
 	return s.OnGet(ctx, uri)
 }
 
-func (s *Store) GetHash(ctx context.Context, sha256Hex string) (io.ReadCloser, error) {
-	if s.OnGetHash == nil {
-		panic("OnGetHash not implemented")
+func (s *Store) GetByHash(ctx context.Context, sha256Hex string) (io.ReadCloser, error) {
+	if s.OnGetByHash == nil {
+		panic("OnGetByHash not implemented")
 	}
-	return s.OnGetHash(ctx, sha256Hex)
+	return s.OnGetByHash(ctx, sha256Hex)
 }
 
 func (s *Store) Delete(ctx context.Context, uri string) error {
@@ -62,9 +62,9 @@ func (s *Store) Delete(ctx context.Context, uri string) error {
 	return s.OnDelete(ctx, uri)
 }
 
-func (s *Store) DeleteHash(ctx context.Context, sha256Hex string) error {
-	if s.OnDeleteHash == nil {
-		panic("OnDeleteHash not implemented")
+func (s *Store) DeleteByHash(ctx context.Context, sha256Hex string) error {
+	if s.OnDeleteByHash == nil {
+		panic("OnDeleteByHash not implemented")
 	}
-	return s.OnDeleteHash(ctx, sha256Hex)
+	return s.OnDeleteByHash(ctx, sha256Hex)
 }

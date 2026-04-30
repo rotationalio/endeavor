@@ -41,13 +41,14 @@ func (s *Store) Delete(ctx context.Context, uri string) (err error) {
 	return err
 }
 
-// DeleteHash removes the blob for a digest string, using the same storage path
-// as Put. Invalid digest input returns [errors.ErrInvalidBlobSHA256Hex] like
-// GetHash. Missing blobs are ignored (nil error), matching [Store.Delete] by
-// URI. Other failures return [errors.ErrBlobDeleteFailed]; the underlying error
-// is recorded on the span only.
-func (s *Store) DeleteHash(ctx context.Context, sha256Hex string) (err error) {
-	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "blobs.filefolder.deleteHash")
+// DeleteByHash removes the blob identified by a 64-character SHA-256 hex
+// digest, using the same storage path as Put. An invalid hex string returns
+// [errors.ErrInvalidBlobSHA256Hex]. Missing blobs are ignored (nil error),
+// matching [Store.Delete] by URI. Other failures return
+// [errors.ErrBlobDeleteFailed]; the underlying error is recorded on the span
+// only.
+func (s *Store) DeleteByHash(ctx context.Context, sha256Hex string) (err error) {
+	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "blobs.filefolder.deleteByHash")
 	var spanErr error
 	defer func() {
 		se := spanErr
@@ -57,7 +58,7 @@ func (s *Store) DeleteHash(ctx context.Context, sha256Hex string) (err error) {
 		spanEnd("blob deleted by digest", se)
 	}()
 
-	// Resolve the digest to the on-disk path (same steps as GetHash, without
+	// Resolve the digest to the on-disk path (same steps as GetByHash, without
 	// opening).
 	hexNorm, err := contentpath.NormalizeSHA256Hex(sha256Hex)
 	if err != nil {

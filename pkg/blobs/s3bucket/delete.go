@@ -40,13 +40,13 @@ func (s *Store) Delete(ctx context.Context, uri string) (err error) {
 	return err
 }
 
-// DeleteHash removes the blob for a digest string, using the same storage path
+// DeleteByHash removes the blob for a digest string, using the same storage path
 // as Put. Invalid digest input returns [errors.ErrInvalidBlobSHA256Hex] like
-// GetHash. Missing blobs are ignored (nil error), matching [Store.Delete] by
+// GetByHash. Missing blobs are ignored (nil error), matching [Store.Delete] by
 // URI. Other failures return [errors.ErrBlobDeleteFailed]; the underlying error
 // is recorded on the span only.
-func (s *Store) DeleteHash(ctx context.Context, sha256Hex string) (err error) {
-	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "blobs.s3bucket.deleteHash")
+func (s *Store) DeleteByHash(ctx context.Context, sha256Hex string) (err error) {
+	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "blobs.s3bucket.deleteByHash")
 	var spanErr error
 	defer func() {
 		se := spanErr
@@ -56,7 +56,7 @@ func (s *Store) DeleteHash(ctx context.Context, sha256Hex string) (err error) {
 		spanEnd("blob deleted by digest", se)
 	}()
 
-	// Resolve the digest to the object key (same steps as GetHash, without reading).
+	// Resolve the digest to the object key (same steps as GetByHash, without reading).
 	hexNorm, err := contentpath.NormalizeSHA256Hex(sha256Hex)
 	if err != nil {
 		return err

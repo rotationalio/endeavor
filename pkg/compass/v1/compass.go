@@ -159,6 +159,10 @@ type GenerateExperimentsResponse struct {
 	Pane         int          `json:"pane"`
 }
 
+type DeleteResponse struct {
+	Pane int `json:"pane"`
+}
+
 type DeleteTaskResponse struct {
 	Pane int `json:"pane"`
 }

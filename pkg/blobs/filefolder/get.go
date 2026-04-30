@@ -43,12 +43,14 @@ func (s *Store) Get(ctx context.Context, uri string) (rc io.ReadCloser, err erro
 	return rc, err
 }
 
-// GetHash opens the file for a 64-digit SHA-256 hex string using the same path
-// rule as Put. It does not scan directories; the path is computed from the
-// hash alone. Invalid digest input returns [errors.ErrInvalidBlobSHA256Hex].
-// Missing blobs and other open failures use the same errors as Get.
-func (s *Store) GetHash(ctx context.Context, sha256Hex string) (rc io.ReadCloser, err error) {
-	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "blobs.filefolder.getHash")
+// GetByHash opens the blob identified by a 64-character SHA-256 hex digest;
+// the caller must close the stream. The path is computed from the hash alone
+// using the same rule as Put — no directory scan is performed. An invalid hex
+// string returns [errors.ErrInvalidBlobSHA256Hex]; an unknown digest returns
+// [errors.ErrBlobNotFound]; other read problems return [errors.ErrBlobReadFailed];
+// the underlying error is recorded on the span only.
+func (s *Store) GetByHash(ctx context.Context, sha256Hex string) (rc io.ReadCloser, err error) {
+	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "blobs.filefolder.getByHash")
 	var spanErr error
 	defer func() {
 		se := spanErr
