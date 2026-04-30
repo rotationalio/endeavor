@@ -54,7 +54,13 @@ func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) 
 	removePending := true
 	defer func() {
 		if removePending {
-			_ = s.Root.Remove(tmpRel)
+			rerr := s.Root.Remove(tmpRel)
+			if rerr != nil {
+				err = errors.Join(err, rerr)
+				rlog.ErrorAttrs(ctx, "error removing pending file", slog.String("path", tmpRel), slog.Any("error", rerr))
+				return
+			}
+			rlog.DebugContext(ctx, "removed pending file")
 		}
 	}()
 
