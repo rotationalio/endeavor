@@ -1,6 +1,7 @@
 // Package filefolder_test covers the local-directory blob implementation:
-// opening the store, wiring through [blobs.Open], digest string validation, and
-// read-error normalization when the OS denies access.
+// opening the store, wiring through [blobs.Open], digest string validation for
+// this backend, and read-error normalization when the OS denies access. Shared
+// digest behavior across backends also lives in package blobs_test.
 package filefolder_test
 
 import (
@@ -20,6 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/blobs/filefolder"
+	"go.rtnl.ai/endeavor/pkg/blobs/internal/contentpath"
 	apperrors "go.rtnl.ai/endeavor/pkg/errors"
 )
 
@@ -138,11 +140,14 @@ func TestGetReadFailedNormalizedErrors(t *testing.T) {
 // --- helpers ---
 
 // expectedPutURIForRoot builds the file:// URI [filefolder.Store.Put] returns
-// for payload under root (xx/yy/<hex> layout).
+// for payload under root ([contentpath.RelPathFromHex] layout).
 func expectedPutURIForRoot(root string, payload []byte) string {
 	sum := sha256.Sum256(payload)
 	hex := fmt.Sprintf("%x", sum)
-	rel := hex[0:2] + "/" + hex[2:4] + "/" + hex
+	rel, err := contentpath.RelPathFromHex(hex)
+	if err != nil {
+		panic(err)
+	}
 	return fmt.Sprintf("file://%s/%s", root, rel)
 }
 

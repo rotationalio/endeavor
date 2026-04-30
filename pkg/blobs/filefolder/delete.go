@@ -4,8 +4,10 @@ import (
 	"context"
 	"io/fs"
 	"os"
+	"path/filepath"
 
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
+	"go.rtnl.ai/endeavor/pkg/blobs/internal/contentpath"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
@@ -29,19 +31,13 @@ func (s *Store) Delete(ctx context.Context, uri string) (err error) {
 	if path, err = s.filePath(uri); err != nil {
 		return err
 	}
-	span.SetAttributes(semconv.FilePath(path))
+	span.SetAttributes(semconv.FilePath(filepath.Join(s.Root.Name(), path)))
 
-	// Missing file is fine. Other remove failures return a short error; details
-	// stay on the trace.
-	removeErr := s.Root.Remove(path)
-	if removeErr == nil {
-		return nil
+	// Delete the blob from the filesystem.
+	sr, err := s.removeBlob(path)
+	if sr != nil {
+		spanErr = sr
 	}
-	if errors.Is(removeErr, fs.ErrNotExist) || os.IsNotExist(removeErr) {
-		return nil
-	}
-	spanErr = removeErr
-	err = errors.ErrBlobDeleteFailed
 	return err
 }
 
@@ -64,26 +60,35 @@ func (s *Store) DeleteByHash(ctx context.Context, sha256Hex string) (err error) 
 
 	// Resolve the digest to the on-disk path (same steps as GetByHash, without
 	// opening).
-	hexNorm, err := normalizeSHA256Hex(sha256Hex)
+	hexNorm, err := contentpath.NormalizeSHA256Hex(sha256Hex)
 	if err != nil {
 		return err
 	}
 
-	relPath, err := relPathFromHex(hexNorm)
+	relPath, err := contentpath.RelPathFromHex(hexNorm)
 	if err != nil {
 		return err
 	}
-	span.SetAttributes(semconv.FilePath(relPath))
+	span.SetAttributes(semconv.FilePath(filepath.Join(s.Root.Name(), relPath)))
 
-	// Missing file is fine (idempotent), same as [Store.Delete] by URI.
-	removeErr := s.Root.Remove(relPath)
+	// Delete the blob from the filesystem.
+	sr, err := s.removeBlob(relPath)
+	if sr != nil {
+		spanErr = sr
+	}
+	return err
+}
+
+// removeBlob deletes path under [Store.Root]. Missing paths succeed (nil, nil).
+// On other failures, spanRecord is the underlying error (for tracing) and err is
+// [errors.ErrBlobDeleteFailed].
+func (s *Store) removeBlob(path string) (spanRecord error, err error) {
+	removeErr := s.Root.Remove(path)
 	if removeErr == nil {
-		return nil
+		return nil, nil
 	}
 	if errors.Is(removeErr, fs.ErrNotExist) || os.IsNotExist(removeErr) {
-		return nil
+		return nil, nil
 	}
-	spanErr = removeErr
-	err = errors.ErrBlobDeleteFailed
-	return err
+	return removeErr, errors.ErrBlobDeleteFailed
 }
