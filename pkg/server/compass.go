@@ -509,6 +509,35 @@ func (s *Server) CreateCompassTestCases(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/compass/partials/experiment.html", data)
 }
 
+func (s *Server) DeleteCompassTestCases(c *gin.Context) {
+	var (
+		err  error
+		pane int
+	)
+
+	_, _, spanEnd := newSpan(c, "api.deleteCompassTestCases")
+	defer func() { spanEnd("deleted compass test cases", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	if pane, err = strconv.Atoi(c.Query("pane")); err != nil {
+		c.JSON(http.StatusBadRequest, api.Error("pane must be a valid integer"))
+		return
+	}
+
+	out := &compass.DeleteResponse{
+		Pane: pane,
+	}
+
+	c.Header(htmx.HXTriggerAfterSettle, "compass-test-case-deleted")
+
+	c.HTML(http.StatusOK, "workspace/compass/partials/delete_test_case.html", out)
+}
+
 // GenerateExperiments returns an HTML fragment for experiments generated for a task.
 func (s *Server) GenerateExperiments(c *gin.Context) {
 	var (
