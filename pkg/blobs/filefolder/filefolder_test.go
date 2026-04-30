@@ -69,7 +69,7 @@ func TestBlobsOpenFileURLCanonicalForm(t *testing.T) {
 	require.Equal(t, payload, got)
 }
 
-// TestInvalidDigestHexRejected asserts GetHash and DeleteHash share digest
+// TestInvalidDigestHexRejected asserts GetByHash and DeleteByHash share digest
 // validation: reject strings that are not exactly 64 hex chars before any
 // filesystem open or remove.
 func TestInvalidDigestHexRejected(t *testing.T) {
@@ -79,19 +79,19 @@ func TestInvalidDigestHexRejected(t *testing.T) {
 	ctx := context.Background()
 
 	// Non-hex and wrong length: reject before stat/open (no disk probe).
-	_, err = s.GetHash(ctx, "not-valid-hex")
+	_, err = s.GetByHash(ctx, "not-valid-hex")
 	require.Error(t, err)
 	require.ErrorIs(t, err, apperrors.ErrInvalidBlobSHA256Hex)
-	err = s.DeleteHash(ctx, "not-valid-hex")
+	err = s.DeleteByHash(ctx, "not-valid-hex")
 	require.Error(t, err)
 	require.ErrorIs(t, err, apperrors.ErrInvalidBlobSHA256Hex)
 
 	// 63 hex chars: invalid length for SHA-256; same for both APIs.
 	short := strings.Repeat("a", 63)
-	_, err = s.GetHash(ctx, short)
+	_, err = s.GetByHash(ctx, short)
 	require.Error(t, err)
 	require.ErrorIs(t, err, apperrors.ErrInvalidBlobSHA256Hex)
-	err = s.DeleteHash(ctx, short)
+	err = s.DeleteByHash(ctx, short)
 	require.Error(t, err)
 	require.ErrorIs(t, err, apperrors.ErrInvalidBlobSHA256Hex)
 }
