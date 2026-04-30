@@ -1,5 +1,6 @@
 const fileContent = document.getElementById("file-content");
 const fileInput = document.getElementById("file");
+const fileDropzone = document.getElementById("dropzone");
 const filePreviewCol = document.getElementById("file-preview-col");
 const textContent = document.getElementById("text-content");
 const transcript = document.getElementById("transcript");
@@ -96,6 +97,8 @@ document.body.addEventListener("htmx:afterSettle", (event) => {
 // File input event listener
 // ---------------------------------------------------------------------------
 
+// Listen for when a use clicks the file input
+// to select and upload a file.
 if (fileInput) {
   fileInput.addEventListener("change", (event) => {
     const file = event.target.files[0];
@@ -112,3 +115,44 @@ if (fileInput) {
     reader.readAsText(file);
   });
 }
+
+// Give users the ability to drag and drop files.
+if (fileInput && fileDropzone) {
+  ["dragenter", "dragover", "dragleave", "drop"].forEach((eventName) => {
+    fileDropzone.addEventListener(eventName, (event) => {
+      if (eventName === "dragenter" && fileInput && fileDropzone) {
+        event.preventDefault();
+        event.stopPropagation();
+        fileDropzone.classList.add("file-dropzone-active");
+      }
+
+      if (eventName === "dragover" && fileInput && fileDropzone) {
+        event.preventDefault();
+        event.stopPropagation();
+        fileDropzone.classList.add("file-dropzone-active");
+      }
+
+      if (eventName === "dragleave" && fileInput && fileDropzone) {
+        event.preventDefault();
+        event.stopPropagation();
+        fileDropzone.classList.remove("file-dropzone-active");
+      }
+
+      if (eventName === "drop" && fileInput && fileDropzone) {
+        event.preventDefault();
+        event.stopPropagation();
+        const file = event.dataTransfer.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          if (filePreviewCol && uploadFileCol) {
+            uploadFileCol.classList.add("col-lg-5");
+            filePreviewCol.classList.remove("d-none");
+            fileContent.value = event.target?.result;
+          }
+        };
+        reader.readAsText(file);
+      }
+    });
+  });
+};
