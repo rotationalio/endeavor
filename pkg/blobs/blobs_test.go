@@ -1,74 +1,266 @@
+// Package blobs_test exercises [blobs.Store] across registered backends:
+// content addressing, streaming I/O, digest lookups, delete behavior, and
+// normalized API errors (not backend-specific types or messages).
 package blobs_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"fmt"
-	"os"
+	"io"
+	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/blobs"
-	"go.rtnl.ai/endeavor/pkg/blobs/filefolder"
-	"go.rtnl.ai/endeavor/pkg/errors"
+	apperrors "go.rtnl.ai/endeavor/pkg/errors"
 )
 
-func TestOpenFileFolderBlobStore(t *testing.T) {
-	tempDir := t.TempDir()
-	cfg := blobs.Config{URI: "file://" + tempDir}
-	blobstore, err := blobs.Open(cfg)
-	require.NoError(t, err)
-	fs, ok := blobstore.(*filefolder.Store)
-	require.True(t, ok, "expected *filesystem.Store")
-	require.Equal(t, tempDir, fs.Root.Name())
+// --- backends ---
+
+// TODO: add new backends here as they are implemented
+var backends = []storeBackend{
+	{name: "filefolder", open: openTestStoreFilefolder},
 }
 
+// --- tests ---
+
+// --- tests: lifecycle and content addressing ---
+
+// TestPutGetDeleteBlob stores bytes, reads them back with Get(uri), deletes
+// by that URI, then asserts Get returns a normalized ErrBlobNotFound.
 func TestPutGetDeleteBlob(t *testing.T) {
-	tempDir := t.TempDir()
-	cfg := blobs.Config{URI: "file://" + tempDir}
-	blobstore, err := blobs.Open(cfg)
-	require.NoError(t, err)
+	for _, be := range backends {
+		t.Run(be.name, func(t *testing.T) {
+			ctx := context.Background()
+			s, assertPutURI := be.open(t)
 
-	// The blobstore.Put method uses the current date (Year/Month) in the URI.
-	// Generate the expected URI dynamically to match the current date.
-	now := time.Now()
-	expectedPrefix := fmt.Sprintf("file://%s/%d/%02d/", tempDir, now.Year(), now.Month())
-	expectedURI := expectedPrefix + fmt.Sprintf("%x", sha256.Sum256([]byte("test")))
+			payload := []byte("test")
+			uri, err := s.Put(ctx, bytes.NewReader(payload))
+			require.NoError(t, err)
+			assertPutURI(t, uri, payload)
 
-	uri, err := blobstore.Put(context.Background(), []byte("test"))
-	require.NoError(t, err)
-	require.Equal(t, expectedURI, uri)
+			rc, err := s.Get(ctx, uri)
+			require.NoError(t, err)
+			data, err := io.ReadAll(rc)
+			require.NoError(t, err)
+			require.NoError(t, rc.Close())
+			require.Equal(t, payload, data)
 
-	data, err := blobstore.Get(context.Background(), uri)
-	require.NoError(t, err)
-	require.Equal(t, []byte("test"), data)
+			require.NoError(t, s.Delete(ctx, uri))
 
-	err = blobstore.Delete(context.Background(), uri)
-	require.NoError(t, err)
-
-	_, err = blobstore.Get(context.Background(), uri)
-	require.Error(t, err)
-	require.ErrorIs(t, err, os.ErrNotExist)
+			_, err = s.Get(ctx, uri)
+			require.Error(t, err)
+			requireNormalizedBlobNotFound(t, err)
+		})
+	}
 }
 
+// TestPutGetByHashDeleteByHash stores bytes, reads them via GetByHash(digest),
+// removes the object with DeleteByHash, then proves both Get(uri) and GetByHash
+// report normalized not-found.
+func TestPutGetByHashDeleteByHash(t *testing.T) {
+	for _, be := range backends {
+		t.Run(be.name, func(t *testing.T) {
+			ctx := context.Background()
+			s, assertPutURI := be.open(t)
+
+			payload := []byte("test")
+			wantHex := sha256HexLower(payload)
+
+			uri, err := s.Put(ctx, bytes.NewReader(payload))
+			require.NoError(t, err)
+			assertPutURI(t, uri, payload)
+
+			hashRC, err := s.GetByHash(ctx, wantHex)
+			require.NoError(t, err)
+			hashData, err := io.ReadAll(hashRC)
+			require.NoError(t, err)
+			require.NoError(t, hashRC.Close())
+			require.Equal(t, payload, hashData)
+
+			require.NoError(t, s.DeleteByHash(ctx, wantHex))
+
+			_, err = s.Get(ctx, uri)
+			require.Error(t, err)
+			requireNormalizedBlobNotFound(t, err)
+
+			_, err = s.GetByHash(ctx, wantHex)
+			require.Error(t, err)
+			requireNormalizedBlobNotFound(t, err)
+		})
+	}
+}
+
+// TestAlreadyExists asserts a second Put of identical bytes hits
+// ErrAlreadyExists and does not duplicate storage.
 func TestAlreadyExists(t *testing.T) {
-	tempDir := t.TempDir()
-	cfg := blobs.Config{URI: "file://" + tempDir}
-	blobstore, err := blobs.Open(cfg)
+	for _, be := range backends {
+		t.Run(be.name, func(t *testing.T) {
+			ctx := context.Background()
+			s, assertPutURI := be.open(t)
+
+			payload := []byte("test")
+			uri, err := s.Put(ctx, bytes.NewReader(payload))
+			require.NoError(t, err)
+			assertPutURI(t, uri, payload)
+
+			_, err = s.Put(ctx, bytes.NewReader(payload))
+			require.Error(t, err)
+			require.ErrorIs(t, err, apperrors.ErrAlreadyExists)
+		})
+	}
+}
+
+// TestGetByHashCaseInsensitive stores with Put then reads the same bytes via
+// GetByHash using uppercase A-F hex (API must accept case-insensitive digests).
+func TestGetByHashCaseInsensitive(t *testing.T) {
+	for _, be := range backends {
+		t.Run(be.name, func(t *testing.T) {
+			ctx := context.Background()
+			s, assertPutURI := be.open(t)
+
+			payload := []byte("hello")
+			hexLower := sha256HexLower(payload)
+			uri, err := s.Put(ctx, bytes.NewReader(payload))
+			require.NoError(t, err)
+			assertPutURI(t, uri, payload)
+
+			hexUpper := strings.ToUpper(hexLower)
+			rc, err := s.GetByHash(ctx, hexUpper)
+			require.NoError(t, err)
+			got, err := io.ReadAll(rc)
+			require.NoError(t, err)
+			require.NoError(t, rc.Close())
+			require.Equal(t, payload, got)
+		})
+	}
+}
+
+// --- tests: not found ---
+
+// TestUnknownDigestGetByHashNotFound covers an empty store: syntactically valid
+// digests that were never Put must yield ErrBlobNotFound for GetByHash, with the
+// same normalized API error as Get on a missing URI.
+func TestUnknownDigestGetByHashNotFound(t *testing.T) {
+	for _, be := range backends {
+		t.Run(be.name, func(t *testing.T) {
+			ctx := context.Background()
+			s, _ := be.open(t)
+
+			neverStored := strings.Repeat("0", 64)
+			_, err := s.GetByHash(ctx, neverStored)
+			require.Error(t, err)
+			requireNormalizedBlobNotFound(t, err)
+		})
+	}
+}
+
+// TestUnknownDigestDeleteByHashSucceeds ensures DeleteByHash by digest is
+// idempotent on an empty store like Delete by URI: removing a digest that was
+// never stored does not error.
+func TestUnknownDigestDeleteByHashSucceeds(t *testing.T) {
+	for _, be := range backends {
+		t.Run(be.name, func(t *testing.T) {
+			ctx := context.Background()
+			s, _ := be.open(t)
+
+			neverStored := strings.Repeat("f", 64)
+			require.NoError(t, s.DeleteByHash(ctx, neverStored))
+		})
+	}
+}
+
+// --- tests: Delete and DeleteByHash ---
+
+// TestDeleteMissingBlobSucceeds ensures Delete by URI is idempotent: removing
+// a missing blob does not error.
+func TestDeleteMissingBlobSucceeds(t *testing.T) {
+	for _, be := range backends {
+		t.Run(be.name, func(t *testing.T) {
+			ctx := context.Background()
+			s, _ := be.open(t)
+
+			uri, err := s.Put(ctx, strings.NewReader("once"))
+			require.NoError(t, err)
+
+			require.NoError(t, s.Delete(ctx, uri))
+			require.NoError(t, s.Delete(ctx, uri))
+		})
+	}
+}
+
+// TestDeleteByHashMissingBlobSucceeds ensures DeleteByHash by digest is idempotent
+// like Delete by URI: a second remove after the file is already gone does not
+// error.
+func TestDeleteByHashMissingBlobSucceeds(t *testing.T) {
+	for _, be := range backends {
+		t.Run(be.name, func(t *testing.T) {
+			ctx := context.Background()
+			s, _ := be.open(t)
+
+			payload := []byte("twice")
+			hex := sha256HexLower(payload)
+			_, err := s.Put(ctx, bytes.NewReader(payload))
+			require.NoError(t, err)
+
+			require.NoError(t, s.DeleteByHash(ctx, hex))
+			require.NoError(t, s.DeleteByHash(ctx, hex))
+		})
+	}
+}
+
+// --- helpers ---
+
+// --- helpers: backends ---
+
+// storeBackend names one [blobs.Store] implementation and opens an isolated
+// store for a single subtest (fresh root, Close on cleanup).
+type storeBackend struct {
+	name string
+	open func(t *testing.T) (store blobs.Store, assertPutURI func(t *testing.T, uri string, payload []byte))
+}
+
+// --- helpers: filefolder ---
+
+// expectedURIAndHex builds the file:// URI and lowercase SHA-256 hex for a
+// payload under root, using the filefolder xx/yy/<hex> layout.
+func expectedURIAndHex(root string, payload []byte) (uri, hex string) {
+	hex = sha256HexLower(payload)
+	rel := hex[0:2] + "/" + hex[2:4] + "/" + hex
+	uri = fmt.Sprintf("file://%s/%s", root, rel)
+	return uri, hex
+}
+
+// openTestStoreFilefolder opens an isolated filefolder-backed store via
+// [blobs.Open] and asserts Put URIs match that backend's canonical layout.
+func openTestStoreFilefolder(t *testing.T) (blobs.Store, func(t *testing.T, uri string, payload []byte)) {
+	t.Helper()
+	root := t.TempDir()
+	s, err := blobs.Open(blobs.Config{URI: "file://" + root})
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = s.Close() })
+	return s, func(t *testing.T, uri string, payload []byte) {
+		t.Helper()
+		want, _ := expectedURIAndHex(root, payload)
+		require.Equal(t, want, uri)
+	}
+}
 
-	// The blobstore.Put method uses the current date (Year/Month) in the URI.
-	// Generate the expected URI dynamically to match the current date.
-	now := time.Now()
-	expectedPrefix := fmt.Sprintf("file://%s/%d/%02d/", tempDir, now.Year(), now.Month())
-	expectedURI := expectedPrefix + fmt.Sprintf("%x", sha256.Sum256([]byte("test")))
+// --- helpers: digests and assertions ---
 
-	uri, err := blobstore.Put(context.Background(), []byte("test"))
-	require.NoError(t, err)
-	require.Equal(t, expectedURI, uri)
+// sha256HexLower returns the lowercase hex encoding of SHA-256(payload).
+func sha256HexLower(payload []byte) string {
+	sum := sha256.Sum256(payload)
+	return fmt.Sprintf("%x", sum)
+}
 
-	_, err = blobstore.Put(context.Background(), []byte("test"))
-	require.Error(t, err)
-	require.ErrorIs(t, err, errors.ErrAlreadyExists)
+// requireNormalizedBlobNotFound asserts the public Store contract for missing
+// blobs: callers get [apperrors.ErrBlobNotFound] with a stable message, not
+// backend-specific error types or wrapped OS details.
+func requireNormalizedBlobNotFound(t *testing.T, err error) {
+	t.Helper()
+	require.ErrorIs(t, err, apperrors.ErrBlobNotFound)
+	require.Equal(t, apperrors.ErrBlobNotFound.Error(), err.Error())
 }

@@ -1,8 +1,10 @@
 package server
 
 import (
+	"bytes"
 	"database/sql"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 
@@ -85,10 +87,15 @@ func (s *Server) CreateMedia(c *gin.Context) {
 	}
 	media.CreatedBy = ulid.NullULID{ULID: userID, Valid: true}
 
-	media.URI, err = s.blobs.Put(ctx, media.Data())
+	media.URI, err = s.blobs.Put(ctx, bytes.NewReader(media.Data()))
 	if err != nil {
 		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not store media file"))
+		switch {
+		case errors.Is(err, errors.ErrAlreadyExists):
+			c.JSON(http.StatusConflict, api.Error("this file was already uploaded"))
+		default:
+			c.JSON(http.StatusInternalServerError, api.Error("could not store media file"))
+		}
 		return
 	}
 
@@ -119,6 +126,7 @@ func (s *Server) RetrieveMedia(c *gin.Context) {
 		id    ulid.ULID
 		media *models.Media
 		data  []byte
+		rc    io.ReadCloser
 	)
 	ctx, span, spanEnd := newSpan(c, "api.retrieveMedia")
 	defer func() { spanEnd("retrieved media", err) }()
@@ -140,9 +148,21 @@ func (s *Server) RetrieveMedia(c *gin.Context) {
 		return
 	}
 
-	if data, err = s.blobs.Get(ctx, media.URI); err != nil {
+	if rc, err = s.blobs.Get(ctx, media.URI); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not get media file"))
+		switch {
+		case errors.Is(err, errors.ErrBlobNotFound):
+			c.JSON(http.StatusNotFound, api.Error("media file not found"))
+		default:
+			c.JSON(http.StatusInternalServerError, api.Error("could not get media file"))
+		}
+		return
+	}
+	defer rc.Close()
+
+	if data, err = io.ReadAll(rc); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not read media file"))
 		return
 	}
 	media.SetData(data)
