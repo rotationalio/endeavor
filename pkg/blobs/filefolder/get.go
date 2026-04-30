@@ -7,6 +7,7 @@ import (
 	"os"
 
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
+	"go.rtnl.ai/endeavor/pkg/blobs/internal/contentpath"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
@@ -64,12 +65,12 @@ func (s *Store) GetHash(ctx context.Context, sha256Hex string) (rc io.ReadCloser
 	}()
 
 	// Accept common hex input shapes, then build the same path Put would use.
-	hexNorm, err := normalizeSHA256Hex(sha256Hex)
+	hexNorm, err := contentpath.NormalizeSHA256Hex(sha256Hex)
 	if err != nil {
 		return nil, err
 	}
 
-	relPath, err := relPathFromHex(hexNorm)
+	relPath, err := contentpath.RelPathFromHex(hexNorm)
 	if err != nil {
 		return nil, err
 	}

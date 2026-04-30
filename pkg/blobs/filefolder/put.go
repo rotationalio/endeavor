@@ -9,6 +9,7 @@ import (
 	"os"
 
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
+	"go.rtnl.ai/endeavor/pkg/blobs/internal/contentpath"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
@@ -24,7 +25,7 @@ func pendingUploadPath() (string, error) {
 }
 
 // Put reads src to the end, hashes the bytes, and stores one file under a path
-// derived only from that hash (see relPathFromHex). It returns a file:// URI
+// derived only from that hash (see [contentpath.RelPathFromHex]). It returns a file:// URI
 // that [Store.Get] accepts. If a file for that hash is already present, Put
 // returns [errors.ErrAlreadyExists] and leaves the existing file unchanged.
 func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) {
@@ -70,7 +71,7 @@ func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) 
 
 	// Final folder and file name come only from the computed hash.
 	hexDigest := fmt.Sprintf("%x", h.Sum(nil))
-	relPath, err := relPathFromHex(hexDigest)
+	relPath, err := contentpath.RelPathFromHex(hexDigest)
 	if err != nil {
 		return "", err
 	}

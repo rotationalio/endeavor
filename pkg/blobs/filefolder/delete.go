@@ -6,6 +6,7 @@ import (
 	"os"
 
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
+	"go.rtnl.ai/endeavor/pkg/blobs/internal/contentpath"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
@@ -63,12 +64,12 @@ func (s *Store) DeleteHash(ctx context.Context, sha256Hex string) (err error) {
 
 	// Resolve the digest to the on-disk path (same steps as GetHash, without
 	// opening).
-	hexNorm, err := normalizeSHA256Hex(sha256Hex)
+	hexNorm, err := contentpath.NormalizeSHA256Hex(sha256Hex)
 	if err != nil {
 		return err
 	}
 
-	relPath, err := relPathFromHex(hexNorm)
+	relPath, err := contentpath.RelPathFromHex(hexNorm)
 	if err != nil {
 		return err
 	}
