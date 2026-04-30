@@ -6,6 +6,8 @@ import (
 	"io"
 
 	"go.rtnl.ai/endeavor/pkg/blobs/filefolder"
+	blobmock "go.rtnl.ai/endeavor/pkg/blobs/mock"
+	"go.rtnl.ai/endeavor/pkg/blobs/s3bucket"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/x/dsn"
 )
@@ -29,7 +31,9 @@ type Hasher interface {
 
 // Store saves and loads binary blobs (files) by opaque URIs using [io] streaming
 // interfaces. The exact URI format depends on the backend (for example, [filefolder]
-// uses "file://" URIs).
+// uses "file://" URIs). [Hasher.GetByHash] opens the same object that [Store.Put]
+// would create for that content digest, which is useful when [Store.Put] reports
+// that the bytes are already stored.
 type Store interface {
 	io.Closer
 	Hasher
@@ -59,6 +63,10 @@ func Open(config Config) (_ Store, err error) {
 	switch uri.Provider {
 	case filefolder.Scheme:
 		return filefolder.Open(uri.Host + "/" + uri.Path)
+	case s3bucket.Scheme:
+		return s3bucket.Open(context.Background(), uri)
+	case blobmock.Scheme:
+		return blobmock.New(), nil
 	default:
 		return nil, errors.Join(errors.ErrUnknownScheme, fmt.Errorf("unhandled blobstore provider %q", uri.Provider))
 	}
