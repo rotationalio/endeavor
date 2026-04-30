@@ -10,11 +10,43 @@ import (
 	"go.rtnl.ai/x/dsn"
 )
 
+// Hasher looks up and removes blobs by raw content digest rather than by the
+// opaque URI returned from [Store.Put].
+type Hasher interface {
+	// GetByHash opens the blob identified by a 64-character SHA-256 hex digest;
+	// the caller must close the stream. An invalid hex string returns
+	// [errors.ErrInvalidBlobSHA256Hex]; an unknown digest returns
+	// [errors.ErrBlobNotFound]; other read problems return
+	// [errors.ErrBlobReadFailed].
+	GetByHash(ctx context.Context, sha256Hex string) (io.ReadCloser, error)
+
+	// DeleteByHash removes the blob identified by a 64-character SHA-256 hex
+	// digest. Missing blobs are ignored (nil error). An invalid hex string
+	// returns [errors.ErrInvalidBlobSHA256Hex]; other failures return
+	// [errors.ErrBlobDeleteFailed].
+	DeleteByHash(ctx context.Context, sha256Hex string) (err error)
+}
+
+// Store saves and loads binary blobs (files) by opaque URIs using [io] streaming
+// interfaces. The exact URI format depends on the backend (for example, [filefolder]
+// uses "file://" URIs).
 type Store interface {
 	io.Closer
+	Hasher
 
-	Put(ctx context.Context, data []byte) (uri string, err error)
-	Get(ctx context.Context, uri string) (data []byte, err error)
+	// Put streams src into storage keyed by content, returns its URI, or
+	// [errors.ErrAlreadyExists] if identical bytes are already stored. A nil
+	// reader returns [errors.ErrBlobPutNilReader].
+	Put(ctx context.Context, src io.Reader) (uri string, err error)
+
+	// Get opens the blob at uri; the caller must close the stream. A missing
+	// blob returns [errors.ErrBlobNotFound]; other read problems return
+	// [errors.ErrBlobReadFailed].
+	Get(ctx context.Context, uri string) (io.ReadCloser, error)
+
+	// Delete removes the blob at uri. Missing blobs are ignored (nil error);
+	// other failures return [errors.ErrBlobDeleteFailed] without wrapping OS
+	// errors.
 	Delete(ctx context.Context, uri string) (err error)
 }
 
