@@ -6,6 +6,7 @@ import (
 	"io"
 
 	"go.rtnl.ai/endeavor/pkg/blobs/filefolder"
+	blobmock "go.rtnl.ai/endeavor/pkg/blobs/mock"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/x/dsn"
 )
@@ -60,6 +61,8 @@ func Open(config Config) (_ Store, err error) {
 	switch uri.Provider {
 	case filefolder.Scheme:
 		return filefolder.Open(uri.Host + "/" + uri.Path)
+	case blobmock.Scheme:
+		return blobmock.New(), nil
 	default:
 		return nil, errors.Join(errors.ErrUnknownScheme, fmt.Errorf("unhandled blobstore provider %q", uri.Provider))
 	}
