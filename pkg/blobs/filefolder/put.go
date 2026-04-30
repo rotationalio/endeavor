@@ -6,11 +6,14 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"io"
+	"io/fs"
+	"log/slog"
 	"os"
 
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/x/rlog"
 )
 
 // pendingUploadPath picks a random file name under pending/ for an in-progress
@@ -50,9 +53,18 @@ func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) 
 	if err != nil {
 		return "", err
 	}
-
 	removePending := true
 	defer func() {
+		// Ensure the temp file is closed.
+		if cerr := tmpFile.Close(); cerr != nil {
+			// Ignore errors about already-closed files.
+			if !errors.Is(cerr, fs.ErrClosed) {
+				err = errors.Join(err, cerr)
+				rlog.ErrorAttrs(ctx, "error closing pending file", slog.String("path", tmpRel), slog.Any("error", cerr))
+			}
+		}
+
+		// Remove the temp file if it wasn't moved to the final path.
 		if removePending {
 			rerr := s.Root.Remove(tmpRel)
 			if rerr != nil {
