@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"go.rtnl.ai/endeavor/pkg/blobs/internal/testharness"
+	"go.rtnl.ai/endeavor/pkg/blobs/s3bucket/testharness"
 )
 
 // ObjectAPI is the subset of S3 operations used by [Store].

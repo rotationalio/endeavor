@@ -14,8 +14,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/blobs"
-	"go.rtnl.ai/endeavor/pkg/blobs/internal/testharness"
 	"go.rtnl.ai/endeavor/pkg/blobs/s3bucket"
+	"go.rtnl.ai/endeavor/pkg/blobs/s3bucket/testharness"
 	apperrors "go.rtnl.ai/endeavor/pkg/errors"
 )
 
