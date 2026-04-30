@@ -1,32 +1,48 @@
+function reindexTestCaseItems(pane) {
+  const paneIndex = pane.id.replace("compass-testcase-pane-", "");
+  const testCasePanes = pane.querySelectorAll(`[id^="compass-testcase-pane-${paneIndex}"]`);
+  
+  testCasePanes.forEach((testCasePane, i) => {
+    testCasePane.id = `compass-testcase-pane-${paneIndex}-${i}`;
 
-document.addEventListener("compass-test-case-deleted", (e) => {
-  const testCasePane = document.querySelectorAll(".compass-testcase-pane");
+    // Update the test case headings to reflect the new test case index.
+    const heading = testCasePane.querySelector(".test-case-heading");
+    if (heading) heading.textContent = `Test Case ${i + 1}`;
 
-  // Update the test case pane IDs and headings to reflect the new test case count.
-  testCasePane.forEach((pane, i) => {
-    pane.id = `compass-testcase-pane-${i}`;
-    pane.setAttribute("aria-labelledby", `compass-testcase-tab-${i}`);
+    // Update the delete button to point to the correct test case pane.
+    const deleteBtn = testCasePane.querySelector(".compass-delete-test-case-bttn");
+    if (deleteBtn) {
+      deleteBtn.setAttribute("hx-delete", `/v1/compass/testcases?pane=${paneIndex}&test_case=${i}`);
+      deleteBtn.setAttribute("hx-target", `#compass-testcase-pane-${paneIndex}-${i}`);
+      // Processing the delete button is required to ensure HTMX uses the correct attributes.
+      htmx.process(deleteBtn);
+    }
 
-   const heading = pane.querySelector("h3.h4");
-   if (heading) heading.querySelector(".test-case-heading").textContent = `Task ${i + 1}`;
+    // Update the element ID, name, and associated label for attribute 
+    // to point to the correct test case.
+    ["compass-tc-name-", "compass-tc-context-"].forEach((prefix) => {
+      const el = testCasePane.querySelector(`[id^="${prefix}"]`);
+      if (!el) return;
 
-   const deleteButton = pane.querySelector(".compass-delete-test-case-bttn");
-   if (deleteButton) {
-    // Update the delete button attributes to point to the correct test case pane.
-    deleteButton.setAttribute("hx-delete", `/v1/compass/testcases?pane=${i}`);
-    deleteButton.setAttribute("hx-target", `#compass-testcase-pane-${i}`);
-
-    // Process is necessary to ensure the delete button attributes are updated.
-    htmx.process(deleteButton);
-
-    // Update test case form inputs to point to the correct test case pane.
-
-   }
+      const newId = `${prefix}${paneIndex}-${i}`;
+      const label = testCasePane.querySelector(`label[for="${el.id}"]`);
+      el.id = newId;
+      el.name = el.name.replace(/\.test_cases\[\d+\]\./, `.test_cases[${i}].`);
+      if (label) label.setAttribute("for", newId);
+    });
   });
 
-  // Check test case count and remove the delete button if only 1 test case remains.
-  if (testCasePane.length === 1) {
-    const deleteButton = testCasePane.querySelector(".compass-delete-test-case-bttn");
-    if (deleteButton) deleteButton.remove();
+  // Update the test case count badge.
+  const countBadge = pane.querySelector(".compass-testcase-count");
+  if (countBadge) countBadge.textContent = testCasePanes.length;
+
+  // Remove the delete button when only 1 test case remains.
+  if (testCasePanes.length === 1) {
+    const deleteBtn = testCasePanes[0].querySelector(".compass-delete-test-case-bttn");
+    if (deleteBtn) deleteBtn.remove();
   }
+}
+
+document.addEventListener("compass-test-case-deleted", () => {
+  document.querySelectorAll(".compass-testcase-pane").forEach(reindexTestCaseItems);
 });

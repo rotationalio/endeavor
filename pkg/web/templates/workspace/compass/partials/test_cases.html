@@ -89,12 +89,7 @@
                   </button>
                 </div>
                 <div class="border rounded p-3 mb-3" data-task-index="{{ $i }}" data-task-id="{{ $t.ID.String }}">
-                  <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h3 class="h4 mb-3"><span class="test-case-heading">Task {{ add $i 1 }}</span>: {{ $t.Name }}</h3>
-                    <button type="button" class="btn btn-link btn-sm text-danger p-0 border-0 compass-delete-test-case-bttn" title="Delete Test Case" aria-label="Delete Test Case" hx-delete="/v1/compass/testcases?pane={{ $i }}" hx-target="#compass-testcase-pane-{{ $i }}" hx-swap="delete" hx-params="none">
-                      <i class="fas fa-fw fa-trash" aria-hidden="true"></i>
-                    </button>
-                  </div>
+                  <h3 class="h4 mb-3">Task {{ add $i 1 }}: {{ $t.Name }}</h3>
                   <p>{{ $t.Description }}</p>
                   <dl class="row mb-0">
                     <dt class="col-sm-3">Input</dt>
