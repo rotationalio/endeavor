@@ -26,10 +26,10 @@ func pendingUploadPath() (string, error) {
 	return fmt.Sprintf("pending/%x", rnd[:]), nil
 }
 
-// Put reads src to the end, hashes the bytes, and stores one file under a path
-// derived only from that hash (see relPathFromHex). It returns a file:// URI
-// that [Store.Get] accepts. If a file for that hash is already present, Put
-// returns [errors.ErrAlreadyExists] and leaves the existing file unchanged.
+// Put streams src into storage keyed by content and returns its URI. A nil
+// reader returns [errors.ErrBlobPutNilReader]. If identical bytes are already
+// stored, Put returns [errors.ErrAlreadyExists] and leaves the existing file
+// unchanged. The returned URI is a file:// URL accepted by [Store.Get].
 func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) {
 	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "blobs.filefolder.put")
 	defer func() { spanEnd("blob written", err) }()
