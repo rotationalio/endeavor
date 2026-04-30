@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.rtnl.ai/endeavor/pkg/blobs/internal/contentpath"
@@ -95,7 +96,7 @@ func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) 
 	removePending = false
 
 	// Record path, size, and URI on the span for trace inspection.
-	span.SetAttributes(semconv.FilePath(relPath), teltrace.EndeavorInt64("blob.size_bytes", n))
+	span.SetAttributes(semconv.FilePath(filepath.Join(s.Root.Name(), relPath)), semconv.FileSizeKey.Int64(n))
 	uri = fmt.Sprintf("file://%s/%s", s.Root.Name(), relPath)
 	span.SetAttributes(semconv.URLFull(uri))
 

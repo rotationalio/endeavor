@@ -1,5 +1,5 @@
 // Package contentpath maps SHA-256 hex digests to content-addressed relative paths
-// shared by blob backends (e.g. filefolder, s3store).
+// shared by blob backends (e.g. filefolder, s3bucket).
 package contentpath
 
 import (

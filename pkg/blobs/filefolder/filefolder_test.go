@@ -1,6 +1,7 @@
 // Package filefolder_test covers the local-directory blob implementation:
-// opening the store, wiring through [blobs.Open], digest string validation, and
-// read-error normalization when the OS denies access.
+// opening the store, wiring through [blobs.Open], and read-error normalization
+// when the OS denies access. Digest validation for all backends lives in
+// package blobs_test.
 package filefolder_test
 
 import (
@@ -67,33 +68,6 @@ func TestBlobsOpenFileURLCanonicalForm(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, rc.Close())
 	require.Equal(t, payload, got)
-}
-
-// TestInvalidDigestHexRejected asserts GetHash and DeleteHash share digest
-// validation: reject strings that are not exactly 64 hex chars before any
-// filesystem open or remove.
-func TestInvalidDigestHexRejected(t *testing.T) {
-	s, err := filefolder.Open(t.TempDir())
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = s.Close() })
-	ctx := context.Background()
-
-	// Non-hex and wrong length: reject before stat/open (no disk probe).
-	_, err = s.GetHash(ctx, "not-valid-hex")
-	require.Error(t, err)
-	require.ErrorIs(t, err, apperrors.ErrInvalidBlobSHA256Hex)
-	err = s.DeleteHash(ctx, "not-valid-hex")
-	require.Error(t, err)
-	require.ErrorIs(t, err, apperrors.ErrInvalidBlobSHA256Hex)
-
-	// 63 hex chars: invalid length for SHA-256; same for both APIs.
-	short := strings.Repeat("a", 63)
-	_, err = s.GetHash(ctx, short)
-	require.Error(t, err)
-	require.ErrorIs(t, err, apperrors.ErrInvalidBlobSHA256Hex)
-	err = s.DeleteHash(ctx, short)
-	require.Error(t, err)
-	require.ErrorIs(t, err, apperrors.ErrInvalidBlobSHA256Hex)
 }
 
 // TestGetReadFailedNormalizedErrors strips read permission on the stored file

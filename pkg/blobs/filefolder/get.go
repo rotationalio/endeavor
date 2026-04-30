@@ -5,6 +5,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
 
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.rtnl.ai/endeavor/pkg/blobs/internal/contentpath"
@@ -32,21 +33,14 @@ func (s *Store) Get(ctx context.Context, uri string) (rc io.ReadCloser, err erro
 	if path, err = s.filePath(uri); err != nil {
 		return nil, err
 	}
-	span.SetAttributes(semconv.FilePath(path))
+	span.SetAttributes(semconv.FilePath(filepath.Join(s.Root.Name(), path)))
 
-	// Return a short error to callers; the real open failure is still recorded
-	// for tracing.
-	var f *os.File
-	var openErr error
-	if f, openErr = s.Root.Open(path); openErr != nil {
-		if errors.Is(openErr, fs.ErrNotExist) || os.IsNotExist(openErr) {
-			spanErr = openErr
-			return nil, errors.ErrBlobNotFound
-		}
-		spanErr = openErr
-		return nil, errors.ErrBlobReadFailed
+	// Open the blob from the filesystem.
+	rc, sr, err := s.openBlobReader(path)
+	if sr != nil {
+		spanErr = sr
 	}
-	return f, nil
+	return rc, err
 }
 
 // GetHash opens the file for a 64-digit SHA-256 hex string using the same path
@@ -74,18 +68,26 @@ func (s *Store) GetHash(ctx context.Context, sha256Hex string) (rc io.ReadCloser
 	if err != nil {
 		return nil, err
 	}
-	span.SetAttributes(semconv.FilePath(relPath))
+	span.SetAttributes(semconv.FilePath(filepath.Join(s.Root.Name(), relPath)))
 
-	// Open the blob file (same outcomes as Get).
-	var f *os.File
-	var openErr error
-	if f, openErr = s.Root.Open(relPath); openErr != nil {
-		if errors.Is(openErr, fs.ErrNotExist) || os.IsNotExist(openErr) {
-			spanErr = openErr
-			return nil, errors.ErrBlobNotFound
-		}
-		spanErr = openErr
-		return nil, errors.ErrBlobReadFailed
+	// Open the blob from the filesystem.
+	rc, sr, err := s.openBlobReader(relPath)
+	if sr != nil {
+		spanErr = sr
 	}
-	return f, nil
+	return rc, err
+}
+
+// openBlobReader opens path under [Store.Root]. On failure, spanRecord is the
+// underlying open error (for tracing) and err is [errors.ErrBlobNotFound] or
+// [errors.ErrBlobReadFailed].
+func (s *Store) openBlobReader(path string) (rc io.ReadCloser, spanRecord error, err error) {
+	f, openErr := s.Root.Open(path)
+	if openErr != nil {
+		if errors.Is(openErr, fs.ErrNotExist) || os.IsNotExist(openErr) {
+			return nil, openErr, errors.ErrBlobNotFound
+		}
+		return nil, openErr, errors.ErrBlobReadFailed
+	}
+	return f, nil, nil
 }

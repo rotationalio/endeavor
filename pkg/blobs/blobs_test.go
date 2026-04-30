@@ -14,14 +14,16 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/blobs"
+	"go.rtnl.ai/endeavor/pkg/blobs/internal/testharness"
+	"go.rtnl.ai/endeavor/pkg/blobs/s3bucket"
 	apperrors "go.rtnl.ai/endeavor/pkg/errors"
 )
 
 // --- backends ---
 
-// TODO: add new backends here as they are implemented
 var backends = []storeBackend{
 	{name: "filefolder", open: openTestStoreFilefolder},
+	{name: "s3bucket", open: openTestStoreS3Bucket},
 }
 
 // --- tests ---
@@ -138,6 +140,34 @@ func TestGetHashCaseInsensitive(t *testing.T) {
 	}
 }
 
+// --- tests: digest validation ---
+
+// TestInvalidDigestGetHashDeleteHashRejected asserts GetHash and DeleteHash
+// reject invalid digest strings for every backend (shared contentpath rules).
+func TestInvalidDigestGetHashDeleteHashRejected(t *testing.T) {
+	for _, be := range backends {
+		t.Run(be.name, func(t *testing.T) {
+			ctx := context.Background()
+			s, _ := be.open(t)
+
+			_, err := s.GetHash(ctx, "not-64-hex")
+			require.Error(t, err)
+			require.ErrorIs(t, err, apperrors.ErrInvalidBlobSHA256Hex)
+			err = s.DeleteHash(ctx, "not-64-hex")
+			require.Error(t, err)
+			require.ErrorIs(t, err, apperrors.ErrInvalidBlobSHA256Hex)
+
+			short := strings.Repeat("a", 63)
+			_, err = s.GetHash(ctx, short)
+			require.Error(t, err)
+			require.ErrorIs(t, err, apperrors.ErrInvalidBlobSHA256Hex)
+			err = s.DeleteHash(ctx, short)
+			require.Error(t, err)
+			require.ErrorIs(t, err, apperrors.ErrInvalidBlobSHA256Hex)
+		})
+	}
+}
+
 // --- tests: not found ---
 
 // TestUnknownDigestGetHashNotFound covers an empty store: syntactically valid
@@ -246,6 +276,34 @@ func openTestStoreFilefolder(t *testing.T) (blobs.Store, func(t *testing.T, uri 
 		want, _ := expectedURIAndHex(root, payload)
 		require.Equal(t, want, uri)
 	}
+}
+
+// --- helpers: s3bucket ---
+
+var _ s3bucket.ObjectAPI = (*testharness.MemObjectAPI)(nil)
+
+const testS3Bucket = "test-bucket"
+
+// openTestStoreS3Bucket opens an in-memory S3 API backed [s3bucket.Store] (no network).
+func openTestStoreS3Bucket(t *testing.T) (blobs.Store, func(t *testing.T, uri string, payload []byte)) {
+	t.Helper()
+	mem := testharness.NewMemObjectAPI()
+	s := s3bucket.New(mem, testS3Bucket, "")
+	t.Cleanup(func() { _ = s.Close() })
+	return s, func(t *testing.T, uri string, payload []byte) {
+		t.Helper()
+		want, _ := expectedS3URIAndHex(testS3Bucket, payload)
+		require.Equal(t, want, uri)
+	}
+}
+
+// expectedS3URIAndHex builds the s3:// URI and lowercase SHA-256 hex for a payload
+// (xx/yy/<hex> layout, no key prefix).
+func expectedS3URIAndHex(bucket string, payload []byte) (uri, hex string) {
+	hex = sha256HexLower(payload)
+	rel := hex[0:2] + "/" + hex[2:4] + "/" + hex
+	uri = fmt.Sprintf("s3://%s/%s", bucket, rel)
+	return uri, hex
 }
 
 // --- helpers: digests and assertions ---

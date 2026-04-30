@@ -7,6 +7,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/blobs/filefolder"
 	blobmock "go.rtnl.ai/endeavor/pkg/blobs/mock"
+	"go.rtnl.ai/endeavor/pkg/blobs/s3bucket"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/x/dsn"
 )
@@ -61,6 +62,8 @@ func Open(config Config) (_ Store, err error) {
 	switch uri.Provider {
 	case filefolder.Scheme:
 		return filefolder.Open(uri.Host + "/" + uri.Path)
+	case s3bucket.Scheme:
+		return s3bucket.Open(context.Background(), uri)
 	case blobmock.Scheme:
 		return blobmock.New(), nil
 	default:
