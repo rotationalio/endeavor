@@ -102,17 +102,8 @@ document.body.addEventListener("htmx:afterSettle", (event) => {
 if (fileInput) {
   fileInput.addEventListener("change", (event) => {
     const file = event.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      if (filePreviewCol && uploadFileCol) {
-        uploadFileCol.classList.add("col-lg-5");
-        filePreviewCol.classList.remove("d-none");
-        fileContent.value = event.target?.result;
-      }
-    };
-    reader.readAsText(file);
+    if (!file || !isTextFile(file)) return;
+    readUploadedFile(file);
   });
 }
 
@@ -142,20 +133,47 @@ if (fileInput && fileDropzone) {
         event.preventDefault();
         event.stopPropagation();
         const file = event.dataTransfer.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          if (filePreviewCol && uploadFileCol) {
-            uploadFileCol.classList.add("col-lg-5");
-            filePreviewCol.classList.remove("d-none");
-            fileContent.value = event.target?.result;
-          }
-        };
-        reader.readAsText(file);
+        if (!file || !isTextFile(file)) return;
+        readUploadedFile(file);
       }
     });
   });
 };
+
+function isTextFile(file) {
+  if (!file.name.toLowerCase().endsWith(".txt")) {
+    const fileDropzoneDanger = document.getElementById("file-dropzone-danger");
+    if (fileDropzoneDanger) {
+      let timer;
+      // Show the danger zone and hide the dropzone.
+      fileDropzoneDanger.classList.remove("d-none");
+      fileDropzone.classList.add("d-none");
+
+      // Clear any existing timer.
+      clearTimeout(timer);
+
+      // Hide the danger zone and show the dropzone after 3 seconds.
+      timer = setTimeout(() => {
+        fileDropzoneDanger.classList.add("d-none");
+        fileDropzone.classList.remove("d-none");
+      }, 3000);
+    }
+    return false;
+  }
+  return true;
+}
+
+function readUploadedFile(file) {
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    if (filePreviewCol && uploadFileCol) {
+      uploadFileCol.classList.add("col-lg-5");
+      filePreviewCol.classList.remove("d-none");
+      fileContent.value = event.target?.result;
+    }
+  };
+  reader.readAsText(file);
+}
 
 // Expand the captured context preview after a user clicks the
 // "Show more" button.
@@ -165,9 +183,9 @@ if (showMoreBtn && capturedContextCard) {
   showMoreBtn.addEventListener("click", () => {
     const full = capturedContextCard.querySelector(".captured-context-full");
     const preview = capturedContextCard.querySelector(".captured-context-preview");
-    
+
     if (!full || !preview) return;
-    
+
     if (full.classList.contains("d-none")) {
       full.classList.remove("d-none");
       preview.classList.add("d-none");

@@ -219,7 +219,7 @@ pre.llm-io {
 }
 
 /* Upload File Dropzone Styles */
-.file-dropzone {
+.file-dropzone, .file-dropzone-danger {
     border: 2px dashed var(--bs-border-color);
     cursor: pointer;
     transition: all 0.2s ease-in-out;
@@ -231,6 +231,12 @@ pre.llm-io {
     border-color: var(--bs-primary);
     background-color: var(--bs-primary-bg-subtle);
     box-shadow: 0 0 0 0.25rem var(--bs-primary-bg-subtle);
+}
+
+.file-dropzone-danger {
+    border-color: var(--bs-danger);
+    background-color: var(--bs-danger-bg-subtle);
+    box-shadow: 0 0 0 0.25rem var(--bs-danger-bg-subtle);
 }
 
 /* Compass Context Pills Styles */
