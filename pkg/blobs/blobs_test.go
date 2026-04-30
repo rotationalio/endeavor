@@ -9,11 +9,13 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"io"
+	"net/url"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/blobs"
+	"go.rtnl.ai/endeavor/pkg/blobs/internal/contentpath"
 	"go.rtnl.ai/endeavor/pkg/blobs/s3bucket"
 	"go.rtnl.ai/endeavor/pkg/blobs/s3bucket/testharness"
 	apperrors "go.rtnl.ai/endeavor/pkg/errors"
@@ -21,14 +23,54 @@ import (
 
 // --- backends ---
 
+// storeBackend names one [blobs.Store] implementation and opens an isolated
+// store for a single subtest (fresh root, Close on cleanup).
+type storeBackend struct {
+	name string
+	open func(t *testing.T) (store blobs.Store, assertPutURI func(t *testing.T, uri string, payload []byte))
+}
+
+// TODO: add new backends here when implemented.
 var backends = []storeBackend{
 	{name: "filefolder", open: openTestStoreFilefolder},
 	{name: "s3bucket", open: openTestStoreS3Bucket},
+	{name: "s3bucket_with_prefix", open: openTestStoreS3BucketWithPrefix},
 }
 
-// --- tests ---
+// =============================================================================
+// Tests
+// =============================================================================
 
-// --- tests: lifecycle and content addressing ---
+// --- tests: content addressing ---
+
+// goldenContentRelPath is the xx/yy/<sha256> relative path for goldenTestPayload
+// ("test"); must match all backends, see [contentpath.RelPathFromHex].
+const (
+	goldenTestPayload    = "test"
+	goldenContentRelPath = "9f/86/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+)
+
+// TestPutURIUsesGoldenContentRelPath asserts every real blobstore Put returns a
+// URI whose trailing path segment matches the fixed xx/yy/<fullhex> layout for
+// a known payload, including S3 with a non-empty key prefix.
+func TestPutURIUsesGoldenContentRelPath(t *testing.T) {
+	require.Equal(t, "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+		sha256HexLower([]byte(goldenTestPayload)), "golden digest fixture drift")
+
+	ctx := context.Background()
+	payload := []byte(goldenTestPayload)
+
+	for _, be := range backends {
+		t.Run(be.name, func(t *testing.T) {
+			s, _ := be.open(t)
+			uri, err := s.Put(ctx, bytes.NewReader(payload))
+			require.NoError(t, err)
+			require.Equal(t, goldenContentRelPath, contentRelPathFromBlobURI(t, uri))
+		})
+	}
+}
+
+// --- tests: lifecycle ---
 
 // TestPutGetDeleteBlob stores bytes, reads them back with Get(uri), deletes
 // by that URI, then asserts Get returns a normalized ErrBlobNotFound.
@@ -202,7 +244,7 @@ func TestUnknownDigestDeleteByHashSucceeds(t *testing.T) {
 	}
 }
 
-// --- tests: Delete and DeleteByHash ---
+// --- tests: delete idempotence ---
 
 // TestDeleteMissingBlobSucceeds ensures Delete by URI is idempotent: removing
 // a missing blob does not error.
@@ -241,24 +283,47 @@ func TestDeleteByHashMissingBlobSucceeds(t *testing.T) {
 	}
 }
 
-// --- helpers ---
+// =============================================================================
+// Helpers
+// =============================================================================
 
-// --- helpers: backends ---
+// --- helpers: digest ---
 
-// storeBackend names one [blobs.Store] implementation and opens an isolated
-// store for a single subtest (fresh root, Close on cleanup).
-type storeBackend struct {
-	name string
-	open func(t *testing.T) (store blobs.Store, assertPutURI func(t *testing.T, uri string, payload []byte))
+// sha256HexLower returns the lowercase hex encoding of SHA-256(payload).
+func sha256HexLower(payload []byte) string {
+	sum := sha256.Sum256(payload)
+	return fmt.Sprintf("%x", sum)
+}
+
+// --- helpers: Put URI layout ---
+
+// contentRelPathFromBlobURI returns the trailing xx/yy/<64-hex> key segment from a blob Put URI.
+func contentRelPathFromBlobURI(t *testing.T, uri string) string {
+	t.Helper()
+	// Normalize any Windows-style backslashes to forward slashes in the URI, so path parsing works.
+	norm := strings.ReplaceAll(uri, "\\", "/")
+	// Parse the normalized URI using net/url to access the path component.
+	u, err := url.Parse(norm)
+	require.NoError(t, err)
+	// Trim leading and trailing slashes for consistent splitting.
+	p := strings.Trim(u.Path, "/")
+	// Split the path into components; looking for the last three segments: xx/yy/<hex>.
+	parts := strings.Split(p, "/")
+	require.GreaterOrEqual(t, len(parts), 3, "uri %q path %q must end with xx/yy/<hex>", uri, p)
+	// Return only the trailing three segments, which encode the content addressing layout.
+	return strings.Join(parts[len(parts)-3:], "/")
 }
 
 // --- helpers: filefolder ---
 
 // expectedURIAndHex builds the file:// URI and lowercase SHA-256 hex for a
-// payload under root, using the filefolder xx/yy/<hex> layout.
+// payload under root, using [contentpath.RelPathFromHex] (xx/yy/<hex> layout).
 func expectedURIAndHex(root string, payload []byte) (uri, hex string) {
 	hex = sha256HexLower(payload)
-	rel := hex[0:2] + "/" + hex[2:4] + "/" + hex
+	rel, err := contentpath.RelPathFromHex(hex)
+	if err != nil {
+		panic(err)
+	}
 	uri = fmt.Sprintf("file://%s/%s", root, rel)
 	return uri, hex
 }
@@ -282,7 +347,33 @@ func openTestStoreFilefolder(t *testing.T) (blobs.Store, func(t *testing.T, uri 
 
 var _ s3bucket.ObjectAPI = (*testharness.MemObjectAPI)(nil)
 
-const testS3Bucket = "test-bucket"
+const (
+	testS3Bucket    = "test-bucket"
+	testS3KeyPrefix = "prod/blobs"
+)
+
+// expectedS3URIAndHex builds the s3:// URI and lowercase SHA-256 hex for a payload
+// ([contentpath.RelPathFromHex] layout, no key prefix).
+func expectedS3URIAndHex(bucket string, payload []byte) (uri, hex string) {
+	hex = sha256HexLower(payload)
+	rel, err := contentpath.RelPathFromHex(hex)
+	if err != nil {
+		panic(err)
+	}
+	uri = fmt.Sprintf("s3://%s/%s", bucket, rel)
+	return uri, hex
+}
+
+// expectedS3URIWithPrefix builds the s3:// URI and hex for a payload under bucket/keyPrefix/.
+func expectedS3URIWithPrefix(bucket, keyPrefix string, payload []byte) (uri, hex string) {
+	hex = sha256HexLower(payload)
+	rel, err := contentpath.RelPathFromHex(hex)
+	if err != nil {
+		panic(err)
+	}
+	uri = fmt.Sprintf("s3://%s/%s/%s", bucket, keyPrefix, rel)
+	return uri, hex
+}
 
 // openTestStoreS3Bucket opens an in-memory S3 API backed [s3bucket.Store] (no network).
 func openTestStoreS3Bucket(t *testing.T) (blobs.Store, func(t *testing.T, uri string, payload []byte)) {
@@ -297,22 +388,20 @@ func openTestStoreS3Bucket(t *testing.T) (blobs.Store, func(t *testing.T, uri st
 	}
 }
 
-// expectedS3URIAndHex builds the s3:// URI and lowercase SHA-256 hex for a payload
-// (xx/yy/<hex> layout, no key prefix).
-func expectedS3URIAndHex(bucket string, payload []byte) (uri, hex string) {
-	hex = sha256HexLower(payload)
-	rel := hex[0:2] + "/" + hex[2:4] + "/" + hex
-	uri = fmt.Sprintf("s3://%s/%s", bucket, rel)
-	return uri, hex
+// openTestStoreS3BucketWithPrefix opens an in-memory S3 store with a non-empty key prefix.
+func openTestStoreS3BucketWithPrefix(t *testing.T) (blobs.Store, func(t *testing.T, uri string, payload []byte)) {
+	t.Helper()
+	mem := testharness.NewMemObjectAPI()
+	s := s3bucket.New(mem, testS3Bucket, testS3KeyPrefix)
+	t.Cleanup(func() { _ = s.Close() })
+	return s, func(t *testing.T, uri string, payload []byte) {
+		t.Helper()
+		want, _ := expectedS3URIWithPrefix(testS3Bucket, testS3KeyPrefix, payload)
+		require.Equal(t, want, uri)
+	}
 }
 
-// --- helpers: digests and assertions ---
-
-// sha256HexLower returns the lowercase hex encoding of SHA-256(payload).
-func sha256HexLower(payload []byte) string {
-	sum := sha256.Sum256(payload)
-	return fmt.Sprintf("%x", sum)
-}
+// --- helpers: assertions ---
 
 // requireNormalizedBlobNotFound asserts the public Store contract for missing
 // blobs: callers get [apperrors.ErrBlobNotFound] with a stable message, not
