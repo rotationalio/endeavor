@@ -114,14 +114,14 @@ func (t *Tx) RedeemGrant(rawToken string) (out *grants.Redemption, err error) {
 
 	if newCount >= row.MaxUses {
 		if _, err = t.Exec(deleteGrantSQL, grantID); err != nil {
-			teltrace.AddSpanEvent(t.ctx, "deleted grant")
 			return nil, dbe(err)
 		}
+		teltrace.AddSpanEvent(t.ctx, "deleted grant")
 	} else {
 		if _, err = t.Exec(updateGrantUseSQL, newCount, now, grantID); err != nil {
-			teltrace.AddSpanEvent(t.ctx, "updated grant use count")
 			return nil, dbe(err)
 		}
+		teltrace.AddSpanEvent(t.ctx, "updated grant use count")
 	}
 
 	span.SetAttributes(
