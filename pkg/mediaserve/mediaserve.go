@@ -123,7 +123,7 @@ func Issue(ctx context.Context, req IssueRequest) (downloadURL string, err error
 	defer func() { endSpan("mediaserve issue finished", err) }()
 
 	// Mint a new grant row and return the public verification token.
-	row, publicToken, err := grants.MintGrant(enum.GrantKindMediaServe, req.MediaID, req.TTL, req.MaxUses)
+	row, publicToken, err := grants.New(enum.GrantKindMediaServe, req.MediaID, req.TTL, req.MaxUses)
 	if err != nil {
 		return "", fmt.Errorf("mediaserve: %w", err)
 	}

@@ -1,4 +1,4 @@
-// Package grants_test holds external tests for [grants.MintVeroPair]. Enum
+// Package grants_test holds external tests for [grants.Vero]. Enum
 // round-trips for [enum.GrantKind] are covered by enumify-generated tests in pkg/enum.
 package grants_test
 
@@ -11,8 +11,8 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// TestMintVeroPair covers success, invalid input, token round-trip, and uniqueness.
-func TestMintVeroPair(t *testing.T) {
+// TestVero covers success, invalid input, token round-trip, and uniqueness.
+func TestVero(t *testing.T) {
 	t.Parallel()
 
 	t.Run("valid input produces fresh tokens and round-trips ID", func(t *testing.T) {
@@ -22,8 +22,8 @@ func TestMintVeroPair(t *testing.T) {
 		exp := time.Now().UTC().Add(90 * time.Minute)
 
 		// Attempt to mint a verification token and signed token.
-		vt, st, err := grants.MintVeroPair(id, exp)
-		require.NoError(t, err, "MintVeroPair failed unexpectedly")
+		vt, st, err := grants.Vero(id, exp)
+		require.NoError(t, err, "Vero failed unexpectedly")
 		require.NotNil(t, vt, "expected non-nil verification token")
 		require.NotNil(t, st, "expected non-nil signed token")
 		require.NotEmpty(t, vt.String(), "expected non-empty verification token string")
@@ -41,8 +41,8 @@ func TestMintVeroPair(t *testing.T) {
 		var zero ulid.ULID
 		exp := time.Now().UTC().Add(time.Hour)
 
-		// MintVeroPair should fail on zero ULID.
-		vt, st, err := grants.MintVeroPair(zero, exp)
+		// Vero should fail on zero ULID.
+		vt, st, err := grants.Vero(zero, exp)
 		require.Error(t, err, "expected error for zero ULID")
 		require.Nil(t, vt, "nil verification token on failure")
 		require.Nil(t, st, "nil signed token on failure")
@@ -56,8 +56,8 @@ func TestMintVeroPair(t *testing.T) {
 		id2 := ulid.MakeSecure()
 
 		// Mint distinct tokens for each ID.
-		vt1, st1, err1 := grants.MintVeroPair(id1, exp)
-		vt2, st2, err2 := grants.MintVeroPair(id2, exp)
+		vt1, st1, err1 := grants.Vero(id1, exp)
+		vt2, st2, err2 := grants.Vero(id2, exp)
 
 		require.NoError(t, err1)
 		require.NoError(t, err2)

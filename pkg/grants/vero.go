@@ -8,10 +8,9 @@ import (
 	"go.rtnl.ai/x/vero"
 )
 
-// MintVeroPair returns the public verification token and signed server token for
-// the given grant row id and expiry. The id must already be chosen so it can be
-// embedded as the Vero record id before the row is inserted.
-func MintVeroPair(grantID ulid.ULID, expires time.Time) (vero.VerificationToken, *vero.SignedToken, error) {
+// Vero returns the public verification token and signed server token for
+// the given [models.Grant.ID] and expiry.
+func Vero(grantID ulid.ULID, expires time.Time) (vero.VerificationToken, *vero.SignedToken, error) {
 	// Marshal grant id bytes for use as the Vero record id.
 	rawID, err := grantID.MarshalBinary()
 	if err != nil {
