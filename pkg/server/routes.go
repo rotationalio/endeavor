@@ -407,6 +407,7 @@ func (s *Server) setupRoutes() (err error) {
 		compass := v1.Group("/compass")
 		{
 			compass.POST("/domain", s.GenerateDomain)
+			compass.DELETE("/context", s.DeleteContext)
 			compass.POST("/preview-agent", s.GenerateAgentPreview)
 			compass.POST("/tasks", s.GenerateTasksAndMetrics)
 			compass.POST("/agents/:id/tasks", s.CreateCompassAgentTasks)
