@@ -177,21 +177,23 @@ function readUploadedFile(file) {
 
 // Expand the captured context preview after a user clicks the
 // "Show more" button.
-const showMoreBtn = document.getElementById("show-more-btn");
-const capturedContextCard = document.querySelector(".captured-context-card");
-if (showMoreBtn && capturedContextCard) {
-  showMoreBtn.addEventListener("click", () => {
-    const full = capturedContextCard.querySelector(".captured-context-full");
-    const preview = capturedContextCard.querySelector(".captured-context-preview");
+document.addEventListener("htmx:afterSettle", () => {
+  const showMoreBtn = document.getElementById("show-more-btn");
+  const capturedContextCard = document.querySelector(".captured-context-card");
+  if (showMoreBtn && capturedContextCard) {
+    showMoreBtn.addEventListener("click", () => {
+      const full = capturedContextCard.querySelector(".captured-context-full");
+      const preview = capturedContextCard.querySelector(".captured-context-preview");
 
-    if (!full || !preview) return;
+      if (!full || !preview) return;
 
-    if (full.classList.contains("d-none")) {
-      full.classList.remove("d-none");
-      preview.classList.add("d-none");
-    } else {
-      full.classList.add("d-none");
-      preview.classList.remove("d-none");
-    }
-  });
-}
+      if (full.classList.contains("d-none")) {
+        full.classList.remove("d-none");
+        preview.classList.add("d-none");
+      } else {
+        preview.classList.remove("d-none");
+        full.classList.add("d-none");
+      }
+    });
+  }
+});

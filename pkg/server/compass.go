@@ -60,6 +60,22 @@ func (s *Server) GenerateDomain(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/compass/partials/domain.html", data)
 }
 
+func (s *Server) DeleteContext(c *gin.Context) {
+	var (
+		err error
+	)
+	_, _, spanEnd := newSpan(c, "api.deleteContext")
+	defer func() { spanEnd("deleted context", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	c.HTML(http.StatusOK, "workspace/compass/partials/delete_context.html", nil)
+}
+
 func (s *Server) GenerateAgentPreview(c *gin.Context) {
 	var (
 		in  *compass.GenerateAgentPreviewRequest
