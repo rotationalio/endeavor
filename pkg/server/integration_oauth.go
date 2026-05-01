@@ -29,7 +29,7 @@ func (s *Server) PostIntegrationOAuthBegin(c *gin.Context) {
 	span.SetAttributes(teltrace.UlidAttrs("integration.id", id)...)
 
 	// Verify the integration exists.
-	if _, err := s.store.RetrieveIntegration(ctx, id); err != nil {
+	if _, err = s.store.RetrieveIntegration(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("integration not found"))
 			return
@@ -39,6 +39,7 @@ func (s *Server) PostIntegrationOAuthBegin(c *gin.Context) {
 	}
 
 	if !mcp.GatewayAvailable() {
+		err = mcp.ErrMCPShutdown
 		c.JSON(http.StatusInternalServerError, api.Error("mcp gateway is not available"))
 		return
 	}
