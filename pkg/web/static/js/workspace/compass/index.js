@@ -1,5 +1,6 @@
 const fileContent = document.getElementById("file-content");
 const fileInput = document.getElementById("file");
+const fileDropzone = document.getElementById("dropzone");
 const filePreviewCol = document.getElementById("file-preview-col");
 const textContent = document.getElementById("text-content");
 const transcript = document.getElementById("transcript");
@@ -93,22 +94,104 @@ document.body.addEventListener("htmx:afterSettle", (event) => {
 });
 
 // ---------------------------------------------------------------------------
-// File input event listener
+// Non-HTMX Event Listeners
 // ---------------------------------------------------------------------------
 
+// Listen for when a use clicks to upload a file and display
+// a preview of the file content.
 if (fileInput) {
   fileInput.addEventListener("change", (event) => {
     const file = event.target.files[0];
-    if (!file) return;
+    if (!file || !isTextFile(file)) return;
+    readUploadedFile(file);
+  });
+}
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      if (filePreviewCol && uploadFileCol) {
-        uploadFileCol.classList.add("col-lg-5");
-        filePreviewCol.classList.remove("d-none");
-        fileContent.value = event.target?.result;
+// Give users the ability to upload files via drag and drop.
+if (fileInput && fileDropzone) {
+  ["dragenter", "dragover", "dragleave", "drop"].forEach((eventName) => {
+    fileDropzone.addEventListener(eventName, (event) => {
+      if (eventName === "dragenter" && fileInput && fileDropzone) {
+        event.preventDefault();
+        event.stopPropagation();
+        fileDropzone.classList.add("file-dropzone-active");
       }
-    };
-    reader.readAsText(file);
+
+      if (eventName === "dragover" && fileInput && fileDropzone) {
+        event.preventDefault();
+        event.stopPropagation();
+        fileDropzone.classList.add("file-dropzone-active");
+      }
+
+      if (eventName === "dragleave" && fileInput && fileDropzone) {
+        event.preventDefault();
+        event.stopPropagation();
+        fileDropzone.classList.remove("file-dropzone-active");
+      }
+
+      if (eventName === "drop" && fileInput && fileDropzone) {
+        event.preventDefault();
+        event.stopPropagation();
+        const file = event.dataTransfer.files[0];
+        if (!file || !isTextFile(file)) return;
+        readUploadedFile(file);
+      }
+    });
+  });
+};
+
+function isTextFile(file) {
+  if (!file.name.toLowerCase().endsWith(".txt")) {
+    const fileDropzoneDanger = document.getElementById("file-dropzone-danger");
+    if (fileDropzoneDanger) {
+      let timer;
+      // Show the danger zone and hide the dropzone.
+      fileDropzoneDanger.classList.remove("d-none");
+      fileDropzone.classList.add("d-none");
+
+      // Clear any existing timer.
+      clearTimeout(timer);
+
+      // Hide the danger zone and show the dropzone after 3 seconds.
+      timer = setTimeout(() => {
+        fileDropzoneDanger.classList.add("d-none");
+        fileDropzone.classList.remove("d-none");
+      }, 3000);
+    }
+    return false;
+  }
+  return true;
+}
+
+function readUploadedFile(file) {
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    if (filePreviewCol && uploadFileCol) {
+      uploadFileCol.classList.add("col-lg-5");
+      filePreviewCol.classList.remove("d-none");
+      fileContent.value = event.target?.result;
+    }
+  };
+  reader.readAsText(file);
+}
+
+// Expand the captured context preview after a user clicks the
+// "Show more" button.
+const showMoreBtn = document.getElementById("show-more-btn");
+const capturedContextCard = document.querySelector(".captured-context-card");
+if (showMoreBtn && capturedContextCard) {
+  showMoreBtn.addEventListener("click", () => {
+    const full = capturedContextCard.querySelector(".captured-context-full");
+    const preview = capturedContextCard.querySelector(".captured-context-preview");
+
+    if (!full || !preview) return;
+
+    if (full.classList.contains("d-none")) {
+      full.classList.remove("d-none");
+      preview.classList.add("d-none");
+    } else {
+      full.classList.add("d-none");
+      preview.classList.remove("d-none");
+    }
   });
 }
