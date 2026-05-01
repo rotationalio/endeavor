@@ -11,7 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
-	"go.rtnl.ai/endeavor/pkg/grants"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
 )
@@ -85,7 +85,7 @@ func Handler(tr trace.Tracer) gin.HandlerFunc {
 				teltrace.UlidAttrs("mediaserve.media.id", res.Redemption.ResourceID),
 			)...)
 			span.SetAttributes(
-				teltrace.EndeavorString("mediaserve.grant.kind", res.Redemption.Kind.String()),
+				teltrace.EndeavorString("mediaserve.grant.kind", res.Redemption.GrantKind.String()),
 				teltrace.EndeavorInt("mediaserve.use_count", res.Redemption.UseCount),
 				teltrace.EndeavorInt("mediaserve.max_uses", res.Redemption.MaxUses),
 			)
@@ -136,7 +136,7 @@ func redeemOutcome(err error) string {
 }
 
 // logClientFetch writes Info and Debug security log lines for one mediaserve request.
-func logClientFetch(c *gin.Context, infoAttrs, debugAttrs []slog.Attr, outcome string, status int, red *grants.Redemption, streamErr error) {
+func logClientFetch(c *gin.Context, infoAttrs, debugAttrs []slog.Attr, outcome string, status int, red *models.Redemption, streamErr error) {
 	ctx := c.Request.Context()
 
 	head := []slog.Attr{
@@ -147,7 +147,7 @@ func logClientFetch(c *gin.Context, infoAttrs, debugAttrs []slog.Attr, outcome s
 	if red != nil {
 		tail = append(tail,
 			slog.String("grant_id", red.GrantID.String()),
-			slog.String("grant_kind", red.Kind.String()),
+			slog.String("grant_kind", red.GrantKind.String()),
 			slog.String("resource_id", red.ResourceID.String()),
 			slog.Int("use_count", red.UseCount),
 			slog.Int("max_uses", red.MaxUses),

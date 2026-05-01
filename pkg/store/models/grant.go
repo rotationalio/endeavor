@@ -1,15 +1,11 @@
-// Package grants defines kinds of Vero-backed capability grants, row types for
-// Postgres, and helpers to mint verification pairs and full grant rows ([MintGrant]).
-// Feature packages embed a grant id in the public token and persist the matching
-// signed server state in the grants table.
-package grants
+package models
 
 import (
 	stderrors "errors"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
 
@@ -20,10 +16,10 @@ import (
 // Grant is one persisted Vero-backed grant row (see the grants table migration).
 // The URL carries only the verification token; SignedToken holds server state.
 type Grant struct {
-	models.BaseModel
-	// Kind selects how ResourceID is interpreted (e.g. media primary key).
-	Kind Kind
-	// ResourceID is the opaque capability target for this Kind (e.g. media id).
+	BaseModel
+	// GrantKind selects how ResourceID is interpreted.
+	GrantKind enum.GrantKind
+	// ResourceID is the opaque capability target for this GrantKind.
 	ResourceID ulid.ULID
 	// SignedToken is the serialized Vero signed payload verified at redeem time.
 	SignedToken []byte
@@ -40,9 +36,9 @@ type Grant struct {
 type Redemption struct {
 	// GrantID is the primary key of the grants row that was redeemed.
 	GrantID ulid.ULID
-	// Kind is copied from the row for callers that branch on grant type.
-	Kind Kind
-	// ResourceID is the target id (e.g. media id for KindMediaServe).
+	// GrantKind is copied from the row for callers that branch on grant type.
+	GrantKind enum.GrantKind
+	// ResourceID is the target id (e.g. media id for GrantKindMediaServe).
 	ResourceID ulid.ULID
 	// UseCount is the new counter after this redeem (including this request).
 	UseCount int
@@ -54,7 +50,7 @@ type Redemption struct {
 // Model implementation (Grant)
 //===========================================================================
 
-var _ models.Model = (*Grant)(nil)
+var _ Model = (*Grant)(nil)
 
 // Prepare validates timestamps for insert or update. The grant ID must already
 // be set (it doubles as the Vero record id) before the first insert. MaxUses is
@@ -82,10 +78,10 @@ func (g *Grant) Prepare() (created bool, err error) {
 }
 
 // Scan reads one grants row from the database.
-func (g *Grant) Scan(scanner models.Scanner) error {
+func (g *Grant) Scan(scanner Scanner) error {
 	if err := scanner.Scan(
 		&g.ID,
-		&g.Kind,
+		&g.GrantKind,
 		&g.ResourceID,
 		&g.SignedToken,
 		&g.ExpiresAt,
@@ -103,7 +99,7 @@ func (g *Grant) Scan(scanner models.Scanner) error {
 func (g *Grant) Params() []any {
 	return []any{
 		g.ID,
-		g.Kind,
+		g.GrantKind,
 		g.ResourceID,
 		g.SignedToken,
 		g.ExpiresAt,
@@ -114,8 +110,8 @@ func (g *Grant) Params() []any {
 	}
 }
 
-// UpdateParams satisfies [models.Model]. Grants are updated only through
-// dedicated redeem SQL in the postgres package, so this method is not used at runtime.
+// UpdateParams satisfies [Model]. Grants are updated only through dedicated
+// redeem SQL in the postgres package, so this method is not used at runtime.
 func (g *Grant) UpdateParams() []any {
 	return []any{
 		g.SignedToken,

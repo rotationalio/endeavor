@@ -19,9 +19,11 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/blobs"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/grants"
 	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
@@ -57,7 +59,7 @@ type OpenResult struct {
 	// FileName is taken from the Media row for Content-Disposition when set.
 	FileName string
 	// Redemption carries grant and use accounting for logs and traces (no raw token).
-	Redemption *grants.Redemption
+	Redemption *models.Redemption
 }
 
 //===========================================================================
@@ -121,13 +123,13 @@ func Issue(ctx context.Context, req IssueRequest) (downloadURL string, err error
 	defer func() { endSpan("mediaserve issue finished", err) }()
 
 	// Mint a new grant row and return the public verification token.
-	row, publicToken, err := grants.MintGrant(grants.KindMediaServe, req.MediaID, req.TTL, req.MaxUses)
+	row, publicToken, err := grants.MintGrant(enum.GrantKindMediaServe, req.MediaID, req.TTL, req.MaxUses)
 	if err != nil {
 		return "", fmt.Errorf("mediaserve: %w", err)
 	}
 
 	// Persist the signed server token; the URL only carries the public verification token.
-	// [grants.Grant.Prepare] (inside CreateGrant) is the only place max_uses is clamped.
+	// [models.Grant.Prepare] (inside CreateGrant) is the only place max_uses is clamped.
 	if err = d.st.CreateGrant(ctx, row); err != nil {
 		return "", err
 	}
@@ -154,10 +156,10 @@ func Open(ctx context.Context, rawToken string) (*OpenResult, error) {
 	}
 
 	// Only media-serve grants are supported here.
-	if redemption.Kind != grants.KindMediaServe {
+	if redemption.GrantKind != enum.GrantKindMediaServe {
 		teltrace.AddSpanEvent(ctx, "mediaserve.open.unsupported_grant_kind",
-			teltrace.EndeavorString("mediaserve.grant.kind", redemption.Kind.String()))
-		return nil, fmt.Errorf("mediaserve: unsupported grant kind %s", redemption.Kind.String())
+			teltrace.EndeavorString("mediaserve.grant.kind", redemption.GrantKind.String()))
+		return nil, fmt.Errorf("mediaserve: unsupported grant kind %s", redemption.GrantKind.String())
 	}
 
 	// Load media metadata for response headers and the blob URI.

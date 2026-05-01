@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/grants"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/vero"
@@ -26,7 +26,7 @@ const (
 
 // CreateGrant inserts one grants row. The grant id must match the id embedded
 // in the issued Vero verification token.
-func (t *Tx) CreateGrant(in *grants.Grant) (err error) {
+func (t *Tx) CreateGrant(in *models.Grant) (err error) {
 	_, spanEnd := t.Span("createGrant", concatAttrs(
 		teltrace.UlidAttrs("grant.id", in.ID),
 		teltrace.UlidAttrs("grant.resource_id", in.ResourceID),
@@ -38,12 +38,12 @@ func (t *Tx) CreateGrant(in *grants.Grant) (err error) {
 		return errors.ErrMissingID
 	}
 
-	// Stamp created/modified via [grants.Grant.Prepare].
+	// Stamp created/modified via [models.Grant.Prepare].
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
 
-	// INSERT full row from [grants.Grant.Params].
+	// INSERT full row from [models.Grant.Params].
 	if _, err = t.Exec(createGrantSQL, in.Params()...); err != nil {
 		return dbe(err)
 	}
@@ -53,7 +53,7 @@ func (t *Tx) CreateGrant(in *grants.Grant) (err error) {
 
 // RedeemGrant validates the raw URL token, locks the matching row, and either
 // deletes the grant after its last allowed use or increments use_count.
-func (t *Tx) RedeemGrant(rawToken string) (out *grants.Redemption, err error) {
+func (t *Tx) RedeemGrant(rawToken string) (out *models.Redemption, err error) {
 	span, spanEnd := t.Span("redeemGrant")
 	defer func() { spanEnd("redeemed grant", err) }()
 
@@ -72,7 +72,7 @@ func (t *Tx) RedeemGrant(rawToken string) (out *grants.Redemption, err error) {
 	span.SetAttributes(teltrace.UlidAttrs("grant.id", grantID)...)
 
 	// Lock the row so concurrent redeemers serialize on use_count.
-	row := &grants.Grant{}
+	row := &models.Grant{}
 	if err = row.Scan(t.QueryRow(lockGrantSQL, grantID)); err != nil {
 		if stderrors.Is(err, sql.ErrNoRows) {
 			teltrace.RecordMaskedFailure(t.ctx, "grant.redeem.masked", "grant.row_missing", err)
@@ -129,9 +129,9 @@ func (t *Tx) RedeemGrant(rawToken string) (out *grants.Redemption, err error) {
 		teltrace.EndeavorInt("grant.max_uses", row.MaxUses),
 	)
 
-	return &grants.Redemption{
+	return &models.Redemption{
 		GrantID:    row.ID,
-		Kind:       row.Kind,
+		GrantKind:  row.GrantKind,
 		ResourceID: row.ResourceID,
 		UseCount:   newCount,
 		MaxUses:    row.MaxUses,
@@ -143,7 +143,7 @@ func (t *Tx) RedeemGrant(rawToken string) (out *grants.Redemption, err error) {
 //===========================================================================
 
 // CreateGrant persists a new grant in its own write transaction and commits on success.
-func (s *Store) CreateGrant(ctx context.Context, in *grants.Grant) (err error) {
+func (s *Store) CreateGrant(ctx context.Context, in *models.Grant) (err error) {
 	var tx *Tx
 	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
 		return err
@@ -159,7 +159,7 @@ func (s *Store) CreateGrant(ctx context.Context, in *grants.Grant) (err error) {
 
 // RedeemGrant runs token verification and use accounting in one transaction so
 // concurrent redeemers cannot exceed max_uses.
-func (s *Store) RedeemGrant(ctx context.Context, rawToken string) (out *grants.Redemption, err error) {
+func (s *Store) RedeemGrant(ctx context.Context, rawToken string) (out *models.Redemption, err error) {
 	var tx *Tx
 	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
 		return nil, err

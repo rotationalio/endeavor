@@ -26,7 +26,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	blobmock "go.rtnl.ai/endeavor/pkg/blobs/mock"
 	eperrors "go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/grants"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/mediaserve"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
@@ -145,10 +145,10 @@ func TestIssue(t *testing.T) {
 	require.NoError(t, err)
 
 	// Save the created grant for assertion.
-	var saved *grants.Grant
+	var saved *models.Grant
 	st.PatchCallbacks(func(m *mock.Store) {
 		// Capture grant when it is created.
-		m.OnCreateGrant = func(_ context.Context, g *grants.Grant) error {
+		m.OnCreateGrant = func(_ context.Context, g *models.Grant) error {
 			saved = g
 			return nil
 		}
@@ -177,7 +177,7 @@ func TestIssue(t *testing.T) {
 		// Assert persisted grant matches the request and mediaserve kind.
 		require.NotNil(t, saved)
 		require.False(t, saved.ID.IsZero())
-		require.Equal(t, grants.KindMediaServe, saved.Kind)
+		require.Equal(t, enum.GrantKindMediaServe, saved.GrantKind)
 		require.True(t, mediaID.Equals(saved.ResourceID))
 		require.Equal(t, 1, saved.MaxUses)
 	})
@@ -197,11 +197,11 @@ func TestOpen_success(t *testing.T) {
 	// Store: redeem succeeds; media row matches redemption resource id.
 	st.PatchCallbacks(func(m *mock.Store) {
 		// Simulate successful grant redemption; assert the raw token is not empty.
-		m.OnRedeemGrant = func(_ context.Context, raw string) (*grants.Redemption, error) {
+		m.OnRedeemGrant = func(_ context.Context, raw string) (*models.Redemption, error) {
 			require.NotEmpty(t, raw)
-			return &grants.Redemption{
+			return &models.Redemption{
 				GrantID:    grantID,
-				Kind:       grants.KindMediaServe,
+				GrantKind:  enum.GrantKindMediaServe,
 				ResourceID: mediaID,
 				UseCount:   1,
 				MaxUses:    1,
@@ -305,10 +305,10 @@ func TestHandler_streamError_recordsFailureWhenBlobReadFails(t *testing.T) {
 
 	st.PatchCallbacks(func(m *mock.Store) {
 		// Simulate successful grant redemption.
-		m.OnRedeemGrant = func(_ context.Context, raw string) (*grants.Redemption, error) {
-			return &grants.Redemption{
+		m.OnRedeemGrant = func(_ context.Context, raw string) (*models.Redemption, error) {
+			return &models.Redemption{
 				GrantID:    grantID,
-				Kind:       grants.KindMediaServe,
+				GrantKind:  enum.GrantKindMediaServe,
 				ResourceID: mediaID,
 				UseCount:   1,
 				MaxUses:    1,
@@ -372,13 +372,13 @@ func TestOpen_maxUsesExhaustedAfterN(t *testing.T) {
 	// Patch the mock store callbacks to simulate grant lifecycle and media retrieval.
 	st.PatchCallbacks(func(m *mock.Store) {
 		// Simulate successful grant creation (no-op, no error).
-		m.OnCreateGrant = func(_ context.Context, g *grants.Grant) error {
+		m.OnCreateGrant = func(_ context.Context, g *models.Grant) error {
 			return nil
 		}
 
 		// Count and limit grants redeemed; after 3, simulate exhaustion with error.
 		// First three Opens succeed; fourth simulates grant exhaustion from the store.
-		m.OnRedeemGrant = func(_ context.Context, raw string) (*grants.Redemption, error) {
+		m.OnRedeemGrant = func(_ context.Context, raw string) (*models.Redemption, error) {
 			require.NotEmpty(t, raw)
 			redeemCalls++
 			if redeemCalls > 3 {
@@ -386,9 +386,9 @@ func TestOpen_maxUsesExhaustedAfterN(t *testing.T) {
 				return nil, eperrors.ErrGrantExhausted
 			}
 			// Return a valid redemption otherwise, incrementing UseCount.
-			return &grants.Redemption{
+			return &models.Redemption{
 				GrantID:    grantID,
-				Kind:       grants.KindMediaServe,
+				GrantKind:  enum.GrantKindMediaServe,
 				ResourceID: mediaID,
 				UseCount:   redeemCalls,
 				MaxUses:    3,
@@ -463,21 +463,21 @@ func TestOpen_grantExpiredAfterTTL(t *testing.T) {
 		// Patch the store callbacks so we can simulate expiration.
 		st.PatchCallbacks(func(m *mock.Store) {
 			// Save the grant expiration for later time comparison.
-			m.OnCreateGrant = func(_ context.Context, g *grants.Grant) error {
+			m.OnCreateGrant = func(_ context.Context, g *models.Grant) error {
 				savedExpires = g.ExpiresAt
 				return nil
 			}
 
 			// On redemption, error with ErrGrantExpired if TTL is past.
 			// Before wall clock passes ExpiresAt, redeem succeeds; after, store returns expired.
-			m.OnRedeemGrant = func(_ context.Context, raw string) (*grants.Redemption, error) {
+			m.OnRedeemGrant = func(_ context.Context, raw string) (*models.Redemption, error) {
 				require.NotEmpty(t, raw)
 				if time.Now().UTC().After(savedExpires) {
 					return nil, eperrors.ErrGrantExpired
 				}
-				return &grants.Redemption{
+				return &models.Redemption{
 					GrantID:    grantID,
-					Kind:       grants.KindMediaServe,
+					GrantKind:  enum.GrantKindMediaServe,
 					ResourceID: mediaID,
 					UseCount:   0,
 					MaxUses:    1,

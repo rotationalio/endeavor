@@ -7,7 +7,6 @@ import (
 	"io"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/grants"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -294,8 +293,8 @@ type NotificationStore interface {
 	DeleteNotification(context.Context, ulid.ULID) error
 }
 
-// GrantStore persists and redeems Vero-backed capability rows (see pkg/grants).
+// GrantStore persists and redeems Vero-backed grant rows ([models.Grant], [models.Redemption]).
 type GrantStore interface {
-	CreateGrant(context.Context, *grants.Grant) error
-	RedeemGrant(context.Context, string) (*grants.Redemption, error)
+	CreateGrant(context.Context, *models.Grant) error
+	RedeemGrant(context.Context, string) (*models.Redemption, error)
 }

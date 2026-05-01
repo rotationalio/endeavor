@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/grants"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/vero"
@@ -35,9 +35,9 @@ func (s *storeTestSuite) TestRedeemGrant_singleUseConcurrency() {
 	s.NoError(err)
 
 	// Insert a single-use grant row (max_uses=1, kind=mediaserve).
-	row := &grants.Grant{
+	row := &models.Grant{
 		BaseModel:   models.BaseModel{ID: grantID},
-		Kind:        grants.KindMediaServe,
+		GrantKind:   enum.GrantKindMediaServe,
 		ResourceID:  mediaID,
 		SignedToken: signedBytes,
 		ExpiresAt:   expires,

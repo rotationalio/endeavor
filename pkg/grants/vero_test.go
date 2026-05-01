@@ -1,5 +1,5 @@
 // Package grants_test holds external tests for [grants.MintVeroPair]. Enum
-// round-trips for [grants.Kind] are covered by enumify-generated tests in this module.
+// round-trips for [enum.GrantKind] are covered by enumify-generated tests in pkg/enum.
 package grants_test
 
 import (

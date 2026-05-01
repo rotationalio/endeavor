@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/grants"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -228,8 +227,8 @@ type Store struct {
 	//===========================================================================
 	// GrantStore
 	//===========================================================================
-	OnCreateGrant func(context.Context, *grants.Grant) error
-	OnRedeemGrant func(context.Context, string) (*grants.Redemption, error)
+	OnCreateGrant func(context.Context, *models.Grant) error
+	OnRedeemGrant func(context.Context, string) (*models.Redemption, error)
 
 	//===========================================================================
 	// NotificationStore
