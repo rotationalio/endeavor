@@ -1,4 +1,4 @@
-// Package mediaserve_test holds external tests for [go.rtnl.ai/endeavor/pkg/mediaserve].
+// Package mediaserve_test holds external tests for package mediaserve.
 //
 // Unit and handler tests live in this file; Postgres-backed e2e stays in e2e_test.go.
 // Tests that call [mediaserve.Init] run sequentially (no [testing.T.Parallel]) and use
@@ -25,9 +25,9 @@ import (
 	"go.opentelemetry.io/otel/trace/noop"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	blobmock "go.rtnl.ai/endeavor/pkg/blobs/mock"
-	eperrors "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/mediaserve"
+	eperrors "go.rtnl.ai/endeavor/pkg/errors"
+	mediaserve "go.rtnl.ai/endeavor/pkg/media/serve"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"

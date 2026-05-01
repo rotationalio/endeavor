@@ -10,7 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/docs"
 	"go.rtnl.ai/endeavor/pkg/horizon/archive"
 	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
-	"go.rtnl.ai/endeavor/pkg/mediaserve"
+	mediaserve "go.rtnl.ai/endeavor/pkg/media/serve"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/scene"

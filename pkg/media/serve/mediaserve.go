@@ -1,7 +1,5 @@
 // Package mediaserve mints short-lived public URLs for [models.Media] rows and
-// serves file bytes when a caller presents the matching signed token. It is
-// intended for LLM providers that need an HTTPS URL to fetch document or image
-// bytes without exposing permanent blob links.
+// serves file bytes when a caller presents the matching signed token.
 //
 // In production, [Init] runs during HTTP server construction before routes are
 // registered, wiring [store.Store] and the blob store; [Issue], [Open], and
@@ -29,7 +27,7 @@ import (
 )
 
 // tracer names the [Issue] span; the HTTP redeem path uses the server-injected tracer in [Handler].
-var tracer = otel.Tracer("go.rtnl.ai/endeavor/pkg/mediaserve")
+var tracer = otel.Tracer("go.rtnl.ai/endeavor/pkg/media/serve")
 
 //===========================================================================
 // Public constants and types
