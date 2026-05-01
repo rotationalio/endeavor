@@ -20,8 +20,10 @@ import (
 // HTTP handler
 //===========================================================================
 
-// Handler returns a Gin handler that serves GET downloads for issued links. The
-// process must call [Init] before any request reaches this handler.
+// Handler returns a Gin handler for GET /v1/media/secure/:filename. The process
+// must call [Init] before any request reaches this handler. The :filename segment
+// is only used to give the client a filename to save the file as and is ignored
+// here.
 func Handler(tr trace.Tracer) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var handlerErr error

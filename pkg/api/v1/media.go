@@ -6,6 +6,8 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"net/http"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
@@ -39,47 +41,6 @@ type Media struct {
 	File          *JSONFormsFile `json:"file,omitempty"`
 }
 
-func (m *Media) Validate(isCreate bool, isUpdate bool) (err error) {
-	if isCreate {
-		if m.File == nil {
-			err = ValidationError(err, MissingField("file"))
-		}
-
-		if !m.ID.IsZero() {
-			err = ValidationError(err, ReadOnlyField("id"))
-		}
-	}
-
-	if isUpdate {
-		if m.File != nil {
-			err = ValidationError(err, ReadOnlyField("file"))
-		}
-
-		if m.ID.IsZero() {
-			err = ValidationError(err, MissingField("id"))
-		}
-	}
-
-	// Fields that should not be set by the user anytime
-	if m.Checksum != "" {
-		err = ValidationError(err, ReadOnlyField("checksum"))
-	}
-
-	if m.FileSize != nil {
-		err = ValidationError(err, ReadOnlyField("file_size"))
-	}
-
-	if !m.CreatedBy.IsZero() {
-		err = ValidationError(err, ReadOnlyField("created_by"))
-	}
-
-	if !m.ConvertedFrom.IsZero() {
-		err = ValidationError(err, ReadOnlyField("converted_from"))
-	}
-
-	return err
-}
-
 func NewMedia(m *models.Media) *Media {
 	fileSize := m.FileSize
 
@@ -111,6 +72,85 @@ func NewMedia(m *models.Media) *Media {
 	}
 
 	return out
+}
+
+func (m *Media) Validate(isCreate bool, isUpdate bool) (err error) {
+	if isCreate {
+		if m.File == nil {
+			err = ValidationError(err, MissingField("file"))
+		}
+
+		if !m.ID.IsZero() {
+			err = ValidationError(err, ReadOnlyField("id"))
+		}
+	}
+
+	if isUpdate {
+		if m.File != nil {
+			err = ValidationError(err, ReadOnlyField("file"))
+		}
+
+		if m.ID.IsZero() {
+			err = ValidationError(err, MissingField("id"))
+		}
+	}
+
+	// Normalize the filename
+	if m.NormalizeFilename() == "" {
+		// This should not happen, since we use a fallback filename if the name is empty
+		err = ValidationError(err, MissingField("name"))
+	}
+
+	// Fields that should not be set by the user anytime
+	if m.Checksum != "" {
+		err = ValidationError(err, ReadOnlyField("checksum"))
+	}
+
+	if m.FileSize != nil {
+		err = ValidationError(err, ReadOnlyField("file_size"))
+	}
+
+	if !m.CreatedBy.IsZero() {
+		err = ValidationError(err, ReadOnlyField("created_by"))
+	}
+
+	if !m.ConvertedFrom.IsZero() {
+		err = ValidationError(err, ReadOnlyField("converted_from"))
+	}
+
+	return err
+}
+
+// NormalizeFilename normalizes the filename by stripping directory components
+// and returning a single base file name with no path components. If the filename
+// is empty, the fallback filename ("<ULID>.bin") is returned. Also sets the
+// [Media.Name] field on the model.
+func (m *Media) NormalizeFilename() string {
+	// Try to find a filename in the name or file field.
+	if m.Name = strings.TrimSpace(m.Name); m.Name == "" && m.File != nil {
+		m.Name = strings.TrimSpace(m.File.Name)
+	}
+
+	// Normalize path separators
+	m.Name = filepath.ToSlash(strings.ReplaceAll(m.Name, `\`, `/`))
+
+	// If there is a trailing slash, the filename is empty
+	if len(m.Name) > 0 && m.Name[len(m.Name)-1] == '/' {
+		m.Name = ""
+	}
+
+	// Get the base name, ignoring dot path components
+	m.Name = filepath.Base(m.Name)
+	if m.Name == "." || m.Name == ".." {
+		m.Name = ""
+	}
+
+	// If the filename is still empty use the fallback filename "<ULID>.bin"
+	if m.Name == "" {
+		m.Name = strings.ToLower(m.ID.String()) + ".bin"
+	}
+
+	return m.Name
 }
 
 // Convert the API media to a store media model, including setting the file

@@ -208,10 +208,9 @@ func (s *Server) UpdateMedia(c *gin.Context) {
 		return
 	}
 
-	// Use [api.Media.Name] and [api.Media.ContentType] to update the media
-	// since there will be no [api.Media.File] on this request.
-	if in.Name != "" {
-		media.Name = in.Name
+	// No [api.Media.File] on update.
+	if name := in.NormalizeFilename(); name != "" {
+		media.Name = name
 	}
 	if in.ContentType != "" {
 		media.ContentType = in.ContentType

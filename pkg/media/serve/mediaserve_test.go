@@ -39,7 +39,8 @@ import (
 //===========================================================================
 
 // TestInit_baseURL checks that [mediaserve.Init] normalizes the public origin and
-// appends [mediaserve.RedeemURLPath] exactly once.
+// appends [mediaserve.RedeemURLPath] exactly once. [mediaserve.BaseURL] is the prefix only;
+// it does not include the per-file segment that [mediaserve.Issue] adds later.
 func TestInit_baseURL(t *testing.T) {
 	defer mediaserve.ResetForTest()
 
@@ -52,42 +53,42 @@ func TestInit_baseURL(t *testing.T) {
 		{
 			name:    "with trailing slash",
 			origin:  "https://example.com/",
-			wantURL: "https://example.com/v1/mediaserve",
+			wantURL: "https://example.com/v1/media/secure",
 		},
 		{
 			name:    "without trailing slash",
 			origin:  "https://example.com",
-			wantURL: "https://example.com/v1/mediaserve",
+			wantURL: "https://example.com/v1/media/secure",
 		},
 		{
 			name:    "with trailing slash and path",
 			origin:  "https://example.com/path/",
-			wantURL: "https://example.com/path/v1/mediaserve",
+			wantURL: "https://example.com/path/v1/media/secure",
 		},
 		{
 			name:    "localhost http",
 			origin:  "http://localhost:8080",
-			wantURL: "http://localhost:8080/v1/mediaserve",
+			wantURL: "http://localhost:8080/v1/media/secure",
 		},
 		{
 			name:    "ipv4 literal",
 			origin:  "https://127.0.0.1",
-			wantURL: "https://127.0.0.1/v1/mediaserve",
+			wantURL: "https://127.0.0.1/v1/media/secure",
 		},
 		{
 			name:    "ipv4 with port and path",
 			origin:  "http://192.168.1.100:9090/some/api/",
-			wantURL: "http://192.168.1.100:9090/some/api/v1/mediaserve",
+			wantURL: "http://192.168.1.100:9090/some/api/v1/media/secure",
 		},
 		{
 			name:    "other tld - .dev",
 			origin:  "https://myapp.dev",
-			wantURL: "https://myapp.dev/v1/mediaserve",
+			wantURL: "https://myapp.dev/v1/media/secure",
 		},
 		{
 			name:    "other tld - .co.uk",
 			origin:  "https://example.co.uk",
-			wantURL: "https://example.co.uk/v1/mediaserve",
+			wantURL: "https://example.co.uk/v1/media/secure",
 		},
 		{
 			name:      "empty origin causes panic",
@@ -132,36 +133,39 @@ func TestInit_baseURL(t *testing.T) {
 // Issue and Open
 //===========================================================================
 
-// TestIssue asserts that [mediaserve.Issue] persists a grant and returns a URL whose
-// query carries the public verification token.
+// TestIssue asserts that [mediaserve.Issue] loads media, persists a grant, and returns a URL
+// whose path ends with the derived filename and whose query carries the public verification token.
 func TestIssue(t *testing.T) {
 	// Prepare context and media ID for issuing a media serve grant.
 	ctx := context.Background()
 	mediaID := ulid.MakeSecure()
 
-	// Create a mock store for simulating grant persistence.
-	// Mock store: capture the grant row Issue persists so we can assert on it.
+	// Mock store: Issue calls RetrieveMedia before CreateGrant; we capture the grant row for assertions.
 	st, err := mock.Open(nil)
 	require.NoError(t, err)
 
-	// Save the created grant for assertion.
 	var saved *models.Grant
 	st.PatchCallbacks(func(m *mock.Store) {
-		// Capture grant when it is created.
+		// Return a named media row so the issued URL includes hello.txt in the path.
+		m.OnRetrieveMedia = func(_ context.Context, id ulid.ULID) (*models.Media, error) {
+			require.True(t, id.Equals(mediaID))
+			return &models.Media{
+				BaseModel:   models.BaseModel{ID: mediaID},
+				Name:        "hello.txt",
+				ContentType: "text/plain",
+			}, nil
+		}
 		m.OnCreateGrant = func(_ context.Context, g *models.Grant) error {
 			saved = g
 			return nil
 		}
 	})
 
-	// Initialize a mock blob store with a no-op close.
 	// Blob store is unused by Issue but required by Init.
 	blobs := newBlobMockNoopClose()
 
-	// Setup mediaserve with mocks and run the test scenario.
 	withMediaserve(t, "https://app.test", st, blobs, func() {
-		// Call mediaserve.Issue to create a temporary media link.
-		// Act: mint URL + persist grant.
+		// Mint URL and persist grant.
 		url, err := mediaserve.Issue(ctx, mediaserve.IssueRequest{
 			MediaID: mediaID,
 			TTL:     10 * time.Minute,
@@ -169,9 +173,8 @@ func TestIssue(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		// Assert the generated URL starts correctly.
-		// Public URL shape: origin + path + opaque verification token (no signed server state in query).
-		require.True(t, strings.HasPrefix(url, "https://app.test/v1/mediaserve?token="))
+		// Public URL: origin, /v1/media/secure/, filename from media, then ?token= (opaque token only in query).
+		require.True(t, strings.HasPrefix(url, "https://app.test/v1/media/secure/hello.txt?token="))
 
 		// Validate grant has been saved and has correct attributes.
 		// Assert persisted grant matches the request and mediaserve kind.
@@ -267,10 +270,11 @@ func TestHandler_nonGET_returns405(t *testing.T) {
 
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.Handle(http.MethodPost, "/v1/mediaserve", mediaserve.Handler(testTracer()))
+	r.Handle(http.MethodPost, "/v1/media/secure/:filename", mediaserve.Handler(testTracer()))
 
+	// Filename in the path is irrelevant for this check; any single segment satisfies the route.
 	// POST must be rejected before tracing or Open (handler enforces GET-only).
-	req := httptest.NewRequest(http.MethodPost, "/v1/mediaserve", nil)
+	req := httptest.NewRequest(http.MethodPost, "/v1/media/secure/x.png", nil)
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 
@@ -281,11 +285,10 @@ func TestHandler_nonGET_returns405(t *testing.T) {
 func TestHandler_missingToken_returns404(t *testing.T) {
 	t.Parallel()
 
-	// Register the mediaserve HTTP handler under the test route.
 	r := newMediaserveGETRouter()
 
-	// Missing ?token= yields 404 without calling Open (security + consistent "not found").
-	req := httptest.NewRequest(http.MethodGet, "/v1/mediaserve", nil)
+	// GET with a path filename but no query: handler rejects before Open (same 404 shape as bad token).
+	req := httptest.NewRequest(http.MethodGet, "/v1/media/secure/x.png", nil)
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 
@@ -334,12 +337,10 @@ func TestHandler_streamError_recordsFailureWhenBlobReadFails(t *testing.T) {
 
 	// Use withMediaserve helper to install the above mocks for this test run.
 	withMediaserve(t, "http://example.com", st, blobs, func() {
-		// Register the mediaserve HTTP handler under the test route.
 		r := newMediaserveGETRouter()
 
-		// Fire a GET request that will trigger the handler and (due to errReader in the blob store)
-		// cause io.Copy to fail after HTTP status is sent.
-		req := httptest.NewRequest(http.MethodGet, "/v1/mediaserve?token=tok", nil)
+		// Token value is dummy; redeem is mocked. Path filename is arbitrary for this test.
+		req := httptest.NewRequest(http.MethodGet, "/v1/media/secure/x.bin?token=tok", nil)
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, req)
 
@@ -415,7 +416,7 @@ func TestOpen_maxUsesExhaustedAfterN(t *testing.T) {
 
 	// Use withMediaserve helper to run the scenario with above mocks.
 	withMediaserve(t, "https://app.test", st, blobs, func() {
-		// Issue the test grant: allow up to 3 fetches in 1 hour.
+		// Issue reads media Name chunk.bin; minted URL includes that segment before ?token=.
 		url, err := mediaserve.Issue(ctx, mediaserve.IssueRequest{
 			MediaID: mediaID,
 			TTL:     time.Hour,
@@ -501,10 +502,9 @@ func TestOpen_grantExpiredAfterTTL(t *testing.T) {
 			return io.NopCloser(strings.NewReader("x")), nil
 		}
 
-		// Initialize mediaserve with mocks.
 		mediaserve.Init("https://app.test", st, blobs)
 
-		// Issue a grant with TTL = 1 minute.
+		// Issue uses RetrieveMedia; minted URL path ends with late.bin from the stub row.
 		url, err := mediaserve.Issue(ctx, mediaserve.IssueRequest{
 			MediaID: mediaID,
 			TTL:     time.Minute,
@@ -547,11 +547,12 @@ func newBlobMockNoopClose() *blobmock.Store {
 	return b
 }
 
-// newMediaserveGETRouter returns a Gin engine in Test Mode with GET [mediaserve.Handler] at [mediaserve.RedeemURLPath].
+// newMediaserveGETRouter registers GET /v1/media/secure/:filename with [mediaserve.Handler],
+// matching production routing under the /v1 group.
 func newMediaserveGETRouter() *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.GET(mediaserve.RedeemURLPath, mediaserve.Handler(testTracer()))
+	r.GET("/v1/media/secure/:filename", mediaserve.Handler(testTracer()))
 	return r
 }
 
@@ -566,7 +567,8 @@ func withMediaserve(t *testing.T, origin string, st store.Store, blobStore blobs
 	fn()
 }
 
-// tokenFromIssueURL returns the raw `token` query value parsed from a full Issue-produced download URL.
+// tokenFromIssueURL returns the token query value from an Issue-produced URL (decoded;
+// Issue uses query escaping when building the link).
 func tokenFromIssueURL(t *testing.T, downloadURL string) string {
 	t.Helper()
 

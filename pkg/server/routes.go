@@ -210,8 +210,8 @@ func (s *Server) setupRoutes() (err error) {
 		// NOTE: Path should match [mcp.IntegrationOAuthCallbackPath].
 		v1o.GET("/oauth/callback/mcp", s.MCPIntegrationOAuthCallback)
 
-		// Temporary signed download links for Media rows (for example LLM file URLs).
-		v1o.GET("/mediaserve", mediaserve.Handler(tracer))
+		// Temporary signed download links for Media rows
+		v1o.GET("/media/secure/:filename", mediaserve.Handler(tracer))
 	}
 
 	// Authenticated API Routes (Including Content Negotiated Partials)

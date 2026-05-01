@@ -34,8 +34,9 @@ import (
 //===========================================================================
 
 // TestMediaserve_e2e_issueHTTPDownload runs the full path: store a blob,
-// create a Media row, mint a signed URL, serve it over HTTP with the same
-// database and blob store the handler uses, then prove a second GET is rejected.
+// create a Media row, mint a signed URL (path includes the media filename), serve
+// it over HTTP with the same database and blob store the handler uses, then prove
+// a second GET is rejected.
 func TestMediaserve_e2e_issueHTTPDownload(t *testing.T) {
 	// Resolve DSN from .env or docker-compose default; skip if Postgres is not up.
 	prepareE2EDatabaseURL(t)
@@ -74,13 +75,14 @@ func TestMediaserve_e2e_issueHTTPDownload(t *testing.T) {
 	require.NoError(t, st.CreateMedia(ctx, media))
 	require.False(t, media.ID.IsZero())
 
-	// HTTP server origin must match what Issue embeds in the minted URL.
+	// Test server must register the same route shape as production (/v1 group + media/secure/:filename).
 	tr := otel.Tracer("go.rtnl.ai/endeavor/mediaserve/e2e")
 	engine := gin.New()
-	engine.GET("/v1/mediaserve", mediaserve.Handler(tr))
+	engine.GET("/v1/media/secure/:filename", mediaserve.Handler(tr))
 	ts := httptest.NewServer(engine)
 	t.Cleanup(ts.Close)
 
+	// Init origin is the test server base URL so Issue produces URLs this listener serves.
 	mediaserve.Init(strings.TrimSuffix(ts.URL, "/"), st, bs)
 
 	downloadURL, err := mediaserve.Issue(ctx, mediaserve.IssueRequest{
@@ -89,7 +91,8 @@ func TestMediaserve_e2e_issueHTTPDownload(t *testing.T) {
 		MaxUses: 1,
 	})
 	require.NoError(t, err)
-	require.Contains(t, downloadURL, "/v1/mediaserve?token=")
+	// Media Name was e2e-download.bin; that string appears in the path before the token query.
+	require.Contains(t, downloadURL, "/v1/media/secure/e2e-download.bin?token=")
 
 	// First GET: full stack Gin → redeem → blob.Get → body.
 	resp, err := http.Get(downloadURL)
@@ -174,7 +177,19 @@ func mediaserveE2ERepoRoot() string {
 	if !ok {
 		panic("runtime.Caller(0) failed")
 	}
-	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", ".."))
+	// Find the repository root by searching for the go.mod file upwards from this file's directory.
+	dir := filepath.Dir(file)
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+			return dir
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			// Reached root directory without finding go.mod
+			panic("could not find go.mod in parent directories")
+		}
+		dir = parent
+	}
 }
 
 //===========================================================================

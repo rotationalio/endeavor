@@ -10,6 +10,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/url"
 	"strings"
 	"time"
 
@@ -33,9 +34,10 @@ var tracer = otel.Tracer("go.rtnl.ai/endeavor/pkg/media/serve")
 // Public constants and types
 //===========================================================================
 
-// RedeemURLPath is the path appended to the server origin to build public URLs.
-// It must match the Gin route registration (GET /v1 + RedeemURLPath segment).
-const RedeemURLPath = "/v1/mediaserve"
+// RedeemURLPath is origin-relative path prefix through /v1/media/secure (no trailing slash).
+// [Issue] appends one more segment (the download filename), then ?token=...
+// It must match the Gin route up to but not including :filename.
+const RedeemURLPath = "/v1/media/secure"
 
 // IssueRequest describes how to mint a new temporary link for a Media row.
 type IssueRequest struct {
@@ -104,7 +106,8 @@ func BaseURL() string {
 // Issue / Open
 //===========================================================================
 
-// Issue creates a grant row and returns the full URL to pass to an LLM provider.
+// Issue creates a grant row and returns the absolute GET URL for downloading that media
+// (filename in the path, verification token in the query string).
 func Issue(ctx context.Context, req IssueRequest) (downloadURL string, err error) {
 	d := mustDeps()
 
@@ -120,20 +123,26 @@ func Issue(ctx context.Context, req IssueRequest) (downloadURL string, err error
 	ctx, span, endSpan := teltrace.StartSpan(ctx, tracer, "mediaserve.issue", trace.WithAttributes(attrs...))
 	defer func() { endSpan("mediaserve issue finished", err) }()
 
+	// Load media first so we never persist a grant when the row is missing, and so the URL path can include the stored file name.
+	media, err := d.st.RetrieveMedia(ctx, req.MediaID)
+	if err != nil {
+		return "", err
+	}
+
 	// Mint a new grant row and return the public verification token.
 	row, publicToken, err := grants.New(enum.GrantKindMediaServe, req.MediaID, req.TTL, req.MaxUses)
 	if err != nil {
 		return "", fmt.Errorf("mediaserve: %w", err)
 	}
 
-	// Persist the signed server token; the URL only carries the public verification token.
-	// [models.Grant.Prepare] (inside CreateGrant) is the only place max_uses is clamped.
+	// Persist the signed server token.
 	if err = d.st.CreateGrant(ctx, row); err != nil {
 		return "", err
 	}
 	span.SetAttributes(teltrace.EndeavorInt("mediaserve.grant.max_uses", row.MaxUses))
 
-	return fmt.Sprintf("%s?token=%s", d.baseURL, publicToken), nil
+	// Path-escape the filename segment; query-escape the token for safe URLs.
+	return fmt.Sprintf("%s/%s?token=%s", d.baseURL, url.PathEscape(media.Name), url.QueryEscape(publicToken)), nil
 }
 
 // Open validates the token, updates use counts, and opens the blob stream.
