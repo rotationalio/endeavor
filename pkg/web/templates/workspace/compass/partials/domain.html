@@ -9,7 +9,7 @@
             <i class="fas fa-fw fa-lightbulb text-muted" aria-hidden="true"></i>
             <span class="fw-semibold">Business Context</span>
           </div>
-          <button disabled type="button" class="btn btn-link btn-sm text-danger p-0 border-0" aria-label="Delete">
+          <button type="button" class="btn btn-link btn-sm text-danger p-0 border-0" aria-label="Delete" hx-delete="/v1/compass/context" hx-target="#captured-context-list" hx-swap="delete">
             <i class="fas fa-fw fa-trash" aria-hidden="true"></i>
             <span class="visually-hidden">Delete</span>
           </button>
