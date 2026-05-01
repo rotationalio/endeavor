@@ -25,6 +25,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/flask"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/mcp"
+	"go.rtnl.ai/endeavor/pkg/mediaserve"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
@@ -146,6 +147,10 @@ func New(conf config.Config) (s *Server, err error) {
 	s.router.ForwardedByClientIP = true
 	s.router.UseRawPath = false
 	s.router.UnescapePathValues = true
+
+	// Initialize the mediaserve subsystem before routes are registered.
+	mediaserve.Init(s.conf.Origin, s.store, s.blobs)
+
 	if err = s.setupRoutes(); err != nil {
 		return nil, err
 	}

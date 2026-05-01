@@ -7,6 +7,7 @@ import (
 	"io"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/grants"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -45,26 +46,27 @@ type Store interface {
 	Begin(context.Context, *sql.TxOptions) (txn.Txn, error)
 
 	io.Closer
-	LLMStore
 	AgentStore
-	TaskStore
-	MetricStore
-	TestCaseStore
-	ExperimentStore
-	RunStore
-	GenerationStore
-	ReviewStore
-	FeedbackStore
 	CommentStore
-	UserStore
+	DashboardSummaryStore
+	ExperimentStore
+	FeedbackStore
+	GenerationStore
+	GrantStore
 	IntegrationStore
+	LLMStore
 	MCPPromptStore
 	MCPResourceStore
 	MCPToolStore
-	DashboardSummaryStore
-	SetupBannerStore
 	MediaStore
+	MetricStore
 	NotificationStore
+	ReviewStore
+	RunStore
+	SetupBannerStore
+	TaskStore
+	TestCaseStore
+	UserStore
 }
 
 // LLMStore handles storing and retrieving metadata about available LLMs that can be
@@ -290,4 +292,10 @@ type NotificationStore interface {
 	RetrieveNotification(context.Context, ulid.ULID) (*models.Notification, error)
 	UpdateNotification(context.Context, *models.Notification) error
 	DeleteNotification(context.Context, ulid.ULID) error
+}
+
+// GrantStore persists and redeems Vero-backed capability rows (see pkg/grants).
+type GrantStore interface {
+	CreateGrant(context.Context, *grants.Grant) error
+	RedeemGrant(context.Context, string) (*grants.Redemption, error)
 }
