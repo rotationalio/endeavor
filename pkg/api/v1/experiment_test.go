@@ -9,7 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	"go.rtnl.ai/ulid"
 )
 

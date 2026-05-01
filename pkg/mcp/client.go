@@ -18,7 +18,7 @@ import (
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/oauth/client/authcode"
 	oauthmcpextra "go.rtnl.ai/endeavor/pkg/oauth/client/mcpextra"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 	"golang.org/x/oauth2"

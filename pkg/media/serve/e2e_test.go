@@ -24,7 +24,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	mediaserve "go.rtnl.ai/endeavor/pkg/media/serve"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	"go.rtnl.ai/endeavor/pkg/store/postgres"
 	"go.rtnl.ai/ulid"
 )

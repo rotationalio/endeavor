@@ -40,7 +40,7 @@
 //		"testing"
 //		"go.rtnl.ai/endeavor/pkg/store/dsn"
 //		"go.rtnl.ai/endeavor/pkg/store/mock"
-//		"go.rtnl.ai/endeavor/pkg/store/models"
+//		"go.rtnl.ai/endeavor/pkg/store/models/v1"
 //	)
 //
 //	func TestExample(t *testing.T) {
