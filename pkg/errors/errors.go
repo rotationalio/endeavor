@@ -51,7 +51,7 @@ var (
 	ErrBlobReadFailed       = errors.New("could not read blob")
 	ErrInvalidBlobSHA256Hex = errors.New("blob digest must be exactly 64 hexadecimal characters")
 
-	// Vero-backed grants (pkg/grants)
+	// Vero-backed grants ([models.Grant] in pkg/store/models)
 	ErrGrantExhausted    = errors.New("grant has no remaining uses")
 	ErrGrantExpired      = errors.New("grant has expired")
 	ErrGrantNotFound     = errors.New("grant was not found")

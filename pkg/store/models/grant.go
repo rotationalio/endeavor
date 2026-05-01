@@ -2,11 +2,13 @@ package models
 
 import (
 	stderrors "errors"
+	"fmt"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/vero"
 )
 
 //===========================================================================
@@ -15,6 +17,9 @@ import (
 
 // Grant is one persisted Vero-backed grant row (see the grants table migration).
 // The URL carries only the verification token; SignedToken holds server state.
+//
+// Use [NewGrant] to mint a row and public token; [Grant.Vero] builds token material
+// for an existing grant id and expiry.
 type Grant struct {
 	BaseModel
 	// GrantKind selects how ResourceID is interpreted.
@@ -29,6 +34,64 @@ type Grant struct {
 	MaxUses int
 	// UseCount counts completed redeems so far.
 	UseCount int
+}
+
+// NewGrant returns a new [Grant] row and public verification token that expires after
+// ttl. ttl must be greater than zero.
+func NewGrant(grantKind enum.GrantKind, resourceID ulid.ULID, ttl time.Duration, maxUses int) (grant *Grant, publicToken string, err error) {
+	if ttl <= 0 {
+		return nil, "", fmt.Errorf("models: %w", errors.ErrGrantInvalidTTL)
+	}
+
+	if maxUses < 1 {
+		maxUses = 1
+	}
+
+	grantID := ulid.MakeSecure()
+	expires := time.Now().UTC().Add(ttl)
+
+	grant = &Grant{
+		BaseModel:  BaseModel{ID: grantID},
+		GrantKind:  grantKind,
+		ResourceID: resourceID,
+		ExpiresAt:  expires,
+		MaxUses:    maxUses,
+		UseCount:   0,
+	}
+
+	vt, stok, err := grant.Vero(expires)
+	if err != nil {
+		return nil, "", err
+	}
+	publicToken = vt.String()
+
+	signedBytes, err := stok.MarshalBinary()
+	if err != nil {
+		return nil, "", fmt.Errorf("models: marshal signed token: %w", err)
+	}
+
+	grant.SignedToken = signedBytes
+	return grant, publicToken, nil
+}
+
+// Vero returns the public verification token and signed server token for this grant's
+// ID and the given wall-clock expiry.
+func (g *Grant) Vero(expires time.Time) (vero.VerificationToken, *vero.SignedToken, error) {
+	rawID, err := g.ID.MarshalBinary()
+	if err != nil {
+		return nil, nil, fmt.Errorf("models: grant id: %w", err)
+	}
+
+	tok, err := vero.New(rawID, expires)
+	if err != nil {
+		return nil, nil, fmt.Errorf("models: vero token: %w", err)
+	}
+
+	vt, st, err := tok.Sign()
+	if err != nil {
+		return nil, nil, fmt.Errorf("models: sign token: %w", err)
+	}
+	return vt, st, nil
 }
 
 // Redemption is returned after a grant row is locked, verified, and its use
