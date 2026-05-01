@@ -81,13 +81,11 @@ func (g *Grant) Prepare() (created bool, err error) {
 	return false, nil
 }
 
-// Scan reads one grants row from the database. The kind column is SMALLINT in
-// Postgres; lib/pq may deliver it as int64, which we cast to [Kind].
+// Scan reads one grants row from the database.
 func (g *Grant) Scan(scanner models.Scanner) error {
-	var kindDB int64
 	if err := scanner.Scan(
 		&g.ID,
-		&kindDB,
+		&g.Kind,
 		&g.ResourceID,
 		&g.SignedToken,
 		&g.ExpiresAt,
@@ -98,7 +96,6 @@ func (g *Grant) Scan(scanner models.Scanner) error {
 	); err != nil {
 		return err
 	}
-	g.Kind = Kind(kindDB)
 	return nil
 }
 
@@ -106,7 +103,7 @@ func (g *Grant) Scan(scanner models.Scanner) error {
 func (g *Grant) Params() []any {
 	return []any{
 		g.ID,
-		int16(g.Kind),
+		g.Kind,
 		g.ResourceID,
 		g.SignedToken,
 		g.ExpiresAt,

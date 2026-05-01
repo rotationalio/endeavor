@@ -3,7 +3,7 @@ BEGIN;
 
 CREATE TABLE IF NOT EXISTS grants (
     id              BYTEA PRIMARY KEY,
-    kind            SMALLINT NOT NULL,
+    kind            VARCHAR(16) NOT NULL,
     resource_id     BYTEA NOT NULL,
     signed_token    BYTEA NOT NULL,
     expires_at      TIMESTAMPTZ NOT NULL,
