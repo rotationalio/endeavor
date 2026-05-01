@@ -138,7 +138,7 @@ func (m *Metric) Task() (*Task, error) {
 // Serialization
 //===========================================================================
 
-func (o *Options) Scan(src interface{}) (err error) {
+func (o *Options) Scan(src any) (err error) {
 	switch v := src.(type) {
 	case nil:
 		return nil
@@ -155,7 +155,7 @@ func (o Options) Value() (driver.Value, error) {
 	return json.Marshal(o)
 }
 
-func (s *Scores) Scan(src interface{}) (err error) {
+func (s *Scores) Scan(src any) (err error) {
 	switch v := src.(type) {
 	case nil:
 		return nil

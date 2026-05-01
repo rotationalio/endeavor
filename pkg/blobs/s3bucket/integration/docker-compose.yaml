@@ -1,0 +1,12 @@
+# Local MinIO for S3 blob integration tests (see live_test.go).
+# Usage: docker compose -f pkg/blobs/s3bucket/integration/docker-compose.yaml up -d
+services:
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: endeavor
+      MINIO_ROOT_PASSWORD: endeavordevlocal

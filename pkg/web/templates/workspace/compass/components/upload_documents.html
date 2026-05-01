@@ -14,7 +14,7 @@
             <input type="file" id="file" name="file" class="d-none" accept=".txt">
             <!-- Dropzone -->
             <label for="file" class="w-100 mb-0">
-              <div class="file-dropzone text-center p-4 rounded">
+              <div id="dropzone" class="file-dropzone text-center p-4 rounded">
                 <!-- Icon -->
                 <div class="mb-3 text-muted">
                   <i class="align-middle fas fa-fw fa-upload fs-1"></i>
@@ -23,6 +23,13 @@
                 <p class="mb-0">Supported file formats: .txt</p>
               </div>
             </label>
+            <div id="file-dropzone-danger" class="d-none file-dropzone-danger text-center p-4 rounded">
+              <div class="mb-3 text-danger">
+                <i class="align-middle fas fa-fw fa-exclamation-triangle fs-1"></i>
+              </div>
+              <h4 class="mb-2">Unsupported file format</h4>
+              <p class="mb-0">Only .txt files are supported</p>
+            </div>
           </div>
         </div>
       </div>

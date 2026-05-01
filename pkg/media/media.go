@@ -90,6 +90,11 @@ func (m Type) Top() string {
 	return ""
 }
 
+// String returns the media type as a string.
+func (m Type) String() string {
+	return string(m)
+}
+
 // Returns the subtype of the media type; e.g. "plain", "markdown", "html", "csv", "
 // yaml", "json", "xml", "pdf", "jpg", "png", "mp4", etc. USed to determine the specific
 // format of the media type data.

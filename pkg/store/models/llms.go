@@ -178,7 +178,7 @@ type ChatMessage struct {
 	Content string       `json:"content"` // The content of the message
 }
 
-func (p ModelParameters) Scan(src interface{}) (err error) {
+func (p ModelParameters) Scan(src any) (err error) {
 	switch v := src.(type) {
 	case nil:
 		return nil
@@ -195,7 +195,7 @@ func (p ModelParameters) Value() (driver.Value, error) {
 	return json.Marshal(p)
 }
 
-func (m *MessagePrompt) Scan(src interface{}) (err error) {
+func (m *MessagePrompt) Scan(src any) (err error) {
 	switch v := src.(type) {
 	case nil:
 		return nil

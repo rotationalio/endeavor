@@ -43,6 +43,13 @@ var (
 	ErrMissingLLM       = errors.New("no LLM configured for experiment")
 	ErrMissingPrompts   = errors.New("no prompts configured for experiment")
 	ErrNoTestCases      = errors.New("no test cases available for experiment")
+
+	// Blob store errors
+	ErrBlobDeleteFailed     = errors.New("could not delete blob")
+	ErrBlobNotFound         = errors.New("blob not found")
+	ErrBlobPutNilReader     = errors.New("blob Put: reader is nil")
+	ErrBlobReadFailed       = errors.New("could not read blob")
+	ErrInvalidBlobSHA256Hex = errors.New("blob digest must be exactly 64 hexadecimal characters")
 )
 
 // In is a helper function to check if an error is in a list of errors.

@@ -135,32 +135,15 @@ func (t *MCPTool) Hash() hash.Hash {
 
 // Returns a byte slice of the relevant data for hashing this [MCPTool].
 func (t *MCPTool) HashDataBytes() []byte {
-	// JSON must be compacted for any JSONB fields because Postgres (and
-	// possibly other databases) will return JSON stored in a JSONB with extra
-	// spaces after the colon separating keys and values and after the comma
-	// between the key/value pairs. Fallback is to simply use the JSONB as-is.
-	var compactMeta, compactInput, compactOutput bytes.Buffer
-	if err := json.Compact(&compactMeta, t.Meta); err != nil {
-		compactMeta.Reset()
-		compactMeta.Write(t.Meta)
-	}
-	if err := json.Compact(&compactInput, t.InputSchema); err != nil {
-		compactInput.Reset()
-		compactInput.Write(t.InputSchema)
-	}
-	if err := json.Compact(&compactOutput, t.OutputSchema); err != nil {
-		compactOutput.Reset()
-		compactOutput.Write(t.OutputSchema)
-	}
-
-	// Not including the BaseModel or IntegrationID fields
+	// JSONB fields use [JSONBytesForHash] so spacing and object key order do not
+	// affect equality with freshly marshaled JSON from the MCP server.
 	var buf bytes.Buffer
-	buf.Write(compactMeta.Bytes())
+	buf.Write(JSONBytesForHash(t.Meta))
 	buf.WriteString(t.Description)
 	buf.WriteString(t.Name)
 	buf.WriteString(t.Title)
-	buf.Write(compactInput.Bytes())
-	buf.Write(compactOutput.Bytes())
+	buf.Write(JSONBytesForHash(t.InputSchema))
+	buf.Write(JSONBytesForHash(t.OutputSchema))
 	if annotations, err := json.Marshal(t.Annotations); err == nil {
 		buf.Write(annotations)
 	}

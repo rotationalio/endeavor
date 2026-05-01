@@ -140,6 +140,69 @@ func (s *Server) GenerateTasksAndMetrics(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/compass/partials/tasks_and_metrics.html", data)
 }
 
+func (s *Server) DeleteCompassAgentTask(c *gin.Context) {
+	var (
+		err  error
+		pane int
+	)
+	_, _, spanEnd := newSpan(c, "api.deleteCompassAgentTask")
+	defer func() { spanEnd("deleted compass agent task", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	if pane, err = strconv.Atoi(c.Query("pane")); err != nil {
+		c.JSON(http.StatusBadRequest, api.Error("pane must be a valid integer"))
+		return
+	}
+
+	out := &compass.DeleteTaskResponse{
+		Pane: pane,
+	}
+
+	c.Header(htmx.HXTriggerAfterSettle, "compass-task-deleted")
+
+	c.HTML(http.StatusOK, "workspace/compass/partials/delete_task.html", out)
+}
+
+func (s *Server) DeleteCompassAgentMetric(c *gin.Context) {
+	var (
+		err    error
+		pane   int
+		metric int
+	)
+	_, _, spanEnd := newSpan(c, "api.deleteCompassAgentMetric")
+	defer func() { spanEnd("deleted compass agent metric", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	if pane, err = strconv.Atoi(c.Query("pane")); err != nil {
+		c.JSON(http.StatusBadRequest, api.Error("pane must be a valid integer"))
+		return
+	}
+
+	if metric, err = strconv.Atoi(c.Query("metric")); err != nil {
+		c.JSON(http.StatusBadRequest, api.Error("metric must be a valid integer"))
+		return
+	}
+
+	out := &compass.DeleteMetricResponse{
+		Pane:   pane,
+		Metric: metric,
+	}
+
+	c.Header(htmx.HXTriggerAfterSettle, "compass-metric-deleted")
+
+	c.HTML(http.StatusOK, "workspace/compass/partials/delete_metric.html", out)
+}
+
 // CreateCompassAgentTasks creates multiple tasks and their associated metrics for an
 // agent in one request for the Compass workflow.
 func (s *Server) CreateCompassAgentTasks(c *gin.Context) {
@@ -444,6 +507,35 @@ func (s *Server) CreateCompassTestCases(c *gin.Context) {
 
 	data := scene.New(c).WithAPIData(response)
 	c.HTML(http.StatusOK, "workspace/compass/partials/experiment.html", data)
+}
+
+func (s *Server) DeleteCompassTestCases(c *gin.Context) {
+	var (
+		err  error
+		pane int
+	)
+
+	_, _, spanEnd := newSpan(c, "api.deleteCompassTestCases")
+	defer func() { spanEnd("deleted compass test cases", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	if pane, err = strconv.Atoi(c.Query("pane")); err != nil {
+		c.JSON(http.StatusBadRequest, api.Error("pane must be a valid integer"))
+		return
+	}
+
+	out := &compass.DeleteResponse{
+		Pane: pane,
+	}
+
+	c.Header(htmx.HXTriggerAfterSettle, "compass-test-case-deleted")
+
+	c.HTML(http.StatusOK, "workspace/compass/partials/delete_test_case.html", out)
 }
 
 // GenerateExperiments returns an HTML fragment for experiments generated for a task.

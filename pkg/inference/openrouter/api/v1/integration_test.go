@@ -22,7 +22,6 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
@@ -89,7 +88,7 @@ func TestClient(t *testing.T) {
 		}
 
 		messages := []*ai.ChatMessage{
-			{horizon.RoleUser
+			{
 				Role:    horizon.RoleUser,
 				Content: "Reply with one short sentence.",
 			},
@@ -112,7 +111,7 @@ func TestClient(t *testing.T) {
 		}
 
 		messages := []*ai.ChatMessage{
-			{horizon.RoleUser
+			{
 				Role: horizon.RoleUser,
 				Parts: []ai.ContentPart{
 					{Kind: ai.PartKindText, Text: "What is in this image? Return one word only!"},
