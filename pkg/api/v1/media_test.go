@@ -18,7 +18,7 @@ func TestMedia_NormalizeFilename(t *testing.T) {
 		{
 			name:     "Empty name",
 			input:    "",
-			expected: "00000000000000000000000000.bin",
+			expected: "",
 		},
 		{
 			name:     "Unix path",
@@ -38,22 +38,22 @@ func TestMedia_NormalizeFilename(t *testing.T) {
 		{
 			name:     "Double dot",
 			input:    "..",
-			expected: "00000000000000000000000000.bin",
+			expected: "",
 		},
 		{
 			name:     "Single dot",
 			input:    ".",
-			expected: "00000000000000000000000000.bin",
+			expected: "",
 		},
 		{
 			name:     "Trailing slash",
 			input:    "folder/subfolder/",
-			expected: "00000000000000000000000000.bin",
+			expected: "",
 		},
 		{
 			name:     "Only slashes",
 			input:    "////",
-			expected: "00000000000000000000000000.bin",
+			expected: "",
 		},
 		{
 			name:     "Name with leading and trailing spaces",
@@ -99,4 +99,14 @@ func TestMedia_NormalizeFilename_fallback(t *testing.T) {
 	name := m.NormalizeFilename()
 	require.Equal(t, name, m.Name, "must set the normalized name on the model")
 	require.Equal(t, "01arz3ndektsv4rrffq69g5fav.bin", name, "fallback filename should be the ULID with .bin extension")
+}
+
+// TestMedia_NormalizeFilename_fallbackDegeneratePathWithID tests the
+// NormalizeFilename method with a fallback when the path is degenerate.
+func TestMedia_NormalizeFilename_fallbackDegeneratePathWithID(t *testing.T) {
+	id := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
+	m := &api.Media{ID: id, Name: ".."}
+	name := m.NormalizeFilename()
+	require.Equal(t, "01arz3ndektsv4rrffq69g5fav.bin", name, "degenerate path with known ID uses ID-based fallback")
+	require.Equal(t, name, m.Name)
 }

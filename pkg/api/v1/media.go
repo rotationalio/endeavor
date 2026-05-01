@@ -95,9 +95,11 @@ func (m *Media) Validate(isCreate bool, isUpdate bool) (err error) {
 		}
 	}
 
-	// Normalize the filename
-	if m.NormalizeFilename() == "" {
-		// This should not happen, since we use a fallback filename if the name is empty
+	// Normalize the filename. Empty result after normalization is allowed on create
+	// before a row ID exists — [models.Media.Prepare] applies "<ULID>.bin" using the
+	// assigned ID once the media is persisted.
+	normalized := m.NormalizeFilename()
+	if normalized == "" && !(isCreate && m.ID.IsZero()) {
 		err = ValidationError(err, MissingField("name"))
 	}
 
@@ -123,8 +125,9 @@ func (m *Media) Validate(isCreate bool, isUpdate bool) (err error) {
 
 // NormalizeFilename normalizes the filename by stripping directory components
 // and returning a single base file name with no path components. If the filename
-// is empty, the fallback filename ("<ULID>.bin") is returned. Also sets the
-// [Media.Name] field on the model.
+// is empty and [Media.ID] is set, the fallback filename ("<ULID>.bin") is applied.
+// When [Media.ID] is zero (typical for create before persistence), an empty logical
+// name stays empty so persistence can choose the fallback from the assigned row ID.
 func (m *Media) NormalizeFilename() string {
 	// Try to find a filename in the name or file field.
 	if m.Name = strings.TrimSpace(m.Name); m.Name == "" && m.File != nil {
@@ -145,8 +148,8 @@ func (m *Media) NormalizeFilename() string {
 		m.Name = ""
 	}
 
-	// If the filename is still empty use the fallback filename "<ULID>.bin"
-	if m.Name == "" {
+	// If the filename is still empty and we know the resource ID, use "<ULID>.bin".
+	if m.Name == "" && !m.ID.IsZero() {
 		m.Name = strings.ToLower(m.ID.String()) + ".bin"
 	}
 
