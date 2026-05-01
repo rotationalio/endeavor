@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 )
 
+// TODO: is this used anywhere in the code?
 // TODO: create a more comprehensive map of extensions to media types.
 // TODO: reverse media type to extension map.
 var extensionMap = map[string]Type{

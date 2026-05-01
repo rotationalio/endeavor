@@ -26,8 +26,9 @@ var tracer = otel.Tracer("go.rtnl.ai/endeavor/inference/openrouter")
 // Create a new OpenRouter API v1 client from the configuration.
 func New(conf config.InferenceConfig) (_ *OpenRouterV1, err error) {
 	c := &OpenRouterV1{
-		cache: cache.NewLRU(),
+		cache: cache.NewTTL[string, *ai.Model](128),
 	}
+
 	if c.endpoint, err = url.Parse(conf.EndpointURL); err != nil {
 		return nil, err
 	}
@@ -49,7 +50,7 @@ type OpenRouterV1 struct {
 	endpoint *url.URL
 	client   *http.Client
 	creds    credentials.Credentials
-	cache    *cache.LRU
+	cache    *cache.TTL[string, *ai.Model]
 }
 
 //===========================================================================
@@ -83,7 +84,7 @@ func (c *OpenRouterV1) Models(ctx context.Context) (models []*ai.Model, err erro
 	span.SetAttributes(teltrace.EndeavorInt("inference.models.count", len(models)))
 
 	for _, m := range models {
-		c.cache.Add(m)
+		c.cache.Put(m.Key(), m)
 	}
 
 	return models, nil
@@ -97,13 +98,11 @@ func (c *OpenRouterV1) ModelInfo(ctx context.Context, model string) (out *ai.Mod
 		trace.WithAttributes(semconv.GenAIRequestModel(model)))
 	defer func() { spanEnd("resolved OpenRouter model", err) }()
 
-	var obj any
 	// Check if model is in the cache and return if it is found.
-	if obj = c.cache.Get(model); obj != nil {
-		if out, ok := obj.(*ai.Model); ok {
-			span.SetAttributes(teltrace.EndeavorBool("inference.models.cache_hit", true))
-			return out, nil
-		}
+	var ok bool
+	if out, ok = c.cache.Get(model); ok {
+		span.SetAttributes(teltrace.EndeavorBool("inference.models.cache_hit", true))
+		return out, nil
 	}
 
 	span.SetAttributes(teltrace.EndeavorBool("inference.models.cache_hit", false))
@@ -113,12 +112,9 @@ func (c *OpenRouterV1) ModelInfo(ctx context.Context, model string) (out *ai.Mod
 		return nil, err
 	}
 
-	if obj = c.cache.Get(model); obj != nil {
-		if out, ok := obj.(*ai.Model); ok {
-			return out, nil
-		}
+	if out, ok = c.cache.Get(model); ok {
+		return out, nil
 	}
-
 	return nil, ai.ErrModelNotFound
 }
 

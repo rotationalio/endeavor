@@ -190,10 +190,8 @@ func (c *LRU[K, V]) truncate() {
 	// Remove any expired items from the cache.
 	entry := c.list.Tail()
 	for entry != nil {
-		fmt.Println("entry", entry.Key)
 		prev := entry.Prev()
 		if entry.Expired() {
-			fmt.Println("evicting", entry.Key)
 			c.evict(entry)
 			entry = prev
 			continue

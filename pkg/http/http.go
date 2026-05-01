@@ -26,9 +26,11 @@ var (
 const MaximumRequestTimeout = 768 * time.Second
 
 // Default HTTP client to use for outgoing http requests.
+// TODO: look for other places we're using the stdlib client and use this instead.
 var DefaultClient = New()
 
 // New creates a new http client with the default transport and timeout.
+// TODO: can we add a cookie jar to our default client?
 func New() *http.Client {
 	return &http.Client{
 		Transport:     &TelemetryTransport{transport: http.DefaultTransport},
@@ -64,13 +66,13 @@ func (t *TelemetryTransport) RoundTrip(req *http.Request) (rep *http.Response, e
 	if span.IsRecording() {
 		if err != nil {
 			span.RecordError(err)
-			span.SetStatus(codes.Error, "roundtrip errored")
+			span.SetStatus(codes.Error, "errored")
 		} else {
 			span.SetAttributes(
 				semconv.HTTPResponseStatusCode(rep.StatusCode),
 				semconv.HTTPResponseSize(int(rep.ContentLength)),
 			)
-			span.SetStatus(codes.Ok, "roundtrip completed")
+			span.SetStatus(codes.Ok, "completed")
 		}
 	}
 

@@ -1,7 +1,6 @@
 package cache_test
 
 import (
-	"fmt"
 	"math/rand"
 	"sync"
 	"testing"
@@ -22,6 +21,7 @@ func keyOf(i int) string {
 }
 
 func TestLRURequireSize(t *testing.T) {
+	t.Parallel()
 	invalidSizes := []int{0, -1, -42, -1064}
 	for _, size := range invalidSizes {
 		_, err := cache.NewLRU[string, int](size, nil)
@@ -30,6 +30,7 @@ func TestLRURequireSize(t *testing.T) {
 }
 
 func TestLRUMaxSize(t *testing.T) {
+	t.Parallel()
 	var evictions int
 	onEvict := func(key string, value int) {
 		evictions++
@@ -51,6 +52,7 @@ func TestLRUMaxSize(t *testing.T) {
 }
 
 func TestLRU(t *testing.T) {
+	t.Parallel()
 	lru, err := cache.NewLRU[string, int](8, nil)
 	require.NoError(t, err, "could not create LRU cache")
 
@@ -100,6 +102,7 @@ func TestLRU(t *testing.T) {
 }
 
 func TestTruncate(t *testing.T) {
+	t.Parallel()
 	evicted := make([]string, 0, 8)
 	onEvict := func(key string, value int) {
 		evicted = append(evicted, key)
@@ -124,8 +127,6 @@ func TestTruncate(t *testing.T) {
 	// If this semantic changes, then this test will need to be updated.
 	require.Equal(t, 8, lru.Len(), "cache should have 8 items")
 
-	fmt.Println("TRUNC START")
-
 	// When we add the 9th item, the cache will be truncated and the least recently
 	// used item will be evicted (even though it is not expired). as will bravo and
 	// charlie since they are expired.
@@ -147,7 +148,8 @@ func TestTruncate(t *testing.T) {
 	}
 }
 
-func TestPurge(t *testing.T) {
+func TestLRUPurge(t *testing.T) {
+	t.Parallel()
 	var evictions int
 	onEvict := func(key string, value int) {
 		evictions++
@@ -171,6 +173,7 @@ func TestPurge(t *testing.T) {
 }
 
 func TestLRUSingleItem(t *testing.T) {
+	t.Parallel()
 	lru, err := cache.NewLRU[string, int](1, nil)
 	require.NoError(t, err, "could not create LRU cache")
 
@@ -192,6 +195,7 @@ func TestLRUSingleItem(t *testing.T) {
 }
 
 func TestGetExpired(t *testing.T) {
+	t.Parallel()
 	lru, err := cache.NewLRU[string, int](8, nil)
 	require.NoError(t, err, "could not create LRU cache")
 
@@ -225,14 +229,19 @@ func TestGetExpired(t *testing.T) {
 }
 
 func TestLRUThreadSafety(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping race detector test in short mode")
+		return
+	}
+
 	// This test should be run with the race detector enabled.
 	lru, err := cache.NewLRU[string, int](8, nil)
 	require.NoError(t, err, "could not create LRU cache")
 
 	var wg sync.WaitGroup
-	for i := range 8 {
+	for range 8 {
 		wg.Add(1)
-		go func(i int) {
+		go func() {
 			defer wg.Done()
 			for range 128 {
 				// Perform a random operation on the cache.
@@ -255,7 +264,7 @@ func TestLRUThreadSafety(t *testing.T) {
 				}
 				time.Sleep(randsleep())
 			}
-		}(i)
+		}()
 	}
 	wg.Wait()
 

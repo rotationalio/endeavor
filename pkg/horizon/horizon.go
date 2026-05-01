@@ -43,7 +43,7 @@ type InputPreProcessor interface {
 // context into a renderable format or to validate the context matches some schema, or
 // otherwise preparing the context for rendering.
 type ContextPreProcessor interface {
-	Process(Context) (Context, error)
+	PreProcess(Context) (Context, error)
 }
 
 // Runners can optionally implement the render interface to prepare the input being
@@ -139,7 +139,7 @@ func Run(ctx context.Context, input *Input, task *Task, runner Runner) (result *
 
 	// Step 1b: Context Pre-Processing Before Rendering
 	if preprocessor, ok := runner.(ContextPreProcessor); ok {
-		if input.Context, err = preprocessor.Process(input.Context); err != nil {
+		if input.Context, err = preprocessor.PreProcess(input.Context); err != nil {
 			return nil, err
 		}
 	}
