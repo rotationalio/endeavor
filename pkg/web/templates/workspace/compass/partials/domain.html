@@ -14,15 +14,17 @@
             <span class="visually-hidden">Delete</span>
           </button>
         </div>
-        <div class="card-body">
-          <p class="captured-conversation-preview text-muted mb-2">{{ truncate .Document 180 }}</p>
-          <div class="captured-conversation-full d-none text-muted mb-2" aria-label="Full conversation">
+        <div class="card-body captured-context-card">
+          <p class="captured-context-preview text-muted mb-2">{{ truncate .Document 180 }}</p>
+          <div class="captured-context-full d-none text-muted mb-2" aria-label="Full context">
             <p class="mb-1">{{ .Document }}</p>
           </div>
-          <button type="button" class="btn btn-link p-0 text-primary captured-context-show-toggle"
+          {{ if gt (len .Document) 180 }}
+          <button id="show-more-btn" type="button" class="btn btn-link p-0 text-primary captured-context-show-toggle"
             aria-expanded="false">
-            Show more
-          </button>
+              Show more
+            </button>
+          {{ end }}
         </div>
       </div>
     </li>
