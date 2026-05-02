@@ -47,7 +47,7 @@ func TestDownloadBackup_integration(t *testing.T) {
 		Static: config.StaticConfig{
 			Serve: false,
 			Root:  filepath.Join("..", "web", "static"),
-			URL:   "/static",
+			URL:   "https://cdn.example.com/static/",
 		},
 		Auth: config.AuthConfig{
 			QuarterdeckURL: authSrv.URL().String(),

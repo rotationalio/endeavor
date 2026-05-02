@@ -314,25 +314,57 @@ func TestE2E_restore_unknownModelVersion(t *testing.T) {
 // TestE2E_restore_requireEmptyFailsWhenPopulated restores once, then proves require-empty
 // mode fails when the database already holds rows from that archive.
 func TestE2E_restore_requireEmptyFailsWhenPopulated(t *testing.T) {
+	// Skip test if running in short mode.
 	if testing.Short() {
 		t.Skip("integration test")
 	}
+	// Get the database connection string from environment; skip if absent.
 	dsnStr := os.Getenv("ENDEAVOR_DATABASE_URL")
 	if dsnStr == "" {
 		t.Skip("ENDEAVOR_DATABASE_URL not set")
 	}
 	ctx := context.Background()
-	st, err := store.Open(dsnStr)
+
+	// Parse the DSN and prepare admin connection for database setup/teardown.
+	base, err := dsn.Parse(dsnStr)
+	require.NoError(t, err)
+	admin := base.Clone()
+	admin.Path = "postgres"
+	adminConn, err := sql.Open("postgres", admin.String())
+	require.NoError(t, err)
+	defer adminConn.Close()
+
+	// Drop existing test database if present, then create a fresh one.
+	_, _ = adminConn.Exec("DROP DATABASE IF EXISTS " + e2eDBName)
+	_, err = adminConn.Exec("CREATE DATABASE " + e2eDBName)
+	require.NoError(t, err)
+
+	// Schedule database cleanup after test completes.
+	defer func() { _, _ = adminConn.Exec("DROP DATABASE IF EXISTS " + e2eDBName) }()
+
+	// Connect to the fresh database for the test run.
+	clone := base.Clone()
+	clone.Path = e2eDBName
+	st, err := postgres.Open(clone)
 	require.NoError(t, err)
 	defer st.Close()
 
+	// Seed the test database schema and data.
+	seedConn, err := sql.Open("postgres", clone.String())
+	require.NoError(t, err)
+	_, err = seedConn.Exec(e2eSeedSQL)
+	require.NoError(t, err)
+	require.NoError(t, seedConn.Close())
+
+	// Create a new backup archive from the seeded test database.
 	tmp := filepath.Join(t.TempDir(), "req.endb.zip")
 	out, err := os.Create(tmp)
 	require.NoError(t, err)
-	b := backup.Backuper{Store: st, IncludeMedia: false, SourceDSNHint: dsnStr}
+	b := backup.Backuper{Store: st, IncludeMedia: false, SourceDSNHint: clone.String()}
 	require.NoError(t, b.Run(ctx, out))
 	require.NoError(t, out.Close())
 
+	// Open the backup archive for restore attempts below.
 	ra, err := os.Open(tmp)
 	require.NoError(t, err)
 	defer ra.Close()
