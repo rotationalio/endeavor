@@ -1,6 +1,11 @@
 package backup
 
-import "time"
+import (
+	"archive/zip"
+	"fmt"
+	"io"
+	"time"
+)
 
 // SupportedFormatVersion is the only archive format version this toolchain accepts.
 const SupportedFormatVersion = "1"
@@ -25,4 +30,29 @@ type Manifest struct {
 type TableEntry struct {
 	Rows   int    `json:"rows"`
 	SHA256 string `json:"sha256"`
+}
+
+// ReadManifestFromArchive opens the ZIP at ra/size and decodes the first manifest.json entry.
+// Callers use it for lightweight metadata (for example include_media) before a full [Validate] or [Restorer.Run].
+func ReadManifestFromArchive(ra io.ReaderAt, size int64) (*Manifest, error) {
+	zr, err := zip.NewReader(ra, size)
+	if err != nil {
+		return nil, err
+	}
+	return ReadManifestFromZip(zr)
+}
+
+// ReadManifestFromZip returns the first manifest.json member in the archive (zr).
+// This is the same lookup used after [zip.NewReader] in [Restorer.Run].
+func ReadManifestFromZip(zr *zip.Reader) (*Manifest, error) {
+	for _, f := range zr.File {
+		if f.Name == "manifest.json" {
+			var m Manifest
+			if err := readJSONZipFile(f, &m); err != nil {
+				return nil, err
+			}
+			return &m, nil
+		}
+	}
+	return nil, fmt.Errorf("backup: missing manifest.json")
 }

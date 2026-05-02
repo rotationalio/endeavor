@@ -198,18 +198,36 @@ func runRestore(c *cli.Context) error {
 	}
 	defer arc.cleanup()
 
-	// Store + blob backend (blobs unused when archive has include_media=false).
+	// Open the store (required). Blob storage is optional for rows-only archives when the blob
+	// URI is unset or [blobs.Open] fails; see block below when ENDEAVOR_BLOBS_URI is configured.
 	st, err := store.Open(dsn)
 	if err != nil {
 		return err
 	}
 	defer st.Close()
 
-	bs, err := blobs.Open(conf.Blobs)
+	mf, err := backup.ReadManifestFromArchive(arc.ra, arc.size)
 	if err != nil {
 		return err
 	}
-	defer bs.Close()
+
+	// Open blob storage when configured; a failed open is fatal only if the archive includes media payloads.
+	var bs blobs.Store
+	if strings.TrimSpace(conf.Blobs.URI) != "" {
+		var oerr error
+		bs, oerr = blobs.Open(conf.Blobs)
+		if oerr != nil {
+			if mf.IncludeMedia {
+				return fmt.Errorf("blob store required for media restore: %w", oerr)
+			}
+			rlog.WarnAttrs(ctx, "endb blob store unavailable; continuing without blobs (archive is rows-only)",
+				slog.Any("err", oerr),
+			)
+		}
+	}
+	if bs != nil {
+		defer bs.Close()
+	}
 
 	// CLI mode string → typed restore semantics for pkg/backup.
 	mode, err := parseRestoreMode(c.String("mode"))

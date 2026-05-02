@@ -14,6 +14,9 @@ paths:
         Streams an endeavor .endb.zip archive when ENDEAVOR_BACKUP_ENABLE_API=true.
         Post-write validation is skipped; use the endb CLI to validate archives.
         Query media=true includes media/ blob payloads (default is rows-only without media).
+        The body is streamed incrementally: if the backup fails after some bytes are sent, the
+        client may receive a truncated file. Discard the download on error or non-2xx and do not
+        use partial bytes as a valid archive.
       operationId: get-backup
       parameters:
         - name: media
@@ -35,7 +38,9 @@ paths:
         '404':
           description: Route not registered when backup API is disabled
         '500':
-          description: Internal Server Error
+          description: >-
+            Internal Server Error. If bytes were already written to the response body, the client
+            may have received a partial ZIP; discard that file and retry.
   /v1/agents:
     post:
       summary: Create New Agent

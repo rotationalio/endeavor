@@ -16,6 +16,10 @@ import (
 )
 
 // DownloadBackup streams a database backup as application/octet-stream.
+//
+// The response body is written incrementally. If backup fails after some bytes have been sent,
+// the client may hold a truncated ZIP; clients must discard the download on any error or
+// non-2xx completion and must not treat partial bytes as a valid archive.
 func (s *Server) DownloadBackup(c *gin.Context) {
 	var (
 		err       error

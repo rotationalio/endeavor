@@ -78,7 +78,8 @@ func (r *Restorer) Run(ctx context.Context, ra io.ReaderAt, size int64) (report 
 	if err != nil {
 		return report, err
 	}
-	manifest, err := readManifestFromZip(zr)
+	// Manifest lookup matches [ReadManifestFromArchive] (first manifest.json in zr).
+	manifest, err := ReadManifestFromZip(zr)
 	if err != nil {
 		return report, err
 	}
@@ -213,20 +214,6 @@ func restoreModeString(m txn.RestoreMode) string {
 	default:
 		return fmt.Sprintf("unknown(%d)", m)
 	}
-}
-
-// readManifestFromZip returns the first manifest.json member in the archive.
-func readManifestFromZip(zr *zip.Reader) (*Manifest, error) {
-	for _, f := range zr.File {
-		if f.Name == "manifest.json" {
-			var m Manifest
-			if err := readJSONZipFile(f, &m); err != nil {
-				return nil, err
-			}
-			return &m, nil
-		}
-	}
-	return nil, fmt.Errorf("backup: missing manifest.json")
 }
 
 // zipDataJSONL finds the data/<table>.jsonl member in the archive.

@@ -35,7 +35,7 @@ Requires exactly one of `--out=PATH` or `--stdio`.
 
 ### `endb restore`
 
-Requires exactly one of `--in=PATH` or `--stdio` (stdin is buffered to a temp file because ZIP needs random access).
+Requires exactly one of `--in=PATH` or `--stdio`. Stdin is copied to a temp file first (ZIP needs random access), so the archive size is limited by available disk space for that copy.
 
 ```shell
 ./endb restore --database-url="$ENDEAVOR_DATABASE_URL" --in=/tmp/endeavor.endb.zip --mode=truncate-replace
@@ -77,6 +77,8 @@ curl -fL -H "Authorization: Bearer $ACCESS_TOKEN" \
 ```
 
 Response: `Content-Type: application/octet-stream` with `Content-Disposition: attachment; filename="endeavor-backup-<timestamp>.endb.zip"`.
+
+The ZIP is streamed incrementally. If the server errors after some bytes have been sent, the saved file may be truncated; delete it and retry. Use `curl -f` or check the HTTP status—do not treat a partial file as a valid archive.
 
 Post-write validation is **not** run on the HTTP response body (streaming has no seekable archive). Structured logs for the handler include `file_size` as the number of bytes written to the response. Validate downloaded archives locally (for example `endb restore --dry-run --in=file.endb.zip`).
 
@@ -150,7 +152,8 @@ Because `--stdio` skips post-write validation on backup, use `--validation-repor
 
 ## Troubleshooting
 
-- **Schema version mismatch**: align migrations (`manifest.schema_version` vs `SELECT max(id) FROM migrations`) before restore.
+- **Partial HTTP download**: same streaming caveat as above; on any error or non-success status, discard the downloaded bytes.
+- **Schema version mismatch**: align migrations (`manifest.schema_version` vs `SELECT max(id) FROM migrations`) before restore. An empty `migrations` table reports `0`; normal deployments after `InitializeSchema` should not see that.
 - **Unknown model version**: archive was produced by a different Endeavor model generation; upgrade tooling or source release.
 - **Target not empty** (`require-empty`): use `truncate-replace` after understanding data loss, or empty tables first.
 - **Hash / row count errors**: file corruption, partial download, or tampering; re-copy the archive.
