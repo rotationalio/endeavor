@@ -30,6 +30,7 @@ func TestIterateLoad_usersRoundTrip(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
+	LoadEnv(t)
 	dsn := os.Getenv("ENDEAVOR_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("ENDEAVOR_DATABASE_URL not set")
@@ -67,6 +68,7 @@ func TestIterateLoad_roundTripInTransaction(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
+	LoadEnv(t)
 	dsn := os.Getenv("ENDEAVOR_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("ENDEAVOR_DATABASE_URL not set")
@@ -96,16 +98,16 @@ func TestIterateLoad_roundTripInTransaction(t *testing.T) {
 	require.NoError(t, err)
 
 	// Fixed ULIDs keep inserts and any JSON round-trips deterministic.
-	uid := ulid.MustParse("01e2e0000000000000000000000aa01")
+	uid := iterateTestULID(0x01)
 	ts := time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC)
 	u := &models.User{BaseModel: models.BaseModel{ID: uid, Created: ts, Modified: ts}, Name: "itest", Email: "itest-iterate@example.com"}
 	require.NoError(t, tx.Load(ctx, "users", txn.ModeRequireEmpty, u))
 
-	agentID := ulid.MustParse("01e2e0000000000000000000000aa02")
+	agentID := iterateTestULID(0x02)
 	ag := &models.Agent{BaseModel: models.BaseModel{ID: agentID, Created: ts, Modified: ts}, Name: "a", Slug: "itest-slug-iterate", Description: "d"}
 	require.NoError(t, tx.Load(ctx, "agents", txn.ModeRequireEmpty, ag))
 
-	taskID := ulid.MustParse("01e2e0000000000000000000000aa03")
+	taskID := iterateTestULID(0x03)
 	tk := &models.Task{
 		BaseModel: models.BaseModel{ID: taskID, Created: ts, Modified: ts},
 		AgentID:   agentID, Name: "t", Slug: "itest-task-iterate", Description: "",
@@ -113,14 +115,14 @@ func TestIterateLoad_roundTripInTransaction(t *testing.T) {
 	}
 	require.NoError(t, tx.Load(ctx, "tasks", txn.ModeRequireEmpty, tk))
 
-	llmID := ulid.MustParse("01e2e0000000000000000000000aa04")
+	llmID := iterateTestULID(0x04)
 	llm := &models.LLM{
 		BaseModel: models.BaseModel{ID: llmID, Created: ts, Modified: ts},
 		Name:      "L", Slug: "itest-llm-iterate", Description: "", Endpoint: "https://x",
 	}
 	require.NoError(t, tx.Load(ctx, "llms", txn.ModeRequireEmpty, llm))
 
-	metricID := ulid.MustParse("01e2e0000000000000000000000aa05")
+	metricID := iterateTestULID(0x05)
 	met := &models.Metric{
 		BaseModel: models.BaseModel{ID: metricID, Created: ts, Modified: ts},
 		TaskID:    taskID,
@@ -133,7 +135,7 @@ func TestIterateLoad_roundTripInTransaction(t *testing.T) {
 
 	payload := []byte("blob-bytes")
 	sum := sha256.Sum256(payload)
-	mediaID := ulid.MustParse("01e2e0000000000000000000000aa06")
+	mediaID := iterateTestULID(0x06)
 	med := &models.Media{
 		BaseModel: models.BaseModel{ID: mediaID, Created: ts, Modified: ts},
 		Name:      "f.bin", URI: "file:///tmp/x", ContentType: "application/octet-stream",
@@ -141,14 +143,14 @@ func TestIterateLoad_roundTripInTransaction(t *testing.T) {
 	}
 	require.NoError(t, tx.Load(ctx, "media", txn.ModeRequireEmpty, med))
 
-	expID := ulid.MustParse("01e2e0000000000000000000000aa07")
+	expID := iterateTestULID(0x07)
 	ex := &models.Experiment{
 		BaseModel: models.BaseModel{ID: expID, Created: ts, Modified: ts},
 		Name:      "e", Slug: "itest-exp-iterate", Status: enum.ExperimentStatusDraft, TaskID: taskID, LLMID: llmID,
 	}
 	require.NoError(t, tx.Load(ctx, "experiments", txn.ModeRequireEmpty, ex))
 
-	runID := ulid.MustParse("01e2e0000000000000000000000aa08")
+	runID := iterateTestULID(0x08)
 	run := &models.Run{
 		BaseModel:        models.BaseModel{ID: runID, Created: ts, Modified: ts},
 		ExperimentID:     expID,
@@ -164,14 +166,14 @@ func TestIterateLoad_roundTripInTransaction(t *testing.T) {
 	}
 	require.NoError(t, tx.Load(ctx, "experiment_runs", txn.ModeRequireEmpty, run))
 
-	tcID := ulid.MustParse("01e2e0000000000000000000000aa09")
+	tcID := iterateTestULID(0x09)
 	tc := &models.TestCase{
 		BaseModel: models.BaseModel{ID: tcID, Created: ts, Modified: ts},
 		TaskID:    taskID, Name: "c", InputType: "text/plain", OutputType: "application/json",
 	}
 	require.NoError(t, tx.Load(ctx, "testcases", txn.ModeRequireEmpty, tc))
 
-	genID := ulid.MustParse("01e2e0000000000000000000000aa0a")
+	genID := iterateTestULID(0x0a)
 	gen := &models.Generation{
 		BaseModel: models.BaseModel{ID: genID, Created: ts, Modified: ts},
 		TaskID:    taskID, ExperimentID: expID, Name: "g", LLMSlug: "itest-llm-iterate",
@@ -211,4 +213,14 @@ func TestIterateLoad_roundTripInTransaction(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, 1, gotMedia)
+}
+
+//===========================================================================
+// Helper Functions
+//===========================================================================
+
+// iterateTestULID returns a fixed distinct id for integration seed data. Encoded ULID strings
+// must be 26 Crockford base32 characters; longer hex-like strings panic in ulid.MustParse.
+func iterateTestULID(suffix byte) ulid.ULID {
+	return ulid.ULID([16]byte{0x01, 0xe2, 0xe0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xaa, suffix})
 }

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/joho/godotenv"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
@@ -24,6 +25,7 @@ func TestDownloadBackup_integration(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
+	loadIntegrationEnv(t)
 	dsn := os.Getenv("ENDEAVOR_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("ENDEAVOR_DATABASE_URL not set")
@@ -112,4 +114,19 @@ func TestDownloadBackup_integration(t *testing.T) {
 	require.Greater(t, len(body), 4)
 	require.Equal(t, byte('P'), body[0])
 	require.Equal(t, byte('K'), body[1])
+}
+
+//===========================================================================
+// Helper Functions
+//===========================================================================
+
+// loadIntegrationEnv sets static root and tries to load the repo-root .env before reading
+// ENDEAVOR_DATABASE_URL. Loading is best effort: if .env is missing or unreadable, we log and
+// continue so the test can rely on the outer environment or skip when the DSN is still empty.
+func loadIntegrationEnv(t *testing.T) {
+	t.Helper()
+	_ = os.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Join("..", "..", "pkg", "web", "static"))
+	if err := godotenv.Load(filepath.Join("..", "..", ".env")); err != nil {
+		t.Logf("could not load .env: %v", err)
+	}
 }

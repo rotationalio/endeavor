@@ -31,7 +31,8 @@ func (s *Server) DownloadBackup(c *gin.Context) {
 	defer func() { spanEnd("backup download finished", err) }()
 
 	// Optional actor id for audit.
-	if claims, cerr := auth.GetClaims(c); cerr == nil {
+	// gimlet's SubjectID() indexes Subject[0]; empty JWT sub panics — skip when sub is absent.
+	if claims, cerr := auth.GetClaims(c); cerr == nil && claims.Subject != "" {
 		if _, id, e := claims.SubjectID(); e == nil {
 			userID = id.String()
 		}

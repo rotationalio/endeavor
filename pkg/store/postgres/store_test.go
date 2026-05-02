@@ -124,12 +124,14 @@ func MustParseHexULID(s string) ulid.ULID {
 	return ulid.MustParse(b)
 }
 
+// LoadEnv sets static root and tries to load the repo-root .env so integration tests can pick up
+// ENDEAVOR_DATABASE_URL and related vars. Loading is best effort: missing .env or a bad path is
+// not fatal; the test may still run with variables already in the process environment or skip if unset.
 func LoadEnv(t *testing.T) {
-	os.Setenv("ENDEAVOR_STATIC_ROOT", "../../web/static")
-	env := filepath.Join("..", "..", "..", ".env")
-	err := godotenv.Load(env)
-	if err != nil {
-		t.Logf("could not load env file %s: %v", env, err)
+	t.Helper()
+	_ = os.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Join("..", "..", "..", "pkg", "web", "static"))
+	if err := godotenv.Load(filepath.Join("..", "..", "..", ".env")); err != nil {
+		t.Logf("could not load .env: %v", err)
 	}
 }
 

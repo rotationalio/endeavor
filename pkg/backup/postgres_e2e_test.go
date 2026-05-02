@@ -49,6 +49,8 @@ func e2eBootstrap() (blobDir string, err error) {
 		return "", errors.New("e2e: runtime.Caller failed")
 	}
 	testDir := filepath.Dir(thisFile)
+	// Best-effort .env: may be absent in CI or shallow checkouts; ignore load errors.
+	_ = os.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Join(testDir, "..", "..", "pkg", "web", "static"))
 	_ = godotenv.Load(filepath.Join(testDir, "..", "..", ".env"))
 
 	blobDir, err = os.MkdirTemp("", "endeavor-backup-e2e-blobs")
@@ -117,6 +119,7 @@ func TestE2E_backupRestore_roundTrip(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
+	loadE2EEnv(t)
 	dsnStr := os.Getenv("ENDEAVOR_DATABASE_URL")
 	if dsnStr == "" {
 		t.Skip("ENDEAVOR_DATABASE_URL not set")
@@ -218,6 +221,7 @@ func TestE2E_restorer_dryRun(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
+	loadE2EEnv(t)
 	dsnStr := os.Getenv("ENDEAVOR_DATABASE_URL")
 	if dsnStr == "" {
 		t.Skip("ENDEAVOR_DATABASE_URL not set")
@@ -260,6 +264,7 @@ func TestE2E_restore_schemaMismatch(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
+	loadE2EEnv(t)
 	dsnStr := os.Getenv("ENDEAVOR_DATABASE_URL")
 	if dsnStr == "" {
 		t.Skip("ENDEAVOR_DATABASE_URL not set")
@@ -285,6 +290,7 @@ func TestE2E_restore_unknownModelVersion(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
+	loadE2EEnv(t)
 	dsnStr := os.Getenv("ENDEAVOR_DATABASE_URL")
 	if dsnStr == "" {
 		t.Skip("ENDEAVOR_DATABASE_URL not set")
@@ -318,6 +324,7 @@ func TestE2E_restore_requireEmptyFailsWhenPopulated(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
+	loadE2EEnv(t)
 	// Get the database connection string from environment; skip if absent.
 	dsnStr := os.Getenv("ENDEAVOR_DATABASE_URL")
 	if dsnStr == "" {
@@ -391,6 +398,7 @@ func TestE2E_restore_modesUpsertAndSkip(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
+	loadE2EEnv(t)
 	dsnStr := os.Getenv("ENDEAVOR_DATABASE_URL")
 	if dsnStr == "" {
 		t.Skip("ENDEAVOR_DATABASE_URL not set")
@@ -431,6 +439,21 @@ func TestE2E_restore_modesUpsertAndSkip(t *testing.T) {
 	require.NoError(t, err)
 	afterSkip := snapshotRegistry(t, ctx, st)
 	require.Equal(t, before, afterSkip, "skip-existing replay must not change stored rows")
+}
+
+//===========================================================================
+// Helper Functions
+//===========================================================================
+
+// loadE2EEnv sets static root and attempts to load ../../.env from the package working directory.
+// That load is best effort (file may be missing); failures are logged only so tests can still use
+// env vars injected by the runner or skip when ENDEAVOR_DATABASE_URL is unset.
+func loadE2EEnv(t *testing.T) {
+	t.Helper()
+	_ = os.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Join("..", "..", "pkg", "web", "static"))
+	if err := godotenv.Load(filepath.Join("..", "..", ".env")); err != nil {
+		t.Logf("could not load .env: %v", err)
+	}
 }
 
 // snapshotRegistry returns per-table row JSON in registry order for comparing backup/restore outcomes.
