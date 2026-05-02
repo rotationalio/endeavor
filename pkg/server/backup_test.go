@@ -93,6 +93,7 @@ func TestDownloadBackup_integration(t *testing.T) {
 	s2, err := server.New(conf2)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = s2.Shutdown() })
+	require.NoError(t, s2.SyncAuth(), "JWKS sync required when using HTTPHandler without Serve")
 
 	// Act + assert: streaming ZIP with octet-stream + attachment filename conventions.
 	req2 := httptest.NewRequest(http.MethodGet, "/v1/backup", nil)
