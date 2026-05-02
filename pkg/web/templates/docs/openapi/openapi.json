@@ -12,6 +12,46 @@
     }
   ],
   "paths": {
+    "/v1/backup": {
+      "get": {
+        "summary": "Download database backup",
+        "description": "Streams an endeavor .endb.zip archive when ENDEAVOR_BACKUP_ENABLE_API=true. Post-write validation is skipped; use the endb CLI to validate archives. Query media=true includes media/ blob payloads (default is rows-only without media).",
+        "operationId": "get-backup",
+        "parameters": [
+          {
+            "name": "media",
+            "in": "query",
+            "description": "When true, full archive with media/ objects (default false, rows-only)",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "application/octet-stream ZIP body",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Route not registered when backup API is disabled"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
     "/v1/agents": {
       "post": {
         "summary": "Create New Agent",

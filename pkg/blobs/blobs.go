@@ -32,15 +32,16 @@ type Hasher interface {
 // Store saves and loads binary blobs (files) by opaque URIs using [io] streaming
 // interfaces. The exact URI format depends on the backend (for example, [filefolder]
 // uses "file://" URIs). [Hasher.GetByHash] opens the same object that [Store.Put]
-// would create for that content digest, which is useful when [Store.Put] reports
-// that the bytes are already stored.
+// would create for that content digest, which is useful alongside [Store.Put]
+// when the same bytes are stored again.
 type Store interface {
 	io.Closer
 	Hasher
 
-	// Put streams src into storage keyed by content, returns its URI, or
-	// [errors.ErrAlreadyExists] if identical bytes are already stored. A nil
-	// reader returns [errors.ErrBlobPutNilReader].
+	// Put streams src into storage keyed by content and returns its canonical URI.
+	// If identical bytes are already stored, Put still returns that URI together
+	// with [errors.ErrAlreadyExists] (callers may ignore the error when they only
+	// need the URI). A nil reader returns [errors.ErrBlobPutNilReader].
 	Put(ctx context.Context, src io.Reader) (uri string, err error)
 
 	// Get opens the blob at uri; the caller must close the stream. A missing

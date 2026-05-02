@@ -150,9 +150,11 @@ func TestAlreadyExists(t *testing.T) {
 			require.NoError(t, err)
 			assertPutURI(t, uri, payload)
 
-			_, err = s.Put(ctx, bytes.NewReader(payload))
+			uri2, err := s.Put(ctx, bytes.NewReader(payload))
 			require.Error(t, err)
 			require.ErrorIs(t, err, apperrors.ErrAlreadyExists)
+			require.Equal(t, uri, uri2, "Put returns canonical URI when blob already exists")
+			assertPutURI(t, uri2, payload)
 		})
 	}
 }

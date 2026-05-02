@@ -217,6 +217,11 @@ func (s *Server) setupRoutes() (err error) {
 	// Authenticated API Routes (Including Content Negotiated Partials)
 	v1 := s.router.Group("/v1", authenticate)
 	{
+		// Backup endpoint
+		if s.conf.Backup.EnableAPI {
+			v1.GET("/backup", s.DownloadBackup)
+		}
+
 		// Providers endpoint
 		providers := v1.Group("/providers")
 		{

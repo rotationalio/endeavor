@@ -28,7 +28,8 @@ func pendingUploadPath() (string, error) {
 // Put reads src to the end, hashes the bytes, and stores one file under a path
 // derived only from that hash (see [contentpath.RelPathFromHex]). It returns a file:// URI
 // that [Store.Get] accepts. If a file for that hash is already present, Put
-// returns [errors.ErrAlreadyExists] and leaves the existing file unchanged.
+// returns the same canonical URI with [errors.ErrAlreadyExists] and leaves the
+// existing file unchanged.
 func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) {
 	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "blobs.filefolder.put")
 	defer func() { spanEnd("blob written", err) }()
@@ -76,15 +77,17 @@ func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) 
 	if err != nil {
 		return "", err
 	}
+	uri = fmt.Sprintf("file://%s/%s", s.Root.Name(), relPath)
 
 	shardDir := relPath[0:5] // "xx/yy" prefix
 	if err = s.Root.MkdirAll(shardDir, defaultDirMode); err != nil {
 		return "", err
 	}
 
-	// Same bytes as an existing file: refuse a second copy.
+	// Same bytes as an existing file: refuse a second copy but still report the URI.
 	if _, statErr := s.Root.Stat(relPath); statErr == nil {
-		return "", errors.Join(errors.ErrAlreadyExists, fmt.Errorf("blob already exists at %q", relPath))
+		span.SetAttributes(semconv.FilePath(filepath.Join(s.Root.Name(), relPath)), semconv.URLFull(uri))
+		return uri, errors.Join(errors.ErrAlreadyExists, fmt.Errorf("blob already exists at %q", relPath))
 	} else if !os.IsNotExist(statErr) {
 		return "", statErr
 	}
@@ -97,7 +100,6 @@ func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) 
 
 	// Record path, size, and URI on the span for trace inspection.
 	span.SetAttributes(semconv.FilePath(filepath.Join(s.Root.Name(), relPath)), semconv.FileSizeKey.Int64(n))
-	uri = fmt.Sprintf("file://%s/%s", s.Root.Name(), relPath)
 	span.SetAttributes(semconv.URLFull(uri))
 
 	return uri, nil

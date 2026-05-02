@@ -100,6 +100,10 @@ The `db` command is used to manage the endeavor studio database. For example, to
 go run cmd/db/main.go import -f templates
 ```
 
+## Backup & Restore
+
+The `endb` command produces portable `.endb.zip` archives (rows, optional media blobs, and a manifest) for backup, migration, or cloning. An optional authenticated HTTP download exists when explicitly enabled. **Treat every archive as sensitive:** it contains database row data verbatim; built-in encryption is not implemented yet (plain ZIP)—encrypt in transit and at rest yourself. See [`cmd/endb/README.md`](./cmd/endb/README.md) for CLI usage, restore modes, validation, and the `GET /v1/backup` API flag.
+
 ## Frontend assets
 
 Sources live in [`pkg/web/static`](pkg/web/static). Day-to-day dev can serve that tree as-is; Docker builds run [`cmd/build-assets`](./cmd/build-assets) and ship [`pkg/web/dist`](pkg/web/dist) (gitignored). From the module root:
