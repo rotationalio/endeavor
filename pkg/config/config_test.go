@@ -47,6 +47,7 @@ var testEnv = map[string]string{
 	"ENDEAVOR_SECURE_HSTS_PRELOAD":                                   "true",
 	"ENDEAVOR_INFERENCE_ENDPOINT_URL":                                "http://openai.example.com",
 	"ENDEAVOR_INFERENCE_API_KEY":                                     "apikey",
+	"ENDEAVOR_HORIZON_RENDERER_CACHE_SIZE":                           "4",
 	"ENDEAVOR_RADISH_WORKERS":                                        "8",
 	"ENDEAVOR_RADISH_QUEUE_SIZE":                                     "100",
 	"ENDEAVOR_MCP_REFRESH_CONTROLLER_INTERVAL":                       "1m",
@@ -82,6 +83,9 @@ var validConfig = config.Config{
 	Inference: config.InferenceConfig{
 		EndpointURL: "mock://",
 		APIKey:      "apikey",
+	},
+	Horizon: config.HorizonConfig{
+		RendererCacheSize: 4,
 	},
 	Radish: config.RadishConfig{
 		Workers:   1,

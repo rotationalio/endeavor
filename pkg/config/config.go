@@ -48,6 +48,7 @@ type Config struct {
 	CSRF           CSRFConfig
 	Secure         secure.Config
 	Inference      InferenceConfig
+	Horizon        HorizonConfig
 	Radish         RadishConfig
 	MCP            MCPConfig
 	Telemetry      TelemetryConfig
@@ -81,6 +82,11 @@ type CSRFConfig struct {
 type InferenceConfig struct {
 	EndpointURL string `split_words:"true" default:"http://localhost:8002" desc:"the url of the inference endpoint"`
 	APIKey      string `split_words:"true" default:"apikey" desc:"the api key to use for the inference client, if required"`
+}
+
+// HorizonConfig specifies the configuration for the horizon server
+type HorizonConfig struct {
+	RendererCacheSize int `split_words:"true" default:"128" desc:"the size of the renderer cache"`
 }
 
 // RadishConfig specifies the configuration for the async task client
@@ -409,6 +415,13 @@ func (c InferenceConfig) Validate() (err error) {
 		err = errors.ConfigError(err, errors.RequiredConfig("inference", "endpointURL"))
 	}
 
+	return err
+}
+
+func (c HorizonConfig) Validate() (err error) {
+	if c.RendererCacheSize < 1 {
+		err = errors.ConfigError(err, errors.InvalidConfig("horizon", "rendererCacheSize", "must be greater than 0"))
+	}
 	return err
 }
 

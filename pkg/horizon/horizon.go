@@ -4,9 +4,13 @@ import (
 	"context"
 	"io"
 	"iter"
+	"log/slog"
+	"sync"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/params"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
 )
 
 //============================================================================
@@ -190,12 +194,43 @@ func Run(ctx context.Context, input *Input, task *Task, runner Runner) (result *
 	if err = ctx.Err(); err != nil {
 		return nil, err
 	}
-
 	return result, nil
 }
 
-// TODO: implement this!
+var (
+	rendererCache *render.Cache
+	renderInit    sync.Once
+	renderErr     error
+)
+
+// The default renderer uses a cache to avoid repeated parsing of the same template.
+// NOTE: that the data context is passed to every single prompt template.
 func Render(prompts Prompts, context Context) (input []Message, err error) {
+	// Ensure the renderer cache is initialized only once.
+	renderInit.Do(func() {
+		size := config.Get().Horizon.RendererCacheSize
+		if rendererCache, renderErr = render.NewCache(size, nil); renderErr != nil {
+			slog.Error("could not initialize renderer cache", slog.Any("error", renderErr))
+		}
+	})
+
+	if renderErr != nil {
+		return nil, renderErr
+	}
+
+	input = make([]Message, 0, len(prompts))
+	for _, prompt := range prompts {
+		var rendered string
+		if rendered, err = rendererCache.Render(prompt.Renderer, prompt.Template, context); err != nil {
+			return nil, err
+		}
+
+		input = append(input, Message{
+			Role:    prompt.Role,
+			Content: rendered,
+		})
+	}
+
 	return input, nil
 }
 

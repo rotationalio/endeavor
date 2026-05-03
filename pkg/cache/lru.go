@@ -2,7 +2,6 @@ package cache
 
 import (
 	"fmt"
-	"sync"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/cache/internal"
@@ -25,7 +24,6 @@ type EvictionCallback[K comparable, V any] func(key K, value V)
 // as Hashicorp's LRU package which provides a TwoQueue cache to track both recently and
 // frequently used objects.
 type LRU[K comparable, V any] struct {
-	sync.RWMutex
 	size    int
 	list    *internal.List[K, V]
 	items   map[K]*internal.Entry[K, V]
@@ -50,8 +48,6 @@ func NewLRU[K comparable, V any](size int, onEvict EvictionCallback[K, V]) (*LRU
 
 // Len returns the number of items in the cache.
 func (c *LRU[K, V]) Len() int {
-	c.RLock()
-	defer c.RUnlock()
 	return c.list.Len()
 }
 
@@ -70,9 +66,6 @@ func (c *LRU[K, V]) PutExpiry(key K, value V, expires time.Time) (evicted bool) 
 }
 
 func (c *LRU[K, V]) put(key K, value V, expires *time.Time) (evicted bool) {
-	c.Lock()
-	defer c.Unlock()
-
 	// If the item already exists, move it to the front of the list and update the value.
 	if entry, ok := c.items[key]; ok {
 		c.list.Forward(entry)
@@ -104,11 +97,6 @@ func (c *LRU[K, V]) put(key K, value V, expires *time.Time) (evicted bool) {
 // the item is not found or the item is expired, the value will be the zero value of V
 // and ok will be false.
 func (c *LRU[K, V]) Get(key K) (value V, ok bool) {
-	// Must use a write lock here because we're going to be modifying the cache
-	// by moving the entry to the front of the list as the most recently used item.
-	c.Lock()
-	defer c.Unlock()
-
 	var entry *internal.Entry[K, V]
 	if entry, ok = c.items[key]; ok {
 		if entry.Expired() {
@@ -130,9 +118,6 @@ func (c *LRU[K, V]) Get(key K) (value V, ok bool) {
 // Peek returns the key value and expiration (or undefined if not found) without
 // updating the access order (meaning it does not make it recently used).
 func (c *LRU[K, V]) Peek(key K) (value V, expires time.Time, ok bool) {
-	c.RLock()
-	defer c.RUnlock()
-
 	var entry *internal.Entry[K, V]
 	if entry, ok = c.items[key]; ok {
 		if entry.Expired() {
@@ -146,8 +131,6 @@ func (c *LRU[K, V]) Peek(key K) (value V, expires time.Time, ok bool) {
 // Evict removes the specified key from the cache and calls the eviction callback.
 // It does not truncate the LRU cache or remove any expired items.
 func (c *LRU[K, V]) Evict(key K) {
-	c.Lock()
-	defer c.Unlock()
 	if entry, ok := c.items[key]; ok {
 		c.evict(entry)
 	}
@@ -157,8 +140,6 @@ func (c *LRU[K, V]) Evict(key K) {
 // evicting any items for being stale or expired. If the item is expired, contains
 // will return false.
 func (c *LRU[K, V]) Contains(key K) bool {
-	c.RLock()
-	defer c.RUnlock()
 	if entry, ok := c.items[key]; ok {
 		return !entry.Expired()
 	}
@@ -168,8 +149,6 @@ func (c *LRU[K, V]) Contains(key K) bool {
 // Purge is used to completely clear the cache of all items. The eviction callback is
 // called for each item currently in the cache (whether or not they are expired).
 func (c *LRU[K, V]) Purge() {
-	c.Lock()
-	defer c.Unlock()
 	for key, entry := range c.items {
 		if c.onEvict != nil {
 			c.onEvict(key, entry.Value)

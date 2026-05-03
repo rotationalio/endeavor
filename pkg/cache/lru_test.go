@@ -2,7 +2,6 @@ package cache_test
 
 import (
 	"math/rand"
-	"sync"
 	"testing"
 	"time"
 
@@ -226,50 +225,6 @@ func TestGetExpired(t *testing.T) {
 
 	// The item should be evicted from the cache.
 	require.Equal(t, 0, lru.Len(), "cache should be empty")
-}
-
-func TestLRUThreadSafety(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping race detector test in short mode")
-		return
-	}
-
-	// This test should be run with the race detector enabled.
-	lru, err := cache.NewLRU[string, int](8, nil)
-	require.NoError(t, err, "could not create LRU cache")
-
-	var wg sync.WaitGroup
-	for range 8 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for range 128 {
-				// Perform a random operation on the cache.
-				key, val := randitem()
-				switch rand.Intn(7) {
-				case 0:
-					lru.Len()
-				case 1:
-					lru.Put(key, val)
-				case 2:
-					lru.PutExpiry(key, val, time.Now().Add(60*time.Second))
-				case 3:
-					lru.Get(key)
-				case 4:
-					lru.Peek(key)
-				case 5:
-					lru.Evict(key)
-				case 6:
-					lru.Contains(key)
-				}
-				time.Sleep(randsleep())
-			}
-		}()
-	}
-	wg.Wait()
-
-	require.GreaterOrEqual(t, lru.Len(), 1, "cache should have at least 1 item")
-	require.LessOrEqual(t, lru.Len(), 8, "cache should have at most 8 items")
 }
 
 func randitem() (string, int) {
