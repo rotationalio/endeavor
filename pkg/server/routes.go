@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/docs"
 	"go.rtnl.ai/endeavor/pkg/horizon/archive"
 	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
+	mediaserve "go.rtnl.ai/endeavor/pkg/media/serve"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -208,6 +209,9 @@ func (s *Server) setupRoutes() (err error) {
 		// MCP integration OAuth redirect (browser; unauthenticated — validated via OAuth state server-side)
 		// NOTE: Path should match [mcp.IntegrationOAuthCallbackPath].
 		v1o.GET("/oauth/callback/mcp", s.MCPIntegrationOAuthCallback)
+
+		// Temporary signed download links for Media rows
+		v1o.GET("/media/secure/:filename", mediaserve.Handler(tracer))
 	}
 
 	// Authenticated API Routes (Including Content Negotiated Partials)

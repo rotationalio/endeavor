@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
@@ -208,10 +209,10 @@ func (s *Server) UpdateMedia(c *gin.Context) {
 		return
 	}
 
-	// Use [api.Media.Name] and [api.Media.ContentType] to update the media
-	// since there will be no [api.Media.File] on this request.
-	if in.Name != "" {
-		media.Name = in.Name
+	// No [api.Media.File] on update. Only normalize when the client sent a name.
+	if strings.TrimSpace(in.Name) != "" {
+		in.ID = id
+		media.Name = in.NormalizeFilename()
 	}
 	if in.ContentType != "" {
 		media.ContentType = in.ContentType

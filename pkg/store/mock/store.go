@@ -225,6 +225,12 @@ type Store struct {
 	OnDeleteMedia   func(context.Context, ulid.ULID) error
 
 	//===========================================================================
+	// GrantStore
+	//===========================================================================
+	OnCreateGrant func(context.Context, *models.Grant) error
+	OnRedeemGrant func(context.Context, string) (*models.Redemption, error)
+
+	//===========================================================================
 	// NotificationStore
 	//===========================================================================
 	OnListNotifications    func(ctx context.Context, recipientID ulid.ULID, page *models.ULIDCursor) (*models.NotificationPage, error)

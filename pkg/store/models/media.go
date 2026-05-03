@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"net/http"
+	"strings"
 
 	"go.rtnl.ai/ulid"
 )
@@ -77,6 +78,9 @@ func (m *Media) Prepare() (created bool, err error) {
 		m.ContentType = http.DetectContentType(m.data)
 		checksum := sha256.Sum256([]byte(m.Name)) //TODO: placeholder for now, should be the actual file data
 		m.Checksum = checksum[:]
+		if strings.TrimSpace(m.Name) == "" {
+			m.Name = strings.ToLower(m.ID.String()) + ".bin"
+		}
 	}
 
 	return created, err

@@ -45,26 +45,27 @@ type Store interface {
 	Begin(context.Context, *sql.TxOptions) (txn.Txn, error)
 
 	io.Closer
-	LLMStore
 	AgentStore
-	TaskStore
-	MetricStore
-	TestCaseStore
-	ExperimentStore
-	RunStore
-	GenerationStore
-	ReviewStore
-	FeedbackStore
 	CommentStore
-	UserStore
+	DashboardSummaryStore
+	ExperimentStore
+	FeedbackStore
+	GenerationStore
+	GrantStore
 	IntegrationStore
+	LLMStore
 	MCPPromptStore
 	MCPResourceStore
 	MCPToolStore
-	DashboardSummaryStore
-	SetupBannerStore
 	MediaStore
+	MetricStore
 	NotificationStore
+	ReviewStore
+	RunStore
+	SetupBannerStore
+	TaskStore
+	TestCaseStore
+	UserStore
 }
 
 // LLMStore handles storing and retrieving metadata about available LLMs that can be
@@ -290,4 +291,10 @@ type NotificationStore interface {
 	RetrieveNotification(context.Context, ulid.ULID) (*models.Notification, error)
 	UpdateNotification(context.Context, *models.Notification) error
 	DeleteNotification(context.Context, ulid.ULID) error
+}
+
+// GrantStore persists and redeems Vero-backed grant rows ([models.Grant], [models.Redemption]).
+type GrantStore interface {
+	CreateGrant(context.Context, *models.Grant) error
+	RedeemGrant(context.Context, string) (*models.Redemption, error)
 }

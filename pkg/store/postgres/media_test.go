@@ -3,6 +3,7 @@ package postgres_test
 import (
 	"context"
 	"database/sql"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -109,6 +110,26 @@ func (s *storeTestSuite) TestCreateMedia() {
 		err := s.store.CreateMedia(ctx, in)
 		s.Error(err)
 		s.True(errors.Is(err, errors.ErrNoIDOnCreate))
+	})
+
+	s.Run("EmptyNameDefaultsToIDBin", func() {
+		in := &models.Media{
+			Name:        "",
+			URI:         "s3://bucket/unnamed.bin",
+			ContentType: "application/octet-stream",
+			FileSize:    10,
+			Checksum:    []byte("sha256-test-ghi"),
+			CreatedBy:   ulid.NullULID{ULID: userID, Valid: true},
+		}
+		err := s.store.CreateMedia(ctx, in)
+		s.NoError(err)
+		s.False(in.ID.IsZero())
+		want := strings.ToLower(in.ID.String()) + ".bin"
+		s.Equal(want, in.Name)
+
+		got, err := s.store.RetrieveMedia(ctx, in.ID)
+		s.NoError(err)
+		s.Equal(want, got.Name)
 	})
 }
 
