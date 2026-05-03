@@ -1,6 +1,8 @@
 package blobs
 
-import "go.rtnl.ai/endeavor/pkg/errors"
+import (
+	"go.rtnl.ai/confire"
+)
 
 // Config defines the blob storage backend. [Open] parses [Config.URI] and returns the appropriate
 // [Store] implementation (filefolder, s3bucket, or mock) based on the URI scheme.
@@ -31,8 +33,7 @@ type Config struct {
 
 func (c *Config) Validate() (err error) {
 	if c.URI == "" {
-		err = errors.ConfigError(err, errors.RequiredConfig("blobs", "uri"))
+		err = confire.Join(err, confire.Required("blobs", "uri"))
 	}
-
 	return err
 }
