@@ -187,7 +187,9 @@ func MustGet() Config {
 func Set(c Config) {
 	mu.Lock()
 	defer mu.Unlock()
-	if err := c.Validate(); err != nil {
+
+	// NOTE: ensure this is not err := -- we don't want to shadow the package level err variable.
+	if err = c.Validate(); err != nil {
 		conf = nil
 	} else {
 		conf = &c

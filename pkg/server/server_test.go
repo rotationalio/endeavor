@@ -113,7 +113,7 @@ func (s *serverTestSuite) SetupSuite() {
 	}
 
 	go s.srv.Serve()
-	time.Sleep(100 * time.Millisecond) // Give the server a moment to start
+	time.Sleep(500 * time.Millisecond) // Give the server a moment to start
 
 	accessToken, err := s.auth.CreateAccessToken(&auth.Claims{})
 	s.NoError(err, "could not create access token")
