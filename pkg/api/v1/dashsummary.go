@@ -3,7 +3,7 @@ package api
 import (
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 )
 
 // Summary data for the Endeavor main dashboard.

@@ -7,7 +7,7 @@ import (
 	"maps"
 	"slices"
 
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 )
 
 // A comparison structure for a [models.Integration].
