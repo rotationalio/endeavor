@@ -77,14 +77,16 @@ type OutputGuard interface {
 // Import/Export Interface Definition
 //============================================================================
 
-type Importer interface {
+// Exporter is used to load agents and tasks from a source such as a file or a database.
+type Exporter interface {
 	io.Closer
 	Agents() iter.Seq[*Agent]
 	Tasks() iter.Seq[*Task]
 	Err() error
 }
 
-type Exporter interface {
+// Importer is used to save agents and tasks into a destination such as a file or a database.
+type Importer interface {
 	io.Closer
 	Agent(...*Agent) error
 	Task(...*Task) error
@@ -95,7 +97,7 @@ type Exporter interface {
 //============================================================================
 
 // Transfer the agents and tasks from the source importer to the destination exporter.
-func Transfer(src Importer, dst Exporter) error {
+func Transfer(src Exporter, dst Importer) error {
 	// Transfer the agents from the source importer to the destination exporter.
 	for agent := range src.Agents() {
 		if err := dst.Agent(agent); err != nil {
