@@ -4,9 +4,13 @@ import (
 	"context"
 	"io"
 	"iter"
+	"log/slog"
+	"sync"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/params"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
 )
 
 //============================================================================
@@ -43,7 +47,7 @@ type InputPreProcessor interface {
 // context into a renderable format or to validate the context matches some schema, or
 // otherwise preparing the context for rendering.
 type ContextPreProcessor interface {
-	Process(Context) (Context, error)
+	PreProcess(Context) (Context, error)
 }
 
 // Runners can optionally implement the render interface to prepare the input being
@@ -73,14 +77,16 @@ type OutputGuard interface {
 // Import/Export Interface Definition
 //============================================================================
 
-type Importer interface {
+// Exporter is used to load agents and tasks from a source such as a file or a database.
+type Exporter interface {
 	io.Closer
 	Agents() iter.Seq[*Agent]
 	Tasks() iter.Seq[*Task]
 	Err() error
 }
 
-type Exporter interface {
+// Importer is used to save agents and tasks into a destination such as a file or a database.
+type Importer interface {
 	io.Closer
 	Agent(...*Agent) error
 	Task(...*Task) error
@@ -91,7 +97,7 @@ type Exporter interface {
 //============================================================================
 
 // Transfer the agents and tasks from the source importer to the destination exporter.
-func Transfer(src Importer, dst Exporter) error {
+func Transfer(src Exporter, dst Importer) error {
 	// Transfer the agents from the source importer to the destination exporter.
 	for agent := range src.Agents() {
 		if err := dst.Agent(agent); err != nil {
@@ -139,7 +145,7 @@ func Run(ctx context.Context, input *Input, task *Task, runner Runner) (result *
 
 	// Step 1b: Context Pre-Processing Before Rendering
 	if preprocessor, ok := runner.(ContextPreProcessor); ok {
-		if input.Context, err = preprocessor.Process(input.Context); err != nil {
+		if input.Context, err = preprocessor.PreProcess(input.Context); err != nil {
 			return nil, err
 		}
 	}
@@ -190,12 +196,43 @@ func Run(ctx context.Context, input *Input, task *Task, runner Runner) (result *
 	if err = ctx.Err(); err != nil {
 		return nil, err
 	}
-
 	return result, nil
 }
 
-// TODO: implement this!
+var (
+	rendererCache *render.Cache
+	renderInit    sync.Once
+	renderErr     error
+)
+
+// The default renderer uses a cache to avoid repeated parsing of the same template.
+// NOTE: that the data context is passed to every single prompt template.
 func Render(prompts Prompts, context Context) (input []Message, err error) {
+	// Ensure the renderer cache is initialized only once.
+	renderInit.Do(func() {
+		size := config.Get().Horizon.RendererCacheSize
+		if rendererCache, renderErr = render.NewCache(size, nil); renderErr != nil {
+			slog.Error("could not initialize renderer cache", slog.Any("error", renderErr))
+		}
+	})
+
+	if renderErr != nil {
+		return nil, renderErr
+	}
+
+	input = make([]Message, 0, len(prompts))
+	for _, prompt := range prompts {
+		var rendered string
+		if rendered, err = rendererCache.Render(prompt.Renderer, prompt.Template, context); err != nil {
+			return nil, err
+		}
+
+		input = append(input, Message{
+			Role:    prompt.Role,
+			Content: rendered,
+		})
+	}
+
 	return input, nil
 }
 

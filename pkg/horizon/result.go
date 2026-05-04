@@ -9,8 +9,6 @@ type Response struct{}
 //============================================================================
 
 type Result struct {
-	Input        []Message
-	Output       string
 	Usage        Usage
 	LLM          LLM
 	Capabilities Capabilities

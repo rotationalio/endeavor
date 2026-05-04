@@ -42,14 +42,12 @@ func Render(renderer any, template string, data map[string]any) (_ string, err e
 	case Type:
 		switch val {
 		case Sprintf:
-			// TODO: perform cache lookup of the format template
 			if rendering, err = NewFormat(template); err != nil {
 				return "", err
 			}
 		case Jinja:
 			return "", fmt.Errorf("jinja templates are not currently supported")
 		case Go:
-			// TODO: perform cache lookup of the template
 			if rendering, err = NewTemplate(template); err != nil {
 				return "", err
 			}
