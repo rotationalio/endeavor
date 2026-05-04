@@ -1,7 +1,5 @@
 package mock
 
-import "go.rtnl.ai/endeavor/pkg/horizon/render"
-
 // ============================================================================
 // Mock Helper
 // ============================================================================
@@ -31,8 +29,6 @@ type Renderer struct {
 	Mock
 	OnRender func(data map[string]any) (string, error)
 }
-
-var _ render.Renderer = (*Renderer)(nil)
 
 func (r *Renderer) Render(data map[string]any) (string, error) {
 	r.calls++

@@ -5,8 +5,8 @@ import (
 	"text/tabwriter"
 
 	"github.com/joho/godotenv"
-	confire "github.com/rotationalio/confire/usage"
 	"github.com/urfave/cli/v2"
+	confire "go.rtnl.ai/confire/usage"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/server"

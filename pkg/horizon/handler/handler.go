@@ -31,7 +31,7 @@ type Handler struct {
 	task  horizon.Task
 }
 
-func Handlers(src horizon.Importer) (handlers []Handler, err error) {
+func Handlers(src horizon.Exporter) (handlers []Handler, err error) {
 	// Load the agents to match the tasks to their agents.
 	agentIDs := make(map[ulid.ULID]*horizon.Agent)
 	agentSlugs := make(map[string]*horizon.Agent)
