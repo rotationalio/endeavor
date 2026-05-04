@@ -69,6 +69,10 @@ func (m ModelList) Generic() (out []*ai.Model, err error) {
 			return nil, err
 		}
 
+		// Touch the model to set the expiration time.
+		// NOTE: the TTL cache will not store the model if it is expired.
+		m.Touch()
+
 		// TODO: Include provider information
 
 		out = append(out, m)

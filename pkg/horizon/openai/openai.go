@@ -43,6 +43,8 @@ func New(conf client.Config) (*oai.Client, error) {
 
 	// Add the credentials. APIKey and the older style organization credentials are
 	// supported in addition to the token based credentials from an identity provider.
+	// TODO: support workload identity provider credentials.
+	// See: https://github.com/openai/openai-go#workload-identity-authentication
 	if conf.Credentials != nil {
 		switch conf.Credentials.Type {
 		case enum.CredentialsTypeAPIKey:

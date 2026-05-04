@@ -1,163 +1,140 @@
 package db
 
 import (
-	"errors"
+	"context"
+	"database/sql"
 	"fmt"
+	"iter"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
-	"go.rtnl.ai/endeavor/pkg/inference"
-	"go.rtnl.ai/endeavor/pkg/mcp"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
-	"go.rtnl.ai/ulid"
 )
 
-// ExportTxn is a copy of the [txn.Txn] interface that only includes the methods
-// needed for exporting an experiment to a [horizon.Task].
-type ExportTxn interface {
-	RetrieveExperiment(id any) (*models.Experiment, error)
-	RetrieveIntegration(id ulid.ULID) (*models.Integration, error)
-	RetrieveLLM(id any) (*models.LLM, error)
-	RetrieveMCPPrompt(id ulid.ULID) (*models.MCPPrompt, error)
-	RetrieveMCPResource(id ulid.ULID) (*models.MCPResource, error)
-	RetrieveMCPTool(id ulid.ULID) (*models.MCPTool, error)
-	RetrieveTask(id any) (*models.Task, error)
+// Exporter wraps a read transaction to the Endeavor database to export agents and
+// transactions to an import destination such as a file.
+// TODO: exporter tests from a mock store.
+type Exporter struct {
+	tx  txn.Txn
+	err error
+	ctx context.Context
 }
 
-// Ensure ExportTxn is implemented by [txn.Txn].
-var _ ExportTxn = (txn.Txn)(nil)
-
-func Export(txn ExportTxn, experimentID ulid.ULID) (*horizon.Task, error) {
-	var (
-		experiment   *models.Experiment
-		task         *models.Task
-		llm          *models.LLM
-		capabilities *horizon.Capabilities
-		err          error
-	)
-
-	if experiment, err = txn.RetrieveExperiment(experimentID); err != nil {
-		return nil, err
+func NewExporter(ctx context.Context, store store.Store) (e *Exporter, err error) {
+	e = &Exporter{ctx: ctx}
+	if e.tx, err = store.Begin(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
+		return nil, fmt.Errorf("could not begin read transaction: %w", err)
 	}
-
-	if experiment.AvailableCapabilities != nil {
-		if capabilities, err = exportCapabilities(txn, experiment.AvailableCapabilities); err != nil {
-			return nil, err
-		}
-	}
-
-	if task, err = txn.RetrieveTask(experiment.TaskID); err != nil {
-		return nil, err
-	}
-
-	if llm, err = txn.RetrieveLLM(experiment.LLMID); err != nil {
-		return nil, err
-	}
-
-	return &horizon.Task{
-		ID:          task.ID,
-		Name:        task.Name,
-		Description: task.Description,
-		Input: horizon.Schema{
-			MimeType: task.InputType,
-			Schema:   "", //TODO: implement these schemas from experiment IO
-		},
-		Output: horizon.Schema{
-			MimeType: task.OutputType,
-			Schema:   "", //TODO: implement these schemas from experiment IO
-		},
-		LLM: horizon.LLM{
-			Slug:   llm.Slug,
-			Params: llm.GetParameters(),
-		},
-		Prompts:      exportPrompts(experiment.Prompts),
-		Capabilities: capabilities,
-	}, nil
+	return e, nil
 }
 
-func exportPrompts(prompts models.Prompts) horizon.Prompts {
-	configPrompts := make(horizon.Prompts, 0, len(prompts))
-	for _, prompt := range prompts {
-		configPrompts = append(configPrompts, horizon.Prompt{
-			Index:    prompt.Index,
-			Role:     prompt.Role,
-			Template: prompt.Template,
-			Renderer: prompt.Renderer,
-		})
-	}
+var _ horizon.Exporter = (*Exporter)(nil)
 
-	return configPrompts
+func (e *Exporter) Close() error {
+	// If there is an error, rollback the transaction.
+	if e.err != nil {
+		return e.tx.Rollback()
+	}
+	return e.tx.Commit()
 }
 
-func exportCapabilities(txn ExportTxn, capabilities *models.ExperimentCapabilities) (*horizon.Capabilities, error) {
-	configCapabilities := &horizon.Capabilities{
-		Tools:     make([]string, 0, len(capabilities.Tools)),
-		Resources: make([]string, 0, len(capabilities.Resources)),
-		Prompts:   make([]string, 0, len(capabilities.Prompts)),
+// Agents reads the agents from the database and yields them to the caller.
+// TODO: be able to filter or list the agents to export.
+func (e *Exporter) Agents() iter.Seq[*horizon.Agent] {
+	// There is already an error, do not attempt to load the agents.
+	if e.err != nil {
+		return empty[*horizon.Agent]()
 	}
 
-	for _, toolID := range capabilities.Tools {
-		tool, err := txn.RetrieveMCPTool(toolID)
-		if err != nil {
-			return nil, err
+	// Avoid a nil panic if there is no transaction.
+	if e.tx == nil {
+		e.err = ErrTransactionNotStarted
+		return empty[*horizon.Agent]()
+	}
+
+	// Create a database cursor to iterate over the agents.
+	// TODO: Handle pagination or implement streaming reads over the database.
+	var page *models.AgentPage
+	if page, e.err = e.tx.ListAgents(nil); e.err != nil {
+		return empty[*horizon.Agent]()
+	}
+
+	return func(yield func(*horizon.Agent) bool) {
+		for _, agent := range page.Agents {
+			// TODO: Unify database models and horizon models.
+			out := &horizon.Agent{
+				ID:          agent.ID,
+				Slug:        agent.Slug,
+				Name:        agent.Name,
+				Description: agent.Description,
+			}
+
+			if !yield(out) {
+				break
+			}
 		}
-		configCapabilities.Tools = append(configCapabilities.Tools, tool.Name)
+	}
+}
+
+// Tasks reads the tasks from the database and yields them to the caller.
+// TODO: be able to filter or list the tasks to export.
+func (e *Exporter) Tasks() iter.Seq[*horizon.Task] {
+	// There is already an error, do not attempt to load the agents.
+	if e.err != nil {
+		return empty[*horizon.Task]()
 	}
 
-	for _, resourceID := range capabilities.Resources {
-		resource, err := txn.RetrieveMCPResource(resourceID)
-		if err != nil {
-			return nil, err
+	// Avoid a nil panic if there is no transaction.
+	if e.tx == nil {
+		e.err = ErrTransactionNotStarted
+		return empty[*horizon.Task]()
+	}
+
+	// Create a database cursor to iterate over the tasks.
+	// TODO: Do not start by querying the agents, but instead iterate over all the tasks.
+	// TODO: Handle pagination or implement streaming reads over the database.
+	// NOTE: in order to use the current store interface, we need to query the agents first.
+	var page *models.AgentPage
+	if page, e.err = e.tx.ListAgents(nil); e.err != nil {
+		return empty[*horizon.Task]()
+	}
+
+	return func(yield func(*horizon.Task) bool) {
+		for _, agent := range page.Agents {
+			// TODO: Handle pagination or implement streaming reads over the database.
+			var page *models.TaskPage
+			if page, e.err = e.tx.ListTasks(agent.ID, nil); e.err != nil {
+				return
+			}
+
+			for _, task := range page.Tasks {
+				// TODO: Unify database models and horizon models.
+				// TODO: Handle task state from the promoted experiments.
+				out := &horizon.Task{
+					ID:          task.ID,
+					Slug:        task.Slug,
+					Name:        task.Name,
+					Description: task.Description,
+				}
+
+				if !yield(out) {
+					return
+				}
+			}
 		}
-		configCapabilities.Resources = append(configCapabilities.Resources, resource.Name)
 	}
+}
 
-	for _, promptID := range capabilities.Prompts {
-		prompt, err := txn.RetrieveMCPPrompt(promptID)
-		if err != nil {
-			return nil, err
-		}
-		configCapabilities.Prompts = append(configCapabilities.Prompts, prompt.Name)
-	}
-
-	return configCapabilities, nil
+func (e *Exporter) Err() error {
+	return e.err
 }
 
 //============================================================================
-// Export Client
+// Helper Functions
 //============================================================================
 
-// ExportClient exports any client handled by the clients package to a client horizon.
-func ExportClient(client any) (*client.Config, error) {
-	switch v := client.(type) {
-	case *mcp.Client:
-		return exportMCPClientConfig(v)
-	case mcp.Client:
-		// Do not copy the full struct by value (vet: Client embeds a mutex). Export uses Integration only.
-		return exportMCPClientConfig(&mcp.Client{Integration: v.Integration})
-	case inference.Client:
-		return exportInferenceClient(v)
-	default:
-		return nil, fmt.Errorf("cannot export client: unknown type: %T", client)
-	}
-}
-
-// exportInferenceClient exports the inference client to a client horizon.
-func exportInferenceClient(client inference.Client) (*client.Config, error) {
-	return client.Export()
-}
-
-// exportMCPClientConfig exports the MCP client to a client horizon.
-func exportMCPClientConfig(c *mcp.Client) (*client.Config, error) {
-	if c == nil {
-		return nil, errors.New("cannot export client: nil mcp client")
-	}
-	return &client.Config{
-		ID:       c.Integration.ID,
-		Type:     enum.ClientTypeMCP,
-		Name:     c.Integration.Name,
-		Endpoint: c.Integration.Endpoint,
-	}, nil
+// Return an empty sequence of the given type.
+func empty[T any]() iter.Seq[T] {
+	return func(yield func(T) bool) {}
 }
