@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	"go.rtnl.ai/ulid"
 )
 

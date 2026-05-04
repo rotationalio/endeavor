@@ -6,7 +6,7 @@ import (
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
@@ -24,8 +24,8 @@ const (
 		FROM notifications
 		WHERE recipient_id=$1
 	)
-	SELECT n.id, n.sender_id, n.recipient_id, n.type, n.title, n.message, n.is_read, n.reference, n.reference_id, n.created, n.modified, 
-	c.total_count, c.unread_count 
+	SELECT n.id, n.sender_id, n.recipient_id, n.type, n.title, n.message, n.is_read, n.reference, n.reference_id, n.created, n.modified,
+	c.total_count, c.unread_count
 	FROM notifications n, counts c
 	WHERE n.recipient_id=$1
 	ORDER BY n.created DESC
