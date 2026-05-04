@@ -24,7 +24,7 @@ var (
 func Open(databaseURL string) (s Store, err error) {
 	var uri *dsn.DSN
 	if uri, err = dsn.Parse(databaseURL); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot open store: %w", err)
 	}
 
 	switch uri.Scheme {

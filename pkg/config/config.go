@@ -1,7 +1,6 @@
 package config
 
 import (
-	"context"
 	"log/slog"
 	"net"
 	"net/url"
@@ -33,7 +32,7 @@ type Config struct {
 	DocsName       string            `split_words:"true" default:"endeavor" desc:"the display name for the API docs server in the Swagger app"`
 	CompassURL     string            `split_words:"true" default:"" desc:"the URL for initiating a compass agent workflow"` // TODO: remove when compass is integrated into endeavor.
 	OrganizationID string            `split_words:"true" default:"endeavor" desc:"a string identifier for the organization that this endeavor instance serves"`
-	DatabaseURL    string            `split_words:"true" default:"bolt:///endeavor.db" desc:"dsn containing backend database configuration"`
+	DatabaseURL    string            `split_words:"true" default:"postgres://localhost:5432/endeavor" desc:"dsn containing backend database configuration"`
 	Blobs          blobs.Config
 	Static         StaticConfig
 	Auth           AuthConfig
@@ -50,41 +49,16 @@ type Config struct {
 	processed      bool
 }
 
-var (
-	mu   sync.Mutex
-	load sync.Once
-	conf Config
-)
-
-// Get the global configuration instance; the first time this is called a new config
-// will be created from the environment and cached; returned on demand thereafter.
-func Get() Config {
-	load.Do(func() {
-		mu.Lock()
-		defer mu.Unlock()
-		if conf.IsZero() {
-			var err error
-			if conf, err = New(); err != nil {
-				rlog.FatalAttrs(context.Background(), "could not load configuration", slog.Any("err", err))
-			}
-		}
-	})
-	return conf
-}
-
-// Set the global configuration instance; this is used to save a specific global
-// configuration; e.g. for mocking during tests. Right now this is called by the server
-// when it's created to ensure the server configuration is the global configuration.
-func Set(c Config) {
-	mu.Lock()
-	conf = c
-	mu.Unlock()
-}
-
-// Create a new config, processing environment variables and validating the config.
-func New() (conf Config, err error) {
-	if err = confire.Process(Prefix, &conf); err != nil {
-		return Config{}, err
+// New creates a new Config instance and loads the configuration from the environment,
+// validating the configuration and returning an error if the configuration is invalid
+// or could not be parsed from environment variables.
+//
+// NOTE: New should only be used for testing, for module access to the config use Get().
+func New() (conf *Config, err error) {
+	// NOTE: confire.Process calls Validate() internally.
+	conf = &Config{}
+	if err = confire.Process(Prefix, conf); err != nil {
+		return nil, err
 	}
 
 	conf.processed = true
@@ -101,39 +75,20 @@ func (c Config) IsZero() bool {
 // NOTE: this is used for testing and is generally not used in production since in
 // production configs are loaded from the environment and marked as processed.
 func (c Config) Mark() (_ Config, err error) {
-	if err = c.Validate(); err != nil {
-		return c, err
-	}
+	// Call all validation methods on the config and nested configs.
+	err = confire.Join(err, c.Validate())
+	err = confire.Join(err, c.Blobs.Validate())
+	err = confire.Join(err, c.Static.Validate())
+	err = confire.Join(err, c.Auth.Validate())
+	err = confire.Join(err, c.CSRF.Validate())
+	err = confire.Join(err, c.Secure.Validate())
+	err = confire.Join(err, c.Inference.Validate())
+	err = confire.Join(err, c.Horizon.Validate())
+	err = confire.Join(err, c.MCP.Validate())
+	err = confire.Join(err, c.Compass.Validate())
+	err = confire.Join(err, c.Radish.Validate())
 
-	if err = c.Static.Validate(); err != nil {
-		return c, err
-	}
-
-	if err = c.Auth.Validate(); err != nil {
-		return c, err
-	}
-
-	if err = c.CSRF.Validate(); err != nil {
-		return c, err
-	}
-
-	if err = c.Inference.Validate(); err != nil {
-		return c, err
-	}
-
-	if err = c.Radish.Validate(); err != nil {
-		return c, err
-	}
-
-	if err = c.MCP.Validate(); err != nil {
-		return c, err
-	}
-
-	if err = c.Blobs.Validate(); err != nil {
-		return c, err
-	}
-
-	if err = c.Compass.Validate(); err != nil {
+	if err != nil {
 		return c, err
 	}
 
@@ -191,4 +146,58 @@ func (c Config) CookieDomains() []string {
 	domains := make([]string, 0, len(c.AllowOrigins))
 	domains = append(domains, c.AllowOrigins...)
 	return gimlet.CookieDomains(domains...)
+}
+
+//============================================================================
+// Config Package Management
+//============================================================================
+
+var (
+	mu   sync.RWMutex
+	err  error
+	load sync.Once
+	conf *Config
+)
+
+func Get() (Config, error) {
+	load.Do(func() {
+		mu.Lock()
+		defer mu.Unlock()
+
+		if conf == nil {
+			conf, err = New()
+		}
+	})
+	mu.RLock()
+	defer mu.RUnlock()
+	if conf != nil {
+		return *conf, err
+	}
+	return Config{}, err
+}
+
+func MustGet() Config {
+	conf, err := Get()
+	if err != nil {
+		panic(err)
+	}
+	return conf
+}
+
+func Set(c Config) {
+	mu.Lock()
+	defer mu.Unlock()
+	if err := c.Validate(); err != nil {
+		conf = nil
+	} else {
+		conf = &c
+	}
+}
+
+func Reset() {
+	mu.Lock()
+	defer mu.Unlock()
+	conf = nil
+	err = nil
+	load = sync.Once{}
 }

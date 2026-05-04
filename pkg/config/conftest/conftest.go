@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/gimlet/auth/authtest"
+	"go.rtnl.ai/gimlet/secure"
 )
 
 // Returns an unmarked, unprocessed config that should be valid for testing purposes.
@@ -21,9 +22,9 @@ func Unmarked() config.Config {
 		AllowOrigins: []string{"http://localhost:8080"},
 		DatabaseURL:  "mock:///",
 		Static: config.StaticConfig{
-			Serve: false,
+			Serve: true,
 			Root:  StaticDir(),
-			URL:   "https://example.com/static",
+			URL:   "/static",
 		},
 		Auth: config.AuthConfig{
 			QuarterdeckURL: "http://localhost:8888",
@@ -33,12 +34,23 @@ func Unmarked() config.Config {
 			CookieTTL: 15 * time.Minute,
 			Secret:    "",
 		},
+		Secure: secure.Config{
+			ContentTypeNosniff:      false,
+			CrossOriginOpenerPolicy: "noopener-allow-popups",
+			ReferrerPolicy:          "same-origin",
+			ContentSecurityPolicy: secure.CSPDirectives{
+				DefaultSrc: []string{"http:"},
+			},
+		},
 		Inference: config.InferenceConfig{
 			EndpointURL: "mock://",
 			APIKey:      "apikey",
 		},
+		Horizon: config.HorizonConfig{
+			RendererCacheSize: 4,
+		},
 		Compass: config.CompassConfig{
-			Base:    "http://localhost:8000/",
+			Base:    "http://localhost:8080/",
 			Timeout: 150 * time.Second,
 		},
 		Radish: config.RadishConfig{
@@ -50,7 +62,7 @@ func Unmarked() config.Config {
 			IntegrationRefreshInterval: time.Second,
 		},
 		Blobs: blobs.Config{
-			URI: "file:///blobs",
+			URI: "file:///tmp/blobs",
 		},
 	}
 }

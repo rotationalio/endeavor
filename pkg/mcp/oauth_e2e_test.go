@@ -33,17 +33,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
-	"go.rtnl.ai/gimlet/auth/authtest"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/radish"
 )
@@ -802,50 +800,9 @@ func pkceS256Valid(verifier, challenge string) bool {
 // Static files root must exist on disk because [config.Config.Mark] validates it when Serve is true.
 func oauthE2ETestConfig(t *testing.T, origin string) config.Config {
 	t.Helper()
-	c := config.Config{
-		Mode:         gin.TestMode,
-		BindAddr:     ":8080",
-		Origin:       origin,
-		AllowOrigins: []string{origin},
-		DatabaseURL:  "mock:///",
-		Static: config.StaticConfig{
-			Serve: true,
-			Root:  t.TempDir(),
-			URL:   "/static",
-		},
-		Auth: config.AuthConfig{
-			QuarterdeckURL: "http://localhost:8888",
-			Audience:       authtest.Audience,
-		},
-		CSRF: config.CSRFConfig{
-			CookieTTL: 15 * time.Minute,
-			Secret:    "0123456789abcdef0123456789abcdef",
-		},
-		Inference: config.InferenceConfig{
-			EndpointURL: "mock://",
-			APIKey:      "apikey",
-		},
-		Compass: config.CompassConfig{
-			Base:    "http://localhost:8000/",
-			Timeout: 150 * time.Second,
-		},
-		Radish: config.RadishConfig{
-			Workers:   1,
-			QueueSize: 8,
-		},
-		MCP: config.MCPConfig{
-			RefreshControllerInterval:  time.Minute,
-			IntegrationRefreshInterval: time.Second,
-		},
-		Blobs: blobs.Config{
-			URI: t.TempDir(),
-		},
-	}
-	out, err := c.Mark()
-	if err != nil {
-		panic(err)
-	}
-	return out
+	c := conftest.Config()
+	c.Origin = origin
+	return c
 }
 
 // setupOAuthE2E wires globals for one test: [config.Set] before [mcp.Initialize] (critical —

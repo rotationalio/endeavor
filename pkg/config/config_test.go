@@ -171,7 +171,7 @@ func TestConfig(t *testing.T) {
 
 		conf, err := config.New()
 		require.NoError(t, err, "could not process config from environment")
-		require.Equal(t, validConfig, conf, "valid config should be equal to the expected valid config")
+		require.Equal(t, validConfig, *conf, "valid config should be equal to the expected valid config")
 	})
 
 	t.Run("Invalid", func(t *testing.T) {

@@ -8,8 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/suite"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
@@ -17,6 +17,7 @@ import (
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/auth/authtest"
 	"go.rtnl.ai/gimlet/logger"
+	"go.rtnl.ai/x/rlog"
 )
 
 type serverTestSuite struct {
@@ -28,9 +29,6 @@ type serverTestSuite struct {
 }
 
 func TestServer(t *testing.T) {
-	logger.Discard()
-	t.Cleanup(logger.ResetLogger)
-
 	ts := &serverTestSuite{
 		Suite: suite.Suite{},
 	}
@@ -84,58 +82,27 @@ func TestServer(t *testing.T) {
 // }
 
 func (s *serverTestSuite) SetupSuite() {
+	s.T().Cleanup(config.Reset)
+	s.T().Cleanup(logger.ResetLogger)
+
 	// Setup the server in test mode
 	gin.SetMode(gin.TestMode)
 
 	// Create a new authtest server
 	s.auth = authtest.New(s.T())
-
-	conf := config.Config{
-		Mode:         gin.TestMode,
-		BindAddr:     ":8080",
-		Origin:       "http://localhost:8080",
-		AllowOrigins: []string{"http://localhost:8080"},
-		DatabaseURL:  "mock:///",
-		Static: config.StaticConfig{
-			Serve: true,
-			Root:  "../web/static",
-			URL:   "/static",
-		},
-		Auth: config.AuthConfig{
-			QuarterdeckURL: s.auth.URL().String(),
-			Audience:       authtest.Audience,
-		},
-		CSRF: config.CSRFConfig{
-			CookieTTL: 15 * time.Minute,
-			Secret:    "",
-		},
-		Inference: config.InferenceConfig{
-			EndpointURL: "mock://",
-			APIKey:      "apikey",
-		},
-		Compass: config.CompassConfig{
-			Base:    "http://localhost:8000/",
-			Timeout: 150 * time.Second,
-		},
-		Radish: config.RadishConfig{
-			Workers:   1,
-			QueueSize: 0,
-		},
-		MCP: config.MCPConfig{
-			RefreshControllerInterval:  1 * time.Minute,
-			IntegrationRefreshInterval: 1 * time.Second,
-		},
-		Blobs: blobs.Config{
-			URI: "file://" + s.T().TempDir(),
-		},
-	}
+	s.conf = conftest.Config()
+	s.conf.LogLevel = rlog.LevelDecoder(rlog.LevelDebug)
+	s.conf.Auth.QuarterdeckURL = s.auth.URL().String()
+	s.conf.Auth.Audience = authtest.Audience
+	s.conf.Blobs.URI = "file://" + s.T().TempDir()
+	config.Set(s.conf)
 
 	var err error
-	s.conf, err = conf.Mark()
-	s.NoError(err, "could not mark config as processed")
+	s.srv, err = server.New()
+	s.Require().NoError(err, "could not create server for test suite")
 
-	s.srv, err = server.New(s.conf)
-	s.NoError(err, "could not create web server")
+	// Reset logger after call to New (which modifies logger telemetry)
+	logger.Testing(s.T())
 
 	if m, ok := s.srv.Store().(*mock.Store); ok {
 		m.PatchCallbacks(func(m *mock.Store) {
@@ -159,6 +126,8 @@ func (s *serverTestSuite) TearDownSuite() {
 	if s.srv == nil {
 		return
 	}
+
+	config.Reset()
 	mcp.Shutdown()
 	if m, ok := s.srv.Store().(*mock.Store); ok {
 		m.PatchCallbacks(func(m *mock.Store) {

@@ -21,7 +21,7 @@ import (
 )
 
 func newResource(ctx context.Context) (*resource.Resource, error) {
-	conf := config.Get()
+	conf := config.MustGet()
 	return resource.New(ctx,
 		// Resource Detectors
 		resource.WithFromEnv(),
