@@ -312,12 +312,7 @@ func sanitizeDSN(raw string) string {
 	if err != nil {
 		return "invalid-dsn"
 	}
-	host := u.Host
-	if host == "" {
-		host = u.Path
-	}
-	db := u.Path
-	return fmt.Sprintf("%s://%s%s", u.Scheme, host, db)
+	return fmt.Sprintf("%s://%s%s", u.Scheme, u.Host, u.Path)
 }
 
 // hostnameOrUnknown returns the OS hostname for manifest provenance, or "unknown" if lookup fails.

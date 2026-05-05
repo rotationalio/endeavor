@@ -20,6 +20,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
+	"github.com/lib/pq"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/gimlet/auth/authtest"
 
@@ -186,8 +187,8 @@ func TestE2E_backupRestore_roundTrip(t *testing.T) {
 	require.NoError(t, st.Close())
 	stClosed = true
 
-	_, _ = adminConn.Exec(fmt.Sprintf(
-		`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %q AND pid <> pg_backend_pid()`, e2eDBName))
+	_, _ = adminConn.Exec(
+		`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = ` + pq.QuoteLiteral(e2eDBName) + ` AND pid <> pg_backend_pid()`)
 	_, err = adminConn.Exec("DROP DATABASE IF EXISTS " + e2eDBName)
 	require.NoError(t, err)
 	_, err = adminConn.Exec("CREATE DATABASE " + e2eDBName)

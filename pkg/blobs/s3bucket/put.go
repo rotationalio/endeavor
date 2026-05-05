@@ -104,7 +104,6 @@ func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) 
 		return "", err
 	}
 
-	uri = s.canonicalURI(relPath)
 	span.SetAttributes(semconv.URLFull(uri))
 	return uri, nil
 }
