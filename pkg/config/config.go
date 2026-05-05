@@ -4,11 +4,11 @@ import (
 	"log/slog"
 	"net"
 	"net/url"
-	"reflect"
 	"sync"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/confire"
+	"go.rtnl.ai/confire/validate"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/gimlet/secure"
@@ -76,42 +76,11 @@ func (c Config) IsZero() bool {
 // NOTE: this is used for testing and is generally not used in production since in
 // production configs are loaded from the environment and marked as processed.
 func (c Config) Mark() (_ Config, err error) {
-	// Root validations for [Config] itself (cross-field rules on scalars, URLs, etc.).
-	err = confire.Join(err, c.Validate())
-
-	// For each exported field on Config, call Validate when that field's type
-	// implements "Validate() error". New nested configs only need a Validate
-	// method with that signature; nothing to register here.
-	validateIface := reflect.TypeOf((*interface {
-		Validate() error
-	})(nil)).Elem()
-	cv := reflect.ValueOf(&c).Elem()
-	for i := 0; i < cv.NumField(); i++ {
-		sf := cv.Type().Field(i)
-		if !sf.IsExported() {
-			continue // skip unexported fields
-		}
-		fv := cv.Field(i)
-		if (fv.Kind() == reflect.Interface || fv.Kind() == reflect.Pointer) && fv.IsNil() {
-			continue // skip nil interfaces and pointers
-		}
-		if fv.CanInterface() && fv.Type().Implements(validateIface) {
-			err = confire.Join(err, fv.Interface().(interface {
-				Validate() error
-			}).Validate())
-			continue // the nested config implements "Validate() error"
-		}
-		if fv.CanAddr() && fv.Addr().Type().Implements(validateIface) {
-			err = confire.Join(err, fv.Addr().Interface().(interface {
-				Validate() error
-			}).Validate()) // the nested config implements "Validate() error" with pointer receiver
-		}
-	}
-
-	if err != nil {
+	// Pass a pointer: validate.Gather recurses with field.Pointer(); a Config
+	// value is not addressable in the interface path.
+	if err = validate.Validate(&c); err != nil {
 		return c, err
 	}
-
 	c.processed = true
 	return c, nil
 }
