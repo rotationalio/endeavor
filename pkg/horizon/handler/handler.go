@@ -195,7 +195,7 @@ func (h Handler) Handle(c *gin.Context) {
 
 func (h Handler) inference(ctx context.Context, messages models.MessagePrompt) (_ any, err error) {
 	// TODO: get the API key from the client config
-	conf := config.Get()
+	conf := config.MustGet()
 
 	// TODO: use the client factory instead of creating a per-task client
 	var client inference.Client

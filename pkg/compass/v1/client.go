@@ -34,7 +34,7 @@ func New(endpoint string, opts ...ClientOption) (_ Client, err error) {
 		c.client = &http.Client{
 			Transport:     nil,
 			CheckRedirect: nil,
-			Timeout:       config.Get().Compass.GetTimeout(),
+			Timeout:       config.MustGet().Compass.GetTimeout(),
 		}
 
 		// Create cookie jar for CSRF

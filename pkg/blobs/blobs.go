@@ -55,6 +55,10 @@ type Store interface {
 }
 
 func Open(config Config) (_ Store, err error) {
+	if err = (&config).Validate(); err != nil {
+		return nil, err
+	}
+
 	var uri *dsn.DSN
 	if uri, err = dsn.Parse(config.URI); err != nil {
 		return nil, err
