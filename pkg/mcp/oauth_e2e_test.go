@@ -33,17 +33,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
-	"go.rtnl.ai/gimlet/auth/authtest"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/radish"
 )
@@ -798,54 +796,16 @@ func pkceS256Valid(verifier, challenge string) bool {
 	return expect == challenge
 }
 
-// oauthE2ETestConfig builds a fully validated [config.Config] rooted at httptest origin.
+// oauthE2ETestConfig builds a fully validated [config.Config] rooted at the httptest server URL.
+// Origin and AllowOrigins both use that URL so CORS and CookieDomains match the test server.
 // Static files root must exist on disk because [config.Config.Mark] validates it when Serve is true.
 func oauthE2ETestConfig(t *testing.T, origin string) config.Config {
 	t.Helper()
-	c := config.Config{
-		Mode:         gin.TestMode,
-		BindAddr:     ":8080",
-		Origin:       origin,
-		AllowOrigins: []string{origin},
-		DatabaseURL:  "mock:///",
-		Static: config.StaticConfig{
-			Serve: true,
-			Root:  t.TempDir(),
-			URL:   "/static",
-		},
-		Auth: config.AuthConfig{
-			QuarterdeckURL: "http://localhost:8888",
-			Audience:       authtest.Audience,
-		},
-		CSRF: config.CSRFConfig{
-			CookieTTL: 15 * time.Minute,
-			Secret:    "0123456789abcdef0123456789abcdef",
-		},
-		Inference: config.InferenceConfig{
-			EndpointURL: "mock://",
-			APIKey:      "apikey",
-		},
-		Compass: config.CompassConfig{
-			Base:    "http://localhost:8000/",
-			Timeout: 150 * time.Second,
-		},
-		Radish: config.RadishConfig{
-			Workers:   1,
-			QueueSize: 8,
-		},
-		MCP: config.MCPConfig{
-			RefreshControllerInterval:  time.Minute,
-			IntegrationRefreshInterval: time.Second,
-		},
-		Blobs: blobs.Config{
-			URI: t.TempDir(),
-		},
-	}
-	out, err := c.Mark()
-	if err != nil {
-		panic(err)
-	}
-	return out
+	c := conftest.Config()
+	c.Origin = origin
+	c.AllowOrigins = []string{origin}
+	require.NoError(t, config.Set(c), "error while setting config")
+	return c
 }
 
 // setupOAuthE2E wires globals for one test: [config.Set] before [mcp.Initialize] (critical —
@@ -876,7 +836,7 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 
 	// Origin must equal this server so redirect_uri from DCR matches where we serve mcp.IntegrationOAuthCallbackPath.
 	cfg := oauthE2ETestConfig(t, strings.TrimSuffix(h.srv.URL, "/"))
-	config.Set(cfg)
+	require.NoError(t, config.Set(cfg), "error while setting config")
 
 	// TaskManager is stored on the gateway for production [mcp.Start] (refresh controller).
 	// These tests never call Start or Queue work; starting workers here races with t.Cleanup(qm.Stop)

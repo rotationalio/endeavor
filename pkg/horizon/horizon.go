@@ -210,7 +210,7 @@ var (
 func Render(prompts Prompts, context Context) (input []Message, err error) {
 	// Ensure the renderer cache is initialized only once.
 	renderInit.Do(func() {
-		size := config.Get().Horizon.RendererCacheSize
+		size := config.MustGet().Horizon.RendererCacheSize
 		if rendererCache, renderErr = render.NewCache(size, nil); renderErr != nil {
 			slog.Error("could not initialize renderer cache", slog.Any("error", renderErr))
 		}

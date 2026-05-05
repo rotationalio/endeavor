@@ -57,6 +57,14 @@ func TestParse(t *testing.T) {
 			},
 		},
 		{
+			dsn: "mock:///",
+			expected: &dsn.DSN{
+				Scheme:  "mock",
+				Path:    "",
+				Options: make(map[string]string, 0),
+			},
+		},
+		{
 			dsn:      "foo",
 			expected: nil,
 			err:      errors.ErrMissingScheme,
