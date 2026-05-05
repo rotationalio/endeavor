@@ -16,7 +16,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -27,6 +26,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/backup"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
@@ -62,42 +62,24 @@ func e2eBootstrap() (blobDir string, err error) {
 	gin.SetMode(gin.TestMode)
 	staticRoot := filepath.Clean(filepath.Join(testDir, "..", "..", "pkg", "web", "static"))
 
-	conf := config.Config{
-		Mode:         gin.TestMode,
-		BindAddr:     "127.0.0.1:0",
-		Origin:       "http://localhost:8080",
-		AllowOrigins: []string{"http://localhost:8080"},
-		DatabaseURL:  "postgres://localhost/postgres?sslmode=disable",
-		Static: config.StaticConfig{
-			Serve: false,
-			Root:  staticRoot,
-			URL:   "https://cdn.example.com/static/",
-		},
-		Auth: config.AuthConfig{
-			QuarterdeckURL: "http://127.0.0.1:9",
-			Audience:       authtest.Audience,
-		},
-		CSRF: config.CSRFConfig{CookieTTL: 15 * time.Minute, Secret: ""},
-		Inference: config.InferenceConfig{
-			EndpointURL: "mock://",
-			APIKey:      "apikey",
-		},
-		Radish:    config.RadishConfig{Workers: 1, QueueSize: 0},
-		MCP:       config.MCPConfig{RefreshControllerInterval: time.Minute, IntegrationRefreshInterval: time.Second},
-		Telemetry: config.TelemetryConfig{Enabled: false},
-		Blobs:     blobs.Config{URI: "file://" + filepath.ToSlash(blobDir)},
-		Compass: config.CompassConfig{
-			Base:    "http://localhost:8000/",
-			Timeout: 150 * time.Second,
-		},
-		Backup: config.BackupConfig{EnableAPI: false},
+	conf := conftest.Unmarked()
+	conf.BindAddr = "127.0.0.1:0"
+	conf.DatabaseURL = "postgres://localhost/postgres?sslmode=disable"
+	conf.Static = config.StaticConfig{
+		Serve: false,
+		Root:  staticRoot,
+		URL:   "https://cdn.example.com/static/",
 	}
-	conf, err = conf.Mark()
-	if err != nil {
+	conf.Auth.QuarterdeckURL = "http://127.0.0.1:9"
+	conf.Auth.Audience = authtest.Audience
+	conf.Telemetry.Enabled = false
+	conf.Blobs = blobs.Config{URI: "file://" + filepath.ToSlash(blobDir)}
+	conf.Backup = config.BackupConfig{EnableAPI: false}
+
+	if err = config.Set(conf); err != nil {
 		_ = os.RemoveAll(blobDir)
-		return "", fmt.Errorf("e2e: config.Mark: %w", err)
+		return "", fmt.Errorf("e2e: config.Set: %w", err)
 	}
-	config.Set(conf)
 	return blobDir, nil
 }
 
