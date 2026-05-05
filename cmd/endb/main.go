@@ -74,11 +74,13 @@ func newRestoreCommand() *cli.Command {
 }
 
 // databaseURLFlag is the shared --database-url / -d flag with env fallbacks.
+// The value is used only as a runtime DSN override for database operations; it does not
+// change process environment variables seen by [config.Get].
 func databaseURLFlag() *cli.StringFlag {
 	return &cli.StringFlag{
 		Name:    "database-url",
 		Aliases: []string{"d"},
-		Usage:   "Postgres DSN (falls back to DATABASE_URL or ENDEAVOR_DATABASE_URL)",
+		Usage:   "Postgres DSN for this run only (overrides ENDEAVOR_DATABASE_URL from config; may be set via DATABASE_URL or ENDEAVOR_DATABASE_URL)",
 		EnvVars: []string{"DATABASE_URL", "ENDEAVOR_DATABASE_URL"},
 	}
 }
@@ -87,13 +89,14 @@ func databaseURLFlag() *cli.StringFlag {
 func runBackup(c *cli.Context) error {
 	// Config + telemetry (CLI suppresses in-package backup spans but keeps structured logs).
 	ctx := backup.ContextWithoutBackupTracing(context.Background())
-	dsn, conf, err := prepareDSNAndConfig(c)
+	conf, err := config.Get()
 	if err != nil {
 		return err
 	}
 	if err = telemetry.Setup(ctx); err != nil {
 		return err
 	}
+	dsn := resolveDSN(c, conf)
 
 	// Exactly one output sink: file path or stdout.
 	outPath := c.String("out")
@@ -176,13 +179,14 @@ func runBackup(c *cli.Context) error {
 func runRestore(c *cli.Context) error {
 	// Config + telemetry (same env wiring as backup).
 	ctx := backup.ContextWithoutBackupTracing(context.Background())
-	dsn, conf, err := prepareDSNAndConfig(c)
+	conf, err := config.Get()
 	if err != nil {
 		return err
 	}
 	if err = telemetry.Setup(ctx); err != nil {
 		return err
 	}
+	dsn := resolveDSN(c, conf)
 
 	// Exactly one input source: file path or stdin.
 	inPath := c.String("in")
@@ -346,20 +350,13 @@ func openRestoreReader(inPath string, stdio bool) (r restoreReader, err error) {
 	return r, nil
 }
 
-// prepareDSNAndConfig loads [config.Config], applies CLI database URL override, and seeds [config.Set] for downstream packages.
-func prepareDSNAndConfig(c *cli.Context) (dsn string, conf config.Config, err error) {
+// resolveDSN returns the DSN for opening the store: a CLI override ("--database-url" or "-d") or the
+// config's DatabaseURL ("ENDEAVOR_DATABASE_URL" or "DATABASE_URL").
+func resolveDSN(c *cli.Context, conf config.Config) string {
 	if v := strings.TrimSpace(c.String("database-url")); v != "" {
-		_ = os.Setenv("ENDEAVOR_DATABASE_URL", v)
+		return v
 	}
-	if conf, err = config.New(); err != nil {
-		return "", conf, err
-	}
-	config.Set(conf)
-	dsn = conf.DatabaseURL
-	if strings.TrimSpace(c.String("database-url")) != "" {
-		dsn = c.String("database-url")
-	}
-	return dsn, conf, nil
+	return conf.DatabaseURL
 }
 
 // parseRestoreMode maps CLI mode strings to [txn.RestoreMode] values.

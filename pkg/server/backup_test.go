@@ -4,16 +4,12 @@ package server_test
 import (
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/joho/godotenv"
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/auth/authtest"
@@ -25,55 +21,25 @@ func TestDownloadBackup_integration(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
-	loadIntegrationEnv(t)
-	dsn := os.Getenv("ENDEAVOR_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("ENDEAVOR_DATABASE_URL not set")
-	}
 
 	// Setup: quiet global logger for gin + httptest noise.
 	logger.Discard()
 	t.Cleanup(logger.ResetLogger)
+	t.Cleanup(config.Reset)
 
 	gin.SetMode(gin.TestMode)
 	authSrv := authtest.New(t)
 
-	// Setup: minimal server config with backup API disabled first.
 	tmpBlobs := t.TempDir()
-	conf := config.Config{
-		Mode:         gin.TestMode,
-		BindAddr:     "localhost:0",
-		Origin:       "http://localhost:8080",
-		AllowOrigins: []string{"http://localhost:8080"},
-		DatabaseURL:  dsn,
-		Static: config.StaticConfig{
-			Serve: false,
-			Root:  filepath.Join("..", "web", "static"),
-			URL:   "https://cdn.example.com/static/",
-		},
-		Auth: config.AuthConfig{
-			QuarterdeckURL: authSrv.URL().String(),
-			Audience:       authtest.Audience,
-		},
-		CSRF: config.CSRFConfig{CookieTTL: 15 * time.Minute, Secret: ""},
-		Inference: config.InferenceConfig{
-			EndpointURL: "mock://",
-			APIKey:      "apikey",
-		},
-		Radish: config.RadishConfig{Workers: 1, QueueSize: 0},
-		MCP:    config.MCPConfig{RefreshControllerInterval: time.Minute, IntegrationRefreshInterval: time.Second},
-		Blobs:  blobs.Config{URI: "file://" + tmpBlobs},
-		Compass: config.CompassConfig{
-			Base:    "http://localhost:8000/",
-			Timeout: 150 * time.Second,
-		},
-		Backup: config.BackupConfig{EnableAPI: false},
-	}
-	var err error
-	conf, err = conf.Mark()
-	require.NoError(t, err)
+	conf := conftest.Config()
+	conf.BindAddr = "127.0.0.1:0"
+	conf.Auth.QuarterdeckURL = authSrv.URL().String()
+	conf.Auth.Audience = authtest.Audience
+	conf.Blobs.URI = "file://" + tmpBlobs
+	conf.Backup.EnableAPI = false
+	require.NoError(t, config.Set(conf))
 
-	s, err := server.New(conf)
+	s, err := server.New()
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = s.Shutdown() })
 
@@ -90,9 +56,8 @@ func TestDownloadBackup_integration(t *testing.T) {
 	// Setup: second server with backup API enabled.
 	conf2 := conf
 	conf2.Backup.EnableAPI = true
-	conf2, err = conf2.Mark()
-	require.NoError(t, err)
-	s2, err := server.New(conf2)
+	require.NoError(t, config.Set(conf2))
+	s2, err := server.New()
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = s2.Shutdown() })
 	require.NoError(t, s2.SyncAuth(), "JWKS sync required when using HTTPHandler without Serve")
@@ -114,19 +79,4 @@ func TestDownloadBackup_integration(t *testing.T) {
 	require.Greater(t, len(body), 4)
 	require.Equal(t, byte('P'), body[0])
 	require.Equal(t, byte('K'), body[1])
-}
-
-//===========================================================================
-// Helper Functions
-//===========================================================================
-
-// loadIntegrationEnv sets static root and tries to load the repo-root .env before reading
-// ENDEAVOR_DATABASE_URL. Loading is best effort: if .env is missing or unreadable, we log and
-// continue so the test can rely on the outer environment or skip when the DSN is still empty.
-func loadIntegrationEnv(t *testing.T) {
-	t.Helper()
-	_ = os.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Join("..", "..", "pkg", "web", "static"))
-	if err := godotenv.Load(filepath.Join("..", "..", ".env")); err != nil {
-		t.Logf("could not load .env: %v", err)
-	}
 }
