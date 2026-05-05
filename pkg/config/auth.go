@@ -12,11 +12,6 @@ import (
 type AuthConfig struct {
 	QuarterdeckURL string `split_words:"true" default:"http://localhost:8888" desc:"the base authentication endpoint for quarterdeck"`
 	Audience       string `default:"http://localhost:8000" desc:"value for the aud jwt claim"`
-
-	// Cached values for the base URL and parsed URL.
-	baseMutex            sync.RWMutex
-	parsedQuarterdeckURL string
-	quarterdeckBase      *url.URL
 }
 
 func (c *AuthConfig) Validate() (err error) {
@@ -44,26 +39,25 @@ func (c *AuthConfig) Validate() (err error) {
 	return err
 }
 
-// baseURL parses the QuarterdeckURL and caches the result. If QuarterdeckURL changes,
-// the cached result is invalidated and a new parse is performed. Safe to use
-// concurrently from multiple goroutines.
+//============================================================================
+// AuthConfig URL Methods and Cached Values
+//============================================================================
+
+// quarterdeckBaseCache maps QuarterdeckURL strings to parsed base URLs. Results
+// are cached by URL string; invalid URLs are not cached.
+var quarterdeckBaseCache sync.Map // string -> *url.URL
+
+// baseURL returns the parsed QuarterdeckURL base.
 func (c *AuthConfig) baseURL() *url.URL {
-	c.baseMutex.RLock()
-	if c.QuarterdeckURL == c.parsedQuarterdeckURL {
-		c.baseMutex.RUnlock()
-		return c.quarterdeckBase
+	key := c.QuarterdeckURL
+	if key == "" {
+		return nil
 	}
-	c.baseMutex.RUnlock()
-
-	c.baseMutex.Lock()
-	defer c.baseMutex.Unlock()
-	if c.QuarterdeckURL == c.parsedQuarterdeckURL {
-		return c.quarterdeckBase
+	if v, ok := quarterdeckBaseCache.Load(key); ok {
+		return v.(*url.URL)
 	}
 
-	c.quarterdeckBase = nil
-	c.parsedQuarterdeckURL = ""
-	baseURL, err := url.Parse(c.QuarterdeckURL)
+	baseURL, err := url.Parse(key)
 	if err != nil {
 		return nil
 	}
@@ -71,9 +65,10 @@ func (c *AuthConfig) baseURL() *url.URL {
 		return nil
 	}
 
-	c.parsedQuarterdeckURL = c.QuarterdeckURL
-	c.quarterdeckBase = baseURL
-	return c.quarterdeckBase
+	if v, loaded := quarterdeckBaseCache.LoadOrStore(key, baseURL); loaded {
+		return v.(*url.URL)
+	}
+	return baseURL
 }
 
 func (c *AuthConfig) ProxyURL() *url.URL {
@@ -132,7 +127,7 @@ func (c *AuthConfig) ProbeURL() string {
 	}).String()
 }
 
-func (c AuthConfig) Options() (opts []quarterdeck.Option) {
+func (c *AuthConfig) Options() (opts []quarterdeck.Option) {
 	loginURL, _ := url.Parse(c.Audience)
 	endpoint := loginURL.ResolveReference(&url.URL{
 		Path: "/login",
