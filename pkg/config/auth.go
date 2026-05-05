@@ -2,6 +2,7 @@ package config
 
 import (
 	"net/url"
+	"sync"
 
 	"go.rtnl.ai/confire"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
@@ -12,6 +13,8 @@ type AuthConfig struct {
 	QuarterdeckURL string `split_words:"true" default:"http://localhost:8888" desc:"the base authentication endpoint for quarterdeck"`
 	Audience       string `default:"http://localhost:8000" desc:"value for the aud jwt claim"`
 
+	// Cached values for the base URL and parsed URL.
+	baseMutex            sync.RWMutex
 	parsedQuarterdeckURL string
 	quarterdeckBase      *url.URL
 }
@@ -42,24 +45,33 @@ func (c *AuthConfig) Validate() (err error) {
 }
 
 // baseURL parses the QuarterdeckURL and caches the result. If QuarterdeckURL changes,
-// the cached result is invalidated and a new parse is performed.
+// the cached result is invalidated and a new parse is performed. Safe to use
+// concurrently from multiple goroutines.
 func (c *AuthConfig) baseURL() *url.URL {
+	c.baseMutex.RLock()
+	if c.QuarterdeckURL == c.parsedQuarterdeckURL {
+		c.baseMutex.RUnlock()
+		return c.quarterdeckBase
+	}
+	c.baseMutex.RUnlock()
+
+	c.baseMutex.Lock()
+	defer c.baseMutex.Unlock()
 	if c.QuarterdeckURL == c.parsedQuarterdeckURL {
 		return c.quarterdeckBase
 	}
-	c.parsedQuarterdeckURL = c.QuarterdeckURL
 
+	c.quarterdeckBase = nil
+	c.parsedQuarterdeckURL = ""
 	baseURL, err := url.Parse(c.QuarterdeckURL)
 	if err != nil {
-		c.quarterdeckBase = nil
 		return nil
 	}
-
 	if baseURL.Host == "" || baseURL.Path != "" {
-		c.quarterdeckBase = nil
 		return nil
 	}
 
+	c.parsedQuarterdeckURL = c.QuarterdeckURL
 	c.quarterdeckBase = baseURL
 	return c.quarterdeckBase
 }
