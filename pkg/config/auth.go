@@ -11,6 +11,9 @@ import (
 type AuthConfig struct {
 	QuarterdeckURL string `split_words:"true" default:"http://localhost:8888" desc:"the base authentication endpoint for quarterdeck"`
 	Audience       string `default:"http://localhost:8000" desc:"value for the aud jwt claim"`
+
+	parsedQuarterdeckURL string
+	quarterdeckBase      *url.URL
 }
 
 func (c *AuthConfig) Validate() (err error) {
@@ -38,20 +41,30 @@ func (c *AuthConfig) Validate() (err error) {
 	return err
 }
 
-func (c AuthConfig) baseURL() *url.URL {
+// baseURL parses the QuarterdeckURL and caches the result. If QuarterdeckURL changes,
+// the cached result is invalidated and a new parse is performed.
+func (c *AuthConfig) baseURL() *url.URL {
+	if c.QuarterdeckURL == c.parsedQuarterdeckURL {
+		return c.quarterdeckBase
+	}
+	c.parsedQuarterdeckURL = c.QuarterdeckURL
+
 	baseURL, err := url.Parse(c.QuarterdeckURL)
 	if err != nil {
+		c.quarterdeckBase = nil
 		return nil
 	}
 
 	if baseURL.Host == "" || baseURL.Path != "" {
+		c.quarterdeckBase = nil
 		return nil
 	}
 
-	return baseURL
+	c.quarterdeckBase = baseURL
+	return c.quarterdeckBase
 }
 
-func (c AuthConfig) ProxyURL() *url.URL {
+func (c *AuthConfig) ProxyURL() *url.URL {
 	baseURL := c.baseURL()
 	if baseURL == nil {
 		return nil
@@ -63,7 +76,7 @@ func (c AuthConfig) ProxyURL() *url.URL {
 	}
 }
 
-func (c AuthConfig) ConfigURL() string {
+func (c *AuthConfig) ConfigURL() string {
 	baseURL := c.baseURL()
 	if baseURL == nil {
 		return ""
@@ -74,7 +87,7 @@ func (c AuthConfig) ConfigURL() string {
 	}).String()
 }
 
-func (c AuthConfig) PrepareLoginURL() *url.URL {
+func (c *AuthConfig) PrepareLoginURL() *url.URL {
 	baseURL := c.baseURL()
 	if baseURL == nil {
 		return nil
@@ -85,7 +98,7 @@ func (c AuthConfig) PrepareLoginURL() *url.URL {
 	})
 }
 
-func (c AuthConfig) LogoutURL() string {
+func (c *AuthConfig) LogoutURL() string {
 	baseURL := c.baseURL()
 	if baseURL == nil {
 		return ""
@@ -96,7 +109,7 @@ func (c AuthConfig) LogoutURL() string {
 	}).String()
 }
 
-func (c AuthConfig) ProbeURL() string {
+func (c *AuthConfig) ProbeURL() string {
 	baseURL := c.baseURL()
 	if baseURL == nil {
 		return ""
