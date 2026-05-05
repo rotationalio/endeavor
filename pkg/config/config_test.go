@@ -302,6 +302,30 @@ func TestMark(t *testing.T) {
 	})
 }
 
+// TestSetDoesNotPoisonGet ensures that a failed call to config.Set (due to invalid config)
+// does not overwrite the previously stored valid config or poison subsequent calls to config.Get.
+// The test first sets a valid config, confirms retrieval via Get, then tries to set an invalid config
+// (which should be rejected), and confirms that the stored config remains the last valid one.
+func TestSetDoesNotPoisonGet(t *testing.T) {
+	t.Cleanup(config.Reset)
+
+	good := conftest.Config()
+	require.NoError(t, config.Set(good))
+
+	got, gerr := config.Get()
+	require.NoError(t, gerr)
+	require.Equal(t, good.Mode, got.Mode)
+	require.Equal(t, good.Origin, got.Origin)
+
+	bad := good
+	bad.Mode = "not-a-valid-mode"
+	require.Error(t, config.Set(bad), "Set should return Mark/validation error")
+
+	got, gerr = config.Get()
+	require.NoError(t, gerr, "Get must not surface a failed Set's validation error")
+	require.Equal(t, good.Mode, got.Mode, "stored global config must be unchanged after failed Set")
+}
+
 func TestValidate(t *testing.T) {
 	// Override the global validConfig with a local testing config.
 	validConfig := conftest.Config()

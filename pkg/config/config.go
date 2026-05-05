@@ -175,7 +175,7 @@ func (c Config) CookieDomains() []string {
 
 var (
 	mu   sync.RWMutex
-	err  error
+	err  error // only written by New() inside Get's sync.Once, and cleared on successful Set
 	load sync.Once
 	conf *Config
 )
@@ -209,11 +209,13 @@ func Set(c Config) error {
 	mu.Lock()
 	defer mu.Unlock()
 
-	var marked Config
-	if marked, err = c.Mark(); err != nil {
-		return err
+	// Use a name other than err for Mark so err = nil below clears package err (see var block).
+	marked, e := c.Mark()
+	if e != nil {
+		return e
 	}
 	conf = &marked
+	err = nil
 	return nil
 }
 
