@@ -796,12 +796,15 @@ func pkceS256Valid(verifier, challenge string) bool {
 	return expect == challenge
 }
 
-// oauthE2ETestConfig builds a fully validated [config.Config] rooted at httptest origin.
+// oauthE2ETestConfig builds a fully validated [config.Config] rooted at the httptest server URL.
+// Origin and AllowOrigins both use that URL so CORS and CookieDomains match the test server.
 // Static files root must exist on disk because [config.Config.Mark] validates it when Serve is true.
 func oauthE2ETestConfig(t *testing.T, origin string) config.Config {
 	t.Helper()
 	c := conftest.Config()
 	c.Origin = origin
+	c.AllowOrigins = []string{origin}
+	require.NoError(t, config.Set(c), "error while setting config")
 	return c
 }
 
