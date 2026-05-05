@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net"
 	"net/url"
+	"reflect"
 	"sync"
 
 	"github.com/gin-gonic/gin"
@@ -75,18 +76,37 @@ func (c Config) IsZero() bool {
 // NOTE: this is used for testing and is generally not used in production since in
 // production configs are loaded from the environment and marked as processed.
 func (c Config) Mark() (_ Config, err error) {
-	// Call all validation methods on the config and nested configs.
+	// Root validations for [Config] itself (cross-field rules on scalars, URLs, etc.).
 	err = confire.Join(err, c.Validate())
-	err = confire.Join(err, c.Blobs.Validate())
-	err = confire.Join(err, c.Static.Validate())
-	err = confire.Join(err, c.Auth.Validate())
-	err = confire.Join(err, c.CSRF.Validate())
-	err = confire.Join(err, c.Secure.Validate())
-	err = confire.Join(err, c.Inference.Validate())
-	err = confire.Join(err, c.Horizon.Validate())
-	err = confire.Join(err, c.MCP.Validate())
-	err = confire.Join(err, c.Compass.Validate())
-	err = confire.Join(err, c.Radish.Validate())
+
+	// For each exported field on Config, call Validate when that field's type
+	// implements "Validate() error". New nested configs only need a Validate
+	// method with that signature; nothing to register here.
+	validateIface := reflect.TypeOf((*interface {
+		Validate() error
+	})(nil)).Elem()
+	cv := reflect.ValueOf(&c).Elem()
+	for i := 0; i < cv.NumField(); i++ {
+		sf := cv.Type().Field(i)
+		if !sf.IsExported() {
+			continue // skip unexported fields
+		}
+		fv := cv.Field(i)
+		if (fv.Kind() == reflect.Interface || fv.Kind() == reflect.Pointer) && fv.IsNil() {
+			continue // skip nil interfaces and pointers
+		}
+		if fv.CanInterface() && fv.Type().Implements(validateIface) {
+			err = confire.Join(err, fv.Interface().(interface {
+				Validate() error
+			}).Validate())
+			continue // the nested config implements "Validate() error"
+		}
+		if fv.CanAddr() && fv.Addr().Type().Implements(validateIface) {
+			err = confire.Join(err, fv.Addr().Interface().(interface {
+				Validate() error
+			}).Validate()) // the nested config implements "Validate() error" with pointer receiver
+		}
+	}
 
 	if err != nil {
 		return c, err
