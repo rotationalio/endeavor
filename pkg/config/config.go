@@ -205,17 +205,16 @@ func MustGet() Config {
 	return conf
 }
 
-func Set(c Config) {
+func Set(c Config) error {
 	mu.Lock()
 	defer mu.Unlock()
 
-	// NOTE: ensure this is not err := -- we don't want to shadow the package level err variable.
 	var marked Config
 	if marked, err = c.Mark(); err != nil {
-		conf = nil
-	} else {
-		conf = &marked
+		return err
 	}
+	conf = &marked
+	return nil
 }
 
 func Reset() {

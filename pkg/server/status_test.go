@@ -49,7 +49,7 @@ func TestAvailableMaintenance(t *testing.T) {
 	conf := conftest.Config()
 	conf.Maintenance = true
 	conf.Blobs.URI = "file://" + t.TempDir()
-	config.Set(conf)
+	require.NoError(t, config.Set(conf), "error while setting config")
 
 	srv, err := server.New()
 	require.NoError(t, err, "could not create server in maintenance mode")

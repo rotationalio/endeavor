@@ -95,7 +95,7 @@ func (s *serverTestSuite) SetupSuite() {
 	s.conf.Auth.QuarterdeckURL = s.auth.URL().String()
 	s.conf.Auth.Audience = authtest.Audience
 	s.conf.Blobs.URI = "file://" + s.T().TempDir()
-	config.Set(s.conf)
+	s.Require().NoError(config.Set(s.conf), "error while setting config")
 
 	var err error
 	s.srv, err = server.New()
