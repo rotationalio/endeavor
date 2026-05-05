@@ -88,7 +88,7 @@ func setup(ctx context.Context) {
 
 	// If telemetry is disabled then setup no-op handlers for opentelemetry sdk
 	// components. NOTE: this will override any OTEL_* environment variables.
-	conf := config.Get()
+	conf := config.MustGet()
 	if !conf.Telemetry.Enabled {
 		disableTelemetry(ctx)
 		return
@@ -193,7 +193,7 @@ func LoggerProvider() *log.LoggerProvider {
 // is used to ensure the service name is consistent across all components including
 // logging (which might use a separate resource).
 func ServiceName() string {
-	conf := config.Get()
+	conf := config.MustGet()
 	if conf.Telemetry.ServiceName == "" {
 		return DefaultServiceName
 	}
@@ -213,7 +213,7 @@ func ServiceName() string {
 // If this name is not known, server should be an empty string.
 func ServiceAddr() string {
 	// If the service address is set in the configuration then return it.
-	conf := config.Get()
+	conf := config.MustGet()
 	if conf.Telemetry.ServiceAddr != "" {
 		return conf.Telemetry.ServiceAddr
 	}

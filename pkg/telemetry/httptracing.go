@@ -34,7 +34,7 @@ func EnrichHTTPSpanWithUserAttributesEnabled(telemetryEnabled bool) gin.HandlerF
 // sets user attributes on the same span o11y started (Authenticate runs inside Next).
 // Register it immediately after [Middleware] so SpanFromContext still sees that span.
 func EnrichHTTPSpanWithUserAttributes() gin.HandlerFunc {
-	return EnrichHTTPSpanWithUserAttributesEnabled(config.Get().Telemetry.Enabled)
+	return EnrichHTTPSpanWithUserAttributesEnabled(config.MustGet().Telemetry.Enabled)
 }
 
 // UserAttributes returns semconv user id plus user.type (custom; not in semconv) from
