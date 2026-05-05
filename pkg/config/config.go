@@ -98,7 +98,8 @@ func (c Config) Mark() (_ Config, err error) {
 
 // Custom validations are added here, particularly validations that require one or more
 // fields to be processed before the validation occurs.
-// NOTE: ensure that all nested config validation methods are called here.
+// NOTE: This method only validates the config itself and nested configs are
+// validated by [Config.Mark].
 func (c Config) Validate() (err error) {
 	if c.Mode != gin.ReleaseMode && c.Mode != gin.DebugMode && c.Mode != gin.TestMode {
 		err = confire.Join(err, confire.Invalid("", "mode", "must be one of: release, debug, test"))
@@ -189,10 +190,11 @@ func Set(c Config) {
 	defer mu.Unlock()
 
 	// NOTE: ensure this is not err := -- we don't want to shadow the package level err variable.
-	if err = c.Validate(); err != nil {
+	var marked Config
+	if marked, err = c.Mark(); err != nil {
 		conf = nil
 	} else {
-		conf = &c
+		conf = &marked
 	}
 }
 
