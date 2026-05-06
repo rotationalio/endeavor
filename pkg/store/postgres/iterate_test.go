@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/ulid"
 
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
@@ -21,7 +21,7 @@ import (
 )
 
 // ============================================================
-// Integration tests (ENDEAVOR_DATABASE_URL; skipped with -short)
+// Integration tests
 // ============================================================
 
 // TestIterateLoad_usersRoundTrip walks the users table inside a repeatable-read snapshot tx to
@@ -30,11 +30,8 @@ func TestIterateLoad_usersRoundTrip(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
-	LoadEnv(t)
-	dsn := os.Getenv("ENDEAVOR_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("ENDEAVOR_DATABASE_URL not set")
-	}
+	conftest.LoadEnv(t)
+	dsn := conftest.RequireDatabaseURL(t)
 
 	// Setup: read-only RR tx matches backup snapshot isolation.
 	ctx := context.Background()
@@ -68,11 +65,8 @@ func TestIterateLoad_roundTripInTransaction(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
-	LoadEnv(t)
-	dsn := os.Getenv("ENDEAVOR_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("ENDEAVOR_DATABASE_URL not set")
-	}
+	conftest.LoadEnv(t)
+	dsn := conftest.RequireDatabaseURL(t)
 
 	ctx := context.Background()
 	st, err := store.Open(dsn)

@@ -1,6 +1,6 @@
 // Package backup_test contains integration tests for pkg/backup against a real Postgres
 // server. Tests that need a dedicated database or full stack use [testing.Short] skips
-// and ENDEAVOR_DATABASE_URL; see [TestMain] for shared setup.
+// and ENDEAVOR_DATABASE_URL; see [TestMain] for shared setup. Per-test env uses [conftest.LoadEnv] and [conftest.RequireDatabaseURL].
 package backup_test
 
 import (
@@ -102,11 +102,8 @@ func TestE2E_backupRestore_roundTrip(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
-	loadE2EEnv(t)
-	dsnStr := os.Getenv("ENDEAVOR_DATABASE_URL")
-	if dsnStr == "" {
-		t.Skip("ENDEAVOR_DATABASE_URL not set")
-	}
+	conftest.LoadEnv(t)
+	dsnStr := conftest.RequireDatabaseURL(t)
 
 	ctx := context.Background()
 
@@ -205,11 +202,8 @@ func TestE2E_restorer_dryRun(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
-	loadE2EEnv(t)
-	dsnStr := os.Getenv("ENDEAVOR_DATABASE_URL")
-	if dsnStr == "" {
-		t.Skip("ENDEAVOR_DATABASE_URL not set")
-	}
+	conftest.LoadEnv(t)
+	dsnStr := conftest.RequireDatabaseURL(t)
 	ctx := context.Background()
 	st, err := store.Open(dsnStr)
 	require.NoError(t, err)
@@ -249,11 +243,8 @@ func TestE2E_restore_schemaMismatch(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
-	loadE2EEnv(t)
-	dsnStr := os.Getenv("ENDEAVOR_DATABASE_URL")
-	if dsnStr == "" {
-		t.Skip("ENDEAVOR_DATABASE_URL not set")
-	}
+	conftest.LoadEnv(t)
+	dsnStr := conftest.RequireDatabaseURL(t)
 	ctx := context.Background()
 	st, err := store.Open(dsnStr)
 	require.NoError(t, err)
@@ -275,11 +266,8 @@ func TestE2E_restore_unknownModelVersion(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
-	loadE2EEnv(t)
-	dsnStr := os.Getenv("ENDEAVOR_DATABASE_URL")
-	if dsnStr == "" {
-		t.Skip("ENDEAVOR_DATABASE_URL not set")
-	}
+	conftest.LoadEnv(t)
+	dsnStr := conftest.RequireDatabaseURL(t)
 	ctx := context.Background()
 	st, err := store.Open(dsnStr)
 	require.NoError(t, err)
@@ -309,12 +297,8 @@ func TestE2E_restore_requireEmptyFailsWhenPopulated(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
-	loadE2EEnv(t)
-	// Get the database connection string from environment; skip if absent.
-	dsnStr := os.Getenv("ENDEAVOR_DATABASE_URL")
-	if dsnStr == "" {
-		t.Skip("ENDEAVOR_DATABASE_URL not set")
-	}
+	conftest.LoadEnv(t)
+	dsnStr := conftest.RequireDatabaseURL(t)
 	ctx := context.Background()
 
 	// Parse the DSN and prepare admin connection for database setup/teardown.
@@ -384,11 +368,8 @@ func TestE2E_restore_modesUpsertAndSkip(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
-	loadE2EEnv(t)
-	dsnStr := os.Getenv("ENDEAVOR_DATABASE_URL")
-	if dsnStr == "" {
-		t.Skip("ENDEAVOR_DATABASE_URL not set")
-	}
+	conftest.LoadEnv(t)
+	dsnStr := conftest.RequireDatabaseURL(t)
 	ctx := context.Background()
 	st, err := store.Open(dsnStr)
 	require.NoError(t, err)
@@ -431,17 +412,6 @@ func TestE2E_restore_modesUpsertAndSkip(t *testing.T) {
 //===========================================================================
 // Helper Functions
 //===========================================================================
-
-// loadE2EEnv sets static root and attempts to load ../../.env from the package working directory.
-// That load is best effort (file may be missing); failures are logged only so tests can still use
-// env vars injected by the runner or skip when ENDEAVOR_DATABASE_URL is unset.
-func loadE2EEnv(t *testing.T) {
-	t.Helper()
-	_ = os.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Join("..", "..", "pkg", "web", "static"))
-	if err := godotenv.Load(filepath.Join("..", "..", ".env")); err != nil {
-		t.Logf("could not load .env: %v", err)
-	}
-}
 
 // snapshotRegistry returns per-table row JSON in registry order for comparing backup/restore outcomes.
 func snapshotRegistry(t *testing.T, ctx context.Context, st store.Store) map[string][]json.RawMessage {

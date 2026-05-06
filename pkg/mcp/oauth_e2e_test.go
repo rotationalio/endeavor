@@ -835,8 +835,7 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 	t.Cleanup(h.srv.Close)
 
 	// Origin must equal this server so redirect_uri from DCR matches where we serve mcp.IntegrationOAuthCallbackPath.
-	cfg := oauthE2ETestConfig(t, strings.TrimSuffix(h.srv.URL, "/"))
-	require.NoError(t, config.Set(cfg), "error while setting config")
+	_ = oauthE2ETestConfig(t, strings.TrimSuffix(h.srv.URL, "/"))
 
 	// TaskManager is stored on the gateway for production [mcp.Start] (refresh controller).
 	// These tests never call Start or Queue work; starting workers here races with t.Cleanup(qm.Stop)

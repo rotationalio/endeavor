@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/joho/godotenv"
 	"github.com/stretchr/testify/suite"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/postgres"
 	"go.rtnl.ai/ulid"
@@ -20,9 +20,13 @@ import (
 const testDB = "endeavor_test"
 
 func TestPostgresStore(t *testing.T) {
-	LoadEnv(t)
+	if testing.Short() {
+		t.Skip("integration test")
+	}
+	conftest.LoadEnv(t)
+	conftest.RequireDatabaseURL(t)
 	if err := CheckPostgres(); err != nil {
-		t.Skipf("skipping postgres store tests: %v", err)
+		t.Fatalf("postgres store integration tests require a reachable server at ENDEAVOR_DATABASE_URL: %v", err)
 	}
 	suite.Run(t, new(storeTestSuite))
 }
@@ -45,8 +49,8 @@ func (s *storeTestSuite) TearDownSuite() {
 }
 
 func (s *storeTestSuite) setDSN() {
-	url := os.Getenv("ENDEAVOR_DATABASE_URL")
-	s.NotEmpty(url, "ENDEAVOR_DATABASE_URL is not set")
+	url, ok := conftest.DatabaseURLFromEnv()
+	s.Require().True(ok, "ENDEAVOR_DATABASE_URL is not set")
 
 	var err error
 	s.dsn, err = dsn.Parse(url)
@@ -124,20 +128,9 @@ func MustParseHexULID(s string) ulid.ULID {
 	return ulid.MustParse(b)
 }
 
-// LoadEnv sets static root and tries to load the repo-root .env so integration tests can pick up
-// ENDEAVOR_DATABASE_URL and related vars. Loading is best effort: missing .env or a bad path is
-// not fatal; the test may still run with variables already in the process environment or skip if unset.
-func LoadEnv(t *testing.T) {
-	t.Helper()
-	_ = os.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Join("..", "..", "..", "pkg", "web", "static"))
-	if err := godotenv.Load(filepath.Join("..", "..", "..", ".env")); err != nil {
-		t.Logf("could not load .env: %v", err)
-	}
-}
-
 func CheckPostgres() (err error) {
-	var dsn string
-	if dsn = os.Getenv("ENDEAVOR_DATABASE_URL"); dsn == "" {
+	dsn, ok := conftest.DatabaseURLFromEnv()
+	if !ok {
 		return errors.New("required environment variable $ENDEAVOR_DATABASE_URL is not set")
 	}
 

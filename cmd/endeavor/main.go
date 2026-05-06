@@ -109,7 +109,7 @@ func usage(c *cli.Context) (err error) {
 	}
 
 	var conf config.Config
-	if err := confire.Usagef("quarterdeck", &conf, tabs, format); err != nil {
+	if err := confire.Usagef(config.Prefix, &conf, tabs, format); err != nil {
 		return cli.Exit(err, 1)
 	}
 	tabs.Flush()
