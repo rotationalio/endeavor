@@ -108,6 +108,10 @@ func TestOAuthE2E_CancelUnblocksBegin(t *testing.T) {
 	require.NoError(t, err, "after cancel, begin must not return ErrOAuthConnectBusy")
 
 	require.True(t, mcp.CancelIntegrationOAuthConnect(id), "cleanup second in-flight job")
+	// Wait for the background connect goroutine to exit before t.Cleanup(mcp.Shutdown); otherwise
+	// Shutdown can nil the global gateway while NewClient still runs (-race / nil deref in CI).
+	st := waitOAuthConnectDone(t, id, 15*time.Second)
+	require.Equal(t, "failed", st.Phase, st.Error)
 }
 
 // TestOAuthE2E_ReconnectSessionPreservesOAuth ensures [mcp.Client.ReconnectSession] rebuilds the
