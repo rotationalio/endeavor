@@ -50,13 +50,8 @@ func main() {
 //===========================================================================
 
 func serve(c *cli.Context) (err error) {
-	var conf config.Config
-	if conf, err = config.New(); err != nil {
-		return cli.Exit(err, 1)
-	}
-
 	var srv *server.Server
-	if srv, err = server.New(conf); err != nil {
+	if srv, err = server.New(); err != nil {
 		return cli.Exit(err, 1)
 	}
 

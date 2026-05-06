@@ -7,15 +7,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
-	"go.rtnl.ai/gimlet/auth/authtest"
 	"go.rtnl.ai/gimlet/logger"
 )
 
@@ -40,55 +38,20 @@ func (s *serverTestSuite) TestStatus() {
 }
 
 func TestAvailableMaintenance(t *testing.T) {
+	t.Cleanup(config.Reset)
+
 	// This is a long running test, skip if in short mode
 	if testing.Short() {
 		t.Skip("skipping long running test in short mode")
 	}
 
-	// Create an authtest server to mock authentication
-	auth := authtest.New(t)
-
 	// Create a server in maintenance mode and test the Available middleware
-	conf, err := config.Config{
-		Maintenance:  true,
-		BindAddr:     "127.0.0.1:0",
-		Mode:         gin.TestMode,
-		AllowOrigins: []string{"http://localhost:3000"},
-		DatabaseURL:  "mock:///endeavor.db",
-		Origin:       "http://localhost:3000",
-		Static: config.StaticConfig{
-			Serve: true,
-			Root:  "../web/static",
-			URL:   "/static",
-		},
-		Auth: config.AuthConfig{
-			QuarterdeckURL: auth.URL().String(),
-			Audience:       "http://localhost:3000",
-		},
-		CSRF: config.CSRFConfig{
-			CookieTTL: time.Hour,
-		},
-		Inference: config.InferenceConfig{
-			EndpointURL: "http://localhost:3002",
-		},
-		Compass: config.CompassConfig{
-			Base:    "http://localhost:8000/",
-			Timeout: 150 * time.Second,
-		},
-		Radish: config.RadishConfig{
-			Workers: 1,
-		},
-		MCP: config.MCPConfig{
-			RefreshControllerInterval:  1 * time.Minute,
-			IntegrationRefreshInterval: 1 * time.Second,
-		},
-		Blobs: blobs.Config{
-			URI: "file://" + t.TempDir(),
-		},
-	}.Mark()
-	require.NoError(t, err, "could not create valid configuration for maintenance mode")
+	conf := conftest.Config()
+	conf.Maintenance = true
+	conf.Blobs.URI = "file://" + t.TempDir()
+	require.NoError(t, config.Set(conf), "error while setting config")
 
-	srv, err := server.New(conf)
+	srv, err := server.New()
 	require.NoError(t, err, "could not create server in maintenance mode")
 
 	// mcp.Start queues a refresh controller that lists integrations; stub the mock store

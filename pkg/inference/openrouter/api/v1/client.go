@@ -25,6 +25,10 @@ var tracer = otel.Tracer("go.rtnl.ai/endeavor/inference/openrouter")
 
 // Create a new OpenRouter API v1 client from the configuration.
 func New(conf config.InferenceConfig) (_ *OpenRouterV1, err error) {
+	if err = conf.Validate(); err != nil {
+		return nil, err
+	}
+
 	c := &OpenRouterV1{
 		cache: cache.NewTTL[string, *ai.Model](128),
 	}
@@ -228,10 +232,14 @@ func Import(clientConfig *client.Config) (*OpenRouterV1, error) {
 		return nil, fmt.Errorf("client api key is required")
 	}
 
-	return New(config.InferenceConfig{
+	infer := config.InferenceConfig{
 		EndpointURL: clientConfig.Endpoint,
 		APIKey:      clientConfig.Credentials.APIKey,
-	})
+	}
+	if err := infer.Validate(); err != nil {
+		return nil, err
+	}
+	return New(infer)
 }
 
 // Exports the client configuration for the OpenRouter API v1 client.

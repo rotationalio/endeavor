@@ -45,7 +45,7 @@ type Gateway struct {
 // oauthPublicOrigin must be [config.Config.Origin] (or equivalent public base URL).
 func Initialize(store store.Store, queue *radish.TaskManager) {
 	initonce.Do(func() {
-		config := config.Get()
+		config := config.MustGet()
 		gwMu.Lock()
 		defer gwMu.Unlock()
 		gw = &Gateway{

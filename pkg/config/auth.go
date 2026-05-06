@@ -2,6 +2,7 @@ package config
 
 import (
 	"net/url"
+	"sync"
 
 	"go.rtnl.ai/confire"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
@@ -11,18 +12,17 @@ import (
 type AuthConfig struct {
 	QuarterdeckURL string `split_words:"true" default:"http://localhost:8888" desc:"the base authentication endpoint for quarterdeck"`
 	Audience       string `default:"http://localhost:8000" desc:"value for the aud jwt claim"`
-	baseURL        *url.URL
 }
 
 func (c *AuthConfig) Validate() (err error) {
 	if c.QuarterdeckURL == "" {
 		err = confire.Join(err, confire.Required("auth", "quarterdeckURL"))
 	} else {
-		var perr error
-		if c.baseURL, perr = url.Parse(c.QuarterdeckURL); perr != nil {
+		baseURL, perr := url.Parse(c.QuarterdeckURL)
+		if perr != nil {
 			err = confire.Join(err, confire.Invalid("auth", "quarterdeckURL", "could not parse url: %v", perr))
 		} else {
-			if c.baseURL.Host == "" || c.baseURL.Path != "" {
+			if baseURL.Host == "" || baseURL.Path != "" {
 				err = confire.Join(err, confire.Invalid("auth", "quarterdeckURL", "must be a valid URL with host and path"))
 			}
 		}
@@ -39,45 +39,95 @@ func (c *AuthConfig) Validate() (err error) {
 	return err
 }
 
-func (c AuthConfig) ProxyURL() *url.URL {
-	// This will only happen if the config is invalid; but will cause a 503 error
-	// to be returned by the proxy rather than a panic.
-	if c.baseURL == nil {
+//============================================================================
+// AuthConfig URL Methods and Cached Values
+//============================================================================
+
+// quarterdeckBaseCache maps QuarterdeckURL strings to parsed base URLs. Results
+// are cached by URL string; invalid URLs are not cached.
+var quarterdeckBaseCache sync.Map // string -> *url.URL
+
+// baseURL returns the parsed QuarterdeckURL base.
+func (c *AuthConfig) baseURL() *url.URL {
+	key := c.QuarterdeckURL
+	if key == "" {
+		return nil
+	}
+	if v, ok := quarterdeckBaseCache.Load(key); ok {
+		return v.(*url.URL)
+	}
+
+	baseURL, err := url.Parse(key)
+	if err != nil {
+		return nil
+	}
+	if baseURL.Host == "" || baseURL.Path != "" {
 		return nil
 	}
 
-	// Create the Proxy URL to allow Quarterdeck to handle authentication requests.
+	if v, loaded := quarterdeckBaseCache.LoadOrStore(key, baseURL); loaded {
+		return v.(*url.URL)
+	}
+	return baseURL
+}
+
+func (c *AuthConfig) ProxyURL() *url.URL {
+	baseURL := c.baseURL()
+	if baseURL == nil {
+		return nil
+	}
+
 	return &url.URL{
-		Scheme: c.baseURL.Scheme,
-		Host:   c.baseURL.Host,
+		Scheme: baseURL.Scheme,
+		Host:   baseURL.Host,
 	}
 }
 
-func (c AuthConfig) ConfigURL() string {
-	return c.baseURL.ResolveReference(&url.URL{
+func (c *AuthConfig) ConfigURL() string {
+	baseURL := c.baseURL()
+	if baseURL == nil {
+		return ""
+	}
+
+	return baseURL.ResolveReference(&url.URL{
 		Path: "/.well-known/openid-configuration",
 	}).String()
 }
 
-func (c AuthConfig) PrepareLoginURL() *url.URL {
-	return c.baseURL.ResolveReference(&url.URL{
+func (c *AuthConfig) PrepareLoginURL() *url.URL {
+	baseURL := c.baseURL()
+	if baseURL == nil {
+		return nil
+	}
+
+	return baseURL.ResolveReference(&url.URL{
 		Path: "/v1/login",
 	})
 }
 
-func (c AuthConfig) LogoutURL() string {
-	return c.baseURL.ResolveReference(&url.URL{
+func (c *AuthConfig) LogoutURL() string {
+	baseURL := c.baseURL()
+	if baseURL == nil {
+		return ""
+	}
+
+	return baseURL.ResolveReference(&url.URL{
 		Path: "/logout",
 	}).String()
 }
 
-func (c AuthConfig) ProbeURL() string {
-	return c.baseURL.ResolveReference(&url.URL{
+func (c *AuthConfig) ProbeURL() string {
+	baseURL := c.baseURL()
+	if baseURL == nil {
+		return ""
+	}
+
+	return baseURL.ResolveReference(&url.URL{
 		Path: "/readyz",
 	}).String()
 }
 
-func (c AuthConfig) Options() (opts []quarterdeck.Option) {
+func (c *AuthConfig) Options() (opts []quarterdeck.Option) {
 	loginURL, _ := url.Parse(c.Audience)
 	endpoint := loginURL.ResolveReference(&url.URL{
 		Path: "/login",

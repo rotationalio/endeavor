@@ -1,29 +1,41 @@
 {{ define "addAgentModal" }}
 <div class="modal fade" id="addAgentModal" tabindex="-1" aria-labelledby="addAgentModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-lg">
     <div class="modal-content">
-      <div class="modal-header">
-        <h3 class="modal-title" id="addAgentModalLabel">Add Agent</h3>
+      <div class="modal-header align-items-start">
+        <div>
+          <h3 class="modal-title mb-2" id="addAgentModalLabel">Add Agent</h3>
+          <a href="/docs/agents" target="_blank" class="text-muted"><i class="me-1 fas fa-fw fa-arrow-up-right-from-square"></i>Learn more about agents</a>
+        </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <div class="mb-4">
-          <div class="alert alert-info alert-outline" role="alert">
+          <div class="alert alert-primary-subtle" role="alert">
             <div class="alert-icon">
-              <i class="fas fa-info-circle"></i>
+              <i class="fas fa-fw fa-wand-magic-sparkles text-primary fs-2 mt-2"></i>
             </div>
             <div class="alert-message">
-              <h5 class="fw-semibold">What's an Agent?</h5>
-              <p class="mb-0">
-                An agent is a high level AI construct that performs a set of related tasks and automations on your behalf. You can think of it as a project where tasks and environments are defined, permissions are granted, and team members can collaborate. Create a new agent when there is a separation of concerns about who, what, or where the agent will operate for your business.
+              <div class="d-flex flex-column flex-md-row justify-content-between align-items-start gap-2">
+                <p class="mb-0 fs-4 flex-grow-1">
+                  Compass can help you build an agent and configure it along the way. Click <span class="fw-semibold">Start Agent Prototype</span> to get started.
                 </p>
+                <a href="/compass" class="btn btn-primary flex-shrink-0">Start Agent Prototype</a>
+              </div>
             </div>
           </div>
         </div>
-        <form id="createAgentForm" hx-post="/v1/agents" hx-ext="form-json" hx-swap="none">
+
+        <div class="d-flex align-items-center mb-3">
+          <hr class="flex-grow-1">
+          <span class="text-muted mx-2">or create an agent manually</span>
+          <hr class="flex-grow-1">
+        </div>
+
+        <form id="createAgentForm" class="mt-4" hx-post="/v1/agents" hx-ext="form-json" hx-swap="none">
           <div class="mb-4">
             <label for="name" class="form-label fw-semibold">
-              Name<span class="text-danger">*</span>
+              Agent Name<span class="text-danger">*</span>
               <i class="fas fa-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="A unique name that also suggests the responsibility of the agent."></i>
             </label>
             <input type="text" class="form-control" id="name" name="name" required placeholder='e.g. "High Risk Ticket Classifier" or "Project Athena"'>
