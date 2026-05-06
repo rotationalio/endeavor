@@ -4,6 +4,9 @@
 // Archive layout (ZIP): manifest.json (written last), one JSONL file per registry table under data/
 // (e.g. data/<table>.jsonl), and optional media/* blob payloads when include_media is true.
 // The manifest indexes tables, row counts, per-table SHA-256 digests, and a whole-archive hash.
+//
+// Backup reads tables through [go.rtnl.ai/endeavor/pkg/store/endb.SnapshotStore] /
+// [go.rtnl.ai/endeavor/pkg/store/endb.SnapshotTxn]; the store must implement that optional capability.
 package backup
 
 import (
@@ -11,7 +14,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -23,14 +25,13 @@ import (
 	"runtime/debug"
 	"time"
 
-	"github.com/lib/pq"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/endb"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
-	pgstore "go.rtnl.ai/endeavor/pkg/store/postgres"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
 )
@@ -54,10 +55,12 @@ type Backuper struct {
 	SourceDSNHint string
 }
 
-// Run snapshots registry tables inside a REPEATABLE READ read-only transaction, streams the ZIP
-// (manifest last), commits, then validates when w is an *os.File. The returned report is from that
-// single post-write [Validate] pass on success (nil when validation was skipped for non-file writers).
-// Stdout and HTTP streaming skip validation; callers reuse the report for JSON or human summaries.
+// Run: (1) snapshots registry tables in a snapshot read transaction
+// ([endb.SnapshotStore.BeginSnapshotTx]), (2) streams the ZIP (manifest last),
+// (3) commits, then (4) validates if w is an *os.File. The returned report is
+// from that single post-write [Validate] pass on success (nil when validation
+// is skipped for non-file writers). Stdout and HTTP streaming skip validation;
+// callers reuse the report for JSON or human summaries.
 func (b *Backuper) Run(ctx context.Context, w io.Writer) (validateRep *ValidateReport, err error) {
 	ctx, _, end := maybeSpan(ctx, backupTracer, "backup.run",
 		trace.WithAttributes(attribute.Bool(AttrIncludeMedia, b.IncludeMedia)),
@@ -72,8 +75,11 @@ func (b *Backuper) Run(ctx context.Context, w io.Writer) (validateRep *ValidateR
 		return nil, fmt.Errorf("backup: Blobs is required when IncludeMedia is true")
 	}
 
-	// Single RR boundary so COUNT and Iterate see the same row sets.
-	ptx, err := beginPostgresRR(ctx, b.Store)
+	ss, ok := b.Store.(endb.SnapshotStore)
+	if !ok {
+		return nil, fmt.Errorf("backup: store does not support snapshot backup (expected endb.SnapshotStore)")
+	}
+	ptx, err := ss.BeginSnapshotTx(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -199,14 +205,7 @@ func (b *Backuper) Run(ctx context.Context, w io.Writer) (validateRep *ValidateR
 // ============================================================
 
 // writeTableJSONL streams one registry table to data/<table>.jsonl and updates manifest row count and SHA256.
-func (b *Backuper) writeTableJSONL(ctx context.Context, ptx *pgstore.Tx, zw *zip.Writer, manifest *Manifest, entry models.Entry) (rows int, shaHex string, nbytes int, err error) {
-	// COUNT(*) is a cheap consistency check against the streamed row iterator.
-	var count int
-	countSQL := fmt.Sprintf(`SELECT COUNT(*) FROM %s`, pq.QuoteIdentifier(entry.Table))
-	if err = ptx.QueryRow(countSQL).Scan(&count); err != nil {
-		return 0, "", 0, err
-	}
-
+func (b *Backuper) writeTableJSONL(ctx context.Context, stx endb.SnapshotTxn, zw *zip.Writer, manifest *Manifest, entry models.Entry) (rows int, shaHex string, nbytes int, err error) {
 	fh, err := zw.CreateHeader(&zip.FileHeader{
 		Name:   path.Join("data", entry.Table+".jsonl"),
 		Method: zip.Deflate,
@@ -246,11 +245,8 @@ func (b *Backuper) writeTableJSONL(ctx context.Context, ptx *pgstore.Tx, zw *zip
 	}
 
 	// Stream rows in PK order; visitor builds one JSONL envelope per line.
-	if err = ptx.Iterate(ctx, entry.Table, visitor); err != nil {
+	if err = stx.Iterate(ctx, entry.Table, visitor); err != nil {
 		return 0, "", 0, err
-	}
-	if rows != count {
-		return 0, "", 0, fmt.Errorf("backup: COUNT %d != streamed rows %d for %s", count, rows, entry.Table)
 	}
 
 	sum := h.Sum(nil)
@@ -260,8 +256,8 @@ func (b *Backuper) writeTableJSONL(ctx context.Context, ptx *pgstore.Tx, zw *zip
 }
 
 // writeMediaPayloads copies blob bytes from [Backuper.Blobs] into media/<id> when [Backuper.IncludeMedia] is set.
-func (b *Backuper) writeMediaPayloads(ctx context.Context, ptx *pgstore.Tx, zw *zip.Writer) error {
-	return ptx.Iterate(ctx, "media", func(m models.Model) error {
+func (b *Backuper) writeMediaPayloads(ctx context.Context, stx endb.SnapshotTxn, zw *zip.Writer) error {
+	return stx.Iterate(ctx, "media", func(m models.Model) error {
 		media := m.(*models.Media)
 		rc, err := b.Blobs.Get(ctx, media.URI)
 		if err != nil {
@@ -293,20 +289,6 @@ func mustRawJSON(s string) json.RawMessage {
 		panic(err)
 	}
 	return json.RawMessage(b)
-}
-
-// beginPostgresRR starts a REPEATABLE READ read-only Postgres transaction required for consistent backup snapshots.
-func beginPostgresRR(ctx context.Context, st store.Store) (*pgstore.Tx, error) {
-	tx, err := st.Begin(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
-	if err != nil {
-		return nil, err
-	}
-	ptx, ok := tx.(*pgstore.Tx)
-	if !ok {
-		_ = tx.Rollback()
-		return nil, fmt.Errorf("backup: postgres store required")
-	}
-	return ptx, nil
 }
 
 // sanitizeDSN strips passwords from a DSN for manifest metadata so archives are safer to share.

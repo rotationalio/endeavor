@@ -5,7 +5,6 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,15 +13,14 @@ import (
 	"path"
 	"strings"
 
-	"github.com/lib/pq"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/endb"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
-	pgstore "go.rtnl.ai/endeavor/pkg/store/postgres"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
@@ -38,7 +36,8 @@ import (
 
 var restoreTracer = otel.Tracer("go.rtnl.ai/endeavor/pkg/backup")
 
-// Restorer loads an archive into a connected Postgres-backed [store.Store].
+// Restorer loads an archive into a connected [store.Store] that implements [endb.RestoreStore]
+// (Postgres in this codebase).
 type Restorer struct {
 	Store  store.Store
 	Blobs  blobs.Store // optional when archive has include_media=false; required for media restore
@@ -88,11 +87,11 @@ func (r *Restorer) Run(ctx context.Context, ra io.ReaderAt, size int64) (report 
 		return report, fmt.Errorf("%w: %q", ErrUnknownModelVersion, manifest.ModelVersion)
 	}
 
-	pg, ok := r.Store.(*pgstore.Store)
+	rs, ok := r.Store.(endb.RestoreStore)
 	if !ok {
-		return report, fmt.Errorf("backup: restore requires postgres store")
+		return report, fmt.Errorf("backup: restore requires a store that implements endb.RestoreStore (e.g. postgres)")
 	}
-	dbSchema, err := pg.MaxMigrationID(ctx)
+	dbSchema, err := rs.MaxMigrationSchemaID(ctx)
 	if err != nil {
 		return report, err
 	}
@@ -114,34 +113,29 @@ func (r *Restorer) Run(ctx context.Context, ra io.ReaderAt, size int64) (report 
 	}
 
 	// One write transaction: deferred constraints tolerate registry order despite the agents↔BAO cycle.
-	wtx, err := r.Store.Begin(ctx, &sql.TxOptions{ReadOnly: false, Isolation: sql.LevelReadCommitted})
+	rtx, err := rs.BeginRestoreTx(ctx)
 	if err != nil {
 		return report, err
-	}
-	ptx, ok := wtx.(*pgstore.Tx)
-	if !ok {
-		_ = wtx.Rollback()
-		return report, fmt.Errorf("backup: postgres transaction required")
 	}
 	committed := false
 	defer func() {
 		if !committed {
-			_ = ptx.Rollback()
+			_ = rtx.Rollback()
 		}
 	}()
 
-	if _, err = ptx.Exec("SET CONSTRAINTS ALL DEFERRED"); err != nil {
+	if err = rtx.DeferReferentialConstraints(ctx); err != nil {
 		return report, err
 	}
 
 	// Prepare target tables: refuse non-empty data, or truncate everything, or leave rows for upsert/skip.
 	switch r.Mode {
 	case txn.ModeRequireEmpty:
-		if err = assertRegistryTablesEmpty(ptx); err != nil {
+		if err = rtx.AssertRegistryTablesEmpty(ctx); err != nil {
 			return report, err
 		}
 	case txn.ModeTruncateReplace:
-		if err = truncateRegistryTables(ptx); err != nil {
+		if err = rtx.TruncateRegistryTables(ctx); err != nil {
 			return report, err
 		}
 	case txn.ModeUpsert, txn.ModeSkipExisting:
@@ -160,7 +154,7 @@ func (r *Restorer) Run(ctx context.Context, ra io.ReaderAt, size int64) (report 
 		ctx, _, tEnd := maybeSpan(ctx, restoreTracer, "restore.table",
 			trace.WithAttributes(attribute.String(AttrTable, entry.Table)),
 		)
-		n, lerr := loadTableJSONL(ctx, ptx, zr, entry.Table, manifest, r.Mode)
+		n, lerr := loadTableJSONL(ctx, rtx, zr, entry.Table, manifest, r.Mode)
 		tEnd("restore.table done", lerr)
 		if lerr != nil {
 			return report, lerr
@@ -173,18 +167,18 @@ func (r *Restorer) Run(ctx context.Context, ra io.ReaderAt, size int64) (report 
 
 	// Put raw bytes into blob storage, then point media.uri at the new keys (rows already reference IDs).
 	if manifest.IncludeMedia && r.Blobs != nil {
-		if err = r.restoreMediaBlobs(ctx, ptx, zr); err != nil {
+		if err = r.restoreMediaBlobs(ctx, rtx, zr); err != nil {
 			return report, err
 		}
 	}
 
-	if err = ptx.Commit(); err != nil {
+	if err = rtx.Commit(); err != nil {
 		return report, err
 	}
 	committed = true
 
 	// Match post-migration behavior: refresh the summary MV when possible; failure is logged only.
-	if rerr := pg.ExecMaintenance(ctx, `REFRESH MATERIALIZED VIEW dashboard_summary`); rerr != nil {
+	if rerr := rs.RefreshDashboardSummary(ctx); rerr != nil {
 		teltrace.AddSpanEvent(ctx, "mv_refresh_failed", attribute.String("error", rerr.Error()))
 		rlog.WarnAttrs(ctx, "endb materialized view refresh failed",
 			slog.String("view", "dashboard_summary"),
@@ -227,34 +221,8 @@ func zipDataJSONL(zr *zip.Reader, table string) (*zip.File, error) {
 	return nil, fmt.Errorf("%w: %s", ErrManifestMissingTable, zpath)
 }
 
-// assertRegistryTablesEmpty enforces require-empty mode by counting rows in every registry table.
-func assertRegistryTablesEmpty(ptx *pgstore.Tx) error {
-	for _, e := range models.Registry() {
-		var n int
-		q := fmt.Sprintf(`SELECT COUNT(*) FROM %s`, pq.QuoteIdentifier(e.Table))
-		if err := ptx.QueryRow(q).Scan(&n); err != nil {
-			return err
-		}
-		if n > 0 {
-			return fmt.Errorf("%w: table %s has %d rows", ErrTargetNotEmpty, e.Table, n)
-		}
-	}
-	return nil
-}
-
-// truncateRegistryTables issues one TRUNCATE ... CASCADE across the registry in FK-safe list order.
-func truncateRegistryTables(ptx *pgstore.Tx) error {
-	parts := make([]string, 0, len(models.Registry()))
-	for _, e := range models.Registry() {
-		parts = append(parts, pq.QuoteIdentifier(e.Table))
-	}
-	q := "TRUNCATE TABLE " + strings.Join(parts, ", ") + " CASCADE"
-	_, err := ptx.Exec(q)
-	return err
-}
-
-// loadTableJSONL decodes each JSONL line and calls [pgstore.Tx.Load] for the table's rows.
-func loadTableJSONL(ctx context.Context, ptx *pgstore.Tx, zr *zip.Reader, table string, manifest *Manifest, mode txn.RestoreMode) (int, error) {
+// loadTableJSONL decodes each JSONL line and calls [txn.Txn.Load] for the table's rows.
+func loadTableJSONL(ctx context.Context, rtx endb.RestoreTxn, zr *zip.Reader, table string, manifest *Manifest, mode txn.RestoreMode) (int, error) {
 	zf, err := zipDataJSONL(zr, table)
 	if err != nil {
 		return 0, err
@@ -293,7 +261,7 @@ func loadTableJSONL(ctx context.Context, ptx *pgstore.Tx, zr *zip.Reader, table 
 		if err := json.Unmarshal(env.Model, m); err != nil {
 			return n, err
 		}
-		if err := ptx.Load(ctx, table, mode, m); err != nil {
+		if err := rtx.Load(ctx, table, mode, m); err != nil {
 			return n, err
 		}
 		n++
@@ -356,7 +324,7 @@ func scanTableJSONL(zr *zip.Reader, table string, manifest *Manifest) (int, erro
 }
 
 // restoreMediaBlobs uploads each media/<id> payload through [Restorer.Blobs], then UPDATEs media.uri.
-func (r *Restorer) restoreMediaBlobs(ctx context.Context, ptx *pgstore.Tx, zr *zip.Reader) error {
+func (r *Restorer) restoreMediaBlobs(ctx context.Context, rtx endb.RestoreTxn, zr *zip.Reader) error {
 	for _, f := range zr.File {
 		// Accept only top-level media/<id> files (ignore nested paths and directory placeholders).
 		if !strings.HasPrefix(f.Name, "media/") || strings.Count(f.Name, "/") != 1 {
@@ -383,8 +351,7 @@ func (r *Restorer) restoreMediaBlobs(ctx context.Context, ptx *pgstore.Tx, zr *z
 		if err != nil && !errors.Is(err, endeavorerrs.ErrAlreadyExists) {
 			return err
 		}
-		q := `UPDATE media SET uri = $1 WHERE id = $2`
-		if _, err = ptx.Exec(q, uri, id); err != nil {
+		if err = rtx.SetMediaURI(ctx, id, uri); err != nil {
 			return err
 		}
 	}

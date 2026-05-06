@@ -6,7 +6,6 @@ import "errors"
 var (
 	ErrSchemaMismatch           = errors.New("backup: database schema version does not match archive manifest")
 	ErrUnknownModelVersion      = errors.New("backup: archive model_version is not supported")
-	ErrTargetNotEmpty           = errors.New("backup: target database is not empty for require-empty restore")
 	ErrUnknownTable             = errors.New("backup: row or archive references unknown table")
 	ErrManifestHashMismatch     = errors.New("backup: manifest table hash metadata is internally inconsistent")
 	ErrTableHashMismatch        = errors.New("backup: table jsonl bytes do not match manifest hash")

@@ -92,6 +92,23 @@ func (s *Store) RetrieveMainDashboardSummary(ctx context.Context, numNewestAgent
 	return out, nil
 }
 
+// RefreshDashboardSummary immediately refreshes the dashboard summary materialized view.
+func (s *Store) RefreshDashboardSummary(ctx context.Context) error {
+	tx, err := s.BeginTx(ctx, WriteOpts)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	instantRefreshInterval := 0 * time.Second
+	err = tx.RefreshDashboardSummary(&instantRefreshInterval)
+
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	return nil
+}
+
 //===========================================================================
 // Dashboard Summary Refresh
 //===========================================================================
