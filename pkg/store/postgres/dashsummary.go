@@ -101,11 +101,14 @@ func (s *Store) RefreshDashboardSummary(ctx context.Context) error {
 	defer tx.Rollback()
 
 	instantRefreshInterval := 0 * time.Second
-	err = tx.RefreshDashboardSummary(&instantRefreshInterval)
+	if err := tx.RefreshDashboardSummary(&instantRefreshInterval); err != nil {
+		return err
+	}
 
 	if err := tx.Commit(); err != nil {
 		return err
 	}
+
 	return nil
 }
 
