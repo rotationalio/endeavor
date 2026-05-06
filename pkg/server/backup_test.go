@@ -4,7 +4,6 @@ package server_test
 import (
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -45,11 +44,6 @@ func TestDownloadBackup_integration(t *testing.T) {
 	conf.Backup.EnableAPI = false
 	marked, err := conf.Mark()
 	require.NoError(t, err)
-	// TODO: remove the postgres check once we have decoupled the backup API from the database implementation.
-	if marked.DatabaseURL == "" || strings.HasPrefix(marked.DatabaseURL, "mock:") ||
-		!(strings.HasPrefix(marked.DatabaseURL, "postgres://") || strings.HasPrefix(marked.DatabaseURL, "postgresql://")) {
-		t.Fatalf("TestDownloadBackup_integration currently requires Postgres at ENDEAVOR_DATABASE_URL (got %q); use `go test -short` to skip integration tests until backup supports other backends", marked.DatabaseURL)
-	}
 	require.NoError(t, config.Set(marked))
 
 	s, err := server.New()
