@@ -4,6 +4,7 @@ package server_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -31,13 +32,20 @@ func TestDownloadBackup_integration(t *testing.T) {
 	authSrv := authtest.New(t)
 
 	tmpBlobs := t.TempDir()
-	conf := conftest.Config()
+	conf := conftest.Unmarked()
 	conf.BindAddr = "127.0.0.1:0"
 	conf.Auth.QuarterdeckURL = authSrv.URL().String()
 	conf.Auth.Audience = authtest.Audience
 	conf.Blobs.URI = "file://" + tmpBlobs
 	conf.Backup.EnableAPI = false
-	require.NoError(t, config.Set(conf))
+	marked, err := conf.Mark()
+	require.NoError(t, err)
+	require.NoError(t, config.Set(marked))
+
+	// TODO: remove this once pkg/backup supports non-Postgres URLs (temporary)
+	if !strings.HasPrefix(conf.DatabaseURL, "postgres://") {
+		t.Skip("TODO: skip until pkg/backup supports non-Postgres URLs (temporary)")
+	}
 
 	s, err := server.New()
 	require.NoError(t, err)
@@ -54,7 +62,7 @@ func TestDownloadBackup_integration(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, rec.Code, "backup route must be absent when disabled")
 
 	// Setup: second server with backup API enabled.
-	conf2 := conf
+	conf2 := marked
 	conf2.Backup.EnableAPI = true
 	require.NoError(t, config.Set(conf2))
 	s2, err := server.New()

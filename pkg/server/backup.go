@@ -55,7 +55,7 @@ func (s *Server) DownloadBackup(c *gin.Context) {
 		IncludeMedia:  includeMedia,
 		SourceDSNHint: s.conf.DatabaseURL,
 	}
-	if err = b.Run(ctx, cw); err != nil {
+	if _, err = b.Run(ctx, cw); err != nil {
 		// Failure audit: include partial byte count from the wrapper.
 		rlog.ErrorAttrs(ctx, "endb api backup",
 			slog.String("user_id", userID),

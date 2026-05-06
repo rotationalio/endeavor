@@ -102,7 +102,19 @@ go run cmd/db/main.go import -f templates
 
 ## Backup & Restore
 
-The `endb` command produces portable `.endb.zip` archives (rows, optional media blobs, and a manifest) for backup, migration, or cloning. An optional authenticated HTTP download exists when explicitly enabled. **Treat every archive as sensitive:** it contains database row data verbatim; built-in encryption is not implemented yet (plain ZIP)—encrypt in transit and at rest yourself. See [`cmd/endb/README.md`](./cmd/endb/README.md) for CLI usage, restore modes, validation, and the `GET /v1/backup` API flag.
+**Security:** `.endb.zip` archives hold database rows (and optional media blobs) as a plain ZIP—there is no built-in encryption. Treat every file like sensitive credentials: limit who can read it, encrypt at rest if it leaves a trusted disk, and prefer encrypted or private transport.
+
+The **`endeavor backup`** and **`endeavor restore`** subcommands produce and load these archives for backup, migration, or cloning. Full flags and env wiring are in `endeavor backup --help` and `endeavor restore --help`.
+
+Optional **`--dsn`** overrides the Postgres URL from your loaded configuration for that run only.
+
+Restore requires an explicit **`--mode`**: `require-empty`, `truncate-replace`, `upsert`, or `skip-existing` (semantics are described in `--help`; writes can be destructive).
+
+```shell
+endeavor backup --out=/tmp/snapshot.endb.zip
+endeavor restore --in=/tmp/snapshot.endb.zip --dry-run
+endeavor restore --in=/tmp/snapshot.endb.zip --mode=truncate-replace
+```
 
 ## Frontend assets
 

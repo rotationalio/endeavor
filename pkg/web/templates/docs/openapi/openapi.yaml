@@ -12,7 +12,7 @@ paths:
       summary: Download database backup
       description: >-
         Streams an endeavor .endb.zip archive when ENDEAVOR_BACKUP_ENABLE_API=true.
-        Post-write validation is skipped; use the endb CLI to validate archives.
+        Post-write validation is skipped; use endeavor backup / endeavor restore to validate archives.
         Query media=true includes media/ blob payloads (default is rows-only without media).
         The body is streamed incrementally: if the backup fails after some bytes are sent, the
         client may receive a truncated file. Discard the download on error or non-2xx and do not

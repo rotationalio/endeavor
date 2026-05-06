@@ -151,7 +151,8 @@ func TestE2E_backupRestore_roundTrip(t *testing.T) {
 	out, err := os.Create(tmp)
 	require.NoError(t, err)
 	b := backup.Backuper{Store: st, IncludeMedia: false, SourceDSNHint: clone.String()}
-	require.NoError(t, b.Run(ctx, out))
+	_, err = b.Run(ctx, out)
+	require.NoError(t, err)
 	require.NoError(t, out.Close())
 
 	ra, err := os.Open(tmp)
@@ -222,7 +223,8 @@ func TestE2E_restorer_dryRun(t *testing.T) {
 	out, err := os.Create(tmp)
 	require.NoError(t, err)
 	b := backup.Backuper{Store: st, IncludeMedia: false, SourceDSNHint: dsnStr}
-	require.NoError(t, b.Run(ctx, out))
+	_, err = b.Run(ctx, out)
+	require.NoError(t, err)
 	require.NoError(t, out.Close())
 
 	ra, err := os.Open(tmp)
@@ -351,7 +353,8 @@ func TestE2E_restore_requireEmptyFailsWhenPopulated(t *testing.T) {
 	out, err := os.Create(tmp)
 	require.NoError(t, err)
 	b := backup.Backuper{Store: st, IncludeMedia: false, SourceDSNHint: clone.String()}
-	require.NoError(t, b.Run(ctx, out))
+	_, err = b.Run(ctx, out)
+	require.NoError(t, err)
 	require.NoError(t, out.Close())
 
 	// Open the backup archive for restore attempts below.
@@ -398,7 +401,8 @@ func TestE2E_restore_modesUpsertAndSkip(t *testing.T) {
 	out, err := os.Create(tmp)
 	require.NoError(t, err)
 	b := backup.Backuper{Store: st, IncludeMedia: false, SourceDSNHint: dsnStr}
-	require.NoError(t, b.Run(ctx, out))
+	_, err = b.Run(ctx, out)
+	require.NoError(t, err)
 	require.NoError(t, out.Close())
 
 	ra, err := os.Open(tmp)

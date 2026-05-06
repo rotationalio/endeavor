@@ -1,5 +1,9 @@
-// Package backup implements Endeavor database archives as .endb.zip files (manifest, per-table
-// JSONL, optional media blobs) and validation shared by the CLI, HTTP backup endpoint, and restore.
+// Package backup implements Endeavor database archives as .endb.zip files and validation shared by
+// the CLI, HTTP backup endpoint, and restore.
+//
+// Archive layout (ZIP): manifest.json (written last), one JSONL file per registry table under data/
+// (e.g. data/<table>.jsonl), and optional media/* blob payloads when include_media is true.
+// The manifest indexes tables, row counts, per-table SHA-256 digests, and a whole-archive hash.
 package backup
 
 import (
@@ -51,8 +55,10 @@ type Backuper struct {
 }
 
 // Run snapshots registry tables inside a REPEATABLE READ read-only transaction, streams the ZIP
-// (manifest last), commits, then validates when w is an *os.File (stdout and HTTP skip validation).
-func (b *Backuper) Run(ctx context.Context, w io.Writer) (err error) {
+// (manifest last), commits, then validates when w is an *os.File. The returned report is from that
+// single post-write [Validate] pass on success (nil when validation was skipped for non-file writers).
+// Stdout and HTTP streaming skip validation; callers reuse the report for JSON or human summaries.
+func (b *Backuper) Run(ctx context.Context, w io.Writer) (validateRep *ValidateReport, err error) {
 	ctx, _, end := maybeSpan(ctx, backupTracer, "backup.run",
 		trace.WithAttributes(attribute.Bool(AttrIncludeMedia, b.IncludeMedia)),
 	)
@@ -60,16 +66,16 @@ func (b *Backuper) Run(ctx context.Context, w io.Writer) (err error) {
 
 	// Fail fast before touching the database or opening a ZIP writer.
 	if b.Store == nil {
-		return fmt.Errorf("backup: Store is nil")
+		return nil, fmt.Errorf("backup: Store is nil")
 	}
 	if b.IncludeMedia && b.Blobs == nil {
-		return fmt.Errorf("backup: Blobs is required when IncludeMedia is true")
+		return nil, fmt.Errorf("backup: Blobs is required when IncludeMedia is true")
 	}
 
 	// Single RR boundary so COUNT and Iterate see the same row sets.
 	ptx, err := beginPostgresRR(ctx, b.Store)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	txDone := false
 	defer func() {
@@ -80,7 +86,7 @@ func (b *Backuper) Run(ctx context.Context, w io.Writer) (err error) {
 
 	schemaVer, err := ptx.MaxMigrationID()
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	// Manifest is written last so truncated files are missing manifest.json by construction.
@@ -118,7 +124,7 @@ func (b *Backuper) Run(ctx context.Context, w io.Writer) (err error) {
 		nrows, hexSum, nbytes, err := b.writeTableJSONL(ctx, ptx, zw, &manifest, entry)
 		tEnd("backup.table done", err)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		decoded, _ := hex.DecodeString(hexSum)
 		agg.Write(decoded)
@@ -133,7 +139,7 @@ func (b *Backuper) Run(ctx context.Context, w io.Writer) (err error) {
 	// Optional media/* members: default off to keep archives row-only and smaller.
 	if b.IncludeMedia {
 		if err = b.writeMediaPayloads(ctx, ptx, zw); err != nil {
-			return err
+			return nil, err
 		}
 	}
 
@@ -142,21 +148,21 @@ func (b *Backuper) Run(ctx context.Context, w io.Writer) (err error) {
 	// Flush manifest only after all table (and optional media) entries succeeded.
 	mw, err := zw.Create("manifest.json")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	enc := json.NewEncoder(mw)
 	enc.SetIndent("", "  ")
 	if err = enc.Encode(&manifest); err != nil {
-		return err
+		return nil, err
 	}
 
 	if err = zw.Close(); err != nil {
-		return err
+		return nil, err
 	}
 	zipClosed = true
 
 	if err = ptx.Commit(); err != nil {
-		return err
+		return nil, err
 	}
 	txDone = true
 
@@ -169,23 +175,23 @@ func (b *Backuper) Run(ctx context.Context, w io.Writer) (err error) {
 		ra, size, oerr := openReaderAtFile(f.Name())
 		if oerr != nil {
 			vEnd("backup.validate open failed", oerr)
-			return oerr
+			return nil, oerr
 		}
-		_, verr := Validate(ctx, ra, size, f.Name())
+		validateRep, verr := Validate(ctx, ra, size, f.Name())
 		ra.Close()
 		vEnd("backup.validate", verr)
 		if verr != nil {
-			return verr
+			return validateRep, verr
 		}
 		rlog.InfoAttrs(ctx, "endb backup validated", slog.Bool(AttrValidated, true))
-	} else {
-		teltrace.AddSpanEvent(ctx, "post_write_validation_skipped")
-		rlog.WarnAttrs(ctx, "endb post-write validation skipped (non-file writer)",
-			slog.Bool(AttrValidated, false),
-		)
+		return validateRep, nil
 	}
 
-	return nil
+	teltrace.AddSpanEvent(ctx, "post_write_validation_skipped")
+	rlog.WarnAttrs(ctx, "endb post-write validation skipped (non-file writer)",
+		slog.Bool(AttrValidated, false),
+	)
+	return nil, nil
 }
 
 // ============================================================
