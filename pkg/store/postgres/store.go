@@ -97,10 +97,10 @@ func (s *Store) Close() error {
 	return nil
 }
 
-// ExecMaintenance runs a one-off DDL/maintenance statement outside the normal ORM path.
-func (s *Store) ExecMaintenance(ctx context.Context, query string) error {
-	_, err := s.conn.ExecContext(ctx, query)
-	return err
+// ExecContext runs a one-off DDL/maintenance statement outside the normal ORM
+// path. Mirrors [sql.DB.ExecContext] on this Store's connection.
+func (s *Store) ExecContext(ctx context.Context, query string, args ...any) (result sql.Result, err error) {
+	return s.conn.ExecContext(ctx, query, args...)
 }
 
 func (s *Store) Begin(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error) {

@@ -195,7 +195,8 @@ func TestE2E_backupRestore_roundTrip(t *testing.T) {
 	require.Equal(t, before, after)
 
 	// Assert: materialized view refresh path did not leave DB broken.
-	require.NoError(t, st2.ExecMaintenance(ctx, `SELECT 1 FROM dashboard_summary LIMIT 1`))
+	_, err = st2.ExecContext(ctx, `SELECT 1 FROM dashboard_summary LIMIT 1`)
+	require.NoError(t, err)
 }
 
 // TestE2E_restorer_dryRun checks that dry-run restore validates and scans JSONL without mutating the live DB.
