@@ -43,7 +43,7 @@ func archiveSHA256FromTableHashes(t *testing.T, hexDigestsInRegistryOrder []stri
 func manifestAllEmptyTables(t *testing.T, schemaVersion int) backup.Manifest {
 	t.Helper()
 	m := backup.Manifest{
-		FormatVersion:   backup.SupportedFormatVersion,
+		BackupVersion:   backup.SupportedBackupVersion,
 		ModelVersion:    models.Version,
 		SchemaVersion:   schemaVersion,
 		IncludeMedia:    false,
@@ -121,7 +121,7 @@ func assertValidateReportMatchesCoherentManifest(t *testing.T, m backup.Manifest
 	require.NotNil(t, rep)
 	require.True(t, rep.OK, "expected OK report")
 	require.Equal(t, source, rep.Source)
-	require.Equal(t, m.FormatVersion, rep.FormatVersion)
+	require.Equal(t, m.BackupVersion, rep.BackupVersion)
 	require.Equal(t, m.ModelVersion, rep.ModelVersion)
 	require.Equal(t, m.SchemaVersion, rep.SchemaVersion)
 	require.Equal(t, m.ArchiveSHA256, rep.ArchiveSHA256)
@@ -172,19 +172,19 @@ func TestValidate_happyEmptyArchive(t *testing.T) {
 	assertValidateReportMatchesCoherentManifest(t, m, rep, "test.zip")
 }
 
-// TestValidate_unsupportedFormatVersion rejects unknown format_version strings.
-func TestValidate_unsupportedFormatVersion(t *testing.T) {
+// TestValidate_unsupportedBackupVersion rejects unknown manifest backup_version strings.
+func TestValidate_unsupportedBackupVersion(t *testing.T) {
 	t.Parallel()
 
-	// Setup: corrupt format_version while everything else stays internally consistent.
+	// Setup: corrupt backup_version while everything else stays internally consistent.
 	m := manifestAllEmptyTables(t, 1)
-	m.FormatVersion = "99"
+	m.BackupVersion = "99"
 	z := writeEndbZip(t, m, nil)
 
-	// Act + assert: typed ErrUnsupportedFormatVersion.
+	// Act + assert: typed ErrUnsupportedBackupVersion.
 	_, err := backup.Validate(context.Background(), bytes.NewReader(z), int64(len(z)), "x")
 	require.Error(t, err)
-	require.True(t, errors.Is(err, backup.ErrUnsupportedFormatVersion), "got %v", err)
+	require.True(t, errors.Is(err, backup.ErrUnsupportedBackupVersion), "got %v", err)
 }
 
 // TestValidate_manifestTablesNil catches a corrupt manifest missing the tables map.

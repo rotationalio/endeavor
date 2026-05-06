@@ -7,12 +7,12 @@ import (
 	"time"
 )
 
-// SupportedFormatVersion is the only archive format version this toolchain accepts.
-const SupportedFormatVersion = "1"
+// SupportedBackupVersion is the only manifest backup_version this toolchain accepts.
+const SupportedBackupVersion = "1"
 
 // Manifest is the archive index written as manifest.json inside every .endb.zip file.
 type Manifest struct {
-	FormatVersion   string                `json:"format_version"`
+	BackupVersion   string                `json:"backup_version"`
 	ModelVersion    string                `json:"model_version"`
 	SchemaVersion   int                   `json:"schema_version"`
 	EndeavorVersion string                `json:"endeavor_version"`

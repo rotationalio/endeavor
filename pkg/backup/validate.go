@@ -24,7 +24,7 @@ var validateTracer = otel.Tracer("go.rtnl.ai/endeavor/pkg/backup")
 
 // ValidateReport is a machine-readable summary produced by [Validate] and optional JSON export.
 type ValidateReport struct {
-	FormatVersion string                 `json:"format_version"`
+	BackupVersion string                 `json:"backup_version"`
 	ModelVersion  string                 `json:"model_version"`
 	SchemaVersion int                    `json:"schema_version"`
 	Tables        map[string]TableReport `json:"tables"`
@@ -85,24 +85,24 @@ func Validate(ctx context.Context, ra io.ReaderAt, size int64, source string) (r
 	}
 
 	// Copy manifest metadata onto the report for JSON/text export and tracing.
-	rep.FormatVersion = manifest.FormatVersion
+	rep.BackupVersion = manifest.BackupVersion
 	rep.ModelVersion = manifest.ModelVersion
 	rep.SchemaVersion = manifest.SchemaVersion
 	rep.ArchiveSHA256 = manifest.ArchiveSHA256
 
 	span.SetAttributes(
-		attribute.String(AttrFormatVersion, manifest.FormatVersion),
+		attribute.String(AttrBackupVersion, manifest.BackupVersion),
 		attribute.String(AttrModelVersion, manifest.ModelVersion),
 		attribute.Int(AttrSchemaVersion, manifest.SchemaVersion),
 		attribute.Bool(AttrIncludeMedia, manifest.IncludeMedia),
 	)
 
 	// Manifest-level invariants before touching table payloads.
-	if manifest.FormatVersion != SupportedFormatVersion {
-		err = fmt.Errorf("%w: %q", ErrUnsupportedFormatVersion, manifest.FormatVersion)
-		teltrace.AddSpanEvent(ctx, "validation_failed", attribute.String(AttrErrorName, "ErrUnsupportedFormatVersion"))
+	if manifest.BackupVersion != SupportedBackupVersion {
+		err = fmt.Errorf("%w: %q", ErrUnsupportedBackupVersion, manifest.BackupVersion)
+		teltrace.AddSpanEvent(ctx, "validation_failed", attribute.String(AttrErrorName, "ErrUnsupportedBackupVersion"))
 		rep.OK = false
-		rep.Errors = append(rep.Errors, ErrUnsupportedFormatVersion.Error())
+		rep.Errors = append(rep.Errors, ErrUnsupportedBackupVersion.Error())
 		return rep, err
 	}
 
@@ -227,7 +227,7 @@ func (r *ValidateReport) WriteText(w io.Writer) error {
 
 	// Header: provenance title and version fields.
 	fmt.Fprintf(&b, "Validation Report (%s)\n", title)
-	fmt.Fprintf(&b, "  format_version: %s\n", r.FormatVersion)
+	fmt.Fprintf(&b, "  backup_version: %s\n", r.BackupVersion)
 	fmt.Fprintf(&b, "  model_version:  %s\n", r.ModelVersion)
 	fmt.Fprintf(&b, "  schema_version: %d\n", r.SchemaVersion)
 	fmt.Fprintf(&b, "  archive_sha256: %s\n", truncateHex(r.ArchiveSHA256, 16))

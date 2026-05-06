@@ -105,7 +105,7 @@ func (b *Backuper) Run(ctx context.Context, w io.Writer) (validateRep *ValidateR
 	}()
 
 	manifest := Manifest{
-		FormatVersion:   SupportedFormatVersion,
+		BackupVersion:   SupportedBackupVersion,
 		ModelVersion:    models.Version,
 		SchemaVersion:   schemaVer,
 		EndeavorVersion: pkg.Version(false),
