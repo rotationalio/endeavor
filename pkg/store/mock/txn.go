@@ -1,6 +1,7 @@
 package mock
 
 import (
+	"context"
 	"database/sql"
 	"reflect"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
+	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
 )
 
@@ -33,6 +35,12 @@ type Tx struct {
 	//===========================================================================
 	OnCommit   func() error
 	OnRollback func() error
+
+	//===========================================================================
+	// Backup iterate/load (implements [txn.Txn] extensions)
+	//===========================================================================
+	OnIterate func(ctx context.Context, table string, v txn.RowVisitor) error
+	OnLoad    func(ctx context.Context, table string, mode txn.RestoreMode, m models.Model) error
 
 	//===========================================================================
 	// LLMTxn

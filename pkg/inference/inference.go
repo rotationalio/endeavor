@@ -63,6 +63,10 @@ import (
 )
 
 func New(conf config.InferenceConfig) (_ Client, err error) {
+	if err = conf.Validate(); err != nil {
+		return nil, err
+	}
+
 	var url *url.URL
 	if url, err = url.Parse(conf.EndpointURL); err != nil {
 		return nil, err

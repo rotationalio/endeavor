@@ -539,9 +539,8 @@ func staticAssetPathFromManifest(root, path string) string {
 
 // static returns a function that resolves template asset paths into static URLs.
 func static() func(path string) string {
-	conf := config.Get()
-
 	// Serve from a CDN.
+	conf := config.MustGet()
 	if !conf.Static.Serve {
 		var (
 			baseURL *url.URL

@@ -37,6 +37,10 @@ type DSN struct {
 // Parse a string based DSN into its constituent parts, creating a structured
 // representation that can be used to make an actual database connection.
 func Parse(uri string) (dsn *DSN, err error) {
+	if uri == "" {
+		return nil, errors.ErrDSNParse
+	}
+
 	var u *url.URL
 	if u, err = url.Parse(uri); err != nil {
 		return nil, fmt.Errorf("%w: %w", errors.ErrDSNParse, err)

@@ -17,7 +17,7 @@ import (
 func installAppLogging() {
 	// Get the configured log level, set it as the global log level, and merge
 	// custom level string replacer.
-	conf := config.Get()
+	conf := config.MustGet()
 	rlog.SetLevel(conf.GetLogLevel())
 	opts := &console.Options{
 		HandlerOptions: rlog.MergeWithCustomLevels(rlog.WithGlobalLevel(nil)),

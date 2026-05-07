@@ -73,60 +73,52 @@ type Server struct {
 }
 
 // Create a new web server that serves the Endeavor API and UI.
-func New(conf config.Config) (s *Server, err error) {
-	// Load the default configuration from the environment
-	if conf.IsZero() {
-		if conf, err = config.New(); err != nil {
-			return nil, err
-		}
-	}
-
-	// Set the global configuration to the provided configuration
-	config.Set(conf)
-
+func New() (s *Server, err error) {
 	// Setup telemetry (also initializes logging, root handler, and log level from config).
 	if err = telemetry.Setup(context.Background()); err != nil {
 		return nil, err
 	}
 
-	// Create a new server with the configuration.
-	s = &Server{
-		conf: conf,
-		errc: make(chan error, 1),
+	// Create a new server instance.
+	s = &Server{errc: make(chan error, 1)}
+
+	// Load the configuration from the environment.
+	if s.conf, err = config.Get(); err != nil {
+		return nil, err
 	}
 
 	// Connect to the configured database store.
-	if s.store, err = store.Open(conf.DatabaseURL); err != nil {
+	if s.store, err = store.Open(s.conf.DatabaseURL); err != nil {
 		return nil, err
 	}
 
 	// Connect to the configured blob store.
-	if s.blobs, err = blobs.Open(conf.Blobs); err != nil {
+	if s.blobs, err = blobs.Open(s.conf.Blobs); err != nil {
 		return nil, err
 	}
 
 	// Connect to the compass client.
-	if s.compass, err = compass.New(conf.Compass.Base); err != nil {
+	if s.compass, err = compass.New(s.conf.Compass.Base); err != nil {
 		return nil, err
 	}
 
 	// Initialize the claims issuer for JWT tokens.
-	if s.auth, err = quarterdeck.New(conf.Auth.ConfigURL(), conf.Auth.Audience, conf.Auth.Options()...); err != nil {
+	if s.auth, err = quarterdeck.New(s.conf.Auth.ConfigURL(), s.conf.Auth.Audience, s.conf.Auth.Options()...); err != nil {
 		return nil, err
 	}
 
 	// Initialize the CSRF token handler if enabled.
-	if s.csrf, err = csrf.NewTokenHandler(conf.CSRF.CookieTTL, "/", conf.CookieDomains(), conf.CSRF.GetSecret()); err != nil {
+	if s.csrf, err = csrf.NewTokenHandler(s.conf.CSRF.CookieTTL, "/", s.conf.CookieDomains(), s.conf.CSRF.GetSecret()); err != nil {
 		return nil, err
 	}
 
 	// Connect to the inference server for LLM requests
-	if s.inference, err = inference.New(conf.Inference); err != nil {
+	if s.inference, err = inference.New(s.conf.Inference); err != nil {
 		return nil, err
 	}
 
 	// Create background tasks processor
-	if s.tasks, err = radish.New(conf.Radish.Options()...); err != nil {
+	if s.tasks, err = radish.New(s.conf.Radish.Options()...); err != nil {
 		return nil, err
 	}
 
@@ -327,8 +319,8 @@ func (s *Server) setURL(addr net.Addr) {
 
 // Debug returns a server that uses the specified http server instead of creating one.
 // This function is primarily used to create test servers easily.
-func Debug(conf config.Config, srv *http.Server) (s *Server, err error) {
-	if s, err = New(conf); err != nil {
+func Debug(srv *http.Server) (s *Server, err error) {
+	if s, err = New(); err != nil {
 		return nil, err
 	}
 
@@ -350,6 +342,13 @@ func (s *Server) Store() store.Store {
 // [httptest.Server]. It is the same handler used when the server is listening for connections.
 func (s *Server) HTTPHandler() http.Handler {
 	return s.router
+}
+
+// SyncAuth loads JWKS from Quarterdeck and initializes JWT verification.
+// Production does this inside [Server.Serve]; callers that drive [Server.HTTPHandler] without
+// starting Serve must call SyncAuth before hitting authenticated routes.
+func (s *Server) SyncAuth() error {
+	return s.auth.Sync()
 }
 
 func (s *Server) InferenceClient() inference.Client {

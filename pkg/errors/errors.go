@@ -44,6 +44,9 @@ var (
 	ErrMissingPrompts   = errors.New("no prompts configured for experiment")
 	ErrNoTestCases      = errors.New("no test cases available for experiment")
 
+	// Logical backup / restore (.endb)
+	ErrTargetNotEmpty = errors.New("target database is not empty for require-empty restore")
+
 	// Blob store errors
 	ErrBlobDeleteFailed     = errors.New("could not delete blob")
 	ErrBlobNotFound         = errors.New("blob not found")
