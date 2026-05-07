@@ -18,7 +18,7 @@
     </div>
     {{ if eq .InputType "application/json" }}
     <textarea id="input_context" name="input_context" class="form-control input-box" rows="6" required
-      placeholder="{ &#34;question&#34;: &#34;What is the company&#39;s remote work policy?&#34; }"></textarea>
+      placeholder="{ &#34;question&#34;: &#34;What is the company&#39;s remote work policy?&#34; }" data-json-type="object"></textarea>
     <p id="input_help_text" class="form-text">Enter a valid JSON object</p>
     {{ else if eq .InputType "text/plain" }}
     <textarea id="input_context" name="input_context" class="form-control input-box" rows="6" required

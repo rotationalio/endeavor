@@ -54,9 +54,9 @@
   })
 
   function convertValue(input, value, inputType) {
-    // If input type is hidden or select, then look for a data attribute
-    if ((inputType == 'hidden' || inputType == 'select-one') && input.dataset.jsonType) {
-      inputType = input.dataset.jsonType;
+    // Check inputs for a data-json-type attribute and set the type.
+    if (input?.dataset?.jsonType) {
+      inputType = input.dataset.jsonType
     }
 
     if (inputType == 'number' || inputType == 'range') {
