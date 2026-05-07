@@ -54,7 +54,7 @@
   })
 
   function convertValue(input, value, inputType) {
-    // Override logical type from data-json-type (e.g. textarea whose content is JSON).
+    // Check inputs for a data-json-type attribute and set the type.
     if (input?.dataset?.jsonType) {
       inputType = input.dataset.jsonType
     }
