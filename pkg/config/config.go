@@ -46,6 +46,7 @@ type Config struct {
 	Compass        CompassConfig
 	Radish         RadishConfig
 	Telemetry      TelemetryConfig
+	Backup         BackupConfig
 	cookieDomain   string
 	processed      bool
 }

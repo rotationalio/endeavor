@@ -108,6 +108,10 @@ func TestOAuthE2E_CancelUnblocksBegin(t *testing.T) {
 	require.NoError(t, err, "after cancel, begin must not return ErrOAuthConnectBusy")
 
 	require.True(t, mcp.CancelIntegrationOAuthConnect(id), "cleanup second in-flight job")
+	// Wait for the background connect goroutine to exit before t.Cleanup(mcp.Shutdown); otherwise
+	// Shutdown can nil the global gateway while NewClient still runs (-race / nil deref in CI).
+	st := waitOAuthConnectDone(t, id, 15*time.Second)
+	require.Equal(t, "failed", st.Phase, st.Error)
 }
 
 // TestOAuthE2E_ReconnectSessionPreservesOAuth ensures [mcp.Client.ReconnectSession] rebuilds the
@@ -835,8 +839,7 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 	t.Cleanup(h.srv.Close)
 
 	// Origin must equal this server so redirect_uri from DCR matches where we serve mcp.IntegrationOAuthCallbackPath.
-	cfg := oauthE2ETestConfig(t, strings.TrimSuffix(h.srv.URL, "/"))
-	require.NoError(t, config.Set(cfg), "error while setting config")
+	_ = oauthE2ETestConfig(t, strings.TrimSuffix(h.srv.URL, "/"))
 
 	// TaskManager is stored on the gateway for production [mcp.Start] (refresh controller).
 	// These tests never call Start or Queue work; starting workers here races with t.Cleanup(qm.Stop)

@@ -18,8 +18,8 @@ import (
 // Put reads src to the end, hashes the bytes, and stores one object under a path
 // derived only from that hash (see [contentpath.RelPathFromHex]). It returns an
 // s3:// URI that [Store.Get] accepts. If an object for that hash is already
-// present, Put returns [errors.ErrAlreadyExists] and leaves the existing object
-// unchanged.
+// present, Put returns the same canonical URI with [errors.ErrAlreadyExists] and
+// leaves the existing object unchanged.
 func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) {
 	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "blobs.s3bucket.put")
 	defer func() { spanEnd("blob written", err) }()
@@ -52,6 +52,7 @@ func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) 
 	if err != nil {
 		return "", err
 	}
+	uri = s.canonicalURI(relPath)
 	key := s.objectKey(relPath)
 	span.SetAttributes(semconv.AWSS3Bucket(s.bucket), semconv.AWSS3Key(key), semconv.FileSizeKey.Int64(n))
 
@@ -61,7 +62,8 @@ func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) 
 		Key:    aws.String(key),
 	})
 	if err == nil {
-		return "", errors.Join(errors.ErrAlreadyExists, fmt.Errorf("blob already exists at %q", key))
+		span.SetAttributes(semconv.URLFull(uri))
+		return uri, errors.Join(errors.ErrAlreadyExists, fmt.Errorf("blob already exists at %q", key))
 	}
 	if !isNotFound(err) {
 		return "", errors.ErrBlobReadFailed
@@ -95,13 +97,13 @@ func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) 
 				Key:    aws.String(key),
 			})
 			if headErr == nil {
-				return "", errors.Join(errors.ErrAlreadyExists, fmt.Errorf("blob already exists at %q", key))
+				span.SetAttributes(semconv.URLFull(uri))
+				return uri, errors.Join(errors.ErrAlreadyExists, fmt.Errorf("blob already exists at %q", key))
 			}
 		}
 		return "", err
 	}
 
-	uri = s.canonicalURI(relPath)
 	span.SetAttributes(semconv.URLFull(uri))
 	return uri, nil
 }

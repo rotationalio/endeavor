@@ -12,16 +12,15 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/joho/godotenv"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel"
 	"go.rtnl.ai/endeavor/pkg/blobs"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	mediaserve "go.rtnl.ai/endeavor/pkg/media/serve"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
@@ -38,11 +37,11 @@ import (
 // it over HTTP with the same database and blob store the handler uses, then prove
 // a second GET is rejected.
 func TestMediaserve_e2e_issueHTTPDownload(t *testing.T) {
-	// Resolve DSN from .env or docker-compose default; skip if Postgres is not up.
-	prepareE2EDatabaseURL(t)
-	if err := pingPostgresEnv(); err != nil {
-		t.Skipf("skipping mediaserve e2e (postgres not reachable): %v", err)
+	if testing.Short() {
+		t.Skip("integration test")
 	}
+	conftest.LoadEnv(t)
+	adminURL := conftest.RequireDatabaseURL(t)
 
 	defer mediaserve.ResetForTest()
 
@@ -50,7 +49,7 @@ func TestMediaserve_e2e_issueHTTPDownload(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	// Scratch DB + migrations + shared SQL fixtures (users, etc. for FKs).
-	st := newPostgresStoreMediaserveE2E(t)
+	st := newPostgresStoreMediaserveE2E(t, adminURL)
 
 	// File-backed blob store on disk; same instance Issue and Handler will use.
 	blobRoot := t.TempDir()
@@ -114,85 +113,6 @@ func TestMediaserve_e2e_issueHTTPDownload(t *testing.T) {
 }
 
 //===========================================================================
-// E2E helpers — constants
-//===========================================================================
-
-const (
-	// mediaserveE2EDatabase is a dedicated scratch DB so this test does not collide
-	// with pkg/store/postgres suite (endeavor_test).
-	mediaserveE2EDatabase = "endeavor_test_mediaserve"
-
-	// defaultPostgresURL matches .env.template and docker-compose.yaml (postgres on host port 6543).
-	// Used only when ENDEAVOR_DATABASE_URL is unset after loading .env.
-	defaultPostgresURL = "postgres://rotational:theeaglefliesatdawn@localhost:6543/endeavor?sslmode=disable"
-)
-
-//===========================================================================
-// E2E helpers — environment and DSN
-//===========================================================================
-
-// loadMediaserveE2EEnv mirrors the postgres test suite so optional .env values (for example static root) are available when present.
-func loadMediaserveE2EEnv(t *testing.T) {
-	t.Helper()
-	root := mediaserveE2ERepoRoot()
-	_ = os.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Join(root, "pkg", "web", "static"))
-	envPath := filepath.Join(root, ".env")
-	if err := godotenv.Load(envPath); err != nil {
-		t.Logf("could not load env file %s: %v", envPath, err)
-	}
-}
-
-// prepareE2EDatabaseURL loads .env, then sets ENDEAVOR_DATABASE_URL to the local docker-compose
-// default when still unset so `docker compose up postgres` is enough to run this test.
-func prepareE2EDatabaseURL(t *testing.T) {
-	t.Helper()
-	loadMediaserveE2EEnv(t)
-	if os.Getenv("ENDEAVOR_DATABASE_URL") == "" {
-		_ = os.Setenv("ENDEAVOR_DATABASE_URL", defaultPostgresURL)
-		t.Log("ENDEAVOR_DATABASE_URL unset; using default localhost:6543 (docker-compose postgres)")
-	}
-}
-
-// pingPostgresEnv returns an error if the database server does not accept connections.
-func pingPostgresEnv() error {
-	dsnStr := os.Getenv("ENDEAVOR_DATABASE_URL")
-	if dsnStr == "" {
-		return fmt.Errorf("ENDEAVOR_DATABASE_URL is not set")
-	}
-	db, err := sql.Open("postgres", dsnStr)
-	if err != nil {
-		return err
-	}
-	defer db.Close()
-	return db.Ping()
-}
-
-//===========================================================================
-// E2E helpers — repository paths
-//===========================================================================
-
-// mediaserveE2ERepoRoot returns the repository root so we can load .env and SQL fixtures regardless of the test working directory.
-func mediaserveE2ERepoRoot() string {
-	_, file, _, ok := runtime.Caller(0)
-	if !ok {
-		panic("runtime.Caller(0) failed")
-	}
-	// Find the repository root by searching for the go.mod file upwards from this file's directory.
-	dir := filepath.Dir(file)
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			// Reached root directory without finding go.mod
-			panic("could not find go.mod in parent directories")
-		}
-		dir = parent
-	}
-}
-
-//===========================================================================
 // E2E helpers — fixtures
 //===========================================================================
 
@@ -204,20 +124,24 @@ func mustParseHexULID(t *testing.T, s string) ulid.ULID {
 	return ulid.MustParse(b)
 }
 
-//===========================================================================
+// ===========================================================================
 // E2E helpers — Postgres scratch store
-//===========================================================================
+// ===========================================================================
+
+const (
+	// mediaserveE2EDatabase is a dedicated scratch DB so this test does not collide
+	// with pkg/store/postgres suite (endeavor_test).
+	mediaserveE2EDatabase = "endeavor_test_mediaserve"
+)
 
 // newPostgresStoreMediaserveE2E creates a scratch database, applies schema via
 // [postgres.Open], loads pkg/store/postgres/testdata SQL, and registers
 // t.Cleanup to drop the database and close the store.
-func newPostgresStoreMediaserveE2E(t *testing.T) *postgres.Store {
-	// Helper sets up a scratch Postgres test database with schema/fixtures.
+// baseDSN is the admin-level URL from [conftest.RequireDatabaseURL] (same as ENDEAVOR_DATABASE_URL).
+func newPostgresStoreMediaserveE2E(t *testing.T, baseDSN string) *postgres.Store {
 	t.Helper()
-
-	// Get DSN from environment — must call prepareE2EDatabaseURL before this.
-	url := os.Getenv("ENDEAVOR_DATABASE_URL")
-	require.NotEmpty(t, url, "call prepareE2EDatabaseURL before newPostgresStoreMediaserveE2E")
+	require.NotEmpty(t, baseDSN, "baseDSN must be non-empty")
+	url := baseDSN
 
 	// Parse DSN for manipulation.
 	parsed, err := dsn.Parse(url)
@@ -254,7 +178,8 @@ func newPostgresStoreMediaserveE2E(t *testing.T) *postgres.Store {
 	defer testDB.Close()
 
 	// Find all testdata SQL fixtures.
-	pattern := filepath.Join(mediaserveE2ERepoRoot(), "pkg", "store", "postgres", "testdata", "*.sql")
+	repoRoot := conftest.ModuleRoot(t)
+	pattern := filepath.Join(repoRoot, "pkg", "store", "postgres", "testdata", "*.sql")
 	paths, err := filepath.Glob(pattern)
 	require.NoError(t, err)
 	require.NotEmpty(t, paths, "no testdata SQL under %s", pattern)

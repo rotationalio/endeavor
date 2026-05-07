@@ -1,6 +1,8 @@
 package txn
 
 import (
+	"context"
+
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	"go.rtnl.ai/ulid"
@@ -14,6 +16,11 @@ import (
 type Txn interface {
 	Commit() error
 	Rollback() error
+
+	// Iterate streams every row from table (registry name) using the registry entry's ORDER BY for backup.
+	Iterate(ctx context.Context, table string, v RowVisitor) error
+	// Load inserts or upserts a single row as part of restore; the model must match the table's registry entry.
+	Load(ctx context.Context, table string, mode RestoreMode, m models.Model) error
 
 	LLMTxn
 	AgentTxn

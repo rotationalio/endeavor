@@ -68,7 +68,7 @@ var testEnv = contest.Env{
 }
 
 // This config should always pass validation and should match the testEnv.
-// For a minimal valid config (e.g. only required fields set), use config.Testing()
+// For a minimal valid config for tests, use [conftest.Config] or [conftest.Unmarked].
 var validConfig = config.Config{
 	Maintenance:    true,
 	Mode:           gin.DebugMode,

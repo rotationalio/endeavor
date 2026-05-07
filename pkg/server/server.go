@@ -344,6 +344,13 @@ func (s *Server) HTTPHandler() http.Handler {
 	return s.router
 }
 
+// SyncAuth loads JWKS from Quarterdeck and initializes JWT verification.
+// Production does this inside [Server.Serve]; callers that drive [Server.HTTPHandler] without
+// starting Serve must call SyncAuth before hitting authenticated routes.
+func (s *Server) SyncAuth() error {
+	return s.auth.Sync()
+}
+
 func (s *Server) InferenceClient() inference.Client {
 	if s.conf.Mode == gin.TestMode {
 		return s.inference
