@@ -277,6 +277,37 @@ func TestOAuthE2E_RefreshMarksAuthRequiredWithoutOAuthJob(t *testing.T) {
 		"refresh should mark auth_required when interactive OAuth is required and no connect job is active")
 }
 
+// TestOAuthE2E_RefreshPersistsRegRequiredWithoutDCR ensures refresh marks reg_required when the
+// IdP metadata omits dynamic client registration and no stored client exists.
+func TestOAuthE2E_RefreshPersistsRegRequiredWithoutDCR(t *testing.T) {
+	id, shared, _, st := setupOAuthE2E(t, func(h *oauthE2EHarness) {
+		h.omitRegistrationEndpoint = true
+	})
+
+	ctx := context.Background()
+	refresh := &mcp.IntegrationRefreshTask{Store: st, IntegrationID: id}
+	err := refresh.Do(ctx)
+	require.NoError(t, err)
+	require.Equal(t, enum.IntegrationStatusRegRequired, shared.Status,
+		"refresh should mark reg_required when OAuth needs a client but DCR is unavailable")
+}
+
+// TestOAuthE2E_OAuthConnectPersistsRegRequiredWithoutDCR ensures the workspace OAuth connect job
+// persists reg_required when registration_endpoint is absent (same busy-guard bypass as production).
+func TestOAuthE2E_OAuthConnectPersistsRegRequiredWithoutDCR(t *testing.T) {
+	id, shared, _, _ := setupOAuthE2E(t, func(h *oauthE2EHarness) {
+		h.omitRegistrationEndpoint = true
+	})
+
+	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
+	require.NoError(t, err)
+
+	stDone := waitOAuthConnectDone(t, id, 15*time.Second)
+	require.Equal(t, "failed", stDone.Phase, stDone.Error)
+	require.Equal(t, enum.IntegrationStatusRegRequired, shared.Status,
+		"oauth connect job should persist reg_required when client registration is required but DCR is missing")
+}
+
 // -----------------------------------------------------------------------------
 // Authorization server / IdP failure modes
 // -----------------------------------------------------------------------------
@@ -480,6 +511,8 @@ type oauthE2EHarness struct {
 	codeChallengeByCode map[string]string // fixed auth code -> PKCE S256 challenge from /authorize
 	// pingRejectRemain: first N "ping" JSON-RPC calls return 503 (simulate dead session).
 	pingRejectRemain int
+	// omitRegistrationEndpoint: AS metadata has no registration_endpoint (no DCR).
+	omitRegistrationEndpoint bool
 }
 
 // mcpEndpoint is the streamable MCP URL on the harness server (same origin as [config.Config.Origin]).
@@ -550,10 +583,12 @@ func (h *oauthE2EHarness) serveWellKnown(w http.ResponseWriter, r *http.Request)
 			"issuer":                                base,
 			"authorization_endpoint":                base + "/authorize",
 			"token_endpoint":                        base + "/token",
-			"registration_endpoint":                 base + "/register",
 			"token_endpoint_auth_methods_supported": []string{"none", "client_secret_post"},
 			"scopes_supported":                      []string{"mcp.read"},
 			"code_challenge_methods_supported":      []string{"S256"},
+		}
+		if !h.omitRegistrationEndpoint {
+			asm["registration_endpoint"] = base + "/register"
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(asm)

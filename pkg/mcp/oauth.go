@@ -242,6 +242,18 @@ func runIntegrationOAuthConnect(parentCtx context.Context, gw *Gateway, integrat
 	_, err = getOrCreateIntegrationClient(oauthCtx, integrationID) // interactive OAuth may block in NewClient
 	endCache("oauth connect cache get or create finished", err)
 
+	// Persist [enum.IntegrationStatusRegRequired] when [oauthclient.ErrRegistrationRequired] occurs
+	// while the OAuth connect job is still running, otherwise skip persisting
+	// (allowRegDuringOAuth argument is true in persistOAuthStatus).
+	if err != nil && errors.Is(err, oauthclient.ErrRegistrationRequired) && GatewayAvailable() {
+		if _, _, perr := persistOAuthStatus(ctxRun, integrationID, err, true); perr != nil {
+			rlog.ErrorAttrs(ctxRun, "mcp oauth: could not persist reg_required after registration failure",
+				slog.Any("err", perr),
+				slog.String("integration_id", integrationID.String()),
+			)
+		}
+	}
+
 	job.mu.Lock()
 	defer job.mu.Unlock()
 	if err != nil {

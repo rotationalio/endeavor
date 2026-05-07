@@ -22,7 +22,6 @@ type Integration struct {
 	ServerInfo      map[string]any         `json:"serverInfo,omitempty"`
 	Instructions    string                 `json:"instructions,omitempty"`
 	Status          enum.IntegrationStatus `json:"status"`
-	AuthRequired    bool                   `json:"authRequired,omitempty"` // True when Status == enum.IntegrationStatusAuthRequired
 	Prompts         []*mcp.Prompt          `json:"prompts,omitempty"`
 	Resources       []*mcp.Resource        `json:"resources,omitempty"`
 	Tools           []*mcp.Tool            `json:"tools,omitempty"`
@@ -68,7 +67,6 @@ func NewIntegration(m *models.Integration) (out *Integration, err error) {
 		ProtocolVersion: m.ProtocolVersion,
 		Instructions:    m.Instructions.String,
 		Status:          m.Status,
-		AuthRequired:    m.Status == enum.IntegrationStatusAuthRequired,
 		Created:         m.Created,
 		Modified:        m.Modified,
 	}

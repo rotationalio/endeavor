@@ -8,7 +8,7 @@ import (
 
 func TestIntegrationStatus(t *testing.T) {
 	suite := enumify.TestSuite[IntegrationStatus, [][]string]{
-		Values: []IntegrationStatus{IntegrationStatusUnknown, IntegrationStatusPending, IntegrationStatusDisabled, IntegrationStatusDisconnected, IntegrationStatusInitializing, IntegrationStatusConnected, IntegrationStatusError, IntegrationStatusAuthRequired},
+		Values: []IntegrationStatus{IntegrationStatusUnknown, IntegrationStatusPending, IntegrationStatusDisabled, IntegrationStatusDisconnected, IntegrationStatusInitializing, IntegrationStatusConnected, IntegrationStatusError, IntegrationStatusAuthRequired, IntegrationStatusRegRequired},
 		Names:  integrationStatusNames,
 		ICase:  true,
 		ISpace: true,

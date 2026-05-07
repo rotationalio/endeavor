@@ -13,7 +13,6 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/oauth/client/authcode"
@@ -106,7 +105,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 			if cerr == nil {
 				return sess, nil
 			}
-			if connectFailureIndicatesAuthRequired(cerr, httpRecorder) {
+			if st, ok := statusFromErr(cerr, httpRecorder); ok && st == enum.IntegrationStatusAuthRequired {
 				return nil, nil
 			}
 			return nil, cerr
@@ -124,7 +123,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 			return nil, err
 		}
 
-		if err = persistIntegrationConnected(ctx, integrationID); err != nil {
+		if err = setIntegrationStatus(ctx, integrationID, enum.IntegrationStatusConnected); err != nil {
 			// Persist failed: close the session we attached so the cached client does not look connected.
 			_ = session.RunWithSessionExclusive(&client.session, func(e *session.ExclusiveSession) error {
 				e.CloseAndClear()
@@ -295,7 +294,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 	}
 
 	// Persist the integration as connected.
-	if err = persistIntegrationConnected(ctx, integrationID); err != nil {
+	if err = setIntegrationStatus(ctx, integrationID, enum.IntegrationStatusConnected); err != nil {
 		// Persist failed: close the session we attached so the cached client does not look connected.
 		_ = session.RunWithSessionExclusive(&client.session, func(e *session.ExclusiveSession) error {
 			e.CloseAndClear()
@@ -396,7 +395,7 @@ func (c *Client) Close() (err error) {
 
 	if hadSession {
 		ctx := context.Background()
-		if err = gw.store.UpdateIntegrationStatus(ctx, c.Integration.ID, enum.IntegrationStatusDisconnected); err != nil {
+		if err = setIntegrationStatus(ctx, c.Integration.ID, enum.IntegrationStatusDisconnected); err != nil {
 			return err
 		}
 	}
@@ -417,46 +416,13 @@ func getOrCreateIntegrationClient(ctx context.Context, integrationID ulid.ULID) 
 	if client, err = gw.cache.GetOrCreate(integrationID, func(id ulid.ULID) (*Client, error) {
 		return NewClient(ctx, id)
 	}); err != nil {
-		_, perr := persistIntegrationAuthRequiredIfReauth(ctx, integrationID, err)
-		if perr != nil {
+		if _, _, perr := persistOAuthStatus(ctx, integrationID, err, false); perr != nil {
 			return nil, errors.Join(err, perr)
 		}
 		return nil, err
 	}
 
 	return client, nil
-}
-
-// persistIntegrationConnected sets integration status to connected in the store.
-func persistIntegrationConnected(ctx context.Context, integrationID ulid.ULID) (err error) {
-	if err = gw.store.UpdateIntegrationStatus(ctx, integrationID, enum.IntegrationStatusConnected); err == nil {
-		return nil
-	}
-	if errors.Is(err, endeavorerrs.ErrNotFound) {
-		return errors.Join(ErrIntegrationNotFound, err)
-	}
-	return err
-}
-
-// persistIntegrationAuthRequiredIfReauth persists auth_required for reauth errors, unless OAuth connect is in flight.
-func persistIntegrationAuthRequiredIfReauth(ctx context.Context, integrationID ulid.ULID, cause error) (persisted bool, persistErr error) {
-	if cause == nil || !GatewayAvailable() || !refreshErrIndicatesReauth(cause) {
-		return false, nil
-	}
-
-	if oauthConnectInProgress(gw, integrationID) {
-		rlog.DebugAttrs(ctx, "mcp: skip marking auth_required; oauth connect job in progress",
-			slog.String("integration_id", integrationID.String()))
-		teltrace.AddSpanEvent(ctx, "mcp.persist_auth_required.skip_oauth_connect_busy")
-
-		return false, nil
-	}
-
-	if persistErr = gw.store.UpdateIntegrationStatus(ctx, integrationID, enum.IntegrationStatusAuthRequired); persistErr != nil {
-		return false, persistErr
-	}
-
-	return true, nil
 }
 
 // -----------------------------------------------------------------------------
@@ -505,7 +471,7 @@ func (c *Client) reconnectAnonymous(ctx context.Context, e *session.ExclusiveSes
 
 	// No Bearer: open servers succeed here; auth-gated servers return 401 → interactive required.
 	if sess, err = connectStreamable(ctx, c.Integration.Endpoint, httpClient); err != nil {
-		if connectFailureIndicatesAuthRequired(err, httpRecorder) {
+		if st, ok := statusFromErr(err, httpRecorder); ok && st == enum.IntegrationStatusAuthRequired {
 			return oauthclient.ErrOAuthInteractiveRequired
 		}
 		return err
@@ -574,7 +540,7 @@ func (c *Client) reconnectWithOAuthToken(ctx context.Context, e *session.Exclusi
 	// New streamable session; refresh persists updated access tokens via SavingTokenSource.
 	var sess *mcpsdk.ClientSession
 	if sess, err = connectStreamable(ctx, c.Integration.Endpoint, authHTTP); err != nil {
-		if connectFailureIndicatesAuthRequired(err, baseRecorder) {
+		if st, ok := statusFromErr(err, baseRecorder); ok && st == enum.IntegrationStatusAuthRequired {
 			return oauthclient.ErrOAuthInteractiveRequired
 		}
 		return err
@@ -620,8 +586,7 @@ func (c *Client) repairSession(ctx context.Context) (err error) {
 	return session.RunWithSessionExclusive(&c.session, func(e *session.ExclusiveSession) error {
 		// Replace the streamable session (anonymous or OAuth) while holding the exclusive lock.
 		if err = c.reconnectSession(ctx, e); err != nil {
-			var persistErr error
-			if _, persistErr = persistIntegrationAuthRequiredIfReauth(ctx, c.Integration.ID, err); persistErr != nil {
+			if _, _, persistErr := persistOAuthStatus(ctx, c.Integration.ID, err, false); persistErr != nil {
 				return persistErr
 			}
 			return err
@@ -634,7 +599,7 @@ func (c *Client) repairSession(ctx context.Context) (err error) {
 
 		// Confirm the new session responds before releasing the lock.
 		if err = sess.Ping(ctx, &mcpsdk.PingParams{}); err != nil {
-			if _, persistErr := persistIntegrationAuthRequiredIfReauth(ctx, c.Integration.ID, err); persistErr != nil {
+			if _, _, persistErr := persistOAuthStatus(ctx, c.Integration.ID, err, false); persistErr != nil {
 				return persistErr
 			}
 			return err
@@ -727,49 +692,6 @@ func (t *lastHTTPStatusTransport) lastStatusCode() (code int, ok bool) {
 		return 0, false
 	}
 	return int(t.code.Load()), true
-}
-
-// -----------------------------------------------------------------------------
-// Private: Anonymous-connect auth-required detection
-// -----------------------------------------------------------------------------
-
-// connectFailureIndicatesAuthRequired checks if the recorder or the error indicates
-// a streamable authentication failure.
-func connectFailureIndicatesAuthRequired(err error, httpRecorder *lastHTTPStatusTransport) bool {
-	if err == nil {
-		return false
-	}
-	if code, ok := httpRecorder.lastStatusCode(); ok &&
-		(code == http.StatusUnauthorized || code == http.StatusForbidden) {
-		return true
-	}
-	// Fallback to checking the error chain for streamable authentication failures.
-	return errChainIndicatesStreamableAuthFailure(err)
-}
-
-// errChainIndicatesStreamableAuthFailure checks if the error chain indicates a
-// streamable authentication failure.
-func errChainIndicatesStreamableAuthFailure(err error) bool {
-	sufU := ": " + http.StatusText(http.StatusUnauthorized)
-	sufF := ": " + http.StatusText(http.StatusForbidden)
-	var walk func(error) bool
-	walk = func(e error) bool {
-		if e == nil {
-			return false
-		}
-		msg := e.Error()
-		if strings.HasSuffix(msg, sufU) || strings.HasSuffix(msg, sufF) {
-			return true
-		}
-		type unwrapperMulti interface{ Unwrap() []error }
-		if mw, ok := e.(unwrapperMulti); ok {
-			if slices.ContainsFunc(mw.Unwrap(), walk) {
-				return true
-			}
-		}
-		return walk(errors.Unwrap(e))
-	}
-	return walk(err)
 }
 
 // -----------------------------------------------------------------------------

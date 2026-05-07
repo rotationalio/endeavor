@@ -13,6 +13,7 @@ const (
 	IntegrationStatusConnected
 	IntegrationStatusError
 	IntegrationStatusAuthRequired
+	IntegrationStatusRegRequired
 )
 
 var integrationStatusNames = [][]string{
@@ -26,6 +27,7 @@ var integrationStatusNames = [][]string{
 		"connected",
 		"error",
 		"auth_required",
+		"reg_required",
 	},
 	// Pill badge style tokens (without "badge rounded-pill " prefix; added in BadgeColor)
 	{
@@ -36,6 +38,7 @@ var integrationStatusNames = [][]string{
 		"badge-subtle-warning",
 		"badge-subtle-success",
 		"badge-subtle-danger",
+		"badge-subtle-warning",
 		"badge-subtle-warning",
 	},
 	// Font Awesome icon glyph names (without "far " prefix; added in Icon)
@@ -48,6 +51,7 @@ var integrationStatusNames = [][]string{
 		"fa-check-circle",
 		"fa-circle-xmark",
 		"fa-key",
+		"fa-id-card",
 	},
 }
 

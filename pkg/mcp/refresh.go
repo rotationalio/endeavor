@@ -16,7 +16,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/mcp/compare"
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
-	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -26,6 +25,13 @@ import (
 	"go.rtnl.ai/x/radish"
 	"go.rtnl.ai/x/rlog"
 )
+
+// skipRefreshStatuses lists integration statuses for which the refresh controller must not
+// queue periodic refresh work.
+var skipRefreshStatuses = map[enum.IntegrationStatus]struct{}{
+	enum.IntegrationStatusAuthRequired: {},
+	enum.IntegrationStatusRegRequired:  {},
+}
 
 // ############################################################################
 // Refresh Controller Task
@@ -76,11 +82,10 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 	// refresh task
 	for _, integration := range integrations.Integrations {
 		isDisabled := integration.Status == enum.IntegrationStatusDisabled
-		// Skip until the user finishes browser OAuth; avoids repeated ErrOAuthInteractiveRequired noise.
-		needsBrowserOAuth := integration.Status == enum.IntegrationStatusAuthRequired
-		isRefreshable := !integration.LastRefresh.Valid || time.Now().After(integration.LastRefresh.Time.Add(t.config.IntegrationRefreshInterval))
+		_, skipRefresh := skipRefreshStatuses[integration.Status]
+		isRefreshTime := !integration.LastRefresh.Valid || time.Now().After(integration.LastRefresh.Time.Add(t.config.IntegrationRefreshInterval))
 
-		if !isDisabled && !needsBrowserOAuth && isRefreshable {
+		if !isDisabled && !skipRefresh && isRefreshTime {
 			if err = t.queue.Queue(
 				&IntegrationRefreshTask{
 					Store:         t.store,
@@ -187,20 +192,12 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.cache_get_or_create_attempt",
 		teltrace.UlidAttrs("integration.id", t.IntegrationID)...)
 	if client, err = getOrCreateIntegrationClient(ctx, t.IntegrationID); err != nil {
-		if refreshErrIndicatesReauth(err) {
-			return t.finishRefreshWithAuthRequired(ctx, err)
-		}
-		t.logError(ctx, err, "could not get or create client session", false)
-		return err
+		return t.persistRefreshErr(ctx, err, "could not get or create client session")
 	}
 
 	// Session health: ping under read lock; reconnect + verify ping on failure.
 	if err = client.EnsureSessionHealthy(ctx); err != nil {
-		if refreshErrIndicatesReauth(err) {
-			return t.finishRefreshWithAuthRequired(ctx, err)
-		}
-		t.logError(ctx, err, "mcp refresh: ensure session healthy failed", false)
-		return err
+		return t.persistRefreshErr(ctx, err, "mcp refresh: ensure session healthy failed")
 	}
 
 	// Update the client in the cache
@@ -338,42 +335,27 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 // Integration Refresh Task Helpers
 // ############################################################################
 
-// finishRefreshWithAuthRequired persists auth_required for reauth errors (unless an OAuth connect
-// job is in flight) and returns a store error so the refresh task can retry. It only logs
-// “marked auth_required” after a successful status update.
-func (t *IntegrationRefreshTask) finishRefreshWithAuthRequired(ctx context.Context, cause error) error {
-	if oauthConnectInProgress(gw, t.IntegrationID) {
-		rlog.DebugAttrs(ctx, "mcp refresh: skip marking auth_required; oauth connect job in progress",
-			slog.String("integration_id", t.IntegrationID.String()))
-		teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.skip_auth_required_race")
-		return nil
-	}
-
-	if !refreshErrIndicatesReauth(cause) {
-		return nil
-	}
-
-	persisted, perr := persistIntegrationAuthRequiredIfReauth(ctx, t.IntegrationID, cause)
+// persistRefreshErr persists [enum.IntegrationStatusRegRequired]
+// or [enum.IntegrationStatusAuthRequired] when cause maps to those statuses,
+// otherwise logs clientErrLogMsg and returns cause.
+func (t *IntegrationRefreshTask) persistRefreshErr(ctx context.Context, cause error, clientErrLogMsg string) error {
+	written, matched, perr := persistOAuthStatus(ctx, t.IntegrationID, cause, false)
 	if perr != nil {
-		t.logError(ctx, perr, "mcp refresh: could not persist auth_required status", false)
+		t.logError(ctx, perr, "mcp refresh: could not persist integration status", false)
 		return perr
 	}
-	if persisted {
-		t.logError(ctx, cause, "integration marked auth_required pending browser oauth", true)
+	if !matched {
+		t.logError(ctx, cause, clientErrLogMsg, false)
+		return cause
+	}
+	if written != 0 {
+		if written == enum.IntegrationStatusRegRequired {
+			t.logError(ctx, cause, "integration marked reg_required (client registration not available)", true)
+		} else {
+			t.logError(ctx, cause, "integration marked auth_required pending browser oauth", true)
+		}
 	}
 	return nil
-}
-
-// refreshErrIndicatesReauth reports whether err should surface as auth_required for the
-// refresh worker (interactive OAuth or streamable 401/403 semantics).
-func refreshErrIndicatesReauth(err error) bool {
-	if err == nil {
-		return false
-	}
-	if errors.Is(err, oauthclient.ErrOAuthInteractiveRequired) {
-		return true
-	}
-	return errChainIndicatesStreamableAuthFailure(err)
 }
 
 // Creates, updates, and deletes MCP tools in the store based on the comparison.
