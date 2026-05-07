@@ -6,8 +6,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/mock"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/ulid"
 )
 
@@ -176,4 +179,29 @@ func TestTransfer(t *testing.T) {
 }
 
 func TestRender(t *testing.T) {
+	config.Set(conftest.Config())
+	t.Cleanup(config.Reset)
+
+	t.Run("Sorted", func(t *testing.T) {
+		// This is the happy path test that ensures prompts are rendered correctly
+		// and returned sorted by the prompt index rather than the order of the prompts.
+		prompts := horizon.Prompts{
+			{Index: 1, Role: horizon.RoleUser, Template: "{{ .user }} prompt", Renderer: render.Go},
+			{Index: 2, Role: horizon.RoleAssistant, Template: "{{ .assistant }} prompt", Renderer: render.Go},
+			{Index: 0, Role: horizon.RoleSystem, Template: "{{ .system }} prompt", Renderer: render.Go},
+		}
+
+		messages, err := horizon.Render(prompts, map[string]any{
+			"user":      "sammie",
+			"assistant": "benny",
+			"system":    "frankie",
+		})
+
+		require.NoError(t, err)
+		require.Equal(t, []horizon.Message{
+			{Role: horizon.RoleSystem, Content: "frankie prompt"},
+			{Role: horizon.RoleUser, Content: "sammie prompt"},
+			{Role: horizon.RoleAssistant, Content: "benny prompt"},
+		}, messages)
+	})
 }

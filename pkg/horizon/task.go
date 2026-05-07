@@ -47,11 +47,13 @@ type Prompt struct {
 }
 
 type Schema struct {
-	Name     string         `json:"name,omitempty" yaml:"name,omitempty" msg:"name,omitempty"`       // The name of the schema
-	MimeType media.Type     `json:"mimetype" yaml:"mimetype" msg:"mimetype"`                         // The MIME type of the schema
-	Version  semver.Version `json:"version" yaml:"version" msg:"version"`                            // The version of the schema
-	URI      string         `json:"uri,omitempty" yaml:"uri,omitempty" msg:"uri,omitempty"`          // The URI of the schema definition (usually JSON)
-	Schema   string         `json:"schema,omitempty" yaml:"schema,omitempty" msg:"schema,omitempty"` // The schema definition (usually JSON)
+	Name        string         `json:"name,omitempty" yaml:"name,omitempty" msg:"name,omitempty"`                      // The name of the schema
+	Description string         `json:"description,omitempty" yaml:"description,omitempty" msg:"description,omitempty"` // The description of the schema
+	Strict      bool           `json:"strict,omitempty" yaml:"strict,omitempty" msg:"strict,omitempty"`                // Whether to enable strict schema adherence when generating the output
+	MimeType    media.Type     `json:"mimetype" yaml:"mimetype" msg:"mimetype"`                                        // The MIME type of the schema
+	Version     semver.Version `json:"version" yaml:"version" msg:"version"`                                           // The version of the schema
+	URI         string         `json:"uri,omitempty" yaml:"uri,omitempty" msg:"uri,omitempty"`                         // The URI of the schema definition (usually JSON)
+	Schema      string         `json:"schema,omitempty" yaml:"schema,omitempty" msg:"schema,omitempty"`                // The schema definition (usually JSON)
 }
 
 type Capabilities struct {

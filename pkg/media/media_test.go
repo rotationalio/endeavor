@@ -157,6 +157,7 @@ var (
 		ApplicationProtobuf,
 		ApplicationProtobufJSON,
 		ApplicationRDF,
+		ApplicationSchemaJSON,
 		ApplicationSessionInfo,
 		ApplicationSetPayment,
 		ApplicationSetPaymentInitiation,

@@ -3,12 +3,15 @@ package openai
 import (
 	"context"
 	"errors"
+	"fmt"
+	"time"
 
 	"github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
 	"github.com/openai/openai-go/v3/shared"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/media"
 )
 
 type ChatCompletionsClient struct {
@@ -25,7 +28,10 @@ func NewChatCompletions(conf client.Config) (cc *ChatCompletionsClient, err erro
 
 func (cc *ChatCompletionsClient) Generate(ctx context.Context, req *horizon.Request) (out *horizon.Response, err error) {
 	// Create the request body to send via the OpenAI chat completions API.
-	body := CreateChatCompletionsBody(req)
+	var body openai.ChatCompletionNewParams
+	if body, err = ChatCompletionsBody(req); err != nil {
+		return nil, err
+	}
 
 	// Execute the chat completions API request.
 	var completion *openai.ChatCompletion
@@ -37,6 +43,71 @@ func (cc *ChatCompletionsClient) Generate(ctx context.Context, req *horizon.Requ
 	// TODO: Handle the messages that might be returned
 	if len(completion.Choices) == 0 {
 		return nil, errors.New("no choices returned")
+	}
+
+	// TODO: Better handling of the Usage data, just collecting simple info right now.
+	out = &horizon.Response{
+		ID:    completion.ID,
+		Model: completion.Model,
+		Usage: horizon.Usage{
+			InputTokens:  completion.Usage.PromptTokens,
+			OutputTokens: completion.Usage.CompletionTokens,
+			TotalTokens:  completion.Usage.TotalTokens,
+		},
+		Created: time.Unix(completion.Created, 0),
+		Meta:    make(map[string]any),
+	}
+
+	// Update the metdata data of the response.
+	out.Meta.PutString("object", completion.Object)
+	out.Meta.PutString("service_tier", completion.ServiceTier)
+
+	for _, choice := range completion.Choices {
+		msg := horizon.Output{
+			Role: horizon.RoleAssistant, // Always assistant role for chat completions.
+			Type: FinishReasonType(choice.FinishReason),
+			Meta: make(horizon.Meta),
+		}
+
+		// TODO: Don't add empty index or logprobs to metadata.
+		msg.Meta.PutString("finish_reason", choice.FinishReason)
+		msg.Meta["index"] = choice.Index
+		msg.Meta["logprobs"] = choice.Logprobs
+
+		// The message can contain content or refusal (and possibly both). If there is
+		// no content but a refusal, the refusal is the content.
+		msg.Content = choice.Message.Content
+		if choice.Message.Refusal != "" {
+			// If there is a refusal set it in the output message
+			if msg.Content == "" {
+				msg.Content = choice.Message.Refusal
+			} else {
+				msg.Meta["refusal"] = choice.Message.Refusal
+			}
+
+			// If there is a refusal, set the type to refusal if set to message or unknown.
+			if msg.Type == horizon.OutputUnknown || msg.Type == horizon.OutputMessage {
+				msg.Type = horizon.OutputRefusal
+			}
+		}
+
+		// Handle annotations on the message (which in chat completions is always URL citations)
+		if len(choice.Message.Annotations) > 0 {
+			msg.Citations = make([]horizon.Citation, 0, len(choice.Message.Annotations))
+			for _, annotation := range choice.Message.Annotations {
+				msg.Citations = append(msg.Citations, horizon.Citation{
+					StartIndex: annotation.URLCitation.StartIndex,
+					EndIndex:   annotation.URLCitation.EndIndex,
+					Title:      annotation.URLCitation.Title,
+					URL:        annotation.URLCitation.URL,
+				})
+			}
+		}
+
+		// TODO: Handle Audio if set
+		// TODO: Handle ToolCalls if set
+
+		out.Output = append(out.Output, msg)
 	}
 
 	return out, nil
@@ -61,9 +132,7 @@ func (cc *ChatCompletionsClient) Generate(ctx context.Context, req *horizon.Requ
 // - N: always set to 1 because in an Endeavor context, we only ever want a single generation.
 //
 // NOTE: we have to keep this function up to date with any OpenAI API changes.
-func CreateChatCompletionsBody(req *horizon.Request) (body openai.ChatCompletionNewParams) {
-	// TODO: handle Messages
-	// TODO: handle ResponseFormat
+func ChatCompletionsBody(req *horizon.Request) (body openai.ChatCompletionNewParams, err error) {
 	// TODO: handle Tools
 	// TODO: handle ToolChoice
 	// TODO: handle Audio
@@ -74,9 +143,17 @@ func CreateChatCompletionsBody(req *horizon.Request) (body openai.ChatCompletion
 		N:     openai.Int(1), // In an Endeavor context, we only ever want a single generation.
 	}
 
+	if body.Messages, err = ChatCompletionsMessages(req.Input); err != nil {
+		return body, err
+	}
+
+	if body.ResponseFormat, err = ChatCompletionsResponseFormat(req.OutputSchema); err != nil {
+		return body, err
+	}
+
 	// If there are no parameters on the request, return the body as is.
 	if req.Params == nil || req.Params.Len() == 0 {
-		return body
+		return body, nil
 	}
 
 	// Handle all of the parameters on the request.
@@ -148,5 +225,113 @@ func CreateChatCompletionsBody(req *horizon.Request) (body openai.ChatCompletion
 		body.Verbosity = openai.ChatCompletionNewParamsVerbosity(verbosity)
 	}
 
-	return body
+	return body, nil
+}
+
+// NOTE: the `Name` field is not supported by Horizon.
+// TODO: handle the attachments in the arrays of the message params
+func ChatCompletionsMessages(in []horizon.Message) (out []openai.ChatCompletionMessageParamUnion, err error) {
+	out = make([]openai.ChatCompletionMessageParamUnion, 0, len(in))
+	for _, msg := range in {
+		param := openai.ChatCompletionMessageParamUnion{}
+		switch msg.Role {
+		case horizon.RoleUser:
+			param.OfUser = &openai.ChatCompletionUserMessageParam{
+				Content: openai.ChatCompletionUserMessageParamContentUnion{
+					OfString: openai.String(msg.Content),
+				},
+			}
+		case horizon.RoleAssistant:
+			param.OfAssistant = &openai.ChatCompletionAssistantMessageParam{
+				Content: openai.ChatCompletionAssistantMessageParamContentUnion{
+					OfString: openai.String(msg.Content),
+				},
+			}
+		case horizon.RoleSystem:
+			param.OfSystem = &openai.ChatCompletionSystemMessageParam{
+				Content: openai.ChatCompletionSystemMessageParamContentUnion{
+					OfString: openai.String(msg.Content),
+				},
+			}
+		case horizon.RoleTool:
+			param.OfTool = &openai.ChatCompletionToolMessageParam{
+				Content: openai.ChatCompletionToolMessageParamContentUnion{
+					OfString: openai.String(msg.Content),
+				},
+			}
+		case horizon.RoleDeveloper:
+			param.OfDeveloper = &openai.ChatCompletionDeveloperMessageParam{
+				Content: openai.ChatCompletionDeveloperMessageParamContentUnion{
+					OfString: openai.String(msg.Content),
+				},
+			}
+		default:
+			return nil, fmt.Errorf("unsupported message role: %s", msg.Role)
+		}
+
+		out = append(out, param)
+	}
+	return out, nil
+}
+
+// The response format can be a nil schema, text/plain, application/json, or application/schema+json.
+// A schema is only added to the request if the mime type is application/schema+json.
+func ChatCompletionsResponseFormat(schema *horizon.Schema) (format openai.ChatCompletionNewParamsResponseFormatUnion, err error) {
+	// If the schema is nil, or plain text is requested, return text output format by default.
+	if schema == nil || schema.MimeType == media.TextPlain {
+		return openai.ChatCompletionNewParamsResponseFormatUnion{
+			OfText: &shared.ResponseFormatTextParam{},
+		}, nil
+	}
+
+	// Switch on the mime type of the schema
+	switch schema.MimeType {
+	case media.ApplicationJSON:
+		return openai.ChatCompletionNewParamsResponseFormatUnion{
+			OfJSONObject: &shared.ResponseFormatJSONObjectParam{},
+		}, nil
+	case media.ApplicationSchemaJSON:
+		// TODO: parse the schema into a JSON Schema object
+		// TODO: fetch the schema from the URI if it is set
+		return openai.ChatCompletionNewParamsResponseFormatUnion{
+			OfJSONSchema: &shared.ResponseFormatJSONSchemaParam{
+				JSONSchema: shared.ResponseFormatJSONSchemaJSONSchemaParam{
+					// The name of the response format. Must be a-z, A-Z, 0-9, or contain underscores
+					// and dashes, with a maximum length of 64.
+					Name: schema.Name,
+
+					// Whether to enable strict schema adherence when generating the output. If set to
+					// true, the model will always follow the exact schema defined in the `schema`
+					// field. Only a subset of JSON Schema is supported when `strict` is `true`. To
+					// learn more, read the
+					// [Structured Outputs guide](https://platform.openai.com/docs/guides/structured-outputs).
+					Strict: openai.Bool(schema.Strict),
+
+					// A description of what the response format is for, used by the model to determine
+					// how to respond in the format.
+					Description: openai.String(schema.Description),
+
+					// The schema for the response format, described as a JSON Schema object. Learn how
+					// to build JSON schemas [here](https://json-schema.org/).
+					Schema: schema.Schema,
+				},
+			},
+		}, nil
+	default:
+		return format, fmt.Errorf("unsupported output schema mime type: %s", schema.MimeType)
+	}
+}
+
+// Converts the OpenAI finish reason string to a Horizon output type.
+func FinishReasonType(reason string) horizon.OutputType {
+	switch reason {
+	case "stop", "length":
+		return horizon.OutputMessage
+	case "tool_calls", "function_call":
+		return horizon.OutputToolCall
+	case "content_filter":
+		return horizon.OutputContentFilter
+	default:
+		return horizon.OutputUnknown
+	}
 }

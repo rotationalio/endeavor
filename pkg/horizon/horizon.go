@@ -5,6 +5,7 @@ import (
 	"io"
 	"iter"
 	"log/slog"
+	"sort"
 	"sync"
 	"time"
 
@@ -220,6 +221,15 @@ func Render(prompts Prompts, context Context) (input []Message, err error) {
 		return nil, renderErr
 	}
 
+	// Sort the prompts by index.
+	// NOTE: we do not enforce an index order requirement, which is why we sort rather
+	// than inserting messages by their index (otherwise if there were duplicate
+	// indices, the message would be overwritten).
+	sort.Slice(prompts, func(i, j int) bool {
+		return prompts[i].Index < prompts[j].Index
+	})
+
+	// Render the prompts into LLM message inputs.
 	input = make([]Message, 0, len(prompts))
 	for _, prompt := range prompts {
 		var rendered string
