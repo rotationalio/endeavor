@@ -34,7 +34,7 @@ func TestDownloadBackup_integration(t *testing.T) {
 
 	tmpBlobs := t.TempDir()
 	conf := conftest.Unmarked()
-	if u, ok := conftest.DatabaseURLFromEnv(); ok {
+	if u, ok := conftest.DatabaseURL(); ok {
 		conf.DatabaseURL = u
 	}
 	conf.BindAddr = "127.0.0.1:0"

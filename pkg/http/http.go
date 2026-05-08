@@ -6,6 +6,7 @@ requests and responses for full observability.
 package http
 
 import (
+	"io"
 	"net/http"
 	"time"
 
@@ -17,6 +18,10 @@ import (
 
 var (
 	tracer = otel.Tracer("go.rtnl.ai/endeavor/http")
+
+	// Export http package functions to prevent namespace collisions.
+	NewRequest            = http.NewRequest
+	NewRequestWithContext = http.NewRequestWithContext
 )
 
 // Because Endeavor is a long running service, we set a very long, but not zero timeout
@@ -78,4 +83,52 @@ func (t *TelemetryTransport) RoundTrip(req *http.Request) (rep *http.Response, e
 
 	// Return the response.
 	return rep, err
+}
+
+func Get(url string) (_ *http.Response, err error) {
+	var req *http.Request
+	if req, err = http.NewRequest(http.MethodGet, url, nil); err != nil {
+		return nil, err
+	}
+	return DefaultClient.Do(req)
+}
+
+func Post(url string, body io.Reader) (_ *http.Response, err error) {
+	var req *http.Request
+	if req, err = http.NewRequest(http.MethodPost, url, body); err != nil {
+		return nil, err
+	}
+	return DefaultClient.Do(req)
+}
+
+func Put(url string, body io.Reader) (_ *http.Response, err error) {
+	var req *http.Request
+	if req, err = http.NewRequest(http.MethodPut, url, body); err != nil {
+		return nil, err
+	}
+	return DefaultClient.Do(req)
+}
+
+func Delete(url string) (_ *http.Response, err error) {
+	var req *http.Request
+	if req, err = http.NewRequest(http.MethodDelete, url, nil); err != nil {
+		return nil, err
+	}
+	return DefaultClient.Do(req)
+}
+
+func Patch(url string, body io.Reader) (_ *http.Response, err error) {
+	var req *http.Request
+	if req, err = http.NewRequest(http.MethodPatch, url, body); err != nil {
+		return nil, err
+	}
+	return DefaultClient.Do(req)
+}
+
+func Head(url string) (_ *http.Response, err error) {
+	var req *http.Request
+	if req, err = http.NewRequest(http.MethodHead, url, nil); err != nil {
+		return nil, err
+	}
+	return DefaultClient.Do(req)
 }

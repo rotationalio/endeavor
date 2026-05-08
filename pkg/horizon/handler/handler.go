@@ -1,8 +1,6 @@
 package handler
 
 import (
-	"context"
-	"encoding/json"
 	"iter"
 	"net/http"
 	"strings"
@@ -13,12 +11,8 @@ import (
 	"go.rtnl.ai/ulid"
 
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/inference"
-	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/media"
-	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
 
@@ -27,8 +21,9 @@ var (
 )
 
 type Handler struct {
-	agent *horizon.Agent
-	task  horizon.Task
+	agent  *horizon.Agent
+	task   horizon.Task
+	runner horizon.Runner
 }
 
 func Handlers(src horizon.Exporter) (handlers []Handler, err error) {
@@ -49,11 +44,18 @@ func Handlers(src horizon.Exporter) (handlers []Handler, err error) {
 		}
 	}
 
+	// Create the temporary runner for these tasks.
+	// TODO: the runner should be the Endeavor runner here.
+	var runner horizon.Runner
+	if runner, err = LoadRunner(); err != nil {
+		return nil, err
+	}
+
 	// Load the tasks and create handlers for each task.
 	// TODO: how do we handle task versions?
 	handlers = make([]Handler, 0)
 	for task := range src.Tasks() {
-		handler := Handler{task: *task}
+		handler := Handler{task: *task, runner: runner}
 
 		// Attempt to find an agent associated with the task.
 		if agent, ok := agentIDs[task.ID]; !task.ID.IsZero() && ok {
@@ -129,15 +131,16 @@ func (h Handler) routes() iter.Seq[string] {
 // on compass integration.
 func (h Handler) Handle(c *gin.Context) {
 	var (
-		err      error
-		context  map[string]any
-		messages models.MessagePrompt
-		output   any
+		err     error
+		context map[string]any
+		result  *horizon.Result
 	)
 
 	kvs := teltrace.UlidAttrs("task.id", h.task.ID)
-	kvs = append(kvs, teltrace.UlidAttrs("agent.id", h.agent.ID)...)
-	kvs = append(kvs, teltrace.EndeavorString("agent.slug", h.agent.Slug))
+	if h.agent != nil {
+		kvs = append(kvs, teltrace.UlidAttrs("agent.id", h.agent.ID)...)
+		kvs = append(kvs, teltrace.EndeavorString("agent.slug", h.agent.Slug))
+	}
 	kvs = append(kvs, teltrace.EndeavorString("task.slug", h.task.Slug))
 	kvs = append(kvs, teltrace.EndeavorString("task.version", h.task.Version.String()))
 	kvs = append(kvs, teltrace.EndeavorString("llm.slug", h.task.LLM.Slug))
@@ -154,90 +157,23 @@ func (h Handler) Handle(c *gin.Context) {
 		return
 	}
 
-	// TODO: move prompt handling to the task prompt instead of the database prompt
-	prompts := make(models.Prompts, 0, len(h.task.Prompts))
-	for _, prompt := range h.task.Prompts {
-		// TODO: ensure we're sorted by index
-		prompts = append(prompts, &models.Prompt{
-			Index:    prompt.Index,
-			Role:     prompt.Role,
-			Template: prompt.Template,
-			Renderer: prompt.Renderer,
-		})
-	}
-
-	// Render the prompt
-	if messages, err = prompts.Render(context); err != nil {
+	// Execute the runner on the task
+	if result, err = horizon.Run(ctx, &horizon.Input{Context: context}, &h.task, h.runner); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not render prompts"))
-		return
-	}
-
-	// Execute the inference
-	// TODO: better error handling
-	if output, err = h.inference(ctx, messages); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not execute inference"))
+		c.JSON(http.StatusInternalServerError, api.Error("could not execute task"))
 		return
 	}
 
 	// Return the output based on the MIME type
 	// TODO: handle other mime types and better mime handling
-	switch h.task.Output.MimeType {
+	switch result.MimeType {
 	case media.TextPlain:
-		c.String(http.StatusOK, output.(string))
+		c.String(http.StatusOK, result.Output.(string))
 	case media.ApplicationJSON:
-		c.JSON(http.StatusOK, output)
+		c.JSON(http.StatusOK, result.Output)
+	default:
+		c.JSON(http.StatusInternalServerError, api.Error("unsupported output mime type"))
 	}
-
-	c.JSON(http.StatusOK, h.task)
-}
-
-func (h Handler) inference(ctx context.Context, messages models.MessagePrompt) (_ any, err error) {
-	// TODO: get the API key from the client config
-	conf := config.MustGet()
-
-	// TODO: use the client factory instead of creating a per-task client
-	var client inference.Client
-	if client, err = inference.New(conf.Inference); err != nil {
-		return nil, err
-	}
-
-	// TODO directly use the LLM model instead of the databaser model
-	opts := []ai.Option{
-		ai.ReturnUsage(),
-		ai.WithParams(h.task.LLM.Params),
-		ai.WithAPIKey(conf.Inference.APIKey),
-	}
-
-	// TODO: handle MCP tools
-
-	// Execute the inference
-	// TODO: handle the mcp tool loop
-	var response *ai.ChatResponse
-	if response, err = client.ChatComplete(ctx, h.task.LLM.Slug, messages.Messages(), opts...); err != nil {
-		return nil, err
-	}
-
-	if len(response.Choices) == 0 {
-		return nil, ai.ErrNoCompletions
-	}
-
-	// TODO: collect multiple generations here?
-	outputs := response.Choices[0].Message.Content
-	if h.task.Output.MimeType == media.ApplicationJSON {
-		outputs = strings.TrimPrefix(outputs, "```json")
-		outputs = strings.TrimSuffix(outputs, "```")
-
-		// TODO: enforce output schema validation
-		outobj := make(map[string]any)
-		if err = json.Unmarshal([]byte(outputs), &outobj); err != nil {
-			return nil, err
-		}
-		return outobj, nil
-	}
-
-	return outputs, nil
 }
 
 //============================================================================

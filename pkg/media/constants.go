@@ -85,6 +85,7 @@ const (
 	ApplicationProtobuf                  Type = "application/protobuf"
 	ApplicationProtobufJSON              Type = "application/protobuf+json"
 	ApplicationRDF                       Type = "application/rdf+xml"
+	ApplicationSchemaJSON                Type = "application/schema+json"
 	ApplicationSessionInfo               Type = "application/session-info"
 	ApplicationSetPayment                Type = "application/set-payment"
 	ApplicationSetPaymentInitiation      Type = "application/set-payment-initiation"

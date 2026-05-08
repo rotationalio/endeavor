@@ -49,7 +49,7 @@ func (s *storeTestSuite) TearDownSuite() {
 }
 
 func (s *storeTestSuite) setDSN() {
-	url, ok := conftest.DatabaseURLFromEnv()
+	url, ok := conftest.DatabaseURL()
 	s.Require().True(ok, "ENDEAVOR_DATABASE_URL is not set")
 
 	var err error
@@ -129,7 +129,7 @@ func MustParseHexULID(s string) ulid.ULID {
 }
 
 func CheckPostgres() (err error) {
-	dsn, ok := conftest.DatabaseURLFromEnv()
+	dsn, ok := conftest.DatabaseURL()
 	if !ok {
 		return errors.New("required environment variable $ENDEAVOR_DATABASE_URL is not set")
 	}

@@ -49,6 +49,8 @@ jobs:
       GOBIN: ${{ github.workspace }}/go/bin
       GOTEST_GITHUB_ACTIONS: 1
       ENDEAVOR_DATABASE_URL: "postgres://rotational:theeaglefliesatdawn@localhost:5432/endeavor?sslmode=disable"
+      ENDEAVOR_INFERENCE_ENDPOINT_URL: "https://openrouter.ai/api/v1"
+      ENDEAVOR_INFERENCE_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
     defaults:
       run:
         working-directory: ${{ env.GOPATH }}/src/go.rtnl.ai/endeavor
