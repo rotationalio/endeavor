@@ -41,17 +41,17 @@ var integrationStatusNames = [][]string{
 		"badge-subtle-warning",
 		"badge-subtle-warning",
 	},
-	// Font Awesome icon glyph names (without "far " prefix; added in Icon)
+	// Font Awesome icon classes (full class strings; far vs fas matches bundled FA subset)
 	{
-		"fa-question-circle",
-		"fa-clock",
-		"fa-ban",
-		"fa-plug",
-		"fa-spinner",
-		"fa-check-circle",
-		"fa-circle-xmark",
-		"fa-key",
-		"fa-id-card",
+		"far fa-fw fa-question-circle",
+		"far fa-fw fa-clock",
+		"fas fa-fw fa-ban",
+		"fas fa-fw fa-plug",
+		"fas fa-fw fa-spinner",
+		"far fa-fw fa-check-circle",
+		"far fa-fw fa-circle-xmark",
+		"fas fa-fw fa-key",
+		"far fa-fw fa-id-card",
 	},
 	// English UI labels ([IntegrationStatus.Label])
 	{
@@ -78,9 +78,9 @@ func (s IntegrationStatus) BadgeColor() string {
 // Icon returns the Font Awesome icon class for this IntegrationStatus.
 func (s IntegrationStatus) Icon() string {
 	if s >= IntegrationStatus(len(integrationStatusNames[2])) {
-		return "far " + integrationStatusNames[2][0]
+		return integrationStatusNames[2][0]
 	}
-	return "far " + integrationStatusNames[2][s]
+	return integrationStatusNames[2][s]
 }
 
 // Label returns a short English phrase for displaying this IntegrationStatus in the UI.
