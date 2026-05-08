@@ -235,6 +235,7 @@ type IntegrationStore interface {
 	RetrieveIntegration(context.Context, ulid.ULID) (*models.Integration, error)
 	UpdateIntegration(context.Context, *models.Integration) error
 	UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, status enum.IntegrationStatus) error
+	AtomicUpdateIntegrationStatus(ctx context.Context, id ulid.ULID, expect, next enum.IntegrationStatus) error
 	DeleteIntegration(context.Context, ulid.ULID) error
 }
 

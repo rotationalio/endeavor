@@ -16,8 +16,11 @@ import (
 )
 
 var (
-	gw          *Gateway
-	gwMu        sync.RWMutex // controls concurrent access to gw
+	// gwSingleton is the package gateway pointer. Call sites should use [SnapshotGateway]
+	// instead of reading gwSingleton directly so concurrent [Shutdown] does not race with loads
+	// of this pointer.
+	gwSingleton *Gateway
+	gwMu        sync.RWMutex // controls concurrent access to gwSingleton
 	initonce    sync.Once
 	refreshonce sync.Once
 
@@ -48,7 +51,7 @@ func Initialize(store store.Store, queue *radish.TaskManager) {
 		config := config.MustGet()
 		gwMu.Lock()
 		defer gwMu.Unlock()
-		gw = &Gateway{
+		gwSingleton = &Gateway{
 			config:            config.MCP,
 			store:             store,
 			queue:             queue,
@@ -61,15 +64,12 @@ func Initialize(store store.Store, queue *radish.TaskManager) {
 }
 
 // Starts the mcp gateway; is a no-op if run more than one time. Must be run
-// after the store and queue are healthy and connected.
+// after the store and queue are healthy and connected. [Initialize] must be
+// called before calling Start, otherwise Start will panic.
 func Start() {
 	refreshonce.Do(func() {
-		gwMu.RLock()
-		g := gw
-		gwMu.RUnlock()
-
-		// [Initialize] is required for a non-nil [gw] before [Start] is used.
-		if g == nil {
+		g, ok := SnapshotGateway()
+		if !ok {
 			panic("mcp: Start called before Initialize")
 		}
 
@@ -89,28 +89,33 @@ func Start() {
 	})
 }
 
-// GatewayAvailable reports whether [Initialize] has run and [Shutdown] has not
-// cleared the gateway.
-func GatewayAvailable() bool {
+// SnapshotGateway returns the current [*Gateway] and whether it is non-nil.
+func SnapshotGateway() (*Gateway, bool) {
 	gwMu.RLock()
 	defer gwMu.RUnlock()
-	return gw != nil
+	return gwSingleton, gwSingleton != nil
 }
 
 // Shutdown the mcp package [Gateway] gracefully. Is a no-op if called more than
 // one time.
+//
+// [gwMu] must not be held during [cache.SafeMap.CloseAll]: [Client.Close] calls
+// [setIntegrationStatus], which uses [SnapshotGateway] ([gwMu.RLock]). Holding the
+// exclusive lock across CloseAll would deadlock the same goroutine.
 func Shutdown() {
 	gwMu.Lock()
-	defer gwMu.Unlock()
-
-	// Inlined nil check (not [GatewayAvailable]) so we do not re-enter the RWMutex
-	// with an exclusive [Lock] already held.
-	if gw == nil {
+	if gwSingleton == nil {
+		gwMu.Unlock()
 		return
 	}
+	g := gwSingleton
+	gwMu.Unlock()
 
-	gw.cache.CloseAll(func(_ ulid.ULID, client *Client) { _ = client.Close() })
-	gw = nil
+	g.cache.CloseAll(func(_ ulid.ULID, client *Client) { _ = client.Close() })
+
+	gwMu.Lock()
+	gwSingleton = nil
 	initonce = sync.Once{}    // allow re-Initialize in tests
 	refreshonce = sync.Once{} // allow re-Start in tests
+	gwMu.Unlock()
 }

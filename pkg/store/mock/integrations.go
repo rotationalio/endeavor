@@ -42,6 +42,12 @@ func (t *Tx) UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStatus
 	return t.OnUpdateIntegrationStatus(id, status)
 }
 
+func (t *Tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.IntegrationStatus) error {
+	t.incCall("AtomicUpdateIntegrationStatus")
+	mustOn("OnAtomicUpdateIntegrationStatus", t.OnAtomicUpdateIntegrationStatus)
+	return t.OnAtomicUpdateIntegrationStatus(id, expect, next)
+}
+
 func (t *Tx) DeleteIntegration(id ulid.ULID) error {
 	t.incCall("DeleteIntegration")
 	mustOn("OnDeleteIntegration", t.OnDeleteIntegration)
@@ -85,6 +91,13 @@ func (s *Store) UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, statu
 	fn, _ := s.takeOn("OnUpdateIntegrationStatus").(func(context.Context, ulid.ULID, enum.IntegrationStatus) error)
 	mustOn("OnUpdateIntegrationStatus", fn)
 	return fn(ctx, id, status)
+}
+
+func (s *Store) AtomicUpdateIntegrationStatus(ctx context.Context, id ulid.ULID, expect, next enum.IntegrationStatus) error {
+	s.incCall("AtomicUpdateIntegrationStatus")
+	fn, _ := s.takeOn("OnAtomicUpdateIntegrationStatus").(func(context.Context, ulid.ULID, enum.IntegrationStatus, enum.IntegrationStatus) error)
+	mustOn("OnAtomicUpdateIntegrationStatus", fn)
+	return fn(ctx, id, expect, next)
 }
 
 func (s *Store) DeleteIntegration(ctx context.Context, id ulid.ULID) error {

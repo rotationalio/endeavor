@@ -37,6 +37,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
@@ -61,7 +62,7 @@ import (
 // authenticated MCP initialize complete; the shared integration ends connected.
 func TestOAuthE2E_Success(t *testing.T) {
 	// Harness: fake IdP + MCP + callback on one origin; store holds one integration pointing at /mcp.
-	id, shared, h, _ := setupOAuthE2E(t, nil)
+	id, sh, h, _ := setupOAuthE2E(t, nil)
 
 	// Start the same background path as the workspace “connect” UI: evict cache, run NewClient with browser allowed.
 	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
@@ -82,7 +83,7 @@ func TestOAuthE2E_Success(t *testing.T) {
 	require.Equal(t, "succeeded", st.Phase, st.Error)
 
 	// Persisted integration status after successful txn commit inside NewClient.
-	require.Equal(t, enum.IntegrationStatusConnected, shared.Status, "mock store should reflect UpdateIntegrationStatus after connect")
+	require.Equal(t, enum.IntegrationStatusConnected, sh.Status(), "mock store should reflect UpdateIntegrationStatus after connect")
 
 	// Observability on the fake MCP server: we actually reached authenticated initialize (not only OAuth).
 	h.mu.Lock()
@@ -122,7 +123,7 @@ func TestOAuthE2E_CancelUnblocksBegin(t *testing.T) {
 // Ping succeeds. Expected: store status remains connected.
 func TestOAuthE2E_ReconnectSessionPreservesOAuth(t *testing.T) {
 	// Setup — same harness as other OAuth e2e tests; one integration at the fake MCP URL.
-	id, shared, _, _ := setupOAuthE2E(t, nil)
+	id, sh, _, _ := setupOAuthE2E(t, nil)
 
 	// Exercise — full connect, then recycle session in-process (not gateway shutdown Close).
 	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
@@ -134,7 +135,7 @@ func TestOAuthE2E_ReconnectSessionPreservesOAuth(t *testing.T) {
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	st := waitOAuthConnectDone(t, id, 15*time.Second)
 	require.Equal(t, "succeeded", st.Phase, st.Error)
-	require.Equal(t, enum.IntegrationStatusConnected, shared.Status)
+	require.Equal(t, enum.IntegrationStatusConnected, sh.Status())
 
 	cl := mcp.CachedClientForTest(id)
 	require.NotNil(t, cl, "connected integration should have a cached client")
@@ -145,7 +146,7 @@ func TestOAuthE2E_ReconnectSessionPreservesOAuth(t *testing.T) {
 	require.NoError(t, cl.EnsureSessionHealthy(ctx))
 
 	// Assert — reconnect path must not write disconnected / auth_required.
-	require.Equal(t, enum.IntegrationStatusConnected, shared.Status,
+	require.Equal(t, enum.IntegrationStatusConnected, sh.Status(),
 		"reconnect must not persist disconnected or auth_required")
 }
 
@@ -156,7 +157,7 @@ func TestOAuthE2E_ReconnectSessionPreservesOAuth(t *testing.T) {
 // and leaves the integration connected (no auth_required, no error status).
 func TestOAuthE2E_RefreshAfterPingRejectPreservesConnected(t *testing.T) {
 	// Setup — harness rejects the first ping RPC with 503, then succeeds.
-	id, shared, h, st := setupOAuthE2E(t, func(h *oauthE2EHarness) {
+	id, sh, h, st := setupOAuthE2E(t, func(h *oauthE2EHarness) {
 		h.pingRejectRemain = 1
 	})
 
@@ -170,7 +171,7 @@ func TestOAuthE2E_RefreshAfterPingRejectPreservesConnected(t *testing.T) {
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	stDone := waitOAuthConnectDone(t, id, 15*time.Second)
 	require.Equal(t, "succeeded", stDone.Phase, stDone.Error)
-	require.Equal(t, enum.IntegrationStatusConnected, shared.Status)
+	require.Equal(t, enum.IntegrationStatusConnected, sh.Status())
 
 	ctx := context.Background()
 	refresh := &mcp.IntegrationRefreshTask{Store: st, IntegrationID: id}
@@ -178,7 +179,7 @@ func TestOAuthE2E_RefreshAfterPingRejectPreservesConnected(t *testing.T) {
 	require.NoError(t, err)
 
 	// Assert — still connected; single 503 was consumed on first ping only.
-	require.Equal(t, enum.IntegrationStatusConnected, shared.Status,
+	require.Equal(t, enum.IntegrationStatusConnected, sh.Status(),
 		"refresh after one ping failure should reconnect and stay connected")
 
 	h.mu.Lock()
@@ -194,7 +195,7 @@ func TestOAuthE2E_RefreshAfterPingRejectPreservesConnected(t *testing.T) {
 // Expected: [mcp.IntegrationRefreshTask.Do] returns nil and status becomes auth_required.
 func TestOAuthE2E_RefreshMarksAuthRequiredWhenAccessTokenRotated(t *testing.T) {
 	// Setup — happy OAuth connect, then change the token the fake MCP accepts.
-	id, shared, h, st := setupOAuthE2E(t, nil)
+	id, sh, h, st := setupOAuthE2E(t, nil)
 
 	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
 	require.NoError(t, err)
@@ -205,7 +206,7 @@ func TestOAuthE2E_RefreshMarksAuthRequiredWhenAccessTokenRotated(t *testing.T) {
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	stDone := waitOAuthConnectDone(t, id, 15*time.Second)
 	require.Equal(t, "succeeded", stDone.Phase, stDone.Error)
-	require.Equal(t, enum.IntegrationStatusConnected, shared.Status)
+	require.Equal(t, enum.IntegrationStatusConnected, sh.Status())
 
 	h.mu.Lock()
 	h.accessToken = "rotated-access-token"
@@ -218,7 +219,7 @@ func TestOAuthE2E_RefreshMarksAuthRequiredWhenAccessTokenRotated(t *testing.T) {
 	require.NoError(t, err)
 
 	// Assert
-	require.Equal(t, enum.IntegrationStatusAuthRequired, shared.Status,
+	require.Equal(t, enum.IntegrationStatusAuthRequired, sh.Status(),
 		"stale bearer after server rotation should mark auth_required")
 }
 
@@ -234,7 +235,7 @@ func TestOAuthE2E_RefreshMarksAuthRequiredWhenAccessTokenRotated(t *testing.T) {
 // afterward so the background goroutine exits before test cleanup.
 func TestOAuthE2E_RefreshSkipsAuthRequiredDuringBrowserOAuth(t *testing.T) {
 	// Harness: same as success path; connect job will block at authorize until we simulate the browser.
-	id, shared, _, st := setupOAuthE2E(t, nil)
+	id, sh, _, st := setupOAuthE2E(t, nil)
 
 	// Start workspace-style OAuth connect; wait until the job publishes the IdP URL (phase awaiting_browser).
 	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
@@ -246,7 +247,7 @@ func TestOAuthE2E_RefreshSkipsAuthRequiredDuringBrowserOAuth(t *testing.T) {
 	refresh := &mcp.IntegrationRefreshTask{Store: st, IntegrationID: id}
 	err = refresh.Do(ctx)
 	require.NoError(t, err)
-	require.NotEqual(t, enum.IntegrationStatusAuthRequired, shared.Status,
+	require.NotEqual(t, enum.IntegrationStatusAuthRequired, sh.Status(),
 		"refresh must not mark auth_required while oauth connect job awaits browser")
 
 	// Finish OAuth like TestOAuthE2E_Success so the background NewClient can exit cleanly before test teardown.
@@ -264,7 +265,7 @@ func TestOAuthE2E_RefreshSkipsAuthRequiredDuringBrowserOAuth(t *testing.T) {
 // status becomes [go.rtnl.ai/endeavor/pkg/enum.IntegrationStatusAuthRequired] because OAuth is required and no workspace connect job is active.
 func TestOAuthE2E_RefreshMarksAuthRequiredWithoutOAuthJob(t *testing.T) {
 	// Setup — fake MCP + IdP; no BeginIntegrationOAuthConnect, so refresh does not early-exit for an in-flight connect job.
-	id, shared, _, st := setupOAuthE2E(t, nil)
+	id, sh, _, st := setupOAuthE2E(t, nil)
 
 	// Exercise — refresh uses NewClient without [oauthclient.WithInteractive]; the server requires OAuth, so the task persists auth_required.
 	ctx := context.Background()
@@ -273,8 +274,41 @@ func TestOAuthE2E_RefreshMarksAuthRequiredWithoutOAuthJob(t *testing.T) {
 
 	// Assert — status flip is the signal under test (not a successful connect).
 	require.NoError(t, err)
-	require.Equal(t, enum.IntegrationStatusAuthRequired, shared.Status,
+	require.Equal(t, enum.IntegrationStatusAuthRequired, sh.Status(),
 		"refresh should mark auth_required when interactive OAuth is required and no connect job is active")
+}
+
+// TestOAuthE2E_RefreshPersistsRegRequiredWithoutDCR ensures refresh marks reg_required when the
+// IdP metadata omits dynamic client registration and no stored client exists.
+func TestOAuthE2E_RefreshPersistsRegRequiredWithoutDCR(t *testing.T) {
+	id, sh, _, st := setupOAuthE2E(t, func(h *oauthE2EHarness) {
+		h.omitRegistrationEndpoint = true
+	})
+
+	ctx := context.Background()
+	refresh := &mcp.IntegrationRefreshTask{Store: st, IntegrationID: id}
+	err := refresh.Do(ctx)
+	require.NoError(t, err)
+	require.Equal(t, enum.IntegrationStatusRegRequired, sh.Status(),
+		"refresh should mark reg_required when OAuth needs a client but DCR is unavailable")
+}
+
+// TestOAuthE2E_OAuthConnectPersistsRegRequiredWithoutDCR ensures the workspace
+// OAuth connect job persists [enum.IntegrationStatusRegRequired] when
+// registration_endpoint is absent (production passes allowOAuthUpdate for this
+// failure).
+func TestOAuthE2E_OAuthConnectPersistsRegRequiredWithoutDCR(t *testing.T) {
+	id, sh, _, _ := setupOAuthE2E(t, func(h *oauthE2EHarness) {
+		h.omitRegistrationEndpoint = true
+	})
+
+	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
+	require.NoError(t, err)
+
+	stDone := waitOAuthConnectDone(t, id, 15*time.Second)
+	require.Equal(t, "failed", stDone.Phase, stDone.Error)
+	require.Equal(t, enum.IntegrationStatusRegRequired, sh.Status(),
+		"oauth connect job should persist reg_required when client registration is required but DCR is missing")
 }
 
 // -----------------------------------------------------------------------------
@@ -286,7 +320,7 @@ func TestOAuthE2E_RefreshMarksAuthRequiredWithoutOAuthJob(t *testing.T) {
 // fetcher receives an error and the connect job should end in phase "failed".
 func TestOAuthE2E_AccessDeniedRedirect(t *testing.T) {
 	// Harness: same as success, but /authorize redirects with OAuth error instead of a code.
-	id, shared, _, _ := setupOAuthE2E(t, func(h *oauthE2EHarness) {
+	id, sh, _, _ := setupOAuthE2E(t, func(h *oauthE2EHarness) {
 		h.authorizeErr = "access_denied"
 	})
 
@@ -306,7 +340,7 @@ func TestOAuthE2E_AccessDeniedRedirect(t *testing.T) {
 	st := waitOAuthConnectDone(t, id, 15*time.Second)
 	require.Equal(t, "failed", st.Phase, "connect job should end failed when IdP denies")
 	require.NotEmpty(t, st.Error, "UI/API should get a human-readable failure reason")
-	require.NotEqual(t, enum.IntegrationStatusConnected, shared.Status, "txn must not commit success path")
+	require.NotEqual(t, enum.IntegrationStatusConnected, sh.Status(), "txn must not commit success path")
 }
 
 // TestOAuthE2E_TokenExchangeFails keeps the authorize redirect happy but makes
@@ -314,7 +348,7 @@ func TestOAuthE2E_AccessDeniedRedirect(t *testing.T) {
 // delivered a code, so the user-visible job should still end "failed".
 func TestOAuthE2E_TokenExchangeFails(t *testing.T) {
 	// Harness: authorize + callback behave normally; POST /token returns 400 after PKCE validation.
-	id, shared, _, _ := setupOAuthE2E(t, func(h *oauthE2EHarness) {
+	id, sh, _, _ := setupOAuthE2E(t, func(h *oauthE2EHarness) {
 		h.tokenFail = true
 	})
 
@@ -334,7 +368,7 @@ func TestOAuthE2E_TokenExchangeFails(t *testing.T) {
 	st := waitOAuthConnectDone(t, id, 15*time.Second)
 	require.Equal(t, "failed", st.Phase, "SDK token exchange failure should surface as failed job")
 	require.NotEmpty(t, st.Error, "operator should see that connect did not succeed")
-	require.NotEqual(t, enum.IntegrationStatusConnected, shared.Status, "no successful connect commit")
+	require.NotEqual(t, enum.IntegrationStatusConnected, sh.Status(), "no successful connect commit")
 }
 
 // -----------------------------------------------------------------------------
@@ -346,7 +380,7 @@ func TestOAuthE2E_TokenExchangeFails(t *testing.T) {
 // entry (simulates a broken or malicious IdP redirect).
 func TestOAuthE2E_CallbackStateMismatch(t *testing.T) {
 	// Harness: default happy IdP; we bypass the real redirect and invoke CompleteOAuthRedirect like a buggy gateway would.
-	id, shared, _, _ := setupOAuthE2E(t, nil)
+	id, sh, _, _ := setupOAuthE2E(t, nil)
 
 	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
 	require.NoError(t, err, "fetcher must block waiting for callback so we can inject a bad redirect")
@@ -367,14 +401,14 @@ func TestOAuthE2E_CallbackStateMismatch(t *testing.T) {
 	st := waitOAuthConnectDone(t, id, 15*time.Second)
 	require.Equal(t, "failed", st.Phase, "state mismatch should fail the connect job")
 	require.NotEmpty(t, st.Error, "failure reason should propagate to IntegrationOAuthConnectStatus")
-	require.NotEqual(t, enum.IntegrationStatusConnected, shared.Status, "integration must stay disconnected")
+	require.NotEqual(t, enum.IntegrationStatusConnected, sh.Status(), "integration must stay disconnected")
 }
 
 // TestOAuthE2E_CallbackMissingCode invokes the callback with a valid state but an
 // empty authorization code (IdP bug or truncated redirect).
 func TestOAuthE2E_CallbackMissingCode(t *testing.T) {
 	// Harness: default; we synthesize a callback that has state but no code (truncated redirect, IdP bug, etc.).
-	id, shared, _, _ := setupOAuthE2E(t, nil)
+	id, sh, _, _ := setupOAuthE2E(t, nil)
 
 	err := mcp.BeginIntegrationOAuthConnect(context.Background(), id)
 	require.NoError(t, err, "need an active OAuth wait entry")
@@ -393,7 +427,7 @@ func TestOAuthE2E_CallbackMissingCode(t *testing.T) {
 	st := waitOAuthConnectDone(t, id, 15*time.Second)
 	require.Equal(t, "failed", st.Phase, "missing code must not complete connect")
 	require.NotEmpty(t, st.Error)
-	require.NotEqual(t, enum.IntegrationStatusConnected, shared.Status, "no successful txn commit")
+	require.NotEqual(t, enum.IntegrationStatusConnected, sh.Status(), "no successful txn commit")
 }
 
 // -----------------------------------------------------------------------------
@@ -480,6 +514,8 @@ type oauthE2EHarness struct {
 	codeChallengeByCode map[string]string // fixed auth code -> PKCE S256 challenge from /authorize
 	// pingRejectRemain: first N "ping" JSON-RPC calls return 503 (simulate dead session).
 	pingRejectRemain int
+	// omitRegistrationEndpoint: AS metadata has no registration_endpoint (no DCR).
+	omitRegistrationEndpoint bool
 }
 
 // mcpEndpoint is the streamable MCP URL on the harness server (same origin as [config.Config.Origin]).
@@ -550,10 +586,12 @@ func (h *oauthE2EHarness) serveWellKnown(w http.ResponseWriter, r *http.Request)
 			"issuer":                                base,
 			"authorization_endpoint":                base + "/authorize",
 			"token_endpoint":                        base + "/token",
-			"registration_endpoint":                 base + "/register",
 			"token_endpoint_auth_methods_supported": []string{"none", "client_secret_post"},
 			"scopes_supported":                      []string{"mcp.read"},
 			"code_challenge_methods_supported":      []string{"S256"},
+		}
+		if !h.omitRegistrationEndpoint {
+			asm["registration_endpoint"] = base + "/register"
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(asm)
@@ -812,6 +850,19 @@ func oauthE2ETestConfig(t *testing.T, origin string) config.Config {
 	return c
 }
 
+// oauthE2ESharedIntegration is the single integration row backing [setupOAuthE2E] mock store hooks.
+// It owns a mutex so concurrent OAuth connect goroutines and test assertions do not race on Status.
+type oauthE2ESharedIntegration struct {
+	mu    sync.Mutex
+	model *models.Integration
+}
+
+func (s *oauthE2ESharedIntegration) Status() enum.IntegrationStatus {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.model.Status
+}
+
 // setupOAuthE2E wires globals for one test: [config.Set] before [mcp.Initialize] (critical —
 // the first [config.Get] inside Initialize must see a marked config, not env [config.New]),
 // a [radish.TaskManager] instance (not started — these tests do not run [mcp.Start]),
@@ -820,7 +871,7 @@ func oauthE2ETestConfig(t *testing.T, origin string) config.Config {
 // mutate tweaks harness fields (e.g. authorizeErr, tokenFail) before the server starts.
 func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 	integrationID ulid.ULID,
-	shared *models.Integration,
+	sh *oauthE2ESharedIntegration,
 	h *oauthE2EHarness,
 	st *mock.Store,
 ) {
@@ -849,7 +900,8 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 	t.Cleanup(qm.Stop)
 
 	integrationID = ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
-	shared = &models.Integration{
+	sh = &oauthE2ESharedIntegration{}
+	sh.model = &models.Integration{
 		BaseModel: models.BaseModel{ID: integrationID},
 		Endpoint:  h.mcpEndpoint(),
 		Status:    enum.IntegrationStatusDisconnected,
@@ -859,17 +911,33 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 	st, err = mock.Open(nil)
 	require.NoError(t, err)
 	st.OnRetrieveIntegration = func(_ context.Context, id ulid.ULID) (*models.Integration, error) {
-		if shared == nil || shared.ID != id {
+		sh.mu.Lock()
+		defer sh.mu.Unlock()
+		if sh.model == nil || sh.model.ID != id {
 			return nil, mcp.ErrIntegrationNotFound
 		}
-		cp := *shared
+		cp := *sh.model
 		return &cp, nil
 	}
 	st.OnUpdateIntegrationStatus = func(_ context.Context, id ulid.ULID, status enum.IntegrationStatus) error {
-		if shared == nil || shared.ID != id {
+		sh.mu.Lock()
+		defer sh.mu.Unlock()
+		if sh.model == nil || sh.model.ID != id {
 			return mcp.ErrIntegrationNotFound
 		}
-		shared.Status = status
+		sh.model.Status = status
+		return nil
+	}
+	st.OnAtomicUpdateIntegrationStatus = func(_ context.Context, id ulid.ULID, expect, next enum.IntegrationStatus) error {
+		sh.mu.Lock()
+		defer sh.mu.Unlock()
+		if sh.model == nil || sh.model.ID != id {
+			return errors.ErrNotFound
+		}
+		if sh.model.Status != expect {
+			return errors.ErrIntegrationStatusMismatch
+		}
+		sh.model.Status = next
 		return nil
 	}
 	st.OnBegin = func(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error) {
@@ -887,24 +955,42 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 			return &models.MCPPromptPage{}, nil
 		}
 		tx.OnRetrieveIntegration = func(id ulid.ULID) (*models.Integration, error) {
-			if shared == nil || shared.ID != id {
+			sh.mu.Lock()
+			defer sh.mu.Unlock()
+			if sh.model == nil || sh.model.ID != id {
 				return nil, mcp.ErrIntegrationNotFound
 			}
-			cp := *shared
+			cp := *sh.model
 			return &cp, nil
 		}
 		tx.OnUpdateIntegration = func(u *models.Integration) error {
-			if shared == nil || shared.ID != u.ID {
+			sh.mu.Lock()
+			defer sh.mu.Unlock()
+			if sh.model == nil || sh.model.ID != u.ID {
 				return mcp.ErrIntegrationNotFound
 			}
-			*shared = *u
+			*sh.model = *u
 			return nil
 		}
 		tx.OnUpdateIntegrationStatus = func(id ulid.ULID, status enum.IntegrationStatus) error {
-			if shared == nil || shared.ID != id {
+			sh.mu.Lock()
+			defer sh.mu.Unlock()
+			if sh.model == nil || sh.model.ID != id {
 				return mcp.ErrIntegrationNotFound
 			}
-			shared.Status = status
+			sh.model.Status = status
+			return nil
+		}
+		tx.OnAtomicUpdateIntegrationStatus = func(id ulid.ULID, expect, next enum.IntegrationStatus) error {
+			sh.mu.Lock()
+			defer sh.mu.Unlock()
+			if sh.model == nil || sh.model.ID != id {
+				return errors.ErrNotFound
+			}
+			if sh.model.Status != expect {
+				return errors.ErrIntegrationStatusMismatch
+			}
+			sh.model.Status = next
 			return nil
 		}
 		return tx, nil
@@ -914,7 +1000,7 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 	mcp.Initialize(st, qm)
 	t.Cleanup(mcp.Shutdown)
 
-	return integrationID, shared, h, st
+	return integrationID, sh, h, st
 }
 
 // waitOAuthAuthURL polls [mcp.IntegrationOAuthConnectStatus] until AuthorizationURL is non-empty

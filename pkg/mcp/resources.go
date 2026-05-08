@@ -39,7 +39,7 @@ func ListResources(ctx context.Context, integration *models.Integration) (resour
 	}()
 
 	// Ensure the gateway is not shutdown
-	if !GatewayAvailable() {
+	if _, ok := SnapshotGateway(); !ok {
 		return nil, ErrMCPShutdown
 	}
 
@@ -111,7 +111,7 @@ func ReadResource(ctx context.Context, resource *models.MCPResource) (result str
 	defer func() { spanEnd("read MCP resource", err) }()
 
 	// Ensure the gateway is not shutdown
-	if !GatewayAvailable() {
+	if _, ok := SnapshotGateway(); !ok {
 		return "", ErrMCPShutdown
 	}
 

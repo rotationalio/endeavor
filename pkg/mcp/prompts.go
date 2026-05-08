@@ -41,7 +41,7 @@ func ListPrompts(ctx context.Context, integration *models.Integration) (prompts 
 	}()
 
 	// Ensure the gateway is not shutdown
-	if !GatewayAvailable() {
+	if _, ok := SnapshotGateway(); !ok {
 		return nil, ErrMCPShutdown
 	}
 
@@ -113,7 +113,7 @@ func GetPrompt(ctx context.Context, prompt *models.MCPPrompt, arguments map[stri
 	defer func() { spanEnd("fetched MCP prompt", err) }()
 
 	// Ensure the gateway is not shutdown
-	if !GatewayAvailable() {
+	if _, ok := SnapshotGateway(); !ok {
 		return nil, ErrMCPShutdown
 	}
 
