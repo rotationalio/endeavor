@@ -291,9 +291,7 @@ func ChatCompletionsResponseFormat(schema *horizon.Schema) (format openai.ChatCo
 			OfJSONObject: &shared.ResponseFormatJSONObjectParam{},
 		}, nil
 	case media.ApplicationSchemaJSON:
-		// TODO: parse the schema into a JSON Schema object
-		// TODO: fetch the schema from the URI if it is set
-		return openai.ChatCompletionNewParamsResponseFormatUnion{
+		format = openai.ChatCompletionNewParamsResponseFormatUnion{
 			OfJSONSchema: &shared.ResponseFormatJSONSchemaParam{
 				JSONSchema: shared.ResponseFormatJSONSchemaJSONSchemaParam{
 					// The name of the response format. Must be a-z, A-Z, 0-9, or contain underscores
@@ -310,13 +308,15 @@ func ChatCompletionsResponseFormat(schema *horizon.Schema) (format openai.ChatCo
 					// A description of what the response format is for, used by the model to determine
 					// how to respond in the format.
 					Description: openai.String(schema.Description),
-
-					// The schema for the response format, described as a JSON Schema object. Learn how
-					// to build JSON schemas [here](https://json-schema.org/).
-					Schema: schema.Schema,
 				},
 			},
-		}, nil
+		}
+
+		// Resolve and validate the JSON schema, fetching from a remote URI if necessary.
+		if format.OfJSONSchema.JSONSchema.Schema, err = schema.JSONSchema(); err != nil {
+			return format, err
+		}
+		return format, nil
 	default:
 		return format, fmt.Errorf("unsupported output schema mime type: %s", schema.MimeType)
 	}

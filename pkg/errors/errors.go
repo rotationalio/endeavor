@@ -60,6 +60,9 @@ var (
 	ErrGrantNotFound     = errors.New("grant was not found")
 	ErrGrantInvalidTTL   = errors.New("grant ttl must be positive")
 	ErrGrantTokenInvalid = errors.New("grant token could not be verified")
+
+	// Horizon errors
+	ErrNoJSONSchema = errors.New("cannot derive JSON schema without schema data or URI")
 )
 
 // In is a helper function to check if an error is in a list of errors.

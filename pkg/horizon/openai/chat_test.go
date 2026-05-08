@@ -2,6 +2,7 @@ package openai_test
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -71,8 +72,6 @@ func TestChatIntegration(t *testing.T) {
 	})
 
 	t.Run("OutputSchema", func(t *testing.T) {
-		t.Skip("skipping output schema test")
-
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 
@@ -90,15 +89,17 @@ func TestChatIntegration(t *testing.T) {
 					Minor: 0,
 					Patch: 0,
 				},
-				Schema: `
+				Data: `
 				{
+					"$schema": "https://json-schema.org/draft/2020-12/schema",
+					"title": "Colors",
 					"type": "object",
 					"properties": {
 						"colors": {
 							"type": "array",
 							"items": {
 								"type": "object",
-								"description": "A color with a name and rgb value in hex format"
+								"description": "A color with a name and rgb value in hex format",
 								"properties": {
 									"name": {
 										"type": "string",
@@ -108,18 +109,28 @@ func TestChatIntegration(t *testing.T) {
 										"type": "string",
 										"description": "The value of the color in hex format (e.g. #000000)"
 									}
-								}
+								},
+								"required": ["name", "rgb"]
 							}
 						}
 					},
 					"required": ["colors"]
-				}
-				`,
+				}`,
 			},
 		}
 
 		rep, err := client.Generate(ctx, req)
-		require.Error(t, err)
+		require.NoError(t, err)
 		require.NotNil(t, rep)
+
+		require.Len(t, rep.Output, 1)
+
+		output := rep.Output[0]
+		require.NotEmpty(t, output.Content)
+
+		// Attempt to parse the output as a JSON object
+		var colors map[string]any
+		err = json.Unmarshal([]byte(output.Content), &colors)
+		require.NoError(t, err)
 	})
 }

@@ -5,7 +5,6 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
-	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/semver"
 )
@@ -44,16 +43,6 @@ type Prompt struct {
 	Role     Role        `json:"role" yaml:"role" msg:"role"`             // prompt role (user, assistant, system)
 	Template string      `json:"template" yaml:"template" msg:"template"` // prompt template
 	Renderer render.Type `json:"renderer" yaml:"renderer" msg:"renderer"` // prompt template format (f-string, jinja, go)
-}
-
-type Schema struct {
-	Name        string         `json:"name,omitempty" yaml:"name,omitempty" msg:"name,omitempty"`                      // The name of the schema
-	Description string         `json:"description,omitempty" yaml:"description,omitempty" msg:"description,omitempty"` // The description of the schema
-	Strict      bool           `json:"strict,omitempty" yaml:"strict,omitempty" msg:"strict,omitempty"`                // Whether to enable strict schema adherence when generating the output
-	MimeType    media.Type     `json:"mimetype" yaml:"mimetype" msg:"mimetype"`                                        // The MIME type of the schema
-	Version     semver.Version `json:"version" yaml:"version" msg:"version"`                                           // The version of the schema
-	URI         string         `json:"uri,omitempty" yaml:"uri,omitempty" msg:"uri,omitempty"`                         // The URI of the schema definition (usually JSON)
-	Schema      string         `json:"schema,omitempty" yaml:"schema,omitempty" msg:"schema,omitempty"`                // The schema definition (usually JSON)
 }
 
 type Capabilities struct {
