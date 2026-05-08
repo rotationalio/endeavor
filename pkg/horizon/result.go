@@ -36,16 +36,6 @@ func (r *Result) Latency() time.Duration {
 	return r.Finished.Sub(r.Started)
 }
 
-func (r *Result) WithResponse(response *Response) {
-	r.Output = response.Output
-	r.Attachments = response.Attachments
-	r.Usage = response.Usage
-	r.LLM = LLM{
-		Slug:   response.Model,
-		Params: task.LLM.Params,
-	}
-}
-
 //============================================================================
 // Actions Log Definition
 //============================================================================

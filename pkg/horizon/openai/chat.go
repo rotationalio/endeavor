@@ -14,6 +14,10 @@ import (
 	"go.rtnl.ai/endeavor/pkg/media"
 )
 
+var (
+	ErrNoChatCompletions = errors.New("no chat completions choices returned")
+)
+
 type ChatCompletionsClient struct {
 	client *openai.Client
 }
@@ -40,9 +44,8 @@ func (cc *ChatCompletionsClient) Generate(ctx context.Context, req *horizon.Requ
 		return nil, err
 	}
 
-	// TODO: Handle the messages that might be returned
 	if len(completion.Choices) == 0 {
-		return nil, errors.New("no choices returned")
+		return nil, ErrNoChatCompletions
 	}
 
 	// TODO: Better handling of the Usage data, just collecting simple info right now.

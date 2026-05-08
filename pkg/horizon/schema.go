@@ -16,7 +16,7 @@ type Schema struct {
 	MimeType    media.Type     `json:"mimetype" yaml:"mimetype" msg:"mimetype"`                                        // The MIME type of the schema
 	Version     semver.Version `json:"version" yaml:"version" msg:"version"`                                           // The version of the schema
 	URI         string         `json:"uri,omitempty" yaml:"uri,omitempty" msg:"uri,omitempty"`                         // The URI of the schema definition (usually JSON)
-	Data        string         `json:"schema,omitempty" yaml:"schema,omitempty" msg:"schema,omitempty"`                // The schema definition (usually JSON)
+	Data        string         `json:"data,omitempty" yaml:"data,omitempty" msg:"data,omitempty"`                      // The schema definition (usually JSON)
 }
 
 func (s *Schema) Schema() (any, error) {

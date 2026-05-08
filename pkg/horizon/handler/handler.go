@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"fmt"
 	"iter"
 	"net/http"
 	"strings"
@@ -163,10 +162,6 @@ func (h Handler) Handle(c *gin.Context) {
 		return
 	}
 
-	fmt.Println("========================\n\n\n\n")
-	fmt.Printf("result: %+v\n", result)
-	fmt.Println("\n\n\n\n========================")
-
 	// Return the output based on the MIME type
 	// TODO: handle other mime types and better mime handling
 	switch result.MimeType {
@@ -174,9 +169,9 @@ func (h Handler) Handle(c *gin.Context) {
 		c.String(http.StatusOK, result.Output.(string))
 	case media.ApplicationJSON:
 		c.JSON(http.StatusOK, result.Output)
+	default:
+		c.JSON(http.StatusInternalServerError, api.Error("unsupported output mime type"))
 	}
-
-	c.JSON(http.StatusOK, h.task)
 }
 
 //============================================================================

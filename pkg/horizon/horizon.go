@@ -289,7 +289,7 @@ func Generate(ctx context.Context, request *Request, runner Runner) (response *R
 	}
 
 	// Execute LLM and Tool Calling Requests
-	if _, err = runner.Generate(ctx, request); err != nil {
+	if response, err = runner.Generate(ctx, request); err != nil {
 		return nil, err
 	}
 

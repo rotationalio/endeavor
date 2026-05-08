@@ -473,6 +473,7 @@ func (s *Server) taskRoutes() (err error) {
 		return err
 	}
 
+	// TODO: I assume we need to authenticate the taskRoutes?
 	// Create the authenticate middleware for the taskRoutes.
 	// var authenticate gin.HandlerFunc
 	// if authenticate, err = auth.Authenticate(s.auth); err != nil {
