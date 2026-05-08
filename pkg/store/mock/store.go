@@ -171,12 +171,13 @@ type Store struct {
 	//===========================================================================
 	// IntegrationStore
 	//===========================================================================
-	OnListIntegrations        func(ctx context.Context, page *models.ULIDCursor) (*models.IntegrationsPage, error)
-	OnCreateIntegration       func(context.Context, *models.Integration) error
-	OnRetrieveIntegration     func(ctx context.Context, id ulid.ULID) (*models.Integration, error)
-	OnUpdateIntegration       func(ctx context.Context, u *models.Integration) error
-	OnUpdateIntegrationStatus func(ctx context.Context, id ulid.ULID, status enum.IntegrationStatus) error
-	OnDeleteIntegration       func(context.Context, ulid.ULID) error
+	OnListIntegrations              func(ctx context.Context, page *models.ULIDCursor) (*models.IntegrationsPage, error)
+	OnCreateIntegration             func(context.Context, *models.Integration) error
+	OnRetrieveIntegration           func(ctx context.Context, id ulid.ULID) (*models.Integration, error)
+	OnUpdateIntegration             func(ctx context.Context, u *models.Integration) error
+	OnUpdateIntegrationStatus       func(ctx context.Context, id ulid.ULID, status enum.IntegrationStatus) error
+	OnAtomicUpdateIntegrationStatus func(ctx context.Context, id ulid.ULID, expect, next enum.IntegrationStatus) error
+	OnDeleteIntegration             func(context.Context, ulid.ULID) error
 
 	//===========================================================================
 	// MCPPromptStore

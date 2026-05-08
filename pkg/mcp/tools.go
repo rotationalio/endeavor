@@ -39,7 +39,7 @@ func ListTools(ctx context.Context, integration *models.Integration) (tools []*m
 	}()
 
 	// Ensure the gateway is not shutdown
-	if !GatewayAvailable() {
+	if _, ok := SnapshotGateway(); !ok {
 		return nil, ErrMCPShutdown
 	}
 
@@ -112,7 +112,7 @@ func CallTool(ctx context.Context, tool *models.MCPTool, input any) (result stri
 	defer func() { spanEnd("MCP tool call completed", err) }()
 
 	// Ensure the gateway is not shutdown
-	if !GatewayAvailable() {
+	if _, ok := SnapshotGateway(); !ok {
 		return "", ErrMCPShutdown
 	}
 
@@ -144,7 +144,9 @@ func CallTool(ctx context.Context, tool *models.MCPTool, input any) (result stri
 				return "", errors.Join(ErrToolCallFailed, rerr)
 			}
 
-			gw.cache.Put(tool.IntegrationID, client)
+			if gw, ok := SnapshotGateway(); ok {
+				gw.cache.Put(tool.IntegrationID, client)
+			}
 
 			continue
 		}

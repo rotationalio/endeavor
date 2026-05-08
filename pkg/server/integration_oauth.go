@@ -38,7 +38,7 @@ func (s *Server) PostIntegrationOAuthBegin(c *gin.Context) {
 		return
 	}
 
-	if !mcp.GatewayAvailable() {
+	if _, ok := mcp.SnapshotGateway(); !ok {
 		err = mcp.ErrMCPShutdown
 		c.JSON(http.StatusInternalServerError, api.Error("mcp gateway is not available"))
 		return
@@ -86,7 +86,7 @@ func (s *Server) PostIntegrationOAuthCancel(c *gin.Context) {
 		return
 	}
 
-	if !mcp.GatewayAvailable() {
+	if _, ok := mcp.SnapshotGateway(); !ok {
 		c.JSON(http.StatusInternalServerError, api.Error("mcp gateway is not available"))
 		return
 	}

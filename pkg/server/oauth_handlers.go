@@ -32,7 +32,7 @@ func (s *Server) MCPIntegrationOAuthCallback(c *gin.Context) {
 		spanEnd("mcp oauth callback handled", endErr)
 	}()
 
-	if !mcp.GatewayAvailable() {
+	if _, ok := mcp.SnapshotGateway(); !ok {
 		c.String(http.StatusInternalServerError, "MCP gateway is not available")
 		return
 	}

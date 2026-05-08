@@ -46,7 +46,8 @@ func BeginIntegrationOAuthConnect(ctx context.Context, integrationID ulid.ULID) 
 		trace.WithAttributes(teltrace.UlidAttrs("integration.id", integrationID)...))
 	defer func() { spanEnd("integration oauth connect job started", err) }()
 
-	if !GatewayAvailable() {
+	gw, ok := SnapshotGateway()
+	if !ok {
 		return ErrMCPShutdown
 	}
 	idStr := integrationID.String()
@@ -91,7 +92,8 @@ func BeginIntegrationOAuthConnect(ctx context.Context, integrationID ulid.ULID) 
 // awaiting_browser). It returns whether a job was canceled. There is no active job
 // if it returns false (idle, already finished, or unknown integration from the caller’s view).
 func CancelIntegrationOAuthConnect(integrationID ulid.ULID) (cancelled bool) {
-	if !GatewayAvailable() {
+	gw, ok := SnapshotGateway()
+	if !ok {
 		return false
 	}
 	idStr := integrationID.String()
@@ -129,7 +131,8 @@ func IntegrationOAuthConnectStatus(ctx context.Context, integrationID ulid.ULID)
 		spanEnd("integration oauth connect job status retrieved", nil)
 	}()
 
-	if !GatewayAvailable() {
+	gw, snapOK := SnapshotGateway()
+	if !snapOK {
 		st = OAuthConnectStatus{Phase: OAuthPhaseFailed, Error: "MCP gateway is not available."}
 		return st
 	}
@@ -166,7 +169,8 @@ func IntegrationOAuthConnectStatus(ctx context.Context, integrationID ulid.ULID)
 // On success returns (integration ID, true, nil). Unknown or expired state returns (zero, false, error).
 // IdP denial, missing code, or state mismatch notify the blocked fetcher and return (zero, false, nil).
 func CompleteOAuthRedirect(state, code, stateQuery, oauthErr string) (id ulid.ULID, success bool, err error) {
-	if !GatewayAvailable() {
+	gw, ok := SnapshotGateway()
+	if !ok {
 		return ulid.ULID{}, false, ErrMCPShutdown
 	}
 	gw.oauthWait.DropExpired()
@@ -189,11 +193,11 @@ type oauthConnectJob struct {
 
 // oauthConnectInProgress checks if there is a running or awaiting browser OAuth
 // connect job for a given integration.
-func oauthConnectInProgress(g *Gateway, integrationID ulid.ULID) bool {
-	if g == nil {
+func oauthConnectInProgress(gw *Gateway, integrationID ulid.ULID) bool {
+	if gw == nil {
 		return false
 	}
-	v, ok := g.oauthConnectJobs.Load(integrationID.String())
+	v, ok := gw.oauthConnectJobs.Load(integrationID.String())
 	if !ok {
 		return false
 	}
@@ -204,11 +208,11 @@ func oauthConnectInProgress(g *Gateway, integrationID ulid.ULID) bool {
 }
 
 // publishOAuthAuthURL publishes the OAuth authorization URL for a given integration.
-func publishOAuthAuthURL(g *Gateway, integrationID ulid.ULID, authURL string) {
-	if g == nil {
+func publishOAuthAuthURL(gw *Gateway, integrationID ulid.ULID, authURL string) {
+	if gw == nil {
 		return
 	}
-	v, ok := g.oauthConnectJobs.Load(integrationID.String())
+	v, ok := gw.oauthConnectJobs.Load(integrationID.String())
 	if !ok {
 		return
 	}
@@ -242,18 +246,19 @@ func runIntegrationOAuthConnect(parentCtx context.Context, gw *Gateway, integrat
 	_, err = getOrCreateIntegrationClient(oauthCtx, integrationID) // interactive OAuth may block in NewClient
 	endCache("oauth connect cache get or create finished", err)
 
-	// Persist [enum.IntegrationStatusRegRequired] when [oauthclient.ErrRegistrationRequired] occurs
-	// while the OAuth connect job is still running, otherwise skip persisting
-	// (allowRegDuringOAuth argument is true in persistOAuthStatus).
-	if err != nil && errors.Is(err, oauthclient.ErrRegistrationRequired) && GatewayAvailable() {
-		if _, _, perr := persistOAuthStatus(ctxRun, integrationID, err, true); perr != nil {
-			rlog.ErrorAttrs(ctxRun, "mcp oauth: could not persist reg_required after registration failure",
+	// Persist [enum.IntegrationStatusRegRequired] when [oauthclient.ErrRegistrationRequired]
+	// occurs while the OAuth connect job is still running, otherwise skip persisting.
+	if err != nil {
+		allowOAuthUpdate := errors.Is(err, oauthclient.ErrRegistrationRequired)
+		if _, _, perr := persistErrStatus(ctxRun, integrationID, err, allowOAuthUpdate); perr != nil {
+			rlog.ErrorAttrs(ctxRun, "mcp oauth: could not persist integration status after connect failure",
 				slog.Any("err", perr),
 				slog.String("integration_id", integrationID.String()),
 			)
 		}
 	}
 
+	// Update job state based on the result of the OAuth connect attempt.
 	job.mu.Lock()
 	defer job.mu.Unlock()
 	if err != nil {
@@ -302,10 +307,10 @@ func publicOAuthConnectFailure(err error) string {
 }
 
 // scheduleOAuthJobRemoval schedules the removal of an OAuth connect job after a given duration.
-func scheduleOAuthJobRemoval(g *Gateway, idStr string, job *oauthConnectJob, after time.Duration) {
+func scheduleOAuthJobRemoval(gw *Gateway, idStr string, job *oauthConnectJob, after time.Duration) {
 	time.AfterFunc(after, func() {
-		if g != nil {
-			g.oauthConnectJobs.CompareAndDelete(idStr, job)
+		if gw != nil {
+			gw.oauthConnectJobs.CompareAndDelete(idStr, job)
 		}
 	})
 }

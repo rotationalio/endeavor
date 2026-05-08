@@ -78,7 +78,8 @@ func (t *Tx) CreateIntegration(in *models.Integration) (err error) {
 }
 
 const (
-	retrieveIntegrationByIDSQL = "SELECT id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, last_refresh, created, modified FROM integrations WHERE id=$1"
+	retrieveIntegrationByIDSQL          = "SELECT id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, last_refresh, created, modified FROM integrations WHERE id=$1"
+	retrieveIntegrationByIDForUpdateSQL = "SELECT id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, last_refresh, created, modified FROM integrations WHERE id=$1 FOR UPDATE"
 )
 
 func (t *Tx) RetrieveIntegration(id ulid.ULID) (out *models.Integration, err error) {
@@ -142,6 +143,40 @@ func (t *Tx) UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStatus
 		return dbe(err)
 	}
 
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
+		return errors.ErrNotFound
+	}
+
+	return nil
+}
+
+// AtomicUpdateIntegrationStatus updates the status of an integration atomically,
+// ensuring that the status is already set to expect before updating to next.
+func (t *Tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.IntegrationStatus) (err error) {
+	span, spanEnd := t.Span("atomicUpdateIntegrationStatus", teltrace.UlidAttrs("integration.id", id)...)
+	defer func() { spanEnd("atomically updated integration status", err) }()
+
+	if id.IsZero() {
+		return errors.ErrMissingID
+	}
+	span.SetAttributes(
+		enumStringAttr("integration.status.expect", expect),
+		enumStringAttr("integration.status.next", next),
+	)
+
+	cur := &models.Integration{}
+	if err = cur.Scan(t.QueryRow(retrieveIntegrationByIDForUpdateSQL, id)); err != nil {
+		return dbe(err)
+	}
+	if cur.Status != expect {
+		return errors.ErrIntegrationStatusMismatch
+	}
+
+	mod := time.Now().UTC()
+	var result sql.Result
+	if result, err = t.Exec(updateIntegrationStatusSQL, next, mod, id); err != nil {
+		return dbe(err)
+	}
 	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.ErrNotFound
 	}
@@ -248,6 +283,20 @@ func (s *Store) UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, statu
 	defer tx.Rollback()
 
 	if err = tx.UpdateIntegrationStatus(id, status); err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func (s *Store) AtomicUpdateIntegrationStatus(ctx context.Context, id ulid.ULID, expect, next enum.IntegrationStatus) (err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = tx.AtomicUpdateIntegrationStatus(id, expect, next); err != nil {
 		return err
 	}
 

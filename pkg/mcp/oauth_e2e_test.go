@@ -37,6 +37,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
@@ -292,8 +293,10 @@ func TestOAuthE2E_RefreshPersistsRegRequiredWithoutDCR(t *testing.T) {
 		"refresh should mark reg_required when OAuth needs a client but DCR is unavailable")
 }
 
-// TestOAuthE2E_OAuthConnectPersistsRegRequiredWithoutDCR ensures the workspace OAuth connect job
-// persists reg_required when registration_endpoint is absent (same busy-guard bypass as production).
+// TestOAuthE2E_OAuthConnectPersistsRegRequiredWithoutDCR ensures the workspace
+// OAuth connect job persists [enum.IntegrationStatusRegRequired] when
+// registration_endpoint is absent (production passes allowOAuthUpdate for this
+// failure).
 func TestOAuthE2E_OAuthConnectPersistsRegRequiredWithoutDCR(t *testing.T) {
 	id, shared, _, _ := setupOAuthE2E(t, func(h *oauthE2EHarness) {
 		h.omitRegistrationEndpoint = true
@@ -907,6 +910,16 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 		shared.Status = status
 		return nil
 	}
+	st.OnAtomicUpdateIntegrationStatus = func(_ context.Context, id ulid.ULID, expect, next enum.IntegrationStatus) error {
+		if shared == nil || shared.ID != id {
+			return errors.ErrNotFound
+		}
+		if shared.Status != expect {
+			return errors.ErrIntegrationStatusMismatch
+		}
+		shared.Status = next
+		return nil
+	}
 	st.OnBegin = func(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error) {
 		if opts == nil {
 			opts = &sql.TxOptions{ReadOnly: false, Isolation: sql.LevelReadCommitted}
@@ -940,6 +953,16 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 				return mcp.ErrIntegrationNotFound
 			}
 			shared.Status = status
+			return nil
+		}
+		tx.OnAtomicUpdateIntegrationStatus = func(id ulid.ULID, expect, next enum.IntegrationStatus) error {
+			if shared == nil || shared.ID != id {
+				return errors.ErrNotFound
+			}
+			if shared.Status != expect {
+				return errors.ErrIntegrationStatusMismatch
+			}
+			shared.Status = next
 			return nil
 		}
 		return tx, nil

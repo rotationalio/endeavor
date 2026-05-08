@@ -61,7 +61,7 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 	)
 
 	// If the MCP server was shutdown then exit this task immediately
-	if !GatewayAvailable() {
+	if _, ok := SnapshotGateway(); !ok {
 		rlog.DebugAttrs(ctx, "mcp refresh: skip; gateway not initialized")
 		teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.skip_no_gateway")
 		return nil
@@ -169,7 +169,8 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		serverPrompts     []*models.MCPPrompt
 	)
 
-	if !GatewayAvailable() {
+	gw, ok := SnapshotGateway()
+	if !ok {
 		rlog.DebugAttrs(ctx, "mcp refresh: skip; gateway not initialized", slog.String("integration_id", t.IntegrationID.String()))
 		teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.skip_no_gateway")
 		return nil
@@ -335,11 +336,9 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 // Integration Refresh Task Helpers
 // ############################################################################
 
-// persistRefreshErr persists [enum.IntegrationStatusRegRequired]
-// or [enum.IntegrationStatusAuthRequired] when cause maps to those statuses,
-// otherwise logs clientErrLogMsg and returns cause.
+// persistRefreshErr calls persistErrStatus and logs the status update result.
 func (t *IntegrationRefreshTask) persistRefreshErr(ctx context.Context, cause error, clientErrLogMsg string) error {
-	written, matched, perr := persistOAuthStatus(ctx, t.IntegrationID, cause, false)
+	written, matched, perr := persistErrStatus(ctx, t.IntegrationID, cause, false)
 	if perr != nil {
 		t.logError(ctx, perr, "mcp refresh: could not persist integration status", false)
 		return perr
