@@ -5,7 +5,6 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
-	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/semver"
 )
@@ -46,14 +45,6 @@ type Prompt struct {
 	Renderer render.Type `json:"renderer" yaml:"renderer" msg:"renderer"` // prompt template format (f-string, jinja, go)
 }
 
-type Schema struct {
-	Name     string         `json:"name,omitempty" yaml:"name,omitempty" msg:"name,omitempty"`       // The name of the schema
-	MimeType media.Type     `json:"mimetype" yaml:"mimetype" msg:"mimetype"`                         // The MIME type of the schema
-	Version  semver.Version `json:"version" yaml:"version" msg:"version"`                            // The version of the schema
-	URI      string         `json:"uri,omitempty" yaml:"uri,omitempty" msg:"uri,omitempty"`          // The URI of the schema definition (usually JSON)
-	Schema   string         `json:"schema,omitempty" yaml:"schema,omitempty" msg:"schema,omitempty"` // The schema definition (usually JSON)
-}
-
 type Capabilities struct {
 	Tools     []string `json:"tools,omitempty" yaml:"tools,omitempty" msg:"tools,omitempty"`             // The tools enabled for the task
 	Resources []string `json:"resources,omitempty" yaml:"resources,omitempty" msg:"resources,omitempty"` // The resources enabled for the task
@@ -62,4 +53,14 @@ type Capabilities struct {
 
 func (t *Task) Run(ctx context.Context, input *Input, runner Runner) (result *Result, err error) {
 	return Run(ctx, input, t, runner)
+}
+
+// TODO: enforce prompt sorting by index rather than sorting input slices in the Render function.
+func (p Prompts) IsSorted() bool {
+	for i := range p {
+		if i > 0 && p[i].Index < p[i-1].Index {
+			return false
+		}
+	}
+	return true
 }

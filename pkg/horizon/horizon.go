@@ -2,15 +2,19 @@ package horizon
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"iter"
 	"log/slog"
+	"sort"
 	"sync"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/params"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
+	"go.rtnl.ai/endeavor/pkg/media"
 )
 
 //============================================================================
@@ -182,8 +186,36 @@ func Run(ctx context.Context, input *Input, task *Task, runner Runner) (result *
 
 	// TODO: Step 3: Execute the tool calling and inference loop.
 	// TODO: The code below is only one pass of the tool calling and inference loop.
-	if _, err = Generate(ctx, request, runner); err != nil {
+	var response *Response
+	if response, err = Generate(ctx, request, runner); err != nil {
 		return nil, err
+	}
+
+	// TODO: Better result handling and aggregation of responses.
+	// TODO: Identify any used capabilities and add them to the result.
+	// TODO: Action log for explainability and traceability including all requests and responses.
+	// TODO: Handle attachments and mime type better.
+	// TODO: Identify the params that were actually used by the LLM and add them to the result.
+	if len(response.Output) == 0 {
+		return nil, errors.New("no output returned from the LLM")
+	}
+
+	// TODO: Handle multiple outputs better.
+	// TODO: Better type handling and JSON handling for output content.
+	output := response.Output[0]
+	if task.Output.MimeType == media.ApplicationJSON || task.Output.MimeType == media.ApplicationSchemaJSON {
+		// TODO: Handle output strings that have markdown backticks e.g. ```json
+		result.MimeType = media.ApplicationJSON
+		result.Output = json.RawMessage(output.Content)
+	} else {
+		result.MimeType = media.TextPlain
+		result.Output = output.Content
+	}
+
+	result.Usage = response.Usage
+	result.LLM = LLM{
+		Slug:   response.Model,
+		Params: task.LLM.Params,
 	}
 
 	// Step 4: Finalize the runner for the task.
@@ -220,6 +252,18 @@ func Render(prompts Prompts, context Context) (input []Message, err error) {
 		return nil, renderErr
 	}
 
+	// TODO: This will create a race condition if Task.Prompts is accessed concurrently.
+	// To deal with this, we may have to simply return an error if the prompts are not sorted.
+	// and sort the prompts when they are loaded from disk or the database.
+	// TODO: see prompts.IsSorted() to prevent sorting if not required.
+	// NOTE: we do not enforce an index order requirement, which is why we sort rather
+	// than inserting messages by their index (otherwise if there were duplicate
+	// indices, the message would be overwritten).
+	sort.Slice(prompts, func(i, j int) bool {
+		return prompts[i].Index < prompts[j].Index
+	})
+
+	// Render the prompts into LLM message inputs.
 	input = make([]Message, 0, len(prompts))
 	for _, prompt := range prompts {
 		var rendered string
@@ -248,7 +292,7 @@ func Generate(ctx context.Context, request *Request, runner Runner) (response *R
 	}
 
 	// Execute LLM and Tool Calling Requests
-	if _, err = runner.Generate(ctx, request); err != nil {
+	if response, err = runner.Generate(ctx, request); err != nil {
 		return nil, err
 	}
 

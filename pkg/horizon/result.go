@@ -1,8 +1,10 @@
 package horizon
 
-import "time"
+import (
+	"time"
 
-type Response struct{}
+	"go.rtnl.ai/endeavor/pkg/media"
+)
 
 //============================================================================
 // Result Definition
@@ -11,6 +13,8 @@ type Response struct{}
 type Result struct {
 	Usage        Usage
 	LLM          LLM
+	Output       any
+	MimeType     media.Type
 	Capabilities Capabilities
 	Actions      Actions
 	Started      time.Time

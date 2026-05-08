@@ -1,0 +1,136 @@
+package openai_test
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/openai"
+	"go.rtnl.ai/endeavor/pkg/media"
+	"go.rtnl.ai/x/semver"
+)
+
+func TestChatIntegration(t *testing.T) {
+	// This test uses an open router SDK key to test the chat completions API.
+	// This is an integration test, so use -short locally to skip the test.
+	if testing.Short() {
+		t.Skip("skipping live test in short mode")
+	}
+
+	conftest.LoadEnv(t)
+	conf := client.Config{
+		Type: enum.ClientTypeInference,
+		Credentials: &client.Credentials{
+			Type:   enum.CredentialsTypeAPIKey,
+			APIKey: conftest.RequireOpenRouterAPIKey(t),
+		},
+		Endpoint: conftest.RequireOpenRouterEndpointURL(t),
+	}
+
+	client, err := openai.NewChatCompletions(conf)
+	require.NoError(t, err)
+
+	t.Run("Simple", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+
+		req := &horizon.Request{
+			Model: "liquid/lfm-2.5-1.2b-instruct:free",
+			Input: []horizon.Message{
+				{Role: horizon.RoleDeveloper, Content: "This is a test of the chat completions API. Respond as quickly and as briefly as possible."},
+				{Role: horizon.RoleUser, Content: "What is the capital of France?"},
+			},
+		}
+
+		rep, err := client.Generate(ctx, req)
+		require.NoError(t, err)
+		require.NotNil(t, rep)
+
+		// Check the response
+		require.NotEmpty(t, rep.ID)
+		require.Empty(t, rep.Attachments)
+		require.NotZero(t, rep.Created)
+		require.True(t, strings.HasPrefix(rep.Model, "liquid/lfm-2.5-1.2b-instruct"))
+		require.NotZero(t, rep.Usage)
+
+		// Check the response output
+		require.Len(t, rep.Output, 1)
+		output := rep.Output[0]
+
+		require.Empty(t, output.ID)
+		require.Equal(t, horizon.RoleAssistant, output.Role)
+		require.Equal(t, horizon.OutputMessage, output.Type)
+		require.NotEmpty(t, output.Content)
+		require.Empty(t, output.Citations)
+	})
+
+	t.Run("OutputSchema", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+
+		req := &horizon.Request{
+			Model: "liquid/lfm-2.5-1.2b-instruct:free",
+			Input: []horizon.Message{
+				{Role: horizon.RoleSystem, Content: "This is a test of the chat completions API. Respond as quickly and as briefly as possible."},
+				{Role: horizon.RoleUser, Content: "Respond with a JSON object containing at least 2 colors and no more than 8 colors using the defined json schema."},
+			},
+			OutputSchema: &horizon.Schema{
+				Name:     "colors",
+				MimeType: media.ApplicationSchemaJSON,
+				Version: semver.Version{
+					Major: 1,
+					Minor: 0,
+					Patch: 0,
+				},
+				Data: `
+				{
+					"$schema": "https://json-schema.org/draft/2020-12/schema",
+					"title": "Colors",
+					"type": "object",
+					"properties": {
+						"colors": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"description": "A color with a name and rgb value in hex format",
+								"properties": {
+									"name": {
+										"type": "string",
+										"description": "The name of the color"
+									},
+									"rgb": {
+										"type": "string",
+										"description": "The value of the color in hex format (e.g. #000000)"
+									}
+								},
+								"required": ["name", "rgb"]
+							}
+						}
+					},
+					"required": ["colors"]
+				}`,
+			},
+		}
+
+		rep, err := client.Generate(ctx, req)
+		require.NoError(t, err)
+		require.NotNil(t, rep)
+
+		require.Len(t, rep.Output, 1)
+
+		output := rep.Output[0]
+		require.NotEmpty(t, output.Content)
+
+		// Attempt to parse the output as a JSON object
+		var colors map[string]any
+		err = json.Unmarshal([]byte(output.Content), &colors)
+		require.NoError(t, err)
+	})
+}

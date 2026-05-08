@@ -95,9 +95,7 @@ func StaticDir() string {
 }
 
 // ModuleRoot returns the absolute path to the repository root (the directory containing go.mod)
-// by walking at most five parent directories from this file's location. It does not depend on
-// the process working directory. [LoadEnv] uses it to locate the repo-root `.env` file.
-func ModuleRoot(t *testing.T) string {
+func ModuleRoot(t *testing.T) (rootDir string) {
 	// Helper: marks this function as a test helper so its failures are properly reported.
 	t.Helper()
 
@@ -106,38 +104,28 @@ func ModuleRoot(t *testing.T) string {
 	if !ok {
 		t.Logf("conftest: runtime.Caller(0) failed while resolving module root")
 		t.Fatal("conftest: cannot resolve module root")
+		return
 	}
 
-	// Get the absolute path to the directory containing this file.
-	conftestDir, err := filepath.Abs(filepath.Dir(filename))
-	if err != nil {
-		t.Logf("conftest: filepath.Abs(%q): %v", filepath.Dir(filename), err)
+	// Get the absolute path to the root directory relative to this file.
+	// NOTE: if conftest.go is moved, this may need to be updated.
+	rootDir = filepath.Join(filepath.Dir(filename), "..", "..", "..")
+
+	var err error
+	if rootDir, err = filepath.Abs(rootDir); err != nil {
+		t.Logf("conftest: filepath.Abs(%q): %v", rootDir, err)
 		t.Fatalf("conftest: cannot resolve module root")
+		return
 	}
 
-	// Start searching from the conftest directory upward (up to 5 levels).
-	cur := conftestDir
-	for range 5 {
-		modPath := filepath.Join(cur, "go.mod")
-		if _, statErr := os.Stat(modPath); statErr == nil {
-			// Found go.mod; log and return as module root.
-			t.Logf("conftest: module root %q (walked from %q)", cur, conftestDir)
-			return cur
-		}
-
-		// Move up to the parent directory.
-		parent := filepath.Dir(cur)
-		if parent == cur {
-			// Reached filesystem root, stop searching.
-			break
-		}
-		cur = parent
+	// Check to ensure that the root directory contains a go.mod file.
+	if _, err := os.Stat(filepath.Join(rootDir, "go.mod")); err != nil {
+		t.Logf("conftest: no go.mod at %s (%v)", rootDir, err)
+		t.Fatalf("conftest: cannot resolve module root")
+		return
 	}
 
-	// go.mod was not found within 5 levels.
-	t.Logf("conftest: no go.mod within 5 parent directories of %q", conftestDir)
-	t.Fatalf("conftest: module root not found (expected go.mod within 5 parents of pkg/config/conftest)")
-	return ""
+	return rootDir
 }
 
 // LoadEnv sets ENDEAVOR_STATIC_ROOT to [StaticDir] and best-effort loads the repository root
@@ -146,7 +134,11 @@ func ModuleRoot(t *testing.T) string {
 // the process environment.
 func LoadEnv(t *testing.T) {
 	t.Helper()
-	_ = os.Setenv("ENDEAVOR_STATIC_ROOT", StaticDir()) // ensure static root is set
+
+	// Ensure static root is set before loading the .env file so that it is correctly
+	// configured for the pkg/web/static directory.
+	// NOTE: this will mean that the static root in the .env file is ignored.
+	os.Setenv("ENDEAVOR_STATIC_ROOT", StaticDir())
 
 	root := ModuleRoot(t)
 	envPath := filepath.Join(root, ".env")
@@ -165,26 +157,69 @@ func LoadEnv(t *testing.T) {
 	}
 }
 
-// DatabaseURLFromEnv returns [config.Config.DatabaseURL]'s env source (ENDEAVOR_DATABASE_URL),
-// trimmed. ok is false when unset or whitespace-only. It does not load `.env`;
-// call [LoadEnv] first when tests should honor the repository `.env`.
-func DatabaseURLFromEnv() (url string, ok bool) {
-	s := strings.TrimSpace(os.Getenv("ENDEAVOR_DATABASE_URL"))
-	if s == "" {
+// LoadEnv returns the value of the environment variable with the given name, trimmed.
+// ok is false when unset or whitespace-only. It does not load `.env`.
+func EnvVar(name string) (value string, ok bool) {
+	value = strings.TrimSpace(os.Getenv(name))
+	if value == "" {
 		return "", false
 	}
-	return s, true
+	return value, true
 }
 
-// RequireDatabaseURL returns [DatabaseURLFromEnv]'s URL or fails the test immediately.
+// RequireEnvVar returns the value of the environment variable with the given name or
+// fails the test immediately if it is unset or whitespace-only.
+func RequireEnvVar(t *testing.T, name string) string {
+	t.Helper()
+	value, ok := EnvVar(name)
+	if !ok {
+		t.Logf("conftest: %s is unset or whitespace-only", name)
+		t.Fatalf("this test needs %s set to a valid value (e.g. export it or add it to .env)", name)
+	}
+	return value
+}
+
+// DatabaseURL returns [config.Config.DatabaseURL]'s env source (ENDEAVOR_DATABASE_URL),
+// trimmed. ok is false when unset or whitespace-only. It does not load `.env`;
+// call [LoadEnv] first when tests should honor the repository `.env`.
+func DatabaseURL() (url string, ok bool) {
+	return EnvVar("ENDEAVOR_DATABASE_URL")
+}
+
+// RequireDatabaseURL returns [DatabaseURL]'s URL or fails the test immediately.
 // Integration tests that need a live database should skip under [testing.Short] and call this
 // when not short, so missing configuration surfaces as a failure instead of a silent skip.
 func RequireDatabaseURL(t *testing.T) string {
 	t.Helper()
-	url, ok := DatabaseURLFromEnv()
-	if !ok {
-		t.Logf("conftest: ENDEAVOR_DATABASE_URL is unset or whitespace-only (call [LoadEnv] first if the value should come from .env)")
-		t.Fatalf("this test needs ENDEAVOR_DATABASE_URL set to a reachable database (e.g. export it or add it to .env); run `go test -short ./...` to skip integration tests")
-	}
-	return url
+	return RequireEnvVar(t, "ENDEAVOR_DATABASE_URL")
+}
+
+// OpenRouterAPIKey returns [config.Config.Inference.APIKey]'s env source (ENDEAVOR_INFERENCE_API_KEY),
+// trimmed. ok is false when unset or whitespace-only. It does not load `.env`;
+// call [LoadEnv] first when tests should honor the repository `.env`.
+func OpenRouterAPIKey() (key string, ok bool) {
+	return EnvVar("ENDEAVOR_INFERENCE_API_KEY")
+}
+
+// RequireOpenRouterAPIKey returns [OpenRouterAPIKey]'s API key or fails the test immediately.
+// Integration tests that need a live OpenRouter API key should skip under [testing.Short] and call this
+// when not short, so missing configuration surfaces as a failure instead of a silent skip.
+func RequireOpenRouterAPIKey(t *testing.T) string {
+	t.Helper()
+	return RequireEnvVar(t, "ENDEAVOR_INFERENCE_API_KEY")
+}
+
+// OpenRouterEndpointURL returns [config.Config.Inference.EndpointURL]'s env source (ENDEAVOR_INFERENCE_ENDPOINT_URL),
+// trimmed. ok is false when unset or whitespace-only. It does not load `.env`;
+// call [LoadEnv] first when tests should honor the repository `.env`.
+func OpenRouterEndpointURL() (url string, ok bool) {
+	return EnvVar("ENDEAVOR_INFERENCE_ENDPOINT_URL")
+}
+
+// RequireOpenRouterEndpointURL returns [OpenRouterEndpointURL]'s endpoint URL or fails the test immediately.
+// Integration tests that need a live OpenRouter endpoint URL should skip under [testing.Short] and call this
+// when not short, so missing configuration surfaces as a failure instead of a silent skip.
+func RequireOpenRouterEndpointURL(t *testing.T) string {
+	t.Helper()
+	return RequireEnvVar(t, "ENDEAVOR_INFERENCE_ENDPOINT_URL")
 }

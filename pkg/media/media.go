@@ -106,6 +106,10 @@ func (m Type) Sub() string {
 	return ""
 }
 
+func (m Type) IsUnknown() bool {
+	return m == "" || m == UnknownMediaType
+}
+
 func (m Type) IsApplication() bool {
 	return m.Top() == Application
 }
