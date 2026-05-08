@@ -5,7 +5,7 @@
       <h1>{{ .Name }}</h1>
       <div class="{{ .Status.BadgeColor }}">
         <i class="{{ .Status.Icon }}"></i>
-        <span>{{ titlecase .Status.String }}</span>
+        <span>{{ .Status.Label }}</span>
       </div>
       {{ if and (eq .Status.String "auth_required") (not $.OAuthComplete) }}
       <a class="btn btn-sm btn-warning ms-2" href="/tools/{{ .ID }}/oauth">

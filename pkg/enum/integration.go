@@ -53,6 +53,18 @@ var integrationStatusNames = [][]string{
 		"fa-key",
 		"fa-id-card",
 	},
+	// English UI labels ([IntegrationStatus.Label])
+	{
+		"Unknown status",
+		"Pending connection",
+		"Disabled",
+		"Disconnected",
+		"Initializing connection",
+		"Connected",
+		"Error connecting",
+		"Sign-in required",
+		"Application registration required",
+	},
 }
 
 // BadgeColor returns the CSS class for the badge display of this IntegrationStatus.
@@ -69,4 +81,14 @@ func (s IntegrationStatus) Icon() string {
 		return "far " + integrationStatusNames[2][0]
 	}
 	return "far " + integrationStatusNames[2][s]
+}
+
+// Label returns a short English phrase for displaying this IntegrationStatus in the UI.
+// Labels live in integrationStatusNames[3]; [IntegrationStatus.String] (row 0) remains the stable machine representation.
+func (s IntegrationStatus) Label() string {
+	row := integrationStatusNames[3]
+	if s >= IntegrationStatus(len(row)) {
+		return row[IntegrationStatusUnknown]
+	}
+	return row[s]
 }
