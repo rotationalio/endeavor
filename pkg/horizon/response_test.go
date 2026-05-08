@@ -25,6 +25,7 @@ func TestMeta(t *testing.T) {
 			{value: ""},
 			{value: 42},
 			{value: nil},
+			{value: (*string)(nil)},
 			{value: openai.ChatCompletionServiceTier("")},
 			{value: openai.ChatCompletionServiceTierAuto, ok: true, expected: "auto"},
 			{value: openai.ChatCompletionServiceTierDefault, ok: true, expected: "default"},

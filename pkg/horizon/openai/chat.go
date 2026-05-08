@@ -281,7 +281,7 @@ func ChatCompletionsMessages(in []horizon.Message) (out []openai.ChatCompletionM
 // A schema is only added to the request if the mime type is application/schema+json.
 func ChatCompletionsResponseFormat(schema *horizon.Schema) (format openai.ChatCompletionNewParamsResponseFormatUnion, err error) {
 	// If the schema is nil, or plain text is requested, return text output format by default.
-	if schema == nil || schema.MimeType == media.TextPlain {
+	if schema == nil || schema.MimeType.IsUnknown() || schema.MimeType == media.TextPlain {
 		return openai.ChatCompletionNewParamsResponseFormatUnion{
 			OfText: &shared.ResponseFormatTextParam{},
 		}, nil

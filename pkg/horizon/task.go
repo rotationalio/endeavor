@@ -54,3 +54,13 @@ type Capabilities struct {
 func (t *Task) Run(ctx context.Context, input *Input, runner Runner) (result *Result, err error) {
 	return Run(ctx, input, t, runner)
 }
+
+// TODO: enforce prompt sorting by index rather than sorting input slices in the Render function.
+func (p Prompts) IsSorted() bool {
+	for i := range p {
+		if i > 0 && p[i].Index < p[i-1].Index {
+			return false
+		}
+	}
+	return true
+}

@@ -50,7 +50,7 @@ func underlyingString(value any) (string, bool) {
 		return rv.String(), true
 	}
 
-	if rv.Kind() == reflect.Ptr {
+	if rv.Kind() == reflect.Ptr && !rv.IsNil() {
 		return underlyingString(rv.Elem().Interface())
 	}
 
