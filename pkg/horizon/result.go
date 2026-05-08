@@ -1,6 +1,10 @@
 package horizon
 
-import "time"
+import (
+	"time"
+
+	"go.rtnl.ai/endeavor/pkg/media"
+)
 
 //============================================================================
 // Result Definition
@@ -9,6 +13,8 @@ import "time"
 type Result struct {
 	Usage        Usage
 	LLM          LLM
+	Output       any
+	MimeType     media.Type
 	Capabilities Capabilities
 	Actions      Actions
 	Started      time.Time
@@ -28,6 +34,16 @@ func (r *Result) Latency() time.Duration {
 		return 0
 	}
 	return r.Finished.Sub(r.Started)
+}
+
+func (r *Result) WithResponse(response *Response) {
+	r.Output = response.Output
+	r.Attachments = response.Attachments
+	r.Usage = response.Usage
+	r.LLM = LLM{
+		Slug:   response.Model,
+		Params: task.LLM.Params,
+	}
 }
 
 //============================================================================

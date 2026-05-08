@@ -2,6 +2,7 @@ package horizon
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"iter"
 	"log/slog"
@@ -10,8 +11,10 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/params"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
+	"go.rtnl.ai/endeavor/pkg/media"
 )
 
 //============================================================================
@@ -183,8 +186,36 @@ func Run(ctx context.Context, input *Input, task *Task, runner Runner) (result *
 
 	// TODO: Step 3: Execute the tool calling and inference loop.
 	// TODO: The code below is only one pass of the tool calling and inference loop.
-	if _, err = Generate(ctx, request, runner); err != nil {
+	var response *Response
+	if response, err = Generate(ctx, request, runner); err != nil {
 		return nil, err
+	}
+
+	// TODO: Better result handling and aggregation of responses.
+	// TODO: Identify any used capabilities and add them to the result.
+	// TODO: Action log for explainability and traceability including all requests and responses.
+	// TODO: Handle attachments and mime type better.
+	// TODO: Identify the params that were actually used by the LLM and add them to the result.
+	if len(response.Output) == 0 {
+		return nil, errors.New("no output returned from the LLM")
+	}
+
+	// TODO: Handle multiple outputs better.
+	// TODO: Better type handling and JSON handling for output content.
+	output := response.Output[0]
+	if task.Output.MimeType == media.ApplicationJSON || task.Output.MimeType == media.ApplicationSchemaJSON {
+		// TODO: Handle output strings that have markdown backticks e.g. ```json
+		result.MimeType = media.ApplicationJSON
+		result.Output = json.RawMessage(output.Content)
+	} else {
+		result.MimeType = media.TextPlain
+		result.Output = output.Content
+	}
+
+	result.Usage = response.Usage
+	result.LLM = LLM{
+		Slug:   response.Model,
+		Params: task.LLM.Params,
 	}
 
 	// Step 4: Finalize the runner for the task.
