@@ -137,8 +137,10 @@ func (h Handler) Handle(c *gin.Context) {
 	)
 
 	kvs := teltrace.UlidAttrs("task.id", h.task.ID)
-	kvs = append(kvs, teltrace.UlidAttrs("agent.id", h.agent.ID)...)
-	kvs = append(kvs, teltrace.EndeavorString("agent.slug", h.agent.Slug))
+	if h.agent != nil {
+		kvs = append(kvs, teltrace.UlidAttrs("agent.id", h.agent.ID)...)
+		kvs = append(kvs, teltrace.EndeavorString("agent.slug", h.agent.Slug))
+	}
 	kvs = append(kvs, teltrace.EndeavorString("task.slug", h.task.Slug))
 	kvs = append(kvs, teltrace.EndeavorString("task.version", h.task.Version.String()))
 	kvs = append(kvs, teltrace.EndeavorString("llm.slug", h.task.LLM.Slug))
