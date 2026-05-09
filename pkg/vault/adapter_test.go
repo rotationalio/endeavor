@@ -1,4 +1,5 @@
-// Integration conformance tests for Endeavor's x/vault bridge ([SecretStorage]) using [vaulttest.Run].
+// Integration conformance tests for Endeavor's x/vault bridge ([go.rtnl.ai/endeavor/pkg/vault.SecretStorage])
+// using [go.rtnl.ai/x/vault/vaulttest.Run].
 package vault_test
 
 import (
@@ -11,11 +12,12 @@ import (
 	"go.rtnl.ai/x/vault/vaulttest"
 )
 
-// TestSecretStorage_vaulttestConformance runs the shared [vaulttest.Run] suite against
-// [SecretStorage] backed by a real [store.Store] from ENDEAVOR_DATABASE_URL (Postgres).
+// TestSecretStorage_vaulttestConformance runs the shared [go.rtnl.ai/x/vault/vaulttest.Run] suite against
+// [go.rtnl.ai/endeavor/pkg/vault.SecretStorage] backed by a real [go.rtnl.ai/endeavor/pkg/store.Store]
+// from ENDEAVOR_DATABASE_URL.
 func TestSecretStorage_vaulttestConformance(t *testing.T) {
 	if testing.Short() {
-		t.Skip("integration test requires Postgres")
+		t.Skip("integration test requires database")
 	}
 
 	conftest.InstallGlobalConfig(t)
