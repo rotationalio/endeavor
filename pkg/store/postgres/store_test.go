@@ -23,7 +23,7 @@ func TestPostgresStore(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
-	conftest.LoadEnv(t)
+	conftest.InstallGlobalConfig(t)
 	conftest.RequireDatabaseURL(t)
 	if err := CheckPostgres(); err != nil {
 		t.Fatalf("postgres store integration tests require a reachable server at ENDEAVOR_DATABASE_URL: %v", err)

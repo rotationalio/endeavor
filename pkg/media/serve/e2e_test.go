@@ -40,7 +40,7 @@ func TestMediaserve_e2e_issueHTTPDownload(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
-	conftest.LoadEnv(t)
+	conftest.InstallGlobalConfig(t)
 	adminURL := conftest.RequireDatabaseURL(t)
 
 	defer mediaserve.ResetForTest()

@@ -24,7 +24,7 @@ func TestChatIntegration(t *testing.T) {
 		t.Skip("skipping live test in short mode")
 	}
 
-	conftest.LoadEnv(t)
+	conftest.InstallGlobalConfig(t)
 	conf := client.Config{
 		Type: enum.ClientTypeInference,
 		Credentials: &client.Credentials{

@@ -65,7 +65,7 @@ func TestIterateLoad_roundTripInTransaction(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
-	conftest.LoadEnv(t)
+	conftest.InstallGlobalConfig(t)
 	dsn := conftest.RequireDatabaseURL(t)
 
 	ctx := context.Background()
