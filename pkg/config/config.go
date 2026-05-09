@@ -47,6 +47,7 @@ type Config struct {
 	Radish         RadishConfig
 	Telemetry      TelemetryConfig
 	Backup         BackupConfig
+	Vault          VaultConfig
 	cookieDomain   string
 	processed      bool
 }

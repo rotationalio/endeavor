@@ -66,6 +66,7 @@ type Store interface {
 	TaskStore
 	TestCaseStore
 	UserStore
+	VaultSecretStore
 }
 
 // LLMStore handles storing and retrieving metadata about available LLMs that can be
@@ -298,4 +299,13 @@ type NotificationStore interface {
 type GrantStore interface {
 	CreateGrant(context.Context, *models.Grant) error
 	RedeemGrant(context.Context, string) (*models.Redemption, error)
+}
+
+// VaultSecretStore persists ciphertext blobs for [go.rtnl.ai/x/vault].
+type VaultSecretStore interface {
+	CreateVaultSecret(ctx context.Context, row *models.VaultSecret) error
+	ReplaceVaultSecret(ctx context.Context, namespace string, id ulid.ULID, ciphertext []byte) error
+	RetrieveVaultSecret(ctx context.Context, namespace string, id ulid.ULID) (*models.VaultSecret, error)
+	DeleteVaultSecret(ctx context.Context, namespace string, id ulid.ULID) error
+	CompareAndSwapVaultSecret(ctx context.Context, namespace string, id ulid.ULID, oldCipher, newCipher []byte) error
 }

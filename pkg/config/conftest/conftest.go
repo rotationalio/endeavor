@@ -17,6 +17,9 @@ import (
 	"go.rtnl.ai/gimlet/secure"
 )
 
+// TestVaultAESKeyHex is the dummy vault AES key (64 hex chars) embedded in [Unmarked].
+const TestVaultAESKeyHex = "0000000000000000000000000000000000000000000000000000000000000000"
+
 // Returns an unmarked, unprocessed config that should be valid for testing purposes.
 func Unmarked() config.Config {
 	return config.Config{
@@ -67,6 +70,9 @@ func Unmarked() config.Config {
 		},
 		Blobs: blobs.Config{
 			URI: "file:///tmp/blobs",
+		},
+		Vault: config.VaultConfig{
+			AESKeyHex: TestVaultAESKeyHex,
 		},
 	}
 }
@@ -192,6 +198,28 @@ func DatabaseURL() (url string, ok bool) {
 func RequireDatabaseURL(t *testing.T) string {
 	t.Helper()
 	return RequireEnvVar(t, "ENDEAVOR_DATABASE_URL")
+}
+
+// InstallGlobalConfig calls [LoadEnv], builds config from [Unmarked] (vault, telemetry defaults,
+// mock inference/blobs, etc.), overlays [DatabaseURL] from the environment when set so Postgres
+// integration tests keep their DSN, then [config.Set] that marked config and registers [config.Reset]
+// on cleanup. Use at the start of tests that trigger [config.MustGet] / [config.Get] so globals
+// match [Config] properly for testing purposes.
+func InstallGlobalConfig(t *testing.T) {
+	t.Helper()
+	LoadEnv(t)
+	c := Unmarked()
+	if u, ok := DatabaseURL(); ok {
+		c.DatabaseURL = u
+	}
+	marked, err := c.Mark()
+	if err != nil {
+		t.Fatalf("conftest: mark config: %v", err)
+	}
+	if err := config.Set(marked); err != nil {
+		t.Fatalf("conftest: config.Set: %v", err)
+	}
+	t.Cleanup(config.Reset)
 }
 
 // OpenRouterAPIKey returns [config.Config.Inference.APIKey]'s env source (ENDEAVOR_INFERENCE_API_KEY),

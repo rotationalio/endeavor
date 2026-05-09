@@ -129,6 +129,12 @@ type Tx struct {
 	OnDeleteGeneration   func(ulid.ULID) error
 
 	//===========================================================================
+	// GrantTxn
+	//===========================================================================
+	OnCreateGrant func(*models.Grant) error
+	OnRedeemGrant func(string) (*models.Redemption, error)
+
+	//===========================================================================
 	// ReviewTxn
 	//===========================================================================
 	OnListReviews    func(*models.ReviewCursor) (*models.ReviewPage, error)
@@ -235,6 +241,15 @@ type Tx struct {
 	OnRetrieveNotification func(ulid.ULID) (*models.Notification, error)
 	OnUpdateNotification   func(*models.Notification) error
 	OnDeleteNotification   func(ulid.ULID) error
+
+	//===========================================================================
+	// VaultTxn
+	//===========================================================================
+	OnCreateVaultSecret         func(*models.VaultSecret) error
+	OnReplaceVaultSecret        func(namespace string, id ulid.ULID, ciphertext []byte) error
+	OnRetrieveVaultSecret       func(namespace string, id ulid.ULID) (*models.VaultSecret, error)
+	OnDeleteVaultSecret         func(namespace string, id ulid.ULID) error
+	OnCompareAndSwapVaultSecret func(namespace string, id ulid.ULID, oldCipher, newCipher []byte) error
 }
 
 // ############################################################################

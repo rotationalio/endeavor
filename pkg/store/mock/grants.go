@@ -7,6 +7,24 @@ import (
 )
 
 //===========================================================================
+// GrantTxn (test doubles)
+//===========================================================================
+
+// CreateGrant delegates to [Tx.OnCreateGrant].
+func (t *Tx) CreateGrant(in *models.Grant) error {
+	t.incCall("CreateGrant")
+	mustOn("OnCreateGrant", t.OnCreateGrant)
+	return t.OnCreateGrant(in)
+}
+
+// RedeemGrant delegates to [Tx.OnRedeemGrant].
+func (t *Tx) RedeemGrant(raw string) (*models.Redemption, error) {
+	t.incCall("RedeemGrant")
+	mustOn("OnRedeemGrant", t.OnRedeemGrant)
+	return t.OnRedeemGrant(raw)
+}
+
+//===========================================================================
 // GrantStore (test doubles)
 //===========================================================================
 

@@ -22,26 +22,28 @@ type Txn interface {
 	// Load inserts or upserts a single row as part of restore; the model must match the table's registry entry.
 	Load(ctx context.Context, table string, mode RestoreMode, m models.Model) error
 
-	LLMTxn
 	AgentTxn
-	TaskTxn
-	MetricTxn
-	TestCaseTxn
-	ExperimentTxn
-	RunTxn
-	GenerationTxn
-	ReviewTxn
-	FeedbackTxn
 	CommentTxn
-	UserTxn
+	DashboardSummaryTxn
+	ExperimentTxn
+	FeedbackTxn
+	GenerationTxn
+	GrantTxn
 	IntegrationTxn
+	LLMTxn
 	MCPPromptTxn
 	MCPResourceTxn
 	MCPToolTxn
-	DashboardSummaryTxn
-	SetupBannerTxn
 	MediaTxn
+	MetricTxn
 	NotificationTxn
+	ReviewTxn
+	RunTxn
+	SetupBannerTxn
+	TaskTxn
+	TestCaseTxn
+	UserTxn
+	VaultTxn
 }
 
 // LLMTxn handles storing and retrieving metadata about available LLMs that can be
@@ -267,4 +269,19 @@ type NotificationTxn interface {
 	RetrieveNotification(ulid.ULID) (*models.Notification, error)
 	UpdateNotification(*models.Notification) error
 	DeleteNotification(ulid.ULID) error
+}
+
+// GrantTxn persists and redeems Vero-backed grant rows ([models.Grant], [models.Redemption]).
+type GrantTxn interface {
+	CreateGrant(*models.Grant) error
+	RedeemGrant(string) (*models.Redemption, error)
+}
+
+// VaultTxn persists opaque ciphertext for [go.rtnl.ai/x/vault].
+type VaultTxn interface {
+	CreateVaultSecret(row *models.VaultSecret) error
+	ReplaceVaultSecret(namespace string, id ulid.ULID, ciphertext []byte) error
+	RetrieveVaultSecret(namespace string, id ulid.ULID) (*models.VaultSecret, error)
+	DeleteVaultSecret(namespace string, id ulid.ULID) error
+	CompareAndSwapVaultSecret(namespace string, id ulid.ULID, oldCipher, newCipher []byte) error
 }

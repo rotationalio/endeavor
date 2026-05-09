@@ -43,6 +43,9 @@ require (
 	gopkg.in/yaml.v2 v2.4.0
 )
 
+// TODO: drop this replace once the x/vault module version is published; this is so local testing works.
+replace go.rtnl.ai/x => ../x
+
 require (
 	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.10 // indirect
 	github.com/aws/aws-sdk-go-v2/credentials v1.19.16 // indirect

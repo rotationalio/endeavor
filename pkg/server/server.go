@@ -29,6 +29,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	evault "go.rtnl.ai/endeavor/pkg/vault"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
@@ -37,6 +38,7 @@ import (
 	"go.rtnl.ai/x/probez"
 	"go.rtnl.ai/x/radish"
 	"go.rtnl.ai/x/rlog"
+	xvault "go.rtnl.ai/x/vault"
 )
 
 const (
@@ -90,6 +92,15 @@ func New() (s *Server, err error) {
 	// Connect to the configured database store.
 	if s.store, err = store.Open(s.conf.DatabaseURL); err != nil {
 		return nil, err
+	}
+
+	// Initialize the vault (AES key is required; see [config.VaultConfig]).
+	var key []byte
+	if key, err = s.conf.Vault.KeyBytes(); err != nil {
+		return nil, fmt.Errorf("vault configuration: %w", err)
+	}
+	if err = xvault.Init(key, evault.NewSecretStorage(s.store), evault.ULIDIdentifier{}); err != nil {
+		return nil, fmt.Errorf("vault init: %w", err)
 	}
 
 	// Connect to the configured blob store.

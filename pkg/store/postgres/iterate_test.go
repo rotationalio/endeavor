@@ -30,7 +30,7 @@ func TestIterateLoad_usersRoundTrip(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
-	conftest.LoadEnv(t)
+	conftest.InstallGlobalConfig(t)
 	dsn := conftest.RequireDatabaseURL(t)
 
 	// Setup: read-only RR tx matches backup snapshot isolation.

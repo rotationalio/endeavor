@@ -4,23 +4,19 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/docs"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/gimlet/logger"
 )
 
-func init() {
-	// Required environment variables should be set
-	os.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Join(os.Getenv("GOPATH"), "src", "go.rtnl.ai", "endeavor", "pkg", "web", "static"))
-}
-
 func TestRoutes(t *testing.T) {
+	conftest.InstallGlobalConfig(t)
+
 	// Discard logging
 	logger.Discard()
 	defer logger.ResetLogger()

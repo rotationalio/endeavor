@@ -54,6 +54,7 @@ func Registry() []Entry {
 		entryComments(),
 		entryMedia(),
 		entryNotifications(),
+		entryVaultSecrets(),
 	}
 }
 
@@ -430,5 +431,19 @@ func entryNotifications() Entry {
 		Scan:            defaultScan,
 		OrderBy:         "id",
 		ConflictColumns: []string{"id"},
+	}
+}
+
+// entryVaultSecrets returns the registry entry for the vault_secrets table.
+func entryVaultSecrets() Entry {
+	return Entry{
+		Table: "vault_secrets",
+		Columns: []string{
+			"namespace", "id", "ciphertext", "created", "modified",
+		},
+		New:             func() Model { return &VaultSecret{} },
+		Scan:            defaultScan,
+		OrderBy:         "namespace, id",
+		ConflictColumns: []string{"namespace", "id"},
 	}
 }
