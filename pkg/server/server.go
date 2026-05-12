@@ -38,7 +38,6 @@ import (
 	"go.rtnl.ai/x/probez"
 	"go.rtnl.ai/x/radish"
 	"go.rtnl.ai/x/rlog"
-	xvault "go.rtnl.ai/x/vault"
 )
 
 const (
@@ -94,14 +93,11 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Initialize the vault (AES key is required; see [config.VaultConfig]).
-	var key []byte
-	if key, err = s.conf.Vault.KeyBytes(); err != nil {
-		return nil, fmt.Errorf("vault configuration: %w", err)
-	}
-	if err = xvault.Init(key, evault.NewSecretStorage(s.store), evault.ULIDIdentifier{}); err != nil {
+	// Initialize the v1 vault (password + salt; see [config.VaultConfig]).
+	if err = evault.Init(s.store, s.conf.Vault); err != nil {
 		return nil, fmt.Errorf("vault init: %w", err)
 	}
+	config.WipeVaultPassword(&s.conf)
 
 	// Connect to the configured blob store.
 	if s.blobs, err = blobs.Open(s.conf.Blobs); err != nil {

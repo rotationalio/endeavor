@@ -7,7 +7,7 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// VaultSecret stores AES-GCM ciphertext for a logical secret keyed by (namespace, id).
+// VaultSecret stores opaque v1 envelope ciphertext for a logical secret keyed by (namespace, id).
 type VaultSecret struct {
 	Namespace  string
 	ID         ulid.ULID

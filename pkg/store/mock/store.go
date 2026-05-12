@@ -243,11 +243,11 @@ type Store struct {
 	//===========================================================================
 	// VaultSecretStore
 	//===========================================================================
-	OnCreateVaultSecret           func(context.Context, *models.VaultSecret) error
-	OnReplaceVaultSecret          func(context.Context, string, ulid.ULID, []byte) error
-	OnRetrieveVaultSecret         func(context.Context, string, ulid.ULID) (*models.VaultSecret, error)
-	OnDeleteVaultSecret           func(context.Context, string, ulid.ULID) error
-	OnCompareAndSwapVaultSecret   func(context.Context, string, ulid.ULID, []byte, []byte) error
+	OnCreateVaultSecret         func(context.Context, *models.VaultSecret) error
+	OnReplaceVaultSecret        func(context.Context, string, ulid.ULID, []byte) error
+	OnRetrieveVaultSecret       func(context.Context, string, ulid.ULID) (*models.VaultSecret, error)
+	OnDeleteVaultSecret         func(context.Context, string, ulid.ULID) error
+	OnCompareAndSwapVaultSecret func(context.Context, string, ulid.ULID, []byte, []byte) error
 }
 
 // ############################################################################

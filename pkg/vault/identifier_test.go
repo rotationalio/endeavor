@@ -1,43 +1,25 @@
+// Package vault_test holds conformance tests for [go.rtnl.ai/endeavor/pkg/vault] against
+// [go.rtnl.ai/x/vault/vaulttest]:
+//
+//   - identifier_test.go: IdentifierConforms on ULIDIdentifier (no database).
+//
+// Live Postgres storage conformance ([vaulttest.StorageConforms] on [go.rtnl.ai/endeavor/pkg/vault.SecretStorage])
+// runs from [go.rtnl.ai/endeavor/pkg/store/postgres_test.storeTestSuite] via
+// [vault.RunSecretStorageConformsIntegration] after endeavor_test is created (see store_test.go).
 package vault_test
 
 import (
 	"testing"
 
 	evault "go.rtnl.ai/endeavor/pkg/vault"
+	"go.rtnl.ai/x/vault/vaulttest"
 )
 
-// TestULIDIdentifier_BytesFromID_IDFromBytes_roundtrip ensures raw 16-byte ULID octets
-// round-trip through BytesFromID and IDFromBytes without corruption.
-func TestULIDIdentifier_BytesFromID_IDFromBytes_roundtrip(t *testing.T) {
-	// Setup: canonical ULID string (26 Crockford-encoded chars).
-	const canonical = "01ARZ3NDEKTSV4RRFFQ69G5FAV"
-	id := evault.ULIDIdentifier{}
-
-	// Exercise: string → raw octets.
-	raw, err := id.BytesFromID(canonical)
-	if err != nil {
-		t.Fatalf("BytesFromID: %v", err)
-	}
-	if len(raw) != 16 {
-		t.Fatalf("want 16 raw bytes, got %d", len(raw))
-	}
-
-	// Exercise / expect: raw octets → same canonical string.
-	got, err := id.IDFromBytes(raw)
-	if err != nil {
-		t.Fatalf("IDFromBytes: %v", err)
-	}
-	if got != canonical {
-		t.Fatalf("roundtrip: got %q want %q", got, canonical)
-	}
-}
-
-// TestULIDIdentifier_IDFromBytes_wrongLength ensures IDFromBytes rejects non-16-byte inputs.
-func TestULIDIdentifier_IDFromBytes_wrongLength(t *testing.T) {
-	id := evault.ULIDIdentifier{}
-
-	// Exercise: too short.
-	if _, err := id.IDFromBytes([]byte{1, 2, 3}); err == nil {
-		t.Fatal("expected error for wrong byte length")
-	}
+// TestULIDIdentifier_vaulttestIdentifierConforms runs [go.rtnl.ai/x/vault/vaulttest.IdentifierConforms]
+// on evault.ULIDIdentifier (New uniqueness/length, Parse, MarshalBinary/UnmarshalBinary round-trip).
+//
+// This is the shared contract from [go.rtnl.ai/x/vault/identifier.Identifier] used by [go.rtnl.ai/x/vault/v1.New];
+// it is not skipped under -short because it does not need Postgres (only CPU for the distinct-id sample loop).
+func TestULIDIdentifier_vaulttestIdentifierConforms(t *testing.T) {
+	vaulttest.IdentifierConforms(t, evault.ULIDIdentifier{})
 }

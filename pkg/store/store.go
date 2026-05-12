@@ -301,7 +301,7 @@ type GrantStore interface {
 	RedeemGrant(context.Context, string) (*models.Redemption, error)
 }
 
-// VaultSecretStore persists ciphertext blobs for [go.rtnl.ai/x/vault].
+// VaultSecretStore persists ciphertext blobs.
 type VaultSecretStore interface {
 	CreateVaultSecret(ctx context.Context, row *models.VaultSecret) error
 	ReplaceVaultSecret(ctx context.Context, namespace string, id ulid.ULID, ciphertext []byte) error

@@ -1,75 +1,51 @@
-// Package vault adapts Endeavor's database ([go.rtnl.ai/endeavor/pkg/store.VaultSecretStore]) to
-// [go.rtnl.ai/x/vault.Storage]. Cryptography and the developer-facing API live in
-// [go.rtnl.ai/x/vault.Vault]: encryption, minting ids, and plaintext helpers. This package
-// is the persistence bridge used when the server wires up the process-wide vault.
+// Package vault connects Endeavor's `vault_secrets` table to [vault/v1]—your
+// code works with plaintext secrets, while Postgres stores opaque ciphertext
+// (per-row envelope from that library: X25519, HKDF, AES-GCM, and its wire
+// metadata). Use it for app-owned secrets at rest, not for TLS material,
+// cookies, or auth tokens from other systems.
 //
-// # SecretStorage and Identifier
+// [SecretStorage] is the [vault/storage.Storage] adapter over [store.VaultSecretStore];
+// you typically obtain the store where [server] already opens it. Rows are keyed
+// by namespace and a ULID string; [ULIDIdentifier] satisfies [vault/identifier.Identifier]
+// for minting and validating ids.
 //
-// [SecretStorage] implements [go.rtnl.ai/x/vault.Storage].
-//
-// [ULIDIdentifier] implements [go.rtnl.ai/x/vault.Identifier].
+// [Init], [Default], and [MustDefault] in global.go hold the process-wide [vault.Vault].
+// Argon2id derives a wrapping key, [vault/v1.New] builds the vault, and a mutex
+// guards the pointer. After startup, use [Default] when "no vault yet" is fine,
+// and [MustDefault] only where forgetting to call [Init] should panic. This package
+// is a small bridge, not a secrets product (no UI, rotation service, or HSM story here).
 //
 // # Configuration
 //
-// Configure the vault with [go.rtnl.ai/endeavor/pkg/config.VaultConfig]. Set ENDEAVOR_VAULT_AES_KEY_HEX to a
-// 64-character hex string (32 bytes of key material for AES-256-GCM). The value is
-// loaded with the rest of application config and validated (non-empty, valid hex,
-// decodes to exactly 32 bytes).
+// Load [config.VaultConfig] from the environment: ENDEAVOR_VAULT_PASSWORD
+// (required; never log or echo it) and ENDEAVOR_VAULT_SALT (required; 32 hex chars,
+// 16 bytes of salt). [server] opens the store, then [Init] receives that store and
+// config. Derivation uses [vault/keys.MemoryConstrainedParams] (RFC 9106 second
+// profile, 64 MiB) so memory stays bounded; switching to [vault/keys.DefaultParams]
+// is a deliberate ops choice (~2 GiB per derive). Right after [Init] succeeds, call
+// [config.WipeVaultPassword] on any other [config.Config] values that still hold the
+// password (e.g., the server's own copy) to shorten how long the secret sits in RAM.
 //
-// # Server startup
+// # Using the vault
 //
-// The Endeavor HTTP server initializes x/vault once during [go.rtnl.ai/endeavor/pkg/server.New]: it opens the
-// store, decodes the configured key, then calls [go.rtnl.ai/x/vault.Init] with [NewSecretStorage],
-// which registers backing storage for the singleton [go.rtnl.ai/x/vault.Vault]. Application and handler
-// code should use [go.rtnl.ai/x/vault.SnapshotVault] after startup—not construct storage or call
-// Init again in normal operation.
+// At call sites, take a [vault.Vault] from [Default] or [MustDefault]. The usual
+// operations store new values, read and update plaintext, compare-and-swap on
+// expected ciphertext, delete idempotently, and move data between namespaces.
+// Choose namespace strings by feature or domain so v1 metadata stays meaningful
+// (e.g. separate namespaces for integration payloads vs. other kinds).
 //
-// # Using x/vault after Init (plaintext API)
+// Returned errors use [vault/errors] sentinels such as [vault/errors.ErrNotFound],
+// [vault/errors.ErrWrongCurrent], [vault/errors.ErrDuplicateKey], [vault/errors.ErrCASFailed],
+// and [vault/errors.ErrStorage], often wrapped with [errors.Join]. [mapErr] maps [errors]
+// store codes to those values for the SQL layer; decoding or crypto issues surface
+// as [vault/v1/errors] types instead.
 //
-// [go.rtnl.ai/x/vault.SnapshotVault] returns [*go.rtnl.ai/x/vault.Vault]. Call [go.rtnl.ai/x/vault.Vault.Store]
-// (mints an id via [ULIDIdentifier]), [go.rtnl.ai/x/vault.Vault.Retrieve], [go.rtnl.ai/x/vault.Vault.Update],
-// [go.rtnl.ai/x/vault.Vault.AtomicUpdate], and [go.rtnl.ai/x/vault.Vault.Delete]; ciphertext is persisted through
-// [SecretStorage].
+// Ciphertext on disk follows the v1 wire format only. Keep ENDEAVOR_VAULT_SALT
+// stable for a given deployment so the same password always yields the same key;
+// salt is not a per-row secret, it is deployment state like any other infra constant.
 //
-//	import (
-//		"context"
-//		"errors"
-//
-//		xvault "go.rtnl.ai/x/vault"
-//	)
-//
-//	func example(ctx context.Context) error {
-//		v, ok := xvault.SnapshotVault()
-//		if !ok {
-//			return errors.New("vault not initialized")
-//		}
-//		const ns = "integrations/oauth"
-//
-//		// Store encrypts and inserts a new row; id is a minted ULID string.
-//		id, err := v.Store(ctx, ns, []byte(`{"refresh":"..."}`))
-//		if err != nil {
-//			return err
-//		}
-//
-//		// Retrieve reads ciphertext and decrypts; plain equals the bytes originally passed to Store.
-//		plain, err := v.Retrieve(ctx, ns, id)
-//		if err != nil {
-//			return err
-//		}
-//
-//		// Update replaces ciphertext for id without checking prior plaintext (last writer wins).
-//		if err := v.Update(ctx, ns, id, []byte(`{"refresh":"rotated"}`)); err != nil {
-//			return err
-//		}
-//
-//		// AtomicUpdate swaps only if stored plaintext still matches currentPlain (CAS across decrypt + row).
-//		if err := v.AtomicUpdate(ctx, ns, id, []byte(`{"refresh":"rotated"}`), []byte(`{"refresh":"newer"}`)); err != nil {
-//			return err
-//		}
-//
-//		// Delete removes the row; missing rows are treated as success (idempotent).
-//		return v.Delete(ctx, ns, id)
-//	}
+// Tests in this directory use [vault/vaulttest]: [vault/vaulttest.StorageConforms] against
+// [SecretStorage] on real Postgres, and [vault/vaulttest.IdentifierConforms] for [ULIDIdentifier].
 package vault
 
 import (
@@ -80,10 +56,10 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	"go.rtnl.ai/ulid"
-	xvault "go.rtnl.ai/x/vault"
+	verrors "go.rtnl.ai/x/vault/errors"
 )
 
-// SecretStorage adapts [go.rtnl.ai/endeavor/pkg/store.VaultSecretStore] to [go.rtnl.ai/x/vault.Storage].
+// SecretStorage adapts [store.VaultSecretStore] to [rtnl.ai/x/vault/storage.Storage].
 type SecretStorage struct {
 	Store store.VaultSecretStore
 }
@@ -93,7 +69,7 @@ func NewSecretStorage(s store.VaultSecretStore) *SecretStorage {
 	return &SecretStorage{Store: s}
 }
 
-// Create implements [go.rtnl.ai/x/vault.Storage].
+// Create implements [rtnl.ai/x/vault/storage.Storage].
 func (a *SecretStorage) Create(ctx context.Context, namespace, id string, ciphertext []byte) error {
 	uid, err := ulid.Parse(id)
 	if err != nil {
@@ -107,7 +83,7 @@ func (a *SecretStorage) Create(ctx context.Context, namespace, id string, cipher
 	return mapErr(a.Store.CreateVaultSecret(ctx, row))
 }
 
-// Get implements [go.rtnl.ai/x/vault.Storage].
+// Get implements [rtnl.ai/x/vault/storage.Storage].
 func (a *SecretStorage) Get(ctx context.Context, namespace, id string) ([]byte, error) {
 	uid, err := ulid.Parse(id)
 	if err != nil {
@@ -120,7 +96,7 @@ func (a *SecretStorage) Get(ctx context.Context, namespace, id string) ([]byte, 
 	return row.Ciphertext, nil
 }
 
-// Replace implements [go.rtnl.ai/x/vault.Storage].
+// Replace implements [rtnl.ai/x/vault/storage.Storage].
 func (a *SecretStorage) Replace(ctx context.Context, namespace, id string, ciphertext []byte) error {
 	uid, err := ulid.Parse(id)
 	if err != nil {
@@ -129,7 +105,7 @@ func (a *SecretStorage) Replace(ctx context.Context, namespace, id string, ciphe
 	return mapErr(a.Store.ReplaceVaultSecret(ctx, namespace, uid, ciphertext))
 }
 
-// Delete implements [go.rtnl.ai/x/vault.Storage].
+// Delete implements [rtnl.ai/x/vault/storage.Storage].
 func (a *SecretStorage) Delete(ctx context.Context, namespace, id string) error {
 	uid, err := ulid.Parse(id)
 	if err != nil {
@@ -138,7 +114,7 @@ func (a *SecretStorage) Delete(ctx context.Context, namespace, id string) error 
 	return mapErr(a.Store.DeleteVaultSecret(ctx, namespace, uid))
 }
 
-// CompareAndSwap implements [go.rtnl.ai/x/vault.Storage].
+// CompareAndSwap implements [rtnl.ai/x/vault/storage.Storage].
 func (a *SecretStorage) CompareAndSwap(ctx context.Context, namespace, id string, oldCiphertext, newCiphertext []byte) error {
 	uid, err := ulid.Parse(id)
 	if err != nil {
@@ -147,19 +123,19 @@ func (a *SecretStorage) CompareAndSwap(ctx context.Context, namespace, id string
 	return mapErr(a.Store.CompareAndSwapVaultSecret(ctx, namespace, uid, oldCiphertext, newCiphertext))
 }
 
-// mapErr translates Endeavor store errors into x/vault sentinel errors where applicable.
+// mapErr translates [pkg/errors] values into [rtnl.ai/x/vault/errors] sentinels where applicable.
 func mapErr(err error) error {
 	if err == nil {
 		return nil
 	}
 	if errors.Is(err, endeavorerrs.ErrNotFound) {
-		return xvault.ErrNotFound
+		return verrors.ErrNotFound
 	}
 	if errors.Is(err, endeavorerrs.ErrCASFailed) {
-		return xvault.ErrCASFailed
+		return verrors.ErrCASFailed
 	}
 	if errors.Is(err, endeavorerrs.ErrAlreadyExists) {
-		return xvault.ErrDuplicateKey
+		return verrors.ErrDuplicateKey
 	}
 	return err
 }

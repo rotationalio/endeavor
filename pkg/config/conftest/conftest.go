@@ -17,8 +17,12 @@ import (
 	"go.rtnl.ai/gimlet/secure"
 )
 
-// TestVaultAESKeyHex is the dummy vault AES key (64 hex chars) embedded in [Unmarked].
-const TestVaultAESKeyHex = "0000000000000000000000000000000000000000000000000000000000000000"
+// TestVaultPassword and TestVaultSaltHex are dummy vault settings embedded in [Unmarked]
+// (Argon2id salt is 32 hex chars = 16 bytes; see go.rtnl.ai/x/vault/keys.SaltBytes).
+const (
+	TestVaultPassword = "conftest-vault-password"
+	TestVaultSaltHex  = "00000000000000000000000000000000"
+)
 
 // Returns an unmarked, unprocessed config that should be valid for testing purposes.
 func Unmarked() config.Config {
@@ -72,7 +76,8 @@ func Unmarked() config.Config {
 			URI: "file:///tmp/blobs",
 		},
 		Vault: config.VaultConfig{
-			AESKeyHex: TestVaultAESKeyHex,
+			Password: TestVaultPassword,
+			Salt:     TestVaultSaltHex,
 		},
 	}
 }

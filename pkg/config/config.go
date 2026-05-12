@@ -197,3 +197,19 @@ func Reset() {
 	err = nil
 	load = sync.Once{}
 }
+
+// WipeVaultPassword clears the vault password on the loaded singleton [Config], if any.
+// Each non-nil entry in extras is also cleared (e.g. the server's copy after [Get]).
+// Call after successful [vault.Init].
+func WipeVaultPassword(extras ...*Config) {
+	mu.Lock()
+	if conf != nil {
+		conf.Vault.ZeroPassword()
+	}
+	mu.Unlock()
+	for _, c := range extras {
+		if c != nil {
+			c.Vault.ZeroPassword()
+		}
+	}
+}

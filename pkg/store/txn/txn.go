@@ -277,7 +277,7 @@ type GrantTxn interface {
 	RedeemGrant(string) (*models.Redemption, error)
 }
 
-// VaultTxn persists opaque ciphertext for [go.rtnl.ai/x/vault].
+// VaultTxn persists opaque ciphertext.
 type VaultTxn interface {
 	CreateVaultSecret(row *models.VaultSecret) error
 	ReplaceVaultSecret(namespace string, id ulid.ULID, ciphertext []byte) error

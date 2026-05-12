@@ -1,4 +1,4 @@
--- Application secrets vault (opaque ciphertext managed by go.rtnl.ai/x/vault).
+-- Application secrets vault.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS vault_secrets (
