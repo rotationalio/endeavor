@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"strings"
@@ -18,6 +19,7 @@ import (
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/ulid"
 )
 
@@ -48,7 +50,7 @@ func (s *Server) GenerateDomain(c *gin.Context) {
 		return
 	}
 
-	out, err := s.compass.GenerateDomain(c, in)
+	out, err := s.compass.GenerateDomain(compassRequestContext(c), in)
 	if err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not generate domain"))
@@ -102,7 +104,7 @@ func (s *Server) GenerateAgentPreview(c *gin.Context) {
 		return
 	}
 
-	out, err := s.compass.GenerateAgentPreview(c, in)
+	out, err := s.compass.GenerateAgentPreview(compassRequestContext(c), in)
 	if err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not define business objective"))
@@ -144,7 +146,7 @@ func (s *Server) GenerateTasksAndMetrics(c *gin.Context) {
 		return
 	}
 
-	out, err := s.compass.GenerateTasksAndMetrics(c, in)
+	out, err := s.compass.GenerateTasksAndMetrics(compassRequestContext(c), in)
 	if err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not generate tasks and metrics"))
@@ -368,7 +370,7 @@ func (s *Server) GenerateTestCases(c *gin.Context) {
 		return
 	}
 
-	out, err := s.compass.GenerateTestCases(c, in)
+	out, err := s.compass.GenerateTestCases(compassRequestContext(c), in)
 	if err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not generate test cases"))
@@ -598,7 +600,7 @@ func (s *Server) GenerateExperiments(c *gin.Context) {
 		return
 	}
 
-	out, err := s.compass.GenerateExperiments(c, in)
+	out, err := s.compass.GenerateExperiments(compassRequestContext(c), in)
 	if err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not generate experiments"))
@@ -708,6 +710,22 @@ func (s *Server) CreateCompassExperiments(c *gin.Context) {
 
 	// Redirect to the agent detail page.
 	htmx.Redirect(c, http.StatusSeeOther, "/agents/"+agentID.String())
+}
+
+//===========================================================================
+// Private helpers
+//===========================================================================
+
+// compassRequestContext returns the request context with the verified access token
+// attached so outbound Compass HTTP calls to /api/compass/... pass authenticate.
+func compassRequestContext(c *gin.Context) context.Context {
+	ctx := c.Request.Context()
+	if tok, ok := gimlet.Get(c, gimlet.KeyAccessToken); ok {
+		if s, ok := tok.(string); ok && s != "" {
+			return compass.ContextWithBearer(ctx, s)
+		}
+	}
+	return ctx
 }
 
 // cloneMetricPtrs returns a copy of the metric pointer slice so response tasks
