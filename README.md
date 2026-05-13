@@ -36,7 +36,7 @@ in `.env`:
 
 ```shell
 # Inference client
-ENDEAVOR_INFERENCE_ENDPOINT_URL=https://openrouter.ai
+ENDEAVOR_INFERENCE_ENDPOINT_URL=https://openrouter.ai/api/v1
 ENDEAVOR_INFERENCE_API_KEY=your_api_key_here
 ```
 
