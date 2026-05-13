@@ -3,8 +3,6 @@ package compass
 import (
 	"context"
 	"errors"
-	"fmt"
-	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/ulid"
@@ -170,29 +168,6 @@ type DeleteTaskResponse struct {
 type DeleteMetricResponse struct {
 	Pane   int `json:"pane"`
 	Metric int `json:"metric"`
-}
-
-// Validate checks test case generation output after JSON decode from Compass.
-func (r *GenerateTestCasesResponse) Validate() error {
-	if r == nil {
-		return errors.New("test case generation response is nil")
-	}
-
-	if len(r.TestCases) == 0 {
-		return errors.New("test_cases must not be empty")
-	}
-
-	for i, tc := range r.TestCases {
-		if strings.TrimSpace(tc.Name) == "" {
-			return fmt.Errorf("test_cases[%d].name is required", i)
-		}
-
-		if strings.TrimSpace(tc.TestCase) == "" {
-			return fmt.Errorf("test_cases[%d].testCase is required", i)
-		}
-	}
-
-	return nil
 }
 
 func (d *GenerateDomainRequest) Validate() error {
