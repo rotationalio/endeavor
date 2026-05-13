@@ -73,13 +73,15 @@ func Handlers(src horizon.Exporter) (handlers []Handler, err error) {
 	return handlers, nil
 }
 
+// Route registers this handler's task routes on the provided Gin router.
 func (h Handler) Route(r gin.IRouter) {
-	for path := range h.routes() {
+	for path := range h.Routes() {
 		r.POST(path, h.Handle)
 	}
 }
 
-func (h Handler) routes() iter.Seq[string] {
+// Routes returns every API path that can dispatch to this task handler.
+func (h Handler) Routes() iter.Seq[string] {
 	var prefixes [][]string
 	if h.agent != nil {
 		agentPrefixes := make([]string, 0, 2)

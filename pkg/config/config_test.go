@@ -59,7 +59,7 @@ var testEnv = contest.Env{
 	"ENDEAVOR_COMPASS_BASE":                                          "http://compass.example.com/",
 	"ENDEAVOR_COMPASS_TIMEOUT":                                       "150s",
 	"ENDEAVOR_TASKS_ENABLE_LOADER":                                   "true",
-	"ENDEAVOR_TASKS_LOADER_PATH":                                     "/dev/export/tasks",
+	"ENDEAVOR_TASKS_ZIP_PATH":                                        "/dev/export/tasks/zipfile.zip",
 	"ENDEAVOR_RADISH_WORKERS":                                        "8",
 	"ENDEAVOR_RADISH_QUEUE_SIZE":                                     "100",
 	"ENDEAVOR_TELEMETRY_ENABLED":                                     "false",
@@ -129,7 +129,7 @@ var validConfig = config.Config{
 	},
 	Tasks: config.TasksConfig{
 		EnableLoader: true,
-		LoaderPath:   "/dev/export/tasks",
+		ZIPPath:      "/dev/export/tasks/zipfile.zip",
 	},
 	Compass: config.CompassConfig{
 		Base:    "http://compass.example.com/",

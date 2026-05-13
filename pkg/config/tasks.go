@@ -7,5 +7,6 @@ package config
 // TODO: refactor to task import globs to find horizon archive files.
 type TasksConfig struct {
 	EnableLoader bool   `split_words:"true" default:"false" desc:"if true, tasks will be loaded from the specified path"`
-	LoaderPath   string `split_words:"true" default:"tasks" desc:"the path to the tasks directory"`
+	ZIPPath      string `split_words:"true" default:"tasks" desc:"the path to the tasks zip file"`
+	Beacon       BeaconConfig
 }
