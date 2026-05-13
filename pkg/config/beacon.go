@@ -13,7 +13,7 @@ import (
 type BeaconConfig struct {
 	BeaconURL   string             `split_words:"true" default:"" desc:"the base URL of the Beacon fixture API"`
 	BeaconTTL   time.Duration      `split_words:"true" default:"0s" desc:"how often Beacon fixtures should be refreshed"`
-	Credentials client.Credentials `desc:"the credentials for the beacon client; must use the basic auth type when Beacon refresh is enabled"`
+	Credentials client.Credentials `required:"true" desc:"the credentials for the beacon client; must use the basic auth type when Beacon refresh is enabled"`
 }
 
 // Validate validates the Beacon refresh configuration when refresh is enabled.
@@ -32,6 +32,7 @@ func (c BeaconConfig) Validate() (err error) {
 		err = confire.Join(err, confire.Invalid("", "beaconTTL", "must be between 1m and 24h"))
 	}
 
+	// Require basic auth credentials
 	if c.Credentials.Type != enum.CredentialsTypeBasic {
 		err = confire.Join(err, confire.Invalid("", "credentials", "must use the basic auth type"))
 	} else if _, _, cerr := c.Credentials.GetBasicAuth(); cerr != nil {

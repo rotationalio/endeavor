@@ -11,10 +11,10 @@ import (
 	"go.rtnl.ai/x/rlog"
 )
 
-// EnsureTaskArchive fetches the task zip from Beacon when the task loader is enabled,
-// Beacon refresh is configured, and the on-disk archive is missing, empty, or fails
-// validation. If the fetch or client setup fails but a usable zip is already on disk,
-// logs a warning and returns nil.
+// EnsureTaskArchive fetches the task zip from Beacon when the task loader is
+// enabled and the on-disk archive is missing, empty, or fails validation. If
+// the fetch or client setup fails but a usable zip is already on disk, it logs
+// a warning and returns nil.
 func EnsureTaskArchive(ctx context.Context) (err error) {
 	// Retrieve the current configuration. If fetching config fails, return the error.
 	var cfg config.Config
@@ -27,8 +27,9 @@ func EnsureTaskArchive(ctx context.Context) (err error) {
 	zip := tasks.ZIPPath
 	conf := tasks.Beacon
 
-	// If the loader is disabled or beacon refresh is disabled, do nothing.
-	if !tasks.EnableLoader || !tasks.Beacon.RefreshEnabled() {
+	// If the loader is disabled, do nothing. Even if refresh is disabled, we
+	// still need to ensure the task archive is present.
+	if !tasks.EnableLoader {
 		return nil
 	}
 

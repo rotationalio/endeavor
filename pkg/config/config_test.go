@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/gimlet/secure"
 	"go.rtnl.ai/x/rlog"
 )
@@ -366,6 +367,15 @@ func TestValidate(t *testing.T) {
 		err = invalid.Validate()
 		assertFieldError(t, "origin", err)
 	})
+}
+
+func TestBeaconConfigValidateRequiresCredentialsWhenRefreshEnabled(t *testing.T) {
+	c := config.BeaconConfig{
+		BeaconURL:   "https://beacon.example.com",
+		BeaconTTL:   5 * time.Minute,
+		Credentials: client.Credentials{},
+	}
+	require.Error(t, c.Validate(), "expected validation error when refresh is enabled but credentials are unset")
 }
 
 func TestCookieDomain(t *testing.T) {
