@@ -13,38 +13,45 @@ import (
 type BeaconConfig struct {
 	BeaconURL   string             `split_words:"true" default:"" desc:"the base URL of the Beacon fixture API"`
 	BeaconTTL   time.Duration      `split_words:"true" default:"0s" desc:"how often Beacon fixtures should be refreshed"`
-	Credentials client.Credentials `required:"true" desc:"the credentials for the beacon client; must use the basic auth type when Beacon refresh is enabled"`
+	Credentials client.Credentials `desc:"the credentials for the beacon client; must use the basic auth type when Beacon refresh is enabled"`
 }
 
-// Validate validates the Beacon refresh configuration when refresh is enabled.
+// Validate validates Beacon settings if they are configured.
 func (c BeaconConfig) Validate() (err error) {
-	if !c.RefreshEnabled() {
-		return nil
+	if c.BeaconURL != "" {
+		u, perr := url.Parse(c.BeaconURL)
+		if perr != nil || u.Scheme == "" || u.Host == "" {
+			err = confire.Join(err, confire.Invalid("", "beaconURL", "must be a complete URL"))
+		}
 	}
 
-	if c.BeaconURL == "" {
-		err = confire.Join(err, confire.Required("", "beaconURL"))
-	} else if u, perr := url.Parse(c.BeaconURL); perr != nil || u.Scheme == "" || u.Host == "" {
-		err = confire.Join(err, confire.Invalid("", "beaconURL", "must be a complete URL"))
-	}
-
-	if c.BeaconTTL < time.Minute || c.BeaconTTL > 24*time.Hour {
+	if c.BeaconTTL != 0 && (c.BeaconTTL < time.Minute || c.BeaconTTL > 24*time.Hour) {
 		err = confire.Join(err, confire.Invalid("", "beaconTTL", "must be between 1m and 24h"))
 	}
 
-	// Require basic auth credentials
-	if c.Credentials.Type != enum.CredentialsTypeBasic {
-		err = confire.Join(err, confire.Invalid("", "credentials", "must use the basic auth type"))
-	} else if _, _, cerr := c.Credentials.GetBasicAuth(); cerr != nil {
-		err = confire.Join(err, confire.Invalid("", "credentials", cerr.Error()))
+	if c.Credentials.Type != enum.CredentialsTypeUnknown {
+		if c.Credentials.Type != enum.CredentialsTypeBasic {
+			err = confire.Join(err, confire.Invalid("", "credentials", "must use the basic auth type"))
+		} else if _, _, cerr := c.Credentials.GetBasicAuth(); cerr != nil {
+			err = confire.Join(err, confire.Invalid("", "credentials", cerr.Error()))
+		}
 	}
 
 	return err
 }
 
+// ReadyForFetch returns true when we can fetch the task archive from Beacon.
+func (c BeaconConfig) ReadyForFetch() bool {
+	if c.BeaconURL == "" {
+		return false
+	}
+	_, _, err := c.Credentials.GetBasicAuth()
+	return err == nil
+}
+
 // RefreshEnabled returns true when Beacon fixture refresh should be scheduled.
 func (c BeaconConfig) RefreshEnabled() bool {
-	return c.BeaconURL != "" && c.BeaconTTL != 0
+	return c.BeaconTTL != 0 && c.ReadyForFetch()
 }
 
 // GetBasicAuth returns the configured Beacon Basic auth credentials.

@@ -61,7 +61,7 @@ func StartRefresh(ctx context.Context, queue *radish.TaskManager, reload func() 
 		return err
 	}
 
-	rlog.InfoAttrs(ctx, "beacon refresh: first refresh task queued", slog.String("tasks.zip_path", zipPath))
+	rlog.DebugAttrs(ctx, "beacon refresh: first refresh task queued", slog.String("tasks.zip_path", zipPath))
 	return nil
 }
 
@@ -77,6 +77,7 @@ var _ radish.Task = (*refreshTask)(nil)
 
 // Do refreshes the Compass fixture archive, reloads routes, and schedules the next run.
 func (t *refreshTask) Do(ctx context.Context) (err error) {
+	rlog.DebugAttrs(ctx, "beacon refresh: starting task")
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "beacon.refresh.task",
 		trace.WithAttributes(
 			teltrace.EndeavorString("tasks.zip_path", t.zipPath),
@@ -104,7 +105,7 @@ func (t *refreshTask) Do(ctx context.Context) (err error) {
 		return err
 	}
 
-	rlog.InfoAttrs(ctx, "beacon refresh: task archive refreshed", slog.String("tasks.zip_path", t.zipPath), slog.Duration("beacon.refresh.ttl", t.config.BeaconTTL))
+	rlog.DebugAttrs(ctx, "beacon refresh: task archive refreshed", slog.String("tasks.zip_path", t.zipPath), slog.Duration("beacon.refresh.ttl", t.config.BeaconTTL))
 	return nil
 }
 

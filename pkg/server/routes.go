@@ -474,6 +474,8 @@ func (s *Server) taskRoutes() (err error) {
 
 // reloadTaskRoutes rebuilds and atomically swaps the Horizon task route dispatch map.
 func (s *Server) reloadTaskRoutes() (err error) {
+	rlog.DebugAttrs(context.Background(), "task routes reload: starting")
+
 	// Attempt to load the task routes from the disk-based archive.
 	var loader *archive.File
 	if loader, err = archive.Open(s.conf.Tasks.ZIPPath, archive.ModeRead); err != nil {
@@ -500,7 +502,7 @@ func (s *Server) reloadTaskRoutes() (err error) {
 	defer s.taskRoutesMu.Unlock()
 	s.taskRouteDispatch = routes
 
-	rlog.InfoAttrs(context.Background(), "task routes reloaded", slog.String("tasks.zip_path", s.conf.Tasks.ZIPPath))
+	rlog.DebugAttrs(context.Background(), "task routes reloaded", slog.String("tasks.zip_path", s.conf.Tasks.ZIPPath))
 	return nil
 }
 

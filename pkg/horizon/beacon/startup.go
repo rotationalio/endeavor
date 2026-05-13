@@ -16,6 +16,8 @@ import (
 // the fetch or client setup fails but a usable zip is already on disk, it logs
 // a warning and returns nil.
 func EnsureTaskArchive(ctx context.Context) (err error) {
+	rlog.DebugAttrs(ctx, "beacon startup ensure: starting")
+
 	// Retrieve the current configuration. If fetching config fails, return the error.
 	var cfg config.Config
 	if cfg, err = config.Get(); err != nil {
@@ -42,8 +44,15 @@ func EnsureTaskArchive(ctx context.Context) (err error) {
 	}
 	// If we have a good archive, exit early.
 	if ok {
-		rlog.InfoAttrs(ctx, "beacon startup ensure: task archive found; no refresh needed", slog.String("tasks.zip_path", zip))
+		rlog.DebugAttrs(ctx, "beacon startup ensure: task archive found; no refresh needed", slog.String("tasks.zip_path", zip))
 		return nil
+	}
+
+	// Without a valid local archive, startup bootstrap needs Beacon URL + basic credentials.
+	if !conf.ReadyForFetch() {
+		err = ErrStartupMissingBeaconConfig
+		rlog.ErrorAttrs(ctx, "beacon startup ensure: cannot bootstrap task archive", slog.Any("err", err), slog.String("tasks.zip_path", zip))
+		return err
 	}
 
 	// Attempt to construct a Beacon client.
@@ -77,6 +86,6 @@ func EnsureTaskArchive(ctx context.Context) (err error) {
 		return err
 	}
 
-	rlog.InfoAttrs(ctx, "beacon startup ensure: task archive downloaded", slog.String("tasks.zip_path", zip))
+	rlog.DebugAttrs(ctx, "beacon startup ensure: task archive downloaded", slog.String("tasks.zip_path", zip))
 	return nil
 }

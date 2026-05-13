@@ -23,6 +23,9 @@ var (
 
 	// ErrRefreshTask is attached to radish retries for the background refresh task.
 	ErrRefreshTask = errors.New("beacon: task archive refresh task failed")
+
+	// ErrStartupMissingBeaconConfig is returned when startup needs bootstrap but beacon is not configured.
+	ErrStartupMissingBeaconConfig = errors.New("beacon startup ensure: cannot bootstrap task archive without beacon url and basic credentials")
 )
 
 // HTTPFetchError is returned when GET /v1/compass returns a non-2xx status other than 304.

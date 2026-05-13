@@ -369,13 +369,14 @@ func TestValidate(t *testing.T) {
 	})
 }
 
-func TestBeaconConfigValidateRequiresCredentialsWhenRefreshEnabled(t *testing.T) {
+func TestBeaconConfigValidateAllowsMissingCredentials(t *testing.T) {
 	c := config.BeaconConfig{
 		BeaconURL:   "https://beacon.example.com",
 		BeaconTTL:   5 * time.Minute,
 		Credentials: client.Credentials{},
 	}
-	require.Error(t, c.Validate(), "expected validation error when refresh is enabled but credentials are unset")
+	require.NoError(t, c.Validate(), "missing credentials should not fail validation on their own")
+	require.False(t, c.RefreshEnabled(), "refresh should be disabled until URL, TTL, and credentials are all present")
 }
 
 func TestCookieDomain(t *testing.T) {

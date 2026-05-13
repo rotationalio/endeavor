@@ -19,20 +19,35 @@ import (
 func TestEnsureTaskArchive(t *testing.T) {
 	t.Cleanup(config.Reset)
 
-	t.Run("DisabledWhenBeaconRefreshOff", func(t *testing.T) {
-		// BeaconTTL 0 disables refresh; archive path must not be populated.
-		target := filepath.Join(t.TempDir(), "nope.zip")
-		conf := testConfig("http://example.com")
+	t.Run("BootstrapsWhenRefreshOffButURLAndCredsSet", func(t *testing.T) {
+		// Prepare a valid zip file payload corresponding to the "boot-without-refresh" fixture.
+		target := filepath.Join(t.TempDir(), "compass.zip")
+		payload := readFixtureZip(t, "boot-without-refresh")
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = w.Write(payload)
+		}))
+		t.Cleanup(srv.Close)
+
+		// Set up Beacon config with the test server's URL and disable periodic refresh.
+		conf := testConfig(srv.URL)
 		conf.BeaconTTL = 0
 		installTasksZipBeacon(t, true, target, conf)
 
-		// Bootstrap should no-op when refresh is off.
+		// We should be able to bootstrap the task archive even when refresh is off.
 		err := beacon.EnsureTaskArchive(context.Background())
 		require.NoError(t, err)
+		requireZipContainsTask(t, target, "boot-without-refresh")
+	})
 
-		// No archive file created.
-		_, err = os.Stat(target)
-		require.True(t, os.IsNotExist(err), "archive file should not be created when refresh is off")
+	t.Run("ErrorsWhenArchiveMissingAndNoURLOrCreds", func(t *testing.T) {
+		// Archive is missing and Beacon config is empty
+		target := filepath.Join(t.TempDir(), "missing.zip")
+		installTasksZipBeacon(t, true, target, config.BeaconConfig{})
+
+		// Should error, cannot fetch or bootstrap.
+		err := beacon.EnsureTaskArchive(context.Background())
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "cannot bootstrap task archive")
 	})
 
 	t.Run("SkipsWhenArchiveExists", func(t *testing.T) {
