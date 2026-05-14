@@ -45,3 +45,87 @@ type Credentials struct {
 	// enum.CredentialsTypeOAuth2Refresh
 	RefreshToken string `json:"refresh_token,omitempty" yaml:"refreshToken,omitempty" msg:"refreshToken,omitempty"`
 }
+
+// GetAPIKey returns the API key credential if the Credentials type matches, or an error otherwise.
+func (c *Credentials) GetAPIKey() (string, error) {
+	if c == nil {
+		return "", ErrCredentialsNil
+	}
+	if c.Type != enum.CredentialsTypeAPIKey {
+		return "", ErrWrongCredentialsType
+	}
+	if c.APIKey == "" {
+		return "", ErrMissingCredentialValue
+	}
+	return c.APIKey, nil
+}
+
+// GetToken returns the token credential if the Credentials type matches, or an error otherwise.
+func (c *Credentials) GetToken() (string, error) {
+	if c == nil {
+		return "", ErrCredentialsNil
+	}
+	if c.Type != enum.CredentialsTypeToken {
+		return "", ErrWrongCredentialsType
+	}
+	if c.Token == "" {
+		return "", ErrMissingCredentialValue
+	}
+	return c.Token, nil
+}
+
+// GetBasicAuth returns the username and password if the Credentials type matches, or an error otherwise.
+func (c *Credentials) GetBasicAuth() (username, password string, err error) {
+	if c == nil {
+		return "", "", ErrCredentialsNil
+	}
+	if c.Type != enum.CredentialsTypeBasic {
+		return "", "", ErrWrongCredentialsType
+	}
+	if c.Username == "" || c.Password == "" {
+		return "", "", ErrMissingCredentialValue
+	}
+	return c.Username, c.Password, nil
+}
+
+// GetOAuth2Client returns the client ID and secret if the Credentials type matches, or an error otherwise.
+func (c *Credentials) GetOAuth2Client() (clientID, clientSecret string, err error) {
+	if c == nil {
+		return "", "", ErrCredentialsNil
+	}
+	if c.Type != enum.CredentialsTypeOAuth2Client {
+		return "", "", ErrWrongCredentialsType
+	}
+	if c.ClientID == "" || c.ClientSecret == "" {
+		return "", "", ErrMissingCredentialValue
+	}
+	return c.ClientID, c.ClientSecret, nil
+}
+
+// GetOAuth2Refresh returns the refresh token if the Credentials type matches, or an error otherwise.
+func (c *Credentials) GetOAuth2Refresh() (string, error) {
+	if c == nil {
+		return "", ErrCredentialsNil
+	}
+	if c.Type != enum.CredentialsTypeOAuth2Refresh {
+		return "", ErrWrongCredentialsType
+	}
+	if c.RefreshToken == "" {
+		return "", ErrMissingCredentialValue
+	}
+	return c.RefreshToken, nil
+}
+
+// GetOpenAIOrganization returns the organization and project if the Credentials type matches, or an error otherwise.
+func (c *Credentials) GetOpenAIOrganization() (organization, project string, err error) {
+	if c == nil {
+		return "", "", ErrCredentialsNil
+	}
+	if c.Type != enum.CredentialsTypeOpenAIOrganization {
+		return "", "", ErrWrongCredentialsType
+	}
+	if c.Organization == "" || c.Project == "" {
+		return "", "", ErrMissingCredentialValue
+	}
+	return c.Organization, c.Project, nil
+}

@@ -23,6 +23,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/flask"
+	"go.rtnl.ai/endeavor/pkg/horizon/beacon"
+	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	mediaserve "go.rtnl.ai/endeavor/pkg/media/serve"
@@ -56,20 +58,23 @@ var (
 type Server struct {
 	sync.RWMutex
 	probez.Handler
-	conf      config.Config
-	store     store.Store
-	blobs     blobs.Store
-	srv       *http.Server
-	router    *gin.Engine
-	compass   compass.Client
-	inference inference.Client
-	tasks     *radish.TaskManager
-	flask     *flask.Flask
-	csrf      csrf.TokenHandler
-	auth      *quarterdeck.Quarterdeck
-	url       *url.URL
-	started   time.Time
-	errc      chan error
+	auth              *quarterdeck.Quarterdeck
+	authenticate      gin.HandlerFunc
+	blobs             blobs.Store
+	compass           compass.Client
+	conf              config.Config
+	csrf              csrf.TokenHandler
+	errc              chan error
+	flask             *flask.Flask
+	inference         inference.Client
+	router            *gin.Engine
+	srv               *http.Server
+	started           time.Time
+	store             store.Store
+	taskRouteDispatch map[string]horizon.Handler
+	taskRoutesMu      sync.RWMutex
+	tasks             *radish.TaskManager
+	url               *url.URL
 }
 
 // Create a new web server that serves the Endeavor API and UI.
@@ -147,8 +152,17 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Import compass routes if enabled
+	// Import Horizon task loader routes if enabled
 	if s.conf.Tasks.EnableLoader {
+		// Ensure the task archive exists and is valid; if not, fetch it from Beacon.
+		ectx, ecancel := context.WithTimeout(context.Background(), 30*time.Second)
+		if err = beacon.EnsureTaskArchive(ectx); err != nil {
+			ecancel()
+			return nil, errors.Join(err, errors.ErrTaskArchiveBootstrapFailed)
+		}
+		ecancel()
+
+		// Load the task routes from the archive.
 		if err = s.taskRoutes(); err != nil {
 			return nil, err
 		}
@@ -220,6 +234,11 @@ func (s *Server) Serve() (err error) {
 
 	// Start the MCP gateway now that the task queue has been started
 	mcp.Start()
+
+	// Start Horizon task archive refresh after the task queue is running.
+	if err = beacon.StartRefresh(context.Background(), s.tasks, s.reloadTaskRoutes); err != nil {
+		return err
+	}
 
 	// Wait for Quarterdeck to start
 	if s.conf.Mode != gin.TestMode {

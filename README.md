@@ -81,6 +81,31 @@ docker compose down
 
 **OpenObserve** uses the upstream image as-is (distroless, so compose does not HTTP-probe it; `otel-collector` starts after OpenObserve’s container is up). The **`otel-collector`** service is **built** from [`dev/deploy/otel-collector`](./dev/deploy/otel-collector) (upstream contrib binary plus `wget` for Docker health checks). Run `docker compose build otel-collector` or `docker compose up --build` after changing that Dockerfile or bumping the upstream tag. It receives OTLP on **localhost:4317** (gRPC) and **localhost:4318** (HTTP) and forwards telemetry to **OpenObserve** (UI at [http://localhost:5080](http://localhost:5080)) while also appending **JSON lines** (traces, logs, and metrics) to a single file under `./tmp/telemetry` per collector start (`telemetry-<UTC>.jsonl`). **Files accumulate**; delete old runs when you want disk back. Configure `OO_OTLP_*` in `.env` as in `.env.template`.
 
+#### Development use of 'Beacon'
+
+Beacon is Rotational Labs' licensing and artifact service. It provides the fixtures for the Compass feature, for example. If you have access to the service, then you can setup local development using it by adding it to your `$GOPATH`:
+
+```shell
+cd $GOPATH/src/cd go.rtnl.ai
+git clone https://github.com/rotationalio/beacon.git
+```
+
+You can then build and launch the local docker compose stack with the profile `beacon`:
+
+```shell
+docker compose --profile beacon build # only need when beacon changes
+docker compose --profile beacon up
+```
+
+You can also use `docker compose --profile beacon up -d` to run detached from logs.
+
+Later, you must also use the `beacon` profile to stop the stack, otherwise the `beacon` pod will still be running:
+
+```shell
+# Ctrl + C if you didn't run with '-d', then:
+docker compose --profile beacon down
+```
+
 ### Authenticating Locally
 
 When you first run the Quarterdeck service, you'll have to create a user locally in order to login and start using Endeavor. You can do this from the command line when the docker compose is running as follows:

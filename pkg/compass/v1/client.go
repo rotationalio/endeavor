@@ -168,8 +168,10 @@ func (c *Compassv1) NewRequest(ctx context.Context, method, path string, data in
 	req.Header.Add("Accept-Encoding", acceptEncode)
 	req.Header.Add("Content-Type", contentType)
 
-	// Add authentication and authorization header.
-	if c.creds != nil {
+	// Authorization: per-request bearer from context overrides client credentials.
+	if tok, ok := bearerTokenFromContext(ctx); ok {
+		req.Header.Set("Authorization", "Bearer "+tok)
+	} else if c.creds != nil {
 		var token string
 		if token, err = c.creds.AccessToken(); err != nil {
 			return nil, err
@@ -244,4 +246,29 @@ func (c *Compassv1) Do(req *http.Request, data interface{}, checkStatus bool) (r
 	}
 
 	return rep, nil
+}
+
+//===========================================================================
+// Context Helpers
+//===========================================================================
+
+// compassBearerContextKey is the type for [context.Context] values produced by [ContextWithBearer].
+type compassBearerContextKey struct{}
+
+// ContextWithBearer returns ctx with a JWT used as Authorization: Bearer on
+// Compass HTTP requests. It overrides static client credentials from [WithAccessToken].
+func ContextWithBearer(parent context.Context, accessToken string) context.Context {
+	if parent == nil {
+		parent = context.Background()
+	}
+	return context.WithValue(parent, compassBearerContextKey{}, accessToken)
+}
+
+// bearerTokenFromContext returns the JWT set by [ContextWithBearer], if any.
+func bearerTokenFromContext(ctx context.Context) (string, bool) {
+	if ctx == nil {
+		return "", false
+	}
+	s, ok := ctx.Value(compassBearerContextKey{}).(string)
+	return s, ok && s != ""
 }
