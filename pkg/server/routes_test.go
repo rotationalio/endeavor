@@ -44,7 +44,7 @@ func TestHorizonAPIRequiresAuth(t *testing.T) {
 	conf.Auth.Audience = authtest.Audience
 	conf.Blobs.URI = "file://" + t.TempDir()
 	conf.Tasks.EnableLoader = true
-	conf.Tasks.ZIPPath = zipPath
+	conf.Tasks.LoaderPath = zipPath
 
 	marked, err := conf.Mark()
 	require.NoError(t, err)

@@ -478,7 +478,7 @@ func (s *Server) reloadTaskRoutes() (err error) {
 
 	// Attempt to load the task routes from the disk-based archive.
 	var loader *archive.File
-	if loader, err = archive.Open(s.conf.Tasks.ZIPPath, archive.ModeRead); err != nil {
+	if loader, err = archive.Open(s.conf.Tasks.LoaderPath, archive.ModeRead); err != nil {
 		return err
 	}
 	defer loader.Close()
@@ -502,7 +502,7 @@ func (s *Server) reloadTaskRoutes() (err error) {
 	defer s.taskRoutesMu.Unlock()
 	s.taskRouteDispatch = routes
 
-	rlog.DebugAttrs(context.Background(), "task routes reloaded", slog.String("tasks.zip_path", s.conf.Tasks.ZIPPath))
+	rlog.DebugAttrs(context.Background(), "task routes reloaded", slog.String("tasks.zip_path", s.conf.Tasks.LoaderPath))
 	return nil
 }
 

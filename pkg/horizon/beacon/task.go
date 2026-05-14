@@ -31,7 +31,7 @@ func StartRefresh(ctx context.Context, queue *radish.TaskManager, reload func() 
 
 	// Extract configuration values.
 	tasks := cfg.Tasks
-	zipPath := tasks.ZIPPath
+	zipPath := tasks.LoaderPath
 	conf := tasks.Beacon
 
 	// Exit early if task loader or Beacon refresh is disabled.

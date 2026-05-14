@@ -19,7 +19,7 @@ func TestStartBackgroundRefreshDisabled(t *testing.T) {
 		// Task loader off; ZIP path set but irrelevant when loader is disabled.
 		conf := conftest.Unmarked()
 		conf.Tasks.EnableLoader = false
-		conf.Tasks.ZIPPath = "compass.zip"
+		conf.Tasks.LoaderPath = "compass.zip"
 		marked, err := conf.Mark()
 		require.NoError(t, err)
 		require.NoError(t, config.Set(marked))
@@ -32,7 +32,7 @@ func TestStartBackgroundRefreshDisabled(t *testing.T) {
 		// Loader still off even though Beacon URL is set.
 		conf := conftest.Unmarked()
 		conf.Tasks.EnableLoader = false
-		conf.Tasks.ZIPPath = "compass.zip"
+		conf.Tasks.LoaderPath = "compass.zip"
 		conf.Tasks.Beacon = testConfig("http://beacon.example.com")
 		marked, err := conf.Mark()
 		require.NoError(t, err)
@@ -46,7 +46,7 @@ func TestStartBackgroundRefreshDisabled(t *testing.T) {
 		// Loader on and Beacon configured, but TTL 0 disables periodic refresh.
 		conf := conftest.Unmarked()
 		conf.Tasks.EnableLoader = true
-		conf.Tasks.ZIPPath = "compass.zip"
+		conf.Tasks.LoaderPath = "compass.zip"
 		b := testConfig("http://beacon.example.com")
 		b.BeaconTTL = 0
 		conf.Tasks.Beacon = b
@@ -62,7 +62,7 @@ func TestStartBackgroundRefreshDisabled(t *testing.T) {
 		// Loader on, Beacon TTL non-zero, but no queue passed to StartRefresh.
 		conf := conftest.Unmarked()
 		conf.Tasks.EnableLoader = true
-		conf.Tasks.ZIPPath = "compass.zip"
+		conf.Tasks.LoaderPath = "compass.zip"
 		conf.Tasks.Beacon = testConfig("http://beacon.example.com")
 		marked, err := conf.Mark()
 		require.NoError(t, err)

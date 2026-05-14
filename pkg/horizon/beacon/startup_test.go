@@ -150,7 +150,7 @@ func installTasksZipBeacon(t *testing.T, enableLoader bool, zip string, beacon c
 	t.Helper()
 	conf := conftest.Unmarked()
 	conf.Tasks.EnableLoader = enableLoader
-	conf.Tasks.ZIPPath = zip
+	conf.Tasks.LoaderPath = zip
 	conf.Tasks.Beacon = beacon
 	marked, err := conf.Mark()
 	require.NoError(t, err)

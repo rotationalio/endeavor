@@ -26,7 +26,7 @@ func EnsureTaskArchive(ctx context.Context) (err error) {
 
 	// Extract configuration values.
 	tasks := cfg.Tasks
-	zip := tasks.ZIPPath
+	zip := tasks.LoaderPath
 	conf := tasks.Beacon
 
 	// If the loader is disabled, do nothing. Even if refresh is disabled, we

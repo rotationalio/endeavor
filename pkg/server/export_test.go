@@ -17,7 +17,7 @@ func ReloadTaskRoutes(s *Server) error {
 
 // SetTaskZIPPath updates the task fixture archive path for tests.
 func SetTaskZIPPath(s *Server, path string) {
-	s.conf.Tasks.ZIPPath = path
+	s.conf.Tasks.LoaderPath = path
 }
 
 // TaskRouteDispatch returns the current task route dispatch map for tests.

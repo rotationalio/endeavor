@@ -129,15 +129,3 @@ func (c *Credentials) GetOpenAIOrganization() (organization, project string, err
 	}
 	return c.Organization, c.Project, nil
 }
-
-// Error definitions for credential validation.
-var (
-	ErrCredentialsNil         = errorString("credentials is nil")
-	ErrWrongCredentialsType   = errorString("wrong credentials type")
-	ErrMissingCredentialValue = errorString("one or more credential values are missing")
-)
-
-// errorString is a trivial implementation of error.
-type errorString string
-
-func (e errorString) Error() string { return string(e) }
