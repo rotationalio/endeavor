@@ -190,15 +190,16 @@ pre.llm-io {
     display: block;
 }
 
-/* Collapse Button Chevron Right Icon Toggle Styles */
-/* When a card is collapsed, the chevron right icon is rotated 90 degrees to the right. */
-.collapse-btn i.fa-chevron-right {
+/* Collapse Button Chevron Down Icon Toggle Styles */
+/* When a collapsed card is closed, the chevron down icon is rotated -90 degrees to the right. */
+.collapse-btn[aria-expanded="false"] i.fa-chevron-down {
+    transform: rotate(-90deg);
     transition: transform 150ms ease;
 }
 
-/* When a card is expanded, the chevron right icon is rotated 90 degrees downward. */
-.collapse-btn[aria-expanded="true"] i.fa-chevron-right {
-    transform: rotate(90deg);
+.collapse-btn[aria-expanded="true"] i.fa-chevron-down {
+    transform: rotate(0deg);
+    transition: transform 150ms ease;
 }
 
 /* Add responsive styles to embedded videos */
