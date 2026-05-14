@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/gimlet/secure"
 	"go.rtnl.ai/x/rlog"
 )
@@ -59,7 +60,7 @@ var testEnv = contest.Env{
 	"ENDEAVOR_COMPASS_BASE":                                          "http://compass.example.com/",
 	"ENDEAVOR_COMPASS_TIMEOUT":                                       "150s",
 	"ENDEAVOR_TASKS_ENABLE_LOADER":                                   "true",
-	"ENDEAVOR_TASKS_LOADER_PATH":                                     "/dev/export/tasks",
+	"ENDEAVOR_TASKS_LOADER_PATH":                                     "/dev/export/tasks/zipfile.zip",
 	"ENDEAVOR_RADISH_WORKERS":                                        "8",
 	"ENDEAVOR_RADISH_QUEUE_SIZE":                                     "100",
 	"ENDEAVOR_TELEMETRY_ENABLED":                                     "false",
@@ -129,7 +130,7 @@ var validConfig = config.Config{
 	},
 	Tasks: config.TasksConfig{
 		EnableLoader: true,
-		LoaderPath:   "/dev/export/tasks",
+		LoaderPath:   "/dev/export/tasks/zipfile.zip",
 	},
 	Compass: config.CompassConfig{
 		Base:    "http://compass.example.com/",
@@ -366,6 +367,16 @@ func TestValidate(t *testing.T) {
 		err = invalid.Validate()
 		assertFieldError(t, "origin", err)
 	})
+}
+
+func TestBeaconConfigValidateAllowsMissingCredentials(t *testing.T) {
+	c := config.BeaconConfig{
+		BeaconURL:   "https://beacon.example.com",
+		BeaconTTL:   5 * time.Minute,
+		Credentials: client.Credentials{},
+	}
+	require.NoError(t, c.Validate(), "missing credentials should not fail validation on their own")
+	require.False(t, c.RefreshEnabled(), "refresh should be disabled until URL, TTL, and credentials are all present")
 }
 
 func TestCookieDomain(t *testing.T) {
