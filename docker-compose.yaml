@@ -110,12 +110,6 @@ services:
     volumes:
       - ./dev/deploy/otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
       - ./tmp/telemetry:/tmp/telemetry
-    # Override entrypoint so `command` runs in a shell.
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - "export OTEL_RUN_ID=$$(date -u +%Y-%m-%dT%H-%M-%SZ) && mkdir -p
-        /tmp/telemetry && exec /otelcol-contrib
-        --config=/etc/otelcol/config.yaml"
     healthcheck:
       # Dependent services: quarterdeck
       test:
