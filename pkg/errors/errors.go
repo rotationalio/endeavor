@@ -63,7 +63,8 @@ var (
 	ErrGrantTokenInvalid = errors.New("grant token could not be verified")
 
 	// Horizon errors
-	ErrNoJSONSchema = errors.New("cannot derive JSON schema without schema data or URI")
+	ErrNoJSONSchema               = errors.New("cannot derive JSON schema without schema data or URI")
+	ErrTaskArchiveBootstrapFailed = errors.New("horizon task archive bootstrap failed")
 )
 
 // In is a helper function to check if an error is in a list of errors.

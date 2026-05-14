@@ -1,12 +1,16 @@
 package server
 
 import (
+	"context"
+	"log/slog"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
+	api "go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/docs"
 	"go.rtnl.ai/endeavor/pkg/horizon/archive"
 	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
@@ -17,6 +21,7 @@ import (
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/gimlet/secure"
+	"go.rtnl.ai/x/rlog"
 )
 
 // Sets up the server's middleware and routes.
@@ -73,11 +78,12 @@ func (s *Server) setupRoutes() (err error) {
 		}
 	}
 
-	// Instantiate per-route middleware
+	// Instantiate authentication middleware
 	var authenticate gin.HandlerFunc
 	if authenticate, err = auth.Authenticate(s.auth); err != nil {
 		return err
 	}
+	s.authenticate = authenticate // save the middleware for regenerating horizon task loader routes
 
 	// CSRF protection middleware
 	// csrf := csrf.DoubleCookie(s.csrf)
@@ -456,34 +462,72 @@ func addNoCacheHeaders() gin.HandlerFunc {
 	}
 }
 
-// Load task routes from disk.
+// taskRoutes registers the wildcard API route and loads task routes from disk.
 func (s *Server) taskRoutes() (err error) {
 	if !s.conf.Tasks.EnableLoader {
 		return nil
 	}
+	horizonAPI := s.router.Group("/api", s.authenticate)
+	horizonAPI.POST("/*horizonPath", s.dispatchTaskRoute)
+	return s.reloadTaskRoutes()
+}
 
-	// Load the task routes from disk.
+// reloadTaskRoutes rebuilds and atomically swaps the Horizon task route dispatch map.
+func (s *Server) reloadTaskRoutes() (err error) {
+	rlog.DebugAttrs(context.Background(), "task routes reload: starting")
+
+	// Attempt to load the task routes from the disk-based archive.
 	var loader *archive.File
 	if loader, err = archive.Open(s.conf.Tasks.LoaderPath, archive.ModeRead); err != nil {
 		return err
 	}
+	defer loader.Close()
 
+	// Extract the set of Horizon handlers from the archive.
 	var handlers []horizon.Handler
 	if handlers, err = horizon.Handlers(loader); err != nil {
 		return err
 	}
 
-	// TODO: I assume we need to authenticate the taskRoutes?
-	// Create the authenticate middleware for the taskRoutes.
-	// var authenticate gin.HandlerFunc
-	// if authenticate, err = auth.Authenticate(s.auth); err != nil {
-	// 	return err
-	// }
-
-	// Create the API group and add the task handlers.
-	api := s.router.Group("/api")
+	// Build a dispatch map of normalized routes to their corresponding handlers.
+	routes := make(map[string]horizon.Handler)
 	for _, handler := range handlers {
-		handler.Route(api)
+		for route := range handler.Routes() {
+			routes[normalizeTaskRoute(route)] = handler
+		}
 	}
+
+	// Atomically update the server's task route dispatch map.
+	s.taskRoutesMu.Lock()
+	defer s.taskRoutesMu.Unlock()
+	s.taskRouteDispatch = routes
+
+	rlog.DebugAttrs(context.Background(), "task routes reloaded", slog.String("tasks.zip_path", s.conf.Tasks.LoaderPath))
 	return nil
+}
+
+// dispatchTaskRoute dispatches wildcard /api task requests to the current Horizon handler.
+func (s *Server) dispatchTaskRoute(c *gin.Context) {
+	// Normalize the task route path.
+	path := normalizeTaskRoute(c.Param("horizonPath"))
+
+	// Read the handler for the normalized route.
+	s.taskRoutesMu.RLock()
+	handler, ok := s.taskRouteDispatch[path]
+	s.taskRoutesMu.RUnlock()
+
+	// Return a 404 if the handler is not found.
+	if !ok {
+		rlog.ErrorAttrs(context.Background(), "task route not found", slog.String("path", path))
+		c.JSON(http.StatusNotFound, api.Error("task route not found"))
+		return
+	}
+
+	// Dispatch the request to the handler.
+	handler.Handle(c)
+}
+
+// normalizeTaskRoute normalizes Horizon task routes for dispatch map lookups.
+func normalizeTaskRoute(path string) string {
+	return strings.Trim(strings.TrimSpace(path), "/")
 }

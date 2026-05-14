@@ -95,9 +95,6 @@ func (c *Compassv1) GenerateTestCases(ctx context.Context, in *GenerateTestCases
 	if err = c.Create(ctx, testCasesEP, in, &out); err != nil {
 		return nil, err
 	}
-	if err = out.Validate(); err != nil {
-		return nil, err
-	}
 
 	return out, nil
 }
@@ -171,8 +168,10 @@ func (c *Compassv1) NewRequest(ctx context.Context, method, path string, data in
 	req.Header.Add("Accept-Encoding", acceptEncode)
 	req.Header.Add("Content-Type", contentType)
 
-	// Add authentication and authorization header.
-	if c.creds != nil {
+	// Authorization: per-request bearer from context overrides client credentials.
+	if tok, ok := bearerTokenFromContext(ctx); ok {
+		req.Header.Set("Authorization", "Bearer "+tok)
+	} else if c.creds != nil {
 		var token string
 		if token, err = c.creds.AccessToken(); err != nil {
 			return nil, err
@@ -214,9 +213,7 @@ func (c *Compassv1) Do(req *http.Request, data interface{}, checkStatus bool) (r
 				StatusCode: rep.StatusCode,
 			}
 
-			prep := compassPrepareJSONBody(body)
-
-			if err = json.Unmarshal(prep, &serr.Reply); err == nil {
+			if err = json.Unmarshal(body, &serr.Reply); err == nil {
 				return rep, serr
 			}
 
@@ -243,12 +240,7 @@ func (c *Compassv1) Do(req *http.Request, data interface{}, checkStatus bool) (r
 			}
 		}
 
-		prep := compassPrepareJSONBody(body)
-		if len(prep) == 0 {
-			return nil, fmt.Errorf("no response body: (%d raw bytes)", len(body))
-		}
-
-		if err = json.Unmarshal(prep, data); err != nil {
+		if err = json.Unmarshal(body, data); err != nil {
 			return nil, fmt.Errorf("could not deserialize response data: %w", err)
 		}
 	}
@@ -257,189 +249,26 @@ func (c *Compassv1) Do(req *http.Request, data interface{}, checkStatus bool) (r
 }
 
 //===========================================================================
-// JSON Body Normalization
+// Context Helpers
 //===========================================================================
 
-// compassStripMarkdownCodeFences removes a leading/trailing ``` or ```json wrapper
-// sometimes returned by LLMs despite instructions to emit raw JSON only.
-func compassStripMarkdownCodeFences(b []byte) []byte {
-	b = bytes.TrimSpace(b)
+// compassBearerContextKey is the type for [context.Context] values produced by [ContextWithBearer].
+type compassBearerContextKey struct{}
 
-	// Remove leading ``` or ```json wrappers (may repeat). Do not split on the
-	// first newline inside the JSON object; only strip the optional "json"
-	// label immediately after the opening fence.
-	for bytes.HasPrefix(bytes.TrimSpace(b), []byte("```")) {
-		b = bytes.TrimSpace(b)
-		b = bytes.TrimPrefix(b, []byte("```"))
-		if bytes.HasPrefix(b, []byte("json")) {
-			b = b[len("json"):]
-		}
-		b = bytes.TrimSpace(b)
+// ContextWithBearer returns ctx with a JWT used as Authorization: Bearer on
+// Compass HTTP requests. It overrides static client credentials from [WithAccessToken].
+func ContextWithBearer(parent context.Context, accessToken string) context.Context {
+	if parent == nil {
+		parent = context.Background()
 	}
-
-	// Remove trailing ``` or ```json wrappers.
-	b = bytes.TrimSpace(b)
-	for {
-		before, ok := bytes.CutSuffix(b, []byte("```"))
-		if !ok {
-			break
-		}
-		b = bytes.TrimSpace(before)
-	}
-	return b
+	return context.WithValue(parent, compassBearerContextKey{}, accessToken)
 }
 
-// compassBraceBlockLooksLikeTemplateToken reports whether obj is a balanced {...}
-// segment that cannot be a JSON object with keys (e.g. LLM "{domain}" placeholders).
-// Empty objects `{}` / `{ }` are not treated as templates.
-func compassBraceBlockLooksLikeTemplateToken(obj []byte) bool {
-	if len(obj) < 2 || obj[0] != '{' || obj[len(obj)-1] != '}' {
-		return false
+// bearerTokenFromContext returns the JWT set by [ContextWithBearer], if any.
+func bearerTokenFromContext(ctx context.Context) (string, bool) {
+	if ctx == nil {
+		return "", false
 	}
-	if bytes.Contains(obj, []byte{'"'}) {
-		return false
-	}
-	inner := bytes.TrimSpace(obj[1 : len(obj)-1])
-	return len(inner) > 0
-}
-
-// compassExtractJSONObjectFromOpen returns the exclusive end index of the object
-// starting at open (which must point at '{'). If the object is not closed, it returns
-// len(b) and complete==false.
-func compassExtractJSONObjectFromOpen(b []byte, open int) (end int, complete bool) {
-	depth := 0
-	inString := false
-	escape := false
-
-	for i := open; i < len(b); i++ {
-		c := b[i]
-		if escape {
-			escape = false
-			continue
-		}
-		if inString {
-			if c == '\\' {
-				escape = true
-				continue
-			}
-			if c == '"' {
-				inString = false
-			}
-			continue
-		}
-
-		switch c {
-		case '"':
-			inString = true
-		case '{':
-			depth++
-		case '}':
-			depth--
-			if depth == 0 {
-				return i + 1, true
-			}
-		}
-	}
-	return len(b), false
-}
-
-// compassExtractJSONObject returns the first top-level JSON object slice in b,
-// respecting string literals so braces inside strings do not end the object early.
-// Scanning begins at each candidate '{' so stray '}' in preamble text cannot throw off
-// depth tracking; shallow "{token}" blocks without JSON strings (e.g. "{domain}") are
-// skipped so the following JSON object can be selected.
-func compassExtractJSONObject(b []byte) []byte {
-	search := 0
-	for search < len(b) {
-		idx := bytes.IndexByte(b[search:], '{')
-		if idx < 0 {
-			return b
-		}
-		open := search + idx
-
-		end, complete := compassExtractJSONObjectFromOpen(b, open)
-		if !complete {
-			return b[open:]
-		}
-
-		obj := b[open:end]
-		if compassBraceBlockLooksLikeTemplateToken(obj) {
-			search = end
-			continue
-		}
-		return obj
-	}
-	return b
-}
-
-// compassEscapeLiteralNewlinesInStrings replaces bare newline (\n) and carriage-return
-// (\r) bytes that appear inside JSON string literals with their two-character JSON escape
-// sequences. LLMs occasionally emit multi-line string values with literal line breaks,
-// and cause json.Unmarshal to fail with  "invalid character '\n' in string literal".
-func compassEscapeLiteralNewlinesInStrings(b []byte) []byte {
-	var out []byte
-	inString := false
-	escape := false
-
-	for i := range len(b) {
-		c := b[i]
-
-		if escape {
-			escape = false
-			if out != nil {
-				out = append(out, c)
-			}
-			continue
-		}
-
-		if inString {
-			switch c {
-			case '\\':
-				escape = true
-				if out != nil {
-					out = append(out, c)
-				}
-			case '"':
-				inString = false
-				if out != nil {
-					out = append(out, c)
-				}
-			case '\n':
-				if out == nil {
-					out = make([]byte, i, len(b)+16)
-					copy(out, b[:i])
-				}
-				out = append(out, '\\', 'n')
-			case '\r':
-				if out == nil {
-					out = make([]byte, i, len(b)+16)
-					copy(out, b[:i])
-				}
-				out = append(out, '\\', 'r')
-			default:
-				if out != nil {
-					out = append(out, c)
-				}
-			}
-		} else {
-			if c == '"' {
-				inString = true
-			}
-			if out != nil {
-				out = append(out, c)
-			}
-		}
-	}
-
-	if out == nil {
-		return b
-	}
-	return out
-}
-
-// compassPrepareJSONBody normalizes common LLM formatting issues before json.Unmarshal.
-func compassPrepareJSONBody(b []byte) []byte {
-	b = compassStripMarkdownCodeFences(b)
-	b = compassExtractJSONObject(b)
-	return compassEscapeLiteralNewlinesInStrings(b)
+	s, ok := ctx.Value(compassBearerContextKey{}).(string)
+	return s, ok && s != ""
 }

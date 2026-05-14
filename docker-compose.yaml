@@ -110,6 +110,12 @@ services:
     volumes:
       - ./dev/deploy/otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
       - ./tmp/telemetry:/tmp/telemetry
+    # Override entrypoint so `command` runs in a shell.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "export OTEL_RUN_ID=$$(date -u +%Y-%m-%dT%H-%M-%SZ) && mkdir -p
+        /tmp/telemetry && exec /otelcol-contrib
+        --config=/etc/otelcol/config.yaml"
     healthcheck:
       # Dependent services: quarterdeck
       test:
@@ -201,6 +207,32 @@ services:
         pip install --no-cache-dir -q -r requirements.txt
         python postgres_floormart/load.py postgres_floormart/pregen.sql
         python mongo_noir_hawk/load.py mongo_noir_hawk/pregen.jsonl
+
+  # Beacon (Compass task fixtures). Mount semver fixture trees under ./tmp/beacon-fixtures.
+  # API: GET http://127.0.0.1:8800/v1/compass (Basic auth; see BEACON_AUTH_AUTHORIZED_USERS).
+  # NOTE: beacon is for internal Rotational testing only; include beacon with `docker compose --profile beacon up`
+  beacon:
+    profiles: ["beacon"]
+    image: rotationalio/beacon:latest
+    build:
+      context: $GOPATH/src/go.rtnl.ai/beacon
+      args:
+        GIT_REVISION: 72386cc
+        BUILD_DATE: "2021-01-21"
+    restart: always
+    ports:
+      - "127.0.0.1:8800:8800"
+    environment:
+      BEACON_BIND_ADDR: ":8800"
+      BEACON_ALLOWED_ORIGINS: "http://localhost:8000"
+      BEACON_COMPASS_ENABLED: "true"
+      BEACON_COMPASS_FIXTURES: "/fixtures"
+      # Must match Endeavor ENDEAVOR_TASKS_BEACON_CREDENTIALS_* in .env
+      BEACON_AUTH_AUTHORIZED_USERS: "rotational:theeaglefliesatdawn"
+    volumes:
+      # NOTE: you may need to adjust this path to match your local filesystem
+      # to point to the beacon fixtures directory (i.e. ../beacon/fixtures).
+      - $GOPATH/src/go.rtnl.ai/beacon/fixtures:/fixtures
 
 volumes:
   quarterdeckData:
