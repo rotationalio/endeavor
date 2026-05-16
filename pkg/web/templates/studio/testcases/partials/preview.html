@@ -4,7 +4,7 @@
   <div hx-swap-oob="innerHTML:#promptPreviewSelectMount">
     <div>
       <select id="promptPreviewSelect" class="form-select select2 py-0" name="testcase_id" disabled
-        hx-post="/v1/testcases/prompt" hx-target="#previewContent"
+        hx-post="/v1/testcases/prompt" hx-ext="form-json" hx-target="#previewContent"
         hx-params="testcase_id,prompts.0.template,prompts.0.role,prompts.0.renderer,prompts.1.template,prompts.1.role,prompts.1.renderer"
         hx-swap="innerHTML" hx-trigger="change, promptPreviewRefresh" data-toggle="select2"
         data-placeholder="Select a test case to preview">
