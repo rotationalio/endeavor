@@ -124,3 +124,14 @@ $(document).on("htmx:afterSettle", function (event) {
   }
   formValidation(editExperimentForm);
 });
+
+// Remove the "none" MCP server option from the params so that an error will not be returned.
+// The "none" value is listed in the HTML because select2 will not display the option if a value isn't set.
+document.body.addEventListener("htmx:configRequest", (e) => {
+  if (e.detail.target.id === "editExperimentForm" || e.detail.target.id === "createExperimentForm") {
+    const params = e.detail.parameters;
+    if (params["available_capabilities.integration"] === "none") {
+      delete params["available_capabilities.integration"];
+    }
+  }
+});
