@@ -84,6 +84,7 @@ func (s *Server) PreviewTestCases(c *gin.Context) {
 			c.Error(herr.err)
 		}
 		c.JSON(herr.code, herr.reply)
+		return
 	}
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{

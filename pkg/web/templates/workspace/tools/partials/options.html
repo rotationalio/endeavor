@@ -7,9 +7,9 @@
     Select MCP Server (optional)
   </label>
   <select class="form-select select2" id="integrations" name="available_capabilities.integration" data-toggle="select2"
-    data-placeholder="Select an MCP Server" hx-get="/v1/integrations/card" hx-trigger="change[target.value!='none']"
+    data-placeholder="Select an MCP Server" hx-get="/v1/integrations/card" hx-trigger="change[target.value!='']"
     hx-target="#integrationCardList" data-omit-empty>
-    <option value="none">None</option>
+    <option value="">None</option>
     {{ range .Integrations }}
     {{ if eq .Status.String "connected" }}
       <option value="{{ .ID }}" {{ if eq .ID $selectedIntegrationID }} selected {{ end }}>{{ .Name }}</option>
