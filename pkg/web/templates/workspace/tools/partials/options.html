@@ -10,7 +10,6 @@
     data-placeholder="Select an MCP Server" hx-get="/v1/integrations/card" hx-trigger="change"
     hx-target="#integrationCardList" data-omit-empty>
     <option value="">Select an MCP Server</option>
-    <option value="none" {{ if isZero $selectedIntegrationID }} selected {{ end }}>None</option>
     {{ range .Integrations }}
     {{ if eq .Status.String "connected" }}
       <option value="{{ .ID }}" {{ if eq .ID $selectedIntegrationID }} selected {{ end }}>{{ .Name }}</option>

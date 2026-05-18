@@ -6,7 +6,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/ulid"
 )
 
 func TestGetIntials(t *testing.T) {
@@ -259,19 +258,5 @@ func TestCompassNormalizeMetricType(t *testing.T) {
 
 	for i, tc := range tests {
 		require.Equal(t, tc.expected, compassNormalizeMetricType(tc.input), "unexpected result for test case %d", i)
-	}
-}
-
-func TestIsZero(t *testing.T) {
-	tests := []struct {
-		id       ulid.ULID
-		expected bool
-	}{
-		{id: ulid.ULID{}, expected: true},
-		{id: ulid.ULID{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, expected: true},
-		{id: ulid.ULID{0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, expected: false},
-	}
-	for i, tc := range tests {
-		require.Equal(t, tc.expected, isZero(tc.id), "unexpected result for test case %d", i)
 	}
 }

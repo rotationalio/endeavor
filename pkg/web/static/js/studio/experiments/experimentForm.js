@@ -124,18 +124,10 @@ $(document).on("htmx:configRequest", function (evt) {
 
   // Handle user deselecting an integration in the draft form after previously selecting and saving one.
   if (elt.id === "integrations") {
-    if (!integration || integration === "" || integration === "none") {
+    if (!integration || integration === "") {
       // Prevent the HTMX request and do not display the integration tools card in the UI.
       evt.preventDefault();
       $("#integrationCardList").empty();
-    }
-  }
-
-  // Remove the "none" MCP server option from the params so that an error will not be returned.
-  // The "none" value is listed in the HTML because select2 will not display the option if a value isn't set.
-  if (evt.detail.target.id === "editExperimentForm" || evt.detail.target.id === "createExperimentForm") {
-    if (integration === "none") {
-      delete p["available_capabilities.integration"];
     }
   }
 });

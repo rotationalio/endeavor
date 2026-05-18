@@ -65,6 +65,11 @@ textarea {
     box-sizing: border-box !important;
 }
 
+/* select2 clear button styles */
+.select2-selection__clear {
+    border: none !important;
+}
+
 /* Align alert icon center with text */
 .align-icon-middle {
     margin-top: 10px !important;
