@@ -77,23 +77,6 @@ $(document).on("input", "#prompts_system, #prompts_task", function () {
   scheduleDebouncedPromptPreview();
 });
 
-// Blocks prompt-preview POSTs that have no test case (e.g. clearing the dropdown).
-$(document).on("htmx:configRequest", function (evt) {
-  const elt = evt.detail?.elt;
-  if (!elt || elt.id !== "promptPreviewSelect") return;
-  const p = evt.detail.parameters;
-  const fromParams =
-    p == null
-      ? ""
-      : String(
-          typeof p.get === "function"
-            ? p.get("testcase_id") ?? ""
-            : p["testcase_id"] ?? ""
-        ).trim();
-  if (fromParams || (elt.value || "").trim()) return;
-  evt.preventDefault();
-});
-
 // Use jQuery validate to validate the form.
 $(document).ready(function () {
   formValidation("#createExperimentForm");
@@ -105,27 +88,9 @@ $(document).on("change", ".allTools", function () {
   $(this).closest(".mcpServerCard").find(".availableTool").prop("checked", isChecked);
 });
 
-// Handle user deselecting an integration in the draft form after previously selecting and saving one.
-$(document).on("htmx:configRequest", function (event) {
-  const params = event.detail.parameters;
-  const value = params["available_capabilities.integration"];
-
-  if (event.detail.elt.id === "integrations") {
-    if (!value || value === "" || value === "none") {
-      // Prevent the HTMX request and do not display the integration tools card in the UI.
-      event.preventDefault();
-      $("#integrationCardList").empty();
-    }
-  }
-
-   // Remove the "none" MCP server option from the params so that an error will not be returned.
-  // The "none" value is listed in the HTML because select2 will not display the option if a value isn't set.
-  if (event.detail.target.id === "editExperimentForm" || event.detail.target.id === "createExperimentForm") {
-    if (value === "none") {
-      delete event.detail.parameters["available_capabilities.integration"];
-    }
-  }
-});
+// --------------------------------------------------------------------------------
+// HTMX Event Listeners
+// --------------------------------------------------------------------------------
 
 // The edit experiment form will be swapped, so it must be validated once the DOM is settled.
 $(document).on("htmx:afterSettle", function (event) {
@@ -135,4 +100,42 @@ $(document).on("htmx:afterSettle", function (event) {
     return;
   }
   formValidation(editExperimentForm);
+});
+
+$(document).on("htmx:configRequest", function (evt) {
+  const elt = evt.detail?.elt;
+  const p = evt.detail.parameters;
+  const integration = p["available_capabilities.integration"];
+  if (!elt) return;
+
+  // Blocks prompt-preview POSTs that have no test case (e.g. clearing the dropdown).
+  if (elt.id === "promptPreviewSelect") {
+    const fromParams =
+      p == null
+        ? ""
+        : String(
+          typeof p.get === "function"
+            ? p.get("testcase_id") ?? ""
+            : p["testcase_id"] ?? ""
+        ).trim();
+    if (fromParams || (elt.value || "").trim()) return;
+    evt.preventDefault();
+  }
+
+  // Handle user deselecting an integration in the draft form after previously selecting and saving one.
+  if (elt.id === "integrations") {
+    if (!integration || integration === "" || integration === "none") {
+      // Prevent the HTMX request and do not display the integration tools card in the UI.
+      evt.preventDefault();
+      $("#integrationCardList").empty();
+    }
+  }
+
+  // Remove the "none" MCP server option from the params so that an error will not be returned.
+  // The "none" value is listed in the HTML because select2 will not display the option if a value isn't set.
+  if (evt.detail.target.id === "editExperimentForm" || evt.detail.target.id === "createExperimentForm") {
+    if (integration === "none") {
+      delete p["available_capabilities.integration"];
+    }
+  }
 });
