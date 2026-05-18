@@ -22,6 +22,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/web/buildassets"
 	"go.rtnl.ai/endeavor/pkg/web/markdown"
+	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/humanize"
 	"go.rtnl.ai/x/rlog"
 	"golang.org/x/text/cases"
@@ -168,6 +169,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"indentjson":        indentJSON,
 			"initials":          getinitials,
 			"isNil":             isNil,
+			"isZero":            isZero,
 			"join":              join,
 			"lowercase":         lowercase,
 			"moment":            humanize.Time,
@@ -287,6 +289,10 @@ func indentJSON(input json.RawMessage) (s string, err error) {
 
 func isNil(v any) bool {
 	return v == nil
+}
+
+func isZero(id ulid.ULID) bool {
+	return id.IsZero()
 }
 
 func scoreEq(val *float64, cmp float64) bool {

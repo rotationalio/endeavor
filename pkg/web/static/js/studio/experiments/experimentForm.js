@@ -106,12 +106,24 @@ $(document).on("change", ".allTools", function () {
 });
 
 // Handle user deselecting an integration in the draft form after previously selecting and saving one.
-$(document).on("htmx:configRequest", "#integrations", function (event) {
-  const value = event.detail.parameters["available_capabilities.integration"];
-  if (!value || value === "") {
-    // Prevent the HTMX request and do not display the integration tools card in the UI.
-    event.preventDefault();
-    $("#integrationCardList").empty();
+$(document).on("htmx:configRequest", function (event) {
+  const params = event.detail.parameters;
+  const value = params["available_capabilities.integration"];
+
+  if (event.detail.elt.id === "integrations") {
+    if (!value || value === "" || value === "none") {
+      // Prevent the HTMX request and do not display the integration tools card in the UI.
+      event.preventDefault();
+      $("#integrationCardList").empty();
+    }
+  }
+
+   // Remove the "none" MCP server option from the params so that an error will not be returned.
+  // The "none" value is listed in the HTML because select2 will not display the option if a value isn't set.
+  if (event.detail.target.id === "editExperimentForm" || event.detail.target.id === "createExperimentForm") {
+    if (value === "none") {
+      delete event.detail.parameters["available_capabilities.integration"];
+    }
   }
 });
 
@@ -123,15 +135,4 @@ $(document).on("htmx:afterSettle", function (event) {
     return;
   }
   formValidation(editExperimentForm);
-});
-
-// Remove the "none" MCP server option from the params so that an error will not be returned.
-// The "none" value is listed in the HTML because select2 will not display the option if a value isn't set.
-document.body.addEventListener("htmx:configRequest", (e) => {
-  if (e.detail.target.id === "editExperimentForm" || e.detail.target.id === "createExperimentForm") {
-    const params = e.detail.parameters;
-    if (params["available_capabilities.integration"] === "none") {
-      delete params["available_capabilities.integration"];
-    }
-  }
 });
