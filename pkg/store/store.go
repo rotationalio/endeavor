@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"io"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
@@ -301,11 +302,22 @@ type GrantStore interface {
 	RedeemGrant(context.Context, string) (*models.Redemption, error)
 }
 
-// CofferStore persists opaque ciphertext to the coffer_secrets table.
+// CofferStore persists coffer secrets and key metadata.
 type CofferStore interface {
+	// --- CofferSecret ---
+
 	CreateSecret(ctx context.Context, row *models.CofferSecret) error
-	ReplaceSecret(ctx context.Context, namespace string, id ulid.ULID, ciphertext []byte) error
+	ReplaceSecret(ctx context.Context, namespace string, id ulid.ULID, ciphertext, keyID []byte) error
 	RetrieveSecret(ctx context.Context, namespace string, id ulid.ULID) (*models.CofferSecret, error)
 	DeleteSecret(ctx context.Context, namespace string, id ulid.ULID) error
-	CompareAndSwapSecret(ctx context.Context, namespace string, id ulid.ULID, oldCipher, newCipher []byte) error
+	CompareAndSwapSecret(ctx context.Context, namespace string, id ulid.ULID, oldCipher, newCipher, newKeyID []byte) error
+	ListSecrets(ctx context.Context, cursor *models.CofferSecretCursor) (*models.CofferSecretPage, error)
+	CountSecrets(ctx context.Context, cursor *models.CofferSecretCursor) (int64, error)
+
+	// --- CofferKey ---
+
+	CreateCofferKey(ctx context.Context, row *models.CofferKey) error
+	ListCofferKeys(ctx context.Context) ([]*models.CofferKey, error)
+	RetrieveCofferKey(ctx context.Context, generation int) (*models.CofferKey, error)
+	RetireCofferKey(ctx context.Context, generation int, keyID []byte, retiredAt time.Time) error
 }

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -244,10 +245,16 @@ type Store struct {
 	// CofferStore
 	//===========================================================================
 	OnCreateSecret         func(context.Context, *models.CofferSecret) error
-	OnReplaceSecret        func(context.Context, string, ulid.ULID, []byte) error
+	OnReplaceSecret        func(context.Context, string, ulid.ULID, []byte, []byte) error
 	OnRetrieveSecret       func(context.Context, string, ulid.ULID) (*models.CofferSecret, error)
 	OnDeleteSecret         func(context.Context, string, ulid.ULID) error
-	OnCompareAndSwapSecret func(context.Context, string, ulid.ULID, []byte, []byte) error
+	OnCompareAndSwapSecret func(context.Context, string, ulid.ULID, []byte, []byte, []byte) error
+	OnListSecrets          func(context.Context, *models.CofferSecretCursor) (*models.CofferSecretPage, error)
+	OnCountSecrets         func(context.Context, *models.CofferSecretCursor) (int64, error)
+	OnCreateCofferKey      func(context.Context, *models.CofferKey) error
+	OnListCofferKeys       func(context.Context) ([]*models.CofferKey, error)
+	OnRetrieveCofferKey    func(context.Context, int) (*models.CofferKey, error)
+	OnRetireCofferKey      func(context.Context, int, []byte, time.Time) error
 }
 
 // ############################################################################
@@ -268,6 +275,15 @@ func Open(uri *dsn.DSN) (*Store, error) {
 	return &Store{
 		calls:    make(map[string]int),
 		readonly: uri.ReadOnly,
+
+		// Defaults so server startup (coffer.OpenKeyring) works without wiring
+		// every test; override On* when asserting coffer key behavior.
+		OnListCofferKeys: func(context.Context) ([]*models.CofferKey, error) {
+			return nil, nil
+		},
+		OnCreateCofferKey: func(context.Context, *models.CofferKey) error {
+			return nil
+		},
 	}, nil
 }
 

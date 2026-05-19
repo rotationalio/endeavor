@@ -55,6 +55,7 @@ func Registry() []Entry {
 		entryMedia(),
 		entryNotifications(),
 		entrySecrets(),
+		entryKeys(),
 	}
 }
 
@@ -439,11 +440,25 @@ func entrySecrets() Entry {
 	return Entry{
 		Table: "coffer_secrets",
 		Columns: []string{
-			"namespace", "id", "ciphertext", "created", "modified",
+			"namespace", "id", "ciphertext", "key_id", "created", "modified",
 		},
 		New:             func() Model { return &CofferSecret{} },
 		Scan:            defaultScan,
 		OrderBy:         "namespace, id",
 		ConflictColumns: []string{"namespace", "id"},
+	}
+}
+
+// entryKeys returns the registry entry for the coffer_keys table.
+func entryKeys() Entry {
+	return Entry{
+		Table: "coffer_keys",
+		Columns: []string{
+			"generation", "locker", "key_id", "salt", "derive_params", "retired", "created",
+		},
+		New:             func() Model { return &CofferKey{} },
+		Scan:            defaultScan,
+		OrderBy:         "generation",
+		ConflictColumns: []string{"generation"},
 	}
 }

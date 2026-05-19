@@ -11,6 +11,7 @@ import (
 	confire "go.rtnl.ai/confire/usage"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/backup"
+	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/server"
 )
@@ -74,6 +75,24 @@ func main() {
 				&cli.BoolFlag{Name: "verbose", Aliases: []string{"v"}, Usage: "extra progress and validation text on stderr"},
 			},
 		},
+		{
+			Name:     "coffer",
+			Usage:    "manage the coffer key generations",
+			Category: "operator",
+			Subcommands: []*cli.Command{
+				{
+					Name:   "retirekey",
+					Usage:  "re-encrypt secrets under a generation to the active key, then mark it retired",
+					Action: runCofferRetireKey,
+					Flags: []cli.Flag{
+						&cli.IntFlag{Name: "generation", Aliases: []string{"g"}, Required: true},
+						&cli.StringFlag{Name: "dsn", Usage: "Postgres DSN; defaults to ENDEAVOR_DATABASE_URL"},
+						&cli.IntFlag{Name: "batch", Value: 500, Usage: "rows per re-encryption batch"},
+						&cli.BoolFlag{Name: "dry-run", Usage: "verify decrypt/re-seal only; do not write"},
+					},
+				},
+			},
+		},
 	}
 
 	if err := app.Run(os.Args); err != nil {
@@ -131,6 +150,19 @@ func runBackupCLI(c *cli.Context) error {
 		Verbose:          c.Bool("verbose"),
 	}
 	if err := backup.RunOperatorBackup(context.Background(), opts); err != nil {
+		return cli.Exit(err, 1)
+	}
+	return nil
+}
+
+func runCofferRetireKey(c *cli.Context) error {
+	opts := coffer.OperatorRetireKeyOptions{
+		DSN:        c.String("dsn"),
+		Generation: c.Int("generation"),
+		Batch:      c.Int("batch"),
+		DryRun:     c.Bool("dry-run"),
+	}
+	if err := coffer.RunOperatorRetireKey(context.Background(), opts); err != nil {
 		return cli.Exit(err, 1)
 	}
 	return nil

@@ -1,8 +1,6 @@
 package coffer
 
 import (
-	"fmt"
-
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/purser/hold/identifier"
 )
@@ -37,7 +35,7 @@ func (ULIDIdentifier) MarshalBinary(id string) ([]byte, error) {
 // UnmarshalBinary decodes 16 raw [ulid.ULID] octets to the canonical string form.
 func (ULIDIdentifier) UnmarshalBinary(src []byte) (string, error) {
 	if len(src) != 16 {
-		return "", fmt.Errorf("coffer: ulid raw id must be 16 bytes")
+		return "", ErrInvalidULIDLen
 	}
 	return ulid.ULID(src).String(), nil
 }

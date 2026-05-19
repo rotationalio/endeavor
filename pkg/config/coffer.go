@@ -1,50 +1,118 @@
 package config
 
+// Coffer configuration: the ENDEAVOR_COFFER_* env vars that source key
+// generations for pkg/coffer. Passwords are hex-encoded so that arbitrary
+// bytes can be carried through env vars (and so confire's map parsing does
+// not collide with delimiter characters in the password itself).
+
 import (
+	"bytes"
 	"encoding/hex"
 	"fmt"
 
 	"go.rtnl.ai/confire"
+	"go.rtnl.ai/x/purser"
 )
+
+// minCofferPasswordBytes is the minimum decoded byte length we accept for a
+// coffer password; 16 bytes is the floor recommended for Argon2id inputs.
+const minCofferPasswordBytes = 16
+
+// CofferPassword is a hex-encoded password for coffer key derivation.
+type CofferPassword string
+
+// Decode returns the raw password bytes used for derivation. Callers MUST
+// purser.Zero the returned slice once derivation completes.
+func (p CofferPassword) Decode() ([]byte, error) {
+	return hex.DecodeString(string(p))
+}
+
+// String redacts the value so accidental log dumps do not leak the password.
+func (p CofferPassword) String() string {
+	return "<redacted>"
+}
 
 // CofferConfig holds settings for encrypting application secrets at rest.
 type CofferConfig struct {
-	// Password is combined with Salt and Argon2id (see go.rtnl.ai/x/purser/keyring)
-	// to derive the v1 wrapping key.
-	Password string `split_words:"true" default:"" desc:"coffer password (required)"`
-	// Salt is 32 hex characters (16 bytes) used with Password for Argon2id;
-	// persist with the deployment, not per row.
-	Salt string `split_words:"true" default:"" desc:"32 hex chars (16 bytes) Argon2 salt for coffer (required)"`
+	// Keys maps key generation -> hex-encoded password. Parsed by confire as
+	// "1:<hex>,2:<hex>". Highest generation is the active key for new writes.
+	Keys map[int]CofferPassword `split_words:"true" desc:"map of generation:hex-password (highest is active; gaps allowed after retirement)"`
 }
 
-// SaltBytes decodes Salt from hex; length must be exactly the purser keyring salt length.
-func (v CofferConfig) SaltBytes() ([]byte, error) {
-	return hex.DecodeString(v.Salt)
+// ActiveGeneration returns the implicit active generation (maximum key in
+// Keys). Only valid after Validate has succeeded.
+func (c CofferConfig) ActiveGeneration() int {
+	maxGen := 0
+	for g := range c.Keys {
+		if g > maxGen {
+			maxGen = g
+		}
+	}
+	return maxGen
 }
 
-// ZeroPassword clears the in-memory password string (e.g. after coffer init). It does not wipe all historical copies.
-func (v *CofferConfig) ZeroPassword() {
-	if v == nil {
+// ZeroKeys clears in-memory key material.
+func (c *CofferConfig) ZeroKeys() {
+	if c == nil {
 		return
 	}
-	v.Password = ""
+	for g := range c.Keys {
+		c.Keys[g] = ""
+	}
+	c.Keys = nil
 }
 
 // Validate checks CofferConfig fields.
-func (v CofferConfig) Validate() error {
-	if v.Password == "" {
-		return confire.Required("coffer", "password")
+func (c CofferConfig) Validate() error {
+	if len(c.Keys) == 0 {
+		return confire.Required("coffer", "keys")
 	}
-	if v.Salt == "" {
-		return confire.Required("coffer", "salt")
-	}
-	b, err := v.SaltBytes()
-	if err != nil {
-		return confire.Invalid("coffer", "salt", err.Error())
-	}
-	const wantSaltLen = 16
-	if len(b) != wantSaltLen {
-		return confire.Invalid("coffer", "salt", fmt.Sprintf("coffer salt must decode to %d bytes, got %d", wantSaltLen, len(b)))
+
+	decoded := make([][]byte, 0, len(c.Keys))
+	generations := make([]int, 0, len(c.Keys))
+	defer func() {
+		for _, b := range decoded {
+			purser.Zero(b)
+		}
+	}()
+
+	for gen, pw := range c.Keys {
+		if gen <= 0 {
+			return confire.Invalid("coffer", "keys", fmt.Sprintf("generation %d must be positive", gen))
+		}
+		if pw == "" {
+			return confire.Invalid("coffer", "keys", fmt.Sprintf("generation %d: password is empty", gen))
+		}
+		raw, err := pw.Decode()
+		if err != nil {
+			return confire.Invalid("coffer", "keys", fmt.Sprintf("generation %d: invalid hex", gen))
+		}
+		decoded = append(decoded, raw)
+		if len(raw) < minCofferPasswordBytes {
+			return confire.Invalid("coffer", "keys", fmt.Sprintf("generation %d: password must decode to at least %d bytes", gen, minCofferPasswordBytes))
+		}
+		for idx, prev := range decoded[:len(decoded)-1] {
+			if bytes.Equal(prev, raw) {
+				return confire.Invalid("coffer", "keys", fmt.Sprintf("generations %d and %d share the same password", generations[idx], gen))
+			}
+		}
+		generations = append(generations, gen)
 	}
 	return nil
+}
+
+// WipeCofferKeys clears coffer key passwords on the loaded singleton [Config], if any.
+// Each non-nil entry in extras is also cleared (e.g. the server's copy after [Get]).
+// Call after successful [coffer.Init].
+func WipeCofferKeys(extras ...*Config) {
+	mu.Lock()
+	if conf != nil {
+		conf.Coffer.ZeroKeys()
+	}
+	mu.Unlock()
+	for _, c := range extras {
+		if c != nil {
+			c.Coffer.ZeroKeys()
+		}
+	}
 }

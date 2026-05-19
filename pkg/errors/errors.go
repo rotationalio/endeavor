@@ -8,6 +8,7 @@ import (
 var (
 	// Database DSN errors
 	ErrDSNParse          = errors.New("could not parse dsn")
+	ErrMissingDSN        = errors.New("missing dsn")
 	ErrMissingHostOrPath = errors.New("invalid dsn, missing host or path")
 	ErrMissingScheme     = errors.New("invalid dsn, missing scheme")
 	ErrPathRequired      = errors.New("database path is required")

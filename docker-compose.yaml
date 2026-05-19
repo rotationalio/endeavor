@@ -213,6 +213,8 @@ services:
       args:
         GIT_REVISION: 72386cc
         BUILD_DATE: "2021-01-21"
+        BUILDER_IMAGE: golang:1.26-bookworm
+        FINAL_IMAGE: debian:bookworm-slim
     restart: always
     ports:
       - "127.0.0.1:8800:8800"

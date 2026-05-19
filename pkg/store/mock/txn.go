@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -246,10 +247,16 @@ type Tx struct {
 	// CofferTxn
 	//===========================================================================
 	OnCreateSecret         func(*models.CofferSecret) error
-	OnReplaceSecret        func(namespace string, id ulid.ULID, ciphertext []byte) error
+	OnReplaceSecret        func(namespace string, id ulid.ULID, ciphertext, keyID []byte) error
 	OnRetrieveSecret       func(namespace string, id ulid.ULID) (*models.CofferSecret, error)
 	OnDeleteSecret         func(namespace string, id ulid.ULID) error
-	OnCompareAndSwapSecret func(namespace string, id ulid.ULID, oldCipher, newCipher []byte) error
+	OnCompareAndSwapSecret func(namespace string, id ulid.ULID, oldCipher, newCipher, newKeyID []byte) error
+	OnListSecrets          func(cursor *models.CofferSecretCursor) (*models.CofferSecretPage, error)
+	OnCountSecrets         func(cursor *models.CofferSecretCursor) (int64, error)
+	OnCreateCofferKey      func(*models.CofferKey) error
+	OnListCofferKeys       func() ([]*models.CofferKey, error)
+	OnRetrieveCofferKey    func(generation int) (*models.CofferKey, error)
+	OnRetireCofferKey      func(generation int, keyID []byte, retiredAt time.Time) error
 }
 
 // ############################################################################

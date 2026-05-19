@@ -60,9 +60,12 @@ func TestDownloadBackup_integration(t *testing.T) {
 	s.HTTPHandler().ServeHTTP(rec, req)
 	require.Equal(t, http.StatusNotFound, rec.Code, "backup route must be absent when disabled")
 
-	// Setup: second server with backup API enabled.
+	// Setup: second server with backup API enabled (fresh keys; first server wiped them).
 	conf2 := marked
 	conf2.Backup.EnableAPI = true
+	conf2.Coffer.Keys = map[int]config.CofferPassword{
+		1: config.CofferPassword(conftest.TestCofferKeyHex),
+	}
 	require.NoError(t, config.Set(conf2))
 	s2, err := server.New()
 	require.NoError(t, err)

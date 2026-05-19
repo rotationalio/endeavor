@@ -2,6 +2,7 @@ package txn
 
 import (
 	"context"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
@@ -277,11 +278,22 @@ type GrantTxn interface {
 	RedeemGrant(string) (*models.Redemption, error)
 }
 
-// CofferTxn persists opaque ciphertext.
+// CofferTxn persists coffer secrets and key metadata.
 type CofferTxn interface {
+	// --- CofferSecret ---
+
 	CreateSecret(row *models.CofferSecret) error
-	ReplaceSecret(namespace string, id ulid.ULID, ciphertext []byte) error
+	ReplaceSecret(namespace string, id ulid.ULID, ciphertext, keyID []byte) error
 	RetrieveSecret(namespace string, id ulid.ULID) (*models.CofferSecret, error)
 	DeleteSecret(namespace string, id ulid.ULID) error
-	CompareAndSwapSecret(namespace string, id ulid.ULID, oldCipher, newCipher []byte) error
+	CompareAndSwapSecret(namespace string, id ulid.ULID, oldCipher, newCipher, newKeyID []byte) error
+	ListSecrets(cursor *models.CofferSecretCursor) (*models.CofferSecretPage, error)
+	CountSecrets(cursor *models.CofferSecretCursor) (int64, error)
+
+	// --- CofferKey ---
+
+	CreateCofferKey(row *models.CofferKey) error
+	ListCofferKeys() ([]*models.CofferKey, error)
+	RetrieveCofferKey(generation int) (*models.CofferKey, error)
+	RetireCofferKey(generation int, keyID []byte, retiredAt time.Time) error
 }

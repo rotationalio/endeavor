@@ -21,10 +21,10 @@ func (t *Tx) CreateSecret(row *models.CofferSecret) error {
 }
 
 // ReplaceSecret delegates to [Tx.OnReplaceSecret].
-func (t *Tx) ReplaceSecret(namespace string, id ulid.ULID, ciphertext []byte) error {
+func (t *Tx) ReplaceSecret(namespace string, id ulid.ULID, ciphertext, keyID []byte) error {
 	t.incCall("ReplaceSecret")
 	mustOn("OnReplaceSecret", t.OnReplaceSecret)
-	return t.OnReplaceSecret(namespace, id, ciphertext)
+	return t.OnReplaceSecret(namespace, id, ciphertext, keyID)
 }
 
 // RetrieveSecret delegates to [Tx.OnRetrieveSecret].
@@ -42,10 +42,24 @@ func (t *Tx) DeleteSecret(namespace string, id ulid.ULID) error {
 }
 
 // CompareAndSwapSecret delegates to [Tx.OnCompareAndSwapSecret].
-func (t *Tx) CompareAndSwapSecret(namespace string, id ulid.ULID, oldCipher, newCipher []byte) error {
+func (t *Tx) CompareAndSwapSecret(namespace string, id ulid.ULID, oldCipher, newCipher, newKeyID []byte) error {
 	t.incCall("CompareAndSwapSecret")
 	mustOn("OnCompareAndSwapSecret", t.OnCompareAndSwapSecret)
-	return t.OnCompareAndSwapSecret(namespace, id, oldCipher, newCipher)
+	return t.OnCompareAndSwapSecret(namespace, id, oldCipher, newCipher, newKeyID)
+}
+
+// ListSecrets delegates to [Tx.OnListSecrets].
+func (t *Tx) ListSecrets(cursor *models.CofferSecretCursor) (*models.CofferSecretPage, error) {
+	t.incCall("ListSecrets")
+	mustOn("OnListSecrets", t.OnListSecrets)
+	return t.OnListSecrets(cursor)
+}
+
+// CountSecrets delegates to [Tx.OnCountSecrets].
+func (t *Tx) CountSecrets(cursor *models.CofferSecretCursor) (int64, error) {
+	t.incCall("CountSecrets")
+	mustOn("OnCountSecrets", t.OnCountSecrets)
+	return t.OnCountSecrets(cursor)
 }
 
 //=============================================================================
@@ -61,11 +75,11 @@ func (s *Store) CreateSecret(ctx context.Context, row *models.CofferSecret) erro
 }
 
 // ReplaceSecret delegates to [Store.OnReplaceSecret].
-func (s *Store) ReplaceSecret(ctx context.Context, namespace string, id ulid.ULID, ciphertext []byte) error {
+func (s *Store) ReplaceSecret(ctx context.Context, namespace string, id ulid.ULID, ciphertext, keyID []byte) error {
 	s.incCall("ReplaceSecret")
-	fn, _ := s.takeOn("OnReplaceSecret").(func(context.Context, string, ulid.ULID, []byte) error)
+	fn, _ := s.takeOn("OnReplaceSecret").(func(context.Context, string, ulid.ULID, []byte, []byte) error)
 	mustOn("OnReplaceSecret", fn)
-	return fn(ctx, namespace, id, ciphertext)
+	return fn(ctx, namespace, id, ciphertext, keyID)
 }
 
 // RetrieveSecret delegates to [Store.OnRetrieveSecret].
@@ -85,9 +99,25 @@ func (s *Store) DeleteSecret(ctx context.Context, namespace string, id ulid.ULID
 }
 
 // CompareAndSwapSecret delegates to [Store.OnCompareAndSwapSecret].
-func (s *Store) CompareAndSwapSecret(ctx context.Context, namespace string, id ulid.ULID, oldCipher, newCipher []byte) error {
+func (s *Store) CompareAndSwapSecret(ctx context.Context, namespace string, id ulid.ULID, oldCipher, newCipher, newKeyID []byte) error {
 	s.incCall("CompareAndSwapSecret")
-	fn, _ := s.takeOn("OnCompareAndSwapSecret").(func(context.Context, string, ulid.ULID, []byte, []byte) error)
+	fn, _ := s.takeOn("OnCompareAndSwapSecret").(func(context.Context, string, ulid.ULID, []byte, []byte, []byte) error)
 	mustOn("OnCompareAndSwapSecret", fn)
-	return fn(ctx, namespace, id, oldCipher, newCipher)
+	return fn(ctx, namespace, id, oldCipher, newCipher, newKeyID)
+}
+
+// ListSecrets delegates to [Store.OnListSecrets].
+func (s *Store) ListSecrets(ctx context.Context, cursor *models.CofferSecretCursor) (*models.CofferSecretPage, error) {
+	s.incCall("ListSecrets")
+	fn, _ := s.takeOn("OnListSecrets").(func(context.Context, *models.CofferSecretCursor) (*models.CofferSecretPage, error))
+	mustOn("OnListSecrets", fn)
+	return fn(ctx, cursor)
+}
+
+// CountSecrets delegates to [Store.OnCountSecrets].
+func (s *Store) CountSecrets(ctx context.Context, cursor *models.CofferSecretCursor) (int64, error) {
+	s.incCall("CountSecrets")
+	fn, _ := s.takeOn("OnCountSecrets").(func(context.Context, *models.CofferSecretCursor) (int64, error))
+	mustOn("OnCountSecrets", fn)
+	return fn(ctx, cursor)
 }

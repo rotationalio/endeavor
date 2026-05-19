@@ -141,6 +141,29 @@ endeavor restore --in=/tmp/snapshot.endb.zip --dry-run
 endeavor restore --in=/tmp/snapshot.endb.zip --mode=truncate-replace
 ```
 
+## Coffer (secret encryption at rest)
+
+**Coffer** encrypts application secrets stored in the `coffer_secrets` Postgres table using passwords supplied through the environment. Each password is tied to a **generation**; the highest configured generation is the active key (used for all new writes), and older generations stay loaded so previously-sealed rows can still be decrypted.
+
+```shell
+ENDEAVOR_COFFER_KEYS=1:<hex>,2:<hex>
+```
+
+**Invariants:** passwords are hex-encoded so any bytes survive an env var, each decoded password must be **at least 16 bytes**, and **no two generations may share the same password**. Treat the values like sensitive credentials—they are zeroed from memory after successful startup, but the env source is not.
+
+On `endeavor serve`, any generation present in the env but missing from `coffer_keys` is **auto-bootstrapped** with a fresh salt and Argon2 params. Only one new generation may be added per startup, and it must equal `max(coffer_keys.generation) + 1`.
+
+### Retiring a generation
+
+**`endeavor coffer retirekey -g N`** re-encrypts every secret sealed under generation `N` to the active key, then marks the row retired. The active generation cannot be retired, and if any row fails to migrate **no** changes are committed and the generation is left non-retired. Use `--dry-run` to prove decrypt/re-seal works without writing.
+
+```shell
+endeavor coffer retirekey -g 1 --dry-run
+endeavor coffer retirekey -g 1
+```
+
+Optional **`--dsn`** overrides the Postgres URL; **`--batch=N`** caps the rows fetched per iteration (default 500). Full flags are in `endeavor coffer retirekey --help`.
+
 ## Frontend assets
 
 Sources live in [`pkg/web/static`](pkg/web/static). Day-to-day dev can serve that tree as-is; Docker builds run [`cmd/build-assets`](./cmd/build-assets) and ship [`pkg/web/dist`](pkg/web/dist) (gitignored). From the module root:

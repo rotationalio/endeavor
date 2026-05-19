@@ -17,12 +17,8 @@ import (
 	"go.rtnl.ai/gimlet/secure"
 )
 
-// TestCofferPassword and TestCofferSaltHex are dummy coffer settings embedded in [Unmarked]
-// (Argon2id salt is 32 hex chars = 16 bytes; see go.rtnl.ai/x/purser/keyring.SaltBytes).
-const (
-	TestCofferPassword = "conftest-coffer-password"
-	TestCofferSaltHex  = "00000000000000000000000000000000"
-)
+// TestCofferKeyHex is a 32-byte hex-encoded coffer password for generation 1 in tests.
+const TestCofferKeyHex = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
 
 // Returns an unmarked, unprocessed config that should be valid for testing purposes.
 func Unmarked() config.Config {
@@ -76,8 +72,9 @@ func Unmarked() config.Config {
 			URI: "file:///tmp/blobs",
 		},
 		Coffer: config.CofferConfig{
-			Password: TestCofferPassword,
-			Salt:     TestCofferSaltHex,
+			Keys: map[int]config.CofferPassword{
+				1: config.CofferPassword(TestCofferKeyHex),
+			},
 		},
 	}
 }

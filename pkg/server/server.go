@@ -102,8 +102,8 @@ func New() (s *Server, err error) {
 	if err = coffer.Init(s.store, s.conf.Coffer); err != nil {
 		return nil, fmt.Errorf("coffer init: %w", err)
 	}
-	// Clear the password from the config after initialization.
-	config.WipeCofferPassword(&s.conf)
+	// Clear the keys after initialization.
+	config.WipeCofferKeys(&s.conf)
 
 	// Connect to the configured blob store.
 	if s.blobs, err = blobs.Open(s.conf.Blobs); err != nil {
