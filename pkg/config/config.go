@@ -47,7 +47,7 @@ type Config struct {
 	Radish         RadishConfig
 	Telemetry      TelemetryConfig
 	Backup         BackupConfig
-	Vault          VaultConfig
+	Coffer         CofferConfig
 	cookieDomain   string
 	processed      bool
 }
@@ -198,18 +198,18 @@ func Reset() {
 	load = sync.Once{}
 }
 
-// WipeVaultPassword clears the vault password on the loaded singleton [Config], if any.
+// WipeCofferPassword clears the coffer password on the loaded singleton [Config], if any.
 // Each non-nil entry in extras is also cleared (e.g. the server's copy after [Get]).
-// Call after successful [vault.Init].
-func WipeVaultPassword(extras ...*Config) {
+// Call after successful [coffer.Init].
+func WipeCofferPassword(extras ...*Config) {
 	mu.Lock()
 	if conf != nil {
-		conf.Vault.ZeroPassword()
+		conf.Coffer.ZeroPassword()
 	}
 	mu.Unlock()
 	for _, c := range extras {
 		if c != nil {
-			c.Vault.ZeroPassword()
+			c.Coffer.ZeroPassword()
 		}
 	}
 }

@@ -54,7 +54,7 @@ func Registry() []Entry {
 		entryComments(),
 		entryMedia(),
 		entryNotifications(),
-		entryVaultSecrets(),
+		entrySecrets(),
 	}
 }
 
@@ -434,14 +434,14 @@ func entryNotifications() Entry {
 	}
 }
 
-// entryVaultSecrets returns the registry entry for the vault_secrets table.
-func entryVaultSecrets() Entry {
+// entrySecrets returns the registry entry for the coffer_secrets table.
+func entrySecrets() Entry {
 	return Entry{
-		Table: "vault_secrets",
+		Table: "coffer_secrets",
 		Columns: []string{
 			"namespace", "id", "ciphertext", "created", "modified",
 		},
-		New:             func() Model { return &VaultSecret{} },
+		New:             func() Model { return &CofferSecret{} },
 		Scan:            defaultScan,
 		OrderBy:         "namespace, id",
 		ConflictColumns: []string{"namespace", "id"},

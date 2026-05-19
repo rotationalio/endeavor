@@ -19,6 +19,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/blobs"
+	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/compass/v1"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -31,7 +32,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
-	evault "go.rtnl.ai/endeavor/pkg/vault"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
@@ -98,11 +98,12 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Initialize the v1 vault (password + salt; see [config.VaultConfig]).
-	if err = evault.Init(s.store, s.conf.Vault); err != nil {
-		return nil, fmt.Errorf("vault init: %w", err)
+	// Initialize the Purser's coffer secret store.
+	if err = coffer.Init(s.store, s.conf.Coffer); err != nil {
+		return nil, fmt.Errorf("coffer init: %w", err)
 	}
-	config.WipeVaultPassword(&s.conf)
+	// Clear the password from the config after initialization.
+	config.WipeCofferPassword(&s.conf)
 
 	// Connect to the configured blob store.
 	if s.blobs, err = blobs.Open(s.conf.Blobs); err != nil {

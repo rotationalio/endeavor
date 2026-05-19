@@ -1,7 +1,7 @@
--- Application secrets vault.
+-- Opaque ciphertext from the [go.rtnl.ai/x/purser] library.
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS vault_secrets (
+CREATE TABLE IF NOT EXISTS coffer_secrets (
     namespace   VARCHAR(255) NOT NULL,
     id          BYTEA NOT NULL,
     ciphertext  BYTEA NOT NULL,

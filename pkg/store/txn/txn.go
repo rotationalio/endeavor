@@ -43,7 +43,7 @@ type Txn interface {
 	TaskTxn
 	TestCaseTxn
 	UserTxn
-	VaultTxn
+	CofferTxn
 }
 
 // LLMTxn handles storing and retrieving metadata about available LLMs that can be
@@ -277,11 +277,11 @@ type GrantTxn interface {
 	RedeemGrant(string) (*models.Redemption, error)
 }
 
-// VaultTxn persists opaque ciphertext.
-type VaultTxn interface {
-	CreateVaultSecret(row *models.VaultSecret) error
-	ReplaceVaultSecret(namespace string, id ulid.ULID, ciphertext []byte) error
-	RetrieveVaultSecret(namespace string, id ulid.ULID) (*models.VaultSecret, error)
-	DeleteVaultSecret(namespace string, id ulid.ULID) error
-	CompareAndSwapVaultSecret(namespace string, id ulid.ULID, oldCipher, newCipher []byte) error
+// CofferTxn persists opaque ciphertext.
+type CofferTxn interface {
+	CreateSecret(row *models.CofferSecret) error
+	ReplaceSecret(namespace string, id ulid.ULID, ciphertext []byte) error
+	RetrieveSecret(namespace string, id ulid.ULID) (*models.CofferSecret, error)
+	DeleteSecret(namespace string, id ulid.ULID) error
+	CompareAndSwapSecret(namespace string, id ulid.ULID, oldCipher, newCipher []byte) error
 }

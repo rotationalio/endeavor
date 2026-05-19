@@ -243,13 +243,13 @@ type Tx struct {
 	OnDeleteNotification   func(ulid.ULID) error
 
 	//===========================================================================
-	// VaultTxn
+	// CofferTxn
 	//===========================================================================
-	OnCreateVaultSecret         func(*models.VaultSecret) error
-	OnReplaceVaultSecret        func(namespace string, id ulid.ULID, ciphertext []byte) error
-	OnRetrieveVaultSecret       func(namespace string, id ulid.ULID) (*models.VaultSecret, error)
-	OnDeleteVaultSecret         func(namespace string, id ulid.ULID) error
-	OnCompareAndSwapVaultSecret func(namespace string, id ulid.ULID, oldCipher, newCipher []byte) error
+	OnCreateSecret         func(*models.CofferSecret) error
+	OnReplaceSecret        func(namespace string, id ulid.ULID, ciphertext []byte) error
+	OnRetrieveSecret       func(namespace string, id ulid.ULID) (*models.CofferSecret, error)
+	OnDeleteSecret         func(namespace string, id ulid.ULID) error
+	OnCompareAndSwapSecret func(namespace string, id ulid.ULID, oldCipher, newCipher []byte) error
 }
 
 // ############################################################################

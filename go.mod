@@ -37,14 +37,11 @@ require (
 	go.rtnl.ai/gimlet v1.6.2
 	go.rtnl.ai/nlp v0.2.0
 	go.rtnl.ai/ulid v1.2.0
-	go.rtnl.ai/x v1.15.0
+	go.rtnl.ai/x v1.16.0
 	golang.org/x/oauth2 v0.36.0
 	golang.org/x/text v0.37.0
 	gopkg.in/yaml.v2 v2.4.0
 )
-
-// TODO: drop this replace once the x/vault module version is published; this is so local testing works.
-replace go.rtnl.ai/x => ../x
 
 require (
 	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.10 // indirect

@@ -17,11 +17,11 @@ import (
 	"go.rtnl.ai/gimlet/secure"
 )
 
-// TestVaultPassword and TestVaultSaltHex are dummy vault settings embedded in [Unmarked]
-// (Argon2id salt is 32 hex chars = 16 bytes; see go.rtnl.ai/x/vault/keys.SaltBytes).
+// TestCofferPassword and TestCofferSaltHex are dummy coffer settings embedded in [Unmarked]
+// (Argon2id salt is 32 hex chars = 16 bytes; see go.rtnl.ai/x/purser/keyring.SaltBytes).
 const (
-	TestVaultPassword = "conftest-vault-password"
-	TestVaultSaltHex  = "00000000000000000000000000000000"
+	TestCofferPassword = "conftest-coffer-password"
+	TestCofferSaltHex  = "00000000000000000000000000000000"
 )
 
 // Returns an unmarked, unprocessed config that should be valid for testing purposes.
@@ -75,9 +75,9 @@ func Unmarked() config.Config {
 		Blobs: blobs.Config{
 			URI: "file:///tmp/blobs",
 		},
-		Vault: config.VaultConfig{
-			Password: TestVaultPassword,
-			Salt:     TestVaultSaltHex,
+		Coffer: config.CofferConfig{
+			Password: TestCofferPassword,
+			Salt:     TestCofferSaltHex,
 		},
 	}
 }
@@ -205,7 +205,7 @@ func RequireDatabaseURL(t *testing.T) string {
 	return RequireEnvVar(t, "ENDEAVOR_DATABASE_URL")
 }
 
-// InstallGlobalConfig calls [LoadEnv], builds config from [Unmarked] (vault, telemetry defaults,
+// InstallGlobalConfig calls [LoadEnv], builds config from [Unmarked] (coffer, telemetry defaults,
 // mock inference/blobs, etc.), overlays [DatabaseURL] from the environment when set so Postgres
 // integration tests keep their DSN, then [config.Set] that marked config and registers [config.Reset]
 // on cleanup. Use at the start of tests that trigger [config.MustGet] / [config.Get] so globals

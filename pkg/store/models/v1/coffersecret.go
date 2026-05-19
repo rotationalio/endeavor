@@ -7,8 +7,8 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// VaultSecret stores opaque v1 envelope ciphertext for a logical secret keyed by (namespace, id).
-type VaultSecret struct {
+// CofferSecret stores opaque v1 envelope ciphertext for a logical secret keyed by (namespace, id).
+type CofferSecret struct {
 	Namespace  string
 	ID         ulid.ULID
 	Ciphertext []byte
@@ -16,14 +16,14 @@ type VaultSecret struct {
 	Modified   time.Time
 }
 
-// VaultSecret implements [Model].
-var _ Model = (*VaultSecret)(nil)
+// CofferSecret implements [Model].
+var _ Model = (*CofferSecret)(nil)
 
 // Prepare stamps timestamps for insert (created + modified) or touch modified
 // on update. ID is required to be created prior to calling Prepare.
-func (v *VaultSecret) Prepare() (created bool, err error) {
+func (v *CofferSecret) Prepare() (created bool, err error) {
 	if v.ID.IsZero() {
-		return false, fmt.Errorf("vault secret: id is required")
+		return false, fmt.Errorf("coffer secret: id is required")
 	}
 	now := time.Now().UTC()
 	if v.Created.IsZero() {
@@ -35,8 +35,8 @@ func (v *VaultSecret) Prepare() (created bool, err error) {
 	return false, nil
 }
 
-// Scan reads one vault_secrets row in registry column order.
-func (v *VaultSecret) Scan(s Scanner) error {
+// Scan reads one coffer_secrets row in registry column order.
+func (v *CofferSecret) Scan(s Scanner) error {
 	return s.Scan(
 		&v.Namespace,
 		&v.ID,
@@ -46,8 +46,8 @@ func (v *VaultSecret) Scan(s Scanner) error {
 	)
 }
 
-// Params returns INSERT bind values matching the vault_secrets table definition.
-func (v *VaultSecret) Params() []any {
+// Params returns INSERT bind values matching the coffer_secrets table definition.
+func (v *CofferSecret) Params() []any {
 	return []any{
 		v.Namespace,
 		v.ID,
@@ -58,7 +58,7 @@ func (v *VaultSecret) Params() []any {
 }
 
 // UpdateParams returns bind values for ciphertext-only updates keyed by namespace and id.
-func (v *VaultSecret) UpdateParams() []any {
+func (v *CofferSecret) UpdateParams() []any {
 	return []any{
 		v.Ciphertext,
 		v.Modified,

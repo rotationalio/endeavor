@@ -241,13 +241,13 @@ type Store struct {
 	OnDeleteNotification   func(context.Context, ulid.ULID) error
 
 	//===========================================================================
-	// VaultSecretStore
+	// CofferStore
 	//===========================================================================
-	OnCreateVaultSecret         func(context.Context, *models.VaultSecret) error
-	OnReplaceVaultSecret        func(context.Context, string, ulid.ULID, []byte) error
-	OnRetrieveVaultSecret       func(context.Context, string, ulid.ULID) (*models.VaultSecret, error)
-	OnDeleteVaultSecret         func(context.Context, string, ulid.ULID) error
-	OnCompareAndSwapVaultSecret func(context.Context, string, ulid.ULID, []byte, []byte) error
+	OnCreateSecret         func(context.Context, *models.CofferSecret) error
+	OnReplaceSecret        func(context.Context, string, ulid.ULID, []byte) error
+	OnRetrieveSecret       func(context.Context, string, ulid.ULID) (*models.CofferSecret, error)
+	OnDeleteSecret         func(context.Context, string, ulid.ULID) error
+	OnCompareAndSwapSecret func(context.Context, string, ulid.ULID, []byte, []byte) error
 }
 
 // ############################################################################

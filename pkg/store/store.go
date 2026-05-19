@@ -66,7 +66,7 @@ type Store interface {
 	TaskStore
 	TestCaseStore
 	UserStore
-	VaultSecretStore
+	CofferStore
 }
 
 // LLMStore handles storing and retrieving metadata about available LLMs that can be
@@ -301,11 +301,11 @@ type GrantStore interface {
 	RedeemGrant(context.Context, string) (*models.Redemption, error)
 }
 
-// VaultSecretStore persists ciphertext blobs.
-type VaultSecretStore interface {
-	CreateVaultSecret(ctx context.Context, row *models.VaultSecret) error
-	ReplaceVaultSecret(ctx context.Context, namespace string, id ulid.ULID, ciphertext []byte) error
-	RetrieveVaultSecret(ctx context.Context, namespace string, id ulid.ULID) (*models.VaultSecret, error)
-	DeleteVaultSecret(ctx context.Context, namespace string, id ulid.ULID) error
-	CompareAndSwapVaultSecret(ctx context.Context, namespace string, id ulid.ULID, oldCipher, newCipher []byte) error
+// CofferStore persists opaque ciphertext to the coffer_secrets table.
+type CofferStore interface {
+	CreateSecret(ctx context.Context, row *models.CofferSecret) error
+	ReplaceSecret(ctx context.Context, namespace string, id ulid.ULID, ciphertext []byte) error
+	RetrieveSecret(ctx context.Context, namespace string, id ulid.ULID) (*models.CofferSecret, error)
+	DeleteSecret(ctx context.Context, namespace string, id ulid.ULID) error
+	CompareAndSwapSecret(ctx context.Context, namespace string, id ulid.ULID, oldCipher, newCipher []byte) error
 }
