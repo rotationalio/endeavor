@@ -17,8 +17,9 @@ import (
 // Name is the schema tag stored in coffer_keys.locker for v1 envelopes.
 const Name = "v1"
 
-// Material contains all generated metadata needed to persist a new coffer key.
-type Material struct {
+// MaterialV1 contains all generated metadata needed to persist a new coffer key
+// for v1; it mirrors the [coffer.Material] type to prevent circular imports.
+type MaterialV1 struct {
 	Locker       purser.Locker
 	Salt         []byte
 	Params       keyring.Params
@@ -36,18 +37,18 @@ type deriveParams struct {
 // Fresh generates a new salt, derives a v1 locker from password, and returns
 // the marshaled JSONB derive_params alongside it. On error, generated salt
 // material is zeroed before being discarded.
-func Fresh(password []byte) (m Material, err error) {
+func Fresh(password []byte) (m MaterialV1, err error) {
 	m.Params = keyring.MemoryConstrainedParams()
 	if m.Salt, err = keyring.RandSalt(); err != nil {
-		return Material{}, err
+		return MaterialV1{}, err
 	}
 	if m.Locker, err = Derive(password, m.Salt, m.Params); err != nil {
 		purser.Zero(m.Salt)
-		return Material{}, err
+		return MaterialV1{}, err
 	}
 	if m.DeriveParams, err = MarshalParams(m.Params); err != nil {
 		purser.Zero(m.Salt)
-		return Material{}, err
+		return MaterialV1{}, err
 	}
 	return m, nil
 }

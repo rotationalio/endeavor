@@ -130,8 +130,8 @@ func generateMaterialVector(t *testing.T, pwHex string) materialVector {
 	}
 }
 
-// materialFromVector rebuilds [cofferv1.Material] from a loaded fixture.
-func materialFromVector(t *testing.T, vec materialVector) cofferv1.Material {
+// materialFromVector rebuilds [cofferv1.MaterialV1] from a loaded fixture.
+func materialFromVector(t *testing.T, vec materialVector) cofferv1.MaterialV1 {
 	t.Helper()
 	pw, err := hex.DecodeString(vec.PasswordHex)
 	require.NoError(t, err)
@@ -148,7 +148,7 @@ func materialFromVector(t *testing.T, vec materialVector) cofferv1.Material {
 
 	require.Equal(t, vec.KeyIDHex, hex.EncodeToString(lck.KeyID()))
 
-	return cofferv1.Material{
+	return cofferv1.MaterialV1{
 		Locker:       lck,
 		Salt:         salt,
 		Params:       params,
@@ -157,15 +157,15 @@ func materialFromVector(t *testing.T, vec materialVector) cofferv1.Material {
 }
 
 // cachedMaterial returns v1 material for pwHex, loading or generating testdata once per process.
-func cachedMaterial(t *testing.T, pwHex string) cofferv1.Material {
+func cachedMaterial(t *testing.T, pwHex string) cofferv1.MaterialV1 {
 	t.Helper()
 	if v, ok := testMaterialCache.Load(pwHex); ok {
-		return v.(cofferv1.Material)
+		return v.(cofferv1.MaterialV1)
 	}
 	vec := loadMaterialVector(t, pwHex)
 	material := materialFromVector(t, vec)
 	actual, _ := testMaterialCache.LoadOrStore(pwHex, material)
-	return actual.(cofferv1.Material)
+	return actual.(cofferv1.MaterialV1)
 }
 
 //=============================================================================
@@ -190,7 +190,7 @@ func testPassword(t *testing.T) []byte {
 }
 
 // rowFromMaterial builds a [models.CofferKey] row for generation gen.
-func rowFromMaterial(t *testing.T, gen int, material cofferv1.Material) *models.CofferKey {
+func rowFromMaterial(t *testing.T, gen int, material cofferv1.MaterialV1) *models.CofferKey {
 	t.Helper()
 	return &models.CofferKey{
 		Generation:   gen,
