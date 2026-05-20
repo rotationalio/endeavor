@@ -77,23 +77,6 @@ $(document).on("input", "#prompts_system, #prompts_task", function () {
   scheduleDebouncedPromptPreview();
 });
 
-// Blocks prompt-preview POSTs that have no test case (e.g. clearing the dropdown).
-$(document).on("htmx:configRequest", function (evt) {
-  const elt = evt.detail?.elt;
-  if (!elt || elt.id !== "promptPreviewSelect") return;
-  const p = evt.detail.parameters;
-  const fromParams =
-    p == null
-      ? ""
-      : String(
-          typeof p.get === "function"
-            ? p.get("testcase_id") ?? ""
-            : p["testcase_id"] ?? ""
-        ).trim();
-  if (fromParams || (elt.value || "").trim()) return;
-  evt.preventDefault();
-});
-
 // Use jQuery validate to validate the form.
 $(document).ready(function () {
   formValidation("#createExperimentForm");
@@ -105,15 +88,9 @@ $(document).on("change", ".allTools", function () {
   $(this).closest(".mcpServerCard").find(".availableTool").prop("checked", isChecked);
 });
 
-// Handle user deselecting an integration in the draft form after previously selecting and saving one.
-$(document).on("htmx:configRequest", "#integrations", function (event) {
-  const value = event.detail.parameters["available_capabilities.integration"];
-  if (!value || value === "") {
-    // Prevent the HTMX request and do not display the integration tools card in the UI.
-    event.preventDefault();
-    $("#integrationCardList").empty();
-  }
-});
+// --------------------------------------------------------------------------------
+// HTMX Event Listeners
+// --------------------------------------------------------------------------------
 
 // The edit experiment form will be swapped, so it must be validated once the DOM is settled.
 $(document).on("htmx:afterSettle", function (event) {
@@ -123,4 +100,34 @@ $(document).on("htmx:afterSettle", function (event) {
     return;
   }
   formValidation(editExperimentForm);
+});
+
+$(document).on("htmx:configRequest", function (evt) {
+  const elt = evt.detail?.elt;
+  const p = evt.detail.parameters;
+  const integration = p["available_capabilities.integration"];
+  if (!elt) return;
+
+  // Blocks prompt-preview POSTs that have no test case (e.g. clearing the dropdown).
+  if (elt.id === "promptPreviewSelect") {
+    const fromParams =
+      p == null
+        ? ""
+        : String(
+          typeof p.get === "function"
+            ? p.get("testcase_id") ?? ""
+            : p["testcase_id"] ?? ""
+        ).trim();
+    if (fromParams || (elt.value || "").trim()) return;
+    evt.preventDefault();
+  }
+
+  // Handle user deselecting an integration in the draft form after previously selecting and saving one.
+  if (elt.id === "integrations") {
+    if (!integration || integration === "") {
+      // Prevent the HTMX request and do not display the integration tools card in the UI.
+      evt.preventDefault();
+      $("#integrationCardList").empty();
+    }
+  }
 });

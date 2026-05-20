@@ -11,7 +11,9 @@
     hx-target="#integrationCardList" data-omit-empty>
     <option value="">Select an MCP Server</option>
     {{ range .Integrations }}
-    <option value="{{ .ID }}" {{ if eq .ID $selectedIntegrationID }} selected {{ end }}>{{ .Name }}</option>
+    {{ if eq .Status.String "connected" }}
+      <option value="{{ .ID }}" {{ if eq .ID $selectedIntegrationID }} selected {{ end }}>{{ .Name }}</option>
+      {{ end }}
     {{ end }}
   </select>
 </div>

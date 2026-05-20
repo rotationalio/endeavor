@@ -4,6 +4,7 @@ const select2Options = {
   width: "100%",
   dropdownParent: $("body"), // Append dropdown to the body to avoid overflow issues.
   minimumResultsForSearch: Infinity, // Temporarily hide search box until the full width issue is resolved.
+  allowClear: true,
 };
 
 // Initialize select2 elements that have been swapped into the DOM via HTMX.
