@@ -22,3 +22,14 @@ import (
 func TestULIDIdentifierConforms(t *testing.T) {
 	identifiertest.IdentifierConforms(t, coffer.ULIDIdentifier{})
 }
+
+//=============================================================================
+// Future Testing TODOs
+//=============================================================================
+
+// TestULIDIdentifier_UnmarshalBinary_WrongLen verifies ErrInvalidULIDLen for
+// non-16-byte inputs.
+func TestULIDIdentifier_UnmarshalBinary_WrongLen(t *testing.T) {
+	// TODO: implement
+	t.Skip("sev 2: ULIDIdentifier.UnmarshalBinary(short src) → coffer.ErrInvalidULIDLen")
+}

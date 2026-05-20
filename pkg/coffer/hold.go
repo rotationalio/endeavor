@@ -61,7 +61,7 @@ func (h *SecretHold) CreateWithIdentifier(ctx context.Context, namespace, id str
 	if err != nil {
 		return err
 	}
-	uid, err := ulid.Parse(id)
+	uid, err := parseULID(id)
 	if err != nil {
 		return err
 	}
@@ -76,7 +76,7 @@ func (h *SecretHold) CreateWithIdentifier(ctx context.Context, namespace, id str
 
 // Get returns the stored ciphertext for namespace and identifier.
 func (h *SecretHold) Get(ctx context.Context, namespace, id string) ([]byte, error) {
-	uid, err := ulid.Parse(id)
+	uid, err := parseULID(id)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +93,7 @@ func (h *SecretHold) Replace(ctx context.Context, namespace, id string, cipherte
 	if err != nil {
 		return err
 	}
-	uid, err := ulid.Parse(id)
+	uid, err := parseULID(id)
 	if err != nil {
 		return err
 	}
@@ -102,7 +102,7 @@ func (h *SecretHold) Replace(ctx context.Context, namespace, id string, cipherte
 
 // Delete removes a row by namespace and identifier.
 func (h *SecretHold) Delete(ctx context.Context, namespace, id string) error {
-	uid, err := ulid.Parse(id)
+	uid, err := parseULID(id)
 	if err != nil {
 		return err
 	}
@@ -115,7 +115,7 @@ func (h *SecretHold) CompareAndSwap(ctx context.Context, namespace, id string, o
 	if err != nil {
 		return err
 	}
-	uid, err := ulid.Parse(id)
+	uid, err := parseULID(id)
 	if err != nil {
 		return err
 	}
@@ -137,6 +137,15 @@ func mapErr(err error) error {
 		return perrors.ErrDuplicateKey
 	}
 	return err
+}
+
+// parseULID validates id as a [ulid.ULID] for hold operations.
+func parseULID(id string) (ulid.ULID, error) {
+	u, err := ulid.Parse(id)
+	if err != nil {
+		return ulid.ULID{}, errors.Join(perrors.ErrInvalidIdentifier, err)
+	}
+	return u, nil
 }
 
 //=============================================================================

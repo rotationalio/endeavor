@@ -3,37 +3,33 @@ package coffer_test
 import (
 	"context"
 	"database/sql"
-	"encoding/hex"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/coffer"
-	cofferv1 "go.rtnl.ai/endeavor/pkg/coffer/v1"
-	"go.rtnl.ai/endeavor/pkg/config/conftest"
+	merrs "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/purser"
-	"go.rtnl.ai/x/purser/keyring/memring"
 )
 
-// TestRetire_DryRunRollsBack pins the dry-run contract: [coffer.Retire] must
-// open and re-seal every row sealed under the retiring generation, increment
-// ReEncrypted, but never invoke CAS or RetireCofferKey on the store. The
-// ListSecrets call-count assertion guards against accidentally splitting the
-// single dry-run pass into batched iterations (which would loop forever
-// because dry-run cannot shrink the filter).
+// TestRetire_DryRunRollsBack checks that dry-run mode re-seals every secret
+// under the retiring generation and bumps ReEncrypted without writing CAS
+// updates or marking the key retired in the store.
 func TestRetire_DryRunRollsBack(t *testing.T) {
 	st, err := mock.Open(nil)
 	require.NoError(t, err)
 	kr, kids, lockers := setupKeyring(t, 1, 2)
 	retireID := kids[1]
 
+	// Build one secret sealed under the retiring locker.
 	ns := "test"
 	id := ulid.Make()
 	ct, err := lockers[1].Seal(ns, []byte("secret"))
 	require.NoError(t, err)
 
+	// Store reports a single row and a live gen-1 key record.
 	st.OnCountSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (int64, error) {
 		return 1, nil
 	}
@@ -48,76 +44,491 @@ func TestRetire_DryRunRollsBack(t *testing.T) {
 		return &models.CofferKey{Generation: 1, KeyID: retireID, Retired: sql.NullTime{}}, nil
 	}
 
+	// Dry-run migrates in memory only.
 	report, err := coffer.Retire(context.Background(), st, kr, 1, 100, true)
 	require.NoError(t, err)
+
+	// Re-seal happened; generation was not marked retired.
 	require.Equal(t, 1, report.ReEncrypted)
 	require.False(t, report.Retired)
+
+	// No durable CAS or retire call.
 	st.AssertCalls(t, "CompareAndSwapSecret", 0)
 	st.AssertCalls(t, "RetireCofferKey", 0)
 	st.AssertCalls(t, "ListSecrets", 1)
 }
 
-// TestRetire_RefusesActive pins the active-key invariant: retiring the
-// active write generation must fail with [coffer.ErrRetireActiveGen] so a
-// misconfigured CLI invocation cannot strand the active locker.
+// TestRetire_RefusesActive returns ErrRetireActiveGen when retirement is
+// requested for the generation that is still the active write key.
 func TestRetire_RefusesActive(t *testing.T) {
 	st, err := mock.Open(nil)
 	require.NoError(t, err)
 	kr, kids, _ := setupKeyring(t, 1, 2)
+
+	// Ask to retire generation 2, which is the active write key.
 	st.OnRetrieveCofferKey = func(context.Context, int) (*models.CofferKey, error) {
 		return &models.CofferKey{Generation: 2, KeyID: kids[2], Retired: sql.NullTime{}}, nil
 	}
+
+	// Refuses to retire the active generation.
 	_, retireErr := coffer.Retire(context.Background(), st, kr, 2, 100, false)
 	require.ErrorIs(t, retireErr, coffer.ErrRetireActiveGen)
 }
 
-//=============================================================================
-// Helpers
-//=============================================================================
-
-// setupKeyring builds an in-memory [coffer.Keyring] populated with one
-// distinct v1 locker per generation in gens. The LAST generation in gens is
-// treated as the active write key; earlier generations are registered as
-// "others" with passwords XOR-tweaked off the test password so each derives
-// a distinct key id. Returns the keyring plus parallel maps of generation
-// to key id and generation to locker for assertions.
-func setupKeyring(t *testing.T, gens ...int) (*coffer.Keyring, map[int][]byte, map[int]purser.Locker) {
-	t.Helper()
-	pwHex := conftest.TestCofferKeyHex
-	pw, err := hex.DecodeString(pwHex)
+// TestRetire_Success_FullCycle runs a happy-path retire: each row is
+// re-sealed under the active locker, CASed, and the generation is marked
+// retired in the store.
+func TestRetire_Success_FullCycle(t *testing.T) {
+	st, err := mock.Open(nil)
 	require.NoError(t, err)
-	defer purser.Zero(pw)
+	kr, kids, lockers := setupKeyring(t, 1, 2)
+	retireID := kids[1]
+	activeID := kr.Active().KeyID()
 
-	activeMaterial, err := cofferv1.Fresh(pw)
+	ns := "test"
+	id := ulid.Make()
+	ct, err := lockers[1].Seal(ns, []byte("secret"))
 	require.NoError(t, err)
-	defer purser.Zero(activeMaterial.Salt)
-	lck := activeMaterial.Locker
 
-	var others []purser.Locker
-	kids := make(map[int][]byte)
-	lockers := make(map[int]purser.Locker)
-	for i, g := range gens {
-		if i == len(gens)-1 {
-			kids[g] = lck.KeyID()
-			lockers[g] = lck
-			continue
-		}
-		pw2 := append([]byte(nil), pw...)
-		pw2[0] ^= byte(g)
-		material, err := cofferv1.Fresh(pw2)
-		require.NoError(t, err)
-		purser.Zero(pw2)
-		purser.Zero(material.Salt)
-		l2 := material.Locker
-		others = append(others, l2)
-		kids[g] = l2.KeyID()
-		lockers[g] = l2
+	// Gen 1 is eligible to retire; one secret row is waiting.
+	st.OnRetrieveCofferKey = func(context.Context, int) (*models.CofferKey, error) {
+		return &models.CofferKey{Generation: 1, KeyID: retireID, Retired: sql.NullTime{}}, nil
 	}
-	activeGen := gens[len(gens)-1]
-	kids[activeGen] = lck.KeyID()
-	lockers[activeGen] = lck
+	st.OnCountSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (int64, error) {
+		return 1, nil
+	}
+	listPages := []*models.CofferSecretPage{
+		{Secrets: []*models.CofferSecret{{
+			Namespace: ns, ID: id, Ciphertext: ct, KeyID: retireID,
+		}}},
+		{},
+	}
+	st.OnListSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (*models.CofferSecretPage, error) {
+		if len(listPages) == 0 {
+			return &models.CofferSecretPage{}, nil
+		}
+		page := listPages[0]
+		listPages = listPages[1:]
+		return page, nil
+	}
 
-	m, err := memring.New(lck, others...)
+	// CAS must target the active locker key id.
+	st.OnCompareAndSwapSecret = func(_ context.Context, _ string, _ ulid.ULID, _, _ []byte, newKeyID []byte) error {
+		require.Equal(t, activeID, newKeyID)
+		return nil
+	}
+	var retiredKeyID []byte
+	st.OnRetireCofferKey = func(_ context.Context, gen int, keyID []byte, _ time.Time) error {
+		require.Equal(t, 1, gen)
+		retiredKeyID = append([]byte(nil), keyID...)
+		return nil
+	}
+
+	report, err := coffer.Retire(context.Background(), st, kr, 1, 100, false)
 	require.NoError(t, err)
-	return coffer.NewFromMemring(m), kids, lockers
+	require.True(t, report.Retired)
+	require.Equal(t, 1, report.ReEncrypted)
+	require.Equal(t, retireID, retiredKeyID)
+	st.AssertCalls(t, "ListSecrets", 2)
+	st.AssertCalls(t, "CompareAndSwapSecret", 1)
+	st.AssertCalls(t, "RetireCofferKey", 1)
+}
+
+// TestRetire_OverResealed_Aborts returns ErrRetireOverResealed when more
+// rows are migrated than the initial secret count implied.
+func TestRetire_OverResealed_Aborts(t *testing.T) {
+	st, err := mock.Open(nil)
+	require.NoError(t, err)
+	kr, kids, lockers := setupKeyring(t, 1, 2)
+	retireID := kids[1]
+
+	ns := "test"
+	id := ulid.Make()
+	ct, err := lockers[1].Seal(ns, []byte("secret"))
+	require.NoError(t, err)
+	sec := &models.CofferSecret{Namespace: ns, ID: id, Ciphertext: ct, KeyID: retireID}
+
+	// Initial count is one; the same row is still listed after CAS succeeds.
+	st.OnRetrieveCofferKey = func(context.Context, int) (*models.CofferKey, error) {
+		return &models.CofferKey{Generation: 1, KeyID: retireID, Retired: sql.NullTime{}}, nil
+	}
+	st.OnCountSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (int64, error) {
+		return 1, nil
+	}
+	st.OnListSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (*models.CofferSecretPage, error) {
+		return &models.CofferSecretPage{Secrets: []*models.CofferSecret{sec}}, nil
+	}
+	st.OnCompareAndSwapSecret = func(context.Context, string, ulid.ULID, []byte, []byte, []byte) error {
+		return nil
+	}
+
+	_, err = coffer.Retire(context.Background(), st, kr, 1, 100, false)
+	require.ErrorIs(t, err, coffer.ErrRetireOverResealed)
+}
+
+// TestRetire_PerRowFailure_AbortsImmediately stops on the first row that
+// cannot be opened and records a single failure in the report.
+func TestRetire_PerRowFailure_AbortsImmediately(t *testing.T) {
+	st, err := mock.Open(nil)
+	require.NoError(t, err)
+	kr, kids, _ := setupKeyring(t, 1, 2)
+	retireID := kids[1]
+
+	// Gen 1 key exists; count says one row to migrate.
+	st.OnRetrieveCofferKey = func(context.Context, int) (*models.CofferKey, error) {
+		return &models.CofferKey{Generation: 1, KeyID: retireID, Retired: sql.NullTime{}}, nil
+	}
+	st.OnCountSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (int64, error) {
+		return 1, nil
+	}
+
+	// Ciphertext is not a valid envelope for the retiring locker.
+	st.OnListSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (*models.CofferSecretPage, error) {
+		return &models.CofferSecretPage{
+			Secrets: []*models.CofferSecret{{
+				Namespace:  "test",
+				ID:         ulid.Make(),
+				Ciphertext: []byte("not-a-valid-envelope"),
+				KeyID:      retireID,
+			}},
+		}, nil
+	}
+
+	report, err := coffer.Retire(context.Background(), st, kr, 1, 100, false)
+	require.ErrorIs(t, err, coffer.ErrRetireRowMigrate)
+	require.Len(t, report.Failures, 1)
+
+	// Stops after the first list page; no second pass.
+	st.AssertCalls(t, "ListSecrets", 1)
+}
+
+// TestRetire_MigrateSecret_AlreadyMigrated_Idempotent counts a row as
+// migrated when CAS loses but a re-read shows it already uses the active key id.
+func TestRetire_MigrateSecret_AlreadyMigrated_Idempotent(t *testing.T) {
+	st, err := mock.Open(nil)
+	require.NoError(t, err)
+	kr, kids, lockers := setupKeyring(t, 1, 2)
+	retireID := kids[1]
+	activeID := kr.Active().KeyID()
+
+	ns := "test"
+	id := ulid.Make()
+	ct, err := lockers[1].Seal(ns, []byte("secret"))
+	require.NoError(t, err)
+
+	// One row still tagged with the retiring key id.
+	st.OnRetrieveCofferKey = func(context.Context, int) (*models.CofferKey, error) {
+		return &models.CofferKey{Generation: 1, KeyID: retireID, Retired: sql.NullTime{}}, nil
+	}
+	st.OnCountSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (int64, error) {
+		return 1, nil
+	}
+	listPages := []*models.CofferSecretPage{
+		{Secrets: []*models.CofferSecret{{
+			Namespace: ns, ID: id, Ciphertext: ct, KeyID: retireID,
+		}}},
+		{},
+	}
+	st.OnListSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (*models.CofferSecretPage, error) {
+		if len(listPages) == 0 {
+			return &models.CofferSecretPage{}, nil
+		}
+		page := listPages[0]
+		listPages = listPages[1:]
+		return page, nil
+	}
+
+	// CAS fails because another writer already migrated the row.
+	st.OnCompareAndSwapSecret = func(context.Context, string, ulid.ULID, []byte, []byte, []byte) error {
+		return merrs.ErrCASFailed
+	}
+
+	// Re-read shows the row already carries the active key id.
+	st.OnRetrieveSecret = func(_ context.Context, _ string, _ ulid.ULID) (*models.CofferSecret, error) {
+		return &models.CofferSecret{
+			Namespace: ns, ID: id, Ciphertext: ct, KeyID: activeID,
+		}, nil
+	}
+	st.OnRetireCofferKey = func(context.Context, int, []byte, time.Time) error { return nil }
+
+	report, err := coffer.Retire(context.Background(), st, kr, 1, 100, false)
+	require.NoError(t, err)
+	require.Equal(t, 1, report.ReEncrypted)
+	st.AssertCalls(t, "ListSecrets", 2)
+	st.AssertCalls(t, "CompareAndSwapSecret", 1)
+}
+
+// TestRetire_MigrateSecret_CASConflict_RetriesUnderNew retries CAS after a
+// conflict when another writer changed the ciphertext but the row still
+// references the retiring key id.
+func TestRetire_MigrateSecret_CASConflict_RetriesUnderNew(t *testing.T) {
+	st, err := mock.Open(nil)
+	require.NoError(t, err)
+	kr, kids, lockers := setupKeyring(t, 1, 2)
+	retireID := kids[1]
+
+	ns := "test"
+	id := ulid.Make()
+	ct, err := lockers[1].Seal(ns, []byte("secret"))
+	require.NoError(t, err)
+
+	// Simulated concurrent writer changed the stored ciphertext.
+	freshCT, err := lockers[1].Seal(ns, []byte("rotated"))
+	require.NoError(t, err)
+
+	st.OnRetrieveCofferKey = func(context.Context, int) (*models.CofferKey, error) {
+		return &models.CofferKey{Generation: 1, KeyID: retireID, Retired: sql.NullTime{}}, nil
+	}
+	st.OnCountSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (int64, error) {
+		return 1, nil
+	}
+	listPages := []*models.CofferSecretPage{
+		{Secrets: []*models.CofferSecret{{
+			Namespace: ns, ID: id, Ciphertext: ct, KeyID: retireID,
+		}}},
+		{},
+	}
+	st.OnListSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (*models.CofferSecretPage, error) {
+		if len(listPages) == 0 {
+			return &models.CofferSecretPage{}, nil
+		}
+		page := listPages[0]
+		listPages = listPages[1:]
+		return page, nil
+	}
+
+	// First CAS sees stale bytes; second CAS matches the refreshed ciphertext.
+	casSteps := []struct {
+		wantOld []byte
+		err     error
+	}{
+		{wantOld: ct, err: merrs.ErrCASFailed},
+		{wantOld: freshCT, err: nil},
+	}
+	st.OnCompareAndSwapSecret = func(_ context.Context, _ string, _ ulid.ULID, oldCipher, _, _ []byte) error {
+		require.NotEmpty(t, casSteps, "unexpected CompareAndSwapSecret call")
+		step := casSteps[0]
+		casSteps = casSteps[1:]
+		require.Equal(t, step.wantOld, oldCipher)
+		return step.err
+	}
+	st.OnRetrieveSecret = func(_ context.Context, _ string, _ ulid.ULID) (*models.CofferSecret, error) {
+		return &models.CofferSecret{
+			Namespace: ns, ID: id, Ciphertext: freshCT, KeyID: retireID,
+		}, nil
+	}
+	st.OnRetireCofferKey = func(context.Context, int, []byte, time.Time) error { return nil }
+
+	_, err = coffer.Retire(context.Background(), st, kr, 1, 100, false)
+	require.NoError(t, err)
+	st.AssertCalls(t, "ListSecrets", 2)
+	st.AssertCalls(t, "CompareAndSwapSecret", 2)
+}
+
+// TestRetire_AlreadyRetired returns ErrRetireAlreadyRetired when the
+// generation was already marked retired in the database.
+func TestRetire_AlreadyRetired(t *testing.T) {
+	st, err := mock.Open(nil)
+	require.NoError(t, err)
+	kr, kids, _ := setupKeyring(t, 1, 2)
+
+	// Gen 1 row already has retired set in the database.
+	st.OnRetrieveCofferKey = func(context.Context, int) (*models.CofferKey, error) {
+		return &models.CofferKey{
+			Generation: 1,
+			KeyID:      kids[1],
+			Retired:    sql.NullTime{Valid: true, Time: time.Now().UTC()},
+		}, nil
+	}
+
+	_, err = coffer.Retire(context.Background(), st, kr, 1, 100, false)
+
+	// Fails before any migrate work starts.
+	require.ErrorIs(t, err, coffer.ErrRetireAlreadyRetired)
+}
+
+// TestRetire_LockerMissing returns ErrRetireLockerMissing when the keyring
+// cannot resolve a locker for the retiring key id.
+func TestRetire_LockerMissing(t *testing.T) {
+	st, err := mock.Open(nil)
+	require.NoError(t, err)
+
+	// Keyring only has generation 2 loaded.
+	kr, _, _ := setupKeyring(t, 2)
+	unknownID := []byte("unknown-key-id")
+
+	// DB row points at a key id the keyring cannot route.
+	st.OnRetrieveCofferKey = func(context.Context, int) (*models.CofferKey, error) {
+		return &models.CofferKey{Generation: 1, KeyID: unknownID, Retired: sql.NullTime{}}, nil
+	}
+
+	_, err = coffer.Retire(context.Background(), st, kr, 1, 100, false)
+	require.ErrorIs(t, err, coffer.ErrRetireLockerMissing)
+}
+
+// TestRetire_NoRowsToMigrate marks the generation retired without listing
+// or CAS when no secrets remain for that key id.
+func TestRetire_NoRowsToMigrate(t *testing.T) {
+	st, err := mock.Open(nil)
+	require.NoError(t, err)
+	kr, kids, _ := setupKeyring(t, 1, 2)
+	retireID := kids[1]
+
+	st.OnRetrieveCofferKey = func(context.Context, int) (*models.CofferKey, error) {
+		return &models.CofferKey{Generation: 1, KeyID: retireID, Retired: sql.NullTime{}}, nil
+	}
+
+	// Count is zero so listing is skipped.
+	st.OnCountSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (int64, error) {
+		return 0, nil
+	}
+	st.OnRetireCofferKey = func(context.Context, int, []byte, time.Time) error { return nil }
+
+	report, err := coffer.Retire(context.Background(), st, kr, 1, 100, false)
+	require.NoError(t, err)
+	require.True(t, report.Retired)
+	require.Equal(t, 0, report.ReEncrypted)
+	st.AssertCalls(t, "ListSecrets", 0)
+	st.AssertCalls(t, "CompareAndSwapSecret", 0)
+}
+
+// TestRetire_MultiBatch migrates several secrets across paginated list calls
+// when the batch size is smaller than the row count.
+func TestRetire_MultiBatch(t *testing.T) {
+	st, err := mock.Open(nil)
+	require.NoError(t, err)
+	kr, kids, lockers := setupKeyring(t, 1, 2)
+	retireID := kids[1]
+
+	// Three distinct secrets, each sealed under gen 1.
+	makeRow := func() *models.CofferSecret {
+		ns := "test"
+		id := ulid.Make()
+		ct, err := lockers[1].Seal(ns, []byte("secret"))
+		require.NoError(t, err)
+		return &models.CofferSecret{Namespace: ns, ID: id, Ciphertext: ct, KeyID: retireID}
+	}
+	rows := []*models.CofferSecret{makeRow(), makeRow(), makeRow()}
+
+	st.OnRetrieveCofferKey = func(context.Context, int) (*models.CofferKey, error) {
+		return &models.CofferKey{Generation: 1, KeyID: retireID, Retired: sql.NullTime{}}, nil
+	}
+	st.OnCountSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (int64, error) {
+		return 3, nil
+	}
+
+	// One row per list call; empty page ends pagination.
+	listPages := []*models.CofferSecretPage{
+		{Secrets: []*models.CofferSecret{rows[0]}},
+		{Secrets: []*models.CofferSecret{rows[1]}},
+		{Secrets: []*models.CofferSecret{rows[2]}},
+		{},
+	}
+	st.OnListSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (*models.CofferSecretPage, error) {
+		if len(listPages) == 0 {
+			return &models.CofferSecretPage{}, nil
+		}
+		page := listPages[0]
+		listPages = listPages[1:]
+		return page, nil
+	}
+	st.OnCompareAndSwapSecret = func(context.Context, string, ulid.ULID, []byte, []byte, []byte) error {
+		return nil
+	}
+	st.OnRetireCofferKey = func(context.Context, int, []byte, time.Time) error { return nil }
+
+	// Batch size 1 forces four list calls for three rows plus a terminal empty page.
+	report, err := coffer.Retire(context.Background(), st, kr, 1, 1, false)
+	require.NoError(t, err)
+	require.Equal(t, 3, report.ReEncrypted)
+	st.AssertCalls(t, "ListSecrets", 4)
+	st.AssertCalls(t, "CompareAndSwapSecret", 3)
+}
+
+// TestRetire_ExplainRetireFailure_SecretsRemain returns ErrRetireSecretsRemain
+// when RetireCofferKey fails and secrets still reference the retiring key id.
+func TestRetire_ExplainRetireFailure_SecretsRemain(t *testing.T) {
+	st, err := mock.Open(nil)
+	require.NoError(t, err)
+	kr, kids, _ := setupKeyring(t, 1, 2)
+	retireID := kids[1]
+
+	st.OnRetrieveCofferKey = func(context.Context, int) (*models.CofferKey, error) {
+		return &models.CofferKey{Generation: 1, KeyID: retireID, Retired: sql.NullTime{}}, nil
+	}
+
+	// Post-migrate count still sees rows for this key id.
+	st.OnCountSecrets = func(_ context.Context, cursor *models.CofferSecretCursor) (int64, error) {
+		if cursor != nil && len(cursor.KeyID) > 0 {
+			return 2, nil
+		}
+		return 0, nil
+	}
+
+	// Listing returns nothing during migrate.
+	st.OnListSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (*models.CofferSecretPage, error) {
+		return &models.CofferSecretPage{}, nil
+	}
+
+	// RetireCofferKey fails as if the row vanished.
+	st.OnRetireCofferKey = func(context.Context, int, []byte, time.Time) error {
+		return merrs.ErrNotFound
+	}
+
+	_, err = coffer.Retire(context.Background(), st, kr, 1, 100, false)
+	require.ErrorIs(t, err, coffer.ErrRetireSecretsRemain)
+}
+
+//=============================================================================
+// Future Testing TODOs
+//=============================================================================
+
+// TestRetire_ExplainRetireFailure_NowActive checks that a failed
+// RetireCofferKey is explained as ErrRetireActiveGen when the generation
+// became active before the retire call.
+func TestRetire_ExplainRetireFailure_NowActive(t *testing.T) {
+
+	// TODO: implement
+	t.Skip("sev 3: RetireCofferKey ErrNotFound + active key_id match → ErrRetireActiveGen")
+}
+
+// TestRetire_ExplainRetireFailure_NowAlreadyRetired checks that a failed
+// RetireCofferKey is explained as ErrRetireAlreadyRetired when another
+// process retired the generation first.
+func TestRetire_ExplainRetireFailure_NowAlreadyRetired(t *testing.T) {
+
+	// TODO: implement
+	t.Skip("sev 3: RetireCofferKey ErrNotFound + row already retired → ErrRetireAlreadyRetired")
+}
+
+// TestRetire_ExplainRetireFailure_GenericNotFound checks that other NotFound
+// cases from RetireCofferKey surface as ErrRetireMarkRetired.
+func TestRetire_ExplainRetireFailure_GenericNotFound(t *testing.T) {
+
+	// TODO: implement
+	t.Skip("sev 3: RetireCofferKey ErrNotFound without secrets remain → ErrRetireMarkRetired")
+}
+
+// TestRetire_CountSecretsFailure checks that CountSecrets errors during
+// migrate wrap ErrRetireCountSecrets.
+func TestRetire_CountSecretsFailure(t *testing.T) {
+
+	// TODO: implement
+	t.Skip("sev 3: OnCountSecrets failure during migrate → ErrRetireCountSecrets")
+}
+
+// TestRetire_ListSecretsFailure checks that ListSecrets errors during
+// migrate wrap ErrRetireListSecrets.
+func TestRetire_ListSecretsFailure(t *testing.T) {
+
+	// TODO: implement
+	t.Skip("sev 3: OnListSecrets failure during migrate → ErrRetireListSecrets")
+}
+
+// TestRetire_RetrieveCofferKeyFailure checks that RetrieveCofferKey errors
+// at the start of retire wrap ErrRetireRetrieveGen.
+func TestRetire_RetrieveCofferKeyFailure(t *testing.T) {
+
+	// TODO: implement
+	t.Skip("sev 3: OnRetrieveCofferKey failure at start → ErrRetireRetrieveGen")
 }
