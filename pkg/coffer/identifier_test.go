@@ -11,6 +11,7 @@ package coffer_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/x/purser/hold/identifier/identifiertest"
 )
@@ -23,13 +24,10 @@ func TestULIDIdentifierConforms(t *testing.T) {
 	identifiertest.IdentifierConforms(t, coffer.ULIDIdentifier{})
 }
 
-//=============================================================================
-// Future Testing TODOs
-//=============================================================================
-
 // TestULIDIdentifier_UnmarshalBinary_WrongLen verifies ErrInvalidULIDLen for
 // non-16-byte inputs.
 func TestULIDIdentifier_UnmarshalBinary_WrongLen(t *testing.T) {
-	// TODO: implement
-	t.Skip("sev 2: ULIDIdentifier.UnmarshalBinary(short src) → coffer.ErrInvalidULIDLen")
+	// Fifteen bytes is one short of a canonical ULID payload.
+	_, err := coffer.ULIDIdentifier{}.UnmarshalBinary(make([]byte, 15))
+	require.ErrorIs(t, err, coffer.ErrInvalidULIDLen)
 }

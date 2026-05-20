@@ -1,9 +1,12 @@
 package coffer
 
 import (
+	"context"
 	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/store"
+	models "go.rtnl.ai/endeavor/pkg/store/models/v1"
+	"go.rtnl.ai/x/purser"
 )
 
 // ResetForTest clears the package default [purser.Purser] so [Default] and
@@ -26,4 +29,16 @@ func InitHoldForTest(st store.CofferStore, resolver KeyIDResolver) error {
 		return fmt.Errorf("%w: hold: %w", ErrInit, err)
 	}
 	return nil
+}
+
+// ExplainRetireFailureForTest exposes [explainRetireFailure] for unit tests.
+func ExplainRetireFailureForTest(
+	ctx context.Context,
+	st store.CofferStore,
+	row *models.CofferKey,
+	active purser.Locker,
+	retireErr error,
+	gen int,
+) error {
+	return explainRetireFailure(ctx, st, row, active, retireErr, gen)
 }

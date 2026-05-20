@@ -33,13 +33,18 @@ func TestLockerFromRow_UnknownSchema(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnsupportedLockerSchema)
 }
 
-//=============================================================================
-// Future Testing TODOs
-//=============================================================================
-
 // TestFreshMaterial_UnknownSchema verifies freshMaterial rejects unknown
 // bootstrap schema names.
 func TestFreshMaterial_UnknownSchema(t *testing.T) {
-	// TODO: implement
-	t.Skip("sev 3: freshMaterial(\"v999\", pw) → ErrUnsupportedLockerSchema")
+	pw, err := hex.DecodeString(conftest.TestCofferKeyHex)
+	require.NoError(t, err)
+	defer func() {
+		for i := range pw {
+			pw[i] = 0
+		}
+	}()
+
+	// We'll never have a v0 locker in production.
+	_, err = freshMaterial("v0", pw)
+	require.ErrorIs(t, err, ErrUnsupportedLockerSchema)
 }

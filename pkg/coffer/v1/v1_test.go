@@ -50,20 +50,44 @@ func TestDeriveFromRaw_ZeroThreads(t *testing.T) {
 	require.ErrorIs(t, err, cofferv1.ErrParamsInvalid)
 }
 
-//=============================================================================
-// Future Testing TODOs
-//=============================================================================
-
 // TestMarshalParams_Shape asserts the exact JSON bytes persisted in
-// coffer_keys.derive_params for canonical Argon2 params.
+// coffer_keys.derive_params for [keyring.MemoryConstrainedParams].
 func TestMarshalParams_Shape(t *testing.T) {
-	// TODO: implement
-	t.Skip("sev 3: MarshalParams(MemoryConstrainedParams) → stable JSON shape for at-rest regression")
+	// Test both memory constrained params and default params from purser.
+	testCases := []struct {
+		name         string
+		params       keyring.Params
+		expectedJSON string
+	}{
+		{
+			name:         "memory-constrained",
+			params:       keyring.MemoryConstrainedParams(),
+			expectedJSON: `{"iterations":3,"memory_kib":65536,"threads":1}`,
+		},
+		{
+			name:         "default",
+			params:       keyring.DefaultParams(),
+			expectedJSON: `{"iterations":1,"memory_kib":2097152,"threads":1}`,
+		},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			raw, err := cofferv1.MarshalParams(tc.params)
+			require.NoError(t, err)
+			require.JSONEq(t, tc.expectedJSON, string(raw))
+		})
+	}
 }
 
 // TestUnmarshalParams_RoundTrip verifies MarshalParams then UnmarshalParams
 // returns equivalent keyring.Params.
 func TestUnmarshalParams_RoundTrip(t *testing.T) {
-	// TODO: implement
-	t.Skip("sev 3: MarshalParams → UnmarshalParams round-trip preserves params")
+	want := keyring.MemoryConstrainedParams()
+
+	raw, err := cofferv1.MarshalParams(want)
+	require.NoError(t, err)
+
+	got, err := cofferv1.UnmarshalParams(raw)
+	require.NoError(t, err)
+	require.Equal(t, want, got)
 }

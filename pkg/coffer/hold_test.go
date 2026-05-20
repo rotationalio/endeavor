@@ -183,13 +183,19 @@ func TestSecretHold_NonULIDIdentifier_Across_Methods(t *testing.T) {
 	require.ErrorIs(t, err, perrors.ErrInvalidIdentifier)
 }
 
-//=============================================================================
-// Future Testing TODOs
-//=============================================================================
-
 // TestSecretHold_Identifier_ReturnsULIDIdentifier verifies Identifier() returns
 // coffer.ULIDIdentifier.
 func TestSecretHold_Identifier_ReturnsULIDIdentifier(t *testing.T) {
-	// TODO: implement
-	t.Skip("sev 2: NewSecretHold(...).Identifier() is ULIDIdentifier")
+	material := cachedMaterial(t, conftest.TestCofferKeyHex)
+	kr, err := memring.New(material.Locker)
+	require.NoError(t, err)
+	keyring := coffer.NewFromMemring(kr)
+
+	st := openMock(t)
+	h, err := coffer.NewSecretHold(st, coffer.KeyringResolver(keyring))
+	require.NoError(t, err)
+
+	// Hold wiring should expose the coffer ULID strategy to purser.
+	_, ok := h.Identifier().(coffer.ULIDIdentifier)
+	require.True(t, ok, "expected Identifier() to return coffer.ULIDIdentifier")
 }

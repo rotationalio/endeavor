@@ -3,6 +3,7 @@ package coffer_test
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"log/slog"
 	"testing"
 
@@ -320,61 +321,153 @@ func TestOpenKeyring_Bootstrap_EmitsWarnLog(t *testing.T) {
 	require.True(t, found, "expected WARN log: coffer key bootstrapped")
 }
 
-//=============================================================================
-// Future Testing TODOs
-//=============================================================================
-
 // TestOpenKeyring_RaceRecovery_RetrieveFails verifies bootstrap race recovery
 // when CreateCofferKey returns ErrAlreadyExists but RetrieveCofferKey fails.
 func TestOpenKeyring_RaceRecovery_RetrieveFails(t *testing.T) {
+	st := openMock(t)
+	cfg := config.CofferConfig{Keys: map[int]config.CofferPassword{
+		1: config.CofferPassword(testPasswordHex(t)),
+	}}
 
-	// TODO: implement
-	t.Skip("sev 3: bootstrap race → ErrBootstrapRace when RetrieveCofferKey fails after unique conflict")
+	// Empty table triggers bootstrap; insert races with a peer.
+	st.OnListCofferKeys = func(context.Context) ([]*models.CofferKey, error) { return nil, nil }
+	st.OnCreateCofferKey = func(context.Context, *models.CofferKey) error {
+		return merrs.ErrAlreadyExists
+	}
+	retrieveErr := errors.New("retrieve failed")
+	st.OnRetrieveCofferKey = func(context.Context, int) (*models.CofferKey, error) {
+		return nil, retrieveErr
+	}
+
+	_, err := coffer.OpenKeyring(context.Background(), st, cfg)
+	require.ErrorIs(t, err, coffer.ErrBootstrapRace)
+	require.ErrorIs(t, err, retrieveErr)
 }
 
 // TestOpenKeyring_RaceRecovery_WrongPassword verifies bootstrap race recovery
 // when the existing row was derived from a different password.
 func TestOpenKeyring_RaceRecovery_WrongPassword(t *testing.T) {
+	st := openMock(t)
+	existing := rowFromPasswordHex(t, 1, testPasswordHex(t))
 
-	// TODO: implement
-	t.Skip("sev 3: bootstrap race → ErrKeyIDMismatch when racing row does not match cfg password")
+	// Cfg password does not match the row the peer inserted.
+	cfg := config.CofferConfig{Keys: map[int]config.CofferPassword{
+		1: config.CofferPassword("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+	}}
+
+	st.OnListCofferKeys = func(context.Context) ([]*models.CofferKey, error) { return nil, nil }
+	st.OnCreateCofferKey = func(context.Context, *models.CofferKey) error {
+		return merrs.ErrAlreadyExists
+	}
+	st.OnRetrieveCofferKey = func(context.Context, int) (*models.CofferKey, error) {
+		return existing, nil
+	}
+
+	_, err := coffer.OpenKeyring(context.Background(), st, cfg)
+	require.ErrorIs(t, err, coffer.ErrKeyIDMismatch)
 }
 
 // TestOpenKeyring_BootstrapInsertGenericError verifies a non-AlreadyExists
 // CreateCofferKey failure surfaces ErrBootstrapInsert.
 func TestOpenKeyring_BootstrapInsertGenericError(t *testing.T) {
+	st := openMock(t)
+	row1 := rowFromPasswordHex(t, 1, testPasswordHex(t))
+	cfg := config.CofferConfig{Keys: map[int]config.CofferPassword{
+		1: config.CofferPassword(testPasswordHex(t)),
+		2: config.CofferPassword(gen2PasswordHex),
+	}}
 
-	// TODO: implement
-	t.Skip("sev 3: CreateCofferKey returns generic error → ErrBootstrapInsert")
+	st.OnListCofferKeys = func(context.Context) ([]*models.CofferKey, error) {
+		return []*models.CofferKey{row1}, nil
+	}
+	insertErr := errors.New("insert failed")
+	st.OnCreateCofferKey = func(context.Context, *models.CofferKey) error {
+		return insertErr
+	}
+
+	_, err := coffer.OpenKeyring(context.Background(), st, cfg)
+	require.ErrorIs(t, err, coffer.ErrBootstrapInsert)
+	require.ErrorIs(t, err, insertErr)
 }
 
-// TestOpenKeyring_BootstrapNonMonotonic verifies cfg adds a generation that is
-// neither live nor maxAll+1 bootstrap.
+// TestOpenKeyring_BootstrapNonMonotonic verifies cfg cannot skip the required
+// bootstrap generation when a higher retired generation raises maxAll.
 func TestOpenKeyring_BootstrapNonMonotonic(t *testing.T) {
+	st := openMock(t)
+	row2 := rowFromPasswordHex(t, 2, gen2PasswordHex)
+	row5 := rowFromPasswordHex(t, 5, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+	row5.Retired = sql.NullTime{Valid: true, Time: row5.Created}
 
-	// TODO: implement
-	t.Skip("sev 3: cfg generation not live and not bootstrap gen → ErrBootstrapNonMonotonic")
+	// Only gen 2 is live; maxAll is 5 so bootstrap must be 6, not 7.
+	cfg := config.CofferConfig{Keys: map[int]config.CofferPassword{
+		2: config.CofferPassword(gen2PasswordHex),
+		7: config.CofferPassword(testPasswordHex(t)),
+	}}
+
+	st.OnListCofferKeys = func(context.Context) ([]*models.CofferKey, error) {
+		return []*models.CofferKey{row2, row5}, nil
+	}
+
+	_, err := coffer.OpenKeyring(context.Background(), st, cfg)
+	require.ErrorIs(t, err, coffer.ErrBootstrapNotAllowed)
 }
 
 // TestOpenKeyring_ListCofferKeysFailure verifies ListCofferKeys errors wrap
 // ErrKeyringList.
 func TestOpenKeyring_ListCofferKeysFailure(t *testing.T) {
+	st := openMock(t)
+	cfg := config.CofferConfig{Keys: map[int]config.CofferPassword{
+		1: config.CofferPassword(testPasswordHex(t)),
+	}}
+	listErr := errors.New("list failed")
+	st.OnListCofferKeys = func(context.Context) ([]*models.CofferKey, error) {
+		return nil, listErr
+	}
 
-	// TODO: implement
-	t.Skip("sev 3: OnListCofferKeys failure → ErrKeyringList")
+	_, err := coffer.OpenKeyring(context.Background(), st, cfg)
+	require.ErrorIs(t, err, coffer.ErrKeyringList)
+	require.ErrorIs(t, err, listErr)
 }
 
-// TestOpenKeyring_EmptyCfg_HasNoActive pins behavior when cfg.Keys is empty.
+// TestOpenKeyring_EmptyCfg_HasNoActive returns ErrActiveGenMissing when no
+// keys are configured and no active locker can be selected.
 func TestOpenKeyring_EmptyCfg_HasNoActive(t *testing.T) {
+	st := openMock(t)
+	st.OnListCofferKeys = func(context.Context) ([]*models.CofferKey, error) { return nil, nil }
 
-	// TODO: implement
-	t.Skip("sev 3: empty cfg.Keys → ErrActiveGenMissing (or deliberate validation error)")
+	_, err := coffer.OpenKeyring(context.Background(), st, config.CofferConfig{})
+	require.ErrorIs(t, err, coffer.ErrActiveGenMissing)
 }
 
-// TestOpenKeyring_ActiveExcludedFromOthers verifies memring others excludes the
-// active locker when bootstrapping gen 2 alongside live gen 1.
+// TestOpenKeyring_ActiveExcludedFromOthers verifies gen 1 remains routable
+// while gen 2 is active after bootstrap (active is not duplicated as an other).
 func TestOpenKeyring_ActiveExcludedFromOthers(t *testing.T) {
+	st := openMock(t)
+	row1 := rowFromPasswordHex(t, 1, testPasswordHex(t))
+	cfg := config.CofferConfig{Keys: map[int]config.CofferPassword{
+		1: config.CofferPassword(testPasswordHex(t)),
+		2: config.CofferPassword(gen2PasswordHex),
+	}}
 
-	// TODO: implement
-	t.Skip("sev 2: after bootstrap adds active=2, memring others contains only gen 1")
+	st.OnListCofferKeys = func(context.Context) ([]*models.CofferKey, error) {
+		return []*models.CofferKey{row1}, nil
+	}
+	var created *models.CofferKey
+	st.OnCreateCofferKey = func(_ context.Context, row *models.CofferKey) error {
+		created = row
+		return nil
+	}
+
+	kr, err := coffer.OpenKeyring(context.Background(), st, cfg)
+	require.NoError(t, err)
+
+	// Gen 2 is active; gen 1 is still registered for decrypt routing.
+	require.NotNil(t, created)
+	require.Equal(t, 2, created.Generation)
+	require.Equal(t, created.KeyID, kr.Active().KeyID())
+	require.NotEqual(t, row1.KeyID, kr.Active().KeyID())
+
+	lck, ok := kr.Lookup(row1.KeyID)
+	require.True(t, ok)
+	require.Equal(t, row1.KeyID, lck.KeyID())
 }

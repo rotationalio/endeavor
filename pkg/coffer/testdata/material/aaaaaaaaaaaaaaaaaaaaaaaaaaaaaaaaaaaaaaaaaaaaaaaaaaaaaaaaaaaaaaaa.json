@@ -1,0 +1,10 @@
+{
+  "password_hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "salt_hex": "3373f9929742de399b2029e214a34430",
+  "derive_params": {
+    "iterations": 1,
+    "memory_kib": 32,
+    "threads": 1
+  },
+  "key_id_hex": "a6aa4f10490fbe52c809919fc653c95a6cbedc9d36e7ff3df284ff93fdc3964b"
+}

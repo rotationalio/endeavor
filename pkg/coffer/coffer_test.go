@@ -173,13 +173,31 @@ func TestInit_Concurrent_NoRace(t *testing.T) {
 	require.Equal(t, []byte("concurrent-init"), got)
 }
 
-//=============================================================================
-// Future Testing TODOs
-//=============================================================================
-
 // TestInit_Replaces_Default verifies a second Init replaces the package default
 // purser instance.
 func TestInit_Replaces_Default(t *testing.T) {
-	// TODO: implement
-	t.Skip("sev 3: second Init swaps defaultPurser; distinguish instances across Default() calls")
+	t.Cleanup(coffer.ResetForTest)
+
+	st := openMock(t)
+	cfg := config.CofferConfig{Keys: map[int]config.CofferPassword{
+		1: config.CofferPassword(testPasswordHex(t)),
+	}}
+	st.OnListCofferKeys = func(context.Context) ([]*models.CofferKey, error) { return nil, nil }
+	st.OnCreateCofferKey = func(context.Context, *models.CofferKey) error { return nil }
+	wireMockSecretsMemHold(t, st)
+
+	require.NoError(t, coffer.Init(st, cfg))
+	p1, ok := coffer.Default()
+	require.True(t, ok)
+
+	// Second Init with gen 1 already on disk re-wires a fresh purser.
+	row := rowFromPasswordHex(t, 1, testPasswordHex(t))
+	st.OnListCofferKeys = func(context.Context) ([]*models.CofferKey, error) {
+		return []*models.CofferKey{row}, nil
+	}
+	require.NoError(t, coffer.Init(st, cfg))
+
+	p2, ok := coffer.Default()
+	require.True(t, ok)
+	require.NotSame(t, p1, p2, "Init should replace the package default purser")
 }

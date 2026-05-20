@@ -3,6 +3,7 @@ package coffer_test
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"testing"
 	"time"
 
@@ -479,56 +480,129 @@ func TestRetire_ExplainRetireFailure_SecretsRemain(t *testing.T) {
 	require.ErrorIs(t, err, coffer.ErrRetireSecretsRemain)
 }
 
-//=============================================================================
-// Future Testing TODOs
-//=============================================================================
-
-// TestRetire_ExplainRetireFailure_NowActive checks that a failed
-// RetireCofferKey is explained as ErrRetireActiveGen when the generation
-// became active before the retire call.
+// TestRetire_ExplainRetireFailure_NowActive checks explainRetireFailure maps
+// NotFound to ErrRetireActiveGen when the retiring key id matches active.
 func TestRetire_ExplainRetireFailure_NowActive(t *testing.T) {
+	kr, _, _ := setupKeyring(t, 1, 2)
+	active := kr.Active()
+	row := &models.CofferKey{
+		Generation: 1,
+		KeyID:      append([]byte(nil), active.KeyID()...),
+	}
 
-	// TODO: implement
-	t.Skip("sev 3: RetireCofferKey ErrNotFound + active key_id match → ErrRetireActiveGen")
+	st, err := mock.Open(nil)
+	require.NoError(t, err)
+	st.OnCountSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (int64, error) {
+		return 0, nil
+	}
+
+	err = coffer.ExplainRetireFailureForTest(
+		context.Background(), st, row, active, merrs.ErrNotFound, 1,
+	)
+	require.ErrorIs(t, err, coffer.ErrRetireActiveGen)
 }
 
-// TestRetire_ExplainRetireFailure_NowAlreadyRetired checks that a failed
-// RetireCofferKey is explained as ErrRetireAlreadyRetired when another
-// process retired the generation first.
+// TestRetire_ExplainRetireFailure_NowAlreadyRetired checks explainRetireFailure
+// maps NotFound to ErrRetireAlreadyRetired when the row is already retired.
 func TestRetire_ExplainRetireFailure_NowAlreadyRetired(t *testing.T) {
+	kr, kids, _ := setupKeyring(t, 1, 2)
+	row := &models.CofferKey{
+		Generation: 1,
+		KeyID:      kids[1],
+		Retired:    sql.NullTime{Valid: true, Time: time.Now().UTC()},
+	}
 
-	// TODO: implement
-	t.Skip("sev 3: RetireCofferKey ErrNotFound + row already retired → ErrRetireAlreadyRetired")
+	st, err := mock.Open(nil)
+	require.NoError(t, err)
+	st.OnCountSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (int64, error) {
+		return 0, nil
+	}
+
+	err = coffer.ExplainRetireFailureForTest(
+		context.Background(), st, row, kr.Active(), merrs.ErrNotFound, 1,
+	)
+	require.ErrorIs(t, err, coffer.ErrRetireAlreadyRetired)
 }
 
 // TestRetire_ExplainRetireFailure_GenericNotFound checks that other NotFound
 // cases from RetireCofferKey surface as ErrRetireMarkRetired.
 func TestRetire_ExplainRetireFailure_GenericNotFound(t *testing.T) {
+	kr, kids, _ := setupKeyring(t, 1, 2)
+	row := &models.CofferKey{
+		Generation: 1,
+		KeyID:      kids[1],
+	}
 
-	// TODO: implement
-	t.Skip("sev 3: RetireCofferKey ErrNotFound without secrets remain → ErrRetireMarkRetired")
+	st, err := mock.Open(nil)
+	require.NoError(t, err)
+	st.OnCountSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (int64, error) {
+		return 0, nil
+	}
+
+	err = coffer.ExplainRetireFailureForTest(
+		context.Background(), st, row, kr.Active(), merrs.ErrNotFound, 1,
+	)
+	require.ErrorIs(t, err, coffer.ErrRetireMarkRetired)
 }
 
 // TestRetire_CountSecretsFailure checks that CountSecrets errors during
 // migrate wrap ErrRetireCountSecrets.
 func TestRetire_CountSecretsFailure(t *testing.T) {
+	st, err := mock.Open(nil)
+	require.NoError(t, err)
+	kr, kids, _ := setupKeyring(t, 1, 2)
+	retireID := kids[1]
 
-	// TODO: implement
-	t.Skip("sev 3: OnCountSecrets failure during migrate → ErrRetireCountSecrets")
+	st.OnRetrieveCofferKey = func(context.Context, int) (*models.CofferKey, error) {
+		return &models.CofferKey{Generation: 1, KeyID: retireID, Retired: sql.NullTime{}}, nil
+	}
+	countErr := errors.New("count failed")
+	st.OnCountSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (int64, error) {
+		return 0, countErr
+	}
+
+	_, err = coffer.Retire(context.Background(), st, kr, 1, 100, false)
+	require.ErrorIs(t, err, coffer.ErrRetireCountSecrets)
+	require.ErrorIs(t, err, countErr)
 }
 
 // TestRetire_ListSecretsFailure checks that ListSecrets errors during
 // migrate wrap ErrRetireListSecrets.
 func TestRetire_ListSecretsFailure(t *testing.T) {
+	st, err := mock.Open(nil)
+	require.NoError(t, err)
+	kr, kids, _ := setupKeyring(t, 1, 2)
+	retireID := kids[1]
 
-	// TODO: implement
-	t.Skip("sev 3: OnListSecrets failure during migrate → ErrRetireListSecrets")
+	st.OnRetrieveCofferKey = func(context.Context, int) (*models.CofferKey, error) {
+		return &models.CofferKey{Generation: 1, KeyID: retireID, Retired: sql.NullTime{}}, nil
+	}
+	st.OnCountSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (int64, error) {
+		return 1, nil
+	}
+	listErr := errors.New("list failed")
+	st.OnListSecrets = func(_ context.Context, _ *models.CofferSecretCursor) (*models.CofferSecretPage, error) {
+		return nil, listErr
+	}
+
+	_, err = coffer.Retire(context.Background(), st, kr, 1, 100, false)
+	require.ErrorIs(t, err, coffer.ErrRetireListSecrets)
+	require.ErrorIs(t, err, listErr)
 }
 
 // TestRetire_RetrieveCofferKeyFailure checks that RetrieveCofferKey errors
 // at the start of retire wrap ErrRetireRetrieveGen.
 func TestRetire_RetrieveCofferKeyFailure(t *testing.T) {
+	st, err := mock.Open(nil)
+	require.NoError(t, err)
+	kr, _, _ := setupKeyring(t, 1, 2)
 
-	// TODO: implement
-	t.Skip("sev 3: OnRetrieveCofferKey failure at start → ErrRetireRetrieveGen")
+	retrieveErr := errors.New("retrieve failed")
+	st.OnRetrieveCofferKey = func(context.Context, int) (*models.CofferKey, error) {
+		return nil, retrieveErr
+	}
+
+	_, err = coffer.Retire(context.Background(), st, kr, 1, 100, false)
+	require.ErrorIs(t, err, coffer.ErrRetireRetrieveGen)
+	require.ErrorIs(t, err, retrieveErr)
 }

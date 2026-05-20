@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 	confireerrors "go.rtnl.ai/confire/errors"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 )
 
 // testHex64 is a 32-byte hex-encoded password used to exercise the minimum
@@ -76,41 +77,78 @@ func TestCofferConfig_Validate_TooShortPassword(t *testing.T) {
 	requireInvalidCofferKeysConfig(t, err)
 }
 
-//=============================================================================
-// Future Testing TODOs
-//=============================================================================
-
-// TestCofferConfig_ZeroKeys_Clears verifies ZeroKeys wipes map entries.
+// TestCofferConfig_ZeroKeys_Clears verifies ZeroKeys wipes map entries and
+// clears password strings before dropping the map.
 func TestCofferConfig_ZeroKeys_Clears(t *testing.T) {
-	// TODO: implement
-	t.Skip("sev 3: CofferConfig.ZeroKeys clears Keys map and zeroes password material")
+	const hex2 = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+	c := &config.CofferConfig{Keys: map[int]config.CofferPassword{
+		1: config.CofferPassword(testHex64),
+		2: config.CofferPassword(hex2),
+	}}
+	require.Len(t, c.Keys, 2)
+
+	// Keep a handle to the same map; ZeroKeys clears entries in place then nils c.Keys.
+	keys := c.Keys
+	require.Equal(t, testHex64, string(keys[1]))
+	require.Equal(t, hex2, string(keys[2]))
+
+	c.ZeroKeys()
+
+	require.Nil(t, c.Keys)
+	require.Empty(t, string(keys[1]))
+	require.Empty(t, string(keys[2]))
 }
 
 // TestCofferConfig_ActiveGeneration_Max verifies ActiveGeneration returns the
 // highest generation key when multiple keys are configured.
 func TestCofferConfig_ActiveGeneration_Max(t *testing.T) {
-	// TODO: implement
-	t.Skip("sev 3: ActiveGeneration with keys {1,2,5} returns 5 after Validate")
+	c := config.CofferConfig{Keys: map[int]config.CofferPassword{
+		1: config.CofferPassword(testHex64),
+		2: config.CofferPassword("fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"),
+		5: config.CofferPassword("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+	}}
+	require.NoError(t, c.Validate())
+
+	// Highest configured generation is the implicit active write key.
+	require.Equal(t, 5, c.ActiveGeneration())
 }
 
 // TestWipeCofferKeys_ClearsSingletonAndExtras verifies WipeCofferKeys clears
 // the process singleton and any extra Config copies passed in.
 func TestWipeCofferKeys_ClearsSingletonAndExtras(t *testing.T) {
-	// TODO: implement
-	t.Skip("sev 3: WipeCofferKeys clears config.Get singleton and extras[] copies")
+	t.Cleanup(config.Reset)
+
+	base := conftest.Config()
+	base.Coffer = config.CofferConfig{Keys: map[int]config.CofferPassword{
+		1: config.CofferPassword(testHex64),
+	}}
+	require.NoError(t, config.Set(base))
+
+	// Server code often keeps its own marked copy alongside the singleton.
+	extra := config.MustGet()
+	keys := extra.Coffer.Keys
+	require.Equal(t, testHex64, string(keys[1]))
+
+	config.WipeCofferKeys(&extra)
+
+	got, err := config.Get()
+	require.NoError(t, err)
+	require.Nil(t, got.Coffer.Keys)
+	require.Nil(t, extra.Coffer.Keys)
+	require.Empty(t, string(keys[1]))
 }
 
 // TestCofferConfig_ActiveGeneration_Empty verifies ActiveGeneration on empty
 // Keys returns zero.
 func TestCofferConfig_ActiveGeneration_Empty(t *testing.T) {
-	// TODO: implement
-	t.Skip("sev 2: ActiveGeneration on empty Keys map returns 0")
+	require.Equal(t, 0, (config.CofferConfig{}).ActiveGeneration())
 }
 
 // TestCofferPassword_Decode_Hex verifies Decode round-trips hex passwords.
 func TestCofferPassword_Decode_Hex(t *testing.T) {
-	// TODO: implement
-	t.Skip("sev 2: CofferPassword.Decode returns original bytes for valid hex")
+	raw, err := config.CofferPassword(testHex64).Decode()
+	require.NoError(t, err)
+	require.Equal(t, testHex64, fmt.Sprintf("%x", raw))
 }
 
 //=============================================================================
