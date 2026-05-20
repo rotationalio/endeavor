@@ -2,10 +2,10 @@
 //
 //   - identifier_test.go: IdentifierConforms on ULIDIdentifier (no database).
 //
-// Live Postgres hold conformance on [go.rtnl.ai/endeavor/pkg/coffer.SecretHold]
-// runs from [go.rtnl.ai/endeavor/pkg/store/postgres_test.storeTestSuite] via
-// [coffer.RunSecretHoldConformsIntegration] after endeavor_test db is created
-// (see store_test.go).
+// Live Postgres coffer integration tests run from
+// [go.rtnl.ai/endeavor/pkg/store/postgres_test.storeTestSuite] via
+// [coffer.RunSecretHoldConformsIntegration] and [coffer.RunRetireKeyIntegration]
+// after endeavor_test db is created (see store_test.go).
 package coffer_test
 
 import (

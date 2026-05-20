@@ -172,9 +172,6 @@ func cachedMaterial(t *testing.T, pwHex string) cofferv1.MaterialV1 {
 // Store and keyring test helpers
 //=============================================================================
 
-// gen2PasswordHex is a second 32-byte hex password used when tests need two cfg keys.
-const gen2PasswordHex = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
-
 // testPasswordHex returns the shared coffer password hex from [conftest.TestCofferKeyHex].
 func testPasswordHex(t *testing.T) string {
 	t.Helper()

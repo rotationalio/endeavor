@@ -20,6 +20,12 @@ import (
 // TestCofferKeyHex is a 32-byte hex-encoded coffer password for generation 1 in tests.
 const TestCofferKeyHex = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
 
+// TestCofferKey2Hex is a distinct 32-byte hex password for coffer generation 2 in tests.
+const TestCofferKey2Hex = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+
+// TestCofferKey3Hex is a distinct 32-byte hex password for coffer generation 3 in tests.
+const TestCofferKey3Hex = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+
 // Returns an unmarked, unprocessed config that should be valid for testing purposes.
 func Unmarked() config.Config {
 	return config.Config{

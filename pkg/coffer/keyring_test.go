@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	merrs "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	"go.rtnl.ai/x/purser"
@@ -41,7 +42,7 @@ func TestOpenKeyring_BootstrapAddsNextGen(t *testing.T) {
 	row1 := rowFromPasswordHex(t, 1, testPasswordHex(t))
 	cfg := config.CofferConfig{Keys: map[int]config.CofferPassword{
 		1: config.CofferPassword(testPasswordHex(t)),
-		2: config.CofferPassword(gen2PasswordHex),
+		2: config.CofferPassword(conftest.TestCofferKey2Hex),
 	}}
 
 	st.OnListCofferKeys = func(context.Context) ([]*models.CofferKey, error) {
@@ -71,7 +72,7 @@ func TestOpenKeyring_LiveMissingFromCfg(t *testing.T) {
 
 	// Cfg only names gen 2 while gen 1 is still live in the DB.
 	cfg := config.CofferConfig{Keys: map[int]config.CofferPassword{
-		2: config.CofferPassword(gen2PasswordHex),
+		2: config.CofferPassword(conftest.TestCofferKey2Hex),
 	}}
 
 	st.OnListCofferKeys = func(context.Context) ([]*models.CofferKey, error) {
@@ -90,7 +91,7 @@ func TestOpenKeyring_TooManyNewKeys(t *testing.T) {
 	// Cfg asks for gens 1–3 but only gen 1 exists.
 	cfg := config.CofferConfig{Keys: map[int]config.CofferPassword{
 		1: config.CofferPassword(testPasswordHex(t)),
-		2: config.CofferPassword(gen2PasswordHex),
+		2: config.CofferPassword(conftest.TestCofferKey2Hex),
 		3: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 	}}
 
@@ -279,10 +280,10 @@ func TestOpenKeyring_RetiredRow_SkippedFromValidation(t *testing.T) {
 	st := openMock(t)
 	row1 := rowFromPasswordHex(t, 1, testPasswordHex(t))
 	row1.Retired = sql.NullTime{Valid: true, Time: row1.Created}
-	row2 := rowFromPasswordHex(t, 2, gen2PasswordHex)
+	row2 := rowFromPasswordHex(t, 2, conftest.TestCofferKey2Hex)
 
 	// Cfg only needs gen 2; retired gen 1 may stay in the DB.
-	cfg := config.CofferConfig{Keys: map[int]config.CofferPassword{2: config.CofferPassword(gen2PasswordHex)}}
+	cfg := config.CofferConfig{Keys: map[int]config.CofferPassword{2: config.CofferPassword(conftest.TestCofferKey2Hex)}}
 	st.OnListCofferKeys = func(context.Context) ([]*models.CofferKey, error) {
 		return []*models.CofferKey{row1, row2}, nil
 	}
@@ -374,7 +375,7 @@ func TestOpenKeyring_BootstrapInsertGenericError(t *testing.T) {
 	row1 := rowFromPasswordHex(t, 1, testPasswordHex(t))
 	cfg := config.CofferConfig{Keys: map[int]config.CofferPassword{
 		1: config.CofferPassword(testPasswordHex(t)),
-		2: config.CofferPassword(gen2PasswordHex),
+		2: config.CofferPassword(conftest.TestCofferKey2Hex),
 	}}
 
 	st.OnListCofferKeys = func(context.Context) ([]*models.CofferKey, error) {
@@ -394,13 +395,13 @@ func TestOpenKeyring_BootstrapInsertGenericError(t *testing.T) {
 // bootstrap generation when a higher retired generation raises maxAll.
 func TestOpenKeyring_BootstrapNonMonotonic(t *testing.T) {
 	st := openMock(t)
-	row2 := rowFromPasswordHex(t, 2, gen2PasswordHex)
+	row2 := rowFromPasswordHex(t, 2, conftest.TestCofferKey2Hex)
 	row5 := rowFromPasswordHex(t, 5, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
 	row5.Retired = sql.NullTime{Valid: true, Time: row5.Created}
 
 	// Only gen 2 is live; maxAll is 5 so bootstrap must be 6, not 7.
 	cfg := config.CofferConfig{Keys: map[int]config.CofferPassword{
-		2: config.CofferPassword(gen2PasswordHex),
+		2: config.CofferPassword(conftest.TestCofferKey2Hex),
 		7: config.CofferPassword(testPasswordHex(t)),
 	}}
 
@@ -446,7 +447,7 @@ func TestOpenKeyring_ActiveExcludedFromOthers(t *testing.T) {
 	row1 := rowFromPasswordHex(t, 1, testPasswordHex(t))
 	cfg := config.CofferConfig{Keys: map[int]config.CofferPassword{
 		1: config.CofferPassword(testPasswordHex(t)),
-		2: config.CofferPassword(gen2PasswordHex),
+		2: config.CofferPassword(conftest.TestCofferKey2Hex),
 	}}
 
 	st.OnListCofferKeys = func(context.Context) ([]*models.CofferKey, error) {
