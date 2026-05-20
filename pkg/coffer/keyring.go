@@ -102,7 +102,7 @@ func OpenKeyring(ctx context.Context, st store.CofferStore, cfg config.CofferCon
 			lck, _, err = bootstrapGen(ctx, st, cfg, gen)
 		} else {
 			// Generation present: verify with provided password, derive locker
-			lck, err = verifyGen(ctx, cfg, row)
+			lck, err = verifyGen(cfg, row)
 		}
 
 		// If there is an error, log it and return.
@@ -209,7 +209,7 @@ func validateKeyGens(cfgGens, liveGens []int, maxAll int) error {
 // verifyGen derives a [purser.Locker] from cfg.Keys[row.Generation] and the
 // stored salt/derive_params, and verifies that the resulting key id matches
 // the row.
-func verifyGen(ctx context.Context, cfg config.CofferConfig, row *models.CofferKey) (purser.Locker, error) {
+func verifyGen(cfg config.CofferConfig, row *models.CofferKey) (purser.Locker, error) {
 	var (
 		pw  []byte
 		lck purser.Locker
@@ -275,7 +275,7 @@ func bootstrapGen(ctx context.Context, st store.CofferStore, cfg config.CofferCo
 			}
 
 			var vlck purser.Locker
-			if vlck, err = verifyGen(ctx, cfg, existing); err != nil {
+			if vlck, err = verifyGen(cfg, existing); err != nil {
 				// verifyGen already wraps its own sentinels (ErrPasswordDecode /
 				// ErrKeyIDMismatch / ErrUnsupportedLockerSchema); return it raw.
 				return nil, nil, err
