@@ -27,47 +27,4 @@
 
 {{ define "studio_appcode" }}
 <script type="module" src='{{ static "/js/studio/generations/detail.js" }}'></script>
-<!-- <script>
-  // Workaround for theme switch re-initialization issue per AppStack documentation.
-  let isQuillInitialized = false;
-  let editor;
-  document.addEventListener("htmx:afterSwap", (e) => {
-    if (isQuillInitialized) return;
-    isQuillInitialized = true;
-
-    const toolbarOptions = [
-      [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
-      ['bold', 'italic', 'underline', 'strike'],
-      ['blockquote', 'code-block'],
-      ['link'],
-      [{ 'list': 'ordered' }, { 'list': 'bullet' }, { 'list': 'check' }],
-      [{ 'indent': '-1' }, { 'indent': '+1' }],
-      ['clean']
-    ];
-
-    editor = new Quill("#quill-editor", {
-      theme: "snow",
-      modules: {
-        toolbar: toolbarOptions
-      },
-      placeholder: "Add a comment...",
-      bounds: "#quill-editor"
-    });
-    editor.root.style.minHeight = "100px";
-  });
-
-  document.body.addEventListener("htmx:configRequest", function (e) {
-    const form = e.detail.parameters;
-    const commentInput = document.getElementById("comment-input");
-    if (commentInput) {
-      form.content = editor.root.innerHTML;
-    }
-  });
-
-  document.body.addEventListener("htmx:afterRequest", function (e) {
-    if (e.detail.target.id === "comment-form" && e.detail.successful) {
-      editor.root.innerHTML = "";
-    }
-  });
-</script> -->
 {{ end }}
