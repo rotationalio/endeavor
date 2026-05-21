@@ -32,6 +32,7 @@ var EntrySourcePaths = []string{
 	"js/studio/experiments/experimentDetail.js",
 	"js/studio/experiments/experimentForm.js",
 	"js/studio/experiments/index.js",
+	"js/studio/generations/detail.js",
 	"js/workspace/team/index.js",
 	"js/workspace/team/createUserForm.js",
 	"js/workspace/compass/index.js",

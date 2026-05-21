@@ -26,7 +26,8 @@
 {{ end }}
 
 {{ define "studio_appcode" }}
-<script>
+<script type="module" src='{{ static "/js/studio/generations/detail.js" }}'></script>
+<!-- <script>
   // Workaround for theme switch re-initialization issue per AppStack documentation.
   let isQuillInitialized = false;
   let editor;
@@ -68,5 +69,5 @@
       editor.root.innerHTML = "";
     }
   });
-</script>
+</script> -->
 {{ end }}
