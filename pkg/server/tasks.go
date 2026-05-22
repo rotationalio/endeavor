@@ -84,6 +84,37 @@ func (s *Server) ListExperimentsByTask(c *gin.Context) {
 	})
 }
 
+func (s *Server) ListEvaluationsByTask(c *gin.Context) {
+	var (
+		herr *HTTPError
+		out  *api.TaskList
+	)
+	ctx, _, spanEnd := newSpan(c, "api.listEvaluationsByTask")
+	defer func() {
+		var e error
+		if herr != nil && herr.err != nil {
+			e = herr.err
+		}
+		spanEnd("listed evaluations for task", e)
+	}()
+
+	out, herr = s.fetchTasks(ctx, c)
+	if herr != nil {
+		if herr.err != nil {
+			c.Error(herr.err)
+		}
+		c.JSON(herr.code, herr.reply)
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/evaluations/partials/management.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
 func (s *Server) ListTestCasesByTask(c *gin.Context) {
 	var (
 		herr *HTTPError

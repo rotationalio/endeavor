@@ -1,0 +1,14 @@
+{{ template "studio.html" . }}
+{{ define "content" }}
+<section>
+<div hx-get="/v1/agents/{{ .AgentID }}/tasks/evaluations" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body"></div>
+ {{ template "addTestCasesModal" . }}
+  {{ template "createTaskModal" dict "AgentID" .AgentID }}
+</section>
+{{ end }}
+
+{{ define "studio_appcode"}}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
+<script type="module" src='{{ static "/js/studio/evaluations/index.js" }}'></script>
+{{ end }}
