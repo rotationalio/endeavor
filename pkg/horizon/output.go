@@ -1,6 +1,9 @@
 package horizon
 
 //go:generate enumify -names outputTypeNames -no-tests
+
+// Supported output types for LLM responses, such as "message", "refusal",
+// "tool_call", etc.
 type OutputType uint8
 
 const (

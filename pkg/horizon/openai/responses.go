@@ -10,10 +10,12 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 )
 
+// Client for the OpenAI Responses API.
 type ResponsesClient struct {
 	client *openai.Client
 }
 
+// Creates a new [ResponsesClient] from the given client configuration.
 func NewResponses(conf client.Config) (rc *ResponsesClient, err error) {
 	rc = &ResponsesClient{}
 	if rc.client, err = New(conf); err != nil {
@@ -22,14 +24,16 @@ func NewResponses(conf client.Config) (rc *ResponsesClient, err error) {
 	return rc, nil
 }
 
+// Generates a response from the OpenAI responses API.
+// TODO: implement this.
 func (rc *ResponsesClient) Generate(ctx context.Context, req *horizon.Request) (out *horizon.Response, err error) {
 
 	return out, nil
 }
 
-// Creates an openai.responses.ResponseNewParams body from a horizon.Request.
+// Creates an [openai.responses.ResponseNewParams] body from a [horizon.Request].
 //
-// Handling notes follow.
+// Handling notes:
 //
 // - Background: always false for Endeavor
 // - Store: always false for Endeavor

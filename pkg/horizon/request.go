@@ -16,6 +16,7 @@ type Request struct {
 	OutputSchema *Schema        // The schema of the output to return from the LLM
 }
 
+// A message is a single message sent to the LLM as part of a request.
 type Message struct {
 	Role    Role   // The role of the message sender (e.g. system, user, assistant, tool, developer).
 	Content string // The rendered content of the message.
@@ -24,6 +25,7 @@ type Message struct {
 	Type    string // Should be "message"
 }
 
+// An attachment is a file, image, link, etc. that is attached to a request.
 type Attachment struct {
 	MimeType media.Type // The MIME type of the attachment.
 	Filename string     // The filename of the attachment.

@@ -7,6 +7,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/cache"
 )
 
+// A factory function for creating a [Renderer] from a renderer [Type] and a
+// template string.
 type RendererFactory func(Type, string) (Renderer, error)
 
 // An LRU to manage templated rendering in order to avoid repeated parsing of the same
@@ -18,6 +20,7 @@ type Cache struct {
 	cache   *cache.LRU[uint64, Renderer]
 }
 
+// Creates a new [Cache] with the given size and factory function.
 func NewCache(size int, factory RendererFactory) (c *Cache, err error) {
 	// If factory is nil, use the default factory.
 	if factory == nil {
@@ -36,6 +39,8 @@ func NewCache(size int, factory RendererFactory) (c *Cache, err error) {
 	return c, nil
 }
 
+// Renders a template with the given data using the renderer type and template
+// string.
 func (c *Cache) Render(t Type, template string, data map[string]any) (out string, err error) {
 	// Create a hash of the template data for use as a fast key.
 	var renderer Renderer
