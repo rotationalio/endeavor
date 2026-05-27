@@ -108,11 +108,11 @@ docker compose --profile beacon down
 
 ### Coffer key (local development)
 
-Endeavor encrypts application secrets at rest using PKCS#8 keys from **`ENDEAVOR_COFFER_KEYS`**. Each entry is **`namespace:<pem>`**; the empty namespace (`:<pem>` with nothing before it) is the default write namespace. Values are ASCII PKCS#8 PEM bytes (the same text as a `.pem` key file).
+Endeavor encrypts application secrets at rest using PKCS#8 keys from **`ENDEAVOR_COFFER_KEYS`**. Each entry is **`namespace:<base64>`**; the empty namespace (`:<base64>` with nothing before it) is the default write namespace. Values are standard base64 PKCS#8 DER (the middle line of a `.pem` key file, without BEGIN/END headers).
 
 At startup, Endeavor **verifies** every configured key against a live row in **`coffer_keys`** (row exists, not retired, shibboleth decrypts). It does **not** insert keys for you.
 
-After `cp .env.template .env` and with Postgres up (`docker compose up`), generate and register a default-namespace key, then set **`ENDEAVOR_COFFER_KEYS`** in `.env` to the PEM **`--print-env`** prints (prefix with `:` for the default namespace):
+After `cp .env.template .env` and with Postgres up (`docker compose up`), generate and register a default-namespace key, then set **`ENDEAVOR_COFFER_KEYS`** in `.env` to the base64 **`--print-env`** prints (prefix with `:` for the default namespace):
 
 ```shell
 go build -o bin/endeavor ./cmd/endeavor
@@ -127,7 +127,7 @@ bin/endeavor coffer generate \
 In `.env`:
 
 ```shell
-ENDEAVOR_COFFER_KEYS=":<paste PEM from stdout>"
+ENDEAVOR_COFFER_KEYS=":<paste base64 from stdout>"
 ```
 
 `--register` uses **`ENDEAVOR_DATABASE_URL`** from your environment (already set in `.env` when compose is configured). Key rotation and retirement are documented under [Coffer (secret encryption at rest)](#coffer-secret-encryption-at-rest).
@@ -176,15 +176,15 @@ endeavor db restore --in=/tmp/snapshot.endb.zip --mode=truncate-replace
 **Coffer** encrypts application secrets in `coffer_secrets` using active PKCS#8 keys from the environment. Keys are namespace-scoped; the empty-string namespace (`""`) is the default write namespace.
 
 ```shell
-ENDEAVOR_COFFER_KEYS='":"<pkcs8-pem>","acme":"<pkcs8-pem>"'
+ENDEAVOR_COFFER_KEYS='":"<base64-pkcs8>","acme":"<base64-pkcs8>"'
 ```
 
-Values are ASCII PKCS#8 PEM (quote them in shell env files when the PEM spans lines). Startup **verifies** each configured key against `coffer_keys` (row exists, not retired, shibboleth decrypts)—it does **not** auto-insert keys. Register keys with **`endeavor coffer generate --register`**.
+Values are one line of standard base64 PKCS#8 DER per namespace. Startup **verifies** each configured key against `coffer_keys` (row exists, not retired, shibboleth decrypts)—it does **not** auto-insert keys. Register keys with **`endeavor coffer generate --register`**.
 
 ### Key lifecycle
 
 ```shell
-# Write a PEM key file; --print-env emits a value for ENDEAVOR_COFFER_KEYS (stdout only).
+# Write a PEM key file; --print-env emits base64 for ENDEAVOR_COFFER_KEYS (stdout only).
 endeavor coffer generate --output ./key.pem --print-env
 
 # Register a live coffer_keys row (--dsn defaults to ENDEAVOR_DATABASE_URL).

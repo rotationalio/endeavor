@@ -10,13 +10,13 @@
 //	# Insert one secret; prints the new ULID id on stdout.
 //	ENDEAVOR_DATABASE_URL='postgres://...' \
 //	  COFFER_NAMESPACE='_coffer_retire_smoke-…' \
-//	  COFFER_PEM='<PEM from endeavor coffer generate --print-env or key file>' \
+//	  COFFER_PEM='<base64 from endeavor coffer generate --print-env>' \
 //	  go run ./dev/coffer-retire-smoke/coffer-retire-smoke insert
 //
 //	# After live retire, confirm reseal worked.
 //	ENDEAVOR_DATABASE_URL='postgres://...' \
 //	  COFFER_NAMESPACE='_coffer_retire_smoke-…' \
-//	  COFFER_PEM='<PEM for key #2>' \
+//	  COFFER_PEM='<base64 for key #2>' \
 //	  COFFER_SECRET_ID='<id from insert>' \
 //	  go run ./dev/coffer-retire-smoke/coffer-retire-smoke verify
 //
@@ -28,7 +28,7 @@
 //
 //	ENDEAVOR_DATABASE_URL — required; same DSN as the CLI --register/--no-dry-run paths.
 //	COFFER_NAMESPACE      — required; single namespace for keys, secrets, and seal/open.
-//	COFFER_PEM            — required; PKCS#8 PEM (same format as ENDEAVOR_COFFER_KEYS values).
+//	COFFER_PEM            — required; base64 PKCS#8 DER (same format as ENDEAVOR_COFFER_KEYS values).
 //	COFFER_SECRET_ID      — required for verify only; ULID string printed by insert.
 package main
 

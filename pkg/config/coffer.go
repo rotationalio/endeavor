@@ -5,8 +5,9 @@ package config
 import (
 	"crypto/ecdh"
 	"crypto/x509"
-	"encoding/pem"
+	"encoding/base64"
 	"fmt"
+	"strings"
 
 	"go.rtnl.ai/confire"
 	"go.rtnl.ai/x/purser"
@@ -16,37 +17,34 @@ import (
 // CofferKey
 //=============================================================================
 
-// CofferKey is a PKCS#8 PEM private key (X25519 v1) as ASCII bytes.
+// CofferKey is standard-base64 PKCS#8 DER for an X25519 private key (v1).
 type CofferKey string
 
-// DERBytes returns a copy of PKCS#8 DER from the PEM value. The caller must clear
-// the returned slice when finished; transient decode buffers are zeroed before return.
+// DERBytes returns a copy of PKCS#8 DER decoded from the base64 value. The caller
+// must clear the returned slice when finished; transient decode buffers are zeroed
+// before return.
 func (k CofferKey) DERBytes() ([]byte, error) {
-	pemBytes := []byte(k)
-	if err := validateASCIIPEM(pemBytes); err != nil {
+	raw := []byte(strings.TrimSpace(string(k)))
+	defer zeroBytes(raw)
+	if err := validateASCII(raw); err != nil {
 		return nil, err
 	}
-	defer zeroBytes(pemBytes)
 
-	block, _ := pem.Decode(pemBytes)
-	if block == nil {
-		return nil, confire.Invalid("coffer", "keys", "invalid PEM block")
+	der, err := base64.StdEncoding.DecodeString(string(raw))
+	defer zeroBytes(der)
+	if err != nil {
+		return nil, confire.Invalid("coffer", "keys", fmt.Sprintf("invalid base64: %v", err))
 	}
-	defer zeroBytes(block.Bytes)
-
-	if block.Type != "PRIVATE KEY" {
-		return nil, confire.Invalid("coffer", "keys", fmt.Sprintf("unexpected PEM type %q", block.Type))
-	}
-	return append([]byte(nil), block.Bytes...), nil
+	return append([]byte(nil), der...), nil
 }
 
 // Locker builds a purser locker and clears transient DER bytes.
 func (k CofferKey) Locker() (purser.Locker, error) {
 	der, err := k.DERBytes()
+	defer zeroBytes(der)
 	if err != nil {
 		return nil, err
 	}
-	defer zeroBytes(der)
 
 	if err = validateX25519PKCS8(der); err != nil {
 		return nil, err
@@ -73,7 +71,7 @@ func (k CofferKey) String() string {
 // disable coffer at startup so [server.New] does not require seeded key rows.
 type CofferConfig struct {
 	Enabled bool                 `default:"true" desc:"verify configured PKCS#8 keys against coffer_keys at startup; disable to skip coffer.Init"`
-	Keys    map[string]CofferKey `split_words:"true" desc:"namespace:pem; empty namespace is the default write namespace"`
+	Keys    map[string]CofferKey `split_words:"true" desc:"namespace:base64-pkcs8; empty namespace is the default write namespace"`
 }
 
 // Validate checks the active key map; it is a no-op when [CofferConfig.Enabled] is false.
@@ -127,12 +125,12 @@ func WipeCofferKeys(extras ...*Config) {
 	}
 }
 
-// validateASCIIPEM rejects non-ASCII bytes in PEM key material.
-func validateASCIIPEM(pemBytes []byte) error {
-	for i, b := range pemBytes {
+// validateASCII rejects non-ASCII bytes in key material.
+func validateASCII(raw []byte) error {
+	for i, b := range raw {
 		if b >= 0x80 {
 			return confire.Invalid("coffer", "keys",
-				fmt.Sprintf("key material must be ASCII PEM (non-ASCII byte at offset %d)", i))
+				fmt.Sprintf("key material must be ASCII base64 (non-ASCII byte at offset %d)", i))
 		}
 	}
 	return nil

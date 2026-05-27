@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/pem"
 	"fmt"
@@ -102,9 +103,9 @@ func RunOperatorGenerate(ctx context.Context, opts OperatorGenerateOptions) erro
 	_, _ = fmt.Fprintf(stderr, "key_id=%x edition=%s namespace=%q output=%s\n",
 		lck.KeyID(), lck.Edition(), opts.Namespace, opts.Output)
 
-	// If requested, print the PEM bytes on stdout for ENDEAVOR_COFFER_KEYS.
+	// If requested, print base64 PKCS#8 DER on stdout for ENDEAVOR_COFFER_KEYS.
 	if opts.PrintEnv {
-		_, _ = fmt.Fprint(stdout, string(pemBytes))
+		_, _ = fmt.Fprintln(stdout, base64.StdEncoding.EncodeToString(der))
 	}
 
 	// If --register wasn't requested, exit now (file was written above).

@@ -177,7 +177,7 @@ func main() {
 							},
 							&cli.BoolFlag{
 								Name:  "print-env",
-								Usage: "print PEM on stdout for ENDEAVOR_COFFER_KEYS (sensitive; not written to stderr)",
+								Usage: "print base64 PKCS#8 DER on stdout for ENDEAVOR_COFFER_KEYS (sensitive; not written to stderr)",
 							},
 							&cli.BoolFlag{
 								Name:  "register",

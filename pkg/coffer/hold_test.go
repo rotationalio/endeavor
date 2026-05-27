@@ -104,7 +104,7 @@ func TestSecretHold_mapErr_notFound(t *testing.T) {
 	require.ErrorIs(t, mapErr(endeavorerrs.ErrNotFound), perrors.ErrNotFound)
 }
 
-// testLocker returns a locker built from a conftest PEM constant.
+// testLocker returns a locker built from a conftest base64 key constant.
 func testLocker(t *testing.T, pemKey string) purser.Locker {
 	t.Helper()
 	lck, err := config.CofferKey(pemKey).Locker()

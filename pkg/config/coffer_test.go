@@ -4,7 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
-	"encoding/pem"
+	"encoding/base64"
 	"fmt"
 	"testing"
 
@@ -29,7 +29,7 @@ func TestCofferConfig_Validate_disabledSkipsKeyChecks(t *testing.T) {
 	require.NoError(t, (config.CofferConfig{}).Validate(),
 		"empty disabled config must pass validation")
 	require.NoError(t, (config.CofferConfig{Enabled: false, Keys: map[string]config.CofferKey{
-		"": "not-valid-pem",
+		"": "not-valid-key",
 	}}).Validate(), "disabled config should not parse Keys")
 }
 
@@ -66,24 +66,23 @@ func TestCofferConfig_Validate_nonASCII(t *testing.T) {
 	require.Error(t, c.Validate())
 }
 
-// TestCofferConfig_Validate_badPEM rejects strings that are not PEM.
-func TestCofferConfig_Validate_badPEM(t *testing.T) {
+// TestCofferConfig_Validate_badBase64 rejects strings that are not valid base64.
+func TestCofferConfig_Validate_badBase64(t *testing.T) {
 	c := config.CofferConfig{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
-			"": "not a pem block",
+			"": "!!!not-base64!!!",
 		},
 	}
 	require.Error(t, c.Validate())
 }
 
-// TestCofferConfig_Validate_badPKCS8 rejects PEM with invalid PKCS#8 bytes.
+// TestCofferConfig_Validate_badPKCS8 rejects base64 with invalid PKCS#8 bytes.
 func TestCofferConfig_Validate_badPKCS8(t *testing.T) {
-	block := &pem.Block{Type: "PRIVATE KEY", Bytes: []byte{1, 2, 3}}
 	c := config.CofferConfig{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
-			"": config.CofferKey(string(pem.EncodeToMemory(block))),
+			"": config.CofferKey(base64.StdEncoding.EncodeToString([]byte{1, 2, 3})),
 		},
 	}
 	require.Error(t, c.Validate())
@@ -95,11 +94,10 @@ func TestCofferConfig_Validate_nonX25519(t *testing.T) {
 	require.NoError(t, err)
 	der, err := x509.MarshalPKCS8PrivateKey(priv)
 	require.NoError(t, err)
-	pemBytes := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})
 	c := config.CofferConfig{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
-			"": config.CofferKey(string(pemBytes)),
+			"": config.CofferKey(base64.StdEncoding.EncodeToString(der)),
 		},
 	}
 	require.Error(t, c.Validate())
@@ -107,12 +105,12 @@ func TestCofferConfig_Validate_nonX25519(t *testing.T) {
 
 // TestCofferConfig_Validate_duplicateKeyID rejects two namespaces with the same key id.
 func TestCofferConfig_Validate_duplicateKeyID(t *testing.T) {
-	pemKey := conftest.TestCofferDefaultPEM
+	keyB64 := conftest.TestCofferDefaultPEM
 	c := config.CofferConfig{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
-			"":   config.CofferKey(pemKey),
-			"ns": config.CofferKey(pemKey),
+			"":   config.CofferKey(keyB64),
+			"ns": config.CofferKey(keyB64),
 		},
 	}
 	require.Error(t, c.Validate())

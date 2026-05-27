@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/ecdh"
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/pem"
 	"os"
@@ -78,7 +79,7 @@ func TestRejectLiveNamespace_register(t *testing.T) {
 	require.ErrorIs(t, err, coffer.ErrNamespaceHasLiveKey)
 }
 
-// TestRunOperatorGenerate_printEnv writes PEM to stdout only.
+// TestRunOperatorGenerate_printEnv writes base64 PKCS#8 DER to stdout only.
 func TestRunOperatorGenerate_printEnv(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "key.pem")
 	var stdout, stderr bytes.Buffer
@@ -92,8 +93,11 @@ func TestRunOperatorGenerate_printEnv(t *testing.T) {
 
 	pemBytes, err := os.ReadFile(out)
 	require.NoError(t, err)
-	require.Equal(t, string(pemBytes), stdout.String())
-	require.NotContains(t, stderr.String(), "BEGIN PRIVATE KEY")
+	block, _ := pem.Decode(pemBytes)
+	require.NotNil(t, block)
+	wantB64 := base64.StdEncoding.EncodeToString(block.Bytes)
+	require.Equal(t, wantB64+"\n", stdout.String())
+	require.NotContains(t, stderr.String(), wantB64)
 }
 
 // TestRunOperatorGenerate_stderrOmitsPrivateKeyMaterial keeps PEM bytes off stderr.

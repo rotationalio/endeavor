@@ -10,7 +10,7 @@
 #
 #   1. Generate PKCS#8 key #1, register a live coffer_keys row (random namespace).
 #   2. Insert one coffer_secrets row sealed with key #1 (via Go helper, same ns).
-#   3. Generate PKCS#8 key #2 (PEM file + hex for verify helper — not registered yet).
+#   3. Generate PKCS#8 key #2 (PEM file + base64 for verify helper — not registered yet).
 #   4. Dry-run retire (--old/--new PEM paths; readonly txn, crypto check, no writes).
 #   5. Live retire (--no-dry-run: reseal secret, insert key #2, retire key #1).
 #   6. Verify the secret decrypts with key #2 and row key_id was updated.
@@ -28,16 +28,16 @@
 #   From the endeavor repository root:
 #
 #     export ENDEAVOR_DATABASE_URL='postgres://user:pass@localhost:6543/endeavor?sslmode=disable'
-#     ./dev/coffer-retire-smoke/coffer-retire-smoke.sh
+#     ./dev/scripts/coffer-retire-smoke/coffer-retire-smoke.sh
 #
 #   Or rely on ENDEAVOR_DATABASE_URL in .env (only that line is read; .env is
 #   not sourced wholesale, so odd .env lines cannot break the script):
 #
-#     ./dev/coffer-retire-smoke/coffer-retire-smoke.sh
+#     ./dev/scripts/coffer-retire-smoke/coffer-retire-smoke.sh
 #
 #   Cleanup only (no smoke run; removes every _coffer_retire_smoke-* namespace from the DB):
 #
-#     ./dev/coffer-retire-smoke/coffer-retire-smoke.sh cleanup
+#     ./dev/scripts/coffer-retire-smoke/coffer-retire-smoke.sh cleanup
 #
 #   Optional: ENDEAVOR=/path/to/endeavor binary (default: <repo>/tmp/bin/endeavor).
 #
@@ -55,17 +55,17 @@
 # SEE ALSO
 # --------
 #   README — "Coffer key (local development)" and "Coffer (secret encryption at rest)"
-#   dev/coffer-retire-smoke/coffer-retire-smoke/main.go — insert/verify helper
+#   dev/scripts/coffer-retire-smoke/coffer-retire-smoke/main.go — insert/verify helper
 #=============================================================================
 
 set -euo pipefail
 
-# Repo root (this script lives in dev/coffer-retire-smoke/, two levels below root).
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# Repo root (this script lives in dev/scripts/coffer-retire-smoke/, 3 levels below root).
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
 
 # Path to the small Go helper (no endeavor CLI for secret create/read).
-SMOKE_GO="./dev/coffer-retire-smoke/coffer-retire-smoke"
+SMOKE_GO="./dev/scripts/coffer-retire-smoke/coffer-retire-smoke"
 
 #-----------------------------------------------------------------------------
 # Database URL
@@ -90,6 +90,11 @@ fi
 WORKDIR="$(mktemp -d "${TMPDIR:-/tmp}/coffer-retire-smoke.XXXXXX")"
 trap 'rm -rf "$WORKDIR"' EXIT
 
+# b64_from_pem prints the PKCS#8 DER as one line of standard base64 (middle line of the PEM file).
+b64_from_pem() {
+	awk 'NR==2 { gsub(/\r/, ""); print }' "$1" | tr -d '\n'
+}
+
 #-----------------------------------------------------------------------------
 # endeavor binary
 #-----------------------------------------------------------------------------
@@ -112,17 +117,17 @@ export COFFER_NAMESPACE
 echo "namespace=$COFFER_NAMESPACE"
 
 #=============================================================================
-# Step 1 — Old key: generate, register, capture PEM + key_id for retire confirm
+# Step 1 — Old key: generate, register, capture base64 + key_id for retire confirm
 #=============================================================================
 echo "== 1/7 generate + register key (namespace=$COFFER_NAMESPACE) =="
 META1="$WORKDIR/key1.meta"
-# stderr: key_id=... (parsed below); PEM is read from the output file.
+# stderr: key_id=... (parsed below); base64 is taken from the PEM file (not stdout).
 "$ENDEAVOR" coffer generate \
 	--output "$WORKDIR/key1.pem" \
 	--namespace "$COFFER_NAMESPACE" \
 	--register \
 	2>"$META1"
-OLD_PEM="$(cat "$WORKDIR/key1.pem")"
+OLD_PEM="$(b64_from_pem "$WORKDIR/key1.pem")"
 OLD_KEY_ID="$(sed -n 's/^key_id=\([^ ]*\) .*/\1/p' "$META1")"
 # Retire CLI prompts for first or last 5 hex chars of the retiring key id.
 CONFIRM="${OLD_KEY_ID:0:5}"
@@ -136,11 +141,11 @@ SECRET_ID="$(COFFER_PEM="$OLD_PEM" go run "$SMOKE_GO" insert)"
 echo "secret_id=$SECRET_ID namespace=$COFFER_NAMESPACE"
 
 #=============================================================================
-# Step 3 — New key: PEM file (+ PEM for verify helper; retire uses the PEM paths)
+# Step 3 — New key: PEM file (+ base64 for verify helper; retire uses the PEM paths)
 #=============================================================================
-echo "== 3/7 generate replacement key (file + PEM for verify) =="
+echo "== 3/7 generate replacement key (file + base64 for verify) =="
 "$ENDEAVOR" coffer generate --output "$WORKDIR/key2.pem"
-NEW_PEM="$(cat "$WORKDIR/key2.pem")"
+NEW_PEM="$(b64_from_pem "$WORKDIR/key2.pem")"
 
 #=============================================================================
 # Step 4 — Dry-run retire (expect candidates=1, resealed=0, retired=false)
