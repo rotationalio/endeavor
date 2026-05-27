@@ -5,38 +5,6 @@
   <div class="alert-icon"><i class="fas fa-fw fa-check"></i></div>
   <div class="alert-message">Authorization complete. The integration is being refreshed in the background...</div>
 </div>
-<script>
-  window.setTimeout(function () {
-    // Hide the banner.
-    var banner = document.getElementById("oauth-complete-alert");
-    if (banner) {
-      banner.classList.add("d-none");
-      banner.setAttribute("aria-hidden", "true");
-    }
-
-    // Match history URL: drop ?oauth=complete from the HTMX loader so later
-    // integration-updated requests do not keep sending the query param.
-    var loader = document.getElementById("integration-detail-loader");
-    var integrationURL = "/v1/integrations/{{ .ID }}";
-    if (loader) {
-      loader.setAttribute("hx-get", integrationURL);
-      if (window.htmx) {
-        htmx.process(loader);
-      }
-    }
-
-    // Strip ?oauth=complete from the browser path without a full reload.
-    var path = "/tools/{{ .ID }}";
-    try {
-      window.history.replaceState(null, "", path);
-    } catch (e) { }
-
-    // Re-fetch the integration partial via the same event as Refresh.
-    if (window.htmx) {
-      htmx.trigger(document.body, "integration-updated");
-    }
-  }, 5000); // 5 seconds picked arbitrarily.
-</script>
 {{ end }}
 <section>
   <div id="integration-detail-loader" hx-get="/v1/integrations/{{ .ID }}{{ if .OAuthComplete }}?oauth=complete{{ end }}"
@@ -48,4 +16,8 @@
     </div>
   </div>
 </section>
+{{ end }}
+
+{{ define "appcode" }}
+<script src='{{ static "/js/workspace/tools/detail.js" }}' type="module"></script>
 {{ end }}

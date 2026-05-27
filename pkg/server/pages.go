@@ -465,6 +465,7 @@ func (s *Server) ExperimentsEdit(c *gin.Context) {
 	out := scene.New(c).ForPage("experiments")
 	out["ID"] = experimentID
 	out["Slug"] = scene.GetSession(c).ExperimentSlug
+	out["ExperimentCreated"] = c.Query("created") != ""
 
 	c.HTML(http.StatusOK, "studio/experiments/edit.html", out)
 }
