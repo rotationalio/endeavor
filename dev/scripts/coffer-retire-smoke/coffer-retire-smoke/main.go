@@ -2,7 +2,7 @@
 //
 // The endeavor CLI has coffer generate and coffer retire, but no command to
 // create or read coffer_secrets rows. This program fills that gap for the smoke
-// script only: seal a known plaintext with a hex-encoded PEM key, insert one
+// script only: seal a known plaintext with a PKCS#8 PEM key, insert one
 // row, then after retire verify decryption and key_id persistence.
 //
 // Usage (normally invoked by the shell script, not by hand):
@@ -10,13 +10,13 @@
 //	# Insert one secret; prints the new ULID id on stdout.
 //	ENDEAVOR_DATABASE_URL='postgres://...' \
 //	  COFFER_NAMESPACE='_coffer_retire_smoke-…' \
-//	  COFFER_HEX='<hex from endeavor coffer generate --print-env-hex>' \
+//	  COFFER_PEM='<PEM from endeavor coffer generate --print-env or key file>' \
 //	  go run ./dev/coffer-retire-smoke/coffer-retire-smoke insert
 //
 //	# After live retire, confirm reseal worked.
 //	ENDEAVOR_DATABASE_URL='postgres://...' \
 //	  COFFER_NAMESPACE='_coffer_retire_smoke-…' \
-//	  COFFER_HEX='<hex for key #2>' \
+//	  COFFER_PEM='<PEM for key #2>' \
 //	  COFFER_SECRET_ID='<id from insert>' \
 //	  go run ./dev/coffer-retire-smoke/coffer-retire-smoke verify
 //
@@ -28,7 +28,7 @@
 //
 //	ENDEAVOR_DATABASE_URL — required; same DSN as the CLI --register/--no-dry-run paths.
 //	COFFER_NAMESPACE      — required; single namespace for keys, secrets, and seal/open.
-//	COFFER_HEX            — required; hex-encoded PKCS#8 PEM (ENDEAVOR_COFFER_KEYS format).
+//	COFFER_PEM            — required; PKCS#8 PEM (same format as ENDEAVOR_COFFER_KEYS values).
 //	COFFER_SECRET_ID      — required for verify only; ULID string printed by insert.
 package main
 
@@ -50,8 +50,8 @@ import (
 // usage documents subcommands when argv is wrong.
 const usage = `usage: go run ./dev/coffer-retire-smoke/coffer-retire-smoke <insert|verify|cleanup>
 
-  insert  seal "smoke-test-secret" with COFFER_HEX and insert one coffer_secrets row
-  verify  after retire, decrypt with COFFER_HEX and check row KeyID matches locker
+  insert  seal "smoke-test-secret" with COFFER_PEM and insert one coffer_secrets row
+  verify  after retire, decrypt with COFFER_PEM and check row KeyID matches locker
   cleanup delete coffer_secrets and coffer_keys rows whose namespace matches _coffer_retire_smoke-*`
 
 func main() {
@@ -71,13 +71,13 @@ func main() {
 }
 
 // runInsert opens Postgres, seals a fixed plaintext with the locker from
-// COFFER_HEX, and stores it via SecretHold (same path production code uses).
+// COFFER_PEM, and stores it via SecretHold (same path production code uses).
 func runInsert() {
 	dsn := mustEnv("ENDEAVOR_DATABASE_URL")
 	ns := mustEnv("COFFER_NAMESPACE")
-	hex := mustEnv("COFFER_HEX")
+	pemKey := mustEnv("COFFER_PEM")
 
-	lck, err := config.CofferKey(hex).Locker()
+	lck, err := config.CofferKey(pemKey).Locker()
 	if err != nil {
 		fatal(err)
 	}
@@ -112,10 +112,10 @@ func runInsert() {
 func runVerify() {
 	dsn := mustEnv("ENDEAVOR_DATABASE_URL")
 	ns := mustEnv("COFFER_NAMESPACE")
-	hex := mustEnv("COFFER_HEX")
+	pemKey := mustEnv("COFFER_PEM")
 	id := mustEnv("COFFER_SECRET_ID")
 
-	lck, err := config.CofferKey(hex).Locker()
+	lck, err := config.CofferKey(pemKey).Locker()
 	if err != nil {
 		fatal(err)
 	}

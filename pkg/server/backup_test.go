@@ -45,7 +45,7 @@ func TestDownloadBackup_integration(t *testing.T) {
 	conf.Coffer = config.CofferConfig{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
-			"": config.CofferKey(conftest.TestCofferDefaultPEMHex),
+			"": config.CofferKey(conftest.TestCofferDefaultPEM),
 		},
 	}
 	marked, err := conf.Mark()
@@ -74,7 +74,7 @@ func TestDownloadBackup_integration(t *testing.T) {
 	conf2.Coffer = config.CofferConfig{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
-			"": config.CofferKey(conftest.TestCofferDefaultPEMHex),
+			"": config.CofferKey(conftest.TestCofferDefaultPEM),
 		},
 	}
 	require.NoError(t, config.Set(conf2))

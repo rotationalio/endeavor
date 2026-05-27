@@ -35,7 +35,7 @@ func TestInit_OpenKeyringRequiresKeys(t *testing.T) {
 	cfg := config.CofferConfig{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
-			"": config.CofferKey(conftest.TestCofferDefaultPEMHex),
+			"": config.CofferKey(conftest.TestCofferDefaultPEM),
 		},
 	}
 	require.NoError(t, cfg.Validate())
@@ -54,7 +54,7 @@ func TestInit_ok(t *testing.T) {
 	cfg := config.CofferConfig{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
-			"": config.CofferKey(conftest.TestCofferDefaultPEMHex),
+			"": config.CofferKey(conftest.TestCofferDefaultPEM),
 		},
 	}
 	require.NoError(t, cfg.Validate())

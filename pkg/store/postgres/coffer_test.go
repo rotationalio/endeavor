@@ -19,8 +19,8 @@ func (s *storeTestSuite) TestSecretHoldConforms() {
 func (s *storeTestSuite) TestRetire_EndToEnd() {
 	s.clearCofferTables(context.Background())
 	coffer.RunRetireIntegration(s.T(), s.store,
-		config.CofferKey(conftest.TestCofferDefaultPEMHex),
-		config.CofferKey(conftest.TestCofferKey2PEMHex),
+		config.CofferKey(conftest.TestCofferDefaultPEM),
+		config.CofferKey(conftest.TestCofferKey2PEM),
 	)
 }
 

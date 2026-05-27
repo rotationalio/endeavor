@@ -112,17 +112,17 @@ export COFFER_NAMESPACE
 echo "namespace=$COFFER_NAMESPACE"
 
 #=============================================================================
-# Step 1 — Old key: generate, register, capture hex + key_id for retire confirm
+# Step 1 — Old key: generate, register, capture PEM + key_id for retire confirm
 #=============================================================================
 echo "== 1/7 generate + register key (namespace=$COFFER_NAMESPACE) =="
 META1="$WORKDIR/key1.meta"
-# stdout: hex PEM for ENDEAVOR_COFFER_KEYS; stderr: key_id=... (parsed below).
-OLD_HEX="$("$ENDEAVOR" coffer generate \
+# stderr: key_id=... (parsed below); PEM is read from the output file.
+"$ENDEAVOR" coffer generate \
 	--output "$WORKDIR/key1.pem" \
 	--namespace "$COFFER_NAMESPACE" \
 	--register \
-	--print-env-hex 2>"$META1")"
-OLD_HEX="$(printf '%s' "$OLD_HEX" | tr -d '\n')"
+	2>"$META1"
+OLD_PEM="$(cat "$WORKDIR/key1.pem")"
 OLD_KEY_ID="$(sed -n 's/^key_id=\([^ ]*\) .*/\1/p' "$META1")"
 # Retire CLI prompts for first or last 5 hex chars of the retiring key id.
 CONFIRM="${OLD_KEY_ID:0:5}"
@@ -132,17 +132,15 @@ echo "old key_id=$OLD_KEY_ID (retire confirm: $CONFIRM)"
 # Step 2 — One secret in the same namespace, sealed with key #1
 #=============================================================================
 echo "== 2/7 insert secret sealed with key1 =="
-SECRET_ID="$(COFFER_HEX="$OLD_HEX" go run "$SMOKE_GO" insert)"
+SECRET_ID="$(COFFER_PEM="$OLD_PEM" go run "$SMOKE_GO" insert)"
 echo "secret_id=$SECRET_ID namespace=$COFFER_NAMESPACE"
 
 #=============================================================================
-# Step 3 — New key: PEM file (+ hex for verify helper; retire uses the PEM paths)
+# Step 3 — New key: PEM file (+ PEM for verify helper; retire uses the PEM paths)
 #=============================================================================
-echo "== 3/7 generate replacement key (file + hex for verify) =="
-NEW_HEX="$("$ENDEAVOR" coffer generate \
-	--output "$WORKDIR/key2.pem" \
-	--print-env-hex)"
-NEW_HEX="$(printf '%s' "$NEW_HEX" | tr -d '\n')"
+echo "== 3/7 generate replacement key (file + PEM for verify) =="
+"$ENDEAVOR" coffer generate --output "$WORKDIR/key2.pem"
+NEW_PEM="$(cat "$WORKDIR/key2.pem")"
 
 #=============================================================================
 # Step 4 — Dry-run retire (expect candidates=1, resealed=0, retired=false)
@@ -160,7 +158,7 @@ printf '%s\n' "$CONFIRM" | "$ENDEAVOR" coffer retire --old "$WORKDIR/key1.pem" -
 # Step 6 — Post-check: decrypt with key #2, key_id column matches new locker
 #=============================================================================
 echo "== 6/7 verify secret decrypts with key2 =="
-COFFER_HEX="$NEW_HEX" COFFER_SECRET_ID="$SECRET_ID" go run "$SMOKE_GO" verify
+COFFER_PEM="$NEW_PEM" COFFER_SECRET_ID="$SECRET_ID" go run "$SMOKE_GO" verify
 
 #=============================================================================
 # Step 7 — Remove this run and any prior _coffer_retire_smoke-* rows (live + retired keys)

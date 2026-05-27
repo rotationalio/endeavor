@@ -4,7 +4,6 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
-	"encoding/hex"
 	"encoding/pem"
 	"fmt"
 	"testing"
@@ -19,7 +18,7 @@ func TestCofferConfig_Validate_ok(t *testing.T) {
 	c := config.CofferConfig{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
-			"": config.CofferKey(conftest.TestCofferDefaultPEMHex),
+			"": config.CofferKey(conftest.TestCofferDefaultPEM),
 		},
 	}
 	require.NoError(t, c.Validate())
@@ -30,7 +29,7 @@ func TestCofferConfig_Validate_disabledSkipsKeyChecks(t *testing.T) {
 	require.NoError(t, (config.CofferConfig{}).Validate(),
 		"empty disabled config must pass validation")
 	require.NoError(t, (config.CofferConfig{Enabled: false, Keys: map[string]config.CofferKey{
-		"": "not-hex!!!",
+		"": "not-valid-pem",
 	}}).Validate(), "disabled config should not parse Keys")
 }
 
@@ -49,7 +48,7 @@ func TestCofferConfig_Validate_requiresDefault(t *testing.T) {
 	c := config.CofferConfig{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
-			"ns": config.CofferKey(conftest.TestCofferKey2PEMHex),
+			"ns": config.CofferKey(conftest.TestCofferKey2PEM),
 		},
 	}
 	require.Error(t, c.Validate())
@@ -61,18 +60,18 @@ func TestCofferConfig_Validate_emptyValue(t *testing.T) {
 	require.Error(t, c.Validate())
 }
 
-// TestCofferConfig_Validate_badHex rejects non-hex key material.
-func TestCofferConfig_Validate_badHex(t *testing.T) {
-	c := config.CofferConfig{Enabled: true, Keys: map[string]config.CofferKey{"": "not-hex!!!"}}
+// TestCofferConfig_Validate_nonASCII rejects non-ASCII key material.
+func TestCofferConfig_Validate_nonASCII(t *testing.T) {
+	c := config.CofferConfig{Enabled: true, Keys: map[string]config.CofferKey{"": "\x80"}}
 	require.Error(t, c.Validate())
 }
 
-// TestCofferConfig_Validate_badPEM rejects hex that is not PEM.
+// TestCofferConfig_Validate_badPEM rejects strings that are not PEM.
 func TestCofferConfig_Validate_badPEM(t *testing.T) {
 	c := config.CofferConfig{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
-			"": config.CofferKey(hex.EncodeToString([]byte("not a pem block"))),
+			"": "not a pem block",
 		},
 	}
 	require.Error(t, c.Validate())
@@ -84,7 +83,7 @@ func TestCofferConfig_Validate_badPKCS8(t *testing.T) {
 	c := config.CofferConfig{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
-			"": config.CofferKey(hex.EncodeToString(pem.EncodeToMemory(block))),
+			"": config.CofferKey(string(pem.EncodeToMemory(block))),
 		},
 	}
 	require.Error(t, c.Validate())
@@ -100,7 +99,7 @@ func TestCofferConfig_Validate_nonX25519(t *testing.T) {
 	c := config.CofferConfig{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
-			"": config.CofferKey(hex.EncodeToString(pemBytes)),
+			"": config.CofferKey(string(pemBytes)),
 		},
 	}
 	require.Error(t, c.Validate())
@@ -108,12 +107,12 @@ func TestCofferConfig_Validate_nonX25519(t *testing.T) {
 
 // TestCofferConfig_Validate_duplicateKeyID rejects two namespaces with the same key id.
 func TestCofferConfig_Validate_duplicateKeyID(t *testing.T) {
-	hexKey := conftest.TestCofferDefaultPEMHex
+	pemKey := conftest.TestCofferDefaultPEM
 	c := config.CofferConfig{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
-			"":   config.CofferKey(hexKey),
-			"ns": config.CofferKey(hexKey),
+			"":   config.CofferKey(pemKey),
+			"ns": config.CofferKey(pemKey),
 		},
 	}
 	require.Error(t, c.Validate())
@@ -121,7 +120,7 @@ func TestCofferConfig_Validate_duplicateKeyID(t *testing.T) {
 
 // TestCofferKey_DERBytes_zeroedByCaller verifies decoded DER can be cleared by the caller.
 func TestCofferKey_DERBytes_zeroedByCaller(t *testing.T) {
-	der, err := config.CofferKey(conftest.TestCofferDefaultPEMHex).DERBytes()
+	der, err := config.CofferKey(conftest.TestCofferDefaultPEM).DERBytes()
 	require.NoError(t, err)
 	require.NotEmpty(t, der)
 	for i := range der {
@@ -134,7 +133,7 @@ func TestCofferKey_DERBytes_zeroedByCaller(t *testing.T) {
 
 // TestCofferKey_Locker_zerosDER verifies [CofferKey.Locker] clears its transient DER buffer.
 func TestCofferKey_Locker_zerosDER(t *testing.T) {
-	k := config.CofferKey(conftest.TestCofferDefaultPEMHex)
+	k := config.CofferKey(conftest.TestCofferDefaultPEM)
 	der, err := k.DERBytes()
 	require.NoError(t, err)
 	copyDER := append([]byte(nil), der...)

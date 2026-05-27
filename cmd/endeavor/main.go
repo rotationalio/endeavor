@@ -156,7 +156,7 @@ func main() {
 						Name:        "generate",
 						Usage:       "create a new X25519 PKCS#8 PEM key file",
 						ArgsUsage:   " ",
-						Description: "Generate a purser v1 private key and write it to --output (mode 0600). By default this only writes the PEM file and prints key_id metadata on stderr. Use --print-env-hex when you need a value for ENDEAVOR_COFFER_KEYS. Pass --register to insert a coffer_keys row (requires --dsn). The server does not register keys at startup.",
+						Description: "Generate a purser v1 private key and write it to --output (mode 0600). By default this only writes the PEM file and prints key_id metadata on stderr. Use --print-env when you need a value for ENDEAVOR_COFFER_KEYS. Pass --register to insert a coffer_keys row (requires --dsn). The server does not register keys at startup.",
 						Action:      runCofferGenerate,
 						Flags: []cli.Flag{
 							&cli.StringFlag{
@@ -176,8 +176,8 @@ func main() {
 								Usage: `namespace for --register ("" is the default write namespace)`,
 							},
 							&cli.BoolFlag{
-								Name:  "print-env-hex",
-								Usage: "print hex-encoded PEM on stdout for ENDEAVOR_COFFER_KEYS (sensitive; not written to stderr)",
+								Name:  "print-env",
+								Usage: "print PEM on stdout for ENDEAVOR_COFFER_KEYS (sensitive; not written to stderr)",
 							},
 							&cli.BoolFlag{
 								Name:  "register",
@@ -319,12 +319,12 @@ func runCofferGenerate(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	opts := coffer.OperatorGenerateOptions{
-		Output:      cmd.String("output"),
-		Edition:     cmd.String("edition"),
-		Register:    register,
-		DSN:         dsn,
-		Namespace:   cmd.String("namespace"),
-		PrintEnvHex: cmd.Bool("print-env-hex"),
+		Output:    cmd.String("output"),
+		Edition:   cmd.String("edition"),
+		Register:  register,
+		DSN:       dsn,
+		Namespace: cmd.String("namespace"),
+		PrintEnv:  cmd.Bool("print-env"),
 	}
 	if err := coffer.RunOperatorGenerate(ctx, opts); err != nil {
 		return cli.Exit(err, 1)

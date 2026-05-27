@@ -15,16 +15,16 @@ import (
 
 // TestOpenKeyring_ok binds default and named namespace lockers when config matches DB rows.
 func TestOpenKeyring_ok(t *testing.T) {
-	defLck := testLocker(t, conftest.TestCofferDefaultPEMHex)
-	acmeLck := testLocker(t, conftest.TestCofferKey2PEMHex)
+	defLck := testLocker(t, conftest.TestCofferDefaultPEM)
+	acmeLck := testLocker(t, conftest.TestCofferKey2PEM)
 	rows := []*models.CofferKey{
 		liveKeyRow(t, "", defLck),
 		liveKeyRow(t, "acme", acmeLck),
 	}
 	st := mockStoreWithKeys(t, rows...)
 	cfg := config.CofferConfig{Keys: map[string]config.CofferKey{
-		"":     config.CofferKey(conftest.TestCofferDefaultPEMHex),
-		"acme": config.CofferKey(conftest.TestCofferKey2PEMHex),
+		"":     config.CofferKey(conftest.TestCofferDefaultPEM),
+		"acme": config.CofferKey(conftest.TestCofferKey2PEM),
 	}}
 
 	kr, err := coffer.OpenKeyring(context.Background(), st, cfg)
@@ -37,11 +37,11 @@ func TestOpenKeyring_ok(t *testing.T) {
 
 // TestOpenKeyring_missingRow rejects when a configured key has no DB row.
 func TestOpenKeyring_missingRow(t *testing.T) {
-	defLck := testLocker(t, conftest.TestCofferDefaultPEMHex)
+	defLck := testLocker(t, conftest.TestCofferDefaultPEM)
 	st := mockStoreWithKeys(t, liveKeyRow(t, "", defLck))
 	cfg := config.CofferConfig{Keys: map[string]config.CofferKey{
-		"":     config.CofferKey(conftest.TestCofferDefaultPEMHex),
-		"acme": config.CofferKey(conftest.TestCofferKey2PEMHex),
+		"":     config.CofferKey(conftest.TestCofferDefaultPEM),
+		"acme": config.CofferKey(conftest.TestCofferKey2PEM),
 	}}
 	_, err := coffer.OpenKeyring(context.Background(), st, cfg)
 	require.Error(t, err)
@@ -50,7 +50,7 @@ func TestOpenKeyring_missingRow(t *testing.T) {
 
 // TestOpenKeyring_retiredRow rejects when the DB row for a namespace is retired.
 func TestOpenKeyring_retiredRow(t *testing.T) {
-	defLck := testLocker(t, conftest.TestCofferDefaultPEMHex)
+	defLck := testLocker(t, conftest.TestCofferDefaultPEM)
 	row := liveKeyRow(t, "", defLck)
 	row.Retired = sql.NullTime{Time: time.Now().UTC(), Valid: true}
 	st := mockStoreWithKeys(t, row)
@@ -61,7 +61,7 @@ func TestOpenKeyring_retiredRow(t *testing.T) {
 
 // TestOpenKeyring_namespaceMismatch rejects when row namespace differs from config.
 func TestOpenKeyring_namespaceMismatch(t *testing.T) {
-	defLck := testLocker(t, conftest.TestCofferDefaultPEMHex)
+	defLck := testLocker(t, conftest.TestCofferDefaultPEM)
 	row := liveKeyRow(t, "", defLck)
 	row.Namespace = "wrong"
 	st := mockStoreWithKeys(t, row)
@@ -72,7 +72,7 @@ func TestOpenKeyring_namespaceMismatch(t *testing.T) {
 
 // TestOpenKeyring_badShibboleth rejects when shibboleth ciphertext does not open.
 func TestOpenKeyring_badShibboleth(t *testing.T) {
-	defLck := testLocker(t, conftest.TestCofferDefaultPEMHex)
+	defLck := testLocker(t, conftest.TestCofferDefaultPEM)
 	row := liveKeyRow(t, "", defLck)
 	row.Shibboleth = []byte{0, 1, 2, 3, 4, 5}
 	st := mockStoreWithKeys(t, row)
@@ -83,8 +83,8 @@ func TestOpenKeyring_badShibboleth(t *testing.T) {
 
 // TestOpenKeyring_activeSetMismatch rejects an extra live DB row not in config.
 func TestOpenKeyring_activeSetMismatch(t *testing.T) {
-	defLck := testLocker(t, conftest.TestCofferDefaultPEMHex)
-	acmeLck := testLocker(t, conftest.TestCofferKey2PEMHex)
+	defLck := testLocker(t, conftest.TestCofferDefaultPEM)
+	acmeLck := testLocker(t, conftest.TestCofferKey2PEM)
 	st := mockStoreWithKeys(t, liveKeyRow(t, "", defLck), liveKeyRow(t, "acme", acmeLck))
 	_, err := coffer.OpenKeyring(context.Background(), st, defaultTestConfig())
 	require.Error(t, err)
@@ -93,7 +93,7 @@ func TestOpenKeyring_activeSetMismatch(t *testing.T) {
 
 // TestOpenKeyring_editionMismatch rejects when row locker edition does not match the key.
 func TestOpenKeyring_editionMismatch(t *testing.T) {
-	defLck := testLocker(t, conftest.TestCofferDefaultPEMHex)
+	defLck := testLocker(t, conftest.TestCofferDefaultPEM)
 	row := liveKeyRow(t, "", defLck)
 	row.LockerEdition = "v0"
 	st := mockStoreWithKeys(t, row)

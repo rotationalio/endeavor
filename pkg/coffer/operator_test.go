@@ -67,7 +67,7 @@ func TestRunOperatorGenerate_registerRequiresDSN(t *testing.T) {
 
 // TestRejectLiveNamespace_register fails when the namespace already has a live key row.
 func TestRejectLiveNamespace_register(t *testing.T) {
-	lck := testLocker(t, conftest.TestCofferKey2PEMHex)
+	lck := testLocker(t, conftest.TestCofferKey2PEM)
 	row := liveKeyRow(t, "acme", lck)
 	st, err := mock.Open(nil)
 	require.NoError(t, err)
@@ -78,23 +78,22 @@ func TestRejectLiveNamespace_register(t *testing.T) {
 	require.ErrorIs(t, err, coffer.ErrNamespaceHasLiveKey)
 }
 
-// TestRunOperatorGenerate_printEnvHex writes hex PEM to stdout only.
-func TestRunOperatorGenerate_printEnvHex(t *testing.T) {
+// TestRunOperatorGenerate_printEnv writes PEM to stdout only.
+func TestRunOperatorGenerate_printEnv(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "key.pem")
 	var stdout, stderr bytes.Buffer
 	err := coffer.RunOperatorGenerate(context.Background(), coffer.OperatorGenerateOptions{
-		Output:      out,
-		PrintEnvHex: true,
-		Stdout:      &stdout,
-		Stderr:      &stderr,
+		Output:   out,
+		PrintEnv: true,
+		Stdout:   &stdout,
+		Stderr:   &stderr,
 	})
 	require.NoError(t, err)
 
 	pemBytes, err := os.ReadFile(out)
 	require.NoError(t, err)
-	wantHex := hex.EncodeToString(pemBytes)
-	require.Equal(t, wantHex+"\n", stdout.String())
-	require.NotContains(t, stderr.String(), wantHex)
+	require.Equal(t, string(pemBytes), stdout.String())
+	require.NotContains(t, stderr.String(), "BEGIN PRIVATE KEY")
 }
 
 // TestRunOperatorGenerate_stderrOmitsPrivateKeyMaterial keeps PEM bytes off stderr.
@@ -113,12 +112,12 @@ func TestRunOperatorGenerate_stderrOmitsPrivateKeyMaterial(t *testing.T) {
 	require.NotEmpty(t, lines[0])
 	require.True(t, strings.HasPrefix(lines[0], "key_id="))
 	require.NotContains(t, stderr.String(), "BEGIN")
-	require.NotContains(t, stderr.String(), hex.EncodeToString(pemBytes))
+	require.NotContains(t, stderr.String(), string(pemBytes))
 }
 
 // TestConfirmRetireKeyID_acceptsPrefixOrSuffix validates operator confirmation input.
 func TestConfirmRetireKeyID_acceptsPrefixOrSuffix(t *testing.T) {
-	lck := testLocker(t, conftest.TestCofferDefaultPEMHex)
+	lck := testLocker(t, conftest.TestCofferDefaultPEM)
 	hexID := hex.EncodeToString(lck.KeyID())
 	n := coffer.ConfirmKeyIDCharsForTest()
 	require.NoError(t, coffer.ConfirmRetireKeyIDForTest(lck.KeyID(), hexID[:n]))
@@ -141,7 +140,7 @@ func TestLockerFromPEMFile_readsX25519Key(t *testing.T) {
 
 // TestConfirmRetireKeyID_rejectsMismatch returns [ErrRetireConfirmMismatch] on bad input.
 func TestConfirmRetireKeyID_rejectsMismatch(t *testing.T) {
-	lck := testLocker(t, conftest.TestCofferDefaultPEMHex)
+	lck := testLocker(t, conftest.TestCofferDefaultPEM)
 	err := coffer.ConfirmRetireKeyIDForTest(lck.KeyID(), "00000")
 	require.ErrorIs(t, err, coffer.ErrRetireConfirmMismatch)
 }

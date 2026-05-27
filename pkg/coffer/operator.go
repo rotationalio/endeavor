@@ -29,14 +29,14 @@ const confirmKeyIDChars = 5
 
 // OperatorGenerateOptions carries the coffer generate flags.
 type OperatorGenerateOptions struct {
-	Output      string
-	Edition     string
-	Register    bool
-	DSN         string
-	Namespace   string
-	PrintEnvHex bool
-	Stdout      io.Writer
-	Stderr      io.Writer
+	Output    string
+	Edition   string
+	Register  bool
+	DSN       string
+	Namespace string
+	PrintEnv  bool
+	Stdout    io.Writer
+	Stderr    io.Writer
 }
 
 // RunOperatorGenerate runs the coffer generate command.
@@ -47,7 +47,7 @@ func RunOperatorGenerate(ctx context.Context, opts OperatorGenerateOptions) erro
 		stderr = os.Stderr
 	}
 
-	// Set up stdout for printing the PEM hex if requested.
+	// Set up stdout for printing the PEM for ENDEAVOR_COFFER_KEYS if requested.
 	stdout := opts.Stdout
 	if stdout == nil {
 		stdout = os.Stdout
@@ -102,9 +102,9 @@ func RunOperatorGenerate(ctx context.Context, opts OperatorGenerateOptions) erro
 	_, _ = fmt.Fprintf(stderr, "key_id=%x edition=%s namespace=%q output=%s\n",
 		lck.KeyID(), lck.Edition(), opts.Namespace, opts.Output)
 
-	// If requested, print the PEM bytes as a hex string to stdout.
-	if opts.PrintEnvHex {
-		_, _ = fmt.Fprintf(stdout, "%s\n", hex.EncodeToString(pemBytes))
+	// If requested, print the PEM bytes on stdout for ENDEAVOR_COFFER_KEYS.
+	if opts.PrintEnv {
+		_, _ = fmt.Fprint(stdout, string(pemBytes))
 	}
 
 	// If --register wasn't requested, exit now (file was written above).

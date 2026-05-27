@@ -18,7 +18,7 @@ import (
 
 // TestSecretHold_CreateWithIdentifier_persistsKeyIDFromCiphertext stores key_id from the envelope.
 func TestSecretHold_CreateWithIdentifier_persistsKeyIDFromCiphertext(t *testing.T) {
-	lck := testLocker(t, conftest.TestCofferDefaultPEMHex)
+	lck := testLocker(t, conftest.TestCofferDefaultPEM)
 	ct, err := lck.Seal("app", []byte("payload"))
 	require.NoError(t, err)
 	wantKeyID, err := registry.ParseKeyID(ct)
@@ -41,7 +41,7 @@ func TestSecretHold_CreateWithIdentifier_persistsKeyIDFromCiphertext(t *testing.
 
 // TestSecretHold_Replace_persistsKeyIDFromNewCiphertext updates key_id on replace.
 func TestSecretHold_Replace_persistsKeyIDFromNewCiphertext(t *testing.T) {
-	lck := testLocker(t, conftest.TestCofferDefaultPEMHex)
+	lck := testLocker(t, conftest.TestCofferDefaultPEM)
 	ct, err := lck.Seal("app", []byte("next"))
 	require.NoError(t, err)
 	wantKeyID, err := registry.ParseKeyID(ct)
@@ -64,8 +64,8 @@ func TestSecretHold_Replace_persistsKeyIDFromNewCiphertext(t *testing.T) {
 
 // TestSecretHold_CompareAndSwap_persistsKeyIDFromNewCiphertext uses the new envelope key id.
 func TestSecretHold_CompareAndSwap_persistsKeyIDFromNewCiphertext(t *testing.T) {
-	oldLck := testLocker(t, conftest.TestCofferDefaultPEMHex)
-	newLck := testLocker(t, conftest.TestCofferKey2PEMHex)
+	oldLck := testLocker(t, conftest.TestCofferDefaultPEM)
+	newLck := testLocker(t, conftest.TestCofferKey2PEM)
 	oldCT, err := oldLck.Seal("app", []byte("plain"))
 	require.NoError(t, err)
 	newCT, err := newLck.Seal("app", []byte("plain"))
@@ -104,10 +104,10 @@ func TestSecretHold_mapErr_notFound(t *testing.T) {
 	require.ErrorIs(t, mapErr(endeavorerrs.ErrNotFound), perrors.ErrNotFound)
 }
 
-// testLocker returns a locker built from a conftest PEM hex constant.
-func testLocker(t *testing.T, hexPEM string) purser.Locker {
+// testLocker returns a locker built from a conftest PEM constant.
+func testLocker(t *testing.T, pemKey string) purser.Locker {
 	t.Helper()
-	lck, err := config.CofferKey(hexPEM).Locker()
+	lck, err := config.CofferKey(pemKey).Locker()
 	require.NoError(t, err)
 	return lck
 }

@@ -17,10 +17,10 @@ import (
 	"go.rtnl.ai/x/purser"
 )
 
-// testLocker returns a locker built from a conftest PEM hex constant.
-func testLocker(t *testing.T, hexPEM string) purser.Locker {
+// testLocker returns a locker built from a conftest PEM constant.
+func testLocker(t *testing.T, pemKey string) purser.Locker {
 	t.Helper()
-	lck, err := config.CofferKey(hexPEM).Locker()
+	lck, err := config.CofferKey(pemKey).Locker()
 	require.NoError(t, err)
 	return lck
 }
@@ -38,7 +38,7 @@ func defaultTestConfig() config.CofferConfig {
 	return config.CofferConfig{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
-			"": config.CofferKey(conftest.TestCofferDefaultPEMHex),
+			"": config.CofferKey(conftest.TestCofferDefaultPEM),
 		},
 	}
 }

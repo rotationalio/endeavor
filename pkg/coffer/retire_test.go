@@ -21,7 +21,7 @@ import (
 
 // TestRetire_sameKey rejects identical old and new lockers.
 func TestRetire_sameKey(t *testing.T) {
-	lck := testLocker(t, conftest.TestCofferDefaultPEMHex)
+	lck := testLocker(t, conftest.TestCofferDefaultPEM)
 	st, err := mock.Open(nil)
 	require.NoError(t, err)
 	_, err = coffer.Retire(context.Background(), st, lck, lck, true)
@@ -31,8 +31,8 @@ func TestRetire_sameKey(t *testing.T) {
 // TestRetire_dryRun_noExclusiveLock validates crypto without LockCofferTables or Commit.
 func TestRetire_dryRun_noExclusiveLock(t *testing.T) {
 	// Set up old and new lockers for the dry-run retirement test.
-	oldLck := testLocker(t, conftest.TestCofferDefaultPEMHex)
-	newLck := testLocker(t, conftest.TestCofferKey2PEMHex)
+	oldLck := testLocker(t, conftest.TestCofferDefaultPEM)
+	newLck := testLocker(t, conftest.TestCofferKey2PEM)
 	oldRow := liveKeyRow(t, "", oldLck)
 
 	// Create a ciphertext using the old locker as would be found in storage.
@@ -81,8 +81,8 @@ func TestRetire_dryRun_noExclusiveLock(t *testing.T) {
 // TestRetire_live_commitsWhenAllStepsSucceed performs CAS, insert, and retire in one txn.
 func TestRetire_live_commitsWhenAllStepsSucceed(t *testing.T) {
 	// Set up old and new lockers to simulate a key retirement event.
-	oldLck := testLocker(t, conftest.TestCofferDefaultPEMHex) // Old (to be retired) locker
-	newLck := testLocker(t, conftest.TestCofferKey2PEMHex)    // New (replacement) locker
+	oldLck := testLocker(t, conftest.TestCofferDefaultPEM) // Old (to be retired) locker
+	newLck := testLocker(t, conftest.TestCofferKey2PEM)    // New (replacement) locker
 	oldRow := liveKeyRow(t, "", oldLck)                       // DB row for the old locker
 	plainCT, err := oldLck.Seal("app", []byte("secret"))      // Encrypt a secret with the old locker
 	require.NoError(t, err)
@@ -226,8 +226,8 @@ func TestRetire_live_commitsWhenAllStepsSucceed(t *testing.T) {
 // TestRetire_live_rollbackOnCASFailure does not commit when CAS fails.
 func TestRetire_live_rollbackOnCASFailure(t *testing.T) {
 	// Setup test locker keys for the old and new lockers.
-	oldLck := testLocker(t, conftest.TestCofferDefaultPEMHex)
-	newLck := testLocker(t, conftest.TestCofferKey2PEMHex)
+	oldLck := testLocker(t, conftest.TestCofferDefaultPEM)
+	newLck := testLocker(t, conftest.TestCofferKey2PEM)
 	// Create a live row for the old key.
 	oldRow := liveKeyRow(t, "", oldLck)
 	// Seal some plaintext as the old key to simulate a real ciphertext.
@@ -265,8 +265,8 @@ func TestRetire_live_rollbackOnCASFailure(t *testing.T) {
 // TestRetire_live_rollbackOnCreateKeyFailure does not commit when the new key row cannot be inserted.
 func TestRetire_live_rollbackOnCreateKeyFailure(t *testing.T) {
 	// Setup test lockers for old and new keys.
-	oldLck := testLocker(t, conftest.TestCofferDefaultPEMHex)
-	newLck := testLocker(t, conftest.TestCofferKey2PEMHex)
+	oldLck := testLocker(t, conftest.TestCofferDefaultPEM)
+	newLck := testLocker(t, conftest.TestCofferKey2PEM)
 	// Create a live key row for the old key.
 	oldRow := liveKeyRow(t, "", oldLck)
 	// Seal a plaintext secret using the old key.
@@ -306,8 +306,8 @@ func TestRetire_live_rollbackOnCreateKeyFailure(t *testing.T) {
 // TestRetire_live_secretsRemain aborts when old key id still has rows after reseal.
 func TestRetire_live_secretsRemain(t *testing.T) {
 	// Setup test lockers for old and new keys.
-	oldLck := testLocker(t, conftest.TestCofferDefaultPEMHex)
-	newLck := testLocker(t, conftest.TestCofferKey2PEMHex)
+	oldLck := testLocker(t, conftest.TestCofferDefaultPEM)
+	newLck := testLocker(t, conftest.TestCofferKey2PEM)
 	// Create a live key row for the old key.
 	oldRow := liveKeyRow(t, "", oldLck)
 	// Seal a plaintext secret using the old key for testing.

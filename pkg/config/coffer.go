@@ -5,7 +5,6 @@ package config
 import (
 	"crypto/ecdh"
 	"crypto/x509"
-	"encoding/hex"
 	"encoding/pem"
 	"fmt"
 
@@ -17,16 +16,15 @@ import (
 // CofferKey
 //=============================================================================
 
-// CofferKey is a hex-encoded PKCS#8 PEM private key (X25519 v1).
+// CofferKey is a PKCS#8 PEM private key (X25519 v1) as ASCII bytes.
 type CofferKey string
 
-// DERBytes returns a copy of PKCS#8 DER from the hex-encoded PEM value. The caller
-// must clear the returned slice when finished; transient decode buffers are zeroed
-// before return.
+// DERBytes returns a copy of PKCS#8 DER from the PEM value. The caller must clear
+// the returned slice when finished; transient decode buffers are zeroed before return.
 func (k CofferKey) DERBytes() ([]byte, error) {
-	pemBytes, err := hex.DecodeString(string(k))
-	if err != nil {
-		return nil, confire.Invalid("coffer", "keys", fmt.Sprintf("invalid hex: %v", err))
+	pemBytes := []byte(k)
+	if err := validateASCIIPEM(pemBytes); err != nil {
+		return nil, err
 	}
 	defer zeroBytes(pemBytes)
 
@@ -75,7 +73,7 @@ func (k CofferKey) String() string {
 // disable coffer at startup so [server.New] does not require seeded key rows.
 type CofferConfig struct {
 	Enabled bool                 `default:"true" desc:"verify configured PKCS#8 keys against coffer_keys at startup; disable to skip coffer.Init"`
-	Keys    map[string]CofferKey `split_words:"true" desc:"namespace:hex-pem; empty namespace is the default write namespace"`
+	Keys    map[string]CofferKey `split_words:"true" desc:"namespace:pem; empty namespace is the default write namespace"`
 }
 
 // Validate checks the active key map; it is a no-op when [CofferConfig.Enabled] is false.
@@ -127,6 +125,17 @@ func WipeCofferKeys(extras ...*Config) {
 			extra.Coffer.ZeroKeys()
 		}
 	}
+}
+
+// validateASCIIPEM rejects non-ASCII bytes in PEM key material.
+func validateASCIIPEM(pemBytes []byte) error {
+	for i, b := range pemBytes {
+		if b >= 0x80 {
+			return confire.Invalid("coffer", "keys",
+				fmt.Sprintf("key material must be ASCII PEM (non-ASCII byte at offset %d)", i))
+		}
+	}
+	return nil
 }
 
 // validateX25519PKCS8 checks that der is an X25519 PKCS#8 private key.
