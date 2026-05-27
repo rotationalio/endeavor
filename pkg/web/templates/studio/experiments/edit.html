@@ -1,5 +1,25 @@
 {{ template "studio.html" . }}
 {{ define "content" }}
+{{ if .ExperimentCreated }}
+<div id="experiment-created-alert" class="alert alert-success alert-outline mb-3" role="status">
+  <div class="alert-icon"><i class="fas fa-fw fa-check"></i></div>
+  <div class="alert-message">Experiment created! You can continue editing and save your draft at any time.</div>
+</div>
+<script>
+  // Hide the experiment created alert and replace the history to eliminate the
+  // "?created=1" query param so reloads don't show the alert again.
+  window.setTimeout(function () {
+    var banner = document.getElementById("experiment-created-alert");
+    if (banner) {
+      banner.classList.add("d-none");
+      banner.setAttribute("aria-hidden", "true");
+    }
+    try {
+      window.history.replaceState(null, "", "/experiments/{{ .ID }}/edit");
+    } catch (e) { }
+  }, 5000);
+</script>
+{{ end }}
 <!-- Experiment Details -->
 <section id="experiment-details" hx-get="/v1/experiments/{{ .ID }}/edit" hx-trigger="load, test-case-created from:body, test-case-updated from:body, test-case-deleted from:body">
   <div class="d-flex justify-content-center my-4">
