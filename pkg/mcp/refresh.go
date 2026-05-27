@@ -26,13 +26,6 @@ import (
 	"go.rtnl.ai/x/rlog"
 )
 
-// skipRefreshStatuses lists integration statuses for which the refresh controller must not
-// queue periodic refresh work.
-var skipRefreshStatuses = map[enum.IntegrationStatus]struct{}{
-	enum.IntegrationStatusAuthRequired: {},
-	enum.IntegrationStatusRegRequired:  {},
-}
-
 // ############################################################################
 // Refresh Controller Task
 // ############################################################################
@@ -41,9 +34,10 @@ var skipRefreshStatuses = map[enum.IntegrationStatus]struct{}{
 // capabilities (such as [models.MCPTool]) require refreshing. If so, it will
 // queue an [IntegrationRefreshTask].
 type RefreshControllerTask struct {
-	store  store.Store
-	queue  *radish.TaskManager
-	config config.MCPConfig
+	store   store.Store
+	queue   *radish.TaskManager
+	config  config.MCPConfig
+	startup bool // true only for the first controller run queued from [Start]
 }
 
 // Ensure RefreshControllerTask implements the [radish.Task] interface.
@@ -81,30 +75,27 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 	// If an active integration needs to be refreshed, queue an integration
 	// refresh task
 	for _, integration := range integrations.Integrations {
-		isDisabled := integration.Status == enum.IntegrationStatusDisabled
-		_, skipRefresh := skipRefreshStatuses[integration.Status]
-		isRefreshTime := !integration.LastRefresh.Valid || time.Now().After(integration.LastRefresh.Time.Add(t.config.IntegrationRefreshInterval))
-
-		if !isDisabled && !skipRefresh && isRefreshTime {
-			if err = t.queue.Queue(
-				&IntegrationRefreshTask{
-					Store:         t.store,
-					IntegrationID: integration.ID,
-				},
-				radish.WithContext(teltrace.DetachContextForAsync(ctx)),
-				radish.WithRetries(3),
-				radish.WithBackOff(backoff.NewExponentialBackOff()),
-			); err != nil {
-				rlog.ErrorAttrs(ctx, "could not queue integration refresh task",
-					slog.Any("err", err),
-					slog.String("integration_id", integration.ID.String()),
-				)
-				qev := slices.Concat(
-					teltrace.UlidAttrs("integration.id", integration.ID),
-				)
-				teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.queue_refresh_failed", qev...)
-				return err
-			}
+		if !shouldQueueIntegrationRefresh(integration, t.config.IntegrationRefreshInterval, t.startup) {
+			continue
+		}
+		if err = t.queue.Queue(
+			&IntegrationRefreshTask{
+				Store:         t.store,
+				IntegrationID: integration.ID,
+			},
+			radish.WithContext(teltrace.DetachContextForAsync(ctx)),
+			radish.WithRetries(3),
+			radish.WithBackOff(backoff.NewExponentialBackOff()),
+		); err != nil {
+			rlog.ErrorAttrs(ctx, "could not queue integration refresh task",
+				slog.Any("err", err),
+				slog.String("integration_id", integration.ID.String()),
+			)
+			qev := slices.Concat(
+				teltrace.UlidAttrs("integration.id", integration.ID),
+			)
+			teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.queue_refresh_failed", qev...)
+			return err
 		}
 	}
 
@@ -112,9 +103,10 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 	if err = t.queue.Delay(
 		t.config.RefreshControllerInterval,
 		&RefreshControllerTask{
-			store:  t.store,
-			queue:  t.queue,
-			config: t.config,
+			store:   t.store,
+			queue:   t.queue,
+			config:  t.config,
+			startup: false,
 		},
 		radish.WithContext(teltrace.DetachContextForAsync(ctx)),
 		radish.WithRetries(3),
@@ -485,4 +477,56 @@ func (t *IntegrationRefreshTask) logError(ctx context.Context, err error, msg st
 		return
 	}
 	rlog.ErrorAttrs(ctx, full, slog.Any("err", err), slog.String("integration_id", t.IntegrationID.String()))
+}
+
+// skipRefreshStatuses lists integration statuses for which the refresh
+// controller must not queue periodic refresh work.
+var skipRefreshStatuses = map[enum.IntegrationStatus]struct{}{
+	enum.IntegrationStatusAuthRequired: {},
+	enum.IntegrationStatusRegRequired:  {},
+	enum.IntegrationStatusError:        {},
+}
+
+// alwaysQueueRefreshStatuses lists integration statuses for which the refresh
+// controller must queue periodic refresh work regardless of the last refresh
+// time.
+var alwaysQueueRefreshStatuses = map[enum.IntegrationStatus]struct{}{
+	enum.IntegrationStatusDisconnected: {},
+	enum.IntegrationStatusPending:      {},
+	enum.IntegrationStatusUnknown:      {},
+}
+
+// shouldQueueIntegrationRefresh reports whether the refresh controller should queue
+// an [IntegrationRefreshTask] for the integration.
+//
+// Rules:
+// - Disabled integrations are not queued.
+// - On startup, every non-disabled integration is queued.
+// - OAuth-blocked statuses and error are skipped.
+// - Disconnected, pending, and unknown are always queued.
+// - Other statuses follow the refresh interval TTL.
+func shouldQueueIntegrationRefresh(integ *models.Integration, interval time.Duration, startup bool) bool {
+	// Never queue disabled integrations
+	if integ.Status == enum.IntegrationStatusDisabled {
+		return false
+	}
+
+	// On startup, queue every non-disabled integration
+	if startup {
+		return true
+	}
+
+	// Always skip certain statuses
+	if _, skip := skipRefreshStatuses[integ.Status]; skip {
+		return false
+	}
+
+	// Always queue certain statuses
+	if _, always := alwaysQueueRefreshStatuses[integ.Status]; always {
+		return true
+	}
+
+	// Queue if the last refresh was more than the interval ago or if the last
+	// refresh was never attempted
+	return !integ.LastRefresh.Valid || time.Now().After(integ.LastRefresh.Time.Add(interval))
 }
