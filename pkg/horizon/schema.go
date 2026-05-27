@@ -9,6 +9,8 @@ import (
 	"go.rtnl.ai/x/semver"
 )
 
+// Defines a schema for an input or output of a task based on the MIME type.
+// The schema can be a JSON Schema, a YAML Schema, a XML Schema, etc.
 type Schema struct {
 	Name        string         `json:"name,omitempty" yaml:"name,omitempty" msg:"name,omitempty"`                      // The name of the schema
 	Description string         `json:"description,omitempty" yaml:"description,omitempty" msg:"description,omitempty"` // The description of the schema
@@ -19,6 +21,7 @@ type Schema struct {
 	Data        string         `json:"data,omitempty" yaml:"data,omitempty" msg:"data,omitempty"`                      // The schema definition (usually JSON)
 }
 
+// Returns the correct schema format for the [Schema.MimeType].
 func (s *Schema) Schema() (any, error) {
 	// TODO: handle other schema types if necessary
 	switch s.MimeType {
@@ -29,6 +32,7 @@ func (s *Schema) Schema() (any, error) {
 	}
 }
 
+// Returns a JSON Schema object from the schema data.
 func (s *Schema) JSONSchema() (_ any, err error) {
 	// TODO: cache the jsonschema-go resolved schema object on the Schema struct.
 	// Check if there is any schema data on the struct. If not, fetch it from the URI.

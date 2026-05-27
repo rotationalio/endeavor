@@ -27,6 +27,7 @@ type Output struct {
 	Meta      Meta
 }
 
+// A citation is a URL citation from the LLM response.
 type Citation struct {
 	StartIndex  int64
 	EndIndex    int64
@@ -35,6 +36,7 @@ type Citation struct {
 	Description string
 }
 
+// Meta is a map of key-value pairs that have additional metadata about the output.
 type Meta map[string]any
 
 // Puts a string value into the meta data if it is a string  and it is not empty.
@@ -44,7 +46,9 @@ func (m Meta) PutString(key string, value any) {
 	}
 }
 
-func underlyingString(value any) (string, bool) {
+// Returns the underlying string value if the value is a string or a pointer to
+// a string and it is not nil, otherwise returns an empty string and false.
+func underlyingString(value any) (_ string, wasString bool) {
 	rv := reflect.ValueOf(value)
 	if rv.Kind() == reflect.String {
 		return rv.String(), true

@@ -15,7 +15,7 @@ const (
 	Err    = "Err"
 )
 
-// Exporter is a mock exporter for testing the horizon package.
+// Mock exporter for testing the horizon package.
 type Exporter struct {
 	Mock
 	OnClose  func() error
@@ -58,6 +58,7 @@ func (e *Exporter) Err() error {
 	return e.OnErr()
 }
 
+// Mock importer for testing the horizon package.
 type Importer struct {
 	Mock
 	OnClose func() error

@@ -25,8 +25,12 @@ type Format struct {
 	directives int
 }
 
+// Ensure [Format] implements the [Renderer] interface.
+var _ Renderer = &Format{}
+
 var ErrNoDirectives = errors.New("template contains no string format directives")
 
+// Creates a new [Format] renderer from a template string.
 func NewFormat(template string) (_ *Format, err error) {
 	f := &Format{template: template}
 	f.directives = len(directives.FindAllString(f.template, -1))
@@ -36,6 +40,7 @@ func NewFormat(template string) (_ *Format, err error) {
 	return f, nil
 }
 
+// Renders a template with the given data using the [Format] renderer.
 func (f *Format) Render(data map[string]any) (_ string, err error) {
 	keys := slices.Sorted(maps.Keys(data))
 	values := make([]any, 0, len(data))
