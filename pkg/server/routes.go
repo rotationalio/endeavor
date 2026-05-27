@@ -404,6 +404,12 @@ func (s *Server) setupRoutes() (err error) {
 			reviewers.GET("/", s.ListReviewers)
 		}
 
+		// Evaluations endpoint
+		evaluations := v1.Group("/evaluations")
+		{
+			evaluations.GET("", s.ListEvaluations)
+		}
+
 		// Feedback endpoint
 		feedback := v1.Group("/feedback")
 		{

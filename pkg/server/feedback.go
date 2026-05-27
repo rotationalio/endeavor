@@ -651,6 +651,78 @@ func (s *Server) ListFeedback(c *gin.Context) {
 	})
 }
 
+// ListEvaluations is an HTMX endpoint designed to display evaluation feedback
+// for each reviewer. The data will also include reviewer comments and metric details.
+func (s *Server) ListEvaluations(c *gin.Context) {
+	var (
+		err        error
+		experiment *models.Experiment
+		feedback   *models.FeedbackPage
+		metrics    *models.MetricPage
+		cursor     *models.ULIDCursor
+		in         *api.FeedbackListQuery
+		out        *api.EvaluationList
+	)
+	ctx, span, spanEnd := newSpan(c, "api.listEvaluations")
+	defer func() { spanEnd("listed evaluations", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	in = &api.FeedbackListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse feedback list query"))
+		return
+	}
+
+	if in.ExperimentID.IsZero() {
+		c.JSON(http.StatusBadRequest, api.Error("missing experiment_id"))
+		return
+	}
+	span.SetAttributes(teltrace.UlidAttrs("experiment.id", in.ExperimentID)...)
+
+	if cursor, err = in.Cursor(); err != nil {
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	if experiment, err = s.store.RetrieveExperiment(ctx, in.ExperimentID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve experiment"))
+		return
+	}
+
+	if metrics, err = s.store.ListMetrics(ctx, experiment.TaskID, nil); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list metrics"))
+		return
+	}
+
+	if feedback, err = s.store.ListEvaluations(ctx, in.ExperimentID, cursor); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list evaluations"))
+		return
+	}
+
+	if out, err = api.NewEvaluationList(feedback, metrics.Metrics); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process evaluations request"))
+		return
+	}
+
+	data := scene.New(c).WithAPIData(out)
+
+	c.HTML(http.StatusOK, "studio/feedback/partials/list.html", data)
+}
+
 func (s *Server) CreateFeedback(c *gin.Context) {
 	var (
 		err      error

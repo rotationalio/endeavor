@@ -40,14 +40,45 @@ type Review struct {
 
 type FeedbackListQuery struct {
 	paging.PageQuery
-	ExperimentID ulid.ULID
-	GenerationID ulid.ULID
-	UserID       ulid.ULID
+	ExperimentID ulid.ULID `form:"experiment_id,parser=encoding.TextUnmarshaler"`
+	GenerationID ulid.ULID `form:"generation_id,parser=encoding.TextUnmarshaler"`
+	UserID       ulid.ULID `form:"user_id,parser=encoding.TextUnmarshaler"`
 }
 
 type FeedbackList struct {
 	Page     *paging.Page `json:"page,omitempty"`
 	Feedback []*Feedback  `json:"feedback"`
+}
+
+type EvaluationList struct {
+	Page        *paging.Page       `json:"page,omitempty"`
+	Metrics     []*Metric          `json:"metrics"`
+	Generations []*EvaluationGroup `json:"generations"`
+}
+
+type EvaluationGroup struct {
+	Generation *EvaluationGeneration `json:"generation"`
+	Feedback   []*EvaluationItem     `json:"feedback"`
+}
+
+type EvaluationGeneration struct {
+	ID   ulid.ULID `json:"id"`
+	Name string    `json:"name"`
+}
+
+type EvaluationItem struct {
+	ID       ulid.ULID          `json:"id"`
+	UserID   ulid.ULID          `json:"user_id"`
+	User     *User              `json:"user,omitempty"`
+	Scores   []*EvaluationScore `json:"scores"`
+	Comments []*Comment         `json:"comments,omitempty"`
+	Created  time.Time          `json:"created,omitempty"`
+	Modified time.Time          `json:"modified,omitempty"`
+}
+
+type EvaluationScore struct {
+	MetricID ulid.ULID    `json:"metric_id"`
+	Value    *json.Number `json:"value,omitempty"`
 }
 
 type ReviewListQuery struct {
@@ -107,6 +138,78 @@ func NewFeedbackList(page *models.FeedbackPage) (out *FeedbackList, err error) {
 			return nil, err
 		}
 		out.Feedback = append(out.Feedback, feedback)
+	}
+
+	return out, nil
+}
+
+func NewEvaluationList(page *models.FeedbackPage, metrics []*models.Metric) (out *EvaluationList, err error) {
+	out = &EvaluationList{
+		Metrics:     make([]*Metric, 0, len(metrics)),
+		Generations: make([]*EvaluationGroup, 0),
+	}
+
+	if out.Page, err = paging.NewPage(page.Page, len(page.Feedback)); err != nil {
+		return nil, err
+	}
+
+	for _, metric := range metrics {
+		if metric == nil || metric.Type.IsComputed() {
+			continue
+		}
+		out.Metrics = append(out.Metrics, NewMetric(metric))
+	}
+
+	// Group feedback by generation so each generation is rendered once in the evaluations table.
+	groups := make(map[ulid.ULID]*EvaluationGroup)
+	for _, f := range page.Feedback {
+		group, ok := groups[f.GenerationID]
+		if !ok {
+			group = &EvaluationGroup{
+				Generation: &EvaluationGeneration{
+					ID:   f.GenerationID,
+					Name: f.GenerationName(),
+				},
+				Feedback: make([]*EvaluationItem, 0),
+			}
+			groups[f.GenerationID] = group
+			out.Generations = append(out.Generations, group)
+		}
+
+		item := &EvaluationItem{
+			ID:       f.ID,
+			UserID:   f.UserID,
+			Scores:   make([]*EvaluationScore, 0, len(out.Metrics)),
+			Created:  f.Created,
+			Modified: f.Modified,
+		}
+
+		if user, uerr := f.User(); user != nil && uerr == nil {
+			item.User = NewUser(user)
+		}
+
+		if comments, cerr := f.Comments(); cerr == nil {
+			item.Comments = make([]*Comment, 0, len(comments))
+			for _, comment := range comments {
+				var outComment *Comment
+				if outComment, err = NewComment(comment); err != nil {
+					return nil, err
+				}
+				item.Comments = append(item.Comments, outComment)
+			}
+		}
+
+		// Keep scores in the same order as the metric columns for template rendering.
+		for _, metric := range out.Metrics {
+			score := &EvaluationScore{MetricID: metric.ID}
+			if value, ok := f.Scores[metric.ID]; ok {
+				num := json.Number(strconv.FormatFloat(value, 'f', -1, 64))
+				score.Value = &num
+			}
+			item.Scores = append(item.Scores, score)
+		}
+
+		group.Feedback = append(group.Feedback, item)
 	}
 
 	return out, nil

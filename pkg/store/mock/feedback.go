@@ -17,6 +17,12 @@ func (t *Tx) ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (*mod
 	return t.OnListFeedback(experimentID, page)
 }
 
+func (t *Tx) ListEvaluations(experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error) {
+	t.incCall("ListEvaluations")
+	mustOn("OnListEvaluations", t.OnListEvaluations)
+	return t.OnListEvaluations(experimentID, page)
+}
+
 func (t *Tx) CreateFeedback(in *models.Feedback) error {
 	t.incCall("CreateFeedback")
 	mustOn("OnCreateFeedback", t.OnCreateFeedback)
@@ -55,6 +61,13 @@ func (s *Store) ListFeedback(ctx context.Context, experimentID ulid.ULID, page *
 	s.incCall("ListFeedback")
 	fn, _ := s.takeOn("OnListFeedback").(func(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error))
 	mustOn("OnListFeedback", fn)
+	return fn(ctx, experimentID, page)
+}
+
+func (s *Store) ListEvaluations(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error) {
+	s.incCall("ListEvaluations")
+	fn, _ := s.takeOn("OnListEvaluations").(func(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error))
+	mustOn("OnListEvaluations", fn)
 	return fn(ctx, experimentID, page)
 }
 
