@@ -15,7 +15,7 @@ import (
 )
 
 func TestRoutes(t *testing.T) {
-	conftest.InstallGlobalConfig(t)
+	conftest.InstallConfig(t, "")
 
 	// Discard logging
 	logger.Discard()

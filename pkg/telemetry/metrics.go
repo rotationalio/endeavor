@@ -15,11 +15,9 @@ import (
 // ############################################################################
 
 var (
-	AgentsCreatedCounter         metric.Int64Counter
-	TasksCreatedCounter          metric.Int64Counter
-	RunsCreatedCounter           metric.Int64Counter
-	CofferKeyBootstrappedCounter metric.Int64Counter
-	CofferKeyRetiredCounter      metric.Int64Counter
+	AgentsCreatedCounter metric.Int64Counter
+	TasksCreatedCounter  metric.Int64Counter
+	RunsCreatedCounter   metric.Int64Counter
 )
 
 // Initializes each of the individual OTLP metrics.
@@ -51,24 +49,6 @@ func initializeIndividualMetrics(serviceName string) (err error) {
 		metric.WithUnit("count"),
 	); jerr != nil {
 		err = errors.Join(err, fmt.Errorf("failed to initialize the runs created counter: %w", jerr))
-	}
-
-	// CofferKeyBootstrappedCounter counts the number of coffer key generations
-	// created (bootstrapped) since process start.
-	if CofferKeyBootstrappedCounter, jerr = meter.Int64Counter(teltrace.EndeavorAttributeNamespace+"coffer.key.bootstrapped.count",
-		metric.WithDescription("The number of coffer key generations created (bootstrapped) since process start."),
-		metric.WithUnit("count"),
-	); jerr != nil {
-		err = errors.Join(err, fmt.Errorf("failed to initialize the coffer key bootstrapped counter: %w", jerr))
-	}
-
-	// CofferKeyRetiredCounter counts the number of coffer key generations
-	// retired since process start.
-	if CofferKeyRetiredCounter, jerr = meter.Int64Counter(teltrace.EndeavorAttributeNamespace+"coffer.key.retired.count",
-		metric.WithDescription("The number of coffer key generations retired since process start."),
-		metric.WithUnit("count"),
-	); jerr != nil {
-		err = errors.Join(err, fmt.Errorf("failed to initialize the coffer key retired counter: %w", jerr))
 	}
 
 	return err

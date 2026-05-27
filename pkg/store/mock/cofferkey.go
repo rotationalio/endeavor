@@ -1,6 +1,8 @@
 package mock
 
-// Callback-based test doubles for CofferKey store and transaction hooks.
+// Callback delegates for [store.CofferStore] and [txn.CofferTxn] coffer_keys methods.
+// Every method panics until the corresponding On* field is set; tests that need
+// pre-wired list/retrieve callbacks can use [coffer.WireMockKeys].
 
 import (
 	"context"
@@ -10,7 +12,7 @@ import (
 )
 
 //=============================================================================
-// CofferKey Txn methods
+// CofferKey Tx delegates
 //=============================================================================
 
 // CreateCofferKey delegates to [Tx.OnCreateCofferKey].
@@ -28,21 +30,28 @@ func (t *Tx) ListCofferKeys() ([]*models.CofferKey, error) {
 }
 
 // RetrieveCofferKey delegates to [Tx.OnRetrieveCofferKey].
-func (t *Tx) RetrieveCofferKey(generation int) (*models.CofferKey, error) {
+func (t *Tx) RetrieveCofferKey(keyID []byte) (*models.CofferKey, error) {
 	t.incCall("RetrieveCofferKey")
 	mustOn("OnRetrieveCofferKey", t.OnRetrieveCofferKey)
-	return t.OnRetrieveCofferKey(generation)
+	return t.OnRetrieveCofferKey(keyID)
 }
 
-// RetireCofferKey delegates to [Tx.OnRetireCofferKey].
-func (t *Tx) RetireCofferKey(generation int, keyID []byte, retiredAt time.Time) error {
-	t.incCall("RetireCofferKey")
-	mustOn("OnRetireCofferKey", t.OnRetireCofferKey)
-	return t.OnRetireCofferKey(generation, keyID, retiredAt)
+// MarkCofferKeyRetired delegates to [Tx.OnMarkCofferKeyRetired].
+func (t *Tx) MarkCofferKeyRetired(keyID []byte, retiredAt time.Time) error {
+	t.incCall("MarkCofferKeyRetired")
+	mustOn("OnMarkCofferKeyRetired", t.OnMarkCofferKeyRetired)
+	return t.OnMarkCofferKeyRetired(keyID, retiredAt)
+}
+
+// LockCofferTables delegates to [Tx.OnLockCofferTables].
+func (t *Tx) LockCofferTables() error {
+	t.incCall("LockCofferTables")
+	mustOn("OnLockCofferTables", t.OnLockCofferTables)
+	return t.OnLockCofferTables()
 }
 
 //=============================================================================
-// CofferKey Store methods
+// CofferKey Store delegates
 //=============================================================================
 
 // CreateCofferKey delegates to [Store.OnCreateCofferKey].
@@ -62,17 +71,9 @@ func (s *Store) ListCofferKeys(ctx context.Context) ([]*models.CofferKey, error)
 }
 
 // RetrieveCofferKey delegates to [Store.OnRetrieveCofferKey].
-func (s *Store) RetrieveCofferKey(ctx context.Context, generation int) (*models.CofferKey, error) {
+func (s *Store) RetrieveCofferKey(ctx context.Context, keyID []byte) (*models.CofferKey, error) {
 	s.incCall("RetrieveCofferKey")
-	fn, _ := s.takeOn("OnRetrieveCofferKey").(func(context.Context, int) (*models.CofferKey, error))
+	fn, _ := s.takeOn("OnRetrieveCofferKey").(func(context.Context, []byte) (*models.CofferKey, error))
 	mustOn("OnRetrieveCofferKey", fn)
-	return fn(ctx, generation)
-}
-
-// RetireCofferKey delegates to [Store.OnRetireCofferKey].
-func (s *Store) RetireCofferKey(ctx context.Context, generation int, keyID []byte, retiredAt time.Time) error {
-	s.incCall("RetireCofferKey")
-	fn, _ := s.takeOn("OnRetireCofferKey").(func(context.Context, int, []byte, time.Time) error)
-	mustOn("OnRetireCofferKey", fn)
-	return fn(ctx, generation, keyID, retiredAt)
+	return fn(ctx, keyID)
 }

@@ -294,6 +294,10 @@ type CofferTxn interface {
 
 	CreateCofferKey(row *models.CofferKey) error
 	ListCofferKeys() ([]*models.CofferKey, error)
-	RetrieveCofferKey(generation int) (*models.CofferKey, error)
-	RetireCofferKey(generation int, keyID []byte, retiredAt time.Time) error
+	RetrieveCofferKey(keyID []byte) (*models.CofferKey, error)
+
+	// --- Coffer CLI Retire Key ---
+
+	MarkCofferKeyRetired(keyID []byte, retiredAt time.Time) error
+	LockCofferTables() error
 }

@@ -106,6 +106,32 @@ Later, you must also use the `beacon` profile to stop the stack, otherwise the `
 docker compose --profile beacon down
 ```
 
+### Coffer key (local development)
+
+Endeavor encrypts application secrets at rest using PKCS#8 keys from **`ENDEAVOR_COFFER_KEYS`**. Each entry is **`namespace:<hex-encoded-pem>`**; the empty namespace (`:<hex>` with nothing before it) is the default write namespace. Values are hex-encoded PEM so they survive env parsing.
+
+At startup, Endeavor **verifies** every configured key against a live row in **`coffer_keys`** (row exists, not retired, shibboleth decrypts). It does **not** insert keys for you.
+
+After `cp .env.template .env` and with Postgres up (`docker compose up`), generate and register a default-namespace key, then set **`ENDEAVOR_COFFER_KEYS`** in `.env` to the hex **`--print-env-hex`** prints (prefix with `:` for the default namespace):
+
+```shell
+go build -o bin/endeavor ./cmd/endeavor
+mkdir -p tmp/coffer
+bin/endeavor coffer generate \
+  --output ./tmp/coffer/default.pem \
+  --register \
+  --namespace "" \
+  --print-env-hex
+```
+
+In `.env`:
+
+```shell
+ENDEAVOR_COFFER_KEYS=:<paste hex from stdout, no newline>
+```
+
+`--register` uses **`ENDEAVOR_DATABASE_URL`** from your environment (already set in `.env` when compose is configured). Key rotation and retirement are documented under [Coffer (secret encryption at rest)](#coffer-secret-encryption-at-rest).
+
 ### Authenticating Locally
 
 When you first run the Quarterdeck service, you'll have to create a user locally in order to login and start using Endeavor. You can do this from the command line when the docker compose is running as follows:
@@ -116,6 +142,10 @@ $ docker compose exec quarterdeck \
 ```
 
 This command will prompt you to type in your password and confirm it; at which point you should be able to login to Endeavor when you open the UI in a browser!
+
+### Integration tests
+
+`conftest.LoadEnv` applies a small **allowlist** from your `.env`: `ENDEAVOR_TEST_ADMIN_URL` (Postgres maintenance DB on port `6543`), `ENDEAVOR_INFERENCE_API_KEY`, and `ENDEAVOR_INFERENCE_ENDPOINT_URL`. It does **not** load `ENDEAVOR_DATABASE_URL`, coffer keys, blobs paths, or other app config, so tests do not touch your dev `endeavor` database or coffer setup. Scratch DBs are created via `OpenTestDB`. CI sets the same variables in `.github/workflows/tests.yaml`.
 
 ## Database Management
 
@@ -129,40 +159,43 @@ go run cmd/db/main.go import -f templates
 
 **Security:** `.endb.zip` archives hold database rows (and optional media blobs) as a plain ZIP—there is no built-in encryption. Treat every file like sensitive credentials: limit who can read it, encrypt at rest if it leaves a trusted disk, and prefer encrypted or private transport.
 
-The **`endeavor backup`** and **`endeavor restore`** subcommands produce and load these archives for backup, migration, or cloning. Full flags and env wiring are in `endeavor backup --help` and `endeavor restore --help`.
+The **`endeavor db backup`** and **`endeavor db restore`** subcommands produce and load these archives for backup, migration, or cloning. Full flags and env wiring are in `endeavor db backup --help` and `endeavor db restore --help`.
 
 Optional **`--dsn`** overrides the Postgres URL from your loaded configuration for that run only.
 
 Restore requires an explicit **`--mode`**: `require-empty`, `truncate-replace`, `upsert`, or `skip-existing` (semantics are described in `--help`; writes can be destructive).
 
 ```shell
-endeavor backup --out=/tmp/snapshot.endb.zip
-endeavor restore --in=/tmp/snapshot.endb.zip --dry-run
-endeavor restore --in=/tmp/snapshot.endb.zip --mode=truncate-replace
+endeavor db backup --out=/tmp/snapshot.endb.zip
+endeavor db restore --in=/tmp/snapshot.endb.zip --dry-run
+endeavor db restore --in=/tmp/snapshot.endb.zip --mode=truncate-replace
 ```
 
 ## Coffer (secret encryption at rest)
 
-**Coffer** encrypts application secrets stored in the `coffer_secrets` Postgres table using passwords supplied through the environment. Each password is tied to a **generation**; the highest configured generation is the active key (used for all new writes), and older generations stay loaded so previously-sealed rows can still be decrypted.
+**Coffer** encrypts application secrets in `coffer_secrets` using active PKCS#8 keys from the environment. Keys are namespace-scoped; the empty-string namespace (`""`) is the default write namespace.
 
 ```shell
-ENDEAVOR_COFFER_KEYS=1:<hex>,2:<hex>
+ENDEAVOR_COFFER_KEYS='":"<hex-pkcs8-pem>","acme":"<hex-pkcs8-pem>"'
 ```
 
-**Invariants:** passwords are hex-encoded so any bytes survive an env var, each decoded password must be **at least 16 bytes**, and **no two generations may share the same password**. Treat the values like sensitive credentials—they are zeroed from memory after successful startup, but the env source is not.
+Values are hex-encoded PEM so they survive env parsing. Startup **verifies** each configured key against `coffer_keys` (row exists, not retired, shibboleth decrypts)—it does **not** auto-insert keys. Register keys with **`endeavor coffer generate --register`**.
 
-On `endeavor serve`, any generation present in the env but missing from `coffer_keys` is **auto-bootstrapped** with a fresh salt and Argon2 params. Only one new generation may be added per startup, and it must equal `max(coffer_keys.generation) + 1`.
-
-### Retiring a generation
-
-**`endeavor coffer retirekey -g N`** re-encrypts every secret sealed under generation `N` to the active key, then marks the row retired. The active generation cannot be retired, and if any row fails to migrate **no** changes are committed and the generation is left non-retired. Use `--dry-run` to prove decrypt/re-seal works without writing.
+### Key lifecycle
 
 ```shell
-endeavor coffer retirekey -g 1 --dry-run
-endeavor coffer retirekey -g 1
+# Write a PEM key file; --print-env-hex emits a value for ENDEAVOR_COFFER_KEYS (stdout only).
+endeavor coffer generate --output ./key.pem --print-env-hex
+
+# Register a live coffer_keys row (--dsn defaults to ENDEAVOR_DATABASE_URL).
+endeavor coffer generate --output ./key.pem --register --namespace ""
+
+# Retire defaults to dry-run; --no-dry-run performs the rotation transaction.
+endeavor coffer retire --old <hex-pem> --new <hex-pem>
+endeavor coffer retire --old <hex-pem> --new <hex-pem> --no-dry-run
 ```
 
-Optional **`--dsn`** overrides the Postgres URL; **`--batch=N`** caps the rows fetched per iteration (default 500). Full flags are in `endeavor coffer retirekey --help`.
+**`coffer retire`** defaults to dry-run (crypto validation only). Pass **`--no-dry-run`** to reseal secrets, insert the new key row, and retire the old key in one transaction.
 
 ## Frontend assets
 

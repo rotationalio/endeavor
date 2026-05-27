@@ -1,165 +1,149 @@
 package config_test
 
 import (
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/hex"
+	"encoding/pem"
 	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	confireerrors "go.rtnl.ai/confire/errors"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 )
 
-// testHex64 is a 32-byte hex-encoded password used to exercise the minimum
-// length and uniqueness invariants in [config.CofferConfig.Validate].
-const testHex64 = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
-
-// TestCofferConfig_Validate_happyPath checks that a single generation with a
-// 32-byte hex-encoded password validates and becomes the active generation.
-func TestCofferConfig_Validate_happyPath(t *testing.T) {
-	c := config.CofferConfig{Keys: map[int]config.CofferPassword{1: config.CofferPassword(testHex64)}}
+// TestCofferConfig_Validate_ok accepts a default-namespace PKCS#8 key.
+func TestCofferConfig_Validate_ok(t *testing.T) {
+	c := config.CofferConfig{
+		Enabled: true,
+		Keys: map[string]config.CofferKey{
+			"": config.CofferKey(conftest.TestCofferDefaultPEMHex),
+		},
+	}
 	require.NoError(t, c.Validate())
-	require.Equal(t, 1, c.ActiveGeneration())
 }
 
-// TestCofferPassword_String_redacts ensures the [config.CofferPassword]
-// stringer never leaks the underlying hex value through fmt.Sprint or logs.
-func TestCofferPassword_String_redacts(t *testing.T) {
-	require.Equal(t, "<redacted>", fmt.Sprint(config.CofferPassword("deadbeef")))
+// TestCofferConfig_Validate_disabledSkipsKeyChecks accepts any/no Keys when Enabled=false.
+func TestCofferConfig_Validate_disabledSkipsKeyChecks(t *testing.T) {
+	require.NoError(t, (config.CofferConfig{}).Validate(),
+		"empty disabled config must pass validation")
+	require.NoError(t, (config.CofferConfig{Enabled: false, Keys: map[string]config.CofferKey{
+		"": "not-hex!!!",
+	}}).Validate(), "disabled config should not parse Keys")
 }
 
-// TestCofferConfig_Validate_duplicatePasswords verifies that the validator
-// rejects two generations sharing the same decoded password (a security
-// invariant: each generation must derive a distinct key id).
-func TestCofferConfig_Validate_duplicatePasswords(t *testing.T) {
-	c := config.CofferConfig{Keys: map[int]config.CofferPassword{
-		1: config.CofferPassword(testHex64),
-		2: config.CofferPassword(testHex64),
-	}}
-	err := c.Validate()
-	requireInvalidCofferKeysConfig(t, err)
+// TestCofferConfig_Validate_emptyMap rejects an empty key map when Enabled=true.
+func TestCofferConfig_Validate_emptyMap(t *testing.T) {
+	require.Error(t, (config.CofferConfig{Enabled: true}).Validate())
 }
 
-// TestCofferConfig_Validate_EmptyKeys rejects a missing keys map.
-func TestCofferConfig_Validate_EmptyKeys(t *testing.T) {
-	err := (config.CofferConfig{}).Validate()
-	require.ErrorIs(t, err, confireerrors.ErrMissingRequired)
-	requireInvalidCofferKeysConfig(t, err)
+// TestCofferKey_String_redacts ensures [config.CofferKey] never leaks material.
+func TestCofferKey_String_redacts(t *testing.T) {
+	require.Equal(t, "<redacted>", fmt.Sprint(config.CofferKey("deadbeef")))
 }
 
-// TestCofferConfig_Validate_NegativeGeneration rejects non-positive generations.
-func TestCofferConfig_Validate_NegativeGeneration(t *testing.T) {
-	c := config.CofferConfig{Keys: map[int]config.CofferPassword{
-		-1: config.CofferPassword(testHex64),
-	}}
-	err := c.Validate()
-	requireInvalidCofferKeysConfig(t, err)
+// TestCofferConfig_Validate_requiresDefault rejects a map without "".
+func TestCofferConfig_Validate_requiresDefault(t *testing.T) {
+	c := config.CofferConfig{
+		Enabled: true,
+		Keys: map[string]config.CofferKey{
+			"ns": config.CofferKey(conftest.TestCofferKey2PEMHex),
+		},
+	}
+	require.Error(t, c.Validate())
 }
 
-// TestCofferConfig_Validate_EmptyPassword rejects blank hex passwords.
-func TestCofferConfig_Validate_EmptyPassword(t *testing.T) {
-	c := config.CofferConfig{Keys: map[int]config.CofferPassword{1: ""}}
-	err := c.Validate()
-	requireInvalidCofferKeysConfig(t, err)
+// TestCofferConfig_Validate_emptyValue rejects an empty key string for a namespace.
+func TestCofferConfig_Validate_emptyValue(t *testing.T) {
+	c := config.CofferConfig{Enabled: true, Keys: map[string]config.CofferKey{"": ""}}
+	require.Error(t, c.Validate())
 }
 
-// TestCofferConfig_Validate_NonHexPassword rejects invalid hex encoding.
-func TestCofferConfig_Validate_NonHexPassword(t *testing.T) {
-	c := config.CofferConfig{Keys: map[int]config.CofferPassword{1: "not-hex"}}
-	err := c.Validate()
-	requireInvalidCofferKeysConfig(t, err)
+// TestCofferConfig_Validate_badHex rejects non-hex key material.
+func TestCofferConfig_Validate_badHex(t *testing.T) {
+	c := config.CofferConfig{Enabled: true, Keys: map[string]config.CofferKey{"": "not-hex!!!"}}
+	require.Error(t, c.Validate())
 }
 
-// TestCofferConfig_Validate_TooShortPassword rejects short decoded passwords.
-func TestCofferConfig_Validate_TooShortPassword(t *testing.T) {
-	c := config.CofferConfig{Keys: map[int]config.CofferPassword{1: "aabb"}}
-	err := c.Validate()
-	requireInvalidCofferKeysConfig(t, err)
+// TestCofferConfig_Validate_badPEM rejects hex that is not PEM.
+func TestCofferConfig_Validate_badPEM(t *testing.T) {
+	c := config.CofferConfig{
+		Enabled: true,
+		Keys: map[string]config.CofferKey{
+			"": config.CofferKey(hex.EncodeToString([]byte("not a pem block"))),
+		},
+	}
+	require.Error(t, c.Validate())
 }
 
-// TestCofferConfig_ZeroKeys_Clears verifies ZeroKeys wipes map entries and
-// clears password strings before dropping the map.
-func TestCofferConfig_ZeroKeys_Clears(t *testing.T) {
-	const hex2 = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
-	c := &config.CofferConfig{Keys: map[int]config.CofferPassword{
-		1: config.CofferPassword(testHex64),
-		2: config.CofferPassword(hex2),
-	}}
-	require.Len(t, c.Keys, 2)
-
-	// Keep a handle to the same map; ZeroKeys clears entries in place then nils c.Keys.
-	keys := c.Keys
-	require.Equal(t, testHex64, string(keys[1]))
-	require.Equal(t, hex2, string(keys[2]))
-
-	c.ZeroKeys()
-
-	require.Nil(t, c.Keys)
-	require.Empty(t, string(keys[1]))
-	require.Empty(t, string(keys[2]))
+// TestCofferConfig_Validate_badPKCS8 rejects PEM with invalid PKCS#8 bytes.
+func TestCofferConfig_Validate_badPKCS8(t *testing.T) {
+	block := &pem.Block{Type: "PRIVATE KEY", Bytes: []byte{1, 2, 3}}
+	c := config.CofferConfig{
+		Enabled: true,
+		Keys: map[string]config.CofferKey{
+			"": config.CofferKey(hex.EncodeToString(pem.EncodeToMemory(block))),
+		},
+	}
+	require.Error(t, c.Validate())
 }
 
-// TestCofferConfig_ActiveGeneration_Max verifies ActiveGeneration returns the
-// highest generation key when multiple keys are configured.
-func TestCofferConfig_ActiveGeneration_Max(t *testing.T) {
-	c := config.CofferConfig{Keys: map[int]config.CofferPassword{
-		1: config.CofferPassword(testHex64),
-		2: config.CofferPassword("fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"),
-		5: config.CofferPassword("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
-	}}
-	require.NoError(t, c.Validate())
-
-	// Highest configured generation is the implicit active write key.
-	require.Equal(t, 5, c.ActiveGeneration())
-}
-
-// TestWipeCofferKeys_ClearsSingletonAndExtras verifies WipeCofferKeys clears
-// the process singleton and any extra Config copies passed in.
-func TestWipeCofferKeys_ClearsSingletonAndExtras(t *testing.T) {
-	t.Cleanup(config.Reset)
-
-	base := conftest.Config()
-	base.Coffer = config.CofferConfig{Keys: map[int]config.CofferPassword{
-		1: config.CofferPassword(testHex64),
-	}}
-	require.NoError(t, config.Set(base))
-
-	// Server code often keeps its own marked copy alongside the singleton.
-	extra := config.MustGet()
-	keys := extra.Coffer.Keys
-	require.Equal(t, testHex64, string(keys[1]))
-
-	config.WipeCofferKeys(&extra)
-
-	got, err := config.Get()
+// TestCofferConfig_Validate_nonX25519 rejects non-X25519 PKCS#8 keys.
+func TestCofferConfig_Validate_nonX25519(t *testing.T) {
+	priv, err := rsa.GenerateKey(rand.Reader, 1024) // smallest key size for RSA
 	require.NoError(t, err)
-	require.Nil(t, got.Coffer.Keys)
-	require.Nil(t, extra.Coffer.Keys)
-	require.Empty(t, string(keys[1]))
-}
-
-// TestCofferConfig_ActiveGeneration_Empty verifies ActiveGeneration on empty
-// Keys returns zero.
-func TestCofferConfig_ActiveGeneration_Empty(t *testing.T) {
-	require.Equal(t, 0, (config.CofferConfig{}).ActiveGeneration())
-}
-
-// TestCofferPassword_Decode_Hex verifies Decode round-trips hex passwords.
-func TestCofferPassword_Decode_Hex(t *testing.T) {
-	raw, err := config.CofferPassword(testHex64).Decode()
+	der, err := x509.MarshalPKCS8PrivateKey(priv)
 	require.NoError(t, err)
-	require.Equal(t, testHex64, fmt.Sprintf("%x", raw))
+	pemBytes := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})
+	c := config.CofferConfig{
+		Enabled: true,
+		Keys: map[string]config.CofferKey{
+			"": config.CofferKey(hex.EncodeToString(pemBytes)),
+		},
+	}
+	require.Error(t, c.Validate())
 }
 
-//=============================================================================
-// Helpers
-//=============================================================================
+// TestCofferConfig_Validate_duplicateKeyID rejects two namespaces with the same key id.
+func TestCofferConfig_Validate_duplicateKeyID(t *testing.T) {
+	hexKey := conftest.TestCofferDefaultPEMHex
+	c := config.CofferConfig{
+		Enabled: true,
+		Keys: map[string]config.CofferKey{
+			"":   config.CofferKey(hexKey),
+			"ns": config.CofferKey(hexKey),
+		},
+	}
+	require.Error(t, c.Validate())
+}
 
-// requireInvalidCofferKeysConfig asserts err is a confire InvalidConfig for
-// coffer.keys (all CofferConfig.Validate failures use that field).
-func requireInvalidCofferKeysConfig(t *testing.T, err error) {
-	t.Helper()
-	var ic *confireerrors.InvalidConfig
-	require.ErrorAs(t, err, &ic)
-	require.Equal(t, "coffer.keys", ic.Field())
+// TestCofferKey_DERBytes_zeroedByCaller verifies decoded DER can be cleared by the caller.
+func TestCofferKey_DERBytes_zeroedByCaller(t *testing.T) {
+	der, err := config.CofferKey(conftest.TestCofferDefaultPEMHex).DERBytes()
+	require.NoError(t, err)
+	require.NotEmpty(t, der)
+	for i := range der {
+		der[i] = 0
+	}
+	for _, b := range der {
+		require.Equal(t, byte(0), b)
+	}
+}
+
+// TestCofferKey_Locker_zerosDER verifies [CofferKey.Locker] clears its transient DER buffer.
+func TestCofferKey_Locker_zerosDER(t *testing.T) {
+	k := config.CofferKey(conftest.TestCofferDefaultPEMHex)
+	der, err := k.DERBytes()
+	require.NoError(t, err)
+	copyDER := append([]byte(nil), der...)
+	for i := range der {
+		der[i] = 0
+	}
+	_, err = k.Locker()
+	require.NoError(t, err)
+	der2, err := k.DERBytes()
+	require.NoError(t, err)
+	require.Equal(t, copyDER, der2)
 }

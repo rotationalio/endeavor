@@ -5,6 +5,8 @@ import (
 	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/coffer"
+	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 )
 
 // TestSecretHoldConforms runs [coffer.RunSecretHoldConformsIntegration]
@@ -13,21 +15,20 @@ func (s *storeTestSuite) TestSecretHoldConforms() {
 	coffer.RunSecretHoldConformsIntegration(s.T(), s.store)
 }
 
-// TestRetireKey_EndToEnd runs [coffer.RunRetireKeyIntegration] against the
-// suite's live [go.rtnl.ai/endeavor/pkg/store/postgres.Store] on endeavor_test.
-func (s *storeTestSuite) TestRetireKey_EndToEnd() {
+// TestRetire_EndToEnd runs [coffer.RunRetireIntegration] against the live store.
+func (s *storeTestSuite) TestRetire_EndToEnd() {
 	s.clearCofferTables(context.Background())
-	coffer.RunRetireKeyIntegration(s.T(), s.store)
+	coffer.RunRetireIntegration(s.T(), s.store,
+		config.CofferKey(conftest.TestCofferDefaultPEMHex),
+		config.CofferKey(conftest.TestCofferKey2PEMHex),
+	)
 }
 
 // clearCofferTables removes coffer rows so retire integration is isolated from
 // other suite methods and safe to re-run.
 func (s *storeTestSuite) clearCofferTables(ctx context.Context) {
 	require := s.Require()
-	dsn := s.dsn.Clone()
-	dsn.Path = testDB
-
-	conn, err := sql.Open("postgres", dsn.String())
+	conn, err := sql.Open("postgres", s.storeDSN)
 	require.NoError(err, "could not open test database for coffer cleanup")
 	defer conn.Close()
 

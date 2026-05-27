@@ -1,6 +1,6 @@
 // Package backup_test contains integration tests for pkg/backup against a real Postgres
 // server. Tests that need a dedicated database or full stack use [testing.Short] skips
-// and ENDEAVOR_DATABASE_URL; see [TestMain] for shared setup. Per-test env uses [conftest.LoadEnv] and [conftest.RequireDatabaseURL].
+// and ENDEAVOR_TEST_ADMIN_URL; see [TestMain] for shared setup. Per-test DBs use [conftest.OpenTestDB].
 package backup_test
 
 import (
@@ -18,8 +18,6 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/joho/godotenv"
-	"github.com/lib/pq"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/gimlet/auth/authtest"
 
@@ -29,7 +27,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
-	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	"go.rtnl.ai/endeavor/pkg/store/postgres"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -38,7 +35,7 @@ import (
 //go:embed testdata/e2eseed.sql
 var e2eSeedSQL string
 
-const e2eDBName = "endeavor_backup_e2e"
+const e2eDBSlug = "backup_e2e"
 
 // e2eBootstrap prepares temp blobs + global [config.Set] for integration tests.
 // It returns the blob temp directory path for cleanup by [TestMain].
@@ -53,7 +50,6 @@ func e2eBootstrap() (blobDir string, err error) {
 	testDir := filepath.Dir(thisFile)
 	// Best-effort .env: may be absent in CI or shallow checkouts; ignore load errors.
 	_ = os.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Join(testDir, "..", "..", "pkg", "web", "static"))
-	_ = godotenv.Load(filepath.Join(testDir, "..", "..", ".env"))
 
 	blobDir, err = os.MkdirTemp("", "endeavor-backup-e2e-blobs")
 	if err != nil {
@@ -104,28 +100,11 @@ func TestE2E_backupRestore_roundTrip(t *testing.T) {
 		t.Skip("integration test")
 	}
 	conftest.LoadEnv(t)
-	dsnStr := conftest.RequireDatabaseURL(t)
+	t.Cleanup(func() { conftest.DropTestDatabase(t, e2eDBSlug) })
 
 	ctx := context.Background()
 
-	// Setup: admin connection to postgres database for CREATE DATABASE.
-	base, err := dsn.Parse(dsnStr)
-	require.NoError(t, err)
-
-	admin := base.Clone()
-	admin.Path = "postgres"
-	adminConn, err := sql.Open("postgres", admin.String())
-	require.NoError(t, err)
-	defer adminConn.Close()
-
-	_, _ = adminConn.Exec("DROP DATABASE IF EXISTS " + e2eDBName)
-	_, err = adminConn.Exec("CREATE DATABASE " + e2eDBName)
-	require.NoError(t, err)
-	defer func() { _, _ = adminConn.Exec("DROP DATABASE IF EXISTS " + e2eDBName) }()
-
-	// Setup: dedicated empty DB + migrations applied via postgres.Open.
-	clone := base.Clone()
-	clone.Path = e2eDBName
+	clone := conftest.ResetTestDatabase(t, e2eDBSlug)
 	st, err := postgres.Open(clone)
 	require.NoError(t, err)
 	stClosed := false
@@ -168,14 +147,8 @@ func TestE2E_backupRestore_roundTrip(t *testing.T) {
 	require.NoError(t, st.Close())
 	stClosed = true
 
-	_, _ = adminConn.Exec(
-		`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = ` + pq.QuoteLiteral(e2eDBName) + ` AND pid <> pg_backend_pid()`)
-	_, err = adminConn.Exec("DROP DATABASE IF EXISTS " + e2eDBName)
-	require.NoError(t, err)
-	_, err = adminConn.Exec("CREATE DATABASE " + e2eDBName)
-	require.NoError(t, err)
+	clone = conftest.ResetTestDatabase(t, e2eDBSlug)
 
-	// Act: restore archive into fresh store.
 	st2, err := postgres.Open(clone)
 	require.NoError(t, err)
 	defer st2.Close()
@@ -205,11 +178,8 @@ func TestE2E_restorer_dryRun(t *testing.T) {
 		t.Skip("integration test")
 	}
 	conftest.LoadEnv(t)
-	dsnStr := conftest.RequireDatabaseURL(t)
+	st, dsnStr := conftest.OpenTestDB(t, "backup_dryrun", conftest.TestDBOptions{})
 	ctx := context.Background()
-	st, err := store.Open(dsnStr)
-	require.NoError(t, err)
-	defer st.Close()
 
 	// Snapshot before dry run so we can prove no row changed (dry run must not write).
 	before := snapshotRegistry(t, ctx, st)
@@ -246,11 +216,8 @@ func TestE2E_restore_schemaMismatch(t *testing.T) {
 		t.Skip("integration test")
 	}
 	conftest.LoadEnv(t)
-	dsnStr := conftest.RequireDatabaseURL(t)
+	st, _ := conftest.OpenTestDB(t, "backup_schema", conftest.TestDBOptions{})
 	ctx := context.Background()
-	st, err := store.Open(dsnStr)
-	require.NoError(t, err)
-	defer st.Close()
 
 	// Setup: valid ZIP but impossible schema_version vs any real migrated DB.
 	m := manifestAllEmptyTables(t, 999999)
@@ -269,11 +236,8 @@ func TestE2E_restore_unknownModelVersion(t *testing.T) {
 		t.Skip("integration test")
 	}
 	conftest.LoadEnv(t)
-	dsnStr := conftest.RequireDatabaseURL(t)
+	st, _ := conftest.OpenTestDB(t, "backup_modelver", conftest.TestDBOptions{})
 	ctx := context.Background()
-	st, err := store.Open(dsnStr)
-	require.NoError(t, err)
-	defer st.Close()
 
 	// Setup: manifest model_version not supported by this binary.
 	m := manifestAllEmptyTables(t, 1)
@@ -300,29 +264,10 @@ func TestE2E_restore_requireEmptyFailsWhenPopulated(t *testing.T) {
 		t.Skip("integration test")
 	}
 	conftest.LoadEnv(t)
-	dsnStr := conftest.RequireDatabaseURL(t)
+	t.Cleanup(func() { conftest.DropTestDatabase(t, e2eDBSlug) })
 	ctx := context.Background()
 
-	// Parse the DSN and prepare admin connection for database setup/teardown.
-	base, err := dsn.Parse(dsnStr)
-	require.NoError(t, err)
-	admin := base.Clone()
-	admin.Path = "postgres"
-	adminConn, err := sql.Open("postgres", admin.String())
-	require.NoError(t, err)
-	defer adminConn.Close()
-
-	// Drop existing test database if present, then create a fresh one.
-	_, _ = adminConn.Exec("DROP DATABASE IF EXISTS " + e2eDBName)
-	_, err = adminConn.Exec("CREATE DATABASE " + e2eDBName)
-	require.NoError(t, err)
-
-	// Schedule database cleanup after test completes.
-	defer func() { _, _ = adminConn.Exec("DROP DATABASE IF EXISTS " + e2eDBName) }()
-
-	// Connect to the fresh database for the test run.
-	clone := base.Clone()
-	clone.Path = e2eDBName
+	clone := conftest.ResetTestDatabase(t, e2eDBSlug)
 	st, err := postgres.Open(clone)
 	require.NoError(t, err)
 	defer st.Close()
@@ -371,11 +316,8 @@ func TestE2E_restore_modesUpsertAndSkip(t *testing.T) {
 		t.Skip("integration test")
 	}
 	conftest.LoadEnv(t)
-	dsnStr := conftest.RequireDatabaseURL(t)
+	st, dsnStr := conftest.OpenTestDB(t, "backup_modes", conftest.TestDBOptions{})
 	ctx := context.Background()
-	st, err := store.Open(dsnStr)
-	require.NoError(t, err)
-	defer st.Close()
 
 	// Baseline after backup: replays must leave row JSON identical (not only "no error").
 	before := snapshotRegistry(t, ctx, st)

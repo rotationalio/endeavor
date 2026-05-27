@@ -255,8 +255,9 @@ type Tx struct {
 	OnCountSecrets         func(cursor *models.CofferSecretCursor) (int64, error)
 	OnCreateCofferKey      func(*models.CofferKey) error
 	OnListCofferKeys       func() ([]*models.CofferKey, error)
-	OnRetrieveCofferKey    func(generation int) (*models.CofferKey, error)
-	OnRetireCofferKey      func(generation int, keyID []byte, retiredAt time.Time) error
+	OnRetrieveCofferKey    func(keyID []byte) (*models.CofferKey, error)
+	OnMarkCofferKeyRetired func(keyID []byte, retiredAt time.Time) error
+	OnLockCofferTables     func() error
 }
 
 // ############################################################################

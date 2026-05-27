@@ -37,7 +37,7 @@ require (
 	go.rtnl.ai/gimlet v1.6.2
 	go.rtnl.ai/nlp v0.2.0
 	go.rtnl.ai/ulid v1.2.0
-	go.rtnl.ai/x v1.16.0
+	go.rtnl.ai/x v1.17.0
 	golang.org/x/oauth2 v0.36.0
 	golang.org/x/text v0.37.0
 	gopkg.in/yaml.v2 v2.4.0

@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"fmt"
 	"io"
-	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/dsn"
@@ -318,6 +317,5 @@ type CofferStore interface {
 
 	CreateCofferKey(ctx context.Context, row *models.CofferKey) error
 	ListCofferKeys(ctx context.Context) ([]*models.CofferKey, error)
-	RetrieveCofferKey(ctx context.Context, generation int) (*models.CofferKey, error)
-	RetireCofferKey(ctx context.Context, generation int, keyID []byte, retiredAt time.Time) error
+	RetrieveCofferKey(ctx context.Context, keyID []byte) (*models.CofferKey, error)
 }

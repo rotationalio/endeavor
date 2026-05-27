@@ -25,10 +25,7 @@ var registryExcludes = map[string]string{
 // list of tables that are covered by the registry.
 func (s *storeTestSuite) TestRegistry_coversPublicTables() {
 	// Set up a fresh database connection to the test DB and defer its closure.
-	testDSN := s.dsn.Clone()
-	testDSN.Path = testDB
-
-	db, err := sql.Open("postgres", testDSN.String())
+	db, err := sql.Open("postgres", s.storeDSN)
 	s.Require().NoError(err)
 	defer db.Close()
 

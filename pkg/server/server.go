@@ -98,12 +98,17 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Initialize the Purser's coffer secret store.
-	if err = coffer.Init(s.store, s.conf.Coffer); err != nil {
-		return nil, fmt.Errorf("coffer init: %w", err)
+	// Initialize the Purser's coffer secret store when coffer is enabled. Tests that
+	// do not exercise coffer leave [config.CofferConfig.Enabled] false (the default in
+	// [conftest.Unmarked]) so [server.New] succeeds against a fresh mock store.
+	if s.conf.Coffer.Enabled {
+		if err = coffer.Init(context.Background(), s.store, s.conf.Coffer); err != nil {
+			return nil, fmt.Errorf("coffer init: %w", err)
+		}
+	} else {
+		rlog.Warn("coffer is disabled")
 	}
-	// Clear the keys after initialization.
-	config.WipeCofferKeys(&s.conf)
+	config.WipeCofferKeys(&s.conf) // always wipe keys
 
 	// Connect to the configured blob store.
 	if s.blobs, err = blobs.Open(s.conf.Blobs); err != nil {
@@ -229,7 +234,7 @@ func (s *Server) Serve() (err error) {
 	go func() {
 		// Stop the task runner in this go routine because if it is part of shutdown,
 		// then the server will exit before all tasks have been completed.
-		defer s.StopTasks()
+		defer s.StopTasksTestMode()
 
 		// Make sure we don't use the external err to avoid data races.
 		if serr := s.serve(sock); !errors.Is(serr, http.ErrServerClosed) {
@@ -340,65 +345,10 @@ func (s *Server) setURL(addr net.Addr) {
 	}
 }
 
-//===========================================================================
-// Test Helpers
-//===========================================================================
-
-// Debug returns a server that uses the specified http server instead of creating one.
-// This function is primarily used to create test servers easily.
-func Debug(srv *http.Server) (s *Server, err error) {
-	if s, err = New(); err != nil {
-		return nil, err
-	}
-
-	// Replace the http server with the one specified
-	s.srv = nil
-	s.srv = srv
-	s.srv.Handler = s.router
-	return s, nil
-}
-
-func (s *Server) Store() store.Store {
-	if s.conf.Mode == gin.TestMode {
-		return s.store
-	}
-	return nil
-}
-
-// HTTPHandler returns the root [http.Handler] (the [gin.Engine]) for in-process tests such as
-// [httptest.Server]. It is the same handler used when the server is listening for connections.
-func (s *Server) HTTPHandler() http.Handler {
-	return s.router
-}
-
-// SyncAuth loads JWKS from Quarterdeck and initializes JWT verification.
-// Production does this inside [Server.Serve]; callers that drive [Server.HTTPHandler] without
-// starting Serve must call SyncAuth before hitting authenticated routes.
-func (s *Server) SyncAuth() error {
-	return s.auth.Sync()
-}
-
-func (s *Server) InferenceClient() inference.Client {
-	if s.conf.Mode == gin.TestMode {
-		return s.inference
-	}
-	return nil
-}
-
-func (s *Server) ResetTasks() (err error) {
-	if s.conf.Mode == gin.TestMode && s.tasks != nil {
-		s.StopTasks()
-
-		if s.tasks, err = radish.New(s.conf.Radish.Options()...); err != nil {
-			return err
-		}
-
-		s.tasks.Start()
-	}
-	return nil
-}
-
-func (s *Server) StopTasks() {
+// StopTasksTestMode halts the [radish.TaskManager] when running in test mode. Production
+// shutdown drains tasks via [Server.Shutdown]; this is a no-op outside test mode but
+// is still called from [Server.Serve]'s defer block so it must live in production code.
+func (s *Server) StopTasksTestMode() {
 	if s.conf.Mode == gin.TestMode && s.tasks != nil {
 		s.tasks.Stop()
 	}

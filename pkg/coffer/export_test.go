@@ -1,44 +1,22 @@
 package coffer
 
-import (
-	"context"
-	"fmt"
+import "go.rtnl.ai/x/purser"
 
-	"go.rtnl.ai/endeavor/pkg/store"
-	models "go.rtnl.ai/endeavor/pkg/store/models/v1"
-	"go.rtnl.ai/x/purser"
-)
+// Test-only exports.
 
-// ResetForTest clears the package default [purser.Purser] so [Default] and
-// [MustDefault] tests are order-independent.
-func ResetForTest() {
+// ResetDefaultPurser clears the package singleton between tests.
+func ResetDefaultPurser() {
 	mu.Lock()
 	defaultPurser = nil
 	mu.Unlock()
 }
 
-// MapErrForTest exposes [mapErr] for unit tests in package coffer_test.
-func MapErrForTest(err error) error {
-	return mapErr(err)
+// SealShibbolethForTest seals the startup proof value (tests only).
+func SealShibbolethForTest(lck purser.Locker) ([]byte, error) {
+	return sealShibboleth(lck)
 }
 
-// InitHoldForTest mirrors the hold wiring step in [Init] for unit tests.
-func InitHoldForTest(st store.CofferStore, resolver KeyIDResolver) error {
-	_, err := NewSecretHold(st, resolver)
-	if err != nil {
-		return fmt.Errorf("%w: hold: %w", ErrInit, err)
-	}
-	return nil
-}
-
-// ExplainRetireFailureForTest exposes [explainRetireFailure] for unit tests.
-func ExplainRetireFailureForTest(
-	ctx context.Context,
-	st store.CofferStore,
-	row *models.CofferKey,
-	active purser.Locker,
-	retireErr error,
-	gen int,
-) error {
-	return explainRetireFailure(ctx, st, row, active, retireErr, gen)
+// ConfirmRetireKeyIDForTest exposes operator key-id confirmation for tests.
+func ConfirmRetireKeyIDForTest(oldKeyID []byte, typed string) error {
+	return confirmRetireKeyID(oldKeyID, typed)
 }

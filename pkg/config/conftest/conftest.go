@@ -17,15 +17,6 @@ import (
 	"go.rtnl.ai/gimlet/secure"
 )
 
-// TestCofferKeyHex is a 32-byte hex-encoded coffer password for generation 1 in tests.
-const TestCofferKeyHex = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
-
-// TestCofferKey2Hex is a distinct 32-byte hex password for coffer generation 2 in tests.
-const TestCofferKey2Hex = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
-
-// TestCofferKey3Hex is a distinct 32-byte hex password for coffer generation 3 in tests.
-const TestCofferKey3Hex = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-
 // Returns an unmarked, unprocessed config that should be valid for testing purposes.
 func Unmarked() config.Config {
 	return config.Config{
@@ -77,11 +68,10 @@ func Unmarked() config.Config {
 		Blobs: blobs.Config{
 			URI: "file:///tmp/blobs",
 		},
-		Coffer: config.CofferConfig{
-			Keys: map[int]config.CofferPassword{
-				1: config.CofferPassword(TestCofferKeyHex),
-			},
-		},
+		// Coffer is disabled in the default test config so [server.New] does not
+		// require seeded coffer_keys rows. Tests that exercise coffer set Enabled=true
+		// and call [coffer.SeedKeys] (Postgres) or [coffer.WireMockKeys] (mock).
+		Coffer: config.CofferConfig{Enabled: false},
 	}
 }
 
@@ -142,37 +132,52 @@ func ModuleRoot(t *testing.T) (rootDir string) {
 	return rootDir
 }
 
-// LoadEnv sets ENDEAVOR_STATIC_ROOT to [StaticDir] and best-effort loads the repository root
-// `.env` (via [ModuleRoot]) so integration tests can pick up ENDEAVOR_DATABASE_URL and related
-// variables. Missing `.env` or a bad path is not fatal; tests may still use variables already in
-// the process environment.
-func LoadEnv(t *testing.T) {
-	t.Helper()
-
-	// Ensure static root is set before loading the .env file so that it is correctly
-	// configured for the pkg/web/static directory.
-	// NOTE: this will mean that the static root in the .env file is ignored.
-	os.Setenv("ENDEAVOR_STATIC_ROOT", StaticDir())
-
-	root := ModuleRoot(t)
-	envPath := filepath.Join(root, ".env")
-
-	// Ensure .env exists and is readable.
-	if _, err := os.Stat(envPath); err != nil {
-		t.Logf("conftest: no .env at %s (%v); using process env only", envPath, err)
-		return
-	}
-
-	// Load .env if present
-	if err := godotenv.Load(envPath); err != nil {
-		t.Logf("conftest: could not load .env from %s: %v", envPath, err)
-	} else {
-		t.Logf("conftest: loaded .env from %s", envPath)
-	}
+// dotEnvKeysForTests is the allowlist of .env keys [LoadEnv] may set. Omitted on purpose:
+// ENDEAVOR_DATABASE_URL, ENDEAVOR_COFFER_*, ENDEAVOR_BLOBS_URI, task loader paths, etc.,
+// so tests do not point at the dev app database or mutate coffer configuration.
+var dotEnvKeysForTests = []string{
+	"ENDEAVOR_TEST_ADMIN_URL",
+	"ENDEAVOR_INFERENCE_API_KEY",
+	"ENDEAVOR_INFERENCE_ENDPOINT_URL",
 }
 
-// LoadEnv returns the value of the environment variable with the given name, trimmed.
-// ok is false when unset or whitespace-only. It does not load `.env`.
+// LoadEnv sets ENDEAVOR_STATIC_ROOT and applies [dotEnvKeysForTests] from the repository
+// root .env when present. CI may set the same variables in the workflow environment.
+func LoadEnv(t *testing.T) {
+	t.Helper()
+	os.Setenv("ENDEAVOR_STATIC_ROOT", StaticDir())
+	loadDotEnvKeys(t)
+}
+
+// loadDotEnvKeys reads .env and sets only [dotEnvKeysForTests] in the process environment.
+func loadDotEnvKeys(t *testing.T) {
+	t.Helper()
+	envPath := filepath.Join(ModuleRoot(t), ".env")
+	m, err := godotenv.Read(envPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			t.Logf("conftest: no .env at %s; using process environment", envPath)
+			return
+		}
+		t.Logf("conftest: could not read .env at %s: %v", envPath, err)
+		return
+	}
+	var loaded []string
+	for _, key := range dotEnvKeysForTests {
+		if v := strings.TrimSpace(m[key]); v != "" {
+			os.Setenv(key, v)
+			loaded = append(loaded, key)
+		}
+	}
+	if len(loaded) == 0 {
+		t.Logf("conftest: .env at %s has none of %v (see .env.template)", envPath, dotEnvKeysForTests)
+		return
+	}
+	t.Logf("conftest: loaded from %s: %s", envPath, strings.Join(loaded, ", "))
+}
+
+// EnvVar returns the value of the environment variable with the given name, trimmed.
+// ok is false when unset or whitespace-only. Call [LoadEnv] first to apply [dotEnvKeysForTests].
 func EnvVar(name string) (value string, ok bool) {
 	value = strings.TrimSpace(os.Getenv(name))
 	if value == "" {
@@ -188,14 +193,13 @@ func RequireEnvVar(t *testing.T, name string) string {
 	value, ok := EnvVar(name)
 	if !ok {
 		t.Logf("conftest: %s is unset or whitespace-only", name)
-		t.Fatalf("this test needs %s set to a valid value (e.g. export it or add it to .env)", name)
+		t.Fatalf("this test needs %s set in the environment (export it locally or set in CI)", name)
 	}
 	return value
 }
 
-// DatabaseURL returns [config.Config.DatabaseURL]'s env source (ENDEAVOR_DATABASE_URL),
-// trimmed. ok is false when unset or whitespace-only. It does not load `.env`;
-// call [LoadEnv] first when tests should honor the repository `.env`.
+// DatabaseURL returns ENDEAVOR_DATABASE_URL if set in the process environment.
+// [LoadEnv] does not load this key from .env; use [OpenTestDB] for Postgres tests.
 func DatabaseURL() (url string, ok bool) {
 	return EnvVar("ENDEAVOR_DATABASE_URL")
 }
@@ -208,17 +212,14 @@ func RequireDatabaseURL(t *testing.T) string {
 	return RequireEnvVar(t, "ENDEAVOR_DATABASE_URL")
 }
 
-// InstallGlobalConfig calls [LoadEnv], builds config from [Unmarked] (coffer, telemetry defaults,
-// mock inference/blobs, etc.), overlays [DatabaseURL] from the environment when set so Postgres
-// integration tests keep their DSN, then [config.Set] that marked config and registers [config.Reset]
-// on cleanup. Use at the start of tests that trigger [config.MustGet] / [config.Get] so globals
-// match [Config] properly for testing purposes.
-func InstallGlobalConfig(t *testing.T) {
+// InstallConfig calls [LoadEnv], builds config from [Unmarked], optionally sets databaseURL
+// (e.g. from [OpenTestDB]; empty keeps the mock database URL), then [config.Set] with cleanup.
+func InstallConfig(t *testing.T, databaseURL string) {
 	t.Helper()
 	LoadEnv(t)
 	c := Unmarked()
-	if u, ok := DatabaseURL(); ok {
-		c.DatabaseURL = u
+	if databaseURL != "" {
+		c.DatabaseURL = databaseURL
 	}
 	marked, err := c.Mark()
 	if err != nil {
@@ -230,9 +231,7 @@ func InstallGlobalConfig(t *testing.T) {
 	t.Cleanup(config.Reset)
 }
 
-// OpenRouterAPIKey returns [config.Config.Inference.APIKey]'s env source (ENDEAVOR_INFERENCE_API_KEY),
-// trimmed. ok is false when unset or whitespace-only. It does not load `.env`;
-// call [LoadEnv] first when tests should honor the repository `.env`.
+// OpenRouterAPIKey returns ENDEAVOR_INFERENCE_API_KEY when set ([LoadEnv] may load it from .env).
 func OpenRouterAPIKey() (key string, ok bool) {
 	return EnvVar("ENDEAVOR_INFERENCE_API_KEY")
 }
@@ -245,9 +244,7 @@ func RequireOpenRouterAPIKey(t *testing.T) string {
 	return RequireEnvVar(t, "ENDEAVOR_INFERENCE_API_KEY")
 }
 
-// OpenRouterEndpointURL returns [config.Config.Inference.EndpointURL]'s env source (ENDEAVOR_INFERENCE_ENDPOINT_URL),
-// trimmed. ok is false when unset or whitespace-only. It does not load `.env`;
-// call [LoadEnv] first when tests should honor the repository `.env`.
+// OpenRouterEndpointURL returns ENDEAVOR_INFERENCE_ENDPOINT_URL when set ([LoadEnv] may load it from .env).
 func OpenRouterEndpointURL() (url string, ok bool) {
 	return EnvVar("ENDEAVOR_INFERENCE_ENDPOINT_URL")
 }

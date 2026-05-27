@@ -2,12 +2,14 @@
 package server_test
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/server"
@@ -24,7 +26,6 @@ func TestDownloadBackup_integration(t *testing.T) {
 
 	conftest.LoadEnv(t)
 
-	// Setup: quiet global logger for gin + httptest noise.
 	logger.Discard()
 	t.Cleanup(logger.ResetLogger)
 	t.Cleanup(config.Reset)
@@ -33,18 +34,25 @@ func TestDownloadBackup_integration(t *testing.T) {
 	authSrv := authtest.New(t)
 
 	tmpBlobs := t.TempDir()
+	st, storeURL := conftest.OpenTestDB(t, "server_backup", conftest.TestDBOptions{})
 	conf := conftest.Unmarked()
-	if u, ok := conftest.DatabaseURL(); ok {
-		conf.DatabaseURL = u
-	}
+	conf.DatabaseURL = storeURL
 	conf.BindAddr = "127.0.0.1:0"
 	conf.Auth.QuarterdeckURL = authSrv.URL().String()
 	conf.Auth.Audience = authtest.Audience
 	conf.Blobs.URI = "file://" + tmpBlobs
 	conf.Backup.EnableAPI = false
+	conf.Coffer = config.CofferConfig{
+		Enabled: true,
+		Keys: map[string]config.CofferKey{
+			"": config.CofferKey(conftest.TestCofferDefaultPEMHex),
+		},
+	}
 	marked, err := conf.Mark()
 	require.NoError(t, err)
 	require.NoError(t, config.Set(marked))
+
+	coffer.SeedKeys(t, context.Background(), st, marked.Coffer)
 
 	s, err := server.New()
 	require.NoError(t, err)
@@ -63,10 +71,14 @@ func TestDownloadBackup_integration(t *testing.T) {
 	// Setup: second server with backup API enabled (fresh keys; first server wiped them).
 	conf2 := marked
 	conf2.Backup.EnableAPI = true
-	conf2.Coffer.Keys = map[int]config.CofferPassword{
-		1: config.CofferPassword(conftest.TestCofferKeyHex),
+	conf2.Coffer = config.CofferConfig{
+		Enabled: true,
+		Keys: map[string]config.CofferKey{
+			"": config.CofferKey(conftest.TestCofferDefaultPEMHex),
+		},
 	}
 	require.NoError(t, config.Set(conf2))
+	coffer.SeedKeys(t, context.Background(), st, conf2.Coffer)
 	s2, err := server.New()
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = s2.Shutdown() })

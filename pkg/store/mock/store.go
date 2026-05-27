@@ -7,7 +7,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -253,8 +252,7 @@ type Store struct {
 	OnCountSecrets         func(context.Context, *models.CofferSecretCursor) (int64, error)
 	OnCreateCofferKey      func(context.Context, *models.CofferKey) error
 	OnListCofferKeys       func(context.Context) ([]*models.CofferKey, error)
-	OnRetrieveCofferKey    func(context.Context, int) (*models.CofferKey, error)
-	OnRetireCofferKey      func(context.Context, int, []byte, time.Time) error
+	OnRetrieveCofferKey    func(context.Context, []byte) (*models.CofferKey, error)
 }
 
 // ############################################################################
@@ -272,19 +270,11 @@ func Open(uri *dsn.DSN) (*Store, error) {
 		uri = &dsn.DSN{ReadOnly: false, Scheme: dsn.Mock}
 	}
 
-	return &Store{
+	st := &Store{
 		calls:    make(map[string]int),
 		readonly: uri.ReadOnly,
-
-		// Defaults so server startup (coffer.OpenKeyring) works without wiring
-		// every test; override On* when asserting coffer key behavior.
-		OnListCofferKeys: func(context.Context) ([]*models.CofferKey, error) {
-			return nil, nil
-		},
-		OnCreateCofferKey: func(context.Context, *models.CofferKey) error {
-			return nil
-		},
-	}, nil
+	}
+	return st, nil
 }
 
 // ############################################################################

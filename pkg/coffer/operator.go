@@ -1,152 +1,274 @@
 package coffer
 
-// Operator-facing entry points for endeavor coffer subcommands. CLI handlers
-// in cmd/endeavor build the option structs below and call the matching
-// RunOperator* function, which loads configuration, resolves the Postgres
-// DSN, opens the store and keyring, and runs the requested operation.
+// Operator CLI entrypoints for coffer key generation and retirement.
 
 import (
 	"context"
+	"crypto/ecdh"
+	"crypto/rand"
+	"crypto/subtle"
+	"crypto/x509"
+	"encoding/hex"
+	"encoding/pem"
 	"fmt"
 	"io"
-	"log/slog"
 	"os"
+	"strings"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/store"
-	"go.rtnl.ai/endeavor/pkg/telemetry"
-	"go.rtnl.ai/x/rlog"
+	"go.rtnl.ai/x/purser"
 )
 
-// OperatorRetireKeyOptions carries the endeavor coffer retirekey subcommand flags.
-type OperatorRetireKeyOptions struct {
-	// DSN, when non-empty after trimming, overrides the database URL from configuration.
-	DSN string
+// The number of hex characters to confirm when retiring a key.
+const confirmKeyIDChars = 5
 
-	// Generation is the coffer key generation to retire (required).
-	Generation int
+//=============================================================================
+// Generate
+//=============================================================================
 
-	// Batch caps the number of rows fetched per re-encryption iteration;
-	// when <= 0, [DefaultRetireBatchLimit] is used.
-	Batch int
-
-	// DryRun verifies decrypt/re-seal for every row without writing to the
-	// database or marking the generation retired.
-	DryRun bool
-
-	// SkipConfirm bypasses the interactive metadata-listing + password
-	// confirmation step. Intended ONLY for tests; the production CLI
-	// always leaves it false so a typo in --generation cannot retire
-	// the wrong key without the operator re-supplying its password.
-	SkipConfirm bool
-
-	// ConfirmIn / ConfirmOut override the streams used by the
-	// confirmation prompt (default [os.Stdin] / [os.Stderr]). Tests set
-	// these to a [strings.Reader] / [bytes.Buffer] to drive the flow
-	// deterministically; production callers should leave them nil.
-	ConfirmIn  io.Reader
-	ConfirmOut io.Writer
+// OperatorGenerateOptions carries the coffer generate flags.
+type OperatorGenerateOptions struct {
+	Output      string
+	Edition     string
+	Register    bool
+	DSN         string
+	Namespace   string
+	PrintEnvHex bool
+	Stdout      io.Writer
+	Stderr      io.Writer
 }
 
-// RunOperatorRetireKey runs the endeavor coffer retirekey subcommand: loads
-// configuration, resolves the Postgres DSN, opens the store and keyring,
-// then runs [Retire] for opts.Generation. A summary line is written to
-// stderr regardless of outcome. Returns an error when retirement could not
-// complete; dry-run returns nil on success without flipping retired_at.
-func RunOperatorRetireKey(ctx context.Context, opts OperatorRetireKeyOptions) error {
-	var (
-		conf   config.Config
-		dsn    string
-		st     store.Store
-		kr     *Keyring
-		report *RetireReport
-		err    error
-	)
+// RunOperatorGenerate runs the coffer generate command.
+func RunOperatorGenerate(ctx context.Context, opts OperatorGenerateOptions) error {
+	// Set up stderr for logging informational/debug messages.
+	stderr := opts.Stderr
+	if stderr == nil {
+		stderr = os.Stderr
+	}
 
-	if conf, err = config.Get(); err != nil {
+	// Set up stdout for printing the PEM hex if requested.
+	stdout := opts.Stdout
+	if stdout == nil {
+		stdout = os.Stdout
+	}
+
+	// Ensure an output file path is provided.
+	if opts.Output == "" {
+		return fmt.Errorf("coffer generate: --output is required")
+	}
+
+	// Determine the edition of the key to generate (default to v1).
+	edition := opts.Edition
+	if edition == "" {
+		edition = purser.EditionV1
+	}
+
+	// Generate a new X25519 private key.
+	priv, err := ecdh.X25519().GenerateKey(rand.Reader)
+	if err != nil {
 		return err
 	}
 
-	if dsn, err = conf.ResolvePostgresDSN(opts.DSN); err != nil {
-		return fmt.Errorf("coffer retirekey: %w", err)
+	// Marshal the private key to PKCS#8 DER format.
+	der, err := x509.MarshalPKCS8PrivateKey(priv)
+	if err != nil {
+		return err
 	}
+	defer zero(der) // Ensure the DER bytes are wiped after use.
 
-	if err = telemetry.Setup(ctx); err != nil {
+	// Encode the PKCS#8 private key into PEM format.
+	pemBytes := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})
+	defer zero(pemBytes) // Ensure the PEM bytes are wiped after use.
+
+	// Write the new key to the specified output file, permissions 0600.
+	if err = os.WriteFile(opts.Output, pemBytes, 0o600); err != nil {
 		return err
 	}
 
-	if st, err = store.Open(dsn); err != nil {
+	// Construct the purser key spec from the PKCS#8 DER and edition.
+	spec, err := purser.NewPKCS8(der, edition)
+	if err != nil {
+		return err
+	}
+
+	// Build the Locker abstraction from the key spec.
+	lck, err := spec.Locker()
+	if err != nil {
+		return err
+	}
+
+	// Print info to stderr: key_id, edition, namespace, and output path.
+	_, _ = fmt.Fprintf(stderr, "key_id=%x edition=%s namespace=%q output=%s\n",
+		lck.KeyID(), lck.Edition(), opts.Namespace, opts.Output)
+
+	// If requested, print the PEM bytes as a hex string to stdout.
+	if opts.PrintEnvHex {
+		_, _ = fmt.Fprintf(stdout, "%s\n", hex.EncodeToString(pemBytes))
+	}
+
+	// If --register wasn't requested, exit now (file was written above).
+	if !opts.Register {
+		return nil
+	}
+
+	// --register requires a DSN/database URL.
+	if opts.DSN == "" {
+		return fmt.Errorf("coffer generate: --register requires --dsn or ENDEAVOR_DATABASE_URL")
+	}
+
+	// Open the store/DB using the provided DSN.
+	st, err := store.Open(opts.DSN)
+	if err != nil {
 		return err
 	}
 	defer st.Close()
 
-	if kr, err = OpenKeyring(ctx, st, conf.Coffer); err != nil {
+	// Validate: should not overwrite a live key for the namespace.
+	if err = rejectLiveNamespace(ctx, st, opts.Namespace); err != nil {
 		return err
 	}
 
-	if !opts.SkipConfirm {
-		if err = promptRetireConfirmation(ctx, st, conf.Coffer, kr, opts); err != nil {
-			return err
-		}
-	}
-
-	batch := opts.Batch
-	if batch <= 0 {
-		batch = DefaultRetireBatchLimit
-	}
-
-	rlog.InfoAttrs(ctx, "endeavor coffer retirekey started",
-		slog.Int("generation", opts.Generation),
-		slog.Int("batch", batch),
-		slog.Bool("dry_run", opts.DryRun),
-	)
-
-	report, err = Retire(ctx, st, kr, opts.Generation, batch, opts.DryRun)
-	if report != nil {
-		// Summary always goes to stderr so operators see it on both success
-		// and failure paths (mirrors backup/restore operator behaviour).
-		fmt.Fprintf(os.Stderr, "generation=%d re_encrypted=%d retired=%v failures=%d elapsed=%s\n",
-			report.Generation, report.ReEncrypted, report.Retired, len(report.Failures), report.Elapsed)
-	}
+	// Build a coffer key row and insert it.
+	row, err := NewCofferKeyRow(opts.Namespace, lck)
 	if err != nil {
-		rlog.ErrorAttrs(ctx, "endeavor coffer retirekey failed",
-			slog.Int("generation", opts.Generation),
-			slog.Any("err", err),
-		)
 		return err
 	}
-
-	if !opts.DryRun && (report == nil || !report.Retired) {
-		// Defensive guard: [Retire] should only return a nil error when the
-		// generation was retired (or in dry-run mode); never trust report.
-		return fmt.Errorf("%w: generation %d was not retired", ErrRetire, opts.Generation)
-	}
-	return nil
+	return st.CreateCofferKey(ctx, row)
 }
 
-//===========================================================================
-// Unexported helpers
-//===========================================================================
+//=============================================================================
+// Retire
+//=============================================================================
 
-// promptRetireConfirmation pulls the live coffer key set and asks the
-// operator to retype the hex password for the retiring generation before
-// any database writes happen. Streams default to [os.Stdin] / [os.Stderr]
-// when opts.ConfirmIn / opts.ConfirmOut are nil, matching the rest of the
-// operator CLI which writes UI to stderr.
-func promptRetireConfirmation(ctx context.Context, st store.CofferStore, cfg config.CofferConfig, kr *Keyring, opts OperatorRetireKeyOptions) error {
-	keys, err := st.ListCofferKeys(ctx)
-	if err != nil {
-		return fmt.Errorf("%w: %w", ErrRetireListKeys, err)
+// OperatorRetireOptions carries the coffer retire flags.
+type OperatorRetireOptions struct {
+	OldPEM   string
+	NewPEM   string
+	DSN      string
+	NoDryRun bool
+	Stdout   io.Writer
+	Stderr   io.Writer
+	In       io.Reader
+}
+
+// RunOperatorRetire runs the coffer retire command.
+func RunOperatorRetire(ctx context.Context, opts OperatorRetireOptions) error {
+	// Set stderr for informational output, falling back to os.Stderr if not provided.
+	stderr := opts.Stderr
+	if stderr == nil {
+		stderr = os.Stderr
 	}
 
-	out := opts.ConfirmOut
-	if out == nil {
-		out = os.Stderr
-	}
-	in := opts.ConfirmIn
+	// Set input reader, defaulting to os.Stdin if not provided.
+	in := opts.In
 	if in == nil {
 		in = os.Stdin
 	}
 
-	return confirmRetireKey(out, in, keys, cfg, kr.Active().KeyID(), opts.Generation)
+	// Ensure both old and new PEM file paths are provided.
+	if opts.OldPEM == "" || opts.NewPEM == "" {
+		return fmt.Errorf("coffer retire: --old and --new are required")
+	}
+
+	// Ensure a DSN (database URL) is provided.
+	if opts.DSN == "" {
+		return fmt.Errorf("coffer retire: --dsn or ENDEAVOR_DATABASE_URL is required")
+	}
+
+	// Load the old and new private keys as Locker abstractions.
+	old, err := config.CofferKey(opts.OldPEM).Locker()
+	if err != nil {
+		return fmt.Errorf("coffer retire: old key: %w", err)
+	}
+	next, err := config.CofferKey(opts.NewPEM).Locker()
+	if err != nil {
+		return fmt.Errorf("coffer retire: new key: %w", err)
+	}
+
+	// Open the database/store with the DSN.
+	st, err := store.Open(opts.DSN)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+
+	// Print all live keys in the database for operator inspection.
+	if err = printLiveKeys(ctx, st, stderr); err != nil {
+		return err
+	}
+
+	// Prompt the operator to enter confirmation for key retirement.
+	_, _ = fmt.Fprintf(stderr, "Enter the first or last %d hex characters of the retiring key ID: ", confirmKeyIDChars)
+	var typed string
+	if _, err = fmt.Fscanln(in, &typed); err != nil {
+		return ErrRetireConfirmCanceled
+	}
+	typed = strings.TrimSpace(strings.ToLower(typed))
+
+	// Perform constant-time confirmation against key ID prefix/suffix.
+	if err = confirmRetireKeyID(old.KeyID(), typed); err != nil {
+		return err
+	}
+
+	// Run the retirement process (dry run unless --no-dry-run is set).
+	dryRun := !opts.NoDryRun
+	report, err := Retire(ctx, st, old, next, dryRun)
+	if err != nil {
+		return err
+	}
+
+	// Report the results of the retirement attempt.
+	_, _ = fmt.Fprintf(stderr, "dry_run=%v namespace=%q candidates=%d resealed=%d retired=%v elapsed=%s\n",
+		report.DryRun, report.Namespace, report.Candidates, report.Resealed, report.Retired, report.Elapsed)
+	return nil
+}
+
+// rejectLiveNamespace returns [ErrNamespaceHasLiveKey] when ns already has a live row.
+func rejectLiveNamespace(ctx context.Context, st store.CofferStore, ns string) error {
+	rows, err := st.ListCofferKeys(ctx)
+	if err != nil {
+		return err
+	}
+	if row, ok := liveCofferKeysByNamespace(rows)[ns]; ok {
+		return fmt.Errorf("%w: namespace %q (key_id=%x)", ErrNamespaceHasLiveKey, ns, row.KeyID)
+	}
+	return nil
+}
+
+// printLiveKeys writes non-retired coffer_keys rows to stderr.
+func printLiveKeys(ctx context.Context, st store.CofferStore, w io.Writer) error {
+	rows, err := st.ListCofferKeys(ctx)
+	if err != nil {
+		return err
+	}
+	_, _ = fmt.Fprintln(w, "namespace\tkey_id\tedition\tcreated")
+	for _, row := range rows {
+		if row.Retired.Valid {
+			continue // skip retired keys
+		}
+		_, _ = fmt.Fprintf(w, "%q\t%x\t%s\t%s\n",
+			row.Namespace, row.KeyID, row.LockerEdition, row.Created.UTC().Format(time.RFC3339))
+	}
+	return nil
+}
+
+// confirmRetireKeyID checks typed against the prefix or suffix of oldKeyID hex.
+func confirmRetireKeyID(oldKeyID []byte, typed string) error {
+	if len(typed) != confirmKeyIDChars {
+		return ErrRetireConfirmMismatch
+	}
+	hexID := hex.EncodeToString(oldKeyID)
+	if len(hexID) < confirmKeyIDChars {
+		return ErrRetireConfirmMismatch
+	}
+	prefix := hexID[:confirmKeyIDChars]
+	suffix := hexID[len(hexID)-confirmKeyIDChars:]
+	matchPrefix := subtle.ConstantTimeCompare([]byte(typed), []byte(prefix)) == 1
+	matchSuffix := subtle.ConstantTimeCompare([]byte(typed), []byte(suffix)) == 1
+	if !matchPrefix && !matchSuffix {
+		return ErrRetireConfirmMismatch
+	}
+	return nil
 }

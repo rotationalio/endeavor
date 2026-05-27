@@ -1,9 +1,6 @@
 package coffer
 
 // SecretHold adapts [store.CofferStore] to [hold.Hold] for [purser.Purser].
-// The adapter persists a key id alongside each ciphertext row via an injected
-// [KeyIDResolver] so concurrent rotations cannot accidentally persist a row
-// with a key id that does not match its ciphertext.
 
 import (
 	"context"
@@ -14,34 +11,42 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/purser"
 	perrors "go.rtnl.ai/x/purser/errors"
 	"go.rtnl.ai/x/purser/hold"
 	"go.rtnl.ai/x/purser/hold/identifier"
+	"go.rtnl.ai/x/purser/keyring/registry"
 )
 
 //=============================================================================
 // SecretHold
 //=============================================================================
 
+// KeyResolver is a function that resolves the key id from a ciphertext. It is
+// needed because the hold conformance tests use a null locker which doesn't
+// work with the [registry.ParseKeyID] resolver.
+type KeyResolver func(ciphertext []byte) (keyID []byte, err error)
+
 // SecretHold adapts [store.CofferStore] to [hold.Hold].
 type SecretHold struct {
-	Store store.CofferStore
-	KeyID KeyIDResolver
+	Store       store.CofferStore
+	KeyResolver KeyResolver
 }
 
 // SecretHold implements [hold.Hold].
 var _ hold.Hold = (*SecretHold)(nil)
 
-// NewSecretHold wraps the store implementation.
-func NewSecretHold(s store.CofferStore, resolver KeyIDResolver) (*SecretHold, error) {
-	if s == nil || resolver == nil {
+// NewSecretHold wraps the store implementation. When resolve is nil, [keyIDFromCiphertext] is used.
+func NewSecretHold(s store.CofferStore, resolve KeyResolver) (*SecretHold, error) {
+	if s == nil {
 		return nil, perrors.ErrInvalidNewArgs
 	}
-	return &SecretHold{Store: s, KeyID: resolver}, nil
+	if resolve == nil {
+		resolve = keyIDFromCiphertext
+	}
+	return &SecretHold{Store: s, KeyResolver: resolve}, nil
 }
 
-// Identifier returns the configured coffer identifier strategy ([ULIDIdentifier]).
+// Identifier returns the coffer ULID identifier strategy.
 func (h *SecretHold) Identifier() identifier.Identifier {
 	return ULIDIdentifier{}
 }
@@ -57,7 +62,7 @@ func (h *SecretHold) Create(ctx context.Context, namespace string, ciphertext []
 
 // CreateWithIdentifier inserts a row using a caller-provided identifier.
 func (h *SecretHold) CreateWithIdentifier(ctx context.Context, namespace, id string, ciphertext []byte) error {
-	keyID, err := h.KeyID(ciphertext)
+	keyID, err := h.KeyResolver(ciphertext)
 	if err != nil {
 		return err
 	}
@@ -89,7 +94,7 @@ func (h *SecretHold) Get(ctx context.Context, namespace, id string) ([]byte, err
 
 // Replace overwrites ciphertext for an existing row.
 func (h *SecretHold) Replace(ctx context.Context, namespace, id string, ciphertext []byte) error {
-	keyID, err := h.KeyID(ciphertext)
+	keyID, err := h.KeyResolver(ciphertext)
 	if err != nil {
 		return err
 	}
@@ -111,7 +116,7 @@ func (h *SecretHold) Delete(ctx context.Context, namespace, id string) error {
 
 // CompareAndSwap replaces ciphertext only when the stored value matches oldCiphertext.
 func (h *SecretHold) CompareAndSwap(ctx context.Context, namespace, id string, oldCiphertext, newCiphertext []byte) error {
-	keyID, err := h.KeyID(newCiphertext)
+	keyID, err := h.KeyResolver(newCiphertext)
 	if err != nil {
 		return err
 	}
@@ -122,7 +127,7 @@ func (h *SecretHold) CompareAndSwap(ctx context.Context, namespace, id string, o
 	return mapErr(h.Store.CompareAndSwapSecret(ctx, namespace, uid, oldCiphertext, newCiphertext, keyID))
 }
 
-// mapErr translates [pkg/errors] values into [perrors] sentinels where applicable.
+// mapErr translates endeavor store errors into purser sentinels where applicable.
 func mapErr(err error) error {
 	if err == nil {
 		return nil
@@ -139,6 +144,18 @@ func mapErr(err error) error {
 	return err
 }
 
+// keyIDFromCiphertext extracts the sealing key id from purser ciphertext.
+func keyIDFromCiphertext(ciphertext []byte) ([]byte, error) {
+	keyID, err := registry.ParseKeyID(ciphertext)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrResolveKeyID, err)
+	}
+	return keyID, nil
+}
+
+// keyIDFromCiphertext implements [KeyResolver].
+var _ KeyResolver = keyIDFromCiphertext
+
 // parseULID validates id as a [ulid.ULID] for hold operations.
 func parseULID(id string) (ulid.ULID, error) {
 	u, err := ulid.Parse(id)
@@ -149,35 +166,39 @@ func parseULID(id string) (ulid.ULID, error) {
 }
 
 //=============================================================================
-// KeyIDResolver
+// ULIDIdentifier
 //=============================================================================
 
-// KeyIDResolver returns the key id to persist alongside a ciphertext row.
-// Production resolvers MUST derive the key id from the ciphertext envelope
-// (see [KeyringResolver]) so that rows survive concurrent rotations with a
-// key id that matches their bytes; test-only resolvers may stub this out.
-type KeyIDResolver func(ciphertext []byte) ([]byte, error)
+// ULIDIdentifier implements [identifier.Identifier] using [go.rtnl.ai/ulid].
+type ULIDIdentifier struct{}
 
-// KeyringResolver returns the strict, production [KeyIDResolver]: it routes
-// ciphertext through kr.RouteKeyID and returns the matching locker's KeyID,
-// or wraps the routing failure in [ErrResolveKeyID]. This preserves the
-// invariant that coffer_secrets.key_id always matches its ciphertext.
-func KeyringResolver(kr purser.Keyring) KeyIDResolver {
-	return func(ciphertext []byte) ([]byte, error) {
-		lck, err := kr.RouteKeyID(ciphertext)
-		if err != nil {
-			return nil, fmt.Errorf("%w: %w", ErrResolveKeyID, err)
-		}
-		return lck.KeyID(), nil
-	}
+// ULIDIdentifier implements [identifier.Identifier].
+var _ identifier.Identifier = ULIDIdentifier{}
+
+// New mints a cryptographically secure [ulid.ULID] string.
+func (ULIDIdentifier) New() (string, error) {
+	return ulid.MakeSecure().String(), nil
 }
 
-// StaticKeyIDResolver returns a [KeyIDResolver] that returns keyID for every
-// ciphertext (ciphertext is ignored). Intended ONLY for conformance tests
-// against [hold.Hold] that exercise SecretHold with opaque-blob fixtures.
-func StaticKeyIDResolver(keyID []byte) KeyIDResolver {
-	fixed := append([]byte(nil), keyID...)
-	return func(_ []byte) ([]byte, error) {
-		return append([]byte(nil), fixed...), nil
+// Parse validates id as a [ulid.ULID] string.
+func (ULIDIdentifier) Parse(id string) error {
+	_, err := parseULID(id)
+	return err
+}
+
+// MarshalBinary encodes the canonical [ulid.ULID] string to 16 raw octets.
+func (ULIDIdentifier) MarshalBinary(id string) ([]byte, error) {
+	u, err := ulid.Parse(id)
+	if err != nil {
+		return nil, err
 	}
+	return append([]byte(nil), u.Bytes()...), nil
+}
+
+// UnmarshalBinary decodes 16 raw [ulid.ULID] octets to the canonical string form.
+func (ULIDIdentifier) UnmarshalBinary(src []byte) (string, error) {
+	if len(src) != 16 {
+		return "", ErrInvalidULIDLen
+	}
+	return ulid.ULID(src).String(), nil
 }

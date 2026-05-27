@@ -454,11 +454,11 @@ func entryKeys() Entry {
 	return Entry{
 		Table: "coffer_keys",
 		Columns: []string{
-			"generation", "locker", "key_id", "salt", "derive_params", "retired", "created",
+			"key_id", "namespace", "locker", "shibboleth", "retired", "created",
 		},
 		New:             func() Model { return &CofferKey{} },
 		Scan:            defaultScan,
-		OrderBy:         "generation",
-		ConflictColumns: []string{"generation"},
+		OrderBy:         "key_id",
+		ConflictColumns: []string{"key_id"},
 	}
 }
