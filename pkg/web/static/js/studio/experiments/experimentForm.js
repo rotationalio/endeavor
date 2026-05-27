@@ -4,6 +4,7 @@ import { initializeSelect2 } from "../../ui/select2.js";
 
 // For debouncing the prompt preview refresh.
 const PROMPT_PREVIEW_DEBOUNCE_MS = 1000;
+const EXPERIMENT_CREATED_ALERT_DISMISS_MS = 5000;
 let promptPreviewRefreshTimer;
 
 // Preview test-case dropdown: only on when both prompts have text; off and cleared otherwise.
@@ -77,9 +78,28 @@ $(document).on("input", "#prompts_system, #prompts_task", function () {
   scheduleDebouncedPromptPreview();
 });
 
+// Hide the experiment-created alert and strip ?created=1 so reloads do not show it again.
+function dismissExperimentCreatedAlert() {
+  const banner = document.getElementById("experiment-created-alert");
+  if (!banner) {
+    return;
+  }
+
+  setTimeout(() => {
+    banner.classList.add("d-none");
+    banner.setAttribute("aria-hidden", "true");
+    try {
+      window.history.replaceState(null, "", window.location.pathname);
+    } catch (e) {
+      // ignore
+    }
+  }, EXPERIMENT_CREATED_ALERT_DISMISS_MS);
+}
+
 // Use jQuery validate to validate the form.
 $(document).ready(function () {
   formValidation("#createExperimentForm");
+  dismissExperimentCreatedAlert();
 });
 
 // Handle user selecting/deselecting the "all tools" checkbox in the draft form.
