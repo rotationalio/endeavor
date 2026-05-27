@@ -18,10 +18,12 @@ var (
 	ErrNoChatCompletions = errors.New("no chat completions choices returned")
 )
 
+// Client for the OpenAI Chat Completions API.
 type ChatCompletionsClient struct {
 	client *openai.Client
 }
 
+// Creates a new [ChatCompletionsClient] from the given client configuration.
 func NewChatCompletions(conf client.Config) (cc *ChatCompletionsClient, err error) {
 	cc = &ChatCompletionsClient{}
 	if cc.client, err = New(conf); err != nil {
@@ -30,6 +32,7 @@ func NewChatCompletions(conf client.Config) (cc *ChatCompletionsClient, err erro
 	return cc, nil
 }
 
+// Generate generates a response from the OpenAI chat completions API.
 func (cc *ChatCompletionsClient) Generate(ctx context.Context, req *horizon.Request) (out *horizon.Response, err error) {
 	// Create the request body to send via the OpenAI chat completions API.
 	var body openai.ChatCompletionNewParams
@@ -231,6 +234,9 @@ func ChatCompletionsBody(req *horizon.Request) (body openai.ChatCompletionNewPar
 	return body, nil
 }
 
+// Creates a list of OpenAI chat completion message from a list of Horizon
+// messages.
+//
 // NOTE: the `Name` field is not supported by Horizon.
 // TODO: handle the attachments in the arrays of the message params
 func ChatCompletionsMessages(in []horizon.Message) (out []openai.ChatCompletionMessageParamUnion, err error) {
@@ -277,8 +283,10 @@ func ChatCompletionsMessages(in []horizon.Message) (out []openai.ChatCompletionM
 	return out, nil
 }
 
-// The response format can be a nil schema, text/plain, application/json, or application/schema+json.
-// A schema is only added to the request if the mime type is application/schema+json.
+// Creates an OpenAI chat completion response format from a Horizon schema. The
+// response format can be a nil schema, text/plain, application/json, or
+// application/schema+json. A schema is only added to the request if the mime
+// type is application/schema+json.
 func ChatCompletionsResponseFormat(schema *horizon.Schema) (format openai.ChatCompletionNewParamsResponseFormatUnion, err error) {
 	// If the schema is nil, or plain text is requested, return text output format by default.
 	if schema == nil || schema.MimeType.IsUnknown() || schema.MimeType == media.TextPlain {

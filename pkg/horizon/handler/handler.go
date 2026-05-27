@@ -20,12 +20,14 @@ var (
 	tracer = otel.Tracer("go.rtnl.ai/endeavor/horizon")
 )
 
+// Task handler for a single task.
 type Handler struct {
 	agent  *horizon.Agent
 	task   horizon.Task
 	runner horizon.Runner
 }
 
+// Loads the set of task handlers from the source exporter.
 func Handlers(src horizon.Exporter) (handlers []Handler, err error) {
 	// Load the agents to match the tasks to their agents.
 	agentIDs := make(map[ulid.ULID]*horizon.Agent)
@@ -73,14 +75,14 @@ func Handlers(src horizon.Exporter) (handlers []Handler, err error) {
 	return handlers, nil
 }
 
-// Route registers this handler's task routes on the provided Gin router.
+// Registers this handler's task routes on the provided [gin.IRouter].
 func (h Handler) Route(r gin.IRouter) {
 	for path := range h.Routes() {
 		r.POST(path, h.Handle)
 	}
 }
 
-// Routes returns every API path that can dispatch to this task handler.
+// Returns every API path that can dispatch to this task handler.
 func (h Handler) Routes() iter.Seq[string] {
 	var prefixes [][]string
 	if h.agent != nil {
@@ -128,6 +130,8 @@ func (h Handler) Routes() iter.Seq[string] {
 	}
 }
 
+// Handles a request to the task handler.
+//
 // TODO: this is just a simple handler, we need more robust handling that isn't simply
 // attached to the gin context for service. This is just a prototype to get us going
 // on compass integration.
@@ -182,6 +186,7 @@ func (h Handler) Handle(c *gin.Context) {
 // Helper Functions
 //============================================================================
 
+// Joins a set of URI parts into a single URI string.
 func joinURI(parts ...string) string {
 	sb := &strings.Builder{}
 	for i, part := range parts {

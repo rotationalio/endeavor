@@ -105,6 +105,7 @@ func (i *Input) LoadMultipart(m *multipart.Reader) (err error) {
 // Context Object
 //============================================================================
 
+// A context is a map of key-value pairs that are used to render a prompt template.
 type Context map[string]any
 
 // Returns true if the context is a single string value with the default key.

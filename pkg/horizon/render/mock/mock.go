@@ -4,6 +4,8 @@ package mock
 // Mock Helper
 // ============================================================================
 
+// Mock helper for testing the render package.
+// TODO: try to merge this with the mock package's [Mock] type
 type Mock struct {
 	Err   error // If no callback function is specified, this error will be returned
 	calls int   // The number of times the mock has been called

@@ -10,6 +10,7 @@ import (
 // Result Definition
 //============================================================================
 
+// A result is the output of a task execution.
 type Result struct {
 	Usage        Usage
 	LLM          LLM
@@ -21,6 +22,7 @@ type Result struct {
 	Finished     time.Time
 }
 
+// Usage is the LLM usage information for a task execution.
 type Usage struct {
 	InputTokens  int64
 	OutputTokens int64
@@ -29,6 +31,7 @@ type Usage struct {
 	EnergyCost   float64
 }
 
+// Returns the duration of the task execution.
 func (r *Result) Latency() time.Duration {
 	if r.Started.IsZero() || r.Finished.IsZero() {
 		return 0
@@ -40,8 +43,11 @@ func (r *Result) Latency() time.Duration {
 // Actions Log Definition
 //============================================================================
 
+// A collection of [Action]s taken during a task execution.
 type Actions []*Action
 
+// An action is a single action taken during a task execution, such as a message
+// prompt or a capability (tool/resource) call.
 type Action struct {
 	Name   string // The name of the action (e.g. "tool call", "prompt", etc.)
 	Target any    // Can be either a *LLM or a *Capability

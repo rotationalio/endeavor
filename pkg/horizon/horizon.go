@@ -124,6 +124,17 @@ func Transfer(src Exporter, dst Importer) error {
 //============================================================================
 
 // Executes the specified task using the provided runner and input context.
+//
+// Order of Execution:
+//  1. [Runner.Prepare]
+//  2. (optional) [InputPreProcessor.Process]
+//  3. (optional) [ContextPreProcessor.PreProcess]
+//  4. (optional) [Renderer.Render]
+//  5. [Generate]
+//     a. (optional) [InputGuard.ProtectInput]
+//     b. [Runner.Generate]
+//     c. (optional) [OutputGuard.ProtectOutput]
+//  6. [Runner.Finalize]
 func Run(ctx context.Context, input *Input, task *Task, runner Runner) (result *Result, err error) {
 	// Step 0: Prepare the runner for the task.
 	if err = runner.Prepare(ctx, task); err != nil {
