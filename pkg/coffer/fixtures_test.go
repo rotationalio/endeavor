@@ -1,4 +1,4 @@
-package coffer
+package coffer_test
 
 // Shared test fixtures for coffer unit tests.
 
@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
@@ -27,7 +28,7 @@ func testLocker(t *testing.T, hexPEM string) purser.Locker {
 // liveKeyRow builds a non-retired coffer_keys row for ns with shibboleth sealed by lck.
 func liveKeyRow(t *testing.T, ns string, lck purser.Locker) *models.CofferKey {
 	t.Helper()
-	row, err := NewCofferKeyRow(ns, lck)
+	row, err := coffer.NewCofferKeyRow(ns, lck)
 	require.NoError(t, err)
 	return row
 }

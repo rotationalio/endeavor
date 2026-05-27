@@ -1,4 +1,4 @@
-package coffer
+package coffer_test
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	models "go.rtnl.ai/endeavor/pkg/store/models/v1"
@@ -26,7 +27,7 @@ func TestOpenKeyring_ok(t *testing.T) {
 		"acme": config.CofferKey(conftest.TestCofferKey2PEMHex),
 	}}
 
-	kr, err := OpenKeyring(context.Background(), st, cfg)
+	kr, err := coffer.OpenKeyring(context.Background(), st, cfg)
 	require.NoError(t, err)
 	_, err = kr.LockerFor("")
 	require.NoError(t, err)
@@ -42,9 +43,9 @@ func TestOpenKeyring_missingRow(t *testing.T) {
 		"":     config.CofferKey(conftest.TestCofferDefaultPEMHex),
 		"acme": config.CofferKey(conftest.TestCofferKey2PEMHex),
 	}}
-	_, err := OpenKeyring(context.Background(), st, cfg)
+	_, err := coffer.OpenKeyring(context.Background(), st, cfg)
 	require.Error(t, err)
-	require.ErrorIs(t, err, ErrActiveSetMismatch)
+	require.ErrorIs(t, err, coffer.ErrActiveSetMismatch)
 }
 
 // TestOpenKeyring_retiredRow rejects when the DB row for a namespace is retired.
@@ -53,9 +54,9 @@ func TestOpenKeyring_retiredRow(t *testing.T) {
 	row := liveKeyRow(t, "", defLck)
 	row.Retired = sql.NullTime{Time: time.Now().UTC(), Valid: true}
 	st := mockStoreWithKeys(t, row)
-	_, err := OpenKeyring(context.Background(), st, defaultTestConfig())
+	_, err := coffer.OpenKeyring(context.Background(), st, defaultTestConfig())
 	require.Error(t, err)
-	require.ErrorIs(t, err, ErrActiveSetMismatch)
+	require.ErrorIs(t, err, coffer.ErrActiveSetMismatch)
 }
 
 // TestOpenKeyring_namespaceMismatch rejects when row namespace differs from config.
@@ -64,9 +65,9 @@ func TestOpenKeyring_namespaceMismatch(t *testing.T) {
 	row := liveKeyRow(t, "", defLck)
 	row.Namespace = "wrong"
 	st := mockStoreWithKeys(t, row)
-	_, err := OpenKeyring(context.Background(), st, defaultTestConfig())
+	_, err := coffer.OpenKeyring(context.Background(), st, defaultTestConfig())
 	require.Error(t, err)
-	require.ErrorIs(t, err, ErrActiveSetMismatch)
+	require.ErrorIs(t, err, coffer.ErrActiveSetMismatch)
 }
 
 // TestOpenKeyring_badShibboleth rejects when shibboleth ciphertext does not open.
@@ -75,9 +76,9 @@ func TestOpenKeyring_badShibboleth(t *testing.T) {
 	row := liveKeyRow(t, "", defLck)
 	row.Shibboleth = []byte{0, 1, 2, 3, 4, 5}
 	st := mockStoreWithKeys(t, row)
-	_, err := OpenKeyring(context.Background(), st, defaultTestConfig())
+	_, err := coffer.OpenKeyring(context.Background(), st, defaultTestConfig())
 	require.Error(t, err)
-	require.ErrorIs(t, err, ErrShibbolethFailed)
+	require.ErrorIs(t, err, coffer.ErrShibbolethFailed)
 }
 
 // TestOpenKeyring_activeSetMismatch rejects an extra live DB row not in config.
@@ -85,9 +86,9 @@ func TestOpenKeyring_activeSetMismatch(t *testing.T) {
 	defLck := testLocker(t, conftest.TestCofferDefaultPEMHex)
 	acmeLck := testLocker(t, conftest.TestCofferKey2PEMHex)
 	st := mockStoreWithKeys(t, liveKeyRow(t, "", defLck), liveKeyRow(t, "acme", acmeLck))
-	_, err := OpenKeyring(context.Background(), st, defaultTestConfig())
+	_, err := coffer.OpenKeyring(context.Background(), st, defaultTestConfig())
 	require.Error(t, err)
-	require.ErrorIs(t, err, ErrActiveSetMismatch)
+	require.ErrorIs(t, err, coffer.ErrActiveSetMismatch)
 }
 
 // TestOpenKeyring_editionMismatch rejects when row locker edition does not match the key.
@@ -96,9 +97,9 @@ func TestOpenKeyring_editionMismatch(t *testing.T) {
 	row := liveKeyRow(t, "", defLck)
 	row.LockerEdition = "v0"
 	st := mockStoreWithKeys(t, row)
-	_, err := OpenKeyring(context.Background(), st, defaultTestConfig())
+	_, err := coffer.OpenKeyring(context.Background(), st, defaultTestConfig())
 	require.Error(t, err)
-	require.ErrorIs(t, err, ErrKeyEditionMismatch)
+	require.ErrorIs(t, err, coffer.ErrKeyEditionMismatch)
 }
 
 // TestShibbolethConstants_Untouched ENSURES THESE VALUES ARE NOT CHANGED!
@@ -108,6 +109,6 @@ func TestShibbolethConstants_Untouched(t *testing.T) {
 	// ****** DO NOT CHANGE THESE VALUES! ******
 	// ****** DO NOT CHANGE THESE VALUES! ******
 	// ****** DO NOT CHANGE THESE VALUES! ******
-	require.Equal(t, "_endeavor_coffer_shibboleth_namespace-72386cc", shibbolethNS)
-	require.Equal(t, "shibboleth_plaintext-72386cc", shibbolethPlain)
+	require.Equal(t, "_endeavor_coffer_shibboleth_namespace-72386cc", coffer.ShibbolethNSForTest())
+	require.Equal(t, "shibboleth_plaintext-72386cc", coffer.ShibbolethPlainForTest())
 }

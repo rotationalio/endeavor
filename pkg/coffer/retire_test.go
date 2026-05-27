@@ -1,4 +1,4 @@
-package coffer
+package coffer_test
 
 import (
 	"bytes"
@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -23,8 +24,8 @@ func TestRetire_sameKey(t *testing.T) {
 	lck := testLocker(t, conftest.TestCofferDefaultPEMHex)
 	st, err := mock.Open(nil)
 	require.NoError(t, err)
-	_, err = Retire(context.Background(), st, lck, lck, true)
-	require.ErrorIs(t, err, ErrRetireSameKey)
+	_, err = coffer.Retire(context.Background(), st, lck, lck, true)
+	require.ErrorIs(t, err, coffer.ErrRetireSameKey)
 }
 
 // TestRetire_dryRun_noExclusiveLock validates crypto without LockCofferTables or Commit.
@@ -68,7 +69,7 @@ func TestRetire_dryRun_noExclusiveLock(t *testing.T) {
 	}
 
 	// Run the Retire function in dry-run mode and check results.
-	report, err := Retire(context.Background(), st, oldLck, newLck, true)
+	report, err := coffer.Retire(context.Background(), st, oldLck, newLck, true)
 	require.NoError(t, err)
 	require.True(t, report.DryRun)         // Confirm dry-run was respected.
 	require.Equal(t, 1, report.Candidates) // Should find one candidate secret.
@@ -188,7 +189,7 @@ func TestRetire_live_commitsWhenAllStepsSucceed(t *testing.T) {
 	}
 
 	// Perform the retirement and check that all intended steps and invariants succeeded.
-	report, err := Retire(context.Background(), st, oldLck, newLck, false)
+	report, err := coffer.Retire(context.Background(), st, oldLck, newLck, false)
 	require.NoError(t, err)
 	require.True(t, report.Retired)           // The report should indicate a successful retirement
 	require.Equal(t, 1, report.Resealed)      // Exactly one secret was resealed
@@ -202,7 +203,7 @@ func TestRetire_live_commitsWhenAllStepsSucceed(t *testing.T) {
 	newRow, err := st.RetrieveCofferKey(context.Background(), newLck.KeyID())
 	require.NoError(t, err)
 	require.False(t, newRow.Retired.Valid)
-	require.NoError(t, verifyShibboleth(newLck, newRow))
+	require.NoError(t, coffer.VerifyShibbolethForTest(newLck, newRow))
 
 	// Verify no secrets remain under the old key.
 	n, err := st.CountSecrets(context.Background(), &models.CofferSecretCursor{KeyID: oldLck.KeyID()})
@@ -256,7 +257,7 @@ func TestRetire_live_rollbackOnCASFailure(t *testing.T) {
 	}
 
 	// Run the Retire operation. Should error due to CAS failure and NOT commit the txn.
-	_, err = Retire(context.Background(), st, oldLck, newLck, false)
+	_, err = coffer.Retire(context.Background(), st, oldLck, newLck, false)
 	require.Error(t, err)
 	spy.AssertNoCommit(t)
 }
@@ -297,7 +298,7 @@ func TestRetire_live_rollbackOnCreateKeyFailure(t *testing.T) {
 	st.OnBegin = func(context.Context, *sql.TxOptions) (txn.Txn, error) { return spy, nil }
 
 	// Run the retire operation—it should error on key insertion and not commit.
-	_, err = Retire(context.Background(), st, oldLck, newLck, false)
+	_, err = coffer.Retire(context.Background(), st, oldLck, newLck, false)
 	require.Error(t, err)
 	spy.AssertNoCommit(t)
 }
@@ -336,8 +337,8 @@ func TestRetire_live_secretsRemain(t *testing.T) {
 	}
 
 	// Run the Retire operation—should error because one or more secrets remain using the old key.
-	_, err = Retire(context.Background(), st, oldLck, newLck, false)
-	require.ErrorIs(t, err, ErrRetireSecretsRemain)
+	_, err = coffer.Retire(context.Background(), st, oldLck, newLck, false)
+	require.ErrorIs(t, err, coffer.ErrRetireSecretsRemain)
 
 	// Ensure no transaction commit happened due to the error.
 	spy.AssertNoCommit(t)

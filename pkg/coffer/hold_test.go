@@ -5,11 +5,13 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	models "go.rtnl.ai/endeavor/pkg/store/models/v1"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/purser"
 	perrors "go.rtnl.ai/x/purser/errors"
 	"go.rtnl.ai/x/purser/keyring/registry"
 )
@@ -100,4 +102,12 @@ func TestSecretHold_CreateWithIdentifier_badCiphertext(t *testing.T) {
 // TestSecretHold_mapErr translates endeavor not-found to purser not-found.
 func TestSecretHold_mapErr_notFound(t *testing.T) {
 	require.ErrorIs(t, mapErr(endeavorerrs.ErrNotFound), perrors.ErrNotFound)
+}
+
+// testLocker returns a locker built from a conftest PEM hex constant.
+func testLocker(t *testing.T, hexPEM string) purser.Locker {
+	t.Helper()
+	lck, err := config.CofferKey(hexPEM).Locker()
+	require.NoError(t, err)
+	return lck
 }
