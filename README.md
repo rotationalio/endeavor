@@ -191,8 +191,8 @@ endeavor coffer generate --output ./key.pem --print-env-hex
 endeavor coffer generate --output ./key.pem --register --namespace ""
 
 # Retire defaults to dry-run; --no-dry-run performs the rotation transaction.
-endeavor coffer retire --old <hex-pem> --new <hex-pem>
-endeavor coffer retire --old <hex-pem> --new <hex-pem> --no-dry-run
+endeavor coffer retire --old ./old-key.pem --new ./new-key.pem
+endeavor coffer retire --old ./old-key.pem --new ./new-key.pem --no-dry-run
 ```
 
 **`coffer retire`** defaults to dry-run (crypto validation only). Pass **`--no-dry-run`** to reseal secrets, insert the new key row, and retire the old key in one transaction.

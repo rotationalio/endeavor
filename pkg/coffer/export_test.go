@@ -20,3 +20,8 @@ func SealShibbolethForTest(lck purser.Locker) ([]byte, error) {
 func ConfirmRetireKeyIDForTest(oldKeyID []byte, typed string) error {
 	return confirmRetireKeyID(oldKeyID, typed)
 }
+
+// LockerFromPEMFileForTest exposes PEM file loading for tests.
+func LockerFromPEMFileForTest(path string) (purser.Locker, error) {
+	return lockerFromPEMFile(path)
+}

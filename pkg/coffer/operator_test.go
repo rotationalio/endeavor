@@ -123,6 +123,20 @@ func TestConfirmRetireKeyID_acceptsPrefixOrSuffix(t *testing.T) {
 	require.NoError(t, ConfirmRetireKeyIDForTest(lck.KeyID(), hexID[len(hexID)-confirmKeyIDChars:]))
 }
 
+// TestLockerFromPEMFile_readsX25519Key loads a PKCS#8 PEM written by generate.
+func TestLockerFromPEMFile_readsX25519Key(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "key.pem")
+	require.NoError(t, RunOperatorGenerate(context.Background(), OperatorGenerateOptions{
+		Output: out,
+		Stderr: ioDiscard{},
+	}))
+
+	lck, err := LockerFromPEMFileForTest(out)
+	require.NoError(t, err)
+	require.NotEmpty(t, lck.KeyID())
+	require.Equal(t, "v1", lck.Edition())
+}
+
 // TestConfirmRetireKeyID_rejectsMismatch returns [ErrRetireConfirmMismatch] on bad input.
 func TestConfirmRetireKeyID_rejectsMismatch(t *testing.T) {
 	lck := testLocker(t, conftest.TestCofferDefaultPEMHex)

@@ -10,8 +10,8 @@
 #
 #   1. Generate PKCS#8 key #1, register a live coffer_keys row (random namespace).
 #   2. Insert one coffer_secrets row sealed with key #1 (via Go helper, same ns).
-#   3. Generate PKCS#8 key #2 (PEM file + hex only — not registered yet).
-#   4. Dry-run retire (readonly txn, crypto check, no writes).
+#   3. Generate PKCS#8 key #2 (PEM file + hex for verify helper — not registered yet).
+#   4. Dry-run retire (--old/--new PEM paths; readonly txn, crypto check, no writes).
 #   5. Live retire (--no-dry-run: reseal secret, insert key #2, retire key #1).
 #   6. Verify the secret decrypts with key #2 and row key_id was updated.
 #   7. Delete all coffer_secrets and coffer_keys rows in _coffer_retire_smoke-* namespaces.
@@ -136,9 +136,9 @@ SECRET_ID="$(COFFER_HEX="$OLD_HEX" go run "$SMOKE_GO" insert)"
 echo "secret_id=$SECRET_ID namespace=$COFFER_NAMESPACE"
 
 #=============================================================================
-# Step 3 — New key: file + hex only (retire live path inserts the DB row)
+# Step 3 — New key: PEM file (+ hex for verify helper; retire uses the PEM paths)
 #=============================================================================
-echo "== 3/7 generate replacement key (file + hex only) =="
+echo "== 3/7 generate replacement key (file + hex for verify) =="
 NEW_HEX="$("$ENDEAVOR" coffer generate \
 	--output "$WORKDIR/key2.pem" \
 	--print-env-hex)"
@@ -148,13 +148,13 @@ NEW_HEX="$(printf '%s' "$NEW_HEX" | tr -d '\n')"
 # Step 4 — Dry-run retire (expect candidates=1, resealed=0, retired=false)
 #=============================================================================
 echo "== 4/7 dry-run retire =="
-printf '%s\n' "$CONFIRM" | "$ENDEAVOR" coffer retire --old "$OLD_HEX" --new "$NEW_HEX"
+printf '%s\n' "$CONFIRM" | "$ENDEAVOR" coffer retire --old "$WORKDIR/key1.pem" --new "$WORKDIR/key2.pem"
 
 #=============================================================================
 # Step 5 — Live retire (reseal + new key row + mark old retired)
 #=============================================================================
 echo "== 5/7 live retire =="
-printf '%s\n' "$CONFIRM" | "$ENDEAVOR" coffer retire --old "$OLD_HEX" --new "$NEW_HEX" --no-dry-run
+printf '%s\n' "$CONFIRM" | "$ENDEAVOR" coffer retire --old "$WORKDIR/key1.pem" --new "$WORKDIR/key2.pem" --no-dry-run
 
 #=============================================================================
 # Step 6 — Post-check: decrypt with key #2, key_id column matches new locker

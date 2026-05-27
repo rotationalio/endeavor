@@ -16,7 +16,6 @@ import (
 	"strings"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/x/purser"
 )
@@ -144,8 +143,8 @@ func RunOperatorGenerate(ctx context.Context, opts OperatorGenerateOptions) erro
 
 // OperatorRetireOptions carries the coffer retire flags.
 type OperatorRetireOptions struct {
-	OldPEM   string
-	NewPEM   string
+	OldPath  string
+	NewPath  string
 	DSN      string
 	NoDryRun bool
 	Stdout   io.Writer
@@ -168,7 +167,7 @@ func RunOperatorRetire(ctx context.Context, opts OperatorRetireOptions) error {
 	}
 
 	// Ensure both old and new PEM file paths are provided.
-	if opts.OldPEM == "" || opts.NewPEM == "" {
+	if opts.OldPath == "" || opts.NewPath == "" {
 		return fmt.Errorf("coffer retire: --old and --new are required")
 	}
 
@@ -177,14 +176,14 @@ func RunOperatorRetire(ctx context.Context, opts OperatorRetireOptions) error {
 		return fmt.Errorf("coffer retire: --dsn or ENDEAVOR_DATABASE_URL is required")
 	}
 
-	// Load the old and new private keys as Locker abstractions.
-	old, err := config.CofferKey(opts.OldPEM).Locker()
+	// Load the old and new private keys from PEM files.
+	old, err := lockerFromPEMFile(opts.OldPath)
 	if err != nil {
-		return fmt.Errorf("coffer retire: old key: %w", err)
+		return fmt.Errorf("coffer retire: old key file: %w", err)
 	}
-	next, err := config.CofferKey(opts.NewPEM).Locker()
+	next, err := lockerFromPEMFile(opts.NewPath)
 	if err != nil {
-		return fmt.Errorf("coffer retire: new key: %w", err)
+		return fmt.Errorf("coffer retire: new key file: %w", err)
 	}
 
 	// Open the database/store with the DSN.
@@ -271,4 +270,30 @@ func confirmRetireKeyID(oldKeyID []byte, typed string) error {
 		return ErrRetireConfirmMismatch
 	}
 	return nil
+}
+
+// lockerFromPEMFile reads a PKCS#8 X25519 private key from path and returns a purser locker.
+func lockerFromPEMFile(path string) (purser.Locker, error) {
+	pemBytes, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	defer zero(pemBytes)
+
+	block, _ := pem.Decode(pemBytes)
+	if block == nil {
+		return nil, fmt.Errorf("invalid PEM block in %s", path)
+	}
+	if block.Type != "PRIVATE KEY" {
+		return nil, fmt.Errorf("unexpected PEM type %q in %s", block.Type, path)
+	}
+
+	der := append([]byte(nil), block.Bytes...)
+	defer zero(der)
+
+	spec, err := purser.NewPKCS8(der, purser.EditionV1)
+	if err != nil {
+		return nil, err
+	}
+	return spec.Locker()
 }
