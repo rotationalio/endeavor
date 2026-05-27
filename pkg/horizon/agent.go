@@ -27,12 +27,12 @@ type Environments []Environment
 
 // A logical grouping of tasks for a specific execution environment.
 type Environment struct {
-	ID      ulid.ULID      `json:"id,omitempty" yaml:"id,omitempty" msg:"id,omitempty"`          // the ID of the environment
-	Slug    string         `json:"slug,omitempty" yaml:"slug,omitempty" msg:"slug,omitempty"`    // the slug of the environment
-	Name    string         `json:"name" yaml:"name" msg:"name"`                                  // production, staging, development, etc.
-	Version semver.Version `json:"version" yaml:"version" msg:"version"`                         // the current, global version of the environment
-	Region  region.Info    `json:"region,omitzero" yaml:"region,omitzero" msg:"region,omitzero"` // the region of the environment (only regionID and cluster need be specified)
-	Tasks   []TaskVersion  `json:"tasks" yaml:"tasks" msg:"tasks"`                               // the tasks available in the environment and their versions
+	ID      ulid.ULID      `json:"id,omitempty" yaml:"id,omitempty" msg:"id,omitempty"`            // the ID of the environment
+	Slug    string         `json:"slug,omitempty" yaml:"slug,omitempty" msg:"slug,omitempty"`      // the slug of the environment
+	Name    string         `json:"name" yaml:"name" msg:"name"`                                    // production, staging, development, etc.
+	Version semver.Version `json:"version" yaml:"version" msg:"version"`                           // the current, global version of the environment
+	Region  region.Info    `json:"region,omitzero" yaml:"region,omitempty" msg:"region,omitempty"` // the region of the environment (only regionID and cluster need be specified)
+	Tasks   []TaskVersion  `json:"tasks" yaml:"tasks" msg:"tasks"`                                 // the tasks available in the environment and their versions
 }
 
 // Versions a [Task].
