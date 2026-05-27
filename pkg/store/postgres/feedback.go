@@ -5,6 +5,7 @@ import (
 	"database/sql"
 
 	"go.opentelemetry.io/otel/attribute"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
@@ -40,6 +41,94 @@ func (t *Tx) ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (out 
 			return nil, dbe(err)
 		}
 		out.Feedback = append(out.Feedback, feedback)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, dbe(err)
+	}
+
+	span.SetAttributes(attribute.Int("feedback.count", len(out.Feedback)))
+	return out, nil
+}
+
+const (
+	listEvaluationsSQL = `
+	SELECT
+		f.id, f.generation_id, f.user_id, f.experiment_id, f.testcase_id, f.scores, f.created, f.modified,
+		u.id, u.name, u.email, u.avatar,
+		g.name
+	FROM feedback f
+	JOIN generations g ON g.id = f.generation_id
+	LEFT JOIN users u ON u.id = f.user_id
+	WHERE f.experiment_id=$1
+	ORDER BY g.created, g.name, u.name
+	`
+	listEvaluationsCommentsSQL = `
+	SELECT
+		c.id, c.object_id, c.object_type, c.user_id, c.content, c.reply_to, c.created, c.modified, 
+		u.id, u.name, u.email, u.avatar
+	FROM comments c
+	JOIN generations g ON g.id = c.object_id
+	LEFT JOIN users u ON u.id = c.user_id
+	WHERE g.experiment_id=$1 AND c.object_type=$2
+	ORDER BY c.created ASC
+	`
+)
+
+func (t *Tx) ListEvaluations(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.FeedbackPage, err error) {
+	span, spanEnd := t.Span("listEvaluations", concatAttrs(teltrace.UlidAttrs("experiment.id", experimentID), ulidCursorAttrs(page))...)
+	defer func() { spanEnd("listed evaluations", err) }()
+
+	type feedbackKey struct {
+		generationID ulid.ULID
+		userID       ulid.ULID
+	}
+
+	// TODO: handle pagination
+	out = &models.FeedbackPage{
+		Feedback: make([]*models.Feedback, 0),
+	}
+
+	// Keep feedback keyed by generation and reviewer so comments can be matched to the correct row.
+	feedback := make(map[feedbackKey]*models.Feedback)
+
+	var rows *sql.Rows
+	if rows, err = t.Query(listEvaluationsSQL, experimentID); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		item := &models.Feedback{}
+		if err = item.ScanExperimentSummary(rows); err != nil {
+			return nil, dbe(err)
+		}
+		item.SetComments(make([]*models.Comment, 0))
+		feedback[feedbackKey{generationID: item.GenerationID, userID: item.UserID}] = item
+		out.Feedback = append(out.Feedback, item)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, dbe(err)
+	}
+
+	if rows, err = t.Query(listEvaluationsCommentsSQL, experimentID, enum.ContentTypeGeneration); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		comment := &models.Comment{}
+		if err = comment.Scan(rows); err != nil {
+			return nil, dbe(err)
+		}
+
+		// Attach comments to the matching reviewer feedback using generation ID and user ID.
+		key := feedbackKey{generationID: comment.ObjectID, userID: comment.UserID}
+		if item, ok := feedback[key]; ok {
+			comments, _ := item.Comments()
+			item.SetComments(append(comments, comment))
+		}
 	}
 
 	if err = rows.Err(); err != nil {
@@ -204,6 +293,23 @@ func (s *Store) ListFeedback(ctx context.Context, experimentID ulid.ULID, page *
 	defer tx.Rollback()
 
 	if out, err = tx.ListFeedback(experimentID, page); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *Store) ListEvaluations(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (out *models.FeedbackPage, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.ListEvaluations(experimentID, page); err != nil {
 		return nil, err
 	}
 

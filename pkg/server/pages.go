@@ -500,6 +500,24 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "studio/experiments/detail.html", out)
 }
 
+func (s *Server) EvaluationsPage(c *gin.Context) {
+	_, _, spanEnd := newSpan(c, "ui.evaluationsPage")
+	defer func() { spanEnd("rendered evaluations page", nil) }()
+
+	s.BindStudioSession(c, StudioListView())
+
+	// Set task ID to get the list of experiments and evaluations.
+	out := scene.New(c).ForPage("evaluations")
+	if session := scene.GetSession(c); session != nil {
+		out["AgentID"] = session.AgentID
+		out["AgentSlug"] = session.AgentSlug
+		out["ID"] = session.TaskID
+		out["Slug"] = session.TaskSlug
+	}
+
+	c.HTML(http.StatusOK, "studio/evaluations/index.html", out)
+}
+
 func (s *Server) GenerationsDetailPage(c *gin.Context) {
 	var (
 		err   error

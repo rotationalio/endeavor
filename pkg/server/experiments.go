@@ -85,6 +85,65 @@ func (s *Server) ListExperiments(c *gin.Context) {
 	})
 }
 
+// TODO: Create listExperiments and call below.
+func (s *Server) ListExperimentOptions(c *gin.Context) {
+	var (
+		err    error
+		taskID ulid.ULID
+		page   *models.ExperimentPage
+		cursor *models.ULIDCursor
+		in     *api.ExperimentListQuery
+		out    *api.ExperimentList
+	)
+	ctx, span, spanEnd := newSpan(c, "api.listExperimentOptions")
+	defer func() { spanEnd("listed experiments", err) }()
+
+	// Parse the task ID from the URL parameters
+	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
+		c.JSON(http.StatusNotFound, api.Error("task not found"))
+		return
+	}
+	span.SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
+
+	// Set the task ID on the session. This will ensure that when a user selects an experiment
+	// from the experiments list view that the session is updated with the correct task ID.
+	s.BindStudioSession(c, StudioViewTask(taskID))
+
+	// Parse the list query
+	in = &api.ExperimentListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse experiment list query"))
+		return
+	}
+
+	// Get the cursor for pagination requests
+	if cursor, err = in.Cursor(); err != nil {
+		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+		return
+	}
+
+	// Fetch the list of experiments from the store
+	if page, err = s.store.ListExperiments(ctx, taskID, cursor); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list experiments"))
+		return
+	}
+
+	if out, err = api.NewExperimentList(page); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process experiments list request"))
+		return
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/experiments/partials/options.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+}
+
 func (s *Server) CreateExperiment(c *gin.Context) {
 	var (
 		err        error

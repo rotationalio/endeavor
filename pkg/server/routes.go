@@ -174,6 +174,11 @@ func (s *Server) setupRoutes() (err error) {
 				experiments.GET("/:id", s.ExperimentsDetailPage)
 			}
 
+			evaluations := studio.Group("/evaluations")
+			{
+				evaluations.GET("", s.EvaluationsPage)
+			}
+
 			generations := studio.Group("/generations")
 			{
 				generations.GET("/:id", s.GenerationsDetailPage)
@@ -287,6 +292,7 @@ func (s *Server) setupRoutes() (err error) {
 			agents.GET("/:id/edit", s.EditAgent)
 			agents.GET("/:id/tasks", s.ListTasks)
 			agents.GET("/:id/tasks/experiments", s.ListExperimentsByTask)
+			agents.GET("/:id/tasks/evaluations", s.ListEvaluationsByTask)
 			agents.GET("/:id/tasks/testcases", s.ListTestCasesByTask)
 			agents.GET("/:id/tasks/options", s.ListTaskOptions)
 			agents.POST("/:id/tasks", s.CreateTask)
@@ -301,6 +307,7 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.DELETE("/:id", s.DeleteTask)
 			tasks.GET("/:id/experiments", s.ListExperiments)
 			tasks.POST("/:id/experiments", s.CreateExperiment)
+			tasks.GET("/:id/experiments/options", s.ListExperimentOptions)
 			tasks.GET("/:id/testcases", s.ListTestCases)
 			tasks.GET("/:id/testcases/preview", s.PreviewTestCases)
 			tasks.POST("/:id/testcases", s.CreateTestCase)
@@ -395,6 +402,12 @@ func (s *Server) setupRoutes() (err error) {
 		reviewers := v1.Group("/reviewers")
 		{
 			reviewers.GET("/", s.ListReviewers)
+		}
+
+		// Evaluations endpoint
+		evaluations := v1.Group("/evaluations")
+		{
+			evaluations.GET("", s.ListEvaluations)
 		}
 
 		// Feedback endpoint
