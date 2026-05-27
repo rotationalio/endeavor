@@ -66,6 +66,7 @@ var testEnv = contest.Env{
 	"ENDEAVOR_TELEMETRY_ENABLED":                                     "false",
 	"OTEL_SERVICE_NAME":                                              "chaindrive",
 	"GIMLET_OTEL_SERVICE_ADDR":                                       "example.com:8000",
+	"ENDEAVOR_COFFER_KEYS":                                           ":" + conftest.TestCofferDefaultPEM,
 }
 
 // This config should always pass validation and should match the testEnv.
@@ -145,6 +146,12 @@ var validConfig = config.Config{
 		ServiceName: "chaindrive",
 		ServiceAddr: "example.com:8000",
 	},
+	Coffer: config.CofferConfig{
+		Enabled: true,
+		Keys: map[string]config.CofferKey{
+			"": config.CofferKey(conftest.TestCofferDefaultPEM),
+		},
+	},
 }
 
 // Test that a configuration error contains exactly one error with the expected field
@@ -203,6 +210,7 @@ func TestDefaultConfig(t *testing.T) {
 
 	// Required environment variables should be set
 	os.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Join(os.Getenv("GOPATH"), "src", "go.rtnl.ai", "endeavor", "pkg", "web", "static"))
+	os.Setenv("ENDEAVOR_COFFER_KEYS", ":"+conftest.TestCofferDefaultPEM)
 
 	conf, err := config.New()
 	require.NoError(t, err, "could not process config from environment")

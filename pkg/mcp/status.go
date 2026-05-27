@@ -75,7 +75,7 @@ func persistErrStatus(ctx context.Context, integrationID ulid.ULID, failure erro
 
 	// If the failure error does not map to a status, persist an error status.
 	if err := gw.store.AtomicUpdateIntegrationStatus(ctx, integrationID, enum.IntegrationStatusPending, enum.IntegrationStatusError); err != nil {
-		if errors.Is(err, endeavorerrs.ErrNotFound) || errors.Is(err, endeavorerrs.ErrIntegrationStatusMismatch) {
+		if errors.Is(err, endeavorerrs.ErrNotFound) || errors.Is(err, endeavorerrs.ErrCASFailed) {
 			return 0, false, nil
 		}
 		return 0, false, err

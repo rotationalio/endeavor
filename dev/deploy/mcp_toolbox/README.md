@@ -8,7 +8,7 @@ Contains scripts and sample data for working with MCP in Endeavor using [MCP Too
 
 ## Configs
 
-The following configs are currently present in the `dev/mcp_toolbox/config/` folder and will be loaded when the MCP toolbox server is loaded with docker compose:
+The following configs are currently present in the `dev/deploy/mcp_toolbox/config/` folder and will be loaded when the MCP toolbox server is loaded with docker compose:
 
 * Endeavor app postgres database access
 * NWS HTTP Weather API (ensure it's not used too much so as to not become throttled)
@@ -57,7 +57,7 @@ This data must be loaded by hand into the databases once before attempting to us
 
 Setup the virtual environment for all generation/loading scripts (perform this only once unless the `.venv` folder is deleted):
 
-1) Start inside the data folder: `cd dev/mcp_toolbox/data`
+1) Start inside the data folder: `cd dev/deploy/mcp_toolbox/data`
 2) Create a virtual environment: `python -m venv .venv`
 3) Activate the venv: `source .venv/bin/activate`
 4) Install requirements into the venv: `pip install -r requirements.txt`
@@ -65,14 +65,14 @@ Setup the virtual environment for all generation/loading scripts (perform this o
 To load the data (perform this only once unless the data volumes are deleted for these databases):
 
 1) Start docker compose (detached) from the Endeavor folder: `docker compose up -d`
-2) Start inside the data folder: `cd dev/mcp_toolbox/data`
+2) Start inside the data folder: `cd dev/deploy/mcp_toolbox/data`
 3) Activate the venv: `source .venv/bin/activate`
 4) Run the `load.py` python script for the data you'd like to load (each folder has a pregenerated data source that may be utilized): `FOLDER/load.py FOLDER/input.ext`
 5) If there were no errors, the data should be loaded
 
 To generate new data (this is *completely optional* and *not recommended*):
 
-1) Start inside the data folder: `cd dev/mcp_toolbox/data`
+1) Start inside the data folder: `cd dev/deploy/mcp_toolbox/data`
 2) Activate the venv: `source .venv/bin/activate`
 3) Run the `generate.py` python script for the data you'd like to generate, which will generate an output file with the new data: `python FOLDER/generate.py FOLDER/output.ext`
 4) If there were no errors, the data should be in the `FOLDER/output.ext` file

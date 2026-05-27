@@ -4,12 +4,14 @@ import (
 	"log/slog"
 	"net"
 	"net/url"
+	"strings"
 	"sync"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/confire"
 	"go.rtnl.ai/confire/validate"
 	"go.rtnl.ai/endeavor/pkg/blobs"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/gimlet/secure"
 	"go.rtnl.ai/x/rlog"
@@ -47,6 +49,7 @@ type Config struct {
 	Radish         RadishConfig
 	Telemetry      TelemetryConfig
 	Backup         BackupConfig
+	Coffer         CofferConfig
 	cookieDomain   string
 	processed      bool
 }
@@ -120,11 +123,17 @@ func (c Config) Validate() (err error) {
 	return err
 }
 
+// ============================================================================
+// Config Helpers
+// ============================================================================
+
+// GetLogLevel returns the log level for the config.
 func (c Config) GetLogLevel() slog.Level {
 	return c.LogLevel.Level()
 }
 
-// Caches and returns the cookie domain for the origin for Endeavor-specific cookies.
+// CookieDomain caches and returns the cookie domain for the origin for
+// Endeavor-specific cookies.
 func (c *Config) CookieDomain() string {
 	if c.cookieDomain == "" {
 		c.cookieDomain = gimlet.CookieDomain(c.Origin)
@@ -132,11 +141,27 @@ func (c *Config) CookieDomain() string {
 	return c.cookieDomain
 }
 
-// CookieDomains returns the list of cookie domains extracted from allow origins.
+// CookieDomains returns the list of cookie domains extracted from
+// [Config.AllowOrigins].
 func (c Config) CookieDomains() []string {
 	domains := make([]string, 0, len(c.AllowOrigins))
 	domains = append(domains, c.AllowOrigins...)
 	return gimlet.CookieDomains(domains...)
+}
+
+// Returns the effective database DSN for an operator command: a non-empty
+// cliOverride (after trimming) wins, otherwise [Config.DatabaseURL]. Returns
+// [errors.ErrMissingDSN] when the result is empty.
+func (c Config) ResolveDatabaseDSN(cliOverride string) (string, error) {
+	dsn := c.DatabaseURL
+	if v := strings.TrimSpace(cliOverride); v != "" {
+		dsn = v
+	}
+	dsn = strings.TrimSpace(dsn)
+	if dsn == "" {
+		return "", errors.ErrMissingDSN
+	}
+	return dsn, nil
 }
 
 //============================================================================

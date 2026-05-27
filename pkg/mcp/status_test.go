@@ -45,7 +45,7 @@ func TestPersistErrStatus_UnclassifiedPendingBecomesError(t *testing.T) {
 			return endeavorerrs.ErrNotFound
 		}
 		if row.Status != expect {
-			return endeavorerrs.ErrIntegrationStatusMismatch
+			return endeavorerrs.ErrCASFailed
 		}
 		row.Status = next
 		return nil

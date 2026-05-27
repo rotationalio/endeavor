@@ -64,9 +64,9 @@ func RunOperatorBackup(ctx context.Context, opts OperatorBackupOptions) error {
 	}
 
 	// Determine the effective DSN, honoring CLI override if provided.
-	dsn, err := operatorResolvedDSN(conf, opts.DSN, "backup")
+	dsn, err := conf.ResolveDatabaseDSN(opts.DSN)
 	if err != nil {
-		return err
+		return fmt.Errorf("backup: %w", err)
 	}
 
 	// Initialize telemetry for the operation.
@@ -174,9 +174,9 @@ func RunOperatorRestore(ctx context.Context, opts OperatorRestoreOptions) error 
 	}
 
 	// Resolve the effective Postgres DSN for the restore operation.
-	dsn, err := operatorResolvedDSN(conf, opts.DSN, "restore")
+	dsn, err := conf.ResolveDatabaseDSN(opts.DSN)
 	if err != nil {
-		return err
+		return fmt.Errorf("restore: %w", err)
 	}
 
 	// Initialize telemetry for restore operation.
@@ -277,21 +277,6 @@ func RunOperatorRestore(ctx context.Context, opts OperatorRestoreOptions) error 
 	}
 
 	return nil
-}
-
-// operatorResolvedDSN returns the effective Postgres DSN: non-empty cliDSN after trimming wins,
-// otherwise conf.DatabaseURL. It returns an error if the result is empty; op is used in that error
-// message ("backup" or "restore").
-func operatorResolvedDSN(conf config.Config, cliDSN string, op string) (string, error) {
-	dsn := conf.DatabaseURL
-	if v := strings.TrimSpace(cliDSN); v != "" {
-		dsn = v
-	}
-	dsn = strings.TrimSpace(dsn)
-	if dsn == "" {
-		return "", fmt.Errorf("%s: missing Postgres DSN", op)
-	}
-	return dsn, nil
 }
 
 // ============================================================

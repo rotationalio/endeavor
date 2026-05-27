@@ -14,9 +14,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
-	"go.rtnl.ai/endeavor/pkg/store/postgres"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 )
 
@@ -31,22 +29,16 @@ func TestIterateLoad_usersRoundTrip(t *testing.T) {
 		t.Skip("integration test")
 	}
 	conftest.LoadEnv(t)
-	dsn := conftest.RequireDatabaseURL(t)
+	st, storeURL := conftest.OpenTestDB(t, "iterate_users", conftest.TestDBOptions{})
+	conftest.InstallConfig(t, storeURL)
 
-	// Setup: read-only RR tx matches backup snapshot isolation.
 	ctx := context.Background()
-	st, err := store.Open(dsn)
-	require.NoError(t, err)
-	defer st.Close()
-
-	pg, ok := st.(*postgres.Store)
-	require.True(t, ok)
+	pg := st
 
 	tx, err := pg.BeginTx(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
 	require.NoError(t, err)
 	defer tx.Rollback()
 
-	// Act: walk users; callback must run without scan errors (empty DBs yield zero rows).
 	var seen int
 	err = tx.Iterate(ctx, "users", func(m models.Model) error {
 		seen++
@@ -54,7 +46,6 @@ func TestIterateLoad_usersRoundTrip(t *testing.T) {
 		return nil
 	})
 	require.NoError(t, err)
-
 	require.GreaterOrEqual(t, seen, 0)
 }
 
@@ -66,21 +57,15 @@ func TestIterateLoad_roundTripInTransaction(t *testing.T) {
 		t.Skip("integration test")
 	}
 	conftest.LoadEnv(t)
-	dsn := conftest.RequireDatabaseURL(t)
+	st, _ := conftest.OpenTestDB(t, "iterate_roundtrip", conftest.TestDBOptions{})
 
 	ctx := context.Background()
-	st, err := store.Open(dsn)
-	require.NoError(t, err)
-	defer st.Close()
-
-	pg, ok := st.(*postgres.Store)
-	require.True(t, ok)
+	pg := st
 
 	tx, err := pg.BeginTx(ctx, &sql.TxOptions{ReadOnly: false, Isolation: sql.LevelReadCommitted})
 	require.NoError(t, err)
 	defer tx.Rollback()
 
-	// Deferred FK checks and empty tables (same prelude as restore truncate-replace).
 	_, err = tx.Exec("SET CONSTRAINTS ALL DEFERRED")
 	require.NoError(t, err)
 
@@ -91,7 +76,6 @@ func TestIterateLoad_roundTripInTransaction(t *testing.T) {
 	_, err = tx.Exec("TRUNCATE TABLE " + strings.Join(parts, ", ") + " CASCADE")
 	require.NoError(t, err)
 
-	// Fixed ULIDs keep inserts and any JSON round-trips deterministic.
 	uid := iterateTestULID(0x01)
 	ts := time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC)
 	u := &models.User{BaseModel: models.BaseModel{ID: uid, Created: ts, Modified: ts}, Name: "itest", Email: "itest-iterate@example.com"}
@@ -182,7 +166,6 @@ func TestIterateLoad_roundTripInTransaction(t *testing.T) {
 	require.NoError(t, tx.Load(ctx, "experiment_run_tasks", txn.ModeRequireEmpty, rt))
 	require.NoError(t, tx.Load(ctx, "experiment_run_tasks", txn.ModeUpsert, rt))
 
-	// Assert: JSONB options on metrics survived Load + Iterate round-trip.
 	var gotMetric int
 	err = tx.Iterate(ctx, "metrics", func(m models.Model) error {
 		mm := m.(*models.Metric)
@@ -195,7 +178,6 @@ func TestIterateLoad_roundTripInTransaction(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 1, gotMetric)
 
-	// Assert: BYTEA checksum on media matches what we inserted.
 	var gotMedia int
 	err = tx.Iterate(ctx, "media", func(m models.Model) error {
 		mm := m.(*models.Media)
@@ -209,12 +191,7 @@ func TestIterateLoad_roundTripInTransaction(t *testing.T) {
 	require.Equal(t, 1, gotMedia)
 }
 
-//===========================================================================
-// Helper Functions
-//===========================================================================
-
-// iterateTestULID returns a fixed distinct id for integration seed data. Encoded ULID strings
-// must be 26 Crockford base32 characters; longer hex-like strings panic in ulid.MustParse.
+// iterateTestULID returns a fixed distinct id for integration seed data.
 func iterateTestULID(suffix byte) ulid.ULID {
 	return ulid.ULID([16]byte{0x01, 0xe2, 0xe0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xaa, suffix})
 }

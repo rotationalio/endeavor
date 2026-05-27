@@ -935,7 +935,7 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 			return errors.ErrNotFound
 		}
 		if sh.model.Status != expect {
-			return errors.ErrIntegrationStatusMismatch
+			return errors.ErrCASFailed
 		}
 		sh.model.Status = next
 		return nil
@@ -988,7 +988,7 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 				return errors.ErrNotFound
 			}
 			if sh.model.Status != expect {
-				return errors.ErrIntegrationStatusMismatch
+				return errors.ErrCASFailed
 			}
 			sh.model.Status = next
 			return nil

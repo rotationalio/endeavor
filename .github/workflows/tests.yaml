@@ -8,6 +8,12 @@ on:
       - 'v*'
   pull_request:
 
+# Cancel earlier runs of this workflow on the same PR when a new commit is pushed.
+# Pushes to main/v*/tags keep all runs (cancel-in-progress only fires for pull_request events).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   go-lint:
     name: Go Lint
@@ -48,7 +54,7 @@ jobs:
       GOPATH: ${{ github.workspace }}/go
       GOBIN: ${{ github.workspace }}/go/bin
       GOTEST_GITHUB_ACTIONS: 1
-      ENDEAVOR_DATABASE_URL: "postgres://rotational:theeaglefliesatdawn@localhost:5432/endeavor?sslmode=disable"
+      ENDEAVOR_TEST_ADMIN_URL: "postgres://rotational:theeaglefliesatdawn@localhost:5432/postgres?sslmode=disable"
       ENDEAVOR_INFERENCE_ENDPOINT_URL: "https://openrouter.ai/api/v1"
       ENDEAVOR_INFERENCE_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
     defaults:

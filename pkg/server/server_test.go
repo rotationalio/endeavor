@@ -136,7 +136,7 @@ func (s *serverTestSuite) TearDownSuite() {
 			}
 		})
 	}
-	s.srv.StopTasks()
+	s.srv.StopTasksTestMode()
 	s.NoError(s.srv.Shutdown(), "could not shutdown web server")
 }
 

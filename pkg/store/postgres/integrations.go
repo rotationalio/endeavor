@@ -169,7 +169,7 @@ func (t *Tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.Integ
 		return dbe(err)
 	}
 	if cur.Status != expect {
-		return errors.ErrIntegrationStatusMismatch
+		return errors.ErrCASFailed
 	}
 
 	mod := time.Now().UTC()
