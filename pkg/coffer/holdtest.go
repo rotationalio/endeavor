@@ -20,7 +20,7 @@ var nullLockerMagic = []byte("NULL")
 // testing; it returns a fixed key ID for NULL locker ciphertexts.
 func keyIDforHoldConformanceTesting(ciphertext []byte) ([]byte, error) {
 	if len(ciphertext) < len(nullLockerMagic) || !bytes.Equal(ciphertext[:len(nullLockerMagic)], nullLockerMagic) {
-		return nil, fmt.Errorf("ciphertext is not from NULL locker; keyIDforHoldConformanceTesting is only for conformance testing!")
+		return nil, fmt.Errorf("ciphertext is not from NULL locker; keyIDforHoldConformanceTesting is only for conformance testing")
 	}
 	return []byte("test-key-id"), nil
 }
