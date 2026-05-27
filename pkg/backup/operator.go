@@ -64,7 +64,7 @@ func RunOperatorBackup(ctx context.Context, opts OperatorBackupOptions) error {
 	}
 
 	// Determine the effective DSN, honoring CLI override if provided.
-	dsn, err := conf.ResolvePostgresDSN(opts.DSN)
+	dsn, err := conf.ResolveDatabaseDSN(opts.DSN)
 	if err != nil {
 		return fmt.Errorf("backup: %w", err)
 	}
@@ -174,7 +174,7 @@ func RunOperatorRestore(ctx context.Context, opts OperatorRestoreOptions) error 
 	}
 
 	// Resolve the effective Postgres DSN for the restore operation.
-	dsn, err := conf.ResolvePostgresDSN(opts.DSN)
+	dsn, err := conf.ResolveDatabaseDSN(opts.DSN)
 	if err != nil {
 		return fmt.Errorf("restore: %w", err)
 	}

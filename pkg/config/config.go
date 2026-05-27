@@ -149,10 +149,10 @@ func (c Config) CookieDomains() []string {
 	return gimlet.CookieDomains(domains...)
 }
 
-// ResolvePostgresDSN returns the effective Postgres DSN for an operator
-// command: a non-empty cliOverride (after trimming) wins, otherwise
-// [Config.DatabaseURL]. Returns [errors.ErrMissingDSN] when the result is empty.
-func (c Config) ResolvePostgresDSN(cliOverride string) (string, error) {
+// Returns the effective database DSN for an operator command: a non-empty
+// cliOverride (after trimming) wins, otherwise [Config.DatabaseURL]. Returns
+// [errors.ErrMissingDSN] when the result is empty.
+func (c Config) ResolveDatabaseDSN(cliOverride string) (string, error) {
 	dsn := c.DatabaseURL
 	if v := strings.TrimSpace(cliOverride); v != "" {
 		dsn = v
