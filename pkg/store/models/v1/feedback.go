@@ -15,14 +15,16 @@ import (
 // data objects are managed independently.
 type Feedback struct {
 	BaseModel
-	GenerationID ulid.ULID     `json:"generation_id"` // The ID of the generation this feedback refers to
-	UserID       ulid.ULID     `json:"user_id"`       // The ID of the user who provided this feedback
-	ExperimentID ulid.NullULID `json:"experiment_id"` // The ID of the experiment this feedback belongs to (for aggregation reference)
-	TestCaseID   ulid.NullULID `json:"test_case_id"`  // The ID of the test case this feedback belongs to (for aggregation reference)
-	ReviewID     ulid.NullULID `json:"review_id"`     // The ID of the review associated with this feedback (if any)
-	RunID        ulid.NullULID `json:"run_id"`        // The ID of the run associated with this feedback (if any)
-	Scores       Scores        `json:"scores"`        // The scores provided by the user for this generation
-	user         *User         `json:"-"`             // The user who provided this feedback
+	GenerationID   ulid.ULID     `json:"generation_id"` // The ID of the generation this feedback refers to
+	UserID         ulid.ULID     `json:"user_id"`       // The ID of the user who provided this feedback
+	ExperimentID   ulid.NullULID `json:"experiment_id"` // The ID of the experiment this feedback belongs to (for aggregation reference)
+	TestCaseID     ulid.NullULID `json:"test_case_id"`  // The ID of the test case this feedback belongs to (for aggregation reference)
+	ReviewID       ulid.NullULID `json:"review_id"`     // The ID of the review associated with this feedback (if any)
+	RunID          ulid.NullULID `json:"run_id"`        // The ID of the run associated with this feedback (if any)
+	Scores         Scores        `json:"scores"`        // The scores provided by the user for this generation
+	user           *User         `json:"-"`             // The user who provided this feedback
+	comments       []*Comment    `json:"-"`             // Comments written by the user for the generation
+	generationName string        `json:"-"`             // The name of the generation associated with the feedback
 }
 
 type FeedbackPage struct {
@@ -48,6 +50,25 @@ func (f *Feedback) Scan(scanner Scanner) error {
 		&f.Scores,
 		&f.Created,
 		&f.Modified,
+	)
+}
+
+func (f *Feedback) ScanExperimentSummary(scanner Scanner) error {
+	f.user = &User{}
+	return scanner.Scan(
+		&f.ID,
+		&f.GenerationID,
+		&f.UserID,
+		&f.ExperimentID,
+		&f.TestCaseID,
+		&f.Scores,
+		&f.Created,
+		&f.Modified,
+		&f.user.ID,
+		&f.user.Name,
+		&f.user.Email,
+		&f.user.Avatar,
+		&f.generationName,
 	)
 }
 
@@ -83,4 +104,19 @@ func (f *Feedback) User() (*User, error) {
 
 func (f *Feedback) SetUser(user *User) {
 	f.user = user
+}
+
+func (f *Feedback) Comments() ([]*Comment, error) {
+	if f.comments == nil {
+		return nil, errors.ErrMissingAssociation
+	}
+	return f.comments, nil
+}
+
+func (f *Feedback) SetComments(comments []*Comment) {
+	f.comments = comments
+}
+
+func (f *Feedback) GenerationName() string {
+	return f.generationName
 }

@@ -211,6 +211,7 @@ type ReviewStore interface {
 // aggregation container for all metrics related to the experiment.
 type FeedbackStore interface {
 	ListFeedback(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
+	ListEvaluations(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
 	CreateFeedback(context.Context, *models.Feedback) error
 	RetrieveFeedback(context.Context, ulid.ULID) (*models.Feedback, error)
 	GenerationFeedback(ctx context.Context, generationID, userID ulid.ULID) (*models.Feedback, error)

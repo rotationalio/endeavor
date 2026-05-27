@@ -45,6 +45,12 @@
           <span class="align-middle">Test Cases</span>
         </a>
       </li>
+      <li class='sidebar-item{{ if eq .Page "evaluations" }} active{{ end }}'>
+        <a href="/evaluations" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-list-check"></i>
+          <span class="align-middle">Evaluations</span>
+        </a>
+      </li>
       <li class='sidebar-item{{ if eq .Page "workflows" }} active{{ end }}'>
         <a href="/workflows" class="sidebar-link">
           <i class="align-middle fas fa-fw fa-share-alt"></i>

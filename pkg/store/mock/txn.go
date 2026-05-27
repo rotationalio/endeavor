@@ -151,6 +151,7 @@ type Tx struct {
 	// FeedbackTxn
 	//===========================================================================
 	OnListFeedback       func(experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
+	OnListEvaluations    func(experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
 	OnCreateFeedback     func(*models.Feedback) error
 	OnRetrieveFeedback   func(ulid.ULID) (*models.Feedback, error)
 	OnGenerationFeedback func(generationID, userID ulid.ULID) (*models.Feedback, error)

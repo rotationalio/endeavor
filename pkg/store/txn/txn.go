@@ -188,6 +188,7 @@ type ReviewTxn interface {
 // aggregation container for all metrics related to the experiment.
 type FeedbackTxn interface {
 	ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
+	ListEvaluations(experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
 	CreateFeedback(*models.Feedback) error
 	RetrieveFeedback(ulid.ULID) (*models.Feedback, error)
 	GenerationFeedback(generationID, userID ulid.ULID) (*models.Feedback, error)

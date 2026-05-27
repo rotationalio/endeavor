@@ -142,6 +142,7 @@ type Store struct {
 	// FeedbackStore
 	//===========================================================================
 	OnListFeedback       func(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
+	OnListEvaluations    func(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
 	OnCreateFeedback     func(context.Context, *models.Feedback) error
 	OnRetrieveFeedback   func(context.Context, ulid.ULID) (*models.Feedback, error)
 	OnGenerationFeedback func(ctx context.Context, generationID, userID ulid.ULID) (*models.Feedback, error)
