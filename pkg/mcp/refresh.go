@@ -84,7 +84,7 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 				IntegrationID: integration.ID,
 			},
 			radish.WithContext(teltrace.DetachContextForAsync(ctx)),
-			radish.WithRetries(3),
+			radish.WithRetries(1),
 			radish.WithBackOff(backoff.NewExponentialBackOff()),
 		); err != nil {
 			rlog.ErrorAttrs(ctx, "could not queue integration refresh task",
