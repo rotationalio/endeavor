@@ -13,7 +13,7 @@ services:
     volumes:
       - postgresData:/var/lib/postgresql
       # Below is used to load pregenerated data for MCP server testing
-      - ./dev/mcp_toolbox/data/postgres_floormart:/tmp/postgres_floormart
+      - ./dev/deploy/mcp_toolbox/data/postgres_floormart:/tmp/postgres_floormart
     healthcheck:
       # Dependent services: mcp-toolbox
       test: ["CMD-SHELL", "pg_isready -U rotational -d endeavor"]
@@ -76,7 +76,7 @@ services:
     volumes:
       - quarterdeckData:/data
       # Map the welcome email templates into Quarterdeck's docker container
-      - ./dev/quarterdeck/welcome_email:/welcome_email
+      - ./dev/deploy/quarterdeck/welcome_email:/welcome_email
 
   # OpenObserve (telemetry collection and dashboards)
   # UI: http://localhost:5080
@@ -142,7 +142,7 @@ services:
       - "127.0.0.1:5000:5000"
     volumes:
       # NOTE: toolbox watches the config folder for changes and hot-reload
-      - ./dev/mcp_toolbox/config:/config
+      - ./dev/deploy/mcp_toolbox/config:/config
     command:
       [
         "toolbox",
@@ -167,7 +167,7 @@ services:
     volumes:
       - mongoData:/data/db
       # NOTE: below is used to load pregenerated data for MCP server testing
-      - ./dev/mcp_toolbox/data:/mongo_noir_hawk
+      - ./dev/deploy/mcp_toolbox/data:/mongo_noir_hawk
     healthcheck:
       # Dependent services: mcp-toolbox
       test:
@@ -177,7 +177,7 @@ services:
       timeout: 3s
       retries: 7
 
-  # One-shot: loads MCP toolbox fixture DBs (see dev/mcp_toolbox/data).
+  # One-shot: loads MCP toolbox fixture DBs (see dev/deploy/mcp_toolbox/data).
   # Skips a DB if it already has fixture data; set MCP_SEED_FORCE=1 to drop and reload.
   mcp-seed:
     image: python:3.12-slim-bookworm
@@ -192,7 +192,7 @@ services:
       MONGO_CONNECTION: mongodb://rotational:theeaglefliesatdawn@mongodb:27017
       # MCP_SEED_FORCE: "1"
     volumes:
-      - ./dev/mcp_toolbox/data:/data:ro
+      - ./dev/deploy/mcp_toolbox/data:/data:ro
     working_dir: /data
     entrypoint: ["/bin/sh", "-c"]
     command:
