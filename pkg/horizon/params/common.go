@@ -180,6 +180,7 @@ func (p *Params) LogitBias() (out map[string]int64, ok bool) {
 	}
 }
 
+// Converts a map[string]any to a map[string]int64.
 func convertLogitBias(v map[string]any) (out map[string]int64, err error) {
 	out = make(map[string]int64, len(v))
 	for k, v := range v {

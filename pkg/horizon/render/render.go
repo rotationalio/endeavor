@@ -14,7 +14,9 @@ type Renderer interface {
 	Render(map[string]any) (string, error)
 }
 
-// Create a new renderer from a string template with the provided renderer type.
+// Creates a new [Renderer] from a string template with the provided renderer
+// [Type] or a string representation of the renderer [Type], returning an error
+// if the renderer is not supported.
 func New(renderer any, template string) (_ Renderer, err error) {
 	var t Type
 	if t, err = ParseType(renderer); err != nil {
