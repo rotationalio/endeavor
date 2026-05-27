@@ -1,5 +1,7 @@
 package enum
 
+import "fmt"
+
 // NOTE:Enumify’s generated tests are turned off here because the enum uses
 // non-contiguous values with blank spaces and custom terminators.
 //go:generate enumify -names metricTypeNames -no-tests
@@ -151,4 +153,137 @@ func newMetricTypeNames() [][]string {
 	copy(row1[base:base+len(c1)], c1)
 
 	return [][]string{row0, row1}
+}
+
+// ============================================================================
+// Metric Score Formatting
+// ============================================================================
+func (m MetricType) FormatScore(s float64) string {
+	switch m {
+	case MetricTypeBoolean:
+		return m.formatBoolean(s)
+	case MetricTypeThreePointLikert:
+		return m.formatThreePointLikert(s)
+	case MetricTypeFivePointLikert:
+		return m.formatFivePointLikert(s)
+	case MetricTypeNumeric:
+		return m.formatNumeric(s)
+	}
+	return ""
+}
+
+func (m MetricType) ScoreBadge(s float64) string {
+	switch m {
+	case MetricTypeBoolean:
+		return m.formatBooleanBadge(s)
+	case MetricTypeThreePointLikert:
+		return m.formatThreePointLikertBadge(s)
+	case MetricTypeFivePointLikert:
+		return m.formatFivePointLikertBadge(s)
+	case MetricTypeNumeric:
+		return m.formatNumericBadge(s)
+	}
+	return ""
+}
+
+func (m MetricType) formatBooleanBadge(s float64) string {
+	if s == 1 {
+		return "badge-subtle-success"
+	}
+	return "badge-subtle-danger"
+}
+func (m MetricType) formatBoolean(s float64) string {
+	if s == 1 {
+		return "Yes"
+	}
+
+	if s == 0 {
+		return "No"
+	}
+
+	return ""
+}
+
+func (m MetricType) formatThreePointLikert(s float64) string {
+	if s == -1 {
+		return "Negative"
+	}
+	if s == 0 {
+		return "Neutral"
+	}
+	if s == 1 {
+		return "Positive"
+	}
+	return ""
+}
+
+func (m MetricType) formatThreePointLikertBadge(s float64) string {
+	if s == -1 {
+		return "badge-subtle-danger"
+	}
+	if s == 0 {
+		return "badge-subtle-secondary"
+	}
+	if s == 1 {
+		return "badge-subtle-success"
+	}
+	return ""
+}
+
+func (m MetricType) formatFivePointLikert(s float64) string {
+	if s == -2 {
+		return "Very Negative"
+	}
+	if s == -1 {
+		return "Negative"
+	}
+	if s == 0 {
+		return "Neutral"
+	}
+	if s == 1 {
+		return "Positive"
+	}
+	if s == 2 {
+		return "Very Positive"
+	}
+	return ""
+}
+
+func (m MetricType) formatFivePointLikertBadge(s float64) string {
+	if s == -2 {
+		return "badge-subtle-danger"
+	}
+	if s == -1 {
+		return "badge-subtle-danger"
+	}
+	if s == 0 {
+		return "badge-subtle-secondary"
+	}
+	if s == 1 {
+		return "badge-subtle-success"
+	}
+	if s == 2 {
+		return "badge-subtle-success"
+	}
+	return ""
+}
+
+func (m MetricType) formatNumeric(s float64) string {
+	return fmt.Sprintf("%.2f%%", s*100)
+}
+
+func (m MetricType) formatNumericBadge(s float64) string {
+	if s < 0.5 {
+		return "badge-subtle-danger"
+	}
+
+	if s < 0.75 {
+		return "badge-subtle-warning"
+	}
+
+	if 0.75 <= s && s <= 1.0 {
+		return "badge-subtle-success"
+	}
+
+	return ""
 }

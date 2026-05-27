@@ -79,6 +79,7 @@ type EvaluationItem struct {
 type EvaluationScore struct {
 	MetricID ulid.ULID    `json:"metric_id"`
 	Value    *json.Number `json:"value,omitempty"`
+	Badge    string       `json:"badge,omitempty"`
 }
 
 type ReviewListQuery struct {
@@ -203,8 +204,9 @@ func NewEvaluationList(page *models.FeedbackPage, metrics []*models.Metric) (out
 		for _, metric := range out.Metrics {
 			score := &EvaluationScore{MetricID: metric.ID}
 			if value, ok := f.Scores[metric.ID]; ok {
-				num := json.Number(strconv.FormatFloat(value, 'f', -1, 64))
+				num := json.Number(metric.Type.FormatScore(value))
 				score.Value = &num
+				score.Badge = metric.Type.ScoreBadge(value)
 			}
 			item.Scores = append(item.Scores, score)
 		}
