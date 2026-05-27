@@ -56,12 +56,12 @@ document.body.addEventListener("htmx:afterRequest", function (e) {
 // count of generations in that grade level.
 function getGradeLevelDistributionData(data) {
   // Get the scores
-  var gradeScores = data["grade-level"];
+  const gradeScores = data["grade-level"];
 
   // Count up the grade scores found for each integer grade level
-  var sparseData = {};
+  const sparseData = {};
   for (let i = 0; i < gradeScores.length; i++) {
-    var grade = Math.floor(gradeScores[i]);
+    const grade = Math.floor(gradeScores[i]);
     if (sparseData[grade]) {
       sparseData[grade] = sparseData[grade] + 1;
     } else {
@@ -71,8 +71,8 @@ function getGradeLevelDistributionData(data) {
 
   // Ensure there are no grade integer gaps by filling 0's for any grade level
   // not found in the scores
-  var sortedKeys = Object.keys(sparseData).sort((a, b) => a - b);
-  var chartData = {};
+  const sortedKeys = Object.keys(sparseData).sort((a, b) => a - b);
+  const chartData = {};
   for (let i = parseInt(sortedKeys[0]); i <= parseInt(sortedKeys[sortedKeys.length - 1]); i++) {
     if (sparseData[i]) {
       chartData[i] = sparseData[i];
@@ -89,19 +89,19 @@ function getGradeLevelDistributionData(data) {
 // generations with reading ease scores in that range.
 function readingEaseDistributionData(data) {
   // Get the scores
-  var easeScores = data["reading-ease"];
+  const easeScores = data["reading-ease"];
 
   // Initialize the reading ease buckets
-  var buckets = ["Very Difficult (0-30)", "Difficult (31-60)", "Easy (61-90)", "Very Easy (91+)"];
-  var thresholds = [30, 60, 90, 100];
-  var chartData = {}
+  const buckets = ["Very Difficult (0-30)", "Difficult (31-60)", "Easy (61-90)", "Very Easy (91+)"];
+  const thresholds = [30, 60, 90, 100];
+  const chartData = {}
   for (let i = 0; i < buckets.length; i++) {
     chartData[buckets[i]] = 0;
   };
 
   // Count up the scores in each bucket
   for (let i = 0; i < easeScores.length; i++) {
-    var score = easeScores[i];
+    const score = easeScores[i];
     for (let j = 0; j < thresholds.length; j++) {
       if (score <= thresholds[j] || j == thresholds.length - 1) {
         chartData[buckets[j]] = chartData[buckets[j]] + 1;
@@ -135,11 +135,11 @@ function meanPromptResponseCoherence(data) {
 // and y are the prompt-response coherence scores.
 function tokenCountOutputQualityData(data) {
   // Get the scores
-  var prScores = data["pr-coherence"];
-  var tokenCounts = data["token-count"];
+  const prScores = data["pr-coherence"];
+  const tokenCounts = data["token-count"];
 
   // Gather the scatterplot data
-  var chartData = [];
+  const chartData = [];
   for (let i = 0; i < prScores.length; i++) {
     chartData.push({
       x: tokenCounts[i],
@@ -203,7 +203,7 @@ document.body.addEventListener("htmx:afterSettle", function (event) {
   });
 
   // Bar chart: "Readability Grade Level Distribution"
-  var gradeLevelData = getGradeLevelDistributionData(scores);
+  const gradeLevelData = getGradeLevelDistributionData(scores);
   new Chart(document.getElementById("chartjs-grade-level-distribution"), {
     type: "bar",
     data: {
@@ -249,7 +249,7 @@ document.body.addEventListener("htmx:afterSettle", function (event) {
   });
 
   // Bar chart: "Readability Ease Distribution"
-  var readingEaseData = readingEaseDistributionData(scores);
+  const readingEaseData = readingEaseDistributionData(scores);
   new Chart(document.getElementById("chartjs-reading-ease-distribution"), {
     type: "bar",
     data: {
@@ -298,7 +298,7 @@ document.body.addEventListener("htmx:afterSettle", function (event) {
   });
 
   // Bar chart: "Mean Prompt-Response Coherence"
-  var prData = meanPromptResponseCoherence(scores);
+  const prData = meanPromptResponseCoherence(scores);
   new Chart(document.getElementById("chartjs-prompt-response-coherence"), {
     data: {
       datasets: [
@@ -329,7 +329,7 @@ document.body.addEventListener("htmx:afterSettle", function (event) {
   });
 
   // Bar chart: "Token Count vs Output Quality"
-  var tcoqData = tokenCountOutputQualityData(scores);
+  const tcoqData = tokenCountOutputQualityData(scores);
   new Chart(document.getElementById("chartjs-token-count-output-quality"), {
     type: "scatter",
     data: {

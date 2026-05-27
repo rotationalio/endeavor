@@ -222,12 +222,10 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	}
 
 	if htmx.IsHTMXRequest(c) {
-		// Redirect user to the task detail page if the experiment status is draft.
 		if experiment.Status == enum.ExperimentStatusDraft {
-			htmx.Redirect(c, http.StatusSeeOther, "/tasks/"+taskID.String())
+			htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.ID.String()+"/edit?created=1")
 			return
 		}
-		// Redirect user to the experiment detail page if the experiment status is ready.
 		htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.Slug)
 		return
 	}
@@ -568,8 +566,8 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 		if experiment.Status == enum.ExperimentStatusReady {
 			htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.Slug)
 			return
-		} else {
-			htmx.Redirect(c, http.StatusSeeOther, "/tasks/"+experiment.TaskID.String())
+		}
+		if htmx.TriggerUpdateEvent(c, htmx.HTMXExperiment) {
 			return
 		}
 	}
