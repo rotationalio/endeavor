@@ -211,6 +211,7 @@ type ReviewStore interface {
 type FeedbackStore interface {
 	ListFeedback(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
 	ListEvaluations(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
+	ListEvaluationsSummary(ctx context.Context, experimentID ulid.ULID) ([]*models.EvaluationsSummary, error)
 	CreateFeedback(context.Context, *models.Feedback) error
 	RetrieveFeedback(context.Context, ulid.ULID) (*models.Feedback, error)
 	GenerationFeedback(ctx context.Context, generationID, userID ulid.ULID) (*models.Feedback, error)

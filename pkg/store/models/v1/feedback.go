@@ -1,6 +1,9 @@
 package models
 
 import (
+	"encoding/json"
+	"fmt"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
 )
@@ -31,6 +34,16 @@ type FeedbackPage struct {
 	Page
 	Feedback []*Feedback
 }
+
+type EvaluationsSummary struct {
+	GenerationID ulid.ULID
+	MetricID     ulid.ULID
+	Total        int64
+	RawAverage   float64
+	ScoreCounts  ScoreCounts
+}
+
+type ScoreCounts map[string]int64
 
 var _ Model = (*Feedback)(nil)
 
@@ -70,6 +83,28 @@ func (f *Feedback) ScanExperimentSummary(scanner Scanner) error {
 		&f.user.Avatar,
 		&f.generationName,
 	)
+}
+
+func (e *EvaluationsSummary) ScanEvaluationsSummary(scanner Scanner) error {
+	return scanner.Scan(
+		&e.GenerationID,
+		&e.MetricID,
+		&e.Total,
+		&e.RawAverage,
+		&e.ScoreCounts,
+	)
+}
+
+func (s *ScoreCounts) Scan(src any) error {
+	switch v := src.(type) {
+	case nil:
+		return nil
+	case string:
+		return json.Unmarshal([]byte(v), s)
+	case []byte:
+		return json.Unmarshal(v, s)
+	}
+	return fmt.Errorf("cannot scan %T into score counts", src)
 }
 
 func (f *Feedback) Params() []any {
