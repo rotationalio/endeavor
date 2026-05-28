@@ -1,0 +1,13 @@
+{{ define "evaluations_toggle_button" }}
+{{ if eq .Mode "list" }}
+<button type="button" class="btn btn-outline-secondary" hx-get="/v1/evaluations/summary" hx-include="#experiments"
+  hx-target="#evaluationsTable">
+  Back to Summary
+</button>
+{{ else }}
+<button type="button" class="btn btn-outline-secondary" hx-get="/v1/evaluations" hx-include="#experiments"
+  hx-target="#evaluationsTable">
+  View All Reviews
+</button>
+{{ end }}
+{{ end }}

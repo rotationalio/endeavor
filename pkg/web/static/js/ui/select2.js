@@ -4,11 +4,11 @@ const select2Options = {
   width: "100%",
   dropdownParent: $("body"), // Append dropdown to the body to avoid overflow issues.
   minimumResultsForSearch: Infinity, // Temporarily hide search box until the full width issue is resolved.
-  allowClear: true,
 };
 
 // Initialize select2 elements that have been swapped into the DOM via HTMX.
-export function initializeSelect2(content) {
+export function initializeSelect2(content, options) {
+  const mergedOptions = { ...select2Options, ...options };
   content.querySelectorAll(".select2").forEach(function (select) {
     // Set the select element ID with getAttribute if it is missing.
     // This is a workaround for a Firefox bug where the select element ID is not set correctly.
@@ -24,7 +24,7 @@ export function initializeSelect2(content) {
       
     // Dispatch a change event when a select2 option is selected or unselected.
     if (select.id) {
-      $select.select2(select2Options);
+      $select.select2(mergedOptions);
       $select.on("select2:select select2:unselect", (e) => {
         e.currentTarget.dispatchEvent(new Event("change", { bubbles: true }));
       });

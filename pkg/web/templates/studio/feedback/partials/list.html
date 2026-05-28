@@ -1,4 +1,7 @@
 {{ with .EvaluationList }}
+<div hx-swap-oob="innerHTML:#evaluationsTableBttn">
+  {{ template "evaluations_toggle_button" dict "Mode" "list" }}
+</div>
 {{ $metrics := .Metrics }}
 {{ if .Generations }}
 {{ range .Generations }}
