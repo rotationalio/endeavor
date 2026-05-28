@@ -77,9 +77,10 @@ func Start() {
 		// cycle immediately
 		if err := g.queue.Queue(
 			&RefreshControllerTask{
-				store:  g.store,
-				queue:  g.queue,
-				config: g.config,
+				store:   g.store,
+				queue:   g.queue,
+				config:  g.config,
+				startup: true, // refresh all integrations on startup
 			},
 			radish.WithRetries(3),
 			radish.WithBackOff(backoff.NewExponentialBackOff()),
