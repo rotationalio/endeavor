@@ -182,7 +182,7 @@ func (s *Server) SyncUpdateOrCreateUser(c *gin.Context) {
 		in   *api.User
 		user *models.User
 	)
-	ctx, _, spanEnd := newSpan(c, "api.syncUpdateOrCreateUser")
+	ctx, span, spanEnd := newSpan(c, "api.syncUpdateOrCreateUser")
 	defer func() { spanEnd("synced user upsert", err) }()
 
 	// Bind the request body to the model input
@@ -200,6 +200,8 @@ func (s *Server) SyncUpdateOrCreateUser(c *gin.Context) {
 	user.Cached = sql.NullTime{Time: time.Now(), Valid: true}
 	user.Created = user.Cached.Time
 	user.Modified = user.Cached.Time
+
+	span.SetAttributes(teltrace.UlidAttrs("user.id", user.ID)...)
 
 	// Try to update the user, creating them if they don't exist
 	if err = s.store.UpdateUser(ctx, user); err != nil {
