@@ -66,6 +66,7 @@ type Store interface {
 	TaskStore
 	TestCaseStore
 	UserStore
+	CofferStore
 }
 
 // LLMStore handles storing and retrieving metadata about available LLMs that can be
@@ -300,4 +301,23 @@ type NotificationStore interface {
 type GrantStore interface {
 	CreateGrant(context.Context, *models.Grant) error
 	RedeemGrant(context.Context, string) (*models.Redemption, error)
+}
+
+// CofferStore persists coffer secrets and key metadata.
+type CofferStore interface {
+	// --- CofferSecret ---
+
+	CreateSecret(ctx context.Context, row *models.CofferSecret) error
+	ReplaceSecret(ctx context.Context, namespace string, id ulid.ULID, ciphertext, keyID []byte) error
+	RetrieveSecret(ctx context.Context, namespace string, id ulid.ULID) (*models.CofferSecret, error)
+	DeleteSecret(ctx context.Context, namespace string, id ulid.ULID) error
+	CompareAndSwapSecret(ctx context.Context, namespace string, id ulid.ULID, oldCipher, newCipher, newKeyID []byte) error
+	ListSecrets(ctx context.Context, cursor *models.CofferSecretCursor) (*models.CofferSecretPage, error)
+	CountSecrets(ctx context.Context, cursor *models.CofferSecretCursor) (int64, error)
+
+	// --- CofferKey ---
+
+	CreateCofferKey(ctx context.Context, row *models.CofferKey) error
+	ListCofferKeys(ctx context.Context) ([]*models.CofferKey, error)
+	RetrieveCofferKey(ctx context.Context, keyID []byte) (*models.CofferKey, error)
 }

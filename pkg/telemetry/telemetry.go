@@ -193,8 +193,9 @@ func LoggerProvider() *log.LoggerProvider {
 // is used to ensure the service name is consistent across all components including
 // logging (which might use a separate resource).
 func ServiceName() string {
-	conf := config.MustGet()
-	if conf.Telemetry.ServiceName == "" {
+	// Use Get, not MustGet: operator CLIs open Postgres before coffer keys are configured.
+	conf, err := config.Get()
+	if err != nil || conf.Telemetry.ServiceName == "" {
 		return DefaultServiceName
 	}
 	return conf.Telemetry.ServiceName

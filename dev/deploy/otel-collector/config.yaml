@@ -1,5 +1,5 @@
 # OpenTelemetry Collector (contrib): OTLP in → OpenObserve + one JSONL file (traces, logs, metrics interleaved).
-# OTEL_RUN_ID is set by the docker-compose entrypoint (UTC timestamp per container start).
+# OTEL_RUN_ID is set by docker-entrypoint.sh in the collector image (UTC timestamp per start unless set in env).
 # OO_OTLP_* vars come from .env (see .env.template).
 
 extensions:

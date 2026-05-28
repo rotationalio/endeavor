@@ -2,6 +2,7 @@ package txn
 
 import (
 	"context"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
@@ -22,26 +23,28 @@ type Txn interface {
 	// Load inserts or upserts a single row as part of restore; the model must match the table's registry entry.
 	Load(ctx context.Context, table string, mode RestoreMode, m models.Model) error
 
-	LLMTxn
 	AgentTxn
-	TaskTxn
-	MetricTxn
-	TestCaseTxn
-	ExperimentTxn
-	RunTxn
-	GenerationTxn
-	ReviewTxn
-	FeedbackTxn
 	CommentTxn
-	UserTxn
+	DashboardSummaryTxn
+	ExperimentTxn
+	FeedbackTxn
+	GenerationTxn
+	GrantTxn
 	IntegrationTxn
+	LLMTxn
 	MCPPromptTxn
 	MCPResourceTxn
 	MCPToolTxn
-	DashboardSummaryTxn
-	SetupBannerTxn
 	MediaTxn
+	MetricTxn
 	NotificationTxn
+	ReviewTxn
+	RunTxn
+	SetupBannerTxn
+	TaskTxn
+	TestCaseTxn
+	UserTxn
+	CofferTxn
 }
 
 // LLMTxn handles storing and retrieving metadata about available LLMs that can be
@@ -269,4 +272,34 @@ type NotificationTxn interface {
 	RetrieveNotification(ulid.ULID) (*models.Notification, error)
 	UpdateNotification(*models.Notification) error
 	DeleteNotification(ulid.ULID) error
+}
+
+// GrantTxn persists and redeems Vero-backed grant rows ([models.Grant], [models.Redemption]).
+type GrantTxn interface {
+	CreateGrant(*models.Grant) error
+	RedeemGrant(string) (*models.Redemption, error)
+}
+
+// CofferTxn persists coffer secrets and key metadata.
+type CofferTxn interface {
+	// --- CofferSecret ---
+
+	CreateSecret(row *models.CofferSecret) error
+	ReplaceSecret(namespace string, id ulid.ULID, ciphertext, keyID []byte) error
+	RetrieveSecret(namespace string, id ulid.ULID) (*models.CofferSecret, error)
+	DeleteSecret(namespace string, id ulid.ULID) error
+	CompareAndSwapSecret(namespace string, id ulid.ULID, oldCipher, newCipher, newKeyID []byte) error
+	ListSecrets(cursor *models.CofferSecretCursor) (*models.CofferSecretPage, error)
+	CountSecrets(cursor *models.CofferSecretCursor) (int64, error)
+
+	// --- CofferKey ---
+
+	CreateCofferKey(row *models.CofferKey) error
+	ListCofferKeys() ([]*models.CofferKey, error)
+	RetrieveCofferKey(keyID []byte) (*models.CofferKey, error)
+
+	// --- Coffer CLI Retire Key ---
+
+	MarkCofferKeyRetired(keyID []byte, retiredAt time.Time) error
+	LockCofferTables() error
 }

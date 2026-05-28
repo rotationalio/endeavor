@@ -1,124 +1,41 @@
 package postgres_test
 
 import (
-	"context"
-	"database/sql"
 	"encoding/hex"
-	"errors"
-	"fmt"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
+	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/postgres"
 	"go.rtnl.ai/ulid"
 )
-
-const testDB = "endeavor_test"
 
 func TestPostgresStore(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test")
 	}
 	conftest.LoadEnv(t)
-	conftest.RequireDatabaseURL(t)
-	if err := CheckPostgres(); err != nil {
-		t.Fatalf("postgres store integration tests require a reachable server at ENDEAVOR_DATABASE_URL: %v", err)
-	}
+	conftest.PingTestAdmin(t)
 	suite.Run(t, new(storeTestSuite))
 }
 
 type storeTestSuite struct {
 	suite.Suite
-	conn  *sql.DB
-	store *postgres.Store
-	dsn   *dsn.DSN
+	store    *postgres.Store
+	storeDSN string
 }
 
 func (s *storeTestSuite) SetupSuite() {
-	s.setDSN()
-	s.dropDB()
-	s.createDB()
+	s.store, s.storeDSN = conftest.OpenTestDB(s.T(), "shared", conftest.TestDBOptions{Fixtures: true})
+
+	conf := conftest.Unmarked()
+	conf.DatabaseURL = s.storeDSN
+	marked, err := conf.Mark()
+	s.Require().NoError(err)
+	s.Require().NoError(config.Set(marked))
+	s.T().Cleanup(config.Reset)
 }
-
-func (s *storeTestSuite) TearDownSuite() {
-	s.dropDB()
-}
-
-func (s *storeTestSuite) setDSN() {
-	url, ok := conftest.DatabaseURL()
-	s.Require().True(ok, "ENDEAVOR_DATABASE_URL is not set")
-
-	var err error
-	s.dsn, err = dsn.Parse(url)
-	s.NoError(err, "could not parse ENDEAVOR_DATABASE_URL")
-}
-
-func (s *storeTestSuite) connectDB() {
-	var err error
-	if s.conn == nil {
-		s.conn, err = sql.Open("postgres", s.dsn.String())
-		s.NoError(err, "could not connect to the database server")
-	}
-}
-
-func (s *storeTestSuite) createDB() {
-	require := s.Require()
-	s.connectDB()
-
-	// Create the database
-	_, err := s.conn.Exec(fmt.Sprintf("CREATE DATABASE %s;", testDB))
-	require.NoError(err, "could not create test database")
-
-	// Create store client which initializes the schema
-	dsn := s.dsn.Clone()
-	dsn.Path = testDB
-	s.store, err = postgres.Open(dsn)
-	require.NoError(err, "could not create database client")
-
-	// Connect to the test database
-	conn, err := sql.Open("postgres", dsn.String())
-	require.NoError(err, "could not connect to the test database")
-	defer conn.Close()
-
-	// Load the test data
-	paths, err := filepath.Glob("testdata/*.sql")
-	require.NoError(err, "could not list test data files")
-
-	tx, err := conn.BeginTx(context.Background(), nil)
-	require.NoError(err, "could not begin transaction to load test data")
-	defer tx.Rollback()
-
-	for _, path := range paths {
-		stmt, err := os.ReadFile(path)
-		require.NoError(err, "could not read test data file %s", path)
-
-		_, err = tx.Exec(string(stmt))
-		require.NoError(err, "could not execute test data file %s", path)
-	}
-
-	require.NoError(tx.Commit(), "could not commit test data transaction")
-}
-
-func (s *storeTestSuite) dropDB() {
-	s.connectDB()
-
-	if s.store != nil {
-		s.store.Close()
-		s.store = nil
-	}
-	_, err := s.conn.Exec(fmt.Sprintf("DROP DATABASE IF EXISTS %s;", testDB))
-	s.NoError(err, "could not drop test database")
-	s.NoError(s.conn.Close(), "could not close database connection")
-	s.conn = nil
-}
-
-//===========================================================================
-// Helper Functions
-//===========================================================================
 
 func MustParseHexULID(s string) ulid.ULID {
 	b, err := hex.DecodeString(s)
@@ -126,22 +43,4 @@ func MustParseHexULID(s string) ulid.ULID {
 		panic(err)
 	}
 	return ulid.MustParse(b)
-}
-
-func CheckPostgres() (err error) {
-	dsn, ok := conftest.DatabaseURL()
-	if !ok {
-		return errors.New("required environment variable $ENDEAVOR_DATABASE_URL is not set")
-	}
-
-	var db *sql.DB
-	if db, err = sql.Open("postgres", dsn); err != nil {
-		return fmt.Errorf("could not open database: %w", err)
-	}
-	defer db.Close()
-
-	if err = db.Ping(); err != nil {
-		return fmt.Errorf("could not connect to or ping database: %w", err)
-	}
-	return nil
 }

@@ -1,5 +1,11 @@
 {{ template "studio.html" . }}
 {{ define "content" }}
+{{ if .ExperimentCreated }}
+<div id="experiment-created-alert" class="alert alert-success alert-outline mb-3" role="status">
+  <div class="alert-icon"><i class="fas fa-fw fa-check"></i></div>
+  <div class="alert-message">Experiment created! You can continue editing and save your draft at any time.</div>
+</div>
+{{ end }}
 <!-- Experiment Details -->
 <section id="experiment-details" hx-get="/v1/experiments/{{ .ID }}/edit" hx-trigger="load, test-case-created from:body, test-case-updated from:body, test-case-deleted from:body">
   <div class="d-flex justify-content-center my-4">

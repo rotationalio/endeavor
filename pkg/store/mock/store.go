@@ -240,6 +240,20 @@ type Store struct {
 	OnRetrieveNotification func(context.Context, ulid.ULID) (*models.Notification, error)
 	OnUpdateNotification   func(context.Context, *models.Notification) error
 	OnDeleteNotification   func(context.Context, ulid.ULID) error
+
+	//===========================================================================
+	// CofferStore
+	//===========================================================================
+	OnCreateSecret         func(context.Context, *models.CofferSecret) error
+	OnReplaceSecret        func(context.Context, string, ulid.ULID, []byte, []byte) error
+	OnRetrieveSecret       func(context.Context, string, ulid.ULID) (*models.CofferSecret, error)
+	OnDeleteSecret         func(context.Context, string, ulid.ULID) error
+	OnCompareAndSwapSecret func(context.Context, string, ulid.ULID, []byte, []byte, []byte) error
+	OnListSecrets          func(context.Context, *models.CofferSecretCursor) (*models.CofferSecretPage, error)
+	OnCountSecrets         func(context.Context, *models.CofferSecretCursor) (int64, error)
+	OnCreateCofferKey      func(context.Context, *models.CofferKey) error
+	OnListCofferKeys       func(context.Context) ([]*models.CofferKey, error)
+	OnRetrieveCofferKey    func(context.Context, []byte) (*models.CofferKey, error)
 }
 
 // ############################################################################
@@ -257,10 +271,11 @@ func Open(uri *dsn.DSN) (*Store, error) {
 		uri = &dsn.DSN{ReadOnly: false, Scheme: dsn.Mock}
 	}
 
-	return &Store{
+	st := &Store{
 		calls:    make(map[string]int),
 		readonly: uri.ReadOnly,
-	}, nil
+	}
+	return st, nil
 }
 
 // ############################################################################
