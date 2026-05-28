@@ -189,6 +189,7 @@ type ReviewTxn interface {
 type FeedbackTxn interface {
 	ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
 	ListEvaluations(experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
+	ListEvaluationsSummary(experimentID ulid.ULID) ([]*models.EvaluationsSummary, error)
 	CreateFeedback(*models.Feedback) error
 	RetrieveFeedback(ulid.ULID) (*models.Feedback, error)
 	GenerationFeedback(generationID, userID ulid.ULID) (*models.Feedback, error)

@@ -281,6 +281,88 @@ func (t *Tx) DeleteFeedback(feedbackID ulid.ULID) (err error) {
 	return nil
 }
 
+const (
+	listEvaluationsSummarySQL = `
+	WITH score_rows AS (
+		SELECT
+			f.generation_id,
+			s.key AS metric_id,
+			s.value::numeric AS score
+		FROM feedback f
+		CROSS JOIN LATERAL jsonb_each_text(f.scores) AS s(key, value)
+		WHERE f.experiment_id = $1
+			AND f.scores IS NOT NULL
+			AND f.scores != '{}'::jsonb
+			AND s.value IS NOT NULL
+			AND s.value != 'null'
+	),
+	summary AS (
+		SELECT
+			generation_id,
+			metric_id,
+			COUNT(*) AS total,
+			AVG(score) AS raw_average
+		FROM score_rows
+		GROUP BY generation_id, metric_id
+	),
+	score_counts AS (
+		SELECT
+			generation_id,
+			metric_id,
+			jsonb_object_agg(score::text, count ORDER BY score) AS score_counts
+		FROM (
+			SELECT
+				generation_id,
+				metric_id,
+				score,
+				COUNT(*) AS count
+			FROM score_rows
+			GROUP BY generation_id, metric_id, score
+		) counts
+		GROUP BY generation_id, metric_id
+	)
+	SELECT
+		summary.generation_id,
+		summary.metric_id,
+		summary.total,
+		summary.raw_average,
+		score_counts.score_counts
+	FROM summary
+	JOIN score_counts USING (generation_id, metric_id)
+	ORDER BY summary.generation_id, summary.metric_id
+	`
+)
+
+func (t *Tx) ListEvaluationsSummary(experimentID ulid.ULID) (out []*models.EvaluationsSummary, err error) {
+	span, spanEnd := t.Span("listEvaluationsSummary", teltrace.UlidAttrs("experiment.id", experimentID)...)
+	defer func() { spanEnd("listed evaluations summary", err) }()
+
+	if experimentID.IsZero() {
+		return nil, errors.ErrMissingID
+	}
+
+	var rows *sql.Rows
+	if rows, err = t.Query(listEvaluationsSummarySQL, experimentID); err != nil {
+		return nil, dbe(err)
+	}
+	defer rows.Close()
+
+	out = make([]*models.EvaluationsSummary, 0)
+	for rows.Next() {
+		summary := &models.EvaluationsSummary{}
+		if err = summary.ScanEvaluationsSummary(rows); err != nil {
+			return nil, dbe(err)
+		}
+		out = append(out, summary)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, dbe(err)
+	}
+
+	span.SetAttributes(attribute.Int("evaluations.summary.count", len(out)))
+	return out, nil
+}
+
 //===========================================================================
 // Feedback Store methods
 //===========================================================================
@@ -393,4 +475,21 @@ func (s *Store) DeleteFeedback(ctx context.Context, feedbackID ulid.ULID) (err e
 	}
 
 	return tx.Commit()
+}
+
+func (s *Store) ListEvaluationsSummary(ctx context.Context, experimentID ulid.ULID) (out []*models.EvaluationsSummary, err error) {
+	var tx *Tx
+	if tx, err = s.BeginTx(ctx, ReadOpts); err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if out, err = tx.ListEvaluationsSummary(experimentID); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }

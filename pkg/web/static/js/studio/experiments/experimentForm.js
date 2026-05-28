@@ -35,7 +35,7 @@ function syncExperimentPromptPreviewSelect() {
   if (wasDisabled !== nowDisabled && $sel.hasClass("select2-hidden-accessible")) {
     const mount = document.getElementById("promptPreviewSelectMount");
     if (mount) {
-      initializeSelect2(mount);
+      initializeSelect2(mount, { allowClear: true });
     }
   }
 }
@@ -59,11 +59,11 @@ function scheduleDebouncedPromptPreview() {
 
 // Initialize select2 and datatables elements
 htmx.onLoad((content) => {
-  initializeSelect2(content);
+  initializeSelect2(content, { allowClear: true });
   const mount = document.getElementById("promptPreviewSelectMount");
   syncExperimentPromptPreviewSelect();
   if (mount) {
-    initializeSelect2(mount);
+    initializeSelect2(mount, { allowClear: true });
   }
   initializeTestCasesTable(content);
 });

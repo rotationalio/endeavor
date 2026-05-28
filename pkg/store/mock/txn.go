@@ -150,13 +150,14 @@ type Tx struct {
 	//===========================================================================
 	// FeedbackTxn
 	//===========================================================================
-	OnListFeedback       func(experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
-	OnListEvaluations    func(experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
-	OnCreateFeedback     func(*models.Feedback) error
-	OnRetrieveFeedback   func(ulid.ULID) (*models.Feedback, error)
-	OnGenerationFeedback func(generationID, userID ulid.ULID) (*models.Feedback, error)
-	OnUpdateFeedback     func(*models.Feedback) error
-	OnDeleteFeedback     func(ulid.ULID) error
+	OnListFeedback           func(experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
+	OnListEvaluations        func(experimentID ulid.ULID, page *models.ULIDCursor) (*models.FeedbackPage, error)
+	OnListEvaluationsSummary func(experimentID ulid.ULID) ([]*models.EvaluationsSummary, error)
+	OnCreateFeedback         func(*models.Feedback) error
+	OnRetrieveFeedback       func(ulid.ULID) (*models.Feedback, error)
+	OnGenerationFeedback     func(generationID, userID ulid.ULID) (*models.Feedback, error)
+	OnUpdateFeedback         func(*models.Feedback) error
+	OnDeleteFeedback         func(ulid.ULID) error
 
 	//===========================================================================
 	// CommentTxn

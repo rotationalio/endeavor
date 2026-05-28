@@ -1,14 +1,17 @@
 {{ with .ExperimentList }}
 {{ if .Experiments }}
-<div class="mb-3">
-  <label for="experiments" class="form-label fw-semibold">Select Experiment</label>
-  <!-- Make request to get experiment feedback and display in target table -->
-  <select class="form-select select2" id="experiments" name="experiment_id" data-placeholder="Select an Experiment"
-    hx-get="/v1/evaluations" hx-trigger="load, change" hx-target="#evaluationsTable">
-    {{ range .Experiments }}
-    <option value="{{ .ID }}">{{ .Name }}</option>
-    {{ end }}
-  </select>
+<div class="d-flex mb-3 align-items-end">
+  <div class="flex-grow-1 min-w-0">
+    <label for="experiments" class="form-label fw-semibold">Select Experiment</label>
+    <!-- Make request to get experiment feedback and display in target table -->
+    <select class="form-select select2" id="experiments" name="experiment_id" data-placeholder="Select an Experiment"
+      hx-get="/v1/evaluations/summary" hx-trigger="load, change" hx-target="#evaluationsTable">
+      {{ range .Experiments }}
+      <option value="{{ .ID }}">{{ .Name }}</option>
+      {{ end }}
+    </select>
+  </div>
+  <div id="evaluationsTableBttn" class="flex-shrink-0 d-flex align-items-end"></div>
 </div>
 {{ else }}
 <div class="card">

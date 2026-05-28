@@ -1,9 +1,11 @@
 package api
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"html/template"
+	"slices"
 	"strconv"
 	"time"
 
@@ -76,9 +78,31 @@ type EvaluationItem struct {
 	Modified time.Time          `json:"modified,omitempty"`
 }
 
+type EvaluationSummaryList struct {
+	HasFeedback bool                      `json:"has_feedback"`
+	Metrics     []*Metric                 `json:"metrics"`
+	Generations []*EvaluationSummaryGroup `json:"generations,omitempty"`
+}
+
+type EvaluationSummaryGroup struct {
+	Generation *EvaluationGeneration     `json:"generation"`
+	Scores     []*EvaluationSummaryScore `json:"scores"`
+}
+
+type EvaluationSummaryScore struct {
+	MetricID ulid.ULID `json:"metric_id"`
+	Score    string    `json:"score,omitempty"`
+	Badge    string    `json:"badge,omitempty"`
+}
+
+type EvaluationSummaryQuery struct {
+	ExperimentID ulid.ULID `form:"experiment_id,parser=encoding.TextUnmarshaler"`
+}
+
 type EvaluationScore struct {
 	MetricID ulid.ULID    `json:"metric_id"`
 	Value    *json.Number `json:"value,omitempty"`
+	Badge    string       `json:"badge,omitempty"`
 }
 
 type ReviewListQuery struct {
@@ -203,13 +227,97 @@ func NewEvaluationList(page *models.FeedbackPage, metrics []*models.Metric) (out
 		for _, metric := range out.Metrics {
 			score := &EvaluationScore{MetricID: metric.ID}
 			if value, ok := f.Scores[metric.ID]; ok {
-				num := json.Number(strconv.FormatFloat(value, 'f', -1, 64))
+				num := json.Number(metric.Type.FormatScore(value))
 				score.Value = &num
+				score.Badge = metric.Type.ScoreBadge(value)
 			}
 			item.Scores = append(item.Scores, score)
 		}
 
 		group.Feedback = append(group.Feedback, item)
+	}
+
+	return out, nil
+}
+
+func newEvaluationSummaryScore(summary *models.EvaluationsSummary, metric *models.Metric) *EvaluationSummaryScore {
+	score := &EvaluationSummaryScore{MetricID: metric.ID}
+	if summary == nil {
+		return score
+	}
+
+	in := enum.ScoreFormatInput{
+		Total:      summary.Total,
+		RawAverage: summary.RawAverage,
+		Counts:     summary.ScoreCounts,
+	}
+	score.Score = metric.Type.FormatScores(enum.ScoreFormatSummary, in)
+	score.Badge = metric.Type.Badge(enum.ScoreFormatSummary, in)
+	return score
+}
+
+func NewEvaluationSummaryList(summaries []*models.EvaluationsSummary, metrics []*models.Metric, generations []*models.Generation) (out *EvaluationSummaryList, err error) {
+	out = &EvaluationSummaryList{
+		Metrics:     make([]*Metric, 0, len(metrics)),
+		Generations: make([]*EvaluationSummaryGroup, 0, len(generations)),
+	}
+
+	modelMetrics := make([]*models.Metric, 0, len(metrics))
+	for _, metric := range metrics {
+		if metric == nil || metric.Type.IsComputed() {
+			continue
+		}
+		modelMetrics = append(modelMetrics, metric)
+		out.Metrics = append(out.Metrics, NewMetric(metric))
+	}
+
+	type summaryKey struct {
+		generationID ulid.ULID
+		metricID     ulid.ULID
+	}
+
+	byKey := make(map[summaryKey]*models.EvaluationsSummary, len(summaries))
+	for _, summary := range summaries {
+		if summary == nil {
+			continue
+		}
+		byKey[summaryKey{generationID: summary.GenerationID, metricID: summary.MetricID}] = summary
+	}
+
+	out.HasFeedback = len(byKey) > 0
+	if !out.HasFeedback {
+		return out, nil
+	}
+
+	sortedGenerations := slices.Clone(generations)
+	slices.SortFunc(sortedGenerations, func(a, b *models.Generation) int {
+		if a == nil || b == nil {
+			return 0
+		}
+		if c := a.Created.Compare(b.Created); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.Name, b.Name)
+	})
+
+	for _, generation := range sortedGenerations {
+		if generation == nil {
+			continue
+		}
+
+		group := &EvaluationSummaryGroup{
+			Generation: &EvaluationGeneration{
+				ID:   generation.ID,
+				Name: generation.Name,
+			},
+			Scores: make([]*EvaluationSummaryScore, 0, len(out.Metrics)),
+		}
+
+		for _, metric := range modelMetrics {
+			summary := byKey[summaryKey{generationID: generation.ID, metricID: metric.ID}]
+			group.Scores = append(group.Scores, newEvaluationSummaryScore(summary, metric))
+		}
+		out.Generations = append(out.Generations, group)
 	}
 
 	return out, nil

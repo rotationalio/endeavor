@@ -1,5 +1,11 @@
 package enum
 
+import (
+	"fmt"
+	"math"
+	"strconv"
+)
+
 // NOTE:Enumify’s generated tests are turned off here because the enum uses
 // non-contiguous values with blank spaces and custom terminators.
 //go:generate enumify -names metricTypeNames -no-tests
@@ -151,4 +157,307 @@ func newMetricTypeNames() [][]string {
 	copy(row1[base:base+len(c1)], c1)
 
 	return [][]string{row0, row1}
+}
+
+// ============================================================================
+// Metric Score Formatting
+// ============================================================================
+
+// ScoreFormatMode determines which scores to display: list (per-reviewer) or summary (aggregated).
+type ScoreFormatMode uint8
+
+const (
+	ScoreFormatList ScoreFormatMode = iota
+	ScoreFormatSummary
+)
+
+// ScoreFormatInput holds values that will be displayed in the evaluations table. List mode uses Value. Summary mode uses
+// Total, RawAverage, and Counts.
+type ScoreFormatInput struct {
+	Value      float64
+	Total      int64
+	RawAverage float64
+	Counts     map[string]int64
+}
+
+// FormatScores formats a score for the list or experiment summary views so that they
+// are easier for viewers to understand.
+func (m MetricType) FormatScores(mode ScoreFormatMode, in ScoreFormatInput) string {
+	switch mode {
+	case ScoreFormatList:
+		return m.formatListScore(in.Value)
+	case ScoreFormatSummary:
+		return m.formatSummaryScore(in)
+	default:
+		return ""
+	}
+}
+
+// Badge returns the badge class used to style the scores in the evaluations table.
+func (m MetricType) Badge(mode ScoreFormatMode, in ScoreFormatInput) string {
+	switch mode {
+	case ScoreFormatList:
+		return m.formatListBadge(in.Value)
+	case ScoreFormatSummary:
+		return m.formatSummaryBadge(in)
+	default:
+		return ""
+	}
+}
+
+func (m MetricType) formatListScore(value float64) string {
+	switch m {
+	case MetricTypeBoolean:
+		return m.formatBoolean(value)
+	case MetricTypeThreePointLikert:
+		return m.formatThreePointLikert(value)
+	case MetricTypeFivePointLikert:
+		return m.formatFivePointLikert(value)
+	case MetricTypeNumeric:
+		return m.formatNumeric(value)
+	}
+	return ""
+}
+
+func (m MetricType) formatListBadge(value float64) string {
+	switch m {
+	case MetricTypeBoolean:
+		return m.formatBooleanBadge(value)
+	case MetricTypeThreePointLikert:
+		return m.formatThreePointLikertBadge(value)
+	case MetricTypeFivePointLikert:
+		return m.formatFivePointLikertBadge(value)
+	case MetricTypeNumeric:
+		return m.formatNumericBadge(value)
+	}
+	return ""
+}
+
+func (m MetricType) formatSummaryScore(in ScoreFormatInput) string {
+	switch m {
+	case MetricTypeBoolean:
+		return m.formatBooleanSummary(in)
+	case MetricTypeThreePointLikert:
+		return m.formatThreePointLikertSummary(in)
+	case MetricTypeFivePointLikert:
+		return m.formatFivePointLikertSummary(in)
+	case MetricTypeNumeric:
+		return m.formatNumeric(in.RawAverage)
+	}
+	return ""
+}
+
+func (m MetricType) formatSummaryBadge(in ScoreFormatInput) string {
+	switch m {
+	case MetricTypeBoolean:
+		return m.formatBooleanSummaryBadge(in)
+	case MetricTypeThreePointLikert:
+		return m.formatThreePointLikertSummaryBadge(in)
+	case MetricTypeFivePointLikert:
+		return m.formatFivePointLikertSummaryBadge(in)
+	case MetricTypeNumeric:
+		return m.formatNumericBadge(in.RawAverage)
+	}
+	return ""
+}
+
+func (m MetricType) formatBooleanSummary(in ScoreFormatInput) string {
+	value, count, ok := majorityFromCounts(in.Counts)
+	if !ok || in.Total == 0 {
+		return ""
+	}
+	label := m.formatBoolean(value)
+	if label == "" {
+		return ""
+	}
+	return fmt.Sprintf("%d/%d - %s", count, in.Total, label)
+}
+
+func (m MetricType) formatBooleanSummaryBadge(in ScoreFormatInput) string {
+	value, _, ok := majorityFromCounts(in.Counts)
+	if !ok {
+		return ""
+	}
+	return m.formatBooleanBadge(value)
+}
+
+func (m MetricType) formatThreePointLikertSummary(in ScoreFormatInput) string {
+	value, _, ok := majorityFromCounts(in.Counts)
+	if !ok {
+		return ""
+	}
+	return m.formatThreePointLikert(value)
+}
+
+func (m MetricType) formatThreePointLikertSummaryBadge(in ScoreFormatInput) string {
+	value, _, ok := majorityFromCounts(in.Counts)
+	if !ok {
+		return ""
+	}
+	return m.formatThreePointLikertBadge(value)
+}
+
+func (m MetricType) formatFivePointLikertSummary(in ScoreFormatInput) string {
+	stored := clampFivePointLikert(in.RawAverage)
+	rounded := math.Round(stored)
+	label := m.formatFivePointLikert(rounded)
+	if label == "" {
+		return ""
+	}
+	return fmt.Sprintf("%.1f - %s", normalizeFivePointLikertDisplay(stored), label)
+}
+
+func (m MetricType) formatFivePointLikertSummaryBadge(in ScoreFormatInput) string {
+	stored := clampFivePointLikert(in.RawAverage)
+	return m.formatFivePointLikertBadge(math.Round(stored))
+}
+
+// normalizeFivePointLikertDisplay maps stored averages (-2..2) to a 1-5 scale.
+func normalizeFivePointLikertDisplay(stored float64) float64 {
+	return clampFivePointLikert(stored) + 3
+}
+
+func clampFivePointLikert(stored float64) float64 {
+	if stored < -2 {
+		return -2
+	}
+	if stored > 2 {
+		return 2
+	}
+	return stored
+}
+
+// majorityFromCounts returns the score value with the highest count when the scores are for a metric with the
+// boolean or 3-point Likert type. Ties prefer the higher score.
+func majorityFromCounts(counts map[string]int64) (value float64, count int64, ok bool) {
+	var highestCountValue float64
+	var highestCount int64
+	var highestCountFound bool
+
+	for key, n := range counts {
+		if n <= 0 {
+			continue
+		}
+		v, err := strconv.ParseFloat(key, 64)
+		if err != nil {
+			continue
+		}
+		if !highestCountFound || n > highestCount || (n == highestCount && v > highestCountValue) {
+			highestCountValue, highestCount, highestCountFound = v, n, true
+		}
+	}
+	if !highestCountFound {
+		return 0, 0, false
+	}
+	return highestCountValue, highestCount, true
+}
+
+func (m MetricType) FormatScore(s float64) string {
+	return m.FormatScores(ScoreFormatList, ScoreFormatInput{Value: s})
+}
+
+func (m MetricType) ScoreBadge(s float64) string {
+	return m.Badge(ScoreFormatList, ScoreFormatInput{Value: s})
+}
+
+func (m MetricType) formatBooleanBadge(s float64) string {
+	if s == 1 {
+		return "badge-subtle-success"
+	}
+	return "badge-subtle-danger"
+}
+func (m MetricType) formatBoolean(s float64) string {
+	if s == 1 {
+		return "Yes"
+	}
+
+	if s == 0 {
+		return "No"
+	}
+
+	return ""
+}
+
+func (m MetricType) formatThreePointLikert(s float64) string {
+	if s == -1 {
+		return "Negative"
+	}
+	if s == 0 {
+		return "Neutral"
+	}
+	if s == 1 {
+		return "Positive"
+	}
+	return ""
+}
+
+func (m MetricType) formatThreePointLikertBadge(s float64) string {
+	if s == -1 {
+		return "badge-subtle-danger"
+	}
+	if s == 0 {
+		return "badge-subtle-secondary"
+	}
+	if s == 1 {
+		return "badge-subtle-success"
+	}
+	return ""
+}
+
+func (m MetricType) formatFivePointLikert(s float64) string {
+	if s == -2 {
+		return "Very Negative"
+	}
+	if s == -1 {
+		return "Negative"
+	}
+	if s == 0 {
+		return "Neutral"
+	}
+	if s == 1 {
+		return "Positive"
+	}
+	if s == 2 {
+		return "Very Positive"
+	}
+	return ""
+}
+
+func (m MetricType) formatFivePointLikertBadge(s float64) string {
+	if s == -2 {
+		return "badge-subtle-danger"
+	}
+	if s == -1 {
+		return "badge-subtle-danger"
+	}
+	if s == 0 {
+		return "badge-subtle-secondary"
+	}
+	if s == 1 {
+		return "badge-subtle-success"
+	}
+	if s == 2 {
+		return "badge-subtle-success"
+	}
+	return ""
+}
+
+func (m MetricType) formatNumeric(s float64) string {
+	return fmt.Sprintf("%.2f%%", s*100)
+}
+
+func (m MetricType) formatNumericBadge(s float64) string {
+	if s < 0.5 {
+		return "badge-subtle-danger"
+	}
+
+	if s < 0.75 {
+		return "badge-subtle-warning"
+	}
+
+	if 0.75 <= s && s <= 1.0 {
+		return "badge-subtle-success"
+	}
+
+	return ""
 }

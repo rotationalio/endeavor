@@ -71,3 +71,62 @@ func TestMetricType_Icon(t *testing.T) {
 	require.Contains(t, MetricTypeBoolean.Icon(), "lightbulb")   // User metric gets lightbulb
 	require.Contains(t, MetricTypeComputed.Icon(), "calculator") // Computed metric gets calculator
 }
+
+func TestMetricType_FormatScore(t *testing.T) {
+	t.Run("FormatScoreList", func(t *testing.T) {
+		require.Equal(t, "Yes", MetricTypeBoolean.FormatScore(1))
+		require.Equal(t, "No", MetricTypeBoolean.FormatScore(0))
+		require.Equal(t, "Positive", MetricTypeThreePointLikert.FormatScore(1))
+		require.Equal(t, "Very Negative", MetricTypeFivePointLikert.FormatScore(-2))
+		require.Equal(t, "Very Positive", MetricTypeFivePointLikert.FormatScore(2))
+		require.Equal(t, "72.50%", MetricTypeNumeric.FormatScore(0.725))
+	})
+
+	t.Run("FormatBooleanSummary", func(t *testing.T) {
+		in := ScoreFormatInput{
+			Total: 4,
+			Counts: map[string]int64{
+				"0": 1,
+				"1": 3,
+			},
+		}
+		require.Equal(t, "3/4 - Yes", MetricTypeBoolean.FormatScores(ScoreFormatSummary, in))
+		require.Equal(t, "badge-subtle-success", MetricTypeBoolean.Badge(ScoreFormatSummary, in))
+
+		in.Counts = map[string]int64{"0": 2, "1": 2}
+		in.Total = 4
+		// Tie prefers higher score (Yes).
+		require.Equal(t, "2/4 - Yes", MetricTypeBoolean.FormatScores(ScoreFormatSummary, in))
+		require.Equal(t, "badge-subtle-success", MetricTypeBoolean.Badge(ScoreFormatSummary, in))
+	})
+
+	t.Run("FormatThreePointLikertSummary", func(t *testing.T) {
+		in := ScoreFormatInput{
+			Counts: map[string]int64{"-1": 1, "0": 2, "1": 5},
+		}
+		require.Equal(t, "Positive", MetricTypeThreePointLikert.FormatScores(ScoreFormatSummary, in))
+		require.Equal(t, "badge-subtle-success", MetricTypeThreePointLikert.Badge(ScoreFormatSummary, in))
+	})
+
+	t.Run("FormatFivePointLikertSummary", func(t *testing.T) {
+		in := ScoreFormatInput{RawAverage: 1.3}
+		require.Equal(t, "4.3 - Positive", MetricTypeFivePointLikert.FormatScores(ScoreFormatSummary, in))
+		require.Equal(t, "badge-subtle-success", MetricTypeFivePointLikert.Badge(ScoreFormatSummary, in))
+
+		in.RawAverage = -2.3
+		require.Equal(t, "1.0 - Very Negative", MetricTypeFivePointLikert.FormatScores(ScoreFormatSummary, in))
+		require.Equal(t, "badge-subtle-danger", MetricTypeFivePointLikert.Badge(ScoreFormatSummary, in))
+	})
+
+	t.Run("FormatNumericSummary", func(t *testing.T) {
+		in := ScoreFormatInput{RawAverage: 0.825}
+		require.Equal(t, "82.50%", MetricTypeNumeric.FormatScores(ScoreFormatSummary, in))
+		require.Equal(t, "badge-subtle-success", MetricTypeNumeric.Badge(ScoreFormatSummary, in))
+	})
+
+	t.Run("NormalizeFivePointLikertDisplay", func(t *testing.T) {
+		require.Equal(t, 1.0, normalizeFivePointLikertDisplay(-2))
+		require.Equal(t, 3.0, normalizeFivePointLikertDisplay(0))
+		require.Equal(t, 5.0, normalizeFivePointLikertDisplay(2))
+	})
+}
