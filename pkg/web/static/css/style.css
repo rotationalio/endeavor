@@ -385,3 +385,8 @@ pre.llm-io {
     0%, 80%, 100% { opacity: 0.25; }
     40% { opacity: 1; }
   }
+
+  /* Evaluations Table Styles */
+  .d-flex:has(#evaluationsTableBttn .btn) {
+    gap: 1.5rem;
+  } 

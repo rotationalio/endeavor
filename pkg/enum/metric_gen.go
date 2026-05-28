@@ -113,3 +113,109 @@ func (m *MetricType) Scan(src any) (err error) {
 func (m MetricType) Value() (driver.Value, error) {
 	return m.String(), nil
 }
+
+//============================================================================
+// ScoreFormatMode Enum Type: Generated Functions and Methods
+//============================================================================
+
+var scoreFormatModeParser func(any) (ScoreFormatMode, error) = enumify.ParseFactory[ScoreFormatMode](metricTypeNames)
+
+// ParseScoreFormatMode parses the given value into a ScoreFormatMode.
+func ParseScoreFormatMode(s any) (ScoreFormatMode, error) {
+	return scoreFormatModeParser(s)
+}
+
+// Ensure ScoreFormatMode implements fmt.Stringer.
+func (s ScoreFormatMode) String() string {
+	if s >= ScoreFormatMode(len(metricTypeNames[0])) {
+		return metricTypeNames[0][ScoreFormatList]
+	}
+	return metricTypeNames[0][s]
+}
+
+// Ensure ScoreFormatMode implements text.Marshaler.
+func (s ScoreFormatMode) MarshalText() ([]byte, error) {
+	return []byte(s.String()), nil
+}
+
+// Ensure ScoreFormatMode implements text.Unmarshaler.
+func (s *ScoreFormatMode) UnmarshalText(data []byte) (err error) {
+	*s, err = ParseScoreFormatMode(string(data))
+	return err
+}
+
+// Ensure ScoreFormatMode implements binary.Marshaler.
+func (s ScoreFormatMode) MarshalBinary() ([]byte, error) {
+	return []byte{byte(s)}, nil
+}
+
+// Ensure ScoreFormatMode implements binary.Unmarshaler.
+func (s *ScoreFormatMode) UnmarshalBinary(data []byte) (err error) {
+	switch len(data) {
+	case 0:
+		*s = ScoreFormatMode(0)
+		return nil
+	case 1:
+		*s = ScoreFormatMode(data[0])
+		return nil
+	default:
+		return fmt.Errorf("cannot unmarshal %d bytes into ScoreFormatMode", len(data))
+	}
+}
+
+// Ensure ScoreFormatMode implements json.Marshaler.
+func (s ScoreFormatMode) MarshalJSON() ([]byte, error) {
+	return json.Marshal(s.String())
+}
+
+// Ensure ScoreFormatMode implements json.Unmarshaler.
+func (s *ScoreFormatMode) UnmarshalJSON(data []byte) (err error) {
+	var sv any
+	if err = json.Unmarshal(data, &sv); err != nil {
+		return err
+	}
+
+	if *s, err = ParseScoreFormatMode(sv); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Ensure ScoreFormatMode implements yaml.Marshaler.
+func (s ScoreFormatMode) MarshalYAML() (any, error) {
+	return s.String(), nil
+}
+
+// Ensure ScoreFormatMode implements yaml.Unmarshaler.
+func (s *ScoreFormatMode) UnmarshalYAML(unmarshal func(any) error) (err error) {
+	var sv string
+	if err = unmarshal(&sv); err != nil {
+		return err
+	}
+
+	if *s, err = ParseScoreFormatMode(sv); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Ensure ScoreFormatMode implements sql.Scanner.
+func (s *ScoreFormatMode) Scan(src any) (err error) {
+	switch val := src.(type) {
+	case nil:
+		return nil
+	case string:
+		*s, err = ParseScoreFormatMode(val)
+		return err
+	case []byte:
+		*s, err = ParseScoreFormatMode(string(val))
+		return err
+	default:
+		return fmt.Errorf("cannot scan %T into ScoreFormatMode", val)
+	}
+}
+
+// Ensure ScoreFormatMode implements driver.Valuer.
+func (s ScoreFormatMode) Value() (driver.Value, error) {
+	return s.String(), nil
+}

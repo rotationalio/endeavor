@@ -723,6 +723,84 @@ func (s *Server) ListEvaluations(c *gin.Context) {
 	c.HTML(http.StatusOK, "studio/feedback/partials/list.html", data)
 }
 
+// ListEvaluationsSummary is an HTMX endpoint designed to provide a summary
+// of feedback scores for all generations on an experiment.
+func (s *Server) ListEvaluationsSummary(c *gin.Context) {
+	var (
+		err         error
+		in          *api.EvaluationSummaryQuery
+		experiment  *models.Experiment
+		metrics     *models.MetricPage
+		generations *models.GenerationPage
+		summaries   []*models.EvaluationsSummary
+		out         *api.EvaluationSummaryList
+	)
+	ctx, span, spanEnd := newSpan(c, "api.listEvaluationsSummary")
+	defer func() { spanEnd("listed evaluations summary", err) }()
+
+	if !htmx.IsHTMXRequest(c) {
+		err = ErrHTMXOnly
+		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
+		return
+	}
+
+	in = &api.EvaluationSummaryQuery{}
+	if err = c.BindQuery(in); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusBadRequest, api.Error("could not parse evaluation summary query"))
+		return
+	}
+
+	if in.ExperimentID.IsZero() {
+		c.JSON(http.StatusBadRequest, api.Error("missing experiment_id"))
+		return
+	}
+	span.SetAttributes(teltrace.UlidAttrs("experiment.id", in.ExperimentID)...)
+
+	// Set the experiment ID so that when a user selects an experiment
+	// they will be able to navigate to the correct experiment pages.
+	s.BindStudioSession(c, StudioViewExperiment(in.ExperimentID))
+
+	if experiment, err = s.store.RetrieveExperiment(ctx, in.ExperimentID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			c.JSON(http.StatusNotFound, api.Error("experiment not found"))
+			return
+		}
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not retrieve experiment"))
+		return
+	}
+
+	if metrics, err = s.store.ListMetrics(ctx, experiment.TaskID, nil); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list metrics"))
+		return
+	}
+
+	if generations, err = s.store.ListGenerations(ctx, in.ExperimentID, nil); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list generations"))
+		return
+	}
+
+	if summaries, err = s.store.ListEvaluationsSummary(ctx, in.ExperimentID); err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not list evaluations summary"))
+		return
+	}
+
+	out, err = api.NewEvaluationSummaryList(summaries, metrics.Metrics, generations.Generations)
+	if err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, api.Error("could not process evaluations summary request"))
+		return
+	}
+
+	data := scene.New(c).WithAPIData(out)
+
+	c.HTML(http.StatusOK, "studio/evaluations/partials/summary.html", data)
+}
+
 func (s *Server) CreateFeedback(c *gin.Context) {
 	var (
 		err      error

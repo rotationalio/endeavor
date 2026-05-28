@@ -1,7 +1,12 @@
+{{ $slug := .Session.ExperimentSlug }}
 {{ with .EvaluationList }}
+{{ if .Generations }}
 <div hx-swap-oob="innerHTML:#evaluationsTableBttn">
   {{ template "evaluations_toggle_button" dict "Mode" "list" }}
 </div>
+{{ else }}
+<div hx-swap-oob="innerHTML:#evaluationsTableBttn"></div>
+{{ end }}
 {{ $metrics := .Metrics }}
 {{ if .Generations }}
 {{ range .Generations }}
@@ -37,7 +42,9 @@
                 {{ if .Badge }}
                 <span class="badge {{ .Badge }} fw-bold">{{ .Value }}</span>
                 {{ else }}{{ .Value }}{{ end }}
-              {{ else }}&mdash;{{ end }}
+              {{ else }}
+              <span class="badge badge-subtle-info fw-bold">Awaiting Feedback</span>
+              {{ end }}
             </td>
             {{ end }}
             <td>
@@ -66,7 +73,7 @@
           </div>
           <div class="alert-message d-flex justify-content-between align-items-center">
             <p class="mb-0"><span class="fw-bold">No feedback has been provided for this experiment.</p>
-            <a href="/experiments" class="btn btn-primary">Invite Reviewer</a>
+            <a href="/experiments/{{ $slug }}" class="btn btn-primary">Check Review Progress</a>
           </div>
         </div>
       </div>

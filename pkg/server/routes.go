@@ -408,6 +408,7 @@ func (s *Server) setupRoutes() (err error) {
 		evaluations := v1.Group("/evaluations")
 		{
 			evaluations.GET("", s.ListEvaluations)
+			evaluations.GET("/summary", s.ListEvaluationsSummary)
 		}
 
 		// Feedback endpoint
