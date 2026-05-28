@@ -1,2 +1,22 @@
-<h3>Welcome to Rotational's {{ .AppName }} Local Testing.</h3>
-<p> Someone at {{ .OrgName }} has created a local account for you.</p>
+<h3>Welcome to {{ .AppName }} (local testing)</h3>
+<p>Hello{{ if .ContactName }} {{ .ContactName }}{{ else }} there{{ end }},</p>
+<p>
+  <a href="{{ .OrgHomepageURL }}">{{ .OrgName }}</a> invited you to join
+  <strong>{{ .AppName }}</strong>.
+</p>
+<p>
+  Your role:
+  {{ if .Role }}<strong>{{ .Role }}</strong>{{ else }}<em>Team Member</em>{{ end }}
+</p>
+{{ if .AppLogoURL }}
+<p><img src="{{ .AppLogoURL }}" alt="{{ .AppName }} logo" style="max-height: 48px;" /></p>
+{{ end }}
+<p>Use the button below to set your password (link also works from the plain-text part of this email).</p>
+{{ if .SupportEmail }}
+<p>Need help? Email <a href="mailto:{{ .SupportEmail }}">{{ .SupportEmail }}</a>.</p>
+{{ end }}
+<p style="font-size: 12px; color: #666;">
+  Dev fields — ContactName: {{ .ContactName }}; Role: {{ .Role }};
+  OrgHomepageURL: {{ .OrgHomepageURL }}; SupportEmail: {{ .SupportEmail }};
+  VerifyURL: {{ .VerifyURL }}
+</p>
