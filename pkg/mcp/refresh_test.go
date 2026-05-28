@@ -6,8 +6,10 @@ import (
 	"context"
 	"database/sql"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
@@ -216,6 +218,141 @@ func TestIntegrationRefreshTask_doIntegrationUpdates_storeBeginAndTxnCalls(t *te
 	tx.AssertCalls(t, "CreateMCPPrompt", 0)
 	tx.AssertCalls(t, "UpdateMCPPrompt", 0)
 	tx.AssertCalls(t, "DeleteMCPPrompt", 0)
+}
+
+// TestShouldQueueIntegrationRefresh verifies periodic and startup refresh scheduling rules.
+// Cases are grouped into six sections: startup vs periodic, each with fresh, stale, or no
+// last refresh. Every [enum.IntegrationStatus] is spelled out in each section.
+func TestShouldQueueIntegrationRefresh(t *testing.T) {
+	const interval = time.Hour
+	now := time.Now()
+	fresh := sql.NullTime{Valid: true, Time: now}
+	stale := sql.NullTime{Valid: true, Time: now.Add(-2 * interval)}
+	none := sql.NullTime{}
+
+	type statusCase struct {
+		status   enum.IntegrationStatus
+		label    string
+		expected bool
+	}
+
+	sections := []struct {
+		name    string
+		last    sql.NullTime
+		startup bool
+		cases   []statusCase
+	}{
+		{
+			name:    "startup_fresh",
+			last:    fresh,
+			startup: true,
+			cases: []statusCase{
+				{enum.IntegrationStatusUnknown, "unknown", true},
+				{enum.IntegrationStatusPending, "pending", true},
+				{enum.IntegrationStatusDisabled, "disabled", false}, // only false for disabled
+				{enum.IntegrationStatusDisconnected, "disconnected", true},
+				{enum.IntegrationStatusInitializing, "initializing", true},
+				{enum.IntegrationStatusConnected, "connected", true},
+				{enum.IntegrationStatusError, "error", true},
+				{enum.IntegrationStatusAuthRequired, "auth_required", true},
+				{enum.IntegrationStatusRegRequired, "reg_required", true},
+			},
+		},
+		{
+			name:    "startup_stale",
+			last:    stale,
+			startup: true,
+			cases: []statusCase{
+				{enum.IntegrationStatusUnknown, "unknown", true},
+				{enum.IntegrationStatusPending, "pending", true},
+				{enum.IntegrationStatusDisabled, "disabled", false}, // only false for disabled
+				{enum.IntegrationStatusDisconnected, "disconnected", true},
+				{enum.IntegrationStatusInitializing, "initializing", true},
+				{enum.IntegrationStatusConnected, "connected", true},
+				{enum.IntegrationStatusError, "error", true},
+				{enum.IntegrationStatusAuthRequired, "auth_required", true},
+				{enum.IntegrationStatusRegRequired, "reg_required", true},
+			},
+		},
+		{
+			name:    "startup_none",
+			last:    none,
+			startup: true,
+			cases: []statusCase{
+				{enum.IntegrationStatusUnknown, "unknown", true},
+				{enum.IntegrationStatusPending, "pending", true},
+				{enum.IntegrationStatusDisabled, "disabled", false}, // only false for disabled
+				{enum.IntegrationStatusDisconnected, "disconnected", true},
+				{enum.IntegrationStatusInitializing, "initializing", true},
+				{enum.IntegrationStatusConnected, "connected", true},
+				{enum.IntegrationStatusError, "error", true},
+				{enum.IntegrationStatusAuthRequired, "auth_required", true},
+				{enum.IntegrationStatusRegRequired, "reg_required", true},
+			},
+		},
+		{
+			name:    "periodic_fresh",
+			last:    fresh,
+			startup: false,
+			cases: []statusCase{
+				// always queue unknown, pending, disconnected
+				{enum.IntegrationStatusUnknown, "unknown", true},
+				{enum.IntegrationStatusPending, "pending", true},
+				{enum.IntegrationStatusDisabled, "disabled", false},
+				{enum.IntegrationStatusDisconnected, "disconnected", true},
+				{enum.IntegrationStatusInitializing, "initializing", false},
+				{enum.IntegrationStatusConnected, "connected", false},
+				{enum.IntegrationStatusError, "error", false},
+				{enum.IntegrationStatusAuthRequired, "auth_required", false},
+				{enum.IntegrationStatusRegRequired, "reg_required", false},
+			},
+		},
+		{
+			name:    "periodic_stale",
+			last:    stale,
+			startup: false,
+			cases: []statusCase{
+				// never queue disabled, error, auth_required, reg_required
+				{enum.IntegrationStatusUnknown, "unknown", true},
+				{enum.IntegrationStatusPending, "pending", true},
+				{enum.IntegrationStatusDisabled, "disabled", false},
+				{enum.IntegrationStatusDisconnected, "disconnected", true},
+				{enum.IntegrationStatusInitializing, "initializing", true},
+				{enum.IntegrationStatusConnected, "connected", true},
+				{enum.IntegrationStatusError, "error", false},
+				{enum.IntegrationStatusAuthRequired, "auth_required", false},
+				{enum.IntegrationStatusRegRequired, "reg_required", false},
+			},
+		},
+		{
+			name:    "periodic_none",
+			last:    none,
+			startup: false,
+			cases: []statusCase{
+				// never queue disabled, error, auth_required, reg_required
+				{enum.IntegrationStatusUnknown, "unknown", true},
+				{enum.IntegrationStatusPending, "pending", true},
+				{enum.IntegrationStatusDisabled, "disabled", false},
+				{enum.IntegrationStatusDisconnected, "disconnected", true},
+				{enum.IntegrationStatusInitializing, "initializing", true},
+				{enum.IntegrationStatusConnected, "connected", true},
+				{enum.IntegrationStatusError, "error", false},
+				{enum.IntegrationStatusAuthRequired, "auth_required", false},
+				{enum.IntegrationStatusRegRequired, "reg_required", false},
+			},
+		},
+	}
+
+	for _, sec := range sections {
+		t.Run(sec.name, func(t *testing.T) {
+			for _, sc := range sec.cases {
+				t.Run(sc.label, func(t *testing.T) {
+					integ := &models.Integration{Status: sc.status, LastRefresh: sec.last}
+					require.Equal(t, sc.expected, shouldQueueIntegrationRefresh(integ, interval, sec.startup))
+				})
+			}
+		})
+	}
 }
 
 // ############################################################################

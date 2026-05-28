@@ -192,7 +192,7 @@ func (s *Server) CreateIntegration(c *gin.Context) {
 			IntegrationID: integration.ID,
 		},
 		radish.WithContext(teltrace.DetachContextForAsync(ctx)),
-		radish.WithRetries(3),
+		radish.WithRetries(1),
 		radish.WithBackOff(backoff.NewExponentialBackOff()),
 	); err != nil {
 		rlog.WarnAttrs(ctx, "could not queue integration refresh task after creating the integration",
@@ -531,7 +531,7 @@ func (s *Server) RefreshIntegration(c *gin.Context) {
 			IntegrationID: id,
 		},
 		radish.WithContext(teltrace.DetachContextForAsync(ctx)),
-		radish.WithRetries(3),
+		radish.WithRetries(1),
 		radish.WithBackOff(backoff.NewExponentialBackOff()),
 	); err != nil {
 		rlog.WarnAttrs(ctx, "could not queue integration refresh task manually",
