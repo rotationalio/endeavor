@@ -1,56 +1,60 @@
-import { formValidation, notyf } from "../../../js/main.js";
+import { formValidation } from "../../main.js";
 
-const createUserFormID = "#createUserForm";
+const notyf = new Notyf({ duration: 5000, ripple: false });
+const listRefreshDelayMs = 3000;
 
-// hxTriggerEvents parses an HX-Trigger response header (plain name or JSON object).
-function hxTriggerEvents(header) {
-  if (!header) {
-    return new Set();
+$(document).ready(() => formValidation("#createUserForm"));
+
+let welcomeWarningShown = false;
+
+function showWelcomeEmailWarning() {
+  if (welcomeWarningShown) {
+    return;
   }
-  const trimmed = header.trim();
-  if (trimmed.startsWith("{")) {
-    try {
-      return new Set(Object.keys(JSON.parse(trimmed)));
-    } catch {
-      return new Set();
-    }
-  }
-  return new Set([trimmed]);
+  welcomeWarningShown = true;
+  setTimeout(() => {
+    welcomeWarningShown = false;
+  }, 2000);
+
+  notyf.error(
+    "The user was added, but the welcome email could not be sent. Try inviting again later; contact support if the problem persists."
+  );
 }
 
-$(document).ready(function () {
-  formValidation(createUserFormID);
+function isCreateUserForm(elt) {
+  return elt?.id === "createUserForm" || !!elt?.closest?.("#createUserForm");
+}
+
+// HTMX fires this from HX-Trigger when Quarterdeck reports a welcome-email failure.
+document.body.addEventListener("invite-welcome-email-failed", (e) => {
+  if (!isCreateUserForm(e.detail.elt)) {
+    return;
+  }
+  showWelcomeEmailWarning();
 });
 
-document.body.addEventListener("htmx:afterRequest", (e) => {
-  const { target, successful, requestConfig, xhr } = e.detail;
-  if (requestConfig.verb !== "post" || target.id !== "createUserForm" || !successful) {
+function onCreateUserSuccess(e) {
+  const xhr = e.detail.xhr;
+  if (!xhr || xhr.status < 200 || xhr.status >= 300) {
     return;
   }
 
-  const triggerHeader = xhr.getResponseHeader("HX-Trigger");
-  const triggers = hxTriggerEvents(triggerHeader);
+  notyf.success("User saved successfully; refreshing in 3 seconds.");
 
-  // Refresh the team list even when Quarterdeck skips the welcome email (verified user).
-  htmx.trigger(document.body, "user-created");
-
-  notyf.success("User saved successfully.");
-
-  if (triggers.has("invite-welcome-email-failed")) {
-    notyf.open({
-      type: "warning",
-      message:
-        "The user was added, but the welcome email could not be sent. Check logs or try inviting again later.",
-      duration: 8000,
-    });
+  const triggerHeader = xhr.getResponseHeader("HX-Trigger") || "";
+  if (triggerHeader.includes("invite-welcome-email-failed")) {
+    showWelcomeEmailWarning();
   }
 
-  const createUserModal = bootstrap.Modal.getInstance(document.getElementById("createUserModal"));
-  createUserModal?.hide();
-  target.reset();
+  bootstrap.Modal.getInstance(document.getElementById("createUserModal"))?.hide();
+  e.detail.elt.reset();
 
   const errEl = document.getElementById("createUserFormError");
   if (errEl) {
     errEl.innerHTML = "";
   }
-});
+
+  setTimeout(() => htmx.trigger(document.body, "user-created"), listRefreshDelayMs);
+}
+
+htmx.on("#createUserForm", "htmx:afterRequest", onCreateUserSuccess);
