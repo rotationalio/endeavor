@@ -17,7 +17,7 @@ import (
 //===========================================================================
 
 const (
-	listFeedbackSQL = "SELECT id, generation_id, user_id, experiment_id, testcase_id, scores, created, modified FROM feedback WHERE experiment_id=$1"
+	listFeedbackSQL = "SELECT id, generation_id, user_id, experiment_id, testcase_id, review_id, run_id, scores, created, modified FROM feedback WHERE experiment_id=$1"
 )
 
 func (t *Tx) ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.FeedbackPage, err error) {
