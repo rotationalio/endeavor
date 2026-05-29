@@ -1,11 +1,10 @@
-Welcome to {{ .AppName }} (local testing)
+Welcome email local developer testing
 
-Hello{{ if .ContactName }} {{ .ContactName }}{{ else }} there{{ end }},
-
-{{ .OrgName }} ({{ .OrgHomepageURL }}) invited you to join {{ .AppName }}.
-
-Your role: {{ if .Role }}{{ .Role }}{{ else }}Team Member{{ end }}
-{{ if .AppLogoURL }}Logo: {{ .AppLogoURL }}
-{{ end }}{{ if .SupportEmail }}Support: {{ .SupportEmail }}
-{{ end }}
-Dev fields — ContactName: {{ .ContactName }}; Role: {{ .Role }}; VerifyURL: {{ .VerifyURL }}
+AppName: {{ .AppName }}
+AppLogoURL: {{ .AppLogoURL }}
+OrgName: {{ .OrgName }}
+OrgHomepageURL: {{ .OrgHomepageURL }}
+SupportEmail: {{ .SupportEmail }}
+ContactName: {{ .ContactName }}
+Role: {{ .Role }}
+VerifyURL: {{ .VerifyURL }}

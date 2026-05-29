@@ -39,7 +39,7 @@ function onCreateUserSuccess(e) {
     return;
   }
 
-  notyf.success("User saved successfully; refreshing in 3 seconds.");
+  notyf.success("User saved successfully.");
 
   const triggerHeader = xhr.getResponseHeader("HX-Trigger") || "";
   if (triggerHeader.includes("invite-welcome-email-failed")) {
