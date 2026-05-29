@@ -1,22 +1,9 @@
-<h3>Welcome to {{ .AppName }} (local testing)</h3>
-<p>Hello{{ if .ContactName }} {{ .ContactName }}{{ else }} there{{ end }},</p>
-<p>
-  <a href="{{ .OrgHomepageURL }}">{{ .OrgName }}</a> invited you to join
-  <strong>{{ .AppName }}</strong>.
-</p>
-<p>
-  Your role:
-  {{ if .Role }}<strong>{{ .Role }}</strong>{{ else }}<em>Team Member</em>{{ end }}
-</p>
-{{ if .AppLogoURL }}
-<p><img src="{{ .AppLogoURL }}" alt="{{ .AppName }} logo" style="max-height: 48px;" /></p>
-{{ end }}
-<p>Use the button below to set your password (link also works from the plain-text part of this email).</p>
-{{ if .SupportEmail }}
-<p>Need help? Email <a href="mailto:{{ .SupportEmail }}">{{ .SupportEmail }}</a>.</p>
-{{ end }}
-<p style="font-size: 12px; color: #666;">
-  Dev fields — ContactName: {{ .ContactName }}; Role: {{ .Role }};
-  OrgHomepageURL: {{ .OrgHomepageURL }}; SupportEmail: {{ .SupportEmail }};
-  VerifyURL: {{ .VerifyURL }}
-</p>
+<p><h3>Welcome email local developer testing</h3></p>
+<p><b>AppName:</b> {{ .AppName }}</p>
+<p><b>AppLogoURL:</b> {{ .AppLogoURL }}</p>
+<p><b>OrgName:</b> {{ .OrgName }}</p>
+<p><b>OrgHomepageURL:</b> {{ .OrgHomepageURL }}</p>
+<p><b>SupportEmail:</b> {{ .SupportEmail }}</p>
+<p><b>ContactName:</b> {{ .ContactName }}</p>
+<p><b>Role:</b> {{ .Role }}</p>
+<p><b>VerifyURL:</b> {{ .VerifyURL }}</p>
