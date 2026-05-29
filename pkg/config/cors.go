@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/gin-contrib/cors"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
 )
 
 func (c Config) CORS() cors.Config {
@@ -12,7 +13,7 @@ func (c Config) CORS() cors.Config {
 		AllowOrigins:           c.AllowOrigins,
 		AllowMethods:           []string{"GET", "HEAD", "POST", "OPTIONS"},
 		AllowHeaders:           []string{"Origin", "Content-Length", "Content-Type", "Authorization", "X-CSRF-TOKEN"},
-		ExposeHeaders:          []string{"Content-Length", "Access-Control-Allow-Origin"},
+		ExposeHeaders:          []string{"Content-Length", "Access-Control-Allow-Origin", htmx.HXTrigger},
 		AllowCredentials:       true,
 		AllowWildcard:          false,
 		AllowBrowserExtensions: false,

@@ -70,7 +70,7 @@ func (k CofferKey) String() string {
 // Enabled=true (the default) and supplies Keys. Tests leave Enabled=false to
 // disable coffer at startup so [server.New] does not require seeded key rows.
 type CofferConfig struct {
-	Enabled bool                 `default:"true" desc:"verify configured PKCS#8 keys against coffer_keys at startup; disable to skip coffer.Init"`
+	Enabled bool                 `default:"false" desc:"verify configured PKCS#8 keys against coffer_keys at startup; disable to skip coffer.Init"`
 	Keys    map[string]CofferKey `split_words:"true" desc:"namespace:base64-pkcs8; empty namespace is the default write namespace"`
 }
 

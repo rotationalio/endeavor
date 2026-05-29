@@ -66,6 +66,7 @@ var testEnv = contest.Env{
 	"ENDEAVOR_TELEMETRY_ENABLED":                                     "false",
 	"OTEL_SERVICE_NAME":                                              "chaindrive",
 	"GIMLET_OTEL_SERVICE_ADDR":                                       "example.com:8000",
+	"ENDEAVOR_COFFER_ENABLED":                                        "true",
 	"ENDEAVOR_COFFER_KEYS":                                           ":" + conftest.TestCofferDefaultPEM,
 }
 

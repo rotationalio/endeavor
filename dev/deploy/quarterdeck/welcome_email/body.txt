@@ -1,1 +1,11 @@
-Welcome to Rotational's {{ .AppName }} Local Testing. Someone at {{ .OrgName }} has created a local account for you.
+Welcome to {{ .AppName }} (local testing)
+
+Hello{{ if .ContactName }} {{ .ContactName }}{{ else }} there{{ end }},
+
+{{ .OrgName }} ({{ .OrgHomepageURL }}) invited you to join {{ .AppName }}.
+
+Your role: {{ if .Role }}{{ .Role }}{{ else }}Team Member{{ end }}
+{{ if .AppLogoURL }}Logo: {{ .AppLogoURL }}
+{{ end }}{{ if .SupportEmail }}Support: {{ .SupportEmail }}
+{{ end }}
+Dev fields — ContactName: {{ .ContactName }}; Role: {{ .Role }}; VerifyURL: {{ .VerifyURL }}
