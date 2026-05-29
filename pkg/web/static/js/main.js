@@ -19,7 +19,7 @@ document.body.addEventListener('htmx:configRequest', (e) => {
 });
 
 // Initialize and set Notyf config to display toast notifications.
-export const notyf = new Notyf({
+const notyf = new Notyf({
   duration: 5000,
   ripple: false,
 });
@@ -46,7 +46,7 @@ document.body.addEventListener('htmx:responseError', (e) => {
 
         const status = e.detail.xhr.status;
 
-        // Set the status codes for which an inline error message should be displayed instead of a toast notification,
+        // Set the status codes for which an inline error message should be displayed instead of a toast notification, 
         // if the target element has a data-error attribute.
         const inlineErrorMessageStatus =
           status === 400 ||
@@ -54,7 +54,7 @@ document.body.addEventListener('htmx:responseError', (e) => {
           (status === 404 && target?.hasAttribute('data-error-404'));
 
 
-        // If the target element has a data-error attribute and the status code is one of the inline error message status codes,
+        // If the target element has a data-error attribute and the status code is one of the inline error message status codes, 
         // display the error message inline.
         if (target && inlineErrorMessageStatus) {
           const showClosestSelector = target.getAttribute?.('data-error-show-closest');
@@ -121,7 +121,7 @@ document.body.addEventListener('htmx:afterRequest', (e) => {
 })
 
 // Generate toast success message from the HX-Trigger header.
-export function getSuccessMessage(header) {
+function getSuccessMessage(header) {
   // Display a generic success message if the HX-Trigger header is not present.
   if (!header) {
     return 'Success! Your changes have been saved.';
