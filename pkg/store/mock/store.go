@@ -11,10 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/dsn"
 )
 
 // ############################################################################
@@ -263,17 +264,17 @@ type Store struct {
 // Open returns a [Store] for the "mock" DSN scheme, or a default in-memory
 // read-write store if uri is nil.
 func Open(uri *dsn.DSN) (*Store, error) {
-	if uri != nil && uri.Scheme != dsn.Mock {
+	if uri != nil && uri.Provider != dsn.Mock {
 		return nil, errors.ErrUnknownScheme
 	}
 
 	if uri == nil {
-		uri = &dsn.DSN{ReadOnly: false, Scheme: dsn.Mock}
+		uri = &dsn.DSN{Provider: dsn.Mock}
 	}
 
 	st := &Store{
 		calls:    make(map[string]int),
-		readonly: uri.ReadOnly,
+		readonly: uri.Options.ReadOnly(),
 	}
 	return st, nil
 }

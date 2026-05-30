@@ -9,8 +9,9 @@ import (
 	"testing"
 
 	"github.com/lib/pq"
-	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/postgres"
+
+	"go.rtnl.ai/x/dsn"
 )
 
 const testDBPrefix = "endeavor_test"
