@@ -39,6 +39,9 @@ var (
 	ErrBAOAgentReference = errors.New("BAO does not reference this agent")
 	ErrBAOTaskReference  = errors.New("BAO does not reference this task")
 	ErrBAOInvalidRef     = errors.New("BAO must reference either an agent or a task not both")
+	ErrMissingTaskID     = errors.New("an associated task is required for this model")
+	ErrSemanticVersion   = errors.New("a valid semantic version is required for this model")
+	ErrNoHorizon         = errors.New("no horizon invocation state provided for the task version")
 
 	// Session errors
 	ErrSessionNotFound  = errors.New("session not found")

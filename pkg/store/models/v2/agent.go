@@ -109,15 +109,27 @@ func (a *Agent) Fields(op Operation) []string {
 	}
 }
 
-func (a *Agent) Params(Operation) []sql.NamedArg {
-	return []sql.NamedArg{
-		{Name: "id", Value: a.ID},
-		{Name: "name", Value: a.Name},
-		{Name: "description", Value: a.Description},
-		{Name: "slug", Value: a.Slug},
-		{Name: "bao_id", Value: a.BAOID},
-		{Name: "created", Value: a.Created},
-		{Name: "modified", Value: a.Modified},
+func (a *Agent) Params(op Operation) []sql.NamedArg {
+	switch op {
+	case Update:
+		return []sql.NamedArg{
+			{Name: "id", Value: a.ID},
+			{Name: "name", Value: a.Name},
+			{Name: "description", Value: a.Description},
+			{Name: "slug", Value: a.Slug},
+			{Name: "bao_id", Value: a.BAOID},
+			{Name: "modified", Value: a.Modified},
+		}
+	default:
+		return []sql.NamedArg{
+			{Name: "id", Value: a.ID},
+			{Name: "name", Value: a.Name},
+			{Name: "description", Value: a.Description},
+			{Name: "slug", Value: a.Slug},
+			{Name: "bao_id", Value: a.BAOID},
+			{Name: "created", Value: a.Created},
+			{Name: "modified", Value: a.Modified},
+		}
 	}
 }
 

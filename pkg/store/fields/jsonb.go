@@ -82,6 +82,10 @@ func (j JSONB) IsNil() bool {
 	return len(j) == 0
 }
 
+func (j JSONB) IsNull() bool {
+	return len(j) == 0 || bytes.Equal(j, JSONNull)
+}
+
 func (j JSONB) UnmarshalTo(dst any) error {
 	if len(j) == 0 {
 		return nil
