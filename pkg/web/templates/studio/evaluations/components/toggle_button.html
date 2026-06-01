@@ -5,9 +5,15 @@
   Back to Summary
 </button>
 {{ else }}
-<button type="button" class="btn btn-outline-secondary" hx-get="/v1/evaluations" hx-include="#experiments"
+<div class="d-flex gap-2">
+  <button type="button" class="btn btn-outline-secondary" hx-get="/v1/evaluations" hx-include="#experiments"
   hx-target="#evaluationsTable">
   View All Reviews
 </button>
+<button type="button" class="btn btn-outline-secondary" hx-target="#evaluationsTable">
+  Compare
+</button>
+</div>
+
 {{ end }}
 {{ end }}
