@@ -12,16 +12,3 @@ const (
 var widgetNames = []string{
 	"unknown",
 }
-
-// init sets up the widget parser to handle legacy "0" values.
-func init() {
-	defaultParser := widgetParser
-	widgetParser = func(w any) (Widget, error) {
-		if s, ok := w.(string); ok {
-			if s == "0" {
-				return WidgetUnknown, nil
-			}
-		}
-		return defaultParser(w)
-	}
-}
