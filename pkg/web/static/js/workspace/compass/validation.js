@@ -7,6 +7,18 @@ function checkAndToggle(formId, btnId) {
   btn.disabled = !form.checkValidity();
 }
 
+function toggleSaveButtonDisabledState(formId, btnId, tabsClass, sidebarStatusId) {
+  const form = document.getElementById(formId);
+  const saveBtn = document.getElementById(btnId);
+
+  if (!form || !saveBtn) return;
+
+  const isGenerating = 
+  document.querySelector(`${tabsClass}[disabled]`) !== null ||
+  document.querySelector(`[id^="${sidebarStatusId}"]:not(.d-none)`) !== null;
+  saveBtn.disabled = isGenerating || !form.checkValidity();
+}
+
 // --------------------------------------------------------------------------------
 // Step initialization — Run validity check when a new step settles into the DOM.
 // --------------------------------------------------------------------------------
@@ -26,6 +38,24 @@ document.body.addEventListener("htmx:afterSettle", (event) => {
   if (step === 2) {
     checkAndToggle("compass-tasks-form", "compass-tasks-submit");
   }
+
+  if (step === 3) {
+    toggleSaveButtonDisabledState(
+      "compass-testcases-form",
+      "compass-testcases-submit",
+      ".test-case-tab",
+      "compass-testcase-sidebar-status-"
+    );
+  }
+
+  if (step === 4) {
+    toggleSaveButtonDisabledState(
+      "compass-experiments-form",
+      "compass-experiments-submit",
+      ".experiment-tab",
+      "compass-experiment-sidebar-status-"
+    );
+  }
 });
 
 // Re-check validity after each per-task pane loads its generated content.
@@ -35,16 +65,18 @@ document.body.addEventListener("htmx:afterSettle", (event) => {
   const targetId = event.detail?.target?.id ?? "";
 
   if (targetId.startsWith("compass-testcase-results-")) {
-    checkAndToggle("compass-testcases-form", "compass-testcases-submit");
+    toggleSaveButtonDisabledState("compass-testcases-form", "compass-testcases-submit", ".test-case-tab", "compass-testcase-sidebar-status-");
   }
 
   if (
     targetId.startsWith("compass-experiment-results-") ||
     targetId.startsWith("compass-experiment-llm-options-")
   ) {
-    checkAndToggle("compass-experiments-form", "compass-experiments-submit");
+    toggleSaveButtonDisabledState("compass-experiments-form", "compass-experiments-submit", ".experiment-tab", "compass-experiment-sidebar-status-");
   }
 });
+
+
 
 // -----------------------------------------------------------------------------
 // Input / change delegation — Re-check on every edit across all steps.
@@ -58,17 +90,32 @@ document.body.addEventListener("input", (event) => {
     checkAndToggle("compass-tasks-form", "compass-tasks-submit");
   }
   if (event.target.closest("#compass-testcases-form")) {
-    checkAndToggle("compass-testcases-form", "compass-testcases-submit");
+    toggleSaveButtonDisabledState(
+      "compass-testcases-form",
+      "compass-testcases-submit",
+      ".test-case-tab",
+      "compass-testcase-sidebar-status-"
+    );
   }
   if (event.target.closest("#compass-experiments-form")) {
-    checkAndToggle("compass-experiments-form", "compass-experiments-submit");
+    toggleSaveButtonDisabledState(
+      "compass-experiments-form",
+      "compass-experiments-submit",
+      ".experiment-tab",
+      "compass-experiment-sidebar-status-"
+    );
   }
 });
 
 // Select elements fire "change", not "input", so they need a separate listener.
 document.body.addEventListener("change", (event) => {
   if (event.target.closest("#compass-experiments-form")) {
-    checkAndToggle("compass-experiments-form", "compass-experiments-submit");
+    toggleSaveButtonDisabledState(
+      "compass-experiments-form",
+      "compass-experiments-submit",
+      ".experiment-tab",
+      "compass-experiment-sidebar-status-"
+    );
   }
 });
 
@@ -77,7 +124,33 @@ document.body.addEventListener("change", (event) => {
 // -----------------------------------------------------------------------------
 
 document.body.addEventListener("htmx:beforeRequest", (event) => {
-  if (event.target.id !== "tasks-form") return;
-  document.getElementById("compass-content")?.classList.add("compass-loading");
-  document.getElementById("tasks-loading")?.classList.remove("d-none");
+  if (event.target.id === "tasks-form") {
+    document.getElementById("compass-content")?.classList.add("compass-loading");
+    document.getElementById("tasks-loading")?.classList.remove("d-none");
+    return;
+  }
+
+  if (
+    event.target.closest("#compass-testcases-form") &&
+    event.target.id !== "compass-testcases-form"
+  ) {
+    toggleSaveButtonDisabledState(
+      "compass-testcases-form",
+      "compass-testcases-submit",
+      ".test-case-tab",
+      "compass-testcase-sidebar-status-"
+    );
+  }
+
+  if (
+    event.target.closest("#compass-experiments-form") &&
+    event.target.id !== "compass-experiments-form"
+  ) {
+    toggleSaveButtonDisabledState(
+      "compass-experiments-form",
+      "compass-experiments-submit",
+      ".experiment-tab",
+      "compass-experiment-sidebar-status-"
+    );
+  }
 });
