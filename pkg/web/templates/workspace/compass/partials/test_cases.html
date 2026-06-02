@@ -46,7 +46,7 @@
                 {{ range $i, $t := .Tasks }}
                 {{ if $t }}
                 <button type="button" id="compass-testcase-tab-{{ $i }}"
-                  class="nav-link border rounded compass-link text-start py-2 px-3 w-100{{ if $tabFirst }} active{{ end }}"
+                  class="test-case-tab nav-link border rounded compass-link text-start py-2 px-3 w-100{{ if $tabFirst }} active{{ end }}"
                   data-bs-toggle="pill" data-bs-target="#compass-testcase-pane-{{ $i }}" role="tab"
                   aria-controls="compass-testcase-pane-{{ $i }}"
                   aria-selected="{{ if $tabFirst }}true{{ else }}false{{ end }}"
