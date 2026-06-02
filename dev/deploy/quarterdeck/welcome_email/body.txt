@@ -1,1 +1,10 @@
-Welcome to Rotational's {{ .AppName }} Local Testing. Someone at {{ .OrgName }} has created a local account for you.
+Welcome email local developer testing
+
+AppName: {{ .AppName }}
+AppLogoURL: {{ .AppLogoURL }}
+OrgName: {{ .OrgName }}
+OrgHomepageURL: {{ .OrgHomepageURL }}
+SupportEmail: {{ .SupportEmail }}
+ContactName: {{ .ContactName }}
+Role: {{ .Role }}
+VerifyURL: {{ .VerifyURL }}
