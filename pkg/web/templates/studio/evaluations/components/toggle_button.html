@@ -1,19 +1,27 @@
 {{ define "evaluations_toggle_button" }}
 {{ if eq .Mode "list" }}
 <button type="button" class="btn btn-outline-secondary" hx-get="/v1/evaluations/summary" hx-include="#experiments"
-  hx-target="#evaluationsTable">
+  hx-target="#evaluationsTable" hx-swap="innerHTML transition:true">
   Back to Summary
 </button>
+{{ else if eq .Mode "compare" }}
+<button type="button" class="btn btn-outline-secondary"
+  hx-get="/v1/tasks/{{ .TaskID }}/experiments/options?page_size=1000&experiment_id={{ .ExperimentID }}"
+  hx-target="#experimentSelect" hx-swap="innerHTML transition:true">
+  Close Comparison
+</button>
 {{ else }}
-<div class="d-flex gap-2">
+<div class="d-flex gap-2 ms-3">
   <button type="button" class="btn btn-outline-secondary" hx-get="/v1/evaluations" hx-include="#experiments"
-  hx-target="#evaluationsTable">
-  View All Reviews
-</button>
-<button type="button" class="btn btn-outline-secondary" hx-target="#evaluationsTable">
-  Compare
-</button>
+    hx-target="#evaluationsTable" hx-swap="innerHTML transition:true">
+    View All Reviews
+  </button>
+  {{ if .CanCompare }}
+  <button type="button" class="btn btn-outline-secondary" hx-get="/v1/evaluations/compare" hx-include="#experiments"
+    hx-target="#evaluationsTable" hx-swap="innerHTML transition:true">
+    Compare
+  </button>
+  {{ end }}
 </div>
-
 {{ end }}
 {{ end }}

@@ -105,6 +105,32 @@ type EvaluationScore struct {
 	Badge    string       `json:"badge,omitempty"`
 }
 
+type EvaluationCompareQuery struct {
+	ExperimentID        ulid.ULID `form:"experiment_id,parser=encoding.TextUnmarshaler"`
+	CompareExperimentID ulid.ULID `form:"compare_experiment_id,parser=encoding.TextUnmarshaler"`
+}
+
+type EvaluationComparison struct {
+	TaskID          ulid.ULID
+	Experiment      *Experiment
+	ComparedTo      *Experiment
+	TaskExperiments []*Experiment
+	HasFeedback     bool
+	Metrics         []*Metric
+	Generations     []*EvaluationGenerationComparison
+}
+
+type EvaluationGenerationComparison struct {
+	Generation *EvaluationGeneration
+	Metrics    []*EvaluationMetricComparison
+}
+
+type EvaluationMetricComparison struct {
+	Metric     *Metric
+	Experiment *EvaluationSummaryScore
+	ComparedTo *EvaluationSummaryScore
+}
+
 type ReviewListQuery struct {
 	paging.PageQuery
 	ExperimentID ulid.ULID
@@ -321,6 +347,93 @@ func NewEvaluationSummaryList(summaries []*models.EvaluationsSummary, metrics []
 	}
 
 	return out, nil
+}
+
+func NewEvaluationComparison(taskID ulid.ULID, experiment, comparedTo *Experiment, taskExperiments []*Experiment, summary, comparedSummary *EvaluationSummaryList) *EvaluationComparison {
+	out := &EvaluationComparison{
+		TaskID:          taskID,
+		Experiment:      experiment,
+		ComparedTo:      comparedTo,
+		TaskExperiments: taskExperiments,
+	}
+	if summary == nil {
+		return out
+	}
+
+	out.HasFeedback = summary.HasFeedback || (comparedSummary != nil && comparedSummary.HasFeedback)
+	out.Metrics = summary.Metrics
+
+	type scoreKey struct {
+		generationName string
+		metricID       ulid.ULID
+	}
+
+	scores := func(list *EvaluationSummaryList) map[scoreKey]*EvaluationSummaryScore {
+		out := make(map[scoreKey]*EvaluationSummaryScore)
+		if list == nil {
+			return out
+		}
+
+		for _, generation := range list.Generations {
+			if generation == nil || generation.Generation == nil {
+				continue
+			}
+
+			for _, score := range generation.Scores {
+				if score == nil {
+					continue
+				}
+				out[scoreKey{generationName: generation.Generation.Name, metricID: score.MetricID}] = score
+			}
+		}
+
+		return out
+	}
+
+	experimentScores := scores(summary)
+	comparedScores := scores(comparedSummary)
+
+	seen := make(map[string]struct{})
+	addGeneration := func(generation *EvaluationSummaryGroup) {
+		if generation == nil || generation.Generation == nil {
+			return
+		}
+		if _, ok := seen[generation.Generation.Name]; ok {
+			return
+		}
+		seen[generation.Generation.Name] = struct{}{}
+
+		comparison := &EvaluationGenerationComparison{
+			Generation: generation.Generation,
+			Metrics:    make([]*EvaluationMetricComparison, 0, len(out.Metrics)),
+		}
+
+		for _, metric := range out.Metrics {
+			if metric == nil {
+				continue
+			}
+
+			key := scoreKey{generationName: generation.Generation.Name, metricID: metric.ID}
+			comparison.Metrics = append(comparison.Metrics, &EvaluationMetricComparison{
+				Metric:     metric,
+				Experiment: experimentScores[key],
+				ComparedTo: comparedScores[key],
+			})
+		}
+
+		out.Generations = append(out.Generations, comparison)
+	}
+
+	for _, generation := range summary.Generations {
+		addGeneration(generation)
+	}
+	if comparedSummary != nil {
+		for _, generation := range comparedSummary.Generations {
+			addGeneration(generation)
+		}
+	}
+
+	return out
 }
 
 func (f *Feedback) Model() (model *models.Feedback, err error) {

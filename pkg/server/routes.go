@@ -409,6 +409,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			evaluations.GET("", s.ListEvaluations)
 			evaluations.GET("/summary", s.ListEvaluationsSummary)
+			evaluations.GET("/compare", s.CompareEvaluations)
 		}
 
 		// Feedback endpoint

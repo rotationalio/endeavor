@@ -5,13 +5,13 @@
     <label for="experiments" class="form-label fw-semibold">Select Experiment</label>
     <!-- Make request to get experiment feedback and display in target table -->
     <select class="form-select select2" id="experiments" name="experiment_id" data-placeholder="Select an Experiment"
-      hx-get="/v1/evaluations/summary" hx-trigger="load, change" hx-target="#evaluationsTable">
+      hx-get="/v1/evaluations/summary" hx-swap="innerHTML transition:true" hx-trigger="load, change" hx-target="#evaluationsTable">
       {{ range .Experiments }}
       <option value="{{ .ID }}">{{ .Name }}</option>
       {{ end }}
     </select>
   </div>
-  <div id="evaluationsTableBttn" class="flex-shrink-0 d-flex align-items-end"></div>
+  <div id="evaluationsTableBttn" class="flex-shrink-0 d-flex align-items-end ms-3"></div>
 </div>
 {{ else }}
 <div class="card">
