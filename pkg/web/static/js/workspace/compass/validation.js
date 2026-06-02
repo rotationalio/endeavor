@@ -7,6 +7,8 @@ function checkAndToggle(formId, btnId) {
   btn.disabled = !form.checkValidity();
 }
 
+// toggleSaveButtonDisabledState sets the Save Test Cases or Save Experiments button
+// to the disabled state until all generations have been displayed in the UI.
 function toggleSaveButtonDisabledState(formId, btnId, tabsClass, sidebarStatusId) {
   const form = document.getElementById(formId);
   const saveBtn = document.getElementById(btnId);
