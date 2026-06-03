@@ -1,27 +1,23 @@
 {{ define "evaluation_a_score" }}
 <td class="text-center border-start">
-  {{- with .Feedback -}}
-  {{- if .Score -}}
-  <span class="badge {{ .Badge }} fw-bold">{{ .Score }}</span>
-  {{- else -}}
-  <span class="badge badge-subtle-info fw-bold">Awaiting Feedback</span>
-  {{- end -}}
-  {{- else -}}
-  <span class="badge badge-subtle-info fw-bold">Feedback Required</span>
-  {{- end -}}
+  {{ template "evaluation_scores" dict "Feedback" .Feedback }}
 </td>
 {{ end }}
 
 {{ define "evaluation_b_score" }}
 <td class="text-center">
-  {{- with .Feedback -}}
-  {{- if .Score -}}
-  <span class="badge {{ .Badge }} fw-bold">{{ .Score }}</span>
-  {{- else -}}
-  <span class="badge badge-subtle-info fw-bold">Awaiting Feedback</span>
-  {{- end -}}
-  {{- else -}}
-  <span class="badge badge-subtle-info fw-bold">Feedback Required</span>
-  {{- end -}}
+  {{ template "evaluation_scores" dict "Feedback" .Feedback }}
 </td>
+{{ end }}
+
+{{ define "evaluation_scores" }}
+{{- with .Feedback -}}
+{{- if .Score -}}
+<span class="badge {{ .Badge }} fw-bold">{{ .Score }}</span>
+{{- else -}}
+<span class="badge badge-subtle-info fw-bold">Awaiting Feedback</span>
+{{- end -}}
+{{- else -}}
+<span class="badge badge-subtle-secondary fw-bold">Feedback Required</span>
+{{- end -}}
 {{ end }}
