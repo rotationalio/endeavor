@@ -1,22 +1,7 @@
-{{ define "evaluation_compare_score" }}
-<td class="text-center {{ if .BorderStart }}border-start{{ end }}">
-  {{- with .Feedback -}}
-  {{- if .Score -}}
-  <span class="badge {{ .Badge }} fw-bold">{{ .Score }}</span>
-  {{- else -}}
-  <span class="badge badge-subtle-info fw-bold">Awaiting Feedback</span>
-  {{- end -}}
-  {{- else -}}
-  <span class="badge badge-subtle-info fw-bold">Feedback Required</span>
-  {{- end -}}
-</td>
-{{ end }}
-
 {{ with .EvaluationComparison }}
 <div hx-swap-oob="innerHTML:#experimentSelect">
   <div class="d-flex mb-3 align-items-end flex-wrap gap-3">
-    <form id="compareExperiments" class="flex-grow-1 min-w-0 d-flex gap-3 align-items-end flex-nowrap"
-      style="min-width: min(100%, 32rem);">
+    <form id="compareExperiments" class="flex-grow-1 min-w-0 d-flex gap-3 align-items-end flex-nowrap">
       <div class="flex-grow-1 min-w-0">
         <label for="compareExperiment1" class="form-label fw-semibold">Experiment A</label>
         <select class="form-select select2" id="compareExperiment1" name="experiment_id" data-placeholder="Select an Experiment"
@@ -63,7 +48,7 @@
             </div>
           </th>
           {{ range $metricIndex, $metric := .Metrics }}
-          <th scope="col" class="{{ if eq $metricIndex 0 }}border-start{{ end }} text-center" colspan="2">
+          <th scope="col" class="border-start text-center" colspan="2">
             <div class="d-flex gap-1 justify-content-center">
               {{ .Name }}
               {{ if .Description }}
@@ -78,7 +63,7 @@
         </tr>
         <tr>
           {{ range $metricIndex, $metric := .Metrics }}
-          <th scope="col" class="{{ if eq $metricIndex 0 }}border-start{{ end }} text-center text-muted small fw-semibold">Experiment A</th>
+          <th scope="col" class="border-start text-center text-muted small fw-semibold">Experiment A</th>
           <th scope="col" class="text-center text-muted small fw-semibold">Experiment B</th>
           {{ end }}
         </tr>
@@ -89,8 +74,8 @@
         <tr>
           <td class="text-wrap" style="max-width: 30ch;">{{ .Generation.Name }}</td>
           {{ range $metricIndex, $metric := .Metrics }}
-          {{ template "evaluation_compare_score" dict "Feedback" $metric.Experiment "BorderStart" (eq $metricIndex 0) }}
-          {{ template "evaluation_compare_score" dict "Feedback" $metric.ComparedTo }}
+          {{ template "evaluation_a_score" dict "Feedback" $metric.Experiment }}
+          {{ template "evaluation_b_score" dict "Feedback" $metric.ComparedTo }}
           {{ end }}
         </tr>
         {{ end }}
