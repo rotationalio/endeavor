@@ -2,7 +2,7 @@
 {{ with .EvaluationSummaryList }}
 {{ if .HasFeedback }}
 <div hx-swap-oob="innerHTML:#evaluationsTableBttn">
-  {{ template "evaluations_toggle_button" dict "Mode" "summary" }}
+  {{ template "evaluations_toggle_button" dict "Mode" "summary" "CanCompare" $.CanCompare }}
 </div>
 {{ else }}
 <div hx-swap-oob="innerHTML:#evaluationsTableBttn"></div>

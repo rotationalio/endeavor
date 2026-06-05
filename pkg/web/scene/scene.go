@@ -337,6 +337,15 @@ func (s Scene) EvaluationSummaryList() *api.EvaluationSummaryList {
 	return nil
 }
 
+func (s Scene) EvaluationComparison() *api.EvaluationComparison {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.EvaluationComparison); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) NotificationList() *api.NotificationList {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.NotificationList); ok {
