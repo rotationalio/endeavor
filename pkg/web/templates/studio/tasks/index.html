@@ -7,7 +7,7 @@
 {{ define "content" }}
 {{ with .Session }}
 <section>
-  <div hx-get="/v1/agents/{{ .AgentID }}/tasks" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body">
+  <div hx-get="/v1/agents/{{ .AgentID }}/tasks" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body" hx-swap="innerHTML transition:true">
     <div class="d-flex justify-content-center">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Loading...</span>

@@ -1,4 +1,5 @@
 import { formValidation } from "../main.js";
+import { initializeSelect2 } from "../ui/select2.js";
 import { initializeTestCasesTable } from "./datatables.js";
 
 // Store the current task ID.
@@ -75,9 +76,15 @@ document.addEventListener('htmx:beforeRequest', function (evt) {
 
 htmx.onLoad((content) => {
   initializeTestCasesTable(content);
+  initializeSelect2(content);
 })
 
 document.body.addEventListener("htmx:afterSettle", () => {
+  const createTaskForm = "#createTaskForm";
+  if (createTaskForm) {
+    formValidation(createTaskForm);
+  }
+
   const testCaseForm = "#testCaseForm";
   if (testCaseForm) {
     formValidation(testCaseForm);
