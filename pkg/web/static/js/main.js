@@ -53,6 +53,11 @@ document.body.addEventListener('htmx:responseError', (e) => {
           status === 422 ||
           (status === 404 && target?.hasAttribute('data-error-404'));
 
+        // If jquery validate is used to validate form errors, don't display a toast.
+        const elt = e.detail.elt
+        const form = elt.closest('form');
+        if (form && $(form).data('validator')) return;
+
 
         // If the target element has a data-error attribute and the status code is one of the inline error message status codes, 
         // display the error message inline.

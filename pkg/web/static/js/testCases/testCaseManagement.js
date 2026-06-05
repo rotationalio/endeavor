@@ -1,3 +1,4 @@
+import { formValidation } from "../main.js";
 import { initializeTestCasesTable } from "./datatables.js";
 
 // Store the current task ID.
@@ -75,3 +76,10 @@ document.addEventListener('htmx:beforeRequest', function (evt) {
 htmx.onLoad((content) => {
   initializeTestCasesTable(content);
 })
+
+document.body.addEventListener("htmx:afterSettle", () => {
+  const testCaseForm = "#testCaseForm";
+  if (testCaseForm) {
+    formValidation(testCaseForm);
+  }
+});
