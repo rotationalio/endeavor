@@ -199,6 +199,27 @@ export function getCookie(name) {
   return null;
 }
 
+// Reset a modal form if a user clicks the close button.
+$(document).on('hidden.bs.modal', '.modal', function () {
+  const $form = $(this).find('form');
+
+  if ($form.length > 0) {
+    $form[0].reset();
+
+    // Clear jQuery Validation errors.
+    const validator = $form.validate();
+    if (validator) {
+      validator.resetForm();
+    }
+
+    // Clear specific error utility classes to ensure fields don't
+    // remain in an invalid state.
+    $form.find('.error').removeClass('error');
+    $form.find('.is-invalid').removeClass('is-invalid');
+    $form.find('.is-valid').removeClass('is-valid');
+  }
+});
+
 // Initialize modal events.
 initializeAgentModalEvents();
 initializeExperimentModalEvents();

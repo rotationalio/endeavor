@@ -7,7 +7,7 @@
           <h3 class="modal-title mb-2" id="addAgentModalLabel">Add Agent</h3>
           <a href="/docs/agents" target="_blank" class="text-muted"><i class="me-1 fas fa-fw fa-arrow-up-right-from-square"></i>Learn more about agents</a>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" hx-on:click="createAgentForm.reset()"></button>
       </div>
       <div class="modal-body">
         <div class="mb-4">
