@@ -319,7 +319,8 @@ func (s *Server) CreateTask(c *gin.Context) {
 		)))
 	}
 
-	// If this is an HTMX request, redirect to the task detail page.
+	// If this is an HTMX request, redirect to the task detail page if the request did not originate on the
+	// test case management or evaluation management page.
 	if htmx.IsHTMXRequest(c) {
 		if c.Query("page") == "test-case-management" || c.Query("page") == "evaluation-management" {
 			htmx.TriggerCreateEvent(c, htmx.HTMXTask)
