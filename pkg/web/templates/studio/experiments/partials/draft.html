@@ -18,7 +18,7 @@
     <div class="mb-3">
       <a href="/docs/experiments" target="_blank" class="text-muted"><i class="me-1 fas fa-fw fa-arrow-up-right-from-square"></i>Learn more about experiments</a>
     </div>
-    <form id="editExperimentForm" hx-put="/v1/experiments/{{ .ID }}" hx-ext="form-json" hx-params="not testcase_id">
+    <form id="editExperimentForm" hx-put="/v1/experiments/{{ .ID }}" hx-ext="form-json" hx-params="not testcase_id" hx-validate="true">
       <!-- Experiment Overview -->
       <div class="card">
         <div class="card-body">

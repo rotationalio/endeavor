@@ -5,4 +5,14 @@ document.body.addEventListener("htmx:afterSettle", () => {
   if (editAgentForm) {
     formValidation(editAgentForm);
   }
+
+  const createObjectiveForm = "#createObjectiveForm";
+  if (createObjectiveForm) {
+    formValidation(createObjectiveForm);
+  }
+
+  const editObjectiveForm = "#editObjectiveForm";
+  if (editObjectiveForm) {
+    formValidation(editObjectiveForm);
+  }
 });

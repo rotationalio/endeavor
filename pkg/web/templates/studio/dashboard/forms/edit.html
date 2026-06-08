@@ -1,5 +1,5 @@
 {{ with .AgentDetail }}
-<form id="editAgentForm" hx-put="/v1/agents/{{ .ID }}" hx-ext="form-json" data-bs-backdrop="static">
+<form id="editAgentForm" hx-put="/v1/agents/{{ .ID }}" hx-ext="form-json" data-bs-backdrop="static" hx-validate="true">
   <input type="hidden" name="id" value="{{ .ID }}">
   <div class="mb-4">
     <label for="name" class="form-label fw-semibold">
