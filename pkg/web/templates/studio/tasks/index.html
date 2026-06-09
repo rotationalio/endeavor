@@ -7,7 +7,7 @@
 {{ define "content" }}
 {{ with .Session }}
 <section>
-  <div hx-get="/v1/agents/{{ .AgentID }}/tasks" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body">
+  <div hx-get="/v1/agents/{{ .AgentID }}/tasks" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body" hx-swap="innerHTML transition:true">
     <div class="d-flex justify-content-center">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Loading...</span>
@@ -20,9 +20,9 @@
 {{ end }}
 
 {{ define "studio_appcode" }}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+<script src='{{ static "/js/vendor/jquery.validate.min.js" }}'></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
-<script src='{{ static "/js/tasks/index.js" }}' type="module"></script>
-<script src='{{ static "/js/tasks/tasksForm.js" }}' type="module"></script>
+<script src='{{ static "/js/studio/tasks/index.js" }}' type="module"></script>
+<script src='{{ static "/js/studio/tasks/tasksForm.js" }}' type="module"></script>
 {{ end }}

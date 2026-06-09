@@ -53,6 +53,11 @@ document.body.addEventListener('htmx:responseError', (e) => {
           status === 422 ||
           (status === 404 && target?.hasAttribute('data-error-404'));
 
+        // If jquery validate is used to validate form errors, don't display a toast.
+        const elt = e.detail.elt
+        const form = elt.closest('form');
+        if (form && $(form).data('validator')) return;
+
 
         // If the target element has a data-error attribute and the status code is one of the inline error message status codes, 
         // display the error message inline.
@@ -193,6 +198,27 @@ export function getCookie(name) {
   // Cookie not found
   return null;
 }
+
+// Reset a modal form if a user clicks the close button.
+$(document).on('hidden.bs.modal', '.modal', function () {
+  const $form = $(this).find('form');
+
+  if ($form.length > 0) {
+    $form[0].reset();
+
+    // Clear jQuery Validation errors.
+    const validator = $form.validate();
+    if (validator) {
+      validator.resetForm();
+    }
+
+    // Clear specific error utility classes to ensure fields don't
+    // remain in an invalid state.
+    $form.find('.error').removeClass('error');
+    $form.find('.is-invalid').removeClass('is-invalid');
+    $form.find('.is-valid').removeClass('is-valid');
+  }
+});
 
 // Initialize modal events.
 initializeAgentModalEvents();
