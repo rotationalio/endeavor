@@ -17,7 +17,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
-	models "go.rtnl.ai/endeavor/pkg/store/models/v1"
+	models "go.rtnl.ai/endeavor/pkg/store/models"
 )
 
 // TestRunOperatorGenerate_writesValidX25519PEM creates a PKCS#8 X25519 private key file.

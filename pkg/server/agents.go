@@ -11,7 +11,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/store/models/v1"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"

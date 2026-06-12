@@ -14,7 +14,7 @@ import (
 	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
-	models "go.rtnl.ai/endeavor/pkg/store/models/v1"
+	models "go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
 )
@@ -83,8 +83,8 @@ func TestRetire_live_commitsWhenAllStepsSucceed(t *testing.T) {
 	// Set up old and new lockers to simulate a key retirement event.
 	oldLck := testLocker(t, conftest.TestCofferDefaultPEM) // Old (to be retired) locker
 	newLck := testLocker(t, conftest.TestCofferKey2PEM)    // New (replacement) locker
-	oldRow := liveKeyRow(t, "", oldLck)                       // DB row for the old locker
-	plainCT, err := oldLck.Seal("app", []byte("secret"))      // Encrypt a secret with the old locker
+	oldRow := liveKeyRow(t, "", oldLck)                    // DB row for the old locker
+	plainCT, err := oldLck.Seal("app", []byte("secret"))   // Encrypt a secret with the old locker
 	require.NoError(t, err)
 	secID := ulid.MakeSecure() // Generate a unique secret ID
 

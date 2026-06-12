@@ -8,7 +8,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/store"
-	"go.rtnl.ai/endeavor/pkg/store/models/v1"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 )
 

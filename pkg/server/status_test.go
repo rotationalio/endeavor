@@ -13,7 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
-	"go.rtnl.ai/endeavor/pkg/store/models/v1"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/gimlet/logger"
 )
 

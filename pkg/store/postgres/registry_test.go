@@ -6,7 +6,7 @@ import (
 
 	_ "github.com/lib/pq"
 
-	"go.rtnl.ai/endeavor/pkg/store/models/v1"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 )
 
 // registryExcludes are public schema tables that must not appear in

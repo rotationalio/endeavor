@@ -8,7 +8,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/store/models/v1"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/utils"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"

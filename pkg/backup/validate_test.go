@@ -21,7 +21,7 @@ import (
 	"go.rtnl.ai/ulid"
 
 	"go.rtnl.ai/endeavor/pkg/backup"
-	"go.rtnl.ai/endeavor/pkg/store/models/v1"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 )
 
 // emptyJSONLHash is SHA256("") with a trailing newline, matching an empty JSONL member per table.

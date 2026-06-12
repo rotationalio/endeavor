@@ -7,7 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/store/models/v1"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
@@ -65,7 +65,7 @@ const (
 	`
 	listEvaluationsCommentsSQL = `
 	SELECT
-		c.id, c.object_id, c.object_type, c.user_id, c.content, c.reply_to, c.created, c.modified, 
+		c.id, c.object_id, c.object_type, c.user_id, c.content, c.reply_to, c.created, c.modified,
 		u.id, u.name, u.email, u.avatar
 	FROM comments c
 	JOIN generations g ON g.id = c.object_id
