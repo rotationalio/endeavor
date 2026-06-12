@@ -7,12 +7,12 @@ import (
 	"io"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models/v1"
 	"go.rtnl.ai/endeavor/pkg/store/postgres"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/dsn"
 )
 
 var (
@@ -27,13 +27,13 @@ func Open(databaseURL string) (s Store, err error) {
 		return nil, fmt.Errorf("cannot open store: %w", err)
 	}
 
-	switch uri.Scheme {
+	switch uri.Provider {
 	case dsn.Postgres:
 		return postgres.Open(uri)
 	case dsn.Mock:
 		return mock.Open(uri)
 	default:
-		return nil, fmt.Errorf("unhandled database scheme %q", uri.Scheme)
+		return nil, fmt.Errorf("unhandled database scheme %q", uri.Provider)
 	}
 }
 

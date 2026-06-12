@@ -12,12 +12,12 @@ import (
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/store/dsn"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 
 	"github.com/lib/pq"
+	"go.rtnl.ai/x/dsn"
 )
 
 var tracer = otel.Tracer("go.rtnl.ai/endeavor/store/postgres")
@@ -41,7 +41,7 @@ type Tx struct {
 
 func Open(uri *dsn.DSN) (_ *Store, err error) {
 	// Check the configuration
-	if uri.Scheme != dsn.Postgres {
+	if uri.Provider != dsn.Postgres {
 		return nil, errors.ErrUnknownScheme
 	}
 
@@ -56,7 +56,7 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), initializeTimeout)
 	defer cancel()
 
-	s := &Store{readonly: uri.ReadOnly}
+	s := &Store{readonly: uri.Options.ReadOnly()}
 	if s.conn, err = sql.Open("postgres", connStr); err != nil {
 		return nil, errors.Fmt("could not connect to postgres: %w", err)
 	}
