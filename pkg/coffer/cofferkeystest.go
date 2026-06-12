@@ -13,7 +13,7 @@ import (
 	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
-	models "go.rtnl.ai/endeavor/pkg/store/models/v1"
+	models "go.rtnl.ai/endeavor/pkg/store/models"
 )
 
 // SeedKeys inserts a live coffer_keys row for every namespace in cfg, skipping

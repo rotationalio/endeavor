@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"go.rtnl.ai/endeavor/pkg/store"
-	models "go.rtnl.ai/endeavor/pkg/store/models/v1"
+	models "go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/x/purser"
 )
 

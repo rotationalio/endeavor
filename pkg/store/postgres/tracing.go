@@ -3,7 +3,7 @@ package postgres
 import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/store/models/v1"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
 

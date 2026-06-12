@@ -1,6 +1,6 @@
 package txn
 
-import "go.rtnl.ai/endeavor/pkg/store/models/v1"
+import "go.rtnl.ai/endeavor/pkg/store/models"
 
 // Backup and restore use Iterate/Load on an open transaction (see Store.Begin from
 // the store package), not as methods on Store itself. Callers begin a postgres tx with

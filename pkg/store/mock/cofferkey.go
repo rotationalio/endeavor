@@ -8,7 +8,7 @@ import (
 	"context"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/store/models/v1"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 )
 
 //=============================================================================
