@@ -1,0 +1,483 @@
+-- Primary schema for Endeavor's relational data storage of AI agents and operations.
+-- This schema has been collapsed and refactored from the v0.36.0 schemas and should is
+-- the primary schema for Endeavor v1.0.0 data storage. Pre-v0.36.0 databases must be
+-- backed up and restored to this schema using the endb tools.
+
+/*
+ * Table Definitions and Entities
+ * Tables are defined in a logical order of data dependencies.
+ */
+
+-- Providers are the external services that Endeavor uses to access LLMs, VLMs, and
+-- other AI services including statistical model execution. The Provider defines the
+-- access credentials, endpoint(s), and other configuration so that Endeavor can
+-- successfully invoke the provider services.
+CREATE TABLE IF NOT EXISTS providers (
+    id              BYTEA PRIMARY KEY,
+    name            VARCHAR(256) NOT NULL,
+    slug            VARCHAR(256) UNIQUE NOT NULL,
+    link            VARCHAR(2000) DEFAULT NULL,
+    description     TEXT DEFAULT NULL,
+    client_type     VARCHAR(16) NOT NULL,
+    endpoint        VARCHAR(2000) NOT NULL,
+    catalog_type    VARCHAR(16) NOT NULL,
+    catalog_url     VARCHAR(2000) NOT NULL,
+    catalog_cached  TIMESTAMPTZ DEFAULT NULL,
+    auth_type       VARCHAR(16) NOT NULL,
+    credentials     BYTEA NOT NULL,
+    extra           JSONB DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Models are the specific instances of LLMs, VLMs, and other AI services that providers
+-- offer. Models are used by tasks to perform inferences and AI generations.
+CREATE TABLE IF NOT EXISTS models (
+    id              BYTEA PRIMARY KEY,
+    provider_id     BYTEA DEFAULT NULL,
+    name            VARCHAR(256) NOT NULL,
+    slug            VARCHAR(256) UNIQUE NOT NULL,
+    description     TEXT DEFAULT NULL,
+    links           JSONB DEFAULT NULL,
+    author          VARCHAR(256) DEFAULT NULL,
+    published       DATE DEFAULT NULL,
+    license_id      BYTEA DEFAULT NULL,
+    input_modality  VARCHAR(16) DEFAULT NULL,
+    output_modality VARCHAR(16) DEFAULT NULL,
+    architecture    JSONB DEFAULT NULL,
+    size            VARCHAR(16) DEFAULT NULL,
+    context_size    INTEGER DEFAULT NULL,
+    parameters      JSONB DEFAULT NULL,
+    pricing         JSONB DEFAULT NULL,
+    input_cost      NUMERIC(15,4) DEFAULT NULL, -- used to estimate the cost of generation
+    output_cost     NUMERIC(15,4) DEFAULT NULL, -- used to estimate the cost of generation
+    tpm_limit       INTEGER DEFAULT NULL,       -- used to slow down generation requests
+    rpm_limit       INTEGER DEFAULT NULL,       -- used to slow down generation requests
+    limits          JSONB DEFAULT NULL,
+    is_moderated    BOOLEAN DEFAULT NULL,
+    energy_usage    JSONB DEFAULT NULL,
+    client_type     VARCHAR(16) DEFAULT NULL,
+    endpoint        VARCHAR(2000) DEFAULT NULL,
+    auth_type       VARCHAR(16) DEFAULT NULL,
+    credentials     BYTEA DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Licenses are the legal agreements that models are subject to.
+CREATE TABLE IF NOT EXISTS licenses (
+    id              BYTEA PRIMARY KEY,
+    name            VARCHAR(256) NOT NULL,
+    slug            VARCHAR(256) UNIQUE NOT NULL,
+    license         TEXT DEFAULT NULL,
+    category        VARCHAR(32) NOT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Agents are the primary container for most Endeavor objects and can be thought of as
+-- a project or namespace for tasks, workflows, environments, etc.
+CREATE TABLE IF NOT EXISTS agents (
+    id              BYTEA PRIMARY KEY,
+    name            VARCHAR(256) NOT NULL,
+    slug            VARCHAR(256) UNIQUE NOT NULL,
+    description     TEXT DEFAULT NULL,
+    bao_id          BYTEA DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Business Aligned Objectives (BAOs) are used to align the agent with non-technical
+-- goals and metrics. BAOs are used by users to determine if the agent is delivering
+-- value and also used to help Compass make better suggestions and generations. BAOs
+-- can also be associated with tasks and workflows to help guide development and
+-- Compass for detailed business value analysis.
+CREATE TABLE IF NOT EXISTS business_aligned_objectives (
+    id              BYTEA PRIMARY KEY,
+    agent_id        BYTEA DEFAULT NULL,
+    task_id         BYTEA DEFAULT NULL,
+    workflow_id     BYTEA DEFAULT NULL,
+    objectives      VARCHAR(512) NOT NULL,
+    kpis            JSONB DEFAULT NULL,
+    end_users       JSONB DEFAULT NULL,
+    sponsor         JSONB DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Environments are used to group deployed task versions according to a specific
+-- execution pattern (e.g. staging vs. production), a specific provider, a different
+-- region, or a different version set of the available tasks. By default, all tasks are
+-- deployed into a global "production" environment.
+CREATE TABLE IF NOT EXISTS environments (
+    id              BYTEA PRIMARY KEY,
+    provider_id     BYTEA DEFAULT NULL,
+    name            VARCHAR(256) NOT NULL,
+    slug            VARCHAR(256) UNIQUE NOT NULL,
+    description     TEXT DEFAULT NULL,
+    version         VARCHAR(64) DEFAULT NULL,
+    region          INTEGER DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Tasks are the core unit of work in Endeavor and represent a specific goal or problem
+-- to be solved using AI. Tasks are associated with a single agent and can be part of
+-- an agentic workflow. Tasks are evaluated independently using experiments and have
+-- deployed versions that can be used in production.
+CREATE TABLE IF NOT EXISTS tasks (
+    id              BYTEA PRIMARY KEY,
+    agent_id        BYTEA NOT NULL,
+    bao_id          BYTEA DEFAULT NULL,
+    usage_id        BYTEA NOT NULL,
+    name            VARCHAR(256) NOT NULL,
+    slug            VARCHAR(256) UNIQUE NOT NULL,
+    description     TEXT DEFAULT NULL,
+    status          VARCHAR(16) NOT NULL DEFAULT 'draft',
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Task Versions are deployed versions of tasks that can be used via an API or a
+-- workflow to execute generations. Task Versions are immutable and can only be
+-- replaced by a new version.
+CREATE TABLE IF NOT EXISTS task_versions (
+    id              BYTEA PRIMARY KEY,
+    task_id         BYTEA NOT NULL,
+    experiment_id   BYTEA DEFAULT NULL,
+    usage_id        BYTEA NOT NULL,
+    version         VARCHAR(64) NOT NULL,
+    horizon         JSONB NOT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Usage is a statistical summary of the usage information for a task (aggregated
+-- across all task versions) or a specific task version. See the go.rtnl.ai/x/stats
+-- package for more information on how these summaries are stored in a database.
+CREATE TABLE IF NOT EXISTS usage (
+    id              BYTEA PRIMARY KEY,
+    invocations     BYTEA NOT NULL,
+    latency         BYTEA NOT NULL,
+    input_tokens    BYTEA NOT NULL,
+    output_tokens   BYTEA NOT NULL,
+    total_tokens    BYTEA NOT NULL,
+    api_cost        BYTEA NOT NULL,
+    energy_cost     BYTEA NOT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Task Environments are a many-to-many association between tasks and environments.
+-- Tasks are generally provider agnostic, but task environments can be configured with
+-- specific providers or credentials
+CREATE TABLE IF NOT EXISTS task_environments (
+    task_version_id BYTEA NOT NULL,
+    environment_id  BYTEA NOT NULL,
+    provider_id     BYTEA DEFAULT NULL,
+    is_deprecated   BOOLEAN DEFAULT FALSE,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (task_version_id, environment_id)
+);
+
+-- A generation is the output produced by an LLM or VLM. Generations can be text,
+-- images, or other media types that an LLM can generate. A generation contains the
+-- full record of the generation process for auditing, explanation, and evaluation.
+CREATE TABLE IF NOT EXISTS generations (
+    id              BYTEA PRIMARY KEY,
+    task_version_id BYTEA DEFAULT NULL,
+    experiment_id   BYTEA DEFAULT NULL,
+    title           VARCHAR(256) DEFAULT NULL,
+    error           VARCHAR(512) DEFAULT NULL,
+    prompt          TEXT DEFAULT NULL,
+    input_modality  VARCHAR(16) DEFAULT NULL,
+    output_modality VARCHAR(16) DEFAULT NULL,
+    output_text     TEXT DEFAULT NULL,
+    started         TIMESTAMPTZ DEFAULT NULL,
+    latency         BIGINT DEFAULT NULL,  -- latency of the generation in nanoseconds
+    input_tokens    BIGINT DEFAULT NULL,
+    output_tokens   BIGINT DEFAULT NULL,
+    total_tokens    BIGINT DEFAULT NULL,
+    token_usage     JSONB DEFAULT NULL,
+    api_cost        NUMERIC(15,4) DEFAULT NULL,
+    energy_cost     NUMERIC(15,4) DEFAULT NULL,
+    energy_usage    JSONB DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Many-to-many association between generations and media files. This represents any
+-- non-text input (attachments) to the generation or any non-text generated output.
+-- Generally speaking, a single piece of media will be associated with a single
+-- generation, except in the case of input attachments which many be associated with
+-- multiple generations.
+CREATE TABLE IF NOT EXISTS generation_media (
+    generation_id   BYTEA NOT NULL,
+    media_id        BYTEA NOT NULL,
+    is_output       BOOLEAN NOT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (generation_id, media_id)
+);
+
+-- An experiment is a fixed configuration of a task that is used to evaluate its
+-- performance. Experiments are associated with a single task and represent a single
+-- horizon configuration to execute AI model generations. Experiments can be "promoted"
+-- into a production state by creating a task version record associated with the
+-- experiment.
+CREATE TABLE IF NOT EXISTS experiments (
+    id              BYTEA PRIMARY KEY,
+    name            VARCHAR(255) NOT NULL,
+    slug            VARCHAR(255) UNIQUE NOT NULL,
+    status          VARCHAR(16)  NOT NULL,
+    task_id         BYTEA NOT NULL,
+    model_id        BYTEA NOT NULL,
+    input_type      VARCHAR(16) NOT NULL,
+    input_schema_id BYTEA DEFAULT NULL,
+    output_type     VARCHAR(16) NOT NULL,
+    output_schema_id BYTEA DEFAULT NULL,
+    renderer        VARCHAR(16) DEFAULT 'go',
+    prompts         JSONB DEFAULT '[]'::JSONB,
+    parameters      JSONB DEFAULT '{}'::JSONB,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Schema objects or references that define the data representation of model input and
+-- outputs. These are generally JSON schemas and are passed directly to the models.
+CREATE TABLE IF NOT EXISTS schemas (
+    id              BYTEA PRIMARY KEY,
+    name            VARCHAR(255) NOT NULL,
+    slug            VARCHAR(255) UNIQUE NOT NULL,
+    description     TEXT DEFAULT NULL,
+    strict          BOOLEAN DEFAULT NULL,
+    mimetype        VARCHAR(16) NOT NULL,
+    version         VARCHAR(64) NOT NULL,
+    uri             VARCHAR(2000) DEFAULT NULL,
+    data            TEXT DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Metrics are used to evaluate the performance of specific tasks. Each metric is
+-- unique to a task and is evaluated independently of other metrics. Every generation
+-- associated with the task can have feedback scores with the associated metric.
+CREATE TABLE IF NOT EXISTS metrics (
+    id              BYTEA PRIMARY KEY,
+    task_id         BYTEA NOT NULL,
+    name            VARCHAR(255) NOT NULL,
+    slug            VARCHAR(255) UNIQUE NOT NULL,
+    description     TEXT DEFAULT NULL,
+    type            VARCHAR(16) NOT NULL,
+    widget          VARCHAR(16) NOT NULL,
+    options         JSONB DEFAULT NULL,
+    max_score       NUMERIC(20,10) DEFAULT NULL,
+    min_score       NUMERIC(20,10) DEFAULT NULL,
+    step            NUMERIC(20,10) DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Scores are a mapping of metric ID to the score value provided by the user. A
+-- Generation can have multiple scores for a single metric from multiple reviewers,
+-- and a single reviewer can only provide one score per metric per generation.
+CREATE TABLE IF NOT EXISTS scores (
+    reviewer_id     BYTEA NOT NULL, -- no fk relationship, could be user, API key, or external ID (is indexed)
+    generation_id   BYTEA NOT NULL,
+    metric_id       BYTEA NOT NULL,
+    score           NUMERIC(20,10) NOT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (reviewer_id, generation_id, metric_id)
+);
+
+-- Test Cases are saved inputs that can be used to execute experiments against. They
+-- are generally independent of tasks and experiments but are associated with them
+-- when an experiment is conducted that utilizes the test case.
+CREATE TABLE IF NOT EXISTS test_cases (
+    id              BYTEA PRIMARY KEY,
+    title           VARCHAR(255) NOT NULL,
+    description     VARCHAR(512) DEFAULT NULL,
+    golden_example  BYTEA DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Test Case versions track changes across test cases. This ensures that tests cases
+-- are immutable with respect to the input data and attachments, so we can identify
+-- the exact input that went into an experimental generation.
+CREATE TABLE IF NOT EXISTS test_case_versions (
+    id              BYTEA PRIMARY KEY,
+    version         INTEGER DEFAULT 1 NOT NULL,
+    test_case_id    BYTEA NOT NULL
+    input_data      JSONB DEFAULT NULL,
+    input_type      VARCHAR(16) NOT NULL,
+    generation_id   BYTEA DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE(test_case_id, version)
+);
+
+-- Test Case Attachments are files that are associated with a test case. This is a
+-- many-to-many association because a test case can have multiple attachments and an
+-- attachment can be associated with multiple test cases.
+CREATE TABLE IF NOT EXISTS test_case_attachments (
+    test_case_version_id BYTEA NOT NULL,
+    media_id             BYTEA NOT NULL,
+    created              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (test_case_id, media_id)
+);
+
+-- Test Cases can be associated with multiple tasks in a many-to-many relationship.
+CREATE TABLE IF NOT EXISTS task_test_cases (
+    task_id         BYTEA NOT NULL,
+    test_case_id    BYTEA NOT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (task_id, test_case_id)
+);
+
+ -- Users are an Endeavor-specific profile table that is used to store user-specific
+ -- settings and reviewer information. Users are not used for authentication, but are
+ -- cached and updated with authentication information from Quarterdeck, particularly
+ -- with the user's ID, name, and email address.
+CREATE TABLE IF NOT EXISTS users (
+    id              BYTEA PRIMARY KEY,
+    name            VARCHAR(256) NOT NULL,
+    email           VARCHAR(256) UNIQUE NOT NULL,
+    avatar          VARCHAR(256) DEFAULT NULL,
+    cached          TIMESTAMPTZ DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+
+/*
+ * Add Foreign Key Relationships
+ * Added after table creation to avoid circular dependency issues.
+ */
+
+-- Model Foreign Key Relationships
+
+-- NOTE: if a provider is deleted we cannot delete any models that are associated with
+-- a task or experiment. This means that any unassociated provider models must be
+-- deleted manually.
+ALTER TABLE models
+    ADD CONSTRAINT fk_models_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL,
+    ADD CONSTRAINT fk_models_license FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE SET NULL;
+
+
+-- BAO Foreign Key Relationships (excluding workflows, which will be handled in the
+-- migration that the workflow feature is added to Endeavor). BAOs have cyclical
+-- relationships to different other models and tables so their constraints must be
+-- defferable to ensure no constraints are violated on update or insert.
+
+ALTER TABLE agents ADD CONSTRAINT fk_agents_bao
+    FOREIGN KEY (bao_id) REFERENCES business_aligned_objectives(id)
+    ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE business_aligned_objectives
+    ADD CONSTRAINT fk_bao_agent FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE,
+    ADD CONSTRAINT fk_bao_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+
+ALTER TABLE tasks
+    ADD CONSTRAINT fk_tasks_bao FOREIGN KEY (bao_id) REFERENCES business_aligned_objectives(id) ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
+
+
+-- Environment Foreign Key Relationships
+
+ALTER TABLE environments ADD CONSTRAINT fk_environments_provider
+    FOREIGN KEY (provider_id) REFERENCES providers(id)
+    ON DELETE SET NULL;
+
+
+-- A BAO can only be associated with either an Agent, a Task, or a Workflow but not two or more.
+ALTER TABLE business_aligned_objectives ADD CONSTRAINT ck_bao_agent_or_task_or_workflow
+    CHECK (agent_id IS NULL OR task_id IS NULL OR workflow_id IS NULL);
+
+-- Task and Task Version Foreign Key Relationships
+
+ALTER TABLE tasks ADD CONSTRAINT fk_tasks_agent
+    FOREIGN KEY (agent_id) REFERENCES agents(id)
+    ON DELETE RESTRICT;
+
+ALTER TABLE tasks ADD CONSTRAINT fk_tasks_usage
+    FOREIGN KEY (usage_id) REFERENCES usage(id)
+    ON DELETE CASCADE;
+
+ALTER TABLE task_versions ADD CONSTRAINT fk_task_versions_task
+    FOREIGN KEY (task_id) REFERENCES tasks(id)
+    ON DELETE CASCADE;
+
+ALTER TABLE task_versions ADD CONSTRAINT fk_task_versions_usage
+    FOREIGN KEY (usage_id) REFERENCES usage(id)
+    ON DELETE CASCADE;
+
+-- Task Environments
+
+ALTER TABLE task_environments ADD CONSTRAINT fk_task_environments_task_version
+    FOREIGN KEY (task_version_id) REFERENCES task_versions(id)
+    ON DELETE CASCADE;
+
+ALTER TABLE task_environments ADD CONSTRAINT fk_task_environments_environment
+    FOREIGN KEY (environment_id) REFERENCES environments(id)
+    ON DELETE CASCADE;
+
+ALTER TABLE task_environments ADD CONSTRAINT fk_task_environments_provider
+    FOREIGN KEY (provider_id) REFERENCES providers(id)
+    ON DELETE SET NULL;
+
+-- Generation Foreign Key Relationships
+
+ALTER TABLE generations ADD CONSTRAINT fk_generations_task_version
+    FOREIGN KEY (task_version_id) REFERENCES task_versions(id)
+    ON DELETE SET NULL;
+
+-- A generation can only be associated with a task version or an experiment but not both.
+ALTER TABLE generations ADD CONSTRAINT ck_generations_task_version_or_experiment
+    CHECK (task_version_id IS NULL OR experiment_id IS NULL);
+
+-- Generation Media
+
+ALTER TABLE generation_media ADD CONSTRAINT fk_generation_media_generation
+    FOREIGN KEY (generation_id) REFERENCES generations(id)
+    ON DELETE CASCADE;
+
+ALTER TABLE generation_media ADD CONSTRAINT fk_generation_media_media
+    FOREIGN KEY (media_id) REFERENCES media(id)
+    ON DELETE CASCADE;
+
+-- Experiment Foreign Key Relationships
+
+ALTER TABLE experiments ADD CONSTRAINT fk_experiments_task
+    FOREIGN KEY (task_id) REFERENCES tasks(id)
+    ON DELETE CASCADE;
+
+ALTER TABLE experiments ADD CONSTRAINT fk_experiments_model
+    FOREIGN KEY (model_id) REFERENCES models(id)
+    ON DELETE RESTRICT;
+
+ALTER TABLE experiments ADD CONSTRAINT fk_experiments_input_schema
+    FOREIGN KEY (input_schema_id) REFERENCES schemas(id)
+    ON DELETE RESTRICT;
+
+ALTER TABLE experiments ADD CONSTRAINT fk_experiments_output_schema
+    FOREIGN KEY (output_schema_id) REFERENCES schemas(id)
+    ON DELETE RESTRICT;
+
+-- Metrics Foreign Key Relationships
+
+ALTER TABLE metrics ADD CONSTRAINT fk_metrics_task
+    FOREIGN KEY (task_id) REFERENCES tasks(id)
+    ON DELETE CASCADE;
+
+-- Scores Foreign Key Relationships and Index
+
+CREATE INDEX IF NOT EXISTS idx_scores_reviewer ON scores(reviewer_id);
+
+ALTER TABLE scores ADD CONSTRAINT fk_scores_metric
+    FOREIGN KEY (metric_id) REFERENCES metrics(id)
+    ON DELETE CASCADE;
+
+ALTER TABLE scores ADD CONSTRAINT fk_scores_generation
+    FOREIGN KEY (generation_id) REFERENCES generations(id)
+    ON DELETE CASCADE;
