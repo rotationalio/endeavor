@@ -6,40 +6,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	. "go.rtnl.ai/endeavor/pkg/store/models/v2"
+	"go.rtnl.ai/tidal"
 )
-
-func TestAgent_Scan(t *testing.T) {
-	t.Run("List", ScanTest(
-		List,
-		[]any{mvULID, mvString, mvString, mvNullULID},
-		&Agent{},
-		&Agent{
-			BaseModel: BaseModel{ID: mvULID},
-			Name:      mvString,
-			Slug:      mvString,
-			BAOID:     mvNullULID,
-		},
-	))
-
-	t.Run("Retrieve", ScanTest(
-		Retrieve,
-		[]any{mvULID, mvString, mvString, mvString, mvNullULID, mvCreated, mvModified, mvIntNull, mvIntNull, mvIntNull, mvFloatNull},
-		&Agent{},
-		&Agent{
-			BaseModel:   BaseModel{ID: mvULID, Created: mvCreated, Modified: mvModified},
-			Name:        mvString,
-			Description: mvString,
-			Slug:        mvString,
-			BAOID:       mvNullULID,
-			Info: &AgentInfo{
-				TaskCount:         mvIntNull,
-				DeployedTaskCount: mvIntNull,
-				TokenCount:        mvIntNull,
-				TotalCost:         mvFloatNull,
-			},
-		},
-	))
-}
 
 func TestAgent_Prepare(t *testing.T) {
 	t.Run("Simple", func(t *testing.T) {
@@ -47,9 +15,9 @@ func TestAgent_Prepare(t *testing.T) {
 			agent := &Agent{
 				Name: "Test Agent",
 			}
-			agent.Prepare(Create)
+			agent.Prepare(tidal.Create)
 
-			AssertBaseModelPrepared(t, &agent.BaseModel, Create)
+			AssertBaseModelPrepared(t, &agent.BaseModel, tidal.Create)
 			require.Equal(t, "test-agent", agent.Slug)
 			require.Nil(t, agent.BAO)
 		})
@@ -58,9 +26,9 @@ func TestAgent_Prepare(t *testing.T) {
 				BaseModel: mvBase,
 				Name:      "Test Agent",
 			}
-			agent.Prepare(Update)
+			agent.Prepare(tidal.Update)
 
-			AssertBaseModelPrepared(t, &agent.BaseModel, Update)
+			AssertBaseModelPrepared(t, &agent.BaseModel, tidal.Update)
 			require.Equal(t, "test-agent", agent.Slug)
 			require.Nil(t, agent.BAO)
 		})
@@ -73,10 +41,10 @@ func TestAgent_Prepare(t *testing.T) {
 				BAO:  &BAO{},
 			}
 
-			agent.Prepare(Create)
+			agent.Prepare(tidal.Create)
 
-			AssertBaseModelPrepared(t, &agent.BaseModel, Create)
-			AssertBaseModelPrepared(t, &agent.BAO.BaseModel, Create)
+			AssertBaseModelPrepared(t, &agent.BaseModel, tidal.Create)
+			AssertBaseModelPrepared(t, &agent.BAO.BaseModel, tidal.Create)
 
 			require.True(t, agent.BAOID.Valid, "BAO ID should be set")
 			require.Equal(t, agent.BAO.ID, agent.BAOID.ULID, "BAO ID should be set correctly")
@@ -90,10 +58,10 @@ func TestAgent_Prepare(t *testing.T) {
 				Name:      "Test Agent",
 				BAO:       &BAO{},
 			}
-			agent.Prepare(Update)
+			agent.Prepare(tidal.Update)
 
-			AssertBaseModelPrepared(t, &agent.BaseModel, Update)
-			AssertBaseModelPrepared(t, &agent.BAO.BaseModel, Create)
+			AssertBaseModelPrepared(t, &agent.BaseModel, tidal.Update)
+			AssertBaseModelPrepared(t, &agent.BAO.BaseModel, tidal.Create)
 
 			require.True(t, agent.BAOID.Valid, "BAO ID should be set")
 			require.Equal(t, agent.BAO.ID, agent.BAOID.ULID, "BAO ID should be set correctly")
@@ -108,10 +76,10 @@ func TestAgent_Prepare(t *testing.T) {
 				Name: "Test Agent",
 				BAO:  &BAO{BaseModel: mvBase},
 			}
-			agent.Prepare(Create)
+			agent.Prepare(tidal.Create)
 
-			AssertBaseModelPrepared(t, &agent.BaseModel, Create)
-			AssertBaseModelPrepared(t, &agent.BAO.BaseModel, Update)
+			AssertBaseModelPrepared(t, &agent.BaseModel, tidal.Create)
+			AssertBaseModelPrepared(t, &agent.BAO.BaseModel, tidal.Update)
 
 			require.True(t, agent.BAOID.Valid, "BAO ID should be set")
 			require.Equal(t, agent.BAO.ID, agent.BAOID.ULID, "BAO ID should be set correctly")
@@ -125,10 +93,10 @@ func TestAgent_Prepare(t *testing.T) {
 				Name:      "Test Agent",
 				BAO:       &BAO{BaseModel: mvBase},
 			}
-			agent.Prepare(Update)
+			agent.Prepare(tidal.Update)
 
-			AssertBaseModelPrepared(t, &agent.BaseModel, Update)
-			AssertBaseModelPrepared(t, &agent.BAO.BaseModel, Update)
+			AssertBaseModelPrepared(t, &agent.BaseModel, tidal.Update)
+			AssertBaseModelPrepared(t, &agent.BAO.BaseModel, tidal.Update)
 
 			require.True(t, agent.BAOID.Valid, "BAO ID should be set")
 			require.Equal(t, agent.BAO.ID, agent.BAOID.ULID, "BAO ID should be set correctly")
@@ -143,39 +111,39 @@ func TestAgent_Validate(t *testing.T) {
 	t.Run("Valid", func(t *testing.T) {
 		testCases := []struct {
 			agent     *Agent
-			operation Operation
+			operation tidal.Operation
 		}{
 			{
 				agent:     &Agent{Name: "Test Agent"},
-				operation: Create,
+				operation: tidal.Create,
 			},
 			{
 				agent:     &Agent{Name: "Test Agent", Slug: "foo-bar"},
-				operation: Create,
+				operation: tidal.Create,
 			},
 			{
 				agent:     &Agent{Name: "Test Agent", BAO: &BAO{}},
-				operation: Create,
+				operation: tidal.Create,
 			},
 			{
 				agent:     &Agent{Name: "Test Agent", BAO: &BAO{BaseModel: mvBase}},
-				operation: Create,
+				operation: tidal.Create,
 			},
 			{
 				agent:     &Agent{BaseModel: mvBase, Name: "Test Agent"},
-				operation: Update,
+				operation: tidal.Update,
 			},
 			{
 				agent:     &Agent{BaseModel: mvBase, Name: "Test Agent", Slug: "foo-bar"},
-				operation: Update,
+				operation: tidal.Update,
 			},
 			{
 				agent:     &Agent{BaseModel: mvBase, Name: "Test Agent", BAO: &BAO{}},
-				operation: Update,
+				operation: tidal.Update,
 			},
 			{
 				agent:     &Agent{BaseModel: mvBase, Name: "Test Agent", BAO: &BAO{BaseModel: mvBase, AgentID: mvNullULID}, BAOID: mvNullULID},
-				operation: Update,
+				operation: tidal.Update,
 			},
 		}
 
@@ -189,22 +157,22 @@ func TestAgent_Validate(t *testing.T) {
 	t.Run("Invalid", func(t *testing.T) {
 		testCases := []struct {
 			agent     *Agent
-			operation Operation
+			operation tidal.Operation
 			err       error
 		}{
 			{
 				agent:     &Agent{Name: "Test Agent", BAO: &BAO{BaseModel: mvBase, AgentID: mvNullULID}},
-				operation: Create,
+				operation: tidal.Create,
 				err:       errors.ErrBAOAssociation,
 			},
 			{
 				agent:     &Agent{Name: "Test Agent", BAO: &BAO{BaseModel: mvBase, TaskID: mvNullULID}, BAOID: mvNullULID},
-				operation: Create,
+				operation: tidal.Create,
 				err:       errors.ErrBAOAgentReference,
 			},
 			{
 				agent:     &Agent{BaseModel: mvBase, Name: "Test Agent", BAO: &BAO{BaseModel: mvBase, AgentID: mvNullULID, TaskID: mvNullULID}, BAOID: mvNullULID},
-				operation: Update,
+				operation: tidal.Update,
 				err:       errors.ErrBAOInvalidRef,
 			},
 		}

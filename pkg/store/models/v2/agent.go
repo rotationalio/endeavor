@@ -4,6 +4,7 @@ import (
 	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
 )
@@ -17,7 +18,7 @@ import (
 // and must be joined manually. In Honu, the BAO document should be directly embedded
 // into the agent document, but can be queried separately if needed.
 type Agent struct {
-	BaseModel
+	tidal.BaseModel
 	Name        string        // Name of the agent
 	Description string        // Brief description of the agent
 	Slug        string        // Slug for reference in URLs
@@ -36,9 +37,9 @@ type AgentInfo struct {
 }
 
 var (
-	_ Model     = (*Agent)(nil)
-	_ Preparer  = (*Agent)(nil)
-	_ Validator = (*Agent)(nil)
+	_ tidal.Model     = (*Agent)(nil)
+	_ tidal.Preparer  = (*Agent)(nil)
+	_ tidal.Validator = (*Agent)(nil)
 )
 
 //===========================================================================
@@ -64,16 +65,16 @@ var agentSummaryFields = [4]string{
 
 // Scan expects not only the fields from the agents table but also the per-agent
 // aggregations such as the number of tasks, deployed tasks, tokens, and costs.
-func (a *Agent) Scan(op Operation, scanner Scanner) error {
+func (a *Agent) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 	switch op {
-	case List:
+	case tidal.List:
 		return a.scanSummary(scanner)
 	default:
 		return a.scan(scanner)
 	}
 }
 
-func (a *Agent) scanSummary(scanner Scanner) error {
+func (a *Agent) scanSummary(scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&a.ID,
 		&a.Name,
@@ -82,7 +83,7 @@ func (a *Agent) scanSummary(scanner Scanner) error {
 	)
 }
 
-func (a *Agent) scan(scanner Scanner) error {
+func (a *Agent) scan(scanner tidal.Scanner) error {
 	a.Info = &AgentInfo{}
 	return scanner.Scan(
 		&a.ID,
@@ -100,18 +101,18 @@ func (a *Agent) scan(scanner Scanner) error {
 }
 
 // NOTE: fields omits the per-agent aggregations that should be joins in the database.
-func (a *Agent) Fields(op Operation) []string {
+func (a *Agent) Fields(op tidal.Operation) []string {
 	switch op {
-	case List:
+	case tidal.List:
 		return agentSummaryFields[:]
 	default:
 		return agentFields[:]
 	}
 }
 
-func (a *Agent) Params(op Operation) []sql.NamedArg {
+func (a *Agent) Params(op tidal.Operation) []sql.NamedArg {
 	switch op {
-	case Update:
+	case tidal.Update:
 		return []sql.NamedArg{
 			{Name: "id", Value: a.ID},
 			{Name: "name", Value: a.Name},
@@ -133,7 +134,7 @@ func (a *Agent) Params(op Operation) []sql.NamedArg {
 	}
 }
 
-func (a *Agent) Prepare(op Operation) {
+func (a *Agent) Prepare(op tidal.Operation) {
 	a.BaseModel.Prepare(op)
 
 	// Set the slug if it is not set and the name is provided.
@@ -148,9 +149,9 @@ func (a *Agent) Prepare(op Operation) {
 		// to an existing agent, we need to prepare the BAO model as if it's being
 		// created or updated based on its current state.
 		if a.BAO.BaseModel.IsZero() {
-			a.BAO.BaseModel.Prepare(Create)
+			a.BAO.BaseModel.Prepare(tidal.Create)
 		} else {
-			a.BAO.BaseModel.Prepare(Update)
+			a.BAO.BaseModel.Prepare(tidal.Update)
 		}
 
 		a.BAO.AgentID = ulid.NullULID{ULID: a.ID, Valid: !a.ID.IsZero()}
@@ -158,7 +159,7 @@ func (a *Agent) Prepare(op Operation) {
 	}
 }
 
-func (a *Agent) Validate(op Operation) (err error) {
+func (a *Agent) Validate(op tidal.Operation) (err error) {
 	if a.BAO != nil {
 		// If there is a BAO on this agent, it must be associated with this agent.
 		if !a.BAOID.Valid || a.BAOID.ULID != a.BAO.ID {

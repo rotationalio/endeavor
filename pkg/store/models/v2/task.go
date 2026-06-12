@@ -5,7 +5,8 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/store/fields"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/semver"
 	"go.rtnl.ai/x/slugify"
@@ -14,7 +15,7 @@ import (
 // A Task is a granular unit of work that can be performed by an LLM. These directly
 // correspond to the well-known AI tasks such as summarization, translation, etc.
 type Task struct {
-	BaseModel
+	tidal.BaseModel
 	AgentID     ulid.ULID      // The ID of the agent this task belongs to.
 	Name        string         // The name of the task.
 	Slug        string         // The slug for reference in URLs and unique lookups.
@@ -31,7 +32,7 @@ type Task struct {
 // the Horizon JSON format and cannot be modified in any way except to be replaced by
 // a later version or deleted entirely.
 type TaskVersion struct {
-	BaseModel
+	tidal.BaseModel
 	UsageSummary
 	TaskID       ulid.ULID      // The ID of the task this version belongs to.
 	ExperimentID ulid.NullULID  // The ID of the experiment this version is associated with (if any).
@@ -49,14 +50,14 @@ type TaskInfo struct {
 }
 
 var (
-	_ Model     = (*Task)(nil)
-	_ Preparer  = (*Task)(nil)
-	_ Validator = (*Task)(nil)
+	_ tidal.Model     = (*Task)(nil)
+	_ tidal.Preparer  = (*Task)(nil)
+	_ tidal.Validator = (*Task)(nil)
 )
 
 var (
-	_ Model     = (*TaskVersion)(nil)
-	_ Validator = (*TaskVersion)(nil)
+	_ tidal.Model     = (*TaskVersion)(nil)
+	_ tidal.Validator = (*TaskVersion)(nil)
 )
 
 //===========================================================================
@@ -82,9 +83,9 @@ var taskSummaryFields = [5]string{
 	"state",
 }
 
-func (t *Task) Scan(op Operation, scanner Scanner) error {
+func (t *Task) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 	switch op {
-	case List:
+	case tidal.List:
 		return scanner.Scan(
 			&t.ID,
 			&t.Agent,
@@ -111,18 +112,18 @@ func (t *Task) Scan(op Operation, scanner Scanner) error {
 	}
 }
 
-func (t *Task) Fields(op Operation) []string {
+func (t *Task) Fields(op tidal.Operation) []string {
 	switch op {
-	case List:
+	case tidal.List:
 		return taskSummaryFields[:]
 	default:
 		return taskFields[:]
 	}
 }
 
-func (t *Task) Params(op Operation) []sql.NamedArg {
+func (t *Task) Params(op tidal.Operation) []sql.NamedArg {
 	switch op {
-	case Update:
+	case tidal.Update:
 		return []sql.NamedArg{
 			{Name: "id", Value: t.ID},
 			{Name: "name", Value: t.Name},
@@ -145,7 +146,7 @@ func (t *Task) Params(op Operation) []sql.NamedArg {
 	}
 }
 
-func (t *Task) Prepare(op Operation) {
+func (t *Task) Prepare(op tidal.Operation) {
 	t.BaseModel.Prepare(op)
 
 	if t.Slug == "" && t.Name != "" {
@@ -157,7 +158,7 @@ func (t *Task) Prepare(op Operation) {
 	}
 }
 
-func (t *Task) Validate(op Operation) (err error) {
+func (t *Task) Validate(op tidal.Operation) (err error) {
 	if t.Slug == "" {
 		err = errors.Join(err, errors.ErrEmptySlug)
 	}
@@ -186,7 +187,7 @@ var taskVersionFields = [15]string{
 	"modified",
 }
 
-func (t *TaskVersion) Scan(_ Operation, scanner Scanner) error {
+func (t *TaskVersion) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&t.ID,
 		&t.TaskID,
@@ -206,13 +207,13 @@ func (t *TaskVersion) Scan(_ Operation, scanner Scanner) error {
 	)
 }
 
-func (t *TaskVersion) Fields(_ Operation) []string {
+func (t *TaskVersion) Fields(_ tidal.Operation) []string {
 	return taskVersionFields[:]
 }
 
-func (t *TaskVersion) Params(op Operation) []sql.NamedArg {
+func (t *TaskVersion) Params(op tidal.Operation) []sql.NamedArg {
 	switch op {
-	case Update:
+	case tidal.Update:
 		return []sql.NamedArg{
 			{Name: "id", Value: t.ID},
 			{Name: "state", Value: t.State},
@@ -246,7 +247,7 @@ func (t *TaskVersion) Params(op Operation) []sql.NamedArg {
 	}
 }
 
-func (t *TaskVersion) Validate(op Operation) (err error) {
+func (t *TaskVersion) Validate(op tidal.Operation) (err error) {
 	if t.TaskID.IsZero() {
 		err = errors.Join(err, errors.ErrMissingTaskID)
 	}

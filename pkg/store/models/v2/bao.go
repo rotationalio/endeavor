@@ -6,12 +6,13 @@ import (
 	"github.com/lib/pq"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/store/fields"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
 type BAO struct {
-	BaseModel
+	tidal.BaseModel
 	AgentID    ulid.NullULID   // The ID of the agent this BAO belongs to (if any)
 	TaskID     ulid.NullULID   // The ID of the task this BAO belongs to (if any)
 	Objectives string          // The business aligned objective
@@ -22,8 +23,8 @@ type BAO struct {
 }
 
 var (
-	_ Model     = (*BAO)(nil)
-	_ Validator = (*BAO)(nil)
+	_ tidal.Model     = (*BAO)(nil)
+	_ tidal.Validator = (*BAO)(nil)
 )
 
 //===========================================================================
@@ -43,7 +44,7 @@ var baoFields = [10]string{
 	"modified",
 }
 
-func (b *BAO) Scan(op Operation, scanner Scanner) error {
+func (b *BAO) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 	arr := pq.StringArray{}
 	if err := scanner.Scan(
 		&b.ID,
@@ -64,13 +65,13 @@ func (b *BAO) Scan(op Operation, scanner Scanner) error {
 	return nil
 }
 
-func (b *BAO) Fields(op Operation) []string {
+func (b *BAO) Fields(op tidal.Operation) []string {
 	return baoFields[:]
 }
 
-func (b *BAO) Params(op Operation) []sql.NamedArg {
+func (b *BAO) Params(op tidal.Operation) []sql.NamedArg {
 	switch op {
-	case Update:
+	case tidal.Update:
 		return []sql.NamedArg{
 			{Name: "id", Value: b.ID},
 			{Name: "objectives", Value: b.Objectives},
@@ -96,8 +97,8 @@ func (b *BAO) Params(op Operation) []sql.NamedArg {
 	}
 }
 
-func (b *BAO) Validate(op Operation) (err error) {
-	if op == Create && b.AgentID.ULID.IsZero() && b.TaskID.ULID.IsZero() {
+func (b *BAO) Validate(op tidal.Operation) (err error) {
+	if op == tidal.Create && b.AgentID.ULID.IsZero() && b.TaskID.ULID.IsZero() {
 		err = errors.Join(err, errors.ErrMissingAssociation)
 	}
 	return err
