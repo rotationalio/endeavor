@@ -20,8 +20,8 @@ import (
 type Agent struct {
 	tidal.BaseModel
 	Name        string        // Name of the agent
-	Description string        // Brief description of the agent
 	Slug        string        // Slug for reference in URLs
+	Description string        // Brief description of the agent
 	BAOID       ulid.NullULID // The ID of the business aligned objective (if any)
 
 	// Associations
