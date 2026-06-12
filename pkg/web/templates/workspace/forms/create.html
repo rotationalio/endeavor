@@ -7,7 +7,7 @@
           <h3 class="modal-title mb-2" id="addAgentModalLabel">Add Agent</h3>
           <a href="/docs/agents" target="_blank" class="text-muted"><i class="me-1 fas fa-fw fa-arrow-up-right-from-square"></i>Learn more about agents</a>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" hx-on:click="createAgentForm.reset()"></button>
       </div>
       <div class="modal-body">
         <div class="mb-4">
@@ -45,7 +45,7 @@
               Description<span class="text-danger">*</span>
               <i class="fas fa-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="Describe what the agent does and how it should be used, including some examples of tasks or data it will operate on. This description is consumed by the Endeavor agent to make agent-specific suggestions and to automate the accountability and development process."></i>
             </label>
-            <textarea class="form-control" id="description" name="description" rows="3" placeholder='e.g. "Flags urgent support issues in incoming customer chats and performs automated triage where appropriate."'></textarea>
+            <textarea class="form-control" id="description" name="description" required rows="3" placeholder='e.g. "Flags urgent support issues in incoming customer chats and performs automated triage where appropriate."'></textarea>
           </div>
           <div class="d-flex justify-content-end">
             <button type="submit" class="btn btn-primary">Create Agent</button>

@@ -1,0 +1,97 @@
+{{ with .EvaluationComparison }}
+<div hx-swap-oob="innerHTML:#experimentSelect">
+  <div class="d-flex mb-3 align-items-end flex-wrap gap-3">
+    <form id="compareExperiments" class="flex-grow-1 min-w-0 d-flex gap-3 align-items-end flex-nowrap">
+      <div class="flex-grow-1 min-w-0">
+        <label for="compareExperiment1" class="form-label fw-semibold">Experiment A</label>
+        <select class="form-select select2" id="compareExperiment1" name="experiment_id" data-placeholder="Select an Experiment"
+          hx-get="/v1/evaluations/compare" hx-include="#compareExperiments" hx-target="#evaluationsTable" hx-swap="innerHTML transition:true"
+          hx-trigger="change">
+          {{ range .TaskExperiments }}
+          {{ if ne .ID $.EvaluationComparison.ComparedTo.ID }}
+          <option value="{{ .ID }}" {{ if eq .ID $.EvaluationComparison.Experiment.ID }}selected{{ end }}>{{ .Name }}</option>
+          {{ end }}
+          {{ end }}
+        </select>
+      </div>
+      <div class="flex-grow-1 min-w-0">
+        <label for="compareExperiment2" class="form-label fw-semibold">Experiment B</label>
+        <select class="form-select select2" id="compareExperiment2" name="compare_experiment_id" data-placeholder="Select an Experiment"
+          hx-get="/v1/evaluations/compare" hx-include="#compareExperiments" hx-target="#evaluationsTable" hx-swap="innerHTML transition:true"
+          hx-trigger="change">
+          {{ range .TaskExperiments }}
+          {{ if ne .ID $.EvaluationComparison.Experiment.ID }}
+          <option value="{{ .ID }}" {{ if eq .ID $.EvaluationComparison.ComparedTo.ID }}selected{{ end }}>{{ .Name }}</option>
+          {{ end }}
+          {{ end }}
+        </select>
+      </div>
+    </form>
+    <div id="evaluationsTableBttn" class="flex-shrink-0 d-flex align-items-end">
+      {{ template "evaluations_toggle_button" dict "Mode" "compare" "TaskID" .TaskID "ExperimentID" .Experiment.ID }}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead>
+        <tr>
+          <th scope="col" rowspan="2">
+            <div class="d-flex gap-1">
+              Generation
+              <div class="mt-1 d-flex">
+                <i class="far fa-circle-question" data-bs-toggle="tooltip" data-bs-placement="top"
+                  title="Name of the experiment generation that was evaluated."></i>
+              </div>
+            </div>
+          </th>
+          {{ range $metricIndex, $metric := .Metrics }}
+          <th scope="col" class="border-start text-center" colspan="2">
+            <div class="d-flex gap-1 justify-content-center">
+              {{ .Name }}
+              {{ if .Description }}
+              <div class="mt-1 d-flex">
+                <i class="far fa-circle-question" data-bs-toggle="tooltip" data-bs-placement="top"
+                  title="{{ .Description }}"></i>
+              </div>
+              {{ end }}
+            </div>
+          </th>
+          {{ end }}
+        </tr>
+        <tr>
+          {{ range $metricIndex, $metric := .Metrics }}
+          <th scope="col" class="border-start text-center text-muted small fw-semibold">Experiment A</th>
+          <th scope="col" class="text-center text-muted small fw-semibold">Experiment B</th>
+          {{ end }}
+        </tr>
+      </thead>
+      <tbody>
+        {{ if .Generations }}
+        {{ range .Generations }}
+        <tr>
+          <td class="text-wrap" style="max-width: 30ch;">{{ .Generation.Name }}</td>
+          {{ range $metricIndex, $metric := .Metrics }}
+          {{ template "evaluation_a_score" dict "Feedback" $metric.Experiment }}
+          {{ template "evaluation_b_score" dict "Feedback" $metric.ComparedTo }}
+          {{ end }}
+        </tr>
+        {{ end }}
+        {{ else }}
+        <tr>
+          <td colspan="{{ add (add (len .Metrics) (len .Metrics)) 1 }}" class="text-center py-4">
+            <span class="text-muted ms-2">No feedback has been provided for the selected experiments. Collect feedback for both experiments to compare evaluation results.</span>
+            <div class="mt-2 d-flex justify-content-center align-items-center gap-2">
+              <a href="/experiments/{{ .Experiment.ID }}" class="btn btn btn-primary">View Experiment A</a>
+              <a href="/experiments/{{ .ComparedTo.ID }}" class="btn btn btn-secondary">View Experiment B</a>
+            </div>
+          </td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{ end }}

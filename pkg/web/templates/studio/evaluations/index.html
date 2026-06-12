@@ -1,9 +1,9 @@
 {{ template "studio.html" . }}
 {{ define "content" }}
 <section>
-<div hx-get="/v1/agents/{{ .AgentID }}/tasks/evaluations" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body"></div>
+<div hx-get="/v1/agents/{{ .AgentID }}/tasks/evaluations" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body" hx-swap="innerHTML transition:true"></div>
  {{ template "addTestCasesModal" . }}
-  {{ template "createTaskModal" dict "AgentID" .AgentID }}
+  {{ template "createTaskModal" dict "AgentID" .AgentID "Page" "evaluation-management" }}
 </section>
 {{ end }}
 

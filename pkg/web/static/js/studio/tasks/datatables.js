@@ -1,4 +1,4 @@
-import { initializeDatatables } from "../ui/datatables.js";
+import { initializeDatatables } from "../../ui/datatables.js";
 
 export function initializeTasksTable(content) {
   const tasksTableSelector = "#tasks-table";

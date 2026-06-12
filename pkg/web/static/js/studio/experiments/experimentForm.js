@@ -97,7 +97,7 @@ function dismissExperimentCreatedAlert() {
 }
 
 // Use jQuery validate to validate the form.
-$(document).ready(function () {
+document.addEventListener("DOMContentLoaded", () => {
   formValidation("#createExperimentForm");
   dismissExperimentCreatedAlert();
 });
