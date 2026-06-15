@@ -9,14 +9,18 @@
   <meta name="description" content="OpenAPI documentation for the Endeavor API." />
   <meta name="author" content="Rotational Labs" />
 
-  <!-- Favicon -->
   <link rel="shortcut icon" href='{{ static "/favicon.ico" }}' type="image/x-icon"/>
 
   <title>Endeavor API Documentation</title>
 
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+
   <style>
-    html, body { margin: 0; height: 100%; }
-    #scalar-api-reference { height: 100vh; }
+    /* min-height (not height) so Scalar can grow past the viewport; fixed height clips the sidebar on scroll */
+    html, body { margin: 0; min-height: 100%; }
+    #scalar-api-reference { min-height: 100vh; }
   </style>
 
   <script src='{{ static "/js/scalar/standalone.js" }}'></script>
@@ -24,18 +28,181 @@
 {{ end }}
 {{ define "body" }}
 <body>
-  <div id="scalar-api-reference"></div>
+  <div id="scalar-api-reference" data-docs-label="{{ .Title }}"></div>
   <script>
-    Scalar.createApiReference('#scalar-api-reference', {
-      url: '/v1/docs/openapi.json',
-      agent: { disabled: true },
-      telemetry: false,
-      withDefaultFonts: false,
-      showDeveloperTools: 'never',
-      customFetch: function (input, init) {
-        return window.fetch(input, Object.assign({}, init, { credentials: 'include' }));
-      },
-    });
+    (function () {
+      // --- Setup: navigation sort tables ---------------------------------------
+
+      var logoURL = '{{ static "/img/white-logo.png" }}';
+      var docsLabel = document.getElementById('scalar-api-reference').dataset.docsLabel || 'Endeavor API Reference';
+
+      // GET → POST → PUT → DELETE; within a method, list (collection) paths before get-by-id.
+      var methodOrder = ['get', 'post', 'put', 'delete'];
+      var methodRank = {};
+      methodOrder.forEach(function (name, i) { methodRank[name] = i; });
+
+      var tagOrder = [
+        // TODO: fix this when we refactor the backend data models; also update the json/yaml files
+        // Agent model hierarchy:
+        // agents -> tasks
+        // tasks -> experiments, test cases, and metrics
+        // experiments -> generations
+        'Agents',
+        'Tasks',
+        'Experiments',
+        'Test Cases',
+        'Metrics',
+        'Generations',
+        // Other stuff
+        'LLMs',
+        'Backup',
+      ];
+      var tagRank = {};
+      tagOrder.forEach(function (name, i) { tagRank[name] = i; });
+
+      function rankLookup(rank, key) {
+        var r = rank[key];
+        return r === undefined ? 999 : r;
+      }
+
+      // Collection paths (list) end with a segment name; item paths (get) end with {param}.
+      function pathEndsWithParam(path) {
+        return /\{[^}]+\}$/.test(String(path || ''));
+      }
+
+      // Scalar operation sorter receives { method, path, ref, httpVerb } — not name.
+      function operationsSorter(a, b) {
+        a = a || {};
+        b = b || {};
+        var ma = rankLookup(methodRank, String(a.method || a.httpVerb || '').toLowerCase());
+        var mb = rankLookup(methodRank, String(b.method || b.httpVerb || '').toLowerCase());
+        if (ma !== mb) return ma - mb;
+
+        var pathA = String(a.path || a.ref || '');
+        var pathB = String(b.path || b.ref || '');
+        var ra = pathEndsWithParam(pathA) ? 1 : 0;
+        var rb = pathEndsWithParam(pathB) ? 1 : 0;
+        if (ra !== rb) return ra - rb;
+
+        return pathA.localeCompare(pathB);
+      }
+
+      // Scalar tag sorter receives OpenAPI tag objects ({ name, ... }).
+      function tagsSorter(a, b) {
+        a = a || {};
+        b = b || {};
+        var na = String(a.name || '');
+        var nb = String(b.name || '');
+        var ra = rankLookup(tagRank, na);
+        var rb = rankLookup(tagRank, nb);
+        if (ra !== rb) return ra - rb;
+        return na.localeCompare(nb);
+      }
+
+      // --- Setup: Endeavor theme CSS (Scalar tokens on .light-mode, not :root) --
+      // Color values match pkg/web/static/css/appstack.css.
+
+      var themeCss = [
+        '.light-mode {',
+        '  --scalar-font: "Poppins", system-ui, -apple-system, sans-serif;',
+        '  --scalar-font-code: "Roboto Mono", ui-monospace, monospace;',
+        '  --scalar-color-1: #212529;',           /* bs-gray-900 — body text */
+        '  --scalar-color-2: #495057;',           /* bs-gray-700 — muted text */
+        '  --scalar-color-accent: #3f80ea;',       /* bs-primary — links, accents */
+        '  --scalar-background-1: #ffffff;',
+        '  --scalar-background-2: #f4f7f9;',     /* bs-gray-100 — content stripes */
+        '  --scalar-background-3: #e2e8ee;',       /* bs-gray-200 */
+        '  --scalar-sidebar-background-1: #293042;', /* bs-dark — nav sidebar */
+        '  --scalar-sidebar-color-1: #eff2f6;',    /* bs-light — nav text */
+        '  --scalar-sidebar-color-2: #adb5bd;',    /* bs-gray-500 — muted nav text */
+        '  --scalar-sidebar-item-hover-background: rgba(255, 255, 255, 0.06);',
+        '  --scalar-sidebar-item-active-background: rgba(63, 128, 234, 0.22);',
+        '  --scalar-sidebar-color-active: #84aef2;', /* bs-primary-subtle */
+        '  --scalar-sidebar-border-color: rgba(255, 255, 255, 0.08);',
+        '  --scalar-border-color: rgba(0, 0, 0, 0.08);',
+        '  font-family: var(--scalar-font);',
+        '}',
+        '.light-mode .t-doc__sidebar .endeavor-home-link {',
+        '  display: flex;',
+        '  align-items: center;',
+        '  gap: 0.5rem;',
+        '  padding: 1rem;',
+        '  color: var(--scalar-sidebar-color-1);',
+        '  text-decoration: none;',
+        '  font-size: 0.875rem;',
+        '  font-weight: 500;',
+        '  line-height: 1.5rem;',
+        '}',
+        '.light-mode .t-doc__sidebar .endeavor-home-link:hover {',
+        '  color: var(--scalar-sidebar-color-active);',
+        '}',
+        '.light-mode .t-doc__sidebar .endeavor-home-link img {',
+        '  width: 1.5rem;',
+        '  height: 1.5rem;',
+        '}',
+        // Footer links (MCP, Cursor, VS Code, Open API Client) default to
+        // --scalar-background-1 (white) and --scalar-border-color (dark); restyle for dark sidebar.
+        '.light-mode .t-doc__sidebar .scalar-mcp-layer-link,',
+        '.light-mode .t-doc__sidebar .open-api-client-button {',
+        '  background: var(--scalar-sidebar-background-1);',
+        '  border-color: var(--scalar-sidebar-border-color);',
+        '  box-shadow: 0 0 0 0.5px var(--scalar-sidebar-border-color);',
+        '}',
+        '.light-mode .t-doc__sidebar .scalar-mcp-layer-link:hover,',
+        '.light-mode .t-doc__sidebar .open-api-client-button:hover {',
+        '  background: var(--scalar-sidebar-item-hover-background);',
+        '}',
+      ].join('\n');
+
+      // --- Action: mount Scalar against the templated OpenAPI spec ---------------
+
+      Scalar.createApiReference('#scalar-api-reference', {
+        // OpenAPI spec
+        url: '/v1/docs/openapi.json',
+        metaData: { title: 'Endeavor API Documentation' },
+
+        // Layout & display
+        layout: 'modern',
+        darkMode: false,
+        theme: 'default',
+        modelsSectionLabel: 'Models',
+        defaultOpenFirstTag: false,
+        operationsSorter: operationsSorter,
+        tagsSorter: tagsSorter,
+
+        // Privacy & tooling
+        agent: { disabled: true },
+        telemetry: false,
+        withDefaultFonts: false,
+        showDeveloperTools: 'localhost',
+
+        // Endeavor branding + sidebar footer fixes
+        customCss: themeCss,
+
+        // Link logo/label in the sidebar back to the Endeavor workspace.
+        onLoaded: function () {
+          var sidebar = document.querySelector('#scalar-api-reference .t-doc__sidebar');
+          if (!sidebar || sidebar.querySelector('.endeavor-home-link')) return;
+          var link = document.createElement('a');
+          link.className = 'endeavor-home-link';
+          link.href = '/';
+          link.setAttribute('aria-label', 'Back to Endeavor');
+          link.innerHTML = '<img src="' + logoURL + '" alt="" width="24" height="24"><span>' + docsLabel + '</span>';
+          sidebar.prepend(link);
+        },
+
+        // Session cookies for auth; force JSON Accept (Endeavor routes negotiate HTML vs JSON).
+        customFetch: function (input, init) {
+          init = init || {};
+          var headers = new Headers(init.headers || {});
+          headers.set('Accept', 'application/json');
+          return window.fetch(input, Object.assign({}, init, {
+            credentials: 'include',
+            headers: headers,
+          }));
+        },
+      });
+    })();
   </script>
 </body>
 {{ end }}

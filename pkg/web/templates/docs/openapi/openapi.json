@@ -1,10 +1,10 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "version": "1.0",
-    "title": "Endeavor",
-    "summary": "",
-    "description": ""
+    "version": "{{ .Version }}",
+    "title": "{{ .Title }}",
+    "summary": "Endeavor is an AI accountability platform for prototyping, testing, and deploying trusted, purpose-built agents.",
+    "description": "Endeavor is an AI accountability platform for prototyping, testing, and deploying trusted, purpose-built agents."
   },
   "servers": [
     {
@@ -49,7 +49,10 @@
           "500": {
             "description": "Internal Server Error. If bytes were already written to the response body, the client may have received a partial ZIP; discard that file and retry."
           }
-        }
+        },
+        "tags": [
+          "Backup"
+        ]
       }
     },
     "/v1/agents": {
@@ -99,10 +102,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Agents"
         ]
       },
       "get": {
@@ -162,10 +163,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Agents"
         ]
       }
     },
@@ -202,10 +201,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Agents"
         ]
       },
       "put": {
@@ -272,10 +269,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Agents"
         ]
       },
       "delete": {
@@ -306,10 +301,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Agents"
         ]
       }
     },
@@ -382,10 +375,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Tasks"
         ]
       },
       "post": {
@@ -455,10 +446,8 @@
             }
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Tasks"
         ]
       }
     },
@@ -495,10 +484,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Tasks"
         ]
       },
       "put": {
@@ -579,10 +566,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Tasks"
         ]
       },
       "delete": {
@@ -610,10 +595,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Tasks"
         ]
       }
     },
@@ -683,10 +666,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Experiments"
         ]
       },
       "post": {
@@ -768,10 +749,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Experiments"
         ]
       }
     },
@@ -808,10 +787,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Experiments"
         ]
       },
       "put": {
@@ -888,10 +865,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Experiments"
         ]
       },
       "delete": {
@@ -919,10 +894,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Experiments"
         ]
       }
     },
@@ -981,10 +954,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "LLMs"
         ]
       },
       "post": {
@@ -1066,10 +1037,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "LLMs"
         ]
       }
     },
@@ -1139,10 +1108,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Test Cases"
         ]
       },
       "post": {
@@ -1209,10 +1176,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Test Cases"
         ]
       }
     },
@@ -1253,10 +1218,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Test Cases"
         ]
       },
       "put": {
@@ -1330,10 +1293,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Test Cases"
         ]
       },
       "delete": {
@@ -1361,10 +1322,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Test Cases"
         ]
       }
     },
@@ -1404,10 +1363,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "LLMs"
         ]
       },
       "put": {
@@ -1516,10 +1473,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "LLMs"
         ]
       },
       "delete": {
@@ -1547,10 +1502,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "LLMs"
         ]
       }
     },
@@ -1620,10 +1573,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Metrics"
         ]
       },
       "post": {
@@ -1689,10 +1640,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Metrics"
         ]
       }
     },
@@ -1732,10 +1681,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Metrics"
         ]
       },
       "put": {
@@ -1805,10 +1752,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Metrics"
         ]
       },
       "delete": {
@@ -1836,10 +1781,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Metrics"
         ]
       }
     },
@@ -1909,10 +1852,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Generations"
         ]
       }
     },
@@ -1949,10 +1890,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Generations"
         ]
       }
     },
@@ -2010,10 +1949,8 @@
             "description": "Internal Server Error"
           }
         },
-        "servers": [
-          {
-            "url": "http://localhost:8000"
-          }
+        "tags": [
+          "Test Cases"
         ]
       }
     }
@@ -2401,5 +2338,39 @@
         }
       }
     }
-  }
+  },
+  "tags": [
+    {
+      "name": "Agents",
+      "description": "Agent management"
+    },
+    {
+      "name": "Tasks",
+      "description": "Task management"
+    },
+    {
+      "name": "Experiments",
+      "description": "Experiments and runs"
+    },
+    {
+      "name": "Generations",
+      "description": "LLM generation results"
+    },
+    {
+      "name": "LLMs",
+      "description": "LLM registry"
+    },
+    {
+      "name": "Test Cases",
+      "description": "Test case management"
+    },
+    {
+      "name": "Metrics",
+      "description": "Evaluation metrics"
+    },
+    {
+      "name": "Backup",
+      "description": "Database backup"
+    }
+  ]
 }

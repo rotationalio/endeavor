@@ -1,22 +1,17 @@
 openapi: 3.1.0
 info:
-  version: '1.0'
-  title: Endeavor
-  summary: ''
-  description: ''
+  version: '{{ .Version }}'
+  title: '{{ .Title }}'
+  summary: Endeavor is an AI accountability platform for prototyping, testing, and deploying trusted, purpose-built agents.
+  description: Endeavor is an AI accountability platform for prototyping, testing, and deploying trusted, purpose-built agents.
 servers:
-  - url: '/'
+  - url: /
 paths:
   /v1/backup:
     get:
       summary: Download database backup
       description: >-
-        Streams an endeavor .endb.zip archive when ENDEAVOR_BACKUP_ENABLE_API=true.
-        Post-write validation is skipped; use endeavor backup / endeavor restore to validate archives.
-        Query media=true includes media/ blob payloads (default is rows-only without media).
-        The body is streamed incrementally: if the backup fails after some bytes are sent, the
-        client may receive a truncated file. Discard the download on error or non-2xx and do not
-        use partial bytes as a valid archive.
+        Streams an endeavor .endb.zip archive when ENDEAVOR_BACKUP_ENABLE_API=true. Post-write validation is skipped; use endeavor backup / endeavor restore to validate archives. Query media=true includes media/ blob payloads (default is rows-only without media). The body is streamed incrementally: if the backup fails after some bytes are sent, the client may receive a truncated file. Discard the download on error or non-2xx and do not use partial bytes as a valid archive.
       operationId: get-backup
       parameters:
         - name: media
@@ -39,8 +34,9 @@ paths:
           description: Route not registered when backup API is disabled
         '500':
           description: >-
-            Internal Server Error. If bytes were already written to the response body, the client
-            may have received a partial ZIP; discard that file and retry.
+            Internal Server Error. If bytes were already written to the response body, the client may have received a partial ZIP; discard that file and retry.
+      tags:
+        - Backup
   /v1/agents:
     post:
       summary: Create New Agent
@@ -72,8 +68,8 @@ paths:
           description: Bad Request
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Agents
     get:
       summary: List Agents
       description: List agents
@@ -111,8 +107,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Agents
   '/v1/agents/{agentID}':
     get:
       summary: Get Agent
@@ -135,8 +131,8 @@ paths:
           description: Bad Request
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Agents
     put:
       summary: Update Agent
       description: Update an existing agent
@@ -179,8 +175,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Agents
     delete:
       summary: Delete Agent
       description: Delete an agent by its ID
@@ -200,8 +196,8 @@ paths:
           description: Bad Request
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Agents
   '/v1/agents/{agentID}/tasks':
     get:
       summary: List Tasks
@@ -247,8 +243,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Tasks
     post:
       summary: Create New Task
       description: Create a new task for this agent
@@ -293,8 +289,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Task'
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Tasks
   '/v1/tasks/{taskID}':
     get:
       summary: Get Task
@@ -317,8 +313,8 @@ paths:
           description: Not Found
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Tasks
     put:
       summary: Update Task
       description: Update a task by its ID
@@ -370,8 +366,8 @@ paths:
                 $ref: '#/components/schemas/Task'
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Tasks
     delete:
       summary: Delete Task
       description: Delete a task by its ID
@@ -389,8 +385,8 @@ paths:
           description: Not Found
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Tasks
   '/v1/tasks/{taskID}/experiments':
     get:
       summary: List Experiments
@@ -434,8 +430,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Experiments
     post:
       summary: Create Experiment
       description: Create a new experiment for a task
@@ -488,8 +484,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Experiments
   '/v1/experiments/{experimentID}':
     get:
       summary: Get Experiment
@@ -512,8 +508,8 @@ paths:
           description: Not Found
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Experiments
     put:
       summary: Update Experiment
       description: Update an experiment by its ID
@@ -564,8 +560,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Experiments
     delete:
       summary: Delete Experiment
       description: Delete an experiment by its ID
@@ -583,8 +579,8 @@ paths:
           description: Not Found
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Experiments
   /v1/llms:
     get:
       summary: List LLMs
@@ -621,8 +617,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - LLMs
     post:
       summary: Create LLM
       description: Create an LLM
@@ -676,8 +672,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - LLMs
   '/v1/tasks/{taskID}/testcases':
     get:
       summary: List Test Cases
@@ -721,8 +717,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Test Cases
     post:
       summary: Create Test Case
       description: Create test case for a task
@@ -764,8 +760,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Test Cases
   '/v1/testcases/{testcaseID}':
     get:
       summary: Get Test Case
@@ -791,8 +787,8 @@ paths:
           description: Not Found
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Test Cases
     put:
       summary: Update Test Case
       description: Update a test case by its ID
@@ -840,8 +836,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Test Cases
     delete:
       summary: Delete Test Case
       description: Delete a test case by ID
@@ -859,8 +855,8 @@ paths:
           description: Not Found
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Test Cases
   '/v1/llms/{llmID}':
     get:
       summary: Get LLM
@@ -885,8 +881,8 @@ paths:
           description: Not Found
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - LLMs
     put:
       summary: Update LLM
       description: Update an LLM by its ID
@@ -958,8 +954,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - LLMs
     delete:
       summary: Delete LLM
       description: Delete an LLM by its ID
@@ -977,8 +973,8 @@ paths:
           description: Not Found
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - LLMs
   '/v1/tasks/{taskID}/metrics':
     get:
       summary: List Metrics
@@ -1022,8 +1018,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Metrics
     post:
       summary: Create Metric
       description: Create a new metric in a task
@@ -1065,8 +1061,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Metrics
   '/v1/metrics/{metricID}':
     get:
       summary: Get Metric
@@ -1091,8 +1087,8 @@ paths:
           description: Not Found
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Metrics
     put:
       summary: Update Metric
       description: Update a metric by its ID
@@ -1137,8 +1133,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Metrics
     delete:
       summary: Delete Metric
       description: Delete a metric by its ID
@@ -1156,8 +1152,8 @@ paths:
           description: Not Found
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Metrics
   '/v1/experiments/{experimentID}/generations':
     get:
       summary: List Generations
@@ -1201,8 +1197,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Generations
   '/v1/generations/{generationID}':
     get:
       summary: Get Generation
@@ -1225,8 +1221,8 @@ paths:
           description: Not Found
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Generations
   '/v1/testcases/{testCaseID}/preview':
     post:
       summary: Create Test Case Preview
@@ -1262,8 +1258,8 @@ paths:
           description: Unprocessable Entity (WebDAV)
         '500':
           description: Internal Server Error
-      servers:
-        - url: 'http://localhost:8000'
+      tags:
+        - Test Cases
 components:
   schemas:
     Agent:
@@ -1537,3 +1533,20 @@ components:
           type: string
         content:
           type: string
+tags:
+  - name: Agents
+    description: Agent management
+  - name: Tasks
+    description: Task management
+  - name: Experiments
+    description: Experiments and runs
+  - name: Generations
+    description: LLM generation results
+  - name: LLMs
+    description: LLM registry
+  - name: Test Cases
+    description: Test case management
+  - name: Metrics
+    description: Evaluation metrics
+  - name: Backup
+    description: Database backup
