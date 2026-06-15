@@ -5,7 +5,7 @@ info:
   summary: ''
   description: ''
 servers:
-  - url: 'http://localhost:8000'
+  - url: '/'
 paths:
   /v1/backup:
     get:

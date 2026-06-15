@@ -1,7 +1,7 @@
 {{ template "base" . }}
 {{ define "head" }}
 <head>
-  <meta charset="utf-8"> <!-- Important: rapi-doc uses utf-8 characters -->
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <meta name="robots" content="noindex,follow">
@@ -14,32 +14,28 @@
 
   <title>Endeavor API Documentation</title>
 
-  <script type="module" src='{{ static "/js/rapidoc/rapidoc.min.js" }}'></script>
+  <style>
+    html, body { margin: 0; height: 100%; }
+    #scalar-api-reference { height: 100vh; }
+  </style>
+
+  <script src='{{ static "/js/scalar/standalone.js" }}'></script>
 </head>
 {{ end }}
 {{ define "body" }}
 <body>
-  <rapi-doc
-    spec-url="/v1/docs/openapi.json"
-    theme = "light"
-    show-header = "false"
-    allow-spec-url-load = "false"
-    allow-spec-file-load = "false"
-    allow-spec-file-download = "true"
-    schema-style = "table"
-    schema-description-expanded	= "true"
-    render-style = "focused"
-    text-color = "#333333"
-    primary-color = "#55ACD8"
-    font-size = "default"
-    nav-bg-color = "#EFEFEF"
-    nav-item-spacing = "compact"
-    fill-request-fields-with-example = "false"
-  >
-    <img
-      slot="nav-logo"
-      src='{{ static "/img/white-logo.png" }}'
-    />
-  </rapi-doc>
+  <div id="scalar-api-reference"></div>
+  <script>
+    Scalar.createApiReference('#scalar-api-reference', {
+      url: '/v1/docs/openapi.json',
+      agent: { disabled: true },
+      telemetry: false,
+      withDefaultFonts: false,
+      showDeveloperTools: 'never',
+      customFetch: function (input, init) {
+        return window.fetch(input, Object.assign({}, init, { credentials: 'include' }));
+      },
+    });
+  </script>
 </body>
 {{ end }}

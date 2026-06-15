@@ -20,7 +20,7 @@ const AssetManifestFilename = "asset-manifest.json"
 
 // EntrySourcePaths are paths under pkg/web/static that the build replaces with hashed bundles.
 // Do not copy these verbatim from static/ into dist/ (the bundle replaces them).
-// rapidoc and other vendor-only scripts stay copy-only.
+// scalar and other vendor-only scripts stay copy-only.
 // Vendor JS (htmx, jQuery, Notyf, …) is loaded as classic scripts from templates, not bundled here.
 var EntrySourcePaths = []string{
 	"js/main.js",
