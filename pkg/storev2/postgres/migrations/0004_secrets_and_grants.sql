@@ -8,27 +8,11 @@
  * Tables are defined in a logical order of data dependencies.
  */
 
--- Encrypted storage for secrets such as provider credentials, OAuth tokens, integration
--- credentials, and other user supplied secrets that are part of the application.
-CREATE TABLE IF NOT EXISTS coffer_secrets (
-    id              UUID NOT NULL,
-    namespace       VARCHAR(256) NOT NULL,
-    ciphertext      BYTEA NOT NULL,
-    key_id          UUID NOT NULL,
-    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    PRIMARY KEY (namespace, id)
-);
-
--- Allow efficient lookups of secrets by key ID, secret ID, and namespace.
-CREATE INDEX IF NOT EXISTS coffer_secrets_key_id_idx
-    ON coffer_secrets(key_id, id, namespace);
-
--- Key management table is used to identify and fetch keys from secrets storage.
+ -- Key management table is used to identify and fetch keys from secrets storage.
 -- There are no foreign key relationships so that keys can be retired without affecting
 -- secrets stored in the coffer_secrets table.
 CREATE TABLE IF NOT EXISTS coffer_keys (
-    key_id      UUID       NOT NULL PRIMARY KEY,
+    key_id      UUID        NOT NULL PRIMARY KEY,
     namespace   TEXT        NOT NULL DEFAULT 'default',
     locker      VARCHAR(8)  NOT NULL,
     shibboleth  BYTEA       NOT NULL,
@@ -40,6 +24,19 @@ CREATE TABLE IF NOT EXISTS coffer_keys (
 CREATE UNIQUE INDEX IF NOT EXISTS coffer_keys_live_namespace_idx
     ON coffer_keys(namespace) WHERE retired IS NULL;
 
+-- Encrypted storage for secrets such as provider credentials, OAuth tokens, integration
+-- credentials, and other user supplied secrets that are part of the application.
+CREATE TABLE IF NOT EXISTS coffer_secrets (
+    id              UUID PRIMARY KEY,
+    namespace       TEXT        NOT NULL DEFAULT 'default',
+    ciphertext      BYTEA NOT NULL,
+    key_id          UUID NOT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    FOREIGN KEY (key_id) REFERENCES coffer_keys(key_id) ON DELETE RESTRICT
+);
+
 -- Generic vero-backed grants allows external access to resources in the database.
 -- Similar to comments and notifications, a generic foreign key is used where the
 -- resource_type defines the table to perform the reference lookup using the
@@ -50,8 +47,8 @@ CREATE TABLE IF NOT EXISTS grants (
     resource_id     UUID NOT NULL,
     signed_token    BYTEA NOT NULL,
     expires_at      TIMESTAMPTZ NOT NULL,
-    max_uses        INT NOT NULL DEFAULT 1,
-    use_count       INT NOT NULL DEFAULT 0,
+    max_uses        INTEGER NOT NULL DEFAULT 1,
+    use_count       INTEGER NOT NULL DEFAULT 0,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

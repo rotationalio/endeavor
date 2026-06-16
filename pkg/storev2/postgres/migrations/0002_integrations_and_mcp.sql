@@ -160,5 +160,5 @@ CREATE TABLE IF NOT EXISTS integration_categories (
     -- When a category is deleted, all of its integration associations are also deleted (cascade).
     -- This does not delete either the integration or the category themselves, just the associations.
     FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE,
-    FOREIGN KEY (category_id) REFERENCES integration_categories(id) ON DELETE CASCADE
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
 );
