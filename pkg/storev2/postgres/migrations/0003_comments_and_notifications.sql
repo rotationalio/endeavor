@@ -10,12 +10,12 @@
  -- Comments are stored in a single table but can be used for any object type. E.g.
  -- Comments can be associated with generations, experiments, tasks, etc.
  CREATE TABLE IF NOT EXISTS comments (
-    id              BYTEA PRIMARY KEY,
-    object_id       BYTEA NOT NULL,
+    id              UUID PRIMARY KEY,
+    object_id       UUID NOT NULL,
     object_type     VARCHAR(16) NOT NULL,
-    user_id         BYTEA NOT NULL,
+    user_id         UUID NOT NULL,
     content         TEXT NOT NULL,
-    reply_to        BYTEA DEFAULT NULL,
+    reply_to        UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -28,15 +28,15 @@ CREATE INDEX IF NOT EXISTS idx_comments_object ON comments(object_type, object_i
 
 -- Notifications are used by the system to send specific messages to users.
 CREATE TABLE IF NOT EXISTS notifications (
-    id              BYTEA PRIMARY KEY,
-    sender_id       BYTEA DEFAULT NULL,
-    recipient_id    BYTEA NOT NULL,
+    id              UUID PRIMARY KEY,
+    sender_id       UUID DEFAULT NULL,
+    recipient_id    UUID NOT NULL,
     type            VARCHAR(32) NOT NULL,
     title           VARCHAR(255) NOT NULL,
     message         TEXT NOT NULL,
     is_read         BOOLEAN DEFAULT FALSE NOT NULL,
     reference_type  VARCHAR(32) DEFAULT NULL,
-    reference_id    BYTEA DEFAULT NULL,
+    reference_id    UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE SET NULL,

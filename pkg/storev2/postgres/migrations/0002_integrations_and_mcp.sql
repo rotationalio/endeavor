@@ -8,19 +8,19 @@
 
 -- Integrations are the primary way to integrate external services into Endeavor.
 CREATE TABLE IF NOT EXISTS integrations (
-    id               BYTEA PRIMARY KEY,
+    id               UUID PRIMARY KEY,
     meta             JSONB DEFAULT NULL,
     name             VARCHAR(255) NOT NULL,
     endpoint         VARCHAR(2000) DEFAULT NULL,
     auth_type        VARCHAR(16) DEFAULT NULL,
-    credentials      BYTEA DEFAULT NULL,
+    credentials      UUID DEFAULT NULL,
     protocol_version VARCHAR(255) DEFAULT NULL,
     capabilities     JSONB DEFAULT NULL,
     server_info      JSONB DEFAULT NULL,
     instructions     TEXT DEFAULT NULL,
     status           VARCHAR(255) DEFAULT NULL,
     last_refresh     TIMESTAMPTZ DEFAULT NULL,
-    usage_id         BYTEA DEFAULT NULL,
+    usage_id         UUID DEFAULT NULL,
     created          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
@@ -28,8 +28,8 @@ CREATE TABLE IF NOT EXISTS integrations (
 
 -- MCP Prompts are prompt templates offered by MCP servers.
 CREATE TABLE IF NOT EXISTS mcp_prompts (
-    id             BYTEA PRIMARY KEY,
-    integration_id BYTEA NOT NULL,
+    id             UUID PRIMARY KEY,
+    integration_id UUID NOT NULL,
     meta           JSONB DEFAULT NULL,
     name           VARCHAR(255) NOT NULL,
     title          VARCHAR(255) NOT NULL,
@@ -42,8 +42,8 @@ CREATE TABLE IF NOT EXISTS mcp_prompts (
 
 -- MCP resources are file sources that an MCP server is capable of reading.
 CREATE TABLE IF NOT EXISTS mcp_resources (
-    id             BYTEA PRIMARY KEY,
-    integration_id BYTEA NOT NULL,
+    id             UUID PRIMARY KEY,
+    integration_id UUID NOT NULL,
     meta           JSONB DEFAULT NULL,
     description    TEXT DEFAULT NULL,
     mime_type      VARCHAR(255) NOT NULL,
@@ -59,14 +59,14 @@ CREATE TABLE IF NOT EXISTS mcp_resources (
 
 -- MCP tools are tools that an MCP server makes available for a client to call.
 CREATE TABLE IF NOT EXISTS mcp_tools (
-    id             BYTEA PRIMARY KEY,
-    integration_id BYTEA NOT NULL,
+    id             UUID PRIMARY KEY,
+    integration_id UUID NOT NULL,
     meta           JSONB DEFAULT NULL,
     description    TEXT DEFAULT NULL,
     name           VARCHAR(255) NOT NULL,
     title          VARCHAR(255) NOT NULL,
-    input_schema   BYTEA DEFAULT NULL,
-    output_schema  BYTEA DEFAULT NULL,
+    input_schema   UUID DEFAULT NULL,
+    output_schema  UUID DEFAULT NULL,
     annotations    JSONB DEFAULT NULL,
     created        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -80,24 +80,24 @@ CREATE TABLE IF NOT EXISTS mcp_tools (
 -- deletion should be restricted otherwise the experiment and its associated task
 -- version cannot be executed.
 CREATE TABLE IF NOT EXISTS experiment_prompts (
-    experiment_id   BYTEA NOT NULL,
-    prompt_id       BYTEA NOT NULL,
+    experiment_id   UUID NOT NULL,
+    prompt_id       UUID NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
     FOREIGN KEY (prompt_id) REFERENCES mcp_prompts(id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS experiment_resources (
-    experiment_id   BYTEA NOT NULL,
-    resource_id     BYTEA NOT NULL,
+    experiment_id   UUID NOT NULL,
+    resource_id     UUID NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
     FOREIGN KEY (resource_id) REFERENCES mcp_resources(id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS experiment_tools (
-    experiment_id   BYTEA NOT NULL,
-    tool_id         BYTEA NOT NULL,
+    experiment_id   UUID NOT NULL,
+    tool_id         UUID NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
     FOREIGN KEY (tool_id) REFERENCES mcp_tools(id) ON DELETE RESTRICT
@@ -106,8 +106,8 @@ CREATE TABLE IF NOT EXISTS experiment_tools (
 -- Task versions may be associated with specific integrations via their internal
 -- capabilities. If they are, these integrations cannot be deleted.
 CREATE TABLE IF NOT EXISTS task_version_integrations (
-    task_version_id BYTEA NOT NULL,
-    integration_id  BYTEA NOT NULL,
+    task_version_id UUID NOT NULL,
+    integration_id  UUID NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE CASCADE,
     FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE RESTRICT
@@ -117,7 +117,7 @@ CREATE TABLE IF NOT EXISTS task_version_integrations (
 -- These can be user specified categories, specified by the integration itself, or
 -- defined by Endeavor.
 CREATE TABLE IF NOT EXISTS integration_categories (
-    id             BYTEA PRIMARY KEY,
+    id             UUID PRIMARY KEY,
     name           VARCHAR(255) NOT NULL,
     slug           VARCHAR(255) UNIQUE NOT NULL,
     description    TEXT DEFAULT NULL,
@@ -127,8 +127,8 @@ CREATE TABLE IF NOT EXISTS integration_categories (
 
 -- Assign integrations to categories.
 CREATE TABLE IF NOT EXISTS integration_categories (
-    integration_id  BYTEA NOT NULL,
-    category_id     BYTEA NOT NULL,
+    integration_id  UUID NOT NULL,
+    category_id     UUID NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE,
     FOREIGN KEY (category_id) REFERENCES integration_categories(id) ON DELETE CASCADE
