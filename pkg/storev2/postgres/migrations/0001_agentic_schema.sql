@@ -24,8 +24,9 @@ CREATE TABLE IF NOT EXISTS providers (
     catalog_url     VARCHAR(2000) NOT NULL,
     catalog_cached  TIMESTAMPTZ DEFAULT NULL,
     auth_type       VARCHAR(16) NOT NULL,
-    credentials     BYTEA NOT NULL,
+    credentials     BYTEA DEFAULT NULL,
     extra           JSONB DEFAULT NULL,
+    usage_id        BYTEA DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -60,6 +61,7 @@ CREATE TABLE IF NOT EXISTS models (
     endpoint        VARCHAR(2000) DEFAULT NULL,
     auth_type       VARCHAR(16) DEFAULT NULL,
     credentials     BYTEA DEFAULT NULL,
+    usage_id        BYTEA DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -83,6 +85,26 @@ CREATE TABLE IF NOT EXISTS agents (
     slug            VARCHAR(256) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
     bao_id          BYTEA DEFAULT NULL,
+    usage_id        BYTEA DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Environments are used to group deployed task versions according to a specific
+-- execution pattern (e.g. staging vs. production), a specific provider, a different
+-- region, or a different version set of the available tasks. By default, all tasks are
+-- deployed into a global "production" environment. The environment specifies a single
+-- "default" provider that is used to execute tasks that themselves do not specify a
+-- provider in that environment. Environments can be associated with multiple providers
+-- via the task_environments table.
+CREATE TABLE IF NOT EXISTS environments (
+    id              BYTEA PRIMARY KEY,
+    name            VARCHAR(256) NOT NULL,
+    slug            VARCHAR(256) UNIQUE NOT NULL,
+    description     TEXT DEFAULT NULL,
+    version         VARCHAR(64) DEFAULT NULL,
+    region          INTEGER DEFAULT NULL,
+    provider_id     BYTEA NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -105,22 +127,6 @@ CREATE TABLE IF NOT EXISTS business_aligned_objectives (
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Environments are used to group deployed task versions according to a specific
--- execution pattern (e.g. staging vs. production), a specific provider, a different
--- region, or a different version set of the available tasks. By default, all tasks are
--- deployed into a global "production" environment.
-CREATE TABLE IF NOT EXISTS environments (
-    id              BYTEA PRIMARY KEY,
-    provider_id     BYTEA DEFAULT NULL,
-    name            VARCHAR(256) NOT NULL,
-    slug            VARCHAR(256) UNIQUE NOT NULL,
-    description     TEXT DEFAULT NULL,
-    version         VARCHAR(64) DEFAULT NULL,
-    region          INTEGER DEFAULT NULL,
-    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
 -- Tasks are the core unit of work in Endeavor and represent a specific goal or problem
 -- to be solved using AI. Tasks are associated with a single agent and can be part of
 -- an agentic workflow. Tasks are evaluated independently using experiments and have
@@ -129,7 +135,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     id              BYTEA PRIMARY KEY,
     agent_id        BYTEA NOT NULL,
     bao_id          BYTEA DEFAULT NULL,
-    usage_id        BYTEA NOT NULL,
+    usage_id        BYTEA DEFAULT NULL,
     name            VARCHAR(256) NOT NULL,
     slug            VARCHAR(256) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
@@ -145,7 +151,7 @@ CREATE TABLE IF NOT EXISTS task_versions (
     id              BYTEA PRIMARY KEY,
     task_id         BYTEA NOT NULL,
     experiment_id   BYTEA DEFAULT NULL,
-    usage_id        BYTEA NOT NULL,
+    usage_id        BYTEA DEFAULT NULL,
     version         VARCHAR(64) NOT NULL,
     horizon         JSONB NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -231,6 +237,7 @@ CREATE TABLE IF NOT EXISTS experiments (
     slug            VARCHAR(255) UNIQUE NOT NULL,
     status          VARCHAR(16)  NOT NULL,
     task_id         BYTEA NOT NULL,
+    usage_id        BYTEA DEFAULT NULL,
     model_id        BYTEA NOT NULL,
     input_type      VARCHAR(16) NOT NULL,
     input_schema_id BYTEA DEFAULT NULL,
@@ -268,8 +275,8 @@ CREATE TABLE IF NOT EXISTS metrics (
     name            VARCHAR(255) NOT NULL,
     slug            VARCHAR(255) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
-    type            VARCHAR(16) NOT NULL,
-    widget          VARCHAR(16) NOT NULL,
+    type            VARCHAR(16) NOT NULL DEFAULT 'unknown'::VARCHAR(16),
+    widget          VARCHAR(16) NOT NULL DEFAULT 'unknown'::VARCHAR(16),
     options         JSONB DEFAULT NULL,
     max_score       NUMERIC(20,10) DEFAULT NULL,
     min_score       NUMERIC(20,10) DEFAULT NULL,
@@ -285,6 +292,7 @@ CREATE TABLE IF NOT EXISTS scores (
     reviewer_id     BYTEA NOT NULL, -- no fk relationship, could be user, API key, or external ID (is indexed)
     generation_id   BYTEA NOT NULL,
     metric_id       BYTEA NOT NULL,
+    review_id       BYTEA DEFAULT NULL,
     score           NUMERIC(20,10) NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -335,6 +343,34 @@ CREATE TABLE IF NOT EXISTS task_test_cases (
     PRIMARY KEY (task_id, test_case_id)
 );
 
+-- Test Cases can be associated with multiple experiments in a many-to-many
+-- relationship. This table is also used to associate generations with experiments and
+-- the input (the test case) that generated the output.
+CREATE TABLE IF NOT EXISTS experiment_test_cases (
+    experiment_id   BYTEA NOT NULL,
+    test_case_id    BYTEA NOT NULL,
+    generation_id   BYTEA DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (experiment_id, test_case_id)
+);
+
+-- Media is a table that stores metadata of files such as images, videos, audio, PDFs,
+-- etc. that are associated with generations, test cases, or other entities. The files
+-- themselves are stored in a separate blob storage system.
+CREATE TABLE IF NOT EXISTS media (
+    id              BYTEA PRIMARY KEY,
+    name            VARCHAR(255) NOT NULL,
+    description     TEXT DEFAULT NULL,
+    uri             VARCHAR(2000) NOT NULL,
+    content_type    VARCHAR(255) NOT NULL,
+    file_size       BIGINT NOT NULL,
+    checksum        BYTEA UNIQUE NULLS NOT DISTINCT,
+    created_by      BYTEA DEFAULT NULL,
+    converted_from  BYTEA DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
  -- Users are an Endeavor-specific profile table that is used to store user-specific
  -- settings and reviewer information. Users are not used for authentication, but are
  -- cached and updated with authentication information from Quarterdeck, particularly
@@ -349,135 +385,127 @@ CREATE TABLE IF NOT EXISTS users (
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Reviews are requests for feedback from a specific user. Reviews do not necessarily
+-- contain feedback, but are used to track the status of a review request. Note that
+-- percent complete and next case are calculated from the scores and experiment test
+-- cases tables and do not need to be stored in the reviews table.
+CREATE TABLE IF NOT EXISTS reviews (
+    id              BYTEA PRIMARY KEY,
+    experiment_id   BYTEA NOT NULL,
+    user_id         BYTEA NOT NULL,
+    status          VARCHAR(16) NOT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE(experiment_id, user_id)
+);
+
 
 /*
  * Add Foreign Key Relationships
  * Added after table creation to avoid circular dependency issues.
  */
 
--- Model Foreign Key Relationships
+ALTER TABLE providers
+    ADD CONSTRAINT fk_providers_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
 
 -- NOTE: if a provider is deleted we cannot delete any models that are associated with
 -- a task or experiment. This means that any unassociated provider models must be
 -- deleted manually.
 ALTER TABLE models
     ADD CONSTRAINT fk_models_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL,
-    ADD CONSTRAINT fk_models_license FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_models_license FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE SET NULL,
+    ADD CONSTRAINT fk_models_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
 
+ALTER TABLE agents
+    ADD CONSTRAINT fk_agents_bao FOREIGN KEY (bao_id) REFERENCES business_aligned_objectives(id) ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE,
+    ADD CONSTRAINT fk_agents_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
+
+ALTER TABLE environments
+    ADD CONSTRAINT fk_environments_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE RESTRICT;
 
 -- BAO Foreign Key Relationships (excluding workflows, which will be handled in the
 -- migration that the workflow feature is added to Endeavor). BAOs have cyclical
 -- relationships to different other models and tables so their constraints must be
 -- defferable to ensure no constraints are violated on update or insert.
-
-ALTER TABLE agents ADD CONSTRAINT fk_agents_bao
-    FOREIGN KEY (bao_id) REFERENCES business_aligned_objectives(id)
-    ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
-
+-- A BAO can only be associated with either an Agent, a Task, or a Workflow but not both.
 ALTER TABLE business_aligned_objectives
     ADD CONSTRAINT fk_bao_agent FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE,
     ADD CONSTRAINT fk_bao_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
-
 ALTER TABLE tasks
-    ADD CONSTRAINT fk_tasks_bao FOREIGN KEY (bao_id) REFERENCES business_aligned_objectives(id) ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
+    ADD CONSTRAINT fk_tasks_agent FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_tasks_bao FOREIGN KEY (bao_id) REFERENCES business_aligned_objectives(id) ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE,
+    ADD CONSTRAINT fk_tasks_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
 
+ALTER TABLE task_versions
+    ADD CONSTRAINT fk_task_versions_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_task_versions_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE SET NULL,
+    ADD CONSTRAINT fk_task_versions_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE CASCADE;
 
--- Environment Foreign Key Relationships
+ALTER TABLE task_environments
+    ADD CONSTRAINT fk_task_environments_task_version FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_task_environments_environment FOREIGN KEY (environment_id) REFERENCES environments(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_task_environments_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL;
 
-ALTER TABLE environments ADD CONSTRAINT fk_environments_provider
-    FOREIGN KEY (provider_id) REFERENCES providers(id)
-    ON DELETE SET NULL;
+ALTER TABLE generations
+    ADD CONSTRAINT fk_generations_task_version FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_generations_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE RESTRICT,
+    ADD CONSTRAINT ck_generations_task_version_or_experiment CHECK (task_version_id IS NULL OR experiment_id IS NULL);
 
+ALTER TABLE generation_media
+    ADD CONSTRAINT fk_generation_media_generation FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_generation_media_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE RESTRICT;
 
--- A BAO can only be associated with either an Agent, a Task, or a Workflow but not two or more.
-ALTER TABLE business_aligned_objectives ADD CONSTRAINT ck_bao_agent_or_task_or_workflow
-    CHECK (agent_id IS NULL OR task_id IS NULL OR workflow_id IS NULL);
+ALTER TABLE experiments
+    ADD CONSTRAINT fk_experiments_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_experiments_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL,
+    ADD CONSTRAINT fk_experiments_model FOREIGN KEY (model_id) REFERENCES models(id) ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_experiments_input_schema FOREIGN KEY (input_schema_id) REFERENCES schemas(id) ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_experiments_output_schema FOREIGN KEY (output_schema_id) REFERENCES schemas(id) ON DELETE RESTRICT;
 
--- Task and Task Version Foreign Key Relationships
-
-ALTER TABLE tasks ADD CONSTRAINT fk_tasks_agent
-    FOREIGN KEY (agent_id) REFERENCES agents(id)
-    ON DELETE RESTRICT;
-
-ALTER TABLE tasks ADD CONSTRAINT fk_tasks_usage
-    FOREIGN KEY (usage_id) REFERENCES usage(id)
-    ON DELETE CASCADE;
-
-ALTER TABLE task_versions ADD CONSTRAINT fk_task_versions_task
-    FOREIGN KEY (task_id) REFERENCES tasks(id)
-    ON DELETE CASCADE;
-
-ALTER TABLE task_versions ADD CONSTRAINT fk_task_versions_usage
-    FOREIGN KEY (usage_id) REFERENCES usage(id)
-    ON DELETE CASCADE;
-
--- Task Environments
-
-ALTER TABLE task_environments ADD CONSTRAINT fk_task_environments_task_version
-    FOREIGN KEY (task_version_id) REFERENCES task_versions(id)
-    ON DELETE CASCADE;
-
-ALTER TABLE task_environments ADD CONSTRAINT fk_task_environments_environment
-    FOREIGN KEY (environment_id) REFERENCES environments(id)
-    ON DELETE CASCADE;
-
-ALTER TABLE task_environments ADD CONSTRAINT fk_task_environments_provider
-    FOREIGN KEY (provider_id) REFERENCES providers(id)
-    ON DELETE SET NULL;
-
--- Generation Foreign Key Relationships
-
-ALTER TABLE generations ADD CONSTRAINT fk_generations_task_version
-    FOREIGN KEY (task_version_id) REFERENCES task_versions(id)
-    ON DELETE SET NULL;
-
--- A generation can only be associated with a task version or an experiment but not both.
-ALTER TABLE generations ADD CONSTRAINT ck_generations_task_version_or_experiment
-    CHECK (task_version_id IS NULL OR experiment_id IS NULL);
-
--- Generation Media
-
-ALTER TABLE generation_media ADD CONSTRAINT fk_generation_media_generation
-    FOREIGN KEY (generation_id) REFERENCES generations(id)
-    ON DELETE CASCADE;
-
-ALTER TABLE generation_media ADD CONSTRAINT fk_generation_media_media
-    FOREIGN KEY (media_id) REFERENCES media(id)
-    ON DELETE CASCADE;
-
--- Experiment Foreign Key Relationships
-
-ALTER TABLE experiments ADD CONSTRAINT fk_experiments_task
-    FOREIGN KEY (task_id) REFERENCES tasks(id)
-    ON DELETE CASCADE;
-
-ALTER TABLE experiments ADD CONSTRAINT fk_experiments_model
-    FOREIGN KEY (model_id) REFERENCES models(id)
-    ON DELETE RESTRICT;
-
-ALTER TABLE experiments ADD CONSTRAINT fk_experiments_input_schema
-    FOREIGN KEY (input_schema_id) REFERENCES schemas(id)
-    ON DELETE RESTRICT;
-
-ALTER TABLE experiments ADD CONSTRAINT fk_experiments_output_schema
-    FOREIGN KEY (output_schema_id) REFERENCES schemas(id)
-    ON DELETE RESTRICT;
-
--- Metrics Foreign Key Relationships
-
-ALTER TABLE metrics ADD CONSTRAINT fk_metrics_task
-    FOREIGN KEY (task_id) REFERENCES tasks(id)
-    ON DELETE CASCADE;
+ALTER TABLE metrics
+    ADD CONSTRAINT fk_metrics_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE;
 
 -- Scores Foreign Key Relationships and Index
 
 CREATE INDEX IF NOT EXISTS idx_scores_reviewer ON scores(reviewer_id);
 
-ALTER TABLE scores ADD CONSTRAINT fk_scores_metric
-    FOREIGN KEY (metric_id) REFERENCES metrics(id)
-    ON DELETE CASCADE;
+-- When a review is deleted, all of the scores for that review are also deleted.
+-- This mechanism can be used to "reset" a review and start over, or to eliminate a
+-- reviewer who's reviews were incorrect, incomplete, or otherwise skewed analysis.
+ALTER TABLE scores
+    ADD CONSTRAINT fk_scores_generation FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_scores_metric FOREIGN KEY (metric_id) REFERENCES metrics(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_scores_review FOREIGN KEY (review_id) REFERENCES reviews(id) ON DELETE CASCADE;
 
-ALTER TABLE scores ADD CONSTRAINT fk_scores_generation
-    FOREIGN KEY (generation_id) REFERENCES generations(id)
-    ON DELETE CASCADE;
+ALTER TABLE test_cases
+    ADD CONSTRAINT fk_test_cases_golden_example FOREIGN KEY (golden_example) REFERENCES generations(id) ON DELETE SET NULL;
+
+ALTER TABLE test_case_versions
+    ADD CONSTRAINT fk_test_case_versions_test_case FOREIGN KEY (test_case_id) REFERENCES test_cases(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_test_case_versions_generation FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE SET NULL;
+
+ALTER TABLE test_case_attachments
+    ADD CONSTRAINT fk_test_case_attachments_test_case_version FOREIGN KEY (test_case_version_id) REFERENCES test_case_versions(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_test_case_attachments_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE RESTRICT;
+
+ALTER TABLE task_test_cases
+    ADD CONSTRAINT fk_task_test_cases_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_task_test_cases_test_case FOREIGN KEY (test_case_id) REFERENCES test_cases(id) ON DELETE CASCADE;
+
+ALTER TABLE experiment_test_cases
+    ADD CONSTRAINT fk_experiment_test_cases_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_experiment_test_cases_test_case FOREIGN KEY (test_case_id) REFERENCES test_cases(id) ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_experiment_test_cases_generation FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE SET NULL;
+
+ALTER TABLE reviews
+    ADD CONSTRAINT fk_reviews_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_reviews_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+
+ALTER TABLE media
+    ADD CONSTRAINT fk_media_created_by FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    ADD CONSTRAINT fk_media_converted_from FOREIGN KEY (converted_from) REFERENCES media(id) ON DELETE SET NULL;
+
+-- Indexes to filter by content type.
+CREATE INDEX IF NOT EXISTS idx_media_content_type ON media(content_type);
+
