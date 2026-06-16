@@ -4,6 +4,16 @@
 -- backed up and restored to this schema using the endb tools.
 
 /*
+ * Type Definitions
+ */
+
+CREATE DOMAIN enumify AS VARCHAR(32)
+    DEFAULT 'unknown'::VARCHAR(32)
+    NOT NULL
+    CONSTRAINT not_empty CHECK (VALUE != '');
+
+
+/*
  * Table Definitions and Entities
  * Tables are defined in a logical order of data dependencies.
  */
@@ -18,12 +28,12 @@ CREATE TABLE IF NOT EXISTS providers (
     slug            VARCHAR(256) UNIQUE NOT NULL,
     link            VARCHAR(2000) DEFAULT NULL,
     description     TEXT DEFAULT NULL,
-    client_type     VARCHAR(16) NOT NULL,
+    client_type     enumify,
     endpoint        VARCHAR(2000) NOT NULL,
-    catalog_type    VARCHAR(16) NOT NULL,
+    catalog_type    enumify,
     catalog_url     VARCHAR(2000) NOT NULL,
     catalog_cached  TIMESTAMPTZ DEFAULT NULL,
-    auth_type       VARCHAR(16) NOT NULL,
+    auth_type       enumify,
     credentials     UUID DEFAULT NULL,
     extra           JSONB DEFAULT NULL,
     usage_id        UUID DEFAULT NULL,
@@ -40,13 +50,13 @@ CREATE TABLE IF NOT EXISTS models (
     slug            VARCHAR(256) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
     links           JSONB DEFAULT NULL,
-    author          VARCHAR(256) DEFAULT NULL,
+    author          VARCHAR(512) DEFAULT NULL,
     published       DATE DEFAULT NULL,
     license_id      UUID DEFAULT NULL,
-    input_modality  VARCHAR(16) DEFAULT NULL,
-    output_modality VARCHAR(16) DEFAULT NULL,
+    input_modality  SMALLINT DEFAULT NULL,
+    output_modality SMALLINT DEFAULT NULL,
     architecture    JSONB DEFAULT NULL,
-    size            VARCHAR(16) DEFAULT NULL,
+    size            VARCHAR(64) DEFAULT NULL,
     context_size    INTEGER DEFAULT NULL,
     parameters      JSONB DEFAULT NULL,
     pricing         JSONB DEFAULT NULL,
@@ -57,9 +67,9 @@ CREATE TABLE IF NOT EXISTS models (
     limits          JSONB DEFAULT NULL,
     is_moderated    BOOLEAN DEFAULT NULL,
     energy_usage    JSONB DEFAULT NULL,
-    client_type     VARCHAR(16) DEFAULT NULL,
+    client_type     enumify,
     endpoint        VARCHAR(2000) DEFAULT NULL,
-    auth_type       VARCHAR(16) DEFAULT NULL,
+    auth_type       enumify,
     credentials     UUID DEFAULT NULL,
     usage_id        UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -72,7 +82,7 @@ CREATE TABLE IF NOT EXISTS licenses (
     name            VARCHAR(256) NOT NULL,
     slug            VARCHAR(256) UNIQUE NOT NULL,
     license         TEXT DEFAULT NULL,
-    category        VARCHAR(32) NOT NULL,
+    category        enumify,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -139,7 +149,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     name            VARCHAR(256) NOT NULL,
     slug            VARCHAR(256) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
-    status          VARCHAR(16) NOT NULL DEFAULT 'draft',
+    status          enumify DEFAULT 'draft'::enumify,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -196,9 +206,10 @@ CREATE TABLE IF NOT EXISTS generations (
     experiment_id   UUID DEFAULT NULL,
     title           VARCHAR(256) DEFAULT NULL,
     error           VARCHAR(512) DEFAULT NULL,
+    context         JSONB DEFAULT NULL,
     prompt          TEXT DEFAULT NULL,
-    input_modality  VARCHAR(16) DEFAULT NULL,
-    output_modality VARCHAR(16) DEFAULT NULL,
+    input_modality  SMALLINT DEFAULT NULL,
+    output_modality SMALLINT DEFAULT NULL,
     output_text     TEXT DEFAULT NULL,
     started         TIMESTAMPTZ DEFAULT NULL,
     latency         BIGINT DEFAULT NULL,  -- latency of the generation in nanoseconds
@@ -233,19 +244,19 @@ CREATE TABLE IF NOT EXISTS generation_media (
 -- experiment.
 CREATE TABLE IF NOT EXISTS experiments (
     id                  UUID PRIMARY KEY,
-    name                VARCHAR(255) NOT NULL,
-    slug                VARCHAR(255) UNIQUE NOT NULL,
-    status              VARCHAR(16)  NOT NULL,
+    name                VARCHAR(256) NOT NULL,
+    slug                VARCHAR(256) UNIQUE NOT NULL,
+    status              enumify,
     task_id             UUID NOT NULL,
     usage_id            UUID DEFAULT NULL,
     model_id            UUID NOT NULL,
-    input_type          VARCHAR(16) NOT NULL,
-    input_modality      VARCHAR(16) NOT NULL,
+    input_type          VARCHAR(256) NOT NULL,
+    input_modality      SMALLINT NOT NULL,
     input_schema_id     UUID DEFAULT NULL,
-    output_type         VARCHAR(16) NOT NULL,
-    output_modality     VARCHAR(16) NOT NULL,
+    output_type         VARCHAR(256) NOT NULL,
+    output_modality     SMALLINT NOT NULL,
     output_schema_id    UUID DEFAULT NULL,
-    renderer            VARCHAR(16) DEFAULT 'go',
+    renderer            enumify DEFAULT 'go'::enumify,
     prompts             JSONB DEFAULT '[]'::JSONB,
     parameters          JSONB DEFAULT '{}'::JSONB,
     created             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -256,11 +267,11 @@ CREATE TABLE IF NOT EXISTS experiments (
 -- outputs. These are generally JSON schemas and are passed directly to the models.
 CREATE TABLE IF NOT EXISTS schemas (
     id              UUID PRIMARY KEY,
-    name            VARCHAR(255) NOT NULL,
-    slug            VARCHAR(255) UNIQUE NOT NULL,
+    name            VARCHAR(256) NOT NULL,
+    slug            VARCHAR(256) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
     strict          BOOLEAN DEFAULT NULL,
-    mimetype        VARCHAR(16) NOT NULL,
+    mimetype        VARCHAR(256) NOT NULL,
     version         VARCHAR(64) NOT NULL,
     uri             VARCHAR(2000) DEFAULT NULL,
     data            TEXT DEFAULT NULL,
@@ -274,11 +285,11 @@ CREATE TABLE IF NOT EXISTS schemas (
 CREATE TABLE IF NOT EXISTS metrics (
     id              UUID PRIMARY KEY,
     task_id         UUID NOT NULL,
-    name            VARCHAR(255) NOT NULL,
-    slug            VARCHAR(255) UNIQUE NOT NULL,
+    name            VARCHAR(256) NOT NULL,
+    slug            VARCHAR(256) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
-    type            VARCHAR(16) NOT NULL DEFAULT 'unknown'::VARCHAR(16),
-    widget          VARCHAR(16) NOT NULL DEFAULT 'unknown'::VARCHAR(16),
+    type            enumify,
+    widget          enumify,
     options         JSONB DEFAULT NULL,
     max_score       NUMERIC(20,10) DEFAULT NULL,
     min_score       NUMERIC(20,10) DEFAULT NULL,
@@ -306,7 +317,7 @@ CREATE TABLE IF NOT EXISTS scores (
 -- when an experiment is conducted that utilizes the test case.
 CREATE TABLE IF NOT EXISTS test_cases (
     id              UUID PRIMARY KEY,
-    title           VARCHAR(255) NOT NULL,
+    title           VARCHAR(256) NOT NULL,
     description     VARCHAR(512) DEFAULT NULL,
     golden_example  UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -321,7 +332,7 @@ CREATE TABLE IF NOT EXISTS test_case_versions (
     version         INTEGER DEFAULT 1 NOT NULL,
     test_case_id    UUID NOT NULL,
     input_data      JSONB DEFAULT NULL,
-    input_type      VARCHAR(16) NOT NULL,
+    input_type      VARCHAR(256) NOT NULL,
     generation_id   UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE(test_case_id, version)
@@ -361,10 +372,10 @@ CREATE TABLE IF NOT EXISTS experiment_test_cases (
 -- themselves are stored in a separate blob storage system.
 CREATE TABLE IF NOT EXISTS media (
     id              UUID PRIMARY KEY,
-    name            VARCHAR(255) NOT NULL,
+    name            VARCHAR(256) NOT NULL,
     description     TEXT DEFAULT NULL,
     uri             VARCHAR(2000) NOT NULL,
-    content_type    VARCHAR(255) NOT NULL,
+    content_type    VARCHAR(256) NOT NULL,
     file_size       BIGINT NOT NULL,
     checksum        BYTEA UNIQUE NULLS NOT DISTINCT,
     created_by      UUID DEFAULT NULL,
@@ -395,7 +406,7 @@ CREATE TABLE IF NOT EXISTS reviews (
     id              UUID PRIMARY KEY,
     experiment_id   UUID NOT NULL,
     user_id         UUID NOT NULL,
-    status          VARCHAR(16) NOT NULL,
+    status          enumify,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE(experiment_id, user_id)

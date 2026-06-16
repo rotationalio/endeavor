@@ -12,7 +12,7 @@
 -- credentials, and other user supplied secrets that are part of the application.
 CREATE TABLE IF NOT EXISTS coffer_secrets (
     id              UUID NOT NULL,
-    namespace       VARCHAR(255) NOT NULL,
+    namespace       VARCHAR(256) NOT NULL,
     ciphertext      BYTEA NOT NULL,
     key_id          UUID NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -46,7 +46,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS coffer_keys_live_namespace_idx
 -- resource_id. When grants expire, they can no longer be used to access the resource.
 CREATE TABLE IF NOT EXISTS grants (
     id              UUID PRIMARY KEY,
-    resource_type   VARCHAR(16) NOT NULL,
+    resource_type   enumify,
     resource_id     UUID NOT NULL,
     signed_token    BYTEA NOT NULL,
     expires_at      TIMESTAMPTZ NOT NULL,
