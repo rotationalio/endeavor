@@ -22,7 +22,7 @@ var CopyAllowlistPrefixes = []string{
 	"img/",
 	"js/appstack/",
 	"js/htmx/",
-	"js/rapidoc/",
+	"js/scalar/",
 	"js/vendor/",
 	"templates/",
 	"fonts/",

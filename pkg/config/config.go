@@ -32,7 +32,7 @@ type Config struct {
 	BindAddr       string            `default:":8000" split_words:"true" desc:"the ip address and port to bind the web server on"`
 	Origin         string            `default:"http://localhost:8000" desc:"origin (url) of the web ui for creating endpoints and CORS access"`
 	AllowOrigins   []string          `split_words:"true" default:"http://localhost:8000,http://localhost:8888" desc:"a list of allowed origins (domains including port) for CORS requests"`
-	DocsName       string            `split_words:"true" default:"endeavor" desc:"the display name for the API docs server in the Swagger app"`
+	DocsName       string            `split_words:"true" default:"Endeavor API Reference" desc:"the display title for the API docs"`
 	CompassURL     string            `split_words:"true" default:"" desc:"the URL for initiating a compass agent workflow"` // TODO: remove when compass is integrated into endeavor.
 	OrganizationID string            `split_words:"true" default:"endeavor" desc:"a string identifier for the organization that this endeavor instance serves"`
 	DatabaseURL    string            `split_words:"true" default:"postgres://localhost:5432/endeavor" desc:"dsn containing backend database configuration"`
