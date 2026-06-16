@@ -64,8 +64,10 @@ CREATE INDEX IF NOT EXISTS idx_grants_expires_at ON grants(expires_at);
  */
 
 -- Associate credentials with coffer secrets.
+-- When a coffer secret is deleted, all of its associated credentials are also deleted (cascade).
 ALTER TABLE providers
-    ADD CONSTRAINT fk_providers_credentials FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_providers_credentials FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE CASCADE;
 
+-- When a coffer secret is deleted, all of its associated credentials are also deleted (cascade).
 ALTER TABLE integrations
-    ADD CONSTRAINT fk_integrations_credentials FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_integrations_credentials FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE CASCADE;

@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS integrations (
     usage_id         UUID DEFAULT NULL,
     created          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
 );
 
@@ -37,6 +39,8 @@ CREATE TABLE IF NOT EXISTS mcp_prompts (
     arguments      JSONB DEFAULT NULL,
     created        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- When an integration is deleted, all of its MCP prompts are also deleted (cascade).
     FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE
 );
 
@@ -54,6 +58,8 @@ CREATE TABLE IF NOT EXISTS mcp_resources (
     annotations    JSONB DEFAULT NULL,
     created        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- When an integration is deleted, all of its MCP resources are also deleted (cascade).
     FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE
 );
 
@@ -70,7 +76,11 @@ CREATE TABLE IF NOT EXISTS mcp_tools (
     annotations    JSONB DEFAULT NULL,
     created        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- When an integration is deleted, all of its MCP tools are also deleted (cascade).
     FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE,
+
+    -- Schemas cannot be deleted if they are associated with an MCP tool (restrict).
     FOREIGN KEY (input_schema) REFERENCES schemas(id) ON DELETE RESTRICT,
     FOREIGN KEY (output_schema) REFERENCES schemas(id) ON DELETE RESTRICT
 );
@@ -83,6 +93,9 @@ CREATE TABLE IF NOT EXISTS experiment_prompts (
     experiment_id   UUID NOT NULL,
     prompt_id       UUID NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- When an experiment is deleted, all of its MCP prompt associations are also deleted (cascade).
+    -- However, if an MCP prompt is associated with an experiment, it cannot be deleted (restrict).
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
     FOREIGN KEY (prompt_id) REFERENCES mcp_prompts(id) ON DELETE RESTRICT
 );
@@ -91,6 +104,9 @@ CREATE TABLE IF NOT EXISTS experiment_resources (
     experiment_id   UUID NOT NULL,
     resource_id     UUID NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- When an experiment is deleted, all of its MCP resource associations are also deleted (cascade).
+    -- However, if an MCP resource is associated with an experiment, it cannot be deleted (restrict).
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
     FOREIGN KEY (resource_id) REFERENCES mcp_resources(id) ON DELETE RESTRICT
 );
@@ -99,6 +115,9 @@ CREATE TABLE IF NOT EXISTS experiment_tools (
     experiment_id   UUID NOT NULL,
     tool_id         UUID NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- When an experiment is deleted, all of its MCP tool associations are also deleted (cascade).
+    -- However, if an MCP tool is associated with an experiment, it cannot be deleted (restrict).
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
     FOREIGN KEY (tool_id) REFERENCES mcp_tools(id) ON DELETE RESTRICT
 );
@@ -109,27 +128,37 @@ CREATE TABLE IF NOT EXISTS task_version_integrations (
     task_version_id UUID NOT NULL,
     integration_id  UUID NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- When a task version is deleted, all of its integration associations are also deleted (cascade).
+    -- However, if an integration is associated with a task version, it cannot be deleted (restrict).
     FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE CASCADE,
     FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE RESTRICT
+);
+
+-- Generic categories are used to group objects either by user specified relationships,
+-- or relationships that are defined outside of Endeavor. Categories are hierarchical
+-- and the parent_id column is used to create nested categories.
+CREATE TABLE IF NOT EXISTS categories (
+    id             UUID PRIMARY KEY,
+    name           VARCHAR(256) NOT NULL,
+    slug           VARCHAR(256) UNIQUE NOT NULL,
+    description    TEXT DEFAULT NULL,
+    parent_id      UUID DEFAULT NULL,
+    created        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified       TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- Integration categories are used to group integrations into logical categories.
 -- These can be user specified categories, specified by the integration itself, or
 -- defined by Endeavor.
 CREATE TABLE IF NOT EXISTS integration_categories (
-    id             UUID PRIMARY KEY,
-    name           VARCHAR(256) NOT NULL,
-    slug           VARCHAR(256) UNIQUE NOT NULL,
-    description    TEXT DEFAULT NULL,
-    created        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified       TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
--- Assign integrations to categories.
-CREATE TABLE IF NOT EXISTS integration_categories (
     integration_id  UUID NOT NULL,
     category_id     UUID NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- When an integration is deleted, all of its category associations are also deleted (cascade).
+    -- When a category is deleted, all of its integration associations are also deleted (cascade).
+    -- This does not delete either the integration or the category themselves, just the associations.
     FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE,
     FOREIGN KEY (category_id) REFERENCES integration_categories(id) ON DELETE CASCADE
 );

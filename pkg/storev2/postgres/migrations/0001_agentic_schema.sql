@@ -417,21 +417,31 @@ CREATE TABLE IF NOT EXISTS reviews (
  * Added after table creation to avoid circular dependency issues.
  */
 
+-- Usage is a cached computation and when it is recomputed it is deleted and set to null.
 ALTER TABLE providers
     ADD CONSTRAINT fk_providers_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
 
 -- NOTE: if a provider is deleted we cannot delete any models that are associated with
 -- a task or experiment. This means that any unassociated provider models must be
--- deleted manually.
+-- deleted manually; deleting a provider means the model provider will be set to null
+-- and the model will no longer be associated with the provider (or usable).
+-- Licenses are nullable, so when a license is deleted it is set to null on the model.
+-- Usage is a cached computation and when it is recomputed it is deleted and set to null.
 ALTER TABLE models
     ADD CONSTRAINT fk_models_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL,
     ADD CONSTRAINT fk_models_license FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE SET NULL,
     ADD CONSTRAINT fk_models_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
 
+-- BAOs are nullable, so when a BAO is deleted it is set to null on the agent.
+-- Usage is a cached computation and when it is recomputed it is deleted and set to null.
 ALTER TABLE agents
     ADD CONSTRAINT fk_agents_bao FOREIGN KEY (bao_id) REFERENCES business_aligned_objectives(id) ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE,
     ADD CONSTRAINT fk_agents_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
 
+-- The environment provider is the default provider. If an environment_task does not
+-- specify a provider, it will use the default provider and error if the default
+-- provider does not provide the required model.
+-- If an environment has a default provider, the provider cannot be deleted (restrict).
 ALTER TABLE environments
     ADD CONSTRAINT fk_environments_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE RESTRICT;
 
@@ -444,30 +454,50 @@ ALTER TABLE business_aligned_objectives
     ADD CONSTRAINT fk_bao_agent FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE,
     ADD CONSTRAINT fk_bao_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
+-- Agents cannot be deleted if they have tasks associated with them (restrict) so to
+-- delete an agent, all of its tasks must be deleted first.
+-- BAOs are nullable, so when a BAO is deleted it is set to null on the agent.
+-- Usage is a cached computation and when it is recomputed it is deleted and set to null.
 ALTER TABLE tasks
     ADD CONSTRAINT fk_tasks_agent FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE RESTRICT,
     ADD CONSTRAINT fk_tasks_bao FOREIGN KEY (bao_id) REFERENCES business_aligned_objectives(id) ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE,
     ADD CONSTRAINT fk_tasks_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
 
+-- If a task is deleted, all of its task versions are also deleted (cascade).
+-- Experiments are nullable, so when an experiment is deleted it is set to null on the task version.
+-- Usage is a cached computation and when it is recomputed it is deleted and set to null.
 ALTER TABLE task_versions
     ADD CONSTRAINT fk_task_versions_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
     ADD CONSTRAINT fk_task_versions_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE SET NULL,
     ADD CONSTRAINT fk_task_versions_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE CASCADE;
 
+-- Task environments are a many-to-many association between task versions and environments.
+-- The provider on the task_environment overrides the default provider for the environment.
+-- If the provider is deleted, the task_environment provider will be set to null so that
+-- the default provider for the environment can be used.
 ALTER TABLE task_environments
     ADD CONSTRAINT fk_task_environments_task_version FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE CASCADE,
     ADD CONSTRAINT fk_task_environments_environment FOREIGN KEY (environment_id) REFERENCES environments(id) ON DELETE CASCADE,
     ADD CONSTRAINT fk_task_environments_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL;
 
+-- Generations can only be associated with a task version or an experiment, but not both.
+-- Task versions and experiments cannot be deleted so long as they have generations because
+-- then we will lose the information about how the generations were created (restrict).
 ALTER TABLE generations
     ADD CONSTRAINT fk_generations_task_version FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE RESTRICT,
     ADD CONSTRAINT fk_generations_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE RESTRICT,
     ADD CONSTRAINT ck_generations_task_version_or_experiment CHECK (task_version_id IS NULL OR experiment_id IS NULL);
 
+-- If a generation is deleted, all of the media associated with that generation are also deleted (cascade).
+-- However, the media itself cannot be deleted (restrict) if it is associated with a generation.
 ALTER TABLE generation_media
     ADD CONSTRAINT fk_generation_media_generation FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE CASCADE,
     ADD CONSTRAINT fk_generation_media_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE RESTRICT;
 
+-- If a task is deleted, all of its experiments are also deleted (cascade).
+-- Usage is a cached computation and when it is recomputed it is deleted and set to null.
+-- If a model is associated with an experiment, it cannot be deleted (restrict)
+-- If a schema is associated with an experiment, it cannot be deleted (restrict)
 ALTER TABLE experiments
     ADD CONSTRAINT fk_experiments_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
     ADD CONSTRAINT fk_experiments_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL,
@@ -475,11 +505,11 @@ ALTER TABLE experiments
     ADD CONSTRAINT fk_experiments_input_schema FOREIGN KEY (input_schema_id) REFERENCES schemas(id) ON DELETE RESTRICT,
     ADD CONSTRAINT fk_experiments_output_schema FOREIGN KEY (output_schema_id) REFERENCES schemas(id) ON DELETE RESTRICT;
 
+-- If a task is deleted, all of its metrics are also deleted (cascade).
 ALTER TABLE metrics
     ADD CONSTRAINT fk_metrics_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE;
 
 -- Scores Foreign Key Relationships and Index
-
 CREATE INDEX IF NOT EXISTS idx_scores_reviewer ON scores(reviewer_id);
 
 -- When a review is deleted, all of the scores for that review are also deleted.
@@ -490,30 +520,47 @@ ALTER TABLE scores
     ADD CONSTRAINT fk_scores_metric FOREIGN KEY (metric_id) REFERENCES metrics(id) ON DELETE CASCADE,
     ADD CONSTRAINT fk_scores_review FOREIGN KEY (review_id) REFERENCES reviews(id) ON DELETE CASCADE;
 
+-- Golden examples are nullable, so when a golden example is deleted it is set to null on the test case.
 ALTER TABLE test_cases
     ADD CONSTRAINT fk_test_cases_golden_example FOREIGN KEY (golden_example) REFERENCES generations(id) ON DELETE SET NULL;
 
+-- If a test case is deleted, all of its test case versions are also deleted (cascade).
+-- If the test case was associated with a generation that was deleted, the test case is not deleted.
 ALTER TABLE test_case_versions
     ADD CONSTRAINT fk_test_case_versions_test_case FOREIGN KEY (test_case_id) REFERENCES test_cases(id) ON DELETE CASCADE,
     ADD CONSTRAINT fk_test_case_versions_generation FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE SET NULL;
 
+-- If a test case version is deleted, all of its test case attachments are also deleted (cascade).
+-- Media associated with a test case cannot be deleted (restrict).
 ALTER TABLE test_case_attachments
     ADD CONSTRAINT fk_test_case_attachments_test_case_version FOREIGN KEY (test_case_version_id) REFERENCES test_case_versions(id) ON DELETE CASCADE,
     ADD CONSTRAINT fk_test_case_attachments_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE RESTRICT;
 
+-- If a task is deleted, all of its test case associations are also deleted (cascade).
+-- If a test case is deleted, all of its task associations are also deleted (cascade).
+-- This does not delete either the task or the test case themselves, just the associations.
 ALTER TABLE task_test_cases
     ADD CONSTRAINT fk_task_test_cases_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
     ADD CONSTRAINT fk_task_test_cases_test_case FOREIGN KEY (test_case_id) REFERENCES test_cases(id) ON DELETE CASCADE;
 
+-- If an experiment is deleted, all of its test case associations are also deleted (cascade).
+-- A test case version cannot be deleted (restrict) if it is associated with an experiment.
+-- If a generation is deleted, it is set to null (and can be regenerated if needed).
 ALTER TABLE experiment_test_cases
     ADD CONSTRAINT fk_experiment_test_cases_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
     ADD CONSTRAINT fk_experiment_test_cases_test_case_version FOREIGN KEY (test_case_version_id) REFERENCES test_case_versions(id) ON DELETE RESTRICT,
     ADD CONSTRAINT fk_experiment_test_cases_generation FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE SET NULL;
 
+-- Reviews are associated with an experiment and a user.
+-- If an experiment is deleted, all of its reviews are also deleted (cascade).
+-- If a user is deleted, all of their reviews are also deleted (cascade).
 ALTER TABLE reviews
     ADD CONSTRAINT fk_reviews_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
     ADD CONSTRAINT fk_reviews_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
 
+-- Media is associated with a user who created it and a media that it was converted from.
+-- If a user is deleted, the media created by them is set to null (anonymous author).
+-- If a media is deleted, the media it was converted from is set to null.
 ALTER TABLE media
     ADD CONSTRAINT fk_media_created_by FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
     ADD CONSTRAINT fk_media_converted_from FOREIGN KEY (converted_from) REFERENCES media(id) ON DELETE SET NULL;

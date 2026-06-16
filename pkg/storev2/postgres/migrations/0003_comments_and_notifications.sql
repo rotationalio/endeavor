@@ -18,6 +18,9 @@
     reply_to        UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- When a user is deleted, all of their comments are also deleted (cascade).
+    -- When a comment is deleted, all of its replies are also deleted (cascade).
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (reply_to) REFERENCES comments(id) ON DELETE CASCADE
  );
@@ -39,6 +42,9 @@ CREATE TABLE IF NOT EXISTS notifications (
     reference_id    UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- When a user is deleted, all of their notifications are also deleted (cascade).
+    -- When a sender is deleted, any notifications they sent are set to null (anonymous sender).
     FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE SET NULL,
     FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE
 );
