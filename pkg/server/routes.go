@@ -242,8 +242,8 @@ func (s *Server) setupRoutes() (err error) {
 		// LLMs endpoint
 		llms := v1.Group("/llms")
 		{
-			llms.GET("/", s.ListLLMs)
-			llms.POST("/", s.CreateLLM)
+			llms.GET("", s.ListLLMs)
+			llms.POST("", s.CreateLLM)
 			llms.GET("/:id", s.RetrieveLLM)
 			llms.PUT("/:id", s.UpdateLLM)
 			llms.DELETE("/:id", s.DeleteLLM)
@@ -268,8 +268,8 @@ func (s *Server) setupRoutes() (err error) {
 		// Integrations endpoint
 		integrations := v1.Group("/integrations")
 		{
-			integrations.GET("/", s.ListIntegrations)
-			integrations.POST("/", s.CreateIntegration)
+			integrations.GET("", s.ListIntegrations)
+			integrations.POST("", s.CreateIntegration)
 			integrations.POST("/:id/oauth/begin", s.PostIntegrationOAuthBegin)
 			integrations.POST("/:id/oauth/cancel", s.PostIntegrationOAuthCancel)
 			integrations.GET("/:id/oauth/status", s.GetIntegrationOAuthStatus)
@@ -284,8 +284,8 @@ func (s *Server) setupRoutes() (err error) {
 		// Agents endpoint
 		agents := v1.Group("/agents")
 		{
-			agents.GET("/", s.ListAgents)
-			agents.POST("/", s.CreateAgent)
+			agents.GET("", s.ListAgents)
+			agents.POST("", s.CreateAgent)
 			agents.GET("/:id", s.RetrieveAgent)
 			agents.PUT("/:id", s.UpdateAgent)
 			agents.DELETE("/:id", s.DeleteAgent)
@@ -332,13 +332,13 @@ func (s *Server) setupRoutes() (err error) {
 
 			reviews := experiments.Group("/:id/reviews")
 			{
-				reviews.GET("/", s.ListExperimentReviews)
+				reviews.GET("", s.ListExperimentReviews)
 			}
 
 			comments := experiments.Group("/:id/comments", SetParam("ctype", "experiment"))
 			{
-				comments.GET("/", s.ListComments)
-				comments.POST("/", s.CreateComment)
+				comments.GET("", s.ListComments)
+				comments.POST("", s.CreateComment)
 				comments.PUT("/:commentID", s.UpdateComment)
 				comments.DELETE("/:commentID", s.DeleteComment)
 			}
@@ -381,8 +381,8 @@ func (s *Server) setupRoutes() (err error) {
 
 			comments := generations.Group("/:id/comments", SetParam("ctype", "generation"))
 			{
-				comments.GET("/", s.ListComments)
-				comments.POST("/", s.CreateComment)
+				comments.GET("", s.ListComments)
+				comments.POST("", s.CreateComment)
 				comments.PUT("/:commentID", s.UpdateComment)
 				comments.DELETE("/:commentID", s.DeleteComment)
 			}
@@ -391,8 +391,8 @@ func (s *Server) setupRoutes() (err error) {
 		// Reviews endpoint
 		reviews := v1.Group("/reviews")
 		{
-			reviews.GET("/", s.ListReviews)
-			reviews.POST("/", s.CreateReview)
+			reviews.GET("", s.ListReviews)
+			reviews.POST("", s.CreateReview)
 			reviews.POST("/batch", s.InviteReviewers)
 			reviews.GET("/:id", s.RetrieveReview)
 			reviews.PUT("/:id", s.UpdateReview)
@@ -401,7 +401,7 @@ func (s *Server) setupRoutes() (err error) {
 
 		reviewers := v1.Group("/reviewers")
 		{
-			reviewers.GET("/", s.ListReviewers)
+			reviewers.GET("", s.ListReviewers)
 		}
 
 		// Evaluations endpoint
@@ -415,8 +415,8 @@ func (s *Server) setupRoutes() (err error) {
 		// Feedback endpoint
 		feedback := v1.Group("/feedback")
 		{
-			feedback.GET("/", s.ListFeedback)
-			feedback.POST("/", s.CreateFeedback)
+			feedback.GET("", s.ListFeedback)
+			feedback.POST("", s.CreateFeedback)
 			feedback.GET("/:id", s.RetrieveFeedback)
 			feedback.PUT("/:id", s.UpdateFeedback)
 			feedback.DELETE("/:id", s.DeleteFeedback)

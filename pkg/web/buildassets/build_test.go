@@ -34,7 +34,7 @@ func TestFindModuleRoot(t *testing.T) {
 
 // TestBuildProducesManifestForEntries runs the full Build against the real static tree and
 // asserts every EntrySourcePaths key appears in asset-manifest.json with a leading-slash value,
-// and that a representative allowlisted file (rapidoc) exists on disk under dist/.
+// and that a representative allowlisted file (scalar) exists on disk under dist/.
 func TestBuildProducesManifestForEntries(t *testing.T) {
 	root, err := FindModuleRoot(".")
 	require.NoError(t, err)
@@ -58,8 +58,8 @@ func TestBuildProducesManifestForEntries(t *testing.T) {
 		require.True(t, strings.HasPrefix(m[key], "/"), "manifest values should be absolute-ish paths", m[key])
 	}
 
-	// rapidoc stays copy-only (not a bundled entry) but must appear in dist after copy.
-	require.FileExists(t, filepath.Join(root, "pkg", "web", "dist", "js", "rapidoc", "rapidoc.min.js"))
+	// scalar stays copy-only (not a bundled entry) but must appear in dist after copy.
+	require.FileExists(t, filepath.Join(root, "pkg", "web", "dist", "js", "scalar", "standalone.js"))
 }
 
 // TestPathAllowlisted asserts the allowlist includes vendor/img/templates paths, excludes
