@@ -165,7 +165,6 @@ func (s *Server) RetrieveAgent(c *gin.Context) {
 	}
 
 	data := scene.New(c).WithAPIData(out)
-	data["CompassURL"] = s.conf.CompassURL
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
