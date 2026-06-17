@@ -11,7 +11,6 @@ import (
 	oai "github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
 	"go.rtnl.ai/endeavor/pkg"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/http"
 )
@@ -28,7 +27,7 @@ var defaultOptions = []option.RequestOption{
 // Creates a new OpenAI client from the Endeavor configuration.
 // TODO: allow passing in an http client to use for testing.
 func New(conf client.Config) (*oai.Client, error) {
-	if conf.Type != enum.ClientTypeInference {
+	if conf.Type != client.TypeOpenAI {
 		return nil, errors.New("invalid client type")
 	}
 
@@ -47,9 +46,9 @@ func New(conf client.Config) (*oai.Client, error) {
 	// See: https://github.com/openai/openai-go#workload-identity-authentication
 	if conf.Credentials != nil {
 		switch conf.Credentials.Type {
-		case enum.CredentialsTypeAPIKey:
+		case client.CredentialsTypeAPIKey:
 			opts = append(opts, option.WithAPIKey(conf.Credentials.APIKey))
-		case enum.CredentialsTypeOpenAIOrganization:
+		case client.CredentialsTypeOpenAIOrganization:
 			opts = append(opts,
 				option.WithAPIKey(conf.Credentials.APIKey),
 				option.WithOrganization(conf.Credentials.Organization),

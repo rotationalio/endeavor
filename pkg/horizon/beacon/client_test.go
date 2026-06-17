@@ -9,7 +9,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/beacon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 )
@@ -56,7 +55,7 @@ func testConfig(base string) config.BeaconConfig {
 		BeaconURL: base,
 		BeaconTTL: time.Minute,
 		Credentials: client.Credentials{
-			Type:     enum.CredentialsTypeBasic,
+			Type:     client.CredentialsTypeBasic,
 			Username: "beacon",
 			Password: "secret",
 		},

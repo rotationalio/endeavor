@@ -15,7 +15,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/inference"
@@ -394,21 +393,21 @@ func TestChatCompletion(t *testing.T) {
 // (type, human-readable name, endpoint URL, API key credentials). ID is zero for this client variant.
 func TestExport(t *testing.T) {
 	// No httptest: Export is pure projection of in-memory client config.
-	client, err := api.New(config.InferenceConfig{
+	cl, err := api.New(config.InferenceConfig{
 		EndpointURL: "https://openrouter.example/api",
 		APIKey:      "secret-key",
 	})
 	require.NoError(t, err)
 
-	out, err := client.Export()
+	out, err := cl.Export()
 	require.NoError(t, err)
 	// OpenRouter export does not assign a persistent client ULID.
 	require.Equal(t, ulid.Zero, out.ID)
-	require.Equal(t, enum.ClientTypeInference, out.Type)
+	require.Equal(t, client.TypeOpenAI, out.Type)
 	require.Equal(t, "Rotational.ai OpenRouter API v1 Client", out.Name)
 	require.Equal(t, "https://openrouter.example/api", out.Endpoint)
 	require.NotNil(t, out.Credentials)
-	require.Equal(t, enum.CredentialsTypeAPIKey, out.Credentials.Type)
+	require.Equal(t, client.CredentialsTypeAPIKey, out.Credentials.Type)
 	require.Equal(t, "secret-key", out.Credentials.APIKey)
 }
 
@@ -416,10 +415,10 @@ func TestExport(t *testing.T) {
 // Success path should produce a client whose Export matches the supplied endpoint and key.
 func TestImport(t *testing.T) {
 	valid := &client.Config{
-		Type:     enum.ClientTypeInference,
+		Type:     client.TypeOpenAI,
 		Endpoint: "https://openrouter.ai/api/v1",
 		Credentials: &client.Credentials{
-			Type:   enum.CredentialsTypeAPIKey,
+			Type:   client.CredentialsTypeAPIKey,
 			APIKey: "k",
 		},
 	}
@@ -435,15 +434,6 @@ func TestImport(t *testing.T) {
 		require.Equal(t, valid.Credentials.APIKey, exp.Credentials.APIKey)
 	})
 
-	t.Run("wrong_client_type", func(t *testing.T) {
-		// Import is inference-only; MCP (or other) types must fail fast.
-		bad := *valid
-		bad.Type = enum.ClientTypeMCP
-		_, err := api.Import(&bad)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "client type is not inference")
-	})
-
 	t.Run("nil_credentials", func(t *testing.T) {
 		// Credentials pointer must be present even if other fields are optional elsewhere.
 		bad := *valid
@@ -456,7 +446,7 @@ func TestImport(t *testing.T) {
 	t.Run("wrong_credentials_type", func(t *testing.T) {
 		// OAuth/token-style creds are not supported for this importer; only API key.
 		bad := *valid
-		bad.Credentials = &client.Credentials{Type: enum.CredentialsTypeToken, Token: "t"}
+		bad.Credentials = &client.Credentials{Type: client.CredentialsTypeToken, Token: "t"}
 		_, err := api.Import(&bad)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "credentials type is not api key")
@@ -465,7 +455,7 @@ func TestImport(t *testing.T) {
 	t.Run("empty_api_key", func(t *testing.T) {
 		// API key string must be non-empty so the client can set Authorization on requests.
 		bad := *valid
-		bad.Credentials = &client.Credentials{Type: enum.CredentialsTypeAPIKey, APIKey: ""}
+		bad.Credentials = &client.Credentials{Type: client.CredentialsTypeAPIKey, APIKey: ""}
 		_, err := api.Import(&bad)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "api key is required")

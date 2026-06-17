@@ -13,7 +13,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1/credentials"
 	"go.rtnl.ai/endeavor/pkg/cache"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
@@ -216,15 +215,15 @@ func (c *OpenRouterV1) ChatCompleteBatch(ctx context.Context, model string, mess
 
 // Creates a new OpenRouter API v1 client from a client configuration.
 func Import(clientConfig *client.Config) (*OpenRouterV1, error) {
-	if clientConfig.Type != enum.ClientTypeInference {
-		return nil, fmt.Errorf("client type is not inference: %s", clientConfig.Type)
+	if clientConfig.Type != client.TypeOpenAI {
+		return nil, fmt.Errorf("client type is not openai: %s", clientConfig.Type)
 	}
 
 	if clientConfig.Credentials == nil {
 		return nil, fmt.Errorf("client credentials are required")
 	}
 
-	if clientConfig.Credentials.Type != enum.CredentialsTypeAPIKey {
+	if clientConfig.Credentials.Type != client.CredentialsTypeAPIKey {
 		return nil, fmt.Errorf("client credentials type is not api key: %s", clientConfig.Credentials.Type)
 	}
 
@@ -252,11 +251,11 @@ func (c *OpenRouterV1) Export() (*client.Config, error) {
 
 	return &client.Config{
 		ID:       ulid.Zero, // ID is not used for OpenRouter API v1 clients
-		Type:     enum.ClientTypeInference,
+		Type:     client.TypeOpenAI,
 		Name:     "Rotational.ai OpenRouter API v1 Client",
 		Endpoint: c.endpoint.String(),
 		Credentials: &client.Credentials{
-			Type:   enum.CredentialsTypeAPIKey,
+			Type:   client.CredentialsTypeAPIKey,
 			APIKey: token,
 		},
 	}, nil

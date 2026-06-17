@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/openai"
@@ -26,9 +25,9 @@ func LoadRunner() (_ horizon.Runner, err error) {
 	// Convert the inference config to a client config.
 	// TODO: this is a temporary conversion, the client config should be based on providers
 	clientConf := client.Config{
-		Type: enum.ClientTypeInference,
+		Type: client.TypeOpenAI,
 		Credentials: &client.Credentials{
-			Type:   enum.CredentialsTypeAPIKey,
+			Type:   client.CredentialsTypeAPIKey,
 			APIKey: conf.Inference.APIKey,
 		},
 		Endpoint: conf.Inference.EndpointURL,

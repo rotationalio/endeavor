@@ -3,7 +3,6 @@ package client
 import (
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/ulid"
 )
 
@@ -11,18 +10,18 @@ const DefaultTimeout = 128 * time.Second
 
 // Config manages the configuration for a client (MCP, inference, etc.).
 type Config struct {
-	ID          ulid.ULID       `json:"id" yaml:"id" msg:"id"`                                                          // The ID of the client
-	Type        enum.ClientType `json:"type" yaml:"type" msg:"type"`                                                    // The type of the client
-	Name        string          `json:"name" yaml:"name" msg:"name"`                                                    // The name of the client
-	Endpoint    string          `json:"endpoint" yaml:"endpoint" msg:"endpoint"`                                        // The endpoint URL of the client
-	Credentials *Credentials    `json:"credentials,omitempty" yaml:"credentials,omitempty" msg:"credentials,omitempty"` // The optional credentials of the client
+	ID          ulid.ULID     `json:"id" yaml:"id" msg:"id"`                                                          // The ID of the client
+	Type        InferenceType `json:"type" yaml:"type" msg:"type"`                                                    // The type of the client
+	Name        string        `json:"name" yaml:"name" msg:"name"`                                                    // The name of the client
+	Endpoint    string        `json:"endpoint" yaml:"endpoint" msg:"endpoint"`                                        // The endpoint URL of the client
+	Credentials *Credentials  `json:"credentials,omitempty" yaml:"credentials,omitempty" msg:"credentials,omitempty"` // The optional credentials of the client
 }
 
 // Credentials is a union of all the possible credential types.
 // TODO: specify workload identity provider credentials.
 // SECURITY NOTE: The credentials are stored and exported in plain text!
 type Credentials struct {
-	Type enum.CredentialsType `json:"type" yaml:"type" msg:"type"`
+	Type CredentialsType `json:"type" yaml:"type" msg:"type"`
 
 	// enum.CredentialsTypeAPIKey
 	APIKey string `json:"apikey,omitempty" yaml:"apikey,omitempty" msg:"apikey,omitempty"`
@@ -51,7 +50,7 @@ func (c *Credentials) GetAPIKey() (string, error) {
 	if c == nil {
 		return "", ErrCredentialsNil
 	}
-	if c.Type != enum.CredentialsTypeAPIKey {
+	if c.Type != CredentialsTypeAPIKey {
 		return "", ErrWrongCredentialsType
 	}
 	if c.APIKey == "" {
@@ -65,7 +64,7 @@ func (c *Credentials) GetToken() (string, error) {
 	if c == nil {
 		return "", ErrCredentialsNil
 	}
-	if c.Type != enum.CredentialsTypeToken {
+	if c.Type != CredentialsTypeToken {
 		return "", ErrWrongCredentialsType
 	}
 	if c.Token == "" {
@@ -79,7 +78,7 @@ func (c *Credentials) GetBasicAuth() (username, password string, err error) {
 	if c == nil {
 		return "", "", ErrCredentialsNil
 	}
-	if c.Type != enum.CredentialsTypeBasic {
+	if c.Type != CredentialsTypeBasic {
 		return "", "", ErrWrongCredentialsType
 	}
 	if c.Username == "" || c.Password == "" {
@@ -93,7 +92,7 @@ func (c *Credentials) GetOAuth2Client() (clientID, clientSecret string, err erro
 	if c == nil {
 		return "", "", ErrCredentialsNil
 	}
-	if c.Type != enum.CredentialsTypeOAuth2Client {
+	if c.Type != CredentialsTypeOAuth2Client {
 		return "", "", ErrWrongCredentialsType
 	}
 	if c.ClientID == "" || c.ClientSecret == "" {
@@ -107,7 +106,7 @@ func (c *Credentials) GetOAuth2Refresh() (string, error) {
 	if c == nil {
 		return "", ErrCredentialsNil
 	}
-	if c.Type != enum.CredentialsTypeOAuth2Refresh {
+	if c.Type != CredentialsTypeOAuth2Refresh {
 		return "", ErrWrongCredentialsType
 	}
 	if c.RefreshToken == "" {
@@ -121,7 +120,7 @@ func (c *Credentials) GetOpenAIOrganization() (organization, project string, err
 	if c == nil {
 		return "", "", ErrCredentialsNil
 	}
-	if c.Type != enum.CredentialsTypeOpenAIOrganization {
+	if c.Type != CredentialsTypeOpenAIOrganization {
 		return "", "", ErrWrongCredentialsType
 	}
 	if c.Organization == "" || c.Project == "" {
