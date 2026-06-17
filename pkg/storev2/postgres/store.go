@@ -6,13 +6,14 @@ import (
 	"embed"
 	"time"
 
-	"github.com/lib/pq"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/tidal/migrations"
 	"go.rtnl.ai/x/dsn"
+
+	"github.com/lib/pq"
 )
 
 //go:embed migrations/*.sql
@@ -130,6 +131,7 @@ func (s *Store) WithReadOnly(ctx context.Context, fn func(tx conn.Tx) error) (er
 }
 
 // Convert a database error to an Endeavor error if possible.
+// TODO: it would be nice if this was in Tidal to make conversion more consistent.
 func dbe(err error) error {
 	if err == nil {
 		return nil
