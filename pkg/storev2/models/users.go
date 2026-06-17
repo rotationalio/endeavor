@@ -34,10 +34,6 @@ var userFields = [7]string{
 }
 
 func (u *User) Scan(op tidal.Operation, scanner tidal.Scanner) error {
-	return u.scan(scanner)
-}
-
-func (u *User) scan(scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&u.ID,
 		&u.Name,
@@ -49,7 +45,9 @@ func (u *User) scan(scanner tidal.Scanner) error {
 	)
 }
 
-func (u *User) reviewerScan(scanner tidal.Scanner) error {
+// ReviewerScan is used with the ListUsersExcludingExperimentReviewers db store method
+// to scan the user data without the cached timestamp.
+func (u *User) ReviewerScan(scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&u.ID,
 		&u.Name,

@@ -91,7 +91,7 @@ func (s *CofferSecret) Prepare(op tidal.Operation) {
 
 func (s *CofferSecret) Validate(op tidal.Operation) (err error) {
 	if op == tidal.Create && s.ID.IsZero() {
-		return errors.Join(err, errors.New("coffer secret: id is required"))
+		return errors.Join(err, errors.ErrMissingID)
 	}
 	return err
 }

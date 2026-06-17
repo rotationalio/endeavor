@@ -26,7 +26,6 @@ type Comment struct {
 
 var (
 	_ tidal.Model     = (*Comment)(nil)
-	_ tidal.Preparer  = (*Comment)(nil)
 	_ tidal.Validator = (*Comment)(nil)
 )
 
@@ -82,10 +81,6 @@ func (c *Comment) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "modified", Value: c.Modified},
 		}
 	}
-}
-
-func (c *Comment) Prepare(op tidal.Operation) {
-	c.BaseModel.Prepare(op)
 }
 
 func (c *Comment) Validate(op tidal.Operation) (err error) {
