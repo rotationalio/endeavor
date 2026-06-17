@@ -70,11 +70,29 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 		return nil, errors.Fmt("could not ensure database is writable: %w", err)
 	}
 
+	// Set locking mode to exclusive for the duration of the migration
+	if _, err = conn.ExecContext(ctx, "PRAGMA locking_mode = EXCLUSIVE;"); err != nil {
+		_ = conn.Close()
+		return nil, errors.Fmt("could not set locking mode to exclusive: %w", err)
+	}
+
 	// Ensure the database has the latest schema
 	db := tidal.Wrap(conn, uri)
 	if err = migrate.Apply(ctx, db, pkg.Version(true)); err != nil {
 		conn.Close()
 		return nil, errors.Fmt("could not apply sqlite schema migrations: %w", err)
+	}
+
+	// Reset locking mode to normal
+	if _, err = conn.ExecContext(ctx, "PRAGMA locking_mode = NORMAL;"); err != nil {
+		_ = conn.Close()
+		return nil, errors.Fmt("could not reset locking mode to normal: %w", err)
+	}
+
+	// Allow concurrent readers
+	if _, err = conn.ExecContext(ctx, "PRAGMA journal_mode = WAL;"); err != nil {
+		_ = conn.Close()
+		return nil, errors.Fmt("could not allow concurrent readers: %w", err)
 	}
 
 	// If in read-only mode disable queries
@@ -85,11 +103,11 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 		}
 	}
 
-	return &Store{}, nil
+	return &Store{DB: db}, nil
 }
 
 type Store struct {
-	conn.DB
+	*conn.DB
 }
 
 func (s *Store) Close() error {

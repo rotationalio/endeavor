@@ -6,6 +6,7 @@ import (
 	"embed"
 	"time"
 
+	"github.com/lib/pq"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
@@ -82,5 +83,79 @@ type Store struct {
 }
 
 func (s *Store) Close() error {
-	return s.DB.Close()
+	err := s.DB.Close()
+	return dbe(err)
+}
+
+// Uses the postgres Tx type to return custom errors.
+func (s *Store) Begin(ctx context.Context, opts *sql.TxOptions) (_ conn.Tx, err error) {
+	var tx conn.Tx
+	if tx, err = s.DB.BeginTx(ctx, opts); err != nil {
+		return nil, dbe(err)
+	}
+	return &Tx{Txn: tx.(*conn.Txn)}, nil
+}
+
+// Uses the postgres Tx type to return custom errors.
+func (s *Store) BeginReadOnly(ctx context.Context) (_ conn.Tx, err error) {
+	var tx conn.Tx
+	if tx, err = s.DB.BeginReadTx(ctx); err != nil {
+		return nil, dbe(err)
+	}
+	return &Tx{Txn: tx.(*conn.Txn)}, nil
+}
+
+// Uses the postgres Tx type to return custom errors.
+func (s *Store) WithTx(ctx context.Context, opts *sql.TxOptions, fn func(tx conn.Tx) error) (err error) {
+	var tx conn.Tx
+	if tx, err = s.Begin(ctx, opts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// Uses the postgres Tx type to return custom errors.
+func (s *Store) WithReadOnly(ctx context.Context, fn func(tx conn.Tx) error) (err error) {
+	var tx conn.Tx
+	if tx, err = s.BeginReadOnly(ctx); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	return fn(tx)
+}
+
+// Convert a database error to an Endeavor error if possible.
+func dbe(err error) error {
+	if err == nil {
+		return nil
+	}
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return errors.ErrNotFound
+	}
+
+	var pgErr *pq.Error
+	if errors.As(err, &pgErr) {
+		switch pgErr.Code {
+		case "23505":
+			return errors.ErrAlreadyExists
+		case "23503":
+			return errors.ErrDBReference
+		case "23502":
+			return errors.ErrNotNull
+		case "23000", "23514":
+			return errors.ErrConstraint
+		case "23001":
+			return errors.ErrDeleteRestricted
+		case "25006":
+			return errors.ErrReadOnly
+		}
+	}
+
+	return errors.Fmt("postgres error: %w", err)
 }
