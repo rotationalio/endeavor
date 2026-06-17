@@ -75,8 +75,11 @@ log = "build-errors.log"
 poll = false
 poll_interval = 0
 post_cmd = []
-# Run "go generate ./..." each time before building.
-pre_cmd = ["go generate ./..."]
+# Free :8000 before build when a prior endeavor (or air crash) left a listener behind.
+pre_cmd = [
+  "sh -c 'lsof -ti :8000 | xargs kill 2>/dev/null || true'",
+  "go generate ./...",
+]
 rerun = false
 rerun_delay = 500
 send_interrupt = false
