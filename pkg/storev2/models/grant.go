@@ -20,12 +20,12 @@ import (
 
 type Grant struct {
 	tidal.BaseModel
-	GrantKind   enum.GrantKind // Selects how ResourceID is interpreted.
-	ResourceID  ulid.ULID      // The opaque capability target for this GrantKind.
-	SignedToken []byte         // The serialized Vero signed payload verified at redeem time.
-	ExpiresAt   time.Time      // The wall-clock expiry enforced alongside the Vero payload.
-	MaxUses     int            // The cap of successful redeems before the row is removed or rejected.
-	UseCount    int            // The count of completed redeems so far.
+	ResourceType enum.GrantKind // Selects how ResourceID is interpreted.
+	ResourceID   ulid.ULID      // The opaque capability target for this GrantKind.
+	SignedToken  []byte         // The serialized Vero signed payload verified at redeem time.
+	ExpiresAt    time.Time      // The wall-clock expiry enforced alongside the Vero payload.
+	MaxUses      int            // The cap of successful redeems before the row is removed or rejected.
+	UseCount     int            // The count of completed redeems so far.
 }
 
 var (
@@ -35,7 +35,7 @@ var (
 
 // NewGrant returns a new [Grant] row and public verification token that expires after
 // ttl. ttl must be greater than zero.
-func NewGrant(grantKind enum.GrantKind, resourceID ulid.ULID, ttl time.Duration, maxUses int) (grant *Grant, publicToken string, err error) {
+func NewGrant(resourceType enum.GrantKind, resourceID ulid.ULID, ttl time.Duration, maxUses int) (grant *Grant, publicToken string, err error) {
 	if ttl <= 0 {
 		return nil, "", fmt.Errorf("models: %w", errors.ErrGrantInvalidTTL)
 	}
@@ -48,12 +48,12 @@ func NewGrant(grantKind enum.GrantKind, resourceID ulid.ULID, ttl time.Duration,
 	expires := time.Now().UTC().Add(ttl)
 
 	grant = &Grant{
-		BaseModel:  tidal.BaseModel{ID: grantID},
-		GrantKind:  grantKind,
-		ResourceID: resourceID,
-		ExpiresAt:  expires,
-		MaxUses:    maxUses,
-		UseCount:   0,
+		BaseModel:    tidal.BaseModel{ID: grantID},
+		ResourceType: resourceType,
+		ResourceID:   resourceID,
+		ExpiresAt:    expires,
+		MaxUses:      maxUses,
+		UseCount:     0,
 	}
 
 	vt, stok, err := grant.Vero(expires)
@@ -94,11 +94,11 @@ func (g *Grant) Vero(expires time.Time) (vero.VerificationToken, *vero.SignedTok
 // Redemption is returned after a grant row is locked, verified, and its use
 // counter advanced (or the row deleted on the final use).
 type Redemption struct {
-	GrantID    ulid.ULID      // The primary key of the grants row that was redeemed.
-	GrantKind  enum.GrantKind // GrantKind is copied from the row for callers that branch on grant type.
-	ResourceID ulid.ULID      // The target id (e.g. media id for GrantKindMediaServe).
-	UseCount   int            // The new counter after this redeem (including this request).
-	MaxUses    int            // The cap copied from the grant for logging and tracing.
+	GrantID      ulid.ULID      // The primary key of the grants row that was redeemed.
+	ResourceType enum.GrantKind // ResourceType is copied from the row for callers that branch on grant type.
+	ResourceID   ulid.ULID      // The target id (e.g. media id for GrantKindMediaServe).
+	UseCount     int            // The new counter after this redeem (including this request).
+	MaxUses      int            // The cap copied from the grant for logging and tracing.
 }
 
 //===========================================================================
@@ -107,7 +107,7 @@ type Redemption struct {
 
 var grantFields = [9]string{
 	"id",
-	"kind",
+	"resource_type",
 	"resource_id",
 	"signed_token",
 	"expires_at",
@@ -120,7 +120,7 @@ var grantFields = [9]string{
 func (g *Grant) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&g.ID,
-		&g.GrantKind,
+		&g.ResourceType,
 		&g.ResourceID,
 		&g.SignedToken,
 		&g.ExpiresAt,
@@ -149,7 +149,7 @@ func (g *Grant) Params(op tidal.Operation) []sql.NamedArg {
 	default:
 		return []sql.NamedArg{
 			{Name: "id", Value: g.ID},
-			{Name: "kind", Value: g.GrantKind},
+			{Name: "resource_type", Value: g.ResourceType},
 			{Name: "resource_id", Value: g.ResourceID},
 			{Name: "signed_token", Value: g.SignedToken},
 			{Name: "expires_at", Value: g.ExpiresAt},
