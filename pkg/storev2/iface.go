@@ -17,7 +17,11 @@ type Backend interface {
 	conn.Beginner
 }
 
-// TODO: implement tidal pagination so that the AgentStore can return a tidal.Page[*models.Agent]
+//============================================================================
+// Store interfaces are specifically associated with Backend implementations
+// and are not used by outside callers. Callers use [Store] and [Txn] directly.
+//============================================================================
+
 type AgentStore interface {
 	ListAgents(filter.ListFilter) (tidal.Cursor[*models.Agent], error)
 	CreateAgent(*models.Agent) (sql.Result, error)

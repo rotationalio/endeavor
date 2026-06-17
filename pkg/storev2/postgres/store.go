@@ -1,16 +1,84 @@
 package postgres
 
 import (
+	"context"
+	"database/sql"
+	"embed"
+	"time"
+
+	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
+	"go.rtnl.ai/tidal/migrations"
 	"go.rtnl.ai/x/dsn"
 )
 
-func Open(uri *dsn.DSN) (*Store, error) {
-	return &Store{}, nil
+//go:embed migrations/*.sql
+var migrationsFS embed.FS
+
+var defaultOptions = map[string]string{
+	"sslmode":                   "prefer",
+	"connect_timeout":           "60",
+	"fallback_application_name": "endeavor",
+}
+
+const initializeTimeout = 90 * time.Second
+
+func Open(uri *dsn.DSN) (_ *Store, err error) {
+	// Check the configuration
+	if uri.Provider != dsn.Postgres {
+		return nil, errors.ErrUnknownScheme
+	}
+
+	// Load the schema migrations
+	var migrate migrations.Migrations
+	if migrate, err = migrations.Load(migrationsFS); err != nil {
+		return nil, errors.Fmt("could not load postgres schema migrations: %w", err)
+	}
+
+	// [tidal.Open] performs much of the same functionality as below, but we're specifying
+	// it explicitly so that we have more control over the Endeavor postgres connection.
+	var (
+		connStr string
+		opts    *dsn.PostgresOptions
+	)
+	if connStr, opts, err = dsn.PGConnectionOptions(uri, defaultOptions); err != nil {
+		return nil, err
+	}
+
+	var conn *sql.DB
+	if conn, err = sql.Open(dsn.Postgres, connStr); err != nil {
+		return nil, errors.Fmt("could not connect to postgres: %w", err)
+	}
+
+	// Apply any options to the connection string.
+	conn.SetMaxIdleConns(opts.MaxIdleConns)
+	conn.SetMaxOpenConns(opts.MaxOpenConns)
+	conn.SetConnMaxLifetime(opts.ConnMaxLifetime)
+	conn.SetConnMaxIdleTime(opts.ConnMaxIdleTime)
+
+	ctx, cancel := context.WithTimeout(context.Background(), initializeTimeout)
+	defer cancel()
+
+	// Ping the database to ensure the connection is valid
+	if err = conn.PingContext(ctx); err != nil {
+		conn.Close()
+		return nil, errors.Fmt("could not ping postgres: %w", err)
+	}
+
+	// Ensure the database has the latest schema
+	db := tidal.Wrap(conn, uri)
+	if err = migrate.Apply(ctx, db, pkg.Version(true)); err != nil {
+		conn.Close()
+		return nil, errors.Fmt("could not apply postgres schema migrations: %w", err)
+	}
+
+	return &Store{DB: db}, nil
 }
 
 type Store struct {
-	conn.DB
+	*conn.DB
 }
 
 func (s *Store) Close() error {
