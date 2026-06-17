@@ -4,22 +4,23 @@ import (
 	"database/sql"
 
 	"github.com/lib/pq"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
+// Business Aligned Objectives (BAOs) are used to align the agent with non-technical
+// goals and metrics. BAOs are used by users to determine if the agent is delivering
+// value and also used to help Compass make better suggestions and generations.
 type BAO struct {
 	tidal.BaseModel
-	AgentID    ulid.NullULID   // The ID of the agent this BAO belongs to (if any)
-	TaskID     ulid.NullULID   // The ID of the task this BAO belongs to (if any)
-	Objectives string          // The business aligned objective
-	Status     enum.TaskStatus // The status of the objective (e.g. proposed, in-progress, completed)
-	KPIs       fields.JSONB    // Key performance indicators to measure success
-	EndUsers   []string        // Description of the end users or customers
-	Sponsor    fields.JSONB    // The sponsor or stakeholder for this objective
+	AgentID    ulid.NullULID          // The ID of the agent this BAO belongs to (if any)
+	TaskID     ulid.NullULID          // The ID of the task this BAO belongs to (if any)
+	Objectives string                 // The business aligned objective
+	KPIs       fields.NullJSONB       // Key performance indicators to measure success
+	EndUsers   fields.NullStringArray // Description of the end users or customers
+	Sponsor    fields.NullJSONB       // The sponsor or stakeholder for this objective
 }
 
 var (
@@ -36,7 +37,6 @@ var baoFields = [10]string{
 	"agent_id",
 	"task_id",
 	"objectives",
-	"status",
 	"kpis",
 	"end_users",
 	"sponsor",
@@ -45,24 +45,17 @@ var baoFields = [10]string{
 }
 
 func (b *BAO) Scan(op tidal.Operation, scanner tidal.Scanner) error {
-	arr := pq.StringArray{}
-	if err := scanner.Scan(
+	return scanner.Scan(
 		&b.ID,
 		&b.AgentID,
 		&b.TaskID,
 		&b.Objectives,
-		&b.Status,
 		&b.KPIs,
-		&arr,
+		&b.EndUsers,
 		&b.Sponsor,
 		&b.Created,
 		&b.Modified,
-	); err != nil {
-		return err
-	}
-
-	b.EndUsers = []string(arr)
-	return nil
+	)
 }
 
 func (b *BAO) Fields(op tidal.Operation) []string {
@@ -75,7 +68,6 @@ func (b *BAO) Params(op tidal.Operation) []sql.NamedArg {
 		return []sql.NamedArg{
 			{Name: "id", Value: b.ID},
 			{Name: "objectives", Value: b.Objectives},
-			{Name: "status", Value: b.Status},
 			{Name: "kpis", Value: b.KPIs},
 			{Name: "end_users", Value: pq.Array(b.EndUsers)},
 			{Name: "sponsor", Value: b.Sponsor},
@@ -87,7 +79,6 @@ func (b *BAO) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "agent_id", Value: b.AgentID},
 			{Name: "task_id", Value: b.TaskID},
 			{Name: "objectives", Value: b.Objectives},
-			{Name: "status", Value: b.Status},
 			{Name: "kpis", Value: b.KPIs},
 			{Name: "end_users", Value: pq.Array(b.EndUsers)},
 			{Name: "sponsor", Value: b.Sponsor},

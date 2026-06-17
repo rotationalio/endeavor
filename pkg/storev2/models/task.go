@@ -17,10 +17,11 @@ import (
 type Task struct {
 	tidal.BaseModel
 	AgentID     ulid.ULID      // The ID of the agent this task belongs to.
+	BAOID       ulid.NullULID  // The ID of the business aligned objective for this task..
 	Name        string         // The name of the task.
 	Slug        string         // The slug for reference in URLs and unique lookups.
 	Description string         // A brief description of the task.
-	State       enum.TaskState // The state of the task (e.g. draft, experimenting, deployed).
+	Status      enum.TaskState // The state of the task (e.g. draft, experimenting, deployed).
 
 	// Associations
 	Agent   string    // The name of the agent this task belongs to (only available in summary).
@@ -64,13 +65,14 @@ var (
 // Task Model Methods
 //===========================================================================
 
-var taskFields = [8]string{
+var taskFields = [9]string{
 	"id",
 	"agent_id",
+	"bao_id",
 	"name",
 	"slug",
 	"description",
-	"state",
+	"status",
 	"created",
 	"modified",
 }
@@ -91,17 +93,18 @@ func (t *Task) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 			&t.Agent,
 			&t.Name,
 			&t.Slug,
-			&t.State,
+			&t.Status,
 		)
 	default:
 		t.Info = &TaskInfo{}
 		return scanner.Scan(
 			&t.ID,
 			&t.AgentID,
+			&t.BAOID,
 			&t.Name,
 			&t.Slug,
 			&t.Description,
-			&t.State,
+			&t.Status,
 			&t.Created,
 			&t.Modified,
 			&t.Info.VersionCount,
@@ -126,20 +129,22 @@ func (t *Task) Params(op tidal.Operation) []sql.NamedArg {
 	case tidal.Update:
 		return []sql.NamedArg{
 			{Name: "id", Value: t.ID},
+			{Name: "bao_id", Value: t.BAOID},
 			{Name: "name", Value: t.Name},
 			{Name: "slug", Value: t.Slug},
 			{Name: "description", Value: t.Description},
-			{Name: "state", Value: t.State},
+			{Name: "status", Value: t.Status},
 			{Name: "modified", Value: t.Modified},
 		}
 	default:
 		return []sql.NamedArg{
 			{Name: "id", Value: t.ID},
 			{Name: "agent_id", Value: t.AgentID},
+			{Name: "bao_id", Value: t.BAOID},
 			{Name: "name", Value: t.Name},
 			{Name: "slug", Value: t.Slug},
 			{Name: "description", Value: t.Description},
-			{Name: "state", Value: t.State},
+			{Name: "status", Value: t.Status},
 			{Name: "created", Value: t.Created},
 			{Name: "modified", Value: t.Modified},
 		}
@@ -153,8 +158,8 @@ func (t *Task) Prepare(op tidal.Operation) {
 		t.Slug = slugify.Slugify(t.Name)
 	}
 
-	if t.State == enum.TaskStateUnknown {
-		t.State = enum.TaskStateDraft
+	if t.Status == enum.TaskStateUnknown {
+		t.Status = enum.TaskStateDraft
 	}
 }
 

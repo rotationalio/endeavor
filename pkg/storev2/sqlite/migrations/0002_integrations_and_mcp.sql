@@ -1,0 +1,164 @@
+-- This schema defines external integrations and MCP servers that can be used to augment
+-- Horizon task execution capabilities, adding context, resources, and tools to tasks.
+
+/*
+ * Table Definitions and Entities
+ * Tables are defined in a logical order of data dependencies.
+ */
+
+-- Integrations are the primary way to integrate external services into Endeavor.
+CREATE TABLE IF NOT EXISTS integrations (
+    id               BLOB PRIMARY KEY,
+    meta             BLOB DEFAULT NULL,
+    name             TEXT NOT NULL,
+    endpoint         TEXT DEFAULT NULL,
+    auth_type        TEXT,
+    credentials      BLOB DEFAULT NULL,
+    protocol_version TEXT DEFAULT NULL,
+    capabilities     BLOB DEFAULT NULL,
+    server_info      BLOB DEFAULT NULL,
+    instructions     TEXT DEFAULT NULL,
+    status           TEXT,
+    last_refresh     DATETIME DEFAULT NULL,
+    usage_id         BLOB DEFAULT NULL,
+    created          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
+    FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
+);
+
+-- MCP Prompts are prompt templates offered by MCP servers.
+CREATE TABLE IF NOT EXISTS mcp_prompts (
+    id             BLOB PRIMARY KEY,
+    integration_id BLOB NOT NULL,
+    meta           BLOB DEFAULT NULL,
+    name           TEXT NOT NULL,
+    title          TEXT NOT NULL,
+    description    TEXT DEFAULT NULL,
+    arguments      BLOB DEFAULT NULL,
+    created        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    -- When an integration is deleted, all of its MCP prompts are also deleted (cascade).
+    FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE
+);
+
+-- MCP resources are file sources that an MCP server is capable of reading.
+CREATE TABLE IF NOT EXISTS mcp_resources (
+    id             BLOB PRIMARY KEY,
+    integration_id BLOB NOT NULL,
+    meta           BLOB DEFAULT NULL,
+    description    TEXT DEFAULT NULL,
+    mime_type      TEXT NOT NULL,
+    name           TEXT NOT NULL,
+    title          TEXT NOT NULL,
+    size           BIGINT NOT NULL,
+    uri            TEXT NOT NULL,
+    annotations    BLOB DEFAULT NULL,
+    created        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    -- When an integration is deleted, all of its MCP resources are also deleted (cascade).
+    FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE
+);
+
+-- MCP tools are tools that an MCP server makes available for a client to call.
+CREATE TABLE IF NOT EXISTS mcp_tools (
+    id             BLOB PRIMARY KEY,
+    integration_id BLOB NOT NULL,
+    meta           BLOB DEFAULT NULL,
+    description    TEXT DEFAULT NULL,
+    name           TEXT NOT NULL,
+    title          TEXT NOT NULL,
+    input_schema   BLOB DEFAULT NULL,
+    output_schema  BLOB DEFAULT NULL,
+    annotations    BLOB DEFAULT NULL,
+    created        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    -- When an integration is deleted, all of its MCP tools are also deleted (cascade).
+    FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE,
+
+    -- Schemas cannot be deleted if they are associated with an MCP tool (restrict).
+    FOREIGN KEY (input_schema) REFERENCES schemas(id) ON DELETE RESTRICT,
+    FOREIGN KEY (output_schema) REFERENCES schemas(id) ON DELETE RESTRICT
+);
+
+-- Experiments can be associated with integrations via capabilities, which can be either
+-- resources, prompts, or tools. If an integration is associated with an experiment, its
+-- deletion should be restricted otherwise the experiment and its associated task
+-- version cannot be executed.
+CREATE TABLE IF NOT EXISTS experiment_prompts (
+    experiment_id   BLOB NOT NULL,
+    prompt_id       BLOB NOT NULL,
+    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    -- When an experiment is deleted, all of its MCP prompt associations are also deleted (cascade).
+    -- However, if an MCP prompt is associated with an experiment, it cannot be deleted (restrict).
+    FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
+    FOREIGN KEY (prompt_id) REFERENCES mcp_prompts(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS experiment_resources (
+    experiment_id   BLOB NOT NULL,
+    resource_id     BLOB NOT NULL,
+    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    -- When an experiment is deleted, all of its MCP resource associations are also deleted (cascade).
+    -- However, if an MCP resource is associated with an experiment, it cannot be deleted (restrict).
+    FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
+    FOREIGN KEY (resource_id) REFERENCES mcp_resources(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS experiment_tools (
+    experiment_id   BLOB NOT NULL,
+    tool_id         BLOB NOT NULL,
+    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    -- When an experiment is deleted, all of its MCP tool associations are also deleted (cascade).
+    -- However, if an MCP tool is associated with an experiment, it cannot be deleted (restrict).
+    FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
+    FOREIGN KEY (tool_id) REFERENCES mcp_tools(id) ON DELETE RESTRICT
+);
+
+-- Task versions may be associated with specific integrations via their internal
+-- capabilities. If they are, these integrations cannot be deleted.
+CREATE TABLE IF NOT EXISTS task_version_integrations (
+    task_version_id BLOB NOT NULL,
+    integration_id  BLOB NOT NULL,
+    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    -- When a task version is deleted, all of its integration associations are also deleted (cascade).
+    -- However, if an integration is associated with a task version, it cannot be deleted (restrict).
+    FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE CASCADE,
+    FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE RESTRICT
+);
+
+-- Generic categories are used to group objects either by user specified relationships,
+-- or relationships that are defined outside of Endeavor. Categories are hierarchical
+-- and the parent_id column is used to create nested categories.
+CREATE TABLE IF NOT EXISTS categories (
+    id             BLOB PRIMARY KEY,
+    name           TEXT NOT NULL,
+    slug           TEXT UNIQUE NOT NULL,
+    description    TEXT DEFAULT NULL,
+    parent_id      BLOB DEFAULT NULL,
+    created        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Integration categories are used to group integrations into logical categories.
+-- These can be user specified categories, specified by the integration itself, or
+-- defined by Endeavor.
+CREATE TABLE IF NOT EXISTS integration_categories (
+    integration_id  BLOB NOT NULL,
+    category_id     BLOB NOT NULL,
+    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    -- When an integration is deleted, all of its category associations are also deleted (cascade).
+    -- When a category is deleted, all of its integration associations are also deleted (cascade).
+    -- This does not delete either the integration or the category themselves, just the associations.
+    FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+);
