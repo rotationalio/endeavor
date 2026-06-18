@@ -36,7 +36,7 @@ require (
 	go.rtnl.ai/enumify v1.0.0
 	go.rtnl.ai/gimlet v1.6.2
 	go.rtnl.ai/nlp v0.2.0
-	go.rtnl.ai/tidal v1.2.0
+	go.rtnl.ai/tidal v1.3.0
 	go.rtnl.ai/ulid v1.2.0
 	go.rtnl.ai/x v1.18.0
 	golang.org/x/oauth2 v0.36.0
@@ -147,5 +147,3 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.11.0 // indirect
 )
-
-replace go.rtnl.ai/tidal => ../tidal
