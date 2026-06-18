@@ -1,6 +1,7 @@
 package models
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"database/sql"
 	"net/http"
@@ -107,4 +108,31 @@ func (m *Media) Prepare(op tidal.Operation) {
 			m.Name = strings.ToLower(m.ID.String()) + ".bin"
 		}
 	}
+}
+
+//===========================================================================
+// Data Methods
+//===========================================================================
+
+func (m *Media) SetData(data []byte) {
+	m.data = data
+}
+
+func (m *Media) Data() []byte {
+	return m.data
+}
+
+// Returns true if the checksum of the file data is valid.
+func (m *Media) ValidChecksum() bool {
+	if m.data == nil {
+		return false
+	}
+
+	if m.FileSize != int64(len(m.data)) {
+		return false
+	}
+
+	sum := sha256.Sum256(m.data)
+
+	return bytes.Equal(sum[:], m.Checksum)
 }

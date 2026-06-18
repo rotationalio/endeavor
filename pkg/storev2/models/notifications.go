@@ -4,6 +4,7 @@ import (
 	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 )
@@ -20,7 +21,10 @@ type Notification struct {
 	ReferenceID   ulid.NullULID                  // The reference object id
 }
 
-var _ tidal.Model = (*Notification)(nil)
+var (
+	_ tidal.Model     = (*Notification)(nil)
+	_ tidal.Validator = (*Notification)(nil)
+)
 
 //===========================================================================
 // Database Methods
@@ -40,7 +44,7 @@ var notificationFields = [11]string{
 	"modified",
 }
 
-func (n *Notification) Scan(op tidal.Operation, scanner tidal.Scanner) error {
+func (n *Notification) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&n.ID,
 		&n.SenderID,
@@ -56,7 +60,7 @@ func (n *Notification) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 	)
 }
 
-func (n *Notification) Fields(op tidal.Operation) []string {
+func (n *Notification) Fields(_ tidal.Operation) []string {
 	return notificationFields[:]
 }
 
@@ -90,4 +94,12 @@ func (n *Notification) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "modified", Value: n.Modified},
 		}
 	}
+}
+
+func (n *Notification) Validate(_ tidal.Operation) (err error) {
+	if n.Type == enum.NotificationTypeUnknown {
+		err = errors.Join(err, errors.ErrMissingNotificationType)
+	}
+
+	return err
 }

@@ -4,7 +4,6 @@ import (
 	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 )
@@ -81,16 +80,4 @@ func (c *Comment) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "modified", Value: c.Modified},
 		}
 	}
-}
-
-func (c *Comment) Validate(_ tidal.Operation) (err error) {
-	if c.User == nil {
-		return errors.Join(err, errors.ErrMissingAssociation)
-	}
-
-	if c.Replies == nil {
-		return errors.Join(err, errors.ErrMissingAssociation)
-	}
-
-	return err
 }

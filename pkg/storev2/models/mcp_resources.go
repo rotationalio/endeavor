@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"database/sql"
+	"database/sql/driver"
 	"encoding/binary"
 	"encoding/json"
 	"hash"
@@ -112,6 +113,22 @@ func (r *MCPResource) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "modified", Value: r.Modified},
 		}
 	}
+}
+
+func (a *ResourceAnnotations) Scan(src any) error {
+	var j fields.JSONB
+	if err := j.Scan(src); err != nil {
+		return err
+	}
+	return j.UnmarshalTo(a)
+}
+
+func (a ResourceAnnotations) Value() (driver.Value, error) {
+	var j fields.JSONB
+	if err := j.MarshalFrom(a); err != nil {
+		return nil, err
+	}
+	return j.Value()
 }
 
 //===========================================================================

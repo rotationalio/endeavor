@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"database/sql"
+	"database/sql/driver"
 	"encoding/json"
 	"hash"
 
@@ -106,6 +107,22 @@ func (t *MCPTool) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "modified", Value: t.Modified},
 		}
 	}
+}
+
+func (a *ToolAnnotations) Scan(src any) error {
+	var j fields.JSONB
+	if err := j.Scan(src); err != nil {
+		return err
+	}
+	return j.UnmarshalTo(a)
+}
+
+func (a ToolAnnotations) Value() (driver.Value, error) {
+	var j fields.JSONB
+	if err := j.MarshalFrom(a); err != nil {
+		return nil, err
+	}
+	return j.Value()
 }
 
 //===========================================================================

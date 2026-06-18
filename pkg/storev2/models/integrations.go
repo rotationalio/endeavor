@@ -166,23 +166,11 @@ func (i *Integration) Hash() hash.Hash {
 
 // Returns a byte slice of the relevant data for hashing this [Integration].
 func (i *Integration) HashDataBytes() []byte {
-	// JSON must be compacted for any JSONB fields because Postgres (and
-	// possibly other databases) will return JSON stored in a JSONB with extra
-	// spaces after the colon separating keys and values and after the comma
-	// between the key/value pairs. Fallback is to simply use the JSONB as-is.
-	var compactMeta, compactServerInfo bytes.Buffer
-	if err := json.Compact(&compactMeta, i.Meta.JSONB.Normalize()); err != nil {
-		compactMeta.Reset()
-		compactMeta.Write(i.Meta.JSONB.Normalize())
-	}
-	if err := json.Compact(&compactServerInfo, i.ServerInfo.JSONB.Normalize()); err != nil {
-		compactServerInfo.Reset()
-		compactServerInfo.Write(i.ServerInfo.JSONB.Normalize())
-	}
-
 	// Not including the BaseModel, Status, or LastRefresh fields
 	var buf bytes.Buffer
-	buf.Write(compactMeta.Bytes())
+	if i.Meta.Valid {
+		buf.Write(i.Meta.JSONB.Normalize())
+	}
 	buf.WriteString(i.Name)
 	buf.WriteString(i.Endpoint)
 	buf.WriteString(i.AuthType)
@@ -190,7 +178,9 @@ func (i *Integration) HashDataBytes() []byte {
 	if capabilities, err := json.Marshal(i.Capabilities); err == nil {
 		buf.Write(capabilities)
 	}
-	buf.Write(compactServerInfo.Bytes())
+	if i.ServerInfo.Valid {
+		buf.Write(i.ServerInfo.JSONB.Normalize())
+	}
 	buf.WriteString(i.Instructions.String)
 
 	return buf.Bytes()
@@ -200,12 +190,11 @@ func (i *Integration) HashDataBytes() []byte {
 // Copies
 //===========================================================================
 
-// Returns a deep copy of the [Integration] including all of the server tools,
-// resources, prompts, or any other attached capabilities.
+// Returns a copy of the [Integration] row. MCP tools, resources, and prompts
+// are stored separately and are not included; use [Integration.Copy] directly
+// when that is sufficient.
 func (i *Integration) DeepCopy() *Integration {
-	out := i.Copy()
-
-	return out
+	return i.Copy()
 }
 
 // Returns a copy of the [Integration] that does not include server tools,
@@ -256,9 +245,8 @@ func (i *Integration) UpdateFromInit(init *mcpsdk.InitializeResult) (err error) 
 	i.LastRefresh = sql.NullTime{Valid: true, Time: time.Now()}
 
 	if init.GetMeta() != nil {
-		i.Meta = fields.NullJSONB{
-			Valid: true,
-			JSONB: append(fields.JSONB(nil), init.GetMeta()...),
+		if err = i.Meta.MarshalFrom(init.GetMeta()); err != nil {
+			return err
 		}
 	}
 
@@ -266,18 +254,26 @@ func (i *Integration) UpdateFromInit(init *mcpsdk.InitializeResult) (err error) 
 		i.Capabilities = &Capabilities{}
 
 		if init.Capabilities.Completions != nil {
-			i.Capabilities.Completions = JSONB("{}")
+			i.Capabilities.Completions = fields.NullJSONB{
+				Valid: true,
+				JSONB: fields.JSONB(`{}`),
+			}
 		}
 
 		if init.Capabilities.Experimental != nil {
-			i.Capabilities.Experimental = JSONB("{}")
+			i.Capabilities.Experimental = fields.NullJSONB{
+				Valid: true,
+				JSONB: fields.JSONB(`{}`),
+			}
 		}
 
 		if init.Capabilities.Logging != nil {
-			i.Capabilities.Logging = JSONB("{}")
+			i.Capabilities.Logging = fields.NullJSONB{
+				Valid: true,
+				JSONB: fields.JSONB(`{}`),
+			}
 		}
 
-		i.Capabilities = &Capabilities{}
 		if init.Capabilities.Prompts != nil {
 			i.Capabilities.Prompts = &PromptCapability{
 				ListChanged: init.Capabilities.Prompts.ListChanged,
@@ -301,9 +297,8 @@ func (i *Integration) UpdateFromInit(init *mcpsdk.InitializeResult) (err error) 
 	i.ProtocolVersion = init.ProtocolVersion
 
 	if init.ServerInfo != nil {
-		i.ServerInfo = fields.NullJSONB{
-			Valid: true,
-			JSONB: append(fields.JSONB(nil), init.ServerInfo...),
+		if err = i.ServerInfo.MarshalFrom(init.ServerInfo); err != nil {
+			return err
 		}
 	}
 
@@ -318,17 +313,23 @@ func (c *Capabilities) DeepCopy() *Capabilities {
 
 	out := &Capabilities{}
 
-	out.Completions = fields.NullJSONB{
-		Valid: true,
-		JSONB: append(fields.JSONB(nil), c.Completions.JSONB...),
+	if c.Completions.Valid {
+		out.Completions = fields.NullJSONB{
+			Valid: true,
+			JSONB: append(fields.JSONB(nil), c.Completions.JSONB...),
+		}
 	}
-	out.Experimental = fields.NullJSONB{
-		Valid: true,
-		JSONB: append(fields.JSONB(nil), c.Experimental.JSONB...),
+	if c.Experimental.Valid {
+		out.Experimental = fields.NullJSONB{
+			Valid: true,
+			JSONB: append(fields.JSONB(nil), c.Experimental.JSONB...),
+		}
 	}
-	out.Logging = fields.NullJSONB{
-		Valid: true,
-		JSONB: append(fields.JSONB(nil), c.Logging.JSONB...),
+	if c.Logging.Valid {
+		out.Logging = fields.NullJSONB{
+			Valid: true,
+			JSONB: append(fields.JSONB(nil), c.Logging.JSONB...),
+		}
 	}
 
 	if c.Prompts != nil {
