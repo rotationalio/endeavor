@@ -2,7 +2,6 @@ package models_test
 
 import (
 	"context"
-	"strings"
 	"testing"
 	"time"
 
@@ -50,11 +49,6 @@ func assertBaseModelPrepared(t *testing.T, base *tidal.BaseModel, op tidal.Opera
 	if op == tidal.Update {
 		require.True(t, base.Modified.After(base.Created), "Modified should be after than Created on update")
 	}
-}
-
-// longString returns a string of the requested length for length-constraint tests.
-func longString(n int) string {
-	return strings.Repeat("a", n)
 }
 
 //=============================================================================

@@ -2,6 +2,7 @@ package models_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -107,7 +108,7 @@ func TestLicense_Validate(t *testing.T) {
 			{
 				name: "name too long",
 				license: &License{
-					Name: longString(257),
+					Name: strings.Repeat("a", 257),
 				},
 				operation: tidal.Create,
 				err:       errors.ErrConstraint,
@@ -116,7 +117,7 @@ func TestLicense_Validate(t *testing.T) {
 				name: "category too long",
 				license: &License{
 					Name:     "MIT License",
-					Category: longString(257),
+					Category: strings.Repeat("a", 257),
 				},
 				operation: tidal.Create,
 				err:       errors.ErrConstraint,

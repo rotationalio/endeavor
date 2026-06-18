@@ -3,6 +3,7 @@ package models_test
 import (
 	"database/sql"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -139,7 +140,7 @@ func TestProvider_Validate(t *testing.T) {
 			{
 				name: "name too long",
 				provider: &Provider{
-					Name:       longString(257),
+					Name:       strings.Repeat("a", 257),
 					Endpoint:   "https://api.openai.com",
 					CatalogURL: "https://api.openai.com/models",
 				},
@@ -150,7 +151,7 @@ func TestProvider_Validate(t *testing.T) {
 				name: "endpoint too long",
 				provider: &Provider{
 					Name:       "OpenAI",
-					Endpoint:   "https://example.com/" + longString(2000),
+					Endpoint:   "https://example.com/" + strings.Repeat("a", 2000),
 					CatalogURL: "https://api.openai.com/models",
 				},
 				operation: tidal.Create,
@@ -162,7 +163,7 @@ func TestProvider_Validate(t *testing.T) {
 					Name:       "OpenAI",
 					Endpoint:   "https://api.openai.com",
 					CatalogURL: "https://api.openai.com/models",
-					Link:       sql.NullString{Valid: true, String: longString(2001)},
+					Link:       sql.NullString{Valid: true, String: strings.Repeat("a", 2001)},
 				},
 				operation: tidal.Create,
 				err:       errors.ErrConstraint,

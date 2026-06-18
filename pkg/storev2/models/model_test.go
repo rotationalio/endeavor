@@ -3,6 +3,7 @@ package models_test
 import (
 	"database/sql"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -107,7 +108,7 @@ func TestModel_Validate(t *testing.T) {
 			{
 				name: "name too long",
 				model: &Model{
-					Name: longString(257),
+					Name: strings.Repeat("a", 257),
 				},
 				operation: tidal.Create,
 				err:       errors.ErrConstraint,
@@ -116,7 +117,7 @@ func TestModel_Validate(t *testing.T) {
 				name: "author too long",
 				model: &Model{
 					Name:   "GPT 4o",
-					Author: sql.NullString{Valid: true, String: longString(513)},
+					Author: sql.NullString{Valid: true, String: strings.Repeat("a", 513)},
 				},
 				operation: tidal.Create,
 				err:       errors.ErrConstraint,
@@ -125,7 +126,7 @@ func TestModel_Validate(t *testing.T) {
 				name: "size too long",
 				model: &Model{
 					Name: "GPT 4o",
-					Size: sql.NullString{Valid: true, String: longString(65)},
+					Size: sql.NullString{Valid: true, String: strings.Repeat("a", 65)},
 				},
 				operation: tidal.Create,
 				err:       errors.ErrConstraint,
@@ -134,7 +135,7 @@ func TestModel_Validate(t *testing.T) {
 				name: "endpoint too long",
 				model: &Model{
 					Name:     "GPT 4o",
-					Endpoint: sql.NullString{Valid: true, String: longString(2001)},
+					Endpoint: sql.NullString{Valid: true, String: strings.Repeat("a", 2001)},
 				},
 				operation: tidal.Create,
 				err:       errors.ErrConstraint,
