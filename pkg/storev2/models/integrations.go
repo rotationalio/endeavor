@@ -21,7 +21,7 @@ type Integration struct {
 	Meta            fields.NullJSONB
 	Name            string
 	Endpoint        string
-	AuthType        string // TODO: Replace string with enum
+	AuthType        enum.AuthType
 	Credentials     ulid.NullULID
 	ProtocolVersion string
 	Capabilities    *Capabilities
@@ -190,7 +190,7 @@ func (i *Integration) HashDataBytes() []byte {
 	}
 	buf.WriteString(i.Name)
 	buf.WriteString(i.Endpoint)
-	buf.WriteString(i.AuthType)
+	buf.WriteString(string(i.AuthType))
 	buf.WriteString(i.ProtocolVersion)
 	if capabilities, err := json.Marshal(i.Capabilities); err == nil {
 		buf.Write(capabilities)
