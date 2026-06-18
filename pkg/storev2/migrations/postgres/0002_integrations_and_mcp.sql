@@ -8,19 +8,19 @@
 
 -- Integrations are the primary way to integrate external services into Endeavor.
 CREATE TABLE IF NOT EXISTS integrations (
-    id               UUID PRIMARY KEY,
+    id               BYTEA PRIMARY KEY, --FIXME: ULID?
     meta             JSONB DEFAULT NULL,
     name             VARCHAR(256) NOT NULL,
     endpoint         VARCHAR(2000) DEFAULT NULL,
     auth_type        enumify,
-    credentials      UUID DEFAULT NULL,
+    credentials      BYTEA DEFAULT NULL, --FIXME: ULID?
     protocol_version VARCHAR(256) DEFAULT NULL,
     capabilities     JSONB DEFAULT NULL,
     server_info      JSONB DEFAULT NULL,
     instructions     TEXT DEFAULT NULL,
     status           enumify,
     last_refresh     TIMESTAMPTZ DEFAULT NULL,
-    usage_id         UUID DEFAULT NULL,
+    usage_id         BYTEA DEFAULT NULL, --FIXME: ULID?
     created          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
@@ -30,8 +30,8 @@ CREATE TABLE IF NOT EXISTS integrations (
 
 -- MCP Prompts are prompt templates offered by MCP servers.
 CREATE TABLE IF NOT EXISTS mcp_prompts (
-    id             UUID PRIMARY KEY,
-    integration_id UUID NOT NULL,
+    id             BYTEA PRIMARY KEY, --FIXME: ULID?
+    integration_id BYTEA NOT NULL, --FIXME: ULID?
     meta           JSONB DEFAULT NULL,
     name           VARCHAR(256) NOT NULL,
     title          VARCHAR(256) NOT NULL,
@@ -46,8 +46,8 @@ CREATE TABLE IF NOT EXISTS mcp_prompts (
 
 -- MCP resources are file sources that an MCP server is capable of reading.
 CREATE TABLE IF NOT EXISTS mcp_resources (
-    id             UUID PRIMARY KEY,
-    integration_id UUID NOT NULL,
+    id             BYTEA PRIMARY KEY, --FIXME: ULID?
+    integration_id BYTEA NOT NULL, --FIXME: ULID?
     meta           JSONB DEFAULT NULL,
     description    TEXT DEFAULT NULL,
     mime_type      VARCHAR(256) NOT NULL,
@@ -65,14 +65,14 @@ CREATE TABLE IF NOT EXISTS mcp_resources (
 
 -- MCP tools are tools that an MCP server makes available for a client to call.
 CREATE TABLE IF NOT EXISTS mcp_tools (
-    id             UUID PRIMARY KEY,
-    integration_id UUID NOT NULL,
+    id             BYTEA PRIMARY KEY, --FIXME: ULID?
+    integration_id BYTEA NOT NULL, --FIXME: ULID?
     meta           JSONB DEFAULT NULL,
     description    TEXT DEFAULT NULL,
     name           VARCHAR(256) NOT NULL,
     title          VARCHAR(256) NOT NULL,
-    input_schema   UUID DEFAULT NULL,
-    output_schema  UUID DEFAULT NULL,
+    input_schema   BYTEA DEFAULT NULL, --FIXME: ULID?
+    output_schema  BYTEA DEFAULT NULL, --FIXME: ULID?
     annotations    JSONB DEFAULT NULL,
     created        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -90,8 +90,8 @@ CREATE TABLE IF NOT EXISTS mcp_tools (
 -- deletion should be restricted otherwise the experiment and its associated task
 -- version cannot be executed.
 CREATE TABLE IF NOT EXISTS experiment_prompts (
-    experiment_id   UUID NOT NULL,
-    prompt_id       UUID NOT NULL,
+    experiment_id   BYTEA NOT NULL, --FIXME: ULID?
+    prompt_id       BYTEA NOT NULL, --FIXME: ULID?
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
     -- When an experiment is deleted, all of its MCP prompt associations are also deleted (cascade).
@@ -101,8 +101,8 @@ CREATE TABLE IF NOT EXISTS experiment_prompts (
 );
 
 CREATE TABLE IF NOT EXISTS experiment_resources (
-    experiment_id   UUID NOT NULL,
-    resource_id     UUID NOT NULL,
+    experiment_id   BYTEA NOT NULL, --FIXME: ULID?
+    resource_id     BYTEA NOT NULL, --FIXME: ULID?
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
     -- When an experiment is deleted, all of its MCP resource associations are also deleted (cascade).
@@ -112,8 +112,8 @@ CREATE TABLE IF NOT EXISTS experiment_resources (
 );
 
 CREATE TABLE IF NOT EXISTS experiment_tools (
-    experiment_id   UUID NOT NULL,
-    tool_id         UUID NOT NULL,
+    experiment_id   BYTEA NOT NULL, --FIXME: ULID?
+    tool_id         BYTEA NOT NULL, --FIXME: ULID?
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
     -- When an experiment is deleted, all of its MCP tool associations are also deleted (cascade).
@@ -125,8 +125,8 @@ CREATE TABLE IF NOT EXISTS experiment_tools (
 -- Task versions may be associated with specific integrations via their internal
 -- capabilities. If they are, these integrations cannot be deleted.
 CREATE TABLE IF NOT EXISTS task_version_integrations (
-    task_version_id UUID NOT NULL,
-    integration_id  UUID NOT NULL,
+    task_version_id BYTEA NOT NULL, --FIXME: ULID?
+    integration_id  BYTEA NOT NULL, --FIXME: ULID?
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
     -- When a task version is deleted, all of its integration associations are also deleted (cascade).
@@ -139,11 +139,11 @@ CREATE TABLE IF NOT EXISTS task_version_integrations (
 -- or relationships that are defined outside of Endeavor. Categories are hierarchical
 -- and the parent_id column is used to create nested categories.
 CREATE TABLE IF NOT EXISTS categories (
-    id             UUID PRIMARY KEY,
+    id             BYTEA PRIMARY KEY, --FIXME: ULID?
     name           VARCHAR(256) NOT NULL,
     slug           VARCHAR(256) UNIQUE NOT NULL,
     description    TEXT DEFAULT NULL,
-    parent_id      UUID DEFAULT NULL,
+    parent_id      BYTEA DEFAULT NULL, --FIXME: ULID?
     created        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified       TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -152,8 +152,8 @@ CREATE TABLE IF NOT EXISTS categories (
 -- These can be user specified categories, specified by the integration itself, or
 -- defined by Endeavor.
 CREATE TABLE IF NOT EXISTS integration_categories (
-    integration_id  UUID NOT NULL,
-    category_id     UUID NOT NULL,
+    integration_id  BYTEA NOT NULL, --FIXME: ULID?
+    category_id     BYTEA NOT NULL, --FIXME: ULID?
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
     -- When an integration is deleted, all of its category associations are also deleted (cascade).

@@ -12,7 +12,7 @@
 -- There are no foreign key relationships so that keys can be retired without affecting
 -- secrets stored in the coffer_secrets table.
 CREATE TABLE IF NOT EXISTS coffer_keys (
-    key_id      UUID        NOT NULL PRIMARY KEY,
+    key_id      BYTEA       PRIMARY KEY, --FIXME: ULID?
     namespace   TEXT        NOT NULL DEFAULT 'default',
     locker      VARCHAR(8)  NOT NULL,
     shibboleth  BYTEA       NOT NULL,
@@ -27,10 +27,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS coffer_keys_live_namespace_idx
 -- Encrypted storage for secrets such as provider credentials, OAuth tokens, integration
 -- credentials, and other user supplied secrets that are part of the application.
 CREATE TABLE IF NOT EXISTS coffer_secrets (
-    id              UUID PRIMARY KEY,
+    id              BYTEA PRIMARY KEY, --FIXME: ULID?
     namespace       TEXT        NOT NULL DEFAULT 'default',
     ciphertext      BYTEA NOT NULL,
-    key_id          UUID NOT NULL,
+    key_id          BYTEA NOT NULL, --FIXME: ULID?
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
@@ -42,9 +42,9 @@ CREATE TABLE IF NOT EXISTS coffer_secrets (
 -- resource_type defines the table to perform the reference lookup using the
 -- resource_id. When grants expire, they can no longer be used to access the resource.
 CREATE TABLE IF NOT EXISTS grants (
-    id              UUID PRIMARY KEY,
+    id              BYTEA PRIMARY KEY, --FIXME: ULID?
     resource_type   enumify,
-    resource_id     UUID NOT NULL,
+    resource_id     BYTEA NOT NULL, --FIXME: ULID?
     signed_token    BYTEA NOT NULL,
     expires_at      TIMESTAMPTZ NOT NULL,
     max_uses        INTEGER NOT NULL DEFAULT 1,
