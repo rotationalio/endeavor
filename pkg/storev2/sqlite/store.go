@@ -9,8 +9,8 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/backend"
 	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/tidal/migrations"
 	"go.rtnl.ai/x/dsn"
 
@@ -28,18 +28,19 @@ func LoadMigrations() (migrations.Migrations, error) {
 
 const initializeTimeout = 36 * time.Second
 
-func Open(uri *dsn.DSN) (_ *Store, err error) {
-	// Check the configuration
+func Open(uri *dsn.DSN) (_ *backend.Store, err error) {
+	// Stage 1: validate provider configuration.
 	if uri.Provider != dsn.SQLite3 {
 		return nil, errors.ErrUnknownScheme
 	}
 
-	// Load the schema migrations
+	// Stage 2: load embedded migrations.
 	var migrate migrations.Migrations
 	if migrate, err = migrations.Load(migrationsFS); err != nil {
 		return nil, errors.Fmt("could not load sqlite schema migrations: %w", err)
 	}
 
+	// Stage 3: open and validate base connection.
 	// Because we are executing PRAGMAs before the schema is applied, we cannot use [tidal.Open]
 	var conn *sql.DB
 	if conn, err = sql.Open(dsn.SQLite3, uri.Path); err != nil {
@@ -55,7 +56,7 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 		return nil, errors.Fmt("could not ping sqlite: %w", err)
 	}
 
-	// Execute pre-migration PRAGMAs
+	// Stage 4: execute pre-migration provider configuration.
 	// Enable SQLite foreign keys.
 	if _, err = conn.ExecContext(ctx, "PRAGMA foreign_keys = ON;"); err != nil {
 		_ = conn.Close()
@@ -84,13 +85,14 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 		return nil, errors.Fmt("could not set locking mode to exclusive: %w", err)
 	}
 
-	// Ensure the database has the latest schema
+	// Stage 5: apply schema migrations.
 	db := tidal.Wrap(conn, uri)
 	if err = migrate.Apply(ctx, db, pkg.Version(true)); err != nil {
 		conn.Close()
 		return nil, errors.Fmt("could not apply sqlite schema migrations: %w", err)
 	}
 
+	// Stage 6: execute post-migration provider configuration.
 	// Reset locking mode to normal
 	if _, err = conn.ExecContext(ctx, "PRAGMA locking_mode = NORMAL;"); err != nil {
 		_ = conn.Close()
@@ -111,57 +113,8 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 		}
 	}
 
-	return &Store{DB: db}, nil
-}
-
-type Store struct {
-	*conn.DB
-}
-
-func (s *Store) Close() error {
-	return s.DB.Close()
-}
-
-// Uses the sqlite Tx type to return custom errors.
-func (s *Store) Begin(ctx context.Context, opts *sql.TxOptions) (_ conn.Tx, err error) {
-	var tx conn.Tx
-	if tx, err = s.DB.BeginTx(ctx, opts); err != nil {
-		return nil, dbe(err)
-	}
-	return &Tx{Txn: tx.(*conn.Txn)}, nil
-}
-
-// Uses the sqlite Tx type to return custom errors.
-func (s *Store) BeginReadOnly(ctx context.Context) (_ conn.Tx, err error) {
-	var tx conn.Tx
-	if tx, err = s.DB.BeginReadTx(ctx); err != nil {
-		return nil, dbe(err)
-	}
-	return &Tx{Txn: tx.(*conn.Txn)}, nil
-}
-
-// Uses the sqlite Tx type to return custom errors.
-func (s *Store) WithTx(ctx context.Context, opts *sql.TxOptions, fn func(tx conn.Tx) error) (err error) {
-	var tx conn.Tx
-	if tx, err = s.Begin(ctx, opts); err != nil {
-		return err
-	}
-	defer tx.Rollback()
-
-	if err = fn(tx); err != nil {
-		return err
-	}
-	return tx.Commit()
-}
-
-// Uses the sqlite Tx type to return custom errors.
-func (s *Store) WithReadOnly(ctx context.Context, fn func(tx conn.Tx) error) (err error) {
-	var tx conn.Tx
-	if tx, err = s.BeginReadOnly(ctx); err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	return fn(tx)
+	// Stage 7: construct backend wrapper.
+	return backend.New(db, dbe), nil
 }
 
 // Convert a database error to an Endeavor error if possible.
