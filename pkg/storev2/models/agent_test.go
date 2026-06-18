@@ -17,7 +17,7 @@ func TestAgent_Prepare(t *testing.T) {
 			}
 			agent.Prepare(tidal.Create)
 
-			AssertBaseModelPrepared(t, &agent.BaseModel, tidal.Create)
+			assertBaseModelPrepared(t, &agent.BaseModel, tidal.Create)
 			require.Equal(t, "test-agent", agent.Slug)
 			require.Nil(t, agent.BAO)
 		})
@@ -28,7 +28,7 @@ func TestAgent_Prepare(t *testing.T) {
 			}
 			agent.Prepare(tidal.Update)
 
-			AssertBaseModelPrepared(t, &agent.BaseModel, tidal.Update)
+			assertBaseModelPrepared(t, &agent.BaseModel, tidal.Update)
 			require.Equal(t, "test-agent", agent.Slug)
 			require.Nil(t, agent.BAO)
 		})
@@ -43,8 +43,8 @@ func TestAgent_Prepare(t *testing.T) {
 
 			agent.Prepare(tidal.Create)
 
-			AssertBaseModelPrepared(t, &agent.BaseModel, tidal.Create)
-			AssertBaseModelPrepared(t, &agent.BAO.BaseModel, tidal.Create)
+			assertBaseModelPrepared(t, &agent.BaseModel, tidal.Create)
+			assertBaseModelPrepared(t, &agent.BAO.BaseModel, tidal.Create)
 
 			require.True(t, agent.BAOID.Valid, "BAO ID should be set")
 			require.Equal(t, agent.BAO.ID, agent.BAOID.ULID, "BAO ID should be set correctly")
@@ -60,8 +60,8 @@ func TestAgent_Prepare(t *testing.T) {
 			}
 			agent.Prepare(tidal.Update)
 
-			AssertBaseModelPrepared(t, &agent.BaseModel, tidal.Update)
-			AssertBaseModelPrepared(t, &agent.BAO.BaseModel, tidal.Create)
+			assertBaseModelPrepared(t, &agent.BaseModel, tidal.Update)
+			assertBaseModelPrepared(t, &agent.BAO.BaseModel, tidal.Create)
 
 			require.True(t, agent.BAOID.Valid, "BAO ID should be set")
 			require.Equal(t, agent.BAO.ID, agent.BAOID.ULID, "BAO ID should be set correctly")
@@ -78,8 +78,8 @@ func TestAgent_Prepare(t *testing.T) {
 			}
 			agent.Prepare(tidal.Create)
 
-			AssertBaseModelPrepared(t, &agent.BaseModel, tidal.Create)
-			AssertBaseModelPrepared(t, &agent.BAO.BaseModel, tidal.Update)
+			assertBaseModelPrepared(t, &agent.BaseModel, tidal.Create)
+			assertBaseModelPrepared(t, &agent.BAO.BaseModel, tidal.Update)
 
 			require.True(t, agent.BAOID.Valid, "BAO ID should be set")
 			require.Equal(t, agent.BAO.ID, agent.BAOID.ULID, "BAO ID should be set correctly")
@@ -95,8 +95,8 @@ func TestAgent_Prepare(t *testing.T) {
 			}
 			agent.Prepare(tidal.Update)
 
-			AssertBaseModelPrepared(t, &agent.BaseModel, tidal.Update)
-			AssertBaseModelPrepared(t, &agent.BAO.BaseModel, tidal.Update)
+			assertBaseModelPrepared(t, &agent.BaseModel, tidal.Update)
+			assertBaseModelPrepared(t, &agent.BAO.BaseModel, tidal.Update)
 
 			require.True(t, agent.BAOID.Valid, "BAO ID should be set")
 			require.Equal(t, agent.BAO.ID, agent.BAOID.ULID, "BAO ID should be set correctly")

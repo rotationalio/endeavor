@@ -3,21 +3,17 @@ package postgres
 import (
 	"context"
 	"database/sql"
-	"embed"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	storemigrations "go.rtnl.ai/endeavor/pkg/storev2/migrations"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
-	"go.rtnl.ai/tidal/migrations"
 	"go.rtnl.ai/x/dsn"
 
 	"github.com/lib/pq"
 )
-
-//go:embed migrations/*.sql
-var migrationsFS embed.FS
 
 var defaultOptions = map[string]string{
 	"sslmode":                   "prefer",
@@ -34,8 +30,8 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 	}
 
 	// Load the schema migrations
-	var migrate migrations.Migrations
-	if migrate, err = migrations.Load(migrationsFS); err != nil {
+	migrate, err := storemigrations.LoadMigrations(dsn.Postgres)
+	if err != nil {
 		return nil, errors.Fmt("could not load postgres schema migrations: %w", err)
 	}
 

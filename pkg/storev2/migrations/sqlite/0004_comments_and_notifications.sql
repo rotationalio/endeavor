@@ -16,8 +16,8 @@
     user_id         BLOB NOT NULL,
     content         TEXT NOT NULL,
     reply_to        BLOB DEFAULT NULL,
-    created         DATETIME NOT NULL DEFAULT NOW(),
-    modified        DATETIME NOT NULL DEFAULT NOW(),
+    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     -- When a user is deleted, all of their comments are also deleted (cascade).
     -- When a comment is deleted, all of its replies are also deleted (cascade).
@@ -40,8 +40,8 @@ CREATE TABLE IF NOT EXISTS notifications (
     is_read         BOOLEAN DEFAULT FALSE NOT NULL,
     reference_type  TEXT DEFAULT NULL,
     reference_id    BLOB DEFAULT NULL,
-    created         DATETIME NOT NULL DEFAULT NOW(),
-    modified        DATETIME NOT NULL DEFAULT NOW(),
+    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     -- When a user is deleted, all of their notifications are also deleted (cascade).
     -- When a sender is deleted, any notifications they sent are set to null (anonymous sender).

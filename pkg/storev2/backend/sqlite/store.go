@@ -3,23 +3,19 @@ package sqlite
 import (
 	"context"
 	"database/sql"
-	"embed"
 	"fmt"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	storemigrations "go.rtnl.ai/endeavor/pkg/storev2/migrations"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
-	"go.rtnl.ai/tidal/migrations"
 	"go.rtnl.ai/x/dsn"
 
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
 )
-
-//go:embed migrations/*.sql
-var migrationsFS embed.FS
 
 const initializeTimeout = 36 * time.Second
 
@@ -30,8 +26,8 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 	}
 
 	// Load the schema migrations
-	var migrate migrations.Migrations
-	if migrate, err = migrations.Load(migrationsFS); err != nil {
+	migrate, err := storemigrations.LoadMigrations(dsn.SQLite3)
+	if err != nil {
 		return nil, errors.Fmt("could not load sqlite schema migrations: %w", err)
 	}
 
