@@ -11,6 +11,7 @@ import (
 	oai "github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
 	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/http"
 )
@@ -27,7 +28,7 @@ var defaultOptions = []option.RequestOption{
 // Creates a new OpenAI client from the Endeavor configuration.
 // TODO: allow passing in an http client to use for testing.
 func New(conf client.Config) (*oai.Client, error) {
-	if conf.Type != client.TypeOpenAI {
+	if conf.Type != enum.ClientTypeInference {
 		return nil, errors.New("invalid client type")
 	}
 

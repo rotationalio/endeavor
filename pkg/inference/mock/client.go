@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/ulid"
@@ -83,7 +84,7 @@ func Import(clientConfig *client.Config) (*Client, error) {
 func (c *Client) Export() (*client.Config, error) {
 	return &client.Config{
 		ID:       ulid.MakeSecure(),
-		Type:     client.TypeMock,
+		Type:     enum.ClientTypeInference,
 		Name:     "Mock Client",
 		Endpoint: "mock://localhost:8080",
 		Credentials: &client.Credentials{

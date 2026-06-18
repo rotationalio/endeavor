@@ -15,6 +15,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/inference"
@@ -403,7 +404,7 @@ func TestExport(t *testing.T) {
 	require.NoError(t, err)
 	// OpenRouter export does not assign a persistent client ULID.
 	require.Equal(t, ulid.Zero, out.ID)
-	require.Equal(t, client.TypeOpenAI, out.Type)
+	require.Equal(t, enum.ClientTypeInference, out.Type)
 	require.Equal(t, "Rotational.ai OpenRouter API v1 Client", out.Name)
 	require.Equal(t, "https://openrouter.example/api", out.Endpoint)
 	require.NotNil(t, out.Credentials)
@@ -415,7 +416,7 @@ func TestExport(t *testing.T) {
 // Success path should produce a client whose Export matches the supplied endpoint and key.
 func TestImport(t *testing.T) {
 	valid := &client.Config{
-		Type:     client.TypeOpenAI,
+		Type:     enum.ClientTypeInference,
 		Endpoint: "https://openrouter.ai/api/v1",
 		Credentials: &client.Credentials{
 			Type:   client.CredentialsTypeAPIKey,
