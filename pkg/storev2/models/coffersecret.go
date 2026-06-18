@@ -40,7 +40,7 @@ var cofferSecretFields = [6]string{
 	"modified",
 }
 
-func (s *CofferSecret) Scan(op tidal.Operation, scanner tidal.Scanner) error {
+func (s *CofferSecret) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&s.Namespace,
 		&s.ID,
@@ -51,7 +51,7 @@ func (s *CofferSecret) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 	)
 }
 
-func (s *CofferSecret) Fields(op tidal.Operation) []string {
+func (s *CofferSecret) Fields(_ tidal.Operation) []string {
 	return cofferSecretFields[:]
 }
 

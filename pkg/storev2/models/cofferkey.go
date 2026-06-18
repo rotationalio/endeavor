@@ -37,7 +37,7 @@ var cofferKeyFields = [6]string{
 	"created",
 }
 
-func (k *CofferKey) Scan(op tidal.Operation, scanner tidal.Scanner) error {
+func (k *CofferKey) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&k.KeyID,
 		&k.Namespace,
@@ -48,7 +48,7 @@ func (k *CofferKey) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 	)
 }
 
-func (k *CofferKey) Fields(op tidal.Operation) []string {
+func (k *CofferKey) Fields(_ tidal.Operation) []string {
 	return cofferKeyFields[:]
 }
 

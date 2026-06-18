@@ -44,7 +44,7 @@ var commentFields = [8]string{
 	"modified",
 }
 
-func (c *Comment) Scan(op tidal.Operation, scanner tidal.Scanner) error {
+func (c *Comment) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&c.ID,
 		&c.ObjectID,
@@ -57,7 +57,7 @@ func (c *Comment) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 	)
 }
 
-func (c *Comment) Fields(op tidal.Operation) []string {
+func (c *Comment) Fields(_ tidal.Operation) []string {
 	return commentFields[:]
 }
 
@@ -83,7 +83,7 @@ func (c *Comment) Params(op tidal.Operation) []sql.NamedArg {
 	}
 }
 
-func (c *Comment) Validate(op tidal.Operation) (err error) {
+func (c *Comment) Validate(_ tidal.Operation) (err error) {
 	if c.User == nil {
 		return errors.Join(err, errors.ErrMissingAssociation)
 	}

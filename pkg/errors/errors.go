@@ -46,6 +46,7 @@ var (
 	ErrShibbolethRequired    = errors.New("shibboleth is required")
 	ErrRetiredRequired       = errors.New("retired time is required")
 	ErrKeyIDRequired         = errors.New("key id is required")
+	ErrMissingMetricType     = errors.New("missing metric type")
 	// Session errors
 	ErrSessionNotFound  = errors.New("session not found")
 	ErrWrongSubjectType = errors.New("wrong claims subject type for this operation")

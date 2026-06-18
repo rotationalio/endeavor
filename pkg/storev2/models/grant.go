@@ -117,7 +117,7 @@ var grantFields = [9]string{
 	"modified",
 }
 
-func (g *Grant) Scan(op tidal.Operation, scanner tidal.Scanner) error {
+func (g *Grant) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&g.ID,
 		&g.ResourceType,
@@ -131,7 +131,7 @@ func (g *Grant) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 	)
 }
 
-func (g *Grant) Fields(op tidal.Operation) []string {
+func (g *Grant) Fields(_ tidal.Operation) []string {
 	return grantFields[:]
 }
 
