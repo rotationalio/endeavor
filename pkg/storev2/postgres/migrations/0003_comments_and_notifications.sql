@@ -53,4 +53,3 @@ CREATE TABLE IF NOT EXISTS notifications (
 -- to another table in the database. The reference_type column specifies which table to
 -- perform the reference lookup on.
 CREATE INDEX IF NOT EXISTS idx_notifications_reference ON notifications(reference_type, reference_id);
-

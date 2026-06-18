@@ -39,7 +39,7 @@ import (
 	"fmt"
 	"os"
 
-	_ "github.com/lib/pq"
+	_ "github.com/jackc/pgx/v5/stdlib"
 
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
@@ -169,7 +169,7 @@ const smokeNamespacePattern = `^_coffer_retire_smoke-`
 func runCleanup() {
 	dsn := mustEnv("ENDEAVOR_DATABASE_URL")
 
-	db, err := sql.Open("postgres", dsn)
+	db, err := sql.Open("pgx", dsn)
 	if err != nil {
 		fatal(err)
 	}

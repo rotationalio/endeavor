@@ -22,27 +22,27 @@ type Config struct {
 // TODO: specify workload identity provider credentials.
 // SECURITY NOTE: The credentials are stored and exported in plain text!
 type Credentials struct {
-	Type enum.CredentialsType `json:"type" yaml:"type" msg:"type"`
+	Type AuthType `json:"type" yaml:"type" msg:"type"`
 
-	// enum.CredentialsTypeAPIKey
+	// enum.AuthTypeAPIKey
 	APIKey string `json:"apikey,omitempty" yaml:"apikey,omitempty" msg:"apikey,omitempty"`
 
 	// enum.CredentialsOpenAIOrganization
 	Organization string `json:"organization,omitempty" yaml:"organization,omitempty" msg:"organization,omitempty"`
 	Project      string `json:"project,omitempty" yaml:"project,omitempty" msg:"project,omitempty"`
 
-	// enum.CredentialsTypeToken
+	// enum.AuthTypeToken
 	Token string `json:"token,omitempty" yaml:"token,omitempty" msg:"token,omitempty"`
 
-	// enum.CredentialsTypeBasic
+	// enum.AuthTypeBasic
 	Username string `json:"username,omitempty" yaml:"username,omitempty" msg:"username,omitempty"`
 	Password string `json:"password,omitempty" yaml:"password,omitempty" msg:"password,omitempty"`
 
-	// enum.CredentialsTypeOAuth2Client
+	// enum.AuthTypeOAuth2Client
 	ClientID     string `json:"client_id,omitempty" yaml:"clientID,omitempty" msg:"clientID,omitempty"`
 	ClientSecret string `json:"client_secret,omitempty" yaml:"clientSecret,omitempty" msg:"clientSecret,omitempty"`
 
-	// enum.CredentialsTypeOAuth2Refresh
+	// enum.AuthTypeOAuth2Refresh
 	RefreshToken string `json:"refresh_token,omitempty" yaml:"refreshToken,omitempty" msg:"refreshToken,omitempty"`
 }
 
@@ -51,8 +51,8 @@ func (c *Credentials) GetAPIKey() (string, error) {
 	if c == nil {
 		return "", ErrCredentialsNil
 	}
-	if c.Type != enum.CredentialsTypeAPIKey {
-		return "", ErrWrongCredentialsType
+	if c.Type != AuthTypeAPIKey {
+		return "", ErrWrongAuthType
 	}
 	if c.APIKey == "" {
 		return "", ErrMissingCredentialValue
@@ -65,8 +65,8 @@ func (c *Credentials) GetToken() (string, error) {
 	if c == nil {
 		return "", ErrCredentialsNil
 	}
-	if c.Type != enum.CredentialsTypeToken {
-		return "", ErrWrongCredentialsType
+	if c.Type != AuthTypeToken {
+		return "", ErrWrongAuthType
 	}
 	if c.Token == "" {
 		return "", ErrMissingCredentialValue
@@ -79,8 +79,8 @@ func (c *Credentials) GetBasicAuth() (username, password string, err error) {
 	if c == nil {
 		return "", "", ErrCredentialsNil
 	}
-	if c.Type != enum.CredentialsTypeBasic {
-		return "", "", ErrWrongCredentialsType
+	if c.Type != AuthTypeBasic {
+		return "", "", ErrWrongAuthType
 	}
 	if c.Username == "" || c.Password == "" {
 		return "", "", ErrMissingCredentialValue
@@ -93,8 +93,8 @@ func (c *Credentials) GetOAuth2Client() (clientID, clientSecret string, err erro
 	if c == nil {
 		return "", "", ErrCredentialsNil
 	}
-	if c.Type != enum.CredentialsTypeOAuth2Client {
-		return "", "", ErrWrongCredentialsType
+	if c.Type != AuthTypeOAuth2Client {
+		return "", "", ErrWrongAuthType
 	}
 	if c.ClientID == "" || c.ClientSecret == "" {
 		return "", "", ErrMissingCredentialValue
@@ -107,8 +107,8 @@ func (c *Credentials) GetOAuth2Refresh() (string, error) {
 	if c == nil {
 		return "", ErrCredentialsNil
 	}
-	if c.Type != enum.CredentialsTypeOAuth2Refresh {
-		return "", ErrWrongCredentialsType
+	if c.Type != AuthTypeOAuth2Refresh {
+		return "", ErrWrongAuthType
 	}
 	if c.RefreshToken == "" {
 		return "", ErrMissingCredentialValue
@@ -121,8 +121,8 @@ func (c *Credentials) GetOpenAIOrganization() (organization, project string, err
 	if c == nil {
 		return "", "", ErrCredentialsNil
 	}
-	if c.Type != enum.CredentialsTypeOpenAIOrganization {
-		return "", "", ErrWrongCredentialsType
+	if c.Type != AuthTypeOpenAIOrganization {
+		return "", "", ErrWrongAuthType
 	}
 	if c.Organization == "" || c.Project == "" {
 		return "", "", ErrMissingCredentialValue
