@@ -10,7 +10,6 @@ import (
 )
 
 // CofferSecret stores opaque v1 envelope ciphertext for a logical secret keyed by (namespace, id).
-
 type CofferSecret struct {
 	Namespace  string    // The namespace for the secret
 	ID         ulid.ULID // The ID of the secret
@@ -26,7 +25,6 @@ var (
 	_ tidal.Validator = (*CofferSecret)(nil)
 )
 
-//
 //===========================================================================
 // Model Methods
 //===========================================================================

@@ -8,7 +8,6 @@ import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
-	"go.rtnl.ai/x/stats"
 )
 
 type Metric struct {
@@ -27,12 +26,6 @@ type Metric struct {
 	// Associations
 	Task *Task // The task this metric belongs to
 }
-
-// Scores is a mapping of metric ID to the score value provided by the user.
-type Scores map[ulid.ULID]float64
-
-// ScoreSummary is a mapping of metric ID to a [stats.Statistics].
-type ScoreSummary map[ulid.ULID]*stats.Statistics[float64]
 
 type Option struct {
 	Label string

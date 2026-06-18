@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"database/sql"
+	"database/sql/driver"
 	"encoding/json"
 	"hash"
 	"time"
@@ -150,6 +151,22 @@ func (i *Integration) Prepare(op tidal.Operation) {
 	if op == tidal.Create && i.Status == enum.IntegrationStatusUnknown {
 		i.Status = enum.IntegrationStatusPending
 	}
+}
+
+func (c *Capabilities) Scan(src any) error {
+	var j fields.JSONB
+	if err := j.Scan(src); err != nil {
+		return err
+	}
+	return j.UnmarshalTo(c)
+}
+
+func (c Capabilities) Value() (driver.Value, error) {
+	var j fields.JSONB
+	if err := j.MarshalFrom(c); err != nil {
+		return nil, err
+	}
+	return j.Value()
 }
 
 //===========================================================================

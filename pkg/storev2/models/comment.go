@@ -10,7 +10,6 @@ import (
 
 // Comments are not stored in their individual tables, but rather inline with the
 // document they're commenting on (e.g. generations or experiments).
-
 type Comment struct {
 	tidal.BaseModel
 	ObjectID   ulid.ULID        // The ID of the object that the comment is associated with

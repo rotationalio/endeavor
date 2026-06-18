@@ -3,6 +3,7 @@ package models
 import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/stats"
 )
 
 // Feedback collects all of the user supplied values for all metrics for a single
@@ -22,3 +23,9 @@ type Feedback struct {
 	ReviewID     ulid.NullULID `json:"review_id"`     // The ID of the review associated with this feedback (if any)
 	Scores       Scores        `json:"scores"`        // The scores provided by the user for this generation
 }
+
+// Scores is a mapping of metric ID to the score value provided by the user.
+type Scores map[ulid.ULID]float64
+
+// ScoreSummary is a mapping of metric ID to a [stats.Statistics].
+type ScoreSummary map[ulid.ULID]*stats.Statistics[float64]
