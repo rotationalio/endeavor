@@ -36,33 +36,53 @@ const (
 	Genomic
 )
 
-var names = map[Modality]string{
-	Text:       "Text",
-	Image:      "Image",
-	Audio:      "Audio",
-	Video:      "Video",
-	Document:   "Document",
-	Spatial:    "Spatial",
-	TimeSeries: "TimeSeries",
-	Robotic:    "Robotic",
-	Genomic:    "Genomic",
+var modes = [9]Modality{
+	Text,
+	Image,
+	Audio,
+	Video,
+	Document,
+	Spatial,
+	TimeSeries,
+	Robotic,
+	Genomic,
+}
+
+var names = [9]string{
+	"Text",
+	"Image",
+	"Audio",
+	"Video",
+	"Document",
+	"Spatial",
+	"TimeSeries",
+	"Robotic",
+	"Genomic",
 }
 
 func (m Modality) String() string {
+	if m == 0 {
+		return "None"
+	}
+
 	sb := strings.Builder{}
 	prev := false
 
-	for mode, name := range names {
+	for i, mode := range modes {
 		if m&mode != 0 {
 			if prev {
 				sb.WriteString(" | ")
 			}
-			sb.WriteString(name)
+			sb.WriteString(names[i])
 			prev = true
 		}
 	}
 
-	return sb.String()
+	s := sb.String()
+	if s == "" {
+		return "Unknown"
+	}
+	return s
 }
 
 func (m Modality) IsText() bool {
