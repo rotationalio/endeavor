@@ -28,7 +28,7 @@ func TestChatIntegration(t *testing.T) {
 	conf := client.Config{
 		Type: enum.ClientTypeInference,
 		Credentials: &client.Credentials{
-			Type:   client.CredentialsTypeAPIKey,
+			Type:   client.AuthTypeAPIKey,
 			APIKey: conftest.RequireOpenRouterAPIKey(t),
 		},
 		Endpoint: conftest.RequireOpenRouterEndpointURL(t),

@@ -101,9 +101,11 @@ CREATE TABLE IF NOT EXISTS models (
     -- and the model will no longer be associated with the provider (or usable).
     -- Licenses are nullable, so when a license is deleted it is set to null on the model.
     -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
+    -- Credentials are restricted from deletion when a model is associated with them.
     FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL,
     FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE SET NULL,
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
+    FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE RESTRICT,
 );
 
 -- Schema objects or references that define the data representation of model input and

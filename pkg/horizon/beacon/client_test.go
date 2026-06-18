@@ -55,7 +55,7 @@ func testConfig(base string) config.BeaconConfig {
 		BeaconURL: base,
 		BeaconTTL: time.Minute,
 		Credentials: client.Credentials{
-			Type:     client.CredentialsTypeBasic,
+			Type:     client.AuthTypeBasic,
 			Username: "beacon",
 			Password: "secret",
 		},

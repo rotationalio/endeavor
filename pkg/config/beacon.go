@@ -28,8 +28,8 @@ func (c BeaconConfig) Validate() (err error) {
 		err = confire.Join(err, confire.Invalid("", "beaconTTL", "must be between 1m and 24h"))
 	}
 
-	if c.Credentials.Type != client.CredentialsTypeUnknown {
-		if c.Credentials.Type != client.CredentialsTypeBasic {
+	if c.Credentials.Type != client.AuthTypeUnknown {
+		if c.Credentials.Type != client.AuthTypeBasic {
 			err = confire.Join(err, confire.Invalid("", "credentials", "must use the basic auth type"))
 		} else if _, _, cerr := c.Credentials.GetBasicAuth(); cerr != nil {
 			err = confire.Join(err, confire.Invalid("", "credentials", cerr.Error()))

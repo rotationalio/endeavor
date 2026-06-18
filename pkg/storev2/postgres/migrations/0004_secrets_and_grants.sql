@@ -68,3 +68,7 @@ ALTER TABLE providers
 -- Credentials are not deleted when a coffer secret is deleted.
 ALTER TABLE integrations
     ADD CONSTRAINT fk_integrations_credentials FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE RESTRICT;
+
+-- Auth credentials are not deleted when a model is deleted.
+ALTER TABLE models
+    ADD CONSTRAINT fk_models_credentials FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE RESTRICT;

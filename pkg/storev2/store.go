@@ -5,9 +5,9 @@ import (
 	"database/sql"
 	"fmt"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/mock"
 	"go.rtnl.ai/endeavor/pkg/storev2/postgres"
 	"go.rtnl.ai/endeavor/pkg/storev2/sqlite"
-	"go.rtnl.ai/endeavor/pkg/storev2/mock"
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/x/dsn"
 )
