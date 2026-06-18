@@ -7,7 +7,6 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v1/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
@@ -19,8 +18,6 @@ type Task struct {
 	Slug          string         `json:"slug,omitempty"`
 	Description   string         `json:"description"`
 	State         enum.TaskState `json:"state"`
-	InputType     media.Type     `json:"input_type"`
-	OutputType    media.Type     `json:"output_type"`
 	TestCases     []*TestCase    `json:"test_cases"`
 	Metrics       []*Metric      `json:"metrics"`
 	TaskCounts    *TaskCounts    `json:"task_counts,omitempty"`
@@ -59,8 +56,6 @@ func NewTask(t *models.Task) (task *Task, err error) {
 		Description: t.Description,
 		Slug:        t.Slug,
 		State:       t.State,
-		InputType:   t.InputType,
-		OutputType:  t.OutputType,
 		TaskCounts: &TaskCounts{
 			Experiments: t.CountExperiments(),
 			TestCases:   t.CountTestCases(),
@@ -116,8 +111,6 @@ func (t *Task) Model() (model *models.Task, err error) {
 		Description: t.Description,
 		Slug:        t.Slug,
 		State:       t.State,
-		InputType:   t.InputType,
-		OutputType:  t.OutputType,
 	}
 
 	metrics := make([]*models.Metric, 0, len(t.Metrics))
@@ -165,11 +158,6 @@ func (t *Task) Validate(create bool) (err error) {
 
 		// Validate test cases if provided
 		for i, tc := range t.TestCases {
-			// Inherit output type from task if not set
-			if tc.OutputType == media.UnknownMediaType {
-				tc.OutputType = t.OutputType
-			}
-
 			if verr := tc.Validate(create); verr != nil {
 				err = ValidationError(err, IncorrectFieldAtIndex("test_cases", i, verr.Error()))
 			}
@@ -198,14 +186,6 @@ func (t *Task) Validate(create bool) (err error) {
 		err = ValidationError(err, MissingField("state"))
 	}
 
-	if t.InputType == media.UnknownMediaType {
-		err = ValidationError(err, MissingField("input_type"))
-	}
-
-	if t.OutputType == media.UnknownMediaType {
-		err = ValidationError(err, MissingField("output_type"))
-	}
-
 	return err
 }
 
@@ -214,6 +194,7 @@ func (t *Task) Validate(create bool) (err error) {
 //===========================================================================
 
 // GetNextAction provides the next action required for a user to complete setting up a task in the UI.
+// TODO: Confirm if this is still necessary?
 func (t *Task) GetNextAction() enum.TaskAction {
 	switch {
 	case t.TaskCounts.TestCases == 0:
@@ -228,6 +209,7 @@ func (t *Task) GetNextAction() enum.TaskAction {
 }
 
 // SetupCompleted helps the UI determine if the "complete setup" alert and button should be displayed.
+// TODO: Confirm if this is still necessary?
 func (t *Task) SetupCompleted() bool {
 	return !t.SetupComplete && t.State == enum.TaskStateExperimenting
 }

@@ -579,7 +579,6 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 	out := scene.New(c).ForPage("tasks")
 	out["ID"] = taskID
 	out["Slug"] = session.TaskSlug
-	out["InputType"] = session.InputType
 	c.HTML(http.StatusOK, "studio/tasks/detail.html", out)
 }
 

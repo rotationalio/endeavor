@@ -13,9 +13,7 @@
         <tr>
           <th scope="col">Name</th>
           <th scope="col">Description</th>
-          <th scope="col">State</th>
-          <th scope="col">Input Type</th>
-          <th scope="col">Output Type</th>
+          <th scope="col">Status</th>
           <th scope="col">Last Updated</th>
           <th scope="col">Actions</th>
         </tr>
@@ -29,7 +27,9 @@
           <td>
             <a href="{{ $taskLink }}" class="text-decoration-none">{{ .Name }}</a>
           </td>
-          <td>{{ .Description }}</td>
+          <!-- TODO: Set width do 100 ch and add show/hide toggle -->
+
+          <td>{{ truncate .Description 100 }}</td>
           <td>
             <div {{ if not .SetupComplete }}class="d-inline-flex flex-column align-items-stretch" style="width: max-content;"{{ end }}>
               <span class="badge badge-subtle-{{ .State.BadgeColor }} text-uppercase mb-2 text-center">{{ .State }}</span>
@@ -38,8 +38,6 @@
               {{ end }}
             </div>
           </td>
-          <td>{{ if .InputType.String }}{{ .InputType.String }}{{ else }}N/A{{ end }}</td>
-          <td>{{ if .OutputType.String }}{{ .OutputType.String }}{{ else }}N/A{{ end }}</td>
           <td>{{ moment .Modified }}</td>
           <td>
             <div class="card-actions">
