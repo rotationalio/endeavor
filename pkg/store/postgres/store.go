@@ -285,9 +285,9 @@ type PostgresOptions struct {
 }
 
 var defaultOptions = map[string]string{
-	"sslmode":                   "prefer",
-	"connect_timeout":           "60",
-	"fallback_application_name": "endeavor",
+	"sslmode":          "prefer",
+	"connect_timeout":  "60",
+	"application_name": "endeavor",
 }
 
 func ConnectionOptions(databaseURL *dsn.DSN) (connStr string, opts *PostgresOptions, err error) {

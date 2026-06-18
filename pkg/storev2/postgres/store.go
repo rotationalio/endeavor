@@ -25,9 +25,9 @@ func LoadMigrations() (migrations.Migrations, error) {
 }
 
 var endeavorOptions = map[string]string{
-	"sslmode":                   "prefer",
-	"connect_timeout":           "60",
-	"fallback_application_name": "endeavor",
+	"sslmode":          "prefer",
+	"connect_timeout":  "60",
+	"application_name": "endeavor",
 }
 
 const initializeTimeout = 90 * time.Second
