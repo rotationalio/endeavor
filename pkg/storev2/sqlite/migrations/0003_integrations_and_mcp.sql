@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS integrations (
 
     -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL,
-    FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE CASCADE
+    FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE RESTRICT
 );
 
 -- MCP Prompts are prompt templates offered by MCP servers.
