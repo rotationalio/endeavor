@@ -1,6 +1,7 @@
 package models
 
 import (
+	"github.com/jackc/pgx/v5/pgtype"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
@@ -25,6 +26,7 @@ var _ Model = (*BAO)(nil)
 
 func (b *BAO) Scan(scanner Scanner) error {
 	var endUsers []string
+	pgtypes := pgtype.NewMap()
 	if err := scanner.Scan(
 		&b.ID,
 		&b.AgentID,
@@ -32,7 +34,7 @@ func (b *BAO) Scan(scanner Scanner) error {
 		&b.Objectives,
 		&b.Status,
 		&b.KPIs,
-		&endUsers,
+		pgtypes.SQLScanner(&endUsers),
 		&b.Sponsor,
 		&b.Created,
 		&b.Modified,
