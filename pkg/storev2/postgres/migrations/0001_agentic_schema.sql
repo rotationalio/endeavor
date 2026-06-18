@@ -28,9 +28,9 @@ CREATE TABLE IF NOT EXISTS providers (
     slug            VARCHAR(256) UNIQUE NOT NULL,
     link            VARCHAR(2000) DEFAULT NULL,
     description     TEXT DEFAULT NULL,
-    client_type     enumify,
+    provider_type   enumify,
     endpoint        VARCHAR(2000) NOT NULL,
-    catalog_type    enumify,
+    api_type        enumify,
     catalog_url     VARCHAR(2000) NOT NULL,
     catalog_cached  TIMESTAMPTZ DEFAULT NULL,
     auth_type       enumify,
@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS models (
     limits          JSONB DEFAULT NULL,
     is_moderated    BOOLEAN DEFAULT NULL,
     energy_usage    JSONB DEFAULT NULL,
-    client_type     enumify,
+    api_type        enumify,
     endpoint        VARCHAR(2000) DEFAULT NULL,
     auth_type       enumify,
     credentials     UUID DEFAULT NULL,
@@ -567,4 +567,3 @@ ALTER TABLE media
 
 -- Indexes to filter by content type.
 CREATE INDEX IF NOT EXISTS idx_media_content_type ON media(content_type);
-

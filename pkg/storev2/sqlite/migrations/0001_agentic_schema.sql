@@ -15,9 +15,9 @@ CREATE TABLE IF NOT EXISTS providers (
     slug            TEXT UNIQUE NOT NULL,
     link            TEXT DEFAULT NULL,
     description     TEXT DEFAULT NULL,
-    client_type     TEXT,
+    provider_type   TEXT,
     endpoint        TEXT NOT NULL,
-    catalog_type    TEXT,
+    api_type        TEXT,
     catalog_url     TEXT NOT NULL,
     catalog_cached  DATETIME DEFAULT NULL,
     auth_type       TEXT,
@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS models (
     limits          BLOB DEFAULT NULL,
     is_moderated    BOOLEAN DEFAULT NULL,
     energy_usage    BLOB DEFAULT NULL,
-    client_type     TEXT,
+    api_type        TEXT,
     endpoint        TEXT DEFAULT NULL,
     auth_type       TEXT,
     credentials     BLOB DEFAULT NULL,
@@ -554,4 +554,3 @@ ALTER TABLE media
 
 -- Indexes to filter by content type.
 CREATE INDEX IF NOT EXISTS idx_media_content_type ON media(content_type);
-
