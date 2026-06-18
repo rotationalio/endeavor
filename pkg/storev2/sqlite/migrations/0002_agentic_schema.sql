@@ -104,8 +104,8 @@ CREATE TABLE IF NOT EXISTS models (
     -- Credentials are restricted from deletion when a model is associated with them.
     FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL,
     FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE SET NULL,
-    FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
-    FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE RESTRICT,
+    FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL,
+    FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE RESTRICT
 );
 
 -- Schema objects or references that define the data representation of model input and
