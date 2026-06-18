@@ -29,37 +29,3 @@ type Provider struct {
 	Extra         fields.NullJSONB       // Additional provider-specific configuration
 	UsageID       ulid.NullULID          // The ID of the cached usage aggregate for this provider
 }
-
-// TODO: validation based on schema constraints (mostly pg constraints; sqlite has less typing and constraints):
-//
-//POSTGRES:
-// name            VARCHAR(256) NOT NULL,
-// slug            VARCHAR(256) UNIQUE NOT NULL,
-// link            VARCHAR(2000) DEFAULT NULL,
-// description     TEXT DEFAULT NULL,
-// provider_type   enumify,
-// endpoint        VARCHAR(2000) NOT NULL,
-// api_type        enumify,
-// catalog_url     VARCHAR(2000) NOT NULL,
-// catalog_cached  TIMESTAMPTZ DEFAULT NULL,
-// auth_type       enumify,
-// credentials     UUID DEFAULT NULL,
-// extra           JSONB DEFAULT NULL,
-// usage_id        UUID DEFAULT NULL,
-//
-//SQLITE:
-// name            TEXT NOT NULL,
-// slug            TEXT UNIQUE NOT NULL,
-// link            TEXT DEFAULT NULL,
-// description     TEXT DEFAULT NULL,
-// provider_type   TEXT,
-// endpoint        TEXT NOT NULL,
-// api_type        TEXT,
-// catalog_url     TEXT NOT NULL,
-// catalog_cached  DATETIME DEFAULT NULL,
-// auth_type       TEXT,
-// credentials     BLOB DEFAULT NULL,
-// extra           TEXT DEFAULT NULL,
-// usage_id        BLOB DEFAULT NULL,
-//
-// ADD CONSTRAINT fk_providers_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL

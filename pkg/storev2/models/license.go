@@ -7,6 +7,6 @@ type License struct {
 	tidal.BaseModel
 	Name     string // Name of the license
 	Slug     string // Slug for reference in URLs
-	Text     string // Full text of the license agreement
+	License  string // Full text of the license agreement
 	Category string // License category (e.g. permissive, copyleft)
 }
