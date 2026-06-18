@@ -17,6 +17,8 @@ import (
 	"runtime"
 	"testing"
 
+	_ "github.com/jackc/pgx/v5/stdlib"
+
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/gimlet/auth/authtest"
@@ -114,7 +116,7 @@ func TestE2E_backupRestore_roundTrip(t *testing.T) {
 		}
 	}()
 
-	seedConn, err := sql.Open("postgres", clone.String())
+	seedConn, err := sql.Open("pgx", clone.String())
 	require.NoError(t, err)
 	_, err = seedConn.Exec(e2eSeedSQL)
 	require.NoError(t, err)
@@ -273,7 +275,7 @@ func TestE2E_restore_requireEmptyFailsWhenPopulated(t *testing.T) {
 	defer st.Close()
 
 	// Seed the test database schema and data.
-	seedConn, err := sql.Open("postgres", clone.String())
+	seedConn, err := sql.Open("pgx", clone.String())
 	require.NoError(t, err)
 	_, err = seedConn.Exec(e2eSeedSQL)
 	require.NoError(t, err)

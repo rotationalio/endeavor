@@ -16,7 +16,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 
-	"github.com/lib/pq"
+	"github.com/jackc/pgx/v5/pgconn"
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"go.rtnl.ai/x/dsn"
 )
 
@@ -57,7 +58,7 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 	defer cancel()
 
 	s := &Store{readonly: uri.Options.ReadOnly()}
-	if s.conn, err = sql.Open("postgres", connStr); err != nil {
+	if s.conn, err = sql.Open("pgx", connStr); err != nil {
 		return nil, errors.Fmt("could not connect to postgres: %w", err)
 	}
 
@@ -255,7 +256,7 @@ func dbe(err error) error {
 		return errors.ErrNotFound
 	}
 
-	var pgErr *pq.Error
+	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {
 		switch pgErr.Code {
 		case "23505":

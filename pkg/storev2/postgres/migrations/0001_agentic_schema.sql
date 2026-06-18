@@ -22,7 +22,7 @@ CREATE DOMAIN enumify AS VARCHAR(32)
 -- access credentials, endpoint(s), and other configuration so that Endeavor can
 -- successfully invoke the provider services.
 CREATE TABLE IF NOT EXISTS providers (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
     name            VARCHAR(256) NOT NULL,
     slug            VARCHAR(256) UNIQUE NOT NULL,
     link            VARCHAR(2000) DEFAULT NULL,
@@ -33,9 +33,9 @@ CREATE TABLE IF NOT EXISTS providers (
     catalog_url     VARCHAR(2000) NOT NULL,
     catalog_cached  TIMESTAMPTZ DEFAULT NULL,
     auth_type       enumify,
-    credentials     BYTEA DEFAULT NULL, --FIXME: ULID?
+    credentials     UUID DEFAULT NULL,
     extra           JSONB DEFAULT NULL,
-    usage_id        BYTEA DEFAULT NULL, --FIXME: ULID?
+    usage_id        UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -43,15 +43,15 @@ CREATE TABLE IF NOT EXISTS providers (
 -- Models are the specific instances of LLMs, VLMs, and other AI services that providers
 -- offer. Models are used by tasks to perform inferences and AI generations.
 CREATE TABLE IF NOT EXISTS models (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
-    provider_id     BYTEA DEFAULT NULL, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
+    provider_id     UUID DEFAULT NULL,
     name            VARCHAR(256) NOT NULL,
     slug            VARCHAR(256) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
     links           JSONB DEFAULT NULL,
     author          VARCHAR(512) DEFAULT NULL,
     published       DATE DEFAULT NULL,
-    license_id      BYTEA DEFAULT NULL, --FIXME: ULID?
+    license_id      UUID DEFAULT NULL,
     input_modality  SMALLINT DEFAULT NULL,
     output_modality SMALLINT DEFAULT NULL,
     architecture    JSONB DEFAULT NULL,
@@ -69,15 +69,15 @@ CREATE TABLE IF NOT EXISTS models (
     api_type        enumify,
     endpoint        VARCHAR(2000) DEFAULT NULL,
     auth_type       enumify,
-    credentials     BYTEA DEFAULT NULL, --FIXME: ULID?
-    usage_id        BYTEA DEFAULT NULL, --FIXME: ULID?
+    credentials     UUID DEFAULT NULL,
+    usage_id        UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- Licenses are the legal agreements that models are subject to.
 CREATE TABLE IF NOT EXISTS licenses (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
     name            VARCHAR(256) NOT NULL,
     slug            VARCHAR(256) UNIQUE NOT NULL,
     license         TEXT DEFAULT NULL,
@@ -89,12 +89,12 @@ CREATE TABLE IF NOT EXISTS licenses (
 -- Agents are the primary container for most Endeavor objects and can be thought of as
 -- a project or namespace for tasks, workflows, environments, etc.
 CREATE TABLE IF NOT EXISTS agents (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
     name            VARCHAR(256) NOT NULL,
     slug            VARCHAR(256) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
-    bao_id          BYTEA DEFAULT NULL, --FIXME: ULID?
-    usage_id        BYTEA DEFAULT NULL, --FIXME: ULID?
+    bao_id          UUID DEFAULT NULL,
+    usage_id        UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -107,13 +107,13 @@ CREATE TABLE IF NOT EXISTS agents (
 -- provider in that environment. Environments can be associated with multiple providers
 -- via the task_environments table.
 CREATE TABLE IF NOT EXISTS environments (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
     name            VARCHAR(256) NOT NULL,
     slug            VARCHAR(256) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
     version         VARCHAR(64) DEFAULT NULL,
     region          INTEGER DEFAULT NULL,
-    provider_id     BYTEA NOT NULL, --FIXME: ULID?
+    provider_id     UUID NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -124,10 +124,10 @@ CREATE TABLE IF NOT EXISTS environments (
 -- can also be associated with tasks and workflows to help guide development and
 -- Compass for detailed business value analysis.
 CREATE TABLE IF NOT EXISTS business_aligned_objectives (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
-    agent_id        BYTEA DEFAULT NULL, --FIXME: ULID?
-    task_id         BYTEA DEFAULT NULL, --FIXME: ULID?
-    workflow_id     BYTEA DEFAULT NULL, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
+    agent_id        UUID DEFAULT NULL,
+    task_id         UUID DEFAULT NULL,
+    workflow_id     UUID DEFAULT NULL,
     objectives      VARCHAR(512) NOT NULL,
     kpis            JSONB DEFAULT NULL,
     end_users       JSONB DEFAULT NULL,
@@ -141,10 +141,10 @@ CREATE TABLE IF NOT EXISTS business_aligned_objectives (
 -- an agentic workflow. Tasks are evaluated independently using experiments and have
 -- deployed versions that can be used in production.
 CREATE TABLE IF NOT EXISTS tasks (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
-    agent_id        BYTEA NOT NULL, --FIXME: ULID?
-    bao_id          BYTEA DEFAULT NULL, --FIXME: ULID?
-    usage_id        BYTEA DEFAULT NULL, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
+    agent_id        UUID NOT NULL,
+    bao_id          UUID DEFAULT NULL,
+    usage_id        UUID DEFAULT NULL,
     name            VARCHAR(256) NOT NULL,
     slug            VARCHAR(256) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
@@ -157,10 +157,10 @@ CREATE TABLE IF NOT EXISTS tasks (
 -- workflow to execute generations. Task Versions are immutable and can only be
 -- replaced by a new version.
 CREATE TABLE IF NOT EXISTS task_versions (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
-    task_id         BYTEA NOT NULL, --FIXME: ULID?
-    experiment_id   BYTEA DEFAULT NULL, --FIXME: ULID?
-    usage_id        BYTEA DEFAULT NULL, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
+    task_id         UUID NOT NULL,
+    experiment_id   UUID DEFAULT NULL,
+    usage_id        UUID DEFAULT NULL,
     version         VARCHAR(64) NOT NULL,
     horizon         JSONB NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -171,7 +171,7 @@ CREATE TABLE IF NOT EXISTS task_versions (
 -- across all task versions) or a specific task version. See the go.rtnl.ai/x/stats
 -- package for more information on how these summaries are stored in a database.
 CREATE TABLE IF NOT EXISTS usage (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
     invocations     BYTEA NOT NULL,
     latency         BYTEA NOT NULL,
     input_tokens    BYTEA NOT NULL,
@@ -187,9 +187,9 @@ CREATE TABLE IF NOT EXISTS usage (
 -- Tasks are generally provider agnostic, but task environments can be configured with
 -- specific providers or credentials
 CREATE TABLE IF NOT EXISTS task_environments (
-    task_version_id BYTEA NOT NULL, --FIXME: ULID?
-    environment_id  BYTEA NOT NULL, --FIXME: ULID?
-    provider_id     BYTEA DEFAULT NULL, --FIXME: ULID?
+    task_version_id UUID NOT NULL,
+    environment_id  UUID NOT NULL,
+    provider_id     UUID DEFAULT NULL,
     is_deprecated   BOOLEAN DEFAULT FALSE,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -200,9 +200,9 @@ CREATE TABLE IF NOT EXISTS task_environments (
 -- images, or other media types that an LLM can generate. A generation contains the
 -- full record of the generation process for auditing, explanation, and evaluation.
 CREATE TABLE IF NOT EXISTS generations (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
-    task_version_id BYTEA DEFAULT NULL, --FIXME: ULID?
-    experiment_id   BYTEA DEFAULT NULL, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
+    task_version_id UUID DEFAULT NULL,
+    experiment_id   UUID DEFAULT NULL,
     title           VARCHAR(256) DEFAULT NULL,
     error           VARCHAR(512) DEFAULT NULL,
     context         JSONB DEFAULT NULL,
@@ -229,8 +229,8 @@ CREATE TABLE IF NOT EXISTS generations (
 -- generation, except in the case of input attachments which many be associated with
 -- multiple generations.
 CREATE TABLE IF NOT EXISTS generation_media (
-    generation_id   BYTEA NOT NULL, --FIXME: ULID?
-    media_id        BYTEA NOT NULL, --FIXME: ULID?
+    generation_id   UUID NOT NULL,
+    media_id        UUID NOT NULL,
     is_output       BOOLEAN NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (generation_id, media_id)
@@ -242,19 +242,19 @@ CREATE TABLE IF NOT EXISTS generation_media (
 -- into a production state by creating a task version record associated with the
 -- experiment.
 CREATE TABLE IF NOT EXISTS experiments (
-    id                  BYTEA PRIMARY KEY, --FIXME: ULID?
+    id                  UUID PRIMARY KEY,
     name                VARCHAR(256) NOT NULL,
     slug                VARCHAR(256) UNIQUE NOT NULL,
     status              enumify,
-    task_id             BYTEA NOT NULL, --FIXME: ULID?
-    usage_id            BYTEA DEFAULT NULL, --FIXME: ULID?
-    model_id            BYTEA NOT NULL, --FIXME: ULID?
+    task_id             UUID NOT NULL,
+    usage_id            UUID DEFAULT NULL,
+    model_id            UUID NOT NULL,
     input_type          VARCHAR(256) NOT NULL,
     input_modality      SMALLINT NOT NULL,
-    input_schema_id     BYTEA DEFAULT NULL, --FIXME: ULID?
+    input_schema_id     UUID DEFAULT NULL,
     output_type         VARCHAR(256) NOT NULL,
     output_modality     SMALLINT NOT NULL,
-    output_schema_id    BYTEA DEFAULT NULL, --FIXME: ULID?
+    output_schema_id    UUID DEFAULT NULL,
     renderer            enumify DEFAULT 'go'::enumify,
     prompts             JSONB DEFAULT '[]'::JSONB,
     parameters          JSONB DEFAULT '{}'::JSONB,
@@ -265,7 +265,7 @@ CREATE TABLE IF NOT EXISTS experiments (
 -- Schema objects or references that define the data representation of model input and
 -- outputs. These are generally JSON schemas and are passed directly to the models.
 CREATE TABLE IF NOT EXISTS schemas (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
     name            VARCHAR(256) NOT NULL,
     slug            VARCHAR(256) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
@@ -282,8 +282,8 @@ CREATE TABLE IF NOT EXISTS schemas (
 -- unique to a task and is evaluated independently of other metrics. Every generation
 -- associated with the task can have feedback scores with the associated metric.
 CREATE TABLE IF NOT EXISTS metrics (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
-    task_id         BYTEA NOT NULL, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
+    task_id         UUID NOT NULL,
     name            VARCHAR(256) NOT NULL,
     slug            VARCHAR(256) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
@@ -301,10 +301,10 @@ CREATE TABLE IF NOT EXISTS metrics (
 -- Generation can have multiple scores for a single metric from multiple reviewers,
 -- and a single reviewer can only provide one score per metric per generation.
 CREATE TABLE IF NOT EXISTS scores (
-    reviewer_id     BYTEA NOT NULL, --FIXME: ULID? -- no fk relationship, could be user, API key, or external ID (is indexed)
-    generation_id   BYTEA NOT NULL, --FIXME: ULID?
-    metric_id       BYTEA NOT NULL, --FIXME: ULID?
-    review_id       BYTEA DEFAULT NULL, --FIXME: ULID?
+    reviewer_id     UUID NOT NULL, -- no fk relationship, could be user, API key, or external ID (is indexed)
+    generation_id   UUID NOT NULL,
+    metric_id       UUID NOT NULL,
+    review_id       UUID DEFAULT NULL,
     score           NUMERIC(20,10) NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -315,10 +315,10 @@ CREATE TABLE IF NOT EXISTS scores (
 -- are generally independent of tasks and experiments but are associated with them
 -- when an experiment is conducted that utilizes the test case.
 CREATE TABLE IF NOT EXISTS test_cases (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
     title           VARCHAR(256) NOT NULL,
     description     VARCHAR(512) DEFAULT NULL,
-    golden_example  BYTEA DEFAULT NULL, --FIXME: ULID?
+    golden_example  UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -327,12 +327,12 @@ CREATE TABLE IF NOT EXISTS test_cases (
 -- are immutable with respect to the input data and attachments, so we can identify
 -- the exact input that went into an experimental generation.
 CREATE TABLE IF NOT EXISTS test_case_versions (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
     version         INTEGER DEFAULT 1 NOT NULL,
-    test_case_id    BYTEA NOT NULL, --FIXME: ULID?
+    test_case_id    UUID NOT NULL,
     input_data      JSONB DEFAULT NULL,
     input_type      VARCHAR(256) NOT NULL,
-    generation_id   BYTEA DEFAULT NULL, --FIXME: ULID?
+    generation_id   UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE(test_case_id, version)
 );
@@ -341,16 +341,16 @@ CREATE TABLE IF NOT EXISTS test_case_versions (
 -- many-to-many association because a test case can have multiple attachments and an
 -- attachment can be associated with multiple test cases.
 CREATE TABLE IF NOT EXISTS test_case_attachments (
-    test_case_version_id BYTEA NOT NULL, --FIXME: ULID?
-    media_id             BYTEA NOT NULL, --FIXME: ULID?
+    test_case_version_id UUID NOT NULL,
+    media_id             UUID NOT NULL,
     created              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (test_case_version_id, media_id)
 );
 
 -- Test Cases can be associated with multiple tasks in a many-to-many relationship.
 CREATE TABLE IF NOT EXISTS task_test_cases (
-    task_id         BYTEA NOT NULL, --FIXME: ULID?
-    test_case_id    BYTEA NOT NULL, --FIXME: ULID?
+    task_id         UUID NOT NULL,
+    test_case_id    UUID NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (task_id, test_case_id)
 );
@@ -359,9 +359,9 @@ CREATE TABLE IF NOT EXISTS task_test_cases (
 -- relationship. This table is also used to associate generations with experiments and
 -- the input (the test case) that generated the output.
 CREATE TABLE IF NOT EXISTS experiment_test_cases (
-    experiment_id           BYTEA NOT NULL, --FIXME: ULID?
-    test_case_version_id    BYTEA NOT NULL, --FIXME: ULID?
-    generation_id           BYTEA DEFAULT NULL, --FIXME: ULID?
+    experiment_id           UUID NOT NULL,
+    test_case_version_id    UUID NOT NULL,
+    generation_id           UUID DEFAULT NULL,
     created                 TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (experiment_id, test_case_version_id)
 );
@@ -370,15 +370,15 @@ CREATE TABLE IF NOT EXISTS experiment_test_cases (
 -- etc. that are associated with generations, test cases, or other entities. The files
 -- themselves are stored in a separate blob storage system.
 CREATE TABLE IF NOT EXISTS media (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
     name            VARCHAR(256) NOT NULL,
     description     TEXT DEFAULT NULL,
     uri             VARCHAR(2000) NOT NULL,
     content_type    VARCHAR(256) NOT NULL,
     file_size       BIGINT NOT NULL,
     checksum        BYTEA NOT NULL UNIQUE,
-    created_by      BYTEA DEFAULT NULL, --FIXME: ULID?
-    converted_from  BYTEA DEFAULT NULL, --FIXME: ULID?
+    created_by      UUID DEFAULT NULL,
+    converted_from  UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -388,7 +388,7 @@ CREATE TABLE IF NOT EXISTS media (
  -- cached and updated with authentication information from Quarterdeck, particularly
  -- with the user's ID, name, and email address.
 CREATE TABLE IF NOT EXISTS users (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
     name            VARCHAR(256) NOT NULL,
     email           VARCHAR(256) UNIQUE NOT NULL,
     avatar          VARCHAR(256) DEFAULT NULL,
@@ -402,9 +402,9 @@ CREATE TABLE IF NOT EXISTS users (
 -- percent complete and next case are calculated from the scores and experiment test
 -- cases tables and do not need to be stored in the reviews table.
 CREATE TABLE IF NOT EXISTS reviews (
-    id              BYTEA PRIMARY KEY, --FIXME: ULID?
-    experiment_id   BYTEA NOT NULL, --FIXME: ULID?
-    user_id         BYTEA NOT NULL, --FIXME: ULID?
+    id              UUID PRIMARY KEY,
+    experiment_id   UUID NOT NULL,
+    user_id         UUID NOT NULL,
     status          enumify,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),

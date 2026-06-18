@@ -8,7 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lib/pq"
+	"github.com/jackc/pgx/v5"
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"go.rtnl.ai/endeavor/pkg/store/postgres"
 
 	"go.rtnl.ai/x/dsn"
@@ -56,7 +57,7 @@ func RequireTestAdminURL(t *testing.T) string {
 func PingTestAdmin(t *testing.T) {
 	t.Helper()
 	u := RequireTestAdminURL(t)
-	db, err := sql.Open("postgres", u)
+	db, err := sql.Open("pgx", u)
 	if err != nil {
 		t.Fatalf("conftest: open test admin: %v", err)
 	}
@@ -80,7 +81,7 @@ func OpenTestDB(t *testing.T, slug string, opts TestDBOptions) (*postgres.Store,
 		t.Fatalf("conftest: parse admin URL: %v", err)
 	}
 
-	admin, err := sql.Open("postgres", adminParsed.String())
+	admin, err := sql.Open("pgx", adminParsed.String())
 	if err != nil {
 		t.Fatalf("conftest: open admin connection: %v", err)
 	}
@@ -123,14 +124,14 @@ func DropTestDatabase(t *testing.T, slug string) {
 	adminURL := RequireTestAdminURL(t)
 	dbName := TestDatabaseName(slug)
 
-	admin, err := sql.Open("postgres", adminURL)
+	admin, err := sql.Open("pgx", adminURL)
 	if err != nil {
 		t.Fatalf("conftest: open admin: %v", err)
 	}
 	defer admin.Close()
 
 	terminateTestDBConnections(admin, dbName)
-	if _, err = admin.Exec("DROP DATABASE IF EXISTS " + pq.QuoteIdentifier(dbName)); err != nil {
+	if _, err = admin.Exec("DROP DATABASE IF EXISTS " + pgx.Identifier{dbName}.Sanitize()); err != nil {
 		t.Fatalf("conftest: drop %s: %v", dbName, err)
 	}
 }
@@ -141,7 +142,7 @@ func TerminateTestDB(t *testing.T, slug string) {
 	adminURL := RequireTestAdminURL(t)
 	dbName := TestDatabaseName(slug)
 
-	admin, err := sql.Open("postgres", adminURL)
+	admin, err := sql.Open("pgx", adminURL)
 	if err != nil {
 		t.Fatalf("conftest: open admin: %v", err)
 	}
@@ -156,7 +157,7 @@ func resetTestDatabase(t *testing.T, slug string) *dsn.DSN {
 	if err != nil {
 		t.Fatalf("conftest: parse admin URL: %v", err)
 	}
-	admin, err := sql.Open("postgres", adminParsed.String())
+	admin, err := sql.Open("pgx", adminParsed.String())
 	if err != nil {
 		t.Fatalf("conftest: open admin: %v", err)
 	}
@@ -171,22 +172,23 @@ func resetTestDatabase(t *testing.T, slug string) *dsn.DSN {
 func resetTestDatabaseWithAdmin(t *testing.T, admin *sql.DB, dbName string) {
 	t.Helper()
 	terminateTestDBConnections(admin, dbName)
-	if _, err := admin.Exec("DROP DATABASE IF EXISTS " + pq.QuoteIdentifier(dbName)); err != nil {
+	if _, err := admin.Exec("DROP DATABASE IF EXISTS " + pgx.Identifier{dbName}.Sanitize()); err != nil {
 		t.Fatalf("conftest: drop %s: %v", dbName, err)
 	}
-	if _, err := admin.Exec("CREATE DATABASE " + pq.QuoteIdentifier(dbName)); err != nil {
+	if _, err := admin.Exec("CREATE DATABASE " + pgx.Identifier{dbName}.Sanitize()); err != nil {
 		t.Fatalf("conftest: create %s: %v", dbName, err)
 	}
 }
 
 func terminateTestDBConnections(admin *sql.DB, dbName string) {
 	_, _ = admin.Exec(
-		`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = ` + pq.QuoteLiteral(dbName) + ` AND pid <> pg_backend_pid()`)
+		`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`,
+		dbName)
 }
 
 func loadPostgresTestdata(t *testing.T, storeURL string) {
 	t.Helper()
-	conn, err := sql.Open("postgres", storeURL)
+	conn, err := sql.Open("pgx", storeURL)
 	if err != nil {
 		t.Fatalf("conftest: open test db for fixtures: %v", err)
 	}

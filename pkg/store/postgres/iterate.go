@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lib/pq"
+	"github.com/jackc/pgx/v5"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -36,12 +36,12 @@ func (t *Tx) Iterate(ctx context.Context, table string, visitor txn.RowVisitor) 
 
 	cols := make([]string, len(entry.Columns))
 	for i, c := range entry.Columns {
-		cols[i] = pq.QuoteIdentifier(c)
+		cols[i] = pgx.Identifier{c}.Sanitize()
 	}
 	q := fmt.Sprintf(
 		`SELECT %s FROM %s ORDER BY %s`,
 		strings.Join(cols, ", "),
-		pq.QuoteIdentifier(entry.Table),
+		pgx.Identifier{entry.Table}.Sanitize(),
 		entry.OrderBy,
 	)
 
@@ -84,8 +84,8 @@ func (t *Tx) Load(ctx context.Context, table string, mode txn.RestoreMode, m mod
 		pholders[i] = fmt.Sprintf("$%d", i+1)
 	}
 
-	// Local quoter keeps the INSERT builders readable without repeating pq.QuoteIdentifier.
-	qi := func(s string) string { return pq.QuoteIdentifier(s) }
+	// Local quoter keeps the INSERT builders readable without repeating pgx.Identifier.Sanitize.
+	qi := func(s string) string { return pgx.Identifier{s}.Sanitize() }
 	tname := qi(entry.Table)
 	colQuoted := make([]string, len(entry.Columns))
 	for i, c := range entry.Columns {

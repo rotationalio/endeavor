@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lib/pq"
+	"github.com/jackc/pgx/v5"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/endb"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -76,7 +76,7 @@ func (t *Tx) TruncateRegistryTables(ctx context.Context) error {
 	_ = ctx
 	parts := make([]string, 0, len(models.Registry()))
 	for _, e := range models.Registry() {
-		parts = append(parts, pq.QuoteIdentifier(e.Table))
+		parts = append(parts, pgx.Identifier{e.Table}.Sanitize())
 	}
 	q := "TRUNCATE TABLE " + strings.Join(parts, ", ") + " CASCADE"
 	_, err := t.Exec(q)
@@ -88,7 +88,7 @@ func (t *Tx) AssertRegistryTablesEmpty(ctx context.Context) error {
 	_ = ctx
 	for _, e := range models.Registry() {
 		var n int
-		q := fmt.Sprintf(`SELECT COUNT(*) FROM %s`, pq.QuoteIdentifier(e.Table))
+		q := fmt.Sprintf(`SELECT COUNT(*) FROM %s`, pgx.Identifier{e.Table}.Sanitize())
 		if err := t.QueryRow(q).Scan(&n); err != nil {
 			return err
 		}

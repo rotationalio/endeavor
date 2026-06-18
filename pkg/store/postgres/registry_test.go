@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"slices"
 
-	_ "github.com/lib/pq"
+	_ "github.com/jackc/pgx/v5/stdlib"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
 )
@@ -25,7 +25,7 @@ var registryExcludes = map[string]string{
 // list of tables that are covered by the registry.
 func (s *storeTestSuite) TestRegistry_coversPublicTables() {
 	// Set up a fresh database connection to the test DB and defer its closure.
-	db, err := sql.Open("postgres", s.storeDSN)
+	db, err := sql.Open("pgx", s.storeDSN)
 	s.Require().NoError(err)
 	defer db.Close()
 

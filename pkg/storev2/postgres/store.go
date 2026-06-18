@@ -3,17 +3,27 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"embed"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	storemigrations "go.rtnl.ai/endeavor/pkg/storev2/migrations"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
+	"go.rtnl.ai/tidal/migrations"
 	"go.rtnl.ai/x/dsn"
 
-	"github.com/lib/pq"
+	"github.com/jackc/pgx/v5/pgconn"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
+
+//go:embed migrations/*.sql
+var migrationsFS embed.FS
+
+// LoadMigrations loads embedded Postgres schema migrations.
+func LoadMigrations() (migrations.Migrations, error) {
+	return migrations.Load(migrationsFS)
+}
 
 var defaultOptions = map[string]string{
 	"sslmode":                   "prefer",
@@ -30,8 +40,8 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 	}
 
 	// Load the schema migrations
-	migrate, err := storemigrations.LoadMigrations(dsn.Postgres)
-	if err != nil {
+	var migrate migrations.Migrations
+	if migrate, err = migrations.Load(migrationsFS); err != nil {
 		return nil, errors.Fmt("could not load postgres schema migrations: %w", err)
 	}
 
@@ -46,7 +56,7 @@ func Open(uri *dsn.DSN) (_ *Store, err error) {
 	}
 
 	var conn *sql.DB
-	if conn, err = sql.Open(dsn.Postgres, connStr); err != nil {
+	if conn, err = sql.Open("pgx", connStr); err != nil {
 		return nil, errors.Fmt("could not connect to postgres: %w", err)
 	}
 
@@ -137,7 +147,7 @@ func dbe(err error) error {
 		return errors.ErrNotFound
 	}
 
-	var pgErr *pq.Error
+	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {
 		switch pgErr.Code {
 		case "23505":

@@ -6,8 +6,6 @@
  * ordering flexibility, then re-enabled before the migration finishes.
  */
 
-PRAGMA foreign_keys=OFF;
-
 -- Usage is a statistical summary of the usage information for a task (aggregated
 -- across all task versions) or a specific task version. See the go.rtnl.ai/x/stats
 -- package for more information on how these summaries are stored in a database.
@@ -57,8 +55,10 @@ CREATE TABLE IF NOT EXISTS providers (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
+    -- Credentials cannot be deleted before a provider is deleted.
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL,
-    FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE CASCADE
+    FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE RESTRICT
 );
 
 -- Models are the specific instances of LLMs, VLMs, and other AI services that providers
@@ -95,6 +95,12 @@ CREATE TABLE IF NOT EXISTS models (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    -- NOTE: if a provider is deleted we cannot delete any models that are associated with
+    -- a task or experiment. This means that any unassociated provider models must be
+    -- deleted manually; deleting a provider means the model provider will be set to null
+    -- and the model will no longer be associated with the provider (or usable).
+    -- Licenses are nullable, so when a license is deleted it is set to null on the model.
+    -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
     FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL,
     FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE SET NULL,
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
@@ -130,8 +136,13 @@ CREATE TABLE IF NOT EXISTS business_aligned_objectives (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE,
-    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
+    -- BAO Foreign Key Relationships (excluding workflows, which will be handled in the
+    -- migration that the workflow feature is added to Endeavor). BAOs have cyclical
+    -- relationships to different other models and tables so their constraints are
+    -- deferrable to ensure no constraints are violated on update or insert.
+    -- A BAO can only be associated with either an Agent, a Task, or a Workflow but not both.
+    FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE,
+    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE
 );
 
 -- Agents are the primary container for most Endeavor objects and can be thought of as
@@ -146,7 +157,9 @@ CREATE TABLE IF NOT EXISTS agents (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    FOREIGN KEY (bao_id) REFERENCES business_aligned_objectives(id) ON DELETE SET NULL,
+    -- BAOs are nullable, so when a BAO is deleted it is set to null on the agent.
+    -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
+    FOREIGN KEY (bao_id) REFERENCES business_aligned_objectives(id) ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE,
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
 );
 
@@ -164,6 +177,10 @@ CREATE TABLE IF NOT EXISTS environments (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    -- The environment provider is the default provider. If an environment_task does not
+    -- specify a provider, it will use the default provider and error if the default
+    -- provider does not provide the required model.
+    -- If an environment has a default provider, the provider cannot be deleted (restrict).
     FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE RESTRICT
 );
 
@@ -181,8 +198,12 @@ CREATE TABLE IF NOT EXISTS tasks (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    -- Agents cannot be deleted if they have tasks associated with them (restrict) so to
+    -- delete an agent, all of its tasks must be deleted first.
+    -- BAOs are nullable, so when a BAO is deleted it is set to null on the agent.
+    -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
     FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE RESTRICT,
-    FOREIGN KEY (bao_id) REFERENCES business_aligned_objectives(id) ON DELETE SET NULL,
+    FOREIGN KEY (bao_id) REFERENCES business_aligned_objectives(id) ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE,
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
 );
 
@@ -202,6 +223,7 @@ CREATE TABLE IF NOT EXISTS metrics (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    -- If a task is deleted, all of its metrics are also deleted (cascade).
     FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
 );
 
@@ -227,6 +249,10 @@ CREATE TABLE IF NOT EXISTS experiments (
     created             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    -- If a task is deleted, all of its experiments are also deleted (cascade).
+    -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
+    -- If a model is associated with an experiment, it cannot be deleted (restrict)
+    -- If a schema is associated with an experiment, it cannot be deleted (restrict)
     FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL,
     FOREIGN KEY (model_id) REFERENCES models(id) ON DELETE RESTRICT,
@@ -246,6 +272,9 @@ CREATE TABLE IF NOT EXISTS task_versions (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    -- If a task is deleted, all of its task versions are also deleted (cascade).
+    -- Experiments are nullable, so when an experiment is deleted it is set to null on the task version.
+    -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
     FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE SET NULL,
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE CASCADE
@@ -261,6 +290,9 @@ CREATE TABLE IF NOT EXISTS task_environments (
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (task_version_id, environment_id),
 
+    -- The provider on the task_environment overrides the default provider for the environment.
+    -- If the provider is deleted, the task_environment provider will be set to null so that
+    -- the default provider for the environment can be used.
     FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE CASCADE,
     FOREIGN KEY (environment_id) REFERENCES environments(id) ON DELETE CASCADE,
     FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL
@@ -293,6 +325,9 @@ CREATE TABLE IF NOT EXISTS media (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    -- Media is associated with a user who created it and a media that it was converted from.
+    -- If a user is deleted, the media created by them is set to null (anonymous author).
+    -- If a media is deleted, the media it was converted from is set to null.
     FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
     FOREIGN KEY (converted_from) REFERENCES media(id) ON DELETE SET NULL
 );
@@ -321,6 +356,9 @@ CREATE TABLE IF NOT EXISTS generations (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    -- Generations can only be associated with a task version or an experiment, but not both.
+    -- Task versions and experiments cannot be deleted so long as they have generations because
+    -- then we will lose the information about how the generations were created (restrict).
     FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE RESTRICT,
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE RESTRICT,
     CHECK (task_version_id IS NULL OR experiment_id IS NULL)
@@ -334,6 +372,8 @@ CREATE TABLE IF NOT EXISTS generation_media (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (generation_id, media_id),
 
+    -- If a generation is deleted, all of the media associated with that generation are also deleted (cascade).
+    -- However, the media itself cannot be deleted (restrict) if it is associated with a generation.
     FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE CASCADE,
     FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE RESTRICT
 );
@@ -347,6 +387,7 @@ CREATE TABLE IF NOT EXISTS test_cases (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    -- Golden examples are nullable, so when a golden example is deleted it is set to null on the test case.
     FOREIGN KEY (golden_example) REFERENCES generations(id) ON DELETE SET NULL
 );
 
@@ -361,6 +402,8 @@ CREATE TABLE IF NOT EXISTS test_case_versions (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(test_case_id, version),
 
+    -- If a test case is deleted, all of its test case versions are also deleted (cascade).
+    -- If the test case was associated with a generation that was deleted, the test case is not deleted.
     FOREIGN KEY (test_case_id) REFERENCES test_cases(id) ON DELETE CASCADE,
     FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE SET NULL
 );
@@ -372,6 +415,8 @@ CREATE TABLE IF NOT EXISTS test_case_attachments (
     created              DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (test_case_version_id, media_id),
 
+    -- If a test case version is deleted, all of its test case attachments are also deleted (cascade).
+    -- Media associated with a test case cannot be deleted (restrict).
     FOREIGN KEY (test_case_version_id) REFERENCES test_case_versions(id) ON DELETE CASCADE,
     FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE RESTRICT
 );
@@ -383,6 +428,9 @@ CREATE TABLE IF NOT EXISTS task_test_cases (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (task_id, test_case_id),
 
+    -- If a task is deleted, all of its test case associations are also deleted (cascade).
+    -- If a test case is deleted, all of its task associations are also deleted (cascade).
+    -- This does not delete either the task or the test case themselves, just the associations.
     FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
     FOREIGN KEY (test_case_id) REFERENCES test_cases(id) ON DELETE CASCADE
 );
@@ -395,6 +443,9 @@ CREATE TABLE IF NOT EXISTS experiment_test_cases (
     created                 DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (experiment_id, test_case_version_id),
 
+    -- If an experiment is deleted, all of its test case associations are also deleted (cascade).
+    -- A test case version cannot be deleted (restrict) if it is associated with an experiment.
+    -- If a generation is deleted, it is set to null (and can be regenerated if needed).
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
     FOREIGN KEY (test_case_version_id) REFERENCES test_case_versions(id) ON DELETE RESTRICT,
     FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE SET NULL
@@ -410,6 +461,9 @@ CREATE TABLE IF NOT EXISTS reviews (
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(experiment_id, user_id),
 
+    -- Reviews are associated with an experiment and a user.
+    -- If an experiment is deleted, all of its reviews are also deleted (cascade).
+    -- If a user is deleted, all of their reviews are also deleted (cascade).
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
@@ -425,12 +479,13 @@ CREATE TABLE IF NOT EXISTS scores (
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (reviewer_id, generation_id, metric_id),
 
+    -- When a review is deleted, all of the scores for that review are also deleted.
+    -- This mechanism can be used to "reset" a review and start over, or to eliminate a
+    -- reviewer who's reviews were incorrect, incomplete, or otherwise skewed analysis.
     FOREIGN KEY (generation_id) REFERENCES generations(id) ON DELETE CASCADE,
     FOREIGN KEY (metric_id) REFERENCES metrics(id) ON DELETE CASCADE,
     FOREIGN KEY (review_id) REFERENCES reviews(id) ON DELETE CASCADE
 );
-
-PRAGMA foreign_keys=ON;
 
 /*
  * Indexes

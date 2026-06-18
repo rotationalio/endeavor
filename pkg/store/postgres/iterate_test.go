@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lib/pq"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/ulid"
 
@@ -71,7 +71,7 @@ func TestIterateLoad_roundTripInTransaction(t *testing.T) {
 
 	parts := make([]string, 0, len(models.Registry()))
 	for _, e := range models.Registry() {
-		parts = append(parts, pq.QuoteIdentifier(e.Table))
+		parts = append(parts, pgx.Identifier{e.Table}.Sanitize())
 	}
 	_, err = tx.Exec("TRUNCATE TABLE " + strings.Join(parts, ", ") + " CASCADE")
 	require.NoError(t, err)

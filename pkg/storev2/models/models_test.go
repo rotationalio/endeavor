@@ -6,7 +6,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/storev2/migrations"
+	"go.rtnl.ai/endeavor/pkg/storev2/postgres"
+	"go.rtnl.ai/endeavor/pkg/storev2/sqlite"
 	"go.rtnl.ai/tidal"
 	tsuite "go.rtnl.ai/tidal/suite"
 	"go.rtnl.ai/ulid"
@@ -103,7 +104,18 @@ func configurePostgres(t *testing.T, s *modelSuite, m tsuite.Migrations) {
 
 // runModelSuite loads migrations, configures the provider, and runs model suite tests.
 func runModelSuite(t *testing.T, provider string, configure func(*testing.T, *modelSuite, tsuite.Migrations)) {
-	m, err := migrations.LoadMigrations(provider)
+	var (
+		m   tsuite.Migrations
+		err error
+	)
+	switch provider {
+	case dsn.SQLite3:
+		m, err = sqlite.LoadMigrations()
+	case dsn.Postgres:
+		m, err = postgres.LoadMigrations()
+	default:
+		t.Fatalf("unhandled provider %q", provider)
+	}
 	require.NoError(t, err)
 
 	s := &modelSuite{}
