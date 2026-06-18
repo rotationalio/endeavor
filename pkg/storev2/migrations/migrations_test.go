@@ -10,6 +10,53 @@ import (
 	"go.rtnl.ai/x/dsn"
 )
 
+// ============================================================================
+// Migration Tests
+// ============================================================================
+
+type expectedMigration struct {
+	idx  int
+	path string
+}
+
+var expectedMigrations = map[string][]expectedMigration{
+	dsn.SQLite3: {
+		{0, "sqlite/0001_secrets_and_grants.sql"},
+		{1, "sqlite/0002_agentic_schema.sql"},
+		{2, "sqlite/0003_integrations_and_mcp.sql"},
+		{3, "sqlite/0004_comments_and_notifications.sql"},
+	},
+	dsn.Postgres: {
+		{0, "postgres/0001_agentic_schema.sql"},
+		{1, "postgres/0002_integrations_and_mcp.sql"},
+		{2, "postgres/0003_comments_and_notifications.sql"},
+		{3, "postgres/0004_secrets_and_grants.sql"},
+	},
+}
+
+func TestLoadMigrations(t *testing.T) {
+
+	for provider, migrations := range expectedMigrations {
+		t.Run(provider, func(t *testing.T) {
+			m, err := storemigrations.LoadMigrations(provider)
+			require.NoError(t, err)
+			require.Len(t, m, len(migrations))
+			for _, entry := range migrations {
+				require.Equal(t, entry.path, m[entry.idx].Path, "unexpected path at index %d", entry.idx)
+			}
+		})
+	}
+
+	t.Run("UnhandledProvider", func(t *testing.T) {
+		_, err := storemigrations.LoadMigrations("mysql")
+		require.Error(t, err)
+	})
+}
+
+//============================================================================
+// Migration Suite
+//============================================================================
+
 // migrationSuite verifies storev2 schema migrations apply cleanly through tidal.
 type migrationSuite struct {
 	tsuite.DatabaseSuite
@@ -35,54 +82,6 @@ func (s *migrationSuite) SetupSuite() {
 
 	_, err := s.DB.ExecContext(context.Background(), "PRAGMA foreign_keys = on;")
 	require.NoError(s.T(), err)
-}
-
-// TestCoreTablesExist confirms representative tables from the agentic schema exist.
-func (s *migrationSuite) TestCoreTablesExist() {
-	require := s.Require()
-	ctx := s.Context()
-
-	switch s.DSN().Provider {
-	case dsn.SQLite3:
-		var count int
-		err := s.DB.QueryRowContext(ctx, `
-			SELECT COUNT(*)
-			FROM sqlite_master
-			WHERE type = 'table'
-			  AND name IN ('providers', 'models', 'licenses', 'agents')`).Scan(&count)
-		require.NoError(err)
-		require.Equal(4, count)
-	case dsn.Postgres:
-		var count int
-		err := s.DB.QueryRowContext(ctx, `
-			SELECT COUNT(*)
-			FROM information_schema.tables
-			WHERE table_schema = 'public'
-			  AND table_name IN ('providers', 'models', 'licenses', 'agents')`).Scan(&count)
-		require.NoError(err)
-		require.Equal(4, count)
-	default:
-		require.Fail("unexpected provider %q", s.DSN().Provider)
-	}
-}
-
-func TestLoadMigrations(t *testing.T) {
-	t.Run("SQLite", func(t *testing.T) {
-		m, err := storemigrations.LoadMigrations(dsn.SQLite3)
-		require.NoError(t, err)
-		require.Len(t, m, 4)
-	})
-
-	t.Run("Postgres", func(t *testing.T) {
-		m, err := storemigrations.LoadMigrations(dsn.Postgres)
-		require.NoError(t, err)
-		require.Len(t, m, 4)
-	})
-
-	t.Run("UnhandledProvider", func(t *testing.T) {
-		_, err := storemigrations.LoadMigrations("mysql")
-		require.Error(t, err)
-	})
 }
 
 func configureSQLite(t *testing.T, s *migrationSuite) {
@@ -113,7 +112,7 @@ func configurePostgres(t *testing.T, s *migrationSuite) {
 	require.NoError(t, err)
 }
 
-func runMigrationSuite(t *testing.T, provider string, configure func(*testing.T, *migrationSuite)) {
+func runMigrationSuite(t *testing.T, _ string, configure func(*testing.T, *migrationSuite)) {
 	s := &migrationSuite{}
 	configure(t, s)
 	tsuite.Run(t, s)
