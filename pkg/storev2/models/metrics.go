@@ -61,7 +61,7 @@ var metricFields = [13]string{
 	"modified",
 }
 
-func (m *Metric) Scan(op tidal.Operation, scanner tidal.Scanner) error {
+func (m *Metric) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&m.ID,
 		&m.TaskID,
@@ -79,7 +79,7 @@ func (m *Metric) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 	)
 }
 
-func (m *Metric) Fields(op tidal.Operation) []string {
+func (m *Metric) Fields(_ tidal.Operation) []string {
 	return metricFields[:]
 }
 
@@ -126,7 +126,7 @@ func (m *Metric) Prepare(op tidal.Operation) {
 	}
 }
 
-func (m *Metric) Validate(op tidal.Operation) (err error) {
+func (m *Metric) Validate(_ tidal.Operation) (err error) {
 	if m.Slug == "" {
 		err = errors.Join(err, errors.ErrEmptySlug)
 	}

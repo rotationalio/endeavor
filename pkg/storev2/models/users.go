@@ -33,7 +33,7 @@ var userFields = [7]string{
 	"modified",
 }
 
-func (u *User) Scan(op tidal.Operation, scanner tidal.Scanner) error {
+func (u *User) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&u.ID,
 		&u.Name,
@@ -58,7 +58,7 @@ func (u *User) ReviewerScan(scanner tidal.Scanner) error {
 	)
 }
 
-func (u *User) Fields(op tidal.Operation) []string {
+func (u *User) Fields(_ tidal.Operation) []string {
 	return userFields[:]
 }
 
