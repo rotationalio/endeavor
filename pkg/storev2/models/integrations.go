@@ -11,6 +11,7 @@ import (
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -21,7 +22,7 @@ type Integration struct {
 	Meta            fields.NullJSONB
 	Name            string
 	Endpoint        string
-	AuthType        enum.AuthType
+	AuthType        client.AuthType
 	Credentials     ulid.NullULID
 	ProtocolVersion string
 	Capabilities    *Capabilities
