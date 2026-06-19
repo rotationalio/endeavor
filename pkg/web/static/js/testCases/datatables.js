@@ -6,7 +6,7 @@ export function initializeTestCasesTable(content) {
     columnDefs: [
       { width: "600px", targets: 1 },
     ],
-    order: [[3, "desc"]],
+    order: [[0, "asc"]],
   };
 
   initializeDatatables(content, testCasesTableSelector, testCasesTableOptions);
