@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	tsuite "go.rtnl.ai/tidal/suite"
 )
 
 // TestUserCRUDConformance verifies User satisfies tidal CRUD shape expectations.
@@ -15,7 +16,7 @@ func (s *modelSuite) TestUserCRUDConformance() {
 		Table: "users",
 		Create: func() *User {
 			return &User{Name: "Test User", Email: "test@example.com", Avatar: sql.NullString{String: "gravatar:test", Valid: true}}
-		}
+		},
 		Update: func(u *User) {
 			u.Name = "Test User 2"
 			u.Email = "test2@example.com"

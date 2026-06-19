@@ -8,6 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	tsuite "go.rtnl.ai/tidal/suite"
 )
 
 // TestNotificationCRUDConformance verifies Notification satisfies tidal CRUD shape expectations.
@@ -16,13 +17,13 @@ func (s *modelSuite) TestNotificationCRUDConformance() {
 		Table: "notifications",
 		Create: func() *Notification {
 			return &Notification{Type: enum.NotificationTypeReviewRequest, Title: "Test Title", Message: "Test Message"}
-		}
+		},
+		Update: func(n *Notification) {
+			n.Title = "Test Title 2"
+			n.Message = "Test Message 2"
+		},
+		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan, tsuite.CRUDRoundTrip},
 	})
-	Update: func(n *Notification) {
-		n.Title = "Test Title 2"
-		n.Message = "Test Message 2"
-	},
-	Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan, tsuite.CRUDRoundTrip},
 }
 
 func TestNotification_Prepare(t *testing.T) {
