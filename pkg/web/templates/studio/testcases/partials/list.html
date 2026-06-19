@@ -28,7 +28,7 @@
           <tbody>
             {{ range .TestCases }}
             <tr>
-              <td>{{ truncate .Title 50 }}</td>
+              <td>{{ .Title }}</td>
               <td>
                 {{ $ctx := .ContextString }}
                 {{ if gt (len $ctx) 120 }}
