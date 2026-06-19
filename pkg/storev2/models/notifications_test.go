@@ -10,7 +10,20 @@ import (
 	"go.rtnl.ai/tidal"
 )
 
-// TODO: Add NotificationCRUDConformance test
+// TestNotificationCRUDConformance verifies Notification satisfies tidal CRUD shape expectations.
+func (s *modelSuite) TestNotificationCRUDConformance() {
+	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Notification]{
+		Table: "notifications",
+		Create: func() *Notification {
+			return &Notification{Type: enum.NotificationTypeReviewRequest, Title: "Test Title", Message: "Test Message"}
+		}
+	})
+	Update: func(n *Notification) {
+		n.Title = "Test Title 2"
+		n.Message = "Test Message 2"
+	},
+	Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan, tsuite.CRUDRoundTrip},
+}
 
 func TestNotification_Prepare(t *testing.T) {
 	t.Run("Create", func(t *testing.T) {
@@ -20,7 +33,7 @@ func TestNotification_Prepare(t *testing.T) {
 			Message: "Test Message",
 		}
 		notification.Prepare(tidal.Create)
-		AssertBaseModelPrepared(t, &notification.BaseModel, tidal.Create)
+		assertBaseModelPrepared(t, &notification.BaseModel, tidal.Create)
 		require.Equal(t, enum.NotificationTypeReviewRequest, notification.Type)
 		require.Equal(t, "Test Title", notification.Title)
 		require.Equal(t, "Test Message", notification.Message)
@@ -33,7 +46,7 @@ func TestNotification_Prepare(t *testing.T) {
 			Message:   "Test Message 2",
 		}
 		notification.Prepare(tidal.Update)
-		AssertBaseModelPrepared(t, &notification.BaseModel, tidal.Update)
+		assertBaseModelPrepared(t, &notification.BaseModel, tidal.Update)
 		require.Equal(t, enum.NotificationTypeReviewRequest, notification.Type)
 		require.Equal(t, "Test Title 2", notification.Title)
 		require.Equal(t, "Test Message 2", notification.Message)

@@ -6,9 +6,26 @@ import (
 	"github.com/stretchr/testify/require"
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	tsuite "go.rtnl.ai/tidal/suite"
+	"go.rtnl.ai/ulid"
 )
 
-// TODO: Add MCPToolCRUDConformance test
+// TestMCPToolCRUDConformance verifies MCPTool satisfies tidal CRUD shape expectations.
+func (s *modelSuite) TestMCPToolCRUDConformance() {
+	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*MCPTool]{
+		Table: "mcp_tools",
+		Create: func() *MCPTool {
+			return &MCPTool{
+				IntegrationID: ulid.MakeSecure(),
+				Name:          "Test Tool",
+			}
+		},
+		Update: func(t *MCPTool) {
+			t.Name = "Test Tool 2"
+		},
+		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan, tsuite.CRUDRoundTrip},
+	})
+}
 
 func TestMCPTool_Prepare(t *testing.T) {
 	t.Run("Create", func(t *testing.T) {
@@ -16,7 +33,7 @@ func TestMCPTool_Prepare(t *testing.T) {
 			Name: "Test Tool",
 		}
 		tool.Prepare(tidal.Create)
-		AssertBaseModelPrepared(t, &tool.BaseModel, tidal.Create)
+		assertBaseModelPrepared(t, &tool.BaseModel, tidal.Create)
 		require.Equal(t, "Test Tool", tool.Name)
 	})
 	t.Run("Update", func(t *testing.T) {
@@ -25,7 +42,7 @@ func TestMCPTool_Prepare(t *testing.T) {
 			Name:      "Test Tool 2",
 		}
 		tool.Prepare(tidal.Update)
-		AssertBaseModelPrepared(t, &tool.BaseModel, tidal.Update)
+		assertBaseModelPrepared(t, &tool.BaseModel, tidal.Update)
 		require.Equal(t, "Test Tool 2", tool.Name)
 	})
 }

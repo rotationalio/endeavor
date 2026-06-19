@@ -10,7 +10,20 @@ import (
 	"go.rtnl.ai/tidal"
 )
 
-// TODO: Add MetricsCRUDConformance Test
+// TestMetricCRUDConformance verifies Metric satisfies tidal CRUD shape expectations.
+func (s *modelSuite) TestMetricCRUDConformance() {
+	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Metric]{
+		Table: "metrics",
+		Create: func() *Metric {
+			return &Metric{Name: "Test Metric", Description: "Test Description", Type: enum.MetricTypeBoolean}
+		}
+		Update: func(m *Metric) {
+			m.Name = "Test Metric 2"
+			m.Description = "Test Description 2"
+		},
+		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan, tsuite.CRUDRoundTrip},
+	})
+}
 
 func TestMetric_Prepare(t *testing.T) {
 	t.Run("Create", func(t *testing.T) {
@@ -20,7 +33,7 @@ func TestMetric_Prepare(t *testing.T) {
 			Type:        enum.MetricTypeBoolean,
 		}
 		metric.Prepare(tidal.Create)
-		AssertBaseModelPrepared(t, &metric.BaseModel, tidal.Create)
+		assertBaseModelPrepared(t, &metric.BaseModel, tidal.Create)
 		require.Equal(t, "Test Description", metric.Description)
 		require.Equal(t, "test-metric", metric.Slug)
 		require.Equal(t, enum.MetricTypeBoolean, metric.Type)
@@ -31,7 +44,7 @@ func TestMetric_Prepare(t *testing.T) {
 			Name:      "Test Metric",
 		}
 		metric.Prepare(tidal.Update)
-		AssertBaseModelPrepared(t, &metric.BaseModel, tidal.Update)
+		assertBaseModelPrepared(t, &metric.BaseModel, tidal.Update)
 		require.Equal(t, "test-metric", metric.Slug)
 	})
 	t.Run("Update Slug", func(t *testing.T) {
@@ -40,7 +53,7 @@ func TestMetric_Prepare(t *testing.T) {
 			Slug:      "test-metric-2",
 		}
 		metric.Prepare(tidal.Update)
-		AssertBaseModelPrepared(t, &metric.BaseModel, tidal.Update)
+		assertBaseModelPrepared(t, &metric.BaseModel, tidal.Update)
 		require.Equal(t, "test-metric-2", metric.Slug)
 	})
 }

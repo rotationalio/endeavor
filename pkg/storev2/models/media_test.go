@@ -6,16 +6,29 @@ import (
 	"github.com/stretchr/testify/require"
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	tsuite "go.rtnl.ai/tidal/suite"
 )
 
-// TODO: Add MediaCRUDConformance Test
+// TestMediaCRUDConformance verifies Media satisfies tidal CRUD shape expectations.
+func (s *modelSuite) TestMediaCRUDConformance() {
+	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Media]{
+		Table: "media",
+		Create: func() *Media {
+			return &Media{Name: "Test Media"}
+		},
+		Update: func(m *Media) {
+			m.Name = "Test Media 2"
+		},
+		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan, tsuite.CRUDRoundTrip},
+	})
+}
 
 func TestMedia_Prepare(t *testing.T) {
 	t.Run("Create", func(t *testing.T) {
 		t.Run("NoData", func(t *testing.T) {
 			media := &Media{Name: "test-media.bin"}
 			media.Prepare(tidal.Create)
-			AssertBaseModelPrepared(t, &media.BaseModel, tidal.Create)
+			assertBaseModelPrepared(t, &media.BaseModel, tidal.Create)
 			require.Equal(t, "test-media.bin", media.Name)
 			require.Equal(t, "text/plain; charset=utf-8", media.ContentType)
 			require.Equal(t, int64(0), media.FileSize)
@@ -63,7 +76,7 @@ func TestMedia_Prepare(t *testing.T) {
 					media := &Media{Name: "test-media.bin"}
 					media.SetData(tc.data)
 					media.Prepare(tidal.Create)
-					AssertBaseModelPrepared(t, &media.BaseModel, tidal.Create)
+					assertBaseModelPrepared(t, &media.BaseModel, tidal.Create)
 					require.Equal(t, tc.contentType, media.ContentType)
 					require.Equal(t, int64(len(tc.data)), media.FileSize)
 				})
