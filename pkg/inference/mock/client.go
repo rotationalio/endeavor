@@ -88,7 +88,7 @@ func (c *Client) Export() (*client.Config, error) {
 		Name:     "Mock Client",
 		Endpoint: "mock://localhost:8080",
 		Credentials: &client.Credentials{
-			Type:   enum.CredentialsTypeAPIKey,
+			Type:   client.AuthTypeAPIKey,
 			APIKey: "mock",
 		},
 	}, nil

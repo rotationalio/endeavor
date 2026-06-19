@@ -12,8 +12,8 @@ require (
 	github.com/gin-contrib/cors v1.7.7
 	github.com/gin-gonic/gin v1.12.0
 	github.com/gomarkdown/markdown v0.0.0-20260614204949-e08cff860f76
+	github.com/jackc/pgx/v5 v5.10.0
 	github.com/joho/godotenv v1.5.1
-	github.com/lib/pq v1.12.3
 	github.com/modelcontextprotocol/go-sdk v1.6.1
 	github.com/openai/openai-go/v3 v3.40.0
 	github.com/stretchr/testify v1.11.1
@@ -36,8 +36,8 @@ require (
 	go.rtnl.ai/enumify v1.0.0
 	go.rtnl.ai/gimlet v1.6.2
 	go.rtnl.ai/nlp v0.2.0
-	go.rtnl.ai/tidal v1.2.0
-	go.rtnl.ai/ulid v1.2.0
+	go.rtnl.ai/tidal v1.3.1
+	go.rtnl.ai/ulid v1.3.0
 	go.rtnl.ai/x v1.18.0
 	golang.org/x/oauth2 v0.36.0
 	golang.org/x/text v0.38.0
@@ -83,6 +83,9 @@ require (
 	github.com/google/jsonschema-go v0.4.3 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.29.0 // indirect
+	github.com/jackc/pgpassfile v1.0.0 // indirect
+	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
+	github.com/jackc/puddle/v2 v2.2.2 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/klauspost/cpuid/v2 v2.3.0 // indirect
 	github.com/leodido/go-urn v1.4.0 // indirect

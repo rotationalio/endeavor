@@ -1,7 +1,7 @@
 package models
 
 import (
-	"github.com/lib/pq"
+	"github.com/jackc/pgx/v5/pgtype"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
@@ -25,7 +25,8 @@ var _ Model = (*BAO)(nil)
 //===========================================================================
 
 func (b *BAO) Scan(scanner Scanner) error {
-	arr := pq.StringArray{}
+	var endUsers []string
+	pgtypes := pgtype.NewMap()
 	if err := scanner.Scan(
 		&b.ID,
 		&b.AgentID,
@@ -33,14 +34,14 @@ func (b *BAO) Scan(scanner Scanner) error {
 		&b.Objectives,
 		&b.Status,
 		&b.KPIs,
-		&arr,
+		pgtypes.SQLScanner(&endUsers),
 		&b.Sponsor,
 		&b.Created,
 		&b.Modified,
 	); err != nil {
 		return err
 	}
-	b.EndUsers = []string(arr)
+	b.EndUsers = endUsers
 	return nil
 }
 
@@ -52,7 +53,7 @@ func (b *BAO) Params() []any {
 		b.Objectives,
 		b.Status,
 		b.KPIs,
-		pq.Array(b.EndUsers),
+		b.EndUsers,
 		b.Sponsor,
 		b.Created,
 		b.Modified,
@@ -64,7 +65,7 @@ func (b *BAO) UpdateParams() []any {
 		b.Objectives,
 		b.Status,
 		b.KPIs,
-		pq.Array(b.EndUsers),
+		b.EndUsers,
 		b.Sponsor,
 		b.Modified,
 		b.ID,

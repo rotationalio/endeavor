@@ -28,7 +28,7 @@ func LoadRunner() (_ horizon.Runner, err error) {
 	clientConf := client.Config{
 		Type: enum.ClientTypeInference,
 		Credentials: &client.Credentials{
-			Type:   enum.CredentialsTypeAPIKey,
+			Type:   client.AuthTypeAPIKey,
 			APIKey: conf.Inference.APIKey,
 		},
 		Endpoint: conf.Inference.EndpointURL,

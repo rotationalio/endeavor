@@ -12,7 +12,7 @@
 -- There are no foreign key relationships so that keys can be retired without affecting
 -- secrets stored in the coffer_secrets table.
 CREATE TABLE IF NOT EXISTS coffer_keys (
-    key_id      UUID        NOT NULL PRIMARY KEY,
+    key_id      UUID       PRIMARY KEY,
     namespace   TEXT        NOT NULL DEFAULT 'default',
     locker      VARCHAR(8)  NOT NULL,
     shibboleth  BYTEA       NOT NULL,
@@ -61,10 +61,14 @@ CREATE INDEX IF NOT EXISTS idx_grants_expires_at ON grants(expires_at);
  */
 
 -- Associate credentials with coffer secrets.
--- When a coffer secret is deleted, all of its associated credentials are also deleted (cascade).
+-- Credentials are not deleted when a provider is deleted.
 ALTER TABLE providers
-    ADD CONSTRAINT fk_providers_credentials FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE CASCADE;
+    ADD CONSTRAINT fk_providers_credentials FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE RESTRICT;
 
--- When a coffer secret is deleted, all of its associated credentials are also deleted (cascade).
+-- Credentials are not deleted when a coffer secret is deleted.
 ALTER TABLE integrations
-    ADD CONSTRAINT fk_integrations_credentials FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE CASCADE;
+    ADD CONSTRAINT fk_integrations_credentials FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE RESTRICT;
+
+-- Auth credentials are not deleted when a model is deleted.
+ALTER TABLE models
+    ADD CONSTRAINT fk_models_credentials FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE RESTRICT;

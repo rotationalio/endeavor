@@ -54,7 +54,9 @@ jobs:
       GOPATH: ${{ github.workspace }}/go
       GOBIN: ${{ github.workspace }}/go/bin
       GOTEST_GITHUB_ACTIONS: 1
+      # test suite databases; conftest uses ENDEAVOR_TEST_ADMIN_URL, tidal test suites use POSTGRES_DATABASE_URL
       ENDEAVOR_TEST_ADMIN_URL: "postgres://rotational:theeaglefliesatdawn@localhost:5432/postgres?sslmode=disable"
+      POSTGRES_DATABASE_URL: "postgres://rotational:theeaglefliesatdawn@localhost:5432/postgres?sslmode=disable"
       ENDEAVOR_INFERENCE_ENDPOINT_URL: "https://openrouter.ai/api/v1"
       ENDEAVOR_INFERENCE_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
     defaults:

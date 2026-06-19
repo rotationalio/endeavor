@@ -12,7 +12,6 @@ CREATE DOMAIN enumify AS VARCHAR(32)
     NOT NULL
     CONSTRAINT not_empty CHECK (VALUE != '');
 
-
 /*
  * Table Definitions and Entities
  * Tables are defined in a logical order of data dependencies.
@@ -28,9 +27,9 @@ CREATE TABLE IF NOT EXISTS providers (
     slug            VARCHAR(256) UNIQUE NOT NULL,
     link            VARCHAR(2000) DEFAULT NULL,
     description     TEXT DEFAULT NULL,
-    client_type     enumify,
+    provider_type   enumify,
     endpoint        VARCHAR(2000) NOT NULL,
-    catalog_type    enumify,
+    api_type        enumify,
     catalog_url     VARCHAR(2000) NOT NULL,
     catalog_cached  TIMESTAMPTZ DEFAULT NULL,
     auth_type       enumify,
@@ -67,7 +66,7 @@ CREATE TABLE IF NOT EXISTS models (
     limits          JSONB DEFAULT NULL,
     is_moderated    BOOLEAN DEFAULT NULL,
     energy_usage    JSONB DEFAULT NULL,
-    client_type     enumify,
+    api_type        enumify,
     endpoint        VARCHAR(2000) DEFAULT NULL,
     auth_type       enumify,
     credentials     UUID DEFAULT NULL,
@@ -377,7 +376,7 @@ CREATE TABLE IF NOT EXISTS media (
     uri             VARCHAR(2000) NOT NULL,
     content_type    VARCHAR(256) NOT NULL,
     file_size       BIGINT NOT NULL,
-    checksum        BYTEA UNIQUE NULLS NOT DISTINCT,
+    checksum        BYTEA NOT NULL UNIQUE,
     created_by      UUID DEFAULT NULL,
     converted_from  UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -567,4 +566,3 @@ ALTER TABLE media
 
 -- Indexes to filter by content type.
 CREATE INDEX IF NOT EXISTS idx_media_content_type ON media(content_type);
-
