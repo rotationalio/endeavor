@@ -8,23 +8,23 @@
  * Tables are defined in a logical order of data dependencies.
  */
 
- -- Key management table is used to identify and fetch keys from secrets storage.
+-- Key management table is used to identify and fetch keys from secrets storage.
 -- There are no foreign key relationships so that keys can be retired without affecting
 -- secrets stored in the coffer_secrets table.
 CREATE TABLE IF NOT EXISTS coffer_keys (
     key_id      BLOB        NOT NULL PRIMARY KEY,
     namespace   TEXT        NOT NULL DEFAULT 'default',
-    locker      TEXT  NOT NULL,
-    shibboleth  BLOB       NOT NULL,
+    locker      TEXT        NOT NULL,
+    shibboleth  BLOB        NOT NULL,
     retired     DATETIME DEFAULT NULL,
-    created     DATETIME NOT NULL DEFAULT NOW()
+    created     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Ensure only one non-retired key per namespace.
 CREATE UNIQUE INDEX IF NOT EXISTS coffer_keys_live_namespace_idx
     ON coffer_keys(namespace) WHERE retired IS NULL;
 
--- Encrypted storage for secrets such as provider credentials, OAuth tokens, INTEGERegration
+-- Encrypted storage for secrets such as provider credentials, OAuth tokens, integration
 -- credentials, and other user supplied secrets that are part of the application.
 CREATE TABLE IF NOT EXISTS coffer_secrets (
     id              BLOB PRIMARY KEY,
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS coffer_secrets (
     ciphertext      BLOB NOT NULL,
     key_id          BLOB NOT NULL,
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT NOW(),
+    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (key_id) REFERENCES coffer_keys(key_id) ON DELETE RESTRICT
 );
@@ -53,15 +53,5 @@ CREATE TABLE IF NOT EXISTS grants (
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-/*
- * Foreign Key Relationships
- */
-
--- Associate credentials with coffer secrets.
--- When a coffer secret is deleted, all of its associated credentials are also deleted (cascade).
-ALTER TABLE providers
-    ADD CONSTRAINT fk_providers_credentials FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE CASCADE;
-
--- When a coffer secret is deleted, all of its associated credentials are also deleted (cascade).
-ALTER TABLE integrations
-    ADD CONSTRAINT fk_integrations_credentials FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE CASCADE;
+-- Create index to lookup expired grants more easily for cleanup.
+CREATE INDEX IF NOT EXISTS idx_grants_expires_at ON grants(expires_at);

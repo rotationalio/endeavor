@@ -28,7 +28,7 @@ func (s *storeTestSuite) TestRetire_EndToEnd() {
 // other suite methods and safe to re-run.
 func (s *storeTestSuite) clearCofferTables(ctx context.Context) {
 	require := s.Require()
-	conn, err := sql.Open("postgres", s.storeDSN)
+	conn, err := sql.Open("pgx", s.storeDSN)
 	require.NoError(err, "could not open test database for coffer cleanup")
 	defer conn.Close()
 

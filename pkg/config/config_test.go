@@ -81,7 +81,6 @@ var validConfig = config.Config{
 	Origin:         "https://example.com",
 	AllowOrigins:   []string{"https://example.com", "https://auth.example.com", "https://db.example.com"},
 	DocsName:       "Endeavor API Docs",
-	CompassURL:     "http://compass.example.com/",
 	OrganizationID: "chaindrive",
 	DatabaseURL:    "postgres://foo:bar@localhost:5432/baz",
 	Blobs: blobs.Config{

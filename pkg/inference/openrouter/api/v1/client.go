@@ -224,7 +224,7 @@ func Import(clientConfig *client.Config) (*OpenRouterV1, error) {
 		return nil, fmt.Errorf("client credentials are required")
 	}
 
-	if clientConfig.Credentials.Type != enum.CredentialsTypeAPIKey {
+	if clientConfig.Credentials.Type != client.AuthTypeAPIKey {
 		return nil, fmt.Errorf("client credentials type is not api key: %s", clientConfig.Credentials.Type)
 	}
 
@@ -256,7 +256,7 @@ func (c *OpenRouterV1) Export() (*client.Config, error) {
 		Name:     "Rotational.ai OpenRouter API v1 Client",
 		Endpoint: c.endpoint.String(),
 		Credentials: &client.Credentials{
-			Type:   enum.CredentialsTypeAPIKey,
+			Type:   client.AuthTypeAPIKey,
 			APIKey: token,
 		},
 	}, nil

@@ -3,7 +3,6 @@ package models
 import (
 	"database/sql"
 
-	"github.com/lib/pq"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -69,7 +68,7 @@ func (b *BAO) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "id", Value: b.ID},
 			{Name: "objectives", Value: b.Objectives},
 			{Name: "kpis", Value: b.KPIs},
-			{Name: "end_users", Value: pq.Array(b.EndUsers)},
+			{Name: "end_users", Value: b.EndUsers},
 			{Name: "sponsor", Value: b.Sponsor},
 			{Name: "modified", Value: b.Modified},
 		}
@@ -80,7 +79,7 @@ func (b *BAO) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "task_id", Value: b.TaskID},
 			{Name: "objectives", Value: b.Objectives},
 			{Name: "kpis", Value: b.KPIs},
-			{Name: "end_users", Value: pq.Array(b.EndUsers)},
+			{Name: "end_users", Value: b.EndUsers},
 			{Name: "sponsor", Value: b.Sponsor},
 			{Name: "created", Value: b.Created},
 			{Name: "modified", Value: b.Modified},
