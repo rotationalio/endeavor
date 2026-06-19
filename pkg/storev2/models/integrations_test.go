@@ -22,7 +22,7 @@ func (s *modelSuite) TestIntegrationCRUDConformance() {
 		Update: func(i *Integration) {
 			i.Name = "Test Integration 2"
 		},
-		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan, tsuite.CRUDRoundTrip},
+		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }
 

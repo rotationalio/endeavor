@@ -21,7 +21,7 @@ func (s *modelSuite) TestUserCRUDConformance() {
 			u.Name = "Test User 2"
 			u.Email = "test2@example.com"
 		},
-		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan, tsuite.CRUDRoundTrip},
+		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }
 

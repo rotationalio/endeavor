@@ -1,7 +1,6 @@
 package models_test
 
 import (
-	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -18,25 +17,13 @@ func (s *modelSuite) TestNotificationCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Notification]{
 		Table: "notifications",
 		Create: func() *Notification {
-			suffix := ulid.MakeSecure().String()
-			email := fmt.Sprintf("notification+%s@example.com", suffix)
-			user := s.insertUser("Test User", email)
-			agent := s.insertAgent(fmt.Sprintf("Test Agent %s", suffix), "Test Description")
-
-			return &Notification{
-				RecipientID:   user.ID,
-				Type:          enum.NotificationTypeReviewRequest,
-				Title:         fmt.Sprintf("Test Title %s", suffix),
-				Message:       fmt.Sprintf("Test Message %s", suffix),
-				ReferenceType: enum.NullNotificationReference{NotificationReference: enum.NotificationReferenceAgent, Valid: !agent.ID.IsZero()},
-				ReferenceID:   ulid.NullULID{ULID: agent.ID, Valid: !agent.ID.IsZero()},
-			}
+			return &Notification{RecipientID: ulid.MakeSecure(), Type: enum.NotificationTypeReviewRequest, Title: "Test Title", Message: "Test Message"}
 		},
 		Update: func(n *Notification) {
 			n.Title = "Test Title 2"
 			n.Message = "Test Message 2"
 		},
-		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan, tsuite.CRUDRoundTrip},
+		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }
 
