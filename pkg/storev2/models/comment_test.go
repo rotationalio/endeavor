@@ -1,6 +1,7 @@
 package models_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -16,10 +17,14 @@ func (s *modelSuite) TestCommentCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Comment]{
 		Table: "comments",
 		Create: func() *Comment {
+			key := ulid.MakeSecure()
+			email := fmt.Sprintf("comment+%s@example.com", key.String())
+			user := s.insertUser("Test User", email)
+
 			return &Comment{
 				ObjectID:   ulid.MakeSecure(),
 				ObjectType: enum.ContentTypeExperiment,
-				UserID:     ulid.MakeSecure(),
+				UserID:     user.ID,
 				Content:    "test",
 			}
 		},

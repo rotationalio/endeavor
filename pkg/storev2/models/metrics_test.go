@@ -1,6 +1,7 @@
 package models_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -9,6 +10,7 @@ import (
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	tsuite "go.rtnl.ai/tidal/suite"
+	"go.rtnl.ai/ulid"
 )
 
 // TestMetricCRUDConformance verifies Metric satisfies tidal CRUD shape expectations.
@@ -16,7 +18,15 @@ func (s *modelSuite) TestMetricCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Metric]{
 		Table: "metrics",
 		Create: func() *Metric {
-			return &Metric{Name: "Test Metric", Description: "Test Description", Type: enum.MetricTypeBoolean}
+			suffix := ulid.MakeSecure().String()
+			agent := s.insertAgent(fmt.Sprintf("Test Agent %s", suffix), "Test Description")
+			task := s.insertTask(agent.ID, fmt.Sprintf("Test Task %s", suffix), "Test Description")
+			return &Metric{
+				TaskID:      task.ID,
+				Name:        "Test Metric",
+				Description: "Test Description",
+				Type:        enum.MetricTypeBoolean,
+			}
 		},
 		Update: func(m *Metric) {
 			m.Name = "Test Metric 2"

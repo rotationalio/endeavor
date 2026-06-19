@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/storev2/postgres"
 	"go.rtnl.ai/endeavor/pkg/storev2/sqlite"
 	"go.rtnl.ai/tidal"
@@ -50,6 +51,46 @@ func assertBaseModelPrepared(t *testing.T, base *tidal.BaseModel, op tidal.Opera
 	if op == tidal.Update {
 		require.True(t, base.Modified.After(base.Created), "Modified should be after than Created on update")
 	}
+}
+
+// Insert an agent to obtain an agent ID for conformance testing.
+func (s *modelSuite) insertAgent(name, description string) *Agent {
+	tx := s.BeginTx(nil)
+	agent := &Agent{Name: name, Description: description}
+	_, err := tidal.New[*Agent]("agents").Create(tx, agent)
+	s.Require().NoError(err)
+	s.Require().NoError(tx.Commit())
+	return agent
+}
+
+// Insert an integration to obtain an integration ID for conformance testing.
+func (s *modelSuite) insertIntegration(name string) *Integration {
+	tx := s.BeginTx(nil)
+	integration := &Integration{Name: name}
+	_, err := tidal.New[*Integration]("integrations").Create(tx, integration)
+	s.Require().NoError(err)
+	s.Require().NoError(tx.Commit())
+	return integration
+}
+
+// Insert a user to obtain a user ID for conformance testing.
+func (s *modelSuite) insertUser(name, email string) *User {
+	user := &User{Name: name, Email: email}
+	tx := s.BeginTx(nil)
+	_, err := tidal.New[*User]("users").Create(tx, user)
+	s.Require().NoError(err)
+	s.Require().NoError(tx.Commit())
+	return user
+}
+
+// Insert a task to obtain a task ID for conformance testing.
+func (s *modelSuite) insertTask(agentID ulid.ULID, name, description string) *Task {
+	tx := s.BeginTx(nil)
+	task := &Task{AgentID: agentID, Name: name, Description: description}
+	_, err := tidal.New[*Task]("tasks").Create(tx, task)
+	s.Require().NoError(err)
+	s.Require().NoError(tx.Commit())
+	return task
 }
 
 //=============================================================================

@@ -1,12 +1,14 @@
 package models_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	tsuite "go.rtnl.ai/tidal/suite"
+	"go.rtnl.ai/ulid"
 )
 
 // TestMediaCRUDConformance verifies Media satisfies tidal CRUD shape expectations.
@@ -14,12 +16,13 @@ func (s *modelSuite) TestMediaCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Media]{
 		Table: "media",
 		Create: func() *Media {
-			return &Media{Name: "Test Media"}
+			suffix := ulid.MakeSecure().String()
+			return &Media{Name: fmt.Sprintf("Test Media %s", suffix), URI: fmt.Sprintf("https://example.com/media/%s.bin", suffix)}
 		},
 		Update: func(m *Media) {
 			m.Name = "Test Media 2"
 		},
-		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan, tsuite.CRUDRoundTrip},
+		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }
 

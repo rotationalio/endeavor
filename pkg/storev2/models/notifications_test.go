@@ -1,6 +1,7 @@
 package models_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -9,6 +10,7 @@ import (
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	tsuite "go.rtnl.ai/tidal/suite"
+	"go.rtnl.ai/ulid"
 )
 
 // TestNotificationCRUDConformance verifies Notification satisfies tidal CRUD shape expectations.
@@ -16,7 +18,19 @@ func (s *modelSuite) TestNotificationCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Notification]{
 		Table: "notifications",
 		Create: func() *Notification {
-			return &Notification{Type: enum.NotificationTypeReviewRequest, Title: "Test Title", Message: "Test Message"}
+			suffix := ulid.MakeSecure().String()
+			email := fmt.Sprintf("notification+%s@example.com", suffix)
+			user := s.insertUser("Test User", email)
+			agent := s.insertAgent(fmt.Sprintf("Test Agent %s", suffix), "Test Description")
+
+			return &Notification{
+				RecipientID:   user.ID,
+				Type:          enum.NotificationTypeReviewRequest,
+				Title:         fmt.Sprintf("Test Title %s", suffix),
+				Message:       fmt.Sprintf("Test Message %s", suffix),
+				ReferenceType: enum.NullNotificationReference{NotificationReference: enum.NotificationReferenceAgent, Valid: !agent.ID.IsZero()},
+				ReferenceID:   ulid.NullULID{ULID: agent.ID, Valid: !agent.ID.IsZero()},
+			}
 		},
 		Update: func(n *Notification) {
 			n.Title = "Test Title 2"

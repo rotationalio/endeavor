@@ -7,7 +7,6 @@ import (
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	tsuite "go.rtnl.ai/tidal/suite"
-	"go.rtnl.ai/ulid"
 )
 
 // TestMCPPromptCRUDConformance verifies MCPPrompt satisfies tidal CRUD shape expectations.
@@ -15,9 +14,11 @@ func (s *modelSuite) TestMCPPromptCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*MCPPrompt]{
 		Table: "mcp_prompts",
 		Create: func() *MCPPrompt {
+			integration := s.insertIntegration("Test Integration")
 			return &MCPPrompt{
-				IntegrationID: ulid.MakeSecure(),
+				IntegrationID: integration.ID,
 				Name:          "Test Prompt",
+				Title:         "Test Prompt Title",
 			}
 		},
 		Update: func(p *MCPPrompt) {

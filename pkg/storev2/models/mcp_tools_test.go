@@ -7,7 +7,6 @@ import (
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	tsuite "go.rtnl.ai/tidal/suite"
-	"go.rtnl.ai/ulid"
 )
 
 // TestMCPToolCRUDConformance verifies MCPTool satisfies tidal CRUD shape expectations.
@@ -15,9 +14,11 @@ func (s *modelSuite) TestMCPToolCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*MCPTool]{
 		Table: "mcp_tools",
 		Create: func() *MCPTool {
+			integration := s.insertIntegration("Test Integration")
 			return &MCPTool{
-				IntegrationID: ulid.MakeSecure(),
+				IntegrationID: integration.ID,
 				Name:          "Test Tool",
+				Title:         "Test Tool Title",
 			}
 		},
 		Update: func(t *MCPTool) {

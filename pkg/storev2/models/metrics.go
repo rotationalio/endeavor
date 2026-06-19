@@ -2,10 +2,12 @@ package models
 
 import (
 	"database/sql"
+	"database/sql/driver"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
 )
@@ -136,4 +138,20 @@ func (m *Metric) Validate(_ tidal.Operation) (err error) {
 	}
 
 	return err
+}
+
+func (o *Options) Scan(src any) error {
+	var j fields.JSONB
+	if err := j.Scan(src); err != nil {
+		return err
+	}
+	return j.UnmarshalTo(o)
+}
+
+func (o Options) Value() (driver.Value, error) {
+	var j fields.JSONB
+	if err := j.MarshalFrom(o); err != nil {
+		return nil, err
+	}
+	return j.Value()
 }
