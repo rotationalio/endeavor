@@ -11,6 +11,9 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+// ErrMapper maps backend errors to Endeavor domain errors.
+type ErrMapper func(error) error
+
 // Used to connect to a database backend such as Postgres or SQLite.
 type Backend interface {
 	io.Closer
@@ -29,4 +32,28 @@ type AgentStore interface {
 	RetrieveAgent(sql.NamedArg) (*models.Agent, error)
 	UpdateAgent(*models.Agent) error
 	DeleteAgent(sql.NamedArg) (sql.Result, error)
+}
+
+type LicenseStore interface {
+	ListLicenses(filter.ListFilter) (tidal.Cursor[*models.License], error)
+	CreateLicense(*models.License) (sql.Result, error)
+	RetrieveLicense(ulid.ULID) (*models.License, error)
+	UpdateLicense(*models.License) error
+	DeleteLicense(ulid.ULID) (sql.Result, error)
+}
+
+type ModelStore interface {
+	ListModels(filter.ListFilter) (tidal.Cursor[*models.Model], error)
+	CreateModel(*models.Model) (sql.Result, error)
+	RetrieveModel(ulid.ULID) (*models.Model, error)
+	UpdateModel(*models.Model) error
+	DeleteModel(ulid.ULID) (sql.Result, error)
+}
+
+type ProviderStore interface {
+	ListProviders(filter.ListFilter) (tidal.Cursor[*models.Provider], error)
+	CreateProvider(*models.Provider) (sql.Result, error)
+	RetrieveProvider(ulid.ULID) (*models.Provider, error)
+	UpdateProvider(*models.Provider) error
+	DeleteProvider(ulid.ULID) (sql.Result, error)
 }

@@ -8,7 +8,6 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/storev2/backend"
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/tidal/migrations"
 	"go.rtnl.ai/x/dsn"
@@ -32,16 +31,17 @@ var endeavorOptions = map[string]string{
 
 const initializeTimeout = 90 * time.Second
 
-func Open(uri *dsn.DSN) (_ *backend.Store, err error) {
+func Open(uri *dsn.DSN) (*Store, func(error) error, error) {
 	// Stage 1: validate provider configuration.
 	if uri.Provider != dsn.Postgres {
-		return nil, errors.ErrUnknownScheme
+		return nil, nil, errors.ErrUnknownScheme
 	}
 
 	// Stage 2: load embedded migrations.
 	var migrate migrations.Migrations
+	var err error
 	if migrate, err = migrations.Load(migrationsFS); err != nil {
-		return nil, errors.Fmt("could not load postgres schema migrations: %w", err)
+		return nil, nil, errors.Fmt("could not load postgres schema migrations: %w", err)
 	}
 
 	// Stage 3: prepare connection options.
@@ -60,20 +60,43 @@ func Open(uri *dsn.DSN) (_ *backend.Store, err error) {
 	defer cancel()
 	db, err := conn.Open(ctx, connectURI)
 	if err != nil {
-		return nil, errors.Fmt("could not connect to postgres: %w", err)
+		return nil, nil, errors.Fmt("could not connect to postgres: %w", err)
 	}
 
 	// Stage 5: apply schema migrations.
 	if err = migrate.Apply(ctx, db, pkg.Version(true)); err != nil {
 		db.Close()
-		return nil, errors.Fmt("could not apply postgres schema migrations: %w", err)
+		return nil, nil, errors.Fmt("could not apply postgres schema migrations: %w", err)
 	}
 
 	// Stage 6: execute post-migration provider configuration.
 	// None for postgres.
 
-	// Stage 7: construct backend wrapper.
-	return backend.New(db, dbe), nil
+	// Stage 7: return the wrapped db and error mapper.
+	return &Store{DB: db}, dbe, nil
+}
+
+// Store wraps the raw DB connection to intercept transaction creation.
+type Store struct {
+	*conn.DB
+}
+
+// BeginTx intercepts transaction creation to return the custom tx wrapper.
+func (s *Store) BeginTx(ctx context.Context, opts *sql.TxOptions) (conn.Tx, error) {
+	rawTx, err := s.DB.BeginTx(ctx, opts)
+	if err != nil {
+		return nil, err
+	}
+	return &tx{Tx: rawTx}, nil
+}
+
+// BeginReadTx intercepts read-only transaction creation to return the custom tx wrapper.
+func (s *Store) BeginReadTx(ctx context.Context) (conn.Tx, error) {
+	rawTx, err := s.DB.BeginReadTx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &tx{Tx: rawTx}, nil
 }
 
 // Convert a database error to an Endeavor error if possible.

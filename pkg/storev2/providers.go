@@ -1,0 +1,104 @@
+package store
+
+// Implements store and transaction operations for the Provider model.
+
+import (
+	"context"
+	"database/sql"
+
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
+)
+
+var providers *tidal.CRUD[*models.Provider] = tidal.New[*models.Provider]("providers")
+
+//===========================================================================
+// Store Methods
+//===========================================================================
+
+func (s *Store) ListProviders(ctx context.Context, filter filter.ListFilter) (out []*models.Provider, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		var cursor tidal.Cursor[*models.Provider]
+		if cursor, terr = tx.ListProviders(filter); terr != nil {
+			return terr
+		}
+		defer cursor.CloseRows()
+		out, terr = cursor.List()
+		return terr
+	})
+	return out, err
+}
+
+func (s *Store) CreateProvider(ctx context.Context, provider *models.Provider) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		_, err := tx.CreateProvider(provider)
+		return err
+	})
+}
+
+// RetrieveProvider retrieves a provider by its ULID.
+func (s *Store) RetrieveProvider(ctx context.Context, id ulid.ULID) (provider *models.Provider, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		provider, terr = tx.RetrieveProvider(id)
+		return terr
+	})
+	return provider, err
+}
+
+func (s *Store) UpdateProvider(ctx context.Context, provider *models.Provider) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.UpdateProvider(provider)
+	})
+}
+
+func (s *Store) DeleteProvider(ctx context.Context, id ulid.ULID) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		_, err := tx.DeleteProvider(id)
+		return err
+	})
+}
+
+//===========================================================================
+// Txn Methods
+//===========================================================================
+
+func (tx *Txn) ListProviders(filter filter.ListFilter) (tidal.Cursor[*models.Provider], error) {
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.ListProviders(filter)
+	}
+	return providers.List(tx.Tx, filter)
+}
+
+func (tx *Txn) CreateProvider(provider *models.Provider) (sql.Result, error) {
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.CreateProvider(provider)
+	}
+	result, err := providers.Create(tx.Tx, provider)
+	return result, tx.mapErr(err)
+}
+
+// RetrieveProvider retrieves a provider by its ULID.
+func (tx *Txn) RetrieveProvider(id ulid.ULID) (*models.Provider, error) {
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.RetrieveProvider(id)
+	}
+	provider, err := providers.Retrieve(tx.Tx, sql.Named("id", id))
+	return provider, tx.mapErr(err)
+}
+
+func (tx *Txn) UpdateProvider(provider *models.Provider) error {
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.UpdateProvider(provider)
+	}
+	return tx.mapErr(providers.Update(tx.Tx, provider))
+}
+
+func (tx *Txn) DeleteProvider(id ulid.ULID) (sql.Result, error) {
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.DeleteProvider(id)
+	}
+	result, err := providers.Delete(tx.Tx, sql.Named("id", id))
+	return result, tx.mapErr(err)
+}
