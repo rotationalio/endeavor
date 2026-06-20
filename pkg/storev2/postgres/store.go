@@ -109,5 +109,26 @@ func (s *Store) BeginReadTx(ctx context.Context) (conn.Tx, error) {
 	return &tx{Tx: rawTx}, nil
 }
 
-// NOTE: we don't need to implement the With* transaction methods because they
-// will run the backend's Begin* methods (above here) to create the transaction.
+// WithTx runs a function in a Postgres-backed transaction.
+func (s *Store) WithTx(ctx context.Context, opts *sql.TxOptions, fn func(conn.Tx) error) (err error) {
+	var tx conn.Tx
+	if tx, err = s.BeginTx(ctx, opts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// WithReadTx runs a function in a Postgres-backed readonly transaction.
+func (s *Store) WithReadTx(ctx context.Context, fn func(conn.Tx) error) (err error) {
+	var tx conn.Tx
+	if tx, err = s.BeginReadTx(ctx); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	return fn(tx)
+}

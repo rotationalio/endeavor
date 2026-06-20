@@ -61,6 +61,13 @@
 //	if err = rows.Err(); err != nil {
 //		return err
 //	}
+//
+// For testing purposes, you can use [OpenMock] to open a mock store and provide
+// the [Store] and backend [mock.Store] interfaces together, so that the user can
+// use the store to interact with the database and use the backend mock store to
+// set hooks and assert on the database interactions.
+//
+//	store, backend, err := store.OpenMock("mock:///")
 package store
 
 import (
@@ -68,6 +75,7 @@ import (
 	"database/sql"
 	"fmt"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/mock"
 	"go.rtnl.ai/endeavor/pkg/storev2/postgres"
 	"go.rtnl.ai/endeavor/pkg/storev2/sqlite"
@@ -118,14 +126,38 @@ func Open(databaseURL string) (_ *Store, err error) {
 	return &Store{db: db}, nil
 }
 
+// OpenMock opens a mock store and provides the [Store] and backend [mock.Store]
+// interfaces together, so that the user can use the store to interact with the
+// database and use the backend mock store to set hooks and assert on the
+// database interactions.
+func OpenMock(databaseURL string) (store *Store, backend *mock.Store, err error) {
+	var uri *dsn.DSN
+	if uri, err = dsn.Parse(databaseURL); err != nil {
+		return nil, nil, fmt.Errorf("cannot open mock store: %w", err)
+	}
+	if uri.Provider != dsn.Mock {
+		return nil, nil, fmt.Errorf("cannot open mock store: %w", errors.ErrUnknownScheme)
+	}
+	if backend, err = mock.Open(uri); err != nil {
+		return nil, nil, fmt.Errorf("cannot open mock store: %w", err)
+	}
+
+	return &Store{db: backend}, backend, nil
+}
+
 //===========================================================================
 // Store
 //===========================================================================
 
-// Provides the primary business logic for Endeavor relational database storage. Makes
-// use of an underlying backend to connect to specific databases. Backends can override
-// the store with specific interfaces to provide backend-specific functionality.
-// Outside of the store package, users should only use the *store.Store type.
+// Provides the primary business logic for Endeavor relational database storage.
+// Makes use of an underlying backend to connect to specific databases. Backends
+// can override the store with specific interfaces to provide backend-specific
+// functionality. Outside of the store package, users should call the [Open]
+// function to obtain a [Store] instance. In multi-step operations where
+// consistency needs to be guaranteed, the [Txn] can be used inside of a
+// [Store.WithTx] or [Store.WithReadOnly] call, or by creating a transaction
+// manually with [Store.Begin] or [Store.BeginReadOnly] and handling the
+// transaction lifecycle manually.
 type Store struct {
 	db Backend
 }
@@ -150,7 +182,15 @@ func (e *Store) BeginReadOnly(ctx context.Context) (tx *Txn, err error) {
 	return tx, nil
 }
 
+// Runs the function in a transaction. If the backend has a WithTx method, use it.
+// Otherwise, create a transaction manually and use the [Txn] type.
 func (e *Store) WithTx(ctx context.Context, opts *sql.TxOptions, fn func(tx *Txn) error) (err error) {
+	if b, ok := e.db.(withTxBackend); ok {
+		return b.WithTx(ctx, opts, func(tx conn.Tx) error {
+			return fn(&Txn{Tx: tx})
+		})
+	}
+
 	var tx *Txn
 	if tx, err = e.Begin(ctx, opts); err != nil {
 		return err
@@ -167,7 +207,16 @@ func (e *Store) WithTx(ctx context.Context, opts *sql.TxOptions, fn func(tx *Txn
 	return nil
 }
 
+// Runs the function in a read-only transaction. If the backend has a WithReadTx
+// method, use it. Otherwise, create a read-only transaction manually and use the
+// [Txn] type.
 func (e *Store) WithReadOnly(ctx context.Context, fn func(tx *Txn) error) (err error) {
+	if b, ok := e.db.(withReadTxBackend); ok {
+		return b.WithReadTx(ctx, func(tx conn.Tx) error {
+			return fn(&Txn{Tx: tx})
+		})
+	}
+
 	var tx *Txn
 	if tx, err = e.BeginReadOnly(ctx); err != nil {
 		return err
@@ -182,7 +231,10 @@ func (e *Store) WithReadOnly(ctx context.Context, fn func(tx *Txn) error) (err e
 
 // Provides the primary business logic for Endeavor relational transactions. Where
 // possible, it is recommended to use the [Store] methods directly; but in multi-step
-// operations where consistency needs to be guaranteed, the [Txn] can be used.
+// operations where consistency needs to be guaranteed, the [Txn] can be used inside
+// of a [Store.WithTx] or [Store.WithReadOnly] call, or by creating a transaction
+// manually with [Store.Begin] or [Store.BeginReadOnly] and handling the transaction
+// lifecycle manually.
 type Txn struct {
 	conn.Tx
 }

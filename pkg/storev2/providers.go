@@ -15,9 +15,58 @@ import (
 var providers *tidal.CRUD[*models.Provider] = tidal.New[*models.Provider]("providers")
 
 //===========================================================================
+// SQL Statements
+//===========================================================================
+
+// None defined yet.
+
+//===========================================================================
+// Txn Methods
+//===========================================================================
+
+func (tx *Txn) ListProviders(filter filter.ListFilter) (tidal.Cursor[*models.Provider], error) {
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.ListProviders(filter)
+	}
+	return providers.List(tx.Tx, filter)
+}
+
+func (tx *Txn) CreateProvider(provider *models.Provider) (sql.Result, error) {
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.CreateProvider(provider)
+	}
+	return providers.Create(tx.Tx, provider)
+}
+
+// RetrieveProvider retrieves a provider by its ULID.
+func (tx *Txn) RetrieveProvider(id ulid.ULID) (*models.Provider, error) {
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.RetrieveProvider(id)
+	}
+	return providers.Retrieve(tx.Tx, sql.Named("id", id))
+}
+
+func (tx *Txn) UpdateProvider(provider *models.Provider) error {
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.UpdateProvider(provider)
+	}
+	return providers.Update(tx.Tx, provider)
+}
+
+func (tx *Txn) DeleteProvider(id ulid.ULID) (sql.Result, error) {
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.DeleteProvider(id)
+	}
+	return providers.Delete(tx.Tx, sql.Named("id", id))
+}
+
+//===========================================================================
 // Store Methods
 //===========================================================================
 
+// TODO: have the ListProviders method return a tidal.Page[*models.Provider] so that
+// we can close the transaction and do a complete read of the tidal page. For
+// now, we just return the list of providers.
 func (s *Store) ListProviders(ctx context.Context, filter filter.ListFilter) (out []*models.Provider, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
 		var cursor tidal.Cursor[*models.Provider]
@@ -58,44 +107,4 @@ func (s *Store) DeleteProvider(ctx context.Context, id ulid.ULID) error {
 		_, err := tx.DeleteProvider(id)
 		return err
 	})
-}
-
-//===========================================================================
-// Txn Methods
-//===========================================================================
-
-func (tx *Txn) ListProviders(filter filter.ListFilter) (tidal.Cursor[*models.Provider], error) {
-	if b, ok := tx.Tx.(ProviderStore); ok {
-		return b.ListProviders(filter)
-	}
-	return providers.List(tx.Tx, filter)
-}
-
-func (tx *Txn) CreateProvider(provider *models.Provider) (sql.Result, error) {
-	if b, ok := tx.Tx.(ProviderStore); ok {
-		return b.CreateProvider(provider)
-	}
-	return providers.Create(tx.Tx, provider)
-}
-
-// RetrieveProvider retrieves a provider by its ULID.
-func (tx *Txn) RetrieveProvider(id ulid.ULID) (*models.Provider, error) {
-	if b, ok := tx.Tx.(ProviderStore); ok {
-		return b.RetrieveProvider(id)
-	}
-	return providers.Retrieve(tx.Tx, sql.Named("id", id))
-}
-
-func (tx *Txn) UpdateProvider(provider *models.Provider) error {
-	if b, ok := tx.Tx.(ProviderStore); ok {
-		return b.UpdateProvider(provider)
-	}
-	return providers.Update(tx.Tx, provider)
-}
-
-func (tx *Txn) DeleteProvider(id ulid.ULID) (sql.Result, error) {
-	if b, ok := tx.Tx.(ProviderStore); ok {
-		return b.DeleteProvider(id)
-	}
-	return providers.Delete(tx.Tx, sql.Named("id", id))
 }

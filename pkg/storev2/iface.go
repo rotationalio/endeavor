@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 	"io"
 
@@ -17,10 +18,32 @@ type Backend interface {
 	conn.Beginner
 }
 
+// withTxBackend allows a backend to override transactional callback execution.
+type withTxBackend interface {
+	WithTx(context.Context, *sql.TxOptions, func(conn.Tx) error) error
+}
+
+// withReadTxBackend allows a backend to override readonly callback execution.
+type withReadTxBackend interface {
+	WithReadTx(context.Context, func(conn.Tx) error) error
+}
+
 //============================================================================
 // Store interfaces are specifically associated with Backend implementations
 // and are not used by outside callers. Callers use [Store] and [Txn] directly.
 //============================================================================
+
+// CompleteStore is a convenience interface that combines all the model
+// interfaces.
+//
+// TODO: The mock store is tested against the complete store interface; ensure
+// that all new model interfaces are added to this interface.
+type CompleteStore interface {
+	AgentStore
+	LicenseStore
+	ModelStore
+	ProviderStore
+}
 
 type AgentStore interface {
 	ListAgents(filter.ListFilter) (tidal.Cursor[*models.Agent], error)

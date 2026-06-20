@@ -18,11 +18,15 @@ func (tx *Txn) CreateAgent(agent *models.Agent) (sql.Result, error) {
 }
 ```
 
+This pattern is how the mock backend works to allow us to easily mock specific database interface methods without actually needing a database for the tests.
+
 ## How to Implement a Backend Override
 
 The provider packages (`postgres` and `sqlite`) are already set up with `Store` and `tx` wrappers that intercept transaction creation.
 
 To write custom logic for a specific database (e.g., Postgres), you simply add the method to the provider's `tx` struct so that it satisfies the interface.
+
+**Note**: Remember that you have to implement all of the methods defined by the interface to satisfy it. Keep interfaces reasonably small, e.g. separate Model CRUD interfaces and "special actions" interfaces so that it is not onerous to implement all of the required interfaces for custom logic.
 
 ### Example: Overriding CreateAgent for Postgres
 

@@ -145,6 +145,12 @@ func (s *Store) AssertNotCalled(t testing.TB, method string) {
 	require.Zero(t, s.calls[method], "expected no calls to %s, got %d", method, s.calls[method])
 }
 
+// NOTE: Do not use this method unless you absolutely need to. Instead, use
+// [store.OpenMock] to open a mock store and provide the [store.Store] and
+// backend [Store] interfaces together, so that the user can use the store to
+// interact with the database and use the backend mock store to set hooks and
+// assert on the database interactions.
+//
 // A helper to return the mock store from a transaction that was created by the
 // mock store. This is useful when you need to use the Assert* methods on the
 // mock store from a transaction that was created by the mock store, but you
@@ -160,7 +166,7 @@ func FromTx(t conn.Tx) (_ *Store, ok bool) {
 }
 
 //===========================================================================
-// Store interface methods
+// Store
 //===========================================================================
 
 func (s *Store) Close() error {
@@ -229,6 +235,10 @@ func (s *Store) WithReadTx(ctx context.Context, fn func(conn.Tx) error) error {
 	return s.WithTx(ctx, &sql.TxOptions{ReadOnly: true}, fn)
 }
 
+//===========================================================================
+// Tx
+//===========================================================================
+
 type tx struct {
 	*Store
 }
@@ -250,24 +260,24 @@ func (tx *tx) Rollback() error {
 }
 
 func (tx *tx) Query(query string, args ...sql.NamedArg) (*sql.Rows, error) {
-	tx.calls[Query]++
 	if tx.OnQuery != nil {
+		tx.calls[Query]++
 		return tx.OnQuery(query, args...)
 	}
 	panic(errors.Fmt("%s callback is not mocked", Query))
 }
 
 func (tx *tx) QueryRow(query string, args ...sql.NamedArg) *conn.Row {
-	tx.calls[QueryRow]++
 	if tx.OnQueryRow != nil {
+		tx.calls[QueryRow]++
 		return tx.OnQueryRow(query, args...)
 	}
 	panic(errors.Fmt("%s callback is not mocked", QueryRow))
 }
 
 func (tx *tx) Exec(query string, args ...sql.NamedArg) (sql.Result, error) {
-	tx.calls[Exec]++
 	if tx.OnExec != nil {
+		tx.calls[Exec]++
 		return tx.OnExec(query, args...)
 	}
 	panic(errors.Fmt("%s callback is not mocked", Exec))
