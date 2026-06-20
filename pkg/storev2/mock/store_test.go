@@ -197,17 +197,6 @@ func TestMockHasInterfaces(t *testing.T) {
 // Helpers
 //===========================================================================
 
-// Simulates a [sql.Result] for the mock store.
-type mockResult int64
-
-func (r mockResult) LastInsertId() (int64, error) {
-	return int64(r), nil
-}
-
-func (r mockResult) RowsAffected() (int64, error) {
-	return 1, nil
-}
-
 // mockMethodArg returns a simple argument value suitable for calling
 // [mock.Store] methods.
 func mockMethodArg(t reflect.Type) reflect.Value {
