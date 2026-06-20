@@ -8,13 +8,14 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/storev2/backend"
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/tidal/migrations"
 	"go.rtnl.ai/x/dsn"
-
-	"github.com/jackc/pgx/v5/pgconn"
 )
+
+//===========================================================================
+// Migrations
+//===========================================================================
 
 //go:embed migrations/*.sql
 var migrationsFS embed.FS
@@ -24,6 +25,10 @@ func LoadMigrations() (migrations.Migrations, error) {
 	return migrations.Load(migrationsFS)
 }
 
+//===========================================================================
+// Open
+//===========================================================================
+
 var endeavorOptions = map[string]string{
 	"sslmode":          "prefer",
 	"connect_timeout":  "60",
@@ -32,7 +37,7 @@ var endeavorOptions = map[string]string{
 
 const initializeTimeout = 90 * time.Second
 
-func Open(uri *dsn.DSN) (_ *backend.Store, err error) {
+func Open(uri *dsn.DSN) (*Store, error) {
 	// Stage 1: validate provider configuration.
 	if uri.Provider != dsn.Postgres {
 		return nil, errors.ErrUnknownScheme
@@ -40,6 +45,7 @@ func Open(uri *dsn.DSN) (_ *backend.Store, err error) {
 
 	// Stage 2: load embedded migrations.
 	var migrate migrations.Migrations
+	var err error
 	if migrate, err = migrations.Load(migrationsFS); err != nil {
 		return nil, errors.Fmt("could not load postgres schema migrations: %w", err)
 	}
@@ -72,38 +78,57 @@ func Open(uri *dsn.DSN) (_ *backend.Store, err error) {
 	// Stage 6: execute post-migration provider configuration.
 	// None for postgres.
 
-	// Stage 7: construct backend wrapper.
-	return backend.New(db, dbe), nil
+	// Stage 7: return the wrapped db.
+	return &Store{DB: db}, nil
 }
 
-// Convert a database error to an Endeavor error if possible.
-// TODO: it would be nice if this was in Tidal to make conversion more consistent.
-func dbe(err error) error {
-	if err == nil {
-		return nil
-	}
+//===========================================================================
+// Store
+//===========================================================================
 
-	if errors.Is(err, sql.ErrNoRows) {
-		return errors.ErrNotFound
-	}
+// Store wraps the raw DB connection to intercept transaction creation.
+type Store struct {
+	*conn.DB
+}
 
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) {
-		switch pgErr.Code {
-		case "23505":
-			return errors.ErrAlreadyExists
-		case "23503":
-			return errors.ErrDBReference
-		case "23502":
-			return errors.ErrNotNull
-		case "23000", "23514":
-			return errors.ErrConstraint
-		case "23001":
-			return errors.ErrDeleteRestricted
-		case "25006":
-			return errors.ErrReadOnly
-		}
+// BeginTx intercepts transaction creation to return the custom tx wrapper.
+func (s *Store) BeginTx(ctx context.Context, opts *sql.TxOptions) (conn.Tx, error) {
+	rawTx, err := s.DB.BeginTx(ctx, opts)
+	if err != nil {
+		return nil, err
 	}
+	return &tx{Tx: rawTx}, nil
+}
 
-	return errors.Fmt("postgres error: %w", err)
+// BeginReadTx intercepts read-only transaction creation to return the custom tx wrapper.
+func (s *Store) BeginReadTx(ctx context.Context) (conn.Tx, error) {
+	rawTx, err := s.DB.BeginReadTx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &tx{Tx: rawTx}, nil
+}
+
+// WithTx runs a function in a Postgres-backed transaction.
+func (s *Store) WithTx(ctx context.Context, opts *sql.TxOptions, fn func(conn.Tx) error) (err error) {
+	var tx conn.Tx
+	if tx, err = s.BeginTx(ctx, opts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// WithReadTx runs a function in a Postgres-backed readonly transaction.
+func (s *Store) WithReadTx(ctx context.Context, fn func(conn.Tx) error) (err error) {
+	var tx conn.Tx
+	if tx, err = s.BeginReadTx(ctx); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	return fn(tx)
 }

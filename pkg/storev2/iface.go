@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 	"io"
 
@@ -17,10 +18,32 @@ type Backend interface {
 	conn.Beginner
 }
 
+// withTxBackend allows a backend to override transactional callback execution.
+type withTxBackend interface {
+	WithTx(context.Context, *sql.TxOptions, func(conn.Tx) error) error
+}
+
+// withReadTxBackend allows a backend to override readonly callback execution.
+type withReadTxBackend interface {
+	WithReadTx(context.Context, func(conn.Tx) error) error
+}
+
 //============================================================================
 // Store interfaces are specifically associated with Backend implementations
 // and are not used by outside callers. Callers use [Store] and [Txn] directly.
 //============================================================================
+
+// CompleteStore is a convenience interface that combines all the model
+// interfaces.
+//
+// TODO: The mock store is tested against the complete store interface; ensure
+// that all new model interfaces are added to this interface.
+type CompleteStore interface {
+	AgentStore
+	LicenseStore
+	ModelStore
+	ProviderStore
+}
 
 type AgentStore interface {
 	ListAgents(filter.ListFilter) (tidal.Cursor[*models.Agent], error)
@@ -29,4 +52,28 @@ type AgentStore interface {
 	RetrieveAgent(sql.NamedArg) (*models.Agent, error)
 	UpdateAgent(*models.Agent) error
 	DeleteAgent(sql.NamedArg) (sql.Result, error)
+}
+
+type LicenseStore interface {
+	ListLicenses(filter.ListFilter) (tidal.Cursor[*models.License], error)
+	CreateLicense(*models.License) (sql.Result, error)
+	RetrieveLicense(ulid.ULID) (*models.License, error)
+	UpdateLicense(*models.License) error
+	DeleteLicense(ulid.ULID) (sql.Result, error)
+}
+
+type ModelStore interface {
+	ListModels(filter.ListFilter) (tidal.Cursor[*models.Model], error)
+	CreateModel(*models.Model) (sql.Result, error)
+	RetrieveModel(ulid.ULID) (*models.Model, error)
+	UpdateModel(*models.Model) error
+	DeleteModel(ulid.ULID) (sql.Result, error)
+}
+
+type ProviderStore interface {
+	ListProviders(filter.ListFilter) (tidal.Cursor[*models.Provider], error)
+	CreateProvider(*models.Provider) (sql.Result, error)
+	RetrieveProvider(ulid.ULID) (*models.Provider, error)
+	UpdateProvider(*models.Provider) error
+	DeleteProvider(ulid.ULID) (sql.Result, error)
 }
