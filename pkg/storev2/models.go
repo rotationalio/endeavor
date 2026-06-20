@@ -75,8 +75,7 @@ func (tx *Txn) CreateModel(model *models.Model) (sql.Result, error) {
 	if b, ok := tx.Tx.(ModelStore); ok {
 		return b.CreateModel(model)
 	}
-	result, err := aiModels.Create(tx.Tx, model)
-	return result, tx.mapErr(err)
+	return aiModels.Create(tx.Tx, model)
 }
 
 // RetrieveModel retrieves a model by its ULID.
@@ -84,21 +83,19 @@ func (tx *Txn) RetrieveModel(id ulid.ULID) (*models.Model, error) {
 	if b, ok := tx.Tx.(ModelStore); ok {
 		return b.RetrieveModel(id)
 	}
-	model, err := aiModels.Retrieve(tx.Tx, sql.Named("id", id))
-	return model, tx.mapErr(err)
+	return aiModels.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateModel(model *models.Model) error {
 	if b, ok := tx.Tx.(ModelStore); ok {
 		return b.UpdateModel(model)
 	}
-	return tx.mapErr(aiModels.Update(tx.Tx, model))
+	return aiModels.Update(tx.Tx, model)
 }
 
 func (tx *Txn) DeleteModel(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(ModelStore); ok {
 		return b.DeleteModel(id)
 	}
-	result, err := aiModels.Delete(tx.Tx, sql.Named("id", id))
-	return result, tx.mapErr(err)
+	return aiModels.Delete(tx.Tx, sql.Named("id", id))
 }

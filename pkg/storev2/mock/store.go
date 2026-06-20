@@ -1,6 +1,20 @@
+// Package mock provides a configurable storev2 backend test double.
+//
+// Use store.Open("mock:///") in production-path tests. Inside store transaction callbacks,
+// call FromTx(tx.Tx) to recover the underlying mock.Store for callback wiring and call assertions.
+//
+// Use Open directly when you need only the backend and not the store wrapper.
+//
+// By default, all Store/Tx methods require explicit On* callbacks and panic when missing,
+// except lifecycle helpers with safe defaults (Close/Commit/Rollback/WithTx/WithReadTx and
+// related begin/provider methods).
+//
+// Write methods (Create*/Update*/Delete*) enforce readonly mode and return errors.ErrReadOnly
+// before invoking callbacks.
 package mock
 
 import (
+	"context"
 	"database/sql"
 	"reflect"
 	"strings"
@@ -18,7 +32,18 @@ import (
 
 // Method names for the Store interface.
 const (
-	Close = "Close"
+	Close       = "Close"
+	SQLDB       = "SQLDB"
+	Provider    = "Provider"
+	BeginTx     = "BeginTx"
+	BeginReadTx = "BeginReadTx"
+	WithTx      = "WithTx"
+	WithReadTx  = "WithReadTx"
+	Commit      = "Commit"
+	Rollback    = "Rollback"
+	Query       = "Query"
+	QueryRow    = "QueryRow"
+	Exec        = "Exec"
 )
 
 // Store implements the store.Backend interface with callback functions that tests can
@@ -29,7 +54,20 @@ type Store struct {
 	readOnly bool
 
 	// Store callbacks
-	OnClose func() error
+	OnClose       func() error
+	OnSQLDB       func() *sql.DB
+	OnProvider    func() string
+	OnBeginTx     func(context.Context, *sql.TxOptions) (conn.Tx, error)
+	OnBeginReadTx func(context.Context) (conn.Tx, error)
+	OnWithTx      func(context.Context, *sql.TxOptions, func(conn.Tx) error) error
+	OnWithReadTx  func(context.Context, func(conn.Tx) error) error
+
+	// Tx callbacks
+	OnCommit   func() error
+	OnRollback func() error
+	OnQuery    func(string, ...sql.NamedArg) (*sql.Rows, error)
+	OnQueryRow func(string, ...sql.NamedArg) *conn.Row
+	OnExec     func(string, ...sql.NamedArg) (sql.Result, error)
 
 	// AgentStore callbacks
 	OnListAgents    func(filter.ListFilter) (tidal.Cursor[*models.Agent], error)
@@ -61,27 +99,21 @@ type Store struct {
 	OnDeleteProvider   func(ulid.ULID) (sql.Result, error)
 }
 
-func Open(uri *dsn.DSN) (*conn.DB, func(error) error, error) {
+func Open(uri *dsn.DSN) (*Store, error) {
 	if uri != nil && uri.Provider != dsn.Mock {
-		return nil, nil, errors.ErrUnknownScheme
+		return nil, errors.ErrUnknownScheme
 	}
 
 	if uri == nil {
 		uri = &dsn.DSN{Provider: dsn.Mock}
 	}
 
-	// We wrap the mock Store in a tidal.DB so it satisfies the conn.Beginner interface.
-	// Since we are mocking the transaction methods directly on the Store, we just return
-	// the store itself when BeginTx is called.
-	db := &conn.DB{
-		DB: nil,
+	st := &Store{
+		calls:    make(map[string]int),
+		readOnly: uri.Options.ReadOnly(),
 	}
 
-	// Because Endeavor's storev2 expects the DB to return a transaction that implements
-	// the interfaces, we need to inject our mock store into the conn.DB somehow, or
-	// change how the mock works. For now, we return the raw DB and an identity mapper.
-	// Note: To fully mock the interfaces, the mock store needs to be returned by BeginTx.
-	return db, func(err error) error { return err }, nil
+	return st, nil
 }
 
 //===========================================================================
@@ -108,6 +140,25 @@ func (s *Store) AssertCalls(t testing.TB, method string, expected int) {
 	require.Equal(t, expected, s.calls[method], "expected %d calls to %s, got %d", expected, method, s.calls[method])
 }
 
+// AssertNotCalled fails if the method was called one or more times.
+func (s *Store) AssertNotCalled(t testing.TB, method string) {
+	require.Zero(t, s.calls[method], "expected no calls to %s, got %d", method, s.calls[method])
+}
+
+// A helper to return the mock store from a transaction that was created by the
+// mock store. This is useful when you need to use the Assert* methods on the
+// mock store from a transaction that was created by the mock store, but you
+// opened the mock store using [store.Open]("mock:///") rather than [Open] to
+// simulate a production store, which provides the [Store] interface which
+// does not have Assert* methods.
+func FromTx(t conn.Tx) (_ *Store, ok bool) {
+	mtx, ok := t.(*tx)
+	if !ok {
+		return nil, false
+	}
+	return mtx.Store, true
+}
+
 //===========================================================================
 // Store interface methods
 //===========================================================================
@@ -116,6 +167,118 @@ func (s *Store) Close() error {
 	s.calls[Close]++
 	if s.OnClose != nil {
 		return s.OnClose()
+	}
+	return nil
+}
+
+func (s *Store) SQLDB() *sql.DB {
+	s.calls[SQLDB]++
+	if s.OnSQLDB != nil {
+		return s.OnSQLDB()
+	}
+	return nil
+}
+
+func (s *Store) Provider() string {
+	s.calls[Provider]++
+	if s.OnProvider != nil {
+		return s.OnProvider()
+	}
+	return dsn.Mock
+}
+
+func (s *Store) BeginTx(ctx context.Context, opts *sql.TxOptions) (conn.Tx, error) {
+	s.calls[BeginTx]++
+	if s.OnBeginTx != nil {
+		return s.OnBeginTx(ctx, opts)
+	}
+	return &tx{Store: s}, nil
+}
+
+func (s *Store) BeginReadTx(ctx context.Context) (conn.Tx, error) {
+	s.calls[BeginReadTx]++
+	if s.OnBeginReadTx != nil {
+		return s.OnBeginReadTx(ctx)
+	}
+	return s.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+}
+
+func (s *Store) WithTx(ctx context.Context, opts *sql.TxOptions, fn func(conn.Tx) error) (err error) {
+	s.calls[WithTx]++
+	if s.OnWithTx != nil {
+		return s.OnWithTx(ctx, opts, fn)
+	}
+
+	var tx conn.Tx
+	if tx, err = s.BeginTx(ctx, opts); err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err = fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (s *Store) WithReadTx(ctx context.Context, fn func(conn.Tx) error) error {
+	s.calls[WithReadTx]++
+	if s.OnWithReadTx != nil {
+		return s.OnWithReadTx(ctx, fn)
+	}
+	return s.WithTx(ctx, &sql.TxOptions{ReadOnly: true}, fn)
+}
+
+type tx struct {
+	*Store
+}
+
+func (tx *tx) Commit() error {
+	tx.calls[Commit]++
+	if tx.OnCommit != nil {
+		return tx.OnCommit()
+	}
+	return nil
+}
+
+func (tx *tx) Rollback() error {
+	tx.calls[Rollback]++
+	if tx.OnRollback != nil {
+		return tx.OnRollback()
+	}
+	return nil
+}
+
+func (tx *tx) Query(query string, args ...sql.NamedArg) (*sql.Rows, error) {
+	tx.calls[Query]++
+	if tx.OnQuery != nil {
+		return tx.OnQuery(query, args...)
+	}
+	panic(errors.Fmt("%s callback is not mocked", Query))
+}
+
+func (tx *tx) QueryRow(query string, args ...sql.NamedArg) *conn.Row {
+	tx.calls[QueryRow]++
+	if tx.OnQueryRow != nil {
+		return tx.OnQueryRow(query, args...)
+	}
+	panic(errors.Fmt("%s callback is not mocked", QueryRow))
+}
+
+func (tx *tx) Exec(query string, args ...sql.NamedArg) (sql.Result, error) {
+	tx.calls[Exec]++
+	if tx.OnExec != nil {
+		return tx.OnExec(query, args...)
+	}
+	panic(errors.Fmt("%s callback is not mocked", Exec))
+}
+
+// Fails if the store is configured as readonly. Simulates a production db's
+// behavior of blocking writes when the db is in readonly mode. Must be called
+// at the top of write methods added to the mock store's On* callbacks.
+func (s *Store) assertWritable() error {
+	if s.readOnly {
+		return errors.ErrReadOnly
 	}
 	return nil
 }
@@ -134,48 +297,57 @@ const (
 )
 
 func (s *Store) ListAgents(filter filter.ListFilter) (tidal.Cursor[*models.Agent], error) {
-	s.calls[ListAgents]++
 	if s.OnListAgents != nil {
+		s.calls[ListAgents]++
 		return s.OnListAgents(filter)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ListAgents))
 }
 
 func (s *Store) CreateAgent(agent *models.Agent) (sql.Result, error) {
-	s.calls[CreateAgent]++
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
 	if s.OnCreateAgent != nil {
+		s.calls[CreateAgent]++
 		return s.OnCreateAgent(agent)
 	}
 	panic(errors.Fmt("%s callback is not mocked", CreateAgent))
 }
 
 func (s *Store) AgentExists(arg sql.NamedArg) (ulid.ULID, error) {
-	s.calls[AgentExists]++
 	if s.OnAgentExists != nil {
+		s.calls[AgentExists]++
 		return s.OnAgentExists(arg)
 	}
 	panic(errors.Fmt("%s callback is not mocked", AgentExists))
 }
 
 func (s *Store) RetrieveAgent(arg sql.NamedArg) (*models.Agent, error) {
-	s.calls[RetrieveAgent]++
 	if s.OnRetrieveAgent != nil {
+		s.calls[RetrieveAgent]++
 		return s.OnRetrieveAgent(arg)
 	}
 	panic(errors.Fmt("%s callback is not mocked", RetrieveAgent))
 }
 
 func (s *Store) UpdateAgent(agent *models.Agent) error {
-	s.calls[UpdateAgent]++
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
 	if s.OnUpdateAgent != nil {
+		s.calls[UpdateAgent]++
 		return s.OnUpdateAgent(agent)
 	}
 	panic(errors.Fmt("%s callback is not mocked", UpdateAgent))
 }
 
 func (s *Store) DeleteAgent(arg sql.NamedArg) (sql.Result, error) {
-	s.calls[DeleteAgent]++
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
 	if s.OnDeleteAgent != nil {
+		s.calls[DeleteAgent]++
 		return s.OnDeleteAgent(arg)
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteAgent))
@@ -194,40 +366,49 @@ const (
 )
 
 func (s *Store) ListLicenses(filter filter.ListFilter) (tidal.Cursor[*models.License], error) {
-	s.calls[ListLicenses]++
 	if s.OnListLicenses != nil {
+		s.calls[ListLicenses]++
 		return s.OnListLicenses(filter)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ListLicenses))
 }
 
 func (s *Store) CreateLicense(license *models.License) (sql.Result, error) {
-	s.calls[CreateLicense]++
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
 	if s.OnCreateLicense != nil {
+		s.calls[CreateLicense]++
 		return s.OnCreateLicense(license)
 	}
 	panic(errors.Fmt("%s callback is not mocked", CreateLicense))
 }
 
 func (s *Store) RetrieveLicense(id ulid.ULID) (*models.License, error) {
-	s.calls[RetrieveLicense]++
 	if s.OnRetrieveLicense != nil {
+		s.calls[RetrieveLicense]++
 		return s.OnRetrieveLicense(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", RetrieveLicense))
 }
 
 func (s *Store) UpdateLicense(license *models.License) error {
-	s.calls[UpdateLicense]++
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
 	if s.OnUpdateLicense != nil {
+		s.calls[UpdateLicense]++
 		return s.OnUpdateLicense(license)
 	}
 	panic(errors.Fmt("%s callback is not mocked", UpdateLicense))
 }
 
 func (s *Store) DeleteLicense(id ulid.ULID) (sql.Result, error) {
-	s.calls[DeleteLicense]++
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
 	if s.OnDeleteLicense != nil {
+		s.calls[DeleteLicense]++
 		return s.OnDeleteLicense(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteLicense))
@@ -246,40 +427,49 @@ const (
 )
 
 func (s *Store) ListModels(filter filter.ListFilter) (tidal.Cursor[*models.Model], error) {
-	s.calls[ListModels]++
 	if s.OnListModels != nil {
+		s.calls[ListModels]++
 		return s.OnListModels(filter)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ListModels))
 }
 
 func (s *Store) CreateModel(model *models.Model) (sql.Result, error) {
-	s.calls[CreateModel]++
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
 	if s.OnCreateModel != nil {
+		s.calls[CreateModel]++
 		return s.OnCreateModel(model)
 	}
 	panic(errors.Fmt("%s callback is not mocked", CreateModel))
 }
 
 func (s *Store) RetrieveModel(id ulid.ULID) (*models.Model, error) {
-	s.calls[RetrieveModel]++
 	if s.OnRetrieveModel != nil {
+		s.calls[RetrieveModel]++
 		return s.OnRetrieveModel(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", RetrieveModel))
 }
 
 func (s *Store) UpdateModel(model *models.Model) error {
-	s.calls[UpdateModel]++
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
 	if s.OnUpdateModel != nil {
+		s.calls[UpdateModel]++
 		return s.OnUpdateModel(model)
 	}
 	panic(errors.Fmt("%s callback is not mocked", UpdateModel))
 }
 
 func (s *Store) DeleteModel(id ulid.ULID) (sql.Result, error) {
-	s.calls[DeleteModel]++
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
 	if s.OnDeleteModel != nil {
+		s.calls[DeleteModel]++
 		return s.OnDeleteModel(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteModel))
@@ -298,40 +488,49 @@ const (
 )
 
 func (s *Store) ListProviders(filter filter.ListFilter) (tidal.Cursor[*models.Provider], error) {
-	s.calls[ListProviders]++
 	if s.OnListProviders != nil {
+		s.calls[ListProviders]++
 		return s.OnListProviders(filter)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ListProviders))
 }
 
 func (s *Store) CreateProvider(provider *models.Provider) (sql.Result, error) {
-	s.calls[CreateProvider]++
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
 	if s.OnCreateProvider != nil {
+		s.calls[CreateProvider]++
 		return s.OnCreateProvider(provider)
 	}
 	panic(errors.Fmt("%s callback is not mocked", CreateProvider))
 }
 
 func (s *Store) RetrieveProvider(id ulid.ULID) (*models.Provider, error) {
-	s.calls[RetrieveProvider]++
 	if s.OnRetrieveProvider != nil {
+		s.calls[RetrieveProvider]++
 		return s.OnRetrieveProvider(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", RetrieveProvider))
 }
 
 func (s *Store) UpdateProvider(provider *models.Provider) error {
-	s.calls[UpdateProvider]++
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
 	if s.OnUpdateProvider != nil {
+		s.calls[UpdateProvider]++
 		return s.OnUpdateProvider(provider)
 	}
 	panic(errors.Fmt("%s callback is not mocked", UpdateProvider))
 }
 
 func (s *Store) DeleteProvider(id ulid.ULID) (sql.Result, error) {
-	s.calls[DeleteProvider]++
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
 	if s.OnDeleteProvider != nil {
+		s.calls[DeleteProvider]++
 		return s.OnDeleteProvider(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteProvider))

@@ -14,8 +14,7 @@ func (tx *Txn) CreateAgent(agent *models.Agent) (sql.Result, error) {
   return b.CreateAgent(agent) // Use backend-specific code
  }
  // 2. Fallback to generic tidal.CRUD
- result, err := agents.Create(tx.Tx, agent)
- return result, tx.mapErr(err)
+ return agents.Create(tx.Tx, agent)
 }
 ```
 

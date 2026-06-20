@@ -11,9 +11,11 @@ import (
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/tidal/migrations"
 	"go.rtnl.ai/x/dsn"
-
-	"github.com/jackc/pgx/v5/pgconn"
 )
+
+//===========================================================================
+// Migrations
+//===========================================================================
 
 //go:embed migrations/*.sql
 var migrationsFS embed.FS
@@ -23,6 +25,10 @@ func LoadMigrations() (migrations.Migrations, error) {
 	return migrations.Load(migrationsFS)
 }
 
+//===========================================================================
+// Open
+//===========================================================================
+
 var endeavorOptions = map[string]string{
 	"sslmode":          "prefer",
 	"connect_timeout":  "60",
@@ -31,17 +37,17 @@ var endeavorOptions = map[string]string{
 
 const initializeTimeout = 90 * time.Second
 
-func Open(uri *dsn.DSN) (*Store, func(error) error, error) {
+func Open(uri *dsn.DSN) (*Store, error) {
 	// Stage 1: validate provider configuration.
 	if uri.Provider != dsn.Postgres {
-		return nil, nil, errors.ErrUnknownScheme
+		return nil, errors.ErrUnknownScheme
 	}
 
 	// Stage 2: load embedded migrations.
 	var migrate migrations.Migrations
 	var err error
 	if migrate, err = migrations.Load(migrationsFS); err != nil {
-		return nil, nil, errors.Fmt("could not load postgres schema migrations: %w", err)
+		return nil, errors.Fmt("could not load postgres schema migrations: %w", err)
 	}
 
 	// Stage 3: prepare connection options.
@@ -60,21 +66,25 @@ func Open(uri *dsn.DSN) (*Store, func(error) error, error) {
 	defer cancel()
 	db, err := conn.Open(ctx, connectURI)
 	if err != nil {
-		return nil, nil, errors.Fmt("could not connect to postgres: %w", err)
+		return nil, errors.Fmt("could not connect to postgres: %w", err)
 	}
 
 	// Stage 5: apply schema migrations.
 	if err = migrate.Apply(ctx, db, pkg.Version(true)); err != nil {
 		db.Close()
-		return nil, nil, errors.Fmt("could not apply postgres schema migrations: %w", err)
+		return nil, errors.Fmt("could not apply postgres schema migrations: %w", err)
 	}
 
 	// Stage 6: execute post-migration provider configuration.
 	// None for postgres.
 
-	// Stage 7: return the wrapped db and error mapper.
-	return &Store{DB: db}, dbe, nil
+	// Stage 7: return the wrapped db.
+	return &Store{DB: db}, nil
 }
+
+//===========================================================================
+// Store
+//===========================================================================
 
 // Store wraps the raw DB connection to intercept transaction creation.
 type Store struct {
@@ -99,34 +109,5 @@ func (s *Store) BeginReadTx(ctx context.Context) (conn.Tx, error) {
 	return &tx{Tx: rawTx}, nil
 }
 
-// Convert a database error to an Endeavor error if possible.
-// TODO: it would be nice if this was in Tidal to make conversion more consistent.
-func dbe(err error) error {
-	if err == nil {
-		return nil
-	}
-
-	if errors.Is(err, sql.ErrNoRows) {
-		return errors.ErrNotFound
-	}
-
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) {
-		switch pgErr.Code {
-		case "23505":
-			return errors.ErrAlreadyExists
-		case "23503":
-			return errors.ErrDBReference
-		case "23502":
-			return errors.ErrNotNull
-		case "23000", "23514":
-			return errors.ErrConstraint
-		case "23001":
-			return errors.ErrDeleteRestricted
-		case "25006":
-			return errors.ErrReadOnly
-		}
-	}
-
-	return errors.Fmt("postgres error: %w", err)
-}
+// NOTE: we don't need to implement the With* transaction methods because they
+// will run the backend's Begin* methods (above here) to create the transaction.

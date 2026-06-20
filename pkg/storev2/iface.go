@@ -11,9 +11,6 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// ErrMapper maps backend errors to Endeavor domain errors.
-type ErrMapper func(error) error
-
 // Used to connect to a database backend such as Postgres or SQLite.
 type Backend interface {
 	io.Closer

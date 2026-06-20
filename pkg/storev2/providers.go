@@ -75,8 +75,7 @@ func (tx *Txn) CreateProvider(provider *models.Provider) (sql.Result, error) {
 	if b, ok := tx.Tx.(ProviderStore); ok {
 		return b.CreateProvider(provider)
 	}
-	result, err := providers.Create(tx.Tx, provider)
-	return result, tx.mapErr(err)
+	return providers.Create(tx.Tx, provider)
 }
 
 // RetrieveProvider retrieves a provider by its ULID.
@@ -84,21 +83,19 @@ func (tx *Txn) RetrieveProvider(id ulid.ULID) (*models.Provider, error) {
 	if b, ok := tx.Tx.(ProviderStore); ok {
 		return b.RetrieveProvider(id)
 	}
-	provider, err := providers.Retrieve(tx.Tx, sql.Named("id", id))
-	return provider, tx.mapErr(err)
+	return providers.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateProvider(provider *models.Provider) error {
 	if b, ok := tx.Tx.(ProviderStore); ok {
 		return b.UpdateProvider(provider)
 	}
-	return tx.mapErr(providers.Update(tx.Tx, provider))
+	return providers.Update(tx.Tx, provider)
 }
 
 func (tx *Txn) DeleteProvider(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(ProviderStore); ok {
 		return b.DeleteProvider(id)
 	}
-	result, err := providers.Delete(tx.Tx, sql.Named("id", id))
-	return result, tx.mapErr(err)
+	return providers.Delete(tx.Tx, sql.Named("id", id))
 }

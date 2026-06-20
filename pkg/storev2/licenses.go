@@ -75,8 +75,7 @@ func (tx *Txn) CreateLicense(license *models.License) (sql.Result, error) {
 	if b, ok := tx.Tx.(LicenseStore); ok {
 		return b.CreateLicense(license)
 	}
-	result, err := licenses.Create(tx.Tx, license)
-	return result, tx.mapErr(err)
+	return licenses.Create(tx.Tx, license)
 }
 
 // RetrieveLicense retrieves a license by its ULID.
@@ -84,21 +83,19 @@ func (tx *Txn) RetrieveLicense(id ulid.ULID) (*models.License, error) {
 	if b, ok := tx.Tx.(LicenseStore); ok {
 		return b.RetrieveLicense(id)
 	}
-	license, err := licenses.Retrieve(tx.Tx, sql.Named("id", id))
-	return license, tx.mapErr(err)
+	return licenses.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateLicense(license *models.License) error {
 	if b, ok := tx.Tx.(LicenseStore); ok {
 		return b.UpdateLicense(license)
 	}
-	return tx.mapErr(licenses.Update(tx.Tx, license))
+	return licenses.Update(tx.Tx, license)
 }
 
 func (tx *Txn) DeleteLicense(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(LicenseStore); ok {
 		return b.DeleteLicense(id)
 	}
-	result, err := licenses.Delete(tx.Tx, sql.Named("id", id))
-	return result, tx.mapErr(err)
+	return licenses.Delete(tx.Tx, sql.Named("id", id))
 }

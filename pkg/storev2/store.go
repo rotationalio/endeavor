@@ -75,6 +75,14 @@ import (
 	"go.rtnl.ai/x/dsn"
 )
 
+// Asserts that the mock, postgres, and sqlite stores implement the Backend
+// interface.
+var (
+	_ Backend = (*mock.Store)(nil)
+	_ Backend = (*postgres.Store)(nil)
+	_ Backend = (*sqlite.Store)(nil)
+)
+
 //===========================================================================
 // Open
 //===========================================================================
@@ -88,33 +96,26 @@ func Open(databaseURL string) (_ *Store, err error) {
 		return nil, fmt.Errorf("cannot open store: %w", err)
 	}
 
-	var (
-		db     Backend
-		mapErr ErrMapper
-	)
+	var db Backend
 
 	switch uri.Provider {
 	case dsn.Mock:
-		if db, mapErr, err = mock.Open(uri); err != nil {
+		if db, err = mock.Open(uri); err != nil {
 			return nil, fmt.Errorf("cannot open mock store: %w", err)
 		}
 	case dsn.SQLite3:
-		if db, mapErr, err = sqlite.Open(uri); err != nil {
+		if db, err = sqlite.Open(uri); err != nil {
 			return nil, fmt.Errorf("cannot open sqlite store: %w", err)
 		}
 	case dsn.Postgres:
-		if db, mapErr, err = postgres.Open(uri); err != nil {
+		if db, err = postgres.Open(uri); err != nil {
 			return nil, fmt.Errorf("cannot open postgres store: %w", err)
 		}
 	default:
 		return nil, fmt.Errorf("unhandled database scheme %q", uri.Provider)
 	}
 
-	if mapErr == nil {
-		mapErr = func(err error) error { return err } // identity function
-	}
-
-	return &Store{db: db, mapErr: mapErr}, nil
+	return &Store{db: db}, nil
 }
 
 //===========================================================================
@@ -126,26 +127,25 @@ func Open(databaseURL string) (_ *Store, err error) {
 // the store with specific interfaces to provide backend-specific functionality.
 // Outside of the store package, users should only use the *store.Store type.
 type Store struct {
-	db     Backend
-	mapErr ErrMapper
+	db Backend
 }
 
 func (e *Store) Close() error {
-	return e.mapErr(e.db.Close())
+	return e.db.Close()
 }
 
 func (e *Store) Begin(ctx context.Context, opts *sql.TxOptions) (tx *Txn, err error) {
-	tx = &Txn{mapErr: e.mapErr}
+	tx = &Txn{}
 	if tx.Tx, err = e.db.BeginTx(ctx, opts); err != nil {
-		return nil, e.mapErr(err)
+		return nil, err
 	}
 	return tx, nil
 }
 
 func (e *Store) BeginReadOnly(ctx context.Context) (tx *Txn, err error) {
-	tx = &Txn{mapErr: e.mapErr}
+	tx = &Txn{}
 	if tx.Tx, err = e.db.BeginReadTx(ctx); err != nil {
-		return nil, e.mapErr(err)
+		return nil, err
 	}
 	return tx, nil
 }
@@ -185,27 +185,4 @@ func (e *Store) WithReadOnly(ctx context.Context, fn func(tx *Txn) error) (err e
 // operations where consistency needs to be guaranteed, the [Txn] can be used.
 type Txn struct {
 	conn.Tx
-	mapErr ErrMapper
-}
-
-// Commit commits the transaction.
-func (t *Txn) Commit() error {
-	return t.mapErr(t.Tx.Commit())
-}
-
-// Rollback rolls back the transaction.
-func (t *Txn) Rollback() error {
-	return t.mapErr(t.Tx.Rollback())
-}
-
-// Query executes a query and returns mapped errors.
-func (t *Txn) Query(query string, args ...sql.NamedArg) (rows *sql.Rows, err error) {
-	rows, err = t.Tx.Query(query, args...)
-	return rows, t.mapErr(err)
-}
-
-// Exec executes a statement and returns mapped errors.
-func (t *Txn) Exec(query string, args ...sql.NamedArg) (result sql.Result, err error) {
-	result, err = t.Tx.Exec(query, args...)
-	return result, t.mapErr(err)
 }

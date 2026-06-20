@@ -88,8 +88,7 @@ func (tx *Txn) CreateAgent(agent *models.Agent) (sql.Result, error) {
 	if b, ok := tx.Tx.(AgentStore); ok {
 		return b.CreateAgent(agent)
 	}
-	result, err := agents.Create(tx.Tx, agent)
-	return result, tx.mapErr(err)
+	return agents.Create(tx.Tx, agent)
 }
 
 // AgentExists checks if an agent exists by its ULID or string slug, returning the ULID.
@@ -115,7 +114,7 @@ func (tx *Txn) AgentExists(id any) (uid ulid.ULID, err error) {
 	}
 
 	if err = tx.QueryRow(fmt.Sprintf(agentExistsSQL, arg.Name), arg).Scan(&uid); err != nil {
-		return ulid.Zero, tx.mapErr(err)
+		return ulid.Zero, err
 	}
 	return uid, nil
 }
@@ -135,21 +134,19 @@ func (tx *Txn) RetrieveAgent(id any) (*models.Agent, error) {
 	if b, ok := tx.Tx.(AgentStore); ok {
 		return b.RetrieveAgent(arg)
 	}
-	agent, err := agents.Retrieve(tx.Tx, arg)
-	return agent, tx.mapErr(err)
+	return agents.Retrieve(tx.Tx, arg)
 }
 
 func (tx *Txn) UpdateAgent(agent *models.Agent) error {
 	if b, ok := tx.Tx.(AgentStore); ok {
 		return b.UpdateAgent(agent)
 	}
-	return tx.mapErr(agents.Update(tx.Tx, agent))
+	return agents.Update(tx.Tx, agent)
 }
 
 func (tx *Txn) DeleteAgent(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(AgentStore); ok {
 		return b.DeleteAgent(sql.NamedArg{Name: "id", Value: id})
 	}
-	result, err := agents.Delete(tx.Tx, sql.NamedArg{Name: "id", Value: id})
-	return result, tx.mapErr(err)
+	return agents.Delete(tx.Tx, sql.NamedArg{Name: "id", Value: id})
 }
