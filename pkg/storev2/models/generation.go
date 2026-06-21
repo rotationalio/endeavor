@@ -147,7 +147,7 @@ func (g *Generation) Params(op tidal.Operation) []sql.NamedArg {
 // Validate checks generation parent requirements before persistence.
 func (g *Generation) Validate(op tidal.Operation) (err error) {
 	if op != tidal.Create {
-		return err
+		return nil
 	}
 
 	// Parent can be: TaskVersion OR Experiment, but not both (XOR).

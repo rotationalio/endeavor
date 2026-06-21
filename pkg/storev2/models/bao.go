@@ -92,8 +92,16 @@ func (b *BAO) Params(op tidal.Operation) []sql.NamedArg {
 }
 
 func (b *BAO) Validate(op tidal.Operation) (err error) {
-	if op == tidal.Create && b.AgentID.ULID.IsZero() && b.TaskID.ULID.IsZero() {
-		err = errors.Join(err, errors.ErrMissingAssociation)
+	if op != tidal.Create {
+		return nil
 	}
-	return err
+
+	// Owner can be: Agent OR Task OR Workflow, but not multiple (3 way XOR).
+	hasAgent := b.AgentID.Valid && !b.AgentID.ULID.IsZero()
+	hasTask := b.TaskID.Valid && !b.TaskID.ULID.IsZero()
+	hasWorkflow := b.WorkflowID.Valid && !b.WorkflowID.ULID.IsZero()
+	if !(hasAgent != hasTask != hasWorkflow) {
+		return errors.Join(err, errors.ErrBAOInvalidRef)
+	}
+	return nil
 }

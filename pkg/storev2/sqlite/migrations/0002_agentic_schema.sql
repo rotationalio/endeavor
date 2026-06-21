@@ -138,6 +138,9 @@ CREATE TABLE IF NOT EXISTS business_aligned_objectives (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    -- BAO can only be associated with exactly one agent, task, or workflow (3 way XOR).
+    CHECK ((agent_id IS NOT NULL) + (task_id IS NOT NULL) + (workflow_id IS NOT NULL) = 1),
+
     -- BAO Foreign Key Relationships (excluding workflows, which will be handled in the
     -- migration that the workflow feature is added to Endeavor). BAOs have cyclical
     -- relationships to different other models and tables so their constraints are

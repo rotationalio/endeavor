@@ -133,7 +133,12 @@ CREATE TABLE IF NOT EXISTS business_aligned_objectives (
     end_users       JSONB DEFAULT NULL,
     sponsor         JSONB DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- BAO can only be associated with exactly one agent, task, or workflow (3 way XOR).
+    CONSTRAINT ck_bao_exactly_one_owner CHECK (
+        (agent_id IS NOT NULL)::integer + (task_id IS NOT NULL)::integer + (workflow_id IS NOT NULL)::integer = 1
+    )
 );
 
 -- Tasks are the core unit of work in Endeavor and represent a specific goal or problem
