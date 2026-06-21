@@ -203,7 +203,7 @@ func mockMethodArg(t reflect.Type) reflect.Value {
 	switch {
 	case t.Kind() == reflect.Pointer:
 		return reflect.New(t.Elem())
-	case t == reflect.TypeOf(sql.NamedArg{}):
+	case t == reflect.TypeFor[sql.NamedArg]():
 		return reflect.ValueOf(sql.Named("id", "test"))
 	default:
 		return reflect.Zero(t)

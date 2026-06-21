@@ -9,7 +9,6 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/tidal/migrations"
 	"go.rtnl.ai/x/dsn"
@@ -47,20 +46,16 @@ func Open(uri *dsn.DSN) (*Store, error) {
 	}
 
 	// Stage 3: open and validate base connection.
-	// Because we are executing PRAGMAs before the schema is applied, we cannot use [tidal.Open]
-	var c *sql.DB
-	if c, err = sql.Open(dsn.SQLite3, uri.Path); err != nil {
-		return nil, errors.Fmt("could not connect to sqlite: %w", err)
-	}
-
 	ctx, cancel := context.WithTimeout(context.Background(), initializeTimeout)
 	defer cancel()
 
-	// Ping the database to ensure the connection is valid
-	if err = c.PingContext(ctx); err != nil {
-		_ = c.Close()
-		return nil, errors.Fmt("could not ping sqlite: %w", err)
+	connectURI := uri.Clone()
+	var db *conn.DB
+	if db, err = conn.Open(ctx, connectURI); err != nil {
+		return nil, errors.Fmt("could not connect to sqlite: %w", err)
 	}
+
+	c := db.SQLDB()
 
 	// Stage 4: execute pre-migration provider configuration.
 	// Enable SQLite foreign keys.
@@ -92,9 +87,8 @@ func Open(uri *dsn.DSN) (*Store, error) {
 	}
 
 	// Stage 5: apply schema migrations.
-	db := tidal.Wrap(c, uri)
 	if err = migrate.Apply(ctx, db, pkg.Version(true)); err != nil {
-		c.Close()
+		_ = c.Close()
 		return nil, errors.Fmt("could not apply sqlite schema migrations: %w", err)
 	}
 

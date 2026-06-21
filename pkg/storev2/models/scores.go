@@ -57,6 +57,10 @@ func (s *Score) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "review_id", Value: s.ReviewID},
 			{Name: "score", Value: s.Score},
 			{Name: "modified", Value: s.Modified},
+			// Composite primary key columns must be last.
+			{Name: "reviewer_id", Value: s.ReviewerID},
+			{Name: "generation_id", Value: s.GenerationID},
+			{Name: "metric_id", Value: s.MetricID},
 		}
 	default:
 		return []sql.NamedArg{

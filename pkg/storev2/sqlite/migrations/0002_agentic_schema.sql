@@ -279,7 +279,7 @@ CREATE TABLE IF NOT EXISTS task_versions (
     -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
     FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE SET NULL,
-    FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE CASCADE
+    FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
 );
 
 -- Task Environments are a many-to-many association between task versions and environments.

@@ -30,7 +30,7 @@ func (s *MockScanner) Scan(dest ...any) error {
 		}
 
 		dv := reflect.ValueOf(out)
-		if dv.Kind() != reflect.Ptr || dv.IsNil() {
+		if dv.Kind() != reflect.Pointer || dv.IsNil() {
 			return fmt.Errorf("mock scanner: destination %d must be non-nil pointer", i)
 		}
 
