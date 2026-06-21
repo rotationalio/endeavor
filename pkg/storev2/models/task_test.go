@@ -46,8 +46,9 @@ func (s *modelSuite) TestTaskVersionCRUDConformance() {
 		Table:  "task_versions",
 		Create: createConformanceTaskVersion,
 		Update: updateConformanceTaskVersion,
-		// CRUDRoundTrip is skipped because the generic helper cannot write semver.Version
-		// directly when building SQL args. We still validate scan and DB behavior below.
+		// RoundTrip skipped: tidal Exec forwards Params to database/sql as-is, and
+		// semver.Version is a struct without driver.Valuer, so Create fails at bind time.
+		// TODO: once semver.Version works here, update this to use CRUDRoundTrip.
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }
@@ -103,8 +104,8 @@ func (s *modelSuite) TestTaskEnvironmentCRUDConformance() {
 		Table:  "task_environments",
 		Create: createConformanceTaskEnvironment,
 		Update: updateConformanceTaskEnvironment,
-		// CRUDRoundTrip is skipped because this table uses two IDs as one key.
-		// The generic helper expects one ID key, so we verify DB behavior below.
+		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
+		// table has no id column (primary key is task_version_id + environment_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }
@@ -125,8 +126,8 @@ func (s *modelSuite) TestTaskTestCaseCRUDConformance() {
 		Table:  "task_test_cases",
 		Create: createConformanceTaskTestCase,
 		Update: func(_ *TaskTestCase) {},
-		// CRUDRoundTrip is skipped because this table uses two IDs as one key.
-		// The generic helper expects one ID key, so we verify DB behavior below.
+		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
+		// table has no id column (primary key is task_id + test_case_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }
@@ -147,8 +148,8 @@ func (s *modelSuite) TestTaskVersionIntegrationCRUDConformance() {
 		Table:  "task_version_integrations",
 		Create: createConformanceTaskVersionIntegration,
 		Update: func(_ *TaskVersionIntegration) {},
-		// CRUDRoundTrip is skipped because this table uses two IDs as one key.
-		// The generic helper expects one ID key, so we verify DB behavior below.
+		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
+		// table has no id column (primary key is task_version_id + integration_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }

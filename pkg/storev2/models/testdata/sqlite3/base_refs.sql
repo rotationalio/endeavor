@@ -72,3 +72,8 @@ VALUES
 INSERT INTO media (id, name, uri, content_type, file_size, checksum)
 VALUES
     (x'00000000000040008000000000000025', 'fixture-media.bin', 's3://fixtures/fixture-media.bin', 'application/octet-stream', 8, 'fixture-media-checksum');
+
+INSERT INTO coffer_keys (key_id, namespace, locker, shibboleth)
+VALUES
+    (x'00000000000040008000000000000026', 'fixture', 'v1', x'666978747572652D73686962'),
+    (x'00000000000040008000000000000027', 'fixture-rotated', 'v1', x'666978747572652D73686962');

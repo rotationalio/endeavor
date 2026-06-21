@@ -16,8 +16,8 @@ func (s *modelSuite) TestScoreCRUDConformance() {
 		Table:  "scores",
 		Create: createConformanceScore,
 		Update: updateConformanceScore,
-		// CRUDRoundTrip is skipped because this table uses three IDs as one key.
-		// The generic helper expects one ID key, so we verify DB behavior below.
+		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
+		// table has no id column (primary key is reviewer_id + generation_id + metric_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }

@@ -55,8 +55,8 @@ func (s *modelSuite) TestExperimentPromptCRUDConformance() {
 		Table:  "experiment_prompts",
 		Create: createConformanceExperimentPrompt,
 		Update: func(_ *ExperimentPrompt) {},
-		// CRUDRoundTrip is skipped because this table uses two IDs as one key.
-		// The generic helper expects one ID key, so we verify DB behavior below.
+		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
+		// table has no id column (primary key is experiment_id + prompt_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }
@@ -77,8 +77,8 @@ func (s *modelSuite) TestExperimentResourceCRUDConformance() {
 		Table:  "experiment_resources",
 		Create: createConformanceExperimentResource,
 		Update: func(_ *ExperimentResource) {},
-		// CRUDRoundTrip is skipped because this table uses two IDs as one key.
-		// The generic helper expects one ID key, so we verify DB behavior below.
+		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
+		// table has no id column (primary key is experiment_id + resource_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }
@@ -99,8 +99,8 @@ func (s *modelSuite) TestExperimentToolCRUDConformance() {
 		Table:  "experiment_tools",
 		Create: createConformanceExperimentTool,
 		Update: func(_ *ExperimentTool) {},
-		// CRUDRoundTrip is skipped because this table uses two IDs as one key.
-		// The generic helper expects one ID key, so we verify DB behavior below.
+		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
+		// table has no id column (primary key is experiment_id + tool_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }
@@ -121,8 +121,8 @@ func (s *modelSuite) TestExperimentTestCaseCRUDConformance() {
 		Table:  "experiment_test_cases",
 		Create: createConformanceExperimentTestCase,
 		Update: updateConformanceExperimentTestCase,
-		// CRUDRoundTrip is skipped because this table uses two IDs as one key.
-		// The generic helper expects one ID key, so we verify DB behavior below.
+		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
+		// table has no id column (primary key is experiment_id + test_case_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }

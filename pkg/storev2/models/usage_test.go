@@ -21,9 +21,10 @@ func (s *modelSuite) TestUsageCRUDConformance() {
 		Update: updateConformanceUsage,
 		// stats.Statistics has unexported fields, so provide a custom comparator.
 		Equal: equalUsage,
-		// Scan currently uses a generic reflect comparison path in tidal that does
-		// not honor custom Equal callbacks for complex field types.
-		// Tested in TestUsage_ScanWithMockScanner below.
+		// Scan skipped: tidal's Scan phase compares scanned values with reflect and
+		// ignores Equal. stats.Statistics stores samples in unexported fields, so the
+		// rebuilt row never matches the original even when Scan itself works.
+		// See TestUsage_ScanWithMockScanner.
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDRoundTrip},
 	})
 }

@@ -83,8 +83,8 @@ func (s *modelSuite) TestIntegrationCategoryCRUDConformance() {
 		Table:  "integration_categories",
 		Create: createConformanceIntegrationCategory,
 		Update: func(_ *IntegrationCategory) {},
-		// CRUDRoundTrip is skipped because this table uses two IDs as one key.
-		// The generic helper only supports a single ID key, so we verify DB behavior below.
+		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
+		// table has no id column (primary key is integration_id + category_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }

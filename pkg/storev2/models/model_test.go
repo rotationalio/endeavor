@@ -27,7 +27,6 @@ func (s *modelSuite) TestModelCRUDConformance() {
 		Table:  "models",
 		Create: createConformanceModel,
 		Update: updateConformanceModel,
-		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan, tsuite.CRUDRoundTrip},
 	})
 }
 

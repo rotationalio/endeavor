@@ -33,8 +33,8 @@ func (s *modelSuite) TestGenerationMediaCRUDConformance() {
 		Table:  "generation_media",
 		Create: createConformanceGenerationMedia,
 		Update: func(_ *GenerationMedia) {},
-		// CRUDRoundTrip is skipped because this table uses two IDs as one key.
-		// The generic helper expects one ID key, so we verify DB behavior below.
+		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
+		// table has no id column (primary key is generation_id + media_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }
