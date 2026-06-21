@@ -43,6 +43,7 @@ type CompleteStore interface {
 	LicenseStore
 	ModelStore
 	ProviderStore
+	UsageStore
 }
 
 type AgentStore interface {
@@ -76,4 +77,12 @@ type ProviderStore interface {
 	RetrieveProvider(ulid.ULID) (*models.Provider, error)
 	UpdateProvider(*models.Provider) error
 	DeleteProvider(ulid.ULID) (sql.Result, error)
+}
+
+type UsageStore interface {
+	ListUsages(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
+	CreateUsage(*models.Usage) (sql.Result, error)
+	RetrieveUsage(ulid.ULID) (*models.Usage, error)
+	UpdateUsage(*models.Usage) error
+	DeleteUsage(ulid.ULID) (sql.Result, error)
 }

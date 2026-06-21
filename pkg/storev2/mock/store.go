@@ -97,6 +97,13 @@ type Store struct {
 	OnRetrieveProvider func(ulid.ULID) (*models.Provider, error)
 	OnUpdateProvider   func(*models.Provider) error
 	OnDeleteProvider   func(ulid.ULID) (sql.Result, error)
+
+	// UsageStore callbacks
+	OnListUsages    func(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
+	OnCreateUsage   func(*models.Usage) (sql.Result, error)
+	OnRetrieveUsage func(ulid.ULID) (*models.Usage, error)
+	OnUpdateUsage   func(*models.Usage) error
+	OnDeleteUsage   func(ulid.ULID) (sql.Result, error)
 }
 
 func Open(uri *dsn.DSN) (*Store, error) {
@@ -544,4 +551,65 @@ func (s *Store) DeleteProvider(id ulid.ULID) (sql.Result, error) {
 		return s.OnDeleteProvider(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteProvider))
+}
+
+//===========================================================================
+// UsageStore
+//===========================================================================
+
+const (
+	ListUsages    = "ListUsages"
+	CreateUsage   = "CreateUsage"
+	RetrieveUsage = "RetrieveUsage"
+	UpdateUsage   = "UpdateUsage"
+	DeleteUsage   = "DeleteUsage"
+)
+
+func (s *Store) ListUsages(filter filter.ListFilter) (tidal.Cursor[*models.Usage], error) {
+	if s.OnListUsages != nil {
+		s.calls[ListUsages]++
+		return s.OnListUsages(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListUsages))
+}
+
+func (s *Store) CreateUsage(usage *models.Usage) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateUsage != nil {
+		s.calls[CreateUsage]++
+		return s.OnCreateUsage(usage)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateUsage))
+}
+
+func (s *Store) RetrieveUsage(id ulid.ULID) (*models.Usage, error) {
+	if s.OnRetrieveUsage != nil {
+		s.calls[RetrieveUsage]++
+		return s.OnRetrieveUsage(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveUsage))
+}
+
+func (s *Store) UpdateUsage(usage *models.Usage) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateUsage != nil {
+		s.calls[UpdateUsage]++
+		return s.OnUpdateUsage(usage)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateUsage))
+}
+
+func (s *Store) DeleteUsage(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteUsage != nil {
+		s.calls[DeleteUsage]++
+		return s.OnDeleteUsage(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteUsage))
 }

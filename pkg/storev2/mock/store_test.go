@@ -92,7 +92,7 @@ func TestStoreReadOnlyWrites(t *testing.T) {
 	// reflection type of the mock store.
 	st, backend, err := store.OpenMock("mock:///?readonly=true")
 	require.NoError(t, err)
-	mockType := reflect.TypeOf(backend)
+	mockType := reflect.TypeFor[*mock.Store]()
 
 	// Discover all write methods on mock.Store and verify readonly short-circuits
 	// before any On* callback is invoked.
