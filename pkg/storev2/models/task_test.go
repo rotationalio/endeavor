@@ -46,24 +46,14 @@ func (s *modelSuite) TestTaskVersionCRUDConformance() {
 		Table:  "task_versions",
 		Create: createConformanceTaskVersion,
 		Update: updateConformanceTaskVersion,
-		// RoundTrip skipped: tidal Exec forwards Params to database/sql as-is, and
-		// semver.Version is a struct without driver.Valuer, so Create fails at bind time.
-		// TODO: once semver.Version works here, update this to use CRUDRoundTrip.
-		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
-}
-
-// TestTaskVersionCustomCRUD verifies TaskVersion Fields/Params/Scan and DB behavior.
-func (s *modelSuite) TestTaskVersionCustomCRUD() {
-	// TODO: Replace with backend-driven roundtrip coverage in a future phase.
-	s.T().Skip("pending backend roundtrip implementation")
 }
 
 func TestTaskVersion_Validate(t *testing.T) {
 	t.Run("Valid", func(t *testing.T) {
 		taskVersion := &TaskVersion{
 			TaskID:  mvULID,
-			Version: semver.MustParse("1.0.0"),
+			Version: SemverVersion{Version: semver.MustParse("1.0.0")},
 			Horizon: fields.JSONB(`{"task":"valid"}`),
 		}
 		require.NoError(t, taskVersion.Validate(0))
@@ -71,7 +61,7 @@ func TestTaskVersion_Validate(t *testing.T) {
 
 	t.Run("MissingTaskID", func(t *testing.T) {
 		taskVersion := &TaskVersion{
-			Version: semver.MustParse("1.0.0"),
+			Version: SemverVersion{Version: semver.MustParse("1.0.0")},
 			Horizon: fields.JSONB(`{"task":"valid"}`),
 		}
 		require.ErrorIs(t, taskVersion.Validate(0), errors.ErrMissingTaskID)
@@ -88,7 +78,7 @@ func TestTaskVersion_Validate(t *testing.T) {
 	t.Run("MissingHorizon", func(t *testing.T) {
 		taskVersion := &TaskVersion{
 			TaskID:  mvULID,
-			Version: semver.MustParse("1.0.0"),
+			Version: SemverVersion{Version: semver.MustParse("1.0.0")},
 		}
 		require.ErrorIs(t, taskVersion.Validate(0), errors.ErrNoHorizon)
 	})
@@ -187,7 +177,7 @@ func createConformanceTaskVersion() *TaskVersion {
 		TaskID:       fxTaskID,
 		ExperimentID: ulid.NullULID{ULID: fxExperimentID, Valid: true},
 		UsageID:      ulid.NullULID{},
-		Version:      semver.MustParse("1.0.0"),
+		Version:      SemverVersion{Version: semver.MustParse("1.0.0")},
 		Horizon:      fields.JSONB(`{"task":"conformance"}`),
 	}
 }
