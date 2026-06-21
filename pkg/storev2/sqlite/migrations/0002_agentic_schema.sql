@@ -358,12 +358,15 @@ CREATE TABLE IF NOT EXISTS generations (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    -- Generations can only be associated with a task version or an experiment, but not both.
+    -- Generations must belong to exactly one task version or experiment.
     -- Task versions and experiments cannot be deleted so long as they have generations because
     -- then we will lose the information about how the generations were created (restrict).
     FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE RESTRICT,
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE RESTRICT,
-    CHECK (task_version_id IS NULL OR experiment_id IS NULL)
+    CHECK (
+        (task_version_id IS NOT NULL AND experiment_id IS NULL) OR
+        (task_version_id IS NULL AND experiment_id IS NOT NULL)
+    )
 );
 
 -- Many-to-many association between generations and media files.

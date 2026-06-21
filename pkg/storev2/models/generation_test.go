@@ -2,9 +2,13 @@ package models_test
 
 import (
 	"database/sql"
+	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	tsuite "go.rtnl.ai/tidal/suite"
 	"go.rtnl.ai/ulid"
@@ -20,6 +24,36 @@ func (s *modelSuite) TestGenerationCRUDConformance() {
 		Table:  "generations",
 		Create: createConformanceGeneration,
 		Update: updateConformanceGeneration,
+	})
+}
+
+// TestGeneration_Validate verifies generation parent requirements on create.
+func TestGeneration_Validate(t *testing.T) {
+	t.Run("ValidTaskVersionParent", func(t *testing.T) {
+		gen := &Generation{
+			TaskVersionID: ulid.NullULID{ULID: fxTaskVersionID, Valid: true},
+		}
+		require.NoError(t, gen.Validate(tidal.Create))
+	})
+
+	t.Run("ValidExperimentParent", func(t *testing.T) {
+		gen := &Generation{
+			ExperimentID: ulid.NullULID{ULID: fxExperimentID, Valid: true},
+		}
+		require.NoError(t, gen.Validate(tidal.Create))
+	})
+
+	t.Run("MissingParent", func(t *testing.T) {
+		gen := &Generation{}
+		require.ErrorIs(t, gen.Validate(tidal.Create), errors.ErrGenerationParent)
+	})
+
+	t.Run("BothParents", func(t *testing.T) {
+		gen := &Generation{
+			TaskVersionID: ulid.NullULID{ULID: fxTaskVersionID, Valid: true},
+			ExperimentID:  ulid.NullULID{ULID: fxExperimentID, Valid: true},
+		}
+		require.ErrorIs(t, gen.Validate(tidal.Create), errors.ErrGenerationParent)
 	})
 }
 

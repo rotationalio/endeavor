@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -37,6 +38,7 @@ type Generation struct {
 }
 
 var _ tidal.Model = (*Generation)(nil)
+var _ tidal.Validator = (*Generation)(nil)
 
 var generationFields = [21]string{
 	"id",
@@ -140,6 +142,22 @@ func (g *Generation) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "modified", Value: g.Modified},
 		}
 	}
+}
+
+// Validate checks generation parent requirements before persistence.
+func (g *Generation) Validate(op tidal.Operation) (err error) {
+	if op != tidal.Create {
+		return err
+	}
+
+	// Parent can be: TaskVersion OR Experiment, but not both (XOR).
+	hasTaskVersion := g.TaskVersionID.Valid && !g.TaskVersionID.ULID.IsZero()
+	hasExperiment := g.ExperimentID.Valid && !g.ExperimentID.ULID.IsZero()
+	if hasTaskVersion == hasExperiment {
+		return errors.Join(err, errors.ErrGenerationParent)
+	}
+
+	return nil
 }
 
 //=============================================================================

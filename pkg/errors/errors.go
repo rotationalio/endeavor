@@ -32,31 +32,33 @@ var (
 	ErrUpdateAssociations = errors.New("cannot update record with associated records loaded")
 
 	// Model errors
-	ErrInvalidBaseModel        = errors.New("base model should either have an ID and created timestamp, or neither")
-	ErrEmptySlug               = errors.New("slug cannot be empty")
-	ErrSlugConstraint          = errors.New("could not create a unique slug for this object")
-	ErrBAOAssociation          = errors.New("associated BAO does not match the one assigned to the agent or task")
 	ErrBAOAgentReference       = errors.New("BAO does not reference this agent")
+	ErrBAOAssociation          = errors.New("associated BAO does not match the one assigned to the agent or task")
+	ErrBAOInvalidRef           = errors.New("BAO must reference exactly one agent, task, or workflow")
 	ErrBAOTaskReference        = errors.New("BAO does not reference this task")
-	ErrBAOInvalidRef           = errors.New("BAO must reference either an agent or a task not both")
-	ErrMissingTaskID           = errors.New("an associated task is required for this model")
-	ErrSemanticVersion         = errors.New("a valid semantic version is required for this model")
-	ErrNoHorizon               = errors.New("no horizon invocation state provided for the task version")
-	ErrLockerEditionRequired   = errors.New("locker edition is required")
-	ErrShibbolethRequired      = errors.New("shibboleth is required")
-	ErrRetiredRequired         = errors.New("retired time is required")
+	ErrEmptySlug               = errors.New("slug cannot be empty")
+	ErrGenerationParent        = errors.New("generation must belong to exactly one task version or experiment")
+	ErrInvalidBaseModel        = errors.New("base model should either have an ID and created timestamp, or neither")
 	ErrKeyIDRequired           = errors.New("key id is required")
+	ErrLockerEditionRequired   = errors.New("locker edition is required")
 	ErrMissingMetricType       = errors.New("missing metric type")
 	ErrMissingNotificationType = errors.New("missing notification type")
+	ErrMissingTaskID           = errors.New("an associated task is required for this model")
+	ErrNoHorizon               = errors.New("no horizon invocation state provided for the task version")
+	ErrRetiredRequired         = errors.New("retired time is required")
+	ErrSemanticVersion         = errors.New("a valid semantic version is required for this model")
+	ErrShibbolethRequired      = errors.New("shibboleth is required")
+	ErrSlugConstraint          = errors.New("could not create a unique slug for this object")
+
 	// Session errors
 	ErrSessionNotFound  = errors.New("session not found")
 	ErrWrongSubjectType = errors.New("wrong claims subject type for this operation")
 
 	// Experiment Run Errors
-	ErrNotRunnableState = errors.New("experiment must be marked as ready to be run")
 	ErrMissingLLM       = errors.New("no LLM configured for experiment")
 	ErrMissingPrompts   = errors.New("no prompts configured for experiment")
 	ErrNoTestCases      = errors.New("no test cases available for experiment")
+	ErrNotRunnableState = errors.New("experiment must be marked as ready to be run")
 
 	// Logical backup / restore (.endb)
 	ErrTargetNotEmpty = errors.New("target database is not empty for require-empty restore")
@@ -71,8 +73,8 @@ var (
 	// Vero-backed grants ([models.Grant] in pkg/store/models)
 	ErrGrantExhausted    = errors.New("grant has no remaining uses")
 	ErrGrantExpired      = errors.New("grant has expired")
-	ErrGrantNotFound     = errors.New("grant was not found")
 	ErrGrantInvalidTTL   = errors.New("grant ttl must be positive")
+	ErrGrantNotFound     = errors.New("grant was not found")
 	ErrGrantTokenInvalid = errors.New("grant token could not be verified")
 
 	// Horizon errors

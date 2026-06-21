@@ -485,7 +485,10 @@ ALTER TABLE task_environments
 ALTER TABLE generations
     ADD CONSTRAINT fk_generations_task_version FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE RESTRICT,
     ADD CONSTRAINT fk_generations_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE RESTRICT,
-    ADD CONSTRAINT ck_generations_task_version_or_experiment CHECK (task_version_id IS NULL OR experiment_id IS NULL);
+    ADD CONSTRAINT ck_generations_task_version_xor_experiment CHECK (
+        (task_version_id IS NOT NULL AND experiment_id IS NULL) OR
+        (task_version_id IS NULL AND experiment_id IS NOT NULL)
+    );
 
 -- If a generation is deleted, all of the media associated with that generation are also deleted (cascade).
 -- However, the media itself cannot be deleted (restrict) if it is associated with a generation.

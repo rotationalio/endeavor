@@ -41,9 +41,9 @@ INSERT INTO metrics (id, task_id, name, slug, description, type, widget)
 VALUES
     ('00000000-0000-4000-8000-00000000001c', '00000000-0000-4000-8000-000000000013', 'Fixture Metric', 'fixture-metric', 'Fixture metric', 'boolean', 'thumbs');
 
-INSERT INTO generations (id)
+INSERT INTO generations (id, experiment_id)
 VALUES
-    ('00000000-0000-4000-8000-00000000001d');
+    ('00000000-0000-4000-8000-00000000001d', '00000000-0000-4000-8000-00000000001b');
 
 INSERT INTO test_cases (id, title)
 VALUES
