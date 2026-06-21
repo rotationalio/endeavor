@@ -14,19 +14,9 @@ import (
 // TestCommentCRUDConformance verifies Comment satisfies tidal CRUD shape expectations.
 func (s *modelSuite) TestCommentCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Comment]{
-		Table: "comments",
-		Create: func() *Comment {
-			return &Comment{
-				ObjectID:   ulid.MakeSecure(),
-				ObjectType: enum.ContentTypeExperiment,
-				UserID:     ulid.MakeSecure(),
-				Content:    "test",
-			}
-		},
-		Update: func(c *Comment) {
-			c.Content = "test2"
-		},
-		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
+		Table:  "comments",
+		Create: createConformanceComment,
+		Update: updateConformanceComment,
 	})
 }
 
@@ -56,4 +46,21 @@ func TestComment_Prepare(t *testing.T) {
 		assertBaseModelPrepared(t, &comment.BaseModel, tidal.Update)
 		require.Equal(t, "test2", comment.Content)
 	})
+}
+
+//=============================================================================
+// Helpers
+//=============================================================================
+
+func createConformanceComment() *Comment {
+	return &Comment{
+		ObjectID:   ulid.MakeSecure(),
+		ObjectType: enum.ContentTypeExperiment,
+		UserID:     fxUserAID,
+		Content:    "test",
+	}
+}
+
+func updateConformanceComment(c *Comment) {
+	c.Content = "test2"
 }

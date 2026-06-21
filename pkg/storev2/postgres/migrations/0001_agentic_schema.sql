@@ -270,7 +270,7 @@ CREATE TABLE IF NOT EXISTS schemas (
     slug            VARCHAR(256) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
     strict          BOOLEAN DEFAULT NULL,
-    mimetype        VARCHAR(256) NOT NULL,
+    mime_type       VARCHAR(256) NOT NULL,
     version         VARCHAR(64) NOT NULL,
     uri             VARCHAR(2000) DEFAULT NULL,
     data            TEXT DEFAULT NULL,

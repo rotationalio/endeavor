@@ -1,0 +1,185 @@
+package models
+
+import (
+	"database/sql"
+	"time"
+
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/ulid"
+)
+
+//=============================================================================
+// TestCase
+//=============================================================================
+
+// TestCase is one persisted test case row.
+type TestCase struct {
+	tidal.BaseModel
+	Title         string
+	Description   sql.NullString
+	GoldenExample ulid.NullULID
+}
+
+var (
+	_ tidal.Model     = (*TestCase)(nil)
+	_ tidal.Validator = (*TestCase)(nil)
+)
+
+var testCaseFields = [6]string{
+	"id",
+	"title",
+	"description",
+	"golden_example",
+	"created",
+	"modified",
+}
+
+func (t *TestCase) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
+	return scanner.Scan(
+		&t.ID,
+		&t.Title,
+		&t.Description,
+		&t.GoldenExample,
+		&t.Created,
+		&t.Modified,
+	)
+}
+
+func (t *TestCase) Fields(_ tidal.Operation) []string {
+	return testCaseFields[:]
+}
+
+func (t *TestCase) Params(op tidal.Operation) []sql.NamedArg {
+	switch op {
+	case tidal.Update:
+		return []sql.NamedArg{
+			{Name: "title", Value: t.Title},
+			{Name: "description", Value: t.Description},
+			{Name: "golden_example", Value: t.GoldenExample},
+			{Name: "modified", Value: t.Modified},
+			{Name: "id", Value: t.ID},
+		}
+	default:
+		return []sql.NamedArg{
+			{Name: "id", Value: t.ID},
+			{Name: "title", Value: t.Title},
+			{Name: "description", Value: t.Description},
+			{Name: "golden_example", Value: t.GoldenExample},
+			{Name: "created", Value: t.Created},
+			{Name: "modified", Value: t.Modified},
+		}
+	}
+}
+
+func (t *TestCase) Validate(_ tidal.Operation) error {
+	return joinValidation(nil,
+		requireNonEmpty(t.Title),
+		requireMaxLength(t.Title, maxVarchar256),
+		requireNullStringMaxLength(t.Description, maxVarchar512),
+	)
+}
+
+//=============================================================================
+// TestCaseVersion
+//=============================================================================
+
+// TestCaseVersion is one persisted test case version row.
+type TestCaseVersion struct {
+	ID           ulid.ULID
+	Version      int
+	TestCaseID   ulid.ULID
+	InputData    fields.NullJSONB
+	InputType    string
+	GenerationID ulid.NullULID
+	Created      time.Time
+}
+
+var _ tidal.Model = (*TestCaseVersion)(nil)
+
+var testCaseVersionFields = [7]string{
+	"id",
+	"version",
+	"test_case_id",
+	"input_data",
+	"input_type",
+	"generation_id",
+	"created",
+}
+
+func (t *TestCaseVersion) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
+	return scanner.Scan(
+		&t.ID,
+		&t.Version,
+		&t.TestCaseID,
+		&t.InputData,
+		&t.InputType,
+		&t.GenerationID,
+		&t.Created,
+	)
+}
+
+func (t *TestCaseVersion) Fields(_ tidal.Operation) []string {
+	return testCaseVersionFields[:]
+}
+
+func (t *TestCaseVersion) Params(op tidal.Operation) []sql.NamedArg {
+	switch op {
+	case tidal.Update:
+		return []sql.NamedArg{
+			{Name: "input_data", Value: t.InputData},
+			{Name: "input_type", Value: t.InputType},
+			{Name: "generation_id", Value: t.GenerationID},
+			{Name: "id", Value: t.ID},
+		}
+	default:
+		return []sql.NamedArg{
+			{Name: "id", Value: t.ID},
+			{Name: "version", Value: t.Version},
+			{Name: "test_case_id", Value: t.TestCaseID},
+			{Name: "input_data", Value: t.InputData},
+			{Name: "input_type", Value: t.InputType},
+			{Name: "generation_id", Value: t.GenerationID},
+			{Name: "created", Value: t.Created},
+		}
+	}
+}
+
+//=============================================================================
+// TestCaseAttachment
+//=============================================================================
+
+// TestCaseAttachment is an association between a test case version and media.
+type TestCaseAttachment struct {
+	TestCaseVersionID ulid.ULID
+	MediaID           ulid.ULID
+	Created           time.Time
+}
+
+var _ tidal.Model = (*TestCaseAttachment)(nil)
+
+var testCaseAttachmentFields = [3]string{
+	"test_case_version_id",
+	"media_id",
+	"created",
+}
+
+func (t *TestCaseAttachment) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
+	return scanner.Scan(
+		&t.TestCaseVersionID,
+		&t.MediaID,
+		&t.Created,
+	)
+}
+
+func (t *TestCaseAttachment) Fields(_ tidal.Operation) []string {
+	return testCaseAttachmentFields[:]
+}
+
+func (t *TestCaseAttachment) Params(_ tidal.Operation) []sql.NamedArg {
+	return []sql.NamedArg{
+		{Name: "test_case_version_id", Value: t.TestCaseVersionID},
+		{Name: "media_id", Value: t.MediaID},
+		{Name: "created", Value: t.Created},
+	}
+}

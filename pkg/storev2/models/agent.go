@@ -23,6 +23,7 @@ type Agent struct {
 	Slug        string        // Slug for reference in URLs
 	Description string        // Brief description of the agent
 	BAOID       ulid.NullULID // The ID of the business aligned objective (if any)
+	UsageID     ulid.NullULID // The ID of the cached usage aggregate for this agent
 
 	// Associations
 	BAO  *BAO       // Business Aligned Objective (if any)
@@ -46,12 +47,13 @@ var (
 // Model Methods
 //===========================================================================
 
-var agentFields = [7]string{
+var agentFields = [8]string{
 	"id",
 	"name",
 	"description",
 	"slug",
 	"bao_id",
+	"usage_id",
 	"created",
 	"modified",
 }
@@ -68,36 +70,24 @@ var agentSummaryFields = [4]string{
 func (a *Agent) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 	switch op {
 	case tidal.List:
-		return a.scanSummary(scanner)
+		return scanner.Scan(
+			&a.ID,
+			&a.Name,
+			&a.Slug,
+			&a.BAOID,
+		)
 	default:
-		return a.scan(scanner)
+		return scanner.Scan(
+			&a.ID,
+			&a.Name,
+			&a.Description,
+			&a.Slug,
+			&a.BAOID,
+			&a.UsageID,
+			&a.Created,
+			&a.Modified,
+		)
 	}
-}
-
-func (a *Agent) scanSummary(scanner tidal.Scanner) error {
-	return scanner.Scan(
-		&a.ID,
-		&a.Name,
-		&a.Slug,
-		&a.BAOID,
-	)
-}
-
-func (a *Agent) scan(scanner tidal.Scanner) error {
-	a.Info = &AgentInfo{}
-	return scanner.Scan(
-		&a.ID,
-		&a.Name,
-		&a.Description,
-		&a.Slug,
-		&a.BAOID,
-		&a.Created,
-		&a.Modified,
-		&a.Info.TaskCount,
-		&a.Info.DeployedTaskCount,
-		&a.Info.TokenCount,
-		&a.Info.TotalCost,
-	)
 }
 
 // NOTE: fields omits the per-agent aggregations that should be joins in the database.
@@ -118,7 +108,6 @@ func (a *Agent) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "name", Value: a.Name},
 			{Name: "description", Value: a.Description},
 			{Name: "slug", Value: a.Slug},
-			{Name: "bao_id", Value: a.BAOID},
 			{Name: "modified", Value: a.Modified},
 		}
 	default:
@@ -128,6 +117,7 @@ func (a *Agent) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "description", Value: a.Description},
 			{Name: "slug", Value: a.Slug},
 			{Name: "bao_id", Value: a.BAOID},
+			{Name: "usage_id", Value: a.UsageID},
 			{Name: "created", Value: a.Created},
 			{Name: "modified", Value: a.Modified},
 		}
@@ -176,9 +166,7 @@ func (a *Agent) Validate(op tidal.Operation) (err error) {
 		}
 	}
 
-	if a.Name != "" && a.Slug == "" {
-		err = errors.Join(err, errors.ErrEmptySlug)
-	}
-
-	return err
+	return joinValidation(err,
+		requireSlugWhenName(a.Name, a.Slug),
+	)
 }

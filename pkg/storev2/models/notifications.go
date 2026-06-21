@@ -73,14 +73,7 @@ func (n *Notification) Params(op tidal.Operation) []sql.NamedArg {
 	switch op {
 	case tidal.Update:
 		return []sql.NamedArg{
-			{Name: "sender_id", Value: n.SenderID},
-			{Name: "recipient_id", Value: n.RecipientID},
-			{Name: "type", Value: n.Type},
-			{Name: "title", Value: n.Title},
-			{Name: "message", Value: n.Message},
 			{Name: "is_read", Value: n.IsRead},
-			{Name: "reference_type", Value: n.ReferenceType},
-			{Name: "reference_id", Value: n.ReferenceID},
 			{Name: "modified", Value: n.Modified},
 			{Name: "id", Value: n.ID},
 		}

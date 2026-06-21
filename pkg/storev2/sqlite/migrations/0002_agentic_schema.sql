@@ -116,7 +116,7 @@ CREATE TABLE IF NOT EXISTS schemas (
     slug            TEXT UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
     strict          BOOLEAN DEFAULT NULL,
-    mimetype        TEXT NOT NULL,
+    mime_type       TEXT NOT NULL,
     version         TEXT NOT NULL,
     uri             TEXT DEFAULT NULL,
     data            TEXT DEFAULT NULL,

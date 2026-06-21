@@ -6,25 +6,20 @@ import (
 	"github.com/stretchr/testify/require"
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	tsuite "go.rtnl.ai/tidal/suite"
-	"go.rtnl.ai/ulid"
 )
+
+//=============================================================================
+// MCPPrompt
+//=============================================================================
 
 // TestMCPPromptCRUDConformance verifies MCPPrompt satisfies tidal CRUD shape expectations.
 func (s *modelSuite) TestMCPPromptCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*MCPPrompt]{
-		Table: "mcp_prompts",
-		Create: func() *MCPPrompt {
-			return &MCPPrompt{
-				IntegrationID: ulid.MakeSecure(),
-				Name:          "Test Prompt",
-				Title:         "Test Prompt Title",
-			}
-		},
-		Update: func(p *MCPPrompt) {
-			p.Name = "Test Prompt 2"
-		},
-		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
+		Table:  "mcp_prompts",
+		Create: createConformanceMCPPrompt,
+		Update: updateConformanceMCPPrompt,
 	})
 }
 
@@ -46,4 +41,27 @@ func TestMCPPrompt_Prepare(t *testing.T) {
 		assertBaseModelPrepared(t, &prompt.BaseModel, tidal.Update)
 		require.Equal(t, "Test Prompt 2", prompt.Name)
 	})
+}
+
+//=============================================================================
+// Helpers
+//=============================================================================
+
+func createConformanceMCPPrompt() *MCPPrompt {
+	return &MCPPrompt{
+		IntegrationID: fxIntegrationID,
+		Meta:          fields.NullJSONB{JSONB: fields.JSONB(`{"source":"conformance"}`), Valid: true},
+		Description:   "Conformance prompt description",
+		Name:          "Test Prompt",
+		Title:         "Test Prompt Title",
+		Arguments:     &Arguments{{Name: "topic", Required: true}},
+	}
+}
+
+func updateConformanceMCPPrompt(p *MCPPrompt) {
+	p.Meta = fields.NullJSONB{JSONB: fields.JSONB(`{"source":"updated"}`), Valid: true}
+	p.Description = "Updated prompt description"
+	p.Name = "Test Prompt 2"
+	p.Title = "Test Prompt Title 2"
+	p.Arguments = &Arguments{{Name: "updated", Required: false, Title: "Updated"}}
 }

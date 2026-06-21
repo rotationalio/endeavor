@@ -15,15 +15,9 @@ import (
 // TestNotificationCRUDConformance verifies Notification satisfies tidal CRUD shape expectations.
 func (s *modelSuite) TestNotificationCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Notification]{
-		Table: "notifications",
-		Create: func() *Notification {
-			return &Notification{RecipientID: ulid.MakeSecure(), Type: enum.NotificationTypeReviewRequest, Title: "Test Title", Message: "Test Message"}
-		},
-		Update: func(n *Notification) {
-			n.Title = "Test Title 2"
-			n.Message = "Test Message 2"
-		},
-		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
+		Table:  "notifications",
+		Create: createConformanceNotification,
+		Update: updateConformanceNotification,
 	})
 }
 
@@ -55,22 +49,35 @@ func TestNotification_Prepare(t *testing.T) {
 	})
 }
 
-func TestNotification_Validate(t *testing.T) {
-	t.Run("Valid", func(t *testing.T) {
-		notification := &Notification{
-			BaseModel: mvBase,
-			Type:      enum.NotificationTypeReviewRequest,
-			Title:     "Test Title",
-			Message:   "Test Message",
-		}
-		require.NoError(t, notification.Validate(tidal.Create))
-	})
-	t.Run("MissingType", func(t *testing.T) {
-		notification := &Notification{
-			BaseModel: mvBase,
-			Title:     "Test Title",
-			Message:   "Test Message",
-		}
-		require.Error(t, notification.Validate(tidal.Create), errors.ErrMissingNotificationType)
-	})
+func TestNotification_ValidateInvalid(t *testing.T) {
+	notification := &Notification{
+		BaseModel: mvBase,
+		Title:     "Test Title",
+		Message:   "Test Message",
+	}
+	require.ErrorIs(t, notification.Validate(tidal.Create), errors.ErrMissingNotificationType)
+}
+
+//=============================================================================
+// Helpers
+//=============================================================================
+
+func createConformanceNotification() *Notification {
+	return &Notification{
+		SenderID:    ulid.NullULID{ULID: fxUserAID, Valid: true},
+		RecipientID: fxUserBID,
+		Type:        enum.NotificationTypeReviewRequest,
+		Title:       "Test Title",
+		Message:     "Test Message",
+		IsRead:      false,
+		ReferenceType: enum.NullNotificationReference{
+			NotificationReference: enum.NotificationReferenceUnknown,
+			Valid:                 true,
+		},
+		ReferenceID: ulid.NullULID{ULID: fxExperimentID, Valid: true},
+	}
+}
+
+func updateConformanceNotification(n *Notification) {
+	n.IsRead = true
 }

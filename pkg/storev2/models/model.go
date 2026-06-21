@@ -3,7 +3,6 @@ package models
 import (
 	"database/sql"
 
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -138,7 +137,6 @@ func (m *Model) Params(op tidal.Operation) []sql.NamedArg {
 	case tidal.Update:
 		return []sql.NamedArg{
 			{Name: "id", Value: m.ID},
-			{Name: "provider_id", Value: m.ProviderID},
 			{Name: "name", Value: m.Name},
 			{Name: "slug", Value: m.Slug},
 			{Name: "description", Value: m.Description},
@@ -164,7 +162,6 @@ func (m *Model) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "endpoint", Value: m.Endpoint},
 			{Name: "auth_type", Value: m.AuthType},
 			{Name: "credentials", Value: m.Credentials},
-			{Name: "usage_id", Value: m.UsageID},
 			{Name: "modified", Value: m.Modified},
 		}
 	default:
@@ -218,11 +215,8 @@ func (m *Model) Validate(op tidal.Operation) (err error) {
 		return err
 	}
 
-	if m.Name != "" && m.Slug == "" {
-		err = errors.Join(err, errors.ErrEmptySlug)
-	}
-
 	return joinValidation(err,
+		requireSlugWhenName(m.Name, m.Slug),
 		requireNonEmpty(m.Name),
 		requireNonEmpty(m.Slug),
 		requireMaxLength(m.Name, maxVarchar256),

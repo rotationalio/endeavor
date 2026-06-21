@@ -13,8 +13,18 @@ import (
 	apperrors "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	tsuite "go.rtnl.ai/tidal/suite"
 	"go.rtnl.ai/ulid"
 )
+
+// TestGrantCRUDConformance verifies Grant satisfies tidal CRUD shape expectations.
+func (s *modelSuite) TestGrantCRUDConformance() {
+	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*models.Grant]{
+		Table:  "grants",
+		Create: createConformanceGrant,
+		Update: updateConformanceGrant,
+	})
+}
 
 // TestNewGrant_invalidTTL verifies [models.NewGrant] rejects non-positive TTL values.
 func TestNewGrant_invalidTTL(t *testing.T) {
@@ -124,4 +134,24 @@ func TestGrant_Vero(t *testing.T) {
 		// Serialized signed tokens should differ for different ULIDs.
 		require.NotEqual(t, sb1, sb2, "distinct ids produce distinct signed tokens")
 	})
+}
+
+//=============================================================================
+// Helpers
+//=============================================================================
+
+func createConformanceGrant() *models.Grant {
+	return &models.Grant{
+		ResourceType: enum.GrantKindMediaServe,
+		ResourceID:   ulid.MakeSecure(),
+		SignedToken:  []byte("signed"),
+		ExpiresAt:    time.Now().UTC().Add(time.Hour),
+		MaxUses:      1,
+		UseCount:     0,
+	}
+}
+
+func updateConformanceGrant(g *models.Grant) {
+	g.UseCount = 1
+	g.Modified = time.Now().UTC()
 }

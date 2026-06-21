@@ -7,7 +7,20 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	tsuite "go.rtnl.ai/tidal/suite"
+	"go.rtnl.ai/ulid"
 )
+
+// TestAgentCRUDConformance verifies Agent satisfies tidal CRUD shape expectations.
+func (s *modelSuite) TestAgentCRUDConformance() {
+	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Agent]{
+		Table:  "agents",
+		Create: createConformanceAgent,
+		Update: updateConformanceAgent,
+		// BAOID snake-cases to baoid, not bao_id.
+		FieldMap: map[string]string{"bao_id": "BAOID"},
+	})
+}
 
 func TestAgent_Prepare(t *testing.T) {
 	t.Run("Simple", func(t *testing.T) {
@@ -183,4 +196,22 @@ func TestAgent_Validate(t *testing.T) {
 			require.ErrorIs(t, err, tc.err, "should be able to validate agent: test case %d", i)
 		}
 	})
+}
+
+//=============================================================================
+// Helpers
+//=============================================================================
+
+func createConformanceAgent() *Agent {
+	return &Agent{
+		Name:        "Conformance Agent",
+		Description: "Conformance agent description",
+		UsageID:     ulid.NullULID{},
+	}
+}
+
+func updateConformanceAgent(a *Agent) {
+	a.Name = "Updated Conformance Agent"
+	a.Description = "Updated conformance agent description"
+	a.Slug = "updated-conformance-agent"
 }

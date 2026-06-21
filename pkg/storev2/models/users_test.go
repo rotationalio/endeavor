@@ -13,15 +13,9 @@ import (
 // TestUserCRUDConformance verifies User satisfies tidal CRUD shape expectations.
 func (s *modelSuite) TestUserCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*User]{
-		Table: "users",
-		Create: func() *User {
-			return &User{Name: "Test User", Email: "test@example.com", Avatar: sql.NullString{String: "gravatar:test", Valid: true}}
-		},
-		Update: func(u *User) {
-			u.Name = "Test User 2"
-			u.Email = "test2@example.com"
-		},
-		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
+		Table:  "users",
+		Create: createConformanceUser,
+		Update: updateConformanceUser,
 	})
 }
 
@@ -49,4 +43,24 @@ func TestUser_Prepare(t *testing.T) {
 		require.Equal(t, "Test User 2", user.Name)
 		require.Equal(t, "test2@example.com", user.Email)
 	})
+}
+
+//=============================================================================
+// Helpers
+//=============================================================================
+
+func createConformanceUser() *User {
+	return &User{
+		Name:   "Test User",
+		Email:  "test@example.com",
+		Avatar: sql.NullString{String: "gravatar:test", Valid: true},
+		Cached: sql.NullTime{},
+	}
+}
+
+func updateConformanceUser(u *User) {
+	u.Name = "Test User 2"
+	u.Email = "test2@example.com"
+	u.Avatar = sql.NullString{String: "gravatar:test2", Valid: true}
+	u.Cached = sql.NullTime{Valid: true, Time: mvModified}
 }

@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -12,34 +13,26 @@ import (
 	"go.rtnl.ai/x/slugify"
 )
 
+//=============================================================================
+// Task
+//=============================================================================
+
 // A Task is a granular unit of work that can be performed by an LLM. These directly
 // correspond to the well-known AI tasks such as summarization, translation, etc.
 type Task struct {
 	tidal.BaseModel
 	AgentID     ulid.ULID      // The ID of the agent this task belongs to.
 	BAOID       ulid.NullULID  // The ID of the business aligned objective for this task..
+	UsageID     ulid.NullULID  // The ID of the cached usage aggregate for this task.
 	Name        string         // The name of the task.
 	Slug        string         // The slug for reference in URLs and unique lookups.
 	Description string         // A brief description of the task.
 	Status      enum.TaskState // The state of the task (e.g. draft, experimenting, deployed).
 
 	// Associations
-	Agent   string    // The name of the agent this task belongs to (only available in summary).
+	Agent   string    // The name of the agent this task belongs to.
 	Info    *TaskInfo // Aggregated information about the task.
 	Metrics []*Metric // The metrics associated with the task.
-}
-
-// A TaskVersion is a deployed version of the task that has its state serialized into
-// the Horizon JSON format and cannot be modified in any way except to be replaced by
-// a later version or deleted entirely.
-type TaskVersion struct {
-	tidal.BaseModel
-	UsageSummary
-	TaskID       ulid.ULID      // The ID of the task this version belongs to.
-	ExperimentID ulid.NullULID  // The ID of the experiment this version is associated with (if any).
-	Version      semver.Version // The version of the task (immutable).
-	State        enum.TaskState // The state of the task (e.g. draft, experimenting, deployed).
-	Horizon      fields.JSONB   // The serialized and immutable Horizon invocation state.
 }
 
 // TaskInfo represents high-level counts of the task's related entities.
@@ -56,19 +49,11 @@ var (
 	_ tidal.Validator = (*Task)(nil)
 )
 
-var (
-	_ tidal.Model     = (*TaskVersion)(nil)
-	_ tidal.Validator = (*TaskVersion)(nil)
-)
-
-//===========================================================================
-// Task Model Methods
-//===========================================================================
-
-var taskFields = [9]string{
+var taskFields = [10]string{
 	"id",
 	"agent_id",
 	"bao_id",
+	"usage_id",
 	"name",
 	"slug",
 	"description",
@@ -79,10 +64,10 @@ var taskFields = [9]string{
 
 var taskSummaryFields = [5]string{
 	"id",
-	"agent",
+	"agent_id",
 	"name",
 	"slug",
-	"state",
+	"status",
 }
 
 func (t *Task) Scan(op tidal.Operation, scanner tidal.Scanner) error {
@@ -90,27 +75,23 @@ func (t *Task) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 	case tidal.List:
 		return scanner.Scan(
 			&t.ID,
-			&t.Agent,
+			&t.AgentID,
 			&t.Name,
 			&t.Slug,
 			&t.Status,
 		)
 	default:
-		t.Info = &TaskInfo{}
 		return scanner.Scan(
 			&t.ID,
 			&t.AgentID,
 			&t.BAOID,
+			&t.UsageID,
 			&t.Name,
 			&t.Slug,
 			&t.Description,
 			&t.Status,
 			&t.Created,
 			&t.Modified,
-			&t.Info.VersionCount,
-			&t.Info.ExperimentCount,
-			&t.Info.TestCaseCount,
-			&t.Info.MetricCount,
 		)
 	}
 }
@@ -129,7 +110,7 @@ func (t *Task) Params(op tidal.Operation) []sql.NamedArg {
 	case tidal.Update:
 		return []sql.NamedArg{
 			{Name: "id", Value: t.ID},
-			{Name: "bao_id", Value: t.BAOID},
+			{Name: "usage_id", Value: t.UsageID},
 			{Name: "name", Value: t.Name},
 			{Name: "slug", Value: t.Slug},
 			{Name: "description", Value: t.Description},
@@ -141,6 +122,7 @@ func (t *Task) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "id", Value: t.ID},
 			{Name: "agent_id", Value: t.AgentID},
 			{Name: "bao_id", Value: t.BAOID},
+			{Name: "usage_id", Value: t.UsageID},
 			{Name: "name", Value: t.Name},
 			{Name: "slug", Value: t.Slug},
 			{Name: "description", Value: t.Description},
@@ -170,24 +152,34 @@ func (t *Task) Validate(op tidal.Operation) (err error) {
 	return err
 }
 
-//===========================================================================
-// TaskVersion Model Methods
-//===========================================================================
+//=============================================================================
+// TaskVersion
+//=============================================================================
 
-var taskVersionFields = [15]string{
+// A TaskVersion is a deployed version of the task that has its state serialized into
+// the Horizon JSON format and cannot be modified in any way except to be replaced by
+// a later version or deleted entirely.
+type TaskVersion struct {
+	tidal.BaseModel
+	TaskID       ulid.ULID      // The ID of the task this version belongs to.
+	ExperimentID ulid.NullULID  // The ID of the experiment this version is associated with (if any).
+	UsageID      ulid.NullULID  // The ID of the persisted usage aggregate row for this version.
+	Version      semver.Version // The version of the task (immutable).
+	Horizon      fields.JSONB   // The serialized and immutable Horizon invocation state.
+}
+
+var (
+	_ tidal.Model     = (*TaskVersion)(nil)
+	_ tidal.Validator = (*TaskVersion)(nil)
+)
+
+var taskVersionFields = [8]string{
 	"id",
 	"task_id",
 	"experiment_id",
+	"usage_id",
 	"version",
-	"state",
 	"horizon",
-	"invocations",
-	"latency",
-	"input_tokens",
-	"output_tokens",
-	"total_tokens",
-	"api_cost",
-	"energy_cost",
 	"created",
 	"modified",
 }
@@ -197,16 +189,9 @@ func (t *TaskVersion) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&t.ID,
 		&t.TaskID,
 		&t.ExperimentID,
+		&t.UsageID,
 		&t.Version,
-		&t.State,
 		&t.Horizon,
-		&t.Invocations,
-		&t.Latency,
-		&t.InputTokens,
-		&t.OutputTokens,
-		&t.TotalTokens,
-		&t.APICost,
-		&t.EnergyCost,
 		&t.Created,
 		&t.Modified,
 	)
@@ -221,14 +206,7 @@ func (t *TaskVersion) Params(op tidal.Operation) []sql.NamedArg {
 	case tidal.Update:
 		return []sql.NamedArg{
 			{Name: "id", Value: t.ID},
-			{Name: "state", Value: t.State},
-			{Name: "invocations", Value: t.Invocations},
-			{Name: "latency", Value: t.Latency},
-			{Name: "input_tokens", Value: t.InputTokens},
-			{Name: "output_tokens", Value: t.OutputTokens},
-			{Name: "total_tokens", Value: t.TotalTokens},
-			{Name: "api_cost", Value: t.APICost},
-			{Name: "energy_cost", Value: t.EnergyCost},
+			{Name: "usage_id", Value: t.UsageID},
 			{Name: "modified", Value: t.Modified},
 		}
 	default:
@@ -236,34 +214,157 @@ func (t *TaskVersion) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "id", Value: t.ID},
 			{Name: "task_id", Value: t.TaskID},
 			{Name: "experiment_id", Value: t.ExperimentID},
+			{Name: "usage_id", Value: t.UsageID},
 			{Name: "version", Value: t.Version},
-			{Name: "state", Value: t.State},
 			{Name: "horizon", Value: t.Horizon},
-			{Name: "invocations", Value: t.Invocations},
-			{Name: "latency", Value: t.Latency},
-			{Name: "input_tokens", Value: t.InputTokens},
-			{Name: "output_tokens", Value: t.OutputTokens},
-			{Name: "total_tokens", Value: t.TotalTokens},
-			{Name: "api_cost", Value: t.APICost},
-			{Name: "energy_cost", Value: t.EnergyCost},
 			{Name: "created", Value: t.Created},
 			{Name: "modified", Value: t.Modified},
 		}
 	}
 }
 
-func (t *TaskVersion) Validate(op tidal.Operation) (err error) {
-	if t.TaskID.IsZero() {
-		err = errors.Join(err, errors.ErrMissingTaskID)
-	}
+func (t *TaskVersion) Validate(_ tidal.Operation) (err error) {
+	return joinValidation(err,
+		requireNotZero(t.TaskID, errors.ErrMissingTaskID),
+		requireNotZero(t.Version, errors.ErrSemanticVersion),
+		requireNotNull(t.Horizon, errors.ErrNoHorizon),
+	)
+}
 
-	if t.Version.IsZero() {
-		err = errors.Join(err, errors.ErrSemanticVersion)
-	}
+//=============================================================================
+// TaskEnvironment
+//=============================================================================
 
-	if t.Horizon.IsNull() {
-		err = errors.Join(err, errors.ErrNoHorizon)
-	}
+// TaskEnvironment is an association between a deployed task version and an environment.
+type TaskEnvironment struct {
+	TaskVersionID ulid.ULID     // The task version associated with this environment.
+	EnvironmentID ulid.ULID     // The environment associated with this task version.
+	ProviderID    ulid.NullULID // Optional provider override for this task version in this environment.
+	IsDeprecated  bool          // Marks this deployment association as deprecated.
+	Created       time.Time     // The time the row was created.
+	Modified      time.Time     // The time the row was modified.
+}
 
-	return err
+var _ tidal.Model = (*TaskEnvironment)(nil)
+
+var taskEnvironmentFields = [6]string{
+	"task_version_id",
+	"environment_id",
+	"provider_id",
+	"is_deprecated",
+	"created",
+	"modified",
+}
+
+func (t *TaskEnvironment) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
+	return scanner.Scan(
+		&t.TaskVersionID,
+		&t.EnvironmentID,
+		&t.ProviderID,
+		&t.IsDeprecated,
+		&t.Created,
+		&t.Modified,
+	)
+}
+
+func (t *TaskEnvironment) Fields(_ tidal.Operation) []string {
+	return taskEnvironmentFields[:]
+}
+
+func (t *TaskEnvironment) Params(op tidal.Operation) []sql.NamedArg {
+	switch op {
+	case tidal.Update:
+		return []sql.NamedArg{
+			{Name: "provider_id", Value: t.ProviderID},
+			{Name: "is_deprecated", Value: t.IsDeprecated},
+			{Name: "modified", Value: t.Modified},
+		}
+	default:
+		return []sql.NamedArg{
+			{Name: "task_version_id", Value: t.TaskVersionID},
+			{Name: "environment_id", Value: t.EnvironmentID},
+			{Name: "provider_id", Value: t.ProviderID},
+			{Name: "is_deprecated", Value: t.IsDeprecated},
+			{Name: "created", Value: t.Created},
+			{Name: "modified", Value: t.Modified},
+		}
+	}
+}
+
+//=============================================================================
+// TaskTestCase
+//=============================================================================
+
+// TaskTestCase is an association between a task and a test case.
+type TaskTestCase struct {
+	TaskID     ulid.ULID // The task associated with the test case.
+	TestCaseID ulid.ULID // The test case associated with the task.
+	Created    time.Time // The time the row was created.
+}
+
+var _ tidal.Model = (*TaskTestCase)(nil)
+
+var taskTestCaseFields = [3]string{
+	"task_id",
+	"test_case_id",
+	"created",
+}
+
+func (t *TaskTestCase) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
+	return scanner.Scan(
+		&t.TaskID,
+		&t.TestCaseID,
+		&t.Created,
+	)
+}
+
+func (t *TaskTestCase) Fields(_ tidal.Operation) []string {
+	return taskTestCaseFields[:]
+}
+
+func (t *TaskTestCase) Params(_ tidal.Operation) []sql.NamedArg {
+	return []sql.NamedArg{
+		{Name: "task_id", Value: t.TaskID},
+		{Name: "test_case_id", Value: t.TestCaseID},
+		{Name: "created", Value: t.Created},
+	}
+}
+
+//=============================================================================
+// TaskVersionIntegration
+//=============================================================================
+
+// TaskVersionIntegration is an association between a task version and an integration.
+type TaskVersionIntegration struct {
+	TaskVersionID ulid.ULID // The task version associated with the integration.
+	IntegrationID ulid.ULID // The integration associated with this task version.
+	Created       time.Time // The time the row was created.
+}
+
+var _ tidal.Model = (*TaskVersionIntegration)(nil)
+
+var taskVersionIntegrationFields = [3]string{
+	"task_version_id",
+	"integration_id",
+	"created",
+}
+
+func (t *TaskVersionIntegration) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
+	return scanner.Scan(
+		&t.TaskVersionID,
+		&t.IntegrationID,
+		&t.Created,
+	)
+}
+
+func (t *TaskVersionIntegration) Fields(_ tidal.Operation) []string {
+	return taskVersionIntegrationFields[:]
+}
+
+func (t *TaskVersionIntegration) Params(_ tidal.Operation) []sql.NamedArg {
+	return []sql.NamedArg{
+		{Name: "task_version_id", Value: t.TaskVersionID},
+		{Name: "integration_id", Value: t.IntegrationID},
+		{Name: "created", Value: t.Created},
+	}
 }

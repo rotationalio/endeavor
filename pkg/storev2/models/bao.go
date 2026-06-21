@@ -16,6 +16,7 @@ type BAO struct {
 	tidal.BaseModel
 	AgentID    ulid.NullULID          // The ID of the agent this BAO belongs to (if any)
 	TaskID     ulid.NullULID          // The ID of the task this BAO belongs to (if any)
+	WorkflowID ulid.NullULID          // The ID of the workflow this BAO belongs to (if any)
 	Objectives string                 // The business aligned objective
 	KPIs       fields.NullJSONB       // Key performance indicators to measure success
 	EndUsers   fields.NullStringArray // Description of the end users or customers
@@ -35,6 +36,7 @@ var baoFields = [10]string{
 	"id",
 	"agent_id",
 	"task_id",
+	"workflow_id",
 	"objectives",
 	"kpis",
 	"end_users",
@@ -48,6 +50,7 @@ func (b *BAO) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 		&b.ID,
 		&b.AgentID,
 		&b.TaskID,
+		&b.WorkflowID,
 		&b.Objectives,
 		&b.KPIs,
 		&b.EndUsers,
@@ -77,6 +80,7 @@ func (b *BAO) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "id", Value: b.ID},
 			{Name: "agent_id", Value: b.AgentID},
 			{Name: "task_id", Value: b.TaskID},
+			{Name: "workflow_id", Value: b.WorkflowID},
 			{Name: "objectives", Value: b.Objectives},
 			{Name: "kpis", Value: b.KPIs},
 			{Name: "end_users", Value: b.EndUsers},

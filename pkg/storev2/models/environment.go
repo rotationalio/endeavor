@@ -1,0 +1,105 @@
+package models
+
+import (
+	"database/sql"
+
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/slugify"
+)
+
+// Environment is a persisted deployment environment row.
+type Environment struct {
+	tidal.BaseModel
+	Name        string
+	Slug        string
+	Description sql.NullString
+	Version     sql.NullString
+	Region      sql.NullInt16
+	ProviderID  ulid.ULID
+}
+
+var (
+	_ tidal.Model     = (*Environment)(nil)
+	_ tidal.Preparer  = (*Environment)(nil)
+	_ tidal.Validator = (*Environment)(nil)
+)
+
+var environmentFields = [9]string{
+	"id",
+	"name",
+	"slug",
+	"description",
+	"version",
+	"region",
+	"provider_id",
+	"created",
+	"modified",
+}
+
+func (e *Environment) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
+	return scanner.Scan(
+		&e.ID,
+		&e.Name,
+		&e.Slug,
+		&e.Description,
+		&e.Version,
+		&e.Region,
+		&e.ProviderID,
+		&e.Created,
+		&e.Modified,
+	)
+}
+
+func (e *Environment) Fields(_ tidal.Operation) []string {
+	return environmentFields[:]
+}
+
+func (e *Environment) Params(op tidal.Operation) []sql.NamedArg {
+	switch op {
+	case tidal.Update:
+		return []sql.NamedArg{
+			{Name: "name", Value: e.Name},
+			{Name: "slug", Value: e.Slug},
+			{Name: "description", Value: e.Description},
+			{Name: "version", Value: e.Version},
+			{Name: "region", Value: e.Region},
+			{Name: "provider_id", Value: e.ProviderID},
+			{Name: "modified", Value: e.Modified},
+			{Name: "id", Value: e.ID},
+		}
+	default:
+		return []sql.NamedArg{
+			{Name: "id", Value: e.ID},
+			{Name: "name", Value: e.Name},
+			{Name: "slug", Value: e.Slug},
+			{Name: "description", Value: e.Description},
+			{Name: "version", Value: e.Version},
+			{Name: "region", Value: e.Region},
+			{Name: "provider_id", Value: e.ProviderID},
+			{Name: "created", Value: e.Created},
+			{Name: "modified", Value: e.Modified},
+		}
+	}
+}
+
+func (e *Environment) Prepare(op tidal.Operation) {
+	e.BaseModel.Prepare(op)
+	if e.Slug == "" && e.Name != "" {
+		e.Slug = slugify.Slugify(e.Name)
+	}
+}
+
+func (e *Environment) Validate(op tidal.Operation) (err error) {
+	if err = e.BaseModel.Validate(op); err != nil {
+		return err
+	}
+	return joinValidation(err,
+		requireSlugWhenName(e.Name, e.Slug),
+		requireNonEmpty(e.Name),
+		requireNonEmpty(e.Slug),
+		requireMaxLength(e.Name, maxVarchar256),
+		requireMaxLength(e.Slug, maxVarchar256),
+		requireNullStringMaxLength(e.Version, maxVarchar64),
+	)
+}

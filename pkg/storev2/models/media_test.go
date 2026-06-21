@@ -1,6 +1,8 @@
 package models_test
 
 import (
+	"bytes"
+	"database/sql"
 	"fmt"
 	"testing"
 
@@ -14,15 +16,10 @@ import (
 // TestMediaCRUDConformance verifies Media satisfies tidal CRUD shape expectations.
 func (s *modelSuite) TestMediaCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Media]{
-		Table: "media",
-		Create: func() *Media {
-			suffix := ulid.MakeSecure().String()
-			return &Media{Name: fmt.Sprintf("Test Media %s", suffix), URI: fmt.Sprintf("https://example.com/media/%s.bin", suffix)}
-		},
-		Update: func(m *Media) {
-			m.Name = "Test Media 2"
-		},
-		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
+		Table:  "media",
+		Create: createConformanceMedia,
+		Update: updateConformanceMedia,
+		Equal:  equalMedia,
 	})
 }
 
@@ -86,4 +83,43 @@ func TestMedia_Prepare(t *testing.T) {
 			}
 		})
 	})
+}
+
+// equalMedia compares persisted Media fields and ignores in-memory-only data.
+func equalMedia(a, b *Media) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+
+	return a.ID == b.ID &&
+		a.Name == b.Name &&
+		a.Description == b.Description &&
+		a.URI == b.URI &&
+		a.ContentType == b.ContentType &&
+		a.FileSize == b.FileSize &&
+		bytes.Equal(a.Checksum, b.Checksum) &&
+		a.CreatedBy == b.CreatedBy &&
+		a.ConvertedFrom == b.ConvertedFrom &&
+		equalTime(a.Created, b.Created) &&
+		equalTime(a.Modified, b.Modified)
+}
+
+//=============================================================================
+// Helpers
+//=============================================================================
+
+func createConformanceMedia() *Media {
+	suffix := ulid.MakeSecure().String()
+	return &Media{
+		Name:        fmt.Sprintf("Test Media %s", suffix),
+		Description: sql.NullString{String: "Conformance media description", Valid: true},
+		URI:         fmt.Sprintf("https://example.com/media/%s.bin", suffix),
+		ContentType: "text/plain; charset=utf-8",
+	}
+}
+
+func updateConformanceMedia(m *Media) {
+	m.Name = "Test Media 2"
+	m.Description = sql.NullString{String: "Updated media description", Valid: true}
+	m.ContentType = "application/json"
 }

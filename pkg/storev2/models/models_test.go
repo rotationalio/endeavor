@@ -1,7 +1,9 @@
 package models_test
 
 import (
-	"context"
+	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -10,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/storev2/sqlite"
 	"go.rtnl.ai/tidal"
 	tsuite "go.rtnl.ai/tidal/suite"
+	"go.rtnl.ai/tidal/suite/fixtures"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/dsn"
 )
@@ -75,12 +78,29 @@ func TestModelsPostgres(t *testing.T) {
 func (s *modelSuite) SetupSuite() {
 	s.DatabaseSuite.SetupSuite()
 
-	if s.DSN().Provider != dsn.SQLite3 {
-		return
+	if s.DSN().Provider == dsn.SQLite3 {
+		// Keep SQLite teardown and pragmas on one connection.
+		s.DB.SetMaxOpenConns(1)
+		s.DB.SetMaxIdleConns(1)
 	}
+}
 
-	_, err := s.DB.ExecContext(context.Background(), "PRAGMA foreign_keys = on;")
-	require.NoError(s.T(), err)
+// SetupTest applies shared SQL fixtures for deterministic FK rows.
+func (s *modelSuite) SetupTest() {
+	s.DatabaseSuite.SetupTest()
+
+	_, file, _, ok := runtime.Caller(0)
+	require.True(s.T(), ok, "could not resolve fixture path")
+
+	// Ensure the provider directory exists and is a directory.
+	providerDirPath := filepath.Join(filepath.Dir(file), "testdata", s.DSN().Provider)
+	info, err := os.Stat(providerDirPath)
+	require.NoError(s.T(), err, "provider dir missing: %s", providerDirPath)
+	require.True(s.T(), info.IsDir(), "provider dir is not a directory: %s", providerDirPath)
+
+	// Load the base references fixture for the provider.
+	fx := fixtures.Fixture(filepath.Join(providerDirPath, "base_refs.sql"))
+	require.NoError(s.T(), fx.Apply(s.Context(), s.DB, "test"))
 }
 
 // configureSQLite prepares the suite for SQLite-backed tests.

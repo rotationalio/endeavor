@@ -60,7 +60,6 @@ func (s *CofferSecret) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "ciphertext", Value: s.Ciphertext},
 			{Name: "key_id", Value: s.KeyID},
 			{Name: "modified", Value: s.Modified},
-			{Name: "namespace", Value: s.Namespace},
 			{Name: "id", Value: s.ID},
 		}
 	default:
@@ -88,8 +87,8 @@ func (s *CofferSecret) Prepare(op tidal.Operation) {
 }
 
 func (s *CofferSecret) Validate(op tidal.Operation) (err error) {
-	if op == tidal.Create && s.ID.IsZero() {
-		return errors.Join(err, errors.ErrMissingID)
+	if op == tidal.Create {
+		return requireNotZero(s.ID, errors.ErrMissingID)
 	}
 	return err
 }

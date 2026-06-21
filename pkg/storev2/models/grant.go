@@ -17,7 +17,6 @@ import (
 //
 // Use [NewGrant] to mint a row and public token; [Grant.Vero] builds token material
 // for an existing grant id and expiry.
-
 type Grant struct {
 	tidal.BaseModel
 	ResourceType enum.GrantKind // Selects how ResourceID is interpreted.
@@ -139,9 +138,6 @@ func (g *Grant) Params(op tidal.Operation) []sql.NamedArg {
 	switch op {
 	case tidal.Update:
 		return []sql.NamedArg{
-			{Name: "signed_token", Value: g.SignedToken},
-			{Name: "expires_at", Value: g.ExpiresAt},
-			{Name: "max_uses", Value: g.MaxUses},
 			{Name: "use_count", Value: g.UseCount},
 			{Name: "modified", Value: g.Modified},
 			{Name: "id", Value: g.ID},
