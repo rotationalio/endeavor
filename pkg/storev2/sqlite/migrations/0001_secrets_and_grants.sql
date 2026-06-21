@@ -12,8 +12,9 @@
 -- There are no foreign key relationships so that keys can be retired without affecting
 -- secrets stored in the coffer_secrets table.
 CREATE TABLE IF NOT EXISTS coffer_keys (
+    -- key_id is usually a public key fingerprint, so we use BLOB not UUID.
     key_id      BLOB        NOT NULL PRIMARY KEY,
-    namespace   TEXT        NOT NULL DEFAULT 'default',
+    namespace   TEXT        NOT NULL DEFAULT '', -- coffer treats empty string as default NS
     locker      TEXT        NOT NULL,
     shibboleth  BLOB        NOT NULL,
     retired     DATETIME DEFAULT NULL,
@@ -28,12 +29,14 @@ CREATE UNIQUE INDEX IF NOT EXISTS coffer_keys_live_namespace_idx
 -- credentials, and other user supplied secrets that are part of the application.
 CREATE TABLE IF NOT EXISTS coffer_secrets (
     id              BLOB PRIMARY KEY,
-    namespace       TEXT        NOT NULL DEFAULT 'default',
+    namespace       TEXT NOT NULL DEFAULT '', -- coffer treats empty string as default NS
     ciphertext      BLOB NOT NULL,
+    -- key_id is usually a public key fingerprint, so we use BLOB not UUID.
     key_id          BLOB NOT NULL,
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    -- Do not allow deleting a key that is still in use by a secret.
     FOREIGN KEY (key_id) REFERENCES coffer_keys(key_id) ON DELETE RESTRICT
 );
 

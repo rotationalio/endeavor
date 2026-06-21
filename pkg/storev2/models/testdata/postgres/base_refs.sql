@@ -75,5 +75,5 @@ VALUES
 
 INSERT INTO coffer_keys (key_id, namespace, locker, shibboleth)
 VALUES
-    ('00000000-0000-4000-8000-000000000026', 'fixture', 'v1', convert_to('fixture-shibboleth', 'UTF8')),
-    ('00000000-0000-4000-8000-000000000027', 'fixture-rotated', 'v1', convert_to('fixture-shibboleth', 'UTF8'));
+    (decode('00000000000040008000000000000026', 'hex'), 'fixture', 'v1', convert_to('fixture-shibboleth', 'UTF8')),
+    (decode('00000000000040008000000000000027', 'hex'), 'fixture-rotated', 'v1', convert_to('fixture-shibboleth', 'UTF8'));
