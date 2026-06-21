@@ -284,13 +284,14 @@ CREATE TABLE IF NOT EXISTS schemas (
 );
 
 -- Metrics are used to evaluate the performance of specific tasks. Each metric is
--- unique to a task and is evaluated independently of other metrics. Every generation
--- associated with the task can have feedback scores with the associated metric.
+-- unique to a task and is evaluated independently of other metrics. Slugs are unique
+-- within a task, not globally: two tasks may both have a metric slug "accuracy".
+-- Lookups by slug must include task_id; Prepare slugifies names without DB collision checks.
 CREATE TABLE IF NOT EXISTS metrics (
     id              UUID PRIMARY KEY,
     task_id         UUID NOT NULL,
     name            VARCHAR(256) NOT NULL,
-    slug            VARCHAR(256) UNIQUE NOT NULL,
+    slug            VARCHAR(256) NOT NULL,
     description     TEXT DEFAULT NULL,
     type            enumify,
     widget          enumify,
@@ -299,7 +300,10 @@ CREATE TABLE IF NOT EXISTS metrics (
     min_score       NUMERIC(20,10) DEFAULT NULL,
     step            NUMERIC(20,10) DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- Slugs are unique within a task, not globally.
+    UNIQUE (task_id, slug)
 );
 
 -- Scores are a mapping of metric ID to the score value provided by the user. A

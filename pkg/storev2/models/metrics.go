@@ -12,11 +12,14 @@ import (
 	"go.rtnl.ai/x/slugify"
 )
 
+// Metric evaluates one aspect of a task. Metric slugs are unique within the owning
+// task, not globally; retrieve and list by slug must scope to task_id. Prepare
+// slugifies names without database collision checks.
 type Metric struct {
 	tidal.BaseModel
 	TaskID      ulid.ULID       // The ID of the task this metric belongs to
 	Name        string          // The name of the metric as provided by the user
-	Slug        string          // The slug for reference in URLs and unique lookups.
+	Slug        string          // Task-local slug for URLs and lookups (unique per task_id, not global)
 	Description string          // A short description of the metric (often used as help text)
 	Type        enum.MetricType // How the metric is measured (e.g. boolean, Likert)
 	Widget      enum.Widget     // The type of widget to use for collecting feedback (e.g. stars, thumbs, dropdown, radio buttons, etc)

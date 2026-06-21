@@ -212,12 +212,14 @@ CREATE TABLE IF NOT EXISTS tasks (
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
 );
 
--- Metrics are used to evaluate the performance of specific tasks.
+-- Metrics are used to evaluate the performance of specific tasks. Slugs are unique
+-- within a task, not globally: two tasks may both have a metric slug "accuracy".
+-- Lookups by slug must include task_id; Prepare slugifies names without DB collision checks.
 CREATE TABLE IF NOT EXISTS metrics (
     id              BLOB PRIMARY KEY,
     task_id         BLOB NOT NULL,
     name            TEXT NOT NULL,
-    slug            TEXT UNIQUE NOT NULL,
+    slug            TEXT NOT NULL,
     description     TEXT DEFAULT NULL,
     type            TEXT,
     widget          TEXT,
@@ -227,6 +229,9 @@ CREATE TABLE IF NOT EXISTS metrics (
     step            REAL DEFAULT NULL,
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    -- Slugs are unique within a task, not globally.
+    UNIQUE (task_id, slug),
 
     -- If a task is deleted, all of its metrics are also deleted (cascade).
     FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
