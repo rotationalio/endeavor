@@ -19,11 +19,11 @@ import (
 // into the agent document, but can be queried separately if needed.
 type Agent struct {
 	tidal.BaseModel
-	Name        string        // Name of the agent
-	Slug        string        // Slug for reference in URLs
-	Description string        // Brief description of the agent
-	BAOID       ulid.NullULID // The ID of the business aligned objective (if any)
-	UsageID     ulid.NullULID // The ID of the cached usage aggregate for this agent
+	Name        string         // Name of the agent
+	Slug        string         // Slug for reference in URLs
+	Description sql.NullString // Brief description of the agent
+	BAOID       ulid.NullULID  // The ID of the business aligned objective (if any)
+	UsageID     ulid.NullULID  // The ID of the cached usage aggregate for this agent
 
 	// Associations
 	BAO  *BAO       // Business Aligned Objective (if any)
