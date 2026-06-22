@@ -1,9 +1,12 @@
 package suite
 
 import (
+	"bytes"
+	"database/sql"
 	"math"
 	"time"
 
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/stats"
 )
@@ -32,4 +35,26 @@ func AlmostEqual(a, b float64) bool {
 // EqualNullULID compares two nullable ULID values.
 func EqualNullULID(a, b ulid.NullULID) bool {
 	return a.Valid == b.Valid && a.ULID == b.ULID
+}
+
+// EqualNullTime compares two nullable time values truncated to the second.
+func EqualNullTime(a, b sql.NullTime) bool {
+	if a.Valid != b.Valid {
+		return false
+	}
+	if !a.Valid {
+		return true
+	}
+	return EqualTime(a.Time, b.Time)
+}
+
+// EqualNullJSONB compares two nullable JSONB values using normalized bytes.
+func EqualNullJSONB(a, b fields.NullJSONB) bool {
+	if a.Valid != b.Valid {
+		return false
+	}
+	if !a.Valid {
+		return true
+	}
+	return bytes.Equal(a.JSONB.Normalize(), b.JSONB.Normalize())
 }

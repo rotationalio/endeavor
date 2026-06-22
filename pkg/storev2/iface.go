@@ -43,6 +43,7 @@ type CompleteStore interface {
 	BAOStore
 	CategoryStore
 	EnvironmentStore
+	IntegrationStore
 	LicenseStore
 	ModelStore
 	ProviderStore
@@ -82,6 +83,14 @@ type EnvironmentStore interface {
 	RetrieveEnvironment(ulid.ULID) (*models.Environment, error)
 	UpdateEnvironment(*models.Environment) error
 	DeleteEnvironment(ulid.ULID) (sql.Result, error)
+}
+
+type IntegrationStore interface {
+	ListIntegrations(filter.ListFilter) (tidal.Cursor[*models.Integration], error)
+	CreateIntegration(*models.Integration) (sql.Result, error)
+	RetrieveIntegration(ulid.ULID) (*models.Integration, error)
+	UpdateIntegration(*models.Integration) error
+	DeleteIntegration(ulid.ULID) (sql.Result, error)
 }
 
 type LicenseStore interface {

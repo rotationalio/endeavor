@@ -26,10 +26,10 @@ type Integration struct {
 	tidal.BaseModel
 	Meta            fields.NullJSONB
 	Name            string
-	Endpoint        string
+	Endpoint        sql.NullString
 	AuthType        client.AuthType
 	Credentials     ulid.NullULID
-	ProtocolVersion string
+	ProtocolVersion sql.NullString
 	Capabilities    *Capabilities
 	ServerInfo      fields.NullJSONB
 	Instructions    sql.NullString
@@ -149,9 +149,9 @@ func (i *Integration) HashDataBytes() []byte {
 		buf.Write(i.Meta.JSONB.Normalize())
 	}
 	buf.WriteString(i.Name)
-	buf.WriteString(i.Endpoint)
+	buf.WriteString(i.Endpoint.String)
 	buf.WriteString(string(i.AuthType))
-	buf.WriteString(i.ProtocolVersion)
+	buf.WriteString(i.ProtocolVersion.String)
 	if capabilities, err := json.Marshal(i.Capabilities); err == nil {
 		buf.Write(capabilities)
 	}
@@ -266,7 +266,7 @@ func (i *Integration) UpdateFromInit(init *mcpsdk.InitializeResult) (err error) 
 	}
 
 	i.Instructions = sql.NullString{Valid: true, String: init.Instructions}
-	i.ProtocolVersion = init.ProtocolVersion
+	i.ProtocolVersion = sql.NullString{Valid: true, String: init.ProtocolVersion}
 
 	if init.ServerInfo != nil {
 		if err = i.ServerInfo.MarshalFrom(init.ServerInfo); err != nil {

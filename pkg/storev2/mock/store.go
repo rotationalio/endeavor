@@ -98,6 +98,13 @@ type Store struct {
 	OnUpdateEnvironment   func(*models.Environment) error
 	OnDeleteEnvironment   func(ulid.ULID) (sql.Result, error)
 
+	// IntegrationStore callbacks
+	OnListIntegrations    func(filter.ListFilter) (tidal.Cursor[*models.Integration], error)
+	OnCreateIntegration   func(*models.Integration) (sql.Result, error)
+	OnRetrieveIntegration func(ulid.ULID) (*models.Integration, error)
+	OnUpdateIntegration   func(*models.Integration) error
+	OnDeleteIntegration   func(ulid.ULID) (sql.Result, error)
+
 	// LicenseStore callbacks
 	OnListLicenses    func(filter.ListFilter) (tidal.Cursor[*models.License], error)
 	OnCreateLicense   func(*models.License) (sql.Result, error)
@@ -586,6 +593,67 @@ func (s *Store) DeleteEnvironment(id ulid.ULID) (sql.Result, error) {
 		return s.OnDeleteEnvironment(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteEnvironment))
+}
+
+//===========================================================================
+// IntegrationStore
+//===========================================================================
+
+const (
+	ListIntegrations    = "ListIntegrations"
+	CreateIntegration   = "CreateIntegration"
+	RetrieveIntegration = "RetrieveIntegration"
+	UpdateIntegration   = "UpdateIntegration"
+	DeleteIntegration   = "DeleteIntegration"
+)
+
+func (s *Store) ListIntegrations(filter filter.ListFilter) (tidal.Cursor[*models.Integration], error) {
+	if s.OnListIntegrations != nil {
+		s.calls[ListIntegrations]++
+		return s.OnListIntegrations(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListIntegrations))
+}
+
+func (s *Store) CreateIntegration(integration *models.Integration) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateIntegration != nil {
+		s.calls[CreateIntegration]++
+		return s.OnCreateIntegration(integration)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateIntegration))
+}
+
+func (s *Store) RetrieveIntegration(id ulid.ULID) (*models.Integration, error) {
+	if s.OnRetrieveIntegration != nil {
+		s.calls[RetrieveIntegration]++
+		return s.OnRetrieveIntegration(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveIntegration))
+}
+
+func (s *Store) UpdateIntegration(integration *models.Integration) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateIntegration != nil {
+		s.calls[UpdateIntegration]++
+		return s.OnUpdateIntegration(integration)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateIntegration))
+}
+
+func (s *Store) DeleteIntegration(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteIntegration != nil {
+		s.calls[DeleteIntegration]++
+		return s.OnDeleteIntegration(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteIntegration))
 }
 
 //===========================================================================

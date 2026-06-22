@@ -7,8 +7,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/storev2/mock"
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
-	"go.rtnl.ai/endeavor/pkg/storev2/models/mock"
 	"go.rtnl.ai/tidal"
 	tsuite "go.rtnl.ai/tidal/suite"
 )
