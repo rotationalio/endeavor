@@ -3,13 +3,12 @@ package suite
 import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
-	"go.rtnl.ai/ulid"
 )
 
 // NewComment returns a comment row for conformance tests.
 func NewComment() *models.Comment {
 	return &models.Comment{
-		ObjectID:   ulid.MakeSecure(),
+		ObjectID:   ExperimentID,
 		ObjectType: enum.ContentTypeExperiment,
 		UserID:     UserAID,
 		Content:    "test",

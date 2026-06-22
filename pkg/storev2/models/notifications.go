@@ -21,11 +21,6 @@ type Notification struct {
 	ReferenceID   ulid.NullULID                  // The reference object id
 }
 
-type NotificationCounts struct {
-	TotalCount  int64
-	UnreadCount int64
-}
-
 var (
 	_ tidal.Model     = (*Notification)(nil)
 	_ tidal.Validator = (*Notification)(nil)

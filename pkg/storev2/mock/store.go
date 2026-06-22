@@ -92,6 +92,13 @@ type Store struct {
 	OnUpdateCategory   func(*models.Category) error
 	OnDeleteCategory   func(ulid.ULID) (sql.Result, error)
 
+	// CommentStore callbacks
+	OnListComments    func(filter.ListFilter) (tidal.Cursor[*models.Comment], error)
+	OnCreateComment   func(*models.Comment) (sql.Result, error)
+	OnRetrieveComment func(ulid.ULID) (*models.Comment, error)
+	OnUpdateComment   func(*models.Comment) error
+	OnDeleteComment   func(ulid.ULID) (sql.Result, error)
+
 	// EnvironmentStore callbacks
 	OnListEnvironments    func(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
 	OnCreateEnvironment   func(*models.Environment) (sql.Result, error)
@@ -113,6 +120,14 @@ type Store struct {
 	OnRetrieveGeneration func(ulid.ULID) (*models.Generation, error)
 	OnUpdateGeneration   func(*models.Generation) error
 	OnDeleteGeneration   func(ulid.ULID) (sql.Result, error)
+
+	// GrantStore callbacks
+	OnListGrants    func(filter.ListFilter) (tidal.Cursor[*models.Grant], error)
+	OnCreateGrant   func(*models.Grant) (sql.Result, error)
+	OnRetrieveGrant func(ulid.ULID) (*models.Grant, error)
+	OnUpdateGrant   func(*models.Grant) error
+	OnDeleteGrant   func(ulid.ULID) (sql.Result, error)
+	OnRedeemGrant   func(string) (*models.Redemption, error)
 
 	// IntegrationStore callbacks
 	OnListIntegrations              func(filter.ListFilter) (tidal.Cursor[*models.Integration], error)
@@ -158,6 +173,13 @@ type Store struct {
 	OnRetrieveMetricByTaskSlug func(ulid.ULID, string) (*models.Metric, error)
 	OnUpdateMetric             func(*models.Metric) error
 	OnDeleteMetric             func(ulid.ULID) (sql.Result, error)
+
+	// NotificationStore callbacks
+	OnListNotifications  func(filter.ListFilter) (tidal.Cursor[*models.Notification], error)
+	OnCreateNotification func(*models.Notification) (sql.Result, error)
+	OnRetrieveNotification          func(ulid.ULID) (*models.Notification, error)
+	OnUpdateNotification            func(*models.Notification) error
+	OnDeleteNotification            func(ulid.ULID) (sql.Result, error)
 
 	// LicenseStore callbacks
 	OnListLicenses    func(filter.ListFilter) (tidal.Cursor[*models.License], error)
@@ -626,6 +648,67 @@ func (s *Store) DeleteCategory(id ulid.ULID) (sql.Result, error) {
 }
 
 //===========================================================================
+// CommentStore
+//===========================================================================
+
+const (
+	ListComments    = "ListComments"
+	CreateComment   = "CreateComment"
+	RetrieveComment = "RetrieveComment"
+	UpdateComment   = "UpdateComment"
+	DeleteComment   = "DeleteComment"
+)
+
+func (s *Store) ListComments(filter filter.ListFilter) (tidal.Cursor[*models.Comment], error) {
+	if s.OnListComments != nil {
+		s.calls[ListComments]++
+		return s.OnListComments(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListComments))
+}
+
+func (s *Store) CreateComment(comment *models.Comment) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateComment != nil {
+		s.calls[CreateComment]++
+		return s.OnCreateComment(comment)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateComment))
+}
+
+func (s *Store) RetrieveComment(id ulid.ULID) (*models.Comment, error) {
+	if s.OnRetrieveComment != nil {
+		s.calls[RetrieveComment]++
+		return s.OnRetrieveComment(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveComment))
+}
+
+func (s *Store) UpdateComment(comment *models.Comment) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateComment != nil {
+		s.calls[UpdateComment]++
+		return s.OnUpdateComment(comment)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateComment))
+}
+
+func (s *Store) DeleteComment(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteComment != nil {
+		s.calls[DeleteComment]++
+		return s.OnDeleteComment(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteComment))
+}
+
+//===========================================================================
 // EnvironmentStore
 //===========================================================================
 
@@ -815,6 +898,79 @@ func (s *Store) DeleteGeneration(id ulid.ULID) (sql.Result, error) {
 		return s.OnDeleteGeneration(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteGeneration))
+}
+
+//===========================================================================
+// GrantStore
+//===========================================================================
+
+const (
+	ListGrants    = "ListGrants"
+	CreateGrant   = "CreateGrant"
+	RetrieveGrant = "RetrieveGrant"
+	UpdateGrant   = "UpdateGrant"
+	DeleteGrant   = "DeleteGrant"
+	RedeemGrant   = "RedeemGrant"
+)
+
+func (s *Store) ListGrants(filter filter.ListFilter) (tidal.Cursor[*models.Grant], error) {
+	if s.OnListGrants != nil {
+		s.calls[ListGrants]++
+		return s.OnListGrants(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListGrants))
+}
+
+func (s *Store) CreateGrant(grant *models.Grant) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateGrant != nil {
+		s.calls[CreateGrant]++
+		return s.OnCreateGrant(grant)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateGrant))
+}
+
+func (s *Store) RetrieveGrant(id ulid.ULID) (*models.Grant, error) {
+	if s.OnRetrieveGrant != nil {
+		s.calls[RetrieveGrant]++
+		return s.OnRetrieveGrant(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveGrant))
+}
+
+func (s *Store) UpdateGrant(grant *models.Grant) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateGrant != nil {
+		s.calls[UpdateGrant]++
+		return s.OnUpdateGrant(grant)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateGrant))
+}
+
+func (s *Store) DeleteGrant(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteGrant != nil {
+		s.calls[DeleteGrant]++
+		return s.OnDeleteGrant(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteGrant))
+}
+
+func (s *Store) RedeemGrant(rawToken string) (*models.Redemption, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnRedeemGrant != nil {
+		s.calls[RedeemGrant]++
+		return s.OnRedeemGrant(rawToken)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RedeemGrant))
 }
 
 //===========================================================================
@@ -1214,6 +1370,67 @@ func (s *Store) DeleteMetric(id ulid.ULID) (sql.Result, error) {
 		return s.OnDeleteMetric(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteMetric))
+}
+
+//===========================================================================
+// NotificationStore
+//===========================================================================
+
+const (
+	ListNotifications  = "ListNotifications"
+	CreateNotification = "CreateNotification"
+	RetrieveNotification          = "RetrieveNotification"
+	UpdateNotification            = "UpdateNotification"
+	DeleteNotification            = "DeleteNotification"
+)
+
+func (s *Store) ListNotifications(filter filter.ListFilter) (tidal.Cursor[*models.Notification], error) {
+	if s.OnListNotifications != nil {
+		s.calls[ListNotifications]++
+		return s.OnListNotifications(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListNotifications))
+}
+
+func (s *Store) CreateNotification(notification *models.Notification) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateNotification != nil {
+		s.calls[CreateNotification]++
+		return s.OnCreateNotification(notification)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateNotification))
+}
+
+func (s *Store) RetrieveNotification(id ulid.ULID) (*models.Notification, error) {
+	if s.OnRetrieveNotification != nil {
+		s.calls[RetrieveNotification]++
+		return s.OnRetrieveNotification(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveNotification))
+}
+
+func (s *Store) UpdateNotification(notification *models.Notification) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateNotification != nil {
+		s.calls[UpdateNotification]++
+		return s.OnUpdateNotification(notification)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateNotification))
+}
+
+func (s *Store) DeleteNotification(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteNotification != nil {
+		s.calls[DeleteNotification]++
+		return s.OnDeleteNotification(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteNotification))
 }
 
 //===========================================================================

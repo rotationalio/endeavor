@@ -29,6 +29,7 @@ var (
 	ErrNotFound           = errors.New("record not found in the database")
 	ErrNotNull            = errors.New("cannot set a required field to null")
 	ErrReadOnly           = errors.New("database or transaction is read-only")
+	ErrUnimplemented      = errors.New("operation is not implemented for this backend")
 	ErrUpdateAssociations = errors.New("cannot update record with associated records loaded")
 
 	// Model errors

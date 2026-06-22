@@ -1,7 +1,3 @@
-// Package models_test holds external tests for [models.NewGrant] and
-// [models.Grant.Vero]. Enum round-trips for [enum.GrantKind] are covered by
-// enumify-generated tests in pkg/enum.
-
 package models_test
 
 import (
@@ -135,5 +131,84 @@ func TestGrant_Vero(t *testing.T) {
 
 		// Serialized signed tokens should differ for different ULIDs.
 		require.NotEqual(t, sb1, sb2, "distinct ids produce distinct signed tokens")
+	})
+}
+
+// TestGrantIDFromToken verifies token parsing returns the embedded grant id.
+func TestGrantIDFromToken(t *testing.T) {
+	t.Parallel()
+
+	grant, rawToken, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Hour, 1)
+	require.NoError(t, err)
+
+	grantID, err := models.GrantIDFromToken(rawToken)
+	require.NoError(t, err)
+	require.Equal(t, grant.ID, grantID)
+
+	_, err = models.GrantIDFromToken("not-a-token")
+	require.ErrorIs(t, err, apperrors.ErrGrantTokenInvalid)
+}
+
+// TestGrant_Redeem verifies in-memory redemption rules without database I/O.
+func TestGrant_Redeem(t *testing.T) {
+	t.Parallel()
+
+	t.Run("valid token advances use count", func(t *testing.T) {
+		grant, rawToken, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Hour, 2)
+		require.NoError(t, err)
+
+		red, deleteRow, err := grant.Redeem(rawToken)
+		require.NoError(t, err)
+		require.False(t, deleteRow)
+		require.Equal(t, 1, red.UseCount)
+		require.Equal(t, 1, grant.UseCount)
+	})
+
+	t.Run("final use requests row delete", func(t *testing.T) {
+		grant, rawToken, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Hour, 1)
+		require.NoError(t, err)
+
+		red, deleteRow, err := grant.Redeem(rawToken)
+		require.NoError(t, err)
+		require.True(t, deleteRow)
+		require.Equal(t, 1, red.UseCount)
+	})
+
+	t.Run("invalid token", func(t *testing.T) {
+		grant, _, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Hour, 1)
+		require.NoError(t, err)
+
+		_, _, err = grant.Redeem("not-a-token")
+		require.ErrorIs(t, err, apperrors.ErrGrantTokenInvalid)
+	})
+
+	t.Run("expired grant", func(t *testing.T) {
+		grant, rawToken, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Millisecond, 1)
+		require.NoError(t, err)
+
+		time.Sleep(2 * time.Millisecond)
+
+		_, _, err = grant.Redeem(rawToken)
+		require.ErrorIs(t, err, apperrors.ErrGrantExpired)
+	})
+
+	t.Run("exhausted grant", func(t *testing.T) {
+		grant, rawToken, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Hour, 1)
+		require.NoError(t, err)
+		grant.UseCount = 1
+
+		_, _, err = grant.Redeem(rawToken)
+		require.ErrorIs(t, err, apperrors.ErrGrantExhausted)
+	})
+
+	t.Run("token for different grant id", func(t *testing.T) {
+		_, rawToken, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Hour, 1)
+		require.NoError(t, err)
+
+		other, _, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Hour, 1)
+		require.NoError(t, err)
+
+		_, _, err = other.Redeem(rawToken)
+		require.ErrorIs(t, err, apperrors.ErrGrantNotFound)
 	})
 }

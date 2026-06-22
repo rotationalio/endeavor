@@ -43,9 +43,11 @@ type CompleteStore interface {
 	AgentStore
 	BAOStore
 	CategoryStore
+	CommentStore
 	EnvironmentStore
 	ExperimentStore
 	GenerationStore
+	GrantStore
 	IntegrationStore
 	MCPPromptStore
 	MCPResourceStore
@@ -54,6 +56,7 @@ type CompleteStore interface {
 	MetricStore
 	LicenseStore
 	ModelStore
+	NotificationStore
 	ProviderStore
 	ReviewStore
 	SchemaStore
@@ -93,6 +96,14 @@ type CategoryStore interface {
 	DeleteCategory(ulid.ULID) (sql.Result, error)
 }
 
+type CommentStore interface {
+	ListComments(filter.ListFilter) (tidal.Cursor[*models.Comment], error)
+	CreateComment(*models.Comment) (sql.Result, error)
+	RetrieveComment(ulid.ULID) (*models.Comment, error)
+	UpdateComment(*models.Comment) error
+	DeleteComment(ulid.ULID) (sql.Result, error)
+}
+
 type EnvironmentStore interface {
 	ListEnvironments(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
 	CreateEnvironment(*models.Environment) (sql.Result, error)
@@ -119,6 +130,23 @@ type GenerationStore interface {
 	RetrieveGeneration(ulid.ULID) (*models.Generation, error)
 	UpdateGeneration(*models.Generation) error
 	DeleteGeneration(ulid.ULID) (sql.Result, error)
+}
+
+type GrantStoreCRUD interface {
+	ListGrants(filter.ListFilter) (tidal.Cursor[*models.Grant], error)
+	CreateGrant(*models.Grant) (sql.Result, error)
+	RetrieveGrant(ulid.ULID) (*models.Grant, error)
+	UpdateGrant(*models.Grant) error
+	DeleteGrant(ulid.ULID) (sql.Result, error)
+}
+
+type GrantStoreRedeem interface {
+	RedeemGrant(string) (*models.Redemption, error)
+}
+
+type GrantStore interface {
+	GrantStoreCRUD
+	GrantStoreRedeem
 }
 
 type IntegrationStore interface {
@@ -186,6 +214,14 @@ type ModelStore interface {
 	RetrieveModel(ulid.ULID) (*models.Model, error)
 	UpdateModel(*models.Model) error
 	DeleteModel(ulid.ULID) (sql.Result, error)
+}
+
+type NotificationStore interface {
+	ListNotifications(filter.ListFilter) (tidal.Cursor[*models.Notification], error)
+	CreateNotification(*models.Notification) (sql.Result, error)
+	RetrieveNotification(ulid.ULID) (*models.Notification, error)
+	UpdateNotification(*models.Notification) error
+	DeleteNotification(ulid.ULID) (sql.Result, error)
 }
 
 type ProviderStore interface {
