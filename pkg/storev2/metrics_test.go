@@ -1,16 +1,12 @@
 package store_test
 
 import (
-	"path/filepath"
-	"runtime"
-
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/tidal/suite/fixtures"
 	"go.rtnl.ai/ulid"
 )
 
@@ -68,32 +64,29 @@ func (s *storeSuite) TestMetricMissingTask() {
 // TestMetricListByTask verifies list filters by task_id.
 func (s *storeSuite) TestMetricListByTask() {
 	ctx := s.Context()
+	t := s.T()
 
-	metric := suite.NewMetric()
-	require.NoError(s.T(), s.Store.CreateMetric(ctx, metric))
+	// Must match suite/testdata/*/list_metrics_by_task.sql.
+	targetMetricID, _ := ulid.UUID("00000000-0000-4000-8000-000000000040")
+	otherMetricID, _ := ulid.UUID("00000000-0000-4000-8000-000000000042")
 
-	otherTask := suite.NewTask()
-	require.NoError(s.T(), s.Store.CreateTask(ctx, otherTask))
-
-	otherMetric := suite.NewMetric()
-	otherMetric.TaskID = otherTask.ID
-	require.NoError(s.T(), s.Store.CreateMetric(ctx, otherMetric))
+	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "list_metrics_by_task.sql"))
 
 	rows, err := s.Store.ListMetrics(ctx, (&filter.Filter{}).
 		Where("task_id", filter.Eq, suite.TaskID))
-	require.NoError(s.T(), err)
-	require.NotEmpty(s.T(), rows)
+	require.NoError(t, err)
+	require.NotEmpty(t, rows)
 
 	var found bool
 	for _, row := range rows {
-		require.Equal(s.T(), suite.TaskID, row.TaskID)
-		if row.ID == metric.ID {
+		require.Equal(t, suite.TaskID, row.TaskID)
+		if row.ID == targetMetricID {
 			found = true
-			require.True(s.T(), suite.EqualMetric(metric, row))
+			require.Equal(t, "list-filter-metric", row.Slug)
 		}
-		require.NotEqual(s.T(), otherMetric.ID, row.ID)
+		require.NotEqual(t, otherMetricID, row.ID)
 	}
-	require.True(s.T(), found, "created metric not in filtered list")
+	require.True(t, found, "list-filter metric not in filtered list")
 }
 
 // TestMetricUpdatePreservesTaskID verifies update does not mutate task_id.
@@ -127,13 +120,9 @@ func (s *storeSuite) TestMetricCreateUpdatesTaskState() {
 	t := s.T()
 
 	// Must match suite/testdata/*/create_updates_task_state.sql.
-	taskID, err := ulid.UUID("00000000-0000-4000-8000-000000000019")
-	require.NoError(t, err)
+	taskID, _ := ulid.UUID("00000000-0000-4000-8000-000000000019")
 
-	_, file, _, ok := runtime.Caller(0)
-	require.True(t, ok)
-	fixturePath := filepath.Join(filepath.Dir(file), "suite", "testdata", s.DSN().Provider, "create_updates_task_state.sql")
-	require.NoError(t, fixtures.Fixture(fixturePath).Apply(ctx, s.DB, "test"))
+	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "create_updates_task_state.sql"))
 
 	metric := suite.NewMetric()
 	metric.TaskID = taskID

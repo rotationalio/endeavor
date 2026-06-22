@@ -9,7 +9,7 @@
 //   - values.go — fixed mock BaseModel/ULID/timestamp values for scan/prepare unit tests
 //   - compare.go — shared equality helpers (times, stats, floats, nullable ULIDs)
 //   - assert.go — testing.TB helpers such as suite.AssertBaseModelPrepared
-//   - base_refs.go and testdata/ — suite.ApplyBaseRefs loads shared DB parent rows
+//   - fixtures.go and testdata/ — suite.ApplyBaseRefs and suite.ApplyFixture load SQL rows
 //   - <model>.go — per-model helpers; for Usage see usage.go, for Agent see agent.go, etc.
 //
 // Model helpers follow a consistent naming pattern: suite.NewFoo to build a row for

@@ -1,9 +1,6 @@
 package store_test
 
 import (
-	"path/filepath"
-	"runtime"
-
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	eerrors "go.rtnl.ai/endeavor/pkg/errors"
@@ -12,7 +9,6 @@ import (
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/tidal/suite/fixtures"
 	"go.rtnl.ai/ulid"
 )
 
@@ -171,10 +167,7 @@ func (s *storeSuite) TestVerifyAndUpdate() {
 	deployedTaskID, _ := ulid.UUID("00000000-0000-4000-8000-00000000002b")
 
 	// Load fixture rows.
-	_, file, _, ok := runtime.Caller(0)
-	require.True(t, ok)
-	fixturePath := filepath.Join(filepath.Dir(file), "suite", "testdata", s.DSN().Provider, "verify_task_state.sql")
-	require.NoError(t, fixtures.Fixture(fixturePath).Apply(ctx, s.DB, "test"))
+	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "verify_task_state.sql"))
 
 	cases := []struct {
 		name   string

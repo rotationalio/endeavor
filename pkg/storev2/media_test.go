@@ -77,15 +77,14 @@ func (s *storeSuite) TestMediaListFilters() {
 	ctx := s.Context()
 	t := s.T()
 
+	// Must match suite/testdata/*/list_media_filters.sql.
+	pdfMediaID, _ := ulid.UUID("00000000-0000-4000-8000-00000000004a")
+	pngMediaID, _ := ulid.UUID("00000000-0000-4000-8000-00000000004b")
+	userPNGMediaID, _ := ulid.UUID("00000000-0000-4000-8000-00000000004c")
+
+	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "list_media_filters.sql"))
+
 	s.Run("by content type", func() {
-		pdf := suite.NewMedia()
-		pdf.SetData([]byte("%PDF-1.4"))
-		require.NoError(t, s.Store.CreateMedia(ctx, pdf))
-
-		png := suite.NewMedia()
-		png.SetData([]byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a})
-		require.NoError(t, s.Store.CreateMedia(ctx, png))
-
 		rows, err := s.Store.ListMedia(ctx, (&filter.Filter{}).
 			Where("content_type", filter.Eq, "application/pdf"))
 		require.NoError(t, err)
@@ -94,27 +93,23 @@ func (s *storeSuite) TestMediaListFilters() {
 		var found bool
 		for _, row := range rows {
 			require.Equal(t, "application/pdf", row.ContentType)
-			if row.ID == pdf.ID {
+			if row.ID == pdfMediaID {
 				found = true
-				require.True(t, suite.EqualMedia(pdf, row))
+				require.Equal(t, "list-filter.pdf", row.Name)
 			}
-			require.NotEqual(t, png.ID, row.ID)
+			require.NotEqual(t, pngMediaID, row.ID)
 		}
-		require.True(t, found, "created application/pdf media not in filtered list")
+		require.True(t, found, "list-filter pdf media not in filtered list")
 	})
 
 	s.Run("by created by", func() {
-		media := suite.NewMedia()
-		media.SetData([]byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a})
-		media.CreatedBy = ulid.NullULID{ULID: suite.UserAID, Valid: true}
-		require.NoError(t, s.Store.CreateMedia(ctx, media))
-
 		rows, err := s.Store.ListMedia(ctx, (&filter.Filter{}).
 			Where("content_type", filter.Eq, "image/png").
 			Where("created_by", filter.Eq, suite.UserAID))
 		require.NoError(t, err)
 		require.Len(t, rows, 1)
-		require.True(t, suite.EqualMedia(media, rows[0]))
+		require.Equal(t, userPNGMediaID, rows[0].ID)
+		require.Equal(t, "list-filter-user.png", rows[0].Name)
 	})
 }
 

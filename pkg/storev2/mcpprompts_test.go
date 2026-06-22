@@ -53,32 +53,29 @@ func (s *storeSuite) TestMCPPromptMissingIntegration() {
 // TestMCPPromptListByIntegration verifies list filters by integration_id.
 func (s *storeSuite) TestMCPPromptListByIntegration() {
 	ctx := s.Context()
+	t := s.T()
 
-	prompt := suite.NewMCPPrompt()
-	require.NoError(s.T(), s.Store.CreateMCPPrompt(ctx, prompt))
+	// Must match suite/testdata/*/list_mcpprompts_by_integration.sql.
+	targetPromptID, _ := ulid.UUID("00000000-0000-4000-8000-000000000043")
+	otherPromptID, _ := ulid.UUID("00000000-0000-4000-8000-000000000045")
 
-	otherIntegration := suite.NewIntegration()
-	require.NoError(s.T(), s.Store.CreateIntegration(ctx, otherIntegration))
-
-	otherPrompt := suite.NewMCPPrompt()
-	otherPrompt.IntegrationID = otherIntegration.ID
-	require.NoError(s.T(), s.Store.CreateMCPPrompt(ctx, otherPrompt))
+	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "list_mcpprompts_by_integration.sql"))
 
 	rows, err := s.Store.ListMCPPrompts(ctx, (&filter.Filter{}).
 		Where("integration_id", filter.Eq, suite.IntegrationID))
-	require.NoError(s.T(), err)
-	require.NotEmpty(s.T(), rows)
+	require.NoError(t, err)
+	require.NotEmpty(t, rows)
 
 	var found bool
 	for _, row := range rows {
-		require.Equal(s.T(), suite.IntegrationID, row.IntegrationID)
-		if row.ID == prompt.ID {
+		require.Equal(t, suite.IntegrationID, row.IntegrationID)
+		if row.ID == targetPromptID {
 			found = true
-			require.True(s.T(), suite.EqualMCPPrompt(prompt, row))
+			require.Equal(t, "List Filter Prompt", row.Name)
 		}
-		require.NotEqual(s.T(), otherPrompt.ID, row.ID)
+		require.NotEqual(t, otherPromptID, row.ID)
 	}
-	require.True(s.T(), found, "created prompt not in filtered list")
+	require.True(t, found, "list-filter prompt not in filtered list")
 }
 
 // TestMCPPromptUpdatePreservesIntegrationID verifies update does not mutate integration_id.

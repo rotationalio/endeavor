@@ -1,9 +1,6 @@
 package store_test
 
 import (
-	"path/filepath"
-	"runtime"
-
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	eerrors "go.rtnl.ai/endeavor/pkg/errors"
@@ -11,7 +8,6 @@ import (
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/tidal/suite/fixtures"
 	"go.rtnl.ai/ulid"
 )
 
@@ -157,13 +153,9 @@ func (s *storeSuite) TestExperimentCreateUpdatesTaskState() {
 	t := s.T()
 
 	// Must match suite/testdata/*/create_updates_task_state.sql.
-	taskID, err := ulid.UUID("00000000-0000-4000-8000-000000000024")
-	require.NoError(t, err)
+	taskID, _ := ulid.UUID("00000000-0000-4000-8000-000000000024")
 
-	_, file, _, ok := runtime.Caller(0)
-	require.True(t, ok)
-	fixturePath := filepath.Join(filepath.Dir(file), "suite", "testdata", s.DSN().Provider, "create_updates_task_state.sql")
-	require.NoError(t, fixtures.Fixture(fixturePath).Apply(ctx, s.DB, "test"))
+	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "create_updates_task_state.sql"))
 
 	experiment := suite.NewExperiment()
 	experiment.TaskID = taskID

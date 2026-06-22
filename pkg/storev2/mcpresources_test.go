@@ -53,33 +53,33 @@ func (s *storeSuite) TestMCPResourceMissingIntegration() {
 // TestMCPResourceListByMimeType verifies list filters by mime_type.
 func (s *storeSuite) TestMCPResourceListByMimeType() {
 	ctx := s.Context()
+	t := s.T()
 
-	resource := suite.NewMCPResource()
-	require.NoError(s.T(), s.Store.CreateMCPResource(ctx, resource))
+	// Must match suite/testdata/*/list_mcpresources_by_mime_type.sql.
+	plainResourceID, _ := ulid.UUID("00000000-0000-4000-8000-000000000046")
+	jsonResourceID, _ := ulid.UUID("00000000-0000-4000-8000-000000000047")
 
-	notPlain := suite.NewMCPResource()
-	notPlain.MimeType = "application/json"
-	require.NoError(s.T(), s.Store.CreateMCPResource(ctx, notPlain))
+	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "list_mcpresources_by_mime_type.sql"))
 
 	rows, err := s.Store.ListMCPResources(ctx, (&filter.Filter{}).
 		Where("mime_type", filter.Eq, "text/plain"))
-	require.NoError(s.T(), err)
-	require.NotEmpty(s.T(), rows)
+	require.NoError(t, err)
+	require.NotEmpty(t, rows)
 
 	var found bool
 	for _, row := range rows {
-		require.Equal(s.T(), "text/plain", row.MimeType)
-		if row.ID == resource.ID {
+		require.Equal(t, "text/plain", row.MimeType)
+		if row.ID == plainResourceID {
 			found = true
-			require.True(s.T(), suite.EqualMCPResource(resource, row))
+			require.Equal(t, "List Filter Plain Resource", row.Name)
 		}
-		require.NotEqual(s.T(), notPlain.ID, row.ID)
+		require.NotEqual(t, jsonResourceID, row.ID)
 	}
-	require.True(s.T(), found, "created text/plain resource not in filtered list")
+	require.True(t, found, "list-filter plain resource not in filtered list")
 
-	retrieved, err := s.Store.RetrieveMCPResource(ctx, notPlain.ID)
-	require.NoError(s.T(), err)
-	require.Equal(s.T(), "application/json", retrieved.MimeType)
+	retrieved, err := s.Store.RetrieveMCPResource(ctx, jsonResourceID)
+	require.NoError(t, err)
+	require.Equal(t, "application/json", retrieved.MimeType)
 }
 
 // TestMCPResourceUpdatePreservesIntegrationID verifies update does not mutate integration_id.

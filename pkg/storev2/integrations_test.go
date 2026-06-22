@@ -60,29 +60,29 @@ func (s *storeSuite) TestIntegrationCreateDefaultStatus() {
 // TestIntegrationListByStatus verifies list filters by persisted status.
 func (s *storeSuite) TestIntegrationListByStatus() {
 	ctx := s.Context()
+	t := s.T()
 
-	connected := suite.NewIntegration()
-	connected.Status = enum.IntegrationStatusConnected
-	require.NoError(s.T(), s.Store.CreateIntegration(ctx, connected))
+	// Must match suite/testdata/*/list_integrations_by_status.sql.
+	connectedID, _ := ulid.UUID("00000000-0000-4000-8000-000000000048")
+	pendingID, _ := ulid.UUID("00000000-0000-4000-8000-000000000049")
 
-	pending := suite.NewIntegration()
-	require.NoError(s.T(), s.Store.CreateIntegration(ctx, pending))
+	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "list_integrations_by_status.sql"))
 
 	rows, err := s.Store.ListIntegrations(ctx, (&filter.Filter{}).
 		Where("status", filter.Eq, enum.IntegrationStatusConnected))
-	require.NoError(s.T(), err)
-	require.NotEmpty(s.T(), rows)
+	require.NoError(t, err)
+	require.NotEmpty(t, rows)
 
 	var found bool
 	for _, row := range rows {
-		require.Equal(s.T(), enum.IntegrationStatusConnected, row.Status)
-		if row.ID == connected.ID {
+		require.Equal(t, enum.IntegrationStatusConnected, row.Status)
+		if row.ID == connectedID {
 			found = true
-			require.True(s.T(), suite.EqualIntegration(connected, row))
+			require.Equal(t, "List Filter Connected Integration", row.Name)
 		}
-		require.NotEqual(s.T(), pending.ID, row.ID)
+		require.NotEqual(t, pendingID, row.ID)
 	}
-	require.True(s.T(), found, "created connected integration not in filtered list")
+	require.True(t, found, "list-filter connected integration not in filtered list")
 }
 
 // TestIntegrationMissingReference verifies create rejects missing foreign keys.
