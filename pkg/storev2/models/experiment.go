@@ -32,8 +32,8 @@ type Experiment struct {
 	OutputModality int16
 	OutputSchemaID ulid.NullULID
 	Renderer       render.Type
-	Prompts        fields.JSONB
-	Parameters     fields.JSONB
+	Prompts        fields.NullJSONB
+	Parameters     fields.NullJSONB
 }
 
 var (

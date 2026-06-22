@@ -23,8 +23,8 @@ func NewExperiment() *models.Experiment {
 		OutputModality: 2,
 		OutputSchemaID: ulid.NullULID{},
 		Renderer:       render.Go,
-		Prompts:        fields.JSONB(`[{"name":"create"}]`),
-		Parameters:     fields.JSONB(`{"temperature":0.1}`),
+		Prompts:        fields.NullJSONB{JSONB: fields.JSONB(`[{"name":"create"}]`), Valid: true},
+		Parameters:     fields.NullJSONB{JSONB: fields.JSONB(`{"temperature":0.1}`), Valid: true},
 	}
 }
 
@@ -42,8 +42,8 @@ func UpdateExperiment(e *models.Experiment) {
 	e.OutputModality = 4
 	e.OutputSchemaID = ulid.NullULID{}
 	e.Renderer = render.Go
-	e.Prompts = fields.JSONB(`[{"name":"update"}]`)
-	e.Parameters = fields.JSONB(`{"temperature":0.9}`)
+	e.Prompts = fields.NullJSONB{JSONB: fields.JSONB(`[{"name":"update"}]`), Valid: true}
+	e.Parameters = fields.NullJSONB{JSONB: fields.JSONB(`{"temperature":0.9}`), Valid: true}
 }
 
 // NewExperimentPrompt returns an experiment prompt association for conformance tests.

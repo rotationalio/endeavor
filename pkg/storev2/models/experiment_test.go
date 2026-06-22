@@ -37,8 +37,8 @@ func TestExperiment_ValidateInvalid(t *testing.T) {
 			OutputType:     "text/plain",
 			OutputModality: 1,
 			Renderer:       render.Go,
-			Prompts:        fields.JSONB(`[]`),
-			Parameters:     fields.JSONB(`{}`),
+			Prompts:        fields.NullJSONB{JSONB: fields.JSONB(`[]`), Valid: true},
+			Parameters:     fields.NullJSONB{JSONB: fields.JSONB(`{}`), Valid: true},
 		}
 		experiment.Prepare(tidal.Create)
 		require.ErrorIs(t, experiment.Validate(tidal.Create), errors.ErrNotNull)

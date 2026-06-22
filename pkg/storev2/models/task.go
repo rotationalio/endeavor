@@ -2,7 +2,6 @@ package models
 
 import (
 	"database/sql"
-	"database/sql/driver"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -27,7 +26,7 @@ type Task struct {
 	UsageID     ulid.NullULID  // The ID of the cached usage aggregate for this task.
 	Name        string         // The name of the task.
 	Slug        string         // The slug for reference in URLs and unique lookups.
-	Description string         // A brief description of the task.
+	Description sql.NullString // A brief description of the task.
 	Status      enum.TaskState // The state of the task (e.g. draft, experimenting, deployed).
 
 	// Associations
@@ -162,11 +161,11 @@ func (t *Task) Validate(op tidal.Operation) (err error) {
 // a later version or deleted entirely.
 type TaskVersion struct {
 	tidal.BaseModel
-	TaskID       ulid.ULID     // The ID of the task this version belongs to.
-	ExperimentID ulid.NullULID // The ID of the experiment this version is associated with (if any).
-	UsageID      ulid.NullULID // The ID of the persisted usage aggregate row for this version.
-	Version      SemverVersion // The version of the task (immutable). // TODO: replace with semver.Version once upstream supports a driver.Value
-	Horizon      fields.JSONB  // The serialized and immutable Horizon invocation state.
+	TaskID       ulid.ULID      // The ID of the task this version belongs to.
+	ExperimentID ulid.NullULID  // The ID of the experiment this version is associated with (if any).
+	UsageID      ulid.NullULID  // The ID of the persisted usage aggregate row for this version.
+	Version      semver.Version // The version of the task (immutable).
+	Horizon      fields.JSONB   // The serialized and immutable Horizon invocation state.
 }
 
 var (
@@ -368,21 +367,4 @@ func (t *TaskVersionIntegration) Params(_ tidal.Operation) []sql.NamedArg {
 		{Name: "integration_id", Value: t.IntegrationID},
 		{Name: "created", Value: t.Created},
 	}
-}
-
-//=============================================================================
-// SemverVersion
-// TODO: eliminate this wrapper once upstream supports a driver.Value method.
-//=============================================================================
-
-// SemverVersion wraps semver.Version for database/sql until upstream Value uses
-// driver.Value in its method signature.
-// TODO: eliminate this wrapper once upstream supports a driver.Value method.
-type SemverVersion struct {
-	semver.Version
-}
-
-// Value returns the version as a semver text column value.
-func (v SemverVersion) Value() (driver.Value, error) {
-	return v.Version.Value()
 }

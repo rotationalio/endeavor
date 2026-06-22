@@ -18,7 +18,7 @@ func NewLLMModel() *models.Model {
 	return &models.Model{
 		ProviderID:     ulid.NullULID{ULID: ProviderID, Valid: true},
 		Name:           fmt.Sprintf("Conformance Model %s", suffix),
-		Description:    "A conformance test model",
+		Description:    sql.NullString{String: "A conformance test model", Valid: true},
 		Links:          fields.NullJSONB{JSONB: fields.JSONB(`{"docs":"https://example.com"}`), Valid: true},
 		Author:         sql.NullString{Valid: true, String: "Conformance Author"},
 		Published:      sql.NullTime{Valid: true, Time: published},
@@ -48,7 +48,7 @@ func UpdateLLMModel(m *models.Model) {
 	published := time.Date(2026, 2, 15, 0, 0, 0, 0, time.UTC)
 	m.Name = "Updated Conformance Model"
 	m.Slug = "updated-conformance-model"
-	m.Description = "An updated conformance test model"
+	m.Description = sql.NullString{String: "An updated conformance test model", Valid: true}
 	m.Links = fields.NullJSONB{JSONB: fields.JSONB(`{"docs":"https://example.com/v2"}`), Valid: true}
 	m.Author = sql.NullString{Valid: true, String: "Updated Author"}
 	m.Published = sql.NullTime{Valid: true, Time: published}

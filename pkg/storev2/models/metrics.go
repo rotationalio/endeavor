@@ -20,10 +20,10 @@ type Metric struct {
 	TaskID      ulid.ULID       // The ID of the task this metric belongs to
 	Name        string          // The name of the metric as provided by the user
 	Slug        string          // Task-local slug for URLs and lookups (unique per task_id, not global)
-	Description string          // A short description of the metric (often used as help text)
+	Description sql.NullString  // A short description of the metric (often used as help text)
 	Type        enum.MetricType // How the metric is measured (e.g. boolean, Likert)
 	Widget      enum.Widget     // The type of widget to use for collecting feedback (e.g. stars, thumbs, dropdown, radio buttons, etc)
-	Options     Options         // The options available for this metric (if applicable) a map of name to score value
+	Options     *Options        // The options available for this metric (if applicable) a map of name to score value
 	MaxScore    float64         // The maximum score possible for this metric (if applicable)
 	MinScore    float64         // The minimum score possible for this metric (if applicable)
 	Step        float64         // The step value for this metric (if applicable)
@@ -151,7 +151,10 @@ func (o *Options) Scan(src any) error {
 	return j.UnmarshalTo(o)
 }
 
-func (o Options) Value() (driver.Value, error) {
+func (o *Options) Value() (driver.Value, error) {
+	if o == nil {
+		return nil, nil
+	}
 	var j fields.JSONB
 	if err := j.MarshalFrom(o); err != nil {
 		return nil, err

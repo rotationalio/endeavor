@@ -3,6 +3,7 @@ package suite
 import (
 	"bytes"
 	"database/sql"
+	"encoding/json"
 	"math"
 	"time"
 
@@ -57,4 +58,50 @@ func EqualNullJSONB(a, b fields.NullJSONB) bool {
 		return true
 	}
 	return bytes.Equal(a.JSONB.Normalize(), b.JSONB.Normalize())
+}
+
+// EqualNullString compares two nullable string values.
+func EqualNullString(a, b sql.NullString) bool {
+	return a.Valid == b.Valid && a.String == b.String
+}
+
+// EqualJSONValue compares two JSON-marshalable values for semantic equality.
+func EqualJSONValue(a, b any) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+
+	aBytes, err := json.Marshal(a)
+	if err != nil {
+		return false
+	}
+
+	bBytes, err := json.Marshal(b)
+	if err != nil {
+		return false
+	}
+
+	return equalJSONBytes(aBytes, bBytes)
+}
+
+func equalJSONBytes(a, b []byte) bool {
+	var av, bv any
+	if err := json.Unmarshal(a, &av); err != nil {
+		return false
+	}
+	if err := json.Unmarshal(b, &bv); err != nil {
+		return false
+	}
+
+	aNorm, err := json.Marshal(av)
+	if err != nil {
+		return false
+	}
+
+	bNorm, err := json.Marshal(bv)
+	if err != nil {
+		return false
+	}
+
+	return string(aNorm) == string(bNorm)
 }

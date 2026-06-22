@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"io"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
@@ -44,6 +45,11 @@ type CompleteStore interface {
 	CategoryStore
 	EnvironmentStore
 	IntegrationStore
+	MCPPromptStore
+	MCPResourceStore
+	MCPToolStore
+	MediaStore
+	MetricStore
 	LicenseStore
 	ModelStore
 	ProviderStore
@@ -90,7 +96,50 @@ type IntegrationStore interface {
 	CreateIntegration(*models.Integration) (sql.Result, error)
 	RetrieveIntegration(ulid.ULID) (*models.Integration, error)
 	UpdateIntegration(*models.Integration) error
+	UpdateIntegrationStatus(ulid.ULID, enum.IntegrationStatus) error
+	AtomicUpdateIntegrationStatus(ulid.ULID, enum.IntegrationStatus, enum.IntegrationStatus) error
 	DeleteIntegration(ulid.ULID) (sql.Result, error)
+}
+
+type MCPPromptStore interface {
+	ListMCPPrompts(filter.ListFilter) (tidal.Cursor[*models.MCPPrompt], error)
+	CreateMCPPrompt(*models.MCPPrompt) (sql.Result, error)
+	RetrieveMCPPrompt(ulid.ULID) (*models.MCPPrompt, error)
+	UpdateMCPPrompt(*models.MCPPrompt) error
+	DeleteMCPPrompt(ulid.ULID) (sql.Result, error)
+}
+
+type MCPResourceStore interface {
+	ListMCPResources(filter.ListFilter) (tidal.Cursor[*models.MCPResource], error)
+	CreateMCPResource(*models.MCPResource) (sql.Result, error)
+	RetrieveMCPResource(ulid.ULID) (*models.MCPResource, error)
+	UpdateMCPResource(*models.MCPResource) error
+	DeleteMCPResource(ulid.ULID) (sql.Result, error)
+}
+
+type MCPToolStore interface {
+	ListMCPTools(filter.ListFilter) (tidal.Cursor[*models.MCPTool], error)
+	CreateMCPTool(*models.MCPTool) (sql.Result, error)
+	RetrieveMCPTool(ulid.ULID) (*models.MCPTool, error)
+	UpdateMCPTool(*models.MCPTool) error
+	DeleteMCPTool(ulid.ULID) (sql.Result, error)
+}
+
+type MediaStore interface {
+	ListMedia(filter.ListFilter) (tidal.Cursor[*models.Media], error)
+	CreateMedia(*models.Media) (sql.Result, error)
+	RetrieveMedia(ulid.ULID) (*models.Media, error)
+	UpdateMedia(*models.Media) error
+	DeleteMedia(ulid.ULID) (sql.Result, error)
+}
+
+type MetricStore interface {
+	ListMetrics(filter.ListFilter) (tidal.Cursor[*models.Metric], error)
+	CreateMetric(*models.Metric) (sql.Result, error)
+	RetrieveMetric(ulid.ULID) (*models.Metric, error)
+	RetrieveMetricByTaskSlug(ulid.ULID, string) (*models.Metric, error)
+	UpdateMetric(*models.Metric) error
+	DeleteMetric(ulid.ULID) (sql.Result, error)
 }
 
 type LicenseStore interface {

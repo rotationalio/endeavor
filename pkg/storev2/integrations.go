@@ -6,6 +6,8 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
@@ -18,7 +20,10 @@ var integrations *tidal.CRUD[*models.Integration] = tidal.New[*models.Integratio
 // SQL Statements
 //===========================================================================
 
-// None defined yet.
+const (
+	// TODO: implement UpdateIntegrationStatus and AtomicUpdateIntegrationStatus.
+	updateIntegrationStatusSQL = "UPDATE integrations SET status=:status, modified=:modified WHERE id=:id"
+)
 
 //===========================================================================
 // Txn Methods
@@ -50,6 +55,23 @@ func (tx *Txn) UpdateIntegration(integration *models.Integration) error {
 		return b.UpdateIntegration(integration)
 	}
 	return integrations.Update(tx.Tx, integration)
+}
+
+func (tx *Txn) UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStatus) error {
+	if b, ok := tx.Tx.(IntegrationStore); ok {
+		return b.UpdateIntegrationStatus(id, status)
+	}
+	// TODO: implement status-only UPDATE using updateIntegrationStatusSQL.
+	_ = updateIntegrationStatusSQL
+	return errors.Fmt("UpdateIntegrationStatus: not implemented")
+}
+
+func (tx *Txn) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.IntegrationStatus) error {
+	if b, ok := tx.Tx.(IntegrationStore); ok {
+		return b.AtomicUpdateIntegrationStatus(id, expect, next)
+	}
+	// TODO: SELECT integration FOR UPDATE, compare status to expect, then UPDATE to next.
+	return errors.Fmt("AtomicUpdateIntegrationStatus: not implemented")
 }
 
 func (tx *Txn) DeleteIntegration(id ulid.ULID) (sql.Result, error) {
@@ -97,6 +119,18 @@ func (s *Store) RetrieveIntegration(ctx context.Context, id ulid.ULID) (integrat
 func (s *Store) UpdateIntegration(ctx context.Context, integration *models.Integration) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		return tx.UpdateIntegration(integration)
+	})
+}
+
+func (s *Store) UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, status enum.IntegrationStatus) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.UpdateIntegrationStatus(id, status)
+	})
+}
+
+func (s *Store) AtomicUpdateIntegrationStatus(ctx context.Context, id ulid.ULID, expect, next enum.IntegrationStatus) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.AtomicUpdateIntegrationStatus(id, expect, next)
 	})
 }
 

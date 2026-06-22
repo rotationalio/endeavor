@@ -53,7 +53,7 @@ func TestTaskVersion_Validate(t *testing.T) {
 	t.Run("Valid", func(t *testing.T) {
 		taskVersion := &TaskVersion{
 			TaskID:  suite.MockULID,
-			Version: SemverVersion{Version: semver.MustParse("1.0.0")},
+			Version: semver.MustParse("1.0.0"),
 			Horizon: fields.JSONB(`{"task":"valid"}`),
 		}
 		require.NoError(t, taskVersion.Validate(0))
@@ -61,7 +61,7 @@ func TestTaskVersion_Validate(t *testing.T) {
 
 	t.Run("MissingTaskID", func(t *testing.T) {
 		taskVersion := &TaskVersion{
-			Version: SemverVersion{Version: semver.MustParse("1.0.0")},
+			Version: semver.MustParse("1.0.0"),
 			Horizon: fields.JSONB(`{"task":"valid"}`),
 		}
 		require.ErrorIs(t, taskVersion.Validate(0), errors.ErrMissingTaskID)
@@ -78,7 +78,7 @@ func TestTaskVersion_Validate(t *testing.T) {
 	t.Run("MissingHorizon", func(t *testing.T) {
 		taskVersion := &TaskVersion{
 			TaskID:  suite.MockULID,
-			Version: SemverVersion{Version: semver.MustParse("1.0.0")},
+			Version: semver.MustParse("1.0.0"),
 		}
 		require.ErrorIs(t, taskVersion.Validate(0), errors.ErrNoHorizon)
 	})
@@ -124,28 +124,6 @@ func (s *modelSuite) TestTaskTestCaseCRUDConformance() {
 
 // TestTaskTestCaseCustomCRUD verifies TaskTestCase DB roundtrip behavior.
 func (s *modelSuite) TestTaskTestCaseCustomCRUD() {
-	// TODO: Replace with backend-driven roundtrip coverage in a future phase.
-	s.T().Skip("pending backend roundtrip implementation")
-}
-
-//=============================================================================
-// TaskVersionIntegration
-//=============================================================================
-
-// TestTaskVersionIntegrationCRUDConformance verifies TaskVersionIntegration satisfies tidal CRUD shape expectations.
-func (s *modelSuite) TestTaskVersionIntegrationCRUDConformance() {
-	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*TaskVersionIntegration]{
-		Table:  "task_version_integrations",
-		Create: suite.NewTaskVersionIntegration,
-		Update: func(_ *TaskVersionIntegration) {},
-		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
-		// table has no id column (primary key is task_version_id + integration_id).
-		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
-	})
-}
-
-// TestTaskVersionIntegrationCustomCRUD verifies TaskVersionIntegration DB roundtrip behavior.
-func (s *modelSuite) TestTaskVersionIntegrationCustomCRUD() {
 	// TODO: Replace with backend-driven roundtrip coverage in a future phase.
 	s.T().Skip("pending backend roundtrip implementation")
 }

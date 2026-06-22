@@ -17,7 +17,7 @@ type Model struct {
 	ProviderID     ulid.NullULID    // The ID of the provider that hosts this model
 	Name           string           // Name of the model
 	Slug           string           // Slug for reference in URLs
-	Description    string           // Brief description of the model
+	Description    sql.NullString   // Brief description of the model
 	Links          fields.NullJSONB // Related links for the model
 	Author         sql.NullString   // The author or organization that created the model
 	Published      sql.NullTime     // The date the model was published

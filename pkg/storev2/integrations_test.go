@@ -86,3 +86,21 @@ func (s *storeSuite) TestIntegrationMissingCredentials() {
 	integration.Credentials = ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true}
 	require.ErrorIs(s.T(), s.Store.CreateIntegration(s.Context(), integration), terrors.ErrMissingReference)
 }
+
+// TestIntegrationDeleteRestricted verifies an integration referenced by task_version_integrations cannot be deleted.
+// TODO: implement when TaskVersionIntegration store can attach fixture integration before delete attempt.
+func (s *storeSuite) TestIntegrationDeleteRestricted() {
+	s.T().Skip("TODO: needs TaskVersionIntegration store to attach integration_id before delete attempt")
+}
+
+// TestIntegrationUpdateIntegrationStatus verifies status-only updates persist without loading the full row.
+// TODO: implement when UpdateIntegrationStatus stub is filled in.
+func (s *storeSuite) TestIntegrationUpdateIntegrationStatus() {
+	s.T().Skip("TODO: implement UpdateIntegrationStatus")
+}
+
+// TestIntegrationAtomicUpdateIntegrationStatus verifies compare-and-swap status updates.
+// TODO: implement when AtomicUpdateIntegrationStatus stub is filled in.
+func (s *storeSuite) TestIntegrationAtomicUpdateIntegrationStatus() {
+	s.T().Skip("TODO: implement AtomicUpdateIntegrationStatus")
+}

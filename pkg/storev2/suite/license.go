@@ -1,6 +1,7 @@
 package suite
 
 import (
+	"database/sql"
 	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -12,7 +13,7 @@ func NewLicense() *models.License {
 	suffix := ulid.MakeSecure().String()
 	return &models.License{
 		Name:     fmt.Sprintf("Conformance License %s", suffix),
-		License:  "MIT License text",
+		License:  sql.NullString{String: "MIT License text", Valid: true},
 		Category: "permissive",
 	}
 }
@@ -21,6 +22,6 @@ func NewLicense() *models.License {
 func UpdateLicense(l *models.License) {
 	l.Name = "Updated Conformance License"
 	l.Slug = "updated-conformance-license"
-	l.License = "Apache License text"
+	l.License = sql.NullString{String: "Apache License text", Valid: true}
 	l.Category = "copyleft"
 }

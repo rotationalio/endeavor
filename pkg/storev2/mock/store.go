@@ -21,6 +21,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
@@ -99,11 +100,49 @@ type Store struct {
 	OnDeleteEnvironment   func(ulid.ULID) (sql.Result, error)
 
 	// IntegrationStore callbacks
-	OnListIntegrations    func(filter.ListFilter) (tidal.Cursor[*models.Integration], error)
-	OnCreateIntegration   func(*models.Integration) (sql.Result, error)
-	OnRetrieveIntegration func(ulid.ULID) (*models.Integration, error)
-	OnUpdateIntegration   func(*models.Integration) error
-	OnDeleteIntegration   func(ulid.ULID) (sql.Result, error)
+	OnListIntegrations              func(filter.ListFilter) (tidal.Cursor[*models.Integration], error)
+	OnCreateIntegration             func(*models.Integration) (sql.Result, error)
+	OnRetrieveIntegration           func(ulid.ULID) (*models.Integration, error)
+	OnUpdateIntegration             func(*models.Integration) error
+	OnUpdateIntegrationStatus       func(ulid.ULID, enum.IntegrationStatus) error
+	OnAtomicUpdateIntegrationStatus func(ulid.ULID, enum.IntegrationStatus, enum.IntegrationStatus) error
+	OnDeleteIntegration             func(ulid.ULID) (sql.Result, error)
+
+	// MCPPromptStore callbacks
+	OnListMCPPrompts    func(filter.ListFilter) (tidal.Cursor[*models.MCPPrompt], error)
+	OnCreateMCPPrompt   func(*models.MCPPrompt) (sql.Result, error)
+	OnRetrieveMCPPrompt func(ulid.ULID) (*models.MCPPrompt, error)
+	OnUpdateMCPPrompt   func(*models.MCPPrompt) error
+	OnDeleteMCPPrompt   func(ulid.ULID) (sql.Result, error)
+
+	// MCPResourceStore callbacks
+	OnListMCPResources    func(filter.ListFilter) (tidal.Cursor[*models.MCPResource], error)
+	OnCreateMCPResource   func(*models.MCPResource) (sql.Result, error)
+	OnRetrieveMCPResource func(ulid.ULID) (*models.MCPResource, error)
+	OnUpdateMCPResource   func(*models.MCPResource) error
+	OnDeleteMCPResource   func(ulid.ULID) (sql.Result, error)
+
+	// MCPToolStore callbacks
+	OnListMCPTools    func(filter.ListFilter) (tidal.Cursor[*models.MCPTool], error)
+	OnCreateMCPTool   func(*models.MCPTool) (sql.Result, error)
+	OnRetrieveMCPTool func(ulid.ULID) (*models.MCPTool, error)
+	OnUpdateMCPTool   func(*models.MCPTool) error
+	OnDeleteMCPTool   func(ulid.ULID) (sql.Result, error)
+
+	// MediaStore callbacks
+	OnListMedia     func(filter.ListFilter) (tidal.Cursor[*models.Media], error)
+	OnCreateMedia   func(*models.Media) (sql.Result, error)
+	OnRetrieveMedia func(ulid.ULID) (*models.Media, error)
+	OnUpdateMedia   func(*models.Media) error
+	OnDeleteMedia   func(ulid.ULID) (sql.Result, error)
+
+	// MetricStore callbacks
+	OnListMetrics              func(filter.ListFilter) (tidal.Cursor[*models.Metric], error)
+	OnCreateMetric             func(*models.Metric) (sql.Result, error)
+	OnRetrieveMetric           func(ulid.ULID) (*models.Metric, error)
+	OnRetrieveMetricByTaskSlug func(ulid.ULID, string) (*models.Metric, error)
+	OnUpdateMetric             func(*models.Metric) error
+	OnDeleteMetric             func(ulid.ULID) (sql.Result, error)
 
 	// LicenseStore callbacks
 	OnListLicenses    func(filter.ListFilter) (tidal.Cursor[*models.License], error)
@@ -600,11 +639,13 @@ func (s *Store) DeleteEnvironment(id ulid.ULID) (sql.Result, error) {
 //===========================================================================
 
 const (
-	ListIntegrations    = "ListIntegrations"
-	CreateIntegration   = "CreateIntegration"
-	RetrieveIntegration = "RetrieveIntegration"
-	UpdateIntegration   = "UpdateIntegration"
-	DeleteIntegration   = "DeleteIntegration"
+	ListIntegrations              = "ListIntegrations"
+	CreateIntegration             = "CreateIntegration"
+	RetrieveIntegration           = "RetrieveIntegration"
+	UpdateIntegration             = "UpdateIntegration"
+	UpdateIntegrationStatus       = "UpdateIntegrationStatus"
+	AtomicUpdateIntegrationStatus = "AtomicUpdateIntegrationStatus"
+	DeleteIntegration             = "DeleteIntegration"
 )
 
 func (s *Store) ListIntegrations(filter filter.ListFilter) (tidal.Cursor[*models.Integration], error) {
@@ -645,6 +686,28 @@ func (s *Store) UpdateIntegration(integration *models.Integration) error {
 	panic(errors.Fmt("%s callback is not mocked", UpdateIntegration))
 }
 
+func (s *Store) UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStatus) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateIntegrationStatus != nil {
+		s.calls[UpdateIntegrationStatus]++
+		return s.OnUpdateIntegrationStatus(id, status)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateIntegrationStatus))
+}
+
+func (s *Store) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.IntegrationStatus) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnAtomicUpdateIntegrationStatus != nil {
+		s.calls[AtomicUpdateIntegrationStatus]++
+		return s.OnAtomicUpdateIntegrationStatus(id, expect, next)
+	}
+	panic(errors.Fmt("%s callback is not mocked", AtomicUpdateIntegrationStatus))
+}
+
 func (s *Store) DeleteIntegration(id ulid.ULID) (sql.Result, error) {
 	if err := s.assertWritable(); err != nil {
 		return nil, err
@@ -654,6 +717,320 @@ func (s *Store) DeleteIntegration(id ulid.ULID) (sql.Result, error) {
 		return s.OnDeleteIntegration(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteIntegration))
+}
+
+//===========================================================================
+// MCPPromptStore
+//===========================================================================
+
+const (
+	ListMCPPrompts    = "ListMCPPrompts"
+	CreateMCPPrompt   = "CreateMCPPrompt"
+	RetrieveMCPPrompt = "RetrieveMCPPrompt"
+	UpdateMCPPrompt   = "UpdateMCPPrompt"
+	DeleteMCPPrompt   = "DeleteMCPPrompt"
+)
+
+func (s *Store) ListMCPPrompts(filter filter.ListFilter) (tidal.Cursor[*models.MCPPrompt], error) {
+	if s.OnListMCPPrompts != nil {
+		s.calls[ListMCPPrompts]++
+		return s.OnListMCPPrompts(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListMCPPrompts))
+}
+
+func (s *Store) CreateMCPPrompt(prompt *models.MCPPrompt) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateMCPPrompt != nil {
+		s.calls[CreateMCPPrompt]++
+		return s.OnCreateMCPPrompt(prompt)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateMCPPrompt))
+}
+
+func (s *Store) RetrieveMCPPrompt(id ulid.ULID) (*models.MCPPrompt, error) {
+	if s.OnRetrieveMCPPrompt != nil {
+		s.calls[RetrieveMCPPrompt]++
+		return s.OnRetrieveMCPPrompt(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveMCPPrompt))
+}
+
+func (s *Store) UpdateMCPPrompt(prompt *models.MCPPrompt) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateMCPPrompt != nil {
+		s.calls[UpdateMCPPrompt]++
+		return s.OnUpdateMCPPrompt(prompt)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateMCPPrompt))
+}
+
+func (s *Store) DeleteMCPPrompt(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteMCPPrompt != nil {
+		s.calls[DeleteMCPPrompt]++
+		return s.OnDeleteMCPPrompt(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteMCPPrompt))
+}
+
+//===========================================================================
+// MCPResourceStore
+//===========================================================================
+
+const (
+	ListMCPResources    = "ListMCPResources"
+	CreateMCPResource   = "CreateMCPResource"
+	RetrieveMCPResource = "RetrieveMCPResource"
+	UpdateMCPResource   = "UpdateMCPResource"
+	DeleteMCPResource   = "DeleteMCPResource"
+)
+
+func (s *Store) ListMCPResources(filter filter.ListFilter) (tidal.Cursor[*models.MCPResource], error) {
+	if s.OnListMCPResources != nil {
+		s.calls[ListMCPResources]++
+		return s.OnListMCPResources(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListMCPResources))
+}
+
+func (s *Store) CreateMCPResource(resource *models.MCPResource) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateMCPResource != nil {
+		s.calls[CreateMCPResource]++
+		return s.OnCreateMCPResource(resource)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateMCPResource))
+}
+
+func (s *Store) RetrieveMCPResource(id ulid.ULID) (*models.MCPResource, error) {
+	if s.OnRetrieveMCPResource != nil {
+		s.calls[RetrieveMCPResource]++
+		return s.OnRetrieveMCPResource(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveMCPResource))
+}
+
+func (s *Store) UpdateMCPResource(resource *models.MCPResource) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateMCPResource != nil {
+		s.calls[UpdateMCPResource]++
+		return s.OnUpdateMCPResource(resource)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateMCPResource))
+}
+
+func (s *Store) DeleteMCPResource(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteMCPResource != nil {
+		s.calls[DeleteMCPResource]++
+		return s.OnDeleteMCPResource(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteMCPResource))
+}
+
+//===========================================================================
+// MCPToolStore
+//===========================================================================
+
+const (
+	ListMCPTools    = "ListMCPTools"
+	CreateMCPTool   = "CreateMCPTool"
+	RetrieveMCPTool = "RetrieveMCPTool"
+	UpdateMCPTool   = "UpdateMCPTool"
+	DeleteMCPTool   = "DeleteMCPTool"
+)
+
+func (s *Store) ListMCPTools(filter filter.ListFilter) (tidal.Cursor[*models.MCPTool], error) {
+	if s.OnListMCPTools != nil {
+		s.calls[ListMCPTools]++
+		return s.OnListMCPTools(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListMCPTools))
+}
+
+func (s *Store) CreateMCPTool(tool *models.MCPTool) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateMCPTool != nil {
+		s.calls[CreateMCPTool]++
+		return s.OnCreateMCPTool(tool)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateMCPTool))
+}
+
+func (s *Store) RetrieveMCPTool(id ulid.ULID) (*models.MCPTool, error) {
+	if s.OnRetrieveMCPTool != nil {
+		s.calls[RetrieveMCPTool]++
+		return s.OnRetrieveMCPTool(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveMCPTool))
+}
+
+func (s *Store) UpdateMCPTool(tool *models.MCPTool) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateMCPTool != nil {
+		s.calls[UpdateMCPTool]++
+		return s.OnUpdateMCPTool(tool)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateMCPTool))
+}
+
+func (s *Store) DeleteMCPTool(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteMCPTool != nil {
+		s.calls[DeleteMCPTool]++
+		return s.OnDeleteMCPTool(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteMCPTool))
+}
+
+//===========================================================================
+// MediaStore
+//===========================================================================
+
+const (
+	ListMedia     = "ListMedia"
+	CreateMedia   = "CreateMedia"
+	RetrieveMedia = "RetrieveMedia"
+	UpdateMedia   = "UpdateMedia"
+	DeleteMedia   = "DeleteMedia"
+)
+
+func (s *Store) ListMedia(filter filter.ListFilter) (tidal.Cursor[*models.Media], error) {
+	if s.OnListMedia != nil {
+		s.calls[ListMedia]++
+		return s.OnListMedia(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListMedia))
+}
+
+func (s *Store) CreateMedia(m *models.Media) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateMedia != nil {
+		s.calls[CreateMedia]++
+		return s.OnCreateMedia(m)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateMedia))
+}
+
+func (s *Store) RetrieveMedia(id ulid.ULID) (*models.Media, error) {
+	if s.OnRetrieveMedia != nil {
+		s.calls[RetrieveMedia]++
+		return s.OnRetrieveMedia(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveMedia))
+}
+
+func (s *Store) UpdateMedia(m *models.Media) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateMedia != nil {
+		s.calls[UpdateMedia]++
+		return s.OnUpdateMedia(m)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateMedia))
+}
+
+func (s *Store) DeleteMedia(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteMedia != nil {
+		s.calls[DeleteMedia]++
+		return s.OnDeleteMedia(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteMedia))
+}
+
+//===========================================================================
+// MetricStore
+//===========================================================================
+
+const (
+	ListMetrics              = "ListMetrics"
+	CreateMetric             = "CreateMetric"
+	RetrieveMetric           = "RetrieveMetric"
+	RetrieveMetricByTaskSlug = "RetrieveMetricByTaskSlug"
+	UpdateMetric             = "UpdateMetric"
+	DeleteMetric             = "DeleteMetric"
+)
+
+func (s *Store) ListMetrics(filter filter.ListFilter) (tidal.Cursor[*models.Metric], error) {
+	if s.OnListMetrics != nil {
+		s.calls[ListMetrics]++
+		return s.OnListMetrics(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListMetrics))
+}
+
+func (s *Store) CreateMetric(metric *models.Metric) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateMetric != nil {
+		s.calls[CreateMetric]++
+		return s.OnCreateMetric(metric)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateMetric))
+}
+
+func (s *Store) RetrieveMetric(id ulid.ULID) (*models.Metric, error) {
+	if s.OnRetrieveMetric != nil {
+		s.calls[RetrieveMetric]++
+		return s.OnRetrieveMetric(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveMetric))
+}
+
+func (s *Store) RetrieveMetricByTaskSlug(taskID ulid.ULID, slug string) (*models.Metric, error) {
+	if s.OnRetrieveMetricByTaskSlug != nil {
+		s.calls[RetrieveMetricByTaskSlug]++
+		return s.OnRetrieveMetricByTaskSlug(taskID, slug)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveMetricByTaskSlug))
+}
+
+func (s *Store) UpdateMetric(metric *models.Metric) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateMetric != nil {
+		s.calls[UpdateMetric]++
+		return s.OnUpdateMetric(metric)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateMetric))
+}
+
+func (s *Store) DeleteMetric(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteMetric != nil {
+		s.calls[DeleteMetric]++
+		return s.OnDeleteMetric(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteMetric))
 }
 
 //===========================================================================

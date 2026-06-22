@@ -1,6 +1,7 @@
 package models_test
 
 import (
+	"database/sql"
 	"testing"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
@@ -30,12 +31,12 @@ func TestMetric_Prepare(t *testing.T) {
 	t.Run("Create", func(t *testing.T) {
 		metric := &Metric{
 			Name:        "Test Metric",
-			Description: "Test Description",
+			Description: sql.NullString{String: "Test Description", Valid: true},
 			Type:        enum.MetricTypeBoolean,
 		}
 		metric.Prepare(tidal.Create)
 		suite.AssertBaseModelPrepared(t, &metric.BaseModel, tidal.Create)
-		require.Equal(t, "Test Description", metric.Description)
+		require.Equal(t, sql.NullString{String: "Test Description", Valid: true}, metric.Description)
 		require.Equal(t, "test-metric", metric.Slug)
 		require.Equal(t, enum.MetricTypeBoolean, metric.Type)
 	})
@@ -66,12 +67,12 @@ func TestMetric_ValidateInvalid(t *testing.T) {
 		err       error
 	}{
 		{
-			metric:    &Metric{Name: "", Description: "Test Description", Type: enum.MetricTypeBoolean},
+			metric:    &Metric{Name: "", Description: sql.NullString{String: "Test Description", Valid: true}, Type: enum.MetricTypeBoolean},
 			operation: tidal.Create,
 			err:       errors.ErrEmptySlug,
 		},
 		{
-			metric:    &Metric{Name: "Test Metric", Description: "Test Description", Type: enum.MetricTypeUnknown},
+			metric:    &Metric{Name: "Test Metric", Description: sql.NullString{String: "Test Description", Valid: true}, Type: enum.MetricTypeUnknown},
 			operation: tidal.Create,
 			err:       errors.ErrMissingMetricType,
 		},
@@ -81,7 +82,7 @@ func TestMetric_ValidateInvalid(t *testing.T) {
 			err:       errors.ErrEmptySlug,
 		},
 		{
-			metric:    &Metric{BaseModel: suite.MockBase, Name: "Test Metric 2", Slug: "test-metric-2", Description: "Test Description", Type: enum.MetricTypeUnknown},
+			metric:    &Metric{BaseModel: suite.MockBase, Name: "Test Metric 2", Slug: "test-metric-2", Description: sql.NullString{String: "Test Description", Valid: true}, Type: enum.MetricTypeUnknown},
 			operation: tidal.Update,
 			err:       errors.ErrMissingMetricType,
 		},

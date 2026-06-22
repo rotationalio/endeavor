@@ -1,6 +1,8 @@
 package suite
 
 import (
+	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal/fields"
@@ -14,7 +16,7 @@ func NewTask() *models.Task {
 		AgentID:     AgentID,
 		UsageID:     ulid.NullULID{},
 		Name:        "Conformance Task",
-		Description: "Conformance task description",
+		Description: sql.NullString{String: "Conformance task description", Valid: true},
 		Status:      enum.TaskStateDraft,
 	}
 }
@@ -24,7 +26,7 @@ func UpdateTask(t *models.Task) {
 	t.UsageID = ulid.NullULID{}
 	t.Name = "Updated Conformance Task"
 	t.Slug = "updated-conformance-task"
-	t.Description = "Updated conformance task description"
+	t.Description = sql.NullString{String: "Updated conformance task description", Valid: true}
 	t.Status = enum.TaskStateExperimenting
 }
 
@@ -34,7 +36,7 @@ func NewTaskVersion() *models.TaskVersion {
 		TaskID:       TaskID,
 		ExperimentID: ulid.NullULID{ULID: ExperimentID, Valid: true},
 		UsageID:      ulid.NullULID{},
-		Version:      models.SemverVersion{Version: semver.MustParse("1.0.0")},
+		Version:      semver.MustParse("1.0.0"),
 		Horizon:      fields.JSONB(`{"task":"conformance"}`),
 	}
 }
