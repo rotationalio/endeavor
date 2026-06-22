@@ -3,12 +3,12 @@ package models_test
 import (
 	"testing"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal/fields"
 	tsuite "go.rtnl.ai/tidal/suite"
-	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/semver"
 
 	"github.com/stretchr/testify/require"
@@ -22,8 +22,8 @@ import (
 func (s *modelSuite) TestTaskCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Task]{
 		Table:  "tasks",
-		Create: createConformanceTask,
-		Update: updateConformanceTask,
+		Create: suite.NewTask,
+		Update: suite.UpdateTask,
 		FieldMap: map[string]string{
 			"bao_id": "BAOID",
 		},
@@ -44,15 +44,15 @@ func TestTask_ValidateInvalid(t *testing.T) {
 func (s *modelSuite) TestTaskVersionCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*TaskVersion]{
 		Table:  "task_versions",
-		Create: createConformanceTaskVersion,
-		Update: updateConformanceTaskVersion,
+		Create: suite.NewTaskVersion,
+		Update: suite.UpdateTaskVersion,
 	})
 }
 
 func TestTaskVersion_Validate(t *testing.T) {
 	t.Run("Valid", func(t *testing.T) {
 		taskVersion := &TaskVersion{
-			TaskID:  mvULID,
+			TaskID:  suite.MockULID,
 			Version: SemverVersion{Version: semver.MustParse("1.0.0")},
 			Horizon: fields.JSONB(`{"task":"valid"}`),
 		}
@@ -69,7 +69,7 @@ func TestTaskVersion_Validate(t *testing.T) {
 
 	t.Run("MissingVersion", func(t *testing.T) {
 		taskVersion := &TaskVersion{
-			TaskID:  mvULID,
+			TaskID:  suite.MockULID,
 			Horizon: fields.JSONB(`{"task":"valid"}`),
 		}
 		require.ErrorIs(t, taskVersion.Validate(0), errors.ErrSemanticVersion)
@@ -77,7 +77,7 @@ func TestTaskVersion_Validate(t *testing.T) {
 
 	t.Run("MissingHorizon", func(t *testing.T) {
 		taskVersion := &TaskVersion{
-			TaskID:  mvULID,
+			TaskID:  suite.MockULID,
 			Version: SemverVersion{Version: semver.MustParse("1.0.0")},
 		}
 		require.ErrorIs(t, taskVersion.Validate(0), errors.ErrNoHorizon)
@@ -92,8 +92,8 @@ func TestTaskVersion_Validate(t *testing.T) {
 func (s *modelSuite) TestTaskEnvironmentCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*TaskEnvironment]{
 		Table:  "task_environments",
-		Create: createConformanceTaskEnvironment,
-		Update: updateConformanceTaskEnvironment,
+		Create: suite.NewTaskEnvironment,
+		Update: suite.UpdateTaskEnvironment,
 		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
 		// table has no id column (primary key is task_version_id + environment_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
@@ -114,7 +114,7 @@ func (s *modelSuite) TestTaskEnvironmentCustomCRUD() {
 func (s *modelSuite) TestTaskTestCaseCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*TaskTestCase]{
 		Table:  "task_test_cases",
-		Create: createConformanceTaskTestCase,
+		Create: suite.NewTaskTestCase,
 		Update: func(_ *TaskTestCase) {},
 		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
 		// table has no id column (primary key is task_id + test_case_id).
@@ -136,7 +136,7 @@ func (s *modelSuite) TestTaskTestCaseCustomCRUD() {
 func (s *modelSuite) TestTaskVersionIntegrationCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*TaskVersionIntegration]{
 		Table:  "task_version_integrations",
-		Create: createConformanceTaskVersionIntegration,
+		Create: suite.NewTaskVersionIntegration,
 		Update: func(_ *TaskVersionIntegration) {},
 		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
 		// table has no id column (primary key is task_version_id + integration_id).
@@ -148,67 +148,4 @@ func (s *modelSuite) TestTaskVersionIntegrationCRUDConformance() {
 func (s *modelSuite) TestTaskVersionIntegrationCustomCRUD() {
 	// TODO: Replace with backend-driven roundtrip coverage in a future phase.
 	s.T().Skip("pending backend roundtrip implementation")
-}
-
-//=============================================================================
-// Helpers
-//=============================================================================
-
-func createConformanceTask() *Task {
-	return &Task{
-		AgentID:     fxAgentID,
-		UsageID:     ulid.NullULID{},
-		Name:        "Conformance Task",
-		Description: "Conformance task description",
-		Status:      enum.TaskStateDraft,
-	}
-}
-
-func updateConformanceTask(t *Task) {
-	t.UsageID = ulid.NullULID{}
-	t.Name = "Updated Conformance Task"
-	t.Slug = "updated-conformance-task"
-	t.Description = "Updated conformance task description"
-	t.Status = enum.TaskStateExperimenting
-}
-
-func createConformanceTaskVersion() *TaskVersion {
-	return &TaskVersion{
-		TaskID:       fxTaskID,
-		ExperimentID: ulid.NullULID{ULID: fxExperimentID, Valid: true},
-		UsageID:      ulid.NullULID{},
-		Version:      SemverVersion{Version: semver.MustParse("1.0.0")},
-		Horizon:      fields.JSONB(`{"task":"conformance"}`),
-	}
-}
-
-func updateConformanceTaskVersion(t *TaskVersion) {
-	t.UsageID = ulid.NullULID{}
-}
-
-func createConformanceTaskEnvironment() *TaskEnvironment {
-	return &TaskEnvironment{
-		TaskVersionID: fxTaskVersionID,
-		EnvironmentID: fxEnvironmentID,
-		ProviderID:    ulid.NullULID{ULID: fxProviderID, Valid: true},
-	}
-}
-
-func updateConformanceTaskEnvironment(t *TaskEnvironment) {
-	t.ProviderID = ulid.NullULID{}
-	t.IsDeprecated = true
-}
-
-func createConformanceTaskTestCase() *TaskTestCase {
-	return &TaskTestCase{
-		TaskID:     fxTaskID,
-		TestCaseID: fxTestCaseID,
-	}
-}
-
-func createConformanceTaskVersionIntegration() *TaskVersionIntegration {
-	return &TaskVersionIntegration{
-		TaskVersionID: fxTaskVersionID,
-		IntegrationID: fxIntegrationID,
-	}
 }

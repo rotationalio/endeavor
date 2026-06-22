@@ -1,16 +1,16 @@
 package models_test
 
 import (
-	"fmt"
 	"strings"
 	"testing"
+
+	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	tsuite "go.rtnl.ai/tidal/suite"
-	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -21,8 +21,8 @@ import (
 func (s *modelSuite) TestLicenseCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*License]{
 		Table:  "licenses",
-		Create: createConformanceLicense,
-		Update: updateConformanceLicense,
+		Create: suite.NewLicense,
+		Update: suite.UpdateLicense,
 	})
 }
 
@@ -35,15 +35,15 @@ func TestLicense_Prepare(t *testing.T) {
 		license := &License{Name: "MIT License"}
 		license.Prepare(tidal.Create)
 
-		assertBaseModelPrepared(t, &license.BaseModel, tidal.Create)
+		suite.AssertBaseModelPrepared(t, &license.BaseModel, tidal.Create)
 		require.Equal(t, "mit-license", license.Slug)
 	})
 
 	t.Run("Update", func(t *testing.T) {
-		license := &License{BaseModel: mvBase, Name: "MIT License"}
+		license := &License{BaseModel: suite.MockBase, Name: "MIT License"}
 		license.Prepare(tidal.Update)
 
-		assertBaseModelPrepared(t, &license.BaseModel, tidal.Update)
+		suite.AssertBaseModelPrepared(t, &license.BaseModel, tidal.Update)
 		require.Equal(t, "mit-license", license.Slug)
 	})
 }
@@ -93,24 +93,4 @@ func TestLicense_ValidateInvalid(t *testing.T) {
 			require.ErrorIs(t, err, tc.err)
 		})
 	}
-}
-
-//=============================================================================
-// Helpers
-//=============================================================================
-
-func createConformanceLicense() *License {
-	suffix := ulid.MakeSecure().String()
-	return &License{
-		Name:     fmt.Sprintf("Conformance License %s", suffix),
-		License:  "MIT License text",
-		Category: "permissive",
-	}
-}
-
-func updateConformanceLicense(l *License) {
-	l.Name = "Updated Conformance License"
-	l.Slug = "updated-conformance-license"
-	l.License = "Apache License text"
-	l.Category = "copyleft"
 }

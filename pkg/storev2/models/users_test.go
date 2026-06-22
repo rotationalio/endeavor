@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"testing"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+
 	"github.com/stretchr/testify/require"
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
@@ -14,8 +16,8 @@ import (
 func (s *modelSuite) TestUserCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*User]{
 		Table:  "users",
-		Create: createConformanceUser,
-		Update: updateConformanceUser,
+		Create: suite.NewUser,
+		Update: suite.UpdateUser,
 	})
 }
 
@@ -27,40 +29,20 @@ func TestUser_Prepare(t *testing.T) {
 			Avatar: sql.NullString{String: "gravatar:test", Valid: true},
 		}
 		user.Prepare(tidal.Create)
-		assertBaseModelPrepared(t, &user.BaseModel, tidal.Create)
+		suite.AssertBaseModelPrepared(t, &user.BaseModel, tidal.Create)
 		require.Equal(t, "Test User", user.Name)
 		require.Equal(t, "test@example.com", user.Email)
 		require.Equal(t, sql.NullString{String: "gravatar:test", Valid: true}, user.Avatar)
 	})
 	t.Run("Update", func(t *testing.T) {
 		user := &User{
-			BaseModel: mvBase,
+			BaseModel: suite.MockBase,
 			Name:      "Test User 2",
 			Email:     "test2@example.com",
 		}
 		user.Prepare(tidal.Update)
-		assertBaseModelPrepared(t, &user.BaseModel, tidal.Update)
+		suite.AssertBaseModelPrepared(t, &user.BaseModel, tidal.Update)
 		require.Equal(t, "Test User 2", user.Name)
 		require.Equal(t, "test2@example.com", user.Email)
 	})
-}
-
-//=============================================================================
-// Helpers
-//=============================================================================
-
-func createConformanceUser() *User {
-	return &User{
-		Name:   "Test User",
-		Email:  "test@example.com",
-		Avatar: sql.NullString{String: "gravatar:test", Valid: true},
-		Cached: sql.NullTime{},
-	}
-}
-
-func updateConformanceUser(u *User) {
-	u.Name = "Test User 2"
-	u.Email = "test2@example.com"
-	u.Avatar = sql.NullString{String: "gravatar:test2", Valid: true}
-	u.Cached = sql.NullTime{Valid: true, Time: mvModified}
 }

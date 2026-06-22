@@ -1,8 +1,8 @@
 package models_test
 
 import (
-	"go.rtnl.ai/endeavor/pkg/enum"
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	tsuite "go.rtnl.ai/tidal/suite"
 )
 
@@ -14,23 +14,7 @@ import (
 func (s *modelSuite) TestReviewCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Review]{
 		Table:  "reviews",
-		Create: createConformanceReview,
-		Update: updateConformanceReview,
+		Create: suite.NewReview,
+		Update: suite.UpdateReview,
 	})
-}
-
-//=============================================================================
-// Helpers
-//=============================================================================
-
-func createConformanceReview() *Review {
-	return &Review{
-		ExperimentID: fxExperimentID,
-		UserID:       fxUserAID,
-		Status:       enum.ReviewStatusInvited,
-	}
-}
-
-func updateConformanceReview(r *Review) {
-	r.Status = enum.ReviewStatusInProgress
 }

@@ -1,17 +1,14 @@
 package store_test
 
 import (
-	"os"
-	"path/filepath"
-	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/postgres"
 	"go.rtnl.ai/endeavor/pkg/storev2/sqlite"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	tsuite "go.rtnl.ai/tidal/suite"
-	"go.rtnl.ai/tidal/suite/fixtures"
 	"go.rtnl.ai/x/dsn"
 )
 
@@ -63,7 +60,7 @@ func (s *storeSuite) TearDownSuite() {
 // SetupTest reloads shared reference rows after suite truncation.
 func (s *storeSuite) SetupTest() {
 	s.DatabaseSuite.SetupTest()
-	s.applyBaseRefs()
+	require.NoError(s.T(), suite.ApplyBaseRefs(s.Context(), s.DB, s.DSN().Provider))
 }
 
 // configureStoreSQLite prepares the suite for SQLite-backed store tests.
@@ -104,18 +101,4 @@ func runStoreSuite(t *testing.T, provider string, configure func(*testing.T, *st
 	s := &storeSuite{}
 	configure(t, s, m)
 	tsuite.Run(t, s)
-}
-
-// applyBaseRefs loads deterministic FK rows shared with the model test suite.
-func (s *storeSuite) applyBaseRefs() {
-	_, file, _, ok := runtime.Caller(0)
-	require.True(s.T(), ok, "could not resolve fixture path")
-
-	providerDirPath := filepath.Join(filepath.Dir(file), "models", "testdata", s.DSN().Provider)
-	info, err := os.Stat(providerDirPath)
-	require.NoError(s.T(), err, "provider dir missing: %s", providerDirPath)
-	require.True(s.T(), info.IsDir(), "provider dir is not a directory: %s", providerDirPath)
-
-	fx := fixtures.Fixture(filepath.Join(providerDirPath, "base_refs.sql"))
-	require.NoError(s.T(), fx.Apply(s.Context(), s.DB, "test"))
 }

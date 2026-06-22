@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	apperrors "go.rtnl.ai/endeavor/pkg/errors"
@@ -21,8 +23,8 @@ import (
 func (s *modelSuite) TestGrantCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*models.Grant]{
 		Table:  "grants",
-		Create: createConformanceGrant,
-		Update: updateConformanceGrant,
+		Create: suite.NewGrant,
+		Update: suite.UpdateGrant,
 	})
 }
 
@@ -134,24 +136,4 @@ func TestGrant_Vero(t *testing.T) {
 		// Serialized signed tokens should differ for different ULIDs.
 		require.NotEqual(t, sb1, sb2, "distinct ids produce distinct signed tokens")
 	})
-}
-
-//=============================================================================
-// Helpers
-//=============================================================================
-
-func createConformanceGrant() *models.Grant {
-	return &models.Grant{
-		ResourceType: enum.GrantKindMediaServe,
-		ResourceID:   ulid.MakeSecure(),
-		SignedToken:  []byte("signed"),
-		ExpiresAt:    time.Now().UTC().Add(time.Hour),
-		MaxUses:      1,
-		UseCount:     0,
-	}
-}
-
-func updateConformanceGrant(g *models.Grant) {
-	g.UseCount = 1
-	g.Modified = time.Now().UTC()
 }
