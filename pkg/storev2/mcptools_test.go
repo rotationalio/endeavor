@@ -43,18 +43,22 @@ func (s *storeSuite) TestMCPToolCRUDRoundTrip() {
 	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
-// TestMCPToolMissingIntegration verifies create rejects a missing integration reference.
-func (s *storeSuite) TestMCPToolMissingIntegration() {
-	tool := suite.NewMCPTool()
-	tool.IntegrationID = ulid.MakeSecure()
-	require.ErrorIs(s.T(), s.Store.CreateMCPTool(s.Context(), tool), terrors.ErrMissingReference)
-}
+// TestMCPToolCreateValidation verifies create rejects missing foreign keys.
+func (s *storeSuite) TestMCPToolCreateValidation() {
+	ctx := s.Context()
+	t := s.T()
 
-// TestMCPToolMissingInputSchema verifies create rejects a missing input schema reference.
-func (s *storeSuite) TestMCPToolMissingInputSchema() {
-	tool := suite.NewMCPTool()
-	tool.InputSchema = ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true}
-	require.ErrorIs(s.T(), s.Store.CreateMCPTool(s.Context(), tool), terrors.ErrMissingReference)
+	s.Run("missing integration", func() {
+		tool := suite.NewMCPTool()
+		tool.IntegrationID = ulid.MakeSecure()
+		require.ErrorIs(t, s.Store.CreateMCPTool(ctx, tool), terrors.ErrMissingReference)
+	})
+
+	s.Run("missing input schema", func() {
+		tool := suite.NewMCPTool()
+		tool.InputSchema = ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true}
+		require.ErrorIs(t, s.Store.CreateMCPTool(ctx, tool), terrors.ErrMissingReference)
+	})
 }
 
 // TestMCPToolSchemaDeleteRestricted verifies a schema referenced by a tool cannot be deleted.

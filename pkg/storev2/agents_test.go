@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"github.com/stretchr/testify/require"
+	eerrors "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
@@ -44,52 +45,76 @@ func (s *storeSuite) TestAgentCRUDRoundTrip() {
 	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
-// TestAgentRetrieveBySlug verifies retrieve by fixture slug through Store.
-func (s *storeSuite) TestAgentRetrieveBySlug() {
-	agent, err := s.Store.RetrieveAgent(s.Context(), "fixture-agent")
-	require.NoError(s.T(), err)
-	require.Equal(s.T(), suite.AgentID, agent.ID)
-}
-
-// TestAgentExists verifies AgentExists by id and slug.
-func (s *storeSuite) TestAgentExists() {
+// TestAgentIDMethods verifies Exists, Retrieve, and Delete accept id or slug
+// identifiers and return errors for invalid types.
+func (s *storeSuite) TestAgentIDMethods() {
 	ctx := s.Context()
+	t := s.T()
+	bad := 42
 
-	id, err := s.Store.AgentExists(ctx, suite.AgentID)
-	require.NoError(s.T(), err)
-	require.Equal(s.T(), suite.AgentID, id)
+	s.Run("exists by id", func() {
+		id, err := s.Store.AgentExists(ctx, suite.AgentID)
+		require.NoError(t, err)
+		require.Equal(t, suite.AgentID, id)
+	})
 
-	id, err = s.Store.AgentExists(ctx, "fixture-agent")
-	require.NoError(s.T(), err)
-	require.Equal(s.T(), suite.AgentID, id)
+	s.Run("exists by slug", func() {
+		id, err := s.Store.AgentExists(ctx, "fixture-agent")
+		require.NoError(t, err)
+		require.Equal(t, suite.AgentID, id)
+	})
+
+	s.Run("retrieve by id", func() {
+		agent, err := s.Store.RetrieveAgent(ctx, suite.AgentID)
+		require.NoError(t, err)
+		require.Equal(t, suite.AgentID, agent.ID)
+	})
+
+	s.Run("retrieve by slug", func() {
+		agent, err := s.Store.RetrieveAgent(ctx, "fixture-agent")
+		require.NoError(t, err)
+		require.Equal(t, suite.AgentID, agent.ID)
+	})
+
+	s.Run("exists not found", func() {
+		_, err := s.Store.AgentExists(ctx, "no-such-agent-slug")
+		require.ErrorIs(t, err, tidal.ErrNotFound)
+	})
+
+	s.Run("invalid identifier exists", func() {
+		_, err := s.Store.AgentExists(ctx, bad)
+		require.ErrorIs(t, err, eerrors.ErrInvalidIdentifier)
+	})
+
+	s.Run("invalid identifier retrieve", func() {
+		_, err := s.Store.RetrieveAgent(ctx, bad)
+		require.ErrorIs(t, err, eerrors.ErrInvalidIdentifier)
+	})
+
+	s.Run("invalid identifier delete", func() {
+		require.ErrorIs(t, s.Store.DeleteAgent(ctx, bad), eerrors.ErrInvalidIdentifier)
+	})
 }
 
-// TestAgentExistsNotFound verifies AgentExists returns not found for a missing slug.
-func (s *storeSuite) TestAgentExistsNotFound() {
-	_, err := s.Store.AgentExists(s.Context(), "no-such-agent-slug")
-	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
-}
-
-// TestAgentCreateUniqueSlug verifies create assigns a distinct slug when the base
-// slug from name is already taken.
-func (s *storeSuite) TestAgentCreateUniqueSlug() {
+// TestAgentSlugUniqueness verifies slug assignment and global uniqueness.
+func (s *storeSuite) TestAgentSlugUniqueness() {
 	ctx := s.Context()
+	t := s.T()
 
-	agent := suite.NewAgent()
-	agent.Name = "Fixture Agent"
-	agent.Slug = ""
-	require.NoError(s.T(), s.Store.CreateAgent(ctx, agent))
-	require.NotEqual(s.T(), "fixture-agent", agent.Slug)
-	require.Regexp(s.T(), "^fixture-agent-[a-zA-Z]{4}$", agent.Slug)
-}
+	s.Run("assigns unique slug when base is taken", func() {
+		agent := suite.NewAgent()
+		agent.Name = "Fixture Agent"
+		agent.Slug = ""
+		require.NoError(t, s.Store.CreateAgent(ctx, agent))
+		require.NotEqual(t, "fixture-agent", agent.Slug)
+		require.Regexp(t, "^fixture-agent-[a-zA-Z]{4}$", agent.Slug)
+	})
 
-// TestAgentDuplicateSlug verifies global slug uniqueness is enforced.
-func (s *storeSuite) TestAgentDuplicateSlug() {
-	ctx := s.Context()
-
-	dup := suite.NewAgent()
-	dup.Slug = "fixture-agent"
-	require.ErrorIs(s.T(), s.Store.CreateAgent(ctx, dup), terrors.ErrAlreadyExists)
+	s.Run("rejects duplicate slug", func() {
+		dup := suite.NewAgent()
+		dup.Slug = "fixture-agent"
+		require.ErrorIs(t, s.Store.CreateAgent(ctx, dup), terrors.ErrAlreadyExists)
+	})
 }
 
 // TestAgentDeleteRestricted verifies an agent referenced by a task cannot be deleted.

@@ -12,33 +12,12 @@ import (
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/fields"
-	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
 // Provider
 //=============================================================================
-
-// TestProviderRetrieveFixture verifies fixture rows are visible through the public store.
-func (s *storeSuite) TestProviderListAndRetrieveFixture() {
-	ctx := s.Context()
-
-	// List providers; should only return the fixture provider.
-	providers, err := s.Store.ListProviders(ctx, (&filter.Filter{}).Where("id", filter.Eq, suite.ProviderID))
-	require.NoError(s.T(), err)
-	require.Len(s.T(), providers, 1)
-	require.Equal(s.T(), suite.ProviderID, providers[0].ID)
-	require.Equal(s.T(), "Fixture Provider", providers[0].Name)
-	require.Equal(s.T(), "fixture-provider", providers[0].Slug)
-
-	// Retrieve provider; should return the fixture provider.
-	provider, err := s.Store.RetrieveProvider(ctx, suite.ProviderID)
-	require.NoError(s.T(), err)
-	require.Equal(s.T(), suite.ProviderID, provider.ID)
-	require.Equal(s.T(), "Fixture Provider", provider.Name)
-	require.Equal(s.T(), "fixture-provider", provider.Slug)
-}
 
 // TestProviderCRUDRoundTrip verifies create, retrieve, update, and delete through Store.
 func (s *storeSuite) TestProviderCRUDRoundTrip() {

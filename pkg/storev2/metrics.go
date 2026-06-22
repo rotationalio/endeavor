@@ -43,7 +43,9 @@ func (tx *Txn) CreateMetric(metric *models.Metric) (sql.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	// TODO: call VerifyAndUpdateTaskState(metric.TaskID) once Task store helpers exist.
+	if err = tx.VerifyAndUpdateTaskState(metric.TaskID); err != nil {
+		return nil, err
+	}
 	return result, nil
 }
 

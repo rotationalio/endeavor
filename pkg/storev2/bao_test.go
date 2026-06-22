@@ -45,24 +45,28 @@ func (s *storeSuite) TestBAOCRUDRoundTrip() {
 	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
-// TestBAOCreateInvalidOwner verifies create rejects zero or multiple owners.
-func (s *storeSuite) TestBAOCreateInvalidOwner() {
+// TestBAOCreateValidation verifies create rejects invalid owner references.
+func (s *storeSuite) TestBAOCreateValidation() {
 	ctx := s.Context()
+	t := s.T()
 
-	require.ErrorIs(s.T(), s.Store.CreateBAO(ctx, &models.BAO{Objectives: "no owner"}), errors.ErrBAOInvalidRef)
+	s.Run("no owner", func() {
+		require.ErrorIs(t, s.Store.CreateBAO(ctx, &models.BAO{Objectives: "no owner"}), errors.ErrBAOInvalidRef)
+	})
 
-	both := suite.NewBAO()
-	both.TaskID = ulid.NullULID{ULID: suite.TaskID, Valid: true}
-	require.ErrorIs(s.T(), s.Store.CreateBAO(ctx, both), errors.ErrBAOInvalidRef)
-}
+	s.Run("multiple owners", func() {
+		both := suite.NewBAO()
+		both.TaskID = ulid.NullULID{ULID: suite.TaskID, Valid: true}
+		require.ErrorIs(t, s.Store.CreateBAO(ctx, both), errors.ErrBAOInvalidRef)
+	})
 
-// TestBAOCreateMissingAgent verifies create rejects a nonexistent agent owner.
-func (s *storeSuite) TestBAOCreateMissingAgent() {
-	bao := &models.BAO{
-		AgentID:    ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true},
-		Objectives: "orphan objective",
-	}
-	require.ErrorIs(s.T(), s.Store.CreateBAO(s.Context(), bao), terrors.ErrMissingReference)
+	s.Run("missing agent", func() {
+		bao := &models.BAO{
+			AgentID:    ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true},
+			Objectives: "orphan objective",
+		}
+		require.ErrorIs(t, s.Store.CreateBAO(ctx, bao), terrors.ErrMissingReference)
+	})
 }
 
 // TestBAOUpdatePreservesOwner verifies owner foreign keys are not mutated on update.

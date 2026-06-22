@@ -72,37 +72,50 @@ func (s *storeSuite) TestMediaDuplicateChecksum() {
 	require.ErrorIs(s.T(), s.Store.CreateMedia(ctx, dup), terrors.ErrAlreadyExists)
 }
 
-// TestMediaListByContentType verifies list filters by content_type.
-func (s *storeSuite) TestMediaListByContentType() {
+// TestMediaListFilters verifies list filters by content_type and created_by.
+func (s *storeSuite) TestMediaListFilters() {
 	ctx := s.Context()
+	t := s.T()
 
-	media := suite.NewMedia()
-	media.SetData([]byte("%PDF-1.4"))
-	require.NoError(s.T(), s.Store.CreateMedia(ctx, media))
+	s.Run("by content type", func() {
+		pdf := suite.NewMedia()
+		pdf.SetData([]byte("%PDF-1.4"))
+		require.NoError(t, s.Store.CreateMedia(ctx, pdf))
 
-	rows, err := s.Store.ListMedia(ctx, (&filter.Filter{}).
-		Where("content_type", filter.Eq, "application/pdf").
-		Where("id", filter.Eq, media.ID))
-	require.NoError(s.T(), err)
-	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualMedia(media, rows[0]))
-}
+		png := suite.NewMedia()
+		png.SetData([]byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a})
+		require.NoError(t, s.Store.CreateMedia(ctx, png))
 
-// TestMediaListByCreatedBy verifies list filters by created_by with AND semantics.
-func (s *storeSuite) TestMediaListByCreatedBy() {
-	ctx := s.Context()
+		rows, err := s.Store.ListMedia(ctx, (&filter.Filter{}).
+			Where("content_type", filter.Eq, "application/pdf"))
+		require.NoError(t, err)
+		require.NotEmpty(t, rows)
 
-	media := suite.NewMedia()
-	media.SetData([]byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a})
-	media.CreatedBy = ulid.NullULID{ULID: suite.UserAID, Valid: true}
-	require.NoError(s.T(), s.Store.CreateMedia(ctx, media))
+		var found bool
+		for _, row := range rows {
+			require.Equal(t, "application/pdf", row.ContentType)
+			if row.ID == pdf.ID {
+				found = true
+				require.True(t, suite.EqualMedia(pdf, row))
+			}
+			require.NotEqual(t, png.ID, row.ID)
+		}
+		require.True(t, found, "created application/pdf media not in filtered list")
+	})
 
-	rows, err := s.Store.ListMedia(ctx, (&filter.Filter{}).
-		Where("content_type", filter.Eq, "image/png").
-		Where("created_by", filter.Eq, suite.UserAID))
-	require.NoError(s.T(), err)
-	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualMedia(media, rows[0]))
+	s.Run("by created by", func() {
+		media := suite.NewMedia()
+		media.SetData([]byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a})
+		media.CreatedBy = ulid.NullULID{ULID: suite.UserAID, Valid: true}
+		require.NoError(t, s.Store.CreateMedia(ctx, media))
+
+		rows, err := s.Store.ListMedia(ctx, (&filter.Filter{}).
+			Where("content_type", filter.Eq, "image/png").
+			Where("created_by", filter.Eq, suite.UserAID))
+		require.NoError(t, err)
+		require.Len(t, rows, 1)
+		require.True(t, suite.EqualMedia(media, rows[0]))
+	})
 }
 
 // TestMediaUpdatePreservesBlobMetadata verifies update does not mutate immutable blob fields.

@@ -57,12 +57,28 @@ func (s *storeSuite) TestMCPPromptListByIntegration() {
 	prompt := suite.NewMCPPrompt()
 	require.NoError(s.T(), s.Store.CreateMCPPrompt(ctx, prompt))
 
+	otherIntegration := suite.NewIntegration()
+	require.NoError(s.T(), s.Store.CreateIntegration(ctx, otherIntegration))
+
+	otherPrompt := suite.NewMCPPrompt()
+	otherPrompt.IntegrationID = otherIntegration.ID
+	require.NoError(s.T(), s.Store.CreateMCPPrompt(ctx, otherPrompt))
+
 	rows, err := s.Store.ListMCPPrompts(ctx, (&filter.Filter{}).
-		Where("integration_id", filter.Eq, suite.IntegrationID).
-		Where("id", filter.Eq, prompt.ID))
+		Where("integration_id", filter.Eq, suite.IntegrationID))
 	require.NoError(s.T(), err)
-	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualMCPPrompt(prompt, rows[0]))
+	require.NotEmpty(s.T(), rows)
+
+	var found bool
+	for _, row := range rows {
+		require.Equal(s.T(), suite.IntegrationID, row.IntegrationID)
+		if row.ID == prompt.ID {
+			found = true
+			require.True(s.T(), suite.EqualMCPPrompt(prompt, row))
+		}
+		require.NotEqual(s.T(), otherPrompt.ID, row.ID)
+	}
+	require.True(s.T(), found, "created prompt not in filtered list")
 }
 
 // TestMCPPromptUpdatePreservesIntegrationID verifies update does not mutate integration_id.

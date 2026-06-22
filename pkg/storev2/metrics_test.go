@@ -67,12 +67,28 @@ func (s *storeSuite) TestMetricListByTask() {
 	metric := suite.NewMetric()
 	require.NoError(s.T(), s.Store.CreateMetric(ctx, metric))
 
+	otherTask := suite.NewTask()
+	require.NoError(s.T(), s.Store.CreateTask(ctx, otherTask))
+
+	otherMetric := suite.NewMetric()
+	otherMetric.TaskID = otherTask.ID
+	require.NoError(s.T(), s.Store.CreateMetric(ctx, otherMetric))
+
 	rows, err := s.Store.ListMetrics(ctx, (&filter.Filter{}).
-		Where("task_id", filter.Eq, suite.TaskID).
-		Where("id", filter.Eq, metric.ID))
+		Where("task_id", filter.Eq, suite.TaskID))
 	require.NoError(s.T(), err)
-	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualMetric(metric, rows[0]))
+	require.NotEmpty(s.T(), rows)
+
+	var found bool
+	for _, row := range rows {
+		require.Equal(s.T(), suite.TaskID, row.TaskID)
+		if row.ID == metric.ID {
+			found = true
+			require.True(s.T(), suite.EqualMetric(metric, row))
+		}
+		require.NotEqual(s.T(), otherMetric.ID, row.ID)
+	}
+	require.True(s.T(), found, "created metric not in filtered list")
 }
 
 // TestMetricUpdatePreservesTaskID verifies update does not mutate task_id.
@@ -101,7 +117,7 @@ func (s *storeSuite) TestMetricRetrieveByTaskSlug() {
 }
 
 // TestMetricCreateUpdatesTaskState verifies create triggers VerifyAndUpdateTaskState for the owning task.
-// TODO: implement when Task store helpers exist for VerifyAndUpdateTaskState.
+// TODO: update when Group 5 TaskTestCase store can link fixture task and test case.
 func (s *storeSuite) TestMetricCreateUpdatesTaskState() {
-	s.T().Skip("TODO: needs Task store VerifyAndUpdateTaskState helper after metric create")
+	s.T().Skip("TODO: needs Group 5 TaskTestCase store to link fixture task and test case")
 }
