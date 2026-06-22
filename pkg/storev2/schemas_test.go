@@ -3,6 +3,8 @@ package store_test
 import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/tidal"
+	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
 )
 
@@ -37,5 +39,23 @@ func (s *storeSuite) TestSchemaCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.DeleteSchema(ctx, schema.ID))
 
 	_, err = s.Store.RetrieveSchema(ctx, schema.ID)
-	require.Error(s.T(), err)
+	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
+}
+
+// TestSchemaDuplicateSlug verifies global slug uniqueness is enforced.
+func (s *storeSuite) TestSchemaDuplicateSlug() {
+	ctx := s.Context()
+
+	first := suite.NewSchema()
+	require.NoError(s.T(), s.Store.CreateSchema(ctx, first))
+
+	dup := suite.NewSchema()
+	dup.Slug = first.Slug
+	require.ErrorIs(s.T(), s.Store.CreateSchema(ctx, dup), terrors.ErrAlreadyExists)
+}
+
+// TestSchemaDeleteRestricted verifies a schema referenced by an experiment cannot be deleted.
+// TODO: implement when Experiment store can set input_schema_id on create or update.
+func (s *storeSuite) TestSchemaDeleteRestricted() {
+	s.T().Skip("TODO: needs Experiment store to attach input_schema_id before delete attempt")
 }

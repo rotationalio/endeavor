@@ -5,10 +5,12 @@ import (
 	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/tidal"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -74,5 +76,19 @@ func (s *storeSuite) TestProviderCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.DeleteProvider(ctx, provider.ID))
 
 	_, err = s.Store.RetrieveProvider(ctx, provider.ID)
-	require.Error(s.T(), err)
+	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
+}
+
+// TestProviderDuplicateSlug verifies global slug uniqueness is enforced.
+func (s *storeSuite) TestProviderDuplicateSlug() {
+	ctx := s.Context()
+
+	dup := suite.NewProvider()
+	dup.Slug = "fixture-provider"
+	require.ErrorIs(s.T(), s.Store.CreateProvider(ctx, dup), terrors.ErrAlreadyExists)
+}
+
+// TestProviderDeleteRestricted verifies a provider referenced by an environment cannot be deleted.
+func (s *storeSuite) TestProviderDeleteRestricted() {
+	require.ErrorIs(s.T(), s.Store.DeleteProvider(s.Context(), suite.ProviderID), terrors.ErrDeleteRestricted)
 }

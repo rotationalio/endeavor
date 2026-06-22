@@ -2,8 +2,13 @@ package store_test
 
 import (
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/tidal"
+	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -37,5 +42,43 @@ func (s *storeSuite) TestBAOCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.DeleteBAO(ctx, bao.ID))
 
 	_, err = s.Store.RetrieveBAO(ctx, bao.ID)
-	require.Error(s.T(), err)
+	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
+}
+
+// TestBAOCreateInvalidOwner verifies create rejects zero or multiple owners.
+func (s *storeSuite) TestBAOCreateInvalidOwner() {
+	ctx := s.Context()
+
+	require.ErrorIs(s.T(), s.Store.CreateBAO(ctx, &models.BAO{Objectives: "no owner"}), errors.ErrBAOInvalidRef)
+
+	both := suite.NewBAO()
+	both.TaskID = ulid.NullULID{ULID: suite.TaskID, Valid: true}
+	require.ErrorIs(s.T(), s.Store.CreateBAO(ctx, both), errors.ErrBAOInvalidRef)
+}
+
+// TestBAOCreateMissingAgent verifies create rejects a nonexistent agent owner.
+func (s *storeSuite) TestBAOCreateMissingAgent() {
+	bao := &models.BAO{
+		AgentID:    ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true},
+		Objectives: "orphan objective",
+	}
+	require.ErrorIs(s.T(), s.Store.CreateBAO(s.Context(), bao), terrors.ErrMissingReference)
+}
+
+// TestBAOUpdatePreservesOwner verifies owner foreign keys are not mutated on update.
+func (s *storeSuite) TestBAOUpdatePreservesOwner() {
+	ctx := s.Context()
+
+	bao := suite.NewBAO()
+	require.NoError(s.T(), s.Store.CreateBAO(ctx, bao))
+	owner := bao.AgentID
+
+	suite.UpdateBAO(bao)
+	bao.AgentID = ulid.NullULID{ULID: suite.TaskID, Valid: true}
+	require.NoError(s.T(), s.Store.UpdateBAO(ctx, bao))
+
+	updated, err := s.Store.RetrieveBAO(ctx, bao.ID)
+	require.NoError(s.T(), err)
+	require.Equal(s.T(), owner, updated.AgentID)
+	require.False(s.T(), updated.TaskID.Valid)
 }

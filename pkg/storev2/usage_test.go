@@ -3,6 +3,7 @@ package store_test
 import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 )
 
@@ -37,5 +38,5 @@ func (s *storeSuite) TestUsageCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.DeleteUsage(ctx, usage.ID))
 
 	_, err = s.Store.RetrieveUsage(ctx, usage.ID)
-	require.Error(s.T(), err)
+	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }

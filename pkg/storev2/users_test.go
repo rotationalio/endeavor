@@ -3,6 +3,8 @@ package store_test
 import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/tidal"
+	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
 )
 
@@ -37,5 +39,14 @@ func (s *storeSuite) TestUserCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.DeleteUser(ctx, user.ID))
 
 	_, err = s.Store.RetrieveUser(ctx, user.ID)
-	require.Error(s.T(), err)
+	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
+}
+
+// TestUserDuplicateEmail verifies email uniqueness is enforced.
+func (s *storeSuite) TestUserDuplicateEmail() {
+	ctx := s.Context()
+
+	dup := suite.NewUser()
+	dup.Email = "fixture-user-a@example.com"
+	require.ErrorIs(s.T(), s.Store.CreateUser(ctx, dup), terrors.ErrAlreadyExists)
 }

@@ -12,6 +12,8 @@ import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/randstr"
+	"go.rtnl.ai/x/slugify"
 )
 
 var agents *tidal.CRUD[*models.Agent] = tidal.New[*models.Agent]("agents")
@@ -20,7 +22,10 @@ var agents *tidal.CRUD[*models.Agent] = tidal.New[*models.Agent]("agents")
 // SQL Statements
 //===========================================================================
 
-const agentExistsSQL = "SELECT id FROM agents WHERE %s=:id"
+const (
+	agentExistsSQL     = "SELECT id FROM agents WHERE %s = :%s"
+	agentSlugExistsSQL = "SELECT EXISTS(SELECT 1 FROM agents WHERE slug = :slug)"
+)
 
 //===========================================================================
 // Txn Methods
@@ -36,6 +41,13 @@ func (tx *Txn) ListAgents(filter filter.ListFilter) (tidal.Cursor[*models.Agent]
 func (tx *Txn) CreateAgent(agent *models.Agent) (sql.Result, error) {
 	if b, ok := tx.Tx.(AgentStore); ok {
 		return b.CreateAgent(agent)
+	}
+	if agent.Slug == "" {
+		slug, err := tx.slugifyAgent(agent.Name)
+		if err != nil {
+			return nil, err
+		}
+		agent.Slug = slug
 	}
 	return agents.Create(tx.Tx, agent)
 }
@@ -62,7 +74,7 @@ func (tx *Txn) AgentExists(id any) (uid ulid.ULID, err error) {
 		return b.AgentExists(arg)
 	}
 
-	if err = tx.QueryRow(fmt.Sprintf(agentExistsSQL, arg.Name), arg).Scan(&uid); err != nil {
+	if err = tx.QueryRow(fmt.Sprintf(agentExistsSQL, arg.Name, arg.Name), arg).Scan(&uid); err != nil {
 		return ulid.Zero, err
 	}
 	return uid, nil
@@ -90,6 +102,13 @@ func (tx *Txn) UpdateAgent(agent *models.Agent) error {
 	if b, ok := tx.Tx.(AgentStore); ok {
 		return b.UpdateAgent(agent)
 	}
+	if agent.Slug == "" {
+		slug, err := tx.slugifyAgent(agent.Name)
+		if err != nil {
+			return err
+		}
+		agent.Slug = slug
+	}
 	return agents.Update(tx.Tx, agent)
 }
 
@@ -98,6 +117,46 @@ func (tx *Txn) DeleteAgent(id ulid.ULID) (sql.Result, error) {
 		return b.DeleteAgent(sql.NamedArg{Name: "id", Value: id})
 	}
 	return agents.Delete(tx.Tx, sql.NamedArg{Name: "id", Value: id})
+}
+
+// slugifyAgent returns a globally unique agent slug for title, retrying with a
+// random suffix when the base slug is already taken.
+func (tx *Txn) slugifyAgent(name string) (string, error) {
+	if name == "" {
+		return "", errors.ErrEmptySlug
+	}
+
+	slug := slugify.Slugify(name)
+	exists, err := tx.agentSlugExists(slug)
+	if err != nil {
+		return "", err
+	}
+	if !exists {
+		return slug, nil
+	}
+
+	for range 3 {
+		slug = slugify.Slugify(name + " " + randstr.Alpha(4))
+		exists, err = tx.agentSlugExists(slug)
+		if err != nil {
+			return "", err
+		}
+		if !exists {
+			return slug, nil
+		}
+	}
+
+	return "", errors.ErrSlugConstraint
+}
+
+// agentSlugExists checks if a slug exists in the database by querying the
+// agents table for the slug.
+func (tx *Txn) agentSlugExists(slug string) (bool, error) {
+	var exists bool
+	if err := tx.QueryRow(agentSlugExistsSQL, sql.Named("slug", slug)).Scan(&exists); err != nil {
+		return false, err
+	}
+	return exists, nil
 }
 
 //===========================================================================
