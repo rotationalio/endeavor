@@ -23,3 +23,18 @@ func UpdateUser(u *models.User) {
 	u.Avatar = sql.NullString{String: "gravatar:test2", Valid: true}
 	u.Cached = sql.NullTime{Valid: true, Time: MockModified}
 }
+
+// EqualUser compares two user rows for equality.
+func EqualUser(a, b *models.User) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+
+	return a.ID == b.ID &&
+		a.Name == b.Name &&
+		a.Email == b.Email &&
+		a.Avatar == b.Avatar &&
+		a.Cached == b.Cached &&
+		EqualTime(a.Created, b.Created) &&
+		EqualTime(a.Modified, b.Modified)
+}

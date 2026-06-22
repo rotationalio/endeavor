@@ -61,6 +61,21 @@ func UpdateCategory(c *models.Category) {
 	c.ParentID = ulid.NullULID{}
 }
 
+// EqualCategory compares two category rows for equality.
+func EqualCategory(a, b *models.Category) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+
+	return a.ID == b.ID &&
+		a.Name == b.Name &&
+		a.Slug == b.Slug &&
+		a.Description == b.Description &&
+		EqualNullULID(a.ParentID, b.ParentID) &&
+		EqualTime(a.Created, b.Created) &&
+		EqualTime(a.Modified, b.Modified)
+}
+
 // NewIntegrationCategory returns an integration category association for conformance tests.
 func NewIntegrationCategory() *models.IntegrationCategory {
 	return &models.IntegrationCategory{

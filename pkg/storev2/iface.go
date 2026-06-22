@@ -40,11 +40,15 @@ type withReadTxBackend interface {
 // that all new model interfaces are added to this interface.
 type CompleteStore interface {
 	AgentStore
+	BAOStore
+	CategoryStore
+	EnvironmentStore
 	LicenseStore
 	ModelStore
 	ProviderStore
 	SchemaStore
 	UsageStore
+	UserStore
 }
 
 type AgentStore interface {
@@ -54,6 +58,30 @@ type AgentStore interface {
 	RetrieveAgent(sql.NamedArg) (*models.Agent, error)
 	UpdateAgent(*models.Agent) error
 	DeleteAgent(sql.NamedArg) (sql.Result, error)
+}
+
+type BAOStore interface {
+	ListBAOs(filter.ListFilter) (tidal.Cursor[*models.BAO], error)
+	CreateBAO(*models.BAO) (sql.Result, error)
+	RetrieveBAO(ulid.ULID) (*models.BAO, error)
+	UpdateBAO(*models.BAO) error
+	DeleteBAO(ulid.ULID) (sql.Result, error)
+}
+
+type CategoryStore interface {
+	ListCategories(filter.ListFilter) (tidal.Cursor[*models.Category], error)
+	CreateCategory(*models.Category) (sql.Result, error)
+	RetrieveCategory(ulid.ULID) (*models.Category, error)
+	UpdateCategory(*models.Category) error
+	DeleteCategory(ulid.ULID) (sql.Result, error)
+}
+
+type EnvironmentStore interface {
+	ListEnvironments(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
+	CreateEnvironment(*models.Environment) (sql.Result, error)
+	RetrieveEnvironment(ulid.ULID) (*models.Environment, error)
+	UpdateEnvironment(*models.Environment) error
+	DeleteEnvironment(ulid.ULID) (sql.Result, error)
 }
 
 type LicenseStore interface {
@@ -94,4 +122,12 @@ type UsageStore interface {
 	RetrieveUsage(ulid.ULID) (*models.Usage, error)
 	UpdateUsage(*models.Usage) error
 	DeleteUsage(ulid.ULID) (sql.Result, error)
+}
+
+type UserStore interface {
+	ListUsers(filter.ListFilter) (tidal.Cursor[*models.User], error)
+	CreateUser(*models.User) (sql.Result, error)
+	RetrieveUser(ulid.ULID) (*models.User, error)
+	UpdateUser(*models.User) error
+	DeleteUser(ulid.ULID) (sql.Result, error)
 }
