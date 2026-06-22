@@ -1,0 +1,72 @@
+package mock
+
+import (
+	"database/sql"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
+)
+
+//===========================================================================
+// ProviderStore
+//===========================================================================
+
+const (
+	ListProviders    = "ListProviders"
+	CreateProvider   = "CreateProvider"
+	RetrieveProvider = "RetrieveProvider"
+	UpdateProvider   = "UpdateProvider"
+	DeleteProvider   = "DeleteProvider"
+)
+
+func (s *Store) ListProviders(filter filter.ListFilter) (tidal.Cursor[*models.Provider], error) {
+	if s.OnListProviders != nil {
+		s.calls[ListProviders]++
+		return s.OnListProviders(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListProviders))
+}
+
+func (s *Store) CreateProvider(provider *models.Provider) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateProvider != nil {
+		s.calls[CreateProvider]++
+		return s.OnCreateProvider(provider)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateProvider))
+}
+
+func (s *Store) RetrieveProvider(id ulid.ULID) (*models.Provider, error) {
+	if s.OnRetrieveProvider != nil {
+		s.calls[RetrieveProvider]++
+		return s.OnRetrieveProvider(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveProvider))
+}
+
+func (s *Store) UpdateProvider(provider *models.Provider) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateProvider != nil {
+		s.calls[UpdateProvider]++
+		return s.OnUpdateProvider(provider)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateProvider))
+}
+
+func (s *Store) DeleteProvider(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteProvider != nil {
+		s.calls[DeleteProvider]++
+		return s.OnDeleteProvider(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteProvider))
+}
+

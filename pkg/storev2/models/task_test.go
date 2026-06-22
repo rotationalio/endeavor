@@ -1,6 +1,7 @@
 package models_test
 
 import (
+	"database/sql"
 	"testing"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
@@ -124,6 +125,42 @@ func (s *modelSuite) TestTaskTestCaseCRUDConformance() {
 
 // TestTaskTestCaseCustomCRUD verifies TaskTestCase DB roundtrip behavior.
 func (s *modelSuite) TestTaskTestCaseCustomCRUD() {
-	// TODO: Replace with backend-driven roundtrip coverage in a future phase.
-	s.T().Skip("pending backend roundtrip implementation")
+	testCompositeRoundTrip(s, "task_test_cases", []string{"task_id", "test_case_id"},
+		func() *TaskTestCase { return suite.NewTaskTestCase() },
+		func(row *TaskTestCase) []sql.NamedArg {
+			return []sql.NamedArg{
+				sql.Named("task_id", row.TaskID),
+				sql.Named("test_case_id", row.TestCaseID),
+			}
+		},
+	)
+}
+
+//=============================================================================
+// TaskVersionIntegration
+//=============================================================================
+
+// TestTaskVersionIntegrationCRUDConformance verifies TaskVersionIntegration satisfies tidal CRUD shape expectations.
+func (s *modelSuite) TestTaskVersionIntegrationCRUDConformance() {
+	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*TaskVersionIntegration]{
+		Table:  "task_version_integrations",
+		Create: suite.NewTaskVersionIntegration,
+		Update: func(_ *TaskVersionIntegration) {},
+		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
+		// table has no id column (primary key is task_version_id + integration_id).
+		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
+	})
+}
+
+// TestTaskVersionIntegrationCustomCRUD verifies TaskVersionIntegration DB roundtrip behavior.
+func (s *modelSuite) TestTaskVersionIntegrationCustomCRUD() {
+	testCompositeRoundTrip(s, "task_version_integrations", []string{"task_version_id", "integration_id"},
+		func() *TaskVersionIntegration { return suite.NewTaskVersionIntegration() },
+		func(row *TaskVersionIntegration) []sql.NamedArg {
+			return []sql.NamedArg{
+				sql.Named("task_version_id", row.TaskVersionID),
+				sql.Named("integration_id", row.IntegrationID),
+			}
+		},
+	)
 }

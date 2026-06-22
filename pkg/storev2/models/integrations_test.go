@@ -1,6 +1,7 @@
 package models_test
 
 import (
+	"database/sql"
 	"testing"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
@@ -88,6 +89,13 @@ func (s *modelSuite) TestIntegrationCategoryCRUDConformance() {
 
 // TestIntegrationCategoryCustomCRUD verifies IntegrationCategory Fields/Params/Scan and DB CRUD.
 func (s *modelSuite) TestIntegrationCategoryCustomCRUD() {
-	// TODO: Replace with backend-driven roundtrip coverage in a future phase.
-	s.T().Skip("pending backend roundtrip implementation")
+	testCompositeRoundTrip(s, "integration_categories", []string{"integration_id", "category_id"},
+		func() *IntegrationCategory { return suite.NewIntegrationCategory() },
+		func(row *IntegrationCategory) []sql.NamedArg {
+			return []sql.NamedArg{
+				sql.Named("integration_id", row.IntegrationID),
+				sql.Named("category_id", row.CategoryID),
+			}
+		},
+	)
 }

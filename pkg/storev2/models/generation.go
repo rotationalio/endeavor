@@ -172,7 +172,10 @@ type GenerationMedia struct {
 	Created      time.Time
 }
 
-var _ tidal.Model = (*GenerationMedia)(nil)
+var (
+	_ tidal.Model    = (*GenerationMedia)(nil)
+	_ tidal.Preparer = (*GenerationMedia)(nil)
+)
 
 var generationMediaFields = [4]string{
 	"generation_id",
@@ -200,5 +203,11 @@ func (g *GenerationMedia) Params(_ tidal.Operation) []sql.NamedArg {
 		{Name: "media_id", Value: g.MediaID},
 		{Name: "is_output", Value: g.IsOutput},
 		{Name: "created", Value: g.Created},
+	}
+}
+
+func (g *GenerationMedia) Prepare(op tidal.Operation) {
+	if op == tidal.Create && g.Created.IsZero() {
+		g.Created = time.Now().UTC()
 	}
 }

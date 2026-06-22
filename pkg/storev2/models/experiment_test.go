@@ -1,6 +1,7 @@
 package models_test
 
 import (
+	"database/sql"
 	"testing"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
@@ -63,8 +64,15 @@ func (s *modelSuite) TestExperimentPromptCRUDConformance() {
 
 // TestExperimentPromptCustomCRUD verifies ExperimentPrompt Fields/Params/Scan and DB CRUD.
 func (s *modelSuite) TestExperimentPromptCustomCRUD() {
-	// TODO: Replace with backend-driven roundtrip coverage in a future phase.
-	s.T().Skip("pending backend roundtrip implementation")
+	testCompositeRoundTrip(s, "experiment_prompts", []string{"experiment_id", "prompt_id"},
+		func() *ExperimentPrompt { return suite.NewExperimentPrompt() },
+		func(row *ExperimentPrompt) []sql.NamedArg {
+			return []sql.NamedArg{
+				sql.Named("experiment_id", row.ExperimentID),
+				sql.Named("prompt_id", row.PromptID),
+			}
+		},
+	)
 }
 
 //=============================================================================
@@ -85,8 +93,15 @@ func (s *modelSuite) TestExperimentResourceCRUDConformance() {
 
 // TestExperimentResourceCustomCRUD verifies ExperimentResource Fields/Params/Scan and DB CRUD.
 func (s *modelSuite) TestExperimentResourceCustomCRUD() {
-	// TODO: Replace with backend-driven roundtrip coverage in a future phase.
-	s.T().Skip("pending backend roundtrip implementation")
+	testCompositeRoundTrip(s, "experiment_resources", []string{"experiment_id", "resource_id"},
+		func() *ExperimentResource { return suite.NewExperimentResource() },
+		func(row *ExperimentResource) []sql.NamedArg {
+			return []sql.NamedArg{
+				sql.Named("experiment_id", row.ExperimentID),
+				sql.Named("resource_id", row.ResourceID),
+			}
+		},
+	)
 }
 
 //=============================================================================
@@ -107,8 +122,15 @@ func (s *modelSuite) TestExperimentToolCRUDConformance() {
 
 // TestExperimentToolCustomCRUD verifies ExperimentTool Fields/Params/Scan and DB CRUD.
 func (s *modelSuite) TestExperimentToolCustomCRUD() {
-	// TODO: Replace with backend-driven roundtrip coverage in a future phase.
-	s.T().Skip("pending backend roundtrip implementation")
+	testCompositeRoundTrip(s, "experiment_tools", []string{"experiment_id", "tool_id"},
+		func() *ExperimentTool { return suite.NewExperimentTool() },
+		func(row *ExperimentTool) []sql.NamedArg {
+			return []sql.NamedArg{
+				sql.Named("experiment_id", row.ExperimentID),
+				sql.Named("tool_id", row.ToolID),
+			}
+		},
+	)
 }
 
 //=============================================================================

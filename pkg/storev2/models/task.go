@@ -302,7 +302,10 @@ type TaskTestCase struct {
 	Created    time.Time // The time the row was created.
 }
 
-var _ tidal.Model = (*TaskTestCase)(nil)
+var (
+	_ tidal.Model    = (*TaskTestCase)(nil)
+	_ tidal.Preparer = (*TaskTestCase)(nil)
+)
 
 var taskTestCaseFields = [3]string{
 	"task_id",
@@ -330,6 +333,12 @@ func (t *TaskTestCase) Params(_ tidal.Operation) []sql.NamedArg {
 	}
 }
 
+func (t *TaskTestCase) Prepare(op tidal.Operation) {
+	if op == tidal.Create && t.Created.IsZero() {
+		t.Created = time.Now().UTC()
+	}
+}
+
 //=============================================================================
 // TaskVersionIntegration
 //=============================================================================
@@ -341,7 +350,10 @@ type TaskVersionIntegration struct {
 	Created       time.Time // The time the row was created.
 }
 
-var _ tidal.Model = (*TaskVersionIntegration)(nil)
+var (
+	_ tidal.Model    = (*TaskVersionIntegration)(nil)
+	_ tidal.Preparer = (*TaskVersionIntegration)(nil)
+)
 
 var taskVersionIntegrationFields = [3]string{
 	"task_version_id",
@@ -366,5 +378,11 @@ func (t *TaskVersionIntegration) Params(_ tidal.Operation) []sql.NamedArg {
 		{Name: "task_version_id", Value: t.TaskVersionID},
 		{Name: "integration_id", Value: t.IntegrationID},
 		{Name: "created", Value: t.Created},
+	}
+}
+
+func (t *TaskVersionIntegration) Prepare(op tidal.Operation) {
+	if op == tidal.Create && t.Created.IsZero() {
+		t.Created = time.Now().UTC()
 	}
 }

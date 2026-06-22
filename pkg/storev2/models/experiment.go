@@ -221,7 +221,10 @@ type ExperimentPrompt struct {
 	Created      time.Time
 }
 
-var _ tidal.Model = (*ExperimentPrompt)(nil)
+var (
+	_ tidal.Model    = (*ExperimentPrompt)(nil)
+	_ tidal.Preparer = (*ExperimentPrompt)(nil)
+)
 
 var experimentPromptFields = [3]string{
 	"experiment_id",
@@ -245,6 +248,12 @@ func (e *ExperimentPrompt) Params(_ tidal.Operation) []sql.NamedArg {
 	}
 }
 
+func (e *ExperimentPrompt) Prepare(op tidal.Operation) {
+	if op == tidal.Create && e.Created.IsZero() {
+		e.Created = time.Now().UTC()
+	}
+}
+
 //=============================================================================
 // ExperimentResource
 //=============================================================================
@@ -256,7 +265,10 @@ type ExperimentResource struct {
 	Created      time.Time
 }
 
-var _ tidal.Model = (*ExperimentResource)(nil)
+var (
+	_ tidal.Model    = (*ExperimentResource)(nil)
+	_ tidal.Preparer = (*ExperimentResource)(nil)
+)
 
 var experimentResourceFields = [3]string{
 	"experiment_id",
@@ -280,6 +292,12 @@ func (e *ExperimentResource) Params(_ tidal.Operation) []sql.NamedArg {
 	}
 }
 
+func (e *ExperimentResource) Prepare(op tidal.Operation) {
+	if op == tidal.Create && e.Created.IsZero() {
+		e.Created = time.Now().UTC()
+	}
+}
+
 //=============================================================================
 // ExperimentTool
 //=============================================================================
@@ -291,7 +309,10 @@ type ExperimentTool struct {
 	Created      time.Time
 }
 
-var _ tidal.Model = (*ExperimentTool)(nil)
+var (
+	_ tidal.Model    = (*ExperimentTool)(nil)
+	_ tidal.Preparer = (*ExperimentTool)(nil)
+)
 
 var experimentToolFields = [3]string{
 	"experiment_id",
@@ -312,5 +333,11 @@ func (e *ExperimentTool) Params(_ tidal.Operation) []sql.NamedArg {
 		{Name: "experiment_id", Value: e.ExperimentID},
 		{Name: "tool_id", Value: e.ToolID},
 		{Name: "created", Value: e.Created},
+	}
+}
+
+func (e *ExperimentTool) Prepare(op tidal.Operation) {
+	if op == tidal.Create && e.Created.IsZero() {
+		e.Created = time.Now().UTC()
 	}
 }

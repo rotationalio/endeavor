@@ -1,6 +1,7 @@
 package models_test
 
 import (
+	"database/sql"
 	"testing"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
@@ -74,6 +75,13 @@ func (s *modelSuite) TestGenerationMediaCRUDConformance() {
 
 // TestGenerationMediaCustomCRUD verifies GenerationMedia Fields/Params/Scan and real DB CRUD.
 func (s *modelSuite) TestGenerationMediaCustomCRUD() {
-	// TODO: Replace with backend-driven roundtrip coverage in a future phase.
-	s.T().Skip("pending backend roundtrip implementation")
+	testCompositeRoundTrip(s, "generation_media", []string{"generation_id", "media_id"},
+		func() *GenerationMedia { return suite.NewGenerationMedia() },
+		func(row *GenerationMedia) []sql.NamedArg {
+			return []sql.NamedArg{
+				sql.Named("generation_id", row.GenerationID),
+				sql.Named("media_id", row.MediaID),
+			}
+		},
+	)
 }

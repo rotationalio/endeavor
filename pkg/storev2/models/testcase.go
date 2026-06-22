@@ -156,7 +156,10 @@ type TestCaseAttachment struct {
 	Created           time.Time
 }
 
-var _ tidal.Model = (*TestCaseAttachment)(nil)
+var (
+	_ tidal.Model    = (*TestCaseAttachment)(nil)
+	_ tidal.Preparer = (*TestCaseAttachment)(nil)
+)
 
 var testCaseAttachmentFields = [3]string{
 	"test_case_version_id",
@@ -181,5 +184,11 @@ func (t *TestCaseAttachment) Params(_ tidal.Operation) []sql.NamedArg {
 		{Name: "test_case_version_id", Value: t.TestCaseVersionID},
 		{Name: "media_id", Value: t.MediaID},
 		{Name: "created", Value: t.Created},
+	}
+}
+
+func (t *TestCaseAttachment) Prepare(op tidal.Operation) {
+	if op == tidal.Create && t.Created.IsZero() {
+		t.Created = time.Now().UTC()
 	}
 }

@@ -45,9 +45,14 @@ type CompleteStore interface {
 	CategoryStore
 	CommentStore
 	EnvironmentStore
+	ExperimentPromptStore
+	ExperimentResourceStore
 	ExperimentStore
+	ExperimentToolStore
+	GenerationMediaStore
 	GenerationStore
 	GrantStore
+	IntegrationCategoryStore
 	IntegrationStore
 	MCPPromptStore
 	MCPResourceStore
@@ -61,7 +66,10 @@ type CompleteStore interface {
 	ReviewStore
 	SchemaStore
 	TaskStore
+	TaskTestCaseStore
+	TaskVersionIntegrationStore
 	TaskVersionStore
+	TestCaseAttachmentStore
 	TestCaseStore
 	TestCaseVersionStore
 	UsageStore
@@ -124,6 +132,27 @@ type ExperimentStore interface {
 	DeleteExperiment(sql.NamedArg) (sql.Result, error)
 }
 
+type ExperimentPromptStore interface {
+	ListExperimentPrompts(filter.ListFilter) (tidal.Cursor[*models.ExperimentPrompt], error)
+	CreateExperimentPrompt(*models.ExperimentPrompt) (sql.Result, error)
+	RetrieveExperimentPrompt(experimentID, promptID ulid.ULID) (*models.ExperimentPrompt, error)
+	DeleteExperimentPrompt(experimentID, promptID ulid.ULID) (sql.Result, error)
+}
+
+type ExperimentResourceStore interface {
+	ListExperimentResources(filter.ListFilter) (tidal.Cursor[*models.ExperimentResource], error)
+	CreateExperimentResource(*models.ExperimentResource) (sql.Result, error)
+	RetrieveExperimentResource(experimentID, resourceID ulid.ULID) (*models.ExperimentResource, error)
+	DeleteExperimentResource(experimentID, resourceID ulid.ULID) (sql.Result, error)
+}
+
+type ExperimentToolStore interface {
+	ListExperimentTools(filter.ListFilter) (tidal.Cursor[*models.ExperimentTool], error)
+	CreateExperimentTool(*models.ExperimentTool) (sql.Result, error)
+	RetrieveExperimentTool(experimentID, toolID ulid.ULID) (*models.ExperimentTool, error)
+	DeleteExperimentTool(experimentID, toolID ulid.ULID) (sql.Result, error)
+}
+
 type GenerationStore interface {
 	ListGenerations(filter.ListFilter) (tidal.Cursor[*models.Generation], error)
 	CreateGeneration(*models.Generation) (sql.Result, error)
@@ -132,6 +161,14 @@ type GenerationStore interface {
 	DeleteGeneration(ulid.ULID) (sql.Result, error)
 }
 
+type GenerationMediaStore interface {
+	ListGenerationMedia(filter.ListFilter) (tidal.Cursor[*models.GenerationMedia], error)
+	CreateGenerationMedia(*models.GenerationMedia) (sql.Result, error)
+	RetrieveGenerationMedia(generationID, mediaID ulid.ULID) (*models.GenerationMedia, error)
+	DeleteGenerationMedia(generationID, mediaID ulid.ULID) (sql.Result, error)
+}
+
+// Simple CRUD interface for Grants.
 type GrantStoreCRUD interface {
 	ListGrants(filter.ListFilter) (tidal.Cursor[*models.Grant], error)
 	CreateGrant(*models.Grant) (sql.Result, error)
@@ -140,10 +177,13 @@ type GrantStoreCRUD interface {
 	DeleteGrant(ulid.ULID) (sql.Result, error)
 }
 
+// RedeemGrant must be implemented by backends that support redeeming grants due
+// to the row-level locking behavior required for redeeming grants.
 type GrantStoreRedeem interface {
 	RedeemGrant(string) (*models.Redemption, error)
 }
 
+// GrantStore combines the CRUD and Redeem interfaces.
 type GrantStore interface {
 	GrantStoreCRUD
 	GrantStoreRedeem
@@ -157,6 +197,13 @@ type IntegrationStore interface {
 	UpdateIntegrationStatus(ulid.ULID, enum.IntegrationStatus) error
 	AtomicUpdateIntegrationStatus(ulid.ULID, enum.IntegrationStatus, enum.IntegrationStatus) error
 	DeleteIntegration(ulid.ULID) (sql.Result, error)
+}
+
+type IntegrationCategoryStore interface {
+	ListIntegrationCategories(filter.ListFilter) (tidal.Cursor[*models.IntegrationCategory], error)
+	CreateIntegrationCategory(*models.IntegrationCategory) (sql.Result, error)
+	RetrieveIntegrationCategory(integrationID, categoryID ulid.ULID) (*models.IntegrationCategory, error)
+	DeleteIntegrationCategory(integrationID, categoryID ulid.ULID) (sql.Result, error)
 }
 
 type MCPPromptStore interface {
@@ -253,6 +300,20 @@ type TaskStore interface {
 	VerifyAndUpdateTaskState(ulid.ULID) error
 }
 
+type TaskTestCaseStore interface {
+	ListTaskTestCases(filter.ListFilter) (tidal.Cursor[*models.TaskTestCase], error)
+	CreateTaskTestCase(*models.TaskTestCase) (sql.Result, error)
+	RetrieveTaskTestCase(taskID, testCaseID ulid.ULID) (*models.TaskTestCase, error)
+	DeleteTaskTestCase(taskID, testCaseID ulid.ULID) (sql.Result, error)
+}
+
+type TaskVersionIntegrationStore interface {
+	ListTaskVersionIntegrations(filter.ListFilter) (tidal.Cursor[*models.TaskVersionIntegration], error)
+	CreateTaskVersionIntegration(*models.TaskVersionIntegration) (sql.Result, error)
+	RetrieveTaskVersionIntegration(taskVersionID, integrationID ulid.ULID) (*models.TaskVersionIntegration, error)
+	DeleteTaskVersionIntegration(taskVersionID, integrationID ulid.ULID) (sql.Result, error)
+}
+
 type TaskVersionStore interface {
 	ListTaskVersions(filter.ListFilter) (tidal.Cursor[*models.TaskVersion], error)
 	CreateTaskVersion(*models.TaskVersion) (sql.Result, error)
@@ -267,6 +328,13 @@ type TestCaseStore interface {
 	RetrieveTestCase(ulid.ULID) (*models.TestCase, error)
 	UpdateTestCase(*models.TestCase) error
 	DeleteTestCase(ulid.ULID) (sql.Result, error)
+}
+
+type TestCaseAttachmentStore interface {
+	ListTestCaseAttachments(filter.ListFilter) (tidal.Cursor[*models.TestCaseAttachment], error)
+	CreateTestCaseAttachment(*models.TestCaseAttachment) (sql.Result, error)
+	RetrieveTestCaseAttachment(testCaseVersionID, mediaID ulid.ULID) (*models.TestCaseAttachment, error)
+	DeleteTestCaseAttachment(testCaseVersionID, mediaID ulid.ULID) (sql.Result, error)
 }
 
 type TestCaseVersionStore interface {

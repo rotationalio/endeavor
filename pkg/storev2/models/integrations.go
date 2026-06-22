@@ -378,7 +378,10 @@ type IntegrationCategory struct {
 	Created       time.Time
 }
 
-var _ tidal.Model = (*IntegrationCategory)(nil)
+var (
+	_ tidal.Model    = (*IntegrationCategory)(nil)
+	_ tidal.Preparer = (*IntegrationCategory)(nil)
+)
 
 var integrationCategoryFields = [3]string{
 	"integration_id",
@@ -403,6 +406,12 @@ func (a *IntegrationCategory) Params(_ tidal.Operation) []sql.NamedArg {
 		{Name: "integration_id", Value: a.IntegrationID},
 		{Name: "category_id", Value: a.CategoryID},
 		{Name: "created", Value: a.Created},
+	}
+}
+
+func (a *IntegrationCategory) Prepare(op tidal.Operation) {
+	if op == tidal.Create && a.Created.IsZero() {
+		a.Created = time.Now().UTC()
 	}
 }
 
