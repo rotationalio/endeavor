@@ -1,11 +1,16 @@
 package store_test
 
 import (
+	"path/filepath"
+	"runtime"
+
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/tidal/suite/fixtures"
 	"go.rtnl.ai/ulid"
 )
 
@@ -117,7 +122,24 @@ func (s *storeSuite) TestMetricRetrieveByTaskSlug() {
 }
 
 // TestMetricCreateUpdatesTaskState verifies create triggers VerifyAndUpdateTaskState for the owning task.
-// TODO: update when Group 5 TaskTestCase store can link fixture task and test case.
 func (s *storeSuite) TestMetricCreateUpdatesTaskState() {
-	s.T().Skip("TODO: needs Group 5 TaskTestCase store to link fixture task and test case")
+	ctx := s.Context()
+	t := s.T()
+
+	// Must match suite/testdata/*/create_updates_task_state.sql.
+	taskID, err := ulid.UUID("00000000-0000-4000-8000-000000000019")
+	require.NoError(t, err)
+
+	_, file, _, ok := runtime.Caller(0)
+	require.True(t, ok)
+	fixturePath := filepath.Join(filepath.Dir(file), "suite", "testdata", s.DSN().Provider, "create_updates_task_state.sql")
+	require.NoError(t, fixtures.Fixture(fixturePath).Apply(ctx, s.DB, "test"))
+
+	metric := suite.NewMetric()
+	metric.TaskID = taskID
+	require.NoError(t, s.Store.CreateMetric(ctx, metric))
+
+	task, err := s.Store.RetrieveTask(ctx, taskID)
+	require.NoError(t, err)
+	require.Equal(t, enum.TaskStateExperimenting, task.Status)
 }

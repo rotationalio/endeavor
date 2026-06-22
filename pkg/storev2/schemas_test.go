@@ -6,6 +6,7 @@ import (
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -55,7 +56,15 @@ func (s *storeSuite) TestSchemaDuplicateSlug() {
 }
 
 // TestSchemaDeleteRestricted verifies a schema referenced by an experiment cannot be deleted.
-// TODO: implement when Experiment store can set input_schema_id on create or update.
 func (s *storeSuite) TestSchemaDeleteRestricted() {
-	s.T().Skip("TODO: needs Experiment store to attach input_schema_id before delete attempt")
+	ctx := s.Context()
+
+	schema := suite.NewSchema()
+	require.NoError(s.T(), s.Store.CreateSchema(ctx, schema))
+
+	experiment := suite.NewExperiment()
+	experiment.InputSchemaID = ulid.NullULID{ULID: schema.ID, Valid: true}
+	require.NoError(s.T(), s.Store.CreateExperiment(ctx, experiment))
+
+	require.ErrorIs(s.T(), s.Store.DeleteSchema(ctx, schema.ID), terrors.ErrDeleteRestricted)
 }
