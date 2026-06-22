@@ -98,6 +98,13 @@ type Store struct {
 	OnUpdateProvider   func(*models.Provider) error
 	OnDeleteProvider   func(ulid.ULID) (sql.Result, error)
 
+	// SchemaStore callbacks
+	OnListSchemas    func(filter.ListFilter) (tidal.Cursor[*models.Schema], error)
+	OnCreateSchema   func(*models.Schema) (sql.Result, error)
+	OnRetrieveSchema func(ulid.ULID) (*models.Schema, error)
+	OnUpdateSchema   func(*models.Schema) error
+	OnDeleteSchema   func(ulid.ULID) (sql.Result, error)
+
 	// UsageStore callbacks
 	OnListUsages    func(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
 	OnCreateUsage   func(*models.Usage) (sql.Result, error)
@@ -551,6 +558,67 @@ func (s *Store) DeleteProvider(id ulid.ULID) (sql.Result, error) {
 		return s.OnDeleteProvider(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteProvider))
+}
+
+//===========================================================================
+// SchemaStore
+//===========================================================================
+
+const (
+	ListSchemas    = "ListSchemas"
+	CreateSchema   = "CreateSchema"
+	RetrieveSchema = "RetrieveSchema"
+	UpdateSchema   = "UpdateSchema"
+	DeleteSchema   = "DeleteSchema"
+)
+
+func (s *Store) ListSchemas(filter filter.ListFilter) (tidal.Cursor[*models.Schema], error) {
+	if s.OnListSchemas != nil {
+		s.calls[ListSchemas]++
+		return s.OnListSchemas(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListSchemas))
+}
+
+func (s *Store) CreateSchema(schema *models.Schema) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateSchema != nil {
+		s.calls[CreateSchema]++
+		return s.OnCreateSchema(schema)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateSchema))
+}
+
+func (s *Store) RetrieveSchema(id ulid.ULID) (*models.Schema, error) {
+	if s.OnRetrieveSchema != nil {
+		s.calls[RetrieveSchema]++
+		return s.OnRetrieveSchema(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveSchema))
+}
+
+func (s *Store) UpdateSchema(schema *models.Schema) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateSchema != nil {
+		s.calls[UpdateSchema]++
+		return s.OnUpdateSchema(schema)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateSchema))
+}
+
+func (s *Store) DeleteSchema(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteSchema != nil {
+		s.calls[DeleteSchema]++
+		return s.OnDeleteSchema(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteSchema))
 }
 
 //===========================================================================

@@ -43,6 +43,7 @@ type CompleteStore interface {
 	LicenseStore
 	ModelStore
 	ProviderStore
+	SchemaStore
 	UsageStore
 }
 
@@ -77,6 +78,14 @@ type ProviderStore interface {
 	RetrieveProvider(ulid.ULID) (*models.Provider, error)
 	UpdateProvider(*models.Provider) error
 	DeleteProvider(ulid.ULID) (sql.Result, error)
+}
+
+type SchemaStore interface {
+	ListSchemas(filter.ListFilter) (tidal.Cursor[*models.Schema], error)
+	CreateSchema(*models.Schema) (sql.Result, error)
+	RetrieveSchema(ulid.ULID) (*models.Schema, error)
+	UpdateSchema(*models.Schema) error
+	DeleteSchema(ulid.ULID) (sql.Result, error)
 }
 
 type UsageStore interface {

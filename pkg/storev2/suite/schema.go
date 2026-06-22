@@ -30,3 +30,22 @@ func UpdateSchema(s *models.Schema) {
 	s.URI = sql.NullString{String: "https://example.com/schema-v2.json", Valid: true}
 	s.Data = sql.NullString{String: `{"type":"array"}`, Valid: true}
 }
+
+// EqualSchema compares two schema rows for equality.
+func EqualSchema(a, b *models.Schema) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+
+	return a.ID == b.ID &&
+		a.Name == b.Name &&
+		a.Slug == b.Slug &&
+		a.Description == b.Description &&
+		a.Strict == b.Strict &&
+		a.MimeType == b.MimeType &&
+		a.Version == b.Version &&
+		a.URI == b.URI &&
+		a.Data == b.Data &&
+		EqualTime(a.Created, b.Created) &&
+		EqualTime(a.Modified, b.Modified)
+}
