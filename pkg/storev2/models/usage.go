@@ -61,33 +61,30 @@ func (u *Usage) Fields(_ tidal.Operation) []string {
 }
 
 // Params returns named arguments for insert and update operations.
-// NOTE: [stats.Statistics.Value] implements the sql/driver.Valuer interface on
-// a pointer receiver, so we must pass a pointer below, unlike many other
-// sql/driver.Valuer implementations.
 func (u *Usage) Params(op tidal.Operation) []sql.NamedArg {
 	switch op {
 	case tidal.Update:
 		return []sql.NamedArg{
-			{Name: "invocations", Value: &u.Invocations},
-			{Name: "latency", Value: &u.Latency},
-			{Name: "input_tokens", Value: &u.InputTokens},
-			{Name: "output_tokens", Value: &u.OutputTokens},
-			{Name: "total_tokens", Value: &u.TotalTokens},
-			{Name: "api_cost", Value: &u.APICost},
-			{Name: "energy_cost", Value: &u.EnergyCost},
+			{Name: "invocations", Value: u.Invocations},
+			{Name: "latency", Value: u.Latency},
+			{Name: "input_tokens", Value: u.InputTokens},
+			{Name: "output_tokens", Value: u.OutputTokens},
+			{Name: "total_tokens", Value: u.TotalTokens},
+			{Name: "api_cost", Value: u.APICost},
+			{Name: "energy_cost", Value: u.EnergyCost},
 			{Name: "modified", Value: u.Modified},
 			{Name: "id", Value: u.ID},
 		}
 	default:
 		return []sql.NamedArg{
 			{Name: "id", Value: u.ID},
-			{Name: "invocations", Value: &u.Invocations},
-			{Name: "latency", Value: &u.Latency},
-			{Name: "input_tokens", Value: &u.InputTokens},
-			{Name: "output_tokens", Value: &u.OutputTokens},
-			{Name: "total_tokens", Value: &u.TotalTokens},
-			{Name: "api_cost", Value: &u.APICost},
-			{Name: "energy_cost", Value: &u.EnergyCost},
+			{Name: "invocations", Value: u.Invocations},
+			{Name: "latency", Value: u.Latency},
+			{Name: "input_tokens", Value: u.InputTokens},
+			{Name: "output_tokens", Value: u.OutputTokens},
+			{Name: "total_tokens", Value: u.TotalTokens},
+			{Name: "api_cost", Value: u.APICost},
+			{Name: "energy_cost", Value: u.EnergyCost},
 			{Name: "created", Value: u.Created},
 			{Name: "modified", Value: u.Modified},
 		}
