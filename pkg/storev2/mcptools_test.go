@@ -95,7 +95,9 @@ func (s *storeSuite) TestMCPToolUpdatePreservesIntegrationID() {
 }
 
 // TestMCPToolDeleteRestricted verifies a tool referenced by experiment_tools cannot be deleted.
-// TODO: implement when ExperimentTool store can attach tool_id before delete attempt.
 func (s *storeSuite) TestMCPToolDeleteRestricted() {
-	s.T().Skip("TODO: needs ExperimentTool store to attach tool_id before delete attempt")
+	ctx := s.Context()
+
+	require.NoError(s.T(), s.Store.CreateExperimentTool(ctx, suite.NewExperimentTool()))
+	require.ErrorIs(s.T(), s.Store.DeleteMCPTool(ctx, suite.MCPToolID), terrors.ErrDeleteRestricted)
 }

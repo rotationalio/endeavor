@@ -138,9 +138,11 @@ func (s *storeSuite) TestMediaUpdatePreservesBlobMetadata() {
 }
 
 // TestMediaDeleteRestricted verifies media referenced by generation_media cannot be deleted.
-// TODO: implement when GenerationMedia store can attach media_id before delete attempt.
 func (s *storeSuite) TestMediaDeleteRestricted() {
-	s.T().Skip("TODO: needs GenerationMedia store to attach media_id before delete attempt")
+	ctx := s.Context()
+
+	require.NoError(s.T(), s.Store.CreateGenerationMedia(ctx, suite.NewGenerationMedia()))
+	require.ErrorIs(s.T(), s.Store.DeleteMedia(ctx, suite.MediaID), terrors.ErrDeleteRestricted)
 }
 
 // TestMediaCreateRejectsExistingID verifies create rejects caller-supplied IDs.

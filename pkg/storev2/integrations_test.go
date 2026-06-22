@@ -104,9 +104,11 @@ func (s *storeSuite) TestIntegrationMissingReference() {
 }
 
 // TestIntegrationDeleteRestricted verifies an integration referenced by task_version_integrations cannot be deleted.
-// TODO: implement when TaskVersionIntegration store can attach fixture integration before delete attempt.
 func (s *storeSuite) TestIntegrationDeleteRestricted() {
-	s.T().Skip("TODO: needs TaskVersionIntegration store to attach integration_id before delete attempt")
+	ctx := s.Context()
+
+	require.NoError(s.T(), s.Store.CreateTaskVersionIntegration(ctx, suite.NewTaskVersionIntegration()))
+	require.ErrorIs(s.T(), s.Store.DeleteIntegration(ctx, suite.IntegrationID), terrors.ErrDeleteRestricted)
 }
 
 // TestIntegrationUpdateStatus verifies status-only update methods.

@@ -102,7 +102,9 @@ func (s *storeSuite) TestMCPResourceUpdatePreservesIntegrationID() {
 }
 
 // TestMCPResourceDeleteRestricted verifies a resource referenced by experiment_resources cannot be deleted.
-// TODO: implement when ExperimentResource store can attach resource_id before delete attempt.
 func (s *storeSuite) TestMCPResourceDeleteRestricted() {
-	s.T().Skip("TODO: needs ExperimentResource store to attach resource_id before delete attempt")
+	ctx := s.Context()
+
+	require.NoError(s.T(), s.Store.CreateExperimentResource(ctx, suite.NewExperimentResource()))
+	require.ErrorIs(s.T(), s.Store.DeleteMCPResource(ctx, suite.MCPResourceID), terrors.ErrDeleteRestricted)
 }

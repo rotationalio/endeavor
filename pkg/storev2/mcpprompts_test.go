@@ -98,7 +98,9 @@ func (s *storeSuite) TestMCPPromptUpdatePreservesIntegrationID() {
 }
 
 // TestMCPPromptDeleteRestricted verifies a prompt referenced by experiment_prompts cannot be deleted.
-// TODO: implement when ExperimentPrompt store can attach prompt_id before delete attempt.
 func (s *storeSuite) TestMCPPromptDeleteRestricted() {
-	s.T().Skip("TODO: needs ExperimentPrompt store to attach prompt_id before delete attempt")
+	ctx := s.Context()
+
+	require.NoError(s.T(), s.Store.CreateExperimentPrompt(ctx, suite.NewExperimentPrompt()))
+	require.ErrorIs(s.T(), s.Store.DeleteMCPPrompt(ctx, suite.MCPPromptID), terrors.ErrDeleteRestricted)
 }
