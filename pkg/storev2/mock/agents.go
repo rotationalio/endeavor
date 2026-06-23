@@ -78,4 +78,3 @@ func (s *Store) DeleteAgent(arg sql.NamedArg) (sql.Result, error) {
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteAgent))
 }
-

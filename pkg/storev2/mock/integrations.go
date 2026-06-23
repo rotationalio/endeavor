@@ -94,4 +94,3 @@ func (s *Store) DeleteIntegration(id ulid.ULID) (sql.Result, error) {
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteIntegration))
 }
-

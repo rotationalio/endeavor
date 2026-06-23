@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	retrieveCofferSecretSQL   = `SELECT id, namespace, ciphertext, key_id, created, modified FROM coffer_secrets WHERE namespace = :namespace AND id = :id`
-	updateCofferSecretCASSQL  = `UPDATE coffer_secrets SET ciphertext = :ciphertext, key_id = :key_id, modified = :modified WHERE namespace = :namespace AND id = :id AND ciphertext = :expect`
+	retrieveCofferSecretSQL  = `SELECT id, namespace, ciphertext, key_id, created, modified FROM coffer_secrets WHERE namespace = :namespace AND id = :id`
+	updateCofferSecretCASSQL = `UPDATE coffer_secrets SET ciphertext = :ciphertext, key_id = :key_id, modified = :modified WHERE namespace = :namespace AND id = :id AND ciphertext = :expect`
 )
 
 // CompareAndSwapCofferSecret reads the row, verifies oldCipher, then updates with a conditional write.

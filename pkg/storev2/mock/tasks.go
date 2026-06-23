@@ -90,4 +90,3 @@ func (s *Store) VerifyAndUpdateTaskState(taskID ulid.ULID) error {
 	}
 	panic(errors.Fmt("%s callback is not mocked", VerifyAndUpdateTaskState))
 }
-

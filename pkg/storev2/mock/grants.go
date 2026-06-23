@@ -81,4 +81,3 @@ func (s *Store) RedeemGrant(rawToken string) (*models.Redemption, error) {
 	}
 	panic(errors.Fmt("%s callback is not mocked", RedeemGrant))
 }
-

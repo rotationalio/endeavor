@@ -69,4 +69,3 @@ func (s *Store) DeleteModel(id ulid.ULID) (sql.Result, error) {
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteModel))
 }
-
