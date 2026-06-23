@@ -60,6 +60,13 @@ func (s *storeSuite) TestBAOCreateValidation() {
 		require.ErrorIs(t, s.Store.CreateBAO(ctx, both), errors.ErrBAOInvalidRef)
 	})
 
+	s.Run("all owners", func() {
+		all := suite.NewBAO()
+		all.TaskID = ulid.NullULID{ULID: suite.TaskID, Valid: true}
+		all.WorkflowID = ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true}
+		require.ErrorIs(t, s.Store.CreateBAO(ctx, all), errors.ErrBAOInvalidRef)
+	})
+
 	s.Run("missing agent", func() {
 		bao := &models.BAO{
 			AgentID:    ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true},

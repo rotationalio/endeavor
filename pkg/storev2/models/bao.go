@@ -100,7 +100,19 @@ func (b *BAO) Validate(op tidal.Operation) (err error) {
 	hasAgent := b.AgentID.Valid && !b.AgentID.ULID.IsZero()
 	hasTask := b.TaskID.Valid && !b.TaskID.ULID.IsZero()
 	hasWorkflow := b.WorkflowID.Valid && !b.WorkflowID.ULID.IsZero()
-	if !(hasAgent != hasTask != hasWorkflow) {
+
+	ownerCount := 0
+	if hasAgent {
+		ownerCount++
+	}
+	if hasTask {
+		ownerCount++
+	}
+	if hasWorkflow {
+		ownerCount++
+	}
+
+	if ownerCount != 1 {
 		return errors.Join(err, errors.ErrBAOInvalidRef)
 	}
 	return nil

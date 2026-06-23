@@ -63,4 +63,14 @@ func TestBAO_Validate(t *testing.T) {
 		}
 		require.ErrorIs(t, bao.Validate(tidal.Create), errors.ErrBAOInvalidRef)
 	})
+
+	t.Run("AllOwners", func(t *testing.T) {
+		bao := &BAO{
+			AgentID:    ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true},
+			TaskID:     ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true},
+			WorkflowID: ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true},
+			Objectives: "<loud rock music playing in the background>",
+		}
+		require.ErrorIs(t, bao.Validate(tidal.Create), errors.ErrBAOInvalidRef)
+	})
 }
