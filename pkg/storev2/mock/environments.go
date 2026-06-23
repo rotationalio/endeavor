@@ -2,6 +2,7 @@ package mock
 
 import (
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
@@ -70,3 +71,63 @@ func (s *Store) DeleteEnvironment(id ulid.ULID) (sql.Result, error) {
 	panic(errors.Fmt("%s callback is not mocked", DeleteEnvironment))
 }
 
+//===========================================================================
+// TaskEnvironmentStore
+//===========================================================================
+
+const (
+	ListTaskEnvironments    = "ListTaskEnvironments"
+	CreateTaskEnvironment   = "CreateTaskEnvironment"
+	RetrieveTaskEnvironment = "RetrieveTaskEnvironment"
+	UpdateTaskEnvironment   = "UpdateTaskEnvironment"
+	DeleteTaskEnvironment   = "DeleteTaskEnvironment"
+)
+
+func (s *Store) ListTaskEnvironments(filter filter.ListFilter) (tidal.Cursor[*models.TaskEnvironment], error) {
+	if s.OnListTaskEnvironments != nil {
+		s.calls[ListTaskEnvironments]++
+		return s.OnListTaskEnvironments(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListTaskEnvironments))
+}
+
+func (s *Store) CreateTaskEnvironment(row *models.TaskEnvironment) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateTaskEnvironment != nil {
+		s.calls[CreateTaskEnvironment]++
+		return s.OnCreateTaskEnvironment(row)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateTaskEnvironment))
+}
+
+func (s *Store) RetrieveTaskEnvironment(taskVersionID, environmentID ulid.ULID) (*models.TaskEnvironment, error) {
+	if s.OnRetrieveTaskEnvironment != nil {
+		s.calls[RetrieveTaskEnvironment]++
+		return s.OnRetrieveTaskEnvironment(taskVersionID, environmentID)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveTaskEnvironment))
+}
+
+func (s *Store) UpdateTaskEnvironment(row *models.TaskEnvironment) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateTaskEnvironment != nil {
+		s.calls[UpdateTaskEnvironment]++
+		return s.OnUpdateTaskEnvironment(row)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateTaskEnvironment))
+}
+
+func (s *Store) DeleteTaskEnvironment(taskVersionID, environmentID ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteTaskEnvironment != nil {
+		s.calls[DeleteTaskEnvironment]++
+		return s.OnDeleteTaskEnvironment(taskVersionID, environmentID)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteTaskEnvironment))
+}

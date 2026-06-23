@@ -17,6 +17,6 @@ func NewScore() *models.Score {
 
 // UpdateScore mutates a score row for update roundtrip tests.
 func UpdateScore(sc *models.Score) {
-	sc.ReviewID = ulid.NullULID{ULID: ExperimentID, Valid: true}
+	sc.ReviewID = ulid.NullULID{}
 	sc.Score = 0.7
 }

@@ -48,23 +48,26 @@ type CompleteStore interface {
 	ExperimentPromptStore
 	ExperimentResourceStore
 	ExperimentStore
+	ExperimentTestCaseStore
 	ExperimentToolStore
-	GenerationMediaStore
 	GenerationStore
+	GenerationMediaStore
 	GrantStore
 	IntegrationCategoryStore
 	IntegrationStore
+	LicenseStore
 	MCPPromptStore
 	MCPResourceStore
 	MCPToolStore
 	MediaStore
 	MetricStore
-	LicenseStore
 	ModelStore
 	NotificationStore
 	ProviderStore
 	ReviewStore
 	SchemaStore
+	ScoreStore
+	TaskEnvironmentStore
 	TaskStore
 	TaskTestCaseStore
 	TaskVersionIntegrationStore
@@ -120,18 +123,6 @@ type EnvironmentStore interface {
 	DeleteEnvironment(ulid.ULID) (sql.Result, error)
 }
 
-type ExperimentStore interface {
-	ListExperiments(filter.ListFilter) (tidal.Cursor[*models.Experiment], error)
-	CreateExperiment(*models.Experiment) (sql.Result, error)
-	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
-	ExperimentExists(sql.NamedArg) (ulid.ULID, error)
-	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
-	RetrieveExperiment(sql.NamedArg) (*models.Experiment, error)
-	UpdateExperiment(*models.Experiment) error
-	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
-	DeleteExperiment(sql.NamedArg) (sql.Result, error)
-}
-
 type ExperimentPromptStore interface {
 	ListExperimentPrompts(filter.ListFilter) (tidal.Cursor[*models.ExperimentPrompt], error)
 	CreateExperimentPrompt(*models.ExperimentPrompt) (sql.Result, error)
@@ -144,6 +135,26 @@ type ExperimentResourceStore interface {
 	CreateExperimentResource(*models.ExperimentResource) (sql.Result, error)
 	RetrieveExperimentResource(experimentID, resourceID ulid.ULID) (*models.ExperimentResource, error)
 	DeleteExperimentResource(experimentID, resourceID ulid.ULID) (sql.Result, error)
+}
+
+type ExperimentStore interface {
+	ListExperiments(filter.ListFilter) (tidal.Cursor[*models.Experiment], error)
+	CreateExperiment(*models.Experiment) (sql.Result, error)
+	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
+	ExperimentExists(sql.NamedArg) (ulid.ULID, error)
+	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
+	RetrieveExperiment(sql.NamedArg) (*models.Experiment, error)
+	UpdateExperiment(*models.Experiment) error
+	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
+	DeleteExperiment(sql.NamedArg) (sql.Result, error)
+}
+
+type ExperimentTestCaseStore interface {
+	ListExperimentTestCases(filter.ListFilter) (tidal.Cursor[*models.ExperimentTestCase], error)
+	CreateExperimentTestCase(*models.ExperimentTestCase) (sql.Result, error)
+	RetrieveExperimentTestCase(experimentID, testCaseVersionID ulid.ULID) (*models.ExperimentTestCase, error)
+	UpdateExperimentTestCase(*models.ExperimentTestCase) error
+	DeleteExperimentTestCase(experimentID, testCaseVersionID ulid.ULID) (sql.Result, error)
 }
 
 type ExperimentToolStore interface {
@@ -189,6 +200,13 @@ type GrantStore interface {
 	GrantStoreRedeem
 }
 
+type IntegrationCategoryStore interface {
+	ListIntegrationCategories(filter.ListFilter) (tidal.Cursor[*models.IntegrationCategory], error)
+	CreateIntegrationCategory(*models.IntegrationCategory) (sql.Result, error)
+	RetrieveIntegrationCategory(integrationID, categoryID ulid.ULID) (*models.IntegrationCategory, error)
+	DeleteIntegrationCategory(integrationID, categoryID ulid.ULID) (sql.Result, error)
+}
+
 type IntegrationStore interface {
 	ListIntegrations(filter.ListFilter) (tidal.Cursor[*models.Integration], error)
 	CreateIntegration(*models.Integration) (sql.Result, error)
@@ -199,11 +217,12 @@ type IntegrationStore interface {
 	DeleteIntegration(ulid.ULID) (sql.Result, error)
 }
 
-type IntegrationCategoryStore interface {
-	ListIntegrationCategories(filter.ListFilter) (tidal.Cursor[*models.IntegrationCategory], error)
-	CreateIntegrationCategory(*models.IntegrationCategory) (sql.Result, error)
-	RetrieveIntegrationCategory(integrationID, categoryID ulid.ULID) (*models.IntegrationCategory, error)
-	DeleteIntegrationCategory(integrationID, categoryID ulid.ULID) (sql.Result, error)
+type LicenseStore interface {
+	ListLicenses(filter.ListFilter) (tidal.Cursor[*models.License], error)
+	CreateLicense(*models.License) (sql.Result, error)
+	RetrieveLicense(ulid.ULID) (*models.License, error)
+	UpdateLicense(*models.License) error
+	DeleteLicense(ulid.ULID) (sql.Result, error)
 }
 
 type MCPPromptStore interface {
@@ -247,14 +266,6 @@ type MetricStore interface {
 	DeleteMetric(ulid.ULID) (sql.Result, error)
 }
 
-type LicenseStore interface {
-	ListLicenses(filter.ListFilter) (tidal.Cursor[*models.License], error)
-	CreateLicense(*models.License) (sql.Result, error)
-	RetrieveLicense(ulid.ULID) (*models.License, error)
-	UpdateLicense(*models.License) error
-	DeleteLicense(ulid.ULID) (sql.Result, error)
-}
-
 type ModelStore interface {
 	ListModels(filter.ListFilter) (tidal.Cursor[*models.Model], error)
 	CreateModel(*models.Model) (sql.Result, error)
@@ -279,12 +290,36 @@ type ProviderStore interface {
 	DeleteProvider(ulid.ULID) (sql.Result, error)
 }
 
+type ReviewStore interface {
+	ListReviews(filter.ListFilter) (tidal.Cursor[*models.Review], error)
+	CreateReview(*models.Review) (sql.Result, error)
+	RetrieveReview(ulid.ULID) (*models.Review, error)
+	UpdateReview(*models.Review) error
+	DeleteReview(ulid.ULID) (sql.Result, error)
+}
+
 type SchemaStore interface {
 	ListSchemas(filter.ListFilter) (tidal.Cursor[*models.Schema], error)
 	CreateSchema(*models.Schema) (sql.Result, error)
 	RetrieveSchema(ulid.ULID) (*models.Schema, error)
 	UpdateSchema(*models.Schema) error
 	DeleteSchema(ulid.ULID) (sql.Result, error)
+}
+
+type ScoreStore interface {
+	ListScores(filter.ListFilter) (tidal.Cursor[*models.Score], error)
+	CreateScore(*models.Score) (sql.Result, error)
+	RetrieveScore(reviewerID, generationID, metricID ulid.ULID) (*models.Score, error)
+	UpdateScore(*models.Score) error
+	DeleteScore(reviewerID, generationID, metricID ulid.ULID) (sql.Result, error)
+}
+
+type TaskEnvironmentStore interface {
+	ListTaskEnvironments(filter.ListFilter) (tidal.Cursor[*models.TaskEnvironment], error)
+	CreateTaskEnvironment(*models.TaskEnvironment) (sql.Result, error)
+	RetrieveTaskEnvironment(taskVersionID, environmentID ulid.ULID) (*models.TaskEnvironment, error)
+	UpdateTaskEnvironment(*models.TaskEnvironment) error
+	DeleteTaskEnvironment(taskVersionID, environmentID ulid.ULID) (sql.Result, error)
 }
 
 type TaskStore interface {
@@ -322,6 +357,13 @@ type TaskVersionStore interface {
 	DeleteTaskVersion(ulid.ULID) (sql.Result, error)
 }
 
+type TestCaseAttachmentStore interface {
+	ListTestCaseAttachments(filter.ListFilter) (tidal.Cursor[*models.TestCaseAttachment], error)
+	CreateTestCaseAttachment(*models.TestCaseAttachment) (sql.Result, error)
+	RetrieveTestCaseAttachment(testCaseVersionID, mediaID ulid.ULID) (*models.TestCaseAttachment, error)
+	DeleteTestCaseAttachment(testCaseVersionID, mediaID ulid.ULID) (sql.Result, error)
+}
+
 type TestCaseStore interface {
 	ListTestCases(filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
 	CreateTestCase(*models.TestCase) (sql.Result, error)
@@ -330,27 +372,12 @@ type TestCaseStore interface {
 	DeleteTestCase(ulid.ULID) (sql.Result, error)
 }
 
-type TestCaseAttachmentStore interface {
-	ListTestCaseAttachments(filter.ListFilter) (tidal.Cursor[*models.TestCaseAttachment], error)
-	CreateTestCaseAttachment(*models.TestCaseAttachment) (sql.Result, error)
-	RetrieveTestCaseAttachment(testCaseVersionID, mediaID ulid.ULID) (*models.TestCaseAttachment, error)
-	DeleteTestCaseAttachment(testCaseVersionID, mediaID ulid.ULID) (sql.Result, error)
-}
-
 type TestCaseVersionStore interface {
 	ListTestCaseVersions(filter.ListFilter) (tidal.Cursor[*models.TestCaseVersion], error)
 	CreateTestCaseVersion(*models.TestCaseVersion) (sql.Result, error)
 	RetrieveTestCaseVersion(ulid.ULID) (*models.TestCaseVersion, error)
 	UpdateTestCaseVersion(*models.TestCaseVersion) error
 	DeleteTestCaseVersion(ulid.ULID) (sql.Result, error)
-}
-
-type ReviewStore interface {
-	ListReviews(filter.ListFilter) (tidal.Cursor[*models.Review], error)
-	CreateReview(*models.Review) (sql.Result, error)
-	RetrieveReview(ulid.ULID) (*models.Review, error)
-	UpdateReview(*models.Review) error
-	DeleteReview(ulid.ULID) (sql.Result, error)
 }
 
 type UsageStore interface {

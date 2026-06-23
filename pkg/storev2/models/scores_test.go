@@ -21,9 +21,3 @@ func (s *modelSuite) TestScoreCRUDConformance() {
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }
-
-// TestScoreCustomCRUD verifies Score Fields/Params/Scan and real DB CRUD behavior.
-func (s *modelSuite) TestScoreCustomCRUD() {
-	// TODO: Replace with backend-driven roundtrip coverage in a future phase.
-	s.T().Skip("pending backend roundtrip implementation")
-}

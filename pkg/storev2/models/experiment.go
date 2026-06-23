@@ -172,7 +172,10 @@ type ExperimentTestCase struct {
 	Created           time.Time
 }
 
-var _ tidal.Model = (*ExperimentTestCase)(nil)
+var (
+	_ tidal.Model    = (*ExperimentTestCase)(nil)
+	_ tidal.Preparer = (*ExperimentTestCase)(nil)
+)
 
 var experimentTestCaseFields = [4]string{
 	"experiment_id",
@@ -199,6 +202,8 @@ func (e *ExperimentTestCase) Params(op tidal.Operation) []sql.NamedArg {
 	case tidal.Update:
 		return []sql.NamedArg{
 			{Name: "generation_id", Value: e.GenerationID},
+			{Name: "experiment_id", Value: e.ExperimentID},
+			{Name: "test_case_version_id", Value: e.TestCaseVersionID},
 		}
 	default:
 		return []sql.NamedArg{
@@ -207,6 +212,12 @@ func (e *ExperimentTestCase) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "generation_id", Value: e.GenerationID},
 			{Name: "created", Value: e.Created},
 		}
+	}
+}
+
+func (e *ExperimentTestCase) Prepare(op tidal.Operation) {
+	if op == tidal.Create && e.Created.IsZero() {
+		e.Created = time.Now().UTC()
 	}
 }
 

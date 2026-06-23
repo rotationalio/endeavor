@@ -245,7 +245,10 @@ type TaskEnvironment struct {
 	Modified      time.Time     // The time the row was modified.
 }
 
-var _ tidal.Model = (*TaskEnvironment)(nil)
+var (
+	_ tidal.Model    = (*TaskEnvironment)(nil)
+	_ tidal.Preparer = (*TaskEnvironment)(nil)
+)
 
 var taskEnvironmentFields = [6]string{
 	"task_version_id",
@@ -278,6 +281,8 @@ func (t *TaskEnvironment) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "provider_id", Value: t.ProviderID},
 			{Name: "is_deprecated", Value: t.IsDeprecated},
 			{Name: "modified", Value: t.Modified},
+			{Name: "task_version_id", Value: t.TaskVersionID},
+			{Name: "environment_id", Value: t.EnvironmentID},
 		}
 	default:
 		return []sql.NamedArg{
@@ -288,6 +293,21 @@ func (t *TaskEnvironment) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "created", Value: t.Created},
 			{Name: "modified", Value: t.Modified},
 		}
+	}
+}
+
+func (t *TaskEnvironment) Prepare(op tidal.Operation) {
+	now := time.Now().UTC()
+	switch op {
+	case tidal.Create:
+		if t.Created.IsZero() {
+			t.Created = now
+		}
+		if t.Modified.IsZero() {
+			t.Modified = now
+		}
+	case tidal.Update:
+		t.Modified = now
 	}
 }
 

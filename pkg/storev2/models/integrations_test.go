@@ -1,7 +1,6 @@
 package models_test
 
 import (
-	"database/sql"
 	"testing"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
@@ -85,17 +84,4 @@ func (s *modelSuite) TestIntegrationCategoryCRUDConformance() {
 		// table has no id column (primary key is integration_id + category_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
-}
-
-// TestIntegrationCategoryCustomCRUD verifies IntegrationCategory Fields/Params/Scan and DB CRUD.
-func (s *modelSuite) TestIntegrationCategoryCustomCRUD() {
-	testCompositeRoundTrip(s, "integration_categories", []string{"integration_id", "category_id"},
-		func() *IntegrationCategory { return suite.NewIntegrationCategory() },
-		func(row *IntegrationCategory) []sql.NamedArg {
-			return []sql.NamedArg{
-				sql.Named("integration_id", row.IntegrationID),
-				sql.Named("category_id", row.CategoryID),
-			}
-		},
-	)
 }

@@ -2,6 +2,7 @@ package mock
 
 import (
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
@@ -79,3 +80,63 @@ func (s *Store) DeleteExperiment(arg sql.NamedArg) (sql.Result, error) {
 	panic(errors.Fmt("%s callback is not mocked", DeleteExperiment))
 }
 
+//===========================================================================
+// ExperimentTestCaseStore
+//===========================================================================
+
+const (
+	ListExperimentTestCases    = "ListExperimentTestCases"
+	CreateExperimentTestCase   = "CreateExperimentTestCase"
+	RetrieveExperimentTestCase = "RetrieveExperimentTestCase"
+	UpdateExperimentTestCase   = "UpdateExperimentTestCase"
+	DeleteExperimentTestCase   = "DeleteExperimentTestCase"
+)
+
+func (s *Store) ListExperimentTestCases(filter filter.ListFilter) (tidal.Cursor[*models.ExperimentTestCase], error) {
+	if s.OnListExperimentTestCases != nil {
+		s.calls[ListExperimentTestCases]++
+		return s.OnListExperimentTestCases(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListExperimentTestCases))
+}
+
+func (s *Store) CreateExperimentTestCase(row *models.ExperimentTestCase) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateExperimentTestCase != nil {
+		s.calls[CreateExperimentTestCase]++
+		return s.OnCreateExperimentTestCase(row)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateExperimentTestCase))
+}
+
+func (s *Store) RetrieveExperimentTestCase(experimentID, testCaseVersionID ulid.ULID) (*models.ExperimentTestCase, error) {
+	if s.OnRetrieveExperimentTestCase != nil {
+		s.calls[RetrieveExperimentTestCase]++
+		return s.OnRetrieveExperimentTestCase(experimentID, testCaseVersionID)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveExperimentTestCase))
+}
+
+func (s *Store) UpdateExperimentTestCase(row *models.ExperimentTestCase) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateExperimentTestCase != nil {
+		s.calls[UpdateExperimentTestCase]++
+		return s.OnUpdateExperimentTestCase(row)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateExperimentTestCase))
+}
+
+func (s *Store) DeleteExperimentTestCase(experimentID, testCaseVersionID ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteExperimentTestCase != nil {
+		s.calls[DeleteExperimentTestCase]++
+		return s.OnDeleteExperimentTestCase(experimentID, testCaseVersionID)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteExperimentTestCase))
+}

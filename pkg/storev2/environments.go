@@ -13,16 +13,13 @@ import (
 )
 
 var environments *tidal.CRUD[*models.Environment] = tidal.New[*models.Environment]("environments")
+var taskEnvironments = NewComposite[*models.TaskEnvironment]("task_environments", "task_version_id", "environment_id")
 
 //===========================================================================
-// SQL Statements
+// Environment
 //===========================================================================
 
-// None defined yet.
-
-//===========================================================================
-// Txn Methods
-//===========================================================================
+// --- Txn Methods ---
 
 func (tx *Txn) ListEnvironments(filter filter.ListFilter) (tidal.Cursor[*models.Environment], error) {
 	if b, ok := tx.Tx.(EnvironmentStore); ok {
@@ -59,9 +56,7 @@ func (tx *Txn) DeleteEnvironment(id ulid.ULID) (sql.Result, error) {
 	return environments.Delete(tx.Tx, sql.Named("id", id))
 }
 
-//===========================================================================
-// Store Methods
-//===========================================================================
+// --- Store Methods ---
 
 // TODO: have the ListEnvironments method return a tidal.Page[*models.Environment] so that
 // we can close the transaction and do a complete read of the tidal page. For
@@ -103,6 +98,90 @@ func (s *Store) UpdateEnvironment(ctx context.Context, environment *models.Envir
 func (s *Store) DeleteEnvironment(ctx context.Context, id ulid.ULID) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		_, err := tx.DeleteEnvironment(id)
+		return err
+	})
+}
+
+//===========================================================================
+// TaskEnvironment
+//===========================================================================
+
+// --- Txn Methods ---
+
+func (tx *Txn) ListTaskEnvironments(filter filter.ListFilter) (tidal.Cursor[*models.TaskEnvironment], error) {
+	if b, ok := tx.Tx.(TaskEnvironmentStore); ok {
+		return b.ListTaskEnvironments(filter)
+	}
+	return taskEnvironments.List(tx.Tx, filter)
+}
+
+func (tx *Txn) CreateTaskEnvironment(row *models.TaskEnvironment) (sql.Result, error) {
+	if b, ok := tx.Tx.(TaskEnvironmentStore); ok {
+		return b.CreateTaskEnvironment(row)
+	}
+	return taskEnvironments.Create(tx.Tx, row)
+}
+
+func (tx *Txn) RetrieveTaskEnvironment(taskVersionID, environmentID ulid.ULID) (*models.TaskEnvironment, error) {
+	if b, ok := tx.Tx.(TaskEnvironmentStore); ok {
+		return b.RetrieveTaskEnvironment(taskVersionID, environmentID)
+	}
+	return taskEnvironments.Retrieve(tx.Tx, sql.Named("task_version_id", taskVersionID), sql.Named("environment_id", environmentID))
+}
+
+func (tx *Txn) UpdateTaskEnvironment(row *models.TaskEnvironment) error {
+	if b, ok := tx.Tx.(TaskEnvironmentStore); ok {
+		return b.UpdateTaskEnvironment(row)
+	}
+	return taskEnvironments.Update(tx.Tx, row)
+}
+
+func (tx *Txn) DeleteTaskEnvironment(taskVersionID, environmentID ulid.ULID) (sql.Result, error) {
+	if b, ok := tx.Tx.(TaskEnvironmentStore); ok {
+		return b.DeleteTaskEnvironment(taskVersionID, environmentID)
+	}
+	return taskEnvironments.Delete(tx.Tx, sql.Named("task_version_id", taskVersionID), sql.Named("environment_id", environmentID))
+}
+
+// --- Store Methods ---
+
+func (s *Store) ListTaskEnvironments(ctx context.Context, filter filter.ListFilter) (out []*models.TaskEnvironment, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		var cursor tidal.Cursor[*models.TaskEnvironment]
+		if cursor, terr = tx.ListTaskEnvironments(filter); terr != nil {
+			return terr
+		}
+		defer cursor.CloseRows()
+		out, terr = cursor.List()
+		return terr
+	})
+	return out, err
+}
+
+func (s *Store) CreateTaskEnvironment(ctx context.Context, row *models.TaskEnvironment) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		_, err := tx.CreateTaskEnvironment(row)
+		return err
+	})
+}
+
+func (s *Store) RetrieveTaskEnvironment(ctx context.Context, taskVersionID, environmentID ulid.ULID) (row *models.TaskEnvironment, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		row, terr = tx.RetrieveTaskEnvironment(taskVersionID, environmentID)
+		return terr
+	})
+	return row, err
+}
+
+func (s *Store) UpdateTaskEnvironment(ctx context.Context, row *models.TaskEnvironment) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.UpdateTaskEnvironment(row)
+	})
+}
+
+func (s *Store) DeleteTaskEnvironment(ctx context.Context, taskVersionID, environmentID ulid.ULID) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		_, err := tx.DeleteTaskEnvironment(taskVersionID, environmentID)
 		return err
 	})
 }

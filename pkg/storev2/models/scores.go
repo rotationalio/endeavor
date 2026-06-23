@@ -19,7 +19,10 @@ type Score struct {
 	Modified     time.Time
 }
 
-var _ tidal.Model = (*Score)(nil)
+var (
+	_ tidal.Model    = (*Score)(nil)
+	_ tidal.Preparer = (*Score)(nil)
+)
 
 var scoreFields = [7]string{
 	"reviewer_id",
@@ -72,5 +75,21 @@ func (s *Score) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "created", Value: s.Created},
 			{Name: "modified", Value: s.Modified},
 		}
+	}
+}
+
+// Prepare sets timestamps before persistence.
+func (s *Score) Prepare(op tidal.Operation) {
+	now := time.Now().UTC()
+	switch op {
+	case tidal.Create:
+		if s.Created.IsZero() {
+			s.Created = now
+		}
+		if s.Modified.IsZero() {
+			s.Modified = now
+		}
+	case tidal.Update:
+		s.Modified = now
 	}
 }

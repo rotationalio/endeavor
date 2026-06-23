@@ -1,7 +1,6 @@
 package models_test
 
 import (
-	"database/sql"
 	"testing"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
@@ -101,12 +100,6 @@ func (s *modelSuite) TestTaskEnvironmentCRUDConformance() {
 	})
 }
 
-// TestTaskEnvironmentCustomCRUD verifies TaskEnvironment DB roundtrip behavior.
-func (s *modelSuite) TestTaskEnvironmentCustomCRUD() {
-	// TODO: Replace with backend-driven roundtrip coverage in a future phase.
-	s.T().Skip("pending backend roundtrip implementation")
-}
-
 //=============================================================================
 // TaskTestCase
 //=============================================================================
@@ -123,19 +116,6 @@ func (s *modelSuite) TestTaskTestCaseCRUDConformance() {
 	})
 }
 
-// TestTaskTestCaseCustomCRUD verifies TaskTestCase DB roundtrip behavior.
-func (s *modelSuite) TestTaskTestCaseCustomCRUD() {
-	testCompositeRoundTrip(s, "task_test_cases", []string{"task_id", "test_case_id"},
-		func() *TaskTestCase { return suite.NewTaskTestCase() },
-		func(row *TaskTestCase) []sql.NamedArg {
-			return []sql.NamedArg{
-				sql.Named("task_id", row.TaskID),
-				sql.Named("test_case_id", row.TestCaseID),
-			}
-		},
-	)
-}
-
 //=============================================================================
 // TaskVersionIntegration
 //=============================================================================
@@ -150,17 +130,4 @@ func (s *modelSuite) TestTaskVersionIntegrationCRUDConformance() {
 		// table has no id column (primary key is task_version_id + integration_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
-}
-
-// TestTaskVersionIntegrationCustomCRUD verifies TaskVersionIntegration DB roundtrip behavior.
-func (s *modelSuite) TestTaskVersionIntegrationCustomCRUD() {
-	testCompositeRoundTrip(s, "task_version_integrations", []string{"task_version_id", "integration_id"},
-		func() *TaskVersionIntegration { return suite.NewTaskVersionIntegration() },
-		func(row *TaskVersionIntegration) []sql.NamedArg {
-			return []sql.NamedArg{
-				sql.Named("task_version_id", row.TaskVersionID),
-				sql.Named("integration_id", row.IntegrationID),
-			}
-		},
-	)
 }

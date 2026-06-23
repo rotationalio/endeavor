@@ -1,15 +1,12 @@
 package models_test
 
 import (
-	"database/sql"
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/postgres"
 	"go.rtnl.ai/endeavor/pkg/storev2/sqlite"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
-	"go.rtnl.ai/tidal/model"
 	tsuite "go.rtnl.ai/tidal/suite"
 	"go.rtnl.ai/x/dsn"
 )
@@ -88,32 +85,4 @@ func runModelSuite(t *testing.T, provider string, configure func(*testing.T, *mo
 	s := &modelSuite{}
 	configure(t, s, m)
 	tsuite.Run(t, s)
-}
-
-//=============================================================================
-// Composite Round Trip
-//=============================================================================
-
-// testCompositeRoundTrip exercises create/retrieve/delete through [store.Composite].
-func testCompositeRoundTrip[M model.Model](
-	s *modelSuite,
-	table string,
-	keyNames []string,
-	newRow func() M,
-	keyArgs func(M) []sql.NamedArg,
-) {
-	tx := s.BeginTx(nil)
-
-	c := store.NewComposite[M](table, keyNames...)
-	row := newRow()
-	_, err := c.Create(tx, row)
-	s.Require().NoError(err)
-
-	_, err = c.Retrieve(tx, keyArgs(row)...)
-	s.Require().NoError(err)
-
-	_, err = c.Delete(tx, keyArgs(row)...)
-	s.Require().NoError(err)
-
-	s.Require().NoError(tx.Commit())
 }

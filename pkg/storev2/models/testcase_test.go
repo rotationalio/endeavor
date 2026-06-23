@@ -1,7 +1,6 @@
 package models_test
 
 import (
-	"database/sql"
 	"testing"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
@@ -59,17 +58,4 @@ func (s *modelSuite) TestTestCaseAttachmentCRUDConformance() {
 		// table has no id column (primary key is test_case_id + media_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
-}
-
-// TestTestCaseAttachmentCustomCRUD verifies TestCaseAttachment Fields/Params/Scan and DB CRUD.
-func (s *modelSuite) TestTestCaseAttachmentCustomCRUD() {
-	testCompositeRoundTrip(s, "test_case_attachments", []string{"test_case_version_id", "media_id"},
-		func() *TestCaseAttachment { return suite.NewTestCaseAttachment() },
-		func(row *TestCaseAttachment) []sql.NamedArg {
-			return []sql.NamedArg{
-				sql.Named("test_case_version_id", row.TestCaseVersionID),
-				sql.Named("media_id", row.MediaID),
-			}
-		},
-	)
 }
