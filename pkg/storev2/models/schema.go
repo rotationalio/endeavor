@@ -1,0 +1,119 @@
+package models
+
+import (
+	"database/sql"
+
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/x/slugify"
+)
+
+// Schema is a persisted input/output schema row.
+type Schema struct {
+	tidal.BaseModel
+	Name        string
+	Slug        string
+	Description sql.NullString
+	Strict      sql.NullBool
+	MimeType    string
+	Version     string
+	URI         sql.NullString
+	Data        sql.NullString
+}
+
+var (
+	_ tidal.Model     = (*Schema)(nil)
+	_ tidal.Preparer  = (*Schema)(nil)
+	_ tidal.Validator = (*Schema)(nil)
+)
+
+var schemaFields = [11]string{
+	"id",
+	"name",
+	"slug",
+	"description",
+	"strict",
+	"mime_type",
+	"version",
+	"uri",
+	"data",
+	"created",
+	"modified",
+}
+
+func (s *Schema) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
+	return scanner.Scan(
+		&s.ID,
+		&s.Name,
+		&s.Slug,
+		&s.Description,
+		&s.Strict,
+		&s.MimeType,
+		&s.Version,
+		&s.URI,
+		&s.Data,
+		&s.Created,
+		&s.Modified,
+	)
+}
+
+func (s *Schema) Fields(_ tidal.Operation) []string {
+	return schemaFields[:]
+}
+
+func (s *Schema) Params(op tidal.Operation) []sql.NamedArg {
+	switch op {
+	case tidal.Update:
+		return []sql.NamedArg{
+			{Name: "name", Value: s.Name},
+			{Name: "slug", Value: s.Slug},
+			{Name: "description", Value: s.Description},
+			{Name: "strict", Value: s.Strict},
+			{Name: "mime_type", Value: s.MimeType},
+			{Name: "version", Value: s.Version},
+			{Name: "uri", Value: s.URI},
+			{Name: "data", Value: s.Data},
+			{Name: "modified", Value: s.Modified},
+			{Name: "id", Value: s.ID},
+		}
+	default:
+		return []sql.NamedArg{
+			{Name: "id", Value: s.ID},
+			{Name: "name", Value: s.Name},
+			{Name: "slug", Value: s.Slug},
+			{Name: "description", Value: s.Description},
+			{Name: "strict", Value: s.Strict},
+			{Name: "mime_type", Value: s.MimeType},
+			{Name: "version", Value: s.Version},
+			{Name: "uri", Value: s.URI},
+			{Name: "data", Value: s.Data},
+			{Name: "created", Value: s.Created},
+			{Name: "modified", Value: s.Modified},
+		}
+	}
+}
+
+func (s *Schema) Prepare(op tidal.Operation) {
+	s.BaseModel.Prepare(op)
+	if s.Slug == "" && s.Name != "" {
+		s.Slug = slugify.Slugify(s.Name)
+	}
+}
+
+func (s *Schema) Validate(op tidal.Operation) (err error) {
+	if err = s.BaseModel.Validate(op); err != nil {
+		return err
+	}
+
+	return joinValidation(err,
+		requireSlugWhenName(s.Name, s.Slug),
+		requireNonEmpty(s.Name),
+		requireNonEmpty(s.Slug),
+		requireNonEmpty(s.MimeType),
+		requireNonEmpty(s.Version),
+		requireMaxLength(s.Name, maxVarchar256),
+		requireMaxLength(s.Slug, maxVarchar256),
+		requireMaxLength(s.MimeType, maxVarchar256),
+		requireMaxLength(s.Version, maxVarchar64),
+		requireNullStringMaxLength(s.URI, maxVarchar2000),
+	)
+}

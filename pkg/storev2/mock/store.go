@@ -9,8 +9,8 @@
 // except lifecycle helpers with safe defaults (Close/Commit/Rollback/WithTx/WithReadTx and
 // related begin/provider methods).
 //
-// Write methods (Create*/Update*/Delete*) enforce readonly mode and return errors.ErrReadOnly
-// before invoking callbacks.
+// Write methods (Create*/Update*/Delete* and [AdditionalReadOnlyWriteMethods]) enforce
+// readonly mode and return errors.ErrReadOnly before invoking callbacks.
 package mock
 
 import (
@@ -19,8 +19,10 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
@@ -77,12 +79,169 @@ type Store struct {
 	OnUpdateAgent   func(*models.Agent) error
 	OnDeleteAgent   func(sql.NamedArg) (sql.Result, error)
 
+	// BAOStore callbacks
+	OnListBAOs    func(filter.ListFilter) (tidal.Cursor[*models.BAO], error)
+	OnCreateBAO   func(*models.BAO) (sql.Result, error)
+	OnRetrieveBAO func(ulid.ULID) (*models.BAO, error)
+	OnUpdateBAO   func(*models.BAO) error
+	OnDeleteBAO   func(ulid.ULID) (sql.Result, error)
+
+	// CategoryStore callbacks
+	OnListCategories   func(filter.ListFilter) (tidal.Cursor[*models.Category], error)
+	OnCreateCategory   func(*models.Category) (sql.Result, error)
+	OnRetrieveCategory func(ulid.ULID) (*models.Category, error)
+	OnUpdateCategory   func(*models.Category) error
+	OnDeleteCategory   func(ulid.ULID) (sql.Result, error)
+
+	// CommentStore callbacks
+	OnListComments    func(filter.ListFilter) (tidal.Cursor[*models.Comment], error)
+	OnCreateComment   func(*models.Comment) (sql.Result, error)
+	OnRetrieveComment func(ulid.ULID) (*models.Comment, error)
+	OnUpdateComment   func(*models.Comment) error
+	OnDeleteComment   func(ulid.ULID) (sql.Result, error)
+
+	// CofferKeyStore callbacks
+	OnListCofferKeys       func(filter.ListFilter) (tidal.Cursor[*models.CofferKey], error)
+	OnCreateCofferKey      func(*models.CofferKey) (sql.Result, error)
+	OnRetrieveCofferKey    func([]byte) (*models.CofferKey, error)
+	OnUpdateCofferKey      func(*models.CofferKey) error
+	OnMarkCofferKeyRetired func([]byte, time.Time) error
+	OnLockCofferTables     func() error
+
+	// CofferSecretStore callbacks
+	OnListCofferSecrets          func(filter.ListFilter) (tidal.Cursor[*models.CofferSecret], error)
+	OnCreateCofferSecret         func(*models.CofferSecret) (sql.Result, error)
+	OnRetrieveCofferSecret       func(string, ulid.ULID) (*models.CofferSecret, error)
+	OnUpdateCofferSecret         func(*models.CofferSecret) error
+	OnDeleteCofferSecret         func(string, ulid.ULID) (sql.Result, error)
+	OnCountCofferSecrets         func(filter.ListFilter) (int64, error)
+	OnCompareAndSwapCofferSecret func(string, ulid.ULID, []byte, []byte, []byte) error
+
+	// EnvironmentStore callbacks
+	OnListEnvironments    func(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
+	OnCreateEnvironment   func(*models.Environment) (sql.Result, error)
+	OnRetrieveEnvironment func(ulid.ULID) (*models.Environment, error)
+	OnUpdateEnvironment   func(*models.Environment) error
+	OnDeleteEnvironment   func(ulid.ULID) (sql.Result, error)
+
+	// ExperimentPromptStore callbacks
+	OnListExperimentPrompts    func(filter.ListFilter) (tidal.Cursor[*models.ExperimentPrompt], error)
+	OnCreateExperimentPrompt   func(*models.ExperimentPrompt) (sql.Result, error)
+	OnRetrieveExperimentPrompt func(ulid.ULID, ulid.ULID) (*models.ExperimentPrompt, error)
+	OnDeleteExperimentPrompt   func(ulid.ULID, ulid.ULID) (sql.Result, error)
+
+	// ExperimentResourceStore callbacks
+	OnListExperimentResources    func(filter.ListFilter) (tidal.Cursor[*models.ExperimentResource], error)
+	OnCreateExperimentResource   func(*models.ExperimentResource) (sql.Result, error)
+	OnRetrieveExperimentResource func(ulid.ULID, ulid.ULID) (*models.ExperimentResource, error)
+	OnDeleteExperimentResource   func(ulid.ULID, ulid.ULID) (sql.Result, error)
+
+	// ExperimentStore callbacks
+	OnListExperiments    func(filter.ListFilter) (tidal.Cursor[*models.Experiment], error)
+	OnCreateExperiment   func(*models.Experiment) (sql.Result, error)
+	OnExperimentExists   func(sql.NamedArg) (ulid.ULID, error)
+	OnRetrieveExperiment func(sql.NamedArg) (*models.Experiment, error)
+	OnUpdateExperiment   func(*models.Experiment) error
+	OnDeleteExperiment   func(sql.NamedArg) (sql.Result, error)
+
+	// ExperimentTestCaseStore callbacks
+	OnListExperimentTestCases    func(filter.ListFilter) (tidal.Cursor[*models.ExperimentTestCase], error)
+	OnCreateExperimentTestCase   func(*models.ExperimentTestCase) (sql.Result, error)
+	OnRetrieveExperimentTestCase func(ulid.ULID, ulid.ULID) (*models.ExperimentTestCase, error)
+	OnUpdateExperimentTestCase   func(*models.ExperimentTestCase) error
+	OnDeleteExperimentTestCase   func(ulid.ULID, ulid.ULID) (sql.Result, error)
+
+	// ExperimentToolStore callbacks
+	OnListExperimentTools    func(filter.ListFilter) (tidal.Cursor[*models.ExperimentTool], error)
+	OnCreateExperimentTool   func(*models.ExperimentTool) (sql.Result, error)
+	OnRetrieveExperimentTool func(ulid.ULID, ulid.ULID) (*models.ExperimentTool, error)
+	OnDeleteExperimentTool   func(ulid.ULID, ulid.ULID) (sql.Result, error)
+
+	// GenerationStore callbacks
+	OnListGenerations    func(filter.ListFilter) (tidal.Cursor[*models.Generation], error)
+	OnCreateGeneration   func(*models.Generation) (sql.Result, error)
+	OnRetrieveGeneration func(ulid.ULID) (*models.Generation, error)
+	OnUpdateGeneration   func(*models.Generation) error
+	OnDeleteGeneration   func(ulid.ULID) (sql.Result, error)
+
+	// GenerationMediaStore callbacks
+	OnListGenerationMedia     func(filter.ListFilter) (tidal.Cursor[*models.GenerationMedia], error)
+	OnCreateGenerationMedia   func(*models.GenerationMedia) (sql.Result, error)
+	OnRetrieveGenerationMedia func(ulid.ULID, ulid.ULID) (*models.GenerationMedia, error)
+	OnDeleteGenerationMedia   func(ulid.ULID, ulid.ULID) (sql.Result, error)
+
+	// GrantStore callbacks
+	OnListGrants    func(filter.ListFilter) (tidal.Cursor[*models.Grant], error)
+	OnCreateGrant   func(*models.Grant) (sql.Result, error)
+	OnRetrieveGrant func(ulid.ULID) (*models.Grant, error)
+	OnUpdateGrant   func(*models.Grant) error
+	OnDeleteGrant   func(ulid.ULID) (sql.Result, error)
+	OnRedeemGrant   func(string) (*models.Redemption, error)
+
+	// IntegrationCategoryStore callbacks
+	OnListIntegrationCategories   func(filter.ListFilter) (tidal.Cursor[*models.IntegrationCategory], error)
+	OnCreateIntegrationCategory   func(*models.IntegrationCategory) (sql.Result, error)
+	OnRetrieveIntegrationCategory func(ulid.ULID, ulid.ULID) (*models.IntegrationCategory, error)
+	OnDeleteIntegrationCategory   func(ulid.ULID, ulid.ULID) (sql.Result, error)
+
+	// IntegrationStore callbacks
+	OnListIntegrations              func(filter.ListFilter) (tidal.Cursor[*models.Integration], error)
+	OnCreateIntegration             func(*models.Integration) (sql.Result, error)
+	OnRetrieveIntegration           func(ulid.ULID) (*models.Integration, error)
+	OnUpdateIntegration             func(*models.Integration) error
+	OnUpdateIntegrationStatus       func(ulid.ULID, enum.IntegrationStatus) error
+	OnAtomicUpdateIntegrationStatus func(ulid.ULID, enum.IntegrationStatus, enum.IntegrationStatus) error
+	OnDeleteIntegration             func(ulid.ULID) (sql.Result, error)
+
 	// LicenseStore callbacks
 	OnListLicenses    func(filter.ListFilter) (tidal.Cursor[*models.License], error)
 	OnCreateLicense   func(*models.License) (sql.Result, error)
 	OnRetrieveLicense func(ulid.ULID) (*models.License, error)
 	OnUpdateLicense   func(*models.License) error
 	OnDeleteLicense   func(ulid.ULID) (sql.Result, error)
+
+	// MCPPromptStore callbacks
+	OnListMCPPrompts    func(filter.ListFilter) (tidal.Cursor[*models.MCPPrompt], error)
+	OnCreateMCPPrompt   func(*models.MCPPrompt) (sql.Result, error)
+	OnRetrieveMCPPrompt func(ulid.ULID) (*models.MCPPrompt, error)
+	OnUpdateMCPPrompt   func(*models.MCPPrompt) error
+	OnDeleteMCPPrompt   func(ulid.ULID) (sql.Result, error)
+
+	// MCPResourceStore callbacks
+	OnListMCPResources    func(filter.ListFilter) (tidal.Cursor[*models.MCPResource], error)
+	OnCreateMCPResource   func(*models.MCPResource) (sql.Result, error)
+	OnRetrieveMCPResource func(ulid.ULID) (*models.MCPResource, error)
+	OnUpdateMCPResource   func(*models.MCPResource) error
+	OnDeleteMCPResource   func(ulid.ULID) (sql.Result, error)
+
+	// MCPToolStore callbacks
+	OnListMCPTools    func(filter.ListFilter) (tidal.Cursor[*models.MCPTool], error)
+	OnCreateMCPTool   func(*models.MCPTool) (sql.Result, error)
+	OnRetrieveMCPTool func(ulid.ULID) (*models.MCPTool, error)
+	OnUpdateMCPTool   func(*models.MCPTool) error
+	OnDeleteMCPTool   func(ulid.ULID) (sql.Result, error)
+
+	// MediaStore callbacks
+	OnListMedia     func(filter.ListFilter) (tidal.Cursor[*models.Media], error)
+	OnCreateMedia   func(*models.Media) (sql.Result, error)
+	OnRetrieveMedia func(ulid.ULID) (*models.Media, error)
+	OnUpdateMedia   func(*models.Media) error
+	OnDeleteMedia   func(ulid.ULID) (sql.Result, error)
+
+	// MetricStore callbacks
+	OnListMetrics              func(filter.ListFilter) (tidal.Cursor[*models.Metric], error)
+	OnCreateMetric             func(*models.Metric) (sql.Result, error)
+	OnRetrieveMetric           func(ulid.ULID) (*models.Metric, error)
+	OnRetrieveMetricByTaskSlug func(ulid.ULID, string) (*models.Metric, error)
+	OnUpdateMetric             func(*models.Metric) error
+	OnDeleteMetric             func(ulid.ULID) (sql.Result, error)
+
+	// NotificationStore callbacks
+	OnListNotifications    func(filter.ListFilter) (tidal.Cursor[*models.Notification], error)
+	OnCreateNotification   func(*models.Notification) (sql.Result, error)
+	OnRetrieveNotification func(ulid.ULID) (*models.Notification, error)
+	OnUpdateNotification   func(*models.Notification) error
+	OnDeleteNotification   func(ulid.ULID) (sql.Result, error)
 
 	// ModelStore callbacks
 	OnListModels    func(filter.ListFilter) (tidal.Cursor[*models.Model], error)
@@ -97,6 +256,96 @@ type Store struct {
 	OnRetrieveProvider func(ulid.ULID) (*models.Provider, error)
 	OnUpdateProvider   func(*models.Provider) error
 	OnDeleteProvider   func(ulid.ULID) (sql.Result, error)
+
+	// ReviewStore callbacks
+	OnListReviews    func(filter.ListFilter) (tidal.Cursor[*models.Review], error)
+	OnCreateReview   func(*models.Review) (sql.Result, error)
+	OnRetrieveReview func(ulid.ULID) (*models.Review, error)
+	OnUpdateReview   func(*models.Review) error
+	OnDeleteReview   func(ulid.ULID) (sql.Result, error)
+
+	// SchemaStore callbacks
+	OnListSchemas    func(filter.ListFilter) (tidal.Cursor[*models.Schema], error)
+	OnCreateSchema   func(*models.Schema) (sql.Result, error)
+	OnRetrieveSchema func(ulid.ULID) (*models.Schema, error)
+	OnUpdateSchema   func(*models.Schema) error
+	OnDeleteSchema   func(ulid.ULID) (sql.Result, error)
+
+	// ScoreStore callbacks
+	OnListScores    func(filter.ListFilter) (tidal.Cursor[*models.Score], error)
+	OnCreateScore   func(*models.Score) (sql.Result, error)
+	OnRetrieveScore func(ulid.ULID, ulid.ULID, ulid.ULID) (*models.Score, error)
+	OnUpdateScore   func(*models.Score) error
+	OnDeleteScore   func(ulid.ULID, ulid.ULID, ulid.ULID) (sql.Result, error)
+
+	// TaskEnvironmentStore callbacks
+	OnListTaskEnvironments    func(filter.ListFilter) (tidal.Cursor[*models.TaskEnvironment], error)
+	OnCreateTaskEnvironment   func(*models.TaskEnvironment) (sql.Result, error)
+	OnRetrieveTaskEnvironment func(ulid.ULID, ulid.ULID) (*models.TaskEnvironment, error)
+	OnUpdateTaskEnvironment   func(*models.TaskEnvironment) error
+	OnDeleteTaskEnvironment   func(ulid.ULID, ulid.ULID) (sql.Result, error)
+
+	// TaskStore callbacks
+	OnListTasks                func(filter.ListFilter) (tidal.Cursor[*models.Task], error)
+	OnCreateTask               func(*models.Task) (sql.Result, error)
+	OnTaskExists               func(sql.NamedArg) (ulid.ULID, error)
+	OnRetrieveTask             func(sql.NamedArg) (*models.Task, error)
+	OnUpdateTask               func(*models.Task) error
+	OnDeleteTask               func(sql.NamedArg) (sql.Result, error)
+	OnVerifyAndUpdateTaskState func(ulid.ULID) error
+
+	// TaskTestCaseStore callbacks
+	OnListTaskTestCases    func(filter.ListFilter) (tidal.Cursor[*models.TaskTestCase], error)
+	OnCreateTaskTestCase   func(*models.TaskTestCase) (sql.Result, error)
+	OnRetrieveTaskTestCase func(ulid.ULID, ulid.ULID) (*models.TaskTestCase, error)
+	OnDeleteTaskTestCase   func(ulid.ULID, ulid.ULID) (sql.Result, error)
+
+	// TaskVersionIntegrationStore callbacks
+	OnListTaskVersionIntegrations    func(filter.ListFilter) (tidal.Cursor[*models.TaskVersionIntegration], error)
+	OnCreateTaskVersionIntegration   func(*models.TaskVersionIntegration) (sql.Result, error)
+	OnRetrieveTaskVersionIntegration func(ulid.ULID, ulid.ULID) (*models.TaskVersionIntegration, error)
+	OnDeleteTaskVersionIntegration   func(ulid.ULID, ulid.ULID) (sql.Result, error)
+
+	// TaskVersionStore callbacks
+	OnListTaskVersions    func(filter.ListFilter) (tidal.Cursor[*models.TaskVersion], error)
+	OnCreateTaskVersion   func(*models.TaskVersion) (sql.Result, error)
+	OnRetrieveTaskVersion func(ulid.ULID) (*models.TaskVersion, error)
+	OnUpdateTaskVersion   func(*models.TaskVersion) error
+	OnDeleteTaskVersion   func(ulid.ULID) (sql.Result, error)
+
+	// TestCaseAttachmentStore callbacks
+	OnListTestCaseAttachments    func(filter.ListFilter) (tidal.Cursor[*models.TestCaseAttachment], error)
+	OnCreateTestCaseAttachment   func(*models.TestCaseAttachment) (sql.Result, error)
+	OnRetrieveTestCaseAttachment func(ulid.ULID, ulid.ULID) (*models.TestCaseAttachment, error)
+	OnDeleteTestCaseAttachment   func(ulid.ULID, ulid.ULID) (sql.Result, error)
+
+	// TestCaseStore callbacks
+	OnListTestCases    func(filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
+	OnCreateTestCase   func(*models.TestCase) (sql.Result, error)
+	OnRetrieveTestCase func(ulid.ULID) (*models.TestCase, error)
+	OnUpdateTestCase   func(*models.TestCase) error
+	OnDeleteTestCase   func(ulid.ULID) (sql.Result, error)
+
+	// TestCaseVersionStore callbacks
+	OnListTestCaseVersions    func(filter.ListFilter) (tidal.Cursor[*models.TestCaseVersion], error)
+	OnCreateTestCaseVersion   func(*models.TestCaseVersion) (sql.Result, error)
+	OnRetrieveTestCaseVersion func(ulid.ULID) (*models.TestCaseVersion, error)
+	OnUpdateTestCaseVersion   func(*models.TestCaseVersion) error
+	OnDeleteTestCaseVersion   func(ulid.ULID) (sql.Result, error)
+
+	// UsageStore callbacks
+	OnListUsages    func(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
+	OnCreateUsage   func(*models.Usage) (sql.Result, error)
+	OnRetrieveUsage func(ulid.ULID) (*models.Usage, error)
+	OnUpdateUsage   func(*models.Usage) error
+	OnDeleteUsage   func(ulid.ULID) (sql.Result, error)
+
+	// UserStore callbacks
+	OnListUsers    func(filter.ListFilter) (tidal.Cursor[*models.User], error)
+	OnCreateUser   func(*models.User) (sql.Result, error)
+	OnRetrieveUser func(ulid.ULID) (*models.User, error)
+	OnUpdateUser   func(*models.User) error
+	OnDeleteUser   func(ulid.ULID) (sql.Result, error)
 }
 
 func Open(uri *dsn.DSN) (*Store, error) {
@@ -283,6 +532,10 @@ func (tx *tx) Exec(query string, args ...sql.NamedArg) (sql.Result, error) {
 	panic(errors.Fmt("%s callback is not mocked", Exec))
 }
 
+//===========================================================================
+// Writable Helpers
+//===========================================================================
+
 // Fails if the store is configured as readonly. Simulates a production db's
 // behavior of blocking writes when the db is in readonly mode. Must be called
 // at the top of write methods added to the mock store's On* callbacks.
@@ -293,255 +546,13 @@ func (s *Store) assertWritable() error {
 	return nil
 }
 
-//===========================================================================
-// AgentStore
-//===========================================================================
-
-const (
-	ListAgents    = "ListAgents"
-	CreateAgent   = "CreateAgent"
-	AgentExists   = "AgentExists"
-	RetrieveAgent = "RetrieveAgent"
-	UpdateAgent   = "UpdateAgent"
-	DeleteAgent   = "DeleteAgent"
-)
-
-func (s *Store) ListAgents(filter filter.ListFilter) (tidal.Cursor[*models.Agent], error) {
-	if s.OnListAgents != nil {
-		s.calls[ListAgents]++
-		return s.OnListAgents(filter)
-	}
-	panic(errors.Fmt("%s callback is not mocked", ListAgents))
-}
-
-func (s *Store) CreateAgent(agent *models.Agent) (sql.Result, error) {
-	if err := s.assertWritable(); err != nil {
-		return nil, err
-	}
-	if s.OnCreateAgent != nil {
-		s.calls[CreateAgent]++
-		return s.OnCreateAgent(agent)
-	}
-	panic(errors.Fmt("%s callback is not mocked", CreateAgent))
-}
-
-func (s *Store) AgentExists(arg sql.NamedArg) (ulid.ULID, error) {
-	if s.OnAgentExists != nil {
-		s.calls[AgentExists]++
-		return s.OnAgentExists(arg)
-	}
-	panic(errors.Fmt("%s callback is not mocked", AgentExists))
-}
-
-func (s *Store) RetrieveAgent(arg sql.NamedArg) (*models.Agent, error) {
-	if s.OnRetrieveAgent != nil {
-		s.calls[RetrieveAgent]++
-		return s.OnRetrieveAgent(arg)
-	}
-	panic(errors.Fmt("%s callback is not mocked", RetrieveAgent))
-}
-
-func (s *Store) UpdateAgent(agent *models.Agent) error {
-	if err := s.assertWritable(); err != nil {
-		return err
-	}
-	if s.OnUpdateAgent != nil {
-		s.calls[UpdateAgent]++
-		return s.OnUpdateAgent(agent)
-	}
-	panic(errors.Fmt("%s callback is not mocked", UpdateAgent))
-}
-
-func (s *Store) DeleteAgent(arg sql.NamedArg) (sql.Result, error) {
-	if err := s.assertWritable(); err != nil {
-		return nil, err
-	}
-	if s.OnDeleteAgent != nil {
-		s.calls[DeleteAgent]++
-		return s.OnDeleteAgent(arg)
-	}
-	panic(errors.Fmt("%s callback is not mocked", DeleteAgent))
-}
-
-//===========================================================================
-// LicenseStore
-//===========================================================================
-
-const (
-	ListLicenses    = "ListLicenses"
-	CreateLicense   = "CreateLicense"
-	RetrieveLicense = "RetrieveLicense"
-	UpdateLicense   = "UpdateLicense"
-	DeleteLicense   = "DeleteLicense"
-)
-
-func (s *Store) ListLicenses(filter filter.ListFilter) (tidal.Cursor[*models.License], error) {
-	if s.OnListLicenses != nil {
-		s.calls[ListLicenses]++
-		return s.OnListLicenses(filter)
-	}
-	panic(errors.Fmt("%s callback is not mocked", ListLicenses))
-}
-
-func (s *Store) CreateLicense(license *models.License) (sql.Result, error) {
-	if err := s.assertWritable(); err != nil {
-		return nil, err
-	}
-	if s.OnCreateLicense != nil {
-		s.calls[CreateLicense]++
-		return s.OnCreateLicense(license)
-	}
-	panic(errors.Fmt("%s callback is not mocked", CreateLicense))
-}
-
-func (s *Store) RetrieveLicense(id ulid.ULID) (*models.License, error) {
-	if s.OnRetrieveLicense != nil {
-		s.calls[RetrieveLicense]++
-		return s.OnRetrieveLicense(id)
-	}
-	panic(errors.Fmt("%s callback is not mocked", RetrieveLicense))
-}
-
-func (s *Store) UpdateLicense(license *models.License) error {
-	if err := s.assertWritable(); err != nil {
-		return err
-	}
-	if s.OnUpdateLicense != nil {
-		s.calls[UpdateLicense]++
-		return s.OnUpdateLicense(license)
-	}
-	panic(errors.Fmt("%s callback is not mocked", UpdateLicense))
-}
-
-func (s *Store) DeleteLicense(id ulid.ULID) (sql.Result, error) {
-	if err := s.assertWritable(); err != nil {
-		return nil, err
-	}
-	if s.OnDeleteLicense != nil {
-		s.calls[DeleteLicense]++
-		return s.OnDeleteLicense(id)
-	}
-	panic(errors.Fmt("%s callback is not mocked", DeleteLicense))
-}
-
-//===========================================================================
-// ModelStore
-//===========================================================================
-
-const (
-	ListModels    = "ListModels"
-	CreateModel   = "CreateModel"
-	RetrieveModel = "RetrieveModel"
-	UpdateModel   = "UpdateModel"
-	DeleteModel   = "DeleteModel"
-)
-
-func (s *Store) ListModels(filter filter.ListFilter) (tidal.Cursor[*models.Model], error) {
-	if s.OnListModels != nil {
-		s.calls[ListModels]++
-		return s.OnListModels(filter)
-	}
-	panic(errors.Fmt("%s callback is not mocked", ListModels))
-}
-
-func (s *Store) CreateModel(model *models.Model) (sql.Result, error) {
-	if err := s.assertWritable(); err != nil {
-		return nil, err
-	}
-	if s.OnCreateModel != nil {
-		s.calls[CreateModel]++
-		return s.OnCreateModel(model)
-	}
-	panic(errors.Fmt("%s callback is not mocked", CreateModel))
-}
-
-func (s *Store) RetrieveModel(id ulid.ULID) (*models.Model, error) {
-	if s.OnRetrieveModel != nil {
-		s.calls[RetrieveModel]++
-		return s.OnRetrieveModel(id)
-	}
-	panic(errors.Fmt("%s callback is not mocked", RetrieveModel))
-}
-
-func (s *Store) UpdateModel(model *models.Model) error {
-	if err := s.assertWritable(); err != nil {
-		return err
-	}
-	if s.OnUpdateModel != nil {
-		s.calls[UpdateModel]++
-		return s.OnUpdateModel(model)
-	}
-	panic(errors.Fmt("%s callback is not mocked", UpdateModel))
-}
-
-func (s *Store) DeleteModel(id ulid.ULID) (sql.Result, error) {
-	if err := s.assertWritable(); err != nil {
-		return nil, err
-	}
-	if s.OnDeleteModel != nil {
-		s.calls[DeleteModel]++
-		return s.OnDeleteModel(id)
-	}
-	panic(errors.Fmt("%s callback is not mocked", DeleteModel))
-}
-
-//===========================================================================
-// ProviderStore
-//===========================================================================
-
-const (
-	ListProviders    = "ListProviders"
-	CreateProvider   = "CreateProvider"
-	RetrieveProvider = "RetrieveProvider"
-	UpdateProvider   = "UpdateProvider"
-	DeleteProvider   = "DeleteProvider"
-)
-
-func (s *Store) ListProviders(filter filter.ListFilter) (tidal.Cursor[*models.Provider], error) {
-	if s.OnListProviders != nil {
-		s.calls[ListProviders]++
-		return s.OnListProviders(filter)
-	}
-	panic(errors.Fmt("%s callback is not mocked", ListProviders))
-}
-
-func (s *Store) CreateProvider(provider *models.Provider) (sql.Result, error) {
-	if err := s.assertWritable(); err != nil {
-		return nil, err
-	}
-	if s.OnCreateProvider != nil {
-		s.calls[CreateProvider]++
-		return s.OnCreateProvider(provider)
-	}
-	panic(errors.Fmt("%s callback is not mocked", CreateProvider))
-}
-
-func (s *Store) RetrieveProvider(id ulid.ULID) (*models.Provider, error) {
-	if s.OnRetrieveProvider != nil {
-		s.calls[RetrieveProvider]++
-		return s.OnRetrieveProvider(id)
-	}
-	panic(errors.Fmt("%s callback is not mocked", RetrieveProvider))
-}
-
-func (s *Store) UpdateProvider(provider *models.Provider) error {
-	if err := s.assertWritable(); err != nil {
-		return err
-	}
-	if s.OnUpdateProvider != nil {
-		s.calls[UpdateProvider]++
-		return s.OnUpdateProvider(provider)
-	}
-	panic(errors.Fmt("%s callback is not mocked", UpdateProvider))
-}
-
-func (s *Store) DeleteProvider(id ulid.ULID) (sql.Result, error) {
-	if err := s.assertWritable(); err != nil {
-		return nil, err
-	}
-	if s.OnDeleteProvider != nil {
-		s.calls[DeleteProvider]++
-		return s.OnDeleteProvider(id)
-	}
-	panic(errors.Fmt("%s callback is not mocked", DeleteProvider))
+// AdditionalReadOnlyWriteMethods lists mock.Store write methods that call
+// [Store.assertWritable] but do not match Create/Update/Delete name prefixes.
+var AdditionalReadOnlyWriteMethods = []string{
+	MarkCofferKeyRetired,
+	LockCofferTables,
+	CompareAndSwapCofferSecret,
+	RedeemGrant,
+	AtomicUpdateIntegrationStatus,
+	VerifyAndUpdateTaskState,
 }

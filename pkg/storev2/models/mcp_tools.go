@@ -17,7 +17,7 @@ type MCPTool struct {
 	tidal.BaseModel
 	IntegrationID ulid.ULID
 	Meta          fields.NullJSONB
-	Description   string
+	Description   sql.NullString
 	Name          string
 	Title         string
 	InputSchema   ulid.NullULID
@@ -143,7 +143,9 @@ func (t *MCPTool) HashDataBytes() []byte {
 	if t.Meta.Valid {
 		buf.Write(t.Meta.JSONB.Normalize())
 	}
-	buf.WriteString(t.Description)
+	if t.Description.Valid {
+		buf.WriteString(t.Description.String)
+	}
 	buf.WriteString(t.Name)
 	buf.WriteString(t.Title)
 	if annotations, err := json.Marshal(t.Annotations); err == nil {

@@ -46,3 +46,27 @@ func requireNullStringMaxLength(value sql.NullString, max int) error {
 	}
 	return nil
 }
+
+// requireSlugWhenName reports when a slug is expected for a non-empty name.
+func requireSlugWhenName(name, slug string) error {
+	if name != "" && slug == "" {
+		return errors.ErrEmptySlug
+	}
+	return nil
+}
+
+// requireNotZero reports when a value with IsZero is in its zero state.
+func requireNotZero(value interface{ IsZero() bool }, required error) error {
+	if value.IsZero() {
+		return required
+	}
+	return nil
+}
+
+// requireNotNull reports when a value with IsNull is in its null state.
+func requireNotNull(value interface{ IsNull() bool }, required error) error {
+	if value.IsNull() {
+		return required
+	}
+	return nil
+}

@@ -92,7 +92,7 @@ func TestStoreReadOnlyWrites(t *testing.T) {
 	// reflection type of the mock store.
 	st, backend, err := store.OpenMock("mock:///?readonly=true")
 	require.NoError(t, err)
-	mockType := reflect.TypeOf(backend)
+	mockType := reflect.TypeFor[*mock.Store]()
 
 	// Discover all write methods on mock.Store and verify readonly short-circuits
 	// before any On* callback is invoked.
@@ -105,48 +105,21 @@ func TestStoreReadOnlyWrites(t *testing.T) {
 
 		methodsTested++
 		t.Run(method.Name, func(t *testing.T) {
-			// get the callback field for the method
-			callbackField := reflect.ValueOf(backend).Elem().FieldByName("On" + method.Name)
-			require.True(t, callbackField.IsValid(), "expected callback field for %s", method.Name)
-			require.Equal(t, reflect.Func, callbackField.Kind(), "expected callback field On%s to be a function", method.Name)
-
-			// set the callback function
-			callbackInvoked := false
-			callbackField.Set(reflect.MakeFunc(callbackField.Type(), func([]reflect.Value) []reflect.Value {
-				callbackInvoked = true
-				return make([]reflect.Value, callbackField.Type().NumOut())
-			}))
-
-			// create the arguments for the method
-			args := make([]reflect.Value, method.Type.NumIn()-1)
-			for idx := 1; idx < method.Type.NumIn(); idx++ {
-				args[idx-1] = mockMethodArg(method.Type.In(idx))
-			}
-
-			// call the method with the arguments
-			results := reflect.ValueOf(backend).MethodByName(method.Name).Call(args)
-			require.NotEmpty(t, results, "expected %s to return at least one value", method.Name)
-
-			// check the error result is an ErrReadOnly error
-			errResult := results[len(results)-1].Interface()
-			err, ok := errResult.(error)
-			require.True(t, ok, "expected last return value from %s to be an error", method.Name)
-			require.ErrorIs(t, err, errors.ErrReadOnly)
-
-			// check the primary result is nil if there is one
-			if len(results) == 2 {
-				require.Nil(t, results[0].Interface(), "expected %s to return nil primary result in readonly mode", method.Name)
-			}
-
-			// check the callback was not invoked
-			require.False(t, callbackInvoked, "%s callback should not be called in readonly mode", method.Name)
-
-			// check the method was not called on the backend mock store
-			backend.AssertNotCalled(t, method.Name)
+			testStoreReadOnlyWrite(t, backend, method)
 		})
 	}
 
-	require.Greater(t, methodsTested, 0, "expected at least one write method on mock.Store")
+	// Test additional read-only write methods that are not covered by the previous loop.
+	for _, name := range mock.AdditionalReadOnlyWriteMethods {
+		methodsTested++
+		t.Run(name, func(t *testing.T) {
+			method, ok := mockType.MethodByName(name)
+			require.True(t, ok, "expected method %s on mock.Store", name)
+			testStoreReadOnlyWrite(t, backend, method)
+		})
+	}
+
+	require.Greater(t, methodsTested, len(mock.AdditionalReadOnlyWriteMethods), "expected more write methods on mock.Store than AdditionalReadOnlyWriteMethods")
 	require.NoError(t, st.Close())
 	backend.AssertNotCalled(t, mock.Exec) // no exec calls should be made in readonly mode
 }
@@ -197,13 +170,49 @@ func TestMockHasInterfaces(t *testing.T) {
 // Helpers
 //===========================================================================
 
+// testStoreReadOnlyWrite verifies a mock.Store write method returns
+// [errors.ErrReadOnly] without invoking its On* callback.
+func testStoreReadOnlyWrite(t *testing.T, backend *mock.Store, method reflect.Method) {
+	t.Helper()
+
+	callbackField := reflect.ValueOf(backend).Elem().FieldByName("On" + method.Name)
+	require.True(t, callbackField.IsValid(), "expected callback field for %s", method.Name)
+	require.Equal(t, reflect.Func, callbackField.Kind(), "expected callback field On%s to be a function", method.Name)
+
+	callbackInvoked := false
+	callbackField.Set(reflect.MakeFunc(callbackField.Type(), func([]reflect.Value) []reflect.Value {
+		callbackInvoked = true
+		return make([]reflect.Value, callbackField.Type().NumOut())
+	}))
+
+	args := make([]reflect.Value, method.Type.NumIn()-1)
+	for idx := 1; idx < method.Type.NumIn(); idx++ {
+		args[idx-1] = mockMethodArg(method.Type.In(idx))
+	}
+
+	results := reflect.ValueOf(backend).MethodByName(method.Name).Call(args)
+	require.NotEmpty(t, results, "expected %s to return at least one value", method.Name)
+
+	errResult := results[len(results)-1].Interface()
+	err, ok := errResult.(error)
+	require.True(t, ok, "expected last return value from %s to be an error", method.Name)
+	require.ErrorIs(t, err, errors.ErrReadOnly)
+
+	if len(results) == 2 {
+		require.Nil(t, results[0].Interface(), "expected %s to return nil primary result in readonly mode", method.Name)
+	}
+
+	require.False(t, callbackInvoked, "%s callback should not be called in readonly mode", method.Name)
+	backend.AssertNotCalled(t, method.Name)
+}
+
 // mockMethodArg returns a simple argument value suitable for calling
 // [mock.Store] methods.
 func mockMethodArg(t reflect.Type) reflect.Value {
 	switch {
 	case t.Kind() == reflect.Pointer:
 		return reflect.New(t.Elem())
-	case t == reflect.TypeOf(sql.NamedArg{}):
+	case t == reflect.TypeFor[sql.NamedArg]():
 		return reflect.ValueOf(sql.Named("id", "test"))
 	default:
 		return reflect.Zero(t)

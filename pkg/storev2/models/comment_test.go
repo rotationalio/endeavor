@@ -3,6 +3,8 @@ package models_test
 import (
 	"testing"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -14,19 +16,9 @@ import (
 // TestCommentCRUDConformance verifies Comment satisfies tidal CRUD shape expectations.
 func (s *modelSuite) TestCommentCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Comment]{
-		Table: "comments",
-		Create: func() *Comment {
-			return &Comment{
-				ObjectID:   ulid.MakeSecure(),
-				ObjectType: enum.ContentTypeExperiment,
-				UserID:     ulid.MakeSecure(),
-				Content:    "test",
-			}
-		},
-		Update: func(c *Comment) {
-			c.Content = "test2"
-		},
-		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
+		Table:  "comments",
+		Create: suite.NewComment,
+		Update: suite.UpdateComment,
 	})
 }
 
@@ -41,7 +33,7 @@ func TestComment_Prepare(t *testing.T) {
 			Content:    "test",
 		}
 		comment.Prepare(tidal.Create)
-		assertBaseModelPrepared(t, &comment.BaseModel, tidal.Create)
+		suite.AssertBaseModelPrepared(t, &comment.BaseModel, tidal.Create)
 		require.Equal(t, objectID, comment.ObjectID)
 		require.Equal(t, enum.ContentTypeExperiment, comment.ObjectType)
 		require.Equal(t, userID, comment.UserID)
@@ -49,11 +41,11 @@ func TestComment_Prepare(t *testing.T) {
 	})
 	t.Run("Update", func(t *testing.T) {
 		comment := &Comment{
-			BaseModel: mvBase,
+			BaseModel: suite.MockBase,
 			Content:   "test2",
 		}
 		comment.Prepare(tidal.Update)
-		assertBaseModelPrepared(t, &comment.BaseModel, tidal.Update)
+		suite.AssertBaseModelPrepared(t, &comment.BaseModel, tidal.Update)
 		require.Equal(t, "test2", comment.Content)
 	})
 }

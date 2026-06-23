@@ -19,7 +19,7 @@ type MCPPrompt struct {
 	Meta          fields.NullJSONB
 	Name          string
 	Title         string
-	Description   string
+	Description   sql.NullString
 	Arguments     *Arguments
 
 	// Associations
@@ -132,7 +132,9 @@ func (p *MCPPrompt) HashDataBytes() []byte {
 	if p.Meta.Valid {
 		buf.Write(p.Meta.JSONB.Normalize())
 	}
-	buf.WriteString(p.Description)
+	if p.Description.Valid {
+		buf.WriteString(p.Description.String)
+	}
 	buf.WriteString(p.Name)
 	buf.WriteString(p.Title)
 	if argBytes, err := json.Marshal(p.Arguments); err == nil {

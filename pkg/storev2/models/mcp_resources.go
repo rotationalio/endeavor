@@ -18,7 +18,7 @@ type MCPResource struct {
 	tidal.BaseModel
 	IntegrationID ulid.ULID
 	Meta          fields.NullJSONB
-	Description   string
+	Description   sql.NullString
 	MimeType      string
 	Name          string
 	Title         string
@@ -154,7 +154,9 @@ func (r *MCPResource) HashDataBytes() []byte {
 	if r.Meta.Valid {
 		buf.Write(r.Meta.JSONB.Normalize())
 	}
-	buf.WriteString(r.Description)
+	if r.Description.Valid {
+		buf.WriteString(r.Description.String)
+	}
 	buf.WriteString(r.Name)
 	buf.WriteString(r.Title)
 	buf.WriteString(r.MimeType)

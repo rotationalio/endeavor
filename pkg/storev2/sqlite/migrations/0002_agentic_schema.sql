@@ -116,7 +116,7 @@ CREATE TABLE IF NOT EXISTS schemas (
     slug            TEXT UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
     strict          BOOLEAN DEFAULT NULL,
-    mimetype        TEXT NOT NULL,
+    mime_type       TEXT NOT NULL,
     version         TEXT NOT NULL,
     uri             TEXT DEFAULT NULL,
     data            TEXT DEFAULT NULL,
@@ -137,6 +137,9 @@ CREATE TABLE IF NOT EXISTS business_aligned_objectives (
     sponsor         BLOB DEFAULT NULL,
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    -- BAO can only be associated with exactly one agent, task, or workflow (3 way XOR).
+    CHECK ((agent_id IS NOT NULL) + (task_id IS NOT NULL) + (workflow_id IS NOT NULL) = 1),
 
     -- BAO Foreign Key Relationships (excluding workflows, which will be handled in the
     -- migration that the workflow feature is added to Endeavor). BAOs have cyclical
@@ -209,12 +212,14 @@ CREATE TABLE IF NOT EXISTS tasks (
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
 );
 
--- Metrics are used to evaluate the performance of specific tasks.
+-- Metrics are used to evaluate the performance of specific tasks. Slugs are unique
+-- within a task, not globally: two tasks may both have a metric slug "accuracy".
+-- Lookups by slug must include task_id; Prepare slugifies names without DB collision checks.
 CREATE TABLE IF NOT EXISTS metrics (
     id              BLOB PRIMARY KEY,
     task_id         BLOB NOT NULL,
     name            TEXT NOT NULL,
-    slug            TEXT UNIQUE NOT NULL,
+    slug            TEXT NOT NULL,
     description     TEXT DEFAULT NULL,
     type            TEXT,
     widget          TEXT,
@@ -224,6 +229,9 @@ CREATE TABLE IF NOT EXISTS metrics (
     step            REAL DEFAULT NULL,
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    -- Slugs are unique within a task, not globally.
+    UNIQUE (task_id, slug),
 
     -- If a task is deleted, all of its metrics are also deleted (cascade).
     FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
@@ -279,7 +287,7 @@ CREATE TABLE IF NOT EXISTS task_versions (
     -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
     FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE SET NULL,
-    FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE CASCADE
+    FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
 );
 
 -- Task Environments are a many-to-many association between task versions and environments.
@@ -358,12 +366,15 @@ CREATE TABLE IF NOT EXISTS generations (
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    -- Generations can only be associated with a task version or an experiment, but not both.
+    -- Generations must belong to exactly one task version or experiment.
     -- Task versions and experiments cannot be deleted so long as they have generations because
     -- then we will lose the information about how the generations were created (restrict).
     FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE RESTRICT,
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE RESTRICT,
-    CHECK (task_version_id IS NULL OR experiment_id IS NULL)
+    CHECK (
+        (task_version_id IS NOT NULL AND experiment_id IS NULL) OR
+        (task_version_id IS NULL AND experiment_id IS NOT NULL)
+    )
 );
 
 -- Many-to-many association between generations and media files.

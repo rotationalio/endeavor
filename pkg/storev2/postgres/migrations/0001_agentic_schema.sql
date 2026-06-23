@@ -133,7 +133,12 @@ CREATE TABLE IF NOT EXISTS business_aligned_objectives (
     end_users       JSONB DEFAULT NULL,
     sponsor         JSONB DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- BAO can only be associated with exactly one agent, task, or workflow (3 way XOR).
+    CONSTRAINT ck_bao_exactly_one_owner CHECK (
+        (agent_id IS NOT NULL)::integer + (task_id IS NOT NULL)::integer + (workflow_id IS NOT NULL)::integer = 1
+    )
 );
 
 -- Tasks are the core unit of work in Endeavor and represent a specific goal or problem
@@ -270,7 +275,7 @@ CREATE TABLE IF NOT EXISTS schemas (
     slug            VARCHAR(256) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
     strict          BOOLEAN DEFAULT NULL,
-    mimetype        VARCHAR(256) NOT NULL,
+    mime_type       VARCHAR(256) NOT NULL,
     version         VARCHAR(64) NOT NULL,
     uri             VARCHAR(2000) DEFAULT NULL,
     data            TEXT DEFAULT NULL,
@@ -279,13 +284,14 @@ CREATE TABLE IF NOT EXISTS schemas (
 );
 
 -- Metrics are used to evaluate the performance of specific tasks. Each metric is
--- unique to a task and is evaluated independently of other metrics. Every generation
--- associated with the task can have feedback scores with the associated metric.
+-- unique to a task and is evaluated independently of other metrics. Slugs are unique
+-- within a task, not globally: two tasks may both have a metric slug "accuracy".
+-- Lookups by slug must include task_id; Prepare slugifies names without DB collision checks.
 CREATE TABLE IF NOT EXISTS metrics (
     id              UUID PRIMARY KEY,
     task_id         UUID NOT NULL,
     name            VARCHAR(256) NOT NULL,
-    slug            VARCHAR(256) UNIQUE NOT NULL,
+    slug            VARCHAR(256) NOT NULL,
     description     TEXT DEFAULT NULL,
     type            enumify,
     widget          enumify,
@@ -294,7 +300,10 @@ CREATE TABLE IF NOT EXISTS metrics (
     min_score       NUMERIC(20,10) DEFAULT NULL,
     step            NUMERIC(20,10) DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- Slugs are unique within a task, not globally.
+    UNIQUE (task_id, slug)
 );
 
 -- Scores are a mapping of metric ID to the score value provided by the user. A
@@ -468,7 +477,7 @@ ALTER TABLE tasks
 ALTER TABLE task_versions
     ADD CONSTRAINT fk_task_versions_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
     ADD CONSTRAINT fk_task_versions_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE SET NULL,
-    ADD CONSTRAINT fk_task_versions_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE CASCADE;
+    ADD CONSTRAINT fk_task_versions_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
 
 -- Task environments are a many-to-many association between task versions and environments.
 -- The provider on the task_environment overrides the default provider for the environment.
@@ -485,7 +494,10 @@ ALTER TABLE task_environments
 ALTER TABLE generations
     ADD CONSTRAINT fk_generations_task_version FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE RESTRICT,
     ADD CONSTRAINT fk_generations_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE RESTRICT,
-    ADD CONSTRAINT ck_generations_task_version_or_experiment CHECK (task_version_id IS NULL OR experiment_id IS NULL);
+    ADD CONSTRAINT ck_generations_task_version_xor_experiment CHECK (
+        (task_version_id IS NOT NULL AND experiment_id IS NULL) OR
+        (task_version_id IS NULL AND experiment_id IS NOT NULL)
+    );
 
 -- If a generation is deleted, all of the media associated with that generation are also deleted (cascade).
 -- However, the media itself cannot be deleted (restrict) if it is associated with a generation.

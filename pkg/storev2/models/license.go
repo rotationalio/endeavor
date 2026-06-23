@@ -3,7 +3,6 @@ package models
 import (
 	"database/sql"
 
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/x/slugify"
 )
@@ -11,10 +10,10 @@ import (
 // Licenses are the legal agreements that models are subject to.
 type License struct {
 	tidal.BaseModel
-	Name     string // Name of the license
-	Slug     string // Slug for reference in URLs
-	License  string // Full text of the license agreement
-	Category string // License category (e.g. permissive, copyleft)
+	Name     string         // Name of the license
+	Slug     string         // Slug for reference in URLs
+	License  sql.NullString // Full text of the license agreement
+	Category string         // License category (e.g. permissive, copyleft)
 }
 
 var (
@@ -95,11 +94,8 @@ func (l *License) Validate(op tidal.Operation) (err error) {
 		return err
 	}
 
-	if l.Name != "" && l.Slug == "" {
-		err = errors.Join(err, errors.ErrEmptySlug)
-	}
-
 	return joinValidation(err,
+		requireSlugWhenName(l.Name, l.Slug),
 		requireNonEmpty(l.Name),
 		requireNonEmpty(l.Slug),
 		requireMaxLength(l.Name, maxVarchar256),

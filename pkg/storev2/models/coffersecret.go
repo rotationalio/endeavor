@@ -6,17 +6,14 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/ulid"
 )
 
 // CofferSecret stores opaque v1 envelope ciphertext for a logical secret keyed by (namespace, id).
 type CofferSecret struct {
-	Namespace  string    // The namespace for the secret
-	ID         ulid.ULID // The ID of the secret
-	Ciphertext []byte    // The ciphertext of the secret
-	KeyID      []byte    // The key id of the secret
-	Created    time.Time // The time the secret was created
-	Modified   time.Time // The time the secret was modified
+	tidal.BaseModel
+	Namespace  string // The namespace for the secret
+	Ciphertext []byte // The ciphertext of the secret
+	KeyID      []byte // The key id of the secret
 }
 
 var (
@@ -30,8 +27,8 @@ var (
 //===========================================================================
 
 var cofferSecretFields = [6]string{
-	"namespace",
 	"id",
+	"namespace",
 	"ciphertext",
 	"key_id",
 	"created",
@@ -40,8 +37,8 @@ var cofferSecretFields = [6]string{
 
 func (s *CofferSecret) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
-		&s.Namespace,
 		&s.ID,
+		&s.Namespace,
 		&s.Ciphertext,
 		&s.KeyID,
 		&s.Created,
@@ -65,8 +62,8 @@ func (s *CofferSecret) Params(op tidal.Operation) []sql.NamedArg {
 		}
 	default:
 		return []sql.NamedArg{
-			{Name: "namespace", Value: s.Namespace},
 			{Name: "id", Value: s.ID},
+			{Name: "namespace", Value: s.Namespace},
 			{Name: "ciphertext", Value: s.Ciphertext},
 			{Name: "key_id", Value: s.KeyID},
 			{Name: "created", Value: s.Created},
@@ -78,18 +75,17 @@ func (s *CofferSecret) Params(op tidal.Operation) []sql.NamedArg {
 func (s *CofferSecret) Prepare(op tidal.Operation) {
 	switch op {
 	case tidal.Create:
-		if s.Created.IsZero() {
-			s.Created = time.Now().UTC()
-			s.Modified = s.Created
-		}
+		now := time.Now().UTC()
+		s.Created = now
+		s.Modified = now
 	case tidal.Update:
 		s.Modified = time.Now().UTC()
 	}
 }
 
-func (s *CofferSecret) Validate(op tidal.Operation) (err error) {
+func (s *CofferSecret) Validate(op tidal.Operation) error {
 	if op == tidal.Create && s.ID.IsZero() {
-		return errors.Join(err, errors.ErrMissingID)
+		return errors.ErrMissingID
 	}
-	return err
+	return nil
 }

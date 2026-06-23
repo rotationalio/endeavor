@@ -36,9 +36,9 @@ require (
 	go.rtnl.ai/enumify v1.0.0
 	go.rtnl.ai/gimlet v1.6.2
 	go.rtnl.ai/nlp v0.2.0
-	go.rtnl.ai/tidal v1.4.0
+	go.rtnl.ai/tidal v1.4.3
 	go.rtnl.ai/ulid v1.3.0
-	go.rtnl.ai/x v1.18.0
+	go.rtnl.ai/x v1.19.0
 	golang.org/x/oauth2 v0.36.0
 	golang.org/x/text v0.38.0
 	gopkg.in/yaml.v2 v2.4.0

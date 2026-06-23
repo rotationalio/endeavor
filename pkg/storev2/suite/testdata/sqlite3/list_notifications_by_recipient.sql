@@ -1,0 +1,7 @@
+-- ListNotifications recipient_id filter fixtures (requires base_refs.sql).
+
+INSERT INTO notifications (id, sender_id, recipient_id, type, title, message, is_read, reference_type, reference_id)
+VALUES
+    (x'0000000000004000800000000000004f', x'00000000000040008000000000000015', x'00000000000040008000000000000016', 'review_request', 'Unread', 'unread message', 0, 'experiments', x'0000000000004000800000000000001b'),
+    (x'00000000000040008000000000000050', x'00000000000040008000000000000015', x'00000000000040008000000000000016', 'review_request', 'Read', 'read message', 1, 'experiments', x'0000000000004000800000000000001b'),
+    (x'00000000000040008000000000000051', x'00000000000040008000000000000016', x'00000000000040008000000000000015', 'review_request', 'Decoy', 'decoy message', 0, 'experiments', x'0000000000004000800000000000001b');
