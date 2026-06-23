@@ -5,6 +5,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	eerrors "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
@@ -152,16 +153,13 @@ func (s *storeSuite) TestExperimentCreateUpdatesTaskState() {
 	ctx := s.Context()
 	t := s.T()
 
-	// Must match suite/testdata/*/create_updates_task_state.sql.
-	taskID, _ := ulid.UUID("00000000-0000-4000-8000-000000000024")
-
-	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "create_updates_task_state.sql"))
+	s.applyTestFixture("create_updates_task_state.sql")
 
 	experiment := suite.NewExperiment()
-	experiment.TaskID = taskID
+	experiment.TaskID = testdata.TaskExperimentCreateHookID
 	require.NoError(t, s.Store.CreateExperiment(ctx, experiment))
 
-	retrieved, err := s.Store.RetrieveTask(ctx, taskID)
+	retrieved, err := s.Store.RetrieveTask(ctx, testdata.TaskExperimentCreateHookID)
 	require.NoError(t, err)
 	require.Equal(t, enum.TaskStateExperimenting, retrieved.Status)
 }

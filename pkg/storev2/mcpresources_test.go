@@ -3,6 +3,7 @@ package store_test
 import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
@@ -55,11 +56,7 @@ func (s *storeSuite) TestMCPResourceListByMimeType() {
 	ctx := s.Context()
 	t := s.T()
 
-	// Must match suite/testdata/*/list_mcpresources_by_mime_type.sql.
-	plainResourceID, _ := ulid.UUID("00000000-0000-4000-8000-000000000046")
-	jsonResourceID, _ := ulid.UUID("00000000-0000-4000-8000-000000000047")
-
-	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "list_mcpresources_by_mime_type.sql"))
+	s.applyTestFixture("list_mcpresources_by_mime_type.sql")
 
 	rows, err := s.Store.ListMCPResources(ctx, (&filter.Filter{}).
 		Where("mime_type", filter.Eq, "text/plain"))
@@ -69,15 +66,15 @@ func (s *storeSuite) TestMCPResourceListByMimeType() {
 	var found bool
 	for _, row := range rows {
 		require.Equal(t, "text/plain", row.MimeType)
-		if row.ID == plainResourceID {
+		if row.ID == testdata.ListFilterPlainResourceID {
 			found = true
 			require.Equal(t, "List Filter Plain Resource", row.Name)
 		}
-		require.NotEqual(t, jsonResourceID, row.ID)
+		require.NotEqual(t, testdata.ListFilterJSONResourceID, row.ID)
 	}
 	require.True(t, found, "list-filter plain resource not in filtered list")
 
-	retrieved, err := s.Store.RetrieveMCPResource(ctx, jsonResourceID)
+	retrieved, err := s.Store.RetrieveMCPResource(ctx, testdata.ListFilterJSONResourceID)
 	require.NoError(t, err)
 	require.Equal(t, "application/json", retrieved.MimeType)
 }

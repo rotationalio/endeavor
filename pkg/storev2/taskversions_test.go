@@ -56,9 +56,6 @@ func (s *storeSuite) TestTaskVersionMissingTask() {
 func (s *storeSuite) TestTaskVersionDeleteRestricted() {
 	ctx := s.Context()
 
-	generation := suite.NewGeneration()
-	generation.ExperimentID = ulid.NullULID{}
-	require.NoError(s.T(), s.Store.CreateGeneration(ctx, generation))
-
+	s.applyTestFixture("task_version_delete_restricted.sql")
 	require.ErrorIs(s.T(), s.Store.DeleteTaskVersion(ctx, suite.TaskVersionID), terrors.ErrDeleteRestricted)
 }

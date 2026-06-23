@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"io"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -44,6 +45,8 @@ type CompleteStore interface {
 	BAOStore
 	CategoryStore
 	CommentStore
+	CofferKeyStore
+	CofferSecretStore
 	EnvironmentStore
 	ExperimentPromptStore
 	ExperimentResourceStore
@@ -115,6 +118,45 @@ type CommentStore interface {
 	DeleteComment(ulid.ULID) (sql.Result, error)
 }
 
+// CofferKeyStoreBackend holds provider-specific coffer key operations.
+// Generic [Txn] methods delegate here when the underlying conn.Tx
+// is a postgres or sqlite backend wrapper.
+type CofferKeyStoreBackend interface {
+	// LockCofferTables acquires exclusive locks for coffer retire (CLI).
+	// Returns [eerrors.ErrUnimplemented] if the backend does not implement it.
+	LockCofferTables() error
+}
+
+type CofferKeyStore interface {
+	ListCofferKeys(filter.ListFilter) (tidal.Cursor[*models.CofferKey], error)
+	CreateCofferKey(*models.CofferKey) (sql.Result, error)
+	RetrieveCofferKey([]byte) (*models.CofferKey, error)
+	UpdateCofferKey(*models.CofferKey) error
+	// MarkCofferKeyRetired sets keyID retired at retiredAt when the key is live and no secrets reference it.
+	MarkCofferKeyRetired(keyID []byte, retiredAt time.Time) error
+	CofferKeyStoreBackend
+}
+
+// CofferSecretStoreBackend holds provider-specific coffer secret operations.
+// Generic [Txn] methods delegate here when the underlying conn.Tx
+// is a postgres or sqlite backend wrapper.
+type CofferSecretStoreBackend interface {
+	// CompareAndSwapCofferSecret replaces newCipher when the stored ciphertext equals oldCipher.
+	// Returns [eerrors.ErrUnimplemented] if the backend does not implement it.
+	CompareAndSwapCofferSecret(namespace string, id ulid.ULID, oldCipher, newCipher, newKeyID []byte) error
+}
+
+type CofferSecretStore interface {
+	ListCofferSecrets(filter.ListFilter) (tidal.Cursor[*models.CofferSecret], error)
+	CreateCofferSecret(*models.CofferSecret) (sql.Result, error)
+	RetrieveCofferSecret(string, ulid.ULID) (*models.CofferSecret, error)
+	UpdateCofferSecret(*models.CofferSecret) error
+	DeleteCofferSecret(string, ulid.ULID) (sql.Result, error)
+	// CountCofferSecrets counts rows matching filter. ORDER BY, LIMIT, and OFFSET are ignored.
+	CountCofferSecrets(filter filter.ListFilter) (int64, error)
+	CofferSecretStoreBackend
+}
+
 type EnvironmentStore interface {
 	ListEnvironments(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
 	CreateEnvironment(*models.Environment) (sql.Result, error)
@@ -179,26 +221,22 @@ type GenerationMediaStore interface {
 	DeleteGenerationMedia(generationID, mediaID ulid.ULID) (sql.Result, error)
 }
 
-// Simple CRUD interface for Grants.
-type GrantStoreCRUD interface {
+// GrantStoreBackend holds provider-specific grant operations.
+// Generic [Txn] methods delegate here when the underlying conn.Tx
+// is a postgres or sqlite backend wrapper.
+type GrantStoreBackend interface {
+	// RedeemGrant validates rawToken, locks the matching row, and either deletes the grant
+	// after its last allowed use or increments use_count.
+	// Returns [eerrors.ErrUnimplemented] if the backend does not implement it.
+	RedeemGrant(rawToken string) (*models.Redemption, error)
+}
+
+type GrantStore interface {
 	ListGrants(filter.ListFilter) (tidal.Cursor[*models.Grant], error)
 	CreateGrant(*models.Grant) (sql.Result, error)
 	RetrieveGrant(ulid.ULID) (*models.Grant, error)
 	UpdateGrant(*models.Grant) error
 	DeleteGrant(ulid.ULID) (sql.Result, error)
-}
-
-// GrantStoreBackend holds grant operations that require provider-specific row
-// locking or conditional updates. Generic [Txn] methods delegate here when the
-// underlying conn.Tx is a postgres or sqlite backend wrapper; mocks implement
-// the same interface for tests.
-type GrantStoreBackend interface {
-	RedeemGrant(string) (*models.Redemption, error)
-}
-
-// GrantStore combines CRUD and backend-only grant operations.
-type GrantStore interface {
-	GrantStoreCRUD
 	GrantStoreBackend
 }
 
@@ -209,25 +247,23 @@ type IntegrationCategoryStore interface {
 	DeleteIntegrationCategory(integrationID, categoryID ulid.ULID) (sql.Result, error)
 }
 
-type IntegrationStoreCRUD interface {
+// IntegrationStoreBackend holds provider-specific integration operations.
+// Generic [Txn] methods delegate here when the underlying conn.Tx
+// is a postgres or sqlite backend wrapper.
+type IntegrationStoreBackend interface {
+	// AtomicUpdateIntegrationStatus sets next only when the current status equals expect.
+	// Returns [eerrors.ErrUnimplemented] if the backend does not implement it.
+	AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.IntegrationStatus) error
+}
+
+type IntegrationStore interface {
 	ListIntegrations(filter.ListFilter) (tidal.Cursor[*models.Integration], error)
 	CreateIntegration(*models.Integration) (sql.Result, error)
 	RetrieveIntegration(ulid.ULID) (*models.Integration, error)
 	UpdateIntegration(*models.Integration) error
-	UpdateIntegrationStatus(ulid.ULID, enum.IntegrationStatus) error
+	// UpdateIntegrationStatus sets status and the modified timestamp for id.
+	UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStatus) error
 	DeleteIntegration(ulid.ULID) (sql.Result, error)
-}
-
-// IntegrationStoreBackend holds integration operations that require provider-specific
-// row locking or compare-and-swap semantics. Generic [Txn] methods delegate here
-// when the underlying conn.Tx is a postgres or sqlite backend wrapper.
-type IntegrationStoreBackend interface {
-	AtomicUpdateIntegrationStatus(ulid.ULID, enum.IntegrationStatus, enum.IntegrationStatus) error
-}
-
-// IntegrationStore combines CRUD and backend-only integration operations.
-type IntegrationStore interface {
-	IntegrationStoreCRUD
 	IntegrationStoreBackend
 }
 

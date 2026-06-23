@@ -63,6 +63,12 @@ func (s *storeSuite) SetupTest() {
 	require.NoError(s.T(), suite.ApplyBaseRefs(s.Context(), s.DB, s.DSN().Provider))
 }
 
+// applyTestFixture loads a scenario SQL file from suite/testdata for the current test.
+func (s *storeSuite) applyTestFixture(filename string) {
+	s.T().Helper()
+	require.NoError(s.T(), suite.ApplyFixture(s.Context(), s.DB, s.DSN().Provider, filename))
+}
+
 // configureStoreSQLite prepares the suite for SQLite-backed store tests.
 func configureStoreSQLite(t *testing.T, s *storeSuite, m tsuite.Migrations) {
 	t.Helper()

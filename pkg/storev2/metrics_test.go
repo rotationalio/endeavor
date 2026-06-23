@@ -4,6 +4,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
@@ -66,11 +67,7 @@ func (s *storeSuite) TestMetricListByTask() {
 	ctx := s.Context()
 	t := s.T()
 
-	// Must match suite/testdata/*/list_metrics_by_task.sql.
-	targetMetricID, _ := ulid.UUID("00000000-0000-4000-8000-000000000040")
-	otherMetricID, _ := ulid.UUID("00000000-0000-4000-8000-000000000042")
-
-	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "list_metrics_by_task.sql"))
+	s.applyTestFixture("list_metrics_by_task.sql")
 
 	rows, err := s.Store.ListMetrics(ctx, (&filter.Filter{}).
 		Where("task_id", filter.Eq, suite.TaskID))
@@ -80,11 +77,11 @@ func (s *storeSuite) TestMetricListByTask() {
 	var found bool
 	for _, row := range rows {
 		require.Equal(t, suite.TaskID, row.TaskID)
-		if row.ID == targetMetricID {
+		if row.ID == testdata.ListFilterMetricID {
 			found = true
 			require.Equal(t, "list-filter-metric", row.Slug)
 		}
-		require.NotEqual(t, otherMetricID, row.ID)
+		require.NotEqual(t, testdata.ListFilterOtherMetricID, row.ID)
 	}
 	require.True(t, found, "list-filter metric not in filtered list")
 }
@@ -119,16 +116,13 @@ func (s *storeSuite) TestMetricCreateUpdatesTaskState() {
 	ctx := s.Context()
 	t := s.T()
 
-	// Must match suite/testdata/*/create_updates_task_state.sql.
-	taskID, _ := ulid.UUID("00000000-0000-4000-8000-000000000019")
-
-	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "create_updates_task_state.sql"))
+	s.applyTestFixture("create_updates_task_state.sql")
 
 	metric := suite.NewMetric()
-	metric.TaskID = taskID
+	metric.TaskID = testdata.TaskMetricCreateHookID
 	require.NoError(t, s.Store.CreateMetric(ctx, metric))
 
-	task, err := s.Store.RetrieveTask(ctx, taskID)
+	task, err := s.Store.RetrieveTask(ctx, testdata.TaskMetricCreateHookID)
 	require.NoError(t, err)
 	require.Equal(t, enum.TaskStateExperimenting, task.Status)
 }

@@ -9,8 +9,8 @@
 // except lifecycle helpers with safe defaults (Close/Commit/Rollback/WithTx/WithReadTx and
 // related begin/provider methods).
 //
-// Write methods (Create*/Update*/Delete*) enforce readonly mode and return errors.ErrReadOnly
-// before invoking callbacks.
+// Write methods (Create*/Update*/Delete* and [AdditionalReadOnlyWriteMethods]) enforce
+// readonly mode and return errors.ErrReadOnly before invoking callbacks.
 package mock
 
 import (
@@ -19,6 +19,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -98,6 +99,23 @@ type Store struct {
 	OnRetrieveComment func(ulid.ULID) (*models.Comment, error)
 	OnUpdateComment   func(*models.Comment) error
 	OnDeleteComment   func(ulid.ULID) (sql.Result, error)
+
+	// CofferKeyStore callbacks
+	OnListCofferKeys       func(filter.ListFilter) (tidal.Cursor[*models.CofferKey], error)
+	OnCreateCofferKey      func(*models.CofferKey) (sql.Result, error)
+	OnRetrieveCofferKey    func([]byte) (*models.CofferKey, error)
+	OnUpdateCofferKey      func(*models.CofferKey) error
+	OnMarkCofferKeyRetired func([]byte, time.Time) error
+	OnLockCofferTables     func() error
+
+	// CofferSecretStore callbacks
+	OnListCofferSecrets          func(filter.ListFilter) (tidal.Cursor[*models.CofferSecret], error)
+	OnCreateCofferSecret         func(*models.CofferSecret) (sql.Result, error)
+	OnRetrieveCofferSecret       func(string, ulid.ULID) (*models.CofferSecret, error)
+	OnUpdateCofferSecret         func(*models.CofferSecret) error
+	OnDeleteCofferSecret         func(string, ulid.ULID) (sql.Result, error)
+	OnCountCofferSecrets         func(filter.ListFilter) (int64, error)
+	OnCompareAndSwapCofferSecret func(string, ulid.ULID, []byte, []byte, []byte) error
 
 	// EnvironmentStore callbacks
 	OnListEnvironments    func(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
@@ -514,6 +532,10 @@ func (tx *tx) Exec(query string, args ...sql.NamedArg) (sql.Result, error) {
 	panic(errors.Fmt("%s callback is not mocked", Exec))
 }
 
+//===========================================================================
+// Writable Helpers
+//===========================================================================
+
 // Fails if the store is configured as readonly. Simulates a production db's
 // behavior of blocking writes when the db is in readonly mode. Must be called
 // at the top of write methods added to the mock store's On* callbacks.
@@ -522,4 +544,15 @@ func (s *Store) assertWritable() error {
 		return errors.ErrReadOnly
 	}
 	return nil
+}
+
+// AdditionalReadOnlyWriteMethods lists mock.Store write methods that call
+// [Store.assertWritable] but do not match Create/Update/Delete name prefixes.
+var AdditionalReadOnlyWriteMethods = []string{
+	MarkCofferKeyRetired,
+	LockCofferTables,
+	CompareAndSwapCofferSecret,
+	RedeemGrant,
+	AtomicUpdateIntegrationStatus,
+	VerifyAndUpdateTaskState,
 }

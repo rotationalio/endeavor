@@ -4,6 +4,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
@@ -93,12 +94,7 @@ func (s *storeSuite) TestNotificationListByRecipient() {
 	ctx := s.Context()
 	t := s.T()
 
-	// Must match suite/testdata/*/list_notifications_by_recipient.sql.
-	unreadID, _ := ulid.UUID("00000000-0000-4000-8000-00000000004f")
-	readID, _ := ulid.UUID("00000000-0000-4000-8000-000000000050")
-	decoyID, _ := ulid.UUID("00000000-0000-4000-8000-000000000051")
-
-	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "list_notifications_by_recipient.sql"))
+	s.applyTestFixture("list_notifications_by_recipient.sql")
 
 	rows, err := s.Store.ListNotifications(ctx, (&filter.Filter{}).Where("recipient_id", filter.Eq, suite.UserBID))
 	require.NoError(t, err)
@@ -107,12 +103,12 @@ func (s *storeSuite) TestNotificationListByRecipient() {
 	var foundUnread, foundRead bool
 	for _, row := range rows {
 		require.Equal(t, suite.UserBID, row.RecipientID)
-		require.NotEqual(t, decoyID, row.ID)
-		if row.ID == unreadID {
+		require.NotEqual(t, testdata.ListFilterDecoyNotificationID, row.ID)
+		if row.ID == testdata.ListFilterUnreadNotificationID {
 			foundUnread = true
 			require.False(t, row.IsRead)
 		}
-		if row.ID == readID {
+		if row.ID == testdata.ListFilterReadNotificationID {
 			foundRead = true
 			require.True(t, row.IsRead)
 		}

@@ -4,6 +4,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
@@ -79,17 +80,13 @@ func (s *storeSuite) TestCommentListByObject() {
 	ctx := s.Context()
 	t := s.T()
 
-	// Must match suite/testdata/*/list_comments_by_object.sql.
-	targetCommentID, _ := ulid.UUID("00000000-0000-4000-8000-00000000004d")
-	decoyCommentID, _ := ulid.UUID("00000000-0000-4000-8000-00000000004e")
-
-	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "list_comments_by_object.sql"))
+	s.applyTestFixture("list_comments_by_object.sql")
 
 	rows, err := s.Store.ListComments(ctx, (&filter.Filter{}).
 		Where("object_id", filter.Eq, suite.ExperimentID).
 		Where("object_type", filter.Eq, enum.ContentTypeExperiment))
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
-	require.Equal(t, targetCommentID, rows[0].ID)
-	require.NotEqual(t, decoyCommentID, rows[0].ID)
+	require.Equal(t, testdata.ListFilterCommentID, rows[0].ID)
+	require.NotEqual(t, testdata.ListFilterDecoyCommentID, rows[0].ID)
 }

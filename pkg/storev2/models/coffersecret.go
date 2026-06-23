@@ -2,7 +2,9 @@ package models
 
 import (
 	"database/sql"
+	"time"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
 )
 
@@ -14,7 +16,11 @@ type CofferSecret struct {
 	KeyID      []byte // The key id of the secret
 }
 
-var _ tidal.Model = (*CofferSecret)(nil)
+var (
+	_ tidal.Model     = (*CofferSecret)(nil)
+	_ tidal.Preparer  = (*CofferSecret)(nil)
+	_ tidal.Validator = (*CofferSecret)(nil)
+)
 
 //===========================================================================
 // Model Methods
@@ -51,6 +57,7 @@ func (s *CofferSecret) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "ciphertext", Value: s.Ciphertext},
 			{Name: "key_id", Value: s.KeyID},
 			{Name: "modified", Value: s.Modified},
+			{Name: "namespace", Value: s.Namespace},
 			{Name: "id", Value: s.ID},
 		}
 	default:
@@ -63,4 +70,22 @@ func (s *CofferSecret) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "modified", Value: s.Modified},
 		}
 	}
+}
+
+func (s *CofferSecret) Prepare(op tidal.Operation) {
+	switch op {
+	case tidal.Create:
+		now := time.Now().UTC()
+		s.Created = now
+		s.Modified = now
+	case tidal.Update:
+		s.Modified = time.Now().UTC()
+	}
+}
+
+func (s *CofferSecret) Validate(op tidal.Operation) error {
+	if op == tidal.Create && s.ID.IsZero() {
+		return errors.ErrMissingID
+	}
+	return nil
 }

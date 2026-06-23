@@ -3,10 +3,10 @@ package store_test
 import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -59,12 +59,6 @@ func (s *storeSuite) TestSchemaDuplicateSlug() {
 func (s *storeSuite) TestSchemaDeleteRestricted() {
 	ctx := s.Context()
 
-	schema := suite.NewSchema()
-	require.NoError(s.T(), s.Store.CreateSchema(ctx, schema))
-
-	experiment := suite.NewExperiment()
-	experiment.InputSchemaID = ulid.NullULID{ULID: schema.ID, Valid: true}
-	require.NoError(s.T(), s.Store.CreateExperiment(ctx, experiment))
-
-	require.ErrorIs(s.T(), s.Store.DeleteSchema(ctx, schema.ID), terrors.ErrDeleteRestricted)
+	s.applyTestFixture("schema_delete_restricted.sql")
+	require.ErrorIs(s.T(), s.Store.DeleteSchema(ctx, testdata.SchemaDeleteRestrictedID), terrors.ErrDeleteRestricted)
 }

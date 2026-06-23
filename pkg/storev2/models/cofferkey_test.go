@@ -27,12 +27,6 @@ func (s *modelSuite) TestCofferKeyCRUDConformance() {
 	})
 }
 
-// TestCofferKeyCustomCRUD verifies CofferKey Fields/Params/Scan and real DB CRUD behavior.
-func (s *modelSuite) TestCofferKeyCustomCRUD() {
-	// TODO: Replace with backend-driven roundtrip coverage in a future phase.
-	s.T().Skip("pending backend roundtrip implementation")
-}
-
 func TestCofferKey_Prepare(t *testing.T) {
 	t.Run("Simple", func(t *testing.T) {
 		t.Run("Create", func(t *testing.T) {

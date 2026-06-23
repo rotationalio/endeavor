@@ -3,6 +3,7 @@ package store_test
 import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
@@ -65,14 +66,8 @@ func (s *storeSuite) TestMCPToolCreateValidation() {
 func (s *storeSuite) TestMCPToolSchemaDeleteRestricted() {
 	ctx := s.Context()
 
-	schema := suite.NewSchema()
-	require.NoError(s.T(), s.Store.CreateSchema(ctx, schema))
-
-	tool := suite.NewMCPTool()
-	tool.InputSchema = ulid.NullULID{ULID: schema.ID, Valid: true}
-	require.NoError(s.T(), s.Store.CreateMCPTool(ctx, tool))
-
-	require.ErrorIs(s.T(), s.Store.DeleteSchema(ctx, schema.ID), terrors.ErrDeleteRestricted)
+	s.applyTestFixture("mcptool_schema_delete_restricted.sql")
+	require.ErrorIs(s.T(), s.Store.DeleteSchema(ctx, testdata.MCPToolSchemaDeleteRestrictedSchemaID), terrors.ErrDeleteRestricted)
 }
 
 // TestMCPToolUpdatePreservesIntegrationID verifies update does not mutate integration_id.

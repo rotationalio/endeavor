@@ -3,9 +3,9 @@ package store_test
 import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -48,16 +48,9 @@ func (s *storeSuite) TestGenerationDeleteCascadesScores() {
 	ctx := s.Context()
 	t := s.T()
 
-	generation := suite.NewGeneration()
-	generation.ExperimentID = ulid.NullULID{}
-	require.NoError(t, s.Store.CreateGeneration(ctx, generation))
+	s.applyTestFixture("generation_cascade_scores.sql")
+	require.NoError(t, s.Store.DeleteGeneration(ctx, testdata.GenerationCascadeID))
 
-	score := suite.NewScore()
-	score.GenerationID = generation.ID
-	require.NoError(t, s.Store.CreateScore(ctx, score))
-
-	require.NoError(t, s.Store.DeleteGeneration(ctx, generation.ID))
-
-	_, err := s.Store.RetrieveScore(ctx, score.ReviewerID, score.GenerationID, score.MetricID)
+	_, err := s.Store.RetrieveScore(ctx, suite.UserAID, testdata.GenerationCascadeID, suite.MetricID)
 	require.ErrorIs(t, err, tidal.ErrNotFound)
 }

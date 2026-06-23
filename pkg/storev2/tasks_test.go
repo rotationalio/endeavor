@@ -6,6 +6,7 @@ import (
 	eerrors "go.rtnl.ai/endeavor/pkg/errors"
 	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
@@ -160,14 +161,8 @@ func (s *storeSuite) TestVerifyAndUpdate() {
 	ctx := s.Context()
 	t := s.T()
 
-	// Fixture IDs — must match suite/testdata/*/verify_task_state.sql.
-	emptyTaskID, _ := ulid.UUID("00000000-0000-4000-8000-000000000028")
-	completeDraftTaskID, _ := ulid.UUID("00000000-0000-4000-8000-000000000029")
-	experimentingTaskID, _ := ulid.UUID("00000000-0000-4000-8000-00000000002a")
-	deployedTaskID, _ := ulid.UUID("00000000-0000-4000-8000-00000000002b")
-
-	// Load fixture rows.
-	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "verify_task_state.sql"))
+	// Fixture IDs from testdata/verify_task_state.sql.
+	s.applyTestFixture("verify_task_state.sql")
 
 	cases := []struct {
 		name   string
@@ -176,7 +171,7 @@ func (s *storeSuite) TestVerifyAndUpdate() {
 	}{
 		{
 			name:   "draft stays draft with no related rows",
-			taskID: emptyTaskID,
+			taskID: testdata.VerifyEmptyTaskID,
 			want:   enum.TaskStateDraft,
 		},
 		{
@@ -186,17 +181,17 @@ func (s *storeSuite) TestVerifyAndUpdate() {
 		},
 		{
 			name:   "draft promotes when experiment, test case, and metric are present",
-			taskID: completeDraftTaskID,
+			taskID: testdata.VerifyCompleteDraftTaskID,
 			want:   enum.TaskStateExperimenting,
 		},
 		{
 			name:   "experimenting demotes when an experiment has no metrics",
-			taskID: experimentingTaskID,
+			taskID: testdata.VerifyExperimentingTaskID,
 			want:   enum.TaskStateDraft,
 		},
 		{
 			name:   "deployed is unchanged even when all counts are present",
-			taskID: deployedTaskID,
+			taskID: testdata.VerifyDeployedTaskID,
 			want:   enum.TaskStateDeployed,
 		},
 	}

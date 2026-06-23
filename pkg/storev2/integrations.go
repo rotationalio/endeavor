@@ -29,36 +29,36 @@ const updateIntegrationStatusSQL = "UPDATE integrations SET status = :status, mo
 //===========================================================================
 
 func (tx *Txn) ListIntegrations(filter filter.ListFilter) (tidal.Cursor[*models.Integration], error) {
-	if b, ok := tx.Tx.(IntegrationStoreCRUD); ok {
+	if b, ok := tx.Tx.(IntegrationStore); ok {
 		return b.ListIntegrations(filter)
 	}
 	return integrations.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateIntegration(integration *models.Integration) (sql.Result, error) {
-	if b, ok := tx.Tx.(IntegrationStoreCRUD); ok {
+	if b, ok := tx.Tx.(IntegrationStore); ok {
 		return b.CreateIntegration(integration)
 	}
 	return integrations.Create(tx.Tx, integration)
 }
 
 func (tx *Txn) RetrieveIntegration(id ulid.ULID) (*models.Integration, error) {
-	if b, ok := tx.Tx.(IntegrationStoreCRUD); ok {
+	if b, ok := tx.Tx.(IntegrationStore); ok {
 		return b.RetrieveIntegration(id)
 	}
 	return integrations.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateIntegration(integration *models.Integration) error {
-	if b, ok := tx.Tx.(IntegrationStoreCRUD); ok {
+	if b, ok := tx.Tx.(IntegrationStore); ok {
 		return b.UpdateIntegration(integration)
 	}
 	return integrations.Update(tx.Tx, integration)
 }
 
-// UpdateIntegrationStatus sets only the integration status and modified timestamp.
+// UpdateIntegrationStatus sets status and the modified timestamp for id.
 func (tx *Txn) UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStatus) error {
-	if b, ok := tx.Tx.(IntegrationStoreCRUD); ok {
+	if b, ok := tx.Tx.(IntegrationStore); ok {
 		return b.UpdateIntegrationStatus(id, status)
 	}
 	if id.IsZero() {
@@ -79,7 +79,7 @@ func (tx *Txn) UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStat
 	return nil
 }
 
-// AtomicUpdateIntegrationStatus updates status only when the row already equals expect.
+// AtomicUpdateIntegrationStatus sets next only when the current status equals expect.
 // Returns [eerrors.ErrUnimplemented] if the backend does not implement it.
 func (tx *Txn) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.IntegrationStatus) error {
 	if b, ok := tx.Tx.(IntegrationStoreBackend); ok {
@@ -89,7 +89,7 @@ func (tx *Txn) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.Int
 }
 
 func (tx *Txn) DeleteIntegration(id ulid.ULID) (sql.Result, error) {
-	if b, ok := tx.Tx.(IntegrationStoreCRUD); ok {
+	if b, ok := tx.Tx.(IntegrationStore); ok {
 		return b.DeleteIntegration(id)
 	}
 	return integrations.Delete(tx.Tx, sql.Named("id", id))

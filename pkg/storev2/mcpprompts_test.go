@@ -3,6 +3,7 @@ package store_test
 import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
@@ -55,11 +56,7 @@ func (s *storeSuite) TestMCPPromptListByIntegration() {
 	ctx := s.Context()
 	t := s.T()
 
-	// Must match suite/testdata/*/list_mcpprompts_by_integration.sql.
-	targetPromptID, _ := ulid.UUID("00000000-0000-4000-8000-000000000043")
-	otherPromptID, _ := ulid.UUID("00000000-0000-4000-8000-000000000045")
-
-	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "list_mcpprompts_by_integration.sql"))
+	s.applyTestFixture("list_mcpprompts_by_integration.sql")
 
 	rows, err := s.Store.ListMCPPrompts(ctx, (&filter.Filter{}).
 		Where("integration_id", filter.Eq, suite.IntegrationID))
@@ -69,11 +66,11 @@ func (s *storeSuite) TestMCPPromptListByIntegration() {
 	var found bool
 	for _, row := range rows {
 		require.Equal(t, suite.IntegrationID, row.IntegrationID)
-		if row.ID == targetPromptID {
+		if row.ID == testdata.ListFilterPromptID {
 			found = true
 			require.Equal(t, "List Filter Prompt", row.Name)
 		}
-		require.NotEqual(t, otherPromptID, row.ID)
+		require.NotEqual(t, testdata.ListFilterOtherPromptID, row.ID)
 	}
 	require.True(t, found, "list-filter prompt not in filtered list")
 }

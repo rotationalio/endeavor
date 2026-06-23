@@ -4,15 +4,23 @@ import (
 	"bytes"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/ulid"
 )
 
-// NewCofferSecret returns a coffer secret row for conformance tests.
-func NewCofferSecret() *models.CofferSecret {
-	return &models.CofferSecret{
+// NewCofferSecret returns a coffer secret row for conformance tests. When id is
+// omitted or zero, a new ULID is assigned.
+func NewCofferSecret(id ulid.ULID) *models.CofferSecret {
+	secretID := id
+	if secretID.IsZero() {
+		secretID = ulid.MakeSecure()
+	}
+	row := &models.CofferSecret{
 		Namespace:  "conformance",
 		Ciphertext: []byte("encrypted"),
 		KeyID:      CofferKeyID.Bytes(),
 	}
+	row.ID = secretID
+	return row
 }
 
 // UpdateCofferSecret mutates a coffer secret row for update roundtrip tests.

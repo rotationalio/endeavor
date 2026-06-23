@@ -26,42 +26,42 @@ var grants *tidal.CRUD[*models.Grant] = tidal.New[*models.Grant]("grants")
 //===========================================================================
 
 func (tx *Txn) ListGrants(filter filter.ListFilter) (tidal.Cursor[*models.Grant], error) {
-	if b, ok := tx.Tx.(GrantStoreCRUD); ok {
+	if b, ok := tx.Tx.(GrantStore); ok {
 		return b.ListGrants(filter)
 	}
 	return grants.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateGrant(grant *models.Grant) (sql.Result, error) {
-	if b, ok := tx.Tx.(GrantStoreCRUD); ok {
+	if b, ok := tx.Tx.(GrantStore); ok {
 		return b.CreateGrant(grant)
 	}
 	return grants.Create(tx.Tx, grant)
 }
 
 func (tx *Txn) RetrieveGrant(id ulid.ULID) (*models.Grant, error) {
-	if b, ok := tx.Tx.(GrantStoreCRUD); ok {
+	if b, ok := tx.Tx.(GrantStore); ok {
 		return b.RetrieveGrant(id)
 	}
 	return grants.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateGrant(grant *models.Grant) error {
-	if b, ok := tx.Tx.(GrantStoreCRUD); ok {
+	if b, ok := tx.Tx.(GrantStore); ok {
 		return b.UpdateGrant(grant)
 	}
 	return grants.Update(tx.Tx, grant)
 }
 
 func (tx *Txn) DeleteGrant(id ulid.ULID) (sql.Result, error) {
-	if b, ok := tx.Tx.(GrantStoreCRUD); ok {
+	if b, ok := tx.Tx.(GrantStore); ok {
 		return b.DeleteGrant(id)
 	}
 	return grants.Delete(tx.Tx, sql.Named("id", id))
 }
 
-// RedeemGrant validates the raw URL token, locks the matching row, and either
-// deletes the grant after its last allowed use or increments use_count.
+// RedeemGrant validates rawToken, locks the matching row, and either deletes the grant
+// after its last allowed use or increments use_count.
 // Returns [eerrors.ErrUnimplemented] if the backend does not implement it.
 func (tx *Txn) RedeemGrant(rawToken string) (*models.Redemption, error) {
 	if b, ok := tx.Tx.(GrantStoreBackend); ok {

@@ -5,10 +5,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -77,12 +77,7 @@ func (s *storeSuite) TestMediaListFilters() {
 	ctx := s.Context()
 	t := s.T()
 
-	// Must match suite/testdata/*/list_media_filters.sql.
-	pdfMediaID, _ := ulid.UUID("00000000-0000-4000-8000-00000000004a")
-	pngMediaID, _ := ulid.UUID("00000000-0000-4000-8000-00000000004b")
-	userPNGMediaID, _ := ulid.UUID("00000000-0000-4000-8000-00000000004c")
-
-	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "list_media_filters.sql"))
+	s.applyTestFixture("list_media_filters.sql")
 
 	s.Run("by content type", func() {
 		rows, err := s.Store.ListMedia(ctx, (&filter.Filter{}).
@@ -93,11 +88,11 @@ func (s *storeSuite) TestMediaListFilters() {
 		var found bool
 		for _, row := range rows {
 			require.Equal(t, "application/pdf", row.ContentType)
-			if row.ID == pdfMediaID {
+			if row.ID == testdata.ListFilterPDFMediaID {
 				found = true
 				require.Equal(t, "list-filter.pdf", row.Name)
 			}
-			require.NotEqual(t, pngMediaID, row.ID)
+			require.NotEqual(t, testdata.ListFilterPNGMediaID, row.ID)
 		}
 		require.True(t, found, "list-filter pdf media not in filtered list")
 	})
@@ -108,7 +103,7 @@ func (s *storeSuite) TestMediaListFilters() {
 			Where("created_by", filter.Eq, suite.UserAID))
 		require.NoError(t, err)
 		require.Len(t, rows, 1)
-		require.Equal(t, userPNGMediaID, rows[0].ID)
+		require.Equal(t, testdata.ListFilterUserPNGMediaID, rows[0].ID)
 		require.Equal(t, "list-filter-user.png", rows[0].Name)
 	})
 }

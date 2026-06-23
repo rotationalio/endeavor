@@ -5,11 +5,12 @@
 //
 // Fixture layout:
 //
-//   - ids.go — stable FK IDs (suite.ProviderID, suite.TaskID, …) matching base_refs.sql
+//   - base_refs_ids.go — stable FK IDs (suite.ProviderID, suite.TaskID, …) from base_refs.sql only
+//   - testdata/fixture_ids.go — row IDs from scenario SQL files in testdata/
 //   - values.go — fixed mock BaseModel/ULID/timestamp values for scan/prepare unit tests
 //   - compare.go — shared equality helpers (times, stats, floats, nullable ULIDs)
 //   - assert.go — testing.TB helpers such as suite.AssertBaseModelPrepared
-//   - fixtures.go and testdata/ — suite.ApplyBaseRefs and suite.ApplyFixture load SQL rows
+//   - fixtures.go and testdata/ — suite.ApplyBaseRefs; store tests load scenario SQL via applyTestFixture
 //   - <model>.go — per-model helpers; for Usage see usage.go, for Agent see agent.go, etc.
 //
 // Model helpers follow a consistent naming pattern: suite.NewFoo to build a row for

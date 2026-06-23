@@ -5,6 +5,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	eerrors "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
@@ -63,11 +64,7 @@ func (s *storeSuite) TestIntegrationListByStatus() {
 	ctx := s.Context()
 	t := s.T()
 
-	// Must match suite/testdata/*/list_integrations_by_status.sql.
-	connectedID, _ := ulid.UUID("00000000-0000-4000-8000-000000000048")
-	pendingID, _ := ulid.UUID("00000000-0000-4000-8000-000000000049")
-
-	require.NoError(t, suite.ApplyFixture(ctx, s.DB, s.DSN().Provider, "list_integrations_by_status.sql"))
+	s.applyTestFixture("list_integrations_by_status.sql")
 
 	rows, err := s.Store.ListIntegrations(ctx, (&filter.Filter{}).
 		Where("status", filter.Eq, enum.IntegrationStatusConnected))
@@ -77,11 +74,11 @@ func (s *storeSuite) TestIntegrationListByStatus() {
 	var found bool
 	for _, row := range rows {
 		require.Equal(t, enum.IntegrationStatusConnected, row.Status)
-		if row.ID == connectedID {
+		if row.ID == testdata.ListFilterConnectedIntegrationID {
 			found = true
 			require.Equal(t, "List Filter Connected Integration", row.Name)
 		}
-		require.NotEqual(t, pendingID, row.ID)
+		require.NotEqual(t, testdata.ListFilterPendingIntegrationID, row.ID)
 	}
 	require.True(t, found, "list-filter connected integration not in filtered list")
 }

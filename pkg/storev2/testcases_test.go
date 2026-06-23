@@ -3,6 +3,7 @@ package store_test
 import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -49,15 +50,9 @@ func (s *storeSuite) TestTestCaseDeleteCascadesVersions() {
 	ctx := s.Context()
 	t := s.T()
 
-	testCase := suite.NewTestCase()
-	require.NoError(t, s.Store.CreateTestCase(ctx, testCase))
+	s.applyTestFixture("test_case_cascade_versions.sql")
+	require.NoError(t, s.Store.DeleteTestCase(ctx, testdata.TestCaseCascadeID))
 
-	version := suite.NewTestCaseVersion()
-	version.TestCaseID = testCase.ID
-	require.NoError(t, s.Store.CreateTestCaseVersion(ctx, version))
-
-	require.NoError(t, s.Store.DeleteTestCase(ctx, testCase.ID))
-
-	_, err := s.Store.RetrieveTestCaseVersion(ctx, version.ID)
+	_, err := s.Store.RetrieveTestCaseVersion(ctx, testdata.TestCaseVersionCascadeID)
 	require.ErrorIs(t, err, tidal.ErrNotFound)
 }
