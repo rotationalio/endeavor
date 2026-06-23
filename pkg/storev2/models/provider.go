@@ -3,7 +3,6 @@ package models
 import (
 	"database/sql"
 
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -146,11 +145,8 @@ func (p *Provider) Validate(op tidal.Operation) (err error) {
 		return err
 	}
 
-	if p.Name != "" && p.Slug == "" {
-		err = errors.Join(err, errors.ErrEmptySlug)
-	}
-
 	return joinValidation(err,
+		requireSlugWhenName(p.Name, p.Slug),
 		requireNonEmpty(p.Name),
 		requireNonEmpty(p.Slug),
 		requireNonEmpty(p.Endpoint),

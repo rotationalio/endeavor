@@ -17,7 +17,6 @@ import (
 //
 // Use [NewGrant] to mint a row and public token; [Grant.Vero] builds token material
 // for an existing grant id and expiry.
-
 type Grant struct {
 	tidal.BaseModel
 	ResourceType enum.GrantKind // Selects how ResourceID is interpreted.
@@ -44,8 +43,8 @@ func NewGrant(resourceType enum.GrantKind, resourceID ulid.ULID, ttl time.Durati
 		maxUses = 1
 	}
 
-	grantID := ulid.MakeSecure()
 	expires := time.Now().UTC().Add(ttl)
+	grantID := ulid.MakeSecure()
 
 	grant = &Grant{
 		BaseModel:    tidal.BaseModel{ID: grantID},
@@ -91,16 +90,6 @@ func (g *Grant) Vero(expires time.Time) (vero.VerificationToken, *vero.SignedTok
 	return vt, st, nil
 }
 
-// Redemption is returned after a grant row is locked, verified, and its use
-// counter advanced (or the row deleted on the final use).
-type Redemption struct {
-	GrantID      ulid.ULID      // The primary key of the grants row that was redeemed.
-	ResourceType enum.GrantKind // ResourceType is copied from the row for callers that branch on grant type.
-	ResourceID   ulid.ULID      // The target id (e.g. media id for GrantKindMediaServe).
-	UseCount     int            // The new counter after this redeem (including this request).
-	MaxUses      int            // The cap copied from the grant for logging and tracing.
-}
-
 //===========================================================================
 // Database Methods
 //===========================================================================
@@ -139,9 +128,6 @@ func (g *Grant) Params(op tidal.Operation) []sql.NamedArg {
 	switch op {
 	case tidal.Update:
 		return []sql.NamedArg{
-			{Name: "signed_token", Value: g.SignedToken},
-			{Name: "expires_at", Value: g.ExpiresAt},
-			{Name: "max_uses", Value: g.MaxUses},
 			{Name: "use_count", Value: g.UseCount},
 			{Name: "modified", Value: g.Modified},
 			{Name: "id", Value: g.ID},
@@ -162,11 +148,98 @@ func (g *Grant) Params(op tidal.Operation) []sql.NamedArg {
 }
 
 func (g *Grant) Prepare(op tidal.Operation) {
-	g.BaseModel.Prepare(op)
+	switch op {
+	case tidal.Create:
+		if g.ID.IsZero() {
+			g.BaseModel.Prepare(op)
+		} else if g.Created.IsZero() {
+			now := time.Now().UTC()
+			g.Created = now
+			g.Modified = now
+		}
+	case tidal.Update:
+		g.BaseModel.Prepare(op)
+	}
 
 	// MaxUses is the only field normalized here: values below 1 become 1 (every grant allows
 	// at least one successful redeem). Callers should not duplicate that rule elsewhere.
 	if op == tidal.Create && g.MaxUses < 1 {
 		g.MaxUses = 1
 	}
+}
+
+//===========================================================================
+// Redemptions
+//===========================================================================
+
+// Redemption is returned after a grant row is locked, verified, and its use
+// counter advanced (or the row deleted on the final use).
+type Redemption struct {
+	GrantID      ulid.ULID      // The primary key of the grants row that was redeemed.
+	ResourceType enum.GrantKind // ResourceType is copied from the row for callers that branch on grant type.
+	ResourceID   ulid.ULID      // The target id (e.g. media id for GrantKindMediaServe).
+	UseCount     int            // The new counter after this redeem (including this request).
+	MaxUses      int            // The cap copied from the grant for logging and tracing.
+}
+
+// GrantIDFromToken parses a public verification token and returns the embedded grant id.
+func GrantIDFromToken(rawToken string) (ulid.ULID, error) {
+	vtok, err := vero.Parse(rawToken)
+	if err != nil {
+		return ulid.Zero, errors.ErrGrantTokenInvalid
+	}
+
+	var grantID ulid.ULID
+	if err = grantID.UnmarshalBinary(vtok.RecordID()); err != nil {
+		return ulid.Zero, errors.ErrGrantTokenInvalid
+	}
+	return grantID, nil
+}
+
+// Redeem validates rawToken against g and advances the in-memory use counter.
+// The second return value is true when the grant row should be deleted (final use).
+func (g *Grant) Redeem(rawToken string) (*Redemption, bool, error) {
+	vtok, err := vero.Parse(rawToken)
+	if err != nil {
+		return nil, false, errors.ErrGrantTokenInvalid
+	}
+
+	var grantID ulid.ULID
+	if err = grantID.UnmarshalBinary(vtok.RecordID()); err != nil {
+		return nil, false, errors.ErrGrantTokenInvalid
+	}
+	if grantID != g.ID {
+		return nil, false, errors.ErrGrantNotFound
+	}
+
+	var signed vero.SignedToken
+	if err = signed.UnmarshalBinary(g.SignedToken); err != nil {
+		return nil, false, errors.ErrGrantTokenInvalid
+	}
+
+	ok, verr := signed.Verify(vtok)
+	if verr != nil || !ok {
+		return nil, false, errors.ErrGrantTokenInvalid
+	}
+
+	if signed.Token.IsExpired() || time.Now().After(g.ExpiresAt) {
+		return nil, false, errors.ErrGrantExpired
+	}
+
+	if g.UseCount >= g.MaxUses {
+		return nil, false, errors.ErrGrantExhausted
+	}
+
+	newCount := g.UseCount + 1
+	g.UseCount = newCount
+	g.Prepare(tidal.Update)
+	deleteRow := newCount >= g.MaxUses
+
+	return &Redemption{
+		GrantID:      g.ID,
+		ResourceType: g.ResourceType,
+		ResourceID:   g.ResourceID,
+		UseCount:     newCount,
+		MaxUses:      g.MaxUses,
+	}, deleteRow, nil
 }

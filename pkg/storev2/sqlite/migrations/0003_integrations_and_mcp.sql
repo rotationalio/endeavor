@@ -94,6 +94,7 @@ CREATE TABLE IF NOT EXISTS experiment_prompts (
     experiment_id   BLOB NOT NULL,
     prompt_id       BLOB NOT NULL,
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (experiment_id, prompt_id),
 
     -- When an experiment is deleted, all of its MCP prompt associations are also deleted (cascade).
     -- However, if an MCP prompt is associated with an experiment, it cannot be deleted (restrict).
@@ -105,6 +106,7 @@ CREATE TABLE IF NOT EXISTS experiment_resources (
     experiment_id   BLOB NOT NULL,
     resource_id     BLOB NOT NULL,
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (experiment_id, resource_id),
 
     -- When an experiment is deleted, all of its MCP resource associations are also deleted (cascade).
     -- However, if an MCP resource is associated with an experiment, it cannot be deleted (restrict).
@@ -116,6 +118,7 @@ CREATE TABLE IF NOT EXISTS experiment_tools (
     experiment_id   BLOB NOT NULL,
     tool_id         BLOB NOT NULL,
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (experiment_id, tool_id),
 
     -- When an experiment is deleted, all of its MCP tool associations are also deleted (cascade).
     -- However, if an MCP tool is associated with an experiment, it cannot be deleted (restrict).
@@ -129,6 +132,7 @@ CREATE TABLE IF NOT EXISTS task_version_integrations (
     task_version_id BLOB NOT NULL,
     integration_id  BLOB NOT NULL,
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (task_version_id, integration_id),
 
     -- When a task version is deleted, all of its integration associations are also deleted (cascade).
     -- However, if an integration is associated with a task version, it cannot be deleted (restrict).
@@ -156,6 +160,7 @@ CREATE TABLE IF NOT EXISTS integration_categories (
     integration_id  BLOB NOT NULL,
     category_id     BLOB NOT NULL,
     created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (integration_id, category_id),
 
     -- When an integration is deleted, all of its category associations are also deleted (cascade).
     -- When a category is deleted, all of its integration associations are also deleted (cascade).

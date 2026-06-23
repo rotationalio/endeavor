@@ -1,0 +1,71 @@
+package mock
+
+import (
+	"database/sql"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
+)
+
+//===========================================================================
+// MediaStore
+//===========================================================================
+
+const (
+	ListMedia     = "ListMedia"
+	CreateMedia   = "CreateMedia"
+	RetrieveMedia = "RetrieveMedia"
+	UpdateMedia   = "UpdateMedia"
+	DeleteMedia   = "DeleteMedia"
+)
+
+func (s *Store) ListMedia(filter filter.ListFilter) (tidal.Cursor[*models.Media], error) {
+	if s.OnListMedia != nil {
+		s.calls[ListMedia]++
+		return s.OnListMedia(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListMedia))
+}
+
+func (s *Store) CreateMedia(m *models.Media) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateMedia != nil {
+		s.calls[CreateMedia]++
+		return s.OnCreateMedia(m)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateMedia))
+}
+
+func (s *Store) RetrieveMedia(id ulid.ULID) (*models.Media, error) {
+	if s.OnRetrieveMedia != nil {
+		s.calls[RetrieveMedia]++
+		return s.OnRetrieveMedia(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveMedia))
+}
+
+func (s *Store) UpdateMedia(m *models.Media) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateMedia != nil {
+		s.calls[UpdateMedia]++
+		return s.OnUpdateMedia(m)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateMedia))
+}
+
+func (s *Store) DeleteMedia(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteMedia != nil {
+		s.calls[DeleteMedia]++
+		return s.OnDeleteMedia(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteMedia))
+}

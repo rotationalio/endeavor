@@ -5,11 +5,27 @@ import (
 	"testing"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/suite"
+
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	tsuite "go.rtnl.ai/tidal/suite"
 )
+
+// TestCofferKeyCRUDConformance verifies CofferKey satisfies tidal CRUD shape expectations.
+func (s *modelSuite) TestCofferKeyCRUDConformance() {
+	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*CofferKey]{
+		Table:  "coffer_keys",
+		Create: suite.NewCofferKey,
+		Update: suite.UpdateCofferKey,
+		// RoundTrip skipped: tidal looks up rows with WHERE id = :id, but this table's
+		// primary key is key_id and Params(Create) has no id field.
+		FieldMap: map[string]string{"locker": "LockerEdition"},
+		Phases:   []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
+	})
+}
 
 func TestCofferKey_Prepare(t *testing.T) {
 	t.Run("Simple", func(t *testing.T) {
@@ -19,7 +35,7 @@ func TestCofferKey_Prepare(t *testing.T) {
 				Namespace:     "test",
 				LockerEdition: "v1",
 				Shibboleth:    []byte("test"),
-				Retired:       sql.NullTime{Time: mvModified, Valid: true},
+				Retired:       sql.NullTime{Time: suite.MockModified, Valid: true},
 			}
 			key.Prepare(tidal.Create)
 			require.Equal(t, []byte("test"), key.KeyID)
@@ -31,7 +47,7 @@ func TestCofferKey_Prepare(t *testing.T) {
 		})
 		t.Run("Update", func(t *testing.T) {
 			key := &CofferKey{
-				Retired: sql.NullTime{Time: mvModified, Valid: true},
+				Retired: sql.NullTime{Time: suite.MockModified, Valid: true},
 			}
 			key.Prepare(tidal.Update)
 

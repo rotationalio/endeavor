@@ -15,16 +15,21 @@ import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/slugify"
 )
+
+//=============================================================================
+// Integration
+//=============================================================================
 
 type Integration struct {
 	tidal.BaseModel
 	Meta            fields.NullJSONB
 	Name            string
-	Endpoint        string
+	Endpoint        sql.NullString
 	AuthType        client.AuthType
 	Credentials     ulid.NullULID
-	ProtocolVersion string
+	ProtocolVersion sql.NullString
 	Capabilities    *Capabilities
 	ServerInfo      fields.NullJSONB
 	Instructions    sql.NullString
@@ -33,36 +38,10 @@ type Integration struct {
 	UsageID         ulid.NullULID
 }
 
-type Capabilities struct {
-	Completions  fields.NullJSONB
-	Experimental fields.NullJSONB
-	Logging      fields.NullJSONB
-	Prompts      *PromptCapability
-	Resources    *ResourceCapability
-	Tools        *ToolCapability
-}
-
-type PromptCapability struct {
-	ListChanged bool
-}
-
-type ResourceCapability struct {
-	ListChanged bool
-	Subscribe   bool
-}
-
-type ToolCapability struct {
-	ListChanged bool
-}
-
 var (
 	_ tidal.Model    = (*Integration)(nil)
 	_ tidal.Preparer = (*Integration)(nil)
 )
-
-//===========================================================================
-// Database Methods
-//===========================================================================
 
 var integrationFields = [15]string{
 	"id",
@@ -154,26 +133,6 @@ func (i *Integration) Prepare(op tidal.Operation) {
 	}
 }
 
-func (c *Capabilities) Scan(src any) error {
-	var j fields.JSONB
-	if err := j.Scan(src); err != nil {
-		return err
-	}
-	return j.UnmarshalTo(c)
-}
-
-func (c Capabilities) Value() (driver.Value, error) {
-	var j fields.JSONB
-	if err := j.MarshalFrom(c); err != nil {
-		return nil, err
-	}
-	return j.Value()
-}
-
-//===========================================================================
-// Hashing
-//===========================================================================
-
 // Returns an SHA256 hash for the [Integration] suitable for comparing two
 // instances' data.
 func (i *Integration) Hash() hash.Hash {
@@ -190,9 +149,9 @@ func (i *Integration) HashDataBytes() []byte {
 		buf.Write(i.Meta.JSONB.Normalize())
 	}
 	buf.WriteString(i.Name)
-	buf.WriteString(i.Endpoint)
+	buf.WriteString(i.Endpoint.String)
 	buf.WriteString(string(i.AuthType))
-	buf.WriteString(i.ProtocolVersion)
+	buf.WriteString(i.ProtocolVersion.String)
 	if capabilities, err := json.Marshal(i.Capabilities); err == nil {
 		buf.Write(capabilities)
 	}
@@ -203,10 +162,6 @@ func (i *Integration) HashDataBytes() []byte {
 
 	return buf.Bytes()
 }
-
-//===========================================================================
-// Copies
-//===========================================================================
 
 // Returns a copy of the [Integration] row. MCP tools, resources, and prompts
 // are stored separately and are not included; use [Integration.Copy] directly
@@ -311,8 +266,7 @@ func (i *Integration) UpdateFromInit(init *mcpsdk.InitializeResult) (err error) 
 	}
 
 	i.Instructions = sql.NullString{Valid: true, String: init.Instructions}
-
-	i.ProtocolVersion = init.ProtocolVersion
+	i.ProtocolVersion = sql.NullString{Valid: true, String: init.ProtocolVersion}
 
 	if init.ServerInfo != nil {
 		if err = i.ServerInfo.MarshalFrom(init.ServerInfo); err != nil {
@@ -321,6 +275,186 @@ func (i *Integration) UpdateFromInit(init *mcpsdk.InitializeResult) (err error) 
 	}
 
 	return nil
+}
+
+//=============================================================================
+// Category
+//=============================================================================
+
+// Category is a generic hierarchical grouping row.
+type Category struct {
+	tidal.BaseModel
+	Name        string // Human-readable category name.
+	Slug        string // URL-safe category slug.
+	Description sql.NullString
+	ParentID    ulid.NullULID
+}
+
+var (
+	_ tidal.Model     = (*Category)(nil)
+	_ tidal.Preparer  = (*Category)(nil)
+	_ tidal.Validator = (*Category)(nil)
+)
+
+var categoryFields = [7]string{
+	"id",
+	"name",
+	"slug",
+	"description",
+	"parent_id",
+	"created",
+	"modified",
+}
+
+func (c *Category) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
+	return scanner.Scan(
+		&c.ID,
+		&c.Name,
+		&c.Slug,
+		&c.Description,
+		&c.ParentID,
+		&c.Created,
+		&c.Modified,
+	)
+}
+
+func (c *Category) Fields(_ tidal.Operation) []string {
+	return categoryFields[:]
+}
+
+func (c *Category) Params(op tidal.Operation) []sql.NamedArg {
+	switch op {
+	case tidal.Update:
+		return []sql.NamedArg{
+			{Name: "name", Value: c.Name},
+			{Name: "slug", Value: c.Slug},
+			{Name: "description", Value: c.Description},
+			{Name: "parent_id", Value: c.ParentID},
+			{Name: "modified", Value: c.Modified},
+			{Name: "id", Value: c.ID},
+		}
+	default:
+		return []sql.NamedArg{
+			{Name: "id", Value: c.ID},
+			{Name: "name", Value: c.Name},
+			{Name: "slug", Value: c.Slug},
+			{Name: "description", Value: c.Description},
+			{Name: "parent_id", Value: c.ParentID},
+			{Name: "created", Value: c.Created},
+			{Name: "modified", Value: c.Modified},
+		}
+	}
+}
+
+func (c *Category) Prepare(op tidal.Operation) {
+	c.BaseModel.Prepare(op)
+	if c.Slug == "" && c.Name != "" {
+		c.Slug = slugify.Slugify(c.Name)
+	}
+}
+
+func (c *Category) Validate(op tidal.Operation) (err error) {
+	if err = c.BaseModel.Validate(op); err != nil {
+		return err
+	}
+
+	return joinValidation(err,
+		requireSlugWhenName(c.Name, c.Slug),
+		requireNonEmpty(c.Name),
+		requireNonEmpty(c.Slug),
+		requireMaxLength(c.Name, maxVarchar256),
+		requireMaxLength(c.Slug, maxVarchar256),
+	)
+}
+
+//=============================================================================
+// IntegrationCategory
+//=============================================================================
+
+// IntegrationCategory is an association between integrations and categories.
+type IntegrationCategory struct {
+	IntegrationID ulid.ULID
+	CategoryID    ulid.ULID
+	Created       time.Time
+}
+
+var (
+	_ tidal.Model    = (*IntegrationCategory)(nil)
+	_ tidal.Preparer = (*IntegrationCategory)(nil)
+)
+
+var integrationCategoryFields = [3]string{
+	"integration_id",
+	"category_id",
+	"created",
+}
+
+func (a *IntegrationCategory) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
+	return scanner.Scan(
+		&a.IntegrationID,
+		&a.CategoryID,
+		&a.Created,
+	)
+}
+
+func (a *IntegrationCategory) Fields(_ tidal.Operation) []string {
+	return integrationCategoryFields[:]
+}
+
+func (a *IntegrationCategory) Params(_ tidal.Operation) []sql.NamedArg {
+	return []sql.NamedArg{
+		{Name: "integration_id", Value: a.IntegrationID},
+		{Name: "category_id", Value: a.CategoryID},
+		{Name: "created", Value: a.Created},
+	}
+}
+
+func (a *IntegrationCategory) Prepare(op tidal.Operation) {
+	if op == tidal.Create && a.Created.IsZero() {
+		a.Created = time.Now().UTC()
+	}
+}
+
+//=============================================================================
+// Capabilities
+//=============================================================================
+
+type Capabilities struct {
+	Completions  fields.NullJSONB
+	Experimental fields.NullJSONB
+	Logging      fields.NullJSONB
+	Prompts      *PromptCapability
+	Resources    *ResourceCapability
+	Tools        *ToolCapability
+}
+
+type PromptCapability struct {
+	ListChanged bool
+}
+
+type ResourceCapability struct {
+	ListChanged bool
+	Subscribe   bool
+}
+
+type ToolCapability struct {
+	ListChanged bool
+}
+
+func (c *Capabilities) Scan(src any) error {
+	var j fields.JSONB
+	if err := j.Scan(src); err != nil {
+		return err
+	}
+	return j.UnmarshalTo(c)
+}
+
+func (c Capabilities) Value() (driver.Value, error) {
+	var j fields.JSONB
+	if err := j.MarshalFrom(c); err != nil {
+		return nil, err
+	}
+	return j.Value()
 }
 
 // Returns a deep copy of the [Capabilities].

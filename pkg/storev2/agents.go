@@ -1,11 +1,12 @@
 package store
 
+// Implements store and transaction operations for the Agent model.
+
 import (
 	"context"
 	"database/sql"
 	"fmt"
 
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
@@ -14,21 +15,107 @@ import (
 
 var agents *tidal.CRUD[*models.Agent] = tidal.New[*models.Agent]("agents")
 
-// TODO: have the store method return a tidal.Page[*models.Agent] so that we can close
-// the transaction and do a complete read of the tidal page.
-func (s *Store) ListAgents(ctx context.Context, filter filter.ListFilter) (cursor tidal.Cursor[*models.Agent], err error) {
-	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
-		cursor, terr = tx.ListAgents(filter)
-		return terr
-	})
-	return cursor, err
-}
+//===========================================================================
+// SQL Statements
+//===========================================================================
 
-func (s *Txn) ListAgents(filter filter.ListFilter) (tidal.Cursor[*models.Agent], error) {
-	if b, ok := s.Tx.(AgentStore); ok {
+const (
+	agentExistsSQL = "SELECT id FROM agents WHERE %s = :%s"
+)
+
+//===========================================================================
+// Txn Methods
+//===========================================================================
+
+func (tx *Txn) ListAgents(filter filter.ListFilter) (tidal.Cursor[*models.Agent], error) {
+	if b, ok := tx.Tx.(AgentStore); ok {
 		return b.ListAgents(filter)
 	}
-	return agents.List(s.Tx, filter)
+	return agents.List(tx.Tx, filter)
+}
+
+func (tx *Txn) CreateAgent(agent *models.Agent) (sql.Result, error) {
+	if b, ok := tx.Tx.(AgentStore); ok {
+		return b.CreateAgent(agent)
+	}
+	var err error
+	if agent.Slug, err = tx.uniqueSlug(agent.Name, agent.Slug, "agents"); err != nil {
+		return nil, err
+	}
+	return agents.Create(tx.Tx, agent)
+}
+
+// AgentExists checks whether an agent exists and returns its ULID.
+// ulidOrSlug must be a [ulid.ULID] or non-empty slug string.
+func (tx *Txn) AgentExists(ulidOrSlug any) (uid ulid.ULID, err error) {
+	arg, err := argumentFromID(ulidOrSlug)
+	if err != nil {
+		return ulid.Zero, err
+	}
+	if b, ok := tx.Tx.(AgentStore); ok {
+		return b.AgentExists(arg)
+	}
+	if err = tx.QueryRow(fmt.Sprintf(agentExistsSQL, arg.Name, arg.Name), arg).Scan(&uid); err != nil {
+		return ulid.Zero, err
+	}
+	return uid, nil
+}
+
+// RetrieveAgent returns an agent by ULID or slug.
+// ulidOrSlug must be a [ulid.ULID] or non-empty slug string.
+func (tx *Txn) RetrieveAgent(ulidOrSlug any) (*models.Agent, error) {
+	arg, err := argumentFromID(ulidOrSlug)
+	if err != nil {
+		return nil, err
+	}
+	if b, ok := tx.Tx.(AgentStore); ok {
+		return b.RetrieveAgent(arg)
+	}
+	return agents.Retrieve(tx.Tx, arg)
+}
+
+func (tx *Txn) UpdateAgent(agent *models.Agent) error {
+	if b, ok := tx.Tx.(AgentStore); ok {
+		return b.UpdateAgent(agent)
+	}
+	var err error
+	if agent.Slug, err = tx.uniqueSlug(agent.Name, agent.Slug, "agents"); err != nil {
+		return err
+	}
+	return agents.Update(tx.Tx, agent)
+}
+
+// DeleteAgent deletes an agent by ULID or slug.
+// ulidOrSlug must be a [ulid.ULID] or non-empty slug string.
+func (tx *Txn) DeleteAgent(ulidOrSlug any) (sql.Result, error) {
+	arg, err := argumentFromID(ulidOrSlug)
+	if err != nil {
+		return nil, err
+	}
+	if b, ok := tx.Tx.(AgentStore); ok {
+		return b.DeleteAgent(arg)
+	}
+	return agents.Delete(tx.Tx, arg)
+}
+
+//===========================================================================
+// Store Methods
+//===========================================================================
+
+// TODO: have the ListAgents method return a tidal.Page[*models.Agent] so that
+// we can close the transaction and do a complete read of the tidal page. For
+// now, we just return the list of agents.
+func (s *Store) ListAgents(ctx context.Context, filter filter.ListFilter) (out []*models.Agent, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		var cursor tidal.Cursor[*models.Agent]
+		if cursor, terr = tx.ListAgents(filter); terr != nil {
+			return terr
+		}
+		defer cursor.CloseRows()
+		out, terr = cursor.List()
+		return terr
+	})
+	return out, err
 }
 
 func (s *Store) CreateAgent(ctx context.Context, agent *models.Agent) error {
@@ -38,75 +125,24 @@ func (s *Store) CreateAgent(ctx context.Context, agent *models.Agent) error {
 	})
 }
 
-func (tx *Txn) CreateAgent(agent *models.Agent) (sql.Result, error) {
-	if b, ok := tx.Tx.(AgentStore); ok {
-		return b.CreateAgent(agent)
-	}
-	return agents.Create(tx.Tx, agent)
-}
-
-const (
-	agentExistsSQL = "SELECT id FROM agents WHERE %s=:id"
-)
-
-func (s *Store) AgentExists(ctx context.Context, id any) (uid ulid.ULID, err error) {
+// AgentExists checks whether an agent exists and returns its ULID.
+// ulidOrSlug must be a [ulid.ULID] or non-empty slug string.
+func (s *Store) AgentExists(ctx context.Context, ulidOrSlug any) (uid ulid.ULID, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
-		uid, terr = tx.AgentExists(id)
+		uid, terr = tx.AgentExists(ulidOrSlug)
 		return terr
 	})
 	return uid, err
 }
 
-func (tx *Txn) AgentExists(id any) (uid ulid.ULID, err error) {
-	arg := sql.NamedArg{Value: id}
-	switch v := id.(type) {
-	case ulid.ULID:
-		if v.IsZero() {
-			return ulid.Zero, errors.ErrMissingID
-		}
-		arg.Name = "id"
-	case string:
-		if v == "" {
-			return ulid.Zero, errors.ErrMissingID
-		}
-		arg.Name = "slug"
-	default:
-		return ulid.Zero, errors.ErrInvalidIdentifier
-	}
-
-	if b, ok := tx.Tx.(AgentStore); ok {
-		return b.AgentExists(arg)
-	}
-
-	if err = tx.QueryRow(fmt.Sprintf(agentExistsSQL, arg.Name), arg).Scan(&uid); err != nil {
-		return ulid.Zero, err
-	}
-	return uid, nil
-}
-
-func (s *Store) RetrieveAgent(ctx context.Context, id any) (agent *models.Agent, err error) {
+// RetrieveAgent returns an agent by ULID or slug.
+// ulidOrSlug must be a [ulid.ULID] or non-empty slug string.
+func (s *Store) RetrieveAgent(ctx context.Context, ulidOrSlug any) (agent *models.Agent, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
-		agent, terr = tx.RetrieveAgent(id)
+		agent, terr = tx.RetrieveAgent(ulidOrSlug)
 		return terr
 	})
 	return agent, err
-}
-
-func (tx *Txn) RetrieveAgent(id any) (*models.Agent, error) {
-	arg := sql.NamedArg{Value: id}
-	switch id.(type) {
-	case ulid.ULID:
-		arg.Name = "id"
-	case string:
-		arg.Name = "slug"
-	default:
-		return nil, errors.ErrInvalidIdentifier
-	}
-
-	if b, ok := tx.Tx.(AgentStore); ok {
-		return b.RetrieveAgent(arg)
-	}
-	return agents.Retrieve(tx.Tx, arg)
 }
 
 func (s *Store) UpdateAgent(ctx context.Context, agent *models.Agent) error {
@@ -115,23 +151,11 @@ func (s *Store) UpdateAgent(ctx context.Context, agent *models.Agent) error {
 	})
 }
 
-func (tx *Txn) UpdateAgent(agent *models.Agent) error {
-	if b, ok := tx.Tx.(AgentStore); ok {
-		return b.UpdateAgent(agent)
-	}
-	return agents.Update(tx.Tx, agent)
-}
-
-func (s *Store) DeleteAgent(ctx context.Context, id ulid.ULID) error {
+// DeleteAgent deletes an agent by ULID or slug.
+// ulidOrSlug must be a [ulid.ULID] or non-empty slug string.
+func (s *Store) DeleteAgent(ctx context.Context, ulidOrSlug any) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
-		_, err := tx.DeleteAgent(id)
+		_, err := tx.DeleteAgent(ulidOrSlug)
 		return err
 	})
-}
-
-func (tx *Txn) DeleteAgent(id ulid.ULID) (sql.Result, error) {
-	if b, ok := tx.Tx.(AgentStore); ok {
-		return b.DeleteAgent(sql.NamedArg{Name: "id", Value: id})
-	}
-	return agents.Delete(tx.Tx, sql.NamedArg{Name: "id", Value: id})
 }
