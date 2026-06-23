@@ -3,6 +3,7 @@ package store_test
 import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	eerrors "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
@@ -113,11 +114,29 @@ func (s *storeSuite) TestIntegrationDeleteRestricted() {
 
 // TestIntegrationUpdateStatus verifies status-only update methods.
 func (s *storeSuite) TestIntegrationUpdateStatus() {
+	ctx := s.Context()
+	t := s.T()
+
 	s.Run("UpdateIntegrationStatus", func() {
-		s.T().Skip("TODO: implement UpdateIntegrationStatus")
+		require.NoError(t, s.Store.UpdateIntegrationStatus(ctx, suite.IntegrationID, enum.IntegrationStatusConnected))
+
+		retrieved, err := s.Store.RetrieveIntegration(ctx, suite.IntegrationID)
+		require.NoError(t, err)
+		require.Equal(t, enum.IntegrationStatusConnected, retrieved.Status)
 	})
 
 	s.Run("AtomicUpdateIntegrationStatus", func() {
-		s.T().Skip("TODO: implement AtomicUpdateIntegrationStatus")
+		require.NoError(t, s.Store.AtomicUpdateIntegrationStatus(ctx, suite.IntegrationID,
+			enum.IntegrationStatusConnected, enum.IntegrationStatusPending))
+
+		retrieved, err := s.Store.RetrieveIntegration(ctx, suite.IntegrationID)
+		require.NoError(t, err)
+		require.Equal(t, enum.IntegrationStatusPending, retrieved.Status)
+	})
+
+	s.Run("AtomicUpdateIntegrationStatusCASFailed", func() {
+		err := s.Store.AtomicUpdateIntegrationStatus(ctx, suite.IntegrationID,
+			enum.IntegrationStatusConnected, enum.IntegrationStatusPending)
+		require.ErrorIs(t, err, eerrors.ErrCASFailed)
 	})
 }

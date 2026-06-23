@@ -53,7 +53,10 @@ func (tx *Txn) DeleteTestCase(id ulid.ULID) (sql.Result, error) {
 	return testCases.Delete(tx.Tx, sql.Named("id", id))
 }
 
-// TODO: implement CreateCompassTestCases for Compass batch import.
+// TODO: implement CreateCompassTestCases when storev2 backs the Compass API.
+// Compass POST /compass/testcases/batch groups test cases by task_id, validates
+// agent ownership, and creates rows in one transaction. See pkg/store/postgres/testcases.go
+// and pkg/server/compass.go for v1 behavior.
 
 //===========================================================================
 // Store Methods

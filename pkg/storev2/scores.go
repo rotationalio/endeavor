@@ -19,6 +19,12 @@ var scores = NewComposite[*models.Score]("scores", "reviewer_id", "generation_id
 //===========================================================================
 
 // None defined yet.
+//
+// TODO: score aggregation and batch write helpers may be added here later, e.g.:
+//   - UpsertScoresForReview(reviewer, generation, []metric scores) in one txn
+//   - ListScoresByGeneration / aggregate averages or counts by metric
+//   - CountCompletedScoresForReview(review_id) for review progress UI
+// v1 stored JSON scores on feedback/generations; v2 uses this normalized table.
 
 //===========================================================================
 // Txn Methods

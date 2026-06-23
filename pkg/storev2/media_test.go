@@ -144,9 +144,3 @@ func (s *storeSuite) TestMediaDeleteRestricted() {
 	require.NoError(s.T(), s.Store.CreateGenerationMedia(ctx, suite.NewGenerationMedia()))
 	require.ErrorIs(s.T(), s.Store.DeleteMedia(ctx, suite.MediaID), terrors.ErrDeleteRestricted)
 }
-
-// TestMediaCreateRejectsExistingID verifies create rejects caller-supplied IDs.
-// TODO: implement ErrNoIDOnCreate guard in CreateMedia once v1 parity is required.
-func (s *storeSuite) TestMediaCreateRejectsExistingID() {
-	s.T().Skip("TODO: implement ErrNoIDOnCreate guard in CreateMedia")
-}

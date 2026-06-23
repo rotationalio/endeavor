@@ -43,8 +43,21 @@ func (s *storeSuite) TestTestCaseCRUDRoundTrip() {
 	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
-// TestTestCaseDeleteRestricted verifies a test case referenced by versions cannot be deleted.
-// TODO: implement when delete policy is RESTRICT instead of CASCADE on test_case_versions.
-func (s *storeSuite) TestTestCaseDeleteRestricted() {
-	s.T().Skip("TODO: test_case_versions FK uses ON DELETE CASCADE")
+// TestTestCaseDeleteCascadesVersions verifies test case versions are removed when
+// the parent test case is deleted (ON DELETE CASCADE on test_case_versions.test_case_id).
+func (s *storeSuite) TestTestCaseDeleteCascadesVersions() {
+	ctx := s.Context()
+	t := s.T()
+
+	testCase := suite.NewTestCase()
+	require.NoError(t, s.Store.CreateTestCase(ctx, testCase))
+
+	version := suite.NewTestCaseVersion()
+	version.TestCaseID = testCase.ID
+	require.NoError(t, s.Store.CreateTestCaseVersion(ctx, version))
+
+	require.NoError(t, s.Store.DeleteTestCase(ctx, testCase.ID))
+
+	_, err := s.Store.RetrieveTestCaseVersion(ctx, version.ID)
+	require.ErrorIs(t, err, tidal.ErrNotFound)
 }

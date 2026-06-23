@@ -54,5 +54,11 @@ func (s *storeSuite) TestTaskVersionMissingTask() {
 
 // TestTaskVersionDeleteRestricted verifies a task version referenced by a generation cannot be deleted.
 func (s *storeSuite) TestTaskVersionDeleteRestricted() {
-	s.T().Skip("TODO: needs Generation store to attach task_version_id before delete attempt")
+	ctx := s.Context()
+
+	generation := suite.NewGeneration()
+	generation.ExperimentID = ulid.NullULID{}
+	require.NoError(s.T(), s.Store.CreateGeneration(ctx, generation))
+
+	require.ErrorIs(s.T(), s.Store.DeleteTaskVersion(ctx, suite.TaskVersionID), terrors.ErrDeleteRestricted)
 }

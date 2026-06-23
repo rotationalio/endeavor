@@ -5,11 +5,13 @@ package store
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
+	eerrors "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -20,62 +22,74 @@ var integrations *tidal.CRUD[*models.Integration] = tidal.New[*models.Integratio
 // SQL Statements
 //===========================================================================
 
-const (
-	// TODO: implement UpdateIntegrationStatus and AtomicUpdateIntegrationStatus.
-	updateIntegrationStatusSQL = "UPDATE integrations SET status=:status, modified=:modified WHERE id=:id"
-)
+const updateIntegrationStatusSQL = "UPDATE integrations SET status = :status, modified = :modified WHERE id = :id"
 
 //===========================================================================
 // Txn Methods
 //===========================================================================
 
 func (tx *Txn) ListIntegrations(filter filter.ListFilter) (tidal.Cursor[*models.Integration], error) {
-	if b, ok := tx.Tx.(IntegrationStore); ok {
+	if b, ok := tx.Tx.(IntegrationStoreCRUD); ok {
 		return b.ListIntegrations(filter)
 	}
 	return integrations.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateIntegration(integration *models.Integration) (sql.Result, error) {
-	if b, ok := tx.Tx.(IntegrationStore); ok {
+	if b, ok := tx.Tx.(IntegrationStoreCRUD); ok {
 		return b.CreateIntegration(integration)
 	}
 	return integrations.Create(tx.Tx, integration)
 }
 
 func (tx *Txn) RetrieveIntegration(id ulid.ULID) (*models.Integration, error) {
-	if b, ok := tx.Tx.(IntegrationStore); ok {
+	if b, ok := tx.Tx.(IntegrationStoreCRUD); ok {
 		return b.RetrieveIntegration(id)
 	}
 	return integrations.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateIntegration(integration *models.Integration) error {
-	if b, ok := tx.Tx.(IntegrationStore); ok {
+	if b, ok := tx.Tx.(IntegrationStoreCRUD); ok {
 		return b.UpdateIntegration(integration)
 	}
 	return integrations.Update(tx.Tx, integration)
 }
 
+// UpdateIntegrationStatus sets only the integration status and modified timestamp.
 func (tx *Txn) UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStatus) error {
-	if b, ok := tx.Tx.(IntegrationStore); ok {
+	if b, ok := tx.Tx.(IntegrationStoreCRUD); ok {
 		return b.UpdateIntegrationStatus(id, status)
 	}
-	// TODO: implement status-only UPDATE using updateIntegrationStatusSQL.
-	_ = updateIntegrationStatusSQL
-	return errors.Fmt("UpdateIntegrationStatus: not implemented")
+	if id.IsZero() {
+		return eerrors.ErrMissingID
+	}
+	modified := time.Now().UTC()
+	result, err := tx.Exec(updateIntegrationStatusSQL,
+		sql.Named("status", status),
+		sql.Named("modified", modified),
+		sql.Named("id", id),
+	)
+	if err != nil {
+		return err
+	}
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
+		return errors.ErrNotFound
+	}
+	return nil
 }
 
+// AtomicUpdateIntegrationStatus updates status only when the row already equals expect.
+// Returns [eerrors.ErrUnimplemented] if the backend does not implement it.
 func (tx *Txn) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.IntegrationStatus) error {
-	if b, ok := tx.Tx.(IntegrationStore); ok {
+	if b, ok := tx.Tx.(IntegrationStoreBackend); ok {
 		return b.AtomicUpdateIntegrationStatus(id, expect, next)
 	}
-	// TODO: SELECT integration FOR UPDATE, compare status to expect, then UPDATE to next.
-	return errors.Fmt("AtomicUpdateIntegrationStatus: not implemented")
+	return eerrors.ErrUnimplemented
 }
 
 func (tx *Txn) DeleteIntegration(id ulid.ULID) (sql.Result, error) {
-	if b, ok := tx.Tx.(IntegrationStore); ok {
+	if b, ok := tx.Tx.(IntegrationStoreCRUD); ok {
 		return b.DeleteIntegration(id)
 	}
 	return integrations.Delete(tx.Tx, sql.Named("id", id))

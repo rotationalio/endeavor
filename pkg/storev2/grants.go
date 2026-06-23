@@ -62,10 +62,9 @@ func (tx *Txn) DeleteGrant(id ulid.ULID) (sql.Result, error) {
 
 // RedeemGrant validates the raw URL token, locks the matching row, and either
 // deletes the grant after its last allowed use or increments use_count.
-// NOTE: not implemented in the interface; this is a backend-specific method and
-// returns [errors.ErrUnimplemented] if the backend does not implement it.
+// Returns [eerrors.ErrUnimplemented] if the backend does not implement it.
 func (tx *Txn) RedeemGrant(rawToken string) (*models.Redemption, error) {
-	if b, ok := tx.Tx.(GrantStoreRedeem); ok {
+	if b, ok := tx.Tx.(GrantStoreBackend); ok {
 		return b.RedeemGrant(rawToken)
 	}
 	return nil, eerrors.ErrUnimplemented

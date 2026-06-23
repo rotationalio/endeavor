@@ -106,7 +106,11 @@ func (tx *Txn) DeleteExperiment(ulidOrSlug any) (sql.Result, error) {
 	return experiments.Delete(tx.Tx, arg)
 }
 
-// TODO: implement CreateCompassExperiments for Compass batch import.
+// TODO: implement CreateCompassExperiments when storev2 backs the Compass API.
+// Compass POST /compass/experiments/batch groups experiments by task_id, validates
+// ownership, slugifies per task, creates rows in one transaction, and calls
+// VerifyAndUpdateTaskState for each affected task. See pkg/store/postgres/experiments.go
+// and pkg/server/compass.go for v1 behavior.
 
 // --- Store Methods ---
 

@@ -5,6 +5,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -41,8 +42,22 @@ func (s *storeSuite) TestGenerationCRUDRoundTrip() {
 	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
-// TestGenerationDeleteRestricted verifies a generation referenced by restrict FKs cannot be deleted.
-// TODO: implement when a fixture row references generations with ON DELETE RESTRICT.
-func (s *storeSuite) TestGenerationDeleteRestricted() {
-	s.T().Skip("TODO: fixture generation references use ON DELETE SET NULL, not RESTRICT")
+// TestGenerationDeleteCascadesScores verifies child score rows are removed when a
+// generation is deleted (ON DELETE CASCADE on scores.generation_id).
+func (s *storeSuite) TestGenerationDeleteCascadesScores() {
+	ctx := s.Context()
+	t := s.T()
+
+	generation := suite.NewGeneration()
+	generation.ExperimentID = ulid.NullULID{}
+	require.NoError(t, s.Store.CreateGeneration(ctx, generation))
+
+	score := suite.NewScore()
+	score.GenerationID = generation.ID
+	require.NoError(t, s.Store.CreateScore(ctx, score))
+
+	require.NoError(t, s.Store.DeleteGeneration(ctx, generation.ID))
+
+	_, err := s.Store.RetrieveScore(ctx, score.ReviewerID, score.GenerationID, score.MetricID)
+	require.ErrorIs(t, err, tidal.ErrNotFound)
 }

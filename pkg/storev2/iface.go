@@ -188,16 +188,18 @@ type GrantStoreCRUD interface {
 	DeleteGrant(ulid.ULID) (sql.Result, error)
 }
 
-// RedeemGrant must be implemented by backends that support redeeming grants due
-// to the row-level locking behavior required for redeeming grants.
-type GrantStoreRedeem interface {
+// GrantStoreBackend holds grant operations that require provider-specific row
+// locking or conditional updates. Generic [Txn] methods delegate here when the
+// underlying conn.Tx is a postgres or sqlite backend wrapper; mocks implement
+// the same interface for tests.
+type GrantStoreBackend interface {
 	RedeemGrant(string) (*models.Redemption, error)
 }
 
-// GrantStore combines the CRUD and Redeem interfaces.
+// GrantStore combines CRUD and backend-only grant operations.
 type GrantStore interface {
 	GrantStoreCRUD
-	GrantStoreRedeem
+	GrantStoreBackend
 }
 
 type IntegrationCategoryStore interface {
@@ -207,14 +209,26 @@ type IntegrationCategoryStore interface {
 	DeleteIntegrationCategory(integrationID, categoryID ulid.ULID) (sql.Result, error)
 }
 
-type IntegrationStore interface {
+type IntegrationStoreCRUD interface {
 	ListIntegrations(filter.ListFilter) (tidal.Cursor[*models.Integration], error)
 	CreateIntegration(*models.Integration) (sql.Result, error)
 	RetrieveIntegration(ulid.ULID) (*models.Integration, error)
 	UpdateIntegration(*models.Integration) error
 	UpdateIntegrationStatus(ulid.ULID, enum.IntegrationStatus) error
-	AtomicUpdateIntegrationStatus(ulid.ULID, enum.IntegrationStatus, enum.IntegrationStatus) error
 	DeleteIntegration(ulid.ULID) (sql.Result, error)
+}
+
+// IntegrationStoreBackend holds integration operations that require provider-specific
+// row locking or compare-and-swap semantics. Generic [Txn] methods delegate here
+// when the underlying conn.Tx is a postgres or sqlite backend wrapper.
+type IntegrationStoreBackend interface {
+	AtomicUpdateIntegrationStatus(ulid.ULID, enum.IntegrationStatus, enum.IntegrationStatus) error
+}
+
+// IntegrationStore combines CRUD and backend-only integration operations.
+type IntegrationStore interface {
+	IntegrationStoreCRUD
+	IntegrationStoreBackend
 }
 
 type LicenseStore interface {
