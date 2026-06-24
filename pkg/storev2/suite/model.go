@@ -6,13 +6,14 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
-// NewLLMModel returns an LLM model row for conformance tests.
-func NewLLMModel() *models.Model {
+// NewModel returns an LLM model row for conformance tests.
+func NewModel() *models.Model {
 	suffix := ulid.MakeSecure().String()
 	published := time.Date(2026, 1, 15, 0, 0, 0, 0, time.UTC)
 	return &models.Model{
@@ -22,8 +23,8 @@ func NewLLMModel() *models.Model {
 		Links:          fields.NullJSONB{JSONB: fields.JSONB(`{"docs":"https://example.com"}`), Valid: true},
 		Author:         sql.NullString{Valid: true, String: "Conformance Author"},
 		Published:      sql.NullTime{Valid: true, Time: published},
-		InputModality:  sql.NullInt16{Int16: 1, Valid: true},
-		OutputModality: sql.NullInt16{Int16: 2, Valid: true},
+		InputModality:  modality.Text.NullModality(),
+		OutputModality: modality.Image.NullModality(),
 		Architecture:   fields.NullJSONB{JSONB: fields.JSONB(`{"family":"transformer"}`), Valid: true},
 		Size:           sql.NullString{Valid: true, String: "7B"},
 		ContextSize:    sql.NullInt32{Int32: 8192, Valid: true},
@@ -43,8 +44,8 @@ func NewLLMModel() *models.Model {
 	}
 }
 
-// UpdateLLMModel mutates an LLM model row for update roundtrip tests.
-func UpdateLLMModel(m *models.Model) {
+// UpdateModel mutates an LLM model row for update roundtrip tests.
+func UpdateModel(m *models.Model) {
 	published := time.Date(2026, 2, 15, 0, 0, 0, 0, time.UTC)
 	m.Name = "Updated Conformance Model"
 	m.Slug = "updated-conformance-model"
@@ -53,8 +54,8 @@ func UpdateLLMModel(m *models.Model) {
 	m.Author = sql.NullString{Valid: true, String: "Updated Author"}
 	m.Published = sql.NullTime{Valid: true, Time: published}
 	m.LicenseID = ulid.NullULID{}
-	m.InputModality = sql.NullInt16{Int16: 3, Valid: true}
-	m.OutputModality = sql.NullInt16{Int16: 4, Valid: true}
+	m.InputModality = (modality.Text | modality.Image).NullModality()
+	m.OutputModality = modality.Audio.NullModality()
 	m.Architecture = fields.NullJSONB{JSONB: fields.JSONB(`{"family":"moe"}`), Valid: true}
 	m.Size = sql.NullString{Valid: true, String: "13B"}
 	m.ContextSize = sql.NullInt32{Int32: 16384, Valid: true}
@@ -71,4 +72,42 @@ func UpdateLLMModel(m *models.Model) {
 	m.Endpoint = sql.NullString{Valid: true, String: "https://example.com/v2"}
 	m.AuthType = client.AuthTypeToken
 	m.Credentials = ulid.NullULID{}
+}
+
+// EqualModel compares two model rows for equality.
+func EqualModel(a, b *models.Model) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+
+	return a.ID == b.ID &&
+		EqualNullULID(a.ProviderID, b.ProviderID) &&
+		a.Name == b.Name &&
+		a.Slug == b.Slug &&
+		a.Description == b.Description &&
+		EqualNullJSONB(a.Links, b.Links) &&
+		a.Author == b.Author &&
+		EqualNullTime(a.Published, b.Published) &&
+		EqualNullULID(a.LicenseID, b.LicenseID) &&
+		a.InputModality == b.InputModality &&
+		a.OutputModality == b.OutputModality &&
+		EqualNullJSONB(a.Architecture, b.Architecture) &&
+		a.Size == b.Size &&
+		a.ContextSize == b.ContextSize &&
+		EqualNullJSONB(a.Parameters, b.Parameters) &&
+		EqualNullJSONB(a.Pricing, b.Pricing) &&
+		EqualNullFloat64(a.InputCost, b.InputCost) &&
+		EqualNullFloat64(a.OutputCost, b.OutputCost) &&
+		a.TPMLimit == b.TPMLimit &&
+		a.RPMLimit == b.RPMLimit &&
+		EqualNullJSONB(a.Limits, b.Limits) &&
+		a.IsModerated == b.IsModerated &&
+		EqualNullJSONB(a.EnergyUsage, b.EnergyUsage) &&
+		a.APIType == b.APIType &&
+		a.Endpoint == b.Endpoint &&
+		a.AuthType == b.AuthType &&
+		EqualNullULID(a.Credentials, b.Credentials) &&
+		EqualNullULID(a.UsageID, b.UsageID) &&
+		EqualTime(a.Created, b.Created) &&
+		EqualTime(a.Modified, b.Modified)
 }

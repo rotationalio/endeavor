@@ -3,11 +3,10 @@ package store_test
 import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	eerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
-	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -88,16 +87,16 @@ func (s *storeSuite) TestExperimentIDMethods() {
 
 	s.Run("invalid identifier exists", func() {
 		_, err := s.Store.ExperimentExists(ctx, bad)
-		require.ErrorIs(t, err, eerrors.ErrInvalidIdentifier)
+		require.ErrorIs(t, err, errors.ErrInvalidIdentifier)
 	})
 
 	s.Run("invalid identifier retrieve", func() {
 		_, err := s.Store.RetrieveExperiment(ctx, bad)
-		require.ErrorIs(t, err, eerrors.ErrInvalidIdentifier)
+		require.ErrorIs(t, err, errors.ErrInvalidIdentifier)
 	})
 
 	s.Run("invalid identifier delete", func() {
-		require.ErrorIs(t, s.Store.DeleteExperiment(ctx, bad), eerrors.ErrInvalidIdentifier)
+		require.ErrorIs(t, s.Store.DeleteExperiment(ctx, bad), errors.ErrInvalidIdentifier)
 	})
 }
 
@@ -118,7 +117,7 @@ func (s *storeSuite) TestExperimentSlugUniqueness() {
 	s.Run("rejects duplicate slug", func() {
 		dup := suite.NewExperiment()
 		dup.Slug = "fixture-experiment"
-		require.ErrorIs(t, s.Store.CreateExperiment(ctx, dup), terrors.ErrAlreadyExists)
+		require.ErrorIs(t, s.Store.CreateExperiment(ctx, dup), errors.TidalErrAlreadyExists)
 	})
 }
 
@@ -126,7 +125,7 @@ func (s *storeSuite) TestExperimentSlugUniqueness() {
 func (s *storeSuite) TestExperimentMissingTask() {
 	experiment := suite.NewExperiment()
 	experiment.TaskID = ulid.MakeSecure()
-	require.ErrorIs(s.T(), s.Store.CreateExperiment(s.Context(), experiment), terrors.ErrMissingReference)
+	require.ErrorIs(s.T(), s.Store.CreateExperiment(s.Context(), experiment), errors.TidalErrMissingReference)
 }
 
 // TestExperimentUpdatePreservesTaskID verifies update does not mutate task_id.
@@ -166,5 +165,5 @@ func (s *storeSuite) TestExperimentCreateUpdatesTaskState() {
 
 // TestExperimentDeleteRestricted verifies an experiment referenced by a generation cannot be deleted.
 func (s *storeSuite) TestExperimentDeleteRestricted() {
-	require.ErrorIs(s.T(), s.Store.DeleteExperiment(s.Context(), suite.ExperimentID), terrors.ErrDeleteRestricted)
+	require.ErrorIs(s.T(), s.Store.DeleteExperiment(s.Context(), suite.ExperimentID), errors.TidalErrDeleteRestricted)
 }

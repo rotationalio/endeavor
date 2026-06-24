@@ -2,7 +2,7 @@ package store_test
 
 import (
 	"github.com/stretchr/testify/require"
-	eerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
@@ -81,5 +81,5 @@ func (s *storeSuite) TestCofferSecretCompareAndSwap() {
 
 	err = s.Store.CompareAndSwapCofferSecret(ctx, namespace, testdata.CofferSecretCASID,
 		[]byte("cipher-v1"), []byte("cipher-v3"), newKeyID)
-	require.ErrorIs(t, err, eerrors.ErrCASFailed)
+	require.ErrorIs(t, err, errors.ErrCASFailed)
 }

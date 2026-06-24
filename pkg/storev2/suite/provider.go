@@ -47,3 +47,27 @@ func UpdateProvider(p *models.Provider) {
 	p.Extra = fields.NullJSONB{JSONB: fields.JSONB(`{"region":"eu"}`), Valid: true}
 	p.UsageID = ulid.NullULID{}
 }
+
+// EqualProvider compares two provider rows for equality.
+func EqualProvider(a, b *models.Provider) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+
+	return a.ID == b.ID &&
+		a.Name == b.Name &&
+		a.Slug == b.Slug &&
+		a.Link == b.Link &&
+		a.Description == b.Description &&
+		a.ProviderType == b.ProviderType &&
+		a.Endpoint == b.Endpoint &&
+		a.APIType == b.APIType &&
+		a.CatalogURL == b.CatalogURL &&
+		EqualNullTime(a.CatalogCached, b.CatalogCached) &&
+		a.AuthType == b.AuthType &&
+		EqualNullULID(a.Credentials, b.Credentials) &&
+		EqualNullJSONB(a.Extra, b.Extra) &&
+		EqualNullULID(a.UsageID, b.UsageID) &&
+		EqualTime(a.Created, b.Created) &&
+		EqualTime(a.Modified, b.Modified)
+}

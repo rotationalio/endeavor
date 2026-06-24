@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	eerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/tidal"
@@ -91,7 +91,7 @@ func (s *storeSuite) TestGrantRedeemMultiUse() {
 	require.ErrorIs(t, err, tidal.ErrNotFound)
 
 	_, err = s.Store.RedeemGrant(ctx, rawToken)
-	require.ErrorIs(t, err, eerrors.ErrGrantNotFound)
+	require.ErrorIs(t, err, errors.ErrGrantNotFound)
 }
 
 // TestGrantRedeemErrors verifies invalid, expired, and exhausted redeems fail.
@@ -101,7 +101,7 @@ func (s *storeSuite) TestGrantRedeemErrors() {
 
 	s.Run("invalid token", func() {
 		_, err := s.Store.RedeemGrant(ctx, "not-a-token")
-		require.ErrorIs(t, err, eerrors.ErrGrantTokenInvalid)
+		require.ErrorIs(t, err, errors.ErrGrantTokenInvalid)
 	})
 
 	s.Run("expired grant", func() {
@@ -112,7 +112,7 @@ func (s *storeSuite) TestGrantRedeemErrors() {
 		time.Sleep(2 * time.Millisecond)
 
 		_, err = s.Store.RedeemGrant(ctx, rawToken)
-		require.ErrorIs(t, err, eerrors.ErrGrantExpired)
+		require.ErrorIs(t, err, errors.ErrGrantExpired)
 	})
 
 	s.Run("exhausted grant", func() {
@@ -124,7 +124,7 @@ func (s *storeSuite) TestGrantRedeemErrors() {
 		require.NoError(t, err)
 
 		_, err = s.Store.RedeemGrant(ctx, rawToken)
-		require.ErrorIs(t, err, eerrors.ErrGrantNotFound)
+		require.ErrorIs(t, err, errors.ErrGrantNotFound)
 	})
 
 	s.Run("exhausted row still present", func() {
@@ -136,7 +136,7 @@ func (s *storeSuite) TestGrantRedeemErrors() {
 		require.NoError(t, s.Store.UpdateGrant(ctx, grant))
 
 		_, err = s.Store.RedeemGrant(ctx, rawToken)
-		require.ErrorIs(t, err, eerrors.ErrGrantExhausted)
+		require.ErrorIs(t, err, errors.ErrGrantExhausted)
 	})
 
 	s.Run("missing row with valid token", func() {
@@ -144,7 +144,7 @@ func (s *storeSuite) TestGrantRedeemErrors() {
 		require.NoError(t, err)
 
 		_, err = s.Store.RedeemGrant(ctx, rawToken)
-		require.ErrorIs(t, err, eerrors.ErrGrantNotFound)
+		require.ErrorIs(t, err, errors.ErrGrantNotFound)
 	})
 }
 

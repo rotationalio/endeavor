@@ -25,3 +25,18 @@ func UpdateLicense(l *models.License) {
 	l.License = sql.NullString{String: "Apache License text", Valid: true}
 	l.Category = "copyleft"
 }
+
+// EqualLicense compares two license rows for equality.
+func EqualLicense(a, b *models.License) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+
+	return a.ID == b.ID &&
+		a.Name == b.Name &&
+		a.Slug == b.Slug &&
+		a.License == b.License &&
+		a.Category == b.Category &&
+		EqualTime(a.Created, b.Created) &&
+		EqualTime(a.Modified, b.Modified)
+}

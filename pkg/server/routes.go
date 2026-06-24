@@ -458,6 +458,10 @@ func (s *Server) setupRoutes() (err error) {
 		}
 	}
 
+	// JSON-only APIv2 Routes.
+	// TODO: when v2 is completed, replace the v1 routes with v2 routes and delete this.
+	s.setupV2Routes(authenticate)
+
 	return nil
 }
 

@@ -6,7 +6,7 @@ import (
 	"context"
 	"database/sql"
 
-	eerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
@@ -62,12 +62,12 @@ func (tx *Txn) DeleteGrant(id ulid.ULID) (sql.Result, error) {
 
 // RedeemGrant validates rawToken, locks the matching row, and either deletes the grant
 // after its last allowed use or increments use_count.
-// Returns [eerrors.ErrUnimplemented] if the backend does not implement it.
+// Returns [errors.ErrUnimplemented] if the backend does not implement it.
 func (tx *Txn) RedeemGrant(rawToken string) (*models.Redemption, error) {
 	if b, ok := tx.Tx.(GrantStoreBackend); ok {
 		return b.RedeemGrant(rawToken)
 	}
-	return nil, eerrors.ErrUnimplemented
+	return nil, errors.ErrUnimplemented
 }
 
 //===========================================================================
