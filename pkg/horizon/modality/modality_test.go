@@ -351,8 +351,40 @@ func TestModality_Value(t *testing.T) {
 	for mode := range Combinations() {
 		val, err := mode.Value()
 		require.NoError(t, err, "could not get value from modality %q", mode.String())
-		require.Equal(t, int16(mode), val, "expected int16(%d) but got %T", int16(mode), val)
+		require.Equal(t, int64(mode), val, "expected int64(%d) but got %T", int64(mode), val)
 	}
+}
+
+func TestModality_NullModality(t *testing.T) {
+	t.Run("Zero", func(t *testing.T) {
+		n := Modality(0).NullModality()
+		require.False(t, n.Valid)
+		require.Equal(t, Modality(0), n.Modality)
+	})
+
+	t.Run("NonZero", func(t *testing.T) {
+		for mode := range Combinations() {
+			n := mode.NullModality()
+			require.True(t, n.Valid)
+			require.Equal(t, mode, n.Modality)
+		}
+	})
+}
+
+func TestNullModality_ToModality(t *testing.T) {
+	t.Run("Invalid", func(t *testing.T) {
+		m, ok := NullModality{}.ToModality()
+		require.False(t, ok)
+		require.Equal(t, Modality(0), m)
+	})
+
+	t.Run("Valid", func(t *testing.T) {
+		for mode := range Combinations() {
+			m, ok := mode.NullModality().ToModality()
+			require.True(t, ok)
+			require.Equal(t, mode, m)
+		}
+	})
 }
 
 func TestNullModality_Scan(t *testing.T) {
@@ -391,10 +423,10 @@ func TestNullModality_Scan(t *testing.T) {
 func TestNullModality_Value(t *testing.T) {
 	t.Run("Valid", func(t *testing.T) {
 		for mode := range Combinations() {
-			m := NullModality{Modality: mode, Valid: true}
+			m := mode.NullModality()
 			val, err := m.Value()
 			require.NoError(t, err, "could not get value from null modality %q", mode.String())
-			require.Equal(t, int16(mode), val, "expected int16(%d) but got %T", int16(mode), val)
+			require.Equal(t, int64(mode), val, "expected int64(%d) but got %T", int64(mode), val)
 		}
 	})
 

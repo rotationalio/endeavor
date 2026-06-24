@@ -7,13 +7,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
+	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/gimlet/auth/authtest"
 	"go.rtnl.ai/gimlet/logger"
 )
 
@@ -39,15 +42,22 @@ func (s *serverTestSuite) TestStatus() {
 
 func TestAvailableMaintenance(t *testing.T) {
 	t.Cleanup(config.Reset)
+	t.Cleanup(func() { mcp.Shutdown() })
 
 	// This is a long running test, skip if in short mode
 	if testing.Short() {
 		t.Skip("skipping long running test in short mode")
 	}
 
+	gin.SetMode(gin.TestMode)
+	authSrv := authtest.New(t)
+
 	// Create a server in maintenance mode and test the Available middleware
 	conf := conftest.Config()
 	conf.Maintenance = true
+	conf.BindAddr = "127.0.0.1:0"
+	conf.Auth.QuarterdeckURL = authSrv.URL().String()
+	conf.Auth.Audience = authtest.Audience
 	conf.Blobs.URI = "file://" + t.TempDir()
 	require.NoError(t, config.Set(conf), "error while setting config")
 
@@ -74,7 +84,8 @@ func TestAvailableMaintenance(t *testing.T) {
 
 	go srv.Serve()
 	t.Cleanup(func() {
-		srv.Shutdown()
+		srv.StopTasksTestMode()
+		_ = srv.Shutdown()
 	})
 
 	// Wait for 500ms to ensure the API server starts up

@@ -16,7 +16,7 @@ import (
 func (s *storeSuite) TestModelCRUDRoundTrip() {
 	ctx := s.Context()
 
-	model := suite.NewLLMModel()
+	model := suite.NewModel()
 	require.NoError(s.T(), s.Store.CreateModel(ctx, model))
 	require.False(s.T(), model.ID.IsZero())
 
@@ -30,7 +30,7 @@ func (s *storeSuite) TestModelCRUDRoundTrip() {
 	require.NoError(s.T(), err)
 	require.Equal(s.T(), model.Name, retrieved.Name)
 
-	suite.UpdateLLMModel(retrieved)
+	suite.UpdateModel(retrieved)
 	require.NoError(s.T(), s.Store.UpdateModel(ctx, retrieved))
 
 	updated, err := s.Store.RetrieveModel(ctx, model.ID)
@@ -47,7 +47,7 @@ func (s *storeSuite) TestModelCRUDRoundTrip() {
 func (s *storeSuite) TestModelDuplicateSlug() {
 	ctx := s.Context()
 
-	dup := suite.NewLLMModel()
+	dup := suite.NewModel()
 	dup.Slug = "fixture-model"
 	require.ErrorIs(s.T(), s.Store.CreateModel(ctx, dup), terrors.ErrAlreadyExists)
 }

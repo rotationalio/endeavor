@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	stderrors "errors"
 
-	eerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 )
@@ -25,7 +25,7 @@ func (t *tx) RedeemGrant(rawToken string) (*models.Redemption, error) {
 	row := &models.Grant{}
 	if err = row.Scan(tidal.Retrieve, t.QueryRow(lockGrantSQL, sql.Named("id", grantID))); err != nil {
 		if stderrors.Is(err, sql.ErrNoRows) {
-			return nil, eerrors.ErrGrantNotFound
+			return nil, errors.ErrGrantNotFound
 		}
 		return nil, err
 	}

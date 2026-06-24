@@ -22,8 +22,8 @@ import (
 func (s *modelSuite) TestModelCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Model]{
 		Table:  "models",
-		Create: suite.NewLLMModel,
-		Update: suite.UpdateLLMModel,
+		Create: suite.NewModel,
+		Update: suite.UpdateModel,
 	})
 }
 

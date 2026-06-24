@@ -2,10 +2,9 @@ package store_test
 
 import (
 	"github.com/stretchr/testify/require"
-	eerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/tidal"
-	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
 )
 
@@ -83,16 +82,16 @@ func (s *storeSuite) TestAgentIDMethods() {
 
 	s.Run("invalid identifier exists", func() {
 		_, err := s.Store.AgentExists(ctx, bad)
-		require.ErrorIs(t, err, eerrors.ErrInvalidIdentifier)
+		require.ErrorIs(t, err, errors.ErrInvalidIdentifier)
 	})
 
 	s.Run("invalid identifier retrieve", func() {
 		_, err := s.Store.RetrieveAgent(ctx, bad)
-		require.ErrorIs(t, err, eerrors.ErrInvalidIdentifier)
+		require.ErrorIs(t, err, errors.ErrInvalidIdentifier)
 	})
 
 	s.Run("invalid identifier delete", func() {
-		require.ErrorIs(t, s.Store.DeleteAgent(ctx, bad), eerrors.ErrInvalidIdentifier)
+		require.ErrorIs(t, s.Store.DeleteAgent(ctx, bad), errors.ErrInvalidIdentifier)
 	})
 }
 
@@ -113,11 +112,11 @@ func (s *storeSuite) TestAgentSlugUniqueness() {
 	s.Run("rejects duplicate slug", func() {
 		dup := suite.NewAgent()
 		dup.Slug = "fixture-agent"
-		require.ErrorIs(t, s.Store.CreateAgent(ctx, dup), terrors.ErrAlreadyExists)
+		require.ErrorIs(t, s.Store.CreateAgent(ctx, dup), errors.TidalErrAlreadyExists)
 	})
 }
 
 // TestAgentDeleteRestricted verifies an agent referenced by a task cannot be deleted.
 func (s *storeSuite) TestAgentDeleteRestricted() {
-	require.ErrorIs(s.T(), s.Store.DeleteAgent(s.Context(), suite.AgentID), terrors.ErrDeleteRestricted)
+	require.ErrorIs(s.T(), s.Store.DeleteAgent(s.Context(), suite.AgentID), errors.TidalErrDeleteRestricted)
 }

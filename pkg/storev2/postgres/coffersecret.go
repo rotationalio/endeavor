@@ -5,10 +5,9 @@ import (
 	"database/sql"
 	"time"
 
-	eerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/ulid"
 )
 
@@ -20,7 +19,7 @@ const (
 // CompareAndSwapCofferSecret locks the row, verifies oldCipher, then updates.
 func (t *tx) CompareAndSwapCofferSecret(namespace string, id ulid.ULID, oldCipher, newCipher, newKeyID []byte) error {
 	if id.IsZero() {
-		return eerrors.ErrMissingID
+		return errors.ErrMissingID
 	}
 
 	cur := &models.CofferSecret{}
@@ -31,7 +30,7 @@ func (t *tx) CompareAndSwapCofferSecret(namespace string, id ulid.ULID, oldCiphe
 		return err
 	}
 	if !bytes.Equal(cur.Ciphertext, oldCipher) {
-		return eerrors.ErrCASFailed
+		return errors.ErrCASFailed
 	}
 
 	modified := time.Now().UTC()
@@ -46,7 +45,7 @@ func (t *tx) CompareAndSwapCofferSecret(namespace string, id ulid.ULID, oldCiphe
 		return err
 	}
 	if nRows, _ := result.RowsAffected(); nRows == 0 {
-		return errors.ErrNotFound
+		return errors.TidalErrNotFound
 	}
 	return nil
 }

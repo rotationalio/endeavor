@@ -23,9 +23,9 @@ import (
 	"fmt"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
-	"go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/model"
 )
 
@@ -106,7 +106,7 @@ func (c *Composite[M]) Update(tx conn.Tx, m M) error {
 		return err
 	}
 	if nRows, _ := result.RowsAffected(); nRows == 0 {
-		return errors.ErrNotFound
+		return errors.TidalErrNotFound
 	}
 	return nil
 }

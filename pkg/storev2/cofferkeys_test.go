@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	eerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
@@ -59,5 +59,5 @@ func (s *storeSuite) TestCofferKeyLockCofferTablesSQLite() {
 		s.T().Skip("sqlite-only")
 	}
 	err := s.Store.LockCofferTables(s.Context())
-	require.ErrorIs(s.T(), err, eerrors.ErrUnimplemented)
+	require.ErrorIs(s.T(), err, errors.ErrUnimplemented)
 }

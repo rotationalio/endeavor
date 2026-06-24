@@ -30,6 +30,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	mediaserve "go.rtnl.ai/endeavor/pkg/media/serve"
 	"go.rtnl.ai/endeavor/pkg/store"
+	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -72,6 +73,7 @@ type Server struct {
 	srv               *http.Server
 	started           time.Time
 	store             store.Store
+	storev2           *storev2.Store // TODO: create a store.Get() like config.Get()
 	taskRouteDispatch map[string]horizon.Handler
 	taskRoutesMu      sync.RWMutex
 	tasks             *radish.TaskManager
@@ -95,6 +97,11 @@ func New() (s *Server, err error) {
 
 	// Connect to the configured database store.
 	if s.store, err = store.Open(s.conf.DatabaseURL); err != nil {
+		return nil, err
+	}
+
+	// Connect to the configured storev2 database.
+	if s.storev2, err = storev2.Open(s.conf.DatabaseURL); err != nil {
 		return nil, err
 	}
 
@@ -310,6 +317,13 @@ func (s *Server) Shutdown() (err error) {
 	// Shutdown the blob store
 	if serr := s.blobs.Close(); serr != nil {
 		err = errors.Join(err, fmt.Errorf("could not shutdown blob store: %w", serr))
+	}
+
+	// Shutdown the storev2 database
+	if s.storev2 != nil {
+		if serr := s.storev2.Close(); serr != nil {
+			err = errors.Join(err, fmt.Errorf("could not shutdown storev2: %w", serr))
+		}
 	}
 
 	// Shutdown the mcp subsystem

@@ -1,0 +1,1024 @@
+openapi: 3.1.0
+info:
+  title: Endeavor API v2
+  version: 0.1.0
+  summary: Current v2 REST resource API (JSON responses) backed by storev2.
+  description: |
+    NOTE: This file is a work in progress and is not yet complete.
+    It should be properly folded into the main OpenAPI documentation when the API is complete.
+    This header metadata may be inaccurate, but the routes and other details should be correct.
+
+    This OpenAPI file describes `/v2` resource routes.
+    Routes in this spec return JSON responses.
+
+    **Authentication:** Most routes require a Bearer access token from Quarterdeck.
+    `/v2/status` is public.
+
+    **Identifiers:** Resource IDs are [ULIDs](https://github.com/ulid/spec) (26-character Crockford base32 strings).
+
+    **Pagination:** List endpoints accept `page_size` (default 25, max 200), `offset` (default 0), and optional `order_by`.
+    When `order_by` is omitted, lists default to `-created` (newest first).
+
+    **Errors:** Failures return `{ "success": false, "error": "...", "error_detail": [...] }`.
+    Validation errors use HTTP `422`; invalid ULIDs and malformed JSON use `400`.
+
+    Developer guides: `docs/api/README.md`. This file is the HTTP contract for the first resource group.
+
+servers:
+  - url: /
+    description: Same origin as the Endeavor server
+
+tags:
+  - name: Status
+    description: Service health and version (no authentication required)
+  - name: Providers
+    description: Inference provider registry (endpoints, catalogs, credentials references)
+  - name: Models
+    description: LLM models linked to providers and optional licenses
+  - name: Licenses
+    description: License definitions for models
+
+security:
+  - bearerAuth: []
+
+paths:
+  /v2/status:
+    get:
+      tags: [Status]
+      summary: Service status
+      description: |
+        Returns process health, build version, and uptime. Does not require authentication.
+        Authenticated requests are also accepted.
+      operationId: getV2Status
+      security: []
+      responses:
+        '200':
+          description: Service is running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusReply'
+              example:
+                status: ok
+                version: 0.0.0-dev
+                uptime: 1h2m3s
+
+  /v2/providers:
+    get:
+      tags: [Providers]
+      summary: List providers
+      description: Returns a paginated list of providers ordered by `-created` when `order_by` is omitted.
+      operationId: listV2Providers
+      parameters:
+        - $ref: '#/components/parameters/pageSize'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/orderBy'
+      responses:
+        '200':
+          description: Paginated provider list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Providers]
+      summary: Create provider
+      description: |
+        Creates a provider. Server assigns `id`, `slug` (from name when omitted), `created`, and `modified`.
+        Do not send `id`, `created`, `modified`, or `usage_id` on create.
+      operationId: createV2Provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderCreate'
+            example:
+              name: OpenRouter
+              endpoint: https://openrouter.ai/api/v1
+              catalog_url: https://openrouter.ai/api/v1/models
+              provider_type: openrouter
+              api_type: oai_completions
+              auth_type: token
+      responses:
+        '201':
+          description: Provider created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Provider'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/providers/{id}:
+    parameters:
+      - $ref: '#/components/parameters/resourceId'
+    get:
+      tags: [Providers]
+      summary: Retrieve provider
+      description: Returns a single provider by ULID.
+      operationId: retrieveV2Provider
+      responses:
+        '200':
+          description: Provider found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Provider'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Providers]
+      summary: Update provider
+      description: |
+        Replaces mutable provider fields. Body `id` must match the path ULID.
+        Do not send `created`, `modified`, or `usage_id`.
+      operationId: updateV2Provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderUpdate'
+      responses:
+        '200':
+          description: Provider updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Provider'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Providers]
+      summary: Delete provider
+      description: |
+        Deletes a provider by ULID. Returns `409` when other records depend on this provider.
+      operationId: deleteV2Provider
+      responses:
+        '204':
+          description: Provider deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/providers/{id}/models:
+    parameters:
+      - $ref: '#/components/parameters/resourceId'
+    get:
+      tags: [Providers]
+      summary: List models for provider
+      description: |
+        Returns models whose `provider_id` matches the path provider.
+        Returns `404` when the provider does not exist.
+        Supports the same pagination query parameters as `GET /v2/models`.
+      operationId: listV2ProviderModels
+      parameters:
+        - $ref: '#/components/parameters/pageSize'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/orderBy'
+      responses:
+        '200':
+          description: Paginated model list scoped to the provider
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/models:
+    get:
+      tags: [Models]
+      summary: List models
+      description: Returns a paginated list of all models.
+      operationId: listV2Models
+      parameters:
+        - $ref: '#/components/parameters/pageSize'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/orderBy'
+      responses:
+        '200':
+          description: Paginated model list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Models]
+      summary: Create model
+      description: |
+        Creates a model bound to an existing provider (`provider_id` required on create).
+        Server assigns `id`, `slug`, `created`, and `modified` when omitted.
+      operationId: createV2Model
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelCreate'
+            example:
+              name: gpt-4o
+              provider_id: '01J8X9Y2Z3A4B5C6D7E8F9G0H1'
+      responses:
+        '201':
+          description: Model created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Model'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/models/{id}:
+    parameters:
+      - $ref: '#/components/parameters/resourceId'
+    get:
+      tags: [Models]
+      summary: Retrieve model
+      description: Returns a single model by ULID.
+      operationId: retrieveV2Model
+      responses:
+        '200':
+          description: Model found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Model'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Models]
+      summary: Update model
+      description: |
+        Replaces mutable model fields.
+        Body `id` must match the path ULID.
+      operationId: updateV2Model
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelUpdate'
+      responses:
+        '200':
+          description: Model updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Model'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Models]
+      summary: Delete model
+      description: Deletes a model by ULID. Returns `409` when other records depend on this model.
+      operationId: deleteV2Model
+      responses:
+        '204':
+          description: Model deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/licenses:
+    get:
+      tags: [Licenses]
+      summary: List licenses
+      description: Returns a paginated list of licenses.
+      operationId: listV2Licenses
+      parameters:
+        - $ref: '#/components/parameters/pageSize'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/orderBy'
+      responses:
+        '200':
+          description: Paginated license list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LicenseList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Licenses]
+      summary: Create license
+      description: |
+        Creates a license definition. `name` is required.
+        Server may derive `slug` from `name` when omitted.
+      operationId: createV2License
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LicenseCreate'
+            example:
+              name: MIT License
+              category: permissive
+              license: Permission is hereby granted, free of charge, to any person obtaining a copy...
+      responses:
+        '201':
+          description: License created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/License'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/licenses/{id}:
+    parameters:
+      - $ref: '#/components/parameters/resourceId'
+    get:
+      tags: [Licenses]
+      summary: Retrieve license
+      description: Returns a single license by ULID.
+      operationId: retrieveV2License
+      responses:
+        '200':
+          description: License found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/License'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Licenses]
+      summary: Update license
+      description: Replaces mutable license fields. Body `id` must match the path ULID.
+      operationId: updateV2License
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LicenseUpdate'
+      responses:
+        '200':
+          description: License updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/License'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Licenses]
+      summary: Delete license
+      description: Deletes a license by ULID.
+      operationId: deleteV2License
+      responses:
+        '204':
+          description: License deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Quarterdeck access token (JWT) with audience configured for this Endeavor instance.
+
+  parameters:
+    resourceId:
+      name: id
+      in: path
+      required: true
+      description: Resource ULID
+      schema:
+        $ref: '#/components/schemas/ULID'
+    pageSize:
+      name: page_size
+      in: query
+      description: Maximum items to return (default 25, max 200)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 25
+    offset:
+      name: offset
+      in: query
+      description: Number of items to skip from the start of the result set
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    orderBy:
+      name: order_by
+      in: query
+      description: |
+        Sort fields. Prefix with `-` for descending (e.g. `-created`).
+        Repeatable. When omitted, lists use `-created`.
+      schema:
+        type: array
+        items:
+          type: string
+      style: form
+      explode: true
+
+  responses:
+    BadRequest:
+      description: Malformed request (invalid JSON, query parse failure, or invalid ULID)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorReply'
+          example:
+            success: false
+            error: must be a valid ULID
+    Unauthorized:
+      description: Missing or invalid Bearer token
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorReply'
+          example:
+            success: false
+            error: resource not found
+    Conflict:
+      description: Unique constraint violation or delete blocked by dependencies
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorReply'
+          example:
+            success: false
+            error: provider already exists
+    ValidationError:
+      description: Request body failed validation
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorReply'
+          examples:
+            single:
+              summary: Single field error
+              value:
+                success: false
+                error: 'read-only field id: this field cannot be written by the user'
+            multiple:
+              summary: Multiple field errors
+              value:
+                success: false
+                error: 2 validation errors occurred
+                error_detail:
+                  - field: name
+                    error: 'missing name: this field is required'
+                  - field: endpoint
+                    error: 'missing endpoint: this field is required'
+    InternalError:
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorReply'
+          example:
+            success: false
+            error: could not list providers
+
+  schemas:
+    ULID:
+      type: string
+      pattern: '^[0-9A-HJKMNP-TV-Z]{26}$'
+      description: 26-character Crockford base32 ULID
+      example: '01J8X9Y2Z3A4B5C6D7E8F9G0H1'
+
+    StatusReply:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          description: Process health indicator
+          example: ok
+        version:
+          type: string
+          description: Application build version
+        uptime:
+          type: string
+          description: Time since process start (Go duration string)
+
+    Page:
+      type: object
+      properties:
+        page_size:
+          type: integer
+          description: Effective page size after normalization
+        offset:
+          type: integer
+          description: Effective offset after normalization
+
+    ErrorReply:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+          const: false
+        error:
+          type: string
+        error_detail:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+
+    FieldError:
+      type: object
+      properties:
+        field:
+          type: string
+        error:
+          type: string
+
+    ProviderType:
+      type: string
+      description: Horizon provider integration kind
+      enum:
+        - unknown
+        - mock
+        - openai
+        - openrouter
+
+    APIType:
+      type: string
+      description: Horizon API / request surface for inference
+      enum:
+        - unknown
+        - mock
+        - oai_responses
+        - oai_completions
+
+    AuthType:
+      type: string
+      description: Credential style for provider or model endpoints
+      enum:
+        - unknown
+        - api_key
+        - token
+        - basic
+        - oauth2_client
+        - oauth2_refresh
+        - oai_organization
+
+    Provider:
+      type: object
+      required: [name, endpoint, catalog_url, created, modified]
+      properties:
+        id:
+          $ref: '#/components/schemas/ULID'
+        name:
+          type: string
+        slug:
+          type: string
+          description: URL-safe identifier; derived from name when omitted on create
+        link:
+          type: string
+          format: uri
+        description:
+          type: string
+        provider_type:
+          $ref: '#/components/schemas/ProviderType'
+        endpoint:
+          type: string
+          format: uri
+          description: Base URL for provider API calls
+        api_type:
+          $ref: '#/components/schemas/APIType'
+        catalog_url:
+          type: string
+          format: uri
+          description: URL used to fetch or reference the provider model catalog
+        catalog_cached:
+          type: string
+          format: date-time
+          description: When the catalog was last cached locally
+        auth_type:
+          $ref: '#/components/schemas/AuthType'
+        credentials:
+          $ref: '#/components/schemas/ULID'
+          description: Opaque reference to encrypted credentials in the coffer
+        extra:
+          type: object
+          additionalProperties: true
+          description: Provider-specific JSON metadata
+        usage_id:
+          $ref: '#/components/schemas/ULID'
+          readOnly: true
+          description: Server-managed usage tracking reference
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+
+    ProviderCreate:
+      type: object
+      required: [name, endpoint, catalog_url]
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        link:
+          type: string
+          format: uri
+        description:
+          type: string
+        provider_type:
+          $ref: '#/components/schemas/ProviderType'
+        endpoint:
+          type: string
+          format: uri
+        api_type:
+          $ref: '#/components/schemas/APIType'
+        catalog_url:
+          type: string
+          format: uri
+        auth_type:
+          $ref: '#/components/schemas/AuthType'
+        credentials:
+          $ref: '#/components/schemas/ULID'
+        extra:
+          type: object
+          additionalProperties: true
+
+    ProviderUpdate:
+      allOf:
+        - $ref: '#/components/schemas/ProviderCreate'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              $ref: '#/components/schemas/ULID'
+
+    ProviderList:
+      type: object
+      required: [page, providers]
+      properties:
+        page:
+          $ref: '#/components/schemas/Page'
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Provider'
+
+    Model:
+      type: object
+      required: [name, created, modified]
+      properties:
+        id:
+          $ref: '#/components/schemas/ULID'
+        provider_id:
+          $ref: '#/components/schemas/ULID'
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        links:
+          type: object
+          additionalProperties: true
+        author:
+          type: string
+        published:
+          type: string
+          format: date-time
+        license_id:
+          $ref: '#/components/schemas/ULID'
+        input_modality:
+          type: integer
+          format: int16
+        output_modality:
+          type: integer
+          format: int16
+        architecture:
+          type: object
+          additionalProperties: true
+        size:
+          type: string
+        context_size:
+          type: integer
+          format: int32
+        parameters:
+          type: object
+          additionalProperties: true
+        pricing:
+          type: object
+          additionalProperties: true
+        input_cost:
+          type: number
+          format: double
+        output_cost:
+          type: number
+          format: double
+        tpm_limit:
+          type: integer
+          format: int32
+        rpm_limit:
+          type: integer
+          format: int32
+        limits:
+          type: object
+          additionalProperties: true
+        is_moderated:
+          type: boolean
+        energy_usage:
+          type: object
+          additionalProperties: true
+        api_type:
+          $ref: '#/components/schemas/APIType'
+        endpoint:
+          type: string
+          format: uri
+        auth_type:
+          $ref: '#/components/schemas/AuthType'
+        credentials:
+          $ref: '#/components/schemas/ULID'
+        usage_id:
+          $ref: '#/components/schemas/ULID'
+          readOnly: true
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+
+    ModelCreate:
+      type: object
+      required: [name, provider_id]
+      properties:
+        provider_id:
+          $ref: '#/components/schemas/ULID'
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        links:
+          type: object
+          additionalProperties: true
+        author:
+          type: string
+        published:
+          type: string
+          format: date-time
+        license_id:
+          $ref: '#/components/schemas/ULID'
+        input_modality:
+          type: integer
+          format: int16
+        output_modality:
+          type: integer
+          format: int16
+        architecture:
+          type: object
+          additionalProperties: true
+        size:
+          type: string
+        context_size:
+          type: integer
+          format: int32
+        parameters:
+          type: object
+          additionalProperties: true
+        pricing:
+          type: object
+          additionalProperties: true
+        input_cost:
+          type: number
+          format: double
+        output_cost:
+          type: number
+          format: double
+        tpm_limit:
+          type: integer
+          format: int32
+        rpm_limit:
+          type: integer
+          format: int32
+        limits:
+          type: object
+          additionalProperties: true
+        is_moderated:
+          type: boolean
+        energy_usage:
+          type: object
+          additionalProperties: true
+        api_type:
+          $ref: '#/components/schemas/APIType'
+        endpoint:
+          type: string
+          format: uri
+        auth_type:
+          $ref: '#/components/schemas/AuthType'
+        credentials:
+          $ref: '#/components/schemas/ULID'
+
+    ModelUpdate:
+      allOf:
+        - $ref: '#/components/schemas/ModelCreate'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              $ref: '#/components/schemas/ULID'
+
+    ModelList:
+      type: object
+      required: [page, models]
+      properties:
+        page:
+          $ref: '#/components/schemas/Page'
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/Model'
+
+    License:
+      type: object
+      required: [name]
+      properties:
+        id:
+          $ref: '#/components/schemas/ULID'
+        name:
+          type: string
+        slug:
+          type: string
+        license:
+          type: string
+          description: Full license agreement text
+        category:
+          type: string
+          description: License category (e.g. permissive, copyleft)
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+
+    LicenseCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        license:
+          type: string
+        category:
+          type: string
+
+    LicenseUpdate:
+      allOf:
+        - $ref: '#/components/schemas/LicenseCreate'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              $ref: '#/components/schemas/ULID'
+
+    LicenseList:
+      type: object
+      required: [page, licenses]
+      properties:
+        page:
+          $ref: '#/components/schemas/Page'
+        licenses:
+          type: array
+          items:
+            $ref: '#/components/schemas/License'
