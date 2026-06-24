@@ -144,10 +144,11 @@ func TestModelModelRoundTripNullableFields(t *testing.T) {
 
 // TestModelListWrapper verifies paginated model list response construction.
 func TestModelListWrapper(t *testing.T) {
-	query := &paging.PageQuery{PageSize: 25}
-	list := api.NewModelList([]*models.Model{{Name: "gpt-4"}}, query)
+	query := &paging.PageQuery{PageSize: 2, Offset: 0}
+	list := api.NewModelList([]*models.Model{{Name: "gpt-4"}, {Name: "gpt-4.1"}}, query)
 
 	require.NotNil(t, list.Page)
-	require.Equal(t, 25, list.Page.PageSize)
-	require.Len(t, list.Models, 1)
+	require.Equal(t, 2, list.Page.PageSize)
+	require.Equal(t, 0, list.Page.Offset)
+	require.Len(t, list.Models, 2)
 }

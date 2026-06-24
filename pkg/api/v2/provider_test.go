@@ -133,13 +133,13 @@ func TestProviderModelRoundTripNullableFields(t *testing.T) {
 
 // TestProviderListWrapper verifies paginated provider list response construction.
 func TestProviderListWrapper(t *testing.T) {
-	query := &paging.PageQuery{PageSize: 10, Offset: 5}
+	query := &paging.PageQuery{PageSize: 1, Offset: 1}
 	list := api.NewProviderList([]*models.Provider{
 		{Name: "A"},
 	}, query)
 
 	require.NotNil(t, list.Page)
-	require.Equal(t, 10, list.Page.PageSize)
-	require.Equal(t, 5, list.Page.Offset)
+	require.Equal(t, 1, list.Page.PageSize)
+	require.Equal(t, 1, list.Page.Offset)
 	require.Len(t, list.Providers, 1)
 }

@@ -72,10 +72,11 @@ func TestLicenseModelRoundTrip(t *testing.T) {
 
 // TestLicenseListWrapper verifies paginated license list response construction.
 func TestLicenseListWrapper(t *testing.T) {
-	query := &paging.PageQuery{Offset: 2}
+	query := &paging.PageQuery{PageSize: 10, Offset: 3}
 	list := api.NewLicenseList([]*models.License{{Name: "MIT"}}, query)
 
 	require.NotNil(t, list.Page)
-	require.Equal(t, 2, list.Page.Offset)
+	require.Equal(t, 10, list.Page.PageSize)
+	require.Equal(t, 3, list.Page.Offset)
 	require.Len(t, list.Licenses, 1)
 }
