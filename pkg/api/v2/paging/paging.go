@@ -11,7 +11,6 @@ const (
 	MaxPageSize = 200
 )
 
-// TODO: this needs to be refactored for the store v2 filter/cursor interfaces?
 // PageQuery describes standard list query parameters for APIv2 routes.
 type PageQuery struct {
 	PageSize int      `json:"page_size,omitempty" form:"page_size"`
@@ -38,7 +37,6 @@ func (q *PageQuery) Normalize() {
 	}
 }
 
-// TODO: update this for any new Filter functionality (WHERE)
 // Filter converts the page query into a tidal list filter.
 func (q *PageQuery) Filter(defaultOrder ...string) filter.ListFilter {
 	f := &filter.Filter{}

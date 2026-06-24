@@ -1,3 +1,135 @@
 package api
 
-// TODO: implement License model.
+// License API types and conversions for storev2 licenses.
+
+import (
+	"database/sql"
+	"strings"
+	"time"
+
+	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/ulid"
+)
+
+//=============================================================================
+// License Types
+//=============================================================================
+
+// License is the API representation of a storev2 license.
+type License struct {
+	ID       ulid.ULID `json:"id,omitempty"`
+	Name     string    `json:"name"`
+	Slug     string    `json:"slug,omitempty"`
+	License  string    `json:"license,omitempty"`
+	Category string    `json:"category,omitempty"`
+	Created  time.Time `json:"created,omitzero"`
+	Modified time.Time `json:"modified,omitzero"`
+}
+
+// LicenseList is the paginated list response for licenses.
+type LicenseList struct {
+	Page     *paging.Page `json:"page"`
+	Licenses []*License   `json:"licenses"`
+}
+
+// LicenseListQuery binds list query parameters for licenses.
+type LicenseListQuery struct {
+	paging.PageQuery
+}
+
+//=============================================================================
+// License Constructors
+//=============================================================================
+
+// NewLicense converts a store license into an API license.
+func NewLicense(l *models.License) *License {
+	if l == nil {
+		return nil
+	}
+
+	out := &License{
+		ID:       l.ID,
+		Name:     l.Name,
+		Slug:     l.Slug,
+		Category: l.Category,
+		Created:  l.Created,
+		Modified: l.Modified,
+	}
+
+	if l.License.Valid {
+		out.License = l.License.String
+	}
+
+	return out
+}
+
+// NewLicenseList builds a paginated license list response.
+func NewLicenseList(licenses []*models.License, query *paging.PageQuery) *LicenseList {
+	out := &LicenseList{
+		Page:     paging.NewPage(query),
+		Licenses: make([]*License, 0, len(licenses)),
+	}
+
+	for _, l := range licenses {
+		if l == nil {
+			continue
+		}
+		out.Licenses = append(out.Licenses, NewLicense(l))
+	}
+
+	return out
+}
+
+//=============================================================================
+// License Conversions
+//=============================================================================
+
+// Model converts the API license into a store license.
+func (l *License) Model() (*models.License, error) {
+	if l == nil {
+		return nil, nil
+	}
+
+	out := &models.License{
+		Name:     strings.TrimSpace(l.Name),
+		Slug:     strings.TrimSpace(l.Slug),
+		Category: strings.TrimSpace(l.Category),
+	}
+	out.ID = l.ID
+	out.Created = l.Created
+	out.Modified = l.Modified
+
+	if text := strings.TrimSpace(l.License); text != "" {
+		out.License = sql.NullString{String: text, Valid: true}
+	}
+
+	return out, nil
+}
+
+//=============================================================================
+// License Validation
+//=============================================================================
+
+// Validate checks license payload constraints for create or update requests.
+func (l *License) Validate(create bool) (err error) {
+	if create && !l.ID.IsZero() {
+		err = ValidationError(err, ReadOnlyField("id"))
+	}
+	if !create && l.ID.IsZero() {
+		err = ValidationError(err, MissingField("id"))
+	}
+	if !l.Created.IsZero() {
+		err = ValidationError(err, ReadOnlyField("created"))
+	}
+	if !l.Modified.IsZero() {
+		err = ValidationError(err, ReadOnlyField("modified"))
+	}
+
+	l.Name = strings.TrimSpace(l.Name)
+	if l.Name == "" {
+		err = ValidationError(err, MissingField("name"))
+	}
+
+	return err
+}
