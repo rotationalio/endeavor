@@ -10,7 +10,6 @@ import (
 	eerrors "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
 )
 
@@ -70,7 +69,7 @@ func (tx *Txn) MarkCofferKeyRetired(keyID []byte, retiredAt time.Time) error {
 		return err
 	}
 	if nRows, _ := result.RowsAffected(); nRows == 0 {
-		return errors.ErrNotFound
+		return eerrors.TidalErrNotFound
 	}
 	return nil
 }

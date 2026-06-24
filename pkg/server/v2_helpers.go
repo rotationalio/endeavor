@@ -7,8 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
-	pkgerrors "go.rtnl.ai/endeavor/pkg/errors"
-	terrors "go.rtnl.ai/tidal/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
 )
 
@@ -82,14 +81,14 @@ func (s *Server) ReplyStoreError(c *gin.Context, err error, conflictMsg, interna
 	}
 
 	switch {
-	case pkgerrors.Is(err, pkgerrors.ErrNotFound),
-		pkgerrors.Is(err, terrors.ErrNotFound):
+	case errors.Is(err, errors.ErrNotFound),
+		errors.Is(err, errors.TidalErrNotFound):
 		c.JSON(http.StatusNotFound, api.NotFound)
-	case pkgerrors.Is(err, pkgerrors.ErrAlreadyExists),
-		pkgerrors.Is(err, terrors.ErrAlreadyExists):
+	case errors.Is(err, errors.ErrAlreadyExists),
+		errors.Is(err, errors.TidalErrAlreadyExists):
 		c.JSON(http.StatusConflict, api.Error(conflictMsg))
-	case pkgerrors.Is(err, pkgerrors.ErrDeleteRestricted),
-		pkgerrors.Is(err, terrors.ErrDeleteRestricted):
+	case errors.Is(err, errors.ErrDeleteRestricted),
+		errors.Is(err, errors.TidalErrDeleteRestricted):
 		c.JSON(http.StatusConflict, api.Error(conflictMsg))
 	default:
 		c.Error(err)

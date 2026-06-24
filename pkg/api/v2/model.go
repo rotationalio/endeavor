@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -196,25 +197,25 @@ func (m *Model) Validate(create bool) (err error) {
 	m.Normalize()
 
 	if create && !m.ID.IsZero() {
-		err = ValidationError(err, ReadOnlyField("id"))
+		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
 	}
 	if !create && m.ID.IsZero() {
-		err = ValidationError(err, MissingField("id"))
+		err = errors.ValidationError(err, errors.MissingField("id"))
 	}
 	if !m.Created.IsZero() {
-		err = ValidationError(err, ReadOnlyField("created"))
+		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
 	}
 	if !m.Modified.IsZero() {
-		err = ValidationError(err, ReadOnlyField("modified"))
+		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
 	}
 	if !m.UsageID.IsZero() {
-		err = ValidationError(err, ReadOnlyField("usage_id"))
+		err = errors.ValidationError(err, errors.ReadOnlyField("usage_id"))
 	}
 	if create && m.ProviderID.IsZero() {
-		err = ValidationError(err, MissingField("provider_id"))
+		err = errors.ValidationError(err, errors.MissingField("provider_id"))
 	}
 	if m.Name == "" {
-		err = ValidationError(err, MissingField("name"))
+		err = errors.ValidationError(err, errors.MissingField("name"))
 	}
 
 	return err

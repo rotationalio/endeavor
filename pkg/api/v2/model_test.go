@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
@@ -26,7 +27,7 @@ func TestModelValidate(t *testing.T) {
 	t.Run("create requires provider id and name", func(t *testing.T) {
 		err := (&api.Model{}).Validate(true)
 		require.Error(t, err)
-		var verr api.ValidationErrors
+		var verr errors.ValidationErrors
 		require.ErrorAs(t, err, &verr)
 		require.Len(t, verr, 2)
 	})
@@ -42,7 +43,7 @@ func TestModelValidate(t *testing.T) {
 		}
 		err := m.Validate(true)
 		require.Error(t, err)
-		var verr api.ValidationErrors
+		var verr errors.ValidationErrors
 		require.ErrorAs(t, err, &verr)
 		require.Len(t, verr, 4)
 	})

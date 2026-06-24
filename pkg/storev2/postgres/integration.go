@@ -8,7 +8,6 @@ import (
 	eerrors "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/ulid"
 )
 
@@ -41,7 +40,7 @@ func (t *tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.Integ
 		return err
 	}
 	if nRows, _ := result.RowsAffected(); nRows == 0 {
-		return errors.ErrNotFound
+		return eerrors.TidalErrNotFound
 	}
 	return nil
 }

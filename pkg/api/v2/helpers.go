@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -19,11 +20,11 @@ import (
 func ParseULID(field, value string) (id ulid.ULID, err error) {
 	raw := strings.TrimSpace(value)
 	if raw == "" {
-		return ulid.ULID{}, MissingField(field)
+		return ulid.ULID{}, errors.MissingField(field)
 	}
 
 	if id, err = ulid.Parse(raw); err != nil {
-		return ulid.ULID{}, IncorrectField(field, "must be a valid ULID")
+		return ulid.ULID{}, errors.IncorrectField(field, "must be a valid ULID")
 	}
 
 	return id, nil
@@ -37,7 +38,7 @@ func ParseOptionalULID(field, value string) (id ulid.ULID, ok bool, err error) {
 	}
 
 	if id, err = ulid.Parse(raw); err != nil {
-		return ulid.ULID{}, false, IncorrectField(field, "must be a valid ULID")
+		return ulid.ULID{}, false, errors.IncorrectField(field, "must be a valid ULID")
 	}
 
 	return id, true, nil

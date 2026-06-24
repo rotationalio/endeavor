@@ -8,10 +8,10 @@ import (
 	"net/http"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/mock"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	storesuite "go.rtnl.ai/endeavor/pkg/storev2/suite"
-	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/ulid"
 )
 
@@ -200,7 +200,7 @@ func (s *v2APISuite) TestV2ProvidersErrors() {
 	s.Run("DeleteRestricted", func() {
 		s.useMock(func(b *mock.Store) {
 			b.OnDeleteProvider = func(ulid.ULID) (sql.Result, error) {
-				return nil, terrors.ErrDeleteRestricted
+				return nil, errors.TidalErrDeleteRestricted
 			}
 		})
 		rec := s.Request(http.MethodDelete, "/v2/providers/"+ulid.Make().String(), nil)

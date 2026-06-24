@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	models "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/ulid"
@@ -34,7 +35,7 @@ func TestLicenseValidate(t *testing.T) {
 		}
 		err := l.Validate(true)
 		require.Error(t, err)
-		var verr api.ValidationErrors
+		var verr errors.ValidationErrors
 		require.ErrorAs(t, err, &verr)
 		require.Len(t, verr, 3)
 	})

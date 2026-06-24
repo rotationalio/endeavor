@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
@@ -122,19 +123,19 @@ func (l *License) Validate(create bool) (err error) {
 	l.Normalize()
 
 	if create && !l.ID.IsZero() {
-		err = ValidationError(err, ReadOnlyField("id"))
+		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
 	}
 	if !create && l.ID.IsZero() {
-		err = ValidationError(err, MissingField("id"))
+		err = errors.ValidationError(err, errors.MissingField("id"))
 	}
 	if !l.Created.IsZero() {
-		err = ValidationError(err, ReadOnlyField("created"))
+		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
 	}
 	if !l.Modified.IsZero() {
-		err = ValidationError(err, ReadOnlyField("modified"))
+		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
 	}
 	if l.Name == "" {
-		err = ValidationError(err, MissingField("name"))
+		err = errors.ValidationError(err, errors.MissingField("name"))
 	}
 
 	return err

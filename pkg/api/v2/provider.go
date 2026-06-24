@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	models "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
@@ -153,28 +154,28 @@ func (p *Provider) Validate(create bool) (err error) {
 	p.Normalize()
 
 	if create && !p.ID.IsZero() {
-		err = ValidationError(err, ReadOnlyField("id"))
+		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
 	}
 	if !create && p.ID.IsZero() {
-		err = ValidationError(err, MissingField("id"))
+		err = errors.ValidationError(err, errors.MissingField("id"))
 	}
 	if !p.Created.IsZero() {
-		err = ValidationError(err, ReadOnlyField("created"))
+		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
 	}
 	if !p.Modified.IsZero() {
-		err = ValidationError(err, ReadOnlyField("modified"))
+		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
 	}
 	if !p.UsageID.IsZero() {
-		err = ValidationError(err, ReadOnlyField("usage_id"))
+		err = errors.ValidationError(err, errors.ReadOnlyField("usage_id"))
 	}
 	if p.Name == "" {
-		err = ValidationError(err, MissingField("name"))
+		err = errors.ValidationError(err, errors.MissingField("name"))
 	}
 	if p.Endpoint == "" {
-		err = ValidationError(err, MissingField("endpoint"))
+		err = errors.ValidationError(err, errors.MissingField("endpoint"))
 	}
 	if p.CatalogURL == "" {
-		err = ValidationError(err, MissingField("catalog_url"))
+		err = errors.ValidationError(err, errors.MissingField("catalog_url"))
 	}
 
 	return err
