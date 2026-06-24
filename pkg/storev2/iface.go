@@ -123,7 +123,7 @@ type CommentStore interface {
 // is a postgres or sqlite backend wrapper.
 type CofferKeyStoreBackend interface {
 	// LockCofferTables acquires exclusive locks for coffer retire (CLI).
-	// Returns [eerrors.ErrUnimplemented] if the backend does not implement it.
+	// Returns [errors.ErrUnimplemented] if the backend does not implement it.
 	LockCofferTables() error
 }
 
@@ -142,7 +142,7 @@ type CofferKeyStore interface {
 // is a postgres or sqlite backend wrapper.
 type CofferSecretStoreBackend interface {
 	// CompareAndSwapCofferSecret replaces newCipher when the stored ciphertext equals oldCipher.
-	// Returns [eerrors.ErrUnimplemented] if the backend does not implement it.
+	// Returns [errors.ErrUnimplemented] if the backend does not implement it.
 	CompareAndSwapCofferSecret(namespace string, id ulid.ULID, oldCipher, newCipher, newKeyID []byte) error
 }
 
@@ -227,7 +227,7 @@ type GenerationMediaStore interface {
 type GrantStoreBackend interface {
 	// RedeemGrant validates rawToken, locks the matching row, and either deletes the grant
 	// after its last allowed use or increments use_count.
-	// Returns [eerrors.ErrUnimplemented] if the backend does not implement it.
+	// Returns [errors.ErrUnimplemented] if the backend does not implement it.
 	RedeemGrant(rawToken string) (*models.Redemption, error)
 }
 
@@ -252,7 +252,7 @@ type IntegrationCategoryStore interface {
 // is a postgres or sqlite backend wrapper.
 type IntegrationStoreBackend interface {
 	// AtomicUpdateIntegrationStatus sets next only when the current status equals expect.
-	// Returns [eerrors.ErrUnimplemented] if the backend does not implement it.
+	// Returns [errors.ErrUnimplemented] if the backend does not implement it.
 	AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.IntegrationStatus) error
 }
 

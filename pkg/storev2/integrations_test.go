@@ -3,11 +3,10 @@ package store_test
 import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	eerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
-	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -91,13 +90,13 @@ func (s *storeSuite) TestIntegrationMissingReference() {
 	s.Run("missing usage", func() {
 		integration := suite.NewIntegration()
 		integration.UsageID = ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true}
-		require.ErrorIs(t, s.Store.CreateIntegration(ctx, integration), terrors.ErrMissingReference)
+		require.ErrorIs(t, s.Store.CreateIntegration(ctx, integration), errors.TidalErrMissingReference)
 	})
 
 	s.Run("missing credentials", func() {
 		integration := suite.NewIntegration()
 		integration.Credentials = ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true}
-		require.ErrorIs(t, s.Store.CreateIntegration(ctx, integration), terrors.ErrMissingReference)
+		require.ErrorIs(t, s.Store.CreateIntegration(ctx, integration), errors.TidalErrMissingReference)
 	})
 }
 
@@ -106,7 +105,7 @@ func (s *storeSuite) TestIntegrationDeleteRestricted() {
 	ctx := s.Context()
 
 	require.NoError(s.T(), s.Store.CreateTaskVersionIntegration(ctx, suite.NewTaskVersionIntegration()))
-	require.ErrorIs(s.T(), s.Store.DeleteIntegration(ctx, suite.IntegrationID), terrors.ErrDeleteRestricted)
+	require.ErrorIs(s.T(), s.Store.DeleteIntegration(ctx, suite.IntegrationID), errors.TidalErrDeleteRestricted)
 }
 
 // TestIntegrationUpdateStatus verifies status-only update methods.
@@ -134,6 +133,6 @@ func (s *storeSuite) TestIntegrationUpdateStatus() {
 	s.Run("AtomicUpdateIntegrationStatusCASFailed", func() {
 		err := s.Store.AtomicUpdateIntegrationStatus(ctx, suite.IntegrationID,
 			enum.IntegrationStatusConnected, enum.IntegrationStatusPending)
-		require.ErrorIs(t, err, eerrors.ErrCASFailed)
+		require.ErrorIs(t, err, errors.ErrCASFailed)
 	})
 }

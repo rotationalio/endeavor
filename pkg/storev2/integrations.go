@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	eerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
@@ -61,7 +61,7 @@ func (tx *Txn) UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStat
 		return b.UpdateIntegrationStatus(id, status)
 	}
 	if id.IsZero() {
-		return eerrors.ErrMissingID
+		return errors.ErrMissingID
 	}
 	modified := time.Now().UTC()
 	result, err := tx.Exec(updateIntegrationStatusSQL,
@@ -73,18 +73,18 @@ func (tx *Txn) UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStat
 		return err
 	}
 	if nRows, _ := result.RowsAffected(); nRows == 0 {
-		return eerrors.TidalErrNotFound
+		return errors.TidalErrNotFound
 	}
 	return nil
 }
 
 // AtomicUpdateIntegrationStatus sets next only when the current status equals expect.
-// Returns [eerrors.ErrUnimplemented] if the backend does not implement it.
+// Returns [errors.ErrUnimplemented] if the backend does not implement it.
 func (tx *Txn) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.IntegrationStatus) error {
 	if b, ok := tx.Tx.(IntegrationStoreBackend); ok {
 		return b.AtomicUpdateIntegrationStatus(id, expect, next)
 	}
-	return eerrors.ErrUnimplemented
+	return errors.ErrUnimplemented
 }
 
 func (tx *Txn) DeleteIntegration(id ulid.ULID) (sql.Result, error) {

@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	eerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
@@ -20,7 +20,7 @@ const (
 // conditional write (SQLite has no SELECT FOR UPDATE).
 func (t *tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.IntegrationStatus) error {
 	if id.IsZero() {
-		return eerrors.ErrMissingID
+		return errors.ErrMissingID
 	}
 
 	cur := &models.Integration{}
@@ -28,7 +28,7 @@ func (t *tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.Integ
 		return err
 	}
 	if cur.Status != expect {
-		return eerrors.ErrCASFailed
+		return errors.ErrCASFailed
 	}
 
 	modified := time.Now().UTC()
@@ -42,7 +42,7 @@ func (t *tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.Integ
 		return err
 	}
 	if nRows, _ := result.RowsAffected(); nRows == 0 {
-		return eerrors.ErrCASFailed
+		return errors.ErrCASFailed
 	}
 	return nil
 }

@@ -7,7 +7,7 @@ import (
 	"database/sql"
 	"time"
 
-	eerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
@@ -59,7 +59,7 @@ func (tx *Txn) MarkCofferKeyRetired(keyID []byte, retiredAt time.Time) error {
 		return b.MarkCofferKeyRetired(keyID, retiredAt)
 	}
 	if len(keyID) == 0 {
-		return eerrors.ErrKeyIDRequired
+		return errors.ErrKeyIDRequired
 	}
 	result, err := tx.Exec(markCofferKeyRetiredSQL,
 		sql.Named("retired", retiredAt),
@@ -69,18 +69,18 @@ func (tx *Txn) MarkCofferKeyRetired(keyID []byte, retiredAt time.Time) error {
 		return err
 	}
 	if nRows, _ := result.RowsAffected(); nRows == 0 {
-		return eerrors.TidalErrNotFound
+		return errors.TidalErrNotFound
 	}
 	return nil
 }
 
 // LockCofferTables acquires exclusive locks for coffer retire (CLI).
-// Returns [eerrors.ErrUnimplemented] if the backend does not implement it.
+// Returns [errors.ErrUnimplemented] if the backend does not implement it.
 func (tx *Txn) LockCofferTables() error {
 	if b, ok := tx.Tx.(CofferKeyStoreBackend); ok {
 		return b.LockCofferTables()
 	}
-	return eerrors.ErrUnimplemented
+	return errors.ErrUnimplemented
 }
 
 //===========================================================================

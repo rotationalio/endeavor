@@ -3,12 +3,11 @@ package store_test
 import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	eerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
-	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -91,16 +90,16 @@ func (s *storeSuite) TestTaskIDMethods() {
 
 	s.Run("invalid identifier exists", func() {
 		_, err := s.Store.TaskExists(ctx, bad)
-		require.ErrorIs(t, err, eerrors.ErrInvalidIdentifier)
+		require.ErrorIs(t, err, errors.ErrInvalidIdentifier)
 	})
 
 	s.Run("invalid identifier retrieve", func() {
 		_, err := s.Store.RetrieveTask(ctx, bad)
-		require.ErrorIs(t, err, eerrors.ErrInvalidIdentifier)
+		require.ErrorIs(t, err, errors.ErrInvalidIdentifier)
 	})
 
 	s.Run("invalid identifier delete", func() {
-		require.ErrorIs(t, s.Store.DeleteTask(ctx, bad), eerrors.ErrInvalidIdentifier)
+		require.ErrorIs(t, s.Store.DeleteTask(ctx, bad), errors.ErrInvalidIdentifier)
 	})
 }
 
@@ -121,7 +120,7 @@ func (s *storeSuite) TestTaskSlugUniqueness() {
 	s.Run("rejects duplicate slug", func() {
 		dup := suite.NewTask()
 		dup.Slug = "fixture-task"
-		require.ErrorIs(t, s.Store.CreateTask(ctx, dup), terrors.ErrAlreadyExists)
+		require.ErrorIs(t, s.Store.CreateTask(ctx, dup), errors.TidalErrAlreadyExists)
 	})
 }
 
@@ -129,7 +128,7 @@ func (s *storeSuite) TestTaskSlugUniqueness() {
 func (s *storeSuite) TestTaskMissingAgent() {
 	task := suite.NewTask()
 	task.AgentID = ulid.MakeSecure()
-	require.ErrorIs(s.T(), s.Store.CreateTask(s.Context(), task), terrors.ErrMissingReference)
+	require.ErrorIs(s.T(), s.Store.CreateTask(s.Context(), task), errors.TidalErrMissingReference)
 }
 
 // TestTaskUpdatePreservesAgentID verifies update does not mutate agent_id.
@@ -153,7 +152,7 @@ func (s *storeSuite) TestTaskUpdatePreservesAgentID() {
 
 // TestTaskDeleteRestricted verifies a task referenced by experiments cannot be deleted.
 func (s *storeSuite) TestTaskDeleteRestricted() {
-	require.ErrorIs(s.T(), s.Store.DeleteTask(s.Context(), suite.TaskID), terrors.ErrDeleteRestricted)
+	require.ErrorIs(s.T(), s.Store.DeleteTask(s.Context(), suite.TaskID), errors.TidalErrDeleteRestricted)
 }
 
 // TestVerifyAndUpdate verifies VerifyAndUpdateTaskState only transitions draft and experimenting.
