@@ -3,7 +3,6 @@ package api
 // Model API types and conversions for storev2 LLM models.
 
 import (
-	"database/sql"
 	"encoding/json"
 	"strings"
 	"time"
@@ -12,7 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
-	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 )
 
@@ -76,89 +75,36 @@ func NewModel(m *models.Model) *Model {
 	}
 
 	out := &Model{
-		ID:       m.ID,
-		Name:     m.Name,
-		Slug:     m.Slug,
-		APIType:  m.APIType,
-		AuthType: m.AuthType,
-		Created:  m.Created,
-		Modified: m.Modified,
-	}
-
-	if m.ProviderID.Valid {
-		out.ProviderID = m.ProviderID.ULID
-	}
-	if m.Description.Valid {
-		out.Description = m.Description.String
-	}
-	if m.Links.Valid {
-		out.Links = json.RawMessage(m.Links.JSONB)
-	}
-	if m.Author.Valid {
-		out.Author = m.Author.String
-	}
-	if m.Published.Valid {
-		out.Published = m.Published.Time
-	}
-	if m.LicenseID.Valid {
-		out.LicenseID = m.LicenseID.ULID
-	}
-	if m.InputModality.Valid {
-		out.InputModality = modality.Modality(m.InputModality.Int16)
-	}
-	if m.OutputModality.Valid {
-		out.OutputModality = modality.Modality(m.OutputModality.Int16)
-	}
-	if m.Architecture.Valid {
-		out.Architecture = json.RawMessage(m.Architecture.JSONB)
-	}
-	if m.Size.Valid {
-		out.Size = m.Size.String
-	}
-	if m.ContextSize.Valid {
-		v := m.ContextSize.Int32
-		out.ContextSize = &v
-	}
-	if m.Parameters.Valid {
-		out.Parameters = json.RawMessage(m.Parameters.JSONB)
-	}
-	if m.Pricing.Valid {
-		out.Pricing = json.RawMessage(m.Pricing.JSONB)
-	}
-	if m.InputCost.Valid {
-		v := m.InputCost.Float64
-		out.InputCost = &v
-	}
-	if m.OutputCost.Valid {
-		v := m.OutputCost.Float64
-		out.OutputCost = &v
-	}
-	if m.TPMLimit.Valid {
-		v := m.TPMLimit.Int32
-		out.TPMLimit = &v
-	}
-	if m.RPMLimit.Valid {
-		v := m.RPMLimit.Int32
-		out.RPMLimit = &v
-	}
-	if m.Limits.Valid {
-		out.Limits = json.RawMessage(m.Limits.JSONB)
-	}
-	if m.IsModerated.Valid {
-		v := m.IsModerated.Bool
-		out.IsModerated = &v
-	}
-	if m.EnergyUsage.Valid {
-		out.EnergyUsage = json.RawMessage(m.EnergyUsage.JSONB)
-	}
-	if m.Endpoint.Valid {
-		out.Endpoint = m.Endpoint.String
-	}
-	if m.Credentials.Valid {
-		out.Credentials = m.Credentials.ULID
-	}
-	if m.UsageID.Valid {
-		out.UsageID = m.UsageID.ULID
+		ID:             m.ID,
+		ProviderID:     ulidValue(m.ProviderID),
+		Name:           m.Name,
+		Slug:           m.Slug,
+		Description:    stringValue(m.Description),
+		Links:          jsonValue(m.Links),
+		Author:         stringValue(m.Author),
+		Published:      timeValue(m.Published),
+		LicenseID:      ulidValue(m.LicenseID),
+		InputModality:  modalityValue(m.InputModality),
+		OutputModality: modalityValue(m.OutputModality),
+		Architecture:   jsonValue(m.Architecture),
+		Size:           stringValue(m.Size),
+		ContextSize:    int32Ptr(m.ContextSize),
+		Parameters:     jsonValue(m.Parameters),
+		Pricing:        jsonValue(m.Pricing),
+		InputCost:      float64Ptr(m.InputCost),
+		OutputCost:     float64Ptr(m.OutputCost),
+		TPMLimit:       int32Ptr(m.TPMLimit),
+		RPMLimit:       int32Ptr(m.RPMLimit),
+		Limits:         jsonValue(m.Limits),
+		IsModerated:    boolPtr(m.IsModerated),
+		EnergyUsage:    jsonValue(m.EnergyUsage),
+		APIType:        m.APIType,
+		Endpoint:       stringValue(m.Endpoint),
+		AuthType:       m.AuthType,
+		Credentials:    ulidValue(m.Credentials),
+		UsageID:        ulidValue(m.UsageID),
+		Created:        m.Created,
+		Modified:       m.Modified,
 	}
 
 	return out
@@ -185,90 +131,57 @@ func NewModelList(models []*models.Model, query *paging.PageQuery) *ModelList {
 // Model Conversions
 //=============================================================================
 
+// Normalize trims user-controlled string fields before validation or conversion.
+func (m *Model) Normalize() {
+	if m == nil {
+		return
+	}
+
+	m.Name = strings.TrimSpace(m.Name)
+	m.Slug = strings.TrimSpace(m.Slug)
+	m.Description = strings.TrimSpace(m.Description)
+	m.Author = strings.TrimSpace(m.Author)
+	m.Size = strings.TrimSpace(m.Size)
+	m.Endpoint = strings.TrimSpace(m.Endpoint)
+}
+
 // Model converts the API model into a store model.
 func (m *Model) Model() (*models.Model, error) {
 	if m == nil {
 		return nil, nil
 	}
 
-	out := &models.Model{
-		Name:     strings.TrimSpace(m.Name),
-		Slug:     strings.TrimSpace(m.Slug),
-		APIType:  m.APIType,
-		AuthType: m.AuthType,
-	}
-	out.ID = m.ID
-	out.Created = m.Created
-	out.Modified = m.Modified
+	m.Normalize()
 
-	if !m.ProviderID.IsZero() {
-		out.ProviderID = ulid.NullULID{ULID: m.ProviderID, Valid: true}
-	}
-	if desc := strings.TrimSpace(m.Description); desc != "" {
-		out.Description = sql.NullString{String: desc, Valid: true}
-	}
-	if len(m.Links) > 0 {
-		out.Links = fields.NullJSONB{JSONB: fields.JSONB(m.Links), Valid: true}
-	}
-	if author := strings.TrimSpace(m.Author); author != "" {
-		out.Author = sql.NullString{String: author, Valid: true}
-	}
-	if !m.Published.IsZero() {
-		out.Published = sql.NullTime{Time: m.Published, Valid: true}
-	}
-	if !m.LicenseID.IsZero() {
-		out.LicenseID = ulid.NullULID{ULID: m.LicenseID, Valid: true}
-	}
-	if m.InputModality > 0 {
-		out.InputModality = sql.NullInt16{Int16: int16(m.InputModality), Valid: true}
-	}
-	if m.OutputModality > 0 {
-		out.OutputModality = sql.NullInt16{Int16: int16(m.OutputModality), Valid: true}
-	}
-	if len(m.Architecture) > 0 {
-		out.Architecture = fields.NullJSONB{JSONB: fields.JSONB(m.Architecture), Valid: true}
-	}
-	if size := strings.TrimSpace(m.Size); size != "" {
-		out.Size = sql.NullString{String: size, Valid: true}
-	}
-	if m.ContextSize != nil {
-		out.ContextSize = sql.NullInt32{Int32: *m.ContextSize, Valid: true}
-	}
-	if len(m.Parameters) > 0 {
-		out.Parameters = fields.NullJSONB{JSONB: fields.JSONB(m.Parameters), Valid: true}
-	}
-	if len(m.Pricing) > 0 {
-		out.Pricing = fields.NullJSONB{JSONB: fields.JSONB(m.Pricing), Valid: true}
-	}
-	if m.InputCost != nil {
-		out.InputCost = sql.NullFloat64{Float64: *m.InputCost, Valid: true}
-	}
-	if m.OutputCost != nil {
-		out.OutputCost = sql.NullFloat64{Float64: *m.OutputCost, Valid: true}
-	}
-	if m.TPMLimit != nil {
-		out.TPMLimit = sql.NullInt32{Int32: *m.TPMLimit, Valid: true}
-	}
-	if m.RPMLimit != nil {
-		out.RPMLimit = sql.NullInt32{Int32: *m.RPMLimit, Valid: true}
-	}
-	if len(m.Limits) > 0 {
-		out.Limits = fields.NullJSONB{JSONB: fields.JSONB(m.Limits), Valid: true}
-	}
-	if m.IsModerated != nil {
-		out.IsModerated = sql.NullBool{Bool: *m.IsModerated, Valid: true}
-	}
-	if len(m.EnergyUsage) > 0 {
-		out.EnergyUsage = fields.NullJSONB{JSONB: fields.JSONB(m.EnergyUsage), Valid: true}
-	}
-	if endpoint := strings.TrimSpace(m.Endpoint); endpoint != "" {
-		out.Endpoint = sql.NullString{String: endpoint, Valid: true}
-	}
-	if !m.Credentials.IsZero() {
-		out.Credentials = ulid.NullULID{ULID: m.Credentials, Valid: true}
-	}
-	if !m.UsageID.IsZero() {
-		out.UsageID = ulid.NullULID{ULID: m.UsageID, Valid: true}
+	out := &models.Model{
+		BaseModel:      tidal.BaseModel{ID: m.ID, Created: m.Created, Modified: m.Modified},
+		ProviderID:     nullULID(m.ProviderID),
+		Name:           m.Name,
+		Slug:           m.Slug,
+		Description:    nullString(m.Description),
+		Links:          nullJSON(m.Links),
+		Author:         nullString(m.Author),
+		Published:      nullTime(m.Published),
+		LicenseID:      nullULID(m.LicenseID),
+		InputModality:  nullModality(m.InputModality),
+		OutputModality: nullModality(m.OutputModality),
+		Architecture:   nullJSON(m.Architecture),
+		Size:           nullString(m.Size),
+		ContextSize:    nullInt32FromPtr(m.ContextSize),
+		Parameters:     nullJSON(m.Parameters),
+		Pricing:        nullJSON(m.Pricing),
+		InputCost:      nullFloat64FromPtr(m.InputCost),
+		OutputCost:     nullFloat64FromPtr(m.OutputCost),
+		TPMLimit:       nullInt32FromPtr(m.TPMLimit),
+		RPMLimit:       nullInt32FromPtr(m.RPMLimit),
+		Limits:         nullJSON(m.Limits),
+		IsModerated:    nullBoolFromPtr(m.IsModerated),
+		EnergyUsage:    nullJSON(m.EnergyUsage),
+		APIType:        m.APIType,
+		Endpoint:       nullString(m.Endpoint),
+		AuthType:       m.AuthType,
+		Credentials:    nullULID(m.Credentials),
+		UsageID:        nullULID(m.UsageID),
 	}
 
 	return out, nil
@@ -280,6 +193,8 @@ func (m *Model) Model() (*models.Model, error) {
 
 // Validate checks model payload constraints for create or update requests.
 func (m *Model) Validate(create bool) (err error) {
+	m.Normalize()
+
 	if create && !m.ID.IsZero() {
 		err = ValidationError(err, ReadOnlyField("id"))
 	}
@@ -295,12 +210,9 @@ func (m *Model) Validate(create bool) (err error) {
 	if !m.UsageID.IsZero() {
 		err = ValidationError(err, ReadOnlyField("usage_id"))
 	}
-
 	if create && m.ProviderID.IsZero() {
 		err = ValidationError(err, MissingField("provider_id"))
 	}
-
-	m.Name = strings.TrimSpace(m.Name)
 	if m.Name == "" {
 		err = ValidationError(err, MissingField("name"))
 	}

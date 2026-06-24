@@ -3,12 +3,12 @@ package api
 // License API types and conversions for storev2 licenses.
 
 import (
-	"database/sql"
 	"strings"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 )
 
@@ -52,13 +52,10 @@ func NewLicense(l *models.License) *License {
 		ID:       l.ID,
 		Name:     l.Name,
 		Slug:     l.Slug,
+		License:  stringValue(l.License),
 		Category: l.Category,
 		Created:  l.Created,
 		Modified: l.Modified,
-	}
-
-	if l.License.Valid {
-		out.License = l.License.String
 	}
 
 	return out
@@ -85,23 +82,32 @@ func NewLicenseList(licenses []*models.License, query *paging.PageQuery) *Licens
 // License Conversions
 //=============================================================================
 
+// Normalize trims user-controlled string fields before validation or conversion.
+func (l *License) Normalize() {
+	if l == nil {
+		return
+	}
+
+	l.Name = strings.TrimSpace(l.Name)
+	l.Slug = strings.TrimSpace(l.Slug)
+	l.License = strings.TrimSpace(l.License)
+	l.Category = strings.TrimSpace(l.Category)
+}
+
 // Model converts the API license into a store license.
 func (l *License) Model() (*models.License, error) {
 	if l == nil {
 		return nil, nil
 	}
 
-	out := &models.License{
-		Name:     strings.TrimSpace(l.Name),
-		Slug:     strings.TrimSpace(l.Slug),
-		Category: strings.TrimSpace(l.Category),
-	}
-	out.ID = l.ID
-	out.Created = l.Created
-	out.Modified = l.Modified
+	l.Normalize()
 
-	if text := strings.TrimSpace(l.License); text != "" {
-		out.License = sql.NullString{String: text, Valid: true}
+	out := &models.License{
+		BaseModel: tidal.BaseModel{ID: l.ID, Created: l.Created, Modified: l.Modified},
+		Name:      l.Name,
+		Slug:      l.Slug,
+		License:   nullString(l.License),
+		Category:  l.Category,
 	}
 
 	return out, nil
@@ -113,6 +119,8 @@ func (l *License) Model() (*models.License, error) {
 
 // Validate checks license payload constraints for create or update requests.
 func (l *License) Validate(create bool) (err error) {
+	l.Normalize()
+
 	if create && !l.ID.IsZero() {
 		err = ValidationError(err, ReadOnlyField("id"))
 	}
@@ -125,8 +133,6 @@ func (l *License) Validate(create bool) (err error) {
 	if !l.Modified.IsZero() {
 		err = ValidationError(err, ReadOnlyField("modified"))
 	}
-
-	l.Name = strings.TrimSpace(l.Name)
 	if l.Name == "" {
 		err = ValidationError(err, MissingField("name"))
 	}

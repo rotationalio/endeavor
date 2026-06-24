@@ -1,33 +1,72 @@
 package api_test
 
+// Unit tests for APIv2 request parsing helpers.
+
 import (
-	"encoding/json"
-	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/ulid"
 )
 
-// LoadFixture deserializes a JSON fixture file into the target value.
-func LoadFixture(path string, out any) (err error) {
-	var f *os.File
-	if f, err = os.Open(path); err != nil {
-		return err
-	}
-	defer f.Close()
-	return json.NewDecoder(f).Decode(out)
+//=============================================================================
+// ParseULID
+//=============================================================================
+
+// TestParseULID verifies required ULID path and query parsing helpers.
+func TestParseULID(t *testing.T) {
+	t.Run("Valid", func(t *testing.T) {
+		id := ulid.Make()
+		parsed, err := api.ParseULID("id", id.String())
+		require.NoError(t, err)
+		require.Equal(t, id, parsed)
+	})
+
+	t.Run("Empty", func(t *testing.T) {
+		_, err := api.ParseULID("id", "")
+		require.Error(t, err)
+		require.Equal(t, "missing id: this field is required", err.Error())
+	})
+
+	t.Run("Whitespace", func(t *testing.T) {
+		_, err := api.ParseULID("id", "   ")
+		require.Error(t, err)
+		require.Equal(t, "missing id: this field is required", err.Error())
+	})
+
+	t.Run("Invalid", func(t *testing.T) {
+		_, err := api.ParseULID("id", "not-a-ulid")
+		require.Error(t, err)
+		require.Equal(t, "invalid field id: must be a valid ULID", err.Error())
+	})
 }
 
-// CheckStatusError asserts a returned error is an APIv2 status error.
-func CheckStatusError(t testing.TB, err error, code int, message string) {
-	t.Helper()
+//=============================================================================
+// ParseOptionalULID
+//=============================================================================
 
-	require.Error(t, err, "expected an error")
+// TestParseOptionalULID verifies optional ULID parsing when values may be omitted.
+func TestParseOptionalULID(t *testing.T) {
+	t.Run("Empty", func(t *testing.T) {
+		id, ok, err := api.ParseOptionalULID("provider_id", "")
+		require.NoError(t, err)
+		require.False(t, ok)
+		require.True(t, id.IsZero())
+	})
 
-	serr, ok := err.(*api.StatusError)
-	require.True(t, ok, "expected error to be a status error")
+	t.Run("Valid", func(t *testing.T) {
+		want := ulid.Make()
+		id, ok, err := api.ParseOptionalULID("provider_id", want.String())
+		require.NoError(t, err)
+		require.True(t, ok)
+		require.Equal(t, want, id)
+	})
 
-	require.Equal(t, code, serr.StatusCode, "unexpected status code")
-	require.Equal(t, message, serr.Reply.Error, "unexpected status message")
+	t.Run("Invalid", func(t *testing.T) {
+		_, ok, err := api.ParseOptionalULID("provider_id", "bad")
+		require.Error(t, err)
+		require.False(t, ok)
+		require.Equal(t, "invalid field provider_id: must be a valid ULID", err.Error())
+	})
 }

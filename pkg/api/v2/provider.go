@@ -3,7 +3,6 @@ package api
 // Provider API types and conversions for storev2 providers.
 
 import (
-	"database/sql"
 	"encoding/json"
 	"strings"
 	"time"
@@ -11,7 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	models "go.rtnl.ai/endeavor/pkg/storev2/models"
-	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 )
 
@@ -61,35 +60,22 @@ func NewProvider(p *models.Provider) *Provider {
 	}
 
 	out := &Provider{
-		ID:           p.ID,
-		Name:         p.Name,
-		Slug:         p.Slug,
-		Endpoint:     p.Endpoint,
-		ProviderType: p.ProviderType,
-		APIType:      p.APIType,
-		CatalogURL:   p.CatalogURL,
-		AuthType:     p.AuthType,
-		Created:      p.Created,
-		Modified:     p.Modified,
-	}
-
-	if p.Link.Valid {
-		out.Link = p.Link.String
-	}
-	if p.Description.Valid {
-		out.Description = p.Description.String
-	}
-	if p.CatalogCached.Valid {
-		out.CatalogCached = p.CatalogCached.Time
-	}
-	if p.Credentials.Valid {
-		out.Credentials = p.Credentials.ULID
-	}
-	if p.Extra.Valid {
-		out.Extra = json.RawMessage(p.Extra.JSONB)
-	}
-	if p.UsageID.Valid {
-		out.UsageID = p.UsageID.ULID
+		ID:            p.ID,
+		Name:          p.Name,
+		Slug:          p.Slug,
+		Link:          stringValue(p.Link),
+		Description:   stringValue(p.Description),
+		ProviderType:  p.ProviderType,
+		Endpoint:      p.Endpoint,
+		APIType:       p.APIType,
+		CatalogURL:    p.CatalogURL,
+		CatalogCached: timeValue(p.CatalogCached),
+		AuthType:      p.AuthType,
+		Credentials:   ulidValue(p.Credentials),
+		Extra:         jsonValue(p.Extra),
+		UsageID:       ulidValue(p.UsageID),
+		Created:       p.Created,
+		Modified:      p.Modified,
 	}
 
 	return out
@@ -116,42 +102,43 @@ func NewProviderList(providers []*models.Provider, query *paging.PageQuery) *Pro
 // Provider Conversions
 //=============================================================================
 
+// Normalize trims user-controlled string fields before validation or conversion.
+func (p *Provider) Normalize() {
+	if p == nil {
+		return
+	}
+
+	p.Name = strings.TrimSpace(p.Name)
+	p.Slug = strings.TrimSpace(p.Slug)
+	p.Link = strings.TrimSpace(p.Link)
+	p.Description = strings.TrimSpace(p.Description)
+	p.Endpoint = strings.TrimSpace(p.Endpoint)
+	p.CatalogURL = strings.TrimSpace(p.CatalogURL)
+}
+
 // Model converts the API provider into a store provider.
 func (p *Provider) Model() (*models.Provider, error) {
 	if p == nil {
 		return nil, nil
 	}
 
-	out := &models.Provider{
-		Name:         strings.TrimSpace(p.Name),
-		Slug:         strings.TrimSpace(p.Slug),
-		ProviderType: p.ProviderType,
-		Endpoint:     strings.TrimSpace(p.Endpoint),
-		APIType:      p.APIType,
-		CatalogURL:   strings.TrimSpace(p.CatalogURL),
-		AuthType:     p.AuthType,
-	}
-	out.ID = p.ID
-	out.Created = p.Created
-	out.Modified = p.Modified
+	p.Normalize()
 
-	if link := strings.TrimSpace(p.Link); link != "" {
-		out.Link = sql.NullString{String: link, Valid: true}
-	}
-	if desc := strings.TrimSpace(p.Description); desc != "" {
-		out.Description = sql.NullString{String: desc, Valid: true}
-	}
-	if !p.CatalogCached.IsZero() {
-		out.CatalogCached = sql.NullTime{Time: p.CatalogCached, Valid: true}
-	}
-	if !p.Credentials.IsZero() {
-		out.Credentials = ulid.NullULID{ULID: p.Credentials, Valid: true}
-	}
-	if len(p.Extra) > 0 {
-		out.Extra = fields.NullJSONB{JSONB: fields.JSONB(p.Extra), Valid: true}
-	}
-	if !p.UsageID.IsZero() {
-		out.UsageID = ulid.NullULID{ULID: p.UsageID, Valid: true}
+	out := &models.Provider{
+		BaseModel:     tidal.BaseModel{ID: p.ID, Created: p.Created, Modified: p.Modified},
+		Name:          p.Name,
+		Slug:          p.Slug,
+		Link:          nullString(p.Link),
+		Description:   nullString(p.Description),
+		ProviderType:  p.ProviderType,
+		Endpoint:      p.Endpoint,
+		APIType:       p.APIType,
+		CatalogURL:    p.CatalogURL,
+		CatalogCached: nullTime(p.CatalogCached),
+		AuthType:      p.AuthType,
+		Credentials:   nullULID(p.Credentials),
+		Extra:         nullJSON(p.Extra),
+		UsageID:       nullULID(p.UsageID),
 	}
 
 	return out, nil
@@ -163,6 +150,8 @@ func (p *Provider) Model() (*models.Provider, error) {
 
 // Validate checks provider payload constraints for create or update requests.
 func (p *Provider) Validate(create bool) (err error) {
+	p.Normalize()
+
 	if create && !p.ID.IsZero() {
 		err = ValidationError(err, ReadOnlyField("id"))
 	}
@@ -178,18 +167,12 @@ func (p *Provider) Validate(create bool) (err error) {
 	if !p.UsageID.IsZero() {
 		err = ValidationError(err, ReadOnlyField("usage_id"))
 	}
-
-	p.Name = strings.TrimSpace(p.Name)
 	if p.Name == "" {
 		err = ValidationError(err, MissingField("name"))
 	}
-
-	p.Endpoint = strings.TrimSpace(p.Endpoint)
 	if p.Endpoint == "" {
 		err = ValidationError(err, MissingField("endpoint"))
 	}
-
-	p.CatalogURL = strings.TrimSpace(p.CatalogURL)
 	if p.CatalogURL == "" {
 		err = ValidationError(err, MissingField("catalog_url"))
 	}
