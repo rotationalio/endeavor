@@ -351,7 +351,7 @@ func TestModality_Value(t *testing.T) {
 	for mode := range Combinations() {
 		val, err := mode.Value()
 		require.NoError(t, err, "could not get value from modality %q", mode.String())
-		require.Equal(t, int16(mode), val, "expected int16(%d) but got %T", int16(mode), val)
+		require.Equal(t, int64(mode), val, "expected int64(%d) but got %T", int64(mode), val)
 	}
 }
 
@@ -426,7 +426,7 @@ func TestNullModality_Value(t *testing.T) {
 			m := mode.NullModality()
 			val, err := m.Value()
 			require.NoError(t, err, "could not get value from null modality %q", mode.String())
-			require.Equal(t, int16(mode), val, "expected int16(%d) but got %T", int16(mode), val)
+			require.Equal(t, int64(mode), val, "expected int64(%d) but got %T", int64(mode), val)
 		}
 	})
 

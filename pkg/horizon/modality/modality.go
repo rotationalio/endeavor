@@ -177,7 +177,7 @@ func (m *Modality) Scan(src any) (err error) {
 // Driver implements [driver.Valuer] for database storage and returns a signed integer
 // value. Use SMALLINT (16 bit integers) for database storage.
 func (m Modality) Value() (driver.Value, error) {
-	return int16(m), nil
+	return int64(m), nil
 }
 
 // Scan implements [sql.Scanner] for database storage and expects an unsigned integer
