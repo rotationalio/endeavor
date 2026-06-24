@@ -10,6 +10,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -21,36 +22,36 @@ import (
 
 // Model is the API representation of a storev2 LLM model.
 type Model struct {
-	ID             ulid.ULID       `json:"id,omitempty"`
-	ProviderID     ulid.ULID       `json:"provider_id,omitempty"`
-	Name           string          `json:"name"`
-	Slug           string          `json:"slug,omitempty"`
-	Description    string          `json:"description,omitempty"`
-	Links          json.RawMessage `json:"links,omitempty"`
-	Author         string          `json:"author,omitempty"`
-	Published      *time.Time      `json:"published,omitempty"`
-	LicenseID      ulid.ULID       `json:"license_id,omitempty"`
-	InputModality  *int16          `json:"input_modality,omitempty"`
-	OutputModality *int16          `json:"output_modality,omitempty"`
-	Architecture   json.RawMessage `json:"architecture,omitempty"`
-	Size           string          `json:"size,omitempty"`
-	ContextSize    *int32          `json:"context_size,omitempty"`
-	Parameters     json.RawMessage `json:"parameters,omitempty"`
-	Pricing        json.RawMessage `json:"pricing,omitempty"`
-	InputCost      *float64        `json:"input_cost,omitempty"`
-	OutputCost     *float64        `json:"output_cost,omitempty"`
-	TPMLimit       *int32          `json:"tpm_limit,omitempty"`
-	RPMLimit       *int32          `json:"rpm_limit,omitempty"`
-	Limits         json.RawMessage `json:"limits,omitempty"`
-	IsModerated    *bool           `json:"is_moderated,omitempty"`
-	EnergyUsage    json.RawMessage `json:"energy_usage,omitempty"`
-	APIType        client.APIType  `json:"api_type,omitempty"`
-	Endpoint       string          `json:"endpoint,omitempty"`
-	AuthType       client.AuthType `json:"auth_type,omitempty"`
-	Credentials    ulid.ULID       `json:"credentials,omitempty"`
-	UsageID        ulid.ULID       `json:"usage_id,omitempty"`
-	Created        time.Time       `json:"created"`
-	Modified       time.Time       `json:"modified"`
+	ID             ulid.ULID         `json:"id,omitzero"`
+	ProviderID     ulid.ULID         `json:"provider_id,omitzero"`
+	Name           string            `json:"name"`
+	Slug           string            `json:"slug,omitzero"`
+	Description    string            `json:"description,omitzero"`
+	Links          json.RawMessage   `json:"links,omitempty"`
+	Author         string            `json:"author,omitzero"`
+	Published      time.Time         `json:"published,omitzero"`
+	LicenseID      ulid.ULID         `json:"license_id,omitzero"`
+	InputModality  modality.Modality `json:"input_modality,omitzero"`
+	OutputModality modality.Modality `json:"output_modality,omitzero"`
+	Architecture   json.RawMessage   `json:"architecture,omitempty"`
+	Size           string            `json:"size,omitzero"`
+	ContextSize    *int32            `json:"context_size,omitempty"`
+	Parameters     json.RawMessage   `json:"parameters,omitempty"`
+	Pricing        json.RawMessage   `json:"pricing,omitempty"`
+	InputCost      *float64          `json:"input_cost,omitempty"`
+	OutputCost     *float64          `json:"output_cost,omitempty"`
+	TPMLimit       *int32            `json:"tpm_limit,omitempty"`
+	RPMLimit       *int32            `json:"rpm_limit,omitempty"`
+	Limits         json.RawMessage   `json:"limits,omitempty"`
+	IsModerated    *bool             `json:"is_moderated,omitempty"`
+	EnergyUsage    json.RawMessage   `json:"energy_usage,omitempty"`
+	APIType        client.APIType    `json:"api_type,omitzero"`
+	Endpoint       string            `json:"endpoint,omitzero"`
+	AuthType       client.AuthType   `json:"auth_type,omitzero"`
+	Credentials    ulid.ULID         `json:"credentials,omitzero"`
+	UsageID        ulid.ULID         `json:"usage_id,omitzero"`
+	Created        time.Time         `json:"created"`
+	Modified       time.Time         `json:"modified"`
 }
 
 // ModelList is the paginated list response for models.
@@ -97,19 +98,16 @@ func NewModel(m *models.Model) *Model {
 		out.Author = m.Author.String
 	}
 	if m.Published.Valid {
-		t := m.Published.Time
-		out.Published = &t
+		out.Published = m.Published.Time
 	}
 	if m.LicenseID.Valid {
 		out.LicenseID = m.LicenseID.ULID
 	}
 	if m.InputModality.Valid {
-		v := m.InputModality.Int16
-		out.InputModality = &v
+		out.InputModality = modality.Modality(m.InputModality.Int16)
 	}
 	if m.OutputModality.Valid {
-		v := m.OutputModality.Int16
-		out.OutputModality = &v
+		out.OutputModality = modality.Modality(m.OutputModality.Int16)
 	}
 	if m.Architecture.Valid {
 		out.Architecture = json.RawMessage(m.Architecture.JSONB)
@@ -215,17 +213,17 @@ func (m *Model) Model() (*models.Model, error) {
 	if author := strings.TrimSpace(m.Author); author != "" {
 		out.Author = sql.NullString{String: author, Valid: true}
 	}
-	if m.Published != nil {
-		out.Published = sql.NullTime{Time: *m.Published, Valid: true}
+	if !m.Published.IsZero() {
+		out.Published = sql.NullTime{Time: m.Published, Valid: true}
 	}
 	if !m.LicenseID.IsZero() {
 		out.LicenseID = ulid.NullULID{ULID: m.LicenseID, Valid: true}
 	}
-	if m.InputModality != nil {
-		out.InputModality = sql.NullInt16{Int16: *m.InputModality, Valid: true}
+	if m.InputModality > 0 {
+		out.InputModality = sql.NullInt16{Int16: int16(m.InputModality), Valid: true}
 	}
-	if m.OutputModality != nil {
-		out.OutputModality = sql.NullInt16{Int16: *m.OutputModality, Valid: true}
+	if m.OutputModality > 0 {
+		out.OutputModality = sql.NullInt16{Int16: int16(m.OutputModality), Valid: true}
 	}
 	if len(m.Architecture) > 0 {
 		out.Architecture = fields.NullJSONB{JSONB: fields.JSONB(m.Architecture), Valid: true}

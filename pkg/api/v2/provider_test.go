@@ -86,7 +86,7 @@ func TestProviderModelRoundTrip(t *testing.T) {
 	out := api.NewProvider(store)
 	require.Equal(t, store.ID, out.ID)
 	require.Equal(t, cred, out.Credentials)
-	require.NotNil(t, out.CatalogCached)
+	require.Equal(t, cached, out.CatalogCached)
 
 	back, err := out.Model()
 	require.NoError(t, err)
@@ -122,7 +122,7 @@ func TestProviderModelRoundTripNullableFields(t *testing.T) {
 
 		out := api.NewProvider(store)
 		require.Empty(t, out.Link)
-		require.Nil(t, out.CatalogCached)
+		require.True(t, out.CatalogCached.IsZero())
 		require.True(t, out.Credentials.IsZero())
 	})
 }

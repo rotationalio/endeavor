@@ -18,11 +18,11 @@ import (
 
 // License is the API representation of a storev2 license.
 type License struct {
-	ID       ulid.ULID `json:"id,omitempty"`
+	ID       ulid.ULID `json:"id,omitzero"`
 	Name     string    `json:"name"`
-	Slug     string    `json:"slug,omitempty"`
-	License  string    `json:"license,omitempty"`
-	Category string    `json:"category,omitempty"`
+	Slug     string    `json:"slug,omitzero"`
+	License  string    `json:"license,omitzero"`
+	Category string    `json:"category,omitzero"`
 	Created  time.Time `json:"created,omitzero"`
 	Modified time.Time `json:"modified,omitzero"`
 }

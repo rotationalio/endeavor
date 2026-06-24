@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/tidal/fields"
@@ -84,7 +85,7 @@ func TestModelModelRoundTrip(t *testing.T) {
 func TestModelModelRoundTripNullableFields(t *testing.T) {
 	t.Run("OptionalScalarsAndJSON", func(t *testing.T) {
 		published := time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC)
-		inputModality := int16(1)
+		inputModality := modality.Text | modality.Image
 		contextSize := int32(8192)
 		inputCost := 0.01
 		moderated := true
@@ -96,7 +97,7 @@ func TestModelModelRoundTripNullableFields(t *testing.T) {
 			Links:         fields.NullJSONB{JSONB: fields.JSONB(`["https://example.com"]`), Valid: true},
 			Author:        sql.NullString{String: "OpenAI", Valid: true},
 			Published:     sql.NullTime{Time: published, Valid: true},
-			InputModality: sql.NullInt16{Int16: inputModality, Valid: true},
+			InputModality: sql.NullInt16{Int16: int16(inputModality), Valid: true},
 			ContextSize:   sql.NullInt32{Int32: contextSize, Valid: true},
 			InputCost:     sql.NullFloat64{Float64: inputCost, Valid: true},
 			IsModerated:   sql.NullBool{Bool: moderated, Valid: true},
@@ -109,10 +110,8 @@ func TestModelModelRoundTripNullableFields(t *testing.T) {
 		require.Equal(t, "desc", out.Description)
 		require.JSONEq(t, `["https://example.com"]`, string(out.Links))
 		require.Equal(t, "OpenAI", out.Author)
-		require.NotNil(t, out.Published)
-		require.Equal(t, published, *out.Published)
-		require.NotNil(t, out.InputModality)
-		require.Equal(t, inputModality, *out.InputModality)
+		require.Equal(t, published, out.Published)
+		require.Equal(t, inputModality, out.InputModality)
 		require.NotNil(t, out.ContextSize)
 		require.Equal(t, contextSize, *out.ContextSize)
 		require.NotNil(t, out.InputCost)
@@ -132,8 +131,8 @@ func TestModelModelRoundTripNullableFields(t *testing.T) {
 
 		out := api.NewModel(store)
 		require.Empty(t, out.Description)
-		require.Nil(t, out.Published)
-		require.Nil(t, out.InputModality)
+		require.True(t, out.Published.IsZero())
+		require.Zero(t, out.InputModality)
 		require.True(t, out.LicenseID.IsZero())
 	})
 }

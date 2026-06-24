@@ -21,20 +21,20 @@ import (
 
 // Provider is the API representation of a storev2 provider.
 type Provider struct {
-	ID            ulid.ULID           `json:"id,omitempty"`
+	ID            ulid.ULID           `json:"id,omitzero"`
 	Name          string              `json:"name"`
-	Slug          string              `json:"slug,omitempty"`
-	Link          string              `json:"link,omitempty"`
-	Description   string              `json:"description,omitempty"`
-	ProviderType  client.ProviderType `json:"provider_type,omitempty"`
+	Slug          string              `json:"slug,omitzero"`
+	Link          string              `json:"link,omitzero"`
+	Description   string              `json:"description,omitzero"`
+	ProviderType  client.ProviderType `json:"provider_type,omitzero"`
 	Endpoint      string              `json:"endpoint"`
-	APIType       client.APIType      `json:"api_type,omitempty"`
+	APIType       client.APIType      `json:"api_type,omitzero"`
 	CatalogURL    string              `json:"catalog_url"`
-	CatalogCached *time.Time          `json:"catalog_cached,omitempty"`
-	AuthType      client.AuthType     `json:"auth_type,omitempty"`
-	Credentials   ulid.ULID           `json:"credentials,omitempty"`
+	CatalogCached time.Time           `json:"catalog_cached,omitzero"`
+	AuthType      client.AuthType     `json:"auth_type,omitzero"`
+	Credentials   ulid.ULID           `json:"credentials,omitzero"`
 	Extra         json.RawMessage     `json:"extra,omitempty"`
-	UsageID       ulid.ULID           `json:"usage_id,omitempty"`
+	UsageID       ulid.ULID           `json:"usage_id,omitzero"`
 	Created       time.Time           `json:"created"`
 	Modified      time.Time           `json:"modified"`
 }
@@ -80,8 +80,7 @@ func NewProvider(p *models.Provider) *Provider {
 		out.Description = p.Description.String
 	}
 	if p.CatalogCached.Valid {
-		t := p.CatalogCached.Time
-		out.CatalogCached = &t
+		out.CatalogCached = p.CatalogCached.Time
 	}
 	if p.Credentials.Valid {
 		out.Credentials = p.Credentials.ULID
@@ -142,8 +141,8 @@ func (p *Provider) Model() (*models.Provider, error) {
 	if desc := strings.TrimSpace(p.Description); desc != "" {
 		out.Description = sql.NullString{String: desc, Valid: true}
 	}
-	if p.CatalogCached != nil {
-		out.CatalogCached = sql.NullTime{Time: *p.CatalogCached, Valid: true}
+	if !p.CatalogCached.IsZero() {
+		out.CatalogCached = sql.NullTime{Time: p.CatalogCached, Valid: true}
 	}
 	if !p.Credentials.IsZero() {
 		out.Credentials = ulid.NullULID{ULID: p.Credentials, Valid: true}
