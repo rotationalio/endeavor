@@ -1,4 +1,4 @@
-package testhelpers
+package api_test
 
 import (
 	"encoding/json"
