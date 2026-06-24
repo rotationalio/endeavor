@@ -80,12 +80,13 @@ func jsonValue(value fields.NullJSONB) json.RawMessage {
 	return json.RawMessage(value.JSONB)
 }
 
-// modalityValue returns the modality bitmask from a nullable int16 or zero.
-func modalityValue(value sql.NullInt16) modality.Modality {
-	if !value.Valid {
+// modalityValue returns the modality bitmask from a nullable DB field or zero.
+func modalityValue(value modality.NullModality) modality.Modality {
+	m, ok := value.ToModality()
+	if !ok {
 		return 0
 	}
-	return modality.Modality(value.Int16)
+	return m
 }
 
 //=============================================================================
@@ -110,11 +111,6 @@ func nullULID(value ulid.ULID) ulid.NullULID {
 // nullJSON returns nullable JSON data from a raw JSON value.
 func nullJSON(value json.RawMessage) fields.NullJSONB {
 	return fields.NullJSONB{JSONB: fields.JSONB(value), Valid: len(value) > 0}
-}
-
-// nullModality returns a nullable modality mask from a value.
-func nullModality(value modality.Modality) sql.NullInt16 {
-	return sql.NullInt16{Int16: int16(value), Valid: value > 0}
 }
 
 //=============================================================================

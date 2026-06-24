@@ -98,7 +98,7 @@ func TestModelModelRoundTripNullableFields(t *testing.T) {
 			Links:         fields.NullJSONB{JSONB: fields.JSONB(`["https://example.com"]`), Valid: true},
 			Author:        sql.NullString{String: "OpenAI", Valid: true},
 			Published:     sql.NullTime{Time: published, Valid: true},
-			InputModality: sql.NullInt16{Int16: int16(inputModality), Valid: true},
+			InputModality: inputModality.NullModality(),
 			ContextSize:   sql.NullInt32{Int32: contextSize, Valid: true},
 			InputCost:     sql.NullFloat64{Float64: inputCost, Valid: true},
 			IsModerated:   sql.NullBool{Bool: moderated, Valid: true},

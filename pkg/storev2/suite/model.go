@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -22,8 +23,8 @@ func NewModel() *models.Model {
 		Links:          fields.NullJSONB{JSONB: fields.JSONB(`{"docs":"https://example.com"}`), Valid: true},
 		Author:         sql.NullString{Valid: true, String: "Conformance Author"},
 		Published:      sql.NullTime{Valid: true, Time: published},
-		InputModality:  sql.NullInt16{Int16: 1, Valid: true},
-		OutputModality: sql.NullInt16{Int16: 2, Valid: true},
+		InputModality:  modality.Text.NullModality(),
+		OutputModality: modality.Image.NullModality(),
 		Architecture:   fields.NullJSONB{JSONB: fields.JSONB(`{"family":"transformer"}`), Valid: true},
 		Size:           sql.NullString{Valid: true, String: "7B"},
 		ContextSize:    sql.NullInt32{Int32: 8192, Valid: true},
@@ -53,8 +54,8 @@ func UpdateModel(m *models.Model) {
 	m.Author = sql.NullString{Valid: true, String: "Updated Author"}
 	m.Published = sql.NullTime{Valid: true, Time: published}
 	m.LicenseID = ulid.NullULID{}
-	m.InputModality = sql.NullInt16{Int16: 3, Valid: true}
-	m.OutputModality = sql.NullInt16{Int16: 4, Valid: true}
+	m.InputModality = (modality.Text | modality.Image).NullModality()
+	m.OutputModality = modality.Audio.NullModality()
 	m.Architecture = fields.NullJSONB{JSONB: fields.JSONB(`{"family":"moe"}`), Valid: true}
 	m.Size = sql.NullString{Valid: true, String: "13B"}
 	m.ContextSize = sql.NullInt32{Int32: 16384, Valid: true}

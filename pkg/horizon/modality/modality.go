@@ -121,6 +121,16 @@ func (m Modality) IsGenomic() bool {
 	return m&Genomic != 0
 }
 
+// --- Conversion Helpers ---
+
+func (m Modality) NullModality() NullModality {
+	return NullModality{Modality: m, Valid: m > 0}
+}
+
+func (n NullModality) ToModality() (m Modality, ok bool) {
+	return n.Modality, n.Valid
+}
+
 //============================================================================
 // Database Methods
 //============================================================================
