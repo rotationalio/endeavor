@@ -147,10 +147,10 @@ func (s *Server) RetrieveNotification(c *gin.Context) {
 
 	out, herr := s.retrieveNotification(ctx, c, id)
 	if herr != nil {
-		if herr.err != nil {
-			c.Error(herr.err)
+		if herr.Err != nil {
+			c.Error(herr.Err)
 		}
-		c.JSON(herr.code, herr.reply)
+		c.JSON(herr.Status, herr.Reply)
 		return
 	}
 
@@ -162,7 +162,7 @@ func (s *Server) RetrieveNotification(c *gin.Context) {
 	})
 }
 
-func (s *Server) retrieveNotification(ctx context.Context, _ *gin.Context, id ulid.ULID) (out *api.Notification, _ *HTTPError) {
+func (s *Server) retrieveNotification(ctx context.Context, _ *gin.Context, id ulid.ULID) (out *api.Notification, _ *errors.HTTPError) {
 	var (
 		err          error
 		notification *models.Notification
@@ -171,23 +171,23 @@ func (s *Server) retrieveNotification(ctx context.Context, _ *gin.Context, id ul
 	// Fetch notification from the store.
 	if notification, err = s.store.RetrieveNotification(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
-			return nil, &HTTPError{
-				code:  http.StatusNotFound,
-				reply: api.Error("notification not found"),
+			return nil, &errors.HTTPError{
+				Status: http.StatusNotFound,
+				Reply:  api.Error("notification not found"),
 			}
 		}
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusInternalServerError,
-			reply: api.Error("could not retrieve notification"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusInternalServerError,
+			Reply:  api.Error("could not retrieve notification"),
 		}
 	}
 
 	if out, err = api.NewNotification(notification); err != nil {
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusInternalServerError,
-			reply: api.Error("could not process notification data"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusInternalServerError,
+			Reply:  api.Error("could not process notification data"),
 		}
 	}
 

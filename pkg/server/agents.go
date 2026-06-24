@@ -143,24 +143,24 @@ func (s *Server) CreateAgent(c *gin.Context) {
 
 func (s *Server) RetrieveAgent(c *gin.Context) {
 	var (
-		hep *HTTPError
+		hep *errors.HTTPError
 		out *api.Agent
 	)
 	ctx, _, spanEnd := newSpan(c, "api.retrieveAgent")
 	defer func() {
 		var e error
-		if hep != nil && hep.err != nil {
-			e = hep.err
+		if hep != nil && hep.Err != nil {
+			e = hep.Err
 		}
 		spanEnd("retrieved agent", e)
 	}()
 
 	out, hep = s.retrieveAgent(ctx, c)
 	if hep != nil {
-		if hep.err != nil {
-			c.Error(hep.err)
+		if hep.Err != nil {
+			c.Error(hep.Err)
 		}
-		c.JSON(hep.code, hep.reply)
+		c.JSON(hep.Status, hep.Reply)
 		return
 	}
 
@@ -176,24 +176,24 @@ func (s *Server) RetrieveAgent(c *gin.Context) {
 
 func (s *Server) EditAgent(c *gin.Context) {
 	var (
-		hep *HTTPError
+		hep *errors.HTTPError
 		out *api.Agent
 	)
 	ctx, _, spanEnd := newSpan(c, "api.editAgent")
 	defer func() {
 		var e error
-		if hep != nil && hep.err != nil {
-			e = hep.err
+		if hep != nil && hep.Err != nil {
+			e = hep.Err
 		}
 		spanEnd("loaded agent for edit", e)
 	}()
 
 	out, hep = s.retrieveAgent(ctx, c)
 	if hep != nil {
-		if hep.err != nil {
-			c.Error(hep.err)
+		if hep.Err != nil {
+			c.Error(hep.Err)
 		}
-		c.JSON(hep.code, hep.reply)
+		c.JSON(hep.Status, hep.Reply)
 		return
 	}
 
@@ -205,7 +205,7 @@ func (s *Server) EditAgent(c *gin.Context) {
 	})
 }
 
-func (s *Server) retrieveAgent(ctx context.Context, c *gin.Context) (out *api.Agent, _ *HTTPError) {
+func (s *Server) retrieveAgent(ctx context.Context, c *gin.Context) (out *api.Agent, _ *errors.HTTPError) {
 	var (
 		id    ulid.ULID
 		err   error
@@ -214,20 +214,20 @@ func (s *Server) retrieveAgent(ctx context.Context, c *gin.Context) (out *api.Ag
 
 	// Parse the agent ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusNotFound,
-			reply: api.Error("agent not found"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusNotFound,
+			Reply:  api.Error("agent not found"),
 		}
 	}
 	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("agent.id", id)...)
 
 	// Fetch the agent from the store
 	if agent, err = s.store.RetrieveAgent(ctx, id); err != nil {
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusInternalServerError,
-			reply: api.Error("could not retrieve agent"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusInternalServerError,
+			Reply:  api.Error("could not retrieve agent"),
 		}
 	}
 
@@ -237,10 +237,10 @@ func (s *Server) retrieveAgent(ctx context.Context, c *gin.Context) (out *api.Ag
 	}
 
 	if out, err = api.NewAgent(agent); err != nil {
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusInternalServerError,
-			reply: api.Error("could not process agent data"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusInternalServerError,
+			Reply:  api.Error("could not process agent data"),
 		}
 	}
 

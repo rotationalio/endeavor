@@ -20,24 +20,24 @@ import (
 
 func (s *Server) ListUsers(c *gin.Context) {
 	var (
-		herr *HTTPError
+		herr *errors.HTTPError
 		out  *api.UserList
 	)
 	ctx, _, spanEnd := newSpan(c, "api.listUsers")
 	defer func() {
 		var e error
-		if herr != nil && herr.err != nil {
-			e = herr.err
+		if herr != nil && herr.Err != nil {
+			e = herr.Err
 		}
 		spanEnd("listed users", e)
 	}()
 
 	out, herr = s.fetchUsers(ctx, c)
 	if herr != nil {
-		if herr.err != nil {
-			c.Error(herr.err)
+		if herr.Err != nil {
+			c.Error(herr.Err)
 		}
-		c.JSON(herr.code, herr.reply)
+		c.JSON(herr.Status, herr.Reply)
 		return
 	}
 
@@ -101,7 +101,7 @@ func (s *Server) ListReviewers(c *gin.Context) {
 	})
 }
 
-func (s *Server) fetchUsers(ctx context.Context, c *gin.Context) (out *api.UserList, _ *HTTPError) {
+func (s *Server) fetchUsers(ctx context.Context, c *gin.Context) (out *api.UserList, _ *errors.HTTPError) {
 	var (
 		err    error
 		in     *api.UserListQuery
