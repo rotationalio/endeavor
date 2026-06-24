@@ -6,19 +6,15 @@
 <div class="modal-body">
   <form id="editTestCaseForm" hx-put="/v1/testcases/{{ .ID }}" hx-ext="form-json" data-bs-backdrop="static">
     <input type="hidden" name="id" value="{{ .ID }}">
-    <input type="hidden" name="output_type" value="{{ .OutputType }}">
     <div class="mb-4">
       <label for="name" class="form-label fw-semibold">Name</label>
       <input type="text" class="form-control" id="name" name="name" value="{{ .Name }}">
     </div>
     <div class="mb-4">
-      <input type="hidden" class="form-control" id="input_type" name="input_type" value="{{ .InputType }}" readonly>
-    </div>
-    <div class="mb-4">
       <label for="input_context" class="form-label fw-semibold">Input Context<span class="text-danger ms-1">*</span></label>
-      <textarea class="form-control" id="input_context" name="input_context" rows="6" required
-        {{ if eq .InputType.String "application/json" }}data-json-type="object"{{ end }}>{{ .ContextString }}</textarea>
-      <p class="form-text">{{ if eq .InputType.String "application/json" }}Enter a valid JSON object{{ else }}Enter a plain text string{{ end }}</p>
+      <textarea class="form-control" id="input_context" name="input_context" rows="6" required>{{ .ContextString }}</textarea>
+    <!-- TODO: Add help text based on experiment input type -->
+    <!--   <p class="form-text">{{ if eq .InputType.String "application/json" }}Enter a valid JSON object{{ else }}Enter a plain text string{{ end }}</p> -->
       <p class="error text-danger mt-1" data-error></p>
     </div>
     <div class="d-flex justify-content-end">

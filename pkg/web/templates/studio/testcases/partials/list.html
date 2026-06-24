@@ -21,7 +21,6 @@
             <tr>
               <th scope="col">Name</th>
               <th scope="col">Input Context</th>
-              <th scope="col">Input Type</th>
               <th scope="col">Last Updated</th>
               <th scope="col">Actions</th>
             </tr>
@@ -29,10 +28,23 @@
           <tbody>
             {{ range .TestCases }}
             <tr>
-              <td>{{ truncate .Title 50 }}</td>
-              <!-- TODO: Truncate with toggle to view full input context -->
-              <td>{{ .ContextString }}</td>
-              <td>{{ .InputType }}</td>
+              <td>{{ .Title }}</td>
+              <td>
+                {{ $ctx := .ContextString }}
+                {{ if gt (len $ctx) 120 }}
+                <div class="truncate-text" data-truncate-text>
+                  <span class="truncate-text-preview text-break">{{ truncate $ctx 120 }}</span>
+                  <span class="truncate-text-full d-none text-break">{{ $ctx }}</span>
+                  <button type="button"
+                          class="btn btn-link btn-sm p-0 truncate-text-toggle"
+                          aria-expanded="false">
+                    Show more
+                  </button>
+                </div>
+                {{ else }}
+                <span class="text-break">{{ $ctx }}</span>
+                {{ end }}
+              </td>
               <td>{{ moment .Modified }}</td>
               <td>
                 <div class="card-actions">

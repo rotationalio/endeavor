@@ -6,6 +6,7 @@ import { initializeReviewModalEvents } from "./events/reviews.js";
 import { initializeTaskModalEvents } from "./events/tasks.js";
 import { initializeTestCaseModalEvents } from "./events/testCases.js";
 import { initializeToolModalEvents } from "./events/tools.js";
+import { bindTruncateToggles } from "./utils/text.js";
 
 document.body.addEventListener('htmx:configRequest', (e) => {
   // Ensure the accept type for all HTMX requests is HTML partials.
@@ -141,12 +142,15 @@ function getSuccessMessage(header) {
 
 // Initialize tooltips after HTMX requests.
 document.body.addEventListener("htmx:afterSettle", (e) => {
+  const target = e.detail?.target;
   const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
   if (tooltips.length > 0) {
     tooltips.forEach((tooltip) => {
       new bootstrap.Tooltip(tooltip);
     });
   }
+
+  if (target) bindTruncateToggles(target);
 });
 
 // Add custom validation methods to jQuery validate.
