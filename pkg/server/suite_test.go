@@ -57,6 +57,7 @@ func TestV2APISuite(t *testing.T) {
 // SetupSuite starts authtest Quarterdeck, opens sqlite and mock storev2 backends, and wires the server.
 func (s *v2APISuite) SetupSuite() {
 	s.T().Cleanup(config.Reset)
+	s.T().Cleanup(logger.ResetLogger)
 
 	gin.SetMode(gin.TestMode)
 	s.Auth = authtest.New(s.T())
