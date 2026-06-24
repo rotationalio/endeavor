@@ -1,4 +1,9 @@
 import { formValidation } from "../../main";
+import { initializeTasksTable } from "../tasks/datatables.js";
+
+htmx.onLoad((content) => {
+  initializeTasksTable(content);
+});
 
 document.body.addEventListener("htmx:afterSettle", () => {
   const editAgentForm = "#editAgentForm";
