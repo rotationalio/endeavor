@@ -89,7 +89,7 @@ func (tx *Txn) RedeemGrant(rawToken string) (*models.Redemption, error) {
     if b, ok := tx.Tx.(GrantStoreBackend); ok {
         return b.RedeemGrant(rawToken)
     }
-    return nil, eerrors.ErrUnimplemented
+    return nil, errors.ErrUnimplemented
 }
 ```
 

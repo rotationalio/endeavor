@@ -3,6 +3,7 @@ package config_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -170,8 +171,37 @@ func assertFieldError(t *testing.T, field string, err error) {
 	}
 }
 
+// isolateConfigEnv clears config-related environment variables for one test scope,
+// then restores the prior process environment in cleanup.
+func isolateConfigEnv(t *testing.T) {
+	t.Helper()
+
+	keys := make([]string, 0, 32)
+	original := make(map[string]string, 32)
+
+	for _, env := range os.Environ() {
+		key, _, ok := strings.Cut(env, "=")
+		if !ok {
+			continue
+		}
+
+		if strings.HasPrefix(key, "ENDEAVOR_") || strings.HasPrefix(key, "OTEL_") || strings.HasPrefix(key, "GIMLET_OTEL_") {
+			keys = append(keys, key)
+			original[key] = os.Getenv(key)
+			_ = os.Unsetenv(key)
+		}
+	}
+
+	t.Cleanup(func() {
+		for _, key := range keys {
+			_ = os.Setenv(key, original[key])
+		}
+	})
+}
+
 func TestConfig(t *testing.T) {
 	t.Run("Valid", func(t *testing.T) {
+		isolateConfigEnv(t)
 		t.Cleanup(testEnv.Set())
 
 		validConfig, err := validConfig.Mark()
@@ -183,6 +213,7 @@ func TestConfig(t *testing.T) {
 	})
 
 	t.Run("Invalid", func(t *testing.T) {
+		isolateConfigEnv(t)
 		t.Cleanup(testEnv.Set())
 
 		// Set the invalid environment variables one at a time and reset once the test is complete.

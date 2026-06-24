@@ -10,19 +10,21 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
 	"go.rtnl.ai/endeavor/pkg/store"
+	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
 )
 
 //=============================================================================
-// NewForTest (post-construction monkey-patch entry point)
+// Types and Constants
 //=============================================================================
 
-// TestOption mutates a [Server] after [New] returns. Tests use these to patch fields
-// the production constructor sets, without exposing those knobs in [New] itself.
+// TestOption mutates a [Server] after [New] returns.
 type TestOption func(*Server)
 
+//=============================================================================
+// NewForTest Entry Point
+//=============================================================================
+
 // NewForTest calls [New] and applies opts to monkey-patch the returned [Server].
-// Defined in export_test.go so it cannot be called from production code; the
-// [testing.TB] argument both gates that and lets the helper fail the test directly.
 func NewForTest(tb testing.TB, opts ...TestOption) *Server {
 	tb.Helper()
 	s, err := New()
@@ -36,7 +38,7 @@ func NewForTest(tb testing.TB, opts ...TestOption) *Server {
 }
 
 //=============================================================================
-// Test accessors moved out of production server.go
+// Accessors
 //=============================================================================
 
 // Store returns the underlying [store.Store] for tests to wire mock callbacks.
@@ -44,21 +46,46 @@ func (s *Server) Store() store.Store {
 	return s.store
 }
 
-// HTTPHandler returns the root [http.Handler] (the [gin.Engine]) for in-process tests
-// such as [httptest.Server]. It is the same handler used when the server is listening.
+// Storev2 returns the underlying storev2 [storev2.Store] for tests.
+func (s *Server) Storev2() *storev2.Store {
+	return s.storev2
+}
+
+// HTTPHandler returns the root [http.Handler] (the [gin.Engine]) for in-process tests.
 func (s *Server) HTTPHandler() http.Handler {
 	return s.router
 }
 
+//=============================================================================
+// Auth
+//=============================================================================
+
 // SyncAuth loads JWKS from Quarterdeck and initializes JWT verification.
-// Production does this inside [Server.Serve]; tests that drive [Server.HTTPHandler]
-// without starting Serve must call SyncAuth before hitting authenticated routes.
 func (s *Server) SyncAuth() error {
 	return s.auth.Sync()
 }
 
 //=============================================================================
-// Task route reload helpers (used by routes_test.go)
+// Store Configuration
+//=============================================================================
+
+// WithStorev2 replaces the server's storev2 instance (closing the previous one).
+func WithStorev2(st *storev2.Store) TestOption {
+	return func(s *Server) {
+		if s.storev2 != nil {
+			_ = s.storev2.Close()
+		}
+		s.storev2 = st
+	}
+}
+
+// SwapStorev2ForTest replaces storev2 without closing the previous backend.
+func (s *Server) SwapStorev2ForTest(st *storev2.Store) {
+	s.storev2 = st
+}
+
+//=============================================================================
+// Task Route Reload
 //=============================================================================
 
 // NewTaskRouteTestServer creates a minimal server for task route reload tests.

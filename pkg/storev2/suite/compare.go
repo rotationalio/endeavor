@@ -65,6 +65,17 @@ func EqualNullString(a, b sql.NullString) bool {
 	return a.Valid == b.Valid && a.String == b.String
 }
 
+// EqualNullFloat64 compares two nullable float64 values.
+func EqualNullFloat64(a, b sql.NullFloat64) bool {
+	if a.Valid != b.Valid {
+		return false
+	}
+	if !a.Valid {
+		return true
+	}
+	return AlmostEqual(a.Float64, b.Float64)
+}
+
 // EqualJSONValue compares two JSON-marshalable values for semantic equality.
 func EqualJSONValue(a, b any) bool {
 	if a == nil || b == nil {
