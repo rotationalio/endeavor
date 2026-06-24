@@ -1,6 +1,6 @@
 # Testing API v2
 
-This guide covers how to test current `/v2` JSON route behavior at the DTO and HTTP layers.
+This guide covers how to test current `/v2` route behavior at the DTO and HTTP layers for both JSON and/or HTMX contracts.
 
 Related docs: [`adding_routes.md`](./adding_routes.md), [`docs/store/testing_v2.md`](../store/testing_v2.md).
 
@@ -9,7 +9,7 @@ Related docs: [`adding_routes.md`](./adding_routes.md), [`docs/store/testing_v2.
 | Layer | Package | What it proves |
 |---|---|---|
 | DTO tests | `pkg/api/v2` | validation rules, conversion logic, list query behavior |
-| HTTP integration tests | `pkg/server` with `v2APISuite` | route wiring, auth, status codes, JSON contract |
+| HTTP integration tests | `pkg/server` with `v2APISuite` | route wiring, auth, status codes, JSON and/or HTMX contract |
 
 Keep low-level persistence edge cases in `pkg/storev2` unit tests.
 

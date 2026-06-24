@@ -10,7 +10,7 @@ Related: [`README.md`](./README.md), [`adding_routes.md`](./adding_routes.md), [
 
 ## Core Rules
 
-- Keep these resource handlers aligned with the current JSON response pattern.
+- Keep these resource handlers aligned with documented response patterns for JSON and/or HTMX routes.
 - Put validation and DTO conversion in `pkg/api/v2`.
 - Use shared parsing/reply helpers; do not open-code response envelopes.
 - Keep behavior consistent across resources (especially status codes).
@@ -25,7 +25,7 @@ Use this sequence in almost every handler:
 4. convert DTO -> store model (`Model()`) when writing
 5. call `s.storev2`
 6. map errors with helper responses
-7. return JSON body (`c.JSON`) or status-only reply (`c.Status`)
+7. return JSON body (`c.JSON`) or status-only reply (`c.Status`) or an HTMX response
 
 Create/update should return the model just written (`api.New*`) unless a second read is required for server-computed fields.
 
@@ -102,4 +102,3 @@ Do not mix this rule across resources.
 - re-reading from store after update when not needed
 - adding helper indirection for single-callsite logic
 - moving validation logic into handlers
-- mixing ad-hoc HTML/HTMX behavior into these JSON resource handlers without a documented v2 pattern

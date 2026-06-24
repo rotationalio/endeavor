@@ -73,7 +73,7 @@ type Server struct {
 	srv               *http.Server
 	started           time.Time
 	store             store.Store
-	storev2           *storev2.Store
+	storev2           *storev2.Store // TODO: create a store.Get() like config.Get()
 	taskRouteDispatch map[string]horizon.Handler
 	taskRoutesMu      sync.RWMutex
 	tasks             *radish.TaskManager

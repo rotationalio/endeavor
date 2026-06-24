@@ -20,9 +20,13 @@ If the resource is child-scoped, also add a parent route such as `GET /v2/provid
 
 ## 1) Add DTOs in `pkg/api/v2`
 
+Data Transfer Objects (DTOs) are structs that serialize/deserialize API requests and responses and are transformed to and from database models. DTOs expose user/application oriented interface logic while database models maintain business rules.
+
+_A valid DTO must be able to map to a valid database Model_.
+
 Create `pkg/api/v2/<resource>.go` with:
 
-- `<Resource>` DTO (JSON tags are public API contract)
+- `<Resource>` DTO (public API contract; JSON tags define JSON payloads, and HTMX responses should match the same route semantics)
 - `<Resource>List` and `<Resource>ListQuery` (embed `paging.PageQuery`)
 - `New<Resource>(store *models.<Resource>)`
 - `New<Resource>List(...)`
@@ -53,7 +57,7 @@ Handler rules:
 - Use shared parse/reply helpers from `v2_helpers.go`.
 - Parse and validate through DTOs from `pkg/api/v2`.
 - Call `s.storev2` directly; use a transaction when steps must be atomic.
-- On create/update, return the model you just wrote unless you truly need a store reread.
+- On create/update, return the model you just wrote unless you truly need a store reread; store methods accept a pointer to a model and will modify that model directly to add IDs, timestamps, etc.
 
 ### Nested/parent list routes
 

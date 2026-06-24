@@ -4,7 +4,7 @@ Use this folder when you are changing `/v2` API routes.
 
 For the routes documented here:
 
-- responses are JSON
+- responses can be JSON and/or HTMX (route contract decides)
 - validation and DTO <-> model conversion live in `pkg/api/v2`
 - route and handler conventions follow current code
 
