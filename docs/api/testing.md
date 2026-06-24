@@ -88,5 +88,10 @@ DTO tests should run without HTTP server startup and cover:
 - read-only field rejection
 - required-field failures
 - DTO <-> store model round-trips
+- `Normalize()` behavior (and idempotence) before both `Validate()` and `Model()`
 
 Use `pkg/storev2/suite` fixtures and equality helpers where helpful.
+
+Validation typing convention:
+
+- assert validation chains using `errors.ValidationErrors` from `go.rtnl.ai/endeavor/pkg/errors` (instead of API-local aliases)

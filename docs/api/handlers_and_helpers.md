@@ -53,6 +53,11 @@ For non-path ULIDs inside DTOs, use parsing helpers in `pkg/api/v2`.
 - `ErrAlreadyExists`, `ErrDeleteRestricted` -> `409`
 - everything else -> `500` (also logged)
 
+Error source conventions:
+
+- use `go.rtnl.ai/endeavor/pkg/errors` as the primary errors package; try to alias or add error-related code here rather than spreading into several `errors` packages that need to be imported like `terrors` or `pkgerrors` alongside each other
+- use `errors.TidalErr*` re-exports in shared handler/store checks instead of importing `go.rtnl.ai/tidal/errors` directly
+
 ## Pagination Contract
 
 List handlers should use `<Resource>ListQuery` with embedded `paging.PageQuery`.
@@ -86,6 +91,11 @@ Keep these checks in DTO `Validate(create bool)`:
 - create vs update differences
 
 Handlers should orchestrate request flow, not re-implement business validation.
+
+DTO normalization and conversion conventions:
+
+- DTOs should provide `Normalize()` and call it from both `Validate()` and `Model()`
+- use helper groups in `pkg/api/v2/helpers.go` for null/value/pointer conversion instead of open-coded `Valid` branching per field
 
 ## Route Group Rules
 

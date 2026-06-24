@@ -33,6 +33,13 @@ Create `pkg/api/v2/<resource>.go` with:
 - `Model() (*models.<Resource>, error)` for write paths
 - `Validate(create bool) error` for create/update rules
 
+DTO implementation conventions:
+
+- add `Normalize()` for trimming/sanitizing user-controlled string fields
+- call `Normalize()` at the start of both `Validate(create)` and `Model()`
+- prefer helper-driven conversion patterns from `pkg/api/v2/helpers.go` for null/value/pointer transforms
+- call validation constructors from `pkg/errors` directly (`errors.ValidationError`, `errors.MissingField`, etc.)
+
 Validation belongs here, not in handlers:
 
 - Create: reject user-supplied server fields (`id`, timestamps, `usage_id`)
@@ -91,6 +98,7 @@ v2 := s.router.Group("/v2", authenticate)    // authenticated
 - read-only field rejection
 - required field coverage
 - `Model()` and `New*()` round-trips
+- normalization behavior (`Normalize()` is idempotent and applied before validation/conversion)
 
 ### HTTP tests (`pkg/server`)
 
