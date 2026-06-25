@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/ulid"
@@ -102,7 +102,7 @@ func TestSecretHold_CreateWithIdentifier_badCiphertext(t *testing.T) {
 
 // TestSecretHold_mapErr translates endeavor not-found to purser not-found.
 func TestSecretHold_mapErr_notFound(t *testing.T) {
-	require.ErrorIs(t, mapErr(endeavorerrs.ErrNotFound), perrors.ErrNotFound)
+	require.ErrorIs(t, mapErr(errors.ErrNotFound), perrors.ErrNotFound)
 }
 
 // testLocker returns a locker built from a conftest base64 key constant.

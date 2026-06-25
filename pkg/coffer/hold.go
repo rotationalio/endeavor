@@ -4,11 +4,11 @@ package coffer
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
-	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 	perrors "go.rtnl.ai/x/purser/errors"
 	"go.rtnl.ai/x/purser/hold"
@@ -70,11 +70,11 @@ func (h *SecretHold) CreateWithIdentifier(ctx context.Context, namespace, id str
 		return err
 	}
 	row := &models.CofferSecret{
+		BaseModel:  tidal.BaseModel{ID: uid},
 		Namespace:  namespace,
 		Ciphertext: ciphertext,
 		KeyID:      keyID,
 	}
-	row.ID = uid
 	return mapErr(h.Store.CreateCofferSecret(ctx, row))
 }
 
@@ -102,11 +102,11 @@ func (h *SecretHold) Replace(ctx context.Context, namespace, id string, cipherte
 		return err
 	}
 	row := &models.CofferSecret{
+		BaseModel:  tidal.BaseModel{ID: uid},
 		Namespace:  namespace,
 		Ciphertext: ciphertext,
 		KeyID:      keyID,
 	}
-	row.ID = uid
 	return mapErr(h.Store.UpdateCofferSecret(ctx, row))
 }
 
@@ -137,25 +137,25 @@ func mapErr(err error) error {
 	if err == nil {
 		return nil
 	}
-	if errors.Is(err, endeavorerrs.ErrNotFound) {
+	if errors.Is(err, errors.ErrNotFound) {
 		return perrors.ErrNotFound
 	}
-	if errors.Is(err, endeavorerrs.TidalErrNotFound) {
+	if errors.Is(err, errors.TidalErrNotFound) {
 		return perrors.ErrNotFound
 	}
-	if errors.Is(err, endeavorerrs.ErrCASFailed) {
+	if errors.Is(err, errors.ErrCASFailed) {
 		return perrors.ErrCASFailed
 	}
-	if errors.Is(err, endeavorerrs.ErrAlreadyExists) {
+	if errors.Is(err, errors.ErrAlreadyExists) {
 		return perrors.ErrDuplicateKey
 	}
-	if errors.Is(err, endeavorerrs.TidalErrAlreadyExists) {
+	if errors.Is(err, errors.TidalErrAlreadyExists) {
 		return perrors.ErrDuplicateKey
 	}
-	if errors.Is(err, endeavorerrs.ErrInvalidIdentifier) {
+	if errors.Is(err, errors.ErrInvalidIdentifier) {
 		return perrors.ErrDuplicateKey
 	}
-	if errors.Is(err, endeavorerrs.TidalErrInvalidIdentifier) {
+	if errors.Is(err, errors.TidalErrInvalidIdentifier) {
 		return perrors.ErrDuplicateKey
 	}
 	return err

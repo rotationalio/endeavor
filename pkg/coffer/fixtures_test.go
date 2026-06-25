@@ -10,7 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/mock"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -67,7 +67,7 @@ func mockStoreWithKeys(t *testing.T, rows ...*models.CofferKey) coffer.CofferSto
 				return row, nil
 			}
 		}
-		return nil, endeavorerrs.TidalErrNotFound
+		return nil, errors.TidalErrNotFound
 	}
 	return st
 }
@@ -106,7 +106,7 @@ func wireMockKeys(t testing.TB, m *mock.Store, cfg config.CofferConfig) {
 				return cloneCofferKey(r), nil
 			}
 		}
-		return nil, endeavorerrs.TidalErrNotFound
+		return nil, errors.TidalErrNotFound
 	}
 }
 

@@ -3,14 +3,13 @@ package coffer_test
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
-	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -127,7 +126,7 @@ func runRetireIntegration(t *testing.T, st coffer.CofferStore, oldKey, newKey co
 
 	// --- Live retire: actually rotate secret to new key, update DB ---
 	report, err = coffer.Retire(ctx, st, oldLck, newLck, false)
-	if errors.Is(err, endeavorerrs.ErrUnimplemented) {
+	if errors.Is(err, errors.ErrUnimplemented) {
 		// SQLite currently does not support lock-based retire transactions.
 		t.Skip("SQLite does not support lock-based retire transactions")
 	}

@@ -5,7 +5,6 @@ import (
 	"context"
 	"database/sql"
 	"database/sql/driver"
-	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -13,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/mock"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -83,7 +82,7 @@ func TestRetire_live_commitsWhenAllStepsSucceed(t *testing.T) {
 	backend.OnRetrieveCofferKey = func(keyID []byte) (*models.CofferKey, error) {
 		row, ok := keys[string(keyID)]
 		if !ok {
-			return nil, endeavorerrs.TidalErrNotFound
+			return nil, errors.TidalErrNotFound
 		}
 		return row, nil
 	}
@@ -131,7 +130,7 @@ func TestRetire_live_commitsWhenAllStepsSucceed(t *testing.T) {
 	}
 	backend.OnRetrieveCofferSecret = func(namespace string, id ulid.ULID) (*models.CofferSecret, error) {
 		if namespace != secret.Namespace || id != secret.ID {
-			return nil, endeavorerrs.TidalErrNotFound
+			return nil, errors.TidalErrNotFound
 		}
 		out := &models.CofferSecret{
 			Namespace:  secret.Namespace,
@@ -191,7 +190,7 @@ func TestRetire_live_rollbackOnCASFailure(t *testing.T) {
 		}), nil
 	}
 	backend.OnCompareAndSwapCofferSecret = func(string, ulid.ULID, []byte, []byte, []byte) error {
-		return endeavorerrs.ErrCASFailed
+		return errors.ErrCASFailed
 	}
 	backend.OnCreateCofferKey = func(*models.CofferKey) (sql.Result, error) { return nil, nil }
 

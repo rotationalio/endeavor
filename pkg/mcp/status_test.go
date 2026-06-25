@@ -2,14 +2,13 @@ package mcp_test
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -42,10 +41,10 @@ func TestPersistErrStatus_UnclassifiedPendingBecomesError(t *testing.T) {
 	require.NoError(t, err)
 	st.OnAtomicUpdateIntegrationStatus = func(_ context.Context, id ulid.ULID, expect, next enum.IntegrationStatus) error {
 		if row.ID != id {
-			return endeavorerrs.ErrNotFound
+			return errors.ErrNotFound
 		}
 		if row.Status != expect {
-			return endeavorerrs.ErrCASFailed
+			return errors.ErrCASFailed
 		}
 		row.Status = next
 		return nil
