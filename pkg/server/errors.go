@@ -1,16 +1,16 @@
 package server
 
 import (
-	"errors"
-	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 )
 
+// TODO: these should be moved to the errors package and not be hardcoded here.
 var (
 	ErrMissingID   = errors.New("resource id required for this operation")
 	ErrIDMismatch  = errors.New("resource id does not match request id")
@@ -21,22 +21,6 @@ var (
 	ErrAPIOnly     = errors.New("this is an API-only endpoint, htmx requests are not supported")
 	ErrHTMXOnly    = errors.New("this is a front-end support endpoint, API requests are not supported")
 )
-
-// Log the error and return an appropriate response to the client. If HTML is requested
-// in the Accept header then a 500 error page is returned. If JSON is requested then
-// the error is rendered as a JSON response.
-func (s *Server) Error(c *gin.Context, err error) {
-	if err != nil {
-		c.Error(err)
-	}
-
-	c.Negotiate(http.StatusInternalServerError, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		HTMLName: "errors/status/500.html",
-		HTMLData: scene.New(c).Error(err),
-		JSONData: api.Error(err),
-	})
-}
 
 // Render the not found error page
 func (s *Server) NotFound(c *gin.Context) {
@@ -66,21 +50,4 @@ func (s *Server) InternalError(c *gin.Context) {
 		HTMLData: scene.New(c).Error(nil),
 		JSONData: api.InternalError,
 	})
-}
-
-// HTTPError is a custom error type that allows us to return an HTTP status code and
-// a JSON reply from a function. This is useful for functions that need to indicate
-// what to return in a gin handler without having to accept the gin context.
-type HTTPError struct {
-	code  int
-	err   error
-	reply api.Reply
-}
-
-func (e *HTTPError) Error() string {
-	return fmt.Sprintf("[%d] %s", e.code, e.reply.Error)
-}
-
-func (e *HTTPError) Unwrap() error {
-	return e.err
 }

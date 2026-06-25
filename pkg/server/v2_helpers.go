@@ -23,45 +23,34 @@ const DefaultListOrder = "-created"
 // APIv2 Request Parsing
 //=============================================================================
 
-// BindQuery parses a query payload and writes a standard APIv2 parse error reply.
-func (s *Server) BindQuery(c *gin.Context, in any, msg string) bool {
-	if err := c.BindQuery(in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error(msg))
-		return false
-	}
-	return true
-}
-
-// BindJSON parses a JSON payload and writes a standard APIv2 parse error reply.
-func (s *Server) BindJSON(c *gin.Context, in any, msg string) bool {
-	if err := c.BindJSON(in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error(msg))
-		return false
-	}
-	return true
-}
-
 // ParseULID parses a required ULID path parameter and writes a standard APIv2 error reply.
-func (s *Server) ParseULID(c *gin.Context, param string) (ulid.ULID, bool) {
-	id, err := api.ParseULID(param, c.Param(param))
-	if err != nil {
-		c.JSON(http.StatusBadRequest, api.Error(err))
-		return ulid.ULID{}, false
+func (s *Server) ParseULID(c *gin.Context, param string) (id ulid.ULID, _ *errors.HTTPError) {
+	var err error
+	if id, err = api.ParseULID(param, c.Param(param)); err != nil {
+		return id, api.Error(http.StatusBadRequest, err, "could not parse object ID")
 	}
-
-	return id, true
+	return id, nil
 }
 
 // CheckIDMatch validates a payload ID against the path ID for update requests.
-func (s *Server) CheckIDMatch(c *gin.Context, pathID, payloadID ulid.ULID) bool {
+func (s *Server) CheckIDMatch(pathID, payloadID ulid.ULID) *errors.HTTPError {
 	if err := checkULIDMatch(payloadID, pathID); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error(err))
-		return false
+		return api.Error(http.StatusBadRequest, err, err.Error())
 	}
-	return true
+	return nil
+}
+
+// Return an error if the two ULIDs do not match or are null.
+// TODO: once the v1 handlers are removed move this helper function into the CheckIDMatch method.
+func checkULIDMatch(a, b ulid.ULID) error {
+	if a.Compare(ulid.Null) == 0 {
+		return ErrMissingID
+	}
+
+	if a.Compare(b) != 0 {
+		return ErrIDMismatch
+	}
+	return nil
 }
 
 //=============================================================================
@@ -69,41 +58,27 @@ func (s *Server) CheckIDMatch(c *gin.Context, pathID, payloadID ulid.ULID) bool 
 //=============================================================================
 
 // ReplyValidationError writes a validation error response.
-func (s *Server) ReplyValidationError(c *gin.Context, err error) {
-	c.Error(err)
-	c.JSON(http.StatusUnprocessableEntity, api.Error(err))
+func (s *Server) ReplyValidationError(c *gin.Context, err error) *errors.HTTPError {
+	return api.Error(http.StatusUnprocessableEntity, err, "")
 }
 
 // ReplyStoreError maps store and domain errors to APIv2 HTTP responses.
-func (s *Server) ReplyStoreError(c *gin.Context, err error, conflictMsg, internalMsg string) bool {
+func (s *Server) ReplyStoreError(err error, modelName string) *errors.HTTPError {
 	if err == nil {
-		return false
+		return nil
 	}
 
 	switch {
 	case errors.Is(err, errors.ErrNotFound),
 		errors.Is(err, errors.TidalErrNotFound):
-		c.JSON(http.StatusNotFound, api.NotFound)
+		return api.Error(http.StatusNotFound, err, modelName+" not found")
 	case errors.Is(err, errors.ErrAlreadyExists),
 		errors.Is(err, errors.TidalErrAlreadyExists):
-		c.JSON(http.StatusConflict, api.Error(conflictMsg))
+		return api.Error(http.StatusConflict, err, modelName+" already exists")
 	case errors.Is(err, errors.ErrDeleteRestricted),
 		errors.Is(err, errors.TidalErrDeleteRestricted):
-		c.JSON(http.StatusConflict, api.Error(conflictMsg))
+		return api.Error(http.StatusConflict, err, modelName+" cannot be deleted because other records depend on it")
 	default:
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error(internalMsg))
+		return api.Error(http.StatusInternalServerError, err, "could not perform "+modelName+" operation")
 	}
-	return true
 }
-
-//=============================================================================
-// APIv2 Placeholders
-//=============================================================================
-
-// TODOHandler returns a JSON-only placeholder handler for unimplemented endpoints.
-// func (s *Server) TODOHandler(endpoint string) gin.HandlerFunc {
-// 	return func(c *gin.Context) {
-// 		c.JSON(http.StatusNotImplemented, api.Error(endpoint+" is not implemented"))
-// 	}
-// }

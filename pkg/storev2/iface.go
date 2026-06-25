@@ -338,6 +338,7 @@ type ProviderStore interface {
 	RetrieveProvider(ulid.ULID) (*models.Provider, error)
 	UpdateProvider(*models.Provider) error
 	DeleteProvider(ulid.ULID) (sql.Result, error)
+	ProviderExists(ulid.ULID) (bool, error)
 }
 
 type ReviewStore interface {

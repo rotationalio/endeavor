@@ -281,10 +281,10 @@ func (s *Server) GenerationMetrics(c *gin.Context) {
 
 			// Create the feedback and review, associated with all related objects.
 			if httpErr := ReviewFeedback(tx, feedback); httpErr != nil {
-				if httpErr.err != nil {
-					c.Error(httpErr.err)
+				if httpErr.Err != nil {
+					c.Error(httpErr.Err)
 				}
-				c.JSON(httpErr.code, httpErr.reply)
+				c.JSON(httpErr.Status, httpErr.Reply)
 				return
 			}
 

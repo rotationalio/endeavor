@@ -90,7 +90,7 @@ func (s *v2APISuite) TestV2ModelsCRUD() {
 		s.Equal(http.StatusNoContent, rec.Code)
 
 		rec = s.Request(http.MethodGet, "/v2/models/"+created.ID.String(), nil)
-		s.AssertAPIError(rec, http.StatusNotFound, api.NotFound.Error)
+		s.AssertAPIError(rec, http.StatusNotFound, "model not found")
 	})
 }
 
@@ -168,7 +168,7 @@ func (s *v2APISuite) TestV2ModelsErrors() {
 			}
 		})
 		rec := s.Request(http.MethodDelete, "/v2/models/"+ulid.Make().String(), nil)
-		s.AssertAPIError(rec, http.StatusConflict, "cannot delete model because other records depend on it")
+		s.AssertAPIError(rec, http.StatusConflict, "model cannot be deleted because other records depend on it")
 	})
 
 	s.Run("MissingIDOnPut", func() {
@@ -196,12 +196,12 @@ func (s *v2APISuite) TestV2ModelsErrors() {
 		rec := s.Request(http.MethodPut, "/v2/models/"+missing.String(), modelUpdatePayload(
 			missing, provider.ID, "Ghost",
 		))
-		s.AssertAPIError(rec, http.StatusNotFound, api.NotFound.Error)
+		s.AssertAPIError(rec, http.StatusNotFound, "model not found")
 	})
 
 	s.Run("RetrieveNotFound", func() {
 		rec := s.Request(http.MethodGet, "/v2/models/"+ulid.Make().String(), nil)
-		s.AssertAPIError(rec, http.StatusNotFound, api.NotFound.Error)
+		s.AssertAPIError(rec, http.StatusNotFound, "model not found")
 	})
 
 	s.Run("InvalidJSON", func() {

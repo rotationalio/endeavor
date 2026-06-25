@@ -256,6 +256,7 @@ type Store struct {
 	OnRetrieveProvider func(ulid.ULID) (*models.Provider, error)
 	OnUpdateProvider   func(*models.Provider) error
 	OnDeleteProvider   func(ulid.ULID) (sql.Result, error)
+	OnProviderExists   func(ulid.ULID) (bool, error)
 
 	// ReviewStore callbacks
 	OnListReviews    func(filter.ListFilter) (tidal.Cursor[*models.Review], error)
