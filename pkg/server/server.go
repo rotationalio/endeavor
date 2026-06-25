@@ -44,11 +44,7 @@ import (
 )
 
 const (
-	ServiceName       = "endeavor"
-	ReadHeaderTimeout = 180 * time.Second
-	WriteTimeout      = 180 * time.Second
-	IdleTimeout       = 360 * time.Second
-	ShutdownTimeout   = 180 * time.Second
+	ServiceName = "endeavor"
 )
 
 var (
@@ -193,9 +189,9 @@ func New() (s *Server, err error) {
 		Addr:              s.conf.BindAddr,
 		Handler:           s.router,
 		ErrorLog:          nil,
-		ReadHeaderTimeout: ReadHeaderTimeout,
-		WriteTimeout:      WriteTimeout,
-		IdleTimeout:       IdleTimeout,
+		ReadHeaderTimeout: s.conf.ReadHeaderTimeout,
+		WriteTimeout:      s.conf.WriteTimeout,
+		IdleTimeout:       s.conf.IdleTimeout,
 	}
 
 	// Configure the HTML template data
@@ -300,7 +296,7 @@ func (s *Server) Shutdown() (err error) {
 	s.NotReady()
 	defer s.Unhealthy()
 
-	ctx, cancel := context.WithTimeout(context.Background(), ShutdownTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), s.conf.ShutdownTimeout)
 	defer cancel()
 
 	// Shut down the server
