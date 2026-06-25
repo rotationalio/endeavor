@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -17,7 +18,7 @@ import (
 //=============================================================================
 
 // ListModels returns a paginated list of models.
-func (s *Server) ListModels(c *gin.Context) {
+func (s *Server) ListModels(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var err error
 	ctx, _, spanEnd := newSpan(c, "api.v2.listModels")
 	defer func() { spanEnd("listed models", err) }()

@@ -387,18 +387,6 @@ func newSpan(c *gin.Context, name string, attributes ...attribute.KeyValue) (con
 	return teltrace.StartSpan(c.Request.Context(), tracer, name, trace.WithAttributes(merged...))
 }
 
-// Return an error if the two ULIDs do not match or are null.
-func checkULIDMatch(a, b ulid.ULID) error {
-	if a.Compare(ulid.Null) == 0 {
-		return ErrMissingID
-	}
-
-	if a.Compare(b) != 0 {
-		return ErrIDMismatch
-	}
-	return nil
-}
-
 // Returns the authenticated entity from the claims, enforcing the specified subject type.
 // If there are no claims on the request, an unauthorized error is returned. If the
 // subject type doesn't match the expected type, a forbidden error is returned.

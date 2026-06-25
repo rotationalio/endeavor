@@ -29,20 +29,20 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 
 		models := v2.Group("/models")
 		{
-			models.GET("", s.ListModels)
-			models.POST("", s.CreateModel)
-			models.GET("/:id", s.RetrieveModel)
-			models.PUT("/:id", s.UpdateModel)
-			models.DELETE("/:id", s.DeleteModel)
+			models.GET("", Handler("api.v2.listModels", s.ListModels))
+			models.POST("", Handler("api.v2.createModel", s.CreateModel))
+			models.GET("/:id", Handler("api.v2.retrieveModel", s.RetrieveModel))
+			models.PUT("/:id", Handler("api.v2.updateModel", s.UpdateModel))
+			models.DELETE("/:id", Handler("api.v2.deleteModel", s.DeleteModel))
 		}
 
 		licenses := v2.Group("/licenses")
 		{
-			licenses.GET("", s.ListLicenses)
-			licenses.POST("", s.CreateLicense)
-			licenses.GET("/:id", s.RetrieveLicense)
-			licenses.PUT("/:id", s.UpdateLicense)
-			licenses.DELETE("/:id", s.DeleteLicense)
+			licenses.GET("", Handler("api.v2.listLicenses", s.ListLicenses))
+			licenses.POST("", Handler("api.v2.createLicense", s.CreateLicense))
+			licenses.GET("/:id", Handler("api.v2.retrieveLicense", s.RetrieveLicense))
+			licenses.PUT("/:id", Handler("api.v2.updateLicense", s.UpdateLicense))
+			licenses.DELETE("/:id", Handler("api.v2.deleteLicense", s.DeleteLicense))
 		}
 	}
 }

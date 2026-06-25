@@ -3,10 +3,14 @@ package server
 // JSON-only APIv2 license routes and handlers.
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -14,128 +18,129 @@ import (
 //=============================================================================
 
 // ListLicenses returns a paginated list of licenses.
-func (s *Server) ListLicenses(c *gin.Context) {
-	var err error
-	ctx, _, spanEnd := newSpan(c, "api.v2.listLicenses")
-	defer func() { spanEnd("listed licenses", err) }()
+func (s *Server) ListLicenses(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	var (
+		err error
+		in  *api.LicenseListQuery
+		out []*models.License
+	)
 
-	query := &api.LicenseListQuery{}
-	if !s.BindQuery(c, query, "could not parse license list query") {
-		return
+	in = &api.LicenseListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse license list query")
 	}
 
-	licenses, err := s.storev2.ListLicenses(ctx, query.Filter(DefaultListOrder))
-	if err != nil {
-		s.ReplyStoreError(c, err, "license already exists", "could not list licenses")
-		return
+	if out, err = s.storev2.ListLicenses(ctx, in.Filter(DefaultListOrder)); err != nil {
+		return s.ReplyStoreError(err, "license")
 	}
 
-	c.JSON(http.StatusOK, api.NewLicenseList(licenses, &query.PageQuery))
+	c.JSON(http.StatusOK, api.NewLicenseList(out, &in.PageQuery))
+	return nil
 }
 
 // CreateLicense creates a new license.
-func (s *Server) CreateLicense(c *gin.Context) {
-	var err error
-	ctx, _, spanEnd := newSpan(c, "api.v2.createLicense")
-	defer func() { spanEnd("created license", err) }()
+func (s *Server) CreateLicense(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	var (
+		err     error
+		in      *api.License
+		license *models.License
+	)
 
-	in := &api.License{}
-	if !s.BindJSON(c, in, "could not parse license data") {
-		return
+	in = &api.License{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse license data")
 	}
+
 	if err = in.Validate(true); err != nil {
-		s.ReplyValidationError(c, err)
-		return
+		api.Error(http.StatusUnprocessableEntity, err, "could not validate license data")
 	}
 
-	license, err := in.Model()
-	if err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process license data"))
-		return
+	if license, err = in.Model(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not process license data")
 	}
 
 	if err = s.storev2.CreateLicense(ctx, license); err != nil {
-		s.ReplyStoreError(c, err, "license already exists", "could not create license")
-		return
+		return s.ReplyStoreError(err, "license")
 	}
 
 	c.JSON(http.StatusCreated, api.NewLicense(license))
+	return nil
 }
 
 // RetrieveLicense returns a single license by ID.
-func (s *Server) RetrieveLicense(c *gin.Context) {
-	var err error
-	ctx, _, spanEnd := newSpan(c, "api.v2.retrieveLicense")
-	defer func() { spanEnd("retrieved license", err) }()
+func (s *Server) RetrieveLicense(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err error
+		id  ulid.ULID
+		out *models.License
+	)
 
-	id, ok := s.ParseULID(c, "id")
-	if !ok {
-		return
+	if id, herr = s.ParseULID(c, "id"); herr != nil {
+		return herr
 	}
 
-	license, err := s.storev2.RetrieveLicense(ctx, id)
-	if err != nil {
-		s.ReplyStoreError(c, err, "license already exists", "could not retrieve license")
-		return
+	if out, err = s.storev2.RetrieveLicense(ctx, id); err != nil {
+		return s.ReplyStoreError(err, "license")
 	}
 
-	c.JSON(http.StatusOK, api.NewLicense(license))
+	c.JSON(http.StatusOK, api.NewLicense(out))
+	return nil
 }
 
 // UpdateLicense updates an existing license.
-func (s *Server) UpdateLicense(c *gin.Context) {
-	var err error
-	ctx, _, spanEnd := newSpan(c, "api.v2.updateLicense")
-	defer func() { spanEnd("updated license", err) }()
+func (s *Server) UpdateLicense(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err     error
+		id      ulid.ULID
+		in      *api.License
+		license *models.License
+	)
 
-	pathID, ok := s.ParseULID(c, "id")
-	if !ok {
+	if id, herr = s.ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	in = &api.License{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse license data")
+	}
+
+	if herr = s.CheckIDMatch(id, in.ID); herr != nil {
 		return
 	}
 
-	in := &api.License{}
-	if !s.BindJSON(c, in, "could not parse license data") {
-		return
-	}
-	if !s.CheckIDMatch(c, pathID, in.ID) {
-		return
-	}
 	if err = in.Validate(false); err != nil {
 		s.ReplyValidationError(c, err)
 		return
 	}
 
-	license, err := in.Model()
-	if err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process license data"))
-		return
+	if license, err = in.Model(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not process license data")
 	}
 
 	if err = s.storev2.UpdateLicense(ctx, license); err != nil {
-		s.ReplyStoreError(c, err, "license already exists", "could not update license")
-		return
+		return s.ReplyStoreError(err, "license")
 	}
 
 	c.JSON(http.StatusOK, api.NewLicense(license))
+	return nil
 }
 
 // DeleteLicense deletes a license by ID.
-func (s *Server) DeleteLicense(c *gin.Context) {
-	var err error
-	ctx, _, spanEnd := newSpan(c, "api.v2.deleteLicense")
-	defer func() { spanEnd("deleted license", err) }()
+func (s *Server) DeleteLicense(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err error
+		id  ulid.ULID
+	)
 
-	id, ok := s.ParseULID(c, "id")
-	if !ok {
-		return
+	if id, herr = s.ParseULID(c, "id"); herr != nil {
+		return herr
 	}
 
 	if err = s.storev2.DeleteLicense(ctx, id); err != nil {
-		s.ReplyStoreError(c, err, "license already exists", "could not delete license")
-		return
+		return s.ReplyStoreError(err, "license")
 	}
 
 	c.Status(http.StatusNoContent)
+	return nil
 }

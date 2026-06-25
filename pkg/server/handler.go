@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -16,24 +17,26 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 )
 
-type Telemetry struct {
-	Name       string               // name for the span
-	Action     string               // the span message when the operation is successful
-	Attributes []attribute.KeyValue // additional attributes to add to the span
-}
-
 // All server handlers should implement this interface.
 type HandlerFunc func(context.Context, *gin.Context) *errors.HTTPError
 
 // Convert a server method into a gin handler function.
+// All server handlers should implement HanderFunc to ensure that we are handling
+// all errors consistently and that our tracing methodology is consistent.
+//
 // TODO: put this in gimlet to share the handling with Quarterdeck etc.
-func Handler(info Telemetry, handler HandlerFunc) gin.HandlerFunc {
+func Handler(name string, handler HandlerFunc, attrs ...attribute.KeyValue) gin.HandlerFunc {
+	// This is a developer error so we panic to fail tests immediately.
+	if !strings.HasPrefix(name, "api.") && !strings.HasPrefix(name, "ui.") {
+		panic("handler name must start with api. or ui. and include the version")
+	}
+
 	return func(c *gin.Context) {
 		// Set up the telemetry span.
-		info.Attributes = append(info.Attributes, telemetry.UserAttributes(c)...)
-		info.Attributes = append(info.Attributes, tracing.HTTPHandlerSpanAttrs(c)...)
+		attrs = append(attrs, telemetry.UserAttributes(c)...)
+		attrs = append(attrs, tracing.HTTPHandlerSpanAttrs(c)...)
 
-		ctx, span := tracer.Start(c.Request.Context(), info.Name, trace.WithAttributes(info.Attributes...))
+		ctx, span := tracer.Start(c.Request.Context(), name, trace.WithAttributes(attrs...))
 		defer span.End()
 
 		// Execute the handler -- this is where all the API logic happens.
@@ -75,11 +78,24 @@ func Handler(info Telemetry, handler HandlerFunc) gin.HandlerFunc {
 		if span.IsRecording() {
 			if err != nil {
 				span.RecordError(err)
-				span.SetStatus(codes.Error, err.Error())
+				span.SetStatus(codes.Error, name+" failed")
 			} else {
-				span.SetStatus(codes.Ok, info.Action)
+				// NOTE: the action is based on the request type and not the actual
+				// handling logic. So long as the below logic mirrors the handling
+				// logic in the handler, the action will be correct.
+				//
+				// TODO: should we remove this and just say "successful"? E.g. is it a performance hit to do this without any benefit to telemetry?
+				var action string
+				if htmx.IsHTMXRequest(c) {
+					action = name + " htmx response"
+				} else if binding.Default(c.Request.Method, c.ContentType()).Name() == binding.MIMEJSON {
+					action = name + " json response"
+				} else {
+					action = name + " page rendered"
+				}
+
+				span.SetStatus(codes.Ok, action)
 			}
 		}
-
 	}
 }
