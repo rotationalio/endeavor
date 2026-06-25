@@ -45,10 +45,10 @@ import (
 
 const (
 	ServiceName       = "endeavor"
-	ReadHeaderTimeout = 20 * time.Second
-	WriteTimeout      = 20 * time.Second
-	IdleTimeout       = 180 * time.Second
-	ShutdownTimeout   = 45 * time.Second
+	ReadHeaderTimeout = 180 * time.Second
+	WriteTimeout      = 180 * time.Second
+	IdleTimeout       = 360 * time.Second
+	ShutdownTimeout   = 180 * time.Second
 )
 
 var (
