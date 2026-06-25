@@ -23,7 +23,6 @@ import (
 
 	"go.opentelemetry.io/otel"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/store"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/purser"
 	jsonpurser "go.rtnl.ai/x/purser/wrappers/json"
@@ -40,7 +39,7 @@ var (
 // Init wires the coffer secret store and installs the process-default [purser.Purser].
 // It is a no-op when [config.CofferConfig.Enabled] is false; tests opt in by setting
 // Enabled=true and providing key material plus seeded coffer_keys rows.
-func Init(ctx context.Context, st store.CofferStore, cfg config.CofferConfig) error {
+func Init(ctx context.Context, st CofferStore, cfg config.CofferConfig) error {
 	if !cfg.Enabled {
 		rlog.Debug("coffer: disabled")
 		return nil

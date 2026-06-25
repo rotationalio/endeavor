@@ -98,9 +98,10 @@ func In(err error, targets ...error) bool {
 
 // Reduce namespacing conflicts by adding error functions from the errors package.
 var (
-	New  = errors.New
-	Fmt  = fmt.Errorf
-	Is   = errors.Is
-	As   = errors.As
-	Join = errors.Join
+	New    = errors.New
+	Fmt    = fmt.Errorf
+	Is     = errors.Is
+	As     = errors.As
+	Join   = errors.Join
+	Unwrap = errors.Unwrap
 )

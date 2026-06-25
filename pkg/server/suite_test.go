@@ -18,7 +18,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/server"
-	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
+	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/mock"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/auth/authtest"
@@ -39,8 +39,8 @@ type v2APISuite struct {
 	Srv         *server.Server
 	Auth        *authtest.Server
 	Token       string
-	SQLiteStore *storev2.Store
-	MockStore   *storev2.Store
+	SQLiteStore *store.Store
+	MockStore   *store.Store
 	MockBackend *mock.Store
 
 	dbDir      string
@@ -73,7 +73,7 @@ func (s *v2APISuite) SetupSuite() {
 	s.sqlitePath = filepath.Join(s.dbDir, "store.db")
 
 	var err error
-	s.MockStore, s.MockBackend, err = storev2.OpenMock("mock:///")
+	s.MockStore, s.MockBackend, err = store.OpenMock("mock:///")
 	s.Require().NoError(err)
 
 	s.SQLiteStore, err = s.openSQLite()
@@ -142,9 +142,9 @@ func (s *v2APISuite) useSQLite() {
 }
 
 // openSQLite opens a fresh sqlite storev2 database file for the current test.
-func (s *v2APISuite) openSQLite() (*storev2.Store, error) {
+func (s *v2APISuite) openSQLite() (*store.Store, error) {
 	_ = os.Remove(s.sqlitePath)
-	return storev2.Open(sqliteDSN(s.sqlitePath))
+	return store.Open(sqliteDSN(s.sqlitePath))
 }
 
 // sqliteDSN builds a storev2 sqlite connection string for path.

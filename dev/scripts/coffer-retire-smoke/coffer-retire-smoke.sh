@@ -27,7 +27,7 @@
 # -----
 #   From the endeavor repository root:
 #
-#     export ENDEAVOR_DATABASE_URL='postgres://user:pass@localhost:6543/endeavor?sslmode=disable'
+#     export ENDEAVOR_DATABASE_URL="postgres://rotational:theeaglefliesatdawn@localhost:5432/postgres?sslmode=disable"
 #     ./dev/scripts/coffer-retire-smoke/coffer-retire-smoke.sh
 #
 #   Or rely on ENDEAVOR_DATABASE_URL in .env (only that line is read; .env is
@@ -90,9 +90,13 @@ fi
 WORKDIR="$(mktemp -d "${TMPDIR:-/tmp}/coffer-retire-smoke.XXXXXX")"
 trap 'rm -rf "$WORKDIR"' EXIT
 
-# b64_from_pem prints the PKCS#8 DER as one line of standard base64 (middle line of the PEM file).
+# b64_from_pem prints PKCS#8 DER as one base64 line from PEM body.
 b64_from_pem() {
-	awk 'NR==2 { gsub(/\r/, ""); print }' "$1" | tr -d '\n'
+	awk 'BEGIN { inblock=0 }
+		/-----BEGIN PRIVATE KEY-----/ { inblock=1; next }
+		/-----END PRIVATE KEY-----/ { inblock=0; exit }
+		inblock { gsub(/\r/, ""); printf "%s", $0 }' "$1"
+	echo
 }
 
 #-----------------------------------------------------------------------------
@@ -122,11 +126,15 @@ echo "namespace=$COFFER_NAMESPACE"
 echo "== 1/7 generate + register key (namespace=$COFFER_NAMESPACE) =="
 META1="$WORKDIR/key1.meta"
 # stderr: key_id=... (parsed below); base64 is taken from the PEM file (not stdout).
-"$ENDEAVOR" coffer generate \
+if ! "$ENDEAVOR" coffer generate \
 	--output "$WORKDIR/key1.pem" \
 	--namespace "$COFFER_NAMESPACE" \
 	--register \
-	2>"$META1"
+	2>"$META1"; then
+	echo "coffer generate --register failed:" >&2
+	cat "$META1" >&2
+	exit 1
+fi
 OLD_PEM="$(b64_from_pem "$WORKDIR/key1.pem")"
 OLD_KEY_ID="$(sed -n 's/^key_id=\([^ ]*\) .*/\1/p' "$META1")"
 # Retire CLI prompts for first or last 5 hex chars of the retiring key id.
