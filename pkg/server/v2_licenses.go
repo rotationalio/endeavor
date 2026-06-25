@@ -52,7 +52,7 @@ func (s *Server) CreateLicense(ctx context.Context, c *gin.Context) *errors.HTTP
 	}
 
 	if err = in.Validate(true); err != nil {
-		api.Error(http.StatusUnprocessableEntity, err, "could not validate license data")
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate license data")
 	}
 
 	if license, err = in.Model(); err != nil {
