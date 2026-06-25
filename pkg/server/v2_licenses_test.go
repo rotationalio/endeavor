@@ -81,7 +81,7 @@ func (s *v2APISuite) TestV2LicensesCRUD() {
 		s.Equal(http.StatusNoContent, rec.Code)
 
 		rec = s.Request(http.MethodGet, "/v2/licenses/"+created.ID.String(), nil)
-		s.AssertAPIError(rec, http.StatusNotFound, api.NotFound.Error)
+		s.AssertAPIError(rec, http.StatusNotFound, "license not found")
 	})
 }
 
@@ -154,12 +154,12 @@ func (s *v2APISuite) TestV2LicensesErrors() {
 		rec := s.Request(http.MethodPut, "/v2/licenses/"+missing.String(), licenseUpdatePayload(
 			missing, "Ghost",
 		))
-		s.AssertAPIError(rec, http.StatusNotFound, api.NotFound.Error)
+		s.AssertAPIError(rec, http.StatusNotFound, "license not found")
 	})
 
 	s.Run("RetrieveNotFound", func() {
 		rec := s.Request(http.MethodGet, "/v2/licenses/"+ulid.Make().String(), nil)
-		s.AssertAPIError(rec, http.StatusNotFound, api.NotFound.Error)
+		s.AssertAPIError(rec, http.StatusNotFound, "license not found")
 	})
 
 	s.Run("InvalidJSON", func() {

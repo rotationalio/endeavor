@@ -2,6 +2,7 @@ package mock
 
 import (
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
@@ -19,6 +20,7 @@ const (
 	RetrieveProvider = "RetrieveProvider"
 	UpdateProvider   = "UpdateProvider"
 	DeleteProvider   = "DeleteProvider"
+	ProviderExists   = "ProviderExists"
 )
 
 func (s *Store) ListProviders(filter filter.ListFilter) (tidal.Cursor[*models.Provider], error) {
@@ -68,4 +70,12 @@ func (s *Store) DeleteProvider(id ulid.ULID) (sql.Result, error) {
 		return s.OnDeleteProvider(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteProvider))
+}
+
+func (s *Store) ProviderExists(id ulid.ULID) (bool, error) {
+	if s.OnProviderExists != nil {
+		s.calls[ProviderExists]++
+		return s.OnProviderExists(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ProviderExists))
 }

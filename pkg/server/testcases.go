@@ -25,24 +25,24 @@ import (
 
 func (s *Server) ListTestCases(c *gin.Context) {
 	var (
-		herr *HTTPError
+		herr *errors.HTTPError
 		out  *api.TestCaseList
 	)
 	ctx, _, spanEnd := newSpan(c, "api.listTestCases")
 	defer func() {
 		var e error
-		if herr != nil && herr.err != nil {
-			e = herr.err
+		if herr != nil && herr.Err != nil {
+			e = herr.Err
 		}
 		spanEnd("listed test cases", e)
 	}()
 
 	out, herr = s.fetchTestCases(ctx, c)
 	if herr != nil {
-		if herr.err != nil {
-			c.Error(herr.err)
+		if herr.Err != nil {
+			c.Error(herr.Err)
 		}
-		c.JSON(herr.code, herr.reply)
+		c.JSON(herr.Status, herr.Reply)
 		return
 	}
 
@@ -66,24 +66,24 @@ func (s *Server) ListTestCases(c *gin.Context) {
 
 func (s *Server) PreviewTestCases(c *gin.Context) {
 	var (
-		herr *HTTPError
+		herr *errors.HTTPError
 		out  *api.TestCaseList
 	)
 	ctx, _, spanEnd := newSpan(c, "api.previewTestCases")
 	defer func() {
 		var e error
-		if herr != nil && herr.err != nil {
-			e = herr.err
+		if herr != nil && herr.Err != nil {
+			e = herr.Err
 		}
 		spanEnd("previewed test cases", e)
 	}()
 
 	out, herr = s.fetchTestCases(ctx, c)
 	if herr != nil {
-		if herr.err != nil {
-			c.Error(herr.err)
+		if herr.Err != nil {
+			c.Error(herr.Err)
 		}
-		c.JSON(herr.code, herr.reply)
+		c.JSON(herr.Status, herr.Reply)
 		return
 	}
 
@@ -95,7 +95,7 @@ func (s *Server) PreviewTestCases(c *gin.Context) {
 	})
 }
 
-func (s *Server) fetchTestCases(ctx context.Context, c *gin.Context) (out *api.TestCaseList, _ *HTTPError) {
+func (s *Server) fetchTestCases(ctx context.Context, c *gin.Context) (out *api.TestCaseList, _ *errors.HTTPError) {
 	var (
 		err    error
 		in     *api.TestCaseListQuery
@@ -106,9 +106,9 @@ func (s *Server) fetchTestCases(ctx context.Context, c *gin.Context) (out *api.T
 
 	// Parse the task ID from the URL parameters
 	if taskID, err = ulid.Parse(c.Param("id")); err != nil {
-		return nil, &HTTPError{
-			code:  http.StatusNotFound,
-			reply: api.Error("task not found"),
+		return nil, &errors.HTTPError{
+			Status: http.StatusNotFound,
+			Reply:  api.Error("task not found"),
 		}
 	}
 	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
@@ -116,37 +116,37 @@ func (s *Server) fetchTestCases(ctx context.Context, c *gin.Context) (out *api.T
 	// Parse the URL parameters from the input request
 	in = &api.TestCaseListQuery{}
 	if err = c.BindQuery(in); err != nil {
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusBadRequest,
-			reply: api.Error("could not parse test case list query"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusBadRequest,
+			Reply:  api.Error("could not parse test case list query"),
 		}
 	}
 
 	// Get the cursor for pagination requests
 	if cursor, err = in.Cursor(); err != nil {
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusUnprocessableEntity,
-			reply: api.Error("could not parse test case list query"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusUnprocessableEntity,
+			Reply:  api.Error("could not parse test case list query"),
 		}
 	}
 
 	// Fetch the list of test cases from the store
 	if page, err = s.store.ListTestCases(ctx, taskID, cursor); err != nil {
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusInternalServerError,
-			reply: api.Error("could not list test cases"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusInternalServerError,
+			Reply:  api.Error("could not list test cases"),
 		}
 	}
 
 	// Convert the test case page to an API response
 	if out, err = api.NewTestCaseList(page); err != nil {
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusInternalServerError,
-			reply: api.Error("could not process test case list request"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusInternalServerError,
+			Reply:  api.Error("could not process test case list request"),
 		}
 	}
 
@@ -244,24 +244,24 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 
 func (s *Server) RetrieveTestCase(c *gin.Context) {
 	var (
-		hep *HTTPError
+		hep *errors.HTTPError
 		out *api.TestCase
 	)
 	ctx, _, spanEnd := newSpan(c, "api.retrieveTestCase")
 	defer func() {
 		var e error
-		if hep != nil && hep.err != nil {
-			e = hep.err
+		if hep != nil && hep.Err != nil {
+			e = hep.Err
 		}
 		spanEnd("retrieved test case", e)
 	}()
 
 	out, hep = s.retrieveTestCase(ctx, c)
 	if hep != nil {
-		if hep.err != nil {
-			c.Error(hep.err)
+		if hep.Err != nil {
+			c.Error(hep.Err)
 		}
-		c.JSON(hep.code, hep.reply)
+		c.JSON(hep.Status, hep.Reply)
 		return
 	}
 
@@ -275,24 +275,24 @@ func (s *Server) RetrieveTestCase(c *gin.Context) {
 
 func (s *Server) EditTestCase(c *gin.Context) {
 	var (
-		hep *HTTPError
+		hep *errors.HTTPError
 		out *api.TestCase
 	)
 	ctx, _, spanEnd := newSpan(c, "api.editTestCase")
 	defer func() {
 		var e error
-		if hep != nil && hep.err != nil {
-			e = hep.err
+		if hep != nil && hep.Err != nil {
+			e = hep.Err
 		}
 		spanEnd("loaded test case for edit", e)
 	}()
 
 	out, hep = s.retrieveTestCase(ctx, c)
 	if hep != nil {
-		if hep.err != nil {
-			c.Error(hep.err)
+		if hep.Err != nil {
+			c.Error(hep.Err)
 		}
-		c.JSON(hep.code, hep.reply)
+		c.JSON(hep.Status, hep.Reply)
 		return
 	}
 
@@ -304,7 +304,7 @@ func (s *Server) EditTestCase(c *gin.Context) {
 	})
 }
 
-func (s *Server) retrieveTestCase(ctx context.Context, c *gin.Context) (out *api.TestCase, _ *HTTPError) {
+func (s *Server) retrieveTestCase(ctx context.Context, c *gin.Context) (out *api.TestCase, _ *errors.HTTPError) {
 	var (
 		err      error
 		id       ulid.ULID
@@ -313,9 +313,9 @@ func (s *Server) retrieveTestCase(ctx context.Context, c *gin.Context) (out *api
 
 	// Parse the test case ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		return nil, &HTTPError{
-			code:  http.StatusNotFound,
-			reply: api.Error("test case not found"),
+		return nil, &errors.HTTPError{
+			Status: http.StatusNotFound,
+			Reply:  api.Error("test case not found"),
 		}
 	}
 	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("testcase.id", id)...)
@@ -323,25 +323,25 @@ func (s *Server) retrieveTestCase(ctx context.Context, c *gin.Context) (out *api
 	// Fetch the test case from the store
 	if testCase, err = s.store.RetrieveTestCase(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
-			return nil, &HTTPError{
-				code:  http.StatusNotFound,
-				reply: api.Error("test case not found"),
+			return nil, &errors.HTTPError{
+				Status: http.StatusNotFound,
+				Reply:  api.Error("test case not found"),
 			}
 		}
 
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusInternalServerError,
-			reply: api.Error("could not retrieve test case"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusInternalServerError,
+			Reply:  api.Error("could not retrieve test case"),
 		}
 	}
 
 	// Convert the test case to API format for response
 	if out, err = api.NewTestCase(testCase); err != nil {
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusInternalServerError,
-			reply: api.Error("could not process test case data"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusInternalServerError,
+			Reply:  api.Error("could not process test case data"),
 		}
 	}
 

@@ -242,24 +242,24 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 
 func (s *Server) RetrieveExperiment(c *gin.Context) {
 	var (
-		hep *HTTPError
+		hep *errors.HTTPError
 		out *api.Experiment
 	)
 	ctx, _, spanEnd := newSpan(c, "api.retrieveExperiment")
 	defer func() {
 		var e error
-		if hep != nil && hep.err != nil {
-			e = hep.err
+		if hep != nil && hep.Err != nil {
+			e = hep.Err
 		}
 		spanEnd("retrieved experiment", e)
 	}()
 
 	out, hep = s.retrieveExperiment(ctx, c)
 	if hep != nil {
-		if hep.err != nil {
-			c.Error(hep.err)
+		if hep.Err != nil {
+			c.Error(hep.Err)
 		}
-		c.JSON(hep.code, hep.reply)
+		c.JSON(hep.Status, hep.Reply)
 		return
 	}
 
@@ -273,24 +273,24 @@ func (s *Server) RetrieveExperiment(c *gin.Context) {
 
 func (s *Server) EditExperiment(c *gin.Context) {
 	var (
-		hep *HTTPError
+		hep *errors.HTTPError
 		out *api.Experiment
 	)
 	ctx, _, spanEnd := newSpan(c, "api.editExperiment")
 	defer func() {
 		var e error
-		if hep != nil && hep.err != nil {
-			e = hep.err
+		if hep != nil && hep.Err != nil {
+			e = hep.Err
 		}
 		spanEnd("loaded experiment for edit", e)
 	}()
 
 	out, hep = s.retrieveExperiment(ctx, c)
 	if hep != nil {
-		if hep.err != nil {
-			c.Error(hep.err)
+		if hep.Err != nil {
+			c.Error(hep.Err)
 		}
-		c.JSON(hep.code, hep.reply)
+		c.JSON(hep.Status, hep.Reply)
 		return
 	}
 
@@ -311,7 +311,7 @@ func (s *Server) EditExperiment(c *gin.Context) {
 	})
 }
 
-func (s *Server) retrieveExperiment(ctx context.Context, c *gin.Context) (out *api.Experiment, _ *HTTPError) {
+func (s *Server) retrieveExperiment(ctx context.Context, c *gin.Context) (out *api.Experiment, _ *errors.HTTPError) {
 	var (
 		err        error
 		id         ulid.ULID
@@ -320,9 +320,9 @@ func (s *Server) retrieveExperiment(ctx context.Context, c *gin.Context) (out *a
 
 	// Parse the ID from the URL
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		return nil, &HTTPError{
-			code:  http.StatusNotFound,
-			reply: api.Error("experiment not found"),
+		return nil, &errors.HTTPError{
+			Status: http.StatusNotFound,
+			Reply:  api.Error("experiment not found"),
 		}
 	}
 	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("experiment.id", id)...)
@@ -332,16 +332,16 @@ func (s *Server) retrieveExperiment(ctx context.Context, c *gin.Context) (out *a
 	// Fetch the experiment from the store
 	if experiment, err = s.store.RetrieveExperiment(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
-			return nil, &HTTPError{
-				code:  http.StatusNotFound,
-				reply: api.Error("experiment not found"),
+			return nil, &errors.HTTPError{
+				Status: http.StatusNotFound,
+				Reply:  api.Error("experiment not found"),
 			}
 		}
 
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusInternalServerError,
-			reply: api.Error("could not retrieve experiment"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusInternalServerError,
+			Reply:  api.Error("could not retrieve experiment"),
 		}
 	}
 
@@ -353,10 +353,10 @@ func (s *Server) retrieveExperiment(ctx context.Context, c *gin.Context) (out *a
 
 	// Convert the experiment to the API type
 	if out, err = api.NewExperiment(experiment); err != nil {
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusInternalServerError,
-			reply: api.Error("could not retrieve experiment"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusInternalServerError,
+			Reply:  api.Error("could not retrieve experiment"),
 		}
 	}
 

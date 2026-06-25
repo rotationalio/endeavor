@@ -8,6 +8,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -17,149 +19,146 @@ import (
 //=============================================================================
 
 // ListModels returns a paginated list of models.
-func (s *Server) ListModels(c *gin.Context) {
-	var err error
-	ctx, _, spanEnd := newSpan(c, "api.v2.listModels")
-	defer func() { spanEnd("listed models", err) }()
-
-	out, ok := s.fetchModelList(ctx, c, ulid.ULID{})
-	if !ok {
-		return
+func (s *Server) ListModels(ctx context.Context, c *gin.Context) (err *errors.HTTPError) {
+	var out *api.ModelList
+	if out, err = s.fetchModelList(ctx, c, ulid.Zero); err != nil {
+		return err
 	}
 
 	c.JSON(http.StatusOK, out)
+	return nil
 }
-
-// CreateModel creates a new model.
-func (s *Server) CreateModel(c *gin.Context) {
-	var err error
-	ctx, _, spanEnd := newSpan(c, "api.v2.createModel")
-	defer func() { spanEnd("created model", err) }()
-
-	in := &api.Model{}
-	if !s.BindJSON(c, in, "could not parse model data") {
-		return
-	}
-	if err = in.Validate(true); err != nil {
-		s.ReplyValidationError(c, err)
-		return
-	}
-
-	model, err := in.Model()
-	if err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process model data"))
-		return
-	}
-
-	if err = s.storev2.CreateModel(ctx, model); err != nil {
-		s.ReplyStoreError(c, err, "model already exists", "could not create model")
-		return
-	}
-
-	c.JSON(http.StatusCreated, api.NewModel(model))
-}
-
-// RetrieveModel returns a single model by ID.
-func (s *Server) RetrieveModel(c *gin.Context) {
-	var err error
-	ctx, _, spanEnd := newSpan(c, "api.v2.retrieveModel")
-	defer func() { spanEnd("retrieved model", err) }()
-
-	id, ok := s.ParseULID(c, "id")
-	if !ok {
-		return
-	}
-
-	model, err := s.storev2.RetrieveModel(ctx, id)
-	if err != nil {
-		s.ReplyStoreError(c, err, "model already exists", "could not retrieve model")
-		return
-	}
-
-	c.JSON(http.StatusOK, api.NewModel(model))
-}
-
-// UpdateModel updates an existing model.
-func (s *Server) UpdateModel(c *gin.Context) {
-	var err error
-	ctx, _, spanEnd := newSpan(c, "api.v2.updateModel")
-	defer func() { spanEnd("updated model", err) }()
-
-	pathID, ok := s.ParseULID(c, "id")
-	if !ok {
-		return
-	}
-
-	in := &api.Model{}
-	if !s.BindJSON(c, in, "could not parse model data") {
-		return
-	}
-	if !s.CheckIDMatch(c, pathID, in.ID) {
-		return
-	}
-	if err = in.Validate(false); err != nil {
-		s.ReplyValidationError(c, err)
-		return
-	}
-
-	model, err := in.Model()
-	if err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process model data"))
-		return
-	}
-
-	if err = s.storev2.UpdateModel(ctx, model); err != nil {
-		s.ReplyStoreError(c, err, "model already exists", "could not update model")
-		return
-	}
-
-	c.JSON(http.StatusOK, api.NewModel(model))
-}
-
-// DeleteModel deletes a model by ID.
-func (s *Server) DeleteModel(c *gin.Context) {
-	var err error
-	ctx, _, spanEnd := newSpan(c, "api.v2.deleteModel")
-	defer func() { spanEnd("deleted model", err) }()
-
-	id, ok := s.ParseULID(c, "id")
-	if !ok {
-		return
-	}
-
-	if err = s.storev2.DeleteModel(ctx, id); err != nil {
-		s.ReplyStoreError(c, err, "cannot delete model because other records depend on it", "could not delete model")
-		return
-	}
-
-	c.Status(http.StatusNoContent)
-}
-
-//=============================================================================
-// Model Helpers
-//=============================================================================
 
 // fetchModelList loads models, optionally scoped to a parent provider.
-func (s *Server) fetchModelList(ctx context.Context, c *gin.Context, providerID ulid.ULID) (*api.ModelList, bool) {
-	query := &api.ModelListQuery{}
-	if !s.BindQuery(c, query, "could not parse model list query") {
-		return nil, false
+func (s *Server) fetchModelList(ctx context.Context, c *gin.Context, providerID ulid.ULID) (*api.ModelList, *errors.HTTPError) {
+	var (
+		err         error
+		query       *api.ModelListQuery
+		queryFilter filter.ListFilter
+		models      []*models.Model
+	)
+
+	query = &api.ModelListQuery{}
+	if err = c.BindQuery(query); err != nil {
+		return nil, api.Error(http.StatusBadRequest, err, "could not parse model list query")
 	}
 
-	listFilter := query.Filter(DefaultListOrder)
+	queryFilter = query.Filter(DefaultListOrder)
 	if !providerID.IsZero() {
-		if f, ok := listFilter.(*filter.Filter); ok {
-			f.Where("provider_id", filter.Eq, providerID)
+		if f, ok := queryFilter.(*filter.Filter); ok {
+			queryFilter = f.Where("provider_id", filter.Eq, providerID)
 		}
 	}
 
-	models, err := s.storev2.ListModels(ctx, listFilter)
-	if err != nil {
-		s.ReplyStoreError(c, err, "model already exists", "could not list models")
-		return nil, false
+	if models, err = s.storev2.ListModels(ctx, queryFilter); err != nil {
+		return nil, s.ReplyStoreError(err, "model")
 	}
 
-	return api.NewModelList(models, &query.PageQuery), true
+	return api.NewModelList(models, &query.PageQuery), nil
+}
+
+// CreateModel creates a new model.
+func (s *Server) CreateModel(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	var (
+		err   error
+		in    *api.Model
+		model *models.Model
+	)
+
+	in = &api.Model{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse model data")
+	}
+
+	if err = in.Validate(true); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate model data")
+	}
+
+	if model, err = in.Model(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not process model data")
+	}
+
+	if err = s.storev2.CreateModel(ctx, model); err != nil {
+		return s.ReplyStoreError(err, "model")
+	}
+
+	c.JSON(http.StatusCreated, api.NewModel(model))
+	return nil
+}
+
+// RetrieveModel returns a single model by ID.
+func (s *Server) RetrieveModel(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err error
+		id  ulid.ULID
+		out *models.Model
+	)
+
+	if id, herr = s.ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if out, err = s.storev2.RetrieveModel(ctx, id); err != nil {
+		return s.ReplyStoreError(err, "model")
+	}
+
+	c.JSON(http.StatusOK, api.NewModel(out))
+	return nil
+}
+
+// UpdateModel updates an existing model.
+func (s *Server) UpdateModel(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err   error
+		id    ulid.ULID
+		in    *api.Model
+		model *models.Model
+	)
+
+	if id, herr = s.ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	in = &api.Model{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse model data")
+	}
+
+	if herr = s.CheckIDMatch(id, in.ID); herr != nil {
+		return herr
+	}
+
+	if err = in.Validate(false); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate model data")
+	}
+
+	if model, err = in.Model(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not process model data")
+	}
+
+	if err = s.storev2.UpdateModel(ctx, model); err != nil {
+		return s.ReplyStoreError(err, "model")
+	}
+
+	c.JSON(http.StatusOK, api.NewModel(model))
+	return nil
+}
+
+// DeleteModel deletes a model by ID.
+func (s *Server) DeleteModel(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err error
+		id  ulid.ULID
+	)
+
+	if id, herr = s.ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if err = s.storev2.DeleteModel(ctx, id); err != nil {
+		return s.ReplyStoreError(err, "model")
+	}
+
+	c.Status(http.StatusNoContent)
+	return nil
 }
