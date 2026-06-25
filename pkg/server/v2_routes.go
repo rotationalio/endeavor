@@ -17,6 +17,15 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 
 	v2 := s.router.Group("/v2", authenticate)
 	{
+		agents := v2.Group("/agents")
+		{
+			agents.GET("", s.AgentList)
+			agents.POST("", s.AgentCreate)
+			agents.GET("/:id", s.AgentRetrieve)
+			agents.PUT("/:id", s.AgentUpdate)
+			agents.DELETE("/:id", s.AgentDelete)
+		}
+
 		providers := v2.Group("/providers")
 		{
 			providers.GET("", s.ListProviders)
