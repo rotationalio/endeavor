@@ -8,8 +8,7 @@ import (
 	"fmt"
 
 	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/store"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/ulid"
 	perrors "go.rtnl.ai/x/purser/errors"
 	"go.rtnl.ai/x/purser/hold"
@@ -28,7 +27,7 @@ type KeyResolver func(ciphertext []byte) (keyID []byte, err error)
 
 // SecretHold adapts [store.CofferStore] to [hold.Hold].
 type SecretHold struct {
-	Store       store.CofferStore
+	Store       CofferStore
 	KeyResolver KeyResolver
 }
 
@@ -36,7 +35,7 @@ type SecretHold struct {
 var _ hold.Hold = (*SecretHold)(nil)
 
 // NewSecretHold wraps the store implementation. When resolve is nil, [keyIDFromCiphertext] is used.
-func NewSecretHold(s store.CofferStore, resolve KeyResolver) (*SecretHold, error) {
+func NewSecretHold(s CofferStore, resolve KeyResolver) (*SecretHold, error) {
 	if s == nil {
 		return nil, perrors.ErrInvalidNewArgs
 	}
@@ -72,11 +71,11 @@ func (h *SecretHold) CreateWithIdentifier(ctx context.Context, namespace, id str
 	}
 	row := &models.CofferSecret{
 		Namespace:  namespace,
-		ID:         uid,
 		Ciphertext: ciphertext,
 		KeyID:      keyID,
 	}
-	return mapErr(h.Store.CreateSecret(ctx, row))
+	row.ID = uid
+	return mapErr(h.Store.CreateCofferSecret(ctx, row))
 }
 
 // Get returns the stored ciphertext for namespace and identifier.
@@ -85,7 +84,7 @@ func (h *SecretHold) Get(ctx context.Context, namespace, id string) ([]byte, err
 	if err != nil {
 		return nil, err
 	}
-	row, err := h.Store.RetrieveSecret(ctx, namespace, uid)
+	row, err := h.Store.RetrieveCofferSecret(ctx, namespace, uid)
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -102,7 +101,13 @@ func (h *SecretHold) Replace(ctx context.Context, namespace, id string, cipherte
 	if err != nil {
 		return err
 	}
-	return mapErr(h.Store.ReplaceSecret(ctx, namespace, uid, ciphertext, keyID))
+	row := &models.CofferSecret{
+		Namespace:  namespace,
+		Ciphertext: ciphertext,
+		KeyID:      keyID,
+	}
+	row.ID = uid
+	return mapErr(h.Store.UpdateCofferSecret(ctx, row))
 }
 
 // Delete removes a row by namespace and identifier.
@@ -111,7 +116,7 @@ func (h *SecretHold) Delete(ctx context.Context, namespace, id string) error {
 	if err != nil {
 		return err
 	}
-	return mapErr(h.Store.DeleteSecret(ctx, namespace, uid))
+	return mapErr(h.Store.DeleteCofferSecret(ctx, namespace, uid))
 }
 
 // CompareAndSwap replaces ciphertext only when the stored value matches oldCiphertext.
@@ -124,7 +129,7 @@ func (h *SecretHold) CompareAndSwap(ctx context.Context, namespace, id string, o
 	if err != nil {
 		return err
 	}
-	return mapErr(h.Store.CompareAndSwapSecret(ctx, namespace, uid, oldCiphertext, newCiphertext, keyID))
+	return mapErr(h.Store.CompareAndSwapCofferSecret(ctx, namespace, uid, oldCiphertext, newCiphertext, keyID))
 }
 
 // mapErr translates endeavor store errors into purser sentinels where applicable.
@@ -135,10 +140,22 @@ func mapErr(err error) error {
 	if errors.Is(err, endeavorerrs.ErrNotFound) {
 		return perrors.ErrNotFound
 	}
+	if errors.Is(err, endeavorerrs.TidalErrNotFound) {
+		return perrors.ErrNotFound
+	}
 	if errors.Is(err, endeavorerrs.ErrCASFailed) {
 		return perrors.ErrCASFailed
 	}
 	if errors.Is(err, endeavorerrs.ErrAlreadyExists) {
+		return perrors.ErrDuplicateKey
+	}
+	if errors.Is(err, endeavorerrs.TidalErrAlreadyExists) {
+		return perrors.ErrDuplicateKey
+	}
+	if errors.Is(err, endeavorerrs.ErrInvalidIdentifier) {
+		return perrors.ErrDuplicateKey
+	}
+	if errors.Is(err, endeavorerrs.TidalErrInvalidIdentifier) {
 		return perrors.ErrDuplicateKey
 	}
 	return err

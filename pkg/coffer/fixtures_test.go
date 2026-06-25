@@ -3,8 +3,7 @@ package coffer_test
 // Shared test fixtures for coffer unit tests.
 
 import (
-	"context"
-	"database/sql"
+	"bytes"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -12,8 +11,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/store/mock"
-	models "go.rtnl.ai/endeavor/pkg/store/models"
+	store "go.rtnl.ai/endeavor/pkg/storev2"
+	"go.rtnl.ai/endeavor/pkg/storev2/mock"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/x/purser"
 )
 
@@ -43,31 +45,78 @@ func defaultTestConfig() config.CofferConfig {
 	}
 }
 
-// mockStoreWithKeys wires List/Retrieve coffer key hooks for the given live rows.
-func mockStoreWithKeys(t *testing.T, rows ...*models.CofferKey) *mock.Store {
+// openMockStore opens the storev2 mock wrapper and backend callbacks.
+func openMockStore(t *testing.T) (*store.Store, *mock.Store) {
 	t.Helper()
-	st, err := mock.Open(nil)
+	st, backend, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
-	st.OnListCofferKeys = func(context.Context) ([]*models.CofferKey, error) {
-		return append([]*models.CofferKey(nil), rows...), nil
+	return st, backend
+}
+
+// mockStoreWithKeys wires List/Retrieve coffer key hooks for the given live rows.
+func mockStoreWithKeys(t *testing.T, rows ...*models.CofferKey) coffer.CofferStore {
+	t.Helper()
+	st, backend := openMockStore(t)
+	backend.OnListCofferKeys = func(filter.ListFilter) (tidal.Cursor[*models.CofferKey], error) {
+		out := append([]*models.CofferKey(nil), rows...)
+		return mock.SliceCursor(out), nil
 	}
-	st.OnRetrieveCofferKey = func(_ context.Context, keyID []byte) (*models.CofferKey, error) {
+	backend.OnRetrieveCofferKey = func(keyID []byte) (*models.CofferKey, error) {
 		for _, row := range rows {
 			if string(row.KeyID) == string(keyID) {
 				return row, nil
 			}
 		}
-		return nil, endeavorerrs.ErrNotFound
+		return nil, endeavorerrs.TidalErrNotFound
 	}
 	return st
 }
 
-// newRetireMockTxn builds a mock transaction for retire tests (read-only or write).
-func newRetireMockTxn(readonly bool) *mock.Tx {
-	opts := &sql.TxOptions{ReadOnly: readonly, Isolation: sql.LevelReadCommitted}
-	tx := mock.NewTx(opts)
-	if !readonly {
-		tx.OnLockCofferTables = func() error { return nil }
+// wireMockKeys sets List/Retrieve key hooks to serve live rows for every namespace in cfg.
+func wireMockKeys(t testing.TB, m *mock.Store, cfg config.CofferConfig) {
+	t.Helper()
+	if m == nil {
+		t.Fatal("wireMockKeys: nil mock store")
+		return
 	}
-	return tx
+
+	rows := make([]*models.CofferKey, 0, len(cfg.Keys))
+	for ns, ck := range cfg.Keys {
+		lck, err := ck.Locker()
+		if err != nil {
+			t.Fatalf("wireMockKeys: %q: %v", ns, err)
+		}
+		row, err := coffer.NewCofferKeyRow(ns, lck)
+		if err != nil {
+			t.Fatalf("wireMockKeys: %q: %v", ns, err)
+		}
+		rows = append(rows, row)
+	}
+
+	m.OnListCofferKeys = func(filter.ListFilter) (tidal.Cursor[*models.CofferKey], error) {
+		out := make([]*models.CofferKey, 0, len(rows))
+		for _, r := range rows {
+			out = append(out, cloneCofferKey(r))
+		}
+		return mock.SliceCursor(out), nil
+	}
+	m.OnRetrieveCofferKey = func(keyID []byte) (*models.CofferKey, error) {
+		for _, r := range rows {
+			if bytes.Equal(r.KeyID, keyID) {
+				return cloneCofferKey(r), nil
+			}
+		}
+		return nil, endeavorerrs.TidalErrNotFound
+	}
+}
+
+// cloneCofferKey returns a defensive copy of row so wired callbacks cannot mutate it.
+func cloneCofferKey(row *models.CofferKey) *models.CofferKey {
+	if row == nil {
+		return nil
+	}
+	out := *row
+	out.KeyID = append([]byte(nil), row.KeyID...)
+	out.Shibboleth = append([]byte(nil), row.Shibboleth...)
+	return &out
 }

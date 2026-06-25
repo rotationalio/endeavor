@@ -3,8 +3,6 @@ package coffer
 import (
 	"context"
 
-	"go.rtnl.ai/endeavor/pkg/store"
-	models "go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/x/purser"
 )
 
@@ -39,14 +37,9 @@ func ShibbolethNSForTest() string { return shibbolethNS }
 func ShibbolethPlainForTest() string { return shibbolethPlain }
 
 // RejectLiveNamespaceForTest exposes namespace registration guard (tests only).
-func RejectLiveNamespaceForTest(ctx context.Context, st store.CofferStore, ns string) error {
+func RejectLiveNamespaceForTest(ctx context.Context, st CofferStore, ns string) error {
 	return rejectLiveNamespace(ctx, st, ns)
 }
 
 // ConfirmKeyIDCharsForTest is the operator retire confirmation prefix length.
 func ConfirmKeyIDCharsForTest() int { return confirmKeyIDChars }
-
-// VerifyShibbolethForTest exposes shibboleth verification (tests only).
-func VerifyShibbolethForTest(lck purser.Locker, row *models.CofferKey) error {
-	return verifyShibboleth(lck, row)
-}
