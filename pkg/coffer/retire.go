@@ -12,7 +12,7 @@ import (
 
 	"go.opentelemetry.io/otel/attribute"
 	merrs "go.rtnl.ai/endeavor/pkg/errors"
-	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
+	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/purser"
@@ -46,7 +46,7 @@ type RetireReport struct {
 //=============================================================================
 
 // beginCofferTx starts a read-only or read-write transaction for retire flows.
-func beginCofferTx(ctx context.Context, st CofferStore, readonly bool) (*storev2.Txn, error) {
+func beginCofferTx(ctx context.Context, st CofferStore, readonly bool) (*store.Txn, error) {
 	if readonly {
 		return st.Begin(ctx, readTxOpts)
 	}
@@ -197,7 +197,7 @@ func retireLive(ctx context.Context, st CofferStore, old, next purser.Locker, re
 }
 
 // activateCofferKey marks keyID as active when it is not retired.
-func activateCofferKey(tx *storev2.Txn, keyID []byte) error {
+func activateCofferKey(tx *store.Txn, keyID []byte) error {
 	res, err := tx.Exec(activateCofferKeySQL, sql.Named("key_id", keyID))
 	if err != nil {
 		return err
@@ -212,7 +212,7 @@ func activateCofferKey(tx *storev2.Txn, keyID []byte) error {
 }
 
 // listRetireCandidates loads the old key row and secrets sealed under its key id.
-func listRetireCandidates(tx *storev2.Txn, oldKeyID []byte) (*models.CofferKey, []*models.CofferSecret, error) {
+func listRetireCandidates(tx *store.Txn, oldKeyID []byte) (*models.CofferKey, []*models.CofferSecret, error) {
 	oldRow, err := tx.RetrieveCofferKey(oldKeyID)
 	if err != nil {
 		return nil, nil, err
@@ -233,7 +233,7 @@ func listRetireCandidates(tx *storev2.Txn, oldKeyID []byte) (*models.CofferKey, 
 }
 
 // resealAll reseals each secret; when live is true, updates rows via tx.
-func resealAll(old, next purser.Locker, secrets []*models.CofferSecret, live bool, tx *storev2.Txn) (int, error) {
+func resealAll(old, next purser.Locker, secrets []*models.CofferSecret, live bool, tx *store.Txn) (int, error) {
 	resealed := 0
 	for _, sec := range secrets {
 		if err := resealOne(old, next, sec, live, tx); err != nil {
@@ -246,7 +246,7 @@ func resealAll(old, next purser.Locker, secrets []*models.CofferSecret, live boo
 
 // resealOne opens with old, seals with next, optionally CAS-updates, and zeros
 // plaintext.
-func resealOne(old, next purser.Locker, sec *models.CofferSecret, live bool, tx *storev2.Txn) error {
+func resealOne(old, next purser.Locker, sec *models.CofferSecret, live bool, tx *store.Txn) error {
 	plain, err := old.Open(sec.Namespace, sec.Ciphertext)
 	defer zero(plain)
 	if err != nil {

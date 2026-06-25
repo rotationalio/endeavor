@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
+	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/x/purser"
 )
 
@@ -119,7 +119,7 @@ func RunOperatorGenerate(ctx context.Context, opts OperatorGenerateOptions) erro
 	}
 
 	// Open the store/DB using the provided DSN.
-	st, err := storev2.Open(opts.DSN)
+	st, err := store.Open(opts.DSN)
 	if err != nil {
 		return err
 	}
@@ -188,7 +188,7 @@ func RunOperatorRetire(ctx context.Context, opts OperatorRetireOptions) error {
 	}
 
 	// Open the database/store with the DSN.
-	st, err := storev2.Open(opts.DSN)
+	st, err := store.Open(opts.DSN)
 	if err != nil {
 		return err
 	}

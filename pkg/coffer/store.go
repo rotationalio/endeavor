@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"time"
 
-	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
+	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -34,8 +34,8 @@ type CofferStore interface {
 
 	// --- Transaction control ---
 
-	Begin(ctx context.Context, opts *sql.TxOptions) (*storev2.Txn, error)
-	BeginReadOnly(ctx context.Context) (*storev2.Txn, error)
+	Begin(ctx context.Context, opts *sql.TxOptions) (*store.Txn, error)
+	BeginReadOnly(ctx context.Context) (*store.Txn, error)
 }
 
 // keyIDFilter builds a filter matching coffer rows by key_id.
