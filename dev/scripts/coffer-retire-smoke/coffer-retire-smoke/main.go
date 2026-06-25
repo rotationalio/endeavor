@@ -43,7 +43,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
-	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
+	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/ulid"
 )
 
@@ -82,7 +82,7 @@ func runInsert() {
 		fatal(err)
 	}
 
-	st, err := storev2.Open(dsn)
+	st, err := store.Open(dsn)
 	if err != nil {
 		fatal(err)
 	}
@@ -120,7 +120,7 @@ func runVerify() {
 		fatal(err)
 	}
 
-	st, err := storev2.Open(dsn)
+	st, err := store.Open(dsn)
 	if err != nil {
 		fatal(err)
 	}

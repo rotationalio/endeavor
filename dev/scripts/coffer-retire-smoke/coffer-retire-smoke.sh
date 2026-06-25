@@ -78,13 +78,6 @@ fi
 : "${ENDEAVOR_DATABASE_URL:?set ENDEAVOR_DATABASE_URL or add it to .env}"
 export ENDEAVOR_DATABASE_URL
 
-# Guard against accidentally using the placeholder DSN from this script's docs.
-if [[ "$ENDEAVOR_DATABASE_URL" == *"user:pass@localhost:6543/endeavor"* ]]; then
-	echo "ENDEAVOR_DATABASE_URL appears to be the placeholder value from the script docs." >&2
-	echo "Set it to a real DSN (e.g. postgres://rotational:...@localhost:5432/postgres?sslmode=disable)." >&2
-	exit 1
-fi
-
 if [[ "${1:-}" == "cleanup" ]]; then
 	echo "== cleanup _coffer_retire_smoke-* coffer rows =="
 	go run "$SMOKE_GO" cleanup
