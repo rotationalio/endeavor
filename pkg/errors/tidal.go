@@ -1,12 +1,12 @@
 package errors
 
-import terrors "go.rtnl.ai/tidal/errors"
+import "go.rtnl.ai/tidal/errors"
 
 // Re-export common tidal sentinels from the local errors facade.
 var (
-	TidalErrAlreadyExists     = terrors.ErrAlreadyExists
-	TidalErrDeleteRestricted  = terrors.ErrDeleteRestricted
-	TidalErrInvalidIdentifier = terrors.ErrInvalidIdentifier
-	TidalErrMissingReference  = terrors.ErrMissingReference
-	TidalErrNotFound          = terrors.ErrNotFound
+	TidalErrAlreadyExists     = errors.ErrAlreadyExists
+	TidalErrDeleteRestricted  = errors.ErrDeleteRestricted
+	TidalErrInvalidIdentifier = errors.ErrInvalidIdentifier
+	TidalErrMissingReference  = errors.ErrMissingReference
+	TidalErrNotFound          = errors.ErrNotFound
 )

@@ -18,24 +18,24 @@ import (
 
 func (s *Server) ListLLMs(c *gin.Context) {
 	var (
-		herr *HTTPError
+		herr *errors.HTTPError
 		out  *api.LLMList
 	)
 	ctx, _, spanEnd := newSpan(c, "api.listLLMs")
 	defer func() {
 		var e error
-		if herr != nil && herr.err != nil {
-			e = herr.err
+		if herr != nil && herr.Err != nil {
+			e = herr.Err
 		}
 		spanEnd("listed LLMs", e)
 	}()
 
 	out, herr = s.fetchLLMList(ctx, c)
 	if herr != nil {
-		if herr.err != nil {
-			c.Error(herr.err)
+		if herr.Err != nil {
+			c.Error(herr.Err)
 		}
-		c.JSON(herr.code, herr.reply)
+		c.JSON(herr.Status, herr.Reply)
 		return
 	}
 
@@ -49,24 +49,24 @@ func (s *Server) ListLLMs(c *gin.Context) {
 
 func (s *Server) ListLLMOptions(c *gin.Context) {
 	var (
-		herr *HTTPError
+		herr *errors.HTTPError
 		out  *api.LLMList
 	)
 	ctx, _, spanEnd := newSpan(c, "api.listLLMOptions")
 	defer func() {
 		var e error
-		if herr != nil && herr.err != nil {
-			e = herr.err
+		if herr != nil && herr.Err != nil {
+			e = herr.Err
 		}
 		spanEnd("listed LLM options", e)
 	}()
 
 	out, herr = s.fetchLLMList(ctx, c)
 	if herr != nil {
-		if herr.err != nil {
-			c.Error(herr.err)
+		if herr.Err != nil {
+			c.Error(herr.Err)
 		}
-		c.JSON(herr.code, herr.reply)
+		c.JSON(herr.Status, herr.Reply)
 		return
 	}
 
@@ -88,14 +88,14 @@ func (s *Server) ListLLMOptions(c *gin.Context) {
 // selected attribute set.
 func (s *Server) ListLLMOptionsForCompass(c *gin.Context) {
 	var (
-		herr *HTTPError
+		herr *errors.HTTPError
 		out  *api.LLMList
 	)
 	ctx, _, spanEnd := newSpan(c, "api.listLLMOptionsForCompass")
 	defer func() {
 		var e error
-		if herr != nil && herr.err != nil {
-			e = herr.err
+		if herr != nil && herr.Err != nil {
+			e = herr.Err
 		}
 		spanEnd("listed LLM options for Compass", e)
 	}()
@@ -107,10 +107,10 @@ func (s *Server) ListLLMOptionsForCompass(c *gin.Context) {
 
 	out, herr = s.fetchLLMList(ctx, c)
 	if herr != nil {
-		if herr.err != nil {
-			c.Error(herr.err)
+		if herr.Err != nil {
+			c.Error(herr.Err)
 		}
-		c.JSON(herr.code, herr.reply)
+		c.JSON(herr.Status, herr.Reply)
 		return
 	}
 
@@ -136,7 +136,7 @@ func (s *Server) ListLLMOptionsForCompass(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/compass/partials/llm_options.html", data)
 }
 
-func (s *Server) fetchLLMList(ctx context.Context, c *gin.Context) (out *api.LLMList, _ *HTTPError) {
+func (s *Server) fetchLLMList(ctx context.Context, c *gin.Context) (out *api.LLMList, _ *errors.HTTPError) {
 	var (
 		err    error
 		in     *api.LLMListQuery
@@ -147,37 +147,37 @@ func (s *Server) fetchLLMList(ctx context.Context, c *gin.Context) (out *api.LLM
 	// Parse the URL parameters from the input request
 	in = &api.LLMListQuery{}
 	if err = c.BindQuery(in); err != nil {
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusBadRequest,
-			reply: api.Error("could not parse model list query"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusBadRequest,
+			Reply:  api.Error("could not parse model list query"),
 		}
 	}
 
 	// Get the cursor for pagination requests
 	if cursor, err = in.Cursor(); err != nil {
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusUnprocessableEntity,
-			reply: api.Error("could not parse model list query"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusUnprocessableEntity,
+			Reply:  api.Error("could not parse model list query"),
 		}
 	}
 
 	// Fetch the list of models from the store
 	if page, err = s.store.ListLLMs(ctx, cursor); err != nil {
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusInternalServerError,
-			reply: api.Error("could not list models"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusInternalServerError,
+			Reply:  api.Error("could not list models"),
 		}
 	}
 
 	// Convert the model page to an API response
 	if out, err = api.NewLLMList(page); err != nil {
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusInternalServerError,
-			reply: api.Error("could not process model list request"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusInternalServerError,
+			Reply:  api.Error("could not process model list request"),
 		}
 	}
 
@@ -241,24 +241,24 @@ func (s *Server) CreateLLM(c *gin.Context) {
 
 func (s *Server) RetrieveLLM(c *gin.Context) {
 	var (
-		hep *HTTPError
+		hep *errors.HTTPError
 		out *api.LLM
 	)
 	ctx, _, spanEnd := newSpan(c, "api.retrieveLLM")
 	defer func() {
 		var e error
-		if hep != nil && hep.err != nil {
-			e = hep.err
+		if hep != nil && hep.Err != nil {
+			e = hep.Err
 		}
 		spanEnd("retrieved LLM", e)
 	}()
 
 	out, hep = s.fetchLLM(ctx, c)
 	if hep != nil {
-		if hep.err != nil {
-			c.Error(hep.err)
+		if hep.Err != nil {
+			c.Error(hep.Err)
 		}
-		c.JSON(hep.code, hep.reply)
+		c.JSON(hep.Status, hep.Reply)
 		return
 	}
 
@@ -272,24 +272,24 @@ func (s *Server) RetrieveLLM(c *gin.Context) {
 
 func (s *Server) PreviewLLM(c *gin.Context) {
 	var (
-		hep *HTTPError
+		hep *errors.HTTPError
 		out *api.LLM
 	)
 	ctx, _, spanEnd := newSpan(c, "api.previewLLM")
 	defer func() {
 		var e error
-		if hep != nil && hep.err != nil {
-			e = hep.err
+		if hep != nil && hep.Err != nil {
+			e = hep.Err
 		}
 		spanEnd("previewed LLM", e)
 	}()
 
 	out, hep = s.fetchLLM(ctx, c)
 	if hep != nil {
-		if hep.err != nil {
-			c.Error(hep.err)
+		if hep.Err != nil {
+			c.Error(hep.Err)
 		}
-		c.JSON(hep.code, hep.reply)
+		c.JSON(hep.Status, hep.Reply)
 		return
 	}
 
@@ -301,7 +301,7 @@ func (s *Server) PreviewLLM(c *gin.Context) {
 	})
 }
 
-func (s *Server) fetchLLM(ctx context.Context, c *gin.Context) (out *api.LLM, _ *HTTPError) {
+func (s *Server) fetchLLM(ctx context.Context, c *gin.Context) (out *api.LLM, _ *errors.HTTPError) {
 	var (
 		err error
 		id  ulid.ULID
@@ -310,9 +310,9 @@ func (s *Server) fetchLLM(ctx context.Context, c *gin.Context) (out *api.LLM, _ 
 
 	// Parse the model ID from the URL parameters
 	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		return nil, &HTTPError{
-			code:  http.StatusNotFound,
-			reply: api.Error("llm not found"),
+		return nil, &errors.HTTPError{
+			Status: http.StatusNotFound,
+			Reply:  api.Error("llm not found"),
 		}
 	}
 	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("llm.id", id)...)
@@ -320,16 +320,16 @@ func (s *Server) fetchLLM(ctx context.Context, c *gin.Context) (out *api.LLM, _ 
 	// Fetch the model from the store
 	if llm, err = s.store.RetrieveLLM(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
-			return nil, &HTTPError{
-				code:  http.StatusNotFound,
-				reply: api.Error("LLM not found"),
+			return nil, &errors.HTTPError{
+				Status: http.StatusNotFound,
+				Reply:  api.Error("LLM not found"),
 			}
 		}
 
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusInternalServerError,
-			reply: api.Error("could not retrieve LLM"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusInternalServerError,
+			Reply:  api.Error("could not retrieve LLM"),
 		}
 	}
 
@@ -339,10 +339,10 @@ func (s *Server) fetchLLM(ctx context.Context, c *gin.Context) (out *api.LLM, _ 
 	}
 
 	if out, err = api.NewLLM(llm); err != nil {
-		return nil, &HTTPError{
-			err:   err,
-			code:  http.StatusInternalServerError,
-			reply: api.Error("could not process model data"),
+		return nil, &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusInternalServerError,
+			Reply:  api.Error("could not process model data"),
 		}
 	}
 

@@ -71,3 +71,19 @@ func (s *storeSuite) TestProviderDuplicateSlug() {
 func (s *storeSuite) TestProviderDeleteRestricted() {
 	require.ErrorIs(s.T(), s.Store.DeleteProvider(s.Context(), suite.ProviderID), terrors.ErrDeleteRestricted)
 }
+
+// TestProviderExists verifies existence checks for known and unknown provider IDs.
+func (s *storeSuite) TestProviderExists() {
+	ctx := s.Context()
+	require := s.Require()
+
+	// A provider loaded by the base reference fixtures should exist.
+	exists, err := s.Store.ProviderExists(ctx, suite.ProviderID)
+	require.NoError(err)
+	require.True(exists, "expected fixture provider to exist")
+
+	// A random ULID that was never created should not exist.
+	exists, err = s.Store.ProviderExists(ctx, ulid.MakeSecure())
+	require.NoError(err)
+	require.False(exists, "expected random provider id to not exist")
+}

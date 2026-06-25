@@ -233,7 +233,7 @@ func (s *v2APISuite) AssertValidationDetail(rec *httptest.ResponseRecorder, deta
 //=============================================================================
 
 // invalidIDMessage is the standard APIv2 reply when a path id is not a valid ULID.
-const invalidIDMessage = "invalid field id: must be a valid ULID"
+const invalidIDMessage = "could not parse object ID"
 
 //=============================================================================
 // Helper Functions

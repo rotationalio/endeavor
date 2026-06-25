@@ -25,7 +25,7 @@ import (
 // implementations, but utilizes a store transaction to to feedback for a given
 // generation and user that is associated with a review. If the review does not exist,
 // it is created along with the feedback.
-func ReviewFeedback(tx txn.Txn, feedback *models.Feedback) *HTTPError {
+func ReviewFeedback(tx txn.Txn, feedback *models.Feedback) *errors.HTTPError {
 	var (
 		err        error
 		generation *models.Generation
@@ -37,15 +37,15 @@ func ReviewFeedback(tx txn.Txn, feedback *models.Feedback) *HTTPError {
 	// NOTE: if the user doesn't exist, a foreign key error will be raised by the db.
 	if generation, err = tx.RetrieveGeneration(feedback.GenerationID); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
-			return &HTTPError{
-				code:  http.StatusNotFound,
-				reply: api.Error("generation not found"),
+			return &errors.HTTPError{
+				Status: http.StatusNotFound,
+				Reply:  api.Error("generation not found"),
 			}
 		}
-		return &HTTPError{
-			err:   err,
-			code:  http.StatusInternalServerError,
-			reply: api.Error("could not retrieve generation"),
+		return &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusInternalServerError,
+			Reply:  api.Error("could not retrieve generation"),
 		}
 	}
 
@@ -55,10 +55,10 @@ func ReviewFeedback(tx txn.Txn, feedback *models.Feedback) *HTTPError {
 	// Look up the run to see if the feedback is associated with a test case
 	if task, err = tx.LookupRunTask(generation.ID); err != nil {
 		if !errors.Is(err, errors.ErrNotFound) {
-			return &HTTPError{
-				err:   err,
-				code:  http.StatusInternalServerError,
-				reply: api.Error("could not retrieve run task"),
+			return &errors.HTTPError{
+				Err:    err,
+				Status: http.StatusInternalServerError,
+				Reply:  api.Error("could not retrieve run task"),
 			}
 		}
 	}
@@ -74,10 +74,10 @@ func ReviewFeedback(tx txn.Txn, feedback *models.Feedback) *HTTPError {
 	if feedback.ExperimentID.Valid {
 		if review, err = tx.LookupReview(feedback.ExperimentID.ULID, feedback.UserID); err != nil {
 			if !errors.Is(err, errors.ErrNotFound) {
-				return &HTTPError{
-					err:   err,
-					code:  http.StatusInternalServerError,
-					reply: api.Error("could not retrieve review"),
+				return &errors.HTTPError{
+					Err:    err,
+					Status: http.StatusInternalServerError,
+					Reply:  api.Error("could not retrieve review"),
 				}
 			}
 
@@ -90,10 +90,10 @@ func ReviewFeedback(tx txn.Txn, feedback *models.Feedback) *HTTPError {
 			}
 
 			if err = tx.CreateReview(review); err != nil {
-				return &HTTPError{
-					err:   err,
-					code:  http.StatusInternalServerError,
-					reply: api.Error("could not create review"),
+				return &errors.HTTPError{
+					Err:    err,
+					Status: http.StatusInternalServerError,
+					Reply:  api.Error("could not create review"),
 				}
 			}
 		}
@@ -103,26 +103,26 @@ func ReviewFeedback(tx txn.Txn, feedback *models.Feedback) *HTTPError {
 
 		// Update the review counts for the review.
 		if err = tx.UpdateReviewCounts(review.ID); err != nil {
-			return &HTTPError{
-				err:   err,
-				code:  http.StatusInternalServerError,
-				reply: api.Error("could not update review counts"),
+			return &errors.HTTPError{
+				Err:    err,
+				Status: http.StatusInternalServerError,
+				Reply:  api.Error("could not update review counts"),
 			}
 		}
 	}
 
 	if err = tx.CreateFeedback(feedback); err != nil {
 		if errors.Is(err, errors.ErrAlreadyExists) {
-			return &HTTPError{
-				code:  http.StatusConflict,
-				reply: api.Error("feedback already exists"),
+			return &errors.HTTPError{
+				Status: http.StatusConflict,
+				Reply:  api.Error("feedback already exists"),
 			}
 		}
 
-		return &HTTPError{
-			err:   err,
-			code:  http.StatusInternalServerError,
-			reply: api.Error("could not create feedback"),
+		return &errors.HTTPError{
+			Err:    err,
+			Status: http.StatusInternalServerError,
+			Reply:  api.Error("could not create feedback"),
 		}
 	}
 
@@ -708,10 +708,10 @@ func (s *Server) CreateFeedback(c *gin.Context) {
 
 	// Create the feedback and review, associated with all related objects.
 	if httpErr := ReviewFeedback(tx, feedback); httpErr != nil {
-		if httpErr.err != nil {
-			c.Error(httpErr.err)
+		if httpErr.Err != nil {
+			c.Error(httpErr.Err)
 		}
-		c.JSON(httpErr.code, httpErr.reply)
+		c.JSON(httpErr.Status, httpErr.Reply)
 		return
 	}
 

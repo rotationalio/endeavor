@@ -81,6 +81,9 @@ var (
 	// Horizon errors
 	ErrNoJSONSchema               = errors.New("cannot derive JSON schema without schema data or URI")
 	ErrTaskArchiveBootstrapFailed = errors.New("horizon task archive bootstrap failed")
+
+	// This shouldn't happen errors
+	ErrUnknown = errors.New("an unknown error occurred")
 )
 
 // In is a helper function to check if an error is in a list of errors.
