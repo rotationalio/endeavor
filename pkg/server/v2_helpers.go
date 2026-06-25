@@ -23,14 +23,6 @@ const DefaultListOrder = "-created"
 // APIv2 Request Parsing
 //=============================================================================
 
-// BindJSON parses a JSON payload and writes a standard APIv2 parse error reply.
-func (s *Server) BindJSON(c *gin.Context, in any, msg string) *errors.HTTPError {
-	if err := c.BindJSON(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, msg)
-	}
-	return nil
-}
-
 // ParseULID parses a required ULID path parameter and writes a standard APIv2 error reply.
 func (s *Server) ParseULID(c *gin.Context, param string) (id ulid.ULID, _ *errors.HTTPError) {
 	var err error
@@ -85,19 +77,8 @@ func (s *Server) ReplyStoreError(err error, modelName string) *errors.HTTPError 
 		return api.Error(http.StatusConflict, err, modelName+" already exists")
 	case errors.Is(err, errors.ErrDeleteRestricted),
 		errors.Is(err, errors.TidalErrDeleteRestricted):
-		return api.Error(http.StatusConflict, err, modelName+" cannot be deleted without first deleting associated resources")
+		return api.Error(http.StatusConflict, err, modelName+" cannot be deleted because other records depend on it")
 	default:
 		return api.Error(http.StatusInternalServerError, err, "could not perform "+modelName+" operation")
 	}
 }
-
-//=============================================================================
-// APIv2 Placeholders
-//=============================================================================
-
-// TODOHandler returns a JSON-only placeholder handler for unimplemented endpoints.
-// func (s *Server) TODOHandler(endpoint string) gin.HandlerFunc {
-// 	return func(c *gin.Context) {
-// 		c.JSON(http.StatusNotImplemented, api.Error(endpoint+" is not implemented"))
-// 	}
-// }

@@ -60,6 +60,22 @@ func (tx *Txn) DeleteProvider(id ulid.ULID) (sql.Result, error) {
 	return providers.Delete(tx.Tx, sql.Named("id", id))
 }
 
+const (
+	providerExistsSQL = "SELECT EXISTS(SELECT 1 FROM providers WHERE id=:id)"
+)
+
+// Returns true if the provider exists.
+func (tx *Txn) ProviderExists(id ulid.ULID) (exists bool, err error) {
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.ProviderExists(id)
+	}
+
+	if err = tx.QueryRow(providerExistsSQL, sql.Named("id", id)).Scan(&exists); err != nil {
+		return false, err
+	}
+	return exists, nil
+}
+
 //===========================================================================
 // Store Methods
 //===========================================================================
@@ -107,4 +123,12 @@ func (s *Store) DeleteProvider(ctx context.Context, id ulid.ULID) error {
 		_, err := tx.DeleteProvider(id)
 		return err
 	})
+}
+
+func (s *Store) ProviderExists(ctx context.Context, id ulid.ULID) (exists bool, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		exists, terr = tx.ProviderExists(id)
+		return terr
+	})
+	return exists, err
 }

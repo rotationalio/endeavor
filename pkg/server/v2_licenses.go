@@ -110,8 +110,7 @@ func (s *Server) UpdateLicense(ctx context.Context, c *gin.Context) (herr *error
 	}
 
 	if err = in.Validate(false); err != nil {
-		s.ReplyValidationError(c, err)
-		return
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate license data")
 	}
 
 	if license, err = in.Model(); err != nil {

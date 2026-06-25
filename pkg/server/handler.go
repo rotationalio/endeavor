@@ -35,6 +35,7 @@ func Handler(name string, handler HandlerFunc, attrs ...attribute.KeyValue) gin.
 		// Set up the telemetry span.
 		attrs = append(attrs, telemetry.UserAttributes(c)...)
 		attrs = append(attrs, tracing.HTTPHandlerSpanAttrs(c)...)
+		attrs = append(attrs, attribute.Bool("is_htmx_request", htmx.IsHTMXRequest(c)))
 
 		ctx, span := tracer.Start(c.Request.Context(), name, trace.WithAttributes(attrs...))
 		defer span.End()
@@ -80,21 +81,7 @@ func Handler(name string, handler HandlerFunc, attrs ...attribute.KeyValue) gin.
 				span.RecordError(err)
 				span.SetStatus(codes.Error, name+" failed")
 			} else {
-				// NOTE: the action is based on the request type and not the actual
-				// handling logic. So long as the below logic mirrors the handling
-				// logic in the handler, the action will be correct.
-				//
-				// TODO: should we remove this and just say "successful"? E.g. is it a performance hit to do this without any benefit to telemetry?
-				var action string
-				if htmx.IsHTMXRequest(c) {
-					action = name + " htmx response"
-				} else if binding.Default(c.Request.Method, c.ContentType()).Name() == binding.MIMEJSON {
-					action = name + " json response"
-				} else {
-					action = name + " page rendered"
-				}
-
-				span.SetStatus(codes.Ok, action)
+				span.SetStatus(codes.Ok, name+" successful")
 			}
 		}
 	}
