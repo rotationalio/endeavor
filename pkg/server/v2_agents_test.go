@@ -66,6 +66,13 @@ func (s *v2APISuite) TestAgentCreate() {
 		s.AssertAPIError(rec, http.StatusUnprocessableEntity, "missing name: this field is required")
 	})
 
+	s.Run("Returns error if slug is invalid", func() {
+		payload := sampleAgentPayload()
+		payload["slug"] = "invalid/slug"
+		rec := s.Request(http.MethodPost, "/v2/agents", payload)
+		s.AssertAPIError(rec, http.StatusUnprocessableEntity, "invalid field slug: slug contains invalid characters")
+	})
+
 	s.Run("Returns error if description is missing", func() {
 		payload := sampleAgentPayload()
 		delete(payload, "description")

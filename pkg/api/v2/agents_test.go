@@ -28,6 +28,18 @@ func TestAgentValidate(t *testing.T) {
 		require.Len(t, verr, 2)
 	})
 
+	t.Run("Create requires a valid slug", func(t *testing.T) {
+		err := (&api.Agent{
+			Name:        "Test Agent",
+			Description: "Test Description",
+			Slug:        "invalid/slug",
+		}).Validate(true)
+		require.Error(t, err)
+		var verr errors.ValidationErrors
+		require.ErrorAs(t, err, &verr)
+		require.Len(t, verr, 1)
+	})
+
 	t.Run("No read only fields on create", func(t *testing.T) {
 		a := &api.Agent{
 			ID:          ulid.Make(),
