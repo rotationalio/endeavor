@@ -1,12 +1,16 @@
 package api_test
 
 import (
+	"database/sql"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/ulid"
 )
 
@@ -51,4 +55,40 @@ func TestAgentValidate(t *testing.T) {
 		require.ErrorAs(t, err, &verr)
 		require.Len(t, verr, 1)
 	})
+}
+
+//=============================================================================
+// Agent Model Round Trip
+//=============================================================================
+
+// TestAgentModelRoundTrip verifies agent model round trip.
+func TestAgentModelRoundTrip(t *testing.T) {
+	store := &models.Agent{
+		Name:        "Test Agent",
+		Description: sql.NullString{String: "Test Description", Valid: true},
+	}
+	store.ID = ulid.Make()
+
+	out := api.NewAgent(store)
+	require.Equal(t, "Test Agent", out.Name)
+	require.Equal(t, "Test Description", out.Description)
+
+	back, err := out.Model()
+	require.NoError(t, err)
+	require.True(t, suite.EqualAgent(store, back))
+}
+
+//=============================================================================
+// Agent List Wrappers
+//=============================================================================
+
+// TestAgentListWrapper verifies paginated agent list response construction.
+func TestAgentListWrapper(t *testing.T) {
+	query := &paging.PageQuery{PageSize: 10, Offset: 3}
+	list := api.NewAgentList([]*models.Agent{{Name: "Test Agent"}}, query)
+
+	require.NotNil(t, list.Page)
+	require.Equal(t, 10, list.Page.PageSize)
+	require.Equal(t, 3, list.Page.Offset)
+	require.Len(t, list.Agents, 1)
 }

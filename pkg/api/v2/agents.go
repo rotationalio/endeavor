@@ -107,8 +107,11 @@ func (a *Agent) Normalize() {
 	}
 
 	a.Name = strings.TrimSpace(a.Name)
-	a.Slug = strings.TrimSpace(a.Slug)
 	a.Description = strings.TrimSpace(a.Description)
+
+	if a.Slug != "" {
+		a.Slug = strings.TrimSpace(a.Slug)
+	}
 }
 
 func (a *Agent) Model() (*models.Agent, error) {

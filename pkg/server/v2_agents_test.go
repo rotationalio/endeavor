@@ -96,7 +96,7 @@ func (s *v2APISuite) TestAgentRetrieve() {
 
 	s.Run("Returns error if agent does not exist", func() {
 		rec := s.Request(http.MethodGet, "/v2/agents/"+ulid.Make().String(), nil)
-		s.AssertAPIError(rec, http.StatusNotFound, "resource not found")
+		s.AssertAPIError(rec, http.StatusNotFound, "agent not found")
 	})
 
 	s.Run("Retrieves an agent without any errors", func() {
@@ -119,7 +119,7 @@ func (s *v2APISuite) TestAgentUpdate() {
 		missing := ulid.Make()
 		rec := s.Request(http.MethodPut, "/v2/agents/"+missing.String(),
 			agentUpdatePayload(missing, "Casper", "The friendly ghost"))
-		s.AssertAPIError(rec, http.StatusNotFound, api.NotFound.Error)
+		s.AssertAPIError(rec, http.StatusNotFound, "agent not found")
 	})
 
 	s.Run("Returns error if ID is missing", func() {
@@ -183,6 +183,6 @@ func (s *v2APISuite) TestAgentDelete() {
 		s.Equal(http.StatusNoContent, rec.Code)
 
 		rec = s.Request(http.MethodGet, "/v2/agents/"+agent.ID.String(), nil)
-		s.AssertAPIError(rec, http.StatusNotFound, "resource not found")
+		s.AssertAPIError(rec, http.StatusNotFound, "agent not found")
 	})
 }
