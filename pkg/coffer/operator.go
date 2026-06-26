@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/store"
+	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/x/purser"
 )
 
@@ -226,8 +226,8 @@ func RunOperatorRetire(ctx context.Context, opts OperatorRetireOptions) error {
 }
 
 // rejectLiveNamespace returns [ErrNamespaceHasLiveKey] when ns already has a live row.
-func rejectLiveNamespace(ctx context.Context, st store.CofferStore, ns string) error {
-	rows, err := st.ListCofferKeys(ctx)
+func rejectLiveNamespace(ctx context.Context, st CofferStore, ns string) error {
+	rows, err := st.ListCofferKeys(ctx, nil)
 	if err != nil {
 		return err
 	}
@@ -237,16 +237,16 @@ func rejectLiveNamespace(ctx context.Context, st store.CofferStore, ns string) e
 	return nil
 }
 
-// printLiveKeys writes non-retired coffer_keys rows to stderr.
-func printLiveKeys(ctx context.Context, st store.CofferStore, w io.Writer) error {
-	rows, err := st.ListCofferKeys(ctx)
+// printLiveKeys writes active, non-retired coffer_keys rows to stderr.
+func printLiveKeys(ctx context.Context, st CofferStore, w io.Writer) error {
+	rows, err := st.ListCofferKeys(ctx, nil)
 	if err != nil {
 		return err
 	}
 	_, _ = fmt.Fprintln(w, "namespace\tkey_id\tedition\tcreated")
 	for _, row := range rows {
-		if row.Retired.Valid {
-			continue // skip retired keys
+		if row.Retired.Valid || !row.Active {
+			continue // skip inactive/retired keys
 		}
 		_, _ = fmt.Fprintf(w, "%q\t%x\t%s\t%s\n",
 			row.Namespace, row.KeyID, row.LockerEdition, row.Created.UTC().Format(time.RFC3339))

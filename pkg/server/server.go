@@ -105,7 +105,7 @@ func New() (s *Server, err error) {
 	// do not exercise coffer leave [config.CofferConfig.Enabled] false (the default in
 	// [conftest.Unmarked]) so [server.New] succeeds against a fresh mock store.
 	if s.conf.Coffer.Enabled {
-		if err = coffer.Init(context.Background(), s.store, s.conf.Coffer); err != nil {
+		if err = coffer.Init(context.Background(), s.storev2, s.conf.Coffer); err != nil {
 			return nil, fmt.Errorf("coffer init: %w", err)
 		}
 	} else {

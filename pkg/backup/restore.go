@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -17,7 +16,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/blobs"
-	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/endb"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -348,7 +347,7 @@ func (r *Restorer) restoreMediaBlobs(ctx context.Context, rtx endb.RestoreTxn, z
 			return err
 		}
 		uri, err := r.Blobs.Put(ctx, bytes.NewReader(data))
-		if err != nil && !errors.Is(err, endeavorerrs.ErrAlreadyExists) {
+		if err != nil && !errors.Is(err, errors.ErrAlreadyExists) {
 			return err
 		}
 		if err = rtx.SetMediaURI(ctx, id, uri); err != nil {

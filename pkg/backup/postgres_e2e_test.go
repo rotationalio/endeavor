@@ -9,7 +9,6 @@ import (
 	"database/sql"
 	_ "embed"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -27,7 +26,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/postgres"
@@ -308,7 +307,7 @@ func TestE2E_restore_requireEmptyFailsWhenPopulated(t *testing.T) {
 	r2 := backup.Restorer{Store: st, Mode: txn.ModeRequireEmpty}
 	_, err = r2.Run(ctx, ra, sz.Size())
 	require.Error(t, err)
-	require.ErrorIs(t, err, endeavorerrs.ErrTargetNotEmpty)
+	require.ErrorIs(t, err, errors.ErrTargetNotEmpty)
 }
 
 // TestE2E_restore_modesUpsertAndSkip runs the same archive twice under upsert then skip-existing

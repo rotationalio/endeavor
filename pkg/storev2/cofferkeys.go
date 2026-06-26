@@ -19,7 +19,7 @@ var cofferKeys = NewComposite[*models.CofferKey]("coffer_keys", "key_id")
 // SQL Statements
 //===========================================================================
 
-const markCofferKeyRetiredSQL = `UPDATE coffer_keys SET retired = :retired WHERE key_id = :key_id AND retired IS NULL AND NOT EXISTS (SELECT 1 FROM coffer_secrets WHERE key_id = :key_id)`
+const markCofferKeyRetiredSQL = `UPDATE coffer_keys SET retired = :retired, active = FALSE WHERE key_id = :key_id AND retired IS NULL AND NOT EXISTS (SELECT 1 FROM coffer_secrets WHERE key_id = :key_id)`
 
 //===========================================================================
 // Txn Methods
@@ -53,7 +53,7 @@ func (tx *Txn) UpdateCofferKey(row *models.CofferKey) error {
 	return cofferKeys.Update(tx.Tx, row)
 }
 
-// MarkCofferKeyRetired sets keyID retired at retiredAt when the key is live and no secrets reference it.
+// MarkCofferKeyRetired sets keyID retired at retiredAt and deactivates it when no secrets reference it.
 func (tx *Txn) MarkCofferKeyRetired(keyID []byte, retiredAt time.Time) error {
 	if b, ok := tx.Tx.(CofferKeyStore); ok {
 		return b.MarkCofferKeyRetired(keyID, retiredAt)

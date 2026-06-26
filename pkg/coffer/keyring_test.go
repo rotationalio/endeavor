@@ -10,7 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	models "go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
 )
 
 // TestOpenKeyring_ok binds default and named namespace lockers when config matches DB rows.

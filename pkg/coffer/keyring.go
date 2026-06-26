@@ -8,8 +8,7 @@ import (
 	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/store"
-	models "go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/purser"
 	"go.rtnl.ai/x/purser/keyring/memring"
@@ -25,7 +24,7 @@ type Keyring struct {
 }
 
 // OpenKeyring loads configured active keys, verifies DB rows, and binds lockers.
-func OpenKeyring(ctx context.Context, st store.CofferStore, cfg config.CofferConfig) (*Keyring, error) {
+func OpenKeyring(ctx context.Context, st CofferStore, cfg config.CofferConfig) (*Keyring, error) {
 	ctx, _, end := teltrace.StartSpan(ctx, tracer, "coffer.OpenKeyring")
 	var err error
 	defer func() { end("opened coffer keyring", err) }()
@@ -47,7 +46,7 @@ func OpenKeyring(ctx context.Context, st store.CofferStore, cfg config.CofferCon
 	}
 
 	// List all live key rows from the database and validate them against the config.
-	rows, err := st.ListCofferKeys(ctx)
+	rows, err := st.ListCofferKeys(ctx, nil)
 	if err != nil {
 		return nil, fmt.Errorf("%w: list keys: %w", ErrInit, err)
 	}
@@ -108,6 +107,7 @@ func NewCofferKeyRow(ns string, lck purser.Locker) (*models.CofferKey, error) {
 		Namespace:     ns,
 		LockerEdition: lck.Edition(),
 		Shibboleth:    shibb,
+		Active:        true,
 	}, nil
 }
 
@@ -146,7 +146,7 @@ func verifyShibboleth(lck purser.Locker, row *models.CofferKey) error {
 func liveCofferKeysByNamespace(rows []*models.CofferKey) map[string]*models.CofferKey {
 	live := make(map[string]*models.CofferKey)
 	for _, row := range rows {
-		if row.Retired.Valid {
+		if row.Retired.Valid || !row.Active {
 			continue
 		}
 		live[row.Namespace] = row
@@ -182,7 +182,7 @@ func compareActiveSets(cfg map[string][]byte, live map[string]*models.CofferKey)
 
 // verifyKeyRow checks namespace and edition for a live row.
 func verifyKeyRow(ns string, lck purser.Locker, row *models.CofferKey) error {
-	if row.Retired.Valid {
+	if row.Retired.Valid || !row.Active {
 		return fmt.Errorf("%w: key %x", ErrKeyRetired, row.KeyID)
 	}
 	if row.Namespace != ns {

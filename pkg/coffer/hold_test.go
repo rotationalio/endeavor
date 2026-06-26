@@ -2,14 +2,15 @@ package coffer
 
 import (
 	"context"
+	"database/sql"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/store/mock"
-	models "go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	store "go.rtnl.ai/endeavor/pkg/storev2"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/purser"
 	perrors "go.rtnl.ai/x/purser/errors"
@@ -25,11 +26,11 @@ func TestSecretHold_CreateWithIdentifier_persistsKeyIDFromCiphertext(t *testing.
 	require.NoError(t, err)
 
 	var got *models.CofferSecret
-	st, err := mock.Open(nil)
+	st, backend, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
-	st.OnCreateSecret = func(_ context.Context, row *models.CofferSecret) error {
+	backend.OnCreateCofferSecret = func(row *models.CofferSecret) (sql.Result, error) {
 		got = row
-		return nil
+		return nil, nil
 	}
 
 	h, err := NewSecretHold(st, keyIDFromCiphertext)
@@ -48,10 +49,10 @@ func TestSecretHold_Replace_persistsKeyIDFromNewCiphertext(t *testing.T) {
 	require.NoError(t, err)
 
 	var gotKeyID []byte
-	st, err := mock.Open(nil)
+	st, backend, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
-	st.OnReplaceSecret = func(_ context.Context, _ string, _ ulid.ULID, _ []byte, keyID []byte) error {
-		gotKeyID = append([]byte(nil), keyID...)
+	backend.OnUpdateCofferSecret = func(row *models.CofferSecret) error {
+		gotKeyID = append([]byte(nil), row.KeyID...)
 		return nil
 	}
 
@@ -74,9 +75,9 @@ func TestSecretHold_CompareAndSwap_persistsKeyIDFromNewCiphertext(t *testing.T) 
 	require.NoError(t, err)
 
 	var gotKeyID []byte
-	st, err := mock.Open(nil)
+	st, backend, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
-	st.OnCompareAndSwapSecret = func(_ context.Context, _ string, _ ulid.ULID, _, _ []byte, keyID []byte) error {
+	backend.OnCompareAndSwapCofferSecret = func(_ string, _ ulid.ULID, _, _ []byte, keyID []byte) error {
 		gotKeyID = append([]byte(nil), keyID...)
 		return nil
 	}
@@ -90,7 +91,7 @@ func TestSecretHold_CompareAndSwap_persistsKeyIDFromNewCiphertext(t *testing.T) 
 
 // TestSecretHold_CreateWithIdentifier_badCiphertext returns [ErrResolveKeyID].
 func TestSecretHold_CreateWithIdentifier_badCiphertext(t *testing.T) {
-	st, err := mock.Open(nil)
+	st, _, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
 	h, err := NewSecretHold(st, keyIDFromCiphertext)
 	require.NoError(t, err)
@@ -101,7 +102,7 @@ func TestSecretHold_CreateWithIdentifier_badCiphertext(t *testing.T) {
 
 // TestSecretHold_mapErr translates endeavor not-found to purser not-found.
 func TestSecretHold_mapErr_notFound(t *testing.T) {
-	require.ErrorIs(t, mapErr(endeavorerrs.ErrNotFound), perrors.ErrNotFound)
+	require.ErrorIs(t, mapErr(errors.ErrNotFound), perrors.ErrNotFound)
 }
 
 // testLocker returns a locker built from a conftest base64 key constant.

@@ -43,7 +43,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/store"
+	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/ulid"
 )
 
@@ -150,7 +150,7 @@ func runVerify() {
 	if err != nil {
 		fatal(err)
 	}
-	row, err := st.RetrieveSecret(ctx, ns, uid)
+	row, err := st.RetrieveCofferSecret(ctx, ns, uid)
 	if err != nil {
 		fatal(err)
 	}

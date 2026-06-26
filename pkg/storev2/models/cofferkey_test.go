@@ -35,6 +35,7 @@ func TestCofferKey_Prepare(t *testing.T) {
 				Namespace:     "test",
 				LockerEdition: "v1",
 				Shibboleth:    []byte("test"),
+				Active:        true,
 				Retired:       sql.NullTime{Time: suite.MockModified, Valid: true},
 			}
 			key.Prepare(tidal.Create)
@@ -43,6 +44,7 @@ func TestCofferKey_Prepare(t *testing.T) {
 			require.Equal(t, "v1", key.LockerEdition)
 			require.True(t, key.Retired.Valid)
 			require.Equal(t, []byte("test"), key.Shibboleth)
+			require.True(t, key.Active)
 			require.False(t, key.Created.IsZero())
 		})
 		t.Run("Update", func(t *testing.T) {
@@ -63,11 +65,11 @@ func TestCofferKey_Validate(t *testing.T) {
 			operation tidal.Operation
 		}{
 			{
-				key:       &CofferKey{KeyID: []byte("test"), Namespace: "test", LockerEdition: "v1", Shibboleth: []byte("test")},
+				key:       &CofferKey{KeyID: []byte("test"), Namespace: "test", LockerEdition: "v1", Shibboleth: []byte("test"), Active: true},
 				operation: tidal.Create,
 			},
 			{
-				key:       &CofferKey{KeyID: []byte("test2"), Namespace: "test2", LockerEdition: "v2", Shibboleth: []byte("tes2")},
+				key:       &CofferKey{KeyID: []byte("test2"), Namespace: "test2", LockerEdition: "v2", Shibboleth: []byte("tes2"), Active: true},
 				operation: tidal.Create,
 			},
 			{

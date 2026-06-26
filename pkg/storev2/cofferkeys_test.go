@@ -33,6 +33,7 @@ func (s *storeSuite) TestCofferKeyCRUDRoundTrip() {
 
 	retrieved, err := s.Store.RetrieveCofferKey(ctx, key.KeyID)
 	require.NoError(s.T(), err)
+	require.True(s.T(), retrieved.Active)
 	require.Equal(s.T(), key.LockerEdition, retrieved.LockerEdition)
 
 	retired := time.Now().UTC().Truncate(time.Millisecond)
@@ -40,6 +41,7 @@ func (s *storeSuite) TestCofferKeyCRUDRoundTrip() {
 
 	updated, err := s.Store.RetrieveCofferKey(ctx, key.KeyID)
 	require.NoError(s.T(), err)
+	require.False(s.T(), updated.Active)
 	require.True(s.T(), updated.Retired.Valid)
 }
 

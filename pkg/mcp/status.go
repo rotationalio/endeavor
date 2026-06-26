@@ -4,14 +4,13 @@ package mcp
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	endeavorerrs "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
@@ -19,7 +18,7 @@ import (
 )
 
 // setIntegrationStatus writes integration status via the gateway store and maps
-// [endeavorerrs.ErrNotFound] to [ErrIntegrationNotFound].
+// [errors.ErrNotFound] to [ErrIntegrationNotFound].
 func setIntegrationStatus(ctx context.Context, integrationID ulid.ULID, status enum.IntegrationStatus) (err error) {
 	gw, ok := SnapshotGateway()
 	if !ok {
@@ -29,12 +28,12 @@ func setIntegrationStatus(ctx context.Context, integrationID ulid.ULID, status e
 }
 
 // updateIntegrationStatus writes integration status via gw's store and maps
-// [endeavorerrs.ErrNotFound] to [ErrIntegrationNotFound].
+// [errors.ErrNotFound] to [ErrIntegrationNotFound].
 func updateIntegrationStatus(ctx context.Context, gw *Gateway, integrationID ulid.ULID, status enum.IntegrationStatus) (err error) {
 	if err = gw.store.UpdateIntegrationStatus(ctx, integrationID, status); err == nil {
 		return nil
 	}
-	if errors.Is(err, endeavorerrs.ErrNotFound) {
+	if errors.Is(err, errors.ErrNotFound) {
 		return errors.Join(ErrIntegrationNotFound, err)
 	}
 	return err
@@ -75,7 +74,7 @@ func persistErrStatus(ctx context.Context, integrationID ulid.ULID, failure erro
 
 	// If the failure error does not map to a status, persist an error status.
 	if err := gw.store.AtomicUpdateIntegrationStatus(ctx, integrationID, enum.IntegrationStatusPending, enum.IntegrationStatusError); err != nil {
-		if errors.Is(err, endeavorerrs.ErrNotFound) || errors.Is(err, endeavorerrs.ErrCASFailed) {
+		if errors.Is(err, errors.ErrNotFound) || errors.Is(err, errors.ErrCASFailed) {
 			return 0, false, nil
 		}
 		return 0, false, err

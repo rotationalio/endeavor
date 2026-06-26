@@ -17,13 +17,14 @@ CREATE TABLE IF NOT EXISTS coffer_keys (
     namespace   TEXT        NOT NULL DEFAULT '', -- coffer treats empty string as default NS
     locker      VARCHAR(8)  NOT NULL,
     shibboleth  BYTEA       NOT NULL,
+    active      BOOLEAN     NOT NULL DEFAULT FALSE,
     retired     TIMESTAMPTZ DEFAULT NULL,
     created     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Ensure only one non-retired key per namespace.
+-- Ensure only one active, unretired key per namespace.
 CREATE UNIQUE INDEX IF NOT EXISTS coffer_keys_live_namespace_idx
-    ON coffer_keys(namespace) WHERE retired IS NULL;
+    ON coffer_keys(namespace) WHERE active = TRUE AND retired IS NULL;
 
 -- Encrypted storage for secrets such as provider credentials, OAuth tokens, integration
 -- credentials, and other user supplied secrets that are part of the application.

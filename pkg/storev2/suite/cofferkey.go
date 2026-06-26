@@ -14,10 +14,12 @@ func NewCofferKey() *models.CofferKey {
 		Namespace:     "conformance",
 		LockerEdition: "v1",
 		Shibboleth:    []byte("conformance-shibboleth"),
+		Active:        true,
 	}
 }
 
 // UpdateCofferKey mutates a coffer key row for update roundtrip tests.
 func UpdateCofferKey(k *models.CofferKey) {
+	k.Active = false
 	k.Retired = sql.NullTime{Valid: true, Time: time.Now().UTC()}
 }

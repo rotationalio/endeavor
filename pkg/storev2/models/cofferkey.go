@@ -14,6 +14,7 @@ type CofferKey struct {
 	Namespace     string       // The namespace for the key
 	LockerEdition string       // The edition of the locker
 	Shibboleth    []byte       // The shibboleth proof
+	Active        bool         // True if this row is the active key for its namespace
 	Retired       sql.NullTime // The time the key was retired
 	Created       time.Time    // The time the key was created
 }
@@ -28,11 +29,12 @@ var (
 // Model Methods
 //===========================================================================
 
-var cofferKeyFields = [6]string{
+var cofferKeyFields = [7]string{
 	"key_id",
 	"namespace",
 	"locker",
 	"shibboleth",
+	"active",
 	"retired",
 	"created",
 }
@@ -43,6 +45,7 @@ func (k *CofferKey) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&k.Namespace,
 		&k.LockerEdition,
 		&k.Shibboleth,
+		&k.Active,
 		&k.Retired,
 		&k.Created,
 	)
@@ -56,6 +59,7 @@ func (k *CofferKey) Params(op tidal.Operation) []sql.NamedArg {
 	switch op {
 	case tidal.Update:
 		return []sql.NamedArg{
+			{Name: "active", Value: k.Active},
 			{Name: "retired", Value: k.Retired},
 			{Name: "key_id", Value: k.KeyID},
 		}
@@ -65,6 +69,7 @@ func (k *CofferKey) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "namespace", Value: k.Namespace},
 			{Name: "locker", Value: k.LockerEdition},
 			{Name: "shibboleth", Value: k.Shibboleth},
+			{Name: "active", Value: k.Active},
 			{Name: "retired", Value: k.Retired},
 			{Name: "created", Value: k.Created},
 		}

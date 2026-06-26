@@ -16,8 +16,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	"go.rtnl.ai/endeavor/pkg/store/mock"
-	models "go.rtnl.ai/endeavor/pkg/store/models"
+	store "go.rtnl.ai/endeavor/pkg/storev2"
+	"go.rtnl.ai/endeavor/pkg/storev2/mock"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
 )
 
 // TestRunOperatorGenerate_writesValidX25519PEM creates a PKCS#8 X25519 private key file.
@@ -70,10 +73,10 @@ func TestRunOperatorGenerate_registerRequiresDSN(t *testing.T) {
 func TestRejectLiveNamespace_register(t *testing.T) {
 	lck := testLocker(t, conftest.TestCofferKey2PEM)
 	row := liveKeyRow(t, "acme", lck)
-	st, err := mock.Open(nil)
+	st, backend, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
-	st.OnListCofferKeys = func(context.Context) ([]*models.CofferKey, error) {
-		return []*models.CofferKey{row}, nil
+	backend.OnListCofferKeys = func(filter.ListFilter) (tidal.Cursor[*models.CofferKey], error) {
+		return mock.SliceCursor([]*models.CofferKey{row}), nil
 	}
 	err = coffer.RejectLiveNamespaceForTest(context.Background(), st, "acme")
 	require.ErrorIs(t, err, coffer.ErrNamespaceHasLiveKey)
