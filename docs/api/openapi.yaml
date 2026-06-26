@@ -62,6 +62,135 @@ paths:
                 status: ok
                 version: 0.0.0-dev
                 uptime: 1h2m3s
+  /v2/agents:
+    get:
+      tags: [Agents]
+      summary: List agents
+      description: Returns a paginated list of agents ordered by `-created` when `order_by` is omitted.
+      operationId: listV2Agents
+      parameters:
+        - $ref: '#/components/parameters/pageSize'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/orderBy'
+      responses:
+        '200':
+          description: Paginated agent list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Agents]
+      summary: Create agent
+      description: |
+        Creates an agent. Server assigns `id`, `slug` (from name when omitted), `created`, and `modified`.
+        Do not send `id`, `created`, `modified`, or `usage_id` on create.
+      operationId: createV2Agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentCreate'
+            example:
+              name: My Agent
+              description: My Agent description
+      responses:
+        '201':
+          description: Agent created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v2/agents/{id}:
+    parameters:
+      - $ref: '#/components/parameters/resourceId'
+    get:
+      tags: [Agents]
+      summary: Retrieve agent
+      description: Returns a single agent by ULID.
+      operationId: retrieveV2Agent
+      responses:
+        '200':
+          description: Agent found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Agents]
+      summary: Update agent
+      description: |
+        Replaces mutable agent fields. Body `id` must match the path ULID.
+        Do not send `created`, `modified`, or `usage_id`.
+      operationId: updateV2Agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentUpdate'
+      responses:
+        '200':
+          description: Agent updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Agents]
+      summary: Delete agent
+      description: Deletes an agent by ULID. Returns `409` when other records depend on this agent.
+      operationId: deleteV2Agent
+      responses:
+        '204':
+          description: Agent deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /v2/providers:
     get:
@@ -682,6 +811,142 @@ components:
         - oauth2_client
         - oauth2_refresh
         - oai_organization
+
+    Agent:
+      type: object
+      required: [name, description]
+      properties:
+        id:
+          $ref: '#/components/schemas/ULID'
+        name:
+          type: string
+        slug:
+          type: string
+          description: URL-safe identifier; derived from name when omitted on create
+        description:
+          type: string
+        bao_id:
+          $ref: '#/components/schemas/ULID'
+        usage_id:
+          $ref: '#/components/schemas/ULID'
+          readOnly: true
+          description: Server-managed usage tracking reference
+        bao:
+          $ref: '#/components/schemas/BAO'
+        info:
+          $ref: '#/components/schemas/AgentInfo'
+          readOnly: true
+          description: Server-managed usage aggregates
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+    AgentInfo:
+      type: object
+      required: [task_count, deployed_task_count, token_count, total_cost]
+      properties:
+        task_count:
+          type: integer
+        deployed_task_count:
+          type: integer
+        token_count:
+          type: integer
+        total_cost:
+          type: number
+          format: double
+
+    AgentCreate:
+      type: object
+      required: [name, description]
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+          description: URL-safe identifier; derived from name when omitted on create
+        description:
+          type: string
+        bao_id:
+          $ref: '#/components/schemas/ULID'
+        usage_id:
+          $ref: '#/components/schemas/ULID'
+          readOnly: true
+        bao:
+          $ref: '#/components/schemas/BAO'
+        info:
+          $ref: '#/components/schemas/AgentInfo'
+          readOnly: true
+    AgentUpdate:
+      allOf:
+        - $ref: '#/components/schemas/AgentCreate'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              $ref: '#/components/schemas/ULID'
+    AgentList:
+      type: object
+      required: [page, agents]
+      properties:
+        page:
+          $ref: '#/components/schemas/Page'
+        agents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Agent'
+
+    AgentListQuery:
+      type: object
+      required: [page_size, offset, order_by]
+      properties:
+        page_size:
+          $ref: '#/components/schemas/PageSize'
+        offset:
+          $ref: '#/components/schemas/Offset'
+        order_by:
+          $ref: '#/components/schemas/OrderBy'
+
+    BAO:
+      type: object
+      required: [objectives]
+      properties:
+        id:
+          $ref: '#/components/schemas/ULID'
+        agent_id:
+          $ref: '#/components/schemas/ULID'
+          readOnly: true
+        task_id:
+          $ref: '#/components/schemas/ULID'
+          readOnly: true
+        workflow_id:
+          $ref: '#/components/schemas/ULID'
+          readOnly: true
+        objectives:
+          type: string
+        kpis:
+          description: |
+            Key performance indicators to measure success (opaque JSON).
+            Commonly an array of `{ "criteria", "status" }` objects.
+        end_users:
+          type: array
+          items:
+            type: string
+        sponsor:
+          description: |
+            Sponsor or stakeholder for this objective (opaque JSON).
+            Commonly `{ "user_id", "name", "email" }`.
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
 
     Provider:
       type: object
