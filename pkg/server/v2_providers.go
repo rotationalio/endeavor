@@ -259,6 +259,11 @@ func (s *Server) SetProviderCredentials(ctx context.Context, c *gin.Context) (he
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate credentials data")
 	}
 
+	if provider, err = s.storev2.RetrieveProvider(ctx, id); err != nil {
+		return s.ReplyStoreError(err, "provider")
+	}
+	oldCredID = provider.Credentials
+
 	if credID, err = coffer.StoreCredentials(ctx, coffer.ProviderCredentialsNamespace, in); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not store provider credentials")
 	}
@@ -267,6 +272,11 @@ func (s *Server) SetProviderCredentials(ctx context.Context, c *gin.Context) (he
 		if provider, err = tx.RetrieveProvider(id); err != nil {
 			return err
 		}
+
+		if provider.Credentials != oldCredID {
+			return errors.ErrCASFailed
+		}
+
 		provider.Credentials = ulid.NullULID{ULID: credID, Valid: true}
 		return tx.UpdateProvider(provider)
 	}); err != nil {
@@ -279,6 +289,10 @@ func (s *Server) SetProviderCredentials(ctx context.Context, c *gin.Context) (he
 					attribute.String("new_cred_id", credID.String()),
 				))
 			}
+		}
+
+		if errors.Is(err, errors.ErrCASFailed) {
+			return api.Error(http.StatusConflict, err, "could not update provider, changes conflict with an existing provider")
 		}
 		return s.ReplyStoreError(err, "provider")
 	}
