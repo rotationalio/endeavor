@@ -1,4 +1,4 @@
-package backup
+package cli
 
 import (
 	"context"
@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/backup"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -24,8 +25,8 @@ import (
 // RunOperatorBackup and RunOperatorRestore load [config.Config] for blobs and resolve the
 // effective Postgres DSN (configuration URL plus optional CLI override).
 
-// OperatorBackupOptions carries endeavor backup subcommand flags.
-type OperatorBackupOptions struct {
+// DBBackupOptions carries endeavor backup subcommand flags.
+type DBBackupOptions struct {
 	// DSN, when non-empty after trimming, overrides the database URL from configuration.
 	DSN              string
 	OutPath          string
@@ -36,8 +37,8 @@ type OperatorBackupOptions struct {
 	Verbose          bool
 }
 
-// OperatorRestoreOptions carries endeavor restore subcommand flags.
-type OperatorRestoreOptions struct {
+// DBRestoreOptions carries endeavor restore subcommand flags.
+type DBRestoreOptions struct {
 	// DSN, when non-empty after trimming, overrides the database URL from configuration.
 	DSN              string
 	InPath           string
@@ -49,13 +50,13 @@ type OperatorRestoreOptions struct {
 	Verbose          bool
 }
 
-// RunOperatorBackup runs the endeavor backup subcommand: loads configuration, resolves the Postgres DSN,
+// RunDBBackup runs the endeavor backup subcommand: loads configuration, resolves the Postgres DSN,
 // opens the store and optional blob store when copying media, then runs [Backuper.Run]. For file output,
 // the [ValidateReport] returned from Run is written to --validation-report when set and/or printed with
 // --verbose; stdio backups cannot produce an on-disk validation report path.
-func RunOperatorBackup(ctx context.Context, opts OperatorBackupOptions) error {
+func RunDBBackup(ctx context.Context, opts DBBackupOptions) error {
 	// Remove backup tracing from the context to avoid unnecessary tracing during backup.
-	ctx = ContextWithoutBackupTracing(ctx)
+	ctx = backup.ContextWithoutBackupTracing(ctx)
 
 	// Load the Endeavor configuration from the default location/environment.
 	conf, err := config.Get()
@@ -87,7 +88,7 @@ func RunOperatorBackup(ctx context.Context, opts OperatorBackupOptions) error {
 	defer st.Close()
 
 	// Prepare blob access only if media should be included.
-	var blobIO BlobReader
+	var blobIO backup.BlobReader
 	var bs blobs.Store
 	if opts.IncludeMedia {
 		bs, err = blobs.Open(conf.Blobs)
@@ -116,13 +117,13 @@ func RunOperatorBackup(ctx context.Context, opts OperatorBackupOptions) error {
 
 	// Log the start of the backup operation with key parameters.
 	rlog.InfoAttrs(ctx, "endeavor backup started",
-		slog.Bool(AttrIncludeMedia, opts.IncludeMedia),
+		slog.Bool(backup.AttrIncludeMedia, opts.IncludeMedia),
 		slog.Bool("stdio", opts.Stdio),
 		slog.String("out", opts.OutPath),
 	)
 
 	// Set up the backup executor with configs and helper objects.
-	b := Backuper{
+	b := backup.Backuper{
 		Store:         st,
 		Blobs:         blobIO,
 		IncludeMedia:  opts.IncludeMedia,
@@ -159,13 +160,13 @@ func RunOperatorBackup(ctx context.Context, opts OperatorBackupOptions) error {
 	return nil
 }
 
-// RunOperatorRestore runs the endeavor restore subcommand: loads configuration, resolves the Postgres DSN,
+// RunDBRestore runs the endeavor restore subcommand: loads configuration, resolves the Postgres DSN,
 // reads the archive from --in or stdin (materialized by [OpenRestoreArchive]), opens the store and optional
 // blob store, then runs [Restorer.Run]. Optional --validation-report JSON and --verbose stderr text reuse the
 // validation report produced during restore when available.
-func RunOperatorRestore(ctx context.Context, opts OperatorRestoreOptions) error {
+func RunDBRestore(ctx context.Context, opts DBRestoreOptions) error {
 	// Remove backup tracing from the context for restore operations.
-	ctx = ContextWithoutBackupTracing(ctx)
+	ctx = backup.ContextWithoutBackupTracing(ctx)
 
 	// Load configuration settings.
 	conf, err := config.Get()
@@ -204,7 +205,7 @@ func RunOperatorRestore(ctx context.Context, opts OperatorRestoreOptions) error 
 	defer st.Close()
 
 	// Read manifest data from the restore archive.
-	mf, err := ReadManifestFromArchive(arc.RA, arc.Size)
+	mf, err := backup.ReadManifestFromArchive(arc.RA, arc.Size)
 	if err != nil {
 		return err
 	}
@@ -236,15 +237,15 @@ func RunOperatorRestore(ctx context.Context, opts OperatorRestoreOptions) error 
 
 	// Log the start of the restore operation with its parameters.
 	rlog.InfoAttrs(ctx, "endeavor restore started",
-		slog.String(AttrMode, opts.Mode),
-		slog.Bool(AttrDryRun, opts.DryRun),
+		slog.String(backup.AttrMode, opts.Mode),
+		slog.Bool(backup.AttrDryRun, opts.DryRun),
 		slog.Bool("stdio", opts.Stdio),
 		slog.String("in", opts.InPath),
 		slog.String("source", arc.Source),
 	)
 
 	// Initialize the Restorer with the configured options and logger.
-	r := Restorer{
+	r := backup.Restorer{
 		Store:         st,
 		Blobs:         bs,
 		Mode:          mode,
@@ -366,7 +367,7 @@ func OpenRestoreArchive(inPath string, stdio bool) (arc *RestoreArchive, err err
 
 // StderrProgress builds a [ProgressFn] that prints backup/restore stage lines to stderr, or returns nil
 // when quiet is true so no progress lines are emitted.
-func StderrProgress(quiet bool) ProgressFn {
+func StderrProgress(quiet bool) backup.ProgressFn {
 	if quiet {
 		return nil
 	}
@@ -397,7 +398,7 @@ func parseRestoreMode(s string) (txn.RestoreMode, error) {
 }
 
 // writeValidateReportJSON writes rep as indented JSON to path. If rep is nil, it returns nil without creating a file.
-func writeValidateReportJSON(path string, rep *ValidateReport) error {
+func writeValidateReportJSON(path string, rep *backup.ValidateReport) error {
 	if rep == nil {
 		return nil
 	}
