@@ -238,13 +238,12 @@ func (s *Server) ListProviderModels(ctx context.Context, c *gin.Context) (herr *
 // SetProviderCredentials rotates credentials for a provider.
 func (s *Server) SetProviderCredentials(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err             error
-		id              ulid.ULID
-		in              *client.Credentials
-		credID          ulid.ULID
-		credStoreFailed bool
-		provider        *models.Provider
-		oldCredID       ulid.NullULID
+		err       error
+		id        ulid.ULID
+		in        *client.Credentials
+		credID    ulid.ULID
+		provider  *models.Provider
+		oldCredID ulid.NullULID
 	)
 
 	if id, herr = s.ParseULID(c, "id"); herr != nil {
@@ -260,21 +259,35 @@ func (s *Server) SetProviderCredentials(ctx context.Context, c *gin.Context) (he
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate credentials data")
 	}
 
+	if credID, err = coffer.StoreCredentials(ctx, coffer.ProviderCredentialsNamespace, in); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not store provider credentials")
+	}
+
 	if err = s.storev2.WithTx(ctx, nil, func(tx *storev2.Txn) error {
 		if provider, err = tx.RetrieveProvider(id); err != nil {
 			return err
 		}
-		oldCredID = provider.Credentials
-
-		if credID, err = coffer.ReplaceCredentials(ctx, coffer.ProviderCredentialsNamespace, oldCredID.ULID, in); err != nil {
-			// If the replacement credentials are not stored, return an error.
-			if credID == ulid.Zero {
-				credStoreFailed = true
-				return err
-			}
-			// Record a span event for old credentials deletion failure; do not block updating the provider.
+		provider.Credentials = ulid.NullULID{ULID: credID, Valid: true}
+		return tx.UpdateProvider(provider)
+	}); err != nil {
+		// Best effort cleanup for a newly-stored secret not linked to the provider row.
+		if derr := coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, credID); derr != nil {
 			if span := trace.SpanFromContext(ctx); span != nil {
-				span.AddEvent("coffer.ReplaceCredentials.delete_error", trace.WithAttributes(
+				span.AddEvent("coffer.StoreCredentials.cleanup_error", trace.WithAttributes(
+					attribute.String("error", derr.Error()),
+					attribute.String("provider_id", id.String()),
+					attribute.String("new_cred_id", credID.String()),
+				))
+			}
+		}
+		return s.ReplyStoreError(err, "provider")
+	}
+
+	// Best effort old-secret cleanup after the provider row has been updated.
+	if oldCredID.Valid && oldCredID.ULID != credID {
+		if err = coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, oldCredID.ULID); err != nil {
+			if span := trace.SpanFromContext(ctx); span != nil {
+				span.AddEvent("coffer.DeleteCredentialsUnlessFK.error", trace.WithAttributes(
 					attribute.String("error", err.Error()),
 					attribute.String("provider_id", id.String()),
 					attribute.String("old_cred_id", oldCredID.ULID.String()),
@@ -282,14 +295,6 @@ func (s *Server) SetProviderCredentials(ctx context.Context, c *gin.Context) (he
 				))
 			}
 		}
-
-		provider.Credentials = ulid.NullULID{ULID: credID, Valid: true}
-		return tx.UpdateProvider(provider)
-	}); err != nil {
-		if credStoreFailed {
-			return api.Error(http.StatusInternalServerError, err, "could not store provider credentials")
-		}
-		return s.ReplyStoreError(err, "provider")
 	}
 
 	c.JSON(http.StatusOK, api.NewProvider(provider))
