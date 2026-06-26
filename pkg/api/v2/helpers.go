@@ -56,6 +56,15 @@ func stringValue(value sql.NullString) string {
 	return value.String
 }
 
+// stringArrayValue returns the string array from a nullable DB field or nil if invalid.
+func stringArrayValue(value fields.NullStringArray) []string {
+	if !value.Valid {
+		return nil
+	}
+
+	return []string(value.StringArray)
+}
+
 // timeValue returns the time from a nullable DB field or zero if invalid.
 func timeValue(value sql.NullTime) time.Time {
 	if !value.Valid {
@@ -98,6 +107,11 @@ func nullString(value string) sql.NullString {
 	return sql.NullString{String: value, Valid: value != ""}
 }
 
+// nullStringArray returns a nullable string array from a value.
+func nullStringArray(value []string) fields.NullStringArray {
+	return fields.NullStringArray{StringArray: fields.StringArray(value), Valid: len(value) > 0}
+}
+
 // nullTime returns a nullable timestamp from a value.
 func nullTime(value time.Time) sql.NullTime {
 	return sql.NullTime{Time: value, Valid: !value.IsZero()}
@@ -123,6 +137,15 @@ func int32Ptr(value sql.NullInt32) *int32 {
 		return nil
 	}
 	v := value.Int32
+	return &v
+}
+
+// int64Ptr returns a pointer to a nullable int64, or nil if invalid.
+func int64Ptr(value sql.NullInt64) *int64 {
+	if !value.Valid {
+		return nil
+	}
+	v := value.Int64
 	return &v
 }
 

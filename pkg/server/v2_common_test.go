@@ -55,6 +55,8 @@ func (s *v2APISuite) TestV2Auth() {
 		{"ModelsCreate", http.MethodPost, "/v2/models"},
 		{"LicensesList", http.MethodGet, "/v2/licenses"},
 		{"LicensesCreate", http.MethodPost, "/v2/licenses"},
+		{"AgentsList", http.MethodGet, "/v2/agents"},
+		{"AgentsCreate", http.MethodPost, "/v2/agents"},
 	}
 
 	for _, tc := range routes {
