@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/ulid"
@@ -23,7 +23,7 @@ import (
 // TestLicenseValidate verifies license create and update validation rules.
 func TestLicenseValidate(t *testing.T) {
 	t.Run("create requires name", func(t *testing.T) {
-		require.Error(t, (&api.License{}).Validate(true))
+		errtest.RequireValidationFields(t, (&api.License{}).Validate(true), "name")
 	})
 
 	t.Run("create rejects read only fields", func(t *testing.T) {
@@ -34,14 +34,11 @@ func TestLicenseValidate(t *testing.T) {
 			Modified: time.Now(),
 		}
 		err := l.Validate(true)
-		require.Error(t, err)
-		var verr errors.ValidationErrors
-		require.ErrorAs(t, err, &verr)
-		require.Len(t, verr, 3)
+		errtest.RequireValidationFields(t, err, "id", "created", "modified")
 	})
 
 	t.Run("update requires id", func(t *testing.T) {
-		require.Error(t, (&api.License{Name: "MIT"}).Validate(false))
+		errtest.RequireValidationFields(t, (&api.License{Name: "MIT"}).Validate(false), "id")
 	})
 }
 

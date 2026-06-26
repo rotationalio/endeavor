@@ -25,6 +25,7 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			providers.PUT("/:id", Handler("api.v2.updateProvider", s.UpdateProvider))
 			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
 			providers.GET("/:id/models", Handler("api.v2.listProviderModels", s.ListProviderModels))
+			providers.POST("/:id/set-credentials", Handler("api.v2.setProviderCredentials", s.SetProviderCredentials))
 		}
 
 		models := v2.Group("/models")

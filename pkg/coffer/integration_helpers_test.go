@@ -36,7 +36,7 @@ func runSecretHoldConformsIntegration(t *testing.T, st coffer.CofferStore) {
 	t.Helper()
 	require.NoError(t, st.CreateCofferKey(context.Background(), &models.CofferKey{
 		KeyID:         []byte("test-key-id"),
-		Namespace:     "",
+		Namespace:     coffer.DefaultNamespace,
 		LockerEdition: "v1",
 		Shibboleth:    []byte("coffer-hold-conformance-shibboleth"),
 		Active:        true,
@@ -94,7 +94,7 @@ func runRetireIntegration(t *testing.T, st coffer.CofferStore, oldKey, newKey co
 	require.NoError(t, err)
 
 	// Register the old key in the store.
-	oldRow, err := coffer.NewCofferKeyRow("", oldLck)
+	oldRow, err := coffer.NewCofferKeyRow(coffer.DefaultNamespace, oldLck)
 	require.NoError(t, err)
 	require.NoError(t, st.CreateCofferKey(ctx, oldRow))
 

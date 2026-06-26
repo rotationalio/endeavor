@@ -155,6 +155,28 @@ The `db` command is used to manage the endeavor studio database. For example, to
 go run cmd/db/main.go import -f templates
 ```
 
+## Provider bootstrap
+
+Use the `provider` operator commands to seed provider rows and rotate credentials stored in coffer secrets.
+
+```shell
+# Add a provider with flags (OpenRouter defaults are applied from --type=openrouter).
+endeavor provider add \
+  --type openrouter \
+  --name "OpenRouter" \
+  --api-key "<api-key>"
+
+# Add a provider from JSON payload file.
+endeavor provider add --jsonfile ./provider.json
+
+# Rotate credentials for an existing provider.
+endeavor provider update-creds \
+  --id "<provider-ulid>" \
+  --api-key "<new-api-key>"
+```
+
+Both commands support `--dsn` to override the database URL for the current invocation.
+
 ## Backup & Restore
 
 **Security:** `.endb.zip` archives hold database rows (and optional media blobs) as a plain ZIP—there is no built-in encryption. Treat every file like sensitive credentials: limit who can read it, encrypt at rest if it leaves a trusted disk, and prefer encrypted or private transport.

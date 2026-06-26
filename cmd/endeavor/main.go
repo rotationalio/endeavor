@@ -9,6 +9,7 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/urfave/cli/v3"
 	confire "go.rtnl.ai/confire/usage"
+	internalcli "go.rtnl.ai/endeavor/internal/cli"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/backup"
 	"go.rtnl.ai/endeavor/pkg/coffer"
@@ -224,9 +225,62 @@ func main() {
 				},
 			},
 			//===========================================================================
-			// Model utilities
+			// Provider utilities
 			//===========================================================================
-			//TODO: `endeavor add:provider` to add a new provider row
+			{
+				Name:     "provider",
+				Usage:    "bootstrap provider rows and credentials",
+				Category: "operator",
+				Commands: []*cli.Command{
+					{
+						Name:   "add",
+						Usage:  "create a provider row and optional credentials",
+						Action: runProviderAddCLI,
+						Flags: []cli.Flag{
+							&cli.StringFlag{
+								Name:  "dsn",
+								Usage: "database DSN override (defaults to config or ENDEAVOR_DATABASE_URL)",
+							},
+							&cli.StringFlag{
+								Name:      "jsonfile",
+								TakesFile: true,
+								Usage:     "read provider create payload from JSON file",
+							},
+							&cli.StringFlag{Name: "type", Usage: "provider type (e.g. openrouter)"},
+							&cli.StringFlag{Name: "name", Usage: "provider name"},
+							&cli.StringFlag{Name: "slug", Usage: "provider slug override"},
+							&cli.StringFlag{Name: "link", Usage: "provider docs or website URL"},
+							&cli.StringFlag{Name: "description", Usage: "provider description"},
+							&cli.StringFlag{Name: "endpoint", Usage: "provider API endpoint URL"},
+							&cli.StringFlag{Name: "catalog-url", Usage: "provider catalog URL"},
+							&cli.StringFlag{Name: "api-type", Usage: "provider API type (e.g. oai_completions)"},
+							&cli.StringFlag{Name: "api-key", Usage: "API key (auth type inferred as api_key)"},
+						},
+					},
+					{
+						Name:   "update-creds",
+						Usage:  "rotate credentials for an existing provider",
+						Action: runProviderUpdateCredsCLI,
+						Flags: []cli.Flag{
+							&cli.StringFlag{
+								Name:  "dsn",
+								Usage: "database DSN override (defaults to config or ENDEAVOR_DATABASE_URL)",
+							},
+							&cli.StringFlag{
+								Name:     "id",
+								Required: true,
+								Usage:    "provider ULID to rotate credentials for",
+							},
+							&cli.StringFlag{
+								Name:      "jsonfile",
+								TakesFile: true,
+								Usage:     "read credentials DTO from JSON file",
+							},
+							&cli.StringFlag{Name: "api-key", Usage: "API key (auth type inferred as api_key)"},
+						},
+					},
+				},
+			},
 		},
 	}
 
@@ -350,6 +404,45 @@ func runCofferRetire(ctx context.Context, cmd *cli.Command) error {
 		NoDryRun: cmd.Bool("no-dry-run"),
 	}
 	if err := coffer.RunOperatorRetire(ctx, opts); err != nil {
+		return cli.Exit(err, 1)
+	}
+	return nil
+}
+
+//===========================================================================
+// Provider utilities
+//===========================================================================
+
+// runProviderAddCLI runs the provider add operator command.
+func runProviderAddCLI(ctx context.Context, cmd *cli.Command) error {
+	opts := internalcli.ProviderAddOptions{
+		DSN:         cmd.String("dsn"),
+		JSONFile:    cmd.String("jsonfile"),
+		Type:        cmd.String("type"),
+		Name:        cmd.String("name"),
+		Slug:        cmd.String("slug"),
+		Link:        cmd.String("link"),
+		Description: cmd.String("description"),
+		Endpoint:    cmd.String("endpoint"),
+		CatalogURL:  cmd.String("catalog-url"),
+		APIType:     cmd.String("api-type"),
+		APIKey:      cmd.String("api-key"),
+	}
+	if err := internalcli.RunProviderAdd(ctx, opts); err != nil {
+		return cli.Exit(err, 1)
+	}
+	return nil
+}
+
+// runProviderUpdateCredsCLI runs the provider update-creds operator command.
+func runProviderUpdateCredsCLI(ctx context.Context, cmd *cli.Command) error {
+	opts := internalcli.ProviderUpdateCredsOptions{
+		DSN:      cmd.String("dsn"),
+		ID:       cmd.String("id"),
+		JSONFile: cmd.String("jsonfile"),
+		APIKey:   cmd.String("api-key"),
+	}
+	if err := internalcli.RunProviderUpdateCreds(ctx, opts); err != nil {
 		return cli.Exit(err, 1)
 	}
 	return nil

@@ -16,8 +16,10 @@ import (
 )
 
 //=============================================================================
-// Provider Types
+// Provider
 //=============================================================================
+
+// --- Model Types ---
 
 // Provider is the API representation of a storev2 provider.
 type Provider struct {
@@ -32,7 +34,6 @@ type Provider struct {
 	CatalogURL    string              `json:"catalog_url"`
 	CatalogCached time.Time           `json:"catalog_cached,omitzero"`
 	AuthType      client.AuthType     `json:"auth_type,omitzero"`
-	Credentials   ulid.ULID           `json:"credentials,omitzero"`
 	Extra         json.RawMessage     `json:"extra,omitempty"`
 	UsageID       ulid.ULID           `json:"usage_id,omitzero"`
 	Created       time.Time           `json:"created"`
@@ -50,9 +51,7 @@ type ProviderListQuery struct {
 	paging.PageQuery
 }
 
-//=============================================================================
-// Provider Constructors
-//=============================================================================
+// --- Provider Constructors ---
 
 // NewProvider converts a store provider into an API provider.
 func NewProvider(p *models.Provider) *Provider {
@@ -72,7 +71,6 @@ func NewProvider(p *models.Provider) *Provider {
 		CatalogURL:    p.CatalogURL,
 		CatalogCached: timeValue(p.CatalogCached),
 		AuthType:      p.AuthType,
-		Credentials:   ulidValue(p.Credentials),
 		Extra:         jsonValue(p.Extra),
 		UsageID:       ulidValue(p.UsageID),
 		Created:       p.Created,
@@ -99,9 +97,7 @@ func NewProviderList(providers []*models.Provider, query *paging.PageQuery) *Pro
 	return out
 }
 
-//=============================================================================
-// Provider Conversions
-//=============================================================================
+// --- Provider Methods ---
 
 // Normalize trims user-controlled string fields before validation or conversion.
 func (p *Provider) Normalize() {
@@ -117,7 +113,7 @@ func (p *Provider) Normalize() {
 	p.CatalogURL = strings.TrimSpace(p.CatalogURL)
 }
 
-// Model converts the API provider into a store provider.
+// Model converts the API provider payload into a store provider.
 func (p *Provider) Model() (*models.Provider, error) {
 	if p == nil {
 		return nil, nil
@@ -137,17 +133,12 @@ func (p *Provider) Model() (*models.Provider, error) {
 		CatalogURL:    p.CatalogURL,
 		CatalogCached: nullTime(p.CatalogCached),
 		AuthType:      p.AuthType,
-		Credentials:   nullULID(p.Credentials),
 		Extra:         nullJSON(p.Extra),
 		UsageID:       nullULID(p.UsageID),
 	}
 
 	return out, nil
 }
-
-//=============================================================================
-// Provider Validation
-//=============================================================================
 
 // Validate checks provider payload constraints for create or update requests.
 func (p *Provider) Validate(create bool) (err error) {
@@ -176,6 +167,36 @@ func (p *Provider) Validate(create bool) (err error) {
 	}
 	if p.CatalogURL == "" {
 		err = errors.ValidationError(err, errors.MissingField("catalog_url"))
+	}
+
+	return err
+}
+
+//=============================================================================
+// ProviderCreate
+//=============================================================================
+
+// ProviderCreate is the API payload for provider creation. It includes the
+// provider core fields and an optional credentials field.
+type ProviderCreate struct {
+	Provider
+	Credentials *client.Credentials `json:"credentials,omitempty"`
+}
+
+// Validate checks provider payload constraints for create requests.
+func (p *ProviderCreate) Validate(create bool) (err error) {
+	p.Normalize()
+
+	err = p.Provider.Validate(create)
+
+	if p.Credentials != nil {
+		if verr := p.Credentials.ValidateFor("credentials"); verr != nil {
+			if vlist, ok := verr.(errors.ValidationErrors); ok {
+				err = errors.ValidationError(err, vlist.Prefix("credentials")...)
+			} else {
+				err = errors.ValidationError(err, errors.IncorrectField("credentials", verr.Error()))
+			}
+		}
 	}
 
 	return err
