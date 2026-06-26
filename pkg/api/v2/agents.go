@@ -130,6 +130,14 @@ func (a *Agent) Model() (*models.Agent, error) {
 		UsageID:     nullULID(a.UsageID),
 	}
 
+	if a.BAO != nil {
+		bao, err := a.BAO.Model()
+		if err != nil {
+			return nil, err
+		}
+		out.BAO = bao
+	}
+
 	return out, nil
 }
 
@@ -172,6 +180,18 @@ func (a *Agent) Validate(create bool) (err error) {
 
 	if a.Description == "" {
 		err = errors.ValidationError(err, errors.MissingField("description"))
+	}
+
+	if a.BAO != nil {
+		baoCreate := create || a.BAO.ID.IsZero()
+		if berr := a.BAO.Validate(baoCreate); berr != nil {
+			var verrs errors.ValidationErrors
+			if errors.As(berr, &verrs) {
+				err = errors.ValidationError(err, verrs.Prefix("bao")...)
+			} else {
+				err = errors.ValidationError(err, errors.IncorrectField("bao", berr.Error()))
+			}
+		}
 	}
 
 	return err

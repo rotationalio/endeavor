@@ -12,11 +12,9 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-//=============================================================================
+// =============================================================================
 // BAO Validation
-//=============================================================================
-
-// TestBAOValidate verifies BAO create and update validation rules.
+// =============================================================================
 func TestBAOValidate(t *testing.T) {
 	t.Run("No read only fields on create", func(t *testing.T) {
 		b := &api.BAO{
@@ -38,13 +36,19 @@ func TestBAOValidate(t *testing.T) {
 		require.ErrorAs(t, err, &verr)
 		require.Len(t, verr, 1)
 	})
+
+	t.Run("Update requires an ID", func(t *testing.T) {
+		err := (&api.BAO{Objectives: "Test objectives"}).Validate(false)
+		require.Error(t, err)
+		var verr errors.ValidationErrors
+		require.ErrorAs(t, err, &verr)
+		require.Len(t, verr, 1)
+	})
 }
 
-//=============================================================================
+// =============================================================================
 // BAO Model Round Trip
-//=============================================================================
-
-// TestBAOModelRoundTrip verifies BAO model round trip.
+// =============================================================================
 func TestBAOModelRoundTrip(t *testing.T) {
 	store := &models.BAO{
 		Objectives: "Test objectives",

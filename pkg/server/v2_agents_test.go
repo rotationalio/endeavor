@@ -1,9 +1,12 @@
 package server_test
 
 import (
+	"database/sql"
 	"net/http"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/mock"
 	storesuite "go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/ulid"
 )
@@ -16,7 +19,7 @@ func sampleAgentPayload() map[string]any {
 
 func agentUpdatePayload(id ulid.ULID, name, description string) map[string]any {
 	return map[string]any{
-		"id":          id,
+		"id":          id.String(),
 		"name":        name,
 		"description": description,
 	}
@@ -37,6 +40,7 @@ func (s *v2APISuite) TestAgentList() {
 		s.Equal(http.StatusOK, rec.Code)
 		var list api.AgentList
 		s.DecodeJSON(rec, &list)
+		s.NotNil(list.Page)
 		s.Len(list.Agents, 0)
 	})
 
@@ -46,6 +50,7 @@ func (s *v2APISuite) TestAgentList() {
 		s.Equal(http.StatusOK, rec.Code)
 		var list api.AgentList
 		s.DecodeJSON(rec, &list)
+		s.NotNil(list.Page)
 		s.Len(list.Agents, 1)
 		s.Equal(agent.ID, list.Agents[0].ID)
 	})
@@ -57,6 +62,13 @@ func (s *v2APISuite) TestAgentCreate() {
 		payload["id"] = ulid.Make().String()
 		rec := s.Request(http.MethodPost, "/v2/agents", payload)
 		s.AssertAPIError(rec, http.StatusUnprocessableEntity, "read-only field id: this field cannot be written by the user")
+	})
+
+	s.Run("Returns error if usage_id is included in request", func() {
+		payload := sampleAgentPayload()
+		payload["usage_id"] = ulid.Make().String()
+		rec := s.Request(http.MethodPost, "/v2/agents", payload)
+		s.AssertAPIError(rec, http.StatusUnprocessableEntity, "read-only field usage_id: this field cannot be written by the user")
 	})
 
 	s.Run("Returns error if name is missing", func() {
@@ -92,6 +104,9 @@ func (s *v2APISuite) TestAgentCreate() {
 		var agent api.Agent
 		s.DecodeJSON(rec, &agent)
 		s.False(agent.ID.IsZero())
+		s.NotEmpty(agent.Slug)
+		s.False(agent.Created.IsZero())
+		s.False(agent.Modified.IsZero())
 	})
 }
 
@@ -165,6 +180,14 @@ func (s *v2APISuite) TestAgentUpdate() {
 			"missing description: this field is required")
 	})
 
+	s.Run("Returns error if the JSON is invalid", func() {
+		s.Run("Update", func() {
+			agent := s.createAgentViaAPI()
+			rec := s.RequestRaw(http.MethodPut, "/v2/agents/"+agent.ID.String(), "application/json", []byte(`{not json`), true)
+			s.AssertAPIError(rec, http.StatusBadRequest, "could not parse agent data")
+		})
+	})
+
 	s.Run("Successfully updates agent", func() {
 		agent := s.createAgentViaAPI()
 		rec := s.Request(http.MethodPut, "/v2/agents/"+agent.ID.String(),
@@ -182,6 +205,16 @@ func (s *v2APISuite) TestAgentDelete() {
 	s.Run("Returns error if ULID is malformed", func() {
 		rec := s.Request(http.MethodDelete, "/v2/agents/not-a-ulid", nil)
 		s.AssertAPIError(rec, http.StatusBadRequest, invalidIDMessage)
+	})
+
+	s.Run("Returns error if agent cannot be deleted", func() {
+		s.useMock(func(b *mock.Store) {
+			b.OnDeleteAgent = func(sql.NamedArg) (sql.Result, error) {
+				return nil, errors.TidalErrDeleteRestricted
+			}
+		})
+		rec := s.Request(http.MethodDelete, "/v2/agents/"+ulid.Make().String(), nil)
+		s.AssertAPIError(rec, http.StatusConflict, "agent cannot be deleted because other records depend on it")
 	})
 
 	s.Run("Successfully deletes an agent", func() {

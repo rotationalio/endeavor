@@ -67,13 +67,27 @@ func TestAgentValidate(t *testing.T) {
 		require.ErrorAs(t, err, &verr)
 		require.Len(t, verr, 1)
 	})
+
+	t.Run("Update rejects read only fields", func(t *testing.T) {
+		a := &api.Agent{
+			ID:          ulid.Make(),
+			Name:        "Test Agent",
+			Description: "Test Description",
+			Created:     time.Now(),
+			Modified:    time.Now(),
+			UsageID:     ulid.Make(),
+		}
+		err := a.Validate(false)
+		require.Error(t, err)
+		var verr errors.ValidationErrors
+		require.ErrorAs(t, err, &verr)
+		require.Len(t, verr, 3)
+	})
 }
 
-//=============================================================================
+// =============================================================================
 // Agent Model Round Trip
-//=============================================================================
-
-// TestAgentModelRoundTrip verifies agent model round trip.
+// =============================================================================
 func TestAgentModelRoundTrip(t *testing.T) {
 	store := &models.Agent{
 		Name:        "Test Agent",
@@ -90,11 +104,9 @@ func TestAgentModelRoundTrip(t *testing.T) {
 	require.True(t, suite.EqualAgent(store, back))
 }
 
-//=============================================================================
+// =============================================================================
 // Agent List Wrappers
-//=============================================================================
-
-// TestAgentListWrapper verifies paginated agent list response construction.
+// =============================================================================
 func TestAgentListWrapper(t *testing.T) {
 	query := &paging.PageQuery{PageSize: 10, Offset: 3}
 	list := api.NewAgentList([]*models.Agent{{Name: "Test Agent"}}, query)

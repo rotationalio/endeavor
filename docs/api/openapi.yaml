@@ -812,6 +812,39 @@ components:
         - oauth2_refresh
         - oai_organization
 
+    BAO:
+      type: object
+      required: [objectives]
+      properties:
+        id:
+          $ref: '#/components/schemas/ULID'
+        agent_id:
+          $ref: '#/components/schemas/ULID'
+        task_id:
+          $ref: '#/components/schemas/ULID'
+        workflow_id:
+          $ref: '#/components/schemas/ULID'
+        objectives:
+          type: string
+        kpis:
+          type: object
+          additionalProperties: true
+        end_users:
+          type: array
+          items:
+            type: string
+        sponsor:
+          type: object
+          additionalProperties: true
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+
     Agent:
       type: object
       required: [name, description]
@@ -866,10 +899,12 @@ components:
           $ref: '#/components/schemas/ULID'
         usage_id:
           $ref: '#/components/schemas/ULID'
+          readOnly: true
         bao:
           $ref: '#/components/schemas/BAO'
         info:
           $ref: '#/components/schemas/AgentInfo'
+          readOnly: true
     AgentUpdate:
       allOf:
         - $ref: '#/components/schemas/AgentCreate'
