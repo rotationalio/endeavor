@@ -8,6 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
 )
@@ -59,8 +60,8 @@ func NewAgent(a *models.Agent) *Agent {
 		Info:        NewAgentInfo(a.Info),
 		BAOID:       ulidValue(a.BAOID),
 		UsageID:     ulidValue(a.UsageID),
-		Created:     a.Created,
-		Modified:    a.Modified,
+		Created:     a.Created.Time(),
+		Modified:    a.Modified.Time(),
 	}
 
 	return out
@@ -122,7 +123,7 @@ func (a *Agent) Model() (*models.Agent, error) {
 	a.Normalize()
 
 	out := &models.Agent{
-		BaseModel:   tidal.BaseModel{ID: a.ID, Created: a.Created, Modified: a.Modified},
+		BaseModel:   tidal.BaseModel{ID: a.ID, Created: fields.Time(a.Created), Modified: fields.Time(a.Modified)},
 		Name:        a.Name,
 		Slug:        a.Slug,
 		Description: nullString(a.Description),

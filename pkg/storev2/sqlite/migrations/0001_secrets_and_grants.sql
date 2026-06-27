@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS coffer_keys (
     shibboleth  BLOB        NOT NULL,
     active      BOOLEAN     NOT NULL DEFAULT FALSE,
     retired     DATETIME DEFAULT NULL,
-    created     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created     DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
 -- Ensure only one active, unretired key per namespace.
@@ -34,8 +34,8 @@ CREATE TABLE IF NOT EXISTS coffer_secrets (
     ciphertext      BLOB NOT NULL,
     -- key_id is usually a public key fingerprint, so we use BLOB not UUID.
     key_id          BLOB NOT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- Do not allow deleting a key that is still in use by a secret.
     FOREIGN KEY (key_id) REFERENCES coffer_keys(key_id) ON DELETE RESTRICT
@@ -53,8 +53,8 @@ CREATE TABLE IF NOT EXISTS grants (
     expires_at      DATETIME NOT NULL,
     max_uses        INTEGER NOT NULL DEFAULT 1,
     use_count       INTEGER NOT NULL DEFAULT 0,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
 -- Create index to lookup expired grants more easily for cleanup.

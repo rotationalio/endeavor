@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"math"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 )
@@ -69,4 +70,20 @@ func requireNotNull(value interface{ IsNull() bool }, required error) error {
 		return required
 	}
 	return nil
+}
+
+// requireFiniteFloat64 reports when a float64 is NaN or infinite.
+func requireFiniteFloat64(value float64) error {
+	if math.IsNaN(value) || math.IsInf(value, 0) {
+		return errors.ErrConstraint
+	}
+	return nil
+}
+
+// requireNullFloat64Finite reports when a nullable float64 is NaN or infinite.
+func requireNullFloat64Finite(value sql.NullFloat64) error {
+	if !value.Valid {
+		return nil
+	}
+	return requireFiniteFloat64(value.Float64)
 }

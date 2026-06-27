@@ -21,8 +21,8 @@ CREATE TABLE IF NOT EXISTS integrations (
     status           TEXT,
     last_refresh     DATETIME DEFAULT NULL,
     usage_id         BLOB DEFAULT NULL,
-    created          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created          DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL,
@@ -38,8 +38,8 @@ CREATE TABLE IF NOT EXISTS mcp_prompts (
     title          TEXT NOT NULL,
     description    TEXT DEFAULT NULL,
     arguments      BLOB DEFAULT NULL,
-    created        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified       DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- When an integration is deleted, all of its MCP prompts are also deleted (cascade).
     FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE
@@ -57,8 +57,8 @@ CREATE TABLE IF NOT EXISTS mcp_resources (
     size           BIGINT NOT NULL,
     uri            TEXT NOT NULL,
     annotations    BLOB DEFAULT NULL,
-    created        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified       DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- When an integration is deleted, all of its MCP resources are also deleted (cascade).
     FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE
@@ -75,8 +75,8 @@ CREATE TABLE IF NOT EXISTS mcp_tools (
     input_schema   BLOB DEFAULT NULL,
     output_schema  BLOB DEFAULT NULL,
     annotations    BLOB DEFAULT NULL,
-    created        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified       DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- When an integration is deleted, all of its MCP tools are also deleted (cascade).
     FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE,
@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS mcp_tools (
 CREATE TABLE IF NOT EXISTS experiment_prompts (
     experiment_id   BLOB NOT NULL,
     prompt_id       BLOB NOT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (experiment_id, prompt_id),
 
     -- When an experiment is deleted, all of its MCP prompt associations are also deleted (cascade).
@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS experiment_prompts (
 CREATE TABLE IF NOT EXISTS experiment_resources (
     experiment_id   BLOB NOT NULL,
     resource_id     BLOB NOT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (experiment_id, resource_id),
 
     -- When an experiment is deleted, all of its MCP resource associations are also deleted (cascade).
@@ -117,7 +117,7 @@ CREATE TABLE IF NOT EXISTS experiment_resources (
 CREATE TABLE IF NOT EXISTS experiment_tools (
     experiment_id   BLOB NOT NULL,
     tool_id         BLOB NOT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (experiment_id, tool_id),
 
     -- When an experiment is deleted, all of its MCP tool associations are also deleted (cascade).
@@ -131,7 +131,7 @@ CREATE TABLE IF NOT EXISTS experiment_tools (
 CREATE TABLE IF NOT EXISTS task_version_integrations (
     task_version_id BLOB NOT NULL,
     integration_id  BLOB NOT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (task_version_id, integration_id),
 
     -- When a task version is deleted, all of its integration associations are also deleted (cascade).
@@ -149,8 +149,8 @@ CREATE TABLE IF NOT EXISTS categories (
     slug           TEXT UNIQUE NOT NULL,
     description    TEXT DEFAULT NULL,
     parent_id      BLOB DEFAULT NULL,
-    created        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified       DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
 -- Integration categories are used to group integrations into logical categories.
@@ -159,7 +159,7 @@ CREATE TABLE IF NOT EXISTS categories (
 CREATE TABLE IF NOT EXISTS integration_categories (
     integration_id  BLOB NOT NULL,
     category_id     BLOB NOT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (integration_id, category_id),
 
     -- When an integration is deleted, all of its category associations are also deleted (cascade).

@@ -32,22 +32,3 @@ func UpdateMCPTool(t *models.MCPTool) {
 	t.OutputSchema = ulid.NullULID{}
 	t.Annotations = &models.ToolAnnotations{{Title: "update", DestructiveHint: true}}
 }
-
-// EqualMCPTool compares two MCP tool rows for equality.
-func EqualMCPTool(a, b *models.MCPTool) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-
-	return a.ID == b.ID &&
-		a.IntegrationID == b.IntegrationID &&
-		EqualNullString(a.Description, b.Description) &&
-		a.Name == b.Name &&
-		a.Title == b.Title &&
-		EqualNullULID(a.InputSchema, b.InputSchema) &&
-		EqualNullULID(a.OutputSchema, b.OutputSchema) &&
-		EqualNullJSONB(a.Meta, b.Meta) &&
-		EqualJSONValue(a.Annotations, b.Annotations) &&
-		EqualTime(a.Created, b.Created) &&
-		EqualTime(a.Modified, b.Modified)
-}

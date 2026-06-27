@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -57,8 +58,8 @@ func NewBAO(b *models.BAO) *BAO {
 		KPIs:       jsonValue(b.KPIs),
 		Sponsor:    jsonValue(b.Sponsor),
 		EndUsers:   stringArrayValue(b.EndUsers),
-		Created:    b.Created,
-		Modified:   b.Modified,
+		Created:    b.Created.Time(),
+		Modified:   b.Modified.Time(),
 	}
 
 	return out
@@ -84,7 +85,7 @@ func (b *BAO) Model() (*models.BAO, error) {
 	b.Normalize()
 
 	out := &models.BAO{
-		BaseModel:  tidal.BaseModel{ID: b.ID, Created: b.Created, Modified: b.Modified},
+		BaseModel:  tidal.BaseModel{ID: b.ID, Created: fields.Time(b.Created), Modified: fields.Time(b.Modified)},
 		Objectives: b.Objectives,
 		KPIs:       nullJSON(b.KPIs),
 		EndUsers:   nullStringArray(b.EndUsers),

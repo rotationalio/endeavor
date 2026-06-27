@@ -3,11 +3,11 @@ package sqlite
 import (
 	"bytes"
 	"database/sql"
-	"time"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -33,7 +33,7 @@ func (t *tx) CompareAndSwapCofferSecret(namespace string, id ulid.ULID, oldCiphe
 		return errors.ErrCASFailed
 	}
 
-	modified := time.Now().UTC()
+	modified := fields.TimeNow()
 	result, err := t.Exec(updateCofferSecretCASSQL,
 		sql.Named("ciphertext", newCipher),
 		sql.Named("key_id", newKeyID),

@@ -33,6 +33,7 @@ func NewTestCaseVersion() *models.TestCaseVersion {
 		InputData:    fields.NullJSONB{JSONB: fields.JSONB(`{"prompt":"create"}`), Valid: true},
 		InputType:    "application/json",
 		GenerationID: ulid.NullULID{ULID: GenerationID, Valid: true},
+		Created:      fields.Time(MockCreated),
 	}
 }
 

@@ -24,18 +24,18 @@ func (s *storeSuite) TestEnvironmentCRUDRoundTrip() {
 	rows, err := s.Store.ListEnvironments(ctx, (&filter.Filter{}).Where("id", filter.Eq, environment.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualEnvironment(environment, rows[0]))
+	require.True(s.T(), environment.Equal(rows[0]))
 
 	retrieved, err := s.Store.RetrieveEnvironment(ctx, environment.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualEnvironment(environment, retrieved))
+	require.True(s.T(), environment.Equal(retrieved))
 
 	suite.UpdateEnvironment(retrieved)
 	require.NoError(s.T(), s.Store.UpdateEnvironment(ctx, retrieved))
 
 	updated, err := s.Store.RetrieveEnvironment(ctx, environment.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualEnvironment(retrieved, updated))
+	require.True(s.T(), retrieved.Equal(updated))
 
 	require.NoError(s.T(), s.Store.DeleteEnvironment(ctx, environment.ID))
 

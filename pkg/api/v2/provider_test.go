@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -74,17 +75,20 @@ func TestProviderModelRoundTrip(t *testing.T) {
 		Endpoint:      "https://api.openai.com",
 		APIType:       client.APITypeOpenAIChatCompletions,
 		CatalogURL:    "https://example.com/catalog",
-		CatalogCached: sql.NullTime{Time: cached, Valid: true},
+		CatalogCached: fields.Time(cached),
 		AuthType:      client.AuthTypeAPIKey,
 	}
 	store.ID = ulid.Make()
-	store.Created = time.Now().UTC()
+	store.Created = fields.TimeNow()
 	store.Modified = store.Created
 
 	out := api.NewProvider(store)
 	require.Equal(t, store.ID, out.ID)
 	require.Equal(t, cached, out.CatalogCached)
-	require.Equal(t, client.AuthTypeAPIKey, out.AuthType)
+
+	back, err := out.Model()
+	require.NoError(t, err)
+	require.True(t, store.Equal(back))
 }
 
 // TestProviderModelRoundTripNullableFields verifies optional provider fields round-trip correctly.

@@ -13,7 +13,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
-	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
@@ -73,7 +72,7 @@ func TestModelModelRoundTrip(t *testing.T) {
 
 	back, err := out.Model()
 	require.NoError(t, err)
-	require.True(t, suite.EqualModel(store, back))
+	require.True(t, store.Equal(back))
 }
 
 // TestModelModelRoundTripNullableFields verifies optional model fields round-trip correctly.
@@ -91,7 +90,7 @@ func TestModelModelRoundTripNullableFields(t *testing.T) {
 			Description:   sql.NullString{String: "desc", Valid: true},
 			Links:         fields.NullJSONB{JSONB: fields.JSONB(`["https://example.com"]`), Valid: true},
 			Author:        sql.NullString{String: "OpenAI", Valid: true},
-			Published:     sql.NullTime{Time: published, Valid: true},
+			Published:     fields.Time(published),
 			InputModality: inputModality.NullModality(),
 			ContextSize:   sql.NullInt32{Int32: contextSize, Valid: true},
 			InputCost:     sql.NullFloat64{Float64: inputCost, Valid: true},
@@ -116,7 +115,7 @@ func TestModelModelRoundTripNullableFields(t *testing.T) {
 
 		back, err := out.Model()
 		require.NoError(t, err)
-		require.True(t, suite.EqualModel(store, back))
+		require.True(t, store.Equal(back))
 	})
 
 	t.Run("OmitsUnsetOptionalFields", func(t *testing.T) {

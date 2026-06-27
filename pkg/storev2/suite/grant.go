@@ -1,10 +1,9 @@
 package suite
 
 import (
-	"time"
-
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -14,7 +13,7 @@ func NewGrant() *models.Grant {
 		ResourceType: enum.GrantKindMediaServe,
 		ResourceID:   ulid.MakeSecure(),
 		SignedToken:  []byte("signed"),
-		ExpiresAt:    time.Now().UTC().Add(time.Hour),
+		ExpiresAt:    fields.Time(MockModified),
 		MaxUses:      1,
 		UseCount:     0,
 	}
@@ -23,5 +22,5 @@ func NewGrant() *models.Grant {
 // UpdateGrant mutates a grant row for update roundtrip tests.
 func UpdateGrant(g *models.Grant) {
 	g.UseCount = 1
-	g.Modified = time.Now().UTC()
+	g.Modified.Now()
 }

@@ -25,20 +25,3 @@ func UpdateEnvironment(e *models.Environment) {
 	e.Version = sql.NullString{String: "2.0.0", Valid: true}
 	e.Region = sql.NullInt16{Int16: 2, Valid: true}
 }
-
-// EqualEnvironment compares two environment rows for equality.
-func EqualEnvironment(a, b *models.Environment) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-
-	return a.ID == b.ID &&
-		a.Name == b.Name &&
-		a.Slug == b.Slug &&
-		a.Description == b.Description &&
-		a.Version == b.Version &&
-		a.Region == b.Region &&
-		a.ProviderID == b.ProviderID &&
-		EqualTime(a.Created, b.Created) &&
-		EqualTime(a.Modified, b.Modified)
-}

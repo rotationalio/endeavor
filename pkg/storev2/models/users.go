@@ -2,8 +2,10 @@ package models
 
 import (
 	"database/sql"
+	"strings"
 
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 )
 
 // A User represents cached user data from Quarterdeck in order to associate feedback
@@ -11,10 +13,10 @@ import (
 
 type User struct {
 	tidal.BaseModel
-	Name   string         // The name of the user
-	Email  string         // The email of the user
-	Avatar sql.NullString // Avatar hash (usually Gravatar) of the user; may be NULL
-	Cached sql.NullTime   // The time this user record was cached; may be NULL
+	Name   string           // The name of the user
+	Email  string           // The email of the user
+	Avatar sql.NullString   // Avatar hash (usually Gravatar) of the user; may be NULL
+	Cached fields.Timestamp // The time this user record was cached (zero = not cached)
 }
 
 var _ tidal.Model = (*User)(nil)
@@ -84,4 +86,45 @@ func (u *User) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "modified", Value: u.Modified},
 		}
 	}
+}
+
+// Compare provides a stable total ordering over all persisted User fields.
+func (u *User) Compare(other *User) int {
+	if u == nil || other == nil {
+		if u == other {
+			return 0
+		}
+		if u == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := u.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := strings.Compare(u.Name, other.Name); c != 0 {
+		return c
+	}
+	if c := strings.Compare(u.Email, other.Email); c != 0 {
+		return c
+	}
+	if c := CompareNullString(u.Avatar, other.Avatar); c != 0 {
+		return c
+	}
+	if c := u.Cached.Compare(other.Cached); c != 0 {
+		return c
+	}
+	if c := u.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return u.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two User values are field-for-field identical.
+func (u *User) Equal(other *User) bool {
+	if u == nil || other == nil {
+		return u == other
+	}
+	return u.Compare(other) == 0
 }

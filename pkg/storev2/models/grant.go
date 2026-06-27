@@ -1,6 +1,7 @@
 package models
 
 import (
+	"bytes"
 	"database/sql"
 	"fmt"
 	"time"
@@ -8,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/vero"
 )
@@ -19,12 +21,12 @@ import (
 // for an existing grant id and expiry.
 type Grant struct {
 	tidal.BaseModel
-	ResourceType enum.GrantKind // Selects how ResourceID is interpreted.
-	ResourceID   ulid.ULID      // The opaque capability target for this GrantKind.
-	SignedToken  []byte         // The serialized Vero signed payload verified at redeem time.
-	ExpiresAt    time.Time      // The wall-clock expiry enforced alongside the Vero payload.
-	MaxUses      int            // The cap of successful redeems before the row is removed or rejected.
-	UseCount     int            // The count of completed redeems so far.
+	ResourceType enum.GrantKind   // Selects how ResourceID is interpreted.
+	ResourceID   ulid.ULID        // The opaque capability target for this GrantKind.
+	SignedToken  []byte           // The serialized Vero signed payload verified at redeem time.
+	ExpiresAt    fields.Timestamp // The wall-clock expiry enforced alongside the Vero payload.
+	MaxUses      int              // The cap of successful redeems before the row is removed or rejected.
+	UseCount     int              // The count of completed redeems so far.
 }
 
 var (
@@ -43,7 +45,7 @@ func NewGrant(resourceType enum.GrantKind, resourceID ulid.ULID, ttl time.Durati
 		maxUses = 1
 	}
 
-	expires := time.Now().UTC().Add(ttl)
+	expires := fields.TimeNow().Add(ttl)
 	grantID := ulid.MakeSecure()
 
 	grant = &Grant{
@@ -55,7 +57,7 @@ func NewGrant(resourceType enum.GrantKind, resourceID ulid.ULID, ttl time.Durati
 		UseCount:     0,
 	}
 
-	vt, stok, err := grant.Vero(expires)
+	vt, stok, err := grant.Vero(expires.Time())
 	if err != nil {
 		return nil, "", err
 	}
@@ -153,9 +155,8 @@ func (g *Grant) Prepare(op tidal.Operation) {
 		if g.ID.IsZero() {
 			g.BaseModel.Prepare(op)
 		} else if g.Created.IsZero() {
-			now := time.Now().UTC()
-			g.Created = now
-			g.Modified = now
+			g.Created = fields.TimeNow()
+			g.Modified = g.Created
 		}
 	case tidal.Update:
 		g.BaseModel.Prepare(op)
@@ -222,7 +223,7 @@ func (g *Grant) Redeem(rawToken string) (*Redemption, bool, error) {
 		return nil, false, errors.ErrGrantTokenInvalid
 	}
 
-	if signed.Token.IsExpired() || time.Now().After(g.ExpiresAt) {
+	if signed.Token.IsExpired() || fields.TimeNow().After(g.ExpiresAt) {
 		return nil, false, errors.ErrGrantExpired
 	}
 
@@ -242,4 +243,60 @@ func (g *Grant) Redeem(rawToken string) (*Redemption, bool, error) {
 		UseCount:     newCount,
 		MaxUses:      g.MaxUses,
 	}, deleteRow, nil
+}
+
+// Compare provides a stable total ordering over all persisted Grant fields.
+func (g *Grant) Compare(other *Grant) int {
+	if g == nil || other == nil {
+		if g == other {
+			return 0
+		}
+		if g == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := g.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	switch {
+	case g.ResourceType < other.ResourceType:
+		return -1
+	case g.ResourceType > other.ResourceType:
+		return 1
+	}
+	if c := g.ResourceID.Compare(other.ResourceID); c != 0 {
+		return c
+	}
+	if c := bytes.Compare(g.SignedToken, other.SignedToken); c != 0 {
+		return c
+	}
+	if c := g.ExpiresAt.Compare(other.ExpiresAt); c != 0 {
+		return c
+	}
+	switch {
+	case g.MaxUses < other.MaxUses:
+		return -1
+	case g.MaxUses > other.MaxUses:
+		return 1
+	}
+	switch {
+	case g.UseCount < other.UseCount:
+		return -1
+	case g.UseCount > other.UseCount:
+		return 1
+	}
+	if c := g.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return g.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two Grant values are field-for-field identical.
+func (g *Grant) Equal(other *Grant) bool {
+	if g == nil || other == nil {
+		return g == other
+	}
+	return g.Compare(other) == 0
 }

@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"strings"
 
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
@@ -102,4 +103,62 @@ func (e *Environment) Validate(op tidal.Operation) (err error) {
 		requireMaxLength(e.Slug, maxVarchar256),
 		requireNullStringMaxLength(e.Version, maxVarchar64),
 	)
+}
+
+// Compare provides a stable total ordering over all persisted Environment fields.
+func (e *Environment) Compare(other *Environment) int {
+	if e == nil || other == nil {
+		if e == other {
+			return 0
+		}
+		if e == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := e.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := strings.Compare(e.Name, other.Name); c != 0 {
+		return c
+	}
+	if c := strings.Compare(e.Slug, other.Slug); c != 0 {
+		return c
+	}
+	if c := CompareNullString(e.Description, other.Description); c != 0 {
+		return c
+	}
+	if c := CompareNullString(e.Version, other.Version); c != 0 {
+		return c
+	}
+	if e.Region.Valid != other.Region.Valid {
+		if e.Region.Valid {
+			return 1
+		}
+		return -1
+	}
+	if e.Region.Valid {
+		switch {
+		case e.Region.Int16 < other.Region.Int16:
+			return -1
+		case e.Region.Int16 > other.Region.Int16:
+			return 1
+		}
+	}
+	if c := e.ProviderID.Compare(other.ProviderID); c != 0 {
+		return c
+	}
+	if c := e.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return e.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two Environment values are field-for-field identical.
+func (e *Environment) Equal(other *Environment) bool {
+	if e == nil || other == nil {
+		return e == other
+	}
+	return e.Compare(other) == 0
 }

@@ -19,6 +19,8 @@ Keep low-level persistence edge cases in `pkg/storev2` unit tests.
 go test ./pkg/server/... -run TestV2
 ```
 
+This catches the `TestV2APISuite` integration suite that exercises v2 routes end-to-end.
+
 ## `v2APISuite` Basics
 
 `v2APISuite` in `pkg/server/suite_test.go` sets up:
@@ -51,6 +53,13 @@ In each `v2_<resource>_test.go`:
 
 Keep these helpers local to the resource test file to reduce cross-file coupling.
 
+Existing resource suites are good templates:
+
+- `v2_providers_test.go`
+- `v2_models_test.go`
+- `v2_licenses_test.go`
+- `v2_agents_test.go`
+
 ## Foreign Key Setup
 
 When the resource depends on another record:
@@ -72,6 +81,7 @@ For each resource, cover at least:
 
 - CRUD happy path
 - invalid path ULID -> `400`
+- missing or mismatched PUT body `id` -> `400`
 - malformed JSON -> `400`
 - validation failures -> `422`
 - conflict/uniqueness failures -> `409`

@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"strings"
 
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/x/slugify"
@@ -116,4 +117,68 @@ func (s *Schema) Validate(op tidal.Operation) (err error) {
 		requireMaxLength(s.Version, maxVarchar64),
 		requireNullStringMaxLength(s.URI, maxVarchar2000),
 	)
+}
+
+// Compare provides a stable total ordering over all persisted Schema fields.
+func (s *Schema) Compare(other *Schema) int {
+	if s == nil || other == nil {
+		if s == other {
+			return 0
+		}
+		if s == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := s.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := strings.Compare(s.Name, other.Name); c != 0 {
+		return c
+	}
+	if c := strings.Compare(s.Slug, other.Slug); c != 0 {
+		return c
+	}
+	if c := CompareNullString(s.Description, other.Description); c != 0 {
+		return c
+	}
+	if s.Strict.Valid != other.Strict.Valid {
+		if s.Strict.Valid {
+			return 1
+		}
+		return -1
+	}
+	if s.Strict.Valid {
+		switch {
+		case s.Strict.Bool && !other.Strict.Bool:
+			return 1
+		case !s.Strict.Bool && other.Strict.Bool:
+			return -1
+		}
+	}
+	if c := strings.Compare(s.MimeType, other.MimeType); c != 0 {
+		return c
+	}
+	if c := strings.Compare(s.Version, other.Version); c != 0 {
+		return c
+	}
+	if c := CompareNullString(s.URI, other.URI); c != 0 {
+		return c
+	}
+	if c := CompareNullString(s.Data, other.Data); c != 0 {
+		return c
+	}
+	if c := s.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return s.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two Schema values are field-for-field identical.
+func (s *Schema) Equal(other *Schema) bool {
+	if s == nil || other == nil {
+		return s == other
+	}
+	return s.Compare(other) == 0
 }

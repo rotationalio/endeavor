@@ -2,9 +2,9 @@ package models
 
 import (
 	"database/sql"
-	"time"
 
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -15,13 +15,14 @@ type Score struct {
 	MetricID     ulid.ULID
 	ReviewID     ulid.NullULID
 	Score        float64
-	Created      time.Time
-	Modified     time.Time
+	Created      fields.Timestamp
+	Modified     fields.Timestamp
 }
 
 var (
-	_ tidal.Model    = (*Score)(nil)
-	_ tidal.Preparer = (*Score)(nil)
+	_ tidal.Model     = (*Score)(nil)
+	_ tidal.Preparer  = (*Score)(nil)
+	_ tidal.Validator = (*Score)(nil)
 )
 
 var scoreFields = [7]string{
@@ -80,16 +81,60 @@ func (s *Score) Params(op tidal.Operation) []sql.NamedArg {
 
 // Prepare sets timestamps before persistence.
 func (s *Score) Prepare(op tidal.Operation) {
-	now := time.Now().UTC()
 	switch op {
 	case tidal.Create:
 		if s.Created.IsZero() {
-			s.Created = now
+			s.Created = fields.TimeNow()
 		}
 		if s.Modified.IsZero() {
-			s.Modified = now
+			s.Modified = s.Created
 		}
 	case tidal.Update:
-		s.Modified = now
+		s.Modified.Now()
 	}
+}
+
+func (s *Score) Validate(_ tidal.Operation) error {
+	return requireFiniteFloat64(s.Score)
+}
+
+// Compare provides a stable total ordering over all persisted Score fields.
+func (s *Score) Compare(other *Score) int {
+	if s == nil || other == nil {
+		if s == other {
+			return 0
+		}
+		if s == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := s.ReviewerID.Compare(other.ReviewerID); c != 0 {
+		return c
+	}
+	if c := s.GenerationID.Compare(other.GenerationID); c != 0 {
+		return c
+	}
+	if c := s.MetricID.Compare(other.MetricID); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(s.ReviewID, other.ReviewID); c != 0 {
+		return c
+	}
+	if c := CompareFloat64(s.Score, other.Score); c != 0 {
+		return c
+	}
+	if c := s.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return s.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two Score values are field-for-field identical.
+func (s *Score) Equal(other *Score) bool {
+	if s == nil || other == nil {
+		return s == other
+	}
+	return s.Compare(other) == 0
 }

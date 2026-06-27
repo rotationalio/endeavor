@@ -6,12 +6,12 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -157,7 +157,7 @@ func (tx *Txn) VerifyAndUpdateTaskState(taskID ulid.ULID) error {
 
 	_, err := tx.Exec(updateTaskStatusSQL,
 		sql.Named("status", next),
-		sql.Named("modified", time.Now().UTC()),
+		sql.Named("modified", fields.TimeNow()),
 		sql.Named("id", taskID),
 	)
 	return err

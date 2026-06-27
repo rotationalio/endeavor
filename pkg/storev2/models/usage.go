@@ -90,3 +90,60 @@ func (u *Usage) Params(op tidal.Operation) []sql.NamedArg {
 		}
 	}
 }
+
+// Compare provides a stable total ordering over all persisted Usage fields.
+func (u *Usage) Compare(other *Usage) int {
+	if u == nil || other == nil {
+		if u == other {
+			return 0
+		}
+		if u == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := u.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := CompareStats(u.Invocations, other.Invocations); c != 0 {
+		return c
+	}
+	if c := CompareStats(u.Latency, other.Latency); c != 0 {
+		return c
+	}
+	if c := CompareStats(u.InputTokens, other.InputTokens); c != 0 {
+		return c
+	}
+	if c := CompareStats(u.OutputTokens, other.OutputTokens); c != 0 {
+		return c
+	}
+	if c := CompareStats(u.TotalTokens, other.TotalTokens); c != 0 {
+		return c
+	}
+	if c := CompareStats(u.APICost, other.APICost); c != 0 {
+		return c
+	}
+	if c := CompareStats(u.EnergyCost, other.EnergyCost); c != 0 {
+		return c
+	}
+	if c := u.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return u.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two Usage values are field-for-field identical.
+func (u *Usage) Equal(other *Usage) bool {
+	if u == nil || other == nil {
+		return u == other
+	}
+	return u.BaseModel.Equal(other.BaseModel) &&
+		EqualStats(u.Invocations, other.Invocations) &&
+		EqualStats(u.Latency, other.Latency) &&
+		EqualStats(u.InputTokens, other.InputTokens) &&
+		EqualStats(u.OutputTokens, other.OutputTokens) &&
+		EqualStats(u.TotalTokens, other.TotalTokens) &&
+		EqualStats(u.APICost, other.APICost) &&
+		EqualStats(u.EnergyCost, other.EnergyCost)
+}

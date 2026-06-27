@@ -10,7 +10,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
-	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/ulid"
 )
 
@@ -101,7 +100,7 @@ func TestAgentModelRoundTrip(t *testing.T) {
 
 	back, err := out.Model()
 	require.NoError(t, err)
-	require.True(t, suite.EqualAgent(store, back))
+	require.True(t, store.Equal(back))
 }
 
 // =============================================================================

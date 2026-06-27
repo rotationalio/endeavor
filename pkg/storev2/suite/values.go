@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -13,5 +14,5 @@ var (
 	MockNullULID = ulid.NullULID{ULID: MockULID, Valid: true}
 	MockCreated  = time.Date(2026, 1, 2, 15, 16, 17, 0, time.UTC).Truncate(time.Millisecond)
 	MockModified = time.Date(2026, 2, 3, 16, 17, 18, 0, time.UTC).Truncate(time.Millisecond)
-	MockBase     = tidal.BaseModel{ID: MockULID, Created: MockCreated, Modified: MockModified}
+	MockBase     = tidal.BaseModel{ID: MockULID, Created: fields.Time(MockCreated), Modified: fields.Time(MockModified)}
 )

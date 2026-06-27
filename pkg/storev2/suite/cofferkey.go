@@ -1,10 +1,8 @@
 package suite
 
 import (
-	"database/sql"
-	"time"
-
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal/fields"
 )
 
 // NewCofferKey returns a coffer key row for conformance tests.
@@ -21,5 +19,5 @@ func NewCofferKey() *models.CofferKey {
 // UpdateCofferKey mutates a coffer key row for update roundtrip tests.
 func UpdateCofferKey(k *models.CofferKey) {
 	k.Active = false
-	k.Retired = sql.NullTime{Valid: true, Time: time.Now().UTC()}
+	k.Retired = fields.Time(MockModified)
 }

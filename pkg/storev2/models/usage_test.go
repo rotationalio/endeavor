@@ -19,13 +19,6 @@ func (s *modelSuite) TestUsageCRUDConformance() {
 		Table:  "usage",
 		Create: suite.NewUsage,
 		Update: suite.UpdateUsage,
-		// stats.Statistics has unexported fields, so provide a custom comparator.
-		Equal: suite.EqualUsage,
-		// Scan skipped: tidal's Scan phase compares scanned values with reflect and
-		// ignores Equal. stats.Statistics stores samples in unexported fields, so the
-		// rebuilt row never matches the original even when Scan itself works.
-		// See TestUsage_ScanWithMockScanner.
-		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDRoundTrip},
 	})
 }
 
@@ -55,11 +48,11 @@ func TestUsage_ScanWithMockScanner(t *testing.T) {
 		suite.MustStatsBlob(t, want.TotalTokens),
 		suite.MustStatsBlob(t, want.APICost),
 		suite.MustStatsBlob(t, want.EnergyCost),
-		want.Created,
-		want.Modified,
+		want.Created.Time(),
+		want.Modified.Time(),
 	)
 
 	got := &Usage{}
 	require.NoError(t, got.Scan(tidal.Retrieve, scanner))
-	require.True(t, suite.EqualUsage(want, got), "scanned usage should match source row values")
+	require.True(t, want.Equal(got), "scanned usage should match source row values")
 }

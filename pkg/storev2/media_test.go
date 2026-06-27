@@ -26,18 +26,18 @@ func (s *storeSuite) TestMediaCRUDRoundTrip() {
 	rows, err := s.Store.ListMedia(ctx, (&filter.Filter{}).Where("id", filter.Eq, media.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualMedia(media, rows[0]))
+	require.True(s.T(), media.Equal(rows[0]))
 
 	retrieved, err := s.Store.RetrieveMedia(ctx, media.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualMedia(media, retrieved))
+	require.True(s.T(), media.Equal(retrieved))
 
 	suite.UpdateMedia(retrieved)
 	require.NoError(s.T(), s.Store.UpdateMedia(ctx, retrieved))
 
 	updated, err := s.Store.RetrieveMedia(ctx, media.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualMedia(retrieved, updated))
+	require.True(s.T(), retrieved.Equal(updated))
 
 	require.NoError(s.T(), s.Store.DeleteMedia(ctx, media.ID))
 

@@ -2,15 +2,14 @@ package coffer_test
 
 import (
 	"context"
-	"database/sql"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal/fields"
 )
 
 // TestOpenKeyring_ok binds default and named namespace lockers when config matches DB rows.
@@ -52,7 +51,7 @@ func TestOpenKeyring_missingRow(t *testing.T) {
 func TestOpenKeyring_retiredRow(t *testing.T) {
 	defLck := testLocker(t, conftest.TestCofferDefaultPEM)
 	row := liveKeyRow(t, coffer.DefaultNamespace, defLck)
-	row.Retired = sql.NullTime{Time: time.Now().UTC(), Valid: true}
+	row.Retired = fields.TimeNow()
 	st := mockStoreWithKeys(t, row)
 	_, err := coffer.OpenKeyring(context.Background(), st, defaultTestConfig())
 	require.Error(t, err)

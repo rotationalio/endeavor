@@ -25,18 +25,18 @@ func (s *storeSuite) TestMCPPromptCRUDRoundTrip() {
 	rows, err := s.Store.ListMCPPrompts(ctx, (&filter.Filter{}).Where("id", filter.Eq, prompt.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualMCPPrompt(prompt, rows[0]))
+	require.True(s.T(), prompt.Equal(rows[0]))
 
 	retrieved, err := s.Store.RetrieveMCPPrompt(ctx, prompt.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualMCPPrompt(prompt, retrieved))
+	require.True(s.T(), prompt.Equal(retrieved))
 
 	suite.UpdateMCPPrompt(retrieved)
 	require.NoError(s.T(), s.Store.UpdateMCPPrompt(ctx, retrieved))
 
 	updated, err := s.Store.RetrieveMCPPrompt(ctx, prompt.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualMCPPrompt(retrieved, updated))
+	require.True(s.T(), retrieved.Equal(updated))
 
 	require.NoError(s.T(), s.Store.DeleteMCPPrompt(ctx, prompt.ID))
 

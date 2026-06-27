@@ -40,24 +40,3 @@ func UpdateMetric(m *models.Metric) {
 	m.MinScore = 1
 	m.Step = 0.5
 }
-
-// EqualMetric compares two metric rows for equality.
-func EqualMetric(a, b *models.Metric) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-
-	return a.ID == b.ID &&
-		a.TaskID == b.TaskID &&
-		a.Name == b.Name &&
-		a.Slug == b.Slug &&
-		EqualNullString(a.Description, b.Description) &&
-		a.Type == b.Type &&
-		a.Widget == b.Widget &&
-		a.MaxScore == b.MaxScore &&
-		a.MinScore == b.MinScore &&
-		a.Step == b.Step &&
-		EqualJSONValue(a.Options, b.Options) &&
-		EqualTime(a.Created, b.Created) &&
-		EqualTime(a.Modified, b.Modified)
-}

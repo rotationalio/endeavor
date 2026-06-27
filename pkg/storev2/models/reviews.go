@@ -64,3 +64,44 @@ func (r *Review) Params(op tidal.Operation) []sql.NamedArg {
 		}
 	}
 }
+
+// Compare provides a stable total ordering over all persisted Review fields.
+func (r *Review) Compare(other *Review) int {
+	if r == nil || other == nil {
+		if r == other {
+			return 0
+		}
+		if r == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := r.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := r.ExperimentID.Compare(other.ExperimentID); c != 0 {
+		return c
+	}
+	if c := r.UserID.Compare(other.UserID); c != 0 {
+		return c
+	}
+	switch {
+	case r.Status < other.Status:
+		return -1
+	case r.Status > other.Status:
+		return 1
+	}
+	if c := r.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return r.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two Review values are field-for-field identical.
+func (r *Review) Equal(other *Review) bool {
+	if r == nil || other == nil {
+		return r == other
+	}
+	return r.Compare(other) == 0
+}

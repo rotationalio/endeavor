@@ -49,7 +49,13 @@ Add DTO tests in `pkg/api/v2/<resource>_test.go` for validation and conversion r
 
 ## 2) Implement Handlers in `pkg/server/v2_<resource>.go`
 
-Add methods on `*Server`:
+Add methods on `*Server` using the shared handler signature:
+
+```go
+func (s *Server) ListResources(ctx context.Context, c *gin.Context) *errors.HTTPError
+```
+
+Typical CRUD method names:
 
 | Route | Handler | Success |
 |---|---|---|
@@ -61,10 +67,18 @@ Add methods on `*Server`:
 
 Handler rules:
 
-- Use shared parse/reply helpers from `v2_helpers.go`.
-- Parse and validate through DTOs from `pkg/api/v2`.
+- Parse query/body with Gin directly (`c.BindQuery`, `c.BindJSON`).
+- Parse route ULIDs via `s.ParseULID(c, "id")`.
+- Enforce PUT path/body ID match via `s.CheckIDMatch(pathID, in.ID)`.
+- Validate and convert through DTOs in `pkg/api/v2` (`Validate(create)`, `Model()`).
 - Call `s.storev2` directly; use a transaction when steps must be atomic.
-- On create/update, return the model you just wrote unless you truly need a store reread; store methods accept a pointer to a model and will modify that model directly to add IDs, timestamps, etc.
+- Map store/domain errors through `s.ReplyStoreError(err, "<resource>")`.
+- On create/update, return the model you just wrote unless you truly need a reread.
+
+For `400` and `422` failures:
+
+- use `api.Error(http.StatusBadRequest, err, "...")` for parse/ID failures
+- use `api.Error(http.StatusUnprocessableEntity, err, "...")` for DTO validation failures
 
 ### Nested/parent list routes
 
@@ -79,12 +93,20 @@ For child resources (example: model -> provider):
 Use the correct route groups:
 
 ```go
-v2o := s.router.Group("/v2")                 // public
-v2 := s.router.Group("/v2", authenticate)    // authenticated
+v2o := s.router.Group("/v2")              // public
+v2 := s.router.Group("/v2", authenticate) // authenticated
 ```
 
 - Keep status/health style endpoints public.
 - Put CRUD + nested resource routes on the authenticated group.
+- Register handler methods with the wrapper so tracing + error negotiation are consistent:
+
+```go
+providers.GET("", Handler("api.v2.listProviders", s.ListProviders))
+providers.POST("", Handler("api.v2.createProvider", s.CreateProvider))
+```
+
+- Keep handler names prefixed with `api.v2.`.
 
 ## 4) Add/Adjust Store Calls
 
@@ -122,8 +144,10 @@ For every new route/field:
 ## 7) Pre-PR Checklist
 
 - correct route group (public vs authenticated)
+- route registered via `Handler("api.v2....", s.Method)`
 - DTO validation covers required + read-only fields
 - invalid ULIDs return `400`
+- PUT with missing or mismatched payload `id` returns `400`
 - store conflicts/restrictions return `409`
 - list endpoints honor `page_size`, `offset`, `order_by`
 - tests pass: `go test ./pkg/api/v2/... ./pkg/server/... -run TestV2`
@@ -133,6 +157,7 @@ For every new route/field:
 
 Use the first implemented resources as templates:
 
+- agents (includes JSON + HTMX behavior)
 - providers
 - models (including provider-scoped list)
 - licenses

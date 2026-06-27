@@ -23,18 +23,18 @@ func (s *storeSuite) TestGenerationCRUDRoundTrip() {
 	rows, err := s.Store.ListGenerations(ctx, (&filter.Filter{}).Where("id", filter.Eq, generation.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualNullString(generation.Title, rows[0].Title))
+	require.True(s.T(), generation.Equal(rows[0]))
 
 	retrieved, err := s.Store.RetrieveGeneration(ctx, generation.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualNullString(generation.Title, retrieved.Title))
+	require.True(s.T(), generation.Equal(retrieved))
 
 	suite.UpdateGeneration(retrieved)
 	require.NoError(s.T(), s.Store.UpdateGeneration(ctx, retrieved))
 
 	updated, err := s.Store.RetrieveGeneration(ctx, generation.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualNullString(retrieved.Title, updated.Title))
+	require.True(s.T(), retrieved.Equal(updated))
 
 	require.NoError(s.T(), s.Store.DeleteGeneration(ctx, generation.ID))
 

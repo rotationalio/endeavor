@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"strings"
 
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/x/slugify"
@@ -102,4 +103,45 @@ func (l *License) Validate(op tidal.Operation) (err error) {
 		requireMaxLength(l.Slug, maxVarchar256),
 		requireMaxLength(l.Category, maxVarchar256),
 	)
+}
+
+// Compare provides a stable total ordering over all persisted License fields.
+func (l *License) Compare(other *License) int {
+	if l == nil || other == nil {
+		if l == other {
+			return 0
+		}
+		if l == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := l.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := strings.Compare(l.Name, other.Name); c != 0 {
+		return c
+	}
+	if c := strings.Compare(l.Slug, other.Slug); c != 0 {
+		return c
+	}
+	if c := CompareNullString(l.License, other.License); c != 0 {
+		return c
+	}
+	if c := strings.Compare(l.Category, other.Category); c != 0 {
+		return c
+	}
+	if c := l.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return l.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two License values are field-for-field identical.
+func (l *License) Equal(other *License) bool {
+	if l == nil || other == nil {
+		return l == other
+	}
+	return l.Compare(other) == 0
 }

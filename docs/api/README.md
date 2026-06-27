@@ -4,9 +4,9 @@ Use this folder when you are changing `/v2` API routes.
 
 For the routes documented here:
 
-- responses can be JSON and/or HTMX (route contract decides)
-- validation and DTO <-> model conversion live in `pkg/api/v2`
-- route and handler conventions follow current code
+- DTOs, request validation, and DTO <-> store model conversion live in `pkg/api/v2`
+- server handlers live in `pkg/server` and return `*errors.HTTPError`
+- route wiring is done in `pkg/server/v2_routes.go` through the `Handler(...)` wrapper
 
 ## Which Doc Should I Read?
 
@@ -21,15 +21,18 @@ If you need new persistence behavior first, start in [`docs/store`](../store/REA
 
 - **List params:** `page_size` (default 25, max 200), `offset` (default 0), `order_by` (default `-created`).
 - **Validation failures:** return `422`.
-- **Malformed JSON or invalid ULID:** return `400`.
-- **Error envelope:** `{ "success": false, "error": "...", "error_detail": [...] }` (copied from v1).
+- **Malformed JSON or invalid path ULID:** return `400`.
+- **Error envelope:** `{ "success": false, "error": "...", "error_detail": [...] }`.
+- **Validation detail behavior:** single validation errors return only `error`; multi-field validation returns `error` plus `error_detail`.
 
 ## Current Conventions
 
-- **Normalize first:** DTOs should expose `Normalize()` and call it at the top of both `Validate(create)` and `Model()`.
-- **DTO conversion helpers:** keep DTO/store conversion helpers in `pkg/api/v2/helpers.go`, grouped by direction (`Null -> Value`, `Value -> Null`, `Null -> Pointer`, `Pointer -> Null`).
-- **Validation errors:** shared field/validation error types now live in `pkg/errors/validation.go`; API v2 should call `errors.ValidationError(...)`, `errors.MissingField(...)`, etc.
-- **Tidal sentinel errors:** use `pkg/errors/tidal.go` re-exports (`errors.TidalErrNotFound`, `errors.TidalErrAlreadyExists`, etc.) instead of importing `go.rtnl.ai/tidal/errors` directly.
+- **DTO normalization:** DTOs expose `Normalize()` and call it at the top of both `Validate(create)` and `Model()`.
+- **DTO conversion helpers:** keep nullable/value/pointer conversion helpers in `pkg/api/v2/helpers.go`, grouped by direction.
+- **Validation package:** use `pkg/errors` validation types and constructors (`errors.ValidationError`, `errors.MissingField`, `errors.ReadOnlyField`, etc.).
+- **Tidal sentinels:** use `pkg/errors/tidal.go` re-exports (`errors.TidalErrNotFound`, `errors.TidalErrAlreadyExists`, etc.) instead of importing `go.rtnl.ai/tidal/errors` in API/store wiring.
+- **Handler contract:** handler methods use `func(context.Context, *gin.Context) *errors.HTTPError` and are registered via `Handler("api.v2....", s.Method)`.
+- **Response mode:** most `/v2` routes are JSON APIs; agent routes additionally support HTMX/HTML responses for selected paths.
 
 ## Code Map
 
@@ -38,9 +41,10 @@ If you need new persistence behavior first, start in [`docs/store`](../store/REA
 | DTOs + validation + conversion | `pkg/api/v2/` |
 | Paging primitives | `pkg/api/v2/paging/` |
 | Route registration | `pkg/server/v2_routes.go` |
-| Shared request/response helpers | `pkg/server/v2_helpers.go` |
+| Handler wrapper + tracing/error negotiation | `pkg/server/handler.go` |
+| Shared APIv2 parse/reply helpers | `pkg/server/v2_helpers.go` |
 | Shared error facade and validation types | `pkg/errors/` |
-| Resource handlers | `pkg/server/v2_<resource>.go` |
+| Resource handlers | `pkg/server/v2_<resource>.go`, `pkg/server/v2_agents.go` |
 | HTTP integration tests | `pkg/server/v2_*_test.go`, `pkg/server/suite_test.go` |
 | Persistence | `pkg/storev2/` |
 
@@ -48,7 +52,7 @@ If you need new persistence behavior first, start in [`docs/store`](../store/REA
 
 1. Add or update store behavior (`pkg/storev2`) if needed.
 2. Add/update DTOs in `pkg/api/v2`.
-3. Implement handlers in `pkg/server/v2_<resource>.go`.
-4. Register routes in `pkg/server/v2_routes.go`.
+3. Implement handlers in `pkg/server/v2_<resource>.go` (or the nearest existing v2 handler file).
+4. Register routes in `pkg/server/v2_routes.go` using `Handler("api.v2....", s.<Method>)`.
 5. Add tests in both `pkg/api/v2` and `pkg/server`.
 6. Update [`openapi.yaml`](./openapi.yaml).

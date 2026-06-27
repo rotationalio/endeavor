@@ -17,6 +17,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/storev2/mock"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/purser"
@@ -109,7 +110,7 @@ func TestRetire_live_commitsWhenAllStepsSucceed(t *testing.T) {
 		return nil, nil
 	}
 	backend.OnMarkCofferKeyRetired = func(keyID []byte, at time.Time) error {
-		keys[string(keyID)].Retired = sql.NullTime{Time: at, Valid: true}
+		keys[string(keyID)].Retired = fields.Time(at)
 		keys[string(keyID)].Active = false
 		return nil
 	}
@@ -151,11 +152,11 @@ func TestRetire_live_commitsWhenAllStepsSucceed(t *testing.T) {
 	oldRow, err = st.RetrieveCofferKey(context.Background(), oldLck.KeyID())
 	require.NoError(t, err)
 	require.False(t, oldRow.Active)
-	require.True(t, oldRow.Retired.Valid)
+	require.False(t, oldRow.Retired.IsZero())
 	newRow, err := st.RetrieveCofferKey(context.Background(), newLck.KeyID())
 	require.NoError(t, err)
 	require.True(t, newRow.Active)
-	require.False(t, newRow.Retired.Valid)
+	require.True(t, newRow.Retired.IsZero())
 	require.NoError(t, verifyShibbolethForTest(newLck, newRow))
 
 	n, err := st.CountCofferSecrets(context.Background(), (&filter.Filter{}).Where("key_id", filter.Eq, oldLck.KeyID()))

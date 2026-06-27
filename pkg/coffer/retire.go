@@ -166,7 +166,7 @@ func retireLive(ctx context.Context, st CofferStore, old, next purser.Locker, re
 		}
 
 		// 2) Was the key already marked retired previously?
-		if key.Retired.Valid {
+		if !key.Retired.IsZero() {
 			return candidates, resealed, false, ErrKeyRetired
 		}
 
@@ -216,7 +216,7 @@ func listRetireCandidates(tx *store.Txn, oldKeyID []byte) (*models.CofferKey, []
 	if err != nil {
 		return nil, nil, err
 	}
-	if oldRow.Retired.Valid {
+	if !oldRow.Retired.IsZero() {
 		return nil, nil, ErrKeyRetired
 	}
 	cursor, err := tx.ListCofferSecrets(keyIDFilter(oldKeyID))

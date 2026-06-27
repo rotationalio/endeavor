@@ -2,7 +2,7 @@ package models
 
 import (
 	"database/sql"
-	"time"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
@@ -169,7 +169,7 @@ type ExperimentTestCase struct {
 	ExperimentID      ulid.ULID
 	TestCaseVersionID ulid.ULID
 	GenerationID      ulid.NullULID
-	Created           time.Time
+	Created           fields.Timestamp
 }
 
 var (
@@ -217,7 +217,7 @@ func (e *ExperimentTestCase) Params(op tidal.Operation) []sql.NamedArg {
 
 func (e *ExperimentTestCase) Prepare(op tidal.Operation) {
 	if op == tidal.Create && e.Created.IsZero() {
-		e.Created = time.Now().UTC()
+		e.Created = fields.TimeNow()
 	}
 }
 
@@ -229,7 +229,7 @@ func (e *ExperimentTestCase) Prepare(op tidal.Operation) {
 type ExperimentPrompt struct {
 	ExperimentID ulid.ULID
 	PromptID     ulid.ULID
-	Created      time.Time
+	Created      fields.Timestamp
 }
 
 var (
@@ -261,7 +261,7 @@ func (e *ExperimentPrompt) Params(_ tidal.Operation) []sql.NamedArg {
 
 func (e *ExperimentPrompt) Prepare(op tidal.Operation) {
 	if op == tidal.Create && e.Created.IsZero() {
-		e.Created = time.Now().UTC()
+		e.Created = fields.TimeNow()
 	}
 }
 
@@ -273,7 +273,7 @@ func (e *ExperimentPrompt) Prepare(op tidal.Operation) {
 type ExperimentResource struct {
 	ExperimentID ulid.ULID
 	ResourceID   ulid.ULID
-	Created      time.Time
+	Created      fields.Timestamp
 }
 
 var (
@@ -305,7 +305,7 @@ func (e *ExperimentResource) Params(_ tidal.Operation) []sql.NamedArg {
 
 func (e *ExperimentResource) Prepare(op tidal.Operation) {
 	if op == tidal.Create && e.Created.IsZero() {
-		e.Created = time.Now().UTC()
+		e.Created = fields.TimeNow()
 	}
 }
 
@@ -317,7 +317,7 @@ func (e *ExperimentResource) Prepare(op tidal.Operation) {
 type ExperimentTool struct {
 	ExperimentID ulid.ULID
 	ToolID       ulid.ULID
-	Created      time.Time
+	Created      fields.Timestamp
 }
 
 var (
@@ -349,6 +349,217 @@ func (e *ExperimentTool) Params(_ tidal.Operation) []sql.NamedArg {
 
 func (e *ExperimentTool) Prepare(op tidal.Operation) {
 	if op == tidal.Create && e.Created.IsZero() {
-		e.Created = time.Now().UTC()
+		e.Created = fields.TimeNow()
 	}
+}
+
+//=============================================================================
+// Equality and Comparison
+//=============================================================================
+
+// Compare provides a stable total ordering over all persisted Experiment fields.
+func (e *Experiment) Compare(other *Experiment) int {
+	if e == nil || other == nil {
+		if e == other {
+			return 0
+		}
+		if e == nil {
+			return -1
+		}
+		return 1
+	}
+	if c := e.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := strings.Compare(e.Name, other.Name); c != 0 {
+		return c
+	}
+	if c := strings.Compare(e.Slug, other.Slug); c != 0 {
+		return c
+	}
+	if c := CompareInt64(int64(e.Status), int64(other.Status)); c != 0 {
+		return c
+	}
+	if c := e.TaskID.Compare(other.TaskID); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(e.UsageID, other.UsageID); c != 0 {
+		return c
+	}
+	if c := e.ModelID.Compare(other.ModelID); c != 0 {
+		return c
+	}
+	if c := strings.Compare(e.InputType, other.InputType); c != 0 {
+		return c
+	}
+	if c := CompareInt64(int64(e.InputModality), int64(other.InputModality)); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(e.InputSchemaID, other.InputSchemaID); c != 0 {
+		return c
+	}
+	if c := strings.Compare(e.OutputType, other.OutputType); c != 0 {
+		return c
+	}
+	if c := CompareInt64(int64(e.OutputModality), int64(other.OutputModality)); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(e.OutputSchemaID, other.OutputSchemaID); c != 0 {
+		return c
+	}
+	if c := CompareInt64(int64(e.Renderer), int64(other.Renderer)); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(e.Prompts, other.Prompts); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(e.Parameters, other.Parameters); c != 0 {
+		return c
+	}
+	if c := e.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return e.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two Experiment values are field-for-field identical.
+func (e *Experiment) Equal(other *Experiment) bool {
+	if e == nil || other == nil {
+		return e == other
+	}
+	return e.BaseModel.Equal(other.BaseModel) &&
+		e.Name == other.Name &&
+		e.Slug == other.Slug &&
+		e.Status == other.Status &&
+		e.TaskID == other.TaskID &&
+		CompareNullULID(e.UsageID, other.UsageID) == 0 &&
+		e.ModelID == other.ModelID &&
+		e.InputType == other.InputType &&
+		e.InputModality == other.InputModality &&
+		CompareNullULID(e.InputSchemaID, other.InputSchemaID) == 0 &&
+		e.OutputType == other.OutputType &&
+		e.OutputModality == other.OutputModality &&
+		CompareNullULID(e.OutputSchemaID, other.OutputSchemaID) == 0 &&
+		e.Renderer == other.Renderer &&
+		e.Prompts.Equal(other.Prompts) &&
+		e.Parameters.Equal(other.Parameters)
+}
+
+// Compare provides a stable total ordering over all persisted ExperimentTestCase fields.
+func (e *ExperimentTestCase) Compare(other *ExperimentTestCase) int {
+	if e == nil || other == nil {
+		if e == other {
+			return 0
+		}
+		if e == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := e.ExperimentID.Compare(other.ExperimentID); c != 0 {
+		return c
+	}
+	if c := e.TestCaseVersionID.Compare(other.TestCaseVersionID); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(e.GenerationID, other.GenerationID); c != 0 {
+		return c
+	}
+	return e.Created.Compare(other.Created)
+}
+
+// Equal reports whether two ExperimentTestCase values are field-for-field identical.
+func (e *ExperimentTestCase) Equal(other *ExperimentTestCase) bool {
+	if e == nil || other == nil {
+		return e == other
+	}
+	return e.Compare(other) == 0
+}
+
+// Compare provides a stable total ordering over all persisted ExperimentPrompt fields.
+func (e *ExperimentPrompt) Compare(other *ExperimentPrompt) int {
+	if e == nil || other == nil {
+		if e == other {
+			return 0
+		}
+		if e == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := e.ExperimentID.Compare(other.ExperimentID); c != 0 {
+		return c
+	}
+	if c := e.PromptID.Compare(other.PromptID); c != 0 {
+		return c
+	}
+	return e.Created.Compare(other.Created)
+}
+
+// Equal reports whether two ExperimentPrompt values are field-for-field identical.
+func (e *ExperimentPrompt) Equal(other *ExperimentPrompt) bool {
+	if e == nil || other == nil {
+		return e == other
+	}
+	return e.Compare(other) == 0
+}
+
+// Compare provides a stable total ordering over all persisted ExperimentResource fields.
+func (e *ExperimentResource) Compare(other *ExperimentResource) int {
+	if e == nil || other == nil {
+		if e == other {
+			return 0
+		}
+		if e == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := e.ExperimentID.Compare(other.ExperimentID); c != 0 {
+		return c
+	}
+	if c := e.ResourceID.Compare(other.ResourceID); c != 0 {
+		return c
+	}
+	return e.Created.Compare(other.Created)
+}
+
+// Equal reports whether two ExperimentResource values are field-for-field identical.
+func (e *ExperimentResource) Equal(other *ExperimentResource) bool {
+	if e == nil || other == nil {
+		return e == other
+	}
+	return e.Compare(other) == 0
+}
+
+// Compare provides a stable total ordering over all persisted ExperimentTool fields.
+func (e *ExperimentTool) Compare(other *ExperimentTool) int {
+	if e == nil || other == nil {
+		if e == other {
+			return 0
+		}
+		if e == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := e.ExperimentID.Compare(other.ExperimentID); c != 0 {
+		return c
+	}
+	if c := e.ToolID.Compare(other.ToolID); c != 0 {
+		return c
+	}
+	return e.Created.Compare(other.Created)
+}
+
+// Equal reports whether two ExperimentTool values are field-for-field identical.
+func (e *ExperimentTool) Equal(other *ExperimentTool) bool {
+	if e == nil || other == nil {
+		return e == other
+	}
+	return e.Compare(other) == 0
 }
