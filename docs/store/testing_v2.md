@@ -11,9 +11,9 @@ Use the smallest layer that proves the behavior, then add higher-layer tests whe
 - Model tests (`pkg/storev2/models/*_test.go`)
   - CRUD conformance and model-level method validation.
 - Store tests (`pkg/storev2/*_test.go`)
-  - API behavior through `Store` and transactional boundaries.
-- Provider tests (`pkg/storev2/postgres`, `pkg/storev2/sqlite`)
-  - Backend-specific SQL and concurrency semantics.
+  - API behavior through `Store` and transactional boundaries, including cross-provider runs (`TestStoreSQLite`, `TestStorePostgres` in `store_suite_test.go`).
+- Provider package tests (`pkg/storev2/postgres`, `pkg/storev2/sqlite`) when present
+  - Backend-specific SQL and concurrency semantics that need isolated provider coverage.
 - Mock backend tests (`pkg/storev2/mock`)
   - Fallback path and interaction assertions.
 
@@ -29,7 +29,7 @@ When using CRUD conformance:
 
 - Use `suite.New<Model>` for create rows.
 - Use `suite.Update<Model>` for update mutation.
-- Use `suite.Equal<Model>` for canonical equality checks.
+- Prefer model `Equal`/`Compare` methods for canonical equality checks.
 - Add `FieldMap` when DB field names and struct names differ.
 
 ## Store Test Pattern
@@ -54,14 +54,18 @@ Also add focused tests for:
 Use it for:
 
 - stable IDs (`base_refs_ids.go`, `testdata/fixture_ids.go`)
-- model builders/mutators/equality helpers (`suite.NewX`, `suite.UpdateX`, `suite.EqualX`)
+- model builders/mutators (`suite.NewX`, `suite.UpdateX`)
 - base FK fixture setup (`suite.ApplyBaseRefs`)
 
 Use fixture SQL files for scenario-specific setup in store tests (for example, blocked transitions, FK edge cases, or conflict scenarios).
 
+For store-suite tests, helper methods typically call `ApplyFixture(...)` through suite wrappers such as `applyTestFixture(...)`.
+
 ## Cross-Provider Expectations
 
 Run relevant tests against both SQLite and Postgres when behavior is intended to be portable.
+
+Practical note: Postgres-backed suite runs may skip/fail locally unless database env vars are configured.
 
 If behavior is intentionally provider-specific:
 
