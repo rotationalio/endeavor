@@ -14,11 +14,11 @@
 //   - <model>.go — per-model helpers; for Usage see usage.go, for Agent see agent.go, etc.
 //
 // Model helpers follow a consistent naming pattern: suite.NewFoo to build a row for
-// create tests, suite.UpdateFoo to mutate one for update tests, suite.EqualFoo when
-// custom comparison is needed. Some models also export extra helpers (for example
-// suite.MustStatsBlob on usage.go). See the relevant file for what is available.
+// create tests and suite.UpdateFoo to mutate one for update tests. Equality is handled
+// by each model's own Equal method (satisfying tidal's Equaler interface). Some models
+// also export extra helpers (for example suite.MustStatsBlob on usage.go).
 //
 // Call suite.ApplyBaseRefs from SetupTest after truncation when tests need FK parents.
-// Pass suite.NewFoo, suite.UpdateFoo, and suite.EqualFoo into tsuite.ConformsCRUD, or
-// use the same builders in pkg/storev2 store tests.
+// Pass suite.NewFoo and suite.UpdateFoo into tsuite.ConformsCRUD, or use the same
+// builders in pkg/storev2 store tests.
 package suite

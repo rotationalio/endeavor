@@ -2,7 +2,6 @@ package models
 
 import (
 	"database/sql"
-	"time"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
@@ -26,7 +25,7 @@ type Generation struct {
 	InputModality  sql.NullInt16
 	OutputModality sql.NullInt16
 	OutputText     sql.NullString
-	Started        sql.NullTime
+	Started        fields.Timestamp
 	Latency        sql.NullInt64
 	InputTokens    sql.NullInt64
 	OutputTokens   sql.NullInt64
@@ -146,18 +145,23 @@ func (g *Generation) Params(op tidal.Operation) []sql.NamedArg {
 
 // Validate checks generation parent requirements before persistence.
 func (g *Generation) Validate(op tidal.Operation) (err error) {
+	err = joinValidation(err,
+		requireNullFloat64Finite(g.APICost),
+		requireNullFloat64Finite(g.EnergyCost),
+	)
+
 	if op != tidal.Create {
-		return nil
+		return err
 	}
 
 	// Parent can be: TaskVersion OR Experiment, but not both (XOR).
 	hasTaskVersion := g.TaskVersionID.Valid && !g.TaskVersionID.ULID.IsZero()
 	hasExperiment := g.ExperimentID.Valid && !g.ExperimentID.ULID.IsZero()
 	if hasTaskVersion == hasExperiment {
-		return errors.Join(err, errors.ErrGenerationParent)
+		err = errors.Join(err, errors.ErrGenerationParent)
 	}
 
-	return nil
+	return err
 }
 
 //=============================================================================
@@ -169,7 +173,7 @@ type GenerationMedia struct {
 	GenerationID ulid.ULID
 	MediaID      ulid.ULID
 	IsOutput     bool
-	Created      time.Time
+	Created      fields.Timestamp
 }
 
 var (
@@ -208,6 +212,145 @@ func (g *GenerationMedia) Params(_ tidal.Operation) []sql.NamedArg {
 
 func (g *GenerationMedia) Prepare(op tidal.Operation) {
 	if op == tidal.Create && g.Created.IsZero() {
-		g.Created = time.Now().UTC()
+		g.Created = fields.TimeNow()
 	}
+}
+
+//=============================================================================
+// Equality and Comparison
+//=============================================================================
+
+// Compare provides a stable total ordering over all persisted Generation fields.
+func (g *Generation) Compare(other *Generation) int {
+	if g == nil || other == nil {
+		if g == other {
+			return 0
+		}
+		if g == nil {
+			return -1
+		}
+		return 1
+	}
+	if c := g.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(g.TaskVersionID, other.TaskVersionID); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(g.ExperimentID, other.ExperimentID); c != 0 {
+		return c
+	}
+	if c := CompareNullString(g.Title, other.Title); c != 0 {
+		return c
+	}
+	if c := CompareNullString(g.Error, other.Error); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(g.Context, other.Context); c != 0 {
+		return c
+	}
+	if c := CompareNullString(g.Prompt, other.Prompt); c != 0 {
+		return c
+	}
+	if c := CompareNullInt16(g.InputModality, other.InputModality); c != 0 {
+		return c
+	}
+	if c := CompareNullInt16(g.OutputModality, other.OutputModality); c != 0 {
+		return c
+	}
+	if c := CompareNullString(g.OutputText, other.OutputText); c != 0 {
+		return c
+	}
+	if c := g.Started.Compare(other.Started); c != 0 {
+		return c
+	}
+	if c := CompareNullInt64(g.Latency, other.Latency); c != 0 {
+		return c
+	}
+	if c := CompareNullInt64(g.InputTokens, other.InputTokens); c != 0 {
+		return c
+	}
+	if c := CompareNullInt64(g.OutputTokens, other.OutputTokens); c != 0 {
+		return c
+	}
+	if c := CompareNullInt64(g.TotalTokens, other.TotalTokens); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(g.TokenUsage, other.TokenUsage); c != 0 {
+		return c
+	}
+	if c := CompareNullFloat64(g.APICost, other.APICost); c != 0 {
+		return c
+	}
+	if c := CompareNullFloat64(g.EnergyCost, other.EnergyCost); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(g.EnergyUsage, other.EnergyUsage); c != 0 {
+		return c
+	}
+	if c := g.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return g.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two Generation values are field-for-field identical.
+func (g *Generation) Equal(other *Generation) bool {
+	if g == nil || other == nil {
+		return g == other
+	}
+	return g.BaseModel.Equal(other.BaseModel) &&
+		CompareNullULID(g.TaskVersionID, other.TaskVersionID) == 0 &&
+		CompareNullULID(g.ExperimentID, other.ExperimentID) == 0 &&
+		g.Title == other.Title &&
+		g.Error == other.Error &&
+		g.Context.Equal(other.Context) &&
+		g.Prompt == other.Prompt &&
+		g.InputModality == other.InputModality &&
+		g.OutputModality == other.OutputModality &&
+		g.OutputText == other.OutputText &&
+		g.Started.Equal(other.Started) &&
+		g.Latency == other.Latency &&
+		g.InputTokens == other.InputTokens &&
+		g.OutputTokens == other.OutputTokens &&
+		g.TotalTokens == other.TotalTokens &&
+		g.TokenUsage.Equal(other.TokenUsage) &&
+		g.APICost == other.APICost &&
+		g.EnergyCost == other.EnergyCost &&
+		g.EnergyUsage.Equal(other.EnergyUsage)
+}
+
+// Compare provides a stable total ordering over all persisted GenerationMedia fields.
+func (g *GenerationMedia) Compare(other *GenerationMedia) int {
+	if g == nil || other == nil {
+		if g == other {
+			return 0
+		}
+		if g == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := g.GenerationID.Compare(other.GenerationID); c != 0 {
+		return c
+	}
+	if c := g.MediaID.Compare(other.MediaID); c != 0 {
+		return c
+	}
+	switch {
+	case g.IsOutput && !other.IsOutput:
+		return 1
+	case !g.IsOutput && other.IsOutput:
+		return -1
+	}
+	return g.Created.Compare(other.Created)
+}
+
+// Equal reports whether two GenerationMedia values are field-for-field identical.
+func (g *GenerationMedia) Equal(other *GenerationMedia) bool {
+	if g == nil || other == nil {
+		return g == other
+	}
+	return g.Compare(other) == 0
 }

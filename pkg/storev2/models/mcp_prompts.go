@@ -2,11 +2,13 @@ package models
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"database/sql"
 	"database/sql/driver"
 	"encoding/json"
 	"hash"
+	"strings"
 
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -165,7 +167,7 @@ func (r *MCPPrompt) DeepCopy() *MCPPrompt {
 		}
 	}
 	if r.Arguments != nil {
-		args := make(Arguments, 0, len(*r.Arguments))
+		args := make(Arguments, len(*r.Arguments))
 		for i, arg := range *r.Arguments {
 			if arg != nil {
 				cp := *arg
@@ -176,4 +178,144 @@ func (r *MCPPrompt) DeepCopy() *MCPPrompt {
 	}
 
 	return out
+}
+
+//=============================================================================
+// Equality and Comparison
+//=============================================================================
+
+// Compare provides a stable total ordering over all Argument fields.
+func (a *Argument) Compare(other *Argument) int {
+	if a == nil || other == nil {
+		if a == other {
+			return 0
+		}
+		if a == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := strings.Compare(a.Name, other.Name); c != 0 {
+		return c
+	}
+	if c := strings.Compare(a.Title, other.Title); c != 0 {
+		return c
+	}
+	if c := strings.Compare(a.Description, other.Description); c != 0 {
+		return c
+	}
+	switch {
+	case a.Required && !other.Required:
+		return 1
+	case !a.Required && other.Required:
+		return -1
+	default:
+		return 0
+	}
+}
+
+// Equal reports whether two Argument values are field-for-field identical.
+func (a *Argument) Equal(other *Argument) bool {
+	if a == nil || other == nil {
+		return a == other
+	}
+	return a.Compare(other) == 0
+}
+
+// Compare provides a stable lexicographic total ordering over Arguments entries.
+func (a *Arguments) Compare(other *Arguments) int {
+	if a == nil || other == nil {
+		if a == other {
+			return 0
+		}
+		if a == nil {
+			return -1
+		}
+		return 1
+	}
+
+	an, bn := len(*a), len(*other)
+
+	limit := min(bn, an)
+	for i := range limit {
+		av := (*a)[i]
+		bv := (*other)[i]
+		if av == nil || bv == nil {
+			switch {
+			case av == nil && bv == nil:
+				continue
+			case av == nil:
+				return -1
+			default:
+				return 1
+			}
+		}
+		if c := av.Compare(bv); c != 0 {
+			return c
+		}
+	}
+	return cmp.Compare(an, bn)
+}
+
+// Equal reports whether two Arguments slices are element-for-element identical.
+func (a *Arguments) Equal(other *Arguments) bool {
+	if a == nil || other == nil {
+		return a == other
+	}
+	return a.Compare(other) == 0
+}
+
+// Compare provides a stable total ordering over all persisted MCPPrompt fields.
+func (m *MCPPrompt) Compare(other *MCPPrompt) int {
+	if m == nil || other == nil {
+		if m == other {
+			return 0
+		}
+		if m == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := m.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := m.IntegrationID.Compare(other.IntegrationID); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(m.Meta, other.Meta); c != 0 {
+		return c
+	}
+	if c := strings.Compare(m.Name, other.Name); c != 0 {
+		return c
+	}
+	if c := strings.Compare(m.Title, other.Title); c != 0 {
+		return c
+	}
+	if c := CompareNullString(m.Description, other.Description); c != 0 {
+		return c
+	}
+	if c := m.Arguments.Compare(other.Arguments); c != 0 {
+		return c
+	}
+	if c := m.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return m.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two MCPPrompt values are field-for-field identical,
+// excluding in-memory association fields.
+func (m *MCPPrompt) Equal(other *MCPPrompt) bool {
+	if m == nil || other == nil {
+		return m == other
+	}
+	return m.BaseModel.Equal(other.BaseModel) &&
+		m.IntegrationID == other.IntegrationID &&
+		m.Meta.Equal(other.Meta) &&
+		m.Name == other.Name &&
+		m.Title == other.Title &&
+		m.Description == other.Description &&
+		m.Arguments.Equal(other.Arguments)
 }

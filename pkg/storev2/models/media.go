@@ -136,3 +136,57 @@ func (m *Media) ValidChecksum() bool {
 
 	return bytes.Equal(sum[:], m.Checksum)
 }
+
+// Compare provides a stable total ordering over all persisted Media fields.
+func (m *Media) Compare(other *Media) int {
+	if m == nil || other == nil {
+		if m == other {
+			return 0
+		}
+		if m == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := m.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := strings.Compare(m.Name, other.Name); c != 0 {
+		return c
+	}
+	if c := CompareNullString(m.Description, other.Description); c != 0 {
+		return c
+	}
+	if c := strings.Compare(m.URI, other.URI); c != 0 {
+		return c
+	}
+	if c := strings.Compare(m.ContentType, other.ContentType); c != 0 {
+		return c
+	}
+	if c := CompareInt64(m.FileSize, other.FileSize); c != 0 {
+		return c
+	}
+	if c := bytes.Compare(m.Checksum, other.Checksum); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(m.CreatedBy, other.CreatedBy); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(m.ConvertedFrom, other.ConvertedFrom); c != 0 {
+		return c
+	}
+	if c := m.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return m.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two Media values are field-for-field identical.
+// The unexported data field is in-memory only and is excluded from comparison.
+func (m *Media) Equal(other *Media) bool {
+	if m == nil || other == nil {
+		return m == other
+	}
+	return m.Compare(other) == 0
+}

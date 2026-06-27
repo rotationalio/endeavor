@@ -26,18 +26,18 @@ func (s *storeSuite) TestIntegrationCRUDRoundTrip() {
 	rows, err := s.Store.ListIntegrations(ctx, (&filter.Filter{}).Where("id", filter.Eq, integration.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualIntegration(integration, rows[0]))
+	require.True(s.T(), integration.Equal(rows[0]))
 
 	retrieved, err := s.Store.RetrieveIntegration(ctx, integration.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualIntegration(integration, retrieved))
+	require.True(s.T(), integration.Equal(retrieved))
 
 	suite.UpdateIntegration(retrieved)
 	require.NoError(s.T(), s.Store.UpdateIntegration(ctx, retrieved))
 
 	updated, err := s.Store.RetrieveIntegration(ctx, integration.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualIntegration(retrieved, updated))
+	require.True(s.T(), retrieved.Equal(updated))
 
 	require.NoError(s.T(), s.Store.DeleteIntegration(ctx, integration.ID))
 

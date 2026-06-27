@@ -33,24 +33,6 @@ func UpdateUsage(u *models.Usage) {
 	u.EnergyCost.Update(0.0003, 0.0009, 0.0011)
 }
 
-// EqualUsage compares two usage rows, including serialized statistics fields.
-func EqualUsage(a, b *models.Usage) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-
-	return a.ID == b.ID &&
-		EqualTime(a.Created, b.Created) &&
-		EqualTime(a.Modified, b.Modified) &&
-		EqualStats(a.Invocations, b.Invocations) &&
-		EqualStats(a.Latency, b.Latency) &&
-		EqualStats(a.InputTokens, b.InputTokens) &&
-		EqualStats(a.OutputTokens, b.OutputTokens) &&
-		EqualStats(a.TotalTokens, b.TotalTokens) &&
-		EqualStats(a.APICost, b.APICost) &&
-		EqualStats(a.EnergyCost, b.EnergyCost)
-}
-
 // MustStatsBlob converts stats.Statistics to []byte for mock scanner tests.
 func MustStatsBlob[T stats.Number](tb testing.TB, s stats.Statistics[T]) []byte {
 	tb.Helper()

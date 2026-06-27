@@ -1,9 +1,7 @@
 package models_test
 
 import (
-	"database/sql"
 	"testing"
-	"time"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 
@@ -11,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	. "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	tsuite "go.rtnl.ai/tidal/suite"
 )
 
@@ -36,24 +35,24 @@ func TestCofferKey_Prepare(t *testing.T) {
 				LockerEdition: "v1",
 				Shibboleth:    []byte("test"),
 				Active:        true,
-				Retired:       sql.NullTime{Time: suite.MockModified, Valid: true},
+				Retired:       fields.Time(suite.MockModified),
 			}
 			key.Prepare(tidal.Create)
 			require.Equal(t, []byte("test"), key.KeyID)
 			require.Equal(t, "test", key.Namespace)
 			require.Equal(t, "v1", key.LockerEdition)
-			require.True(t, key.Retired.Valid)
+			require.False(t, key.Retired.IsZero())
 			require.Equal(t, []byte("test"), key.Shibboleth)
 			require.True(t, key.Active)
 			require.False(t, key.Created.IsZero())
 		})
 		t.Run("Update", func(t *testing.T) {
 			key := &CofferKey{
-				Retired: sql.NullTime{Time: suite.MockModified, Valid: true},
+				Retired: fields.Time(suite.MockModified),
 			}
 			key.Prepare(tidal.Update)
 
-			require.True(t, key.Retired.Valid)
+			require.False(t, key.Retired.IsZero())
 		})
 	})
 }
@@ -73,7 +72,7 @@ func TestCofferKey_Validate(t *testing.T) {
 				operation: tidal.Create,
 			},
 			{
-				key:       &CofferKey{KeyID: []byte("test3"), Retired: sql.NullTime{Time: time.Now().UTC(), Valid: true}},
+				key:       &CofferKey{KeyID: []byte("test3"), Retired: fields.TimeNow()},
 				operation: tidal.Update,
 			},
 		}
@@ -106,12 +105,12 @@ func TestCofferKey_Validate(t *testing.T) {
 				err:       errors.ErrShibbolethRequired,
 			},
 			{
-				key:       &CofferKey{KeyID: []byte(""), Retired: sql.NullTime{Time: time.Now().UTC(), Valid: false}},
+				key:       &CofferKey{KeyID: []byte(""), Retired: fields.Timestamp{}},
 				operation: tidal.Update,
 				err:       errors.ErrKeyIDRequired,
 			},
 			{
-				key:       &CofferKey{KeyID: []byte("test"), Retired: sql.NullTime{}},
+				key:       &CofferKey{KeyID: []byte("test"), Retired: fields.Timestamp{}},
 				operation: tidal.Update,
 				err:       errors.ErrRetiredRequired,
 			},

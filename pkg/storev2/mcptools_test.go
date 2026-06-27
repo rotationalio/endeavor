@@ -25,18 +25,18 @@ func (s *storeSuite) TestMCPToolCRUDRoundTrip() {
 	rows, err := s.Store.ListMCPTools(ctx, (&filter.Filter{}).Where("id", filter.Eq, tool.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualMCPTool(tool, rows[0]))
+	require.True(s.T(), tool.Equal(rows[0]))
 
 	retrieved, err := s.Store.RetrieveMCPTool(ctx, tool.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualMCPTool(tool, retrieved))
+	require.True(s.T(), tool.Equal(retrieved))
 
 	suite.UpdateMCPTool(retrieved)
 	require.NoError(s.T(), s.Store.UpdateMCPTool(ctx, retrieved))
 
 	updated, err := s.Store.RetrieveMCPTool(ctx, tool.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualMCPTool(retrieved, updated))
+	require.True(s.T(), retrieved.Equal(updated))
 
 	require.NoError(s.T(), s.Store.DeleteMCPTool(ctx, tool.ID))
 

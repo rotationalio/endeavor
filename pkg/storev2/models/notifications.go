@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -95,4 +96,74 @@ func (n *Notification) Validate(_ tidal.Operation) (err error) {
 	}
 
 	return err
+}
+
+// Compare provides a stable total ordering over all persisted Notification fields.
+func (n *Notification) Compare(other *Notification) int {
+	if n == nil || other == nil {
+		if n == other {
+			return 0
+		}
+		if n == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := n.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(n.SenderID, other.SenderID); c != 0 {
+		return c
+	}
+	if c := n.RecipientID.Compare(other.RecipientID); c != 0 {
+		return c
+	}
+	switch {
+	case n.Type < other.Type:
+		return -1
+	case n.Type > other.Type:
+		return 1
+	}
+	if c := strings.Compare(n.Title, other.Title); c != 0 {
+		return c
+	}
+	if c := strings.Compare(n.Message, other.Message); c != 0 {
+		return c
+	}
+	switch {
+	case n.IsRead && !other.IsRead:
+		return 1
+	case !n.IsRead && other.IsRead:
+		return -1
+	}
+	if n.ReferenceType.Valid != other.ReferenceType.Valid {
+		if n.ReferenceType.Valid {
+			return 1
+		}
+		return -1
+	}
+	if n.ReferenceType.Valid {
+		switch {
+		case n.ReferenceType.NotificationReference < other.ReferenceType.NotificationReference:
+			return -1
+		case n.ReferenceType.NotificationReference > other.ReferenceType.NotificationReference:
+			return 1
+		}
+	}
+	if c := CompareNullULID(n.ReferenceID, other.ReferenceID); c != 0 {
+		return c
+	}
+	if c := n.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return n.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two Notification values are field-for-field identical.
+func (n *Notification) Equal(other *Notification) bool {
+	if n == nil || other == nil {
+		return n == other
+	}
+	return n.Compare(other) == 0
 }

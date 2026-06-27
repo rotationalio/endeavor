@@ -33,23 +33,3 @@ func UpdateMCPResource(r *models.MCPResource) {
 	r.URI = "https://example.com/resource-v2.json"
 	r.Annotations = &models.ResourceAnnotations{{Priority: 2, LastModified: "2026-02-01"}}
 }
-
-// EqualMCPResource compares two MCP resource rows for equality.
-func EqualMCPResource(a, b *models.MCPResource) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-
-	return a.ID == b.ID &&
-		a.IntegrationID == b.IntegrationID &&
-		EqualNullString(a.Description, b.Description) &&
-		a.MimeType == b.MimeType &&
-		a.Name == b.Name &&
-		a.Title == b.Title &&
-		a.Size == b.Size &&
-		a.URI == b.URI &&
-		EqualNullJSONB(a.Meta, b.Meta) &&
-		EqualJSONValue(a.Annotations, b.Annotations) &&
-		EqualTime(a.Created, b.Created) &&
-		EqualTime(a.Modified, b.Modified)
-}

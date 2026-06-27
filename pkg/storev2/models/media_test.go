@@ -17,7 +17,6 @@ func (s *modelSuite) TestMediaCRUDConformance() {
 		Table:  "media",
 		Create: suite.NewMedia,
 		Update: suite.UpdateMedia,
-		Equal:  suite.EqualMedia,
 	})
 }
 

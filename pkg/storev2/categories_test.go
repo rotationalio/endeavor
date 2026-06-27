@@ -24,18 +24,18 @@ func (s *storeSuite) TestCategoryCRUDRoundTrip() {
 	rows, err := s.Store.ListCategories(ctx, (&filter.Filter{}).Where("id", filter.Eq, category.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualCategory(category, rows[0]))
+	require.True(s.T(), category.Equal(rows[0]))
 
 	retrieved, err := s.Store.RetrieveCategory(ctx, category.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualCategory(category, retrieved))
+	require.True(s.T(), category.Equal(retrieved))
 
 	suite.UpdateCategory(retrieved)
 	require.NoError(s.T(), s.Store.UpdateCategory(ctx, retrieved))
 
 	updated, err := s.Store.RetrieveCategory(ctx, category.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualCategory(retrieved, updated))
+	require.True(s.T(), retrieved.Equal(updated))
 
 	require.NoError(s.T(), s.Store.DeleteCategory(ctx, category.ID))
 

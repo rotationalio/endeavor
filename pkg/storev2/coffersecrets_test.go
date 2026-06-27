@@ -27,11 +27,11 @@ func (s *storeSuite) TestCofferSecretCRUDRoundTrip() {
 		Where("id", filter.Eq, secret.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualCofferSecret(secret, rows[0]))
+	require.True(s.T(), secret.Equal(rows[0]))
 
 	retrieved, err := s.Store.RetrieveCofferSecret(ctx, secret.Namespace, secret.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualCofferSecret(secret, retrieved))
+	require.True(s.T(), secret.Equal(retrieved))
 
 	suite.UpdateCofferSecret(retrieved)
 	require.NoError(s.T(), s.Store.UpdateCofferSecret(ctx, retrieved))

@@ -22,18 +22,18 @@ func (s *storeSuite) TestUsageCRUDRoundTrip() {
 	rows, err := s.Store.ListUsages(ctx, (&filter.Filter{}).Where("id", filter.Eq, usage.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualUsage(usage, rows[0]))
+	require.True(s.T(), usage.Equal(rows[0]))
 
 	retrieved, err := s.Store.RetrieveUsage(ctx, usage.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualUsage(usage, retrieved))
+	require.True(s.T(), usage.Equal(retrieved))
 
 	suite.UpdateUsage(retrieved)
 	require.NoError(s.T(), s.Store.UpdateUsage(ctx, retrieved))
 
 	updated, err := s.Store.RetrieveUsage(ctx, usage.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualUsage(retrieved, updated))
+	require.True(s.T(), retrieved.Equal(updated))
 
 	require.NoError(s.T(), s.Store.DeleteUsage(ctx, usage.ID))
 

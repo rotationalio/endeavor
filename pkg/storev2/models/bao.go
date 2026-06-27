@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
@@ -116,4 +117,65 @@ func (b *BAO) Validate(op tidal.Operation) (err error) {
 		return errors.Join(err, errors.ErrBAOInvalidRef)
 	}
 	return nil
+}
+
+//=============================================================================
+// Equality
+//=============================================================================
+
+// Compare provides a stable total ordering over all persisted BAO fields.
+func (b *BAO) Compare(other *BAO) int {
+	if b == nil || other == nil {
+		if b == other {
+			return 0
+		}
+		if b == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := b.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(b.AgentID, other.AgentID); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(b.TaskID, other.TaskID); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(b.WorkflowID, other.WorkflowID); c != 0 {
+		return c
+	}
+	if c := strings.Compare(b.Objectives, other.Objectives); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(b.KPIs, other.KPIs); c != 0 {
+		return c
+	}
+	if c := CompareNullStringArray(b.EndUsers, other.EndUsers); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(b.Sponsor, other.Sponsor); c != 0 {
+		return c
+	}
+	if c := b.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return b.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two BAO values are field-for-field identical.
+func (b *BAO) Equal(other *BAO) bool {
+	if b == nil || other == nil {
+		return b == other
+	}
+	return b.BaseModel.Equal(other.BaseModel) &&
+		CompareNullULID(b.AgentID, other.AgentID) == 0 &&
+		CompareNullULID(b.TaskID, other.TaskID) == 0 &&
+		CompareNullULID(b.WorkflowID, other.WorkflowID) == 0 &&
+		b.Objectives == other.Objectives &&
+		b.KPIs.Equal(other.KPIs) &&
+		b.EndUsers.Equal(other.EndUsers) &&
+		b.Sponsor.Equal(other.Sponsor)
 }

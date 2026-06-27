@@ -22,7 +22,7 @@ func NewGeneration() *models.Generation {
 		InputModality:  sql.NullInt16{Int16: 1, Valid: true},
 		OutputModality: sql.NullInt16{Int16: 2, Valid: true},
 		OutputText:     sql.NullString{String: "conformance output", Valid: true},
-		Started:        sql.NullTime{Time: started, Valid: true},
+		Started:        fields.Time(started),
 		Latency:        sql.NullInt64{Int64: 100, Valid: true},
 		InputTokens:    sql.NullInt64{Int64: 10, Valid: true},
 		OutputTokens:   sql.NullInt64{Int64: 20, Valid: true},
@@ -44,7 +44,7 @@ func UpdateGeneration(g *models.Generation) {
 	g.InputModality = sql.NullInt16{Int16: 3, Valid: true}
 	g.OutputModality = sql.NullInt16{Int16: 4, Valid: true}
 	g.OutputText = sql.NullString{String: "updated output", Valid: true}
-	g.Started = sql.NullTime{Time: started, Valid: true}
+	g.Started = fields.Time(started)
 	g.Latency = sql.NullInt64{Int64: 200, Valid: true}
 	g.InputTokens = sql.NullInt64{Int64: 11, Valid: true}
 	g.OutputTokens = sql.NullInt64{Int64: 22, Valid: true}

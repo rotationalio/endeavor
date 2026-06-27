@@ -27,18 +27,18 @@ func (s *storeSuite) TestMetricCRUDRoundTrip() {
 	rows, err := s.Store.ListMetrics(ctx, (&filter.Filter{}).Where("id", filter.Eq, metric.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualMetric(metric, rows[0]))
+	require.True(s.T(), metric.Equal(rows[0]))
 
 	retrieved, err := s.Store.RetrieveMetric(ctx, metric.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualMetric(metric, retrieved))
+	require.True(s.T(), metric.Equal(retrieved))
 
 	suite.UpdateMetric(retrieved)
 	require.NoError(s.T(), s.Store.UpdateMetric(ctx, retrieved))
 
 	updated, err := s.Store.RetrieveMetric(ctx, metric.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualMetric(retrieved, updated))
+	require.True(s.T(), retrieved.Equal(updated))
 
 	require.NoError(s.T(), s.Store.DeleteMetric(ctx, metric.ID))
 

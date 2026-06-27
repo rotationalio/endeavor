@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
@@ -169,4 +170,66 @@ func (a *Agent) Validate(op tidal.Operation) (err error) {
 	return joinValidation(err,
 		requireSlugWhenName(a.Name, a.Slug),
 	)
+}
+
+//=============================================================================
+// Equality and Comparison
+//=============================================================================
+
+// Equal reports whether two AgentInfo values have the same aggregated fields.
+// Nil receivers are handled: two nil pointers are equal, nil != non-nil.
+func (ai *AgentInfo) Equal(other *AgentInfo) bool {
+	if ai == nil || other == nil {
+		return ai == other
+	}
+	return ai.TaskCount == other.TaskCount &&
+		ai.DeployedTaskCount == other.DeployedTaskCount &&
+		ai.TokenCount == other.TokenCount &&
+		ai.TotalCost == other.TotalCost
+}
+
+// Compare provides a stable total ordering over all persisted Agent fields,
+// excluding in-memory association fields (BAO, Info).
+func (a *Agent) Compare(other *Agent) int {
+	if a == nil || other == nil {
+		if a == other {
+			return 0
+		}
+		if a == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := a.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := strings.Compare(a.Name, other.Name); c != 0 {
+		return c
+	}
+	if c := strings.Compare(a.Slug, other.Slug); c != 0 {
+		return c
+	}
+	if c := CompareNullString(a.Description, other.Description); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(a.BAOID, other.BAOID); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(a.UsageID, other.UsageID); c != 0 {
+		return c
+	}
+	if c := a.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return a.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two Agent values are field-for-field identical,
+// excluding in-memory association fields (BAO, Info).
+func (a *Agent) Equal(other *Agent) bool {
+	if a == nil || other == nil {
+		return a == other
+	}
+	return a.Compare(other) == 0
 }

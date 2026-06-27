@@ -1,11 +1,13 @@
 package models
 
 import (
+	"bytes"
 	"database/sql"
-	"time"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 )
 
 // CofferSecret stores opaque v1 envelope ciphertext for a logical secret keyed by (namespace, id).
@@ -75,11 +77,12 @@ func (s *CofferSecret) Params(op tidal.Operation) []sql.NamedArg {
 func (s *CofferSecret) Prepare(op tidal.Operation) {
 	switch op {
 	case tidal.Create:
-		now := time.Now().UTC()
-		s.Created = now
-		s.Modified = now
+		if s.Created.IsZero() {
+			s.Created = fields.TimeNow()
+			s.Modified = s.Created
+		}
 	case tidal.Update:
-		s.Modified = time.Now().UTC()
+		s.Modified.Now()
 	}
 }
 
@@ -88,4 +91,42 @@ func (s *CofferSecret) Validate(op tidal.Operation) error {
 		return errors.ErrMissingID
 	}
 	return nil
+}
+
+// Compare provides a stable total ordering over all persisted CofferSecret fields.
+func (s *CofferSecret) Compare(other *CofferSecret) int {
+	if s == nil || other == nil {
+		if s == other {
+			return 0
+		}
+		if s == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := s.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := strings.Compare(s.Namespace, other.Namespace); c != 0 {
+		return c
+	}
+	if c := bytes.Compare(s.Ciphertext, other.Ciphertext); c != 0 {
+		return c
+	}
+	if c := bytes.Compare(s.KeyID, other.KeyID); c != 0 {
+		return c
+	}
+	if c := s.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return s.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two CofferSecret values are field-for-field identical.
+func (s *CofferSecret) Equal(other *CofferSecret) bool {
+	if s == nil || other == nil {
+		return s == other
+	}
+	return s.Compare(other) == 0
 }

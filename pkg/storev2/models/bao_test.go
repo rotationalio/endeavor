@@ -19,7 +19,6 @@ func (s *modelSuite) TestBAOCRUDConformance() {
 		Table:    "business_aligned_objectives",
 		Create:   suite.NewBAO,
 		Update:   suite.UpdateBAO,
-		Equal:    suite.EqualBAO,
 		FieldMap: map[string]string{"kpis": "KPIs"},
 	})
 }

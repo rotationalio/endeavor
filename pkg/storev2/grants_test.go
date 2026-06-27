@@ -105,11 +105,11 @@ func (s *storeSuite) TestGrantRedeemErrors() {
 	})
 
 	s.Run("expired grant", func() {
-		grant, rawToken, err := models.NewGrant(enum.GrantKindMediaServe, suite.MediaID, time.Millisecond, 1)
+		grant, rawToken, err := models.NewGrant(enum.GrantKindMediaServe, suite.MediaID, 100*time.Millisecond, 1)
 		require.NoError(t, err)
 		require.NoError(t, s.Store.CreateGrant(ctx, grant))
 
-		time.Sleep(2 * time.Millisecond)
+		time.Sleep(101 * time.Millisecond)
 
 		_, err = s.Store.RedeemGrant(ctx, rawToken)
 		require.ErrorIs(t, err, errors.ErrGrantExpired)

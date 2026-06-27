@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 )
 
@@ -62,7 +63,7 @@ func (tx *Txn) MarkCofferKeyRetired(keyID []byte, retiredAt time.Time) error {
 		return errors.ErrKeyIDRequired
 	}
 	result, err := tx.Exec(markCofferKeyRetiredSQL,
-		sql.Named("retired", retiredAt),
+		sql.Named("retired", fields.Time(retiredAt)),
 		sql.Named("key_id", keyID),
 	)
 	if err != nil {

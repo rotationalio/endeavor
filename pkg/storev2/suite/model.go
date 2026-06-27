@@ -22,7 +22,7 @@ func NewModel() *models.Model {
 		Description:    sql.NullString{String: "A conformance test model", Valid: true},
 		Links:          fields.NullJSONB{JSONB: fields.JSONB(`{"docs":"https://example.com"}`), Valid: true},
 		Author:         sql.NullString{Valid: true, String: "Conformance Author"},
-		Published:      sql.NullTime{Valid: true, Time: published},
+		Published:      fields.Time(published),
 		InputModality:  modality.Text.NullModality(),
 		OutputModality: modality.Image.NullModality(),
 		Architecture:   fields.NullJSONB{JSONB: fields.JSONB(`{"family":"transformer"}`), Valid: true},
@@ -52,7 +52,7 @@ func UpdateModel(m *models.Model) {
 	m.Description = sql.NullString{String: "An updated conformance test model", Valid: true}
 	m.Links = fields.NullJSONB{JSONB: fields.JSONB(`{"docs":"https://example.com/v2"}`), Valid: true}
 	m.Author = sql.NullString{Valid: true, String: "Updated Author"}
-	m.Published = sql.NullTime{Valid: true, Time: published}
+	m.Published = fields.Time(published)
 	m.LicenseID = ulid.NullULID{}
 	m.InputModality = (modality.Text | modality.Image).NullModality()
 	m.OutputModality = modality.Audio.NullModality()
@@ -72,42 +72,4 @@ func UpdateModel(m *models.Model) {
 	m.Endpoint = sql.NullString{Valid: true, String: "https://example.com/v2"}
 	m.AuthType = client.AuthTypeToken
 	m.Credentials = ulid.NullULID{}
-}
-
-// EqualModel compares two model rows for equality.
-func EqualModel(a, b *models.Model) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-
-	return a.ID == b.ID &&
-		EqualNullULID(a.ProviderID, b.ProviderID) &&
-		a.Name == b.Name &&
-		a.Slug == b.Slug &&
-		a.Description == b.Description &&
-		EqualNullJSONB(a.Links, b.Links) &&
-		a.Author == b.Author &&
-		EqualNullTime(a.Published, b.Published) &&
-		EqualNullULID(a.LicenseID, b.LicenseID) &&
-		a.InputModality == b.InputModality &&
-		a.OutputModality == b.OutputModality &&
-		EqualNullJSONB(a.Architecture, b.Architecture) &&
-		a.Size == b.Size &&
-		a.ContextSize == b.ContextSize &&
-		EqualNullJSONB(a.Parameters, b.Parameters) &&
-		EqualNullJSONB(a.Pricing, b.Pricing) &&
-		EqualNullFloat64(a.InputCost, b.InputCost) &&
-		EqualNullFloat64(a.OutputCost, b.OutputCost) &&
-		a.TPMLimit == b.TPMLimit &&
-		a.RPMLimit == b.RPMLimit &&
-		EqualNullJSONB(a.Limits, b.Limits) &&
-		a.IsModerated == b.IsModerated &&
-		EqualNullJSONB(a.EnergyUsage, b.EnergyUsage) &&
-		a.APIType == b.APIType &&
-		a.Endpoint == b.Endpoint &&
-		a.AuthType == b.AuthType &&
-		EqualNullULID(a.Credentials, b.Credentials) &&
-		EqualNullULID(a.UsageID, b.UsageID) &&
-		EqualTime(a.Created, b.Created) &&
-		EqualTime(a.Modified, b.Modified)
 }

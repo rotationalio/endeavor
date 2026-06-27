@@ -5,12 +5,12 @@ package store
 import (
 	"context"
 	"database/sql"
-	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -63,7 +63,7 @@ func (tx *Txn) UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStat
 	if id.IsZero() {
 		return errors.ErrMissingID
 	}
-	modified := time.Now().UTC()
+	modified := fields.TimeNow()
 	result, err := tx.Exec(updateIntegrationStatusSQL,
 		sql.Named("status", status),
 		sql.Named("modified", modified),
