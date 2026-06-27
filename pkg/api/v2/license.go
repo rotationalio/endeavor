@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -55,8 +56,8 @@ func NewLicense(l *models.License) *License {
 		Slug:     l.Slug,
 		License:  stringValue(l.License),
 		Category: l.Category,
-		Created:  l.Created,
-		Modified: l.Modified,
+		Created:  l.Created.Time(),
+		Modified: l.Modified.Time(),
 	}
 
 	return out
@@ -104,7 +105,7 @@ func (l *License) Model() (*models.License, error) {
 	l.Normalize()
 
 	out := &models.License{
-		BaseModel: tidal.BaseModel{ID: l.ID, Created: l.Created, Modified: l.Modified},
+		BaseModel: tidal.BaseModel{ID: l.ID, Created: fields.Time(l.Created), Modified: fields.Time(l.Modified)},
 		Name:      l.Name,
 		Slug:      l.Slug,
 		License:   nullString(l.License),

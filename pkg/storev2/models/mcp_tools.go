@@ -7,6 +7,7 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"hash"
+	"strings"
 
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -180,15 +181,155 @@ func (t *MCPTool) DeepCopy() *MCPTool {
 	}
 
 	if t.Annotations != nil {
-		annotations := make(ToolAnnotations, 0, len(*t.Annotations))
-		for _, annotation := range *t.Annotations {
+		annotations := make(ToolAnnotations, len(*t.Annotations))
+		for i, annotation := range *t.Annotations {
 			if annotation != nil {
 				cp := *annotation
-				annotations = append(annotations, &cp)
+				annotations[i] = &cp
 			}
 		}
 		out.Annotations = &annotations
 	}
 
 	return out
+}
+
+//=============================================================================
+// Equality
+//=============================================================================
+
+// Compare provides a stable total ordering over all ToolAnnotation fields.
+func (a *ToolAnnotation) Compare(other *ToolAnnotation) int {
+	if a == nil || other == nil {
+		if a == other {
+			return 0
+		}
+		if a == nil {
+			return -1
+		}
+		return 1
+	}
+	if c := strings.Compare(a.Title, other.Title); c != 0 {
+		return c
+	}
+	if c := CompareBool(a.ReadOnlyHint, other.ReadOnlyHint); c != 0 {
+		return c
+	}
+	if c := CompareBool(a.DestructiveHint, other.DestructiveHint); c != 0 {
+		return c
+	}
+	if c := CompareBool(a.IdempotentHint, other.IdempotentHint); c != 0 {
+		return c
+	}
+	return CompareBool(a.OpenWorldHint, other.OpenWorldHint)
+}
+
+// Equal reports whether two ToolAnnotation values are field-for-field identical.
+func (a *ToolAnnotation) Equal(other *ToolAnnotation) bool {
+	if a == nil || other == nil {
+		return a == other
+	}
+	return a.Title == other.Title &&
+		a.ReadOnlyHint == other.ReadOnlyHint &&
+		a.DestructiveHint == other.DestructiveHint &&
+		a.IdempotentHint == other.IdempotentHint &&
+		a.OpenWorldHint == other.OpenWorldHint
+}
+
+// Compare provides a stable lexicographic total ordering over annotations.
+func (a *ToolAnnotations) Compare(other *ToolAnnotations) int {
+	if a == nil || other == nil {
+		if a == other {
+			return 0
+		}
+		if a == nil {
+			return -1
+		}
+		return 1
+	}
+	limit := min(len(*other), len(*a))
+	for i := range limit {
+		if c := (*a)[i].Compare((*other)[i]); c != 0 {
+			return c
+		}
+	}
+	return CompareInt64(int64(len(*a)), int64(len(*other)))
+}
+
+// Equal reports whether two ToolAnnotations slices are element-for-element
+// identical (order-sensitive).
+func (a *ToolAnnotations) Equal(other *ToolAnnotations) bool {
+	if a == nil || other == nil {
+		return a == other
+	}
+	if len(*a) != len(*other) {
+		return false
+	}
+	for i := range *a {
+		if !(*a)[i].Equal((*other)[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+// Compare provides a stable total ordering over all persisted MCPTool fields.
+func (t *MCPTool) Compare(other *MCPTool) int {
+	if t == nil || other == nil {
+		if t == other {
+			return 0
+		}
+		if t == nil {
+			return -1
+		}
+		return 1
+	}
+	if c := t.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := t.IntegrationID.Compare(other.IntegrationID); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(t.Meta, other.Meta); c != 0 {
+		return c
+	}
+	if c := CompareNullString(t.Description, other.Description); c != 0 {
+		return c
+	}
+	if c := strings.Compare(t.Name, other.Name); c != 0 {
+		return c
+	}
+	if c := strings.Compare(t.Title, other.Title); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(t.InputSchema, other.InputSchema); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(t.OutputSchema, other.OutputSchema); c != 0 {
+		return c
+	}
+	if c := t.Annotations.Compare(other.Annotations); c != 0 {
+		return c
+	}
+	if c := t.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return t.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two MCPTool values are field-for-field identical,
+// excluding in-memory association fields.
+func (t *MCPTool) Equal(other *MCPTool) bool {
+	if t == nil || other == nil {
+		return t == other
+	}
+	return t.BaseModel.Equal(other.BaseModel) &&
+		t.IntegrationID == other.IntegrationID &&
+		t.Description == other.Description &&
+		t.Name == other.Name &&
+		t.Title == other.Title &&
+		CompareNullULID(t.InputSchema, other.InputSchema) == 0 &&
+		CompareNullULID(t.OutputSchema, other.OutputSchema) == 0 &&
+		t.Meta.Equal(other.Meta) &&
+		t.Annotations.Equal(other.Annotations)
 }

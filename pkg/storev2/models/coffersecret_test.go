@@ -14,6 +14,5 @@ func (s *modelSuite) TestCofferSecretCRUDConformance() {
 		Table:  "coffer_secrets",
 		Create: func() *CofferSecret { return suite.NewCofferSecret(ulid.ULID{}) },
 		Update: suite.UpdateCofferSecret,
-		Equal:  suite.EqualCofferSecret,
 	})
 }

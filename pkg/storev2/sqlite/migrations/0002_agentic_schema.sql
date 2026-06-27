@@ -18,8 +18,8 @@ CREATE TABLE IF NOT EXISTS usage (
     total_tokens    BLOB NOT NULL,
     api_cost        BLOB NOT NULL,
     energy_cost     BLOB NOT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
 -- Licenses are the legal agreements that models are subject to.
@@ -29,8 +29,8 @@ CREATE TABLE IF NOT EXISTS licenses (
     slug            TEXT UNIQUE NOT NULL,
     license         TEXT DEFAULT NULL,
     category        TEXT,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
 -- Providers are the external services that Endeavor uses to access LLMs, VLMs, and
@@ -52,8 +52,8 @@ CREATE TABLE IF NOT EXISTS providers (
     credentials     BLOB DEFAULT NULL,
     extra           TEXT DEFAULT NULL,
     usage_id        BLOB DEFAULT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
     -- Credentials cannot be deleted before a provider is deleted.
@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS models (
     description     TEXT DEFAULT NULL,
     links           BLOB DEFAULT NULL,
     author          TEXT DEFAULT NULL,
-    published       DATE DEFAULT NULL,
+    published       DATETIME DEFAULT NULL,
     license_id      BLOB DEFAULT NULL,
     input_modality  SMALLINT DEFAULT NULL,
     output_modality SMALLINT DEFAULT NULL,
@@ -92,8 +92,8 @@ CREATE TABLE IF NOT EXISTS models (
     auth_type       TEXT,
     credentials     BLOB DEFAULT NULL,
     usage_id        BLOB DEFAULT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- NOTE: if a provider is deleted we cannot delete any models that are associated with
     -- a task or experiment. This means that any unassociated provider models must be
@@ -120,8 +120,8 @@ CREATE TABLE IF NOT EXISTS schemas (
     version         TEXT NOT NULL,
     uri             TEXT DEFAULT NULL,
     data            TEXT DEFAULT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
 -- Business Aligned Objectives (BAOs) are used to align the agent with non-technical
@@ -135,8 +135,8 @@ CREATE TABLE IF NOT EXISTS business_aligned_objectives (
     kpis            BLOB DEFAULT NULL,
     end_users       BLOB DEFAULT NULL,
     sponsor         BLOB DEFAULT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- BAO can only be associated with exactly one agent, task, or workflow (3 way XOR).
     CHECK ((agent_id IS NOT NULL) + (task_id IS NOT NULL) + (workflow_id IS NOT NULL) = 1),
@@ -159,8 +159,8 @@ CREATE TABLE IF NOT EXISTS agents (
     description     TEXT DEFAULT NULL,
     bao_id          BLOB DEFAULT NULL,
     usage_id        BLOB DEFAULT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- BAOs are nullable, so when a BAO is deleted it is set to null on the agent.
     -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
@@ -179,8 +179,8 @@ CREATE TABLE IF NOT EXISTS environments (
     version         TEXT DEFAULT NULL,
     region          INTEGER DEFAULT NULL,
     provider_id     BLOB NOT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- The environment provider is the default provider. If an environment_task does not
     -- specify a provider, it will use the default provider and error if the default
@@ -200,8 +200,8 @@ CREATE TABLE IF NOT EXISTS tasks (
     slug            TEXT UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
     status          TEXT DEFAULT 'draft',
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- Agents cannot be deleted if they have tasks associated with them (restrict) so to
     -- delete an agent, all of its tasks must be deleted first.
@@ -227,8 +227,8 @@ CREATE TABLE IF NOT EXISTS metrics (
     max_score       REAL DEFAULT NULL,
     min_score       REAL DEFAULT NULL,
     step            REAL DEFAULT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- Slugs are unique within a task, not globally.
     UNIQUE (task_id, slug),
@@ -256,8 +256,8 @@ CREATE TABLE IF NOT EXISTS experiments (
     renderer            TEXT DEFAULT 'go',
     prompts             BLOB DEFAULT '[]',
     parameters          BLOB DEFAULT '{}',
-    created             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created             DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified            DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- If a task is deleted, all of its experiments are also deleted (cascade).
     -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
@@ -279,8 +279,8 @@ CREATE TABLE IF NOT EXISTS task_versions (
     usage_id        BLOB DEFAULT NULL,
     version         TEXT NOT NULL,
     horizon         BLOB NOT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- If a task is deleted, all of its task versions are also deleted (cascade).
     -- Experiments are nullable, so when an experiment is deleted it is set to null on the task version.
@@ -296,8 +296,8 @@ CREATE TABLE IF NOT EXISTS task_environments (
     environment_id  BLOB NOT NULL,
     provider_id     BLOB DEFAULT NULL,
     is_deprecated   BOOLEAN DEFAULT FALSE,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (task_version_id, environment_id),
 
     -- The provider on the task_environment overrides the default provider for the environment.
@@ -316,8 +316,8 @@ CREATE TABLE IF NOT EXISTS users (
     email           TEXT UNIQUE NOT NULL,
     avatar          TEXT DEFAULT NULL,
     cached          DATETIME DEFAULT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
 -- Media is a table that stores metadata of files such as images, videos, audio, PDFs,
@@ -332,8 +332,8 @@ CREATE TABLE IF NOT EXISTS media (
     checksum        BLOB NOT NULL UNIQUE,
     created_by      BLOB DEFAULT NULL,
     converted_from  BLOB DEFAULT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- Media is associated with a user who created it and a media that it was converted from.
     -- If a user is deleted, the media created by them is set to null (anonymous author).
@@ -363,8 +363,8 @@ CREATE TABLE IF NOT EXISTS generations (
     api_cost        REAL DEFAULT NULL,
     energy_cost     REAL DEFAULT NULL,
     energy_usage    BLOB DEFAULT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- Generations must belong to exactly one task version or experiment.
     -- Task versions and experiments cannot be deleted so long as they have generations because
@@ -382,7 +382,7 @@ CREATE TABLE IF NOT EXISTS generation_media (
     generation_id   BLOB NOT NULL,
     media_id        BLOB NOT NULL,
     is_output       BOOLEAN NOT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (generation_id, media_id),
 
     -- If a generation is deleted, all of the media associated with that generation are also deleted (cascade).
@@ -397,8 +397,8 @@ CREATE TABLE IF NOT EXISTS test_cases (
     title           TEXT NOT NULL,
     description     TEXT DEFAULT NULL,
     golden_example  BLOB DEFAULT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- Golden examples are nullable, so when a golden example is deleted it is set to null on the test case.
     FOREIGN KEY (golden_example) REFERENCES generations(id) ON DELETE SET NULL
@@ -412,7 +412,7 @@ CREATE TABLE IF NOT EXISTS test_case_versions (
     input_data      BLOB DEFAULT NULL,
     input_type      TEXT NOT NULL,
     generation_id   BLOB DEFAULT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     UNIQUE(test_case_id, version),
 
     -- If a test case is deleted, all of its test case versions are also deleted (cascade).
@@ -425,7 +425,7 @@ CREATE TABLE IF NOT EXISTS test_case_versions (
 CREATE TABLE IF NOT EXISTS test_case_attachments (
     test_case_version_id BLOB NOT NULL,
     media_id             BLOB NOT NULL,
-    created              DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created              DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (test_case_version_id, media_id),
 
     -- If a test case version is deleted, all of its test case attachments are also deleted (cascade).
@@ -438,7 +438,7 @@ CREATE TABLE IF NOT EXISTS test_case_attachments (
 CREATE TABLE IF NOT EXISTS task_test_cases (
     task_id         BLOB NOT NULL,
     test_case_id    BLOB NOT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (task_id, test_case_id),
 
     -- If a task is deleted, all of its test case associations are also deleted (cascade).
@@ -453,7 +453,7 @@ CREATE TABLE IF NOT EXISTS experiment_test_cases (
     experiment_id           BLOB NOT NULL,
     test_case_version_id    BLOB NOT NULL,
     generation_id           BLOB DEFAULT NULL,
-    created                 DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created                 DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (experiment_id, test_case_version_id),
 
     -- If an experiment is deleted, all of its test case associations are also deleted (cascade).
@@ -470,8 +470,8 @@ CREATE TABLE IF NOT EXISTS reviews (
     experiment_id   BLOB NOT NULL,
     user_id         BLOB NOT NULL,
     status          TEXT DEFAULT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     UNIQUE(experiment_id, user_id),
 
     -- Reviews are associated with an experiment and a user.
@@ -488,8 +488,8 @@ CREATE TABLE IF NOT EXISTS scores (
     metric_id       BLOB NOT NULL,
     review_id       BLOB DEFAULT NULL,
     score           REAL NOT NULL,
-    created         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modified        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (reviewer_id, generation_id, metric_id),
 
     -- When a review is deleted, all of the scores for that review are also deleted.

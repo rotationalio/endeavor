@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -83,7 +84,7 @@ func NewModel(m *models.Model) *Model {
 		Description:    stringValue(m.Description),
 		Links:          jsonValue(m.Links),
 		Author:         stringValue(m.Author),
-		Published:      timeValue(m.Published),
+		Published:      m.Published.Time(),
 		LicenseID:      ulidValue(m.LicenseID),
 		InputModality:  modalityValue(m.InputModality),
 		OutputModality: modalityValue(m.OutputModality),
@@ -104,8 +105,8 @@ func NewModel(m *models.Model) *Model {
 		AuthType:       m.AuthType,
 		Credentials:    ulidValue(m.Credentials),
 		UsageID:        ulidValue(m.UsageID),
-		Created:        m.Created,
-		Modified:       m.Modified,
+		Created:        m.Created.Time(),
+		Modified:       m.Modified.Time(),
 	}
 
 	return out
@@ -155,14 +156,14 @@ func (m *Model) Model() (*models.Model, error) {
 	m.Normalize()
 
 	out := &models.Model{
-		BaseModel:      tidal.BaseModel{ID: m.ID, Created: m.Created, Modified: m.Modified},
+		BaseModel:      tidal.BaseModel{ID: m.ID, Created: fields.Time(m.Created), Modified: fields.Time(m.Modified)},
 		ProviderID:     nullULID(m.ProviderID),
 		Name:           m.Name,
 		Slug:           m.Slug,
 		Description:    nullString(m.Description),
 		Links:          nullJSON(m.Links),
 		Author:         nullString(m.Author),
-		Published:      nullTime(m.Published),
+		Published:      fields.Time(m.Published),
 		LicenseID:      nullULID(m.LicenseID),
 		InputModality:  m.InputModality.NullModality(),
 		OutputModality: m.OutputModality.NullModality(),

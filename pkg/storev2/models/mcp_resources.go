@@ -8,7 +8,9 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"hash"
+	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -40,7 +42,10 @@ type Role string
 
 type ResourceAnnotations []*ResourceAnnotation
 
-var _ tidal.Model = (*MCPResource)(nil)
+var (
+	_ tidal.Model     = (*MCPResource)(nil)
+	_ tidal.Validator = (*MCPResource)(nil)
+)
 
 //===========================================================================
 // Database Methods
@@ -131,6 +136,23 @@ func (a ResourceAnnotations) Value() (driver.Value, error) {
 	return j.Value()
 }
 
+func (r *MCPResource) Validate(_ tidal.Operation) (err error) {
+	if r.Annotations == nil {
+		return nil
+	}
+
+	for _, annotation := range *r.Annotations {
+		if annotation == nil {
+			continue
+		}
+		if check := requireFiniteFloat64(annotation.Priority); check != nil {
+			err = errors.Join(err, check)
+		}
+	}
+
+	return err
+}
+
 //===========================================================================
 // Hashing
 //===========================================================================
@@ -195,8 +217,8 @@ func (r *MCPResource) DeepCopy() *MCPResource {
 	}
 
 	if r.Annotations != nil {
-		annotations := make(ResourceAnnotations, 0, len(*r.Annotations))
-		for _, annotation := range *r.Annotations {
+		annotations := make(ResourceAnnotations, len(*r.Annotations))
+		for i, annotation := range *r.Annotations {
 			if annotation == nil {
 				continue
 			}
@@ -204,10 +226,162 @@ func (r *MCPResource) DeepCopy() *MCPResource {
 			if len(annotation.Audience) > 0 {
 				cp.Audience = append([]Role(nil), annotation.Audience...)
 			}
-			annotations = append(annotations, &cp)
+			annotations[i] = &cp
 		}
 		out.Annotations = &annotations
 	}
 
 	return out
+}
+
+//=============================================================================
+// Equality
+//=============================================================================
+
+// Compare provides a stable total ordering over all ResourceAnnotation fields.
+func (a *ResourceAnnotation) Compare(other *ResourceAnnotation) int {
+	if a == nil || other == nil {
+		if a == other {
+			return 0
+		}
+		if a == nil {
+			return -1
+		}
+		return 1
+	}
+	limit := min(len(other.Audience), len(a.Audience))
+	for i := range limit {
+		if c := strings.Compare(string(a.Audience[i]), string(other.Audience[i])); c != 0 {
+			return c
+		}
+	}
+	if c := CompareInt64(int64(len(a.Audience)), int64(len(other.Audience))); c != 0 {
+		return c
+	}
+	if c := strings.Compare(a.LastModified, other.LastModified); c != 0 {
+		return c
+	}
+	return CompareFloat64(a.Priority, other.Priority)
+}
+
+// Equal reports whether two ResourceAnnotation values are field-for-field
+// identical (Audience slice is order-sensitive).
+func (a *ResourceAnnotation) Equal(other *ResourceAnnotation) bool {
+	if a == nil || other == nil {
+		return a == other
+	}
+	if a.Priority != other.Priority || a.LastModified != other.LastModified {
+		return false
+	}
+	if len(a.Audience) != len(other.Audience) {
+		return false
+	}
+	for i := range a.Audience {
+		if a.Audience[i] != other.Audience[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// Compare provides a stable lexicographic total ordering over annotations.
+func (a *ResourceAnnotations) Compare(other *ResourceAnnotations) int {
+	if a == nil || other == nil {
+		if a == other {
+			return 0
+		}
+		if a == nil {
+			return -1
+		}
+		return 1
+	}
+	limit := min(len(*other), len(*a))
+	for i := range limit {
+		if c := (*a)[i].Compare((*other)[i]); c != 0 {
+			return c
+		}
+	}
+	return CompareInt64(int64(len(*a)), int64(len(*other)))
+}
+
+// Equal reports whether two ResourceAnnotations slices are element-for-element
+// identical (order-sensitive).
+func (a *ResourceAnnotations) Equal(other *ResourceAnnotations) bool {
+	if a == nil || other == nil {
+		return a == other
+	}
+	if len(*a) != len(*other) {
+		return false
+	}
+	for i := range *a {
+		if !(*a)[i].Equal((*other)[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+// Compare provides a stable total ordering over all persisted MCPResource fields.
+func (r *MCPResource) Compare(other *MCPResource) int {
+	if r == nil || other == nil {
+		if r == other {
+			return 0
+		}
+		if r == nil {
+			return -1
+		}
+		return 1
+	}
+	if c := r.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := r.IntegrationID.Compare(other.IntegrationID); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(r.Meta, other.Meta); c != 0 {
+		return c
+	}
+	if c := CompareNullString(r.Description, other.Description); c != 0 {
+		return c
+	}
+	if c := strings.Compare(r.MimeType, other.MimeType); c != 0 {
+		return c
+	}
+	if c := strings.Compare(r.Name, other.Name); c != 0 {
+		return c
+	}
+	if c := strings.Compare(r.Title, other.Title); c != 0 {
+		return c
+	}
+	if c := CompareInt64(r.Size, other.Size); c != 0 {
+		return c
+	}
+	if c := strings.Compare(r.URI, other.URI); c != 0 {
+		return c
+	}
+	if c := r.Annotations.Compare(other.Annotations); c != 0 {
+		return c
+	}
+	if c := r.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return r.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two MCPResource values are field-for-field identical,
+// excluding in-memory association fields.
+func (r *MCPResource) Equal(other *MCPResource) bool {
+	if r == nil || other == nil {
+		return r == other
+	}
+	return r.BaseModel.Equal(other.BaseModel) &&
+		r.IntegrationID == other.IntegrationID &&
+		r.Description == other.Description &&
+		r.MimeType == other.MimeType &&
+		r.Name == other.Name &&
+		r.Title == other.Title &&
+		r.Size == other.Size &&
+		r.URI == other.URI &&
+		r.Meta.Equal(other.Meta) &&
+		r.Annotations.Equal(other.Annotations)
 }

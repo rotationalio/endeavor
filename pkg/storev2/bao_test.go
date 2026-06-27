@@ -26,18 +26,18 @@ func (s *storeSuite) TestBAOCRUDRoundTrip() {
 	rows, err := s.Store.ListBAOs(ctx, (&filter.Filter{}).Where("id", filter.Eq, bao.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualBAO(bao, rows[0]))
+	require.True(s.T(), bao.Equal(rows[0]))
 
 	retrieved, err := s.Store.RetrieveBAO(ctx, bao.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualBAO(bao, retrieved))
+	require.True(s.T(), bao.Equal(retrieved))
 
 	suite.UpdateBAO(retrieved)
 	require.NoError(s.T(), s.Store.UpdateBAO(ctx, retrieved))
 
 	updated, err := s.Store.RetrieveBAO(ctx, bao.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualBAO(retrieved, updated))
+	require.True(s.T(), retrieved.Equal(updated))
 
 	require.NoError(s.T(), s.Store.DeleteBAO(ctx, bao.ID))
 

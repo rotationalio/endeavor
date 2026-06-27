@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -70,13 +71,13 @@ func NewProvider(p *models.Provider) *Provider {
 		Endpoint:      p.Endpoint,
 		APIType:       p.APIType,
 		CatalogURL:    p.CatalogURL,
-		CatalogCached: timeValue(p.CatalogCached),
+		CatalogCached: p.CatalogCached.Time(),
 		AuthType:      p.AuthType,
 		Credentials:   ulidValue(p.Credentials),
 		Extra:         jsonValue(p.Extra),
 		UsageID:       ulidValue(p.UsageID),
-		Created:       p.Created,
-		Modified:      p.Modified,
+		Created:       p.Created.Time(),
+		Modified:      p.Modified.Time(),
 	}
 
 	return out
@@ -126,7 +127,7 @@ func (p *Provider) Model() (*models.Provider, error) {
 	p.Normalize()
 
 	out := &models.Provider{
-		BaseModel:     tidal.BaseModel{ID: p.ID, Created: p.Created, Modified: p.Modified},
+		BaseModel:     tidal.BaseModel{ID: p.ID, Created: fields.Time(p.Created), Modified: fields.Time(p.Modified)},
 		Name:          p.Name,
 		Slug:          p.Slug,
 		Link:          nullString(p.Link),
@@ -135,7 +136,7 @@ func (p *Provider) Model() (*models.Provider, error) {
 		Endpoint:      p.Endpoint,
 		APIType:       p.APIType,
 		CatalogURL:    p.CatalogURL,
-		CatalogCached: nullTime(p.CatalogCached),
+		CatalogCached: fields.Time(p.CatalogCached),
 		AuthType:      p.AuthType,
 		Credentials:   nullULID(p.Credentials),
 		Extra:         nullJSON(p.Extra),

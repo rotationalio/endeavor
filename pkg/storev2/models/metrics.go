@@ -140,6 +140,18 @@ func (m *Metric) Validate(_ tidal.Operation) (err error) {
 		err = errors.Join(err, errors.ErrMissingMetricType)
 	}
 
+	err = joinValidation(err,
+		requireFiniteFloat64(m.MaxScore),
+		requireFiniteFloat64(m.MinScore),
+		requireFiniteFloat64(m.Step),
+	)
+
+	if m.Options != nil {
+		for _, option := range *m.Options {
+			err = joinValidation(err, requireFiniteFloat64(option.Value))
+		}
+	}
+
 	return err
 }
 
@@ -160,4 +172,60 @@ func (o *Options) Value() (driver.Value, error) {
 		return nil, err
 	}
 	return j.Value()
+}
+
+//=============================================================================
+// Equality and Comparison
+//=============================================================================
+
+// Equal reports whether two Option values are field-for-field identical.
+func (o Option) Equal(other Option) bool {
+	return o.Label == other.Label && o.Value == other.Value && o.Icon == other.Icon
+}
+
+// Equal reports whether two Options slices are set-equivalent (order-independent).
+func (o *Options) Equal(other *Options) bool {
+	if o == nil || other == nil {
+		return o == other
+	}
+	if len(*o) != len(*other) {
+		return false
+	}
+	matched := make([]bool, len(*other))
+	for _, a := range *o {
+		found := false
+		for i, b := range *other {
+			if matched[i] {
+				continue
+			}
+			if a.Equal(b) {
+				matched[i] = true
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
+}
+
+// Equal reports whether two Metric values are field-for-field identical,
+// excluding in-memory association fields.
+func (m *Metric) Equal(other *Metric) bool {
+	if m == nil || other == nil {
+		return m == other
+	}
+	return m.BaseModel.Equal(other.BaseModel) &&
+		m.TaskID == other.TaskID &&
+		m.Name == other.Name &&
+		m.Slug == other.Slug &&
+		m.Description == other.Description &&
+		m.Type == other.Type &&
+		m.Widget == other.Widget &&
+		m.MaxScore == other.MaxScore &&
+		m.MinScore == other.MinScore &&
+		m.Step == other.Step &&
+		m.Options.Equal(other.Options)
 }

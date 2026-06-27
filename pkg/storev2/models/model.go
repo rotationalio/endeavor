@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
@@ -21,7 +22,7 @@ type Model struct {
 	Description    sql.NullString        // Brief description of the model
 	Links          fields.NullJSONB      // Related links for the model
 	Author         sql.NullString        // The author or organization that created the model
-	Published      sql.NullTime          // The date the model was published
+	Published      fields.Timestamp      // The date the model was published (zero = unpublished)
 	LicenseID      ulid.NullULID         // The ID of the license that governs use of this model
 	InputModality  modality.NullModality // The input modalities supported by the model
 	OutputModality modality.NullModality // The output modalities supported by the model
@@ -225,5 +226,144 @@ func (m *Model) Validate(op tidal.Operation) (err error) {
 		requireNullStringMaxLength(m.Author, maxVarchar512),
 		requireNullStringMaxLength(m.Size, maxVarchar64),
 		requireNullStringMaxLength(m.Endpoint, maxVarchar2000),
+		requireNullFloat64Finite(m.InputCost),
+		requireNullFloat64Finite(m.OutputCost),
 	)
+}
+
+// Compare provides a stable total ordering over all persisted Model fields.
+func (m *Model) Compare(other *Model) int {
+	if m == nil || other == nil {
+		if m == other {
+			return 0
+		}
+		if m == nil {
+			return -1
+		}
+		return 1
+	}
+	if c := m.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(m.ProviderID, other.ProviderID); c != 0 {
+		return c
+	}
+	if c := strings.Compare(m.Name, other.Name); c != 0 {
+		return c
+	}
+	if c := strings.Compare(m.Slug, other.Slug); c != 0 {
+		return c
+	}
+	if c := CompareNullString(m.Description, other.Description); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(m.Links, other.Links); c != 0 {
+		return c
+	}
+	if c := CompareNullString(m.Author, other.Author); c != 0 {
+		return c
+	}
+	if c := m.Published.Compare(other.Published); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(m.LicenseID, other.LicenseID); c != 0 {
+		return c
+	}
+	if c := CompareNullModality(m.InputModality, other.InputModality); c != 0 {
+		return c
+	}
+	if c := CompareNullModality(m.OutputModality, other.OutputModality); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(m.Architecture, other.Architecture); c != 0 {
+		return c
+	}
+	if c := CompareNullString(m.Size, other.Size); c != 0 {
+		return c
+	}
+	if c := CompareNullInt32(m.ContextSize, other.ContextSize); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(m.Parameters, other.Parameters); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(m.Pricing, other.Pricing); c != 0 {
+		return c
+	}
+	if c := CompareNullFloat64(m.InputCost, other.InputCost); c != 0 {
+		return c
+	}
+	if c := CompareNullFloat64(m.OutputCost, other.OutputCost); c != 0 {
+		return c
+	}
+	if c := CompareNullInt32(m.TPMLimit, other.TPMLimit); c != 0 {
+		return c
+	}
+	if c := CompareNullInt32(m.RPMLimit, other.RPMLimit); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(m.Limits, other.Limits); c != 0 {
+		return c
+	}
+	if c := CompareNullBool(m.IsModerated, other.IsModerated); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(m.EnergyUsage, other.EnergyUsage); c != 0 {
+		return c
+	}
+	if c := CompareInt64(int64(m.APIType), int64(other.APIType)); c != 0 {
+		return c
+	}
+	if c := CompareNullString(m.Endpoint, other.Endpoint); c != 0 {
+		return c
+	}
+	if c := CompareInt64(int64(m.AuthType), int64(other.AuthType)); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(m.Credentials, other.Credentials); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(m.UsageID, other.UsageID); c != 0 {
+		return c
+	}
+	if c := m.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return m.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two Model values are field-for-field identical,
+// excluding in-memory association fields.
+func (m *Model) Equal(other *Model) bool {
+	if m == nil || other == nil {
+		return m == other
+	}
+	return m.BaseModel.Equal(other.BaseModel) &&
+		CompareNullULID(m.ProviderID, other.ProviderID) == 0 &&
+		m.Name == other.Name &&
+		m.Slug == other.Slug &&
+		m.Description == other.Description &&
+		m.Links.Equal(other.Links) &&
+		m.Author == other.Author &&
+		m.Published.Equal(other.Published) &&
+		CompareNullULID(m.LicenseID, other.LicenseID) == 0 &&
+		m.InputModality == other.InputModality &&
+		m.OutputModality == other.OutputModality &&
+		m.Architecture.Equal(other.Architecture) &&
+		m.Size == other.Size &&
+		m.ContextSize == other.ContextSize &&
+		m.Parameters.Equal(other.Parameters) &&
+		m.Pricing.Equal(other.Pricing) &&
+		m.InputCost == other.InputCost &&
+		m.OutputCost == other.OutputCost &&
+		m.TPMLimit == other.TPMLimit &&
+		m.RPMLimit == other.RPMLimit &&
+		m.Limits.Equal(other.Limits) &&
+		m.IsModerated == other.IsModerated &&
+		m.EnergyUsage.Equal(other.EnergyUsage) &&
+		m.APIType == other.APIType &&
+		m.Endpoint == other.Endpoint &&
+		m.AuthType == other.AuthType &&
+		CompareNullULID(m.Credentials, other.Credentials) == 0 &&
+		CompareNullULID(m.UsageID, other.UsageID) == 0
 }

@@ -27,20 +27,3 @@ func UpdateMCPPrompt(p *models.MCPPrompt) {
 	p.Title = "Test Prompt Title 2"
 	p.Arguments = &models.Arguments{{Name: "updated", Required: false, Title: "Updated"}}
 }
-
-// EqualMCPPrompt compares two MCP prompt rows for equality.
-func EqualMCPPrompt(a, b *models.MCPPrompt) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-
-	return a.ID == b.ID &&
-		a.IntegrationID == b.IntegrationID &&
-		a.Name == b.Name &&
-		a.Title == b.Title &&
-		EqualNullString(a.Description, b.Description) &&
-		EqualNullJSONB(a.Meta, b.Meta) &&
-		EqualJSONValue(a.Arguments, b.Arguments) &&
-		EqualTime(a.Created, b.Created) &&
-		EqualTime(a.Modified, b.Modified)
-}

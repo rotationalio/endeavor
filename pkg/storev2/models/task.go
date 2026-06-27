@@ -2,7 +2,7 @@ package models
 
 import (
 	"database/sql"
-	"time"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -237,12 +237,12 @@ func (t *TaskVersion) Validate(_ tidal.Operation) (err error) {
 
 // TaskEnvironment is an association between a deployed task version and an environment.
 type TaskEnvironment struct {
-	TaskVersionID ulid.ULID     // The task version associated with this environment.
-	EnvironmentID ulid.ULID     // The environment associated with this task version.
-	ProviderID    ulid.NullULID // Optional provider override for this task version in this environment.
-	IsDeprecated  bool          // Marks this deployment association as deprecated.
-	Created       time.Time     // The time the row was created.
-	Modified      time.Time     // The time the row was modified.
+	TaskVersionID ulid.ULID        // The task version associated with this environment.
+	EnvironmentID ulid.ULID        // The environment associated with this task version.
+	ProviderID    ulid.NullULID    // Optional provider override for this task version in this environment.
+	IsDeprecated  bool             // Marks this deployment association as deprecated.
+	Created       fields.Timestamp // The time the row was created.
+	Modified      fields.Timestamp // The time the row was modified.
 }
 
 var (
@@ -297,17 +297,16 @@ func (t *TaskEnvironment) Params(op tidal.Operation) []sql.NamedArg {
 }
 
 func (t *TaskEnvironment) Prepare(op tidal.Operation) {
-	now := time.Now().UTC()
 	switch op {
 	case tidal.Create:
 		if t.Created.IsZero() {
-			t.Created = now
+			t.Created = fields.TimeNow()
 		}
 		if t.Modified.IsZero() {
-			t.Modified = now
+			t.Modified = t.Created
 		}
 	case tidal.Update:
-		t.Modified = now
+		t.Modified.Now()
 	}
 }
 
@@ -317,9 +316,9 @@ func (t *TaskEnvironment) Prepare(op tidal.Operation) {
 
 // TaskTestCase is an association between a task and a test case.
 type TaskTestCase struct {
-	TaskID     ulid.ULID // The task associated with the test case.
-	TestCaseID ulid.ULID // The test case associated with the task.
-	Created    time.Time // The time the row was created.
+	TaskID     ulid.ULID        // The task associated with the test case.
+	TestCaseID ulid.ULID        // The test case associated with the task.
+	Created    fields.Timestamp // The time the row was created.
 }
 
 var (
@@ -355,7 +354,7 @@ func (t *TaskTestCase) Params(_ tidal.Operation) []sql.NamedArg {
 
 func (t *TaskTestCase) Prepare(op tidal.Operation) {
 	if op == tidal.Create && t.Created.IsZero() {
-		t.Created = time.Now().UTC()
+		t.Created = fields.TimeNow()
 	}
 }
 
@@ -365,9 +364,9 @@ func (t *TaskTestCase) Prepare(op tidal.Operation) {
 
 // TaskVersionIntegration is an association between a task version and an integration.
 type TaskVersionIntegration struct {
-	TaskVersionID ulid.ULID // The task version associated with the integration.
-	IntegrationID ulid.ULID // The integration associated with this task version.
-	Created       time.Time // The time the row was created.
+	TaskVersionID ulid.ULID        // The task version associated with the integration.
+	IntegrationID ulid.ULID        // The integration associated with this task version.
+	Created       fields.Timestamp // The time the row was created.
 }
 
 var (
@@ -403,6 +402,222 @@ func (t *TaskVersionIntegration) Params(_ tidal.Operation) []sql.NamedArg {
 
 func (t *TaskVersionIntegration) Prepare(op tidal.Operation) {
 	if op == tidal.Create && t.Created.IsZero() {
-		t.Created = time.Now().UTC()
+		t.Created = fields.TimeNow()
 	}
+}
+
+//=============================================================================
+// Equality and Comparison
+//=============================================================================
+
+// Equal reports whether two TaskInfo values have the same aggregate fields.
+func (ti *TaskInfo) Equal(other *TaskInfo) bool {
+	if ti == nil || other == nil {
+		return ti == other
+	}
+	return ti.VersionCount == other.VersionCount &&
+		ti.ExperimentCount == other.ExperimentCount &&
+		ti.TestCaseCount == other.TestCaseCount &&
+		ti.MetricCount == other.MetricCount
+}
+
+// Compare provides a stable total ordering over all persisted Task fields.
+func (t *Task) Compare(other *Task) int {
+	if t == nil || other == nil {
+		if t == other {
+			return 0
+		}
+		if t == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := t.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := t.AgentID.Compare(other.AgentID); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(t.BAOID, other.BAOID); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(t.UsageID, other.UsageID); c != 0 {
+		return c
+	}
+	if c := strings.Compare(t.Name, other.Name); c != 0 {
+		return c
+	}
+	if c := strings.Compare(t.Slug, other.Slug); c != 0 {
+		return c
+	}
+	if c := CompareNullString(t.Description, other.Description); c != 0 {
+		return c
+	}
+	switch {
+	case t.Status < other.Status:
+		return -1
+	case t.Status > other.Status:
+		return 1
+	}
+	if c := t.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return t.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two Task values are field-for-field identical,
+// excluding in-memory association fields (Agent name, Info, Metrics).
+func (t *Task) Equal(other *Task) bool {
+	if t == nil || other == nil {
+		return t == other
+	}
+	return t.Compare(other) == 0
+}
+
+// Compare provides a stable total ordering over all persisted TaskVersion fields.
+func (t *TaskVersion) Compare(other *TaskVersion) int {
+	if t == nil || other == nil {
+		if t == other {
+			return 0
+		}
+		if t == nil {
+			return -1
+		}
+		return 1
+	}
+	if c := t.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := t.TaskID.Compare(other.TaskID); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(t.ExperimentID, other.ExperimentID); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(t.UsageID, other.UsageID); c != 0 {
+		return c
+	}
+	if c := t.Version.Compare(other.Version); c != 0 {
+		return c
+	}
+	if c := CompareJSONB(t.Horizon, other.Horizon); c != 0 {
+		return c
+	}
+	if c := t.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return t.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two TaskVersion values are field-for-field identical.
+func (t *TaskVersion) Equal(other *TaskVersion) bool {
+	if t == nil || other == nil {
+		return t == other
+	}
+	return t.BaseModel.Equal(other.BaseModel) &&
+		t.TaskID == other.TaskID &&
+		CompareNullULID(t.ExperimentID, other.ExperimentID) == 0 &&
+		CompareNullULID(t.UsageID, other.UsageID) == 0 &&
+		t.Version == other.Version &&
+		t.Horizon.Equal(other.Horizon)
+}
+
+// Compare provides a stable total ordering over all persisted TaskEnvironment fields.
+func (t *TaskEnvironment) Compare(other *TaskEnvironment) int {
+	if t == nil || other == nil {
+		if t == other {
+			return 0
+		}
+		if t == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := t.TaskVersionID.Compare(other.TaskVersionID); c != 0 {
+		return c
+	}
+	if c := t.EnvironmentID.Compare(other.EnvironmentID); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(t.ProviderID, other.ProviderID); c != 0 {
+		return c
+	}
+	switch {
+	case t.IsDeprecated && !other.IsDeprecated:
+		return 1
+	case !t.IsDeprecated && other.IsDeprecated:
+		return -1
+	}
+	if c := t.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return t.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two TaskEnvironment values are field-for-field identical.
+func (t *TaskEnvironment) Equal(other *TaskEnvironment) bool {
+	if t == nil || other == nil {
+		return t == other
+	}
+	return t.Compare(other) == 0
+}
+
+// Compare provides a stable total ordering over all persisted TaskTestCase fields.
+func (t *TaskTestCase) Compare(other *TaskTestCase) int {
+	if t == nil || other == nil {
+		if t == other {
+			return 0
+		}
+		if t == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := t.TaskID.Compare(other.TaskID); c != 0 {
+		return c
+	}
+	if c := t.TestCaseID.Compare(other.TestCaseID); c != 0 {
+		return c
+	}
+	return t.Created.Compare(other.Created)
+}
+
+// Equal reports whether two TaskTestCase values are field-for-field identical.
+func (t *TaskTestCase) Equal(other *TaskTestCase) bool {
+	if t == nil || other == nil {
+		return t == other
+	}
+	return t.Compare(other) == 0
+}
+
+// Compare provides a stable total ordering over all persisted TaskVersionIntegration fields.
+func (t *TaskVersionIntegration) Compare(other *TaskVersionIntegration) int {
+	if t == nil || other == nil {
+		if t == other {
+			return 0
+		}
+		if t == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := t.TaskVersionID.Compare(other.TaskVersionID); c != 0 {
+		return c
+	}
+	if c := t.IntegrationID.Compare(other.IntegrationID); c != 0 {
+		return c
+	}
+	return t.Created.Compare(other.Created)
+}
+
+// Equal reports whether two TaskVersionIntegration values are field-for-field identical.
+func (t *TaskVersionIntegration) Equal(other *TaskVersionIntegration) bool {
+	if t == nil || other == nil {
+		return t == other
+	}
+	return t.Compare(other) == 0
 }

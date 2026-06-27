@@ -21,6 +21,8 @@ Provider packages (`pkg/storev2/postgres`, `pkg/storev2/sqlite`) do not own the 
 
 The generic model API lives in `pkg/storev2/<model>.go` on `Store` and `Txn`.
 
+Composite-key and junction-table APIs are commonly centralized in `pkg/storev2/associations.go` and use `pkg/storev2/composite.go`.
+
 ## Baseline Flow for Any Model Backend
 
 For a normal model backend implementation (no provider-specific SQL required), follow this flow.
@@ -48,6 +50,12 @@ func (tx *Txn) CreateBAO(bao *models.BAO) (sql.Result, error) {
 
 Use `tidal.New[...]` or `NewComposite[...]` depending on key shape. You can do custom code in here if necessary, such as assigning a unique slug or other required operations.
 
+For composite-key models:
+
+- initialize with `NewComposite[*models.<Model>]("table", "<key1>", "<key2>", ...)`
+- call `Retrieve`/`Delete` with named args in the declared key order
+- ensure model `Params(model.Update)` includes key fields so composite update query generation remains valid
+
 ### 3) Add Generic Store Methods
 
 Also in `pkg/storev2/<model>.go`:
@@ -55,6 +63,8 @@ Also in `pkg/storev2/<model>.go`:
 - list/retrieve methods use `WithReadOnly`
 - create/update/delete methods use `WithTx`
 - cursor-based list methods close rows before return
+
+Association/junction store methods may live in `pkg/storev2/associations.go` instead of a dedicated `<model>.go` file; keep the same transactional split and naming consistency.
 
 This is the canonical API that handlers/services call.
 
@@ -117,8 +127,8 @@ If semantics differ by provider, add explicit tests and comments explaining why.
 For model backend work, verify at these layers:
 
 1. Model tests in `pkg/storev2/models` (CRUD conformance + validation).
-2. Store tests in `pkg/storev2` (round-trip behavior through `Store` methods).
-3. Provider-specific tests when custom provider SQL exists.
+2. Store tests in `pkg/storev2` (round-trip behavior through `Store` methods across SQLite and Postgres suites).
+3. Provider package tests when custom provider SQL exists and logic is isolated to `pkg/storev2/postgres` or `pkg/storev2/sqlite`.
 4. Mock callback coverage where behavior depends on backend interface dispatch.
 
 See [`testing_v2.md`](./testing_v2.md) for deeper test strategy.

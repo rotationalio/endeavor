@@ -25,18 +25,18 @@ func (s *storeSuite) TestMCPResourceCRUDRoundTrip() {
 	rows, err := s.Store.ListMCPResources(ctx, (&filter.Filter{}).Where("id", filter.Eq, resource.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualMCPResource(resource, rows[0]))
+	require.True(s.T(), resource.Equal(rows[0]))
 
 	retrieved, err := s.Store.RetrieveMCPResource(ctx, resource.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualMCPResource(resource, retrieved))
+	require.True(s.T(), resource.Equal(retrieved))
 
 	suite.UpdateMCPResource(retrieved)
 	require.NoError(s.T(), s.Store.UpdateMCPResource(ctx, retrieved))
 
 	updated, err := s.Store.RetrieveMCPResource(ctx, resource.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualMCPResource(retrieved, updated))
+	require.True(s.T(), retrieved.Equal(updated))
 
 	require.NoError(s.T(), s.Store.DeleteMCPResource(ctx, resource.ID))
 

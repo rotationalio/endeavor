@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"strings"
-	"time"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
@@ -65,14 +64,6 @@ func stringArrayValue(value fields.NullStringArray) []string {
 	return []string(value.StringArray)
 }
 
-// timeValue returns the time from a nullable DB field or zero if invalid.
-func timeValue(value sql.NullTime) time.Time {
-	if !value.Valid {
-		return time.Time{}
-	}
-	return value.Time
-}
-
 // ulidValue returns the ULID from a nullable DB field or zero if invalid.
 func ulidValue(value ulid.NullULID) ulid.ULID {
 	if !value.Valid {
@@ -110,11 +101,6 @@ func nullString(value string) sql.NullString {
 // nullStringArray returns a nullable string array from a value.
 func nullStringArray(value []string) fields.NullStringArray {
 	return fields.NullStringArray{StringArray: fields.StringArray(value), Valid: len(value) > 0}
-}
-
-// nullTime returns a nullable timestamp from a value.
-func nullTime(value time.Time) sql.NullTime {
-	return sql.NullTime{Time: value, Valid: !value.IsZero()}
 }
 
 // nullULID returns a nullable ULID from a value.

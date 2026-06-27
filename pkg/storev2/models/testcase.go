@@ -2,7 +2,7 @@ package models
 
 import (
 	"database/sql"
-	"time"
+	"strings"
 
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -92,10 +92,13 @@ type TestCaseVersion struct {
 	InputData    fields.NullJSONB
 	InputType    string
 	GenerationID ulid.NullULID
-	Created      time.Time
+	Created      fields.Timestamp
 }
 
-var _ tidal.Model = (*TestCaseVersion)(nil)
+var (
+	_ tidal.Model    = (*TestCaseVersion)(nil)
+	_ tidal.Preparer = (*TestCaseVersion)(nil)
+)
 
 var testCaseVersionFields = [7]string{
 	"id",
@@ -145,6 +148,13 @@ func (t *TestCaseVersion) Params(op tidal.Operation) []sql.NamedArg {
 	}
 }
 
+func (t *TestCaseVersion) Prepare(op tidal.Operation) {
+	if op == tidal.Create {
+		t.ID = ulid.MakeSecure()
+		t.Created = fields.TimeNow()
+	}
+}
+
 //=============================================================================
 // TestCaseAttachment
 //=============================================================================
@@ -153,7 +163,7 @@ func (t *TestCaseVersion) Params(op tidal.Operation) []sql.NamedArg {
 type TestCaseAttachment struct {
 	TestCaseVersionID ulid.ULID
 	MediaID           ulid.ULID
-	Created           time.Time
+	Created           fields.Timestamp
 }
 
 var (
@@ -189,6 +199,123 @@ func (t *TestCaseAttachment) Params(_ tidal.Operation) []sql.NamedArg {
 
 func (t *TestCaseAttachment) Prepare(op tidal.Operation) {
 	if op == tidal.Create && t.Created.IsZero() {
-		t.Created = time.Now().UTC()
+		t.Created = fields.TimeNow()
 	}
+}
+
+//=============================================================================
+// Equality and Comparison
+//=============================================================================
+
+// Compare provides a stable total ordering over all persisted TestCase fields.
+func (t *TestCase) Compare(other *TestCase) int {
+	if t == nil || other == nil {
+		if t == other {
+			return 0
+		}
+		if t == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := t.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := strings.Compare(t.Title, other.Title); c != 0 {
+		return c
+	}
+	if c := CompareNullString(t.Description, other.Description); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(t.GoldenExample, other.GoldenExample); c != 0 {
+		return c
+	}
+	if c := t.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return t.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two TestCase values are field-for-field identical.
+func (t *TestCase) Equal(other *TestCase) bool {
+	if t == nil || other == nil {
+		return t == other
+	}
+	return t.Compare(other) == 0
+}
+
+// Compare provides a stable total ordering over all persisted TestCaseVersion fields.
+func (t *TestCaseVersion) Compare(other *TestCaseVersion) int {
+	if t == nil || other == nil {
+		if t == other {
+			return 0
+		}
+		if t == nil {
+			return -1
+		}
+		return 1
+	}
+	if c := t.ID.Compare(other.ID); c != 0 {
+		return c
+	}
+	if c := CompareInt64(int64(t.Version), int64(other.Version)); c != 0 {
+		return c
+	}
+	if c := t.TestCaseID.Compare(other.TestCaseID); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(t.InputData, other.InputData); c != 0 {
+		return c
+	}
+	if c := strings.Compare(t.InputType, other.InputType); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(t.GenerationID, other.GenerationID); c != 0 {
+		return c
+	}
+	return t.Created.Compare(other.Created)
+}
+
+// Equal reports whether two TestCaseVersion values are field-for-field identical.
+func (t *TestCaseVersion) Equal(other *TestCaseVersion) bool {
+	if t == nil || other == nil {
+		return t == other
+	}
+	return t.ID == other.ID &&
+		t.Version == other.Version &&
+		t.TestCaseID == other.TestCaseID &&
+		t.InputData.Equal(other.InputData) &&
+		t.InputType == other.InputType &&
+		CompareNullULID(t.GenerationID, other.GenerationID) == 0 &&
+		t.Created.Equal(other.Created)
+}
+
+// Compare provides a stable total ordering over all persisted TestCaseAttachment fields.
+func (t *TestCaseAttachment) Compare(other *TestCaseAttachment) int {
+	if t == nil || other == nil {
+		if t == other {
+			return 0
+		}
+		if t == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := t.TestCaseVersionID.Compare(other.TestCaseVersionID); c != 0 {
+		return c
+	}
+	if c := t.MediaID.Compare(other.MediaID); c != 0 {
+		return c
+	}
+	return t.Created.Compare(other.Created)
+}
+
+// Equal reports whether two TestCaseAttachment values are field-for-field identical.
+func (t *TestCaseAttachment) Equal(other *TestCaseAttachment) bool {
+	if t == nil || other == nil {
+		return t == other
+	}
+	return t.Compare(other) == 0
 }

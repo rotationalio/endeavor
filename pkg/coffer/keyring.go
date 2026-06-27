@@ -146,7 +146,7 @@ func verifyShibboleth(lck purser.Locker, row *models.CofferKey) error {
 func liveCofferKeysByNamespace(rows []*models.CofferKey) map[string]*models.CofferKey {
 	live := make(map[string]*models.CofferKey)
 	for _, row := range rows {
-		if row.Retired.Valid || !row.Active {
+		if !row.Retired.IsZero() || !row.Active {
 			continue
 		}
 		live[row.Namespace] = row
@@ -182,7 +182,7 @@ func compareActiveSets(cfg map[string][]byte, live map[string]*models.CofferKey)
 
 // verifyKeyRow checks namespace and edition for a live row.
 func verifyKeyRow(ns string, lck purser.Locker, row *models.CofferKey) error {
-	if row.Retired.Valid || !row.Active {
+	if !row.Retired.IsZero() || !row.Active {
 		return fmt.Errorf("%w: key %x", ErrKeyRetired, row.KeyID)
 	}
 	if row.Namespace != ns {

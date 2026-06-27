@@ -24,21 +24,3 @@ func UpdateBAO(b *models.BAO) {
 	b.EndUsers = fields.NullStringArray{StringArray: fields.StringArray{"reviewers"}, Valid: true}
 	b.Sponsor = fields.NullJSONB{JSONB: fields.JSONB(`{"team":"research"}`), Valid: true}
 }
-
-// EqualBAO compares two BAO rows for equality.
-func EqualBAO(a, b *models.BAO) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-
-	return a.ID == b.ID &&
-		EqualNullULID(a.AgentID, b.AgentID) &&
-		EqualNullULID(a.TaskID, b.TaskID) &&
-		EqualNullULID(a.WorkflowID, b.WorkflowID) &&
-		a.Objectives == b.Objectives &&
-		a.KPIs.Equal(b.KPIs) &&
-		a.EndUsers.Equal(b.EndUsers) &&
-		a.Sponsor.Equal(b.Sponsor) &&
-		EqualTime(a.Created, b.Created) &&
-		EqualTime(a.Modified, b.Modified)
-}

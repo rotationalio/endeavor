@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS models (
     description     TEXT DEFAULT NULL,
     links           JSONB DEFAULT NULL,
     author          VARCHAR(512) DEFAULT NULL,
-    published       DATE DEFAULT NULL,
+    published       TIMESTAMPTZ DEFAULT NULL,
     license_id      UUID DEFAULT NULL,
     input_modality  SMALLINT DEFAULT NULL,
     output_modality SMALLINT DEFAULT NULL,

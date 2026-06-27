@@ -142,12 +142,12 @@ func runRetireIntegration(t *testing.T, st coffer.CofferStore, oldKey, newKey co
 	oldRow, err = st.RetrieveCofferKey(ctx, oldLck.KeyID())
 	require.NoError(t, err)
 	require.False(t, oldRow.Active, "old key should be inactive after retire")
-	require.True(t, oldRow.Retired.Valid, "old key should be marked retired")
+	require.False(t, oldRow.Retired.IsZero(), "old key should be marked retired")
 
 	newRow, err := st.RetrieveCofferKey(ctx, newLck.KeyID())
 	require.NoError(t, err)
 	require.True(t, newRow.Active, "new key should be active")
-	require.False(t, newRow.Retired.Valid, "new key should be live (not retired)")
+	require.True(t, newRow.Retired.IsZero(), "new key should be live (not retired)")
 	require.NoError(t, verifyShibbolethForTest(newLck, newRow), "shibboleth must verify for new key")
 
 	// --- Verify old key has no live secrets ---

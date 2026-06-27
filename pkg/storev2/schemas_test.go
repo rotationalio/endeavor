@@ -24,18 +24,18 @@ func (s *storeSuite) TestSchemaCRUDRoundTrip() {
 	rows, err := s.Store.ListSchemas(ctx, (&filter.Filter{}).Where("id", filter.Eq, schema.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
-	require.True(s.T(), suite.EqualSchema(schema, rows[0]))
+	require.True(s.T(), schema.Equal(rows[0]))
 
 	retrieved, err := s.Store.RetrieveSchema(ctx, schema.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualSchema(schema, retrieved))
+	require.True(s.T(), schema.Equal(retrieved))
 
 	suite.UpdateSchema(retrieved)
 	require.NoError(s.T(), s.Store.UpdateSchema(ctx, retrieved))
 
 	updated, err := s.Store.RetrieveSchema(ctx, schema.ID)
 	require.NoError(s.T(), err)
-	require.True(s.T(), suite.EqualSchema(retrieved, updated))
+	require.True(s.T(), retrieved.Equal(updated))
 
 	require.NoError(s.T(), s.Store.DeleteSchema(ctx, schema.ID))
 

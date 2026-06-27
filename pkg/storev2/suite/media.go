@@ -1,7 +1,6 @@
 package suite
 
 import (
-	"bytes"
 	"database/sql"
 	"fmt"
 
@@ -26,23 +25,4 @@ func UpdateMedia(m *models.Media) {
 	m.Name = "Test Media 2"
 	m.Description = sql.NullString{String: "Updated media description", Valid: true}
 	m.ContentType = "application/json"
-}
-
-// EqualMedia compares persisted media fields and ignores in-memory-only data.
-func EqualMedia(a, b *models.Media) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-
-	return a.ID == b.ID &&
-		a.Name == b.Name &&
-		a.Description == b.Description &&
-		a.URI == b.URI &&
-		a.ContentType == b.ContentType &&
-		a.FileSize == b.FileSize &&
-		bytes.Equal(a.Checksum, b.Checksum) &&
-		a.CreatedBy == b.CreatedBy &&
-		a.ConvertedFrom == b.ConvertedFrom &&
-		EqualTime(a.Created, b.Created) &&
-		EqualTime(a.Modified, b.Modified)
 }

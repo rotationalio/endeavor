@@ -13,6 +13,15 @@ This guide focuses on model shape, fixtures, and tests. For backend wiring detai
 
 Related docs: [`adding_backend_v2.md`](./adding_backend_v2.md), [`testing_v2.md`](./testing_v2.md).
 
+## 0) Decide Model Key Shape
+
+Pick the model key shape before writing store methods:
+
+- **single-key model:** use the normal `tidal.New[*models.Model]("table")` pattern in `pkg/storev2/<model>.go`
+- **composite-key model (junction/association):** use `NewComposite[*models.Model](...)`, usually in `pkg/storev2/associations.go`
+
+Most new core resources are single-key models; many relationship tables are composite-key models.
+
 ## 1) Add the Model Type
 
 Create `pkg/storev2/models/<model>.go` with:
@@ -31,8 +40,8 @@ Tip: follow existing model shapes such as `models.BAO` for field, param, and val
 At a high level:
 
 - add/update `<Model>Store` (and optional `<Model>StoreBackend`) in `iface.go`
-- add `Txn` methods in `pkg/storev2/<model>.go`
-- add `Store` methods in `pkg/storev2/<model>.go`
+- add `Txn` methods in `pkg/storev2/<model>.go` (or `pkg/storev2/associations.go` for shared junction tables)
+- add `Store` methods in the same file
 - wire mock callbacks/constants in `pkg/storev2/mock`
 
 Follow [`adding_backend_v2.md`](./adding_backend_v2.md) for the exact backend wiring patterns and rules.
@@ -47,10 +56,14 @@ Update `pkg/storev2/suite` when the model needs reusable builders or IDs:
 
 - add `suite.New<Model>()`
 - add `suite.Update<Model>()` if update coverage exists
-- add `suite.Equal<Model>()` when custom comparison is needed
 - add a fixture file in `suite/testdata/<provider>/test_name.sql` for fixtures, to avoid tons of setup work in tests
 - add to `suite/testdata/*/base_refs.sql` for reference/association entries that are needed for many tests, usually only for FK needs; do not modify these base ref fixtures in tests!
 - add fixture IDs in `suite/base_refs_ids.go` or `suite/testdata/fixture_ids.go` if applicable
+
+Equality guidance:
+
+- prefer model-level `Equal`/`Compare` methods in `pkg/storev2/models/<model>.go`
+- add shared compare helpers in `pkg/storev2/models/compare.go` or `pkg/storev2/suite/compare.go` only when external/nullable types make comparison noisy
 
 Use deterministic fixture values to keep tests stable.
 
@@ -67,6 +80,7 @@ Use deterministic fixture values to keep tests stable.
 - round-trip CRUD through `Store` APIs
 - domain-specific behavior and invariants (look at schemas for constraints for example)
 - provider-specific behavior when overrides exist
+- for composite-key models, assert retrieve/delete behavior with full key tuples
 
 See [`testing_v2.md`](./testing_v2.md) for test matrix guidance.
 

@@ -42,7 +42,7 @@ func (s *storeSuite) TestCofferKeyCRUDRoundTrip() {
 	updated, err := s.Store.RetrieveCofferKey(ctx, key.KeyID)
 	require.NoError(s.T(), err)
 	require.False(s.T(), updated.Active)
-	require.True(s.T(), updated.Retired.Valid)
+	require.False(s.T(), updated.Retired.IsZero())
 }
 
 // TestCofferKeyMarkRetiredBlockedBySecret verifies retire fails while a secret references the key.

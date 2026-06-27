@@ -15,7 +15,6 @@ import (
 	"io"
 	"os"
 	"strings"
-	"time"
 
 	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/x/purser"
@@ -245,11 +244,11 @@ func printLiveKeys(ctx context.Context, st CofferStore, w io.Writer) error {
 	}
 	_, _ = fmt.Fprintln(w, "namespace\tkey_id\tedition\tcreated")
 	for _, row := range rows {
-		if row.Retired.Valid || !row.Active {
+		if !row.Retired.IsZero() || !row.Active {
 			continue // skip inactive/retired keys
 		}
 		_, _ = fmt.Fprintf(w, "%q\t%x\t%s\t%s\n",
-			row.Namespace, row.KeyID, row.LockerEdition, row.Created.UTC().Format(time.RFC3339))
+			row.Namespace, row.KeyID, row.LockerEdition, row.Created.String())
 	}
 	return nil
 }

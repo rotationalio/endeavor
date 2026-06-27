@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/tidal"
@@ -24,7 +25,7 @@ type Provider struct {
 	Endpoint      string              // The endpoint URL for the provider API
 	APIType       client.APIType      // Default Horizon API surface for inference; unknown inherits default provider api type
 	CatalogURL    string              // The URL for the provider's model catalog
-	CatalogCached sql.NullTime        // When the model catalog was last cached
+	CatalogCached fields.Timestamp    // When the model catalog was last cached (zero = never)
 	AuthType      client.AuthType     // The authentication method used by the provider
 	Credentials   ulid.NullULID       // The purser secret ID for credentials used to access the provider
 	Extra         fields.NullJSONB    // Additional provider-specific configuration
@@ -157,4 +158,85 @@ func (p *Provider) Validate(op tidal.Operation) (err error) {
 		requireMaxLength(p.CatalogURL, maxVarchar2000),
 		requireNullStringMaxLength(p.Link, maxVarchar2000),
 	)
+}
+
+// Compare provides a stable total ordering over all persisted Provider fields.
+func (p *Provider) Compare(other *Provider) int {
+	if p == nil || other == nil {
+		if p == other {
+			return 0
+		}
+		if p == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := p.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := strings.Compare(p.Name, other.Name); c != 0 {
+		return c
+	}
+	if c := strings.Compare(p.Slug, other.Slug); c != 0 {
+		return c
+	}
+	if c := CompareNullString(p.Link, other.Link); c != 0 {
+		return c
+	}
+	if c := CompareNullString(p.Description, other.Description); c != 0 {
+		return c
+	}
+	if c := CompareInt64(int64(p.ProviderType), int64(other.ProviderType)); c != 0 {
+		return c
+	}
+	if c := strings.Compare(p.Endpoint, other.Endpoint); c != 0 {
+		return c
+	}
+	if c := CompareInt64(int64(p.APIType), int64(other.APIType)); c != 0 {
+		return c
+	}
+	if c := strings.Compare(p.CatalogURL, other.CatalogURL); c != 0 {
+		return c
+	}
+	if c := p.CatalogCached.Compare(other.CatalogCached); c != 0 {
+		return c
+	}
+	if c := CompareInt64(int64(p.AuthType), int64(other.AuthType)); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(p.Credentials, other.Credentials); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(p.Extra, other.Extra); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(p.UsageID, other.UsageID); c != 0 {
+		return c
+	}
+	if c := p.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return p.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two Provider values are field-for-field identical.
+func (p *Provider) Equal(other *Provider) bool {
+	if p == nil || other == nil {
+		return p == other
+	}
+	return p.BaseModel.Equal(other.BaseModel) &&
+		p.Name == other.Name &&
+		p.Slug == other.Slug &&
+		p.Link == other.Link &&
+		p.Description == other.Description &&
+		p.ProviderType == other.ProviderType &&
+		p.Endpoint == other.Endpoint &&
+		p.APIType == other.APIType &&
+		p.CatalogURL == other.CatalogURL &&
+		p.CatalogCached.Equal(other.CatalogCached) &&
+		p.AuthType == other.AuthType &&
+		CompareNullULID(p.Credentials, other.Credentials) == 0 &&
+		p.Extra.Equal(other.Extra) &&
+		CompareNullULID(p.UsageID, other.UsageID) == 0
 }
