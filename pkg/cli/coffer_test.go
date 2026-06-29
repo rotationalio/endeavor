@@ -1,4 +1,4 @@
-package coffer_test
+package cli_test
 
 import (
 	"bytes"
@@ -14,20 +14,23 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/cli"
 	"go.rtnl.ai/endeavor/pkg/coffer"
+	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/mock"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/x/purser"
 )
 
 // TestRunOperatorGenerate_writesValidX25519PEM creates a PKCS#8 X25519 private key file.
 func TestRunOperatorGenerate_writesValidX25519PEM(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "key.pem")
 	var stderr bytes.Buffer
-	err := coffer.RunOperatorGenerate(context.Background(), coffer.OperatorGenerateOptions{
+	err := cli.RunCofferGenerate(context.Background(), cli.CofferGenerateOptions{
 		Output: out,
 		Stdout: ioDiscard{},
 		Stderr: &stderr,
@@ -49,7 +52,7 @@ func TestRunOperatorGenerate_writesValidX25519PEM(t *testing.T) {
 // TestRunOperatorGenerate_noRegisterWithoutDSN does not require a database DSN.
 func TestRunOperatorGenerate_noRegisterWithoutDSN(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "key.pem")
-	err := coffer.RunOperatorGenerate(context.Background(), coffer.OperatorGenerateOptions{
+	err := cli.RunCofferGenerate(context.Background(), cli.CofferGenerateOptions{
 		Output: out,
 		Stderr: ioDiscard{},
 	})
@@ -60,7 +63,7 @@ func TestRunOperatorGenerate_noRegisterWithoutDSN(t *testing.T) {
 // TestRunOperatorGenerate_registerRequiresDSN rejects registration without --dsn.
 func TestRunOperatorGenerate_registerRequiresDSN(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "key.pem")
-	err := coffer.RunOperatorGenerate(context.Background(), coffer.OperatorGenerateOptions{
+	err := cli.RunCofferGenerate(context.Background(), cli.CofferGenerateOptions{
 		Output:   out,
 		Register: true,
 		Stderr:   ioDiscard{},
@@ -78,7 +81,7 @@ func TestRejectLiveNamespace_register(t *testing.T) {
 	backend.OnListCofferKeys = func(filter.ListFilter) (tidal.Cursor[*models.CofferKey], error) {
 		return mock.SliceCursor([]*models.CofferKey{row}), nil
 	}
-	err = coffer.RejectLiveNamespaceForTest(context.Background(), st, "acme")
+	err = cli.RejectLiveNamespaceForTest(context.Background(), st, "acme")
 	require.ErrorIs(t, err, coffer.ErrNamespaceHasLiveKey)
 }
 
@@ -86,7 +89,7 @@ func TestRejectLiveNamespace_register(t *testing.T) {
 func TestRunOperatorGenerate_printEnv(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "key.pem")
 	var stdout, stderr bytes.Buffer
-	err := coffer.RunOperatorGenerate(context.Background(), coffer.OperatorGenerateOptions{
+	err := cli.RunCofferGenerate(context.Background(), cli.CofferGenerateOptions{
 		Output:   out,
 		PrintEnv: true,
 		Stdout:   &stdout,
@@ -107,7 +110,7 @@ func TestRunOperatorGenerate_printEnv(t *testing.T) {
 func TestRunOperatorGenerate_stderrOmitsPrivateKeyMaterial(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "key.pem")
 	var stderr bytes.Buffer
-	err := coffer.RunOperatorGenerate(context.Background(), coffer.OperatorGenerateOptions{
+	err := cli.RunCofferGenerate(context.Background(), cli.CofferGenerateOptions{
 		Output: out,
 		Stderr: &stderr,
 	})
@@ -126,20 +129,20 @@ func TestRunOperatorGenerate_stderrOmitsPrivateKeyMaterial(t *testing.T) {
 func TestConfirmRetireKeyID_acceptsPrefixOrSuffix(t *testing.T) {
 	lck := testLocker(t, conftest.TestCofferDefaultPEM)
 	hexID := hex.EncodeToString(lck.KeyID())
-	n := coffer.ConfirmKeyIDCharsForTest()
-	require.NoError(t, coffer.ConfirmRetireKeyIDForTest(lck.KeyID(), hexID[:n]))
-	require.NoError(t, coffer.ConfirmRetireKeyIDForTest(lck.KeyID(), hexID[len(hexID)-n:]))
+	n := cli.ConfirmKeyIDCharsForTest()
+	require.NoError(t, cli.ConfirmRetireKeyIDForTest(lck.KeyID(), hexID[:n]))
+	require.NoError(t, cli.ConfirmRetireKeyIDForTest(lck.KeyID(), hexID[len(hexID)-n:]))
 }
 
 // TestLockerFromPEMFile_readsX25519Key loads a PKCS#8 PEM written by generate.
 func TestLockerFromPEMFile_readsX25519Key(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "key.pem")
-	require.NoError(t, coffer.RunOperatorGenerate(context.Background(), coffer.OperatorGenerateOptions{
+	require.NoError(t, cli.RunCofferGenerate(context.Background(), cli.CofferGenerateOptions{
 		Output: out,
 		Stderr: ioDiscard{},
 	}))
 
-	lck, err := coffer.LockerFromPEMFileForTest(out)
+	lck, err := cli.LockerFromPEMFileForTest(out)
 	require.NoError(t, err)
 	require.NotEmpty(t, lck.KeyID())
 	require.Equal(t, "v1", lck.Edition())
@@ -148,7 +151,7 @@ func TestLockerFromPEMFile_readsX25519Key(t *testing.T) {
 // TestConfirmRetireKeyID_rejectsMismatch returns [ErrRetireConfirmMismatch] on bad input.
 func TestConfirmRetireKeyID_rejectsMismatch(t *testing.T) {
 	lck := testLocker(t, conftest.TestCofferDefaultPEM)
-	err := coffer.ConfirmRetireKeyIDForTest(lck.KeyID(), "00000")
+	err := cli.ConfirmRetireKeyIDForTest(lck.KeyID(), "00000")
 	require.ErrorIs(t, err, coffer.ErrRetireConfirmMismatch)
 }
 
@@ -157,3 +160,19 @@ type ioDiscard struct{}
 
 // Write implements [io.Writer].
 func (ioDiscard) Write(p []byte) (int, error) { return len(p), nil }
+
+// testLocker returns a locker built from a conftest base64 key constant.
+func testLocker(t *testing.T, pemKey string) purser.Locker {
+	t.Helper()
+	lck, err := config.CofferKey(pemKey).Locker()
+	require.NoError(t, err)
+	return lck
+}
+
+// liveKeyRow builds a non-retired coffer_keys row for ns with shibboleth sealed by lck.
+func liveKeyRow(t *testing.T, ns string, lck purser.Locker) *models.CofferKey {
+	t.Helper()
+	row, err := coffer.NewCofferKeyRow(ns, lck)
+	require.NoError(t, err)
+	return row
+}

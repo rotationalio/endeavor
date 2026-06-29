@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal/fields"
@@ -25,10 +25,7 @@ import (
 func TestModelValidate(t *testing.T) {
 	t.Run("create requires provider id and name", func(t *testing.T) {
 		err := (&api.Model{}).Validate(true)
-		require.Error(t, err)
-		var verr errors.ValidationErrors
-		require.ErrorAs(t, err, &verr)
-		require.Len(t, verr, 2)
+		errtest.RequireValidationFields(t, err, "provider_id", "name")
 	})
 
 	t.Run("create rejects read only fields", func(t *testing.T) {
@@ -41,10 +38,7 @@ func TestModelValidate(t *testing.T) {
 			Modified:   time.Now(),
 		}
 		err := m.Validate(true)
-		require.Error(t, err)
-		var verr errors.ValidationErrors
-		require.ErrorAs(t, err, &verr)
-		require.Len(t, verr, 4)
+		errtest.RequireValidationFields(t, err, "id", "created", "modified", "usage_id")
 	})
 
 	t.Run("update requires id", func(t *testing.T) {
@@ -52,7 +46,7 @@ func TestModelValidate(t *testing.T) {
 			ProviderID: ulid.Make(),
 			Name:       "gpt-4",
 		}
-		require.Error(t, m.Validate(false))
+		errtest.RequireValidationFields(t, m.Validate(false), "id")
 	})
 }
 
