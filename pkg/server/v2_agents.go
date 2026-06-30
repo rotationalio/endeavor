@@ -14,7 +14,7 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-func (s *Server) AgentList(ctx context.Context, c *gin.Context) *errors.HTTPError {
+func (s *Server) ListAgents(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
 		err    error
 		in     *api.AgentListQuery
@@ -43,7 +43,7 @@ func (s *Server) AgentList(ctx context.Context, c *gin.Context) *errors.HTTPErro
 	return nil
 }
 
-func (s *Server) AgentCreate(ctx context.Context, c *gin.Context) *errors.HTTPError {
+func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
 		err   error
 		in    *api.Agent
@@ -82,7 +82,7 @@ const (
 	agentEditTemplate   = "studio/dashboard/forms/edit.html"
 )
 
-func (s *Server) AgentRetrieve(htmlName string) HandlerFunc {
+func (s *Server) RetrieveAgent(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
 			err error
@@ -110,7 +110,7 @@ func (s *Server) AgentRetrieve(htmlName string) HandlerFunc {
 	}
 }
 
-func (s *Server) AgentUpdate(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err   error
 		id    ulid.ULID
@@ -153,7 +153,7 @@ func (s *Server) AgentUpdate(ctx context.Context, c *gin.Context) (herr *errors.
 	return nil
 }
 
-func (s *Server) AgentDelete(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+func (s *Server) DeleteAgent(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
 		id  ulid.ULID

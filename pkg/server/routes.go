@@ -285,27 +285,28 @@ func (s *Server) setupRoutes() (err error) {
 		// Agents endpoint
 		agents := v1.Group("/agents")
 		{
-			agents.GET("", s.ListAgents)
-			agents.POST("", s.CreateAgent)
-			agents.GET("/:id", s.RetrieveAgent)
-			agents.PUT("/:id", s.UpdateAgent)
-			agents.DELETE("/:id", s.DeleteAgent)
-			agents.GET("/:id/edit", s.EditAgent)
-			agents.GET("/:id/tasks", s.ListTasks)
+			agents.GET("", s.ListAgentsV1)
+			agents.POST("", s.CreateAgentV1)
+			agents.GET("/:id", s.RetrieveAgentV1)
+			agents.PUT("/:id", s.UpdateAgentV1)
+			agents.DELETE("/:id", s.DeleteAgentV1)
+			agents.GET("/:id/edit", s.EditAgentV1)
+			agents.GET("/:id/tasks", s.ListTasksV1)
 			agents.GET("/:id/tasks/experiments", s.ListExperimentsByTask)
 			agents.GET("/:id/tasks/evaluations", s.ListEvaluationsByTask)
 			agents.GET("/:id/tasks/testcases", s.ListTestCasesByTask)
 			agents.GET("/:id/tasks/options", s.ListTaskOptions)
-			agents.POST("/:id/tasks", s.CreateTask)
+			agents.POST("/:id/tasks", s.CreateTaskV1)
 		}
 
 		// Tasks endpoint
+		// TODO: review these routes and determine which endpoints are still needed.
 		tasks := v1.Group("/tasks")
 		{
-			tasks.GET("/:id", s.RetrieveTask)
+			tasks.GET("/:id", s.RetrieveTaskV1)
 			tasks.GET("/:id/edit", s.EditTask)
-			tasks.PUT("/:id", s.UpdateTask)
-			tasks.DELETE("/:id", s.DeleteTask)
+			tasks.PUT("/:id", s.UpdateTaskV1)
+			tasks.DELETE("/:id", s.DeleteTaskV1)
 			tasks.GET("/:id/experiments", s.ListExperiments)
 			tasks.POST("/:id/experiments", s.CreateExperiment)
 			tasks.GET("/:id/experiments/options", s.ListExperimentOptions)
@@ -318,6 +319,7 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/metrics", s.ListMetrics)
 			tasks.POST("/:id/metrics", s.CreateMetric)
 		}
+		// TODO: review the above routes and determine which endpoints are still needed.
 
 		// Experiments endpoint
 		experiments := v1.Group("/experiments")
