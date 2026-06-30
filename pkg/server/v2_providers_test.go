@@ -5,12 +5,16 @@ package server_test
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"net/http"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/coffer"
+	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/storev2/mock"
-	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	storesuite "go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/ulid"
 )
@@ -24,6 +28,16 @@ var providerCreateOmit = []string{"id", "slug", "created", "modified", "usage_id
 // sampleProviderPayload returns a unique POST /v2/providers body from storev2 suite fixtures.
 func sampleProviderPayload() map[string]any {
 	return mustCreatePayload(api.NewProvider(storesuite.NewProvider()), providerCreateOmit...)
+}
+
+// sampleProviderPayloadWithCredentials returns a provider create payload with credentials DTO.
+func sampleProviderPayloadWithCredentials() map[string]any {
+	payload := sampleProviderPayload()
+	payload["credentials"] = map[string]any{
+		"type":    "api_key",
+		"api_key": "test-provider-key",
+	}
+	return payload
 }
 
 // providerUpdatePayload returns a minimal valid provider PUT body.
@@ -44,25 +58,6 @@ func (s *v2APISuite) createProviderViaAPI() api.Provider {
 	s.DecodeJSON(rec, &out)
 	s.False(out.ID.IsZero())
 	return out
-}
-
-// seedCofferSecret inserts a coffer key and secret row for FK-backed credentials tests.
-func (s *v2APISuite) seedCofferSecret(id ulid.ULID) ulid.ULID {
-	ctx := context.Background()
-	key := storesuite.NewCofferKey()
-	s.Require().NoError(s.SQLiteStore.CreateCofferKey(ctx, key))
-
-	secret := &models.CofferSecret{
-		Namespace:  key.Namespace,
-		Ciphertext: []byte("encrypted"),
-		KeyID:      key.KeyID,
-	}
-	secret.ID = id
-	if secret.ID.IsZero() {
-		secret.ID = ulid.Make()
-	}
-	s.Require().NoError(s.SQLiteStore.CreateCofferSecret(ctx, secret))
-	return secret.ID
 }
 
 //=============================================================================
@@ -128,17 +123,16 @@ func (s *v2APISuite) TestV2ProvidersCreate() {
 		s.AssertAPIError(rec, http.StatusUnprocessableEntity, "read-only field usage_id: this field cannot be written by the user")
 	})
 
-	s.Run("CredentialsOpaqueRef", func() {
-		cred := ulid.Make()
-		s.seedCofferSecret(cred)
+	s.Run("IgnoresCredentialsID", func() {
 		payload := sampleProviderPayload()
-		payload["credentials"] = cred.String()
+		payload["credentials_id"] = ulid.Make().String()
 		rec := s.Request(http.MethodPost, "/v2/providers", payload)
 		s.Equal(http.StatusCreated, rec.Code)
+	})
 
-		var out api.Provider
-		s.DecodeJSON(rec, &out)
-		s.Equal(cred, out.Credentials)
+	s.Run("CredentialsRequiresCoffer", func() {
+		rec := s.Request(http.MethodPost, "/v2/providers", sampleProviderPayloadWithCredentials())
+		s.AssertAPIError(rec, http.StatusInternalServerError, "could not store provider credentials")
 	})
 }
 
@@ -164,6 +158,12 @@ func (s *v2APISuite) TestV2ProvidersErrors() {
 				s.AssertAPIError(rec, http.StatusBadRequest, invalidIDMessage)
 			})
 		}
+
+		rec := s.Request(http.MethodPost, badPath+"/set-credentials", map[string]any{
+			"type":    "api_key",
+			"api_key": "secret",
+		})
+		s.AssertAPIError(rec, http.StatusBadRequest, invalidIDMessage)
 	})
 
 	s.Run("Validation", func() {
@@ -248,6 +248,144 @@ func (s *v2APISuite) TestV2ProvidersErrors() {
 			rec := s.RequestRaw(http.MethodPut, "/v2/providers/"+first.ID.String(), "application/json", []byte(`{not json`), true)
 			s.AssertAPIError(rec, http.StatusBadRequest, "could not parse provider data")
 		})
+		s.Run("SetCredentials", func() {
+			first := s.createProviderViaAPI()
+			rec := s.RequestRaw(http.MethodPost, "/v2/providers/"+first.ID.String()+"/set-credentials", "application/json", []byte(`{not json`), true)
+			s.AssertAPIError(rec, http.StatusBadRequest, "could not parse credentials data")
+		})
+	})
+
+	s.Run("UpdateIgnoresCredentialsPayload", func() {
+		first := s.createProviderViaAPI()
+		rec := s.Request(http.MethodPut, "/v2/providers/"+first.ID.String(), map[string]any{
+			"id":          first.ID.String(),
+			"name":        first.Name,
+			"endpoint":    first.Endpoint,
+			"catalog_url": first.CatalogURL,
+			"credentials": map[string]any{
+				"type":    "api_key",
+				"api_key": "secret",
+			},
+		})
+		s.Equal(http.StatusOK, rec.Code)
+
+		var out api.Provider
+		s.DecodeJSON(rec, &out)
+		s.Equal(first.ID, out.ID)
+	})
+
+	s.Run("UpdateIgnoresCredentialsID", func() {
+		first := s.createProviderViaAPI()
+		rec := s.Request(http.MethodPut, "/v2/providers/"+first.ID.String(), map[string]any{
+			"id":             first.ID.String(),
+			"name":           first.Name,
+			"endpoint":       first.Endpoint,
+			"catalog_url":    first.CatalogURL,
+			"credentials_id": ulid.Make().String(),
+		})
+		s.Equal(http.StatusOK, rec.Code)
+	})
+
+	s.Run("SetCredentialsProviderNotFound", func() {
+		rec := s.Request(http.MethodPost, "/v2/providers/"+ulid.Make().String()+"/set-credentials", map[string]any{
+			"type":    "api_key",
+			"api_key": "secret",
+		})
+		s.AssertAPIError(rec, http.StatusNotFound, "provider not found")
+	})
+
+	s.Run("SetCredentialsValidation", func() {
+		first := s.createProviderViaAPI()
+		rec := s.Request(http.MethodPost, "/v2/providers/"+first.ID.String()+"/set-credentials", map[string]any{
+			"type": "api_key",
+		})
+		s.AssertAPIError(rec, http.StatusUnprocessableEntity, "missing api_key: this field is required")
+	})
+
+	s.Run("SetCredentialsRequiresCoffer", func() {
+		first := s.createProviderViaAPI()
+		rec := s.Request(http.MethodPost, "/v2/providers/"+first.ID.String()+"/set-credentials", map[string]any{
+			"type":    "api_key",
+			"api_key": "secret",
+		})
+		s.AssertAPIError(rec, http.StatusInternalServerError, "could not store provider credentials")
+	})
+
+	s.Run("SetCredentialsHappyPath", func() {
+		ctx := context.Background()
+
+		// Setup: enable coffer for this test and restore config afterwards.
+		orig, err := config.Get()
+		s.Require().NoError(err)
+
+		conf := orig
+		conf.Coffer = config.CofferConfig{
+			Enabled: true,
+			Keys: map[string]config.CofferKey{
+				coffer.DefaultNamespace: config.CofferKey(conftest.TestCofferDefaultPEM),
+			},
+		}
+		s.Require().NoError(config.Set(conf))
+		s.T().Cleanup(func() {
+			s.Require().NoError(config.Set(orig))
+		})
+
+		// Setup: seed the active coffer key row and initialize coffer wrappers.
+		lck, err := conf.Coffer.Keys[coffer.DefaultNamespace].Locker()
+		s.Require().NoError(err)
+
+		keyRow, err := coffer.NewCofferKeyRow(coffer.DefaultNamespace, lck)
+		s.Require().NoError(err)
+		s.Require().NoError(s.SQLiteStore.CreateCofferKey(ctx, keyRow))
+		s.Require().NoError(coffer.Init(ctx, s.SQLiteStore, conf.Coffer))
+
+		// Setup: create a provider with credentials and capture the original secret ID.
+		createRec := s.Request(http.MethodPost, "/v2/providers", sampleProviderPayloadWithCredentials())
+		s.Equal(http.StatusCreated, createRec.Code)
+
+		var first api.Provider
+		s.DecodeJSON(createRec, &first)
+		s.False(first.ID.IsZero())
+
+		original, err := s.SQLiteStore.RetrieveProvider(ctx, first.ID)
+		s.Require().NoError(err)
+		s.True(original.Credentials.Valid)
+		originalCredID := original.Credentials.ULID
+		s.NotEqual(ulid.Zero, originalCredID)
+
+		_, err = s.SQLiteStore.RetrieveCofferSecret(ctx, coffer.ProviderCredentialsNamespace, originalCredID)
+		s.Require().NoError(err)
+
+		// Testing step: rotate provider credentials through the API endpoint.
+		rec := s.Request(http.MethodPost, "/v2/providers/"+first.ID.String()+"/set-credentials", map[string]any{
+			"type":    "api_key",
+			"api_key": "rotated-secret",
+		})
+		s.Equal(http.StatusOK, rec.Code)
+
+		// Assertions: response references the same provider and rotation persisted.
+		var out api.Provider
+		s.DecodeJSON(rec, &out)
+		s.Equal(first.ID, out.ID)
+
+		stored, err := s.SQLiteStore.RetrieveProvider(ctx, first.ID)
+		s.Require().NoError(err)
+		s.True(stored.Credentials.Valid)
+		s.NotEqual(ulid.Zero, stored.Credentials.ULID)
+		s.NotEqual(originalCredID, stored.Credentials.ULID, "credentials secret id should be rotated")
+
+		// Assertions: the new credentials secret exists in coffer storage.
+		secret, err := s.SQLiteStore.RetrieveCofferSecret(ctx, coffer.ProviderCredentialsNamespace, stored.Credentials.ULID)
+		s.Require().NoError(err)
+
+		// Assertions: secret plaintext matches the rotated credentials payload.
+		plaintext, err := lck.Open(coffer.ProviderCredentialsNamespace, secret.Ciphertext)
+		s.Require().NoError(err)
+
+		var rotated client.Credentials
+		s.Require().NoError(json.Unmarshal(plaintext, &rotated))
+		s.Equal(client.AuthTypeAPIKey, rotated.Type)
+		s.Equal("rotated-secret", rotated.APIKey)
 	})
 }
 

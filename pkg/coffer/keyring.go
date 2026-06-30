@@ -74,7 +74,7 @@ func OpenKeyring(ctx context.Context, st CofferStore, cfg config.CofferConfig) (
 
 		// Bind the default namespace to the default locker; all others to their
 		// locker.
-		if ns == "" {
+		if ns == DefaultNamespace {
 			if err = mem.SetDefault(lck); err != nil {
 				return nil, fmt.Errorf("%w: set default: %w", ErrInit, err)
 			}
