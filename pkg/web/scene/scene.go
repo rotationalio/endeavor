@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
+	apiv2 "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/compass/v1"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/gimlet/auth"
@@ -421,6 +422,15 @@ func (s Scene) CompassExperiments() *compass.CompassTestCasesResponse {
 func (s Scene) CompassExperimentsList() *compass.GenerateExperimentsResponse {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*compass.GenerateExperimentsResponse); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) ProviderDetail() *apiv2.Provider {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*apiv2.Provider); ok {
 			return out
 		}
 	}

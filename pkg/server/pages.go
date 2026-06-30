@@ -313,6 +313,16 @@ func (s *Server) GovernancePage(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/governance/index.html", scene.New(c).ForPage("governance"))
 }
 
+func (s *Server) ProviderDetailPage(c *gin.Context) {
+	_, _, spanEnd := newSpan(c, "ui.providerDetailPage")
+	defer func() { spanEnd("rendered provider detail page", nil) }()
+
+	// Clear the session
+	scene.ClearSession(c)
+
+	c.HTML(http.StatusOK, "workspace/providers/detail.html", scene.New(c).ForPage("providers"))
+}
+
 func (s *Server) ActivityPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.activityPage")
 	defer func() { spanEnd("rendered activity page", nil) }()

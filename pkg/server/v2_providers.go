@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
@@ -15,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -97,7 +99,12 @@ func (s *Server) RetrieveProvider(ctx context.Context, c *gin.Context) (herr *er
 		return s.ReplyStoreError(err, "provider")
 	}
 
-	c.JSON(http.StatusOK, api.NewProvider(out))
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     api.NewProvider(out),
+		HTMLName: "workspace/providers/partials/single.html",
+		HTMLData: scene.New(c).WithAPIData(api.NewProvider(out)),
+	})
 	return nil
 }
 
