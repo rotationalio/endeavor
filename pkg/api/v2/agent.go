@@ -14,16 +14,14 @@ import (
 )
 
 type Agent struct {
-	ID          ulid.ULID  `json:"id"`                      // Unique identifier for the agent
+	ID          ulid.ULID  `json:"id,omitzero"`             // Unique identifier for the agent
 	Name        string     `json:"name"`                    // Name of the agent
 	Slug        string     `json:"slug,omitempty"`          // Slug for reference in URLs
 	Description string     `json:"description"`             // Brief description of the agent
-	BAOID       ulid.ULID  `json:"bao_id,omitempty"`        // The ID of the business aligned objective (if any)
-	UsageID     ulid.ULID  `json:"usage_id,omitempty"`      // The ID of the cached usage aggregate for this agent
 	BAO         *BAO       `json:"bao,omitempty,omitzero"`  // Business Aligned Objective (if any)
 	Info        *AgentInfo `json:"info,omitempty,omitzero"` // Counts of tasks, deployed tasks, tokens, and costs
-	Created     time.Time  `json:"created"`                 // Creation timestamp
-	Modified    time.Time  `json:"modified"`                // Last modification timestamp
+	Created     time.Time  `json:"created,omitzero"`        // Creation timestamp
+	Modified    time.Time  `json:"modified,omitzero"`       // Last modification timestamp
 }
 
 type AgentInfo struct {
@@ -58,8 +56,6 @@ func NewAgent(a *models.Agent) *Agent {
 		Description: stringValue(a.Description),
 		BAO:         NewBAO(a.BAO),
 		Info:        NewAgentInfo(a.Info),
-		BAOID:       ulidValue(a.BAOID),
-		UsageID:     ulidValue(a.UsageID),
 		Created:     a.Created.Time(),
 		Modified:    a.Modified.Time(),
 	}
@@ -127,8 +123,6 @@ func (a *Agent) Model() (*models.Agent, error) {
 		Name:        a.Name,
 		Slug:        a.Slug,
 		Description: nullString(a.Description),
-		BAOID:       nullULID(a.BAOID),
-		UsageID:     nullULID(a.UsageID),
 	}
 
 	if a.BAO != nil {
@@ -163,10 +157,6 @@ func (a *Agent) Validate(create bool) (err error) {
 
 	if !a.Modified.IsZero() {
 		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
-	}
-
-	if !a.UsageID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("usage_id"))
 	}
 
 	if a.Name == "" {

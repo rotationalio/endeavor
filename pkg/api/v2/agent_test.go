@@ -46,7 +46,6 @@ func TestAgentValidate(t *testing.T) {
 			Description: "Test Description",
 			Created:     time.Now(),
 			Modified:    time.Now(),
-			UsageID:     ulid.Make(),
 		}
 		err := a.Validate(true)
 		require.Error(t, err)
@@ -74,7 +73,6 @@ func TestAgentValidate(t *testing.T) {
 			Description: "Test Description",
 			Created:     time.Now(),
 			Modified:    time.Now(),
-			UsageID:     ulid.Make(),
 		}
 		err := a.Validate(false)
 		require.Error(t, err)

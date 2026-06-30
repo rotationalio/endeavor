@@ -3,7 +3,6 @@ package api
 // Model API types and conversions for storev2 LLM models.
 
 import (
-	"encoding/json"
 	"strings"
 	"time"
 
@@ -28,31 +27,31 @@ type Model struct {
 	Name           string            `json:"name"`
 	Slug           string            `json:"slug,omitzero"`
 	Description    string            `json:"description,omitzero"`
-	Links          json.RawMessage   `json:"links,omitempty"`
+	Links          NestedJSON        `json:"links,omitempty"`
 	Author         string            `json:"author,omitzero"`
 	Published      time.Time         `json:"published,omitzero"`
 	LicenseID      ulid.ULID         `json:"license_id,omitzero"`
 	InputModality  modality.Modality `json:"input_modality,omitzero"`
 	OutputModality modality.Modality `json:"output_modality,omitzero"`
-	Architecture   json.RawMessage   `json:"architecture,omitempty"`
+	Architecture   NestedJSON        `json:"architecture,omitempty"`
 	Size           string            `json:"size,omitzero"`
 	ContextSize    *int32            `json:"context_size,omitempty"`
-	Parameters     json.RawMessage   `json:"parameters,omitempty"`
-	Pricing        json.RawMessage   `json:"pricing,omitempty"`
+	Parameters     NestedJSON        `json:"parameters,omitempty"`
+	Pricing        NestedJSON        `json:"pricing,omitempty"`
 	InputCost      *float64          `json:"input_cost,omitempty"`
 	OutputCost     *float64          `json:"output_cost,omitempty"`
 	TPMLimit       *int32            `json:"tpm_limit,omitempty"`
 	RPMLimit       *int32            `json:"rpm_limit,omitempty"`
-	Limits         json.RawMessage   `json:"limits,omitempty"`
+	Limits         NestedJSON        `json:"limits,omitempty"`
 	IsModerated    *bool             `json:"is_moderated,omitempty"`
-	EnergyUsage    json.RawMessage   `json:"energy_usage,omitempty"`
+	EnergyUsage    NestedJSON        `json:"energy_usage,omitempty"`
 	APIType        client.APIType    `json:"api_type,omitzero"`
 	Endpoint       string            `json:"endpoint,omitzero"`
 	AuthType       client.AuthType   `json:"auth_type,omitzero"`
 	Credentials    ulid.ULID         `json:"credentials,omitzero"`
 	UsageID        ulid.ULID         `json:"usage_id,omitzero"`
-	Created        time.Time         `json:"created"`
-	Modified       time.Time         `json:"modified"`
+	Created        time.Time         `json:"created,omitzero"`
+	Modified       time.Time         `json:"modified,omitzero"`
 }
 
 // ModelList is the paginated list response for models.

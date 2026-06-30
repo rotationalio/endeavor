@@ -3,7 +3,6 @@ package api
 // Provider API types and conversions for storev2 providers.
 
 import (
-	"encoding/json"
 	"strings"
 	"time"
 
@@ -35,10 +34,9 @@ type Provider struct {
 	CatalogURL    string              `json:"catalog_url"`
 	CatalogCached time.Time           `json:"catalog_cached,omitzero"`
 	AuthType      client.AuthType     `json:"auth_type,omitzero"`
-	Extra         json.RawMessage     `json:"extra,omitempty"`
-	UsageID       ulid.ULID           `json:"usage_id,omitzero"`
-	Created       time.Time           `json:"created"`
-	Modified      time.Time           `json:"modified"`
+	Extra         NestedJSON          `json:"extra,omitempty"`
+	Created       time.Time           `json:"created,omitzero"`
+	Modified      time.Time           `json:"modified,omitzero"`
 }
 
 // ProviderList is the paginated list response for providers.
@@ -73,7 +71,6 @@ func NewProvider(p *models.Provider) *Provider {
 		CatalogCached: p.CatalogCached.Time(),
 		AuthType:      p.AuthType,
 		Extra:         jsonValue(p.Extra),
-		UsageID:       ulidValue(p.UsageID),
 		Created:       p.Created.Time(),
 		Modified:      p.Modified.Time(),
 	}
@@ -135,7 +132,6 @@ func (p *Provider) Model() (*models.Provider, error) {
 		CatalogCached: fields.Time(p.CatalogCached),
 		AuthType:      p.AuthType,
 		Extra:         nullJSON(p.Extra),
-		UsageID:       nullULID(p.UsageID),
 	}
 
 	return out, nil
@@ -156,9 +152,6 @@ func (p *Provider) Validate(create bool) (err error) {
 	}
 	if !p.Modified.IsZero() {
 		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
-	}
-	if !p.UsageID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("usage_id"))
 	}
 	if p.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))

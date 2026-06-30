@@ -32,7 +32,6 @@ func TestProviderValidate(t *testing.T) {
 				CatalogURL: "https://example.com/catalog",
 				Created:    time.Now(),
 				Modified:   time.Now(),
-				UsageID:    ulid.Make(),
 			},
 			Credentials: &client.Credentials{
 				Type:   client.AuthTypeAPIKey,
