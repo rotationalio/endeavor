@@ -88,8 +88,8 @@ var modelFields = [31]string{
 	"endpoint",
 	"auth_type",
 	"credentials",
-	"restricted",
 	"usage_id",
+	"restricted",
 	"created",
 	"modified",
 }

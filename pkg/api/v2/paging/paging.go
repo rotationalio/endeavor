@@ -38,7 +38,7 @@ func (q *PageQuery) Normalize() {
 }
 
 // Filter converts the page query into a tidal list filter.
-func (q *PageQuery) Filter(defaultOrder ...string) filter.ListFilter {
+func (q *PageQuery) Filter(defaultOrder ...string) *filter.Filter {
 	f := &filter.Filter{}
 
 	if q != nil {

@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS models (
     usage_id        UUID DEFAULT NULL,
     restricted      BOOLEAN DEFAULT FALSE,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- Licenses are the legal agreements that models are subject to.
@@ -108,7 +108,7 @@ CREATE TABLE IF NOT EXISTS model_restrictions (
     policy_id       UUID NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (model_id, policy_id)
-)
+);
 
 -- Agents are the primary container for most Endeavor objects and can be thought of as
 -- a project or namespace for tasks, workflows, environments, etc.
@@ -461,9 +461,14 @@ ALTER TABLE providers
 -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
 ALTER TABLE models
     ADD CONSTRAINT fk_models_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL,
-    ADD CONSTRAINT fk_models_license FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE SET NULL,
-    ADD CONSTRAINT fk_models_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
-    ADD CONSTRAINT fk_models_governance_policy FOREIGN KEY (restricted_by) REFERENCES model_governance_policies(id) ON DELETE RESTRICT;
+    ADD CONSTRAINT fk_models_license FOREIGN KEY (license_id) REFERENCES model_licenses(id) ON DELETE SET NULL,
+    ADD CONSTRAINT fk_models_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
+
+-- When either a model is deleted or a governance policy is deleted, all of the restrictions
+-- associated with that model or policy are also deleted (cascade).
+ALTER TABLE model_restrictions
+    ADD CONSTRAINT fk_model_restrictions_model FOREIGN KEY (model_id) REFERENCES models(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_model_restrictions_policy FOREIGN KEY (policy_id) REFERENCES model_governance_policies(id) ON DELETE CASCADE;
 
 -- BAOs are nullable, so when a BAO is deleted it is set to null on the agent.
 -- Usage is a cached computation and when it is recomputed it is deleted and set to null.

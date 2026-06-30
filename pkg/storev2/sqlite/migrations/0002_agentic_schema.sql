@@ -119,7 +119,7 @@ CREATE TABLE IF NOT EXISTS models (
     -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
     -- Credentials are restricted from deletion when a model is associated with them.
     FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL,
-    FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE SET NULL,
+    FOREIGN KEY (license_id) REFERENCES model_licenses(id) ON DELETE SET NULL,
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL,
     FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE RESTRICT
 );
