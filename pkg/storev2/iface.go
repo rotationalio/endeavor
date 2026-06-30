@@ -324,6 +324,20 @@ type ModelStore interface {
 	DeleteModel(ulid.ULID) (sql.Result, error)
 }
 
+type ModelGovernancePolicyStore interface {
+	ListModelGovernancePolicies(filter.ListFilter) (tidal.Cursor[*models.ModelGovernancePolicy], error)
+	CreateModelGovernancePolicy(*models.ModelGovernancePolicy) (sql.Result, error)
+	RetrieveModelGovernancePolicy(ulid.ULID) (*models.ModelGovernancePolicy, error)
+	UpdateModelGovernancePolicy(*models.ModelGovernancePolicy) error
+	DeleteModelGovernancePolicy(ulid.ULID) (sql.Result, error)
+}
+
+type ModelRestrictionsStore interface {
+	ListModelRestrictions(modelID ulid.ULID) (tidal.Cursor[*models.ModelGovernancePolicy], error)
+	RestrictModel(modelID, policyID ulid.ULID) error
+	DeleteModelRestriction(modelID, policyID ulid.ULID) error
+}
+
 type NotificationStore interface {
 	ListNotifications(filter.ListFilter) (tidal.Cursor[*models.Notification], error)
 	CreateNotification(*models.Notification) (sql.Result, error)

@@ -402,10 +402,10 @@ func (s *v2APISuite) TestV2ProviderModelsList() {
 		_ = s.createModelViaAPI(providerB.ID)
 
 		rec := s.Request(http.MethodGet, "/v2/providers/"+providerA.ID.String()+"/models", nil)
-		s.Equal(http.StatusOK, rec.Code)
+		s.Require().Equal(http.StatusOK, rec.Code)
 		var list api.ModelList
 		s.DecodeJSON(rec, &list)
-		s.Len(list.Models, 1)
+		s.Require().Len(list.Models, 1)
 		s.Equal(modelA.ID, list.Models[0].ID)
 	})
 
