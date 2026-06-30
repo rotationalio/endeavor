@@ -53,5 +53,29 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			licenses.PUT("/:id", Handler("api.v2.updateLicense", s.UpdateLicense))
 			licenses.DELETE("/:id", Handler("api.v2.deleteLicense", s.DeleteLicense))
 		}
+
+		users := v2.Group("/users")
+		{
+			users.GET("", Handler("api.v2.listUsers", s.ListUsers))
+			users.POST("", Handler("api.v2.createUser", s.QuarterdeckProxyHandler()))
+			users.GET("/:id", Handler("api.v2.retrieveUser", s.QuarterdeckProxyHandler()))
+			users.PUT("/:id", Handler("api.v2.updateUser", s.QuarterdeckProxyHandler()))
+			users.DELETE("/:id", Handler("api.v2.deleteUser", s.QuarterdeckProxyHandler()))
+			users.POST("/:id/password", Handler("api.v2.updateUserPassword", s.QuarterdeckProxyHandler()))
+
+			// Webhooks for Quarterdeck to sync users
+			users.POST("/sync", Handler("api.v2.syncUser", s.SyncUpdateOrCreateUser))
+			users.DELETE("/sync/:id", Handler("api.v2.syncUserDelete", s.SyncDeleteUser))
+		}
+
+		notifications := v2.Group("/notifications")
+		{
+			notifications.GET("", Handler("api.v2.listNotifications", s.ListNotifications))
+			notifications.POST("", Handler("api.v2.createNotification", s.CreateNotification))
+			notifications.GET("/:id", Handler("api.v2.retrieveNotification", s.RetrieveNotification))
+			notifications.PUT("/:id", Handler("api.v2.updateNotification", s.UpdateNotification))
+			notifications.PATCH("/:id/read", Handler("api.v2.updateNotificationRead", s.UpdateNotificationRead))
+			notifications.DELETE("/:id", Handler("api.v2.deleteNotification", s.DeleteNotification))
+		}
 	}
 }

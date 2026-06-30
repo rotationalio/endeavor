@@ -37,6 +37,8 @@ tags:
     description: LLM models linked to providers and optional licenses
   - name: Licenses
     description: License definitions for models
+  - name: Users
+    description: User management
 
 security:
   - bearerAuth: []
@@ -617,6 +619,74 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/users:
+    get:
+      tags: [Users]
+      summary: List users
+      description: Returns a paginated list of users.
+      operationId: listV2Users
+      parameters:
+        - $ref: '#/components/parameters/pageSize'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/orderBy'
+      responses:
+        '200':
+          description: Paginated user list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/users/sync:
+    post:
+      tags: [Users]
+      summary: Update or create cached user
+      description: Updates or creates a user's cached record.
+      operationId: syncV2User
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          description: User synced
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/users/sync/{id}:
+    parameters:
+      - $ref: '#/components/parameters/resourceId'
+    delete:
+      tags: [Users]
+      summary: Delete cached user
+      description: Deletes a user's cached record.
+      operationId: syncDeleteV2User
+      responses:
+        '204':
+          description: User deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -1287,3 +1357,60 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/License'
+
+    User:
+      type: object
+      required: [id, name, email, created, modified]
+      properties:
+        id:
+          $ref: '#/components/schemas/ULID'
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        avatar:
+          type: string
+          format: uri
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+
+    UserUpdate:
+      type: object
+      required: [id, name, email]
+      properties:
+        id:
+          $ref: '#/components/schemas/ULID'
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        avatar:
+          type: string
+          format: uri
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+
+    UserList:
+      type: object
+      required: [page, users]
+      properties:
+        page:
+          $ref: '#/components/schemas/Page'
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'

@@ -253,7 +253,7 @@ func (s *Server) setupRoutes() (err error) {
 
 		users := v1.Group("/users")
 		{
-			users.GET("", s.ListUsers)
+			users.GET("", s.ListUsersV1)
 			users.POST("", s.QuarterdeckProxy())
 			users.GET("/:id", s.QuarterdeckProxy())
 			users.PUT("/:id", s.QuarterdeckProxy())
@@ -261,8 +261,8 @@ func (s *Server) setupRoutes() (err error) {
 			users.POST("/:id/password", s.QuarterdeckProxy())
 
 			// Webhooks for Quarterdeck to sync users
-			users.POST("/sync", s.SyncUpdateOrCreateUser)
-			users.DELETE("/sync/:id", s.SyncDeleteUser)
+			users.POST("/sync", s.SyncUpdateOrCreateUserV1)
+			users.DELETE("/sync/:id", s.SyncDeleteUserV1)
 		}
 
 		// Integrations endpoint
@@ -401,7 +401,7 @@ func (s *Server) setupRoutes() (err error) {
 
 		reviewers := v1.Group("/reviewers")
 		{
-			reviewers.GET("", s.ListReviewers)
+			reviewers.GET("", s.ListReviewersV1)
 		}
 
 		// Evaluations endpoint
@@ -425,12 +425,12 @@ func (s *Server) setupRoutes() (err error) {
 		// Notifications endpoint
 		notifications := v1.Group("/notifications")
 		{
-			notifications.GET("", s.ListNotifications)
-			notifications.POST("", s.CreateNotification)
-			notifications.GET("/:id", s.RetrieveNotification)
-			notifications.PUT("/:id", s.UpdateNotification)
-			notifications.PATCH("/:id/read", s.UpdateNotificationRead)
-			notifications.DELETE("/:id", s.DeleteNotification)
+			notifications.GET("", s.ListNotificationsV1)
+			notifications.POST("", s.CreateNotificationV1)
+			notifications.GET("/:id", s.RetrieveNotificationV1)
+			notifications.PUT("/:id", s.UpdateNotificationV1)
+			notifications.PATCH("/:id/read", s.UpdateNotificationReadV1)
+			notifications.DELETE("/:id", s.DeleteNotificationV1)
 		}
 
 		// Compass endpoint
