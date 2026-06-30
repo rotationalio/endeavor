@@ -12,7 +12,7 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-var licenses *tidal.CRUD[*models.License] = tidal.New[*models.License]("licenses")
+var licenses *tidal.CRUD[*models.License] = tidal.New[*models.License]("model_licenses")
 
 //===========================================================================
 // SQL Statements

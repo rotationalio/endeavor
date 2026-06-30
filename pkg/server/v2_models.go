@@ -43,7 +43,9 @@ func (s *Server) fetchModelList(ctx context.Context, c *gin.Context, providerID 
 		return nil, api.Error(http.StatusBadRequest, err, "could not parse model list query")
 	}
 
-	queryFilter = query.Filter(DefaultListOrder)
+	// TODO: allow API to specify a query param to include restricted models for pages that display them.
+	// TODO: update to use the filter.Is operator when added to tidal.
+	queryFilter = query.Filter(DefaultListOrder).Where("restricted", filter.Eq, false)
 	if !providerID.IsZero() {
 		if f, ok := queryFilter.(*filter.Filter); ok {
 			queryFilter = f.Where("provider_id", filter.Eq, providerID)

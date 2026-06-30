@@ -39,11 +39,42 @@ func (tx *Txn) CreateModel(model *models.Model) (sql.Result, error) {
 }
 
 // RetrieveModel retrieves a model by its ULID.
-func (tx *Txn) RetrieveModel(id ulid.ULID) (*models.Model, error) {
+func (tx *Txn) RetrieveModel(id ulid.ULID) (model *models.Model, err error) {
 	if b, ok := tx.Tx.(ModelStore); ok {
 		return b.RetrieveModel(id)
 	}
-	return aiModels.Retrieve(tx.Tx, sql.Named("id", id))
+
+	// Retrieve the model and its associations
+	if model, err = aiModels.Retrieve(tx.Tx, sql.Named("id", id)); err != nil {
+		return nil, err
+	}
+
+	// Retrieve the provider that hosts this model
+	if model.ProviderID.Valid {
+		if model.Provider, err = tx.RetrieveProvider(model.ProviderID.ULID); err != nil {
+			return nil, err
+		}
+	}
+
+	// Retrieve the license that governs use of this model
+	if model.LicenseID.Valid {
+		if model.License, err = tx.RetrieveLicense(model.LicenseID.ULID); err != nil {
+			return nil, err
+		}
+	}
+
+	// Retrieve the model governance policies that restrict this model
+	var restrictions tidal.Cursor[*models.ModelGovernancePolicy]
+	if restrictions, err = tx.ListModelRestrictions(id); err != nil {
+		return nil, err
+	}
+	defer restrictions.CloseRows()
+
+	if model.RestrictedBy, err = restrictions.List(); err != nil {
+		return nil, err
+	}
+
+	return model, nil
 }
 
 func (tx *Txn) UpdateModel(model *models.Model) error {

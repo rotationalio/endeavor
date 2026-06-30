@@ -20,7 +20,7 @@ import (
 // TestLicenseCRUDConformance verifies License satisfies tidal CRUD shape expectations.
 func (s *modelSuite) TestLicenseCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*License]{
-		Table:  "licenses",
+		Table:  "model_licenses",
 		Create: suite.NewLicense,
 		Update: suite.UpdateLicense,
 	})

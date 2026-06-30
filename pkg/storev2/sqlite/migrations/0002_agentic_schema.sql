@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS usage (
 );
 
 -- Licenses are the legal agreements that models are subject to.
-CREATE TABLE IF NOT EXISTS licenses (
+CREATE TABLE IF NOT EXISTS model_licenses (
     id              BLOB PRIMARY KEY,
     name            TEXT NOT NULL,
     slug            TEXT UNIQUE NOT NULL,
@@ -32,6 +32,21 @@ CREATE TABLE IF NOT EXISTS licenses (
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
+
+-- Model Governance Policies are used to enforce restrictions on what models can be
+-- used in the Endeavor system. These fields should be able to match against model
+-- catalog responses and models in the database.
+-- TODO: This table is not fully fleshed out yet and is subject to change.
+CREATE TABLE IF NOT EXISTS model_governance_policies (
+    id              BLOB PRIMARY KEY,
+    name            TEXT NOT NULL,
+    description     TEXT DEFAULT NULL,
+    policy_type     TEXT,
+    constraints     BLOB NOT NULL,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
 
 -- Providers are the external services that Endeavor uses to access LLMs, VLMs, and
 -- other AI services including statistical model execution. The Provider defines the
@@ -92,6 +107,7 @@ CREATE TABLE IF NOT EXISTS models (
     auth_type       TEXT,
     credentials     BLOB DEFAULT NULL,
     usage_id        BLOB DEFAULT NULL,
+    restricted      BOOLEAN DEFAULT FALSE,
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
@@ -103,9 +119,23 @@ CREATE TABLE IF NOT EXISTS models (
     -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
     -- Credentials are restricted from deletion when a model is associated with them.
     FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL,
-    FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE SET NULL,
+    FOREIGN KEY (license_id) REFERENCES model_licenses(id) ON DELETE SET NULL,
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL,
     FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE RESTRICT
+);
+
+-- Associates governance policies with models that causes them to be restricted.
+-- A model becomes unrestricted when all of the policies that restrict it are removed.
+CREATE TABLE IF NOT EXISTS model_restrictions (
+    model_id        BLOB NOT NULL,
+    policy_id       BLOB NOT NULL,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    PRIMARY KEY (model_id, policy_id),
+
+    -- If a model is deleted, all of its restrictions are also deleted (cascade).
+    -- If a policy is deleted, all of the models that are restricted by it are also unrestricted (cascade).
+    FOREIGN KEY (model_id) REFERENCES models(id) ON DELETE CASCADE,
+    FOREIGN KEY (policy_id) REFERENCES model_governance_policies(id) ON DELETE CASCADE
 );
 
 -- Schema objects or references that define the data representation of model input and
