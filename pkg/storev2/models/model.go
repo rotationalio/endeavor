@@ -46,8 +46,9 @@ type Model struct {
 	Restricted     bool                  // Whether the model is restricted by a governance policy
 
 	// Associations
-	Provider *Provider // The provider that hosts this model
-	License  *License  // The license that governs use of this model
+	Provider     *Provider                // The provider that hosts this model
+	License      *License                 // The license that governs use of this model
+	RestrictedBy []*ModelGovernancePolicy // The governance policies that restrict this model
 }
 
 var (
