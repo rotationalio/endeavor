@@ -43,6 +43,7 @@ type Model struct {
 	AuthType       client.AuthType       // The authentication method used to access the model
 	Credentials    ulid.NullULID         // The ID of the credentials used to access the model
 	UsageID        ulid.NullULID         // The ID of the cached usage aggregate for this model
+	Restricted     bool                  // Whether the model is restricted by a governance policy
 
 	// Associations
 	Provider *Provider // The provider that hosts this model
@@ -59,7 +60,7 @@ var (
 // Model Model Methods
 //===========================================================================
 
-var modelFields = [30]string{
+var modelFields = [31]string{
 	"id",
 	"provider_id",
 	"name",
@@ -87,6 +88,7 @@ var modelFields = [30]string{
 	"endpoint",
 	"auth_type",
 	"credentials",
+	"restricted",
 	"usage_id",
 	"created",
 	"modified",
@@ -123,6 +125,7 @@ func (m *Model) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&m.AuthType,
 		&m.Credentials,
 		&m.UsageID,
+		&m.Restricted,
 		&m.Created,
 		&m.Modified,
 	)
@@ -164,6 +167,7 @@ func (m *Model) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "endpoint", Value: m.Endpoint},
 			{Name: "auth_type", Value: m.AuthType},
 			{Name: "credentials", Value: m.Credentials},
+			{Name: "restricted", Value: m.Restricted},
 			{Name: "modified", Value: m.Modified},
 		}
 	default:
@@ -196,6 +200,7 @@ func (m *Model) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "auth_type", Value: m.AuthType},
 			{Name: "credentials", Value: m.Credentials},
 			{Name: "usage_id", Value: m.UsageID},
+			{Name: "restricted", Value: m.Restricted},
 			{Name: "created", Value: m.Created},
 			{Name: "modified", Value: m.Modified},
 		}

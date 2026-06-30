@@ -71,12 +71,13 @@ CREATE TABLE IF NOT EXISTS models (
     auth_type       enumify,
     credentials     UUID DEFAULT NULL,
     usage_id        UUID DEFAULT NULL,
+    restricted      BOOLEAN DEFAULT FALSE,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 );
 
 -- Licenses are the legal agreements that models are subject to.
-CREATE TABLE IF NOT EXISTS licenses (
+CREATE TABLE IF NOT EXISTS model_licenses (
     id              UUID PRIMARY KEY,
     name            VARCHAR(256) NOT NULL,
     slug            VARCHAR(256) UNIQUE NOT NULL,
@@ -85,6 +86,29 @@ CREATE TABLE IF NOT EXISTS licenses (
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Model Governance Policies are used to enforce restrictions on what models can be
+-- used in the Endeavor system. These fields should be able to match against model
+-- catalog responses and models in the database.
+-- TODO: This table is not fully fleshed out yet and is subject to change.
+CREATE TABLE IF NOT EXISTS model_governance_policies (
+    id              UUID PRIMARY KEY,
+    name            VARCHAR(256) NOT NULL,
+    description     TEXT DEFAULT NULL,
+    policy_type     enumify,
+    constraints     JSONB NOT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Associates governance policies with models that causes them to be restricted.
+-- A model becomes unrestricted when all of the policies that restrict it are removed.
+CREATE TABLE IF NOT EXISTS model_restrictions (
+    model_id        UUID NOT NULL,
+    policy_id       UUID NOT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (model_id, policy_id)
+)
 
 -- Agents are the primary container for most Endeavor objects and can be thought of as
 -- a project or namespace for tasks, workflows, environments, etc.
@@ -438,7 +462,8 @@ ALTER TABLE providers
 ALTER TABLE models
     ADD CONSTRAINT fk_models_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL,
     ADD CONSTRAINT fk_models_license FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE SET NULL,
-    ADD CONSTRAINT fk_models_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_models_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
+    ADD CONSTRAINT fk_models_governance_policy FOREIGN KEY (restricted_by) REFERENCES model_governance_policies(id) ON DELETE RESTRICT;
 
 -- BAOs are nullable, so when a BAO is deleted it is set to null on the agent.
 -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
