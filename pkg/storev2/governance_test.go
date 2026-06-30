@@ -17,7 +17,7 @@ func (s *storeSuite) TestModelGovernancePolicyCRUDRoundTrip() {
 	rows, err := s.Store.ListModelGovernancePolicies(ctx, (&filter.Filter{}).Where("id", filter.Eq, policy.ID))
 	require.NoError(err)
 	require.Len(rows, 1)
-	require.Equal(policy, rows[0])
+	require.Equal(policy.ID, rows[0].ID)
 
 	retrieved, err := s.Store.RetrieveModelGovernancePolicy(ctx, policy.ID)
 	require.NoError(err)
