@@ -1,0 +1,63 @@
+{{ define "global-catalog-rules-backend" }}
+{{ with .GlobalCatalogRules }}
+<!-- The access variables used here are subject to change until we know the actual shape of the data coming in. This is just a placeholder. -->
+<div class="tab-pane" id="global-catalog-rules-backend" role="tabpanel">
+    <section class="mb-3 d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="h3 mb-0">Global Catalog Rules</h2>
+            <p class="mb-0 fs-4 text-muted">
+                <span id="globalCatalogRulesActiveCount">2</span> of <span id="globalCatalogRulesTotalCount">3</span> rules active &middot; applies to all providers
+            </p>
+        </div>
+        <div>
+            <button type="button" class="btn btn-primary" id="addRuleBtn">
+                <i class="fas fa-plus"></i>
+                <span>Add Rule</span>
+            </button>
+        </div>
+    </section>
+    <section>
+        <table class="table" id="global-catalog-rules-table-backend">
+            <thead>
+                <tr>
+                    <th>Rule Type</th>
+                    <th>Description</th>
+                    <th>Created</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{ range .GlobalCatalogRules }}
+                <tr class="global-catalog-rule-row">
+                    <td><span class="badge badge-subtle-secondary">{{ .RuleType }}</span></td>
+                    <td>
+                        <p class="fw-semibold mb-0">{{ .Description }}</p>
+                        <p class="mb-0 text-muted">{{ .Note }}</p>
+                    </td>
+                    <td>{{ .CreatedAt }}</td>
+                    <td>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input global-catalog-rule-toggle" type="checkbox" role="switch"
+                            aria-label="Toggle {{ .RuleType }} rule">
+                            <label class="form-check-label global-catalog-rule-status">Inactive</label>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="card-actions">
+                            <a href="#" class="text-body me-2" aria-label="Edit {{ .RuleType }} rule">
+                                <i class="align-middle far fa-fw fa-edit"></i>
+                            </a>
+                            <a href="#" class="text-danger" aria-label="Delete {{ .RuleType }} rule">
+                                <i class="align-middle far fa-fw fa-trash-alt"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {{ end }}
+            </tbody>
+        </table>
+    </section>
+</div>
+{{ end }}
+{{ end }}

@@ -11,7 +11,7 @@ export function initializeModelProvidersTable(content) {
 }
 
 export function initializeGlobalCatalogRulesTable(content) {
-  const globalCatalogRulesTableSelector = "#global-catalog-rules-table";
+  const globalCatalogRulesTableSelector = "#global-catalog-rules-table-static";
   const globalCatalogRulesTableOptions = {
     searching: true,
     order: [[0, "asc"]],
