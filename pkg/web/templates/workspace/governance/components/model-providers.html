@@ -1,0 +1,129 @@
+{{ define "model-providers" }}
+<div class="tab-pane" id="model-providers" role="tabpanel">
+  <table class="table" id="model-providers-table">
+    <thead>
+      <tr>
+        <th>Model Provider</th>
+        <th>Provider Status</th>
+        <th>Credential Status</th>
+        <th>Sync Status</th>
+        <th>Last Synced</th>
+        <th>Model Catalog Access</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="fw-semibold">Self-hosted</td>
+        <td><span class="badge badge-subtle-success">Connected</span></td>
+        <td><span class="badge badge-subtle-success">Connected</span></td>
+        <td><span class="badge badge-subtle-success">Connected</span></td>
+        <td>Jun 2, 2026 11:00</td>
+        <td><span class="badge badge-subtle-primary">Full</span></td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <span class="visually-hidden">View Model Provider Actions</span>
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+              <div class="dropdown-menu dropdown-menu-end">
+                <a href="/providers/self-hosted" class="dropdown-item"><i class="align-middle far fa-fw fa-edit"></i> <span class="align-middle">Manage</span></a>
+                <a href="#" class="dropdown-item"><i class="align-middle far fa-fw fa-trash-alt text-danger"></i> <span class="align-middle">Remove</span></a>
+              </div>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="fw-semibold">OpenRouter</td>
+        <td><span class="badge badge-subtle-success">Connected</span></td>
+        <td><span class="badge badge-subtle-success">Connected</span></td>
+        <td><span class="badge badge-subtle-success">Connected</span></td>
+        <td>May 28, 2026 09:14</td>
+        <td><span class="badge badge-subtle-primary">Full</span></td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <span class="visually-hidden">View Model Provider Actions</span>
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+              <div class="dropdown-menu dropdown-menu-end">
+                <a href="/providers/openrouter" class="dropdown-item"><i class="align-middle far fa-fw fa-edit"></i> <span class="align-middle">Manage</span></a>
+                <a href="#" class="dropdown-item"><i class="align-middle far fa-fw fa-trash-alt text-danger"></i> <span class="align-middle">Remove</span></a>
+              </div>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="fw-semibold">OpenAI</td>
+        <td><span class="badge badge-subtle-success">Connected</span></td>
+        <td><span class="badge badge-subtle-success">Connected</span></td>
+        <td><span class="badge badge-subtle-warning">Syncing</span></td>
+        <td>May 28, 2026 08:52</td>
+        <td><span class="badge badge-subtle-secondary">Limited</span></td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <span class="visually-hidden">View Model Provider Actions</span>
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+              <div class="dropdown-menu dropdown-menu-end">
+                <a href="/providers/openai" class="dropdown-item"><i class="align-middle far fa-fw fa-edit"></i> <span class="align-middle">Manage</span></a>
+                <a href="#" class="dropdown-item"><i class="align-middle far fa-fw fa-trash-alt text-danger"></i> <span class="align-middle">Remove</span></a>
+              </div>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="fw-semibold">Anthropic</td>
+        <td><span class="badge badge-subtle-danger">Error</span></td>
+        <td><span class="badge badge-subtle-danger">Expired</span></td>
+        <td><span class="badge badge-subtle-danger">Error</span></td>
+        <td>May 25, 2026 14:30</td>
+        <td><span class="badge badge-subtle-warning">Restricted</span></td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <span class="visually-hidden">View Model Provider Actions</span>
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+              <div class="dropdown-menu dropdown-menu-end">
+                <a href="/providers/anthropic" class="dropdown-item"><i class="align-middle far fa-fw fa-edit"></i> <span class="align-middle">Manage</span></a>
+                <a href="#" class="dropdown-item"><i class="align-middle far fa-fw fa-trash-alt text-danger"></i> <span class="align-middle">Remove</span></a>
+              </div>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="fw-semibold">AWS Bedrock</td>
+        <td><span class="badge badge-subtle-secondary">Disabled</span></td>
+        <td><span class="badge badge-subtle-danger">Missing</span></td>
+        <td><span class="badge badge-subtle-secondary">Not configured</span></td>
+        <td>&mdash;</td>
+        <td><span class="badge badge-subtle-secondary">Disabled</span></td>
+        <td>
+          <div class="card-actions">
+            <div class="dropdown position-relative">
+              <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                <span class="visually-hidden">View Model Provider Actions</span>
+                <i class="fas fa-fw fa-ellipsis-h"></i>
+              </a>
+              <div class="dropdown-menu dropdown-menu-end">
+                <a href="/providers/aws-bedrock" class="dropdown-item"><i class="align-middle far fa-fw fa-edit"></i> <span class="align-middle">Manage</span></a>
+                <a href="#" class="dropdown-item"><i class="align-middle far fa-fw fa-trash-alt text-danger"></i> <span class="align-middle">Remove</span></a>
+              </div>
+            </div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+{{ end }}
