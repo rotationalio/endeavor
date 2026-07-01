@@ -1,0 +1,105 @@
+{{ define "global-catalog-rules" }}
+<div class="tab-pane" id="global-catalog-rules" role="tabpanel">
+    <section class="mb-3 d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="h3 mb-0">Global Catalog Rules</h2>
+            <p class="mb-0 fs-4 text-muted">
+                <span id="globalCatalogRulesActiveCount">2</span> of <span id="globalCatalogRulesTotalCount">3</span> rules active &middot; applies to all providers
+            </p>
+        </div>
+        <div>
+            <button type="button" class="btn btn-primary" id="addRuleBtn">
+                <i class="fas fa-plus"></i>
+                <span>Add Rule</span>
+            </button>
+        </div>
+    </section>
+    <section>
+        <table class="table" id="global-catalog-rules-table">
+            <thead>
+                <tr>
+                    <th>Rule Type</th>
+                    <th>Description</th>
+                    <th>Created</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="global-catalog-rule-row">
+                    <td><span class="badge badge-subtle-secondary">Energy usage</span></td>
+                    <td>
+                        <p class="fw-semibold mb-0">Maximum energy level: High</p>
+                        <p class="mb-0 text-muted">Prevent Very High energy models from entering production catalogs</p>
+                    </td>
+                    <td>May 20, 2026</td>
+                    <td>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input global-catalog-rule-toggle" type="checkbox" role="switch" checked
+                            aria-label="Toggle Energy usage rule">
+                            <label class="form-check-label global-catalog-rule-status">Active</label>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="card-actions">
+                            <a href="#" class="text-body me-2" aria-label="Edit Energy usage rule">
+                                <i class="align-middle far fa-fw fa-edit"></i>
+                            </a>
+                            <a href="#" class="text-danger" aria-label="Delete Energy usage rule">
+                                <i class="align-middle far fa-fw fa-trash-alt"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                <tr class="global-catalog-rule-row">
+                    <td><span class="badge badge-subtle-secondary">License type</span></td>
+                    <td>
+                        <p class="fw-semibold mb-0">Permitted licenses: Commercial, Apache 2.0, MRL v1, Llama 3 Community, MIT, BSD-3</p>
+                    </td>
+                    <td>May 15, 2026</td>
+                    <td>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input global-catalog-rule-toggle" type="checkbox" role="switch" checked aria-label="Toggle License type rule">
+                            <label class="form-check-label global-catalog-rule-status">Active</label>
+                        </div>
+                    </td>
+                    <td>
+                    <div class="card-actions">
+                        <a href="#" class="text-body me-2" aria-label="Edit License type rule">
+                            <i class="align-middle far fa-fw fa-edit"></i>
+                        </a>
+                        <a href="#" class="text-danger" aria-label="Delete License type rule">
+                            <i class="align-middle far fa-fw fa-trash-alt"></i>
+                        </a>
+                    </div>
+                    </td>
+                </tr>
+                <tr class="global-catalog-rule-row opacity-50">
+                    <td><span class="badge badge-subtle-secondary">Cost ceiling</span></td>
+                    <td>
+                        <p class="fw-semibold mb-0">Cost ceiling: output &le; $20/1M</p>
+                        <p class="mb-0 text-muted">Pending budget approval &mdash; not yet enforced</p>
+                    </td>
+                    <td>May 28, 2026</td>
+                    <td>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input global-catalog-rule-toggle" type="checkbox" role="switch" aria-label="Toggle Cost ceiling rule">
+                            <label class="form-check-label global-catalog-rule-status">Inactive</label>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="card-actions">
+                            <a href="#" class="text-body me-2" aria-label="Edit Cost ceiling rule">
+                                <i class="align-middle far fa-fw fa-edit"></i>
+                            </a>
+                            <a href="#" class="text-danger" aria-label="Delete Cost ceiling rule">
+                                <i class="align-middle far fa-fw fa-trash-alt"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+</div>
+{{ end }}

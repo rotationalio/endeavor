@@ -30,6 +30,9 @@
           <a class="nav-link active" href="#model-providers-static" data-bs-toggle="tab" role="tab">Model Providers</a>
         </li>
         <li class="nav-item">
+          <a class="nav-link" href="#global-catalog-rules" data-bs-toggle="tab" role="tab">Global Catalog Rules</a>
+        </li>
+        <li class="nav-item">
           <a class="nav-link" href="#policies" data-bs-toggle="tab" role="tab">AI Policies</a>
         </li>
         <li class="nav-item">
@@ -45,6 +48,7 @@
       </ul>
       <div class="tab-content">
         {{ template "model-providers-static" . }}
+        {{ template "global-catalog-rules" . }}
         {{ template "policies" . }}
         {{ template "models" . }}
         {{ template "audit" . }}

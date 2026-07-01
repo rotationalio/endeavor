@@ -9,3 +9,16 @@ export function initializeModelProvidersTable(content) {
 
   initializeDatatables(content, modelProvidersTableSelector, modelProvidersTableOptions);
 }
+
+export function initializeGlobalCatalogRulesTable(content) {
+  const globalCatalogRulesTableSelector = "#global-catalog-rules-table";
+  const globalCatalogRulesTableOptions = {
+    searching: true,
+    order: [[0, "asc"]],
+    columnDefs: [
+      { orderable: false, targets: [3, 4] },
+    ],
+  };
+
+  initializeDatatables(content, globalCatalogRulesTableSelector, globalCatalogRulesTableOptions);
+}
