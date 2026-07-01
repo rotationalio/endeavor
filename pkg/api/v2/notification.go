@@ -208,5 +208,5 @@ func (n *Notification) Validate(create bool) (err error) {
 
 // IsZero returns true if the notification is zero-valued.
 func (n *Notification) IsZero() bool {
-	return n == nil || (n.ID.IsZero() && n.Sender == nil && n.Recipient == nil && n.Type == enum.NotificationTypeUnknown && n.Title == "" && n.Message == "" && n.IsRead == false && n.Reference == enum.NotificationReferenceUnknown && n.ReferenceID.IsZero())
+	return n == nil || (n.ID.IsZero() && n.Sender == nil && n.Recipient == nil && n.Type == enum.NotificationTypeUnknown && n.Title == "" && n.Message == "" && !n.IsRead && n.Reference == enum.NotificationReferenceUnknown && n.ReferenceID.IsZero())
 }
