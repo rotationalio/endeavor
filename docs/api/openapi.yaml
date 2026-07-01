@@ -324,6 +324,134 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
+          
+  /v2/media:
+    get:
+      tags: [Media]
+      summary: List media
+      description: Returns a paginated list of media ordered by `-created` when `order_by` is omitted.
+      operationId: listV2Media
+      parameters:
+        - $ref: '#/components/parameters/contentType'
+        - $ref: '#/components/parameters/createdBy'
+        - $ref: '#/components/parameters/pageSize'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/orderBy'
+      responses:
+        '200':
+          description: Paginated media list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Media]
+      summary: Create media
+      description: |
+        Creates a media object for a user.
+      operationId: createV2Media
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaCreate'
+      responses:
+        '201':
+          description: Media created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Media'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/media/{id}:
+    parameters:
+      - $ref: '#/components/parameters/resourceId'
+    get:
+      tags: [Media]
+      summary: Retrieve media
+      description: Returns a single media by ULID.
+      operationId: retrieveV2Media
+      responses:
+        '200':
+          description: Media found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Media'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Media]
+      summary: Update media
+      description: |
+        Replaces mutable media fields.
+      operationId: updateV2Media
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaUpdate'
+      responses:
+        '200':
+          description: Media updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Media'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Media]
+      summary: Delete media
+      description: Deletes a media by ULID. Returns `409` when other records depend on this media.
+      operationId: deleteV2Media
+      responses:
+        '204':
+          description: Media deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /v2/providers:
     get:
@@ -1376,7 +1504,64 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Environment'
-            
+
+    Media:
+      type: object
+      required: [id, name, content_type, file_size, checksum, created_by, converted_from, created, modified]
+      properties:
+        id:
+          $ref: '#/components/schemas/ULID'
+        name:
+          type: string
+        content_type:
+          type: string
+        file_size:
+          type: integer
+          format: int64
+        checksum:
+          type: string
+        created_by:
+          $ref: '#/components/schemas/ULID'
+        converted_from:
+          $ref: '#/components/schemas/ULID'
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+
+    MediaCreate:
+      type: object
+      required: [name, file]
+      properties:
+        name:
+          type: string
+        content_type:
+          type: string
+        file:
+          type: string
+          format: binary
+        description:
+          type: string
+
+    MediaUpdate:
+      allOf:
+        - $ref: '#/components/schemas/MediaCreate'
+        - type: object
+          properties:
+            name:
+              type: string
+            content_type:
+              type: string
+            file:
+              type: string
+              format: binary
+            description:
+              type: string
+
     Provider:
       type: object
       required: [name, endpoint, catalog_url, created, modified]

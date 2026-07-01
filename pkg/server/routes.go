@@ -357,11 +357,11 @@ func (s *Server) setupRoutes() (err error) {
 		// Media endpoint
 		media := v1.Group("/media")
 		{
-			media.GET("", s.ListMedia)
-			media.POST("", s.CreateMedia)
-			media.GET("/:id", s.RetrieveMedia)
-			media.PUT("/:id", s.UpdateMedia)
-			media.DELETE("/:id", s.DeleteMedia)
+			media.GET("", s.ListMediaV1)
+			media.POST("", s.CreateMediaV1)
+			media.GET("/:id", s.RetrieveMediaV1)
+			media.PUT("/:id", s.UpdateMediaV1)
+			media.DELETE("/:id", s.DeleteMediaV1)
 		}
 
 		// Metrics endpoint

@@ -45,6 +45,15 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			providers.GET("/:id/models", Handler("api.v2.listProviderModels", s.ListProviderModels))
 		}
 
+		media := v2.Group("/media")
+		{
+			media.GET("", Handler("api.v2.listMedia", s.ListMedia))
+			media.POST("", Handler("api.v2.createMedia", s.CreateMedia))
+			media.GET("/:id", Handler("api.v2.retrieveMedia", s.RetrieveMedia))
+			media.PUT("/:id", Handler("api.v2.updateMedia", s.UpdateMedia))
+			media.DELETE("/:id", Handler("api.v2.deleteMedia", s.DeleteMedia))
+		}
+
 		models := v2.Group("/models")
 		{
 			models.GET("", Handler("api.v2.listModels", s.ListModels))

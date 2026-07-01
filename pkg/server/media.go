@@ -19,7 +19,7 @@ import (
 	"go.rtnl.ai/x/rlog"
 )
 
-func (s *Server) ListMedia(c *gin.Context) {
+func (s *Server) ListMediaV1(c *gin.Context) {
 	var (
 		err  error
 		page *models.MediaPage
@@ -51,7 +51,7 @@ func (s *Server) ListMedia(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
-func (s *Server) CreateMedia(c *gin.Context) {
+func (s *Server) CreateMediaV1(c *gin.Context) {
 	var (
 		err    error
 		in     *api.Media
@@ -121,7 +121,7 @@ func (s *Server) CreateMedia(c *gin.Context) {
 	c.JSON(http.StatusCreated, api.NewMedia(media))
 }
 
-func (s *Server) RetrieveMedia(c *gin.Context) {
+func (s *Server) RetrieveMediaV1(c *gin.Context) {
 	var (
 		err   error
 		id    ulid.ULID
@@ -176,7 +176,7 @@ func (s *Server) RetrieveMedia(c *gin.Context) {
 	c.JSON(http.StatusOK, api.NewMedia(media))
 }
 
-func (s *Server) UpdateMedia(c *gin.Context) {
+func (s *Server) UpdateMediaV1(c *gin.Context) {
 	var (
 		err   error
 		id    ulid.ULID
@@ -235,7 +235,7 @@ func (s *Server) UpdateMedia(c *gin.Context) {
 	c.JSON(http.StatusOK, api.NewMedia(media))
 }
 
-func (s *Server) DeleteMedia(c *gin.Context) {
+func (s *Server) DeleteMediaV1(c *gin.Context) {
 	var (
 		err   error
 		id    ulid.ULID

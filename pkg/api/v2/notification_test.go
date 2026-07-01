@@ -26,6 +26,7 @@ func TestNotificationValidate(t *testing.T) {
 		n := &api.Notification{
 			ID: ulid.Make(),
 			Recipient: &api.User{
+				ID:    ulid.Make(),
 				Name:  "John Doe",
 				Email: "john.doe@example.com",
 			},
