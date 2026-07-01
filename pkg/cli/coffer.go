@@ -1,4 +1,4 @@
-package coffer
+package cli
 
 // Operator CLI entrypoints for coffer key generation and retirement.
 
@@ -16,7 +16,9 @@ import (
 	"os"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/coffer"
 	store "go.rtnl.ai/endeavor/pkg/storev2"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/x/purser"
 )
 
@@ -27,8 +29,8 @@ const confirmKeyIDChars = 5
 // Generate
 //=============================================================================
 
-// OperatorGenerateOptions carries the coffer generate flags.
-type OperatorGenerateOptions struct {
+// CofferGenerateOptions carries the coffer generate flags.
+type CofferGenerateOptions struct {
 	Output    string
 	Edition   string
 	Register  bool
@@ -39,8 +41,8 @@ type OperatorGenerateOptions struct {
 	Stderr    io.Writer
 }
 
-// RunOperatorGenerate runs the coffer generate command.
-func RunOperatorGenerate(ctx context.Context, opts OperatorGenerateOptions) error {
+// RunCofferGenerate runs the coffer generate command.
+func RunCofferGenerate(ctx context.Context, opts CofferGenerateOptions) error {
 	// Set up stderr for logging informational/debug messages.
 	stderr := opts.Stderr
 	if stderr == nil {
@@ -130,7 +132,7 @@ func RunOperatorGenerate(ctx context.Context, opts OperatorGenerateOptions) erro
 	}
 
 	// Build a coffer key row and insert it.
-	row, err := NewCofferKeyRow(opts.Namespace, lck)
+	row, err := coffer.NewCofferKeyRow(opts.Namespace, lck)
 	if err != nil {
 		return err
 	}
@@ -141,8 +143,8 @@ func RunOperatorGenerate(ctx context.Context, opts OperatorGenerateOptions) erro
 // Retire
 //=============================================================================
 
-// OperatorRetireOptions carries the coffer retire flags.
-type OperatorRetireOptions struct {
+// CofferRetireOptions carries the coffer retire flags.
+type CofferRetireOptions struct {
 	OldPath  string
 	NewPath  string
 	DSN      string
@@ -152,8 +154,8 @@ type OperatorRetireOptions struct {
 	In       io.Reader
 }
 
-// RunOperatorRetire runs the coffer retire command.
-func RunOperatorRetire(ctx context.Context, opts OperatorRetireOptions) error {
+// RunCofferRetire runs the coffer retire command.
+func RunCofferRetire(ctx context.Context, opts CofferRetireOptions) error {
 	// Set stderr for informational output, falling back to os.Stderr if not provided.
 	stderr := opts.Stderr
 	if stderr == nil {
@@ -202,7 +204,7 @@ func RunOperatorRetire(ctx context.Context, opts OperatorRetireOptions) error {
 	_, _ = fmt.Fprintf(stderr, "Enter the first or last %d hex characters of the retiring key ID: ", confirmKeyIDChars)
 	var typed string
 	if _, err = fmt.Fscanln(in, &typed); err != nil {
-		return ErrRetireConfirmCanceled
+		return coffer.ErrRetireConfirmCanceled
 	}
 	typed = strings.TrimSpace(strings.ToLower(typed))
 
@@ -213,7 +215,7 @@ func RunOperatorRetire(ctx context.Context, opts OperatorRetireOptions) error {
 
 	// Run the retirement process (dry run unless --no-dry-run is set).
 	dryRun := !opts.NoDryRun
-	report, err := Retire(ctx, st, old, next, dryRun)
+	report, err := coffer.Retire(ctx, st, old, next, dryRun)
 	if err != nil {
 		return err
 	}
@@ -225,19 +227,19 @@ func RunOperatorRetire(ctx context.Context, opts OperatorRetireOptions) error {
 }
 
 // rejectLiveNamespace returns [ErrNamespaceHasLiveKey] when ns already has a live row.
-func rejectLiveNamespace(ctx context.Context, st CofferStore, ns string) error {
+func rejectLiveNamespace(ctx context.Context, st coffer.CofferStore, ns string) error {
 	rows, err := st.ListCofferKeys(ctx, nil)
 	if err != nil {
 		return err
 	}
 	if row, ok := liveCofferKeysByNamespace(rows)[ns]; ok {
-		return fmt.Errorf("%w: namespace %q (key_id=%x)", ErrNamespaceHasLiveKey, ns, row.KeyID)
+		return fmt.Errorf("%w: namespace %q (key_id=%x)", coffer.ErrNamespaceHasLiveKey, ns, row.KeyID)
 	}
 	return nil
 }
 
 // printLiveKeys writes active, non-retired coffer_keys rows to stderr.
-func printLiveKeys(ctx context.Context, st CofferStore, w io.Writer) error {
+func printLiveKeys(ctx context.Context, st coffer.CofferStore, w io.Writer) error {
 	rows, err := st.ListCofferKeys(ctx, nil)
 	if err != nil {
 		return err
@@ -256,18 +258,18 @@ func printLiveKeys(ctx context.Context, st CofferStore, w io.Writer) error {
 // confirmRetireKeyID checks typed against the prefix or suffix of oldKeyID hex.
 func confirmRetireKeyID(oldKeyID []byte, typed string) error {
 	if len(typed) != confirmKeyIDChars {
-		return ErrRetireConfirmMismatch
+		return coffer.ErrRetireConfirmMismatch
 	}
 	hexID := hex.EncodeToString(oldKeyID)
 	if len(hexID) < confirmKeyIDChars {
-		return ErrRetireConfirmMismatch
+		return coffer.ErrRetireConfirmMismatch
 	}
 	prefix := hexID[:confirmKeyIDChars]
 	suffix := hexID[len(hexID)-confirmKeyIDChars:]
 	matchPrefix := subtle.ConstantTimeCompare([]byte(typed), []byte(prefix)) == 1
 	matchSuffix := subtle.ConstantTimeCompare([]byte(typed), []byte(suffix)) == 1
 	if !matchPrefix && !matchSuffix {
-		return ErrRetireConfirmMismatch
+		return coffer.ErrRetireConfirmMismatch
 	}
 	return nil
 }
@@ -296,4 +298,23 @@ func lockerFromPEMFile(path string) (purser.Locker, error) {
 		return nil, err
 	}
 	return spec.Locker()
+}
+
+// liveCofferKeysByNamespace maps each namespace to its live coffer_keys row.
+func liveCofferKeysByNamespace(rows []*models.CofferKey) map[string]*models.CofferKey {
+	live := make(map[string]*models.CofferKey)
+	for _, row := range rows {
+		if !row.Retired.IsZero() || !row.Active {
+			continue
+		}
+		live[row.Namespace] = row
+	}
+	return live
+}
+
+// zero clears sensitive byte buffers owned by CLI handlers.
+func zero(b []byte) {
+	for i := range b {
+		b[i] = 0
+	}
 }

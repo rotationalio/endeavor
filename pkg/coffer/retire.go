@@ -6,12 +6,11 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"time"
 
 	"go.opentelemetry.io/otel/attribute"
-	merrs "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
@@ -159,8 +158,8 @@ func retireLive(ctx context.Context, st CofferStore, old, next purser.Locker, re
 		// 1) Check if the key exists at all in the DB.
 		key, keyErr := tx.RetrieveCofferKey(old.KeyID())
 		if keyErr != nil {
-			if errors.Is(keyErr, merrs.ErrNotFound) || errors.Is(keyErr, merrs.TidalErrNotFound) {
-				return candidates, resealed, false, merrs.TidalErrNotFound
+			if errors.Is(keyErr, errors.ErrNotFound) || errors.Is(keyErr, errors.TidalErrNotFound) {
+				return candidates, resealed, false, errors.TidalErrNotFound
 			}
 			// Key is not missing, but had some other error. Return that.
 			return candidates, resealed, false, keyErr
@@ -203,10 +202,10 @@ func activateCofferKey(tx *store.Txn, keyID []byte) error {
 		return err
 	}
 	if res == nil {
-		return merrs.TidalErrNotFound
+		return errors.TidalErrNotFound
 	}
 	if nRows, _ := res.RowsAffected(); nRows == 0 {
-		return merrs.TidalErrNotFound
+		return errors.TidalErrNotFound
 	}
 	return nil
 }

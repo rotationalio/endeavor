@@ -77,31 +77,37 @@ func (s *Server) AgentCreate(ctx context.Context, c *gin.Context) *errors.HTTPEr
 	return nil
 }
 
-func (s *Server) AgentRetrieve(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err error
-		id  ulid.ULID
-		out *models.Agent
-	)
+const (
+	agentDetailTemplate = "workspace/agents/partials/single.html"
+	agentEditTemplate   = "studio/dashboard/forms/edit.html"
+)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
-		return herr
+func (s *Server) AgentRetrieve(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err error
+			id  ulid.ULID
+			out *models.Agent
+		)
+
+		if id, herr = s.ParseULID(c, "id"); herr != nil {
+			return herr
+		}
+
+		if out, err = s.storev2.RetrieveAgent(ctx, id); err != nil {
+			return s.ReplyStoreError(err, "agent")
+		}
+
+		data := api.NewAgent(out)
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     data,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(data),
+		})
+
+		return nil
 	}
-
-	if out, err = s.storev2.RetrieveAgent(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "agent")
-	}
-
-	data := api.NewAgent(out)
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     data,
-		HTMLName: "workspace/agents/partials/single.html",
-		HTMLData: scene.New(c).WithAPIData(data),
-	})
-
-	return nil
 }
 
 func (s *Server) AgentUpdate(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {

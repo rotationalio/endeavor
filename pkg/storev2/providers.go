@@ -35,6 +35,10 @@ func (tx *Txn) CreateProvider(provider *models.Provider) (sql.Result, error) {
 	if b, ok := tx.Tx.(ProviderStore); ok {
 		return b.CreateProvider(provider)
 	}
+	var err error
+	if provider.Slug, err = tx.uniqueSlug(provider.Name, provider.Slug, "providers"); err != nil {
+		return nil, err
+	}
 	return providers.Create(tx.Tx, provider)
 }
 

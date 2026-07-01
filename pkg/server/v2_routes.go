@@ -21,7 +21,8 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 		{
 			agents.GET("", Handler("api.v2.listAgents", s.AgentList))
 			agents.POST("", Handler("api.v2.createAgent", s.AgentCreate))
-			agents.GET("/:id", Handler("api.v2.retrieveAgent", s.AgentRetrieve))
+			agents.GET("/:id", Handler("api.v2.retrieveAgent", s.AgentRetrieve(agentDetailTemplate)))
+			agents.GET("/:id/edit", Handler("api.v2.editAgent", s.AgentRetrieve(agentEditTemplate)))
 			agents.PUT("/:id", Handler("api.v2.updateAgent", s.AgentUpdate))
 			agents.DELETE("/:id", Handler("api.v2.deleteAgent", s.AgentDelete))
 		}
@@ -43,6 +44,7 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			providers.PUT("/:id", Handler("api.v2.updateProvider", s.UpdateProvider))
 			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
 			providers.GET("/:id/models", Handler("api.v2.listProviderModels", s.ListProviderModels))
+			providers.POST("/:id/set-credentials", Handler("api.v2.setProviderCredentials", s.SetProviderCredentials))
 		}
 
 		media := v2.Group("/media")

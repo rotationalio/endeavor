@@ -6,7 +6,7 @@ package coffer
 // [DefaultJSON], [DefaultString]). Postgres stores opaque ciphertext in coffer_secrets;
 // coffer_keys holds per-namespace key metadata and shibboleth proofs. Active PKCS#8 keys
 // come from [config.CofferConfig.Keys]; [OpenKeyring] verifies them at startup (no bootstrap).
-// Operators use [RunOperatorGenerate] and [RunOperatorRetire] for key lifecycle.
+// Operator commands for key lifecycle are implemented in go.rtnl.ai/endeavor/pkg/cli.
 //
 // FUN FACT: A coffer on a ship is a sturdy, lockable chest or strongbox in
 // which valuables such as money, important papers, or precious items were
