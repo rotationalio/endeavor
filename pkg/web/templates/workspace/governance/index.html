@@ -13,7 +13,7 @@
   <!-- {{ template "workspace.coming_soon.content" . }} -->
   <div class="col-12 col-xl-auto order-1 order-xl-1">
     <h1>Governance</h1>
-    <p class="fs-4 text-muted">Manage compliance policies, certifications, and audit trails</p>
+    <p class="fs-4 text-muted">Manage model providers, Ai policies, compliance policies, certifications, and audit trails</p>
   </div>
   <div class="col-12 col-xl-auto order-2 order-xl-2 ms-xl-auto text-xl-end mb-3 mb-xl-0">
     <button class="btn btn-primary">
@@ -27,7 +27,7 @@
     <div class="tab">
       <ul class="nav nav-pills nav-fill mb-3 border rounded" role="tablist">
         <li class="nav-item">
-          <a class="nav-link active" href="#model-providers" data-bs-toggle="tab" role="tab">Model Providers</a>
+          <a class="nav-link active" href="#model-providers-static" data-bs-toggle="tab" role="tab">Model Providers</a>
         </li>
         <li class="nav-item">
           <a class="nav-link" href="#policies" data-bs-toggle="tab" role="tab">AI Policies</a>
@@ -44,7 +44,7 @@
         </li>
       </ul>
       <div class="tab-content">
-        {{ template "model-providers" . }}
+        {{ template "model-providers-static" . }}
         {{ template "policies" . }}
         {{ template "models" . }}
         {{ template "audit" . }}
