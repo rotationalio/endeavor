@@ -85,25 +85,26 @@ const (
 func (s *Server) RetrieveAgent(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
-			err error
-			id  ulid.ULID
-			out *models.Agent
+			err   error
+			id    ulid.ULID
+			agent *models.Agent
+			out   *api.Agent
 		)
 
 		if id, herr = s.ParseULID(c, "id"); herr != nil {
 			return herr
 		}
 
-		if out, err = s.storev2.RetrieveAgent(ctx, id); err != nil {
+		if agent, err = s.storev2.RetrieveAgent(ctx, id); err != nil {
 			return s.ReplyStoreError(err, "agent")
 		}
 
-		data := api.NewAgent(out)
+		out = api.NewAgent(agent)
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-			Data:     data,
+			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithAPIData(data),
+			HTMLData: scene.New(c).WithAPIData(out),
 		})
 
 		return nil

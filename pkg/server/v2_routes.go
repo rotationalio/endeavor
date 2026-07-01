@@ -60,7 +60,9 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 		{
 			tasks.GET("", Handler("api.v2.listTasks", s.ListTasks))
 			tasks.POST("", Handler("api.v2.createTask", s.CreateTask))
-			tasks.GET("/:id", Handler("api.v2.retrieveTask", s.RetrieveTask))
+			tasks.GET("/:id", Handler("api.v2.retrieveTask", s.RetrieveTask(taskDetailTemplate)))
+			tasks.GET("/:id/edit", Handler("api.v2.editTaskForm", s.RetrieveTask(taskEditTemplate)))
+			tasks.GET("/:id/confirm-delete", Handler("api.v2.deleteTaskModal", s.RetrieveTask(taskDeleteTemplate)))
 			tasks.PUT("/:id", Handler("api.v2.updateTask", s.UpdateTask))
 			tasks.DELETE("/:id", Handler("api.v2.deleteTask", s.DeleteTask))
 		}

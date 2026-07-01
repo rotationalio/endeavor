@@ -2,31 +2,25 @@ package api
 
 import (
 	"strings"
-	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
-	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/tidal/fields"
-	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
 )
 
 type Task struct {
-	ID          ulid.ULID      `json:"id,omitzero"`
-	Name        string         `json:"name"`
-	Slug        string         `json:"slug"`
-	Agent       string         `json:"agent,omitzero"`
-	Description string         `json:"description"`
-	Status      enum.TaskState `json:"status"`
-	BAO         *BAO           `json:"bao,omitempty,omitzero"`
-	Counts      *TaskCounts    `json:"counts,omitempty"`
-	Metrics     []*Metric      `json:"metrics,omitempty"`
-	Usage       *Usage         `json:"usage,omitempty"`
-	Created     time.Time      `json:"created,omitzero"`
-	Modified    time.Time      `json:"modified,omitzero"`
+	DTO
+	Name        string         `json:"name"`                   // required field
+	Slug        string         `json:"slug"`                   // optional field, computed from name if omitted
+	Agent       string         `json:"agent,omitzero"`         // readonly field
+	Description string         `json:"description"`            // required field
+	Status      enum.TaskState `json:"status"`                 // readonly field
+	BAO         *BAO           `json:"bao,omitempty,omitzero"` // field currently unused
+	Counts      *TaskCounts    `json:"counts,omitempty"`       // readonly field
+	Metrics     []*Metric      `json:"metrics,omitempty"`      // optional field on create to directly assign metrics; readonly on update.
+	Usage       *Usage         `json:"usage,omitempty"`        // readonly field
 }
 
 type TaskCounts struct {
@@ -51,7 +45,7 @@ func NewTask(t *models.Task) *Task {
 	}
 
 	out := &Task{
-		ID:          t.ID,
+		DTO:         DTO{ID: t.ID, Created: t.Created.Time(), Modified: t.Modified.Time()},
 		Name:        t.Name,
 		Slug:        t.Slug,
 		Agent:       t.Agent,
@@ -59,8 +53,6 @@ func NewTask(t *models.Task) *Task {
 		Status:      t.Status,
 		BAO:         NewBAO(t.BAO),
 		Usage:       NewUsage(t.Usage),
-		Created:     t.Created.Time(),
-		Modified:    t.Modified.Time(),
 	}
 
 	if t.Info != nil {
@@ -88,20 +80,42 @@ func NewTaskList(tasks []*models.Task, query *paging.PageQuery) *TaskList {
 	return out
 }
 
-// TODO: this method is not finished yet.
-func (t *Task) Model() (*models.Task, error) {
+func (t *Task) URL() string {
+	switch {
+	case t.Slug != "":
+		return "/v2/tasks/" + t.Slug
+	case !t.ID.IsZero():
+		return "/v2/tasks/" + t.ID.String()
+	default:
+		return "#undef"
+	}
+}
+
+func (t *Task) Model() (out *models.Task, err error) {
 	if t == nil {
 		return nil, nil
 	}
 
 	t.Normalize()
 
-	out := &models.Task{
-		BaseModel:   tidal.BaseModel{ID: t.ID, Created: fields.Time(t.Created), Modified: fields.Time(t.Modified)},
+	// NOTE: id, created, and modified are always read-fields; no need to set them here.
+	out = &models.Task{
 		Name:        t.Name,
 		Slug:        t.Slug,
 		Description: nullString(t.Description),
-		Status:      t.Status,
+		Metrics:     make([]*models.Metric, 0, len(t.Metrics)),
+	}
+
+	if out.BAO, err = t.BAO.Model(); err != nil {
+		return nil, err
+	}
+
+	for _, m := range t.Metrics {
+		var metric *models.Metric
+		if metric, err = m.Model(); err != nil {
+			return nil, err
+		}
+		out.Metrics = append(out.Metrics, metric)
 	}
 
 	return out, nil
@@ -110,22 +124,6 @@ func (t *Task) Model() (*models.Task, error) {
 // Check the business rules for a task that is sent to the API.
 func (t *Task) Validate(create bool) (err error) {
 	t.Normalize()
-
-	// Handle ID validation - it must be zero for create, non-zero for update
-	if create && !t.ID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
-	}
-	if !create && t.ID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("id"))
-	}
-
-	// Created and Modified should be read-only fields.
-	if !t.Created.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
-	}
-	if !t.Modified.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
-	}
 
 	// Name and Description are required.
 	if t.Name == "" {
@@ -157,15 +155,21 @@ func (t *Task) Validate(create bool) (err error) {
 		}
 	}
 
-	// Info should be a read-only field.
+	// Counts should be a read-only field.
 	if t.Counts != nil {
-		err = errors.ValidationError(err, errors.ReadOnlyField("info"))
+		err = errors.ValidationError(err, errors.ReadOnlyField("counts"))
 	}
 
-	// Validate metrics if provided
-	for i, m := range t.Metrics {
-		if verr := m.Validate(create); verr != nil {
-			err = errors.ValidationError(err, errors.IncorrectFieldAtIndex("metrics", i, verr.Error()))
+	// Metrics can be provided on create but not on update.
+	if create {
+		for i, m := range t.Metrics {
+			if verr := m.Validate(create); verr != nil {
+				err = errors.ValidationError(err, errors.IncorrectFieldAtIndex("metrics", i, verr.Error()))
+			}
+		}
+	} else {
+		if len(t.Metrics) > 0 {
+			err = errors.ValidationError(err, errors.ReadOnlyField("metrics"))
 		}
 	}
 
