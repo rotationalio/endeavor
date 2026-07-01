@@ -52,13 +52,15 @@ func TestNotificationValidate(t *testing.T) {
 		require.Len(t, verr, 6)
 	})
 
-	t.Run("update requires id", func(t *testing.T) {
+	t.Run("update does not require associated fields", func(t *testing.T) {
 		n := &api.Notification{
+			Type:        enum.NotificationTypeReviewRequest,
 			Title:       "Review Request",
 			Message:     "Review Request",
+			Reference:   enum.NotificationReferenceExperiment,
 			ReferenceID: ulid.Make(),
 		}
-		require.Error(t, n.Validate(false))
+		require.NoError(t, n.Validate(false))
 	})
 
 	// TODO: Sender and Recipient validation

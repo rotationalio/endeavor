@@ -26,6 +26,15 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			agents.DELETE("/:id", Handler("api.v2.deleteAgent", s.AgentDelete))
 		}
 
+		environments := v2.Group("/environments")
+		{
+			environments.GET("", Handler("api.v2.listEnvironments", s.ListEnvironments))
+			environments.POST("", Handler("api.v2.createEnvironment", s.CreateEnvironment))
+			environments.GET("/:id", Handler("api.v2.retrieveEnvironment", s.RetrieveEnvironment))
+			environments.PUT("/:id", Handler("api.v2.updateEnvironment", s.UpdateEnvironment))
+			environments.DELETE("/:id", Handler("api.v2.deleteEnvironment", s.DeleteEnvironment))
+		}
+
 		providers := v2.Group("/providers")
 		{
 			providers.GET("", Handler("api.v2.listProviders", s.ListProviders))
