@@ -50,7 +50,13 @@
                         {{ end }}
                     </td>
                     <!-- Last Synced -->
-                    <td>{{ .LastSynced }}</td>
+                    <td>
+                        {{ if .LastSynced }}
+                            {{ .LastSynced }}
+                        {{ else }}
+                            &mdash;
+                        {{ end }}
+                    </td>
                     <!-- Model Catalog Access -->
                     <td>
                         {{ if eq .ModelCatalogAccess "Full" }}
