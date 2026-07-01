@@ -23,6 +23,12 @@
       <li class="breadcrumb-item"><a href="/registry">LLM Registry</a></li>
       <li class="breadcrumb-item active">{{ .Name }}</li>
       {{ end }}
+
+      <!-- Providers -->
+      {{ if and (eq .Page "providers") .ID }}
+      <li class="breadcrumb-item"><a href="/providers">Providers</a></li>
+      <li class="breadcrumb-item active">{{ .Name }}</li>
+      {{ end }}
   </ol>
 </nav>
 {{ end }}
