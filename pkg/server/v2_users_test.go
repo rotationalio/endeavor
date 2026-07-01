@@ -21,6 +21,19 @@ func sampleUserPayload() map[string]any {
 	return mustCreatePayload(api.NewUser(storesuite.NewUser()), userCreateOmit...)
 }
 
+// Create a User via the API
+func (s *v2APISuite) createUserViaAPI(email string) api.User {
+	payload := sampleUserPayload()
+	payload["id"] = ulid.Make().String()
+	payload["email"] = email
+	rec := s.Request(http.MethodPost, "/v2/users/sync", payload)
+	s.Equal(http.StatusOK, rec.Code)
+	var created api.User
+	s.DecodeJSON(rec, &created)
+	s.False(created.ID.IsZero())
+	return created
+}
+
 //=============================================================================
 // User CRUD
 //=============================================================================

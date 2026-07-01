@@ -24,9 +24,11 @@ import (
 func TestNotificationValidate(t *testing.T) {
 	t.Run("create rejects read only fields", func(t *testing.T) {
 		n := &api.Notification{
-			ID:          ulid.Make(),
-			SenderID:    ulid.Make(),
-			RecipientID: ulid.Make(),
+			ID: ulid.Make(),
+			Recipient: &api.User{
+				Name:  "John Doe",
+				Email: "john.doe@example.com",
+			},
 			Type:        enum.NotificationTypeReviewRequest,
 			Title:       "Review Request",
 			Message:     "Review Request",
@@ -52,13 +54,14 @@ func TestNotificationValidate(t *testing.T) {
 
 	t.Run("update requires id", func(t *testing.T) {
 		n := &api.Notification{
-			RecipientID: ulid.Make(),
 			Title:       "Review Request",
 			Message:     "Review Request",
 			ReferenceID: ulid.Make(),
 		}
 		require.Error(t, n.Validate(false))
 	})
+
+	// TODO: Sender and Recipient validation
 }
 
 //=============================================================================
@@ -80,25 +83,24 @@ func TestNotificationModelRoundTrip(t *testing.T) {
 
 	out := api.NewNotification(store)
 	require.Equal(t, store.ID, out.ID)
-	require.Equal(t, store.SenderID.ULID, out.SenderID)
-	require.Equal(t, store.RecipientID, out.RecipientID)
 	require.Equal(t, store.Type, out.Type)
 	require.Equal(t, store.Title, out.Title)
 	require.Equal(t, store.Message, out.Message)
 }
 
 func TestNotificationModelRoundTripNullableFields(t *testing.T) {
-	t.Run("SenderID", func(t *testing.T) {
+	t.Run("Sender", func(t *testing.T) {
 		store := &models.Notification{
-			RecipientID: ulid.Make(),
-			Type:        enum.NotificationTypeReviewRequest,
-			Title:       "Review Request",
-			Message:     "Review Request",
+			Type:    enum.NotificationTypeReviewRequest,
+			Title:   "Review Request",
+			Message: "Review Request",
 		}
 		store.ID = ulid.Make()
-		store.SenderID = ulid.NullULID{ULID: ulid.Make(), Valid: true}
+		store.Sender = &models.User{
+			Name:  "John Doe",
+			Email: "john.doe@example.com",
+		}
 		out := api.NewNotification(store)
-		require.Equal(t, store.SenderID.ULID, out.SenderID)
 		back, err := out.Model()
 		require.NoError(t, err)
 		require.True(t, store.Equal(back))

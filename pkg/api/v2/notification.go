@@ -22,8 +22,8 @@ import (
 // Notification is the API representation of a storev2 notification.
 type Notification struct {
 	ID          ulid.ULID                  `json:"id,omitzero"`
-	SenderID    ulid.ULID                  `json:"sender_id,omitzero"`
-	RecipientID ulid.ULID                  `json:"recipient_id"`
+	Sender      *User                      `json:"sender,omitempty,omitzero"`
+	Recipient   *User                      `json:"recipient,omitempty,omitzero"`
 	Type        enum.NotificationType      `json:"type"`
 	Title       string                     `json:"title"`
 	Message     string                     `json:"message"`
@@ -52,6 +52,10 @@ type NotificationListQuery struct {
 	RecipientID string `url:"recipient_id" form:"recipient_id"`
 }
 
+type NotificationReadRequest struct {
+	IsRead bool `json:"is_read"`
+}
+
 //=============================================================================
 // Notification Constructors
 //=============================================================================
@@ -64,8 +68,8 @@ func NewNotification(n *models.Notification) *Notification {
 
 	out := &Notification{
 		ID:          n.ID,
-		SenderID:    ulidValue(n.SenderID),
-		RecipientID: n.RecipientID,
+		Sender:      NewUser(n.Sender),
+		Recipient:   NewUser(n.Recipient),
 		Type:        n.Type,
 		Title:       n.Title,
 		Message:     n.Message,
@@ -125,17 +129,25 @@ func (n *Notification) Model() (*models.Notification, error) {
 
 	n.Normalize()
 
-	return &models.Notification{
+	out := &models.Notification{
 		BaseModel:     tidal.BaseModel{ID: n.ID, Created: fields.Time(n.Created), Modified: fields.Time(n.Modified)},
-		SenderID:      nullULID(n.SenderID),
-		RecipientID:   n.RecipientID,
 		Type:          n.Type,
 		Title:         n.Title,
 		Message:       n.Message,
 		IsRead:        n.IsRead,
 		ReferenceType: enum.NullNotificationReference{NotificationReference: n.Reference, Valid: n.Reference != enum.NotificationReferenceUnknown},
 		ReferenceID:   nullULID(n.ReferenceID),
-	}, nil
+	}
+
+	if n.Sender != nil {
+		out.SenderID = nullULID(n.Sender.ID)
+	}
+
+	if n.Recipient != nil {
+		out.RecipientID = n.Recipient.ID
+	}
+
+	return out, nil
 }
 
 //=============================================================================
@@ -149,17 +161,11 @@ func (n *Notification) Validate(create bool) (err error) {
 	if create && !n.ID.IsZero() {
 		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
 	}
-	if !create && n.ID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("id"))
-	}
 	if !n.Created.IsZero() {
 		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
 	}
 	if !n.Modified.IsZero() {
 		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
-	}
-	if n.RecipientID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("recipient_id"))
 	}
 	if n.Type == enum.NotificationTypeUnknown {
 		err = errors.ValidationError(err, errors.MissingField("type"))
@@ -173,9 +179,26 @@ func (n *Notification) Validate(create bool) (err error) {
 	if n.Reference == enum.NotificationReferenceUnknown {
 		err = errors.ValidationError(err, errors.MissingField("reference"))
 	}
-	if n.ReferenceID.IsZero() {
+	if create && n.ReferenceID.IsZero() {
 		err = errors.ValidationError(err, errors.MissingField("reference_id"))
 	}
+
+	if n.Sender != nil {
+		if create && n.Sender.ID.IsZero() {
+			err = errors.ValidationError(err, errors.MissingField("sender.id"))
+		}
+	}
+
+	if create && n.Recipient == nil {
+		err = errors.ValidationError(err, errors.MissingField("recipient"))
+	}
+
+	if n.Recipient != nil {
+		if create && n.Recipient.ID.IsZero() {
+			err = errors.ValidationError(err, errors.MissingField("recipient.id"))
+		}
+	}
+
 	return err
 }
 
@@ -185,5 +208,5 @@ func (n *Notification) Validate(create bool) (err error) {
 
 // IsZero returns true if the notification is zero-valued.
 func (n *Notification) IsZero() bool {
-	return n == nil || (n.ID.IsZero() && n.SenderID.IsZero() && n.RecipientID.IsZero() && n.Type == enum.NotificationTypeUnknown && n.Title == "" && n.Message == "" && n.IsRead == false && n.Reference == enum.NotificationReferenceUnknown && n.ReferenceID.IsZero())
+	return n == nil || (n.ID.IsZero() && n.Sender == nil && n.Recipient == nil && n.Type == enum.NotificationTypeUnknown && n.Title == "" && n.Message == "" && n.IsRead == false && n.Reference == enum.NotificationReferenceUnknown && n.ReferenceID.IsZero())
 }

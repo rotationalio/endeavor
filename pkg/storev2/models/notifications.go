@@ -20,6 +20,10 @@ type Notification struct {
 	IsRead        bool                           // Whether the notification has been read by the recipient
 	ReferenceType enum.NullNotificationReference // The reference object type the notification is associated with (ex. agent, experiment)
 	ReferenceID   ulid.NullULID                  // The reference object id
+
+	// Associations
+	Sender    *User
+	Recipient *User
 }
 
 var (
