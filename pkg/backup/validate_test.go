@@ -205,12 +205,12 @@ func TestValidate_manifestTablesNil(t *testing.T) {
 func TestValidate_manifestMissingZipEntry(t *testing.T) {
 	t.Parallel()
 
-	// Setup: manifest lists users but ZIP omits data/users.jsonl (hand-built ZIP).
+	// Setup: manifest lists users_v1 but ZIP omits data/users_v1.jsonl (hand-built ZIP).
 	m := manifestAllEmptyTables(t, 1)
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
 	for _, e := range models.Registry() {
-		if e.Table == "users" {
+		if e.Table == "users_v1" {
 			continue
 		}
 		p := fmt.Sprintf("data/%s.jsonl", e.Table)
@@ -237,10 +237,10 @@ func TestValidate_tableHashMismatch(t *testing.T) {
 
 	// Setup: manifest claims wrong digest for users while file stays empty JSONL.
 	m := manifestAllEmptyTables(t, 1)
-	m.Tables["users"] = backup.TableEntry{Rows: 0, SHA256: strings.Repeat("a", 64)}
+	m.Tables["users_v1"] = backup.TableEntry{Rows: 0, SHA256: strings.Repeat("a", 64)}
 	hashes := make([]string, 0, len(models.Registry()))
 	for _, e := range models.Registry() {
-		if e.Table == "users" {
+		if e.Table == "users_v1" {
 			hashes = append(hashes, strings.Repeat("a", 64))
 			continue
 		}
@@ -306,19 +306,19 @@ func TestValidate_rowVersionMismatch(t *testing.T) {
 
 	// Setup: one valid users line but envelope.version does not match manifest.model_version.
 	m := manifestAllEmptyTables(t, 1)
-	m.Tables["users"] = backup.TableEntry{Rows: 1, SHA256: ""} // filled below
+	m.Tables["users_v1"] = backup.TableEntry{Rows: 1, SHA256: ""} // filled below
 	uid := ulid.MustParse("01JPDM0SNMKFGCV8W6QC8DZBT7")
 	ts := time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC)
 	u := models.User{BaseModel: models.BaseModel{ID: uid, Created: ts, Modified: ts}, Name: "x", Email: "a@b.c"}
 	raw, err := json.Marshal(&u)
 	require.NoError(t, err)
-	line := jsonlLine("users", "v0", string(raw))
+	line := jsonlLine("users_v1", "v0", string(raw))
 	usersHash := jsonlRecordHash(line)
-	m.Tables["users"] = backup.TableEntry{Rows: 1, SHA256: usersHash}
+	m.Tables["users_v1"] = backup.TableEntry{Rows: 1, SHA256: usersHash}
 	hashes := tableHashesForManifest(m)
 	m.ArchiveSHA256 = archiveSHA256FromTableHashes(t, hashes)
 
-	extra := map[string][]byte{"data/users.jsonl": line}
+	extra := map[string][]byte{"data/users_v1.jsonl": line}
 	z := writeEndbZip(t, m, extra)
 
 	// Act + assert.
@@ -333,12 +333,12 @@ func TestValidate_unexpectedRowType(t *testing.T) {
 
 	// Setup: envelope claims type llms while the file is data/users.jsonl.
 	m := manifestAllEmptyTables(t, 1)
-	usersLine := jsonlLine("llms", models.Version, `{"id":"01JPDM0SNMKFGCV8W6QC8DZBT8","name":"n","slug":"s","endpoint":"u"}`)
+	usersLine := jsonlLine("llms_v1", models.Version, `{"id":"01JPDM0SNMKFGCV8W6QC8DZBT8","name":"n","slug":"s","endpoint":"u"}`)
 	usersHash := jsonlRecordHash(usersLine)
-	m.Tables["users"] = backup.TableEntry{Rows: 1, SHA256: usersHash}
+	m.Tables["users_v1"] = backup.TableEntry{Rows: 1, SHA256: usersHash}
 	hashes := tableHashesForManifest(m)
 	m.ArchiveSHA256 = archiveSHA256FromTableHashes(t, hashes)
-	z := writeEndbZip(t, m, map[string][]byte{"data/users.jsonl": usersLine})
+	z := writeEndbZip(t, m, map[string][]byte{"data/users_v1.jsonl": usersLine})
 
 	// Act + assert.
 	_, err := backup.Validate(context.Background(), bytes.NewReader(z), int64(len(z)), "x")
@@ -375,14 +375,14 @@ func TestValidate_mediaChecksumMismatch(t *testing.T) {
 	}
 	raw, err := json.Marshal(med)
 	require.NoError(t, err)
-	mediaLine := jsonlLine("media", models.Version, string(raw))
+	mediaLine := jsonlLine("media_v1", models.Version, string(raw))
 	mediaHash := jsonlRecordHash(mediaLine)
-	m.Tables["media"] = backup.TableEntry{Rows: 1, SHA256: mediaHash}
+	m.Tables["media_v1"] = backup.TableEntry{Rows: 1, SHA256: mediaHash}
 	hashes := tableHashesForManifest(m)
 	m.ArchiveSHA256 = archiveSHA256FromTableHashes(t, hashes)
 
 	extra := map[string][]byte{
-		"data/media.jsonl":                    mediaLine,
+		"data/media_v1.jsonl":                 mediaLine,
 		fmt.Sprintf("media/%s", mid.String()): []byte("bad!"),
 	}
 	z := writeEndbZip(t, m, extra)
@@ -404,12 +404,12 @@ func TestValidate_rowCountMismatch(t *testing.T) {
 	u := models.User{BaseModel: models.BaseModel{ID: uid, Created: ts, Modified: ts}, Name: "x", Email: "a@b.c"}
 	raw, err := json.Marshal(&u)
 	require.NoError(t, err)
-	line := jsonlLine("users", models.Version, string(raw))
+	line := jsonlLine("users_v1", models.Version, string(raw))
 	usersHash := jsonlRecordHash(line)
-	m.Tables["users"] = backup.TableEntry{Rows: 2, SHA256: usersHash} // manifest says 2, file has 1
+	m.Tables["users_v1"] = backup.TableEntry{Rows: 2, SHA256: usersHash} // manifest says 2, file has 1
 	hashes := tableHashesForManifest(m)
 	m.ArchiveSHA256 = archiveSHA256FromTableHashes(t, hashes)
-	z := writeEndbZip(t, m, map[string][]byte{"data/users.jsonl": line})
+	z := writeEndbZip(t, m, map[string][]byte{"data/users_v1.jsonl": line})
 
 	// Act + assert: row count check errors before deeper row parsing; error must chain ErrRowCountMismatch.
 	_, verr := backup.Validate(context.Background(), bytes.NewReader(z), int64(len(z)), "x")

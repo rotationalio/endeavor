@@ -16,7 +16,7 @@ import (
 //===========================================================================
 
 const (
-	listMCPResourcesSQL = "SELECT id, integration_id, meta, description, mime_type, name, size, title, uri, annotations, created, modified FROM mcp_resources WHERE integration_id=$1"
+	listMCPResourcesSQL = "SELECT id, integration_id, meta, description, mime_type, name, size, title, uri, annotations, created, modified FROM mcp_resources_v1 WHERE integration_id=$1"
 )
 
 func (t *Tx) ListMCPResources(integrationID ulid.ULID, page *models.ULIDCursor) (out *models.MCPResourcePage, err error) {
@@ -51,7 +51,7 @@ func (t *Tx) ListMCPResources(integrationID ulid.ULID, page *models.ULIDCursor) 
 }
 
 const (
-	createMCPResourceSQL = "INSERT INTO mcp_resources (id, integration_id, meta, description, mime_type, name, size, title, uri, annotations, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)"
+	createMCPResourceSQL = "INSERT INTO mcp_resources_v1 (id, integration_id, meta, description, mime_type, name, size, title, uri, annotations, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)"
 )
 
 func (t *Tx) CreateMCPResource(in *models.MCPResource) (err error) {
@@ -75,7 +75,7 @@ func (t *Tx) CreateMCPResource(in *models.MCPResource) (err error) {
 }
 
 const (
-	retrieveMCPResourceByIDSQL = "SELECT id, integration_id, meta, description, mime_type, name, size, title, uri, annotations, created, modified FROM mcp_resources WHERE id=$1"
+	retrieveMCPResourceByIDSQL = "SELECT id, integration_id, meta, description, mime_type, name, size, title, uri, annotations, created, modified FROM mcp_resources_v1 WHERE id=$1"
 )
 
 func (t *Tx) RetrieveMCPResource(resourceID ulid.ULID) (out *models.MCPResource, err error) {
@@ -95,7 +95,7 @@ func (t *Tx) RetrieveMCPResource(resourceID ulid.ULID) (out *models.MCPResource,
 }
 
 const (
-	UpdateMCPResourceSQL = "UPDATE mcp_resources SET meta=$1, description=$2, mime_type=$3, name=$4, size=$5, title=$6, uri=$7, annotations=$8, modified=$9 WHERE id=$10"
+	UpdateMCPResourceSQL = "UPDATE mcp_resources_v1 SET meta=$1, description=$2, mime_type=$3, name=$4, size=$5, title=$6, uri=$7, annotations=$8, modified=$9 WHERE id=$10"
 )
 
 func (t *Tx) UpdateMCPResource(in *models.MCPResource) (err error) {
@@ -123,7 +123,7 @@ func (t *Tx) UpdateMCPResource(in *models.MCPResource) (err error) {
 }
 
 const (
-	deleteMCPResourceSQL = "DELETE FROM mcp_resources WHERE id=$1"
+	deleteMCPResourceSQL = "DELETE FROM mcp_resources_v1 WHERE id=$1"
 )
 
 func (t *Tx) DeleteMCPResource(resourceID ulid.ULID) (err error) {

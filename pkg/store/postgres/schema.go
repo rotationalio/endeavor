@@ -20,9 +20,9 @@ import (
 )
 
 const (
-	lastAppliedSQL          = `SELECT id FROM migrations ORDER BY id DESC LIMIT 1;`
-	insertMigrationSQL      = `INSERT INTO migrations (id, name, version) VALUES ($1, $2, $3);`
-	checkMigrationsTableSQL = `SELECT to_regclass('migrations') IS NOT NULL AS migrations_exists;`
+	lastAppliedSQL          = `SELECT id FROM migrations_v1 ORDER BY id DESC LIMIT 1;`
+	insertMigrationSQL      = `INSERT INTO migrations_v1 (id, name, version) VALUES ($1, $2, $3);`
+	checkMigrationsTableSQL = `SELECT to_regclass('migrations_v1') IS NOT NULL AS migrations_exists;`
 	acquireMigrationLockSQL = `SELECT pg_advisory_lock($1);`
 	releaseMigrationLockSQL = `SELECT pg_advisory_unlock($1);`
 

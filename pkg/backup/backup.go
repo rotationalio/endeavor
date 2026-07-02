@@ -257,7 +257,7 @@ func (b *Backuper) writeTableJSONL(ctx context.Context, stx endb.SnapshotTxn, zw
 
 // writeMediaPayloads copies blob bytes from [Backuper.Blobs] into media/<id> when [Backuper.IncludeMedia] is set.
 func (b *Backuper) writeMediaPayloads(ctx context.Context, stx endb.SnapshotTxn, zw *zip.Writer) error {
-	return stx.Iterate(ctx, "media", func(m models.Model) error {
+	return stx.Iterate(ctx, "media_v1", func(m models.Model) error {
 		media := m.(*models.Media)
 		rc, err := b.Blobs.Get(ctx, media.URI)
 		if err != nil {

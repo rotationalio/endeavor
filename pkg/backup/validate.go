@@ -347,9 +347,9 @@ func validateJSONLLines(ctx context.Context, zf *zip.File, table, modelVer strin
 	return sc.Err()
 }
 
-// validateMediaFiles verifies media.jsonl references against media/* payload bytes when include_media is true.
+// validateMediaFiles verifies media_v1.jsonl references against media/* payload bytes when include_media is true.
 func validateMediaFiles(files map[string]*zip.File, _ Manifest) error {
-	mf, ok := files[path.Join("data", "media.jsonl")]
+	mf, ok := files[path.Join("data", "media_v1.jsonl")]
 	if !ok {
 		return nil
 	}
