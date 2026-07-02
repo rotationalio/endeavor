@@ -189,6 +189,39 @@ func main() {
 							},
 						},
 					},
+					// --- Register Key ---
+					{
+						Name:   "register",
+						Usage:  "insert a live coffer_keys row with shibboleth proof (requires --dsn or ENDEAVOR_DATABASE_URL set)",
+						Action: runCofferRegister,
+						Flags: []cli.Flag{
+							&cli.StringFlag{
+								Name:      "input",
+								Required:  true,
+								TakesFile: true,
+								Usage:     "path to PKCS#8 PEM for the key to register",
+							},
+							&cli.StringFlag{
+								Name:  "edition",
+								Value: "v1",
+								Usage: "purser locker edition written into the key file and coffer_keys row (default 'v1')",
+							},
+							&cli.StringFlag{
+								Name:  "namespace",
+								Value: "",
+								Usage: `namespace for --register ("" is the default write namespace)`,
+							},
+							&cli.StringFlag{
+								Name:    "dsn",
+								Usage:   "Postgres URL for --register (defaults to ENDEAVOR_DATABASE_URL)",
+								Sources: cli.EnvVars("ENDEAVOR_DATABASE_URL"),
+							},
+							&cli.BoolFlag{
+								Name:  "print-env",
+								Usage: "print base64 PKCS#8 DER on stdout for ENDEAVOR_COFFER_KEYS (sensitive; not written to stderr)",
+							},
+						},
+					},
 					// --- Retire Key ---
 					{
 						Name:        "retire",
@@ -371,7 +404,7 @@ func runCofferGenerate(ctx context.Context, cmd *cli.Command) error {
 	register := cmd.Bool("register")
 	dsn := cmd.String("dsn")
 	if register && dsn == "" {
-		return fmt.Errorf("database DSN is required (pass --dsn or set ENDEAVOR_DATABASE_URL)")
+		return cli.Exit(fmt.Errorf("database DSN is required (pass --dsn or set ENDEAVOR_DATABASE_URL)"), 1)
 	}
 
 	opts := clirunners.CofferGenerateOptions{
@@ -388,11 +421,33 @@ func runCofferGenerate(ctx context.Context, cmd *cli.Command) error {
 	return nil
 }
 
+// runCofferRegister runs the coffer register operator command.
+func runCofferRegister(ctx context.Context, cmd *cli.Command) error {
+	dsn := cmd.String("dsn")
+	if dsn == "" {
+		return cli.Exit(fmt.Errorf("database DSN is required (pass --dsn or set ENDEAVOR_DATABASE_URL)"), 1)
+	}
+
+	opts := clirunners.CofferRegisterOptions{
+		Input:     cmd.String("input"),
+		Edition:   cmd.String("edition"),
+		DSN:       dsn,
+		Namespace: cmd.String("namespace"),
+		PrintEnv:  cmd.Bool("print-env"),
+		Stdout:    os.Stdout,
+		Stderr:    os.Stderr,
+	}
+	if err := clirunners.RunCofferRegister(ctx, opts); err != nil {
+		return cli.Exit(err, 1)
+	}
+	return nil
+}
+
 // runCofferRetire runs the coffer retire operator command.
 func runCofferRetire(ctx context.Context, cmd *cli.Command) error {
 	dsn := cmd.String("dsn")
 	if dsn == "" {
-		return fmt.Errorf("database DSN is required (pass --dsn or set ENDEAVOR_DATABASE_URL)")
+		return cli.Exit(fmt.Errorf("database DSN is required (pass --dsn or set ENDEAVOR_DATABASE_URL)"), 1)
 	}
 
 	opts := clirunners.CofferRetireOptions{
