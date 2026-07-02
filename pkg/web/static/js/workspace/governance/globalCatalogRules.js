@@ -1,12 +1,12 @@
-export function initializeGlobalCatalogRulesToggles(content) {
-  const rows = content.querySelectorAll(".global-catalog-rule-row");
+export function initializeGlobalCatalogRulesToggles() {
+  const rows = document.querySelectorAll(".global-catalog-rule-row");
   if (!rows.length) return;
 
-  const activeCountEl = content.querySelector("#globalCatalogRulesActiveCount");
+  const activeCountEl = document.querySelector("#globalCatalogRulesActiveCount");
 
   const updateActiveCount = () => {
     if (!activeCountEl) return;
-    const activeCount = content.querySelectorAll(".global-catalog-rule-toggle:checked").length;
+    const activeCount = document.querySelectorAll(".global-catalog-rule-toggle:checked").length;
     activeCountEl.textContent = activeCount;
   };
 

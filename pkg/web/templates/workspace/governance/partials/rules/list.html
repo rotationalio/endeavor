@@ -1,7 +1,7 @@
 {{ with .GlobalCatalogRules }}
 <!-- The access variables used here are subject to change until we know the actual shape of the data coming in. This is just a placeholder. -->
 <div class="tab-pane" id="global-catalog-rules-backend" role="tabpanel">
-    <section class="mb-3 d-flex justify-content-between align-items-center">
+    <section class="mb-4 d-flex justify-content-between align-items-center">
         <div>
             <h2 class="h3 mb-0">Global Catalog Rules</h2>
             <p class="mb-0 fs-4 text-muted">
@@ -54,12 +54,26 @@
                     <!-- Actions -->
                     <td>
                         <div class="card-actions">
-                            <a href="#" class="text-body me-2" aria-label="Edit {{ .RuleType }} rule">
-                                <i class="align-middle far fa-fw fa-edit"></i>
-                            </a>
-                            <a href="#" class="text-danger" aria-label="Delete {{ .RuleType }} rule">
-                                <i class="align-middle far fa-fw fa-trash-alt"></i>
-                            </a>
+                            <div class="dropdown position-relative">
+                                <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                                    <span class="visually-hidden">View {{ .RuleType }} rule Actions</span>
+                                    <i class="fas fa-fw fa-ellipsis-h"></i>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-end">
+                                    <a href="/rules/{{ .ID }}" class="dropdown-item">
+                                        <i class="align-middle far fa-fw fa-edit"></i>
+                                        <span class="align-middle">
+                                            Edit
+                                        </span>
+                                    </a>
+                                    <button type="button" class="dropdown-item" hx-get="/rules/{{ .ID }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
+                                        <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                                        <span class="align-middle">
+                                            Delete
+                                        </span>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </td>
                 </tr>

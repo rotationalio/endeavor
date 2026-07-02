@@ -4,5 +4,6 @@ import { initializeGlobalCatalogRulesToggles } from "./globalCatalogRules.js";
 htmx.onLoad((content) => {
   initializeModelProvidersTable(content);
   initializeGlobalCatalogRulesTable(content);
-  initializeGlobalCatalogRulesToggles(content);
 });
+
+initializeGlobalCatalogRulesToggles();

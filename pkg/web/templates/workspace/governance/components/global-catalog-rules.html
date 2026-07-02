@@ -1,6 +1,6 @@
 {{ define "global-catalog-rules-static" }}
 <div class="tab-pane" id="global-catalog-rules-static" role="tabpanel">
-    <section class="mb-3 d-flex justify-content-between align-items-center">
+    <section class="mb-4 d-flex justify-content-between align-items-center">
         <div>
             <h2 class="h3 mb-0">Global Catalog Rules</h2>
             <p class="mb-0 fs-4 text-muted">
@@ -42,12 +42,26 @@
                     </td>
                     <td>
                         <div class="card-actions">
-                            <a href="#" class="text-body me-2" aria-label="Edit Energy usage rule">
-                                <i class="align-middle far fa-fw fa-edit"></i>
-                            </a>
-                            <a href="#" class="text-danger" aria-label="Delete Energy usage rule">
-                                <i class="align-middle far fa-fw fa-trash-alt"></i>
-                            </a>
+                            <div class="dropdown position-relative">
+                                <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                                    <span class="visually-hidden">View Energy usage rule Actions</span>
+                                    <i class="fas fa-fw fa-ellipsis-h"></i>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-end">
+                                    <a href="#" class="dropdown-item">
+                                        <i class="align-middle far fa-fw fa-edit"></i>
+                                        <span class="align-middle">
+                                            Edit
+                                        </span>
+                                    </a>
+                                    <button type="button" class="dropdown-item">
+                                        <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                                        <span class="align-middle">
+                                            Delete
+                                        </span>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </td>
                 </tr>
@@ -65,12 +79,26 @@
                     </td>
                     <td>
                     <div class="card-actions">
-                        <a href="#" class="text-body me-2" aria-label="Edit License type rule">
-                            <i class="align-middle far fa-fw fa-edit"></i>
-                        </a>
-                        <a href="#" class="text-danger" aria-label="Delete License type rule">
-                            <i class="align-middle far fa-fw fa-trash-alt"></i>
-                        </a>
+                        <div class="dropdown position-relative">
+                            <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                                <span class="visually-hidden">View License type rule Actions</span>
+                                <i class="fas fa-fw fa-ellipsis-h"></i>
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-end">
+                                <a href="#" class="dropdown-item">
+                                    <i class="align-middle far fa-fw fa-edit"></i>
+                                    <span class="align-middle">
+                                        Edit
+                                    </span>
+                                </a>
+                                <button type="button" class="dropdown-item">
+                                    <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                                    <span class="align-middle">
+                                        Delete
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                     </td>
                 </tr>
@@ -89,12 +117,26 @@
                     </td>
                     <td>
                         <div class="card-actions">
-                            <a href="#" class="text-body me-2" aria-label="Edit Cost ceiling rule">
-                                <i class="align-middle far fa-fw fa-edit"></i>
-                            </a>
-                            <a href="#" class="text-danger" aria-label="Delete Cost ceiling rule">
-                                <i class="align-middle far fa-fw fa-trash-alt"></i>
-                            </a>
+                            <div class="dropdown position-relative">
+                                <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                                    <span class="visually-hidden">View Cost ceiling rule Actions</span>
+                                    <i class="fas fa-fw fa-ellipsis-h"></i>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-end">
+                                    <a href="#" class="dropdown-item">
+                                        <i class="align-middle far fa-fw fa-edit"></i>
+                                        <span class="align-middle">
+                                            Edit
+                                        </span>
+                                    </a>
+                                    <button type="button" class="dropdown-item">
+                                        <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                                        <span class="align-middle">
+                                            Delete
+                                        </span>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </td>
                 </tr>
