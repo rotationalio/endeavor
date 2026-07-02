@@ -102,7 +102,7 @@ func TestRunOperatorGenerate_printEnv(t *testing.T) {
 	block, _ := pem.Decode(pemBytes)
 	require.NotNil(t, block)
 	wantB64 := base64.StdEncoding.EncodeToString(block.Bytes)
-	require.Equal(t, wantB64+"\n", stdout.String())
+	require.Contains(t, stdout.String(), wantB64)
 	require.NotContains(t, stderr.String(), wantB64)
 }
 
@@ -120,7 +120,7 @@ func TestRunOperatorGenerate_stderrOmitsPrivateKeyMaterial(t *testing.T) {
 	require.NoError(t, err)
 	lines := strings.Split(stderr.String(), "\n")
 	require.NotEmpty(t, lines[0])
-	require.True(t, strings.HasPrefix(lines[0], "key_id="))
+	require.True(t, strings.HasPrefix(lines[0], "coffer generate: generated: key_id="))
 	require.NotContains(t, stderr.String(), "BEGIN")
 	require.NotContains(t, stderr.String(), string(pemBytes))
 }

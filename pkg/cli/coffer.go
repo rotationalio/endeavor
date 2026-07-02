@@ -25,11 +25,19 @@ import (
 // The number of hex characters to confirm when retiring a key.
 const confirmKeyIDChars = 5
 
+// The default edition for new keys.
+const defaultEdition = purser.EditionV1
+
+// The default output devices.
+var (
+	stdout io.Writer = os.Stdout
+	stderr io.Writer = os.Stderr
+)
+
 //=============================================================================
 // Generate
 //=============================================================================
 
-// CofferGenerateOptions carries the coffer generate flags.
 type CofferGenerateOptions struct {
 	Output    string
 	Edition   string
@@ -41,101 +49,168 @@ type CofferGenerateOptions struct {
 	Stderr    io.Writer
 }
 
-// RunCofferGenerate runs the coffer generate command.
 func RunCofferGenerate(ctx context.Context, opts CofferGenerateOptions) error {
-	// Set up stderr for logging informational/debug messages.
-	stderr := opts.Stderr
-	if stderr == nil {
-		stderr = os.Stderr
+	if opts.Stderr != nil {
+		stderr = opts.Stderr
 	}
 
-	// Set up stdout for printing the PEM for ENDEAVOR_COFFER_KEYS if requested.
-	stdout := opts.Stdout
-	if stdout == nil {
-		stdout = os.Stdout
+	if opts.Stdout != nil {
+		stdout = opts.Stdout
 	}
 
-	// Ensure an output file path is provided.
+	if err := generate(opts); err != nil {
+		return err
+	}
+
+	if opts.Register {
+		if err := registerKey(ctx, CofferRegisterOptions{
+			Input:     opts.Output,
+			Edition:   opts.Edition,
+			DSN:       opts.DSN,
+			Namespace: opts.Namespace,
+		}, "generate"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+//=============================================================================
+// Register
+//=============================================================================
+
+type CofferRegisterOptions struct {
+	Input     string
+	Edition   string
+	DSN       string
+	Namespace string
+	PrintEnv  bool
+	Stdout    io.Writer
+	Stderr    io.Writer
+}
+
+func RunCofferRegister(ctx context.Context, opts CofferRegisterOptions) error {
+	if opts.Stderr != nil {
+		stderr = opts.Stderr
+	}
+
+	if opts.Stdout != nil {
+		stdout = opts.Stdout
+	}
+
+	return registerKey(ctx, opts, "register")
+}
+
+//=============================================================================
+// Generate/Register Helpers
+//=============================================================================
+
+// generate generates a new key and writes it to a PEM file.
+func generate(opts CofferGenerateOptions) error {
 	if opts.Output == "" {
 		return fmt.Errorf("coffer generate: --output is required")
 	}
 
-	// Determine the edition of the key to generate (default to v1).
 	edition := opts.Edition
 	if edition == "" {
-		edition = purser.EditionV1
+		edition = defaultEdition
 	}
 
-	// Generate a new X25519 private key.
 	priv, err := ecdh.X25519().GenerateKey(rand.Reader)
 	if err != nil {
 		return err
 	}
 
-	// Marshal the private key to PKCS#8 DER format.
 	der, err := x509.MarshalPKCS8PrivateKey(priv)
 	if err != nil {
 		return err
 	}
-	defer zero(der) // Ensure the DER bytes are wiped after use.
+	defer zero(der)
 
-	// Encode the PKCS#8 private key into PEM format.
 	pemBytes := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})
-	defer zero(pemBytes) // Ensure the PEM bytes are wiped after use.
+	defer zero(pemBytes)
 
-	// Write the new key to the specified output file, permissions 0600.
 	if err = os.WriteFile(opts.Output, pemBytes, 0o600); err != nil {
 		return err
 	}
 
-	// Construct the purser key spec from the PKCS#8 DER and edition.
-	spec, err := purser.NewPKCS8(der, edition)
+	spec, err := purser.NewPKCS8(der, defaultEdition)
 	if err != nil {
 		return err
 	}
 
-	// Build the Locker abstraction from the key spec.
 	lck, err := spec.Locker()
 	if err != nil {
 		return err
 	}
 
-	// Print info to stderr: key_id, edition, namespace, and output path.
-	_, _ = fmt.Fprintf(stderr, "key_id=%x edition=%s namespace=%q output=%s\n",
+	_, _ = fmt.Fprintf(stderr, "coffer generate: generated: key_id=%x edition=%s namespace=%q output=%s\n",
 		lck.KeyID(), lck.Edition(), opts.Namespace, opts.Output)
 
-	// If requested, print base64 PKCS#8 DER on stdout for ENDEAVOR_COFFER_KEYS.
 	if opts.PrintEnv {
-		_, _ = fmt.Fprintln(stdout, base64.StdEncoding.EncodeToString(der))
+		_, _ = fmt.Fprintf(stdout, "For .env (for multiple namespaces use commas: \"x:y,a:b\"): ENDEAVOR_COFFER_KEYS=\"%s:%s\"\n", opts.Namespace, base64.StdEncoding.EncodeToString(der))
 	}
 
-	// If --register wasn't requested, exit now (file was written above).
-	if !opts.Register {
-		return nil
-	}
+	return nil
+}
 
-	// --register requires a DSN/database URL.
+// registerKey registers a key in the database loaded from a PEM file.
+func registerKey(ctx context.Context, opts CofferRegisterOptions, operation string) error {
 	if opts.DSN == "" {
-		return fmt.Errorf("coffer generate: --register requires --dsn or ENDEAVOR_DATABASE_URL")
+		return fmt.Errorf("coffer %s: --dsn or ENDEAVOR_DATABASE_URL is required", operation)
 	}
 
-	// Open the store/DB using the provided DSN.
 	st, err := store.Open(opts.DSN)
 	if err != nil {
 		return err
 	}
 	defer st.Close()
 
-	// Validate: should not overwrite a live key for the namespace.
 	if err = rejectLiveNamespace(ctx, st, opts.Namespace); err != nil {
 		return err
 	}
 
-	// Build a coffer key row and insert it.
+	pemBytes, err := os.ReadFile(opts.Input)
+	if err != nil {
+		return err
+	}
+	defer zero(pemBytes)
+
+	block, _ := pem.Decode(pemBytes)
+	if block == nil {
+		return fmt.Errorf("coffer %s: invalid PEM block in %s", operation, opts.Input)
+	}
+	if block.Type != "PRIVATE KEY" {
+		return fmt.Errorf("coffer %s: unexpected PEM type %q in %s", operation, block.Type, opts.Input)
+	}
+	defer zero(block.Bytes)
+
+	edition := opts.Edition
+	if edition == "" {
+		edition = defaultEdition
+	}
+
+	spec, err := purser.NewPKCS8(block.Bytes, defaultEdition)
+	if err != nil {
+		return err
+	}
+
+	lck, err := spec.Locker()
+	if err != nil {
+		return err
+	}
+
 	row, err := coffer.NewCofferKeyRow(opts.Namespace, lck)
 	if err != nil {
 		return err
 	}
+
+	_, _ = fmt.Fprintf(stderr, "coffer %s: registered: key_id=%x edition=%s namespace=%q\n", operation, lck.KeyID(), lck.Edition(), opts.Namespace)
+
+	if opts.PrintEnv {
+		_, _ = fmt.Fprintf(stdout, "For .env (for multiple namespaces use commas: \"x:y,a:b\"): ENDEAVOR_COFFER_KEYS=\"%s:%s\"\n", opts.Namespace, base64.StdEncoding.EncodeToString(block.Bytes))
+	}
+
 	return st.CreateCofferKey(ctx, row)
 }
 

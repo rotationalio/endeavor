@@ -125,7 +125,7 @@ echo "namespace=$COFFER_NAMESPACE"
 #=============================================================================
 echo "== 1/7 generate + register key (namespace=$COFFER_NAMESPACE) =="
 META1="$WORKDIR/key1.meta"
-# stderr: key_id=... (parsed below); base64 is taken from the PEM file (not stdout).
+# stderr includes key_id metadata; base64 is taken from the PEM file (not stdout).
 if ! "$ENDEAVOR" coffer generate \
 	--output "$WORKDIR/key1.pem" \
 	--namespace "$COFFER_NAMESPACE" \
@@ -136,7 +136,24 @@ if ! "$ENDEAVOR" coffer generate \
 	exit 1
 fi
 OLD_PEM="$(b64_from_pem "$WORKDIR/key1.pem")"
-OLD_KEY_ID="$(sed -n 's/^key_id=\([^ ]*\) .*/\1/p' "$META1")"
+OLD_KEY_ID="$(
+	awk '
+		index($0, "key_id=") {
+			line = $0
+			sub(/^.*key_id=/, "", line)
+			sub(/[^0-9A-Fa-f].*$/, "", line)
+			if (line != "") {
+				print tolower(line)
+			}
+			exit
+		}
+	' "$META1"
+)"
+if [[ -z "$OLD_KEY_ID" ]]; then
+	echo "coffer generate --register did not emit key_id in expected format:" >&2
+	cat "$META1" >&2
+	exit 1
+fi
 # Retire CLI prompts for first or last 5 hex chars of the retiring key id.
 CONFIRM="${OLD_KEY_ID:0:5}"
 echo "old key_id=$OLD_KEY_ID (retire confirm: $CONFIRM)"
