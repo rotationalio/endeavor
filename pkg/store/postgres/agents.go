@@ -21,7 +21,7 @@ import (
 //===========================================================================
 
 const (
-	listAgentsSQL = "SELECT id, name, description, slug, bao_id, created, modified FROM agents"
+	listAgentsSQL = "SELECT id, name, description, slug, bao_id, created, modified FROM agents_v1"
 )
 
 func (t *Tx) ListAgents(page *models.ULIDCursor) (out *models.AgentPage, err error) {
@@ -56,8 +56,8 @@ func (t *Tx) ListAgents(page *models.ULIDCursor) (out *models.AgentPage, err err
 }
 
 const (
-	createAgentSQL    = "INSERT INTO agents (id, name, description, slug, bao_id, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7)"
-	createAgentBAOSQL = "UPDATE agents SET bao_id=$1 WHERE id=$2"
+	createAgentSQL    = "INSERT INTO agents_v1 (id, name, description, slug, bao_id, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7)"
+	createAgentBAOSQL = "UPDATE agents_v1 SET bao_id=$1 WHERE id=$2"
 )
 
 func (t *Tx) CreateAgent(in *models.Agent) (err error) {
@@ -120,8 +120,8 @@ func (t *Tx) CreateAgent(in *models.Agent) (err error) {
 }
 
 const (
-	agentExistsByIDSQL   = "SELECT id FROM agents WHERE id = $1"
-	agentExistsBySlugSQL = "SELECT id FROM agents WHERE slug = $1"
+	agentExistsByIDSQL   = "SELECT id FROM agents_v1 WHERE id = $1"
+	agentExistsBySlugSQL = "SELECT id FROM agents_v1 WHERE slug = $1"
 )
 
 func (t *Tx) AgentExists(identifier any) (agentID ulid.ULID, err error) {
@@ -160,7 +160,7 @@ func (t *Tx) AgentExists(identifier any) (agentID ulid.ULID, err error) {
 }
 
 const (
-	agentSlugExistsSQL = "SELECT COUNT(id) AS exists FROM agents WHERE slug=$1"
+	agentSlugExistsSQL = "SELECT COUNT(id) AS exists FROM agents_v1 WHERE slug=$1"
 )
 
 // This is a transaction-only method to generate a unique slug from an agent title,
@@ -217,29 +217,29 @@ func (t *Tx) SlugifyAgent(title string) (slug string, err error) {
 
 // TODO: Add the number of deployed tasks to the retrieveAgentSQL query.
 const (
-	retrieveAgentIDSQL = "SELECT id FROM agents WHERE slug=$1"
+	retrieveAgentIDSQL = "SELECT id FROM agents_v1 WHERE slug=$1"
 	retrieveAgentSQL   = `WITH task_counts AS (
 		SELECT agent_id, COUNT(*) AS task_count
-		  FROM tasks
+		  FROM tasks_v1
 		WHERE agent_id=$1
 		GROUP BY agent_id
 	), token_count AS (
 		SELECT agent_id, SUM(input_tokens + output_tokens) AS token_sum
-		  FROM tasks t
-		INNER JOIN experiments e ON t.id = e.task_id
-		INNER JOIN experiment_runs er ON e.id = er.experiment_id
+		  FROM tasks_v1 t
+		INNER JOIN experiments_v1 e ON t.id = e.task_id
+		INNER JOIN experiment_runs_v1 er ON e.id = er.experiment_id
 		WHERE t.agent_id=$1
 		GROUP BY t.agent_id
 	), cost_counts AS (
 		SELECT t.agent_id, SUM(er.total_cost) AS cost_sum
-		  FROM tasks t
-		INNER JOIN experiments e ON t.id = e.task_id
-		INNER JOIN experiment_runs er ON e.id = er.experiment_id
+		  FROM tasks_v1 t
+		INNER JOIN experiments_v1 e ON t.id = e.task_id
+		INNER JOIN experiment_runs_v1 er ON e.id = er.experiment_id
 		WHERE t.agent_id=$1
 		GROUP BY t.agent_id
 		)
 		SELECT a.id, a.name, a.description, a.slug, a.bao_id, a.created, a.modified, tc.task_count, ts.token_sum, cs.cost_sum
-		  FROM agents a
+		  FROM agents_v1 a
 		LEFT JOIN task_counts tc ON a.id = tc.agent_id
 		LEFT JOIN token_count ts ON a.id = ts.agent_id
 		LEFT JOIN cost_counts cs ON a.id = cs.agent_id
@@ -292,7 +292,7 @@ func (t *Tx) RetrieveAgent(identifier any) (out *models.Agent, err error) {
 }
 
 const (
-	updateAgentSQL = "UPDATE agents SET name=$1, description=$2, slug=$3, bao_id=$4, modified=$5 WHERE id=$6"
+	updateAgentSQL = "UPDATE agents_v1 SET name=$1, description=$2, slug=$3, bao_id=$4, modified=$5 WHERE id=$6"
 )
 
 func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
@@ -371,7 +371,7 @@ func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
 }
 
 const (
-	deleteAgentSQL = "DELETE FROM agents WHERE id=$1"
+	deleteAgentSQL = "DELETE FROM agents_v1 WHERE id=$1"
 )
 
 func (t *Tx) DeleteAgent(agentID ulid.ULID) (err error) {

@@ -102,7 +102,7 @@ func (t *Tx) AssertRegistryTablesEmpty(ctx context.Context) error {
 // SetMediaURI implements [endb.RestoreTxn] for Postgres ($n placeholders).
 func (t *Tx) SetMediaURI(ctx context.Context, id ulid.ULID, uri string) error {
 	_ = ctx
-	_, err := t.Exec(`UPDATE media SET uri = $1 WHERE id = $2`, uri, id)
+	_, err := t.Exec(`UPDATE media_v1 SET uri = $1 WHERE id = $2`, uri, id)
 	return err
 }
 

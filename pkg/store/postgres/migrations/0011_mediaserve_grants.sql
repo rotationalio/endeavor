@@ -1,7 +1,7 @@
 -- Generic Vero-backed grants: kind selects how resource_id is interpreted.
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS grants (
+CREATE TABLE IF NOT EXISTS grants_v1 (
     id              BYTEA PRIMARY KEY,
     kind            VARCHAR(16) NOT NULL,
     resource_id     BYTEA NOT NULL,
@@ -13,6 +13,6 @@ CREATE TABLE IF NOT EXISTS grants (
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_grants_expires_at ON grants (expires_at);
+CREATE INDEX IF NOT EXISTS idx_grants_expires_at ON grants_v1 (expires_at);
 
 COMMIT;

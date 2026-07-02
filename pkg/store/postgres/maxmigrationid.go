@@ -9,7 +9,7 @@ import (
 // Backup and restore compare this value to the schema_version recorded in archive manifests.
 func (s *Store) MaxMigrationID(ctx context.Context) (int, error) {
 	var n sql.NullInt64
-	if err := s.conn.QueryRowContext(ctx, `SELECT MAX(id) FROM migrations`).Scan(&n); err != nil {
+	if err := s.conn.QueryRowContext(ctx, `SELECT MAX(id) FROM migrations_v1`).Scan(&n); err != nil {
 		return 0, err
 	}
 	if !n.Valid {
@@ -21,7 +21,7 @@ func (s *Store) MaxMigrationID(ctx context.Context) (int, error) {
 // MaxMigrationID returns the highest migration id visible in this transaction.
 func (t *Tx) MaxMigrationID() (int, error) {
 	var n sql.NullInt64
-	if err := t.QueryRow(`SELECT MAX(id) FROM migrations`).Scan(&n); err != nil {
+	if err := t.QueryRow(`SELECT MAX(id) FROM migrations_v1`).Scan(&n); err != nil {
 		return 0, err
 	}
 	if !n.Valid {

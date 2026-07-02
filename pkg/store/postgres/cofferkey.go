@@ -15,14 +15,14 @@ import (
 const (
 	// -- CRUD --
 
-	createCofferKeySQL       = `INSERT INTO coffer_keys (key_id, namespace, locker, shibboleth, retired, created) VALUES ($1, $2, $3, $4, $5, $6)`
-	listCofferKeysSQL        = `SELECT key_id, namespace, locker, shibboleth, retired, created FROM coffer_keys ORDER BY namespace, key_id`
-	retrieveCofferKeyByIDSQL = `SELECT key_id, namespace, locker, shibboleth, retired, created FROM coffer_keys WHERE key_id=$1`
+	createCofferKeySQL       = `INSERT INTO coffer_keys_v1 (key_id, namespace, locker, shibboleth, retired, created) VALUES ($1, $2, $3, $4, $5, $6)`
+	listCofferKeysSQL        = `SELECT key_id, namespace, locker, shibboleth, retired, created FROM coffer_keys_v1 ORDER BY namespace, key_id`
+	retrieveCofferKeyByIDSQL = `SELECT key_id, namespace, locker, shibboleth, retired, created FROM coffer_keys_v1 WHERE key_id=$1`
 
 	// -- Retirement --
 
-	lockCofferTablesSQL     = `LOCK TABLE coffer_keys, coffer_secrets IN ACCESS EXCLUSIVE MODE`
-	markCofferKeyRetiredSQL = `UPDATE coffer_keys ck SET retired = $2 WHERE ck.key_id = $1 AND ck.retired IS NULL AND NOT EXISTS (SELECT 1 FROM coffer_secrets cs WHERE cs.key_id = ck.key_id)`
+	lockCofferTablesSQL     = `LOCK TABLE coffer_keys_v1, coffer_secrets_v1 IN ACCESS EXCLUSIVE MODE`
+	markCofferKeyRetiredSQL = `UPDATE coffer_keys_v1 ck SET retired = $2 WHERE ck.key_id = $1 AND ck.retired IS NULL AND NOT EXISTS (SELECT 1 FROM coffer_secrets_v1 cs WHERE cs.key_id = ck.key_id)`
 )
 
 //=============================================================================
@@ -103,7 +103,7 @@ func (t *Tx) MarkCofferKeyRetired(keyID []byte, retiredAt time.Time) (err error)
 	return nil
 }
 
-// LockCofferTables acquires ACCESS EXCLUSIVE locks on coffer_keys and coffer_secrets.
+// LockCofferTables acquires ACCESS EXCLUSIVE locks on coffer_keys_v1 and coffer_secrets.
 // NOTE: this does not have a store method and is only used for CLI key retirement.
 func (t *Tx) LockCofferTables() error {
 	if _, err := t.Exec(lockCofferTablesSQL); err != nil {

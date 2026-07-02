@@ -31,7 +31,7 @@ import (
 // ============================================================
 //
 // Validates the archive before connecting for writes, loads JSONL in registry order inside one
-// deferred-constraint transaction, optionally restores media blobs, then refreshes dashboard_summary.
+// deferred-constraint transaction, optionally restores media blobs, then refreshes dashboard_summary_v1.
 
 var restoreTracer = otel.Tracer("go.rtnl.ai/endeavor/pkg/backup")
 
@@ -180,7 +180,7 @@ func (r *Restorer) Run(ctx context.Context, ra io.ReaderAt, size int64) (report 
 	if rerr := rs.RefreshDashboardSummary(ctx); rerr != nil {
 		teltrace.AddSpanEvent(ctx, "mv_refresh_failed", attribute.String("error", rerr.Error()))
 		rlog.WarnAttrs(ctx, "endb materialized view refresh failed",
-			slog.String("view", "dashboard_summary"),
+			slog.String("view", "dashboard_summary_v1"),
 			slog.Any("err", rerr),
 		)
 	}

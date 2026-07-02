@@ -18,10 +18,10 @@ import (
 //===========================================================================
 
 const (
-	createGrantSQL    = `INSERT INTO grants (id, kind, resource_id, signed_token, expires_at, max_uses, use_count, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`
-	lockGrantSQL      = `SELECT id, kind, resource_id, signed_token, expires_at, max_uses, use_count, created, modified FROM grants WHERE id=$1 FOR UPDATE`
-	deleteGrantSQL    = `DELETE FROM grants WHERE id=$1`
-	updateGrantUseSQL = `UPDATE grants SET use_count=$1, modified=$2 WHERE id=$3`
+	createGrantSQL    = `INSERT INTO grants_v1 (id, kind, resource_id, signed_token, expires_at, max_uses, use_count, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`
+	lockGrantSQL      = `SELECT id, kind, resource_id, signed_token, expires_at, max_uses, use_count, created, modified FROM grants_v1 WHERE id=$1 FOR UPDATE`
+	deleteGrantSQL    = `DELETE FROM grants_v1 WHERE id=$1`
+	updateGrantUseSQL = `UPDATE grants_v1 SET use_count=$1, modified=$2 WHERE id=$3`
 )
 
 // CreateGrant inserts one grants row. The grant id must match the id embedded

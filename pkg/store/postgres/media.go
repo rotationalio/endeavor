@@ -18,7 +18,7 @@ import (
 //===========================================================================
 
 const (
-	listMediaBaseSQL = "SELECT id, name, description, uri, content_type, file_size, checksum, created_by, converted_from, created, modified FROM media"
+	listMediaBaseSQL = "SELECT id, name, description, uri, content_type, file_size, checksum, created_by, converted_from, created, modified FROM media_v1"
 )
 
 func (t *Tx) ListMedia(cursor *models.MediaCursor) (out *models.MediaPage, err error) {
@@ -82,7 +82,7 @@ func (t *Tx) ListMedia(cursor *models.MediaCursor) (out *models.MediaPage, err e
 }
 
 const (
-	createMediaSQL = "INSERT INTO media (id, name, description, uri, content_type, file_size, checksum, created_by, converted_from, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"
+	createMediaSQL = "INSERT INTO media_v1 (id, name, description, uri, content_type, file_size, checksum, created_by, converted_from, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"
 )
 
 func (t *Tx) CreateMedia(in *models.Media) (err error) {
@@ -110,7 +110,7 @@ func (t *Tx) CreateMedia(in *models.Media) (err error) {
 }
 
 const (
-	retrieveMediaSQL = "SELECT id, name, description, uri, content_type, file_size, checksum, created_by, converted_from, created, modified FROM media WHERE id=$1"
+	retrieveMediaSQL = "SELECT id, name, description, uri, content_type, file_size, checksum, created_by, converted_from, created, modified FROM media_v1 WHERE id=$1"
 )
 
 func (t *Tx) RetrieveMedia(id ulid.ULID) (out *models.Media, err error) {
@@ -137,7 +137,7 @@ func (t *Tx) RetrieveMedia(id ulid.ULID) (out *models.Media, err error) {
 }
 
 const (
-	updateMediaSQL = "UPDATE media SET name=$1, description=$2, content_type=$3, modified=$4 WHERE id=$5"
+	updateMediaSQL = "UPDATE media_v1 SET name=$1, description=$2, content_type=$3, modified=$4 WHERE id=$5"
 )
 
 func (t *Tx) UpdateMedia(in *models.Media) (err error) {
@@ -165,7 +165,7 @@ func (t *Tx) UpdateMedia(in *models.Media) (err error) {
 }
 
 const (
-	deleteMediaSQL = "DELETE FROM media WHERE id=$1"
+	deleteMediaSQL = "DELETE FROM media_v1 WHERE id=$1"
 )
 
 func (t *Tx) DeleteMedia(id ulid.ULID) (err error) {

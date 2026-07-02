@@ -16,7 +16,7 @@ import (
 //===========================================================================
 
 const (
-	listTestCasesSQL = "SELECT id, task_id, name, input_context, input_type, expected, output_type, created, modified FROM testcases WHERE task_id=$1"
+	listTestCasesSQL = "SELECT id, task_id, name, input_context, input_type, expected, output_type, created, modified FROM testcases_v1 WHERE task_id=$1"
 )
 
 func (t *Tx) ListTestCases(taskID ulid.ULID, page *models.ULIDCursor) (out *models.TestCasePage, err error) {
@@ -51,7 +51,7 @@ func (t *Tx) ListTestCases(taskID ulid.ULID, page *models.ULIDCursor) (out *mode
 }
 
 const (
-	createTestCaseSQL = "INSERT INTO testcases (id, task_id, name, input_context, input_type, expected, output_type, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"
+	createTestCaseSQL = "INSERT INTO testcases_v1 (id, task_id, name, input_context, input_type, expected, output_type, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"
 )
 
 func (t *Tx) CreateTestCase(in *models.TestCase) (err error) {
@@ -80,7 +80,7 @@ func (t *Tx) CreateTestCase(in *models.TestCase) (err error) {
 }
 
 const (
-	retrieveTestCaseByIDSQL = "SELECT id, task_id, name, input_context, input_type, expected, output_type, created, modified FROM testcases WHERE id=$1"
+	retrieveTestCaseByIDSQL = "SELECT id, task_id, name, input_context, input_type, expected, output_type, created, modified FROM testcases_v1 WHERE id=$1"
 )
 
 func (t *Tx) RetrieveTestCase(testcaseID ulid.ULID) (out *models.TestCase, err error) {
@@ -101,7 +101,7 @@ func (t *Tx) RetrieveTestCase(testcaseID ulid.ULID) (out *models.TestCase, err e
 }
 
 const (
-	updateTestCaseSQL = "UPDATE testcases SET name=$1, input_context=$2, input_type=$3, expected=$4, output_type=$5, modified=$6 WHERE id=$7"
+	updateTestCaseSQL = "UPDATE testcases_v1 SET name=$1, input_context=$2, input_type=$3, expected=$4, output_type=$5, modified=$6 WHERE id=$7"
 )
 
 func (t *Tx) UpdateTestCase(in *models.TestCase) (err error) {
@@ -128,7 +128,7 @@ func (t *Tx) UpdateTestCase(in *models.TestCase) (err error) {
 }
 
 const (
-	deleteTestCaseSQL = "DELETE FROM testcases WHERE id=$1"
+	deleteTestCaseSQL = "DELETE FROM testcases_v1 WHERE id=$1"
 )
 
 func (t *Tx) DeleteTestCase(testcaseID ulid.ULID) (err error) {
