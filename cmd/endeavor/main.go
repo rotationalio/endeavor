@@ -191,9 +191,11 @@ func main() {
 					},
 					// --- Register Key ---
 					{
-						Name:   "register",
-						Usage:  "insert a live coffer_keys row with shibboleth proof (requires --dsn or ENDEAVOR_DATABASE_URL set)",
-						Action: runCofferRegister,
+						Name:        "register",
+						Usage:       "insert a live coffer_keys row with shibboleth proof (requires --dsn or ENDEAVOR_DATABASE_URL set)",
+						ArgsUsage:   "--input PATH",
+						Description: "Insert a live coffer_keys row with shibboleth proof (requires --dsn or ENDEAVOR_DATABASE_URL set).",
+						Action:      runCofferRegister,
 						Flags: []cli.Flag{
 							&cli.StringFlag{
 								Name:      "input",
