@@ -115,22 +115,34 @@ At startup, Endeavor **verifies** every configured key against a live row in **`
 After `cp .env.template .env` and with Postgres up (`docker compose up`), generate and register a default-namespace key, then set **`ENDEAVOR_COFFER_KEYS`** in `.env` to the base64 **`--print-env`** prints (prefix with `:` for the default namespace):
 
 ```shell
-go build -o bin/endeavor ./cmd/endeavor
+go build -o tmp/bin/endeavor ./cmd/endeavor
 mkdir -p tmp/coffer
-bin/endeavor coffer generate \
+./tmp/bin/endeavor coffer generate \
   --output ./tmp/coffer/default.pem \
   --register \
   --namespace "" \
   --print-env
 ```
 
-In `.env`:
+In `.env`, add the value of `ENDEAVOR_COFFER_KEYS` that is printed by `coffer generate` if you used the `--print-env` flag:
 
 ```shell
-ENDEAVOR_COFFER_KEYS=":<paste base64 from stdout>"
+ENDEAVOR_COFFER_KEYS="{namespace}:{base64}"
 ```
 
 `--register` uses **`ENDEAVOR_DATABASE_URL`** from your environment (already set in `.env` when compose is configured). Key rotation and retirement are documented under [Coffer (secret encryption at rest)](#coffer-secret-encryption-at-rest).
+
+If you wish to register a PEM you already have that is the right key type for a specific locker edition, then use the `coffer register` command instead of `coffer generate`:
+
+```shell
+go build -o tmp/bin/endeavor ./cmd/endeavor
+./tmp/bin/endeavor coffer register \
+  --input ./tmp/coffer/default.pem \
+  --namespace "" \
+  --print-env
+```
+
+Then add the same value to `.env` as you did with `coffer generate` if you used the `--print-env` flag.
 
 ### Authenticating Locally
 
