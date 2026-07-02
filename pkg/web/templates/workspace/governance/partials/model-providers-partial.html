@@ -75,8 +75,18 @@
                                 <i class="fas fa-fw fa-ellipsis-h"></i>
                                 </a>
                                 <div class="dropdown-menu dropdown-menu-end">
-                                    <a href="/providers/{{ .Name }}" class="dropdown-item"><i class="align-middle far fa-fw fa-edit"></i> <span class="align-middle">Manage</span></a>
-                                    <a href="#" class="dropdown-item"><i class="align-middle far fa-fw fa-trash-alt text-danger"></i> <span class="align-middle">Remove</span></a>
+                                    <a href="/providers/{{ .Name }}" class="dropdown-item">
+                                        <i class="align-middle far fa-fw fa-edit"></i>
+                                        <span class="align-middle">
+                                            Manage
+                                        </span>
+                                    </a>
+                                    <button type="button" class="dropdown-item" hx-get="/providers/{{ .Name }}?modal=delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
+                                        <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                                        <span class="align-middle">
+                                            Delete
+                                        </span>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -86,5 +96,4 @@
         </tbody>
     </table>
 </div>
-{{ end }}
 {{ end }}
