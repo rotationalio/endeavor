@@ -17,7 +17,7 @@ import (
 //===========================================================================
 
 const (
-	listLLMsSQL = "SELECT id, name, slug, description, provider, size, created, modified FROM llms"
+	listLLMsSQL = "SELECT id, name, slug, description, provider, size, created, modified FROM llms_v1"
 )
 
 func (t *Tx) ListLLMs(page *models.ULIDCursor) (out *models.LLMPage, err error) {
@@ -52,7 +52,7 @@ func (t *Tx) ListLLMs(page *models.ULIDCursor) (out *models.LLMPage, err error) 
 }
 
 const (
-	createLLMSQL = "INSERT INTO llms (id, name, slug, description, provider, author, published, license, endpoint, apikey_ref, size, vocab_size, context_size, input_cost, output_cost, tokens_rate, requests_rate, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)"
+	createLLMSQL = "INSERT INTO llms_v1 (id, name, slug, description, provider, author, published, license, endpoint, apikey_ref, size, vocab_size, context_size, input_cost, output_cost, tokens_rate, requests_rate, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)"
 )
 
 func (t *Tx) CreateLLM(in *models.LLM) (err error) {
@@ -79,8 +79,8 @@ func (t *Tx) CreateLLM(in *models.LLM) (err error) {
 }
 
 const (
-	retrieveLLMByIDSQL   = "SELECT id, name, slug, description, provider, author, published, license, endpoint, apikey_ref, size, vocab_size, context_size, input_cost, output_cost, tokens_rate, requests_rate, created, modified FROM llms WHERE id=$1"
-	retrieveLLMBySlugSQL = "SELECT id, name, slug, description, provider, author, published, license, endpoint, apikey_ref, size, vocab_size, context_size, input_cost, output_cost, tokens_rate, requests_rate, created, modified FROM llms WHERE slug=$1"
+	retrieveLLMByIDSQL   = "SELECT id, name, slug, description, provider, author, published, license, endpoint, apikey_ref, size, vocab_size, context_size, input_cost, output_cost, tokens_rate, requests_rate, created, modified FROM llms_v1 WHERE id=$1"
+	retrieveLLMBySlugSQL = "SELECT id, name, slug, description, provider, author, published, license, endpoint, apikey_ref, size, vocab_size, context_size, input_cost, output_cost, tokens_rate, requests_rate, created, modified FROM llms_v1 WHERE slug=$1"
 )
 
 func (t *Tx) RetrieveLLM(identifier any) (out *models.LLM, err error) {
@@ -123,7 +123,7 @@ func (t *Tx) RetrieveLLM(identifier any) (out *models.LLM, err error) {
 }
 
 const (
-	updateLLMSQL = "UPDATE llms SET name=$1, slug=$2, description=$3, provider=$4, author=$5, published=$6, license=$7, endpoint=$8, apikey_ref=$9, size=$10, vocab_size=$11, context_size=$12, input_cost=$13, output_cost=$14, tokens_rate=$15, requests_rate=$16, modified=$17 WHERE id=$18"
+	updateLLMSQL = "UPDATE llms_v1 SET name=$1, slug=$2, description=$3, provider=$4, author=$5, published=$6, license=$7, endpoint=$8, apikey_ref=$9, size=$10, vocab_size=$11, context_size=$12, input_cost=$13, output_cost=$14, tokens_rate=$15, requests_rate=$16, modified=$17 WHERE id=$18"
 )
 
 func (t *Tx) UpdateLLM(in *models.LLM) (err error) {
@@ -152,7 +152,7 @@ func (t *Tx) UpdateLLM(in *models.LLM) (err error) {
 }
 
 const (
-	deleteLLMSQL = "DELETE FROM llms WHERE id=$1"
+	deleteLLMSQL = "DELETE FROM llms_v1 WHERE id=$1"
 )
 
 func (t *Tx) DeleteLLM(llmID ulid.ULID) (err error) {

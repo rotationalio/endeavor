@@ -2,7 +2,7 @@
 -- generation specific comments table.
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS comments (
+CREATE TABLE IF NOT EXISTS comments_v1 (
     id              BYTEA PRIMARY KEY,
     object_id       BYTEA NOT NULL,
     object_type     VARCHAR(16) NOT NULL,
@@ -14,20 +14,20 @@ CREATE TABLE IF NOT EXISTS comments (
 );
 
 -- migrate the data from the generation comments table to the new comments table
-INSERT INTO comments (id, object_id, object_type, user_id, content, created, modified)
+INSERT INTO comments_v1 (id, object_id, object_type, user_id, content, created, modified)
 SELECT id, generation_id, 'generation', user_id, content, created, modified
-FROM generation_comments;
+FROM generation_comments_v1;
 
 -- drop the generation comments table
-DROP TABLE IF EXISTS generation_comments;
+DROP TABLE IF EXISTS generation_comments_v1;
 
 -- add foreign key constraints to the comments table
 -- NOTE: automatically deleting the object will not automatically cascade to the comments
-ALTER TABLE comments
-    ADD CONSTRAINT fk_comments_reply_to FOREIGN KEY (reply_to) REFERENCES comments(id) ON DELETE CASCADE,
-    ADD CONSTRAINT fk_comments_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT;
+ALTER TABLE comments_v1
+    ADD CONSTRAINT fk_comments_reply_to FOREIGN KEY (reply_to) REFERENCES comments_v1(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_comments_user FOREIGN KEY (user_id) REFERENCES users_v1(id) ON DELETE RESTRICT;
 
 -- index the object id and type columns for faster lookups
-CREATE INDEX IF NOT EXISTS idx_comments_object ON comments(object_id, object_type);
+CREATE INDEX IF NOT EXISTS idx_comments_object ON comments_v1(object_id, object_type);
 
 COMMIT;

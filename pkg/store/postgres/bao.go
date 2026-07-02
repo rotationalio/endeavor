@@ -14,7 +14,7 @@ import (
 //===========================================================================
 
 const (
-	createBAOSQL = "INSERT INTO business_aligned_objectives (id, agent_id, task_id, objectives, status, kpis, end_users, sponsor, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"
+	createBAOSQL = "INSERT INTO business_aligned_objectives_v1 (id, agent_id, task_id, objectives, status, kpis, end_users, sponsor, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"
 )
 
 func (t *Tx) CreateBAO(in *models.BAO) (err error) {
@@ -52,7 +52,7 @@ func (t *Tx) CreateBAO(in *models.BAO) (err error) {
 }
 
 const (
-	baoExistsSQL = "SELECT id FROM business_aligned_objectives WHERE agent_id=$1 OR task_id=$2"
+	baoExistsSQL = "SELECT id FROM business_aligned_objectives_v1 WHERE agent_id=$1 OR task_id=$2"
 )
 
 func (t *Tx) BAOExists(agentID, taskID ulid.ULID) (baoID ulid.ULID, err error) {
@@ -88,7 +88,7 @@ func (t *Tx) BAOExists(agentID, taskID ulid.ULID) (baoID ulid.ULID, err error) {
 }
 
 const (
-	retrieveBAOSQL = "SELECT id, agent_id, task_id, objectives, status, kpis, end_users, sponsor, created, modified FROM business_aligned_objectives WHERE id=$1"
+	retrieveBAOSQL = "SELECT id, agent_id, task_id, objectives, status, kpis, end_users, sponsor, created, modified FROM business_aligned_objectives_v1 WHERE id=$1"
 )
 
 func (t *Tx) RetrieveBAO(baoID ulid.ULID) (out *models.BAO, err error) {
@@ -115,7 +115,7 @@ func (t *Tx) RetrieveBAO(baoID ulid.ULID) (out *models.BAO, err error) {
 }
 
 const (
-	updateBAOSQL = "UPDATE business_aligned_objectives SET objectives=$1, status=$2, kpis=$3, end_users=$4, sponsor=$5, modified=$6 WHERE id=$7"
+	updateBAOSQL = "UPDATE business_aligned_objectives_v1 SET objectives=$1, status=$2, kpis=$3, end_users=$4, sponsor=$5, modified=$6 WHERE id=$7"
 )
 
 func (t *Tx) UpdateBAO(in *models.BAO) (err error) {

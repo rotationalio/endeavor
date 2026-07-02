@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	retrieveLLMCountSQL        = "SELECT COUNT(*) FROM llms"
-	retrieveTeamMemberCountSQL = "SELECT COUNT(*) FROM users"
+	retrieveLLMCountSQL        = "SELECT COUNT(*) FROM llms_v1"
+	retrieveTeamMemberCountSQL = "SELECT COUNT(*) FROM users_v1"
 )
 
 func (t *Tx) RetrieveDashboardSetupBannerCounts() (out *models.SetupDashboardBannerCounts, err error) {
