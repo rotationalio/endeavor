@@ -16,7 +16,7 @@ import (
 //===========================================================================
 
 const (
-	listMCPToolsSQL = "SELECT id, integration_id, meta, description, name, title, input_schema, output_schema, annotations, created, modified FROM mcp_tools WHERE integration_id=$1"
+	listMCPToolsSQL = "SELECT id, integration_id, meta, description, name, title, input_schema, output_schema, annotations, created, modified FROM mcp_tools_v1 WHERE integration_id=$1"
 )
 
 func (t *Tx) ListMCPTools(integrationID ulid.ULID, page *models.ULIDCursor) (out *models.MCPToolPage, err error) {
@@ -51,7 +51,7 @@ func (t *Tx) ListMCPTools(integrationID ulid.ULID, page *models.ULIDCursor) (out
 }
 
 const (
-	createMCPToolSQL = "INSERT INTO mcp_tools (id, integration_id, meta, description, name, title, input_schema, output_schema, annotations, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"
+	createMCPToolSQL = "INSERT INTO mcp_tools_v1 (id, integration_id, meta, description, name, title, input_schema, output_schema, annotations, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"
 )
 
 func (t *Tx) CreateMCPTool(in *models.MCPTool) (err error) {
@@ -75,7 +75,7 @@ func (t *Tx) CreateMCPTool(in *models.MCPTool) (err error) {
 }
 
 const (
-	retrieveMCPToolByIDSQL = "SELECT id, integration_id, meta, description, name, title, input_schema, output_schema, annotations, created, modified FROM mcp_tools WHERE id=$1"
+	retrieveMCPToolByIDSQL = "SELECT id, integration_id, meta, description, name, title, input_schema, output_schema, annotations, created, modified FROM mcp_tools_v1 WHERE id=$1"
 )
 
 func (t *Tx) RetrieveMCPTool(toolID ulid.ULID) (out *models.MCPTool, err error) {
@@ -95,7 +95,7 @@ func (t *Tx) RetrieveMCPTool(toolID ulid.ULID) (out *models.MCPTool, err error) 
 }
 
 const (
-	updateMCPToolSQL = "UPDATE mcp_tools SET meta=$1, description=$2, name=$3, title=$4, input_schema=$5, output_schema=$6, annotations=$7, modified=$8 WHERE id=$9"
+	updateMCPToolSQL = "UPDATE mcp_tools_v1 SET meta=$1, description=$2, name=$3, title=$4, input_schema=$5, output_schema=$6, annotations=$7, modified=$8 WHERE id=$9"
 )
 
 func (t *Tx) UpdateMCPTool(in *models.MCPTool) (err error) {
@@ -123,7 +123,7 @@ func (t *Tx) UpdateMCPTool(in *models.MCPTool) (err error) {
 }
 
 const (
-	deleteMCPToolSQL = "DELETE FROM mcp_tools WHERE id=$1"
+	deleteMCPToolSQL = "DELETE FROM mcp_tools_v1 WHERE id=$1"
 )
 
 func (t *Tx) DeleteMCPTool(toolID ulid.ULID) (err error) {

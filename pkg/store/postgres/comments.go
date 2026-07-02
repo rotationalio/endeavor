@@ -17,7 +17,7 @@ import (
 // Generation Comments Transaction Methods
 // ===========================================================================
 const (
-	listCommentsSQL = "SELECT c.id, c.object_id, c.object_type, c.user_id, c.content, c.reply_to, c.created, c.modified, u.id, u.name, u.email, u.avatar FROM comments c LEFT JOIN users u ON c.user_id = u.id WHERE c.object_id=$1 AND c.object_type=$2"
+	listCommentsSQL = "SELECT c.id, c.object_id, c.object_type, c.user_id, c.content, c.reply_to, c.created, c.modified, u.id, u.name, u.email, u.avatar FROM comments_v1 c LEFT JOIN users_v1 u ON c.user_id = u.id WHERE c.object_id=$1 AND c.object_type=$2"
 )
 
 func (t *Tx) ListComments(objectID ulid.ULID, objectType enum.ContentType, page *models.ULIDCursor) (out *models.CommentPage, err error) {
@@ -51,7 +51,7 @@ func (t *Tx) ListComments(objectID ulid.ULID, objectType enum.ContentType, page 
 }
 
 const (
-	createCommentSQL = "INSERT INTO comments (id, object_id, object_type, user_id, content, reply_to, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"
+	createCommentSQL = "INSERT INTO comments_v1 (id, object_id, object_type, user_id, content, reply_to, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"
 )
 
 func (t *Tx) CreateComment(comment *models.Comment) (err error) {
@@ -84,8 +84,8 @@ func (t *Tx) CreateComment(comment *models.Comment) (err error) {
 }
 
 const (
-	retrieveCommentSQL = "SELECT c.id, c.object_id, c.object_type, c.user_id, c.content, c.reply_to, c.created, c.modified, u.id, u.name, u.email, u.avatar FROM comments c LEFT JOIN users u ON c.user_id = u.id WHERE c.id=$1 ORDER BY created ASC"
-	retrieveRepliesSQL = "SELECT c.id, c.object_id, c.object_type, c.user_id, c.content, c.reply_to, c.created, c.modified, u.id, u.name, u.email, u.avatar FROM comments c LEFT JOIN users u ON c.user_id = u.id WHERE c.reply_to=$1 ORDER BY created ASC"
+	retrieveCommentSQL = "SELECT c.id, c.object_id, c.object_type, c.user_id, c.content, c.reply_to, c.created, c.modified, u.id, u.name, u.email, u.avatar FROM comments_v1 c LEFT JOIN users_v1 u ON c.user_id = u.id WHERE c.id=$1 ORDER BY created ASC"
+	retrieveRepliesSQL = "SELECT c.id, c.object_id, c.object_type, c.user_id, c.content, c.reply_to, c.created, c.modified, u.id, u.name, u.email, u.avatar FROM comments_v1 c LEFT JOIN users_v1 u ON c.user_id = u.id WHERE c.reply_to=$1 ORDER BY created ASC"
 )
 
 func (t *Tx) RetrieveComment(commentID ulid.ULID) (out *models.Comment, err error) {
@@ -127,7 +127,7 @@ func (t *Tx) RetrieveComment(commentID ulid.ULID) (out *models.Comment, err erro
 }
 
 const (
-	updateCommentSQL = "UPDATE comments SET content=$1, modified=$2 WHERE id=$3"
+	updateCommentSQL = "UPDATE comments_v1 SET content=$1, modified=$2 WHERE id=$3"
 )
 
 func (t *Tx) UpdateComment(comment *models.Comment) (err error) {
@@ -159,7 +159,7 @@ func (t *Tx) UpdateComment(comment *models.Comment) (err error) {
 }
 
 const (
-	deleteCommentSQL = "DELETE FROM comments WHERE id=$1"
+	deleteCommentSQL = "DELETE FROM comments_v1 WHERE id=$1"
 )
 
 func (t *Tx) DeleteComment(commentID ulid.ULID) (err error) {
@@ -183,7 +183,7 @@ func (t *Tx) DeleteComment(commentID ulid.ULID) (err error) {
 }
 
 const (
-	deleteAllCommentsSQL = "DELETE FROM comments WHERE object_id=$1 AND object_type=$2"
+	deleteAllCommentsSQL = "DELETE FROM comments_v1 WHERE object_id=$1 AND object_type=$2"
 )
 
 func (t *Tx) DeleteAllComments(objectID ulid.ULID, objectType enum.ContentType) (err error) {
@@ -207,7 +207,7 @@ func (t *Tx) DeleteAllComments(objectID ulid.ULID, objectType enum.ContentType) 
 }
 
 const (
-	userExistsSQL   = "SELECT EXISTS(SELECT 1 FROM users WHERE id=$1)"
+	userExistsSQL   = "SELECT EXISTS(SELECT 1 FROM users_v1 WHERE id=$1)"
 	objectExistsSQL = "SELECT EXISTS(SELECT 1 FROM %s WHERE id=$1)"
 )
 

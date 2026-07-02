@@ -22,7 +22,7 @@ import (
 //===========================================================================
 
 const (
-	listExperimentsSQL = "SELECT e.id, e.name, e.slug, e.status, e.task_id, e.llm_id, e.prompts, e.model_params, e.created, e.modified, COUNT(tc.id) AS testcases FROM experiments e LEFT JOIN testcases tc ON e.task_id = tc.task_id WHERE e.task_id=$1 GROUP BY e.id"
+	listExperimentsSQL = "SELECT e.id, e.name, e.slug, e.status, e.task_id, e.llm_id, e.prompts, e.model_params, e.created, e.modified, COUNT(tc.id) AS testcases FROM experiments_v1 e LEFT JOIN testcases_v1 tc ON e.task_id = tc.task_id WHERE e.task_id=$1 GROUP BY e.id"
 )
 
 func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (out *models.ExperimentPage, err error) {
@@ -57,7 +57,7 @@ func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (out *mo
 }
 
 const (
-	createExperimentSQL = "INSERT INTO experiments (id, name, slug, status, task_id, llm_id, prompts, model_params, created, modified, available_capabilities) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"
+	createExperimentSQL = "INSERT INTO experiments_v1 (id, name, slug, status, task_id, llm_id, prompts, model_params, created, modified, available_capabilities) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"
 )
 
 func (t *Tx) CreateExperiment(in *models.Experiment) (err error) {
@@ -104,8 +104,8 @@ func (t *Tx) CreateExperiment(in *models.Experiment) (err error) {
 }
 
 const (
-	experimentExistsByIDSQL   = "SELECT id FROM experiments WHERE id = $1"
-	experimentExistsBySlugSQL = "SELECT id FROM experiments WHERE slug = $1"
+	experimentExistsByIDSQL   = "SELECT id FROM experiments_v1 WHERE id = $1"
+	experimentExistsBySlugSQL = "SELECT id FROM experiments_v1 WHERE slug = $1"
 )
 
 func (t *Tx) ExperimentExists(identifier any) (out ulid.ULID, err error) {
@@ -142,8 +142,8 @@ func (t *Tx) ExperimentExists(identifier any) (out ulid.ULID, err error) {
 }
 
 const (
-	experimentSlugExistsSQL = "SELECT count(1) FROM experiments WHERE slug=$1"
-	fetchTaskSlugSQL        = "SELECT slug FROM tasks WHERE id=$1"
+	experimentSlugExistsSQL = "SELECT count(1) FROM experiments_v1 WHERE slug=$1"
+	fetchTaskSlugSQL        = "SELECT slug FROM tasks_v1 WHERE id=$1"
 )
 
 // This is a transaction-only method to generate a unique slug from an experiment title.
@@ -221,8 +221,8 @@ func (t *Tx) SlugifyExperiment(title string, taskID ulid.ULID) (slug string, err
 
 // select the experiment and count of test cases
 const (
-	retrieveExperimentByIDSQL   = "SELECT *, (SELECT count(1) FROM testcases WHERE task_id = experiments.task_id) AS test_cases FROM experiments WHERE id=$1"
-	retrieveExperimentBySlugSQL = "SELECT *, (SELECT count(1) FROM testcases WHERE task_id = experiments.task_id) AS test_cases FROM experiments WHERE slug=$1"
+	retrieveExperimentByIDSQL   = "SELECT *, (SELECT count(1) FROM testcases_v1 WHERE task_id = experiments_v1.task_id) AS test_cases FROM experiments_v1 WHERE id=$1"
+	retrieveExperimentBySlugSQL = "SELECT *, (SELECT count(1) FROM testcases_v1 WHERE task_id = experiments_v1.task_id) AS test_cases FROM experiments_v1 WHERE slug=$1"
 )
 
 func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err error) {
@@ -261,7 +261,7 @@ func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err err
 }
 
 const (
-	updateExperimentSQL = "UPDATE experiments SET name=$1, slug=$2, status=$3, llm_id=$4, prompts=$5, model_params=$6, modified=$7, available_capabilities=$8 WHERE id=$9"
+	updateExperimentSQL = "UPDATE experiments_v1 SET name=$1, slug=$2, status=$3, llm_id=$4, prompts=$5, model_params=$6, modified=$7, available_capabilities=$8 WHERE id=$9"
 )
 
 func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
@@ -297,7 +297,7 @@ func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
 }
 
 const (
-	deleteExperimentSQL = "DELETE FROM experiments WHERE id=$1"
+	deleteExperimentSQL = "DELETE FROM experiments_v1 WHERE id=$1"
 )
 
 func (t *Tx) DeleteExperiment(experimentID ulid.ULID) (err error) {

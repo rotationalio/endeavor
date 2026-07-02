@@ -22,7 +22,7 @@ import (
 //===========================================================================
 
 const (
-	listTasksSQL = "SELECT id, agent_id, name, slug, description, state, input_type, output_type, created, modified FROM tasks WHERE agent_id=$1"
+	listTasksSQL = "SELECT id, agent_id, name, slug, description, state, input_type, output_type, created, modified FROM tasks_v1 WHERE agent_id=$1"
 )
 
 func (t *Tx) ListTasks(agentID ulid.ULID, page *models.ULIDCursor) (out *models.TaskPage, err error) {
@@ -57,7 +57,7 @@ func (t *Tx) ListTasks(agentID ulid.ULID, page *models.ULIDCursor) (out *models.
 }
 
 const (
-	createTaskSQL = "INSERT INTO tasks (id, agent_id, name, slug, description, state, input_type, output_type, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"
+	createTaskSQL = "INSERT INTO tasks_v1 (id, agent_id, name, slug, description, state, input_type, output_type, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"
 )
 
 func (t *Tx) CreateTask(in *models.Task) (err error) {
@@ -114,8 +114,8 @@ func (t *Tx) CreateTask(in *models.Task) (err error) {
 }
 
 const (
-	taskExistsByIDSQL   = "SELECT id FROM tasks WHERE id=$1"
-	taskExistsBySlugSQL = "SELECT id FROM tasks WHERE slug=$1"
+	taskExistsByIDSQL   = "SELECT id FROM tasks_v1 WHERE id=$1"
+	taskExistsBySlugSQL = "SELECT id FROM tasks_v1 WHERE slug=$1"
 )
 
 func (t *Tx) TaskExists(identifier any) (taskID ulid.ULID, err error) {
@@ -154,8 +154,8 @@ func (t *Tx) TaskExists(identifier any) (taskID ulid.ULID, err error) {
 }
 
 const (
-	taskSlugExistsSQL = "SELECT count(1) FROM tasks WHERE slug=$1"
-	fetchAgentSlugSQL = "SELECT slug FROM agents WHERE id=$1"
+	taskSlugExistsSQL = "SELECT count(1) FROM tasks_v1 WHERE slug=$1"
+	fetchAgentSlugSQL = "SELECT slug FROM agents_v1 WHERE id=$1"
 )
 
 // This is a transaction-only method to generate a unique slug from a task name. If the
@@ -231,25 +231,25 @@ func (t *Tx) SlugifyTask(title string, agentID ulid.ULID) (slug string, err erro
 }
 
 const (
-	retrieveTaskIDSQL = "SELECT id FROM tasks WHERE slug=$1"
+	retrieveTaskIDSQL = "SELECT id FROM tasks_v1 WHERE slug=$1"
 	retrieveTaskSQL   = `WITH experiment_counts AS (
 		SELECT task_id, COUNT(*) AS experiment_count
-			FROM experiments
+			FROM experiments_v1
 		WHERE task_id=$1
 		GROUP BY task_id
 	), testcase_counts AS (
 		SELECT task_id, COUNT(*) AS testcase_count
-			FROM testcases
+			FROM testcases_v1
 		WHERE task_id=$1
 		GROUP BY task_id
 	), metric_counts AS (
 		SELECT task_id, COUNT(*) AS metric_count
-			FROM metrics
+			FROM metrics_v1
 		WHERE task_id=$1
 		GROUP BY task_id
 	)
 	SELECT t.id, t.agent_id, t.name, t.slug, t.description, t.state, t.input_type, t.output_type, t.created, t.modified, ec.experiment_count, tc.testcase_count, mc.metric_count
-		FROM tasks t
+		FROM tasks_v1 t
 	LEFT JOIN experiment_counts ec ON t.id = ec.task_id
 	LEFT JOIN testcase_counts tc ON t.id = tc.task_id
 	LEFT JOIN metric_counts mc ON t.id = mc.task_id
@@ -290,7 +290,7 @@ func (t *Tx) RetrieveTask(identifier any) (out *models.Task, err error) {
 }
 
 const (
-	updateTaskSQL = "UPDATE tasks SET name=$1, slug=$2, description=$3, state=$4, input_type=$5, output_type=$6, modified=$7 WHERE id=$8"
+	updateTaskSQL = "UPDATE tasks_v1 SET name=$1, slug=$2, description=$3, state=$4, input_type=$5, output_type=$6, modified=$7 WHERE id=$8"
 )
 
 func (t *Tx) UpdateTask(in *models.Task) (err error) {
@@ -326,7 +326,7 @@ func (t *Tx) UpdateTask(in *models.Task) (err error) {
 }
 
 const (
-	deleteTaskSQL = "DELETE FROM tasks WHERE id=$1"
+	deleteTaskSQL = "DELETE FROM tasks_v1 WHERE id=$1"
 )
 
 func (t *Tx) DeleteTask(taskID ulid.ULID) (err error) {
@@ -359,11 +359,11 @@ func (t *Tx) DeleteTask(taskID ulid.ULID) (err error) {
 
 const (
 	verifyTaskStateSQL = `SELECT
-	(SELECT COUNT(*) FROM experiments WHERE task_id=$1) AS experiment_count,
-	(SELECT COUNT(*) FROM testcases WHERE task_id=$1)  AS testcase_count,
-	(SELECT COUNT(*) FROM metrics WHERE task_id=$1) AS metric_count,
+	(SELECT COUNT(*) FROM experiments_v1 WHERE task_id=$1) AS experiment_count,
+	(SELECT COUNT(*) FROM testcases_v1 WHERE task_id=$1)  AS testcase_count,
+	(SELECT COUNT(*) FROM metrics_v1 WHERE task_id=$1) AS metric_count,
 	state
-	FROM tasks
+	FROM tasks_v1
 	WHERE id=$1`
 )
 
@@ -397,7 +397,7 @@ func (t *Tx) VerifyAndUpdateTaskState(taskID ulid.ULID) (err error) {
 		return nil
 	}
 
-	const updateTaskStateSQL = "UPDATE tasks SET state=$1, modified=NOW() WHERE id=$2"
+	const updateTaskStateSQL = "UPDATE tasks_v1 SET state=$1, modified=NOW() WHERE id=$2"
 	if _, err = t.Exec(updateTaskStateSQL, newTaskState.String(), taskID); err != nil {
 		return dbe(err)
 	}

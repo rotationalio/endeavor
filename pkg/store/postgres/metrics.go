@@ -16,7 +16,7 @@ import (
 //===========================================================================
 
 const (
-	listMetricsSQL = "SELECT id, task_id, name, description, type, widget, options, max_score, min_score, step, created, modified FROM metrics WHERE task_id=$1"
+	listMetricsSQL = "SELECT id, task_id, name, description, type, widget, options, max_score, min_score, step, created, modified FROM metrics_v1 WHERE task_id=$1"
 )
 
 func (t *Tx) ListMetrics(taskID ulid.ULID, page *models.ULIDCursor) (out *models.MetricPage, err error) {
@@ -51,7 +51,7 @@ func (t *Tx) ListMetrics(taskID ulid.ULID, page *models.ULIDCursor) (out *models
 }
 
 const (
-	createMetricSQL = "INSERT INTO metrics (id, task_id, name, description, type, widget, options, max_score, min_score, step, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)"
+	createMetricSQL = "INSERT INTO metrics_v1 (id, task_id, name, description, type, widget, options, max_score, min_score, step, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)"
 )
 
 func (t *Tx) CreateMetric(in *models.Metric) (err error) {
@@ -80,7 +80,7 @@ func (t *Tx) CreateMetric(in *models.Metric) (err error) {
 }
 
 const (
-	retrieveMetricByIDSQL = "SELECT id, task_id, name, description, type, widget, options, max_score, min_score, step, created, modified FROM metrics WHERE id=$1"
+	retrieveMetricByIDSQL = "SELECT id, task_id, name, description, type, widget, options, max_score, min_score, step, created, modified FROM metrics_v1 WHERE id=$1"
 )
 
 func (t *Tx) RetrieveMetric(metricID ulid.ULID) (out *models.Metric, err error) {
@@ -100,7 +100,7 @@ func (t *Tx) RetrieveMetric(metricID ulid.ULID) (out *models.Metric, err error) 
 }
 
 const (
-	updateMetricSQL = "UPDATE metrics SET name=$1, description=$2, type=$3, widget=$4, options=$5, max_score=$6, min_score=$7, step=$8, modified=$9 WHERE id=$10"
+	updateMetricSQL = "UPDATE metrics_v1 SET name=$1, description=$2, type=$3, widget=$4, options=$5, max_score=$6, min_score=$7, step=$8, modified=$9 WHERE id=$10"
 )
 
 func (t *Tx) UpdateMetric(in *models.Metric) (err error) {
@@ -129,7 +129,7 @@ func (t *Tx) UpdateMetric(in *models.Metric) (err error) {
 }
 
 const (
-	deleteMetricSQL = "DELETE FROM metrics WHERE id=$1"
+	deleteMetricSQL = "DELETE FROM metrics_v1 WHERE id=$1"
 )
 
 func (t *Tx) DeleteMetric(metricID ulid.ULID) (err error) {

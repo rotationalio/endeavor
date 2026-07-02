@@ -2,7 +2,7 @@
 BEGIN;
 
 -- Integrations are the primary way to integrate external services into Endeavor.
-CREATE TABLE IF NOT EXISTS integrations (
+CREATE TABLE IF NOT EXISTS integrations_v1 (
     id               BYTEA PRIMARY KEY,
     meta             BYTEA DEFAULT '{}',
     name             VARCHAR(255) NOT NULL,
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS integrations (
 );
 
 -- MCP Prompts are prompt templates offered by MCP servers.
-CREATE TABLE IF NOT EXISTS mcp_prompts (
+CREATE TABLE IF NOT EXISTS mcp_prompts_v1 (
     id             BYTEA PRIMARY KEY,
     integration_id BYTEA NOT NULL,
     meta           BYTEA DEFAULT '{}',
@@ -28,11 +28,11 @@ CREATE TABLE IF NOT EXISTS mcp_prompts (
     arguments      BYTEA DEFAULT '{}',
     created        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE
+    FOREIGN KEY (integration_id) REFERENCES integrations_v1(id) ON DELETE CASCADE
 );
 
 -- MCP resources are file sources that an MCP server is capable of reading.
-CREATE TABLE IF NOT EXISTS mcp_resources (
+CREATE TABLE IF NOT EXISTS mcp_resources_v1 (
     id             BYTEA PRIMARY KEY,
     integration_id BYTEA NOT NULL,
     meta           BYTEA DEFAULT '{}',
@@ -45,12 +45,12 @@ CREATE TABLE IF NOT EXISTS mcp_resources (
     annotations    BYTEA DEFAULT '{}',
     created        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE
+    FOREIGN KEY (integration_id) REFERENCES integrations_v1(id) ON DELETE CASCADE
 );
 
 -- MCP tools are tools that an MCP server makes available for a client to call.
 
-CREATE TABLE IF NOT EXISTS mcp_tools (
+CREATE TABLE IF NOT EXISTS mcp_tools_v1 (
     id             BYTEA PRIMARY KEY,
     integration_id BYTEA NOT NULL,
     meta           BYTEA DEFAULT '{}',
@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS mcp_tools (
     annotations    BYTEA DEFAULT '{}',
     created        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE
+    FOREIGN KEY (integration_id) REFERENCES integrations_v1(id) ON DELETE CASCADE
 );
 
 COMMIT;
