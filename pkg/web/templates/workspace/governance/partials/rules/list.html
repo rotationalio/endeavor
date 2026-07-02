@@ -1,4 +1,3 @@
-{{ define "global-catalog-rules-backend" }}
 {{ with .GlobalCatalogRules }}
 <!-- The access variables used here are subject to change until we know the actual shape of the data coming in. This is just a placeholder. -->
 <div class="tab-pane" id="global-catalog-rules-backend" role="tabpanel">
@@ -30,19 +29,29 @@
             <tbody>
                 {{ range .GlobalCatalogRules }}
                 <tr class="global-catalog-rule-row">
-                    <td><span class="badge badge-subtle-secondary">{{ .RuleType }}</span></td>
+                    <!-- Rule Type -->
+                    <td>
+                        <span class="badge badge-subtle-secondary">
+                            {{ .RuleType }}
+                        </span>
+                    </td>
+                    <!-- Description and Note -->
                     <td>
                         <p class="fw-semibold mb-0">{{ .Description }}</p>
                         <p class="mb-0 text-muted">{{ .Note }}</p>
                     </td>
-                    <td>{{ .CreatedAt }}</td>
+                    <!-- Created -->
+                    <td>
+                        {{ .CreatedAt }}
+                    </td>
+                    <!-- Status -->
                     <td>
                         <div class="form-check form-switch mb-0">
-                            <input class="form-check-input global-catalog-rule-toggle" type="checkbox" role="switch"
-                            aria-label="Toggle {{ .RuleType }} rule">
+                            <input class="form-check-input global-catalog-rule-toggle" type="checkbox" role="switch" aria-label="Toggle {{ .RuleType }} rule">
                             <label class="form-check-label global-catalog-rule-status">Inactive</label>
                         </div>
                     </td>
+                    <!-- Actions -->
                     <td>
                         <div class="card-actions">
                             <a href="#" class="text-body me-2" aria-label="Edit {{ .RuleType }} rule">
@@ -59,5 +68,4 @@
         </table>
     </section>
 </div>
-{{ end }}
 {{ end }}

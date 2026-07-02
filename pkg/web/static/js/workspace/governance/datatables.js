@@ -22,10 +22,15 @@ export function initializeGlobalCatalogRulesTable(content) {
   const globalCatalogRulesTableSelector = "#global-catalog-rules-table-static";
   const globalCatalogRulesTableOptions = {
     searching: true,
+    layout: {
+      topStart: {
+        search: {
+          placeholder: 'Search rules...'
+        }
+      },
+      topEnd: null
+    },
     order: [[0, "asc"]],
-    columnDefs: [
-      { orderable: false, targets: [3, 4] },
-    ],
   };
 
   initializeDatatables(content, globalCatalogRulesTableSelector, globalCatalogRulesTableOptions);
