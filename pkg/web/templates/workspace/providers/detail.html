@@ -36,6 +36,9 @@
         <div class="tab-content bg-transparent p-0">
           {{ template "credentials" . }}
         </div>
+        <div class="tab-content">
+          {{ template "catalog" . }}
+        </div>
       </div>
     </div>
   </div>
@@ -43,5 +46,7 @@
 {{ end }}
 
 {{ define "appcode" }}
+<script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
+<script src='{{ static "/js/workspace/providers/index.js" }}' type="module"></script>
 <script src='{{ static "/js/workspace/providers/detail.js" }}' type="module"></script>
 {{ end }}

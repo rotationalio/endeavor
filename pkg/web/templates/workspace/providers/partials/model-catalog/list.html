@@ -1,0 +1,56 @@
+{{ define "catalog" }}
+<!-- The access variables used here are subject to change until we know the actual shape of the data coming in. This is just a placeholder. -->
+<div class="tab-pane" id="catalog" role="tabpanel">
+    <table class="table" id="model-catalog-table">
+        <thead>
+            <tr>
+                <th>Model</th>
+                <th>Slug</th>
+                <th>Version</th>
+                <th>Type</th>
+                <th>Size</th>
+                <th>Licensor</th>
+                <th>License</th>
+                <th>Allowed Parameters</th>
+                <th>Input/Output Cost</th>
+                <th>Energy Usage</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{ range .Models }}
+                <tr class="opacity-50">
+                    <td class="fw-semibold">
+                        {{ .Name }}
+                        {{ if .RuleNote }}
+                            <div class="text-danger small">
+                                {{ .RuleNote }}
+                            </div>
+                        {{ end }}
+                    </td>
+                    <td>
+                        <code>
+                            {{ .Slug }}
+                        </code>
+                    </td>
+                    <td>{{ .Version }}</td>
+                    <td>
+                        <span class="badge badge-subtle-secondary">
+                            {{ .Type }}
+                        </span>
+                    </td>
+                    <td>{{ .Size }}</td>
+                    <td>{{ .Licensor }}</td>
+                    <td>{{ .License }}</td>
+                    <td>
+                        <code>
+                            {{ join ", " .AllowedParameters }}
+                        </code>
+                    </td>
+                    <td>{{ .InputCost }} / {{ .OutputCost }} per 1M tokens</td>
+                    <td>{{ .EnergyUsage }}</td>
+                </tr>
+            {{ end }}
+        </tbody>
+    </table>
+</div>
+{{ end }}
