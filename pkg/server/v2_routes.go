@@ -30,7 +30,6 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 		providers := v2.Group("/providers")
 		{
 			providers.GET("", Handler("api.v2.listProviders", s.ListProviders))
-			providers.GET("/types", Handler("api.v2.listProviderTypes", s.ListProviderTypes))
 			providers.POST("", Handler("api.v2.createProvider", s.CreateProvider))
 			providers.GET("/:id", Handler("api.v2.retrieveProvider", s.RetrieveProvider))
 			providers.PUT("/:id", Handler("api.v2.updateProvider", s.UpdateProvider))
@@ -41,8 +40,9 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			providers.GET("/:id/credentials", Handler("api.v2.listProviderCredentials", s.ListProviderCredentials))
 			providers.POST("/:id/credentials", Handler("api.v2.createProviderCredential", s.CreateProviderCredential))
 			providers.PUT("/:id/credentials/:secret_id", Handler("api.v2.updateProviderCredential", s.UpdateProviderCredential))
-			providers.POST("/:id/credentials/:secret_id/set-default", Handler("api.v2.setDefaultProviderCredential", s.SetDefaultProviderCredential))
 			providers.DELETE("/:id/credentials/:secret_id", Handler("api.v2.deleteProviderCredential", s.DeleteProviderCredential))
+
+			providers.GET("/types", Handler("api.v2.listProviderTypes", s.ListProviderTypes))
 		}
 
 		models := v2.Group("/models")

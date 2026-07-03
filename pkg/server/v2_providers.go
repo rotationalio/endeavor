@@ -423,44 +423,6 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 	return nil
 }
 
-// SetDefaultProviderCredential sets a specific provider credential as default.
-func (s *Server) SetDefaultProviderCredential(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err             error
-		id              ulid.ULID
-		secretID        ulid.ULID
-		providerMissing bool
-	)
-
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
-		return herr
-	}
-	if secretID, herr = s.ParseULID(c, "secret_id"); herr != nil {
-		return herr
-	}
-
-	if err = s.storev2.WithTx(ctx, nil, func(tx *storev2.Txn) error {
-		var exists bool
-		if exists, err = tx.ProviderExists(id); err != nil {
-			return err
-		}
-		if !exists {
-			providerMissing = true
-			return errors.ErrNotFound
-		}
-
-		return tx.SetDefaultProviderCredential(id, secretID)
-	}); err != nil {
-		if providerMissing {
-			return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
-		}
-		return s.ReplyStoreError(err, "provider credential")
-	}
-
-	c.Status(http.StatusNoContent)
-	return nil
-}
-
 // DeleteProviderCredential deletes a provider credential.
 func (s *Server) DeleteProviderCredential(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
