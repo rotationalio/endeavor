@@ -260,12 +260,13 @@ type Store struct {
 	OnProviderExists       func(ulid.ULID) (bool, error)
 
 	// ProviderCredentialStore callbacks
-	OnListProviderCredentials      func(filter.ListFilter) (tidal.Cursor[*models.ProviderCredential], error)
-	OnCreateProviderCredential     func(*models.ProviderCredential) (sql.Result, error)
-	OnRetrieveProviderCredential   func(ulid.ULID, ulid.ULID) (*models.ProviderCredential, error)
-	OnUpdateProviderCredential     func(*models.ProviderCredential) error
-	OnSetDefaultProviderCredential func(ulid.ULID, ulid.ULID) error
-	OnDeleteProviderCredential     func(ulid.ULID, ulid.ULID) (sql.Result, error)
+	OnListProviderCredentials          func(filter.ListFilter) (tidal.Cursor[*models.ProviderCredential], error)
+	OnCreateProviderCredential         func(*models.ProviderCredential) (sql.Result, error)
+	OnRetrieveProviderCredential       func(ulid.ULID, ulid.ULID) (*models.ProviderCredential, error)
+	OnUpdateProviderCredential         func(*models.ProviderCredential) error
+	OnUpdateProviderCredentialLastUsed func(ulid.ULID, ulid.ULID, time.Time) error
+	OnSetDefaultProviderCredential     func(ulid.ULID, ulid.ULID) error
+	OnDeleteProviderCredential         func(ulid.ULID, ulid.ULID) (sql.Result, error)
 
 	// ReviewStore callbacks
 	OnListReviews    func(filter.ListFilter) (tidal.Cursor[*models.Review], error)

@@ -362,6 +362,7 @@ type ProviderCredentialStore interface {
 	CreateProviderCredential(*models.ProviderCredential) (sql.Result, error)
 	RetrieveProviderCredential(providerID, secretID ulid.ULID) (*models.ProviderCredential, error)
 	UpdateProviderCredential(*models.ProviderCredential) error
+	UpdateProviderCredentialLastUsed(providerID, secretID ulid.ULID, lastUsed time.Time) error
 	SetDefaultProviderCredential(providerID, secretID ulid.ULID) error
 	DeleteProviderCredential(providerID, secretID ulid.ULID) (sql.Result, error)
 }

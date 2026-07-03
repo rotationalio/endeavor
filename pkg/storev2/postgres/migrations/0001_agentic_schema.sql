@@ -471,10 +471,8 @@ ALTER TABLE providers
     ADD CONSTRAINT fk_providers_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
 
 -- Provider deletions cascade to all associated provider credentials.
--- Secret deletions are restricted to prevent orphaned credentials.
 ALTER TABLE provider_credentials
-    ADD CONSTRAINT fk_provider_credentials_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE,
-    ADD CONSTRAINT fk_provider_credentials_secret FOREIGN KEY (secret_id) REFERENCES coffer_secrets(id) ON DELETE RESTRICT;
+    ADD CONSTRAINT fk_provider_credentials_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE;
 
 -- NOTE: if a provider is deleted we cannot delete any models that are associated with
 -- a task or experiment. This means that any unassociated provider models must be

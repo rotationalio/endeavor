@@ -64,7 +64,9 @@ CREATE INDEX IF NOT EXISTS idx_grants_expires_at ON grants(expires_at);
  * Foreign Key Relationships
  */
 
--- Associate credentials with coffer secrets.
+-- Provider credentials are not deleted when a coffer secret is deleted.
+ALTER TABLE provider_credentials
+    ADD CONSTRAINT fk_provider_credentials_secret FOREIGN KEY (secret_id) REFERENCES coffer_secrets(id) ON DELETE RESTRICT;
 
 -- Credentials are not deleted when a coffer secret is deleted.
 ALTER TABLE integrations

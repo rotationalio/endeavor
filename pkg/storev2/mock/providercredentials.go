@@ -2,6 +2,7 @@ package mock
 
 import (
 	"database/sql"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -15,12 +16,13 @@ import (
 //===========================================================================
 
 const (
-	ListProviderCredentials      = "ListProviderCredentials"
-	CreateProviderCredential     = "CreateProviderCredential"
-	RetrieveProviderCredential   = "RetrieveProviderCredential"
-	UpdateProviderCredential     = "UpdateProviderCredential"
-	SetDefaultProviderCredential = "SetDefaultProviderCredential"
-	DeleteProviderCredential     = "DeleteProviderCredential"
+	ListProviderCredentials          = "ListProviderCredentials"
+	CreateProviderCredential         = "CreateProviderCredential"
+	RetrieveProviderCredential       = "RetrieveProviderCredential"
+	UpdateProviderCredential         = "UpdateProviderCredential"
+	UpdateProviderCredentialLastUsed = "UpdateProviderCredentialLastUsed"
+	SetDefaultProviderCredential     = "SetDefaultProviderCredential"
+	DeleteProviderCredential         = "DeleteProviderCredential"
 )
 
 func (s *Store) ListProviderCredentials(filter filter.ListFilter) (tidal.Cursor[*models.ProviderCredential], error) {
@@ -59,6 +61,17 @@ func (s *Store) UpdateProviderCredential(row *models.ProviderCredential) error {
 		return s.OnUpdateProviderCredential(row)
 	}
 	panic(errors.Fmt("%s callback is not mocked", UpdateProviderCredential))
+}
+
+func (s *Store) UpdateProviderCredentialLastUsed(providerID, secretID ulid.ULID, lastUsed time.Time) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateProviderCredentialLastUsed != nil {
+		s.calls[UpdateProviderCredentialLastUsed]++
+		return s.OnUpdateProviderCredentialLastUsed(providerID, secretID, lastUsed)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateProviderCredentialLastUsed))
 }
 
 func (s *Store) DeleteProviderCredential(providerID, secretID ulid.ULID) (sql.Result, error) {

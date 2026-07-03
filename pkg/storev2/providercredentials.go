@@ -5,10 +5,12 @@ package store
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -20,6 +22,7 @@ var providerCredentials = NewComposite[*models.ProviderCredential]("provider_cre
 //===========================================================================
 
 const setDefaultProviderCredentialSQL = "UPDATE provider_credentials SET is_default = CASE WHEN secret_id = :secret_id THEN TRUE ELSE FALSE END WHERE provider_id = :provider_id"
+const updateProviderCredentialLastUsedSQL = "UPDATE provider_credentials SET last_used = :last_used, modified = :modified WHERE provider_id = :provider_id AND secret_id = :secret_id"
 
 //===========================================================================
 // Txn Methods
@@ -87,6 +90,31 @@ func (tx *Txn) SetDefaultProviderCredential(providerID, secretID ulid.ULID) erro
 	return nil
 }
 
+func (tx *Txn) UpdateProviderCredentialLastUsed(providerID, secretID ulid.ULID, lastUsed time.Time) error {
+	if b, ok := tx.Tx.(ProviderCredentialStore); ok {
+		return b.UpdateProviderCredentialLastUsed(providerID, secretID, lastUsed)
+	}
+
+	if providerID.IsZero() || secretID.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	modified := fields.TimeNow()
+	result, err := tx.Exec(updateProviderCredentialLastUsedSQL,
+		sql.Named("last_used", fields.Time(lastUsed)),
+		sql.Named("modified", modified),
+		sql.Named("provider_id", providerID),
+		sql.Named("secret_id", secretID),
+	)
+	if err != nil {
+		return err
+	}
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
+		return errors.TidalErrNotFound
+	}
+	return nil
+}
+
 //===========================================================================
 // Store Methods
 //===========================================================================
@@ -135,5 +163,11 @@ func (s *Store) DeleteProviderCredential(ctx context.Context, providerID, secret
 func (s *Store) SetDefaultProviderCredential(ctx context.Context, providerID, secretID ulid.ULID) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		return tx.SetDefaultProviderCredential(providerID, secretID)
+	})
+}
+
+func (s *Store) UpdateProviderCredentialLastUsed(ctx context.Context, providerID, secretID ulid.ULID, lastUsed time.Time) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.UpdateProviderCredentialLastUsed(providerID, secretID, lastUsed)
 	})
 }
