@@ -44,3 +44,9 @@ func TestSchema_ValidateInvalid(t *testing.T) {
 		require.ErrorIs(t, schema.Validate(tidal.Create), errors.ErrNotNull)
 	})
 }
+
+func TestSchema_Prepare(t *testing.T) {
+	schema := &Schema{Name: "Schema With Spaces"}
+	schema.Prepare(tidal.Create)
+	require.Equal(t, "schema-with-spaces", schema.Slug)
+}

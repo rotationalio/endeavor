@@ -55,6 +55,22 @@ func (s *storeSuite) TestSchemaDuplicateSlug() {
 	require.ErrorIs(s.T(), s.Store.CreateSchema(ctx, dup), terrors.ErrAlreadyExists)
 }
 
+// TestSchemaSlugUniqueness verifies missing slugs are generated uniquely for duplicate names.
+func (s *storeSuite) TestSchemaSlugUniqueness() {
+	ctx := s.Context()
+
+	first := suite.NewSchema()
+	first.Slug = ""
+	require.NoError(s.T(), s.Store.CreateSchema(ctx, first))
+	require.NotEmpty(s.T(), first.Slug)
+
+	second := suite.NewSchema()
+	second.Slug = ""
+	require.NoError(s.T(), s.Store.CreateSchema(ctx, second))
+	require.NotEmpty(s.T(), second.Slug)
+	require.NotEqual(s.T(), first.Slug, second.Slug)
+}
+
 // TestSchemaDeleteRestricted verifies a schema referenced by an experiment cannot be deleted.
 func (s *storeSuite) TestSchemaDeleteRestricted() {
 	ctx := s.Context()
