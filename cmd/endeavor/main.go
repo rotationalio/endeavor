@@ -22,6 +22,13 @@ func main() {
 		Name:    "endeavor",
 		Usage:   "start and manage the endeavor server",
 		Version: pkg.Version(false),
+		Flags: []cli.Flag{ // --- Global flags ---
+			&cli.StringFlag{
+				Name:    "dsn",
+				Usage:   "for database operations, use this DSN instead of the configured one (defaults to ENDEAVOR_DATABASE_URL)",
+				Sources: cli.EnvVars("ENDEAVOR_DATABASE_URL"),
+			},
+		},
 		Commands: []*cli.Command{
 			//===========================================================================
 			// Server commands
@@ -60,10 +67,6 @@ func main() {
 						Action: runBackupCLI,
 						Flags: []cli.Flag{
 							&cli.StringFlag{
-								Name:  "dsn",
-								Usage: "backup from this database",
-							},
-							&cli.StringFlag{
 								Name:      "out",
 								TakesFile: true,
 								Usage:     "write archive to `PATH`",
@@ -100,10 +103,6 @@ func main() {
 						Usage:  "Load a .endb.zip archive into the configured database",
 						Action: runRestoreCLI,
 						Flags: []cli.Flag{
-							&cli.StringFlag{
-								Name:  "dsn",
-								Usage: "restore to this database",
-							},
 							&cli.StringFlag{
 								Name:      "in",
 								TakesFile: true,
@@ -182,11 +181,6 @@ func main() {
 								Name:  "register",
 								Usage: "insert a live coffer_keys row with shibboleth proof (requires --dsn or ENDEAVOR_DATABASE_URL set)",
 							},
-							&cli.StringFlag{
-								Name:    "dsn",
-								Usage:   "Postgres URL for --register (defaults to ENDEAVOR_DATABASE_URL)",
-								Sources: cli.EnvVars("ENDEAVOR_DATABASE_URL"),
-							},
 						},
 					},
 					// --- Register Key ---
@@ -212,11 +206,6 @@ func main() {
 								Name:  "namespace",
 								Value: "",
 								Usage: `namespace for --register ("" is the default write namespace)`,
-							},
-							&cli.StringFlag{
-								Name:    "dsn",
-								Usage:   "Postgres URL for --register (defaults to ENDEAVOR_DATABASE_URL)",
-								Sources: cli.EnvVars("ENDEAVOR_DATABASE_URL"),
 							},
 							&cli.BoolFlag{
 								Name:  "print-env",
@@ -244,11 +233,6 @@ func main() {
 								TakesFile: true,
 								Usage:     "path to PKCS#8 PEM for the replacement key",
 							},
-							&cli.StringFlag{
-								Name:    "dsn",
-								Usage:   "Postgres URL (defaults to ENDEAVOR_DATABASE_URL)",
-								Sources: cli.EnvVars("ENDEAVOR_DATABASE_URL"),
-							},
 							&cli.BoolFlag{
 								Name:  "no-dry-run",
 								Usage: "perform database writes (default is dry-run: no locks, no CAS, no key-row changes)",
@@ -271,10 +255,6 @@ func main() {
 						Action: runProviderAddCLI,
 						Flags: []cli.Flag{
 							&cli.StringFlag{
-								Name:  "dsn",
-								Usage: "database DSN override (defaults to config or ENDEAVOR_DATABASE_URL)",
-							},
-							&cli.StringFlag{
 								Name:      "jsonfile",
 								TakesFile: true,
 								Usage:     "read provider create payload from JSON file",
@@ -295,10 +275,6 @@ func main() {
 						Usage:  "rotate credentials for an existing provider",
 						Action: runProviderUpdateCredsCLI,
 						Flags: []cli.Flag{
-							&cli.StringFlag{
-								Name:  "dsn",
-								Usage: "database DSN override (defaults to config or ENDEAVOR_DATABASE_URL)",
-							},
 							&cli.StringFlag{
 								Name:     "id",
 								Required: true,
