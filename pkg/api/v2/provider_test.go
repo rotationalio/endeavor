@@ -221,8 +221,11 @@ func TestProviderTypeList(t *testing.T) {
 		require.True(t, list.Providers[1].Credential.IsDefault)
 	})
 
-	t.Run("returns zero-value custom provider template", func(t *testing.T) {
+	t.Run("returns custom provider template with default API key auth", func(t *testing.T) {
 		require.Equal(t, "Custom Provider", list.Labels[2])
-		require.Equal(t, api.ProviderCreateForm{}, *list.Providers[2])
+		require.Equal(t, api.Provider{}, (*list.Providers[2]).Provider)
+		require.Equal(t, client.AuthTypeAPIKey, (*list.Providers[2]).Credential.Credentials.Type)
+		require.True(t, (*list.Providers[2]).Credential.IsDefault)
+		require.Equal(t, "Default", (*list.Providers[2]).Credential.Name)
 	})
 }

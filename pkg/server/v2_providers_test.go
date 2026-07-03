@@ -370,11 +370,11 @@ func (s *v2APISuite) TestV2ProviderCredentialsCRUD() {
 	var createdSecretID ulid.ULID
 
 	s.Run("Create", func() {
-		rec := s.Request(http.MethodPost, base, providerCredentialPayload("Primary", "initial-secret", true))
+		rec := s.Request(http.MethodPost, base, providerCredentialPayload("Secondary", "initial-secret", true))
 		s.Equal(http.StatusCreated, rec.Code)
 		s.DecodeJSON(rec, &created)
 
-		s.Equal("Primary", created.Name)
+		s.Equal("Secondary", created.Name)
 		s.Equal(client.AuthTypeAPIKey, created.AuthType)
 		s.True(created.IsDefault)
 		s.False(created.Created.IsZero())
@@ -382,8 +382,12 @@ func (s *v2APISuite) TestV2ProviderCredentialsCRUD() {
 
 		rows, err := s.SQLiteStore.ListProviderCredentials(ctx, (&filter.Filter{}).Where("provider_id", filter.Eq, provider.ID))
 		s.Require().NoError(err)
-		s.Require().Len(rows, 1)
-		createdSecretID = rows[0].SecretID
+		s.Require().Len(rows, 2)
+		for _, row := range rows {
+			if row.Name == "Secondary" {
+				createdSecretID = row.SecretID
+			}
+		}
 		s.False(createdSecretID.IsZero())
 
 		var raw map[string]any
@@ -401,8 +405,7 @@ func (s *v2APISuite) TestV2ProviderCredentialsCRUD() {
 
 		var list api.ProviderCredentialList
 		s.DecodeJSON(rec, &list)
-		s.Require().Len(list.Credentials, 1)
-		s.Equal(created.Name, list.Credentials[0].Name)
+		s.Require().Len(list.Credentials, 2)
 	})
 
 	s.Run("Update", func() {
@@ -417,47 +420,18 @@ func (s *v2APISuite) TestV2ProviderCredentialsCRUD() {
 
 		rows, err := s.SQLiteStore.ListProviderCredentials(ctx, (&filter.Filter{}).Where("provider_id", filter.Eq, provider.ID))
 		s.Require().NoError(err)
-		s.Require().Len(rows, 1)
-		updatedSecretID := rows[0].SecretID
+		s.Require().Len(rows, 2)
+
+		var updatedSecretID ulid.ULID
+		for _, row := range rows {
+			if row.Name == "Renamed" {
+				updatedSecretID = row.SecretID
+			}
+		}
 		s.Equal(createdSecretID, updatedSecretID)
-		s.Equal("Renamed", rows[0].Name)
 
 		created = updated
 		createdSecretID = updatedSecretID
-	})
-
-	s.Run("SetDefault", func() {
-		rec := s.Request(http.MethodPost, base, providerCredentialPayload("Secondary", "secondary-secret", false))
-		s.Equal(http.StatusCreated, rec.Code)
-
-		rows, err := s.SQLiteStore.ListProviderCredentials(ctx, (&filter.Filter{}).Where("provider_id", filter.Eq, provider.ID))
-		s.Require().NoError(err)
-		s.Require().Len(rows, 2)
-
-		var secondarySecretID ulid.ULID
-		for _, row := range rows {
-			if row.Name == "Secondary" {
-				secondarySecretID = row.SecretID
-			}
-		}
-		s.False(secondarySecretID.IsZero())
-
-		rec = s.Request(http.MethodPost, base+"/"+secondarySecretID.String()+"/set-default", nil)
-		s.Equal(http.StatusNoContent, rec.Code)
-
-		rows, err = s.SQLiteStore.ListProviderCredentials(ctx, (&filter.Filter{}).Where("provider_id", filter.Eq, provider.ID))
-		s.Require().NoError(err)
-		s.Require().Len(rows, 2)
-
-		var defaultCount int
-		for _, row := range rows {
-			if row.IsDefault {
-				defaultCount++
-				s.Equal(secondarySecretID, row.SecretID)
-			}
-		}
-		s.Equal(1, defaultCount)
-		createdSecretID = secondarySecretID
 	})
 
 	s.Run("UpdateSetDefault", func() {
@@ -494,7 +468,8 @@ func (s *v2APISuite) TestV2ProviderCredentialsCRUD() {
 // TestV2ProviderCredentialsErrors verifies nested provider credential error handling.
 func (s *v2APISuite) TestV2ProviderCredentialsErrors() {
 	ctx := context.Background()
-	provider := s.createProviderViaAPI()
+	provider := storesuite.NewProvider()
+	s.Require().NoError(s.SQLiteStore.CreateProvider(ctx, provider))
 	base := "/v2/providers/" + provider.ID.String() + "/credentials"
 
 	s.Run("CreateRequiresCoffer", func() {
@@ -532,7 +507,7 @@ func (s *v2APISuite) TestV2ProviderCredentialsErrors() {
 		rec = s.Request(http.MethodDelete, base+"/"+ulid.Make().String(), nil)
 		s.AssertAPIError(rec, http.StatusNotFound, "provider credential not found")
 
-		rec = s.Request(http.MethodPost, base+"/"+ulid.Make().String()+"/set-default", nil)
+		rec = s.Request(http.MethodPut, base+"/"+ulid.Make().String(), providerCredentialSetDefaultPayload(true))
 		s.AssertAPIError(rec, http.StatusNotFound, "provider credential not found")
 	})
 
