@@ -45,6 +45,12 @@ func (s *Server) ListProviders(ctx context.Context, c *gin.Context) *errors.HTTP
 	return nil
 }
 
+// ListProviderTypes returns provider-type create-form metadata.
+func (s *Server) ListProviderTypes(_ context.Context, c *gin.Context) *errors.HTTPError {
+	c.JSON(http.StatusOK, api.NewProviderTypeList())
+	return nil
+}
+
 // CreateProvider creates a new provider.
 func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (

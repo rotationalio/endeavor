@@ -100,6 +100,28 @@ func (s *v2APISuite) TestV2ProvidersCRUD() {
 	})
 }
 
+// TestV2ProviderTypes verifies GET /v2/providers/types response.
+func (s *v2APISuite) TestV2ProviderTypes() {
+	rec := s.Request(http.MethodGet, "/v2/providers/types", nil)
+	s.Equal(http.StatusOK, rec.Code)
+
+	var out api.ProviderTypeList
+	s.DecodeJSON(rec, &out)
+	s.Require().Len(out.Types, 4)
+
+	s.Equal(client.ProviderTypeOpenRouter, out.Types[0].ProviderType)
+	s.Equal("OpenRouter", out.Types[0].Name)
+	s.Equal(client.ProviderTypeOpenAI, out.Types[1].ProviderType)
+	s.Equal("OpenAI", out.Types[1].Name)
+
+	s.Equal("custom_oai_completions", out.Types[2].ID)
+	s.Equal(client.ProviderTypeCustom, out.Types[2].ProviderType)
+	s.Equal(client.APITypeOpenAIChatCompletions, out.Types[2].APIType)
+	s.Equal("custom_oai_responses", out.Types[3].ID)
+	s.Equal(client.ProviderTypeCustom, out.Types[3].ProviderType)
+	s.Equal(client.APITypeOpenAIResponses, out.Types[3].APIType)
+}
+
 //=============================================================================
 // Provider Create
 //=============================================================================

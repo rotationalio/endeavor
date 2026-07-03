@@ -12,9 +12,22 @@ const (
 	APITypeOpenAIChatCompletions
 )
 
-var apiTypeNames = []string{
-	"unknown",
-	"mock",
-	"oai_responses",
-	"oai_completions",
+var apiTypeNames = [][]string{
+	{
+		"unknown",
+		"mock",
+		"oai_responses",
+		"oai_completions",
+	},
+	{
+		"Unknown",
+		"Mock",
+		"OpenAI Responses",
+		"OpenAI Chat Completions",
+	},
+}
+
+// Returns a human-friendly API type name.
+func (a APIType) DisplayName() string {
+	return apiTypeNames[1][a]
 }

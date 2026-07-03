@@ -280,6 +280,26 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /v2/providers/types:
+    get:
+      tags: [Providers]
+      summary: List provider type forms
+      description: |
+        Returns backend-defined provider-type create form metadata for provider onboarding.
+        Includes built-in provider types and synthetic custom API-type entries.
+      operationId: listV2ProviderTypes
+      responses:
+        '200':
+          description: Provider type forms
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderTypeList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /v2/providers/{id}:
     parameters:
       - $ref: '#/components/parameters/resourceId'
@@ -964,6 +984,7 @@ components:
         - mock
         - openai
         - openrouter
+        - custom
 
     APIType:
       type: string
@@ -1283,6 +1304,50 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Provider'
+
+    ProviderFormField:
+      type: object
+      required: [name, label, type, required, disabled]
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+        required:
+          type: boolean
+        disabled:
+          type: boolean
+        value:
+          description: Default field value for form rendering.
+          nullable: true
+
+    ProviderTypeForm:
+      type: object
+      required: [id, name, fields]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        provider_type:
+          $ref: '#/components/schemas/ProviderType'
+        api_type:
+          $ref: '#/components/schemas/APIType'
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderFormField'
+
+    ProviderTypeList:
+      type: object
+      required: [types]
+      properties:
+        types:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderTypeForm'
 
     Model:
       type: object

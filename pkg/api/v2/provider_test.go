@@ -199,3 +199,36 @@ func TestProviderListWrapper(t *testing.T) {
 	require.Equal(t, 1, list.Page.Offset)
 	require.Len(t, list.Providers, 1)
 }
+
+// TestProviderTypeList verifies provider-type form metadata generation.
+func TestProviderTypeList(t *testing.T) {
+	list := api.NewProviderTypeList()
+	require.Len(t, list.Types, 4)
+
+	t.Run("has one entry for each supported built-in provider type", func(t *testing.T) {
+		counts := map[client.ProviderType]int{}
+		for _, form := range list.Types {
+			counts[form.ProviderType]++
+		}
+
+		require.Equal(t, 1, counts[client.ProviderTypeOpenRouter])
+		require.Equal(t, 1, counts[client.ProviderTypeOpenAI])
+		require.Equal(t, 2, counts[client.ProviderTypeCustom])
+		require.Zero(t, counts[client.ProviderTypeUnknown])
+		require.Zero(t, counts[client.ProviderTypeMock])
+	})
+
+	t.Run("has one custom entry for each supported api type", func(t *testing.T) {
+		customCounts := map[client.APIType]int{}
+		for _, form := range list.Types {
+			if form.ProviderType == client.ProviderTypeCustom {
+				customCounts[form.APIType]++
+			}
+		}
+
+		require.Equal(t, 1, customCounts[client.APITypeOpenAIChatCompletions])
+		require.Equal(t, 1, customCounts[client.APITypeOpenAIResponses])
+		require.Zero(t, customCounts[client.APITypeUnknown])
+		require.Zero(t, customCounts[client.APITypeMock])
+	})
+}

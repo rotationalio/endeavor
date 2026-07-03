@@ -363,3 +363,106 @@ func (p *ProviderCredentialUpdateForm) Validate() (err error) {
 	}
 	return err
 }
+
+//=============================================================================
+// Provider Type Listing
+//=============================================================================
+
+// ProviderTypeList is the response for available provider-type create forms.
+type ProviderTypeList struct {
+	Types []*ProviderTypeForm `json:"types"`
+}
+
+// ProviderTypeForm is a provider-type specific create form description.
+type ProviderTypeForm struct {
+	ID           string               `json:"id"`
+	Name         string               `json:"name"`
+	ProviderType client.ProviderType  `json:"provider_type,omitzero"`
+	APIType      client.APIType       `json:"api_type,omitzero"`
+	Fields       []*ProviderFormField `json:"fields"`
+}
+
+// ProviderFormField describes one create-form field and default value.
+type ProviderFormField struct {
+	Name     string `json:"name"`
+	Label    string `json:"label"`
+	Type     string `json:"type"`
+	Required bool   `json:"required"`
+	Disabled bool   `json:"disabled"`
+	Value    any    `json:"value,omitempty"`
+}
+
+// NewProviderTypeList returns provider-type create forms for provider onboarding.
+func NewProviderTypeList() *ProviderTypeList {
+	return &ProviderTypeList{
+		Types: []*ProviderTypeForm{
+			newDefaultProviderTypeForm(client.ProviderTypeOpenRouter),
+			newDefaultProviderTypeForm(client.ProviderTypeOpenAI),
+			newCustomAPITypeForm(client.APITypeOpenAIChatCompletions),
+			newCustomAPITypeForm(client.APITypeOpenAIResponses),
+		},
+	}
+}
+
+// newDefaultProviderTypeForm returns the built-in provider type form metadata.
+func newDefaultProviderTypeForm(providerType client.ProviderType) *ProviderTypeForm {
+	defaults := DefaultProvider(providerType)
+	if defaults == nil {
+		defaults = &Provider{}
+	}
+
+	return &ProviderTypeForm{
+		ID:           providerType.String(),
+		Name:         defaults.Name,
+		ProviderType: providerType,
+		APIType:      defaults.APIType,
+		Fields: []*ProviderFormField{
+			newField("name", "Name", "string", true, false, defaults.Name),
+			newField("description", "Description", "string", false, false, defaults.Description),
+			newField("credentials", "Credentials", "object", true, false, map[string]any{
+				"type":    client.AuthTypeAPIKey.String(),
+				"api_key": "",
+			}),
+			newField("link", "Link", "string", false, true, defaults.Link),
+			newField("endpoint", "Endpoint", "string", true, true, defaults.Endpoint),
+			newField("catalog_url", "Catalog URL", "string", true, true, defaults.CatalogURL),
+			newField("provider_type", "Provider Type", "string", true, true, providerType.String()),
+			newField("api_type", "API Type", "string", true, true, defaults.APIType.String()),
+		},
+	}
+}
+
+// newCustomAPITypeForm returns custom provider form metadata for an API type.
+func newCustomAPITypeForm(apiType client.APIType) *ProviderTypeForm {
+	return &ProviderTypeForm{
+		ID:           "custom_" + apiType.String(),
+		Name:         "Custom " + apiType.DisplayName() + " Compatible API",
+		ProviderType: client.ProviderTypeCustom,
+		APIType:      apiType,
+		Fields: []*ProviderFormField{
+			newField("name", "Name", "string", true, false, ""),
+			newField("description", "Description", "string", false, false, ""),
+			newField("credentials", "Credentials", "object", true, false, map[string]any{
+				"type":    client.AuthTypeAPIKey.String(),
+				"api_key": "",
+			}),
+			newField("link", "Link", "string", false, false, ""),
+			newField("endpoint", "Endpoint", "string", true, false, ""),
+			newField("catalog_url", "Catalog URL", "string", true, false, ""),
+			newField("provider_type", "Provider Type", "string", true, true, client.ProviderTypeCustom.String()),
+			newField("api_type", "API Type", "string", true, true, apiType.String()),
+		},
+	}
+}
+
+// newField constructs provider create-form field metadata.
+func newField(name, label, fieldType string, required, disabled bool, value any) *ProviderFormField {
+	return &ProviderFormField{
+		Name:     name,
+		Label:    label,
+		Type:     fieldType,
+		Required: required,
+		Disabled: disabled,
+		Value:    value,
+	}
+}
