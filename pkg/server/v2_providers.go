@@ -41,6 +41,8 @@ func (s *Server) ListProviders(ctx context.Context, c *gin.Context) *errors.HTTP
 		return s.ReplyStoreError(err, "provider")
 	}
 
+	// TODO: HTMX response.
+
 	c.JSON(http.StatusOK, api.NewProviderList(out, &in.PageQuery))
 	return nil
 }
@@ -53,7 +55,6 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 		provider   *models.Provider
 		credential *models.ProviderCredential
 		secretID   ulid.ULID
-		setDefault bool
 	)
 
 	in = &api.ProviderCreateForm{}
@@ -79,19 +80,12 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 		}
 
 		credential = in.Credential.Model(provider.ID, secretID)
-		setDefault = credential.IsDefault
-		if setDefault {
-			// Insert first, then promote to default to satisfy unique-default constraint.
-			credential.IsDefault = false
-		}
+		credential.IsDefault = true // For a new provider, the first credential is the default.
 
 		if _, err = tx.CreateProviderCredential(credential); err != nil {
 			return err
 		}
 
-		if setDefault {
-			return tx.SetDefaultProviderCredential(provider.ID, secretID)
-		}
 		return nil
 	}); err != nil {
 		if derr := coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); derr != nil {
@@ -257,6 +251,8 @@ func (s *Server) ListProviderModels(ctx context.Context, c *gin.Context) (herr *
 		return s.ReplyStoreError(err, "provider")
 	}
 
+	// TODO: HTMX response
+
 	c.JSON(http.StatusOK, api.NewModelList(models, &in.PageQuery))
 	return nil
 }
@@ -325,14 +321,14 @@ func (s *Server) ListProviderCredentials(ctx context.Context, c *gin.Context) (h
 func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err             error
-		id              ulid.ULID
+		providerId      ulid.ULID
 		in              *api.ProviderCredentialCreateForm
 		row             *models.ProviderCredential
 		secretID        ulid.ULID
 		providerMissing bool
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if providerId, herr = s.ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -347,7 +343,7 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 	if secretID, err = coffer.StoreCredentials(ctx, coffer.ProviderCredentialsNamespace, in.Credentials); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not store provider credentials")
 	}
-	row = in.Model(id, secretID)
+	row = in.Model(providerId, secretID)
 	shouldSetDefault := row.IsDefault
 	if shouldSetDefault {
 		// Insert first, then promote to default to satisfy unique-default constraint.
@@ -356,7 +352,7 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 
 	if err = s.storev2.WithTx(ctx, nil, func(tx *storev2.Txn) error {
 		var exists bool
-		if exists, err = tx.ProviderExists(id); err != nil {
+		if exists, err = tx.ProviderExists(providerId); err != nil {
 			return err
 		}
 		if !exists {
@@ -370,13 +366,13 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 		}
 
 		if shouldSetDefault {
-			return tx.SetDefaultProviderCredential(id, secretID)
+			return tx.SetDefaultProviderCredential(providerId, secretID)
 		}
 
 		return err
 	}); err != nil {
 		if derr := coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); derr != nil {
-			s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", id, secretID, derr)
+			s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", providerId, secretID, derr)
 		}
 
 		if providerMissing {

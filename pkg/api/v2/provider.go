@@ -476,6 +476,7 @@ func NewProviderTypeList() *ProviderTypeList {
 			Credential: &ProviderCredentialCreateForm{
 				ProviderCredential: ProviderCredential{
 					Name:      "Default",
+					AuthType:  client.AuthTypeAPIKey,
 					IsDefault: true,
 				},
 				Credentials: &client.Credentials{
@@ -493,6 +494,7 @@ func NewProviderTypeList() *ProviderTypeList {
 		Credential: &ProviderCredentialCreateForm{
 			ProviderCredential: ProviderCredential{
 				Name:      "Default",
+				AuthType:  client.AuthTypeAPIKey,
 				IsDefault: true,
 			},
 			Credentials: &client.Credentials{
