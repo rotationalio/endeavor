@@ -34,7 +34,7 @@ func (s *Server) fetchModelList(ctx context.Context, c *gin.Context, providerID 
 	var (
 		err         error
 		query       *api.ModelListQuery
-		queryFilter filter.ListFilter
+		queryFilter *filter.Filter
 		models      []*models.Model
 	)
 
@@ -47,9 +47,7 @@ func (s *Server) fetchModelList(ctx context.Context, c *gin.Context, providerID 
 	// TODO: update to use the filter.Is operator when added to tidal.
 	queryFilter = query.Filter(DefaultListOrder).Where("restricted", filter.Eq, false)
 	if !providerID.IsZero() {
-		if f, ok := queryFilter.(*filter.Filter); ok {
-			queryFilter = f.Where("provider_id", filter.Eq, providerID)
-		}
+		queryFilter = queryFilter.Where("provider_id", filter.Eq, providerID)
 	}
 
 	if models, err = s.storev2.ListModels(ctx, queryFilter); err != nil {

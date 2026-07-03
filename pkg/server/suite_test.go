@@ -210,22 +210,70 @@ func (s *v2APISuite) DecodeJSON(rec *httptest.ResponseRecorder, out any) {
 
 // --- Assertion Helpers ---
 
+// Equal wraps require semantics for all v2 suite assertions.
+func (s *v2APISuite) Equal(expected, actual any, msgAndArgs ...any) bool {
+	s.Require().Equal(expected, actual, msgAndArgs...)
+	return true
+}
+
+// NotEqual wraps require semantics for all v2 suite assertions.
+func (s *v2APISuite) NotEqual(expected, actual any, msgAndArgs ...any) bool {
+	s.Require().NotEqual(expected, actual, msgAndArgs...)
+	return true
+}
+
+// True wraps require semantics for all v2 suite assertions.
+func (s *v2APISuite) True(value bool, msgAndArgs ...any) bool {
+	s.Require().True(value, msgAndArgs...)
+	return true
+}
+
+// False wraps require semantics for all v2 suite assertions.
+func (s *v2APISuite) False(value bool, msgAndArgs ...any) bool {
+	s.Require().False(value, msgAndArgs...)
+	return true
+}
+
+// Len wraps require semantics for all v2 suite assertions.
+func (s *v2APISuite) Len(object any, length int, msgAndArgs ...any) bool {
+	s.Require().Len(object, length, msgAndArgs...)
+	return true
+}
+
+// NotNil wraps require semantics for all v2 suite assertions.
+func (s *v2APISuite) NotNil(object any, msgAndArgs ...any) bool {
+	s.Require().NotNil(object, msgAndArgs...)
+	return true
+}
+
+// Nil wraps require semantics for all v2 suite assertions.
+func (s *v2APISuite) Nil(object any, msgAndArgs ...any) bool {
+	s.Require().Nil(object, msgAndArgs...)
+	return true
+}
+
+// NotEmpty wraps require semantics for all v2 suite assertions.
+func (s *v2APISuite) NotEmpty(object any, msgAndArgs ...any) bool {
+	s.Require().NotEmpty(object, msgAndArgs...)
+	return true
+}
+
 // AssertAPIError checks the HTTP status and top-level APIv2 error message.
 func (s *v2APISuite) AssertAPIError(rec *httptest.ResponseRecorder, code int, message string) {
-	s.Equal(code, rec.Code)
+	s.Require().Equal(code, rec.Code)
 	var rep api.Reply
 	s.DecodeJSON(rec, &rep)
-	s.False(rep.Success)
-	s.Equal(message, rep.Error)
+	s.Require().False(rep.Success)
+	s.Require().Equal(message, rep.Error)
 }
 
 // AssertValidationDetail checks a 422 response exposes the expected number of field errors.
 func (s *v2APISuite) AssertValidationDetail(rec *httptest.ResponseRecorder, detailLen int) {
-	s.Equal(http.StatusUnprocessableEntity, rec.Code)
+	s.Require().Equal(http.StatusUnprocessableEntity, rec.Code)
 	var rep api.Reply
 	s.DecodeJSON(rec, &rep)
-	s.False(rep.Success)
-	s.Len(rep.ErrorDetail, detailLen)
+	s.Require().False(rep.Success)
+	s.Require().Len(rep.ErrorDetail, detailLen)
 }
 
 //=============================================================================

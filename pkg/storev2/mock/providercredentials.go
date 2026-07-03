@@ -15,11 +15,12 @@ import (
 //===========================================================================
 
 const (
-	ListProviderCredentials    = "ListProviderCredentials"
-	CreateProviderCredential   = "CreateProviderCredential"
-	RetrieveProviderCredential = "RetrieveProviderCredential"
-	UpdateProviderCredential   = "UpdateProviderCredential"
-	DeleteProviderCredential   = "DeleteProviderCredential"
+	ListProviderCredentials      = "ListProviderCredentials"
+	CreateProviderCredential     = "CreateProviderCredential"
+	RetrieveProviderCredential   = "RetrieveProviderCredential"
+	UpdateProviderCredential     = "UpdateProviderCredential"
+	SetDefaultProviderCredential = "SetDefaultProviderCredential"
+	DeleteProviderCredential     = "DeleteProviderCredential"
 )
 
 func (s *Store) ListProviderCredentials(filter filter.ListFilter) (tidal.Cursor[*models.ProviderCredential], error) {
@@ -69,4 +70,15 @@ func (s *Store) DeleteProviderCredential(providerID, secretID ulid.ULID) (sql.Re
 		return s.OnDeleteProviderCredential(providerID, secretID)
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteProviderCredential))
+}
+
+func (s *Store) SetDefaultProviderCredential(providerID, secretID ulid.ULID) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnSetDefaultProviderCredential != nil {
+		s.calls[SetDefaultProviderCredential]++
+		return s.OnSetDefaultProviderCredential(providerID, secretID)
+	}
+	panic(errors.Fmt("%s callback is not mocked", SetDefaultProviderCredential))
 }

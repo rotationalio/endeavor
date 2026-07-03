@@ -52,6 +52,11 @@ CREATE TABLE IF NOT EXISTS provider_credentials (
     PRIMARY KEY (provider_id, secret_id)
 );
 
+-- At most one default credential per provider.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_provider_credentials_default_by_provider
+    ON provider_credentials(provider_id)
+    WHERE is_default = TRUE;
+
 -- Models are the specific instances of LLMs, VLMs, and other AI services that providers
 -- offer. Models are used by tasks to perform inferences and AI generations.
 CREATE TABLE IF NOT EXISTS models (

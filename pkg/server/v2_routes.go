@@ -34,8 +34,14 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			providers.GET("/:id", Handler("api.v2.retrieveProvider", s.RetrieveProvider))
 			providers.PUT("/:id", Handler("api.v2.updateProvider", s.UpdateProvider))
 			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
+
 			providers.GET("/:id/models", Handler("api.v2.listProviderModels", s.ListProviderModels))
-			providers.POST("/:id/set-credentials", Handler("api.v2.setProviderCredentials", s.SetProviderCredentials))
+
+			providers.GET("/:id/credentials", Handler("api.v2.listProviderCredentials", s.ListProviderCredentials))
+			providers.POST("/:id/credentials", Handler("api.v2.createProviderCredential", s.CreateProviderCredential))
+			providers.PUT("/:id/credentials/:secret_id", Handler("api.v2.updateProviderCredential", s.UpdateProviderCredential))
+			providers.POST("/:id/credentials/:secret_id/set-default", Handler("api.v2.setDefaultProviderCredential", s.SetDefaultProviderCredential))
+			providers.DELETE("/:id/credentials/:secret_id", Handler("api.v2.deleteProviderCredential", s.DeleteProviderCredential))
 		}
 
 		models := v2.Group("/models")

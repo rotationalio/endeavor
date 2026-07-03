@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -24,27 +25,22 @@ import (
 // TestProviderValidate verifies provider create and update validation rules.
 func TestProviderValidate(t *testing.T) {
 	t.Run("create rejects read only fields", func(t *testing.T) {
-		p := &api.ProviderForm{
-			Provider: api.Provider{
-				ID:         ulid.Make(),
-				Name:       "OpenAI",
-				Endpoint:   "https://api.openai.com",
-				CatalogURL: "https://example.com/catalog",
-				Created:    time.Now(),
-				Modified:   time.Now(),
-				UsageID:    ulid.Make(),
-			},
-			Credentials: &client.Credentials{
-				Type:   client.AuthTypeAPIKey,
-				APIKey: "secret",
-			},
+		p := &api.Provider{
+			ID:         ulid.Make(),
+			Name:       "OpenAI",
+			Endpoint:   "https://api.openai.com",
+			CatalogURL: "https://example.com/catalog",
+			Created:    time.Now(),
+			Modified:   time.Now(),
+			UsageID:    ulid.Make(),
+			Status:     enum.ClientStatusConnected,
 		}
 		err := p.Validate(true)
-		errtest.RequireValidationFields(t, err, "id", "created", "modified", "usage_id")
+		errtest.RequireValidationFields(t, err, "id", "created", "modified", "usage_id", "status")
 	})
 
 	t.Run("create requires core fields", func(t *testing.T) {
-		err := (&api.ProviderForm{}).Validate(true)
+		err := (&api.Provider{}).Validate(true)
 		errtest.RequireValidationFields(t, err, "name", "endpoint", "catalog_url")
 	})
 
@@ -76,7 +72,7 @@ func TestProviderModelRoundTrip(t *testing.T) {
 		APIType:       client.APITypeOpenAIChatCompletions,
 		CatalogURL:    "https://example.com/catalog",
 		CatalogCached: fields.Time(cached),
-		AuthType:      client.AuthTypeAPIKey,
+		Status:        enum.ClientStatusConnected,
 	}
 	store.ID = ulid.Make()
 	store.Created = fields.TimeNow()
@@ -94,45 +90,97 @@ func TestProviderModelRoundTrip(t *testing.T) {
 // TestProviderModelRoundTripNullableFields verifies optional provider fields round-trip correctly.
 func TestProviderModelRoundTripNullableFields(t *testing.T) {
 	t.Run("Extra", func(t *testing.T) {
-		create := &api.ProviderForm{
-			Provider: api.Provider{
-				Name:       "OpenAI",
-				Endpoint:   "https://api.openai.com",
-				CatalogURL: "https://example.com/catalog",
-				Extra:      []byte(`{"region":"us"}`),
+		create := &api.Provider{
+			Name:       "OpenAI",
+			Endpoint:   "https://api.openai.com",
+			CatalogURL: "https://example.com/catalog",
+			Extra:      []byte(`{"region":"us"}`),
+		}
+
+		back, err := create.Model()
+		require.NoError(t, err)
+		require.True(t, back.Extra.Valid)
+		require.JSONEq(t, `{"region":"us"}`, string(back.Extra.JSONB))
+	})
+}
+
+//=============================================================================
+// Provider Credential Validation and Conversion
+//=============================================================================
+
+// TestProviderCredentialFormValidate verifies provider credential create and update validation rules.
+func TestProviderCredentialFormValidate(t *testing.T) {
+	t.Run("rejects read only fields", func(t *testing.T) {
+		form := &api.ProviderCredentialCreateForm{
+			ProviderCredential: api.ProviderCredential{
+				Name:      "Primary",
+				AuthType:  client.AuthTypeAPIKey,
+				LastUsed:  time.Now(),
+				Created:   time.Now(),
+				Modified:  time.Now(),
+				IsDefault: true,
 			},
 			Credentials: &client.Credentials{
 				Type:   client.AuthTypeAPIKey,
 				APIKey: "secret",
 			},
 		}
-
-		// Credentials are intentionally present in input but should not be persisted.
-		require.Equal(t, "secret", create.Credentials.APIKey)
-
-		back, err := create.Model()
-		require.NoError(t, err)
-		require.True(t, back.Extra.Valid)
-		require.JSONEq(t, `{"region":"us"}`, string(back.Extra.JSONB))
-		require.False(t, back.Credentials.Valid)
+		errtest.RequireValidationFields(t, form.Validate(), "auth_type", "last_used", "created", "modified")
 	})
 
-	t.Run("ResponseOmitsCredentialReference", func(t *testing.T) {
-		store := &models.Provider{
-			Name:       "Bare",
-			Endpoint:   "https://api.example.com",
-			CatalogURL: "https://example.com/catalog",
-			Credentials: ulid.NullULID{
-				ULID:  ulid.Make(),
-				Valid: true,
-			},
-		}
-		store.ID = ulid.Make()
-
-		out := api.NewProvider(store)
-		require.Empty(t, out.Link)
-		require.True(t, out.CatalogCached.IsZero())
+	t.Run("requires name and credentials", func(t *testing.T) {
+		form := &api.ProviderCredentialCreateForm{}
+		errtest.RequireValidationFields(t, form.Validate(), "name", "credentials")
 	})
+
+	t.Run("update requires at least one mutable field", func(t *testing.T) {
+		form := &api.ProviderCredentialUpdateForm{}
+		require.Error(t, form.Validate())
+
+		form = &api.ProviderCredentialUpdateForm{Name: "Renamed"}
+		require.NoError(t, form.Validate())
+
+		makeDefault := true
+		form = &api.ProviderCredentialUpdateForm{IsDefault: &makeDefault}
+		require.NoError(t, form.Validate())
+	})
+}
+
+// TestProviderCredentialConversions verifies store-to-API conversion and back for provider credential fields.
+func TestProviderCredentialConversions(t *testing.T) {
+	row := &models.ProviderCredential{
+		ProviderID: ulid.Make(),
+		SecretID:   ulid.Make(),
+		Name:       "Primary",
+		AuthType:   client.AuthTypeAPIKey,
+		IsDefault:  true,
+		Created:    fields.TimeNow(),
+		Modified:   fields.TimeNow(),
+	}
+
+	out := api.NewProviderCredential(row)
+	require.Equal(t, row.Name, out.Name)
+	require.Equal(t, row.AuthType, out.AuthType)
+
+	list := api.NewProviderCredentialList([]*models.ProviderCredential{row}, &paging.PageQuery{PageSize: 1, Offset: 0})
+	require.NotNil(t, list.Page)
+	require.Equal(t, row.ProviderID, list.ProviderID)
+	require.Len(t, list.Credentials, 1)
+
+	form := &api.ProviderCredentialCreateForm{
+		ProviderCredential: api.ProviderCredential{
+			Name:      "Primary",
+			IsDefault: true,
+		},
+		Credentials: &client.Credentials{
+			Type:   client.AuthTypeAPIKey,
+			APIKey: "secret",
+		},
+	}
+	model := form.Model(row.ProviderID, row.SecretID)
+	require.Equal(t, row.ProviderID, model.ProviderID)
+	require.Equal(t, row.SecretID, model.SecretID)
+	require.Equal(t, client.AuthTypeAPIKey, model.AuthType)
 }
 
 //=============================================================================

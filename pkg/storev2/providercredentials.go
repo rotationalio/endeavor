@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
@@ -13,6 +14,12 @@ import (
 )
 
 var providerCredentials = NewComposite[*models.ProviderCredential]("provider_credentials", "provider_id", "secret_id")
+
+//===========================================================================
+// SQL Constants
+//===========================================================================
+
+const setDefaultProviderCredentialSQL = "UPDATE provider_credentials SET is_default = CASE WHEN secret_id = :secret_id THEN TRUE ELSE FALSE END WHERE provider_id = :provider_id"
 
 //===========================================================================
 // Txn Methods
@@ -51,6 +58,33 @@ func (tx *Txn) DeleteProviderCredential(providerID, secretID ulid.ULID) (sql.Res
 		return b.DeleteProviderCredential(providerID, secretID)
 	}
 	return providerCredentials.Delete(tx.Tx, sql.Named("provider_id", providerID), sql.Named("secret_id", secretID))
+}
+
+func (tx *Txn) SetDefaultProviderCredential(providerID, secretID ulid.ULID) error {
+	if b, ok := tx.Tx.(ProviderCredentialStore); ok {
+		return b.SetDefaultProviderCredential(providerID, secretID)
+	}
+
+	if providerID.IsZero() || secretID.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	// Ensure the target credential exists before unsetting other defaults.
+	if _, err := tx.RetrieveProviderCredential(providerID, secretID); err != nil {
+		return err
+	}
+
+	result, err := tx.Exec(setDefaultProviderCredentialSQL,
+		sql.Named("provider_id", providerID),
+		sql.Named("secret_id", secretID),
+	)
+	if err != nil {
+		return err
+	}
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
+		return errors.TidalErrNotFound
+	}
+	return nil
 }
 
 //===========================================================================
@@ -95,5 +129,11 @@ func (s *Store) DeleteProviderCredential(ctx context.Context, providerID, secret
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		_, err := tx.DeleteProviderCredential(providerID, secretID)
 		return err
+	})
+}
+
+func (s *Store) SetDefaultProviderCredential(ctx context.Context, providerID, secretID ulid.ULID) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.SetDefaultProviderCredential(providerID, secretID)
 	})
 }

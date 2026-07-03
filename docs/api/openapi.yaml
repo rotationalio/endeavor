@@ -390,13 +390,15 @@ paths:
       description: |
         Stores encrypted provider credentials and creates a provider credential record.
         Returns credential metadata only; secret values are never returned.
+        If `is_default` is true, this credential becomes the provider's single default and
+        any existing defaults are unset.
       operationId: createV2ProviderCredential
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ProviderCredentialForm'
+              $ref: '#/components/schemas/ProviderCredentialCreateForm'
       responses:
         '201':
           description: Provider credential created
@@ -424,15 +426,14 @@ paths:
     put:
       tags: [Providers]
       summary: Update provider credential
-      description: |
-        Rotates provider credential secret contents and updates credential metadata.
+      description: Updates provider credential metadata. Only `name` is mutable.
       operationId: updateV2ProviderCredential
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ProviderCredentialForm'
+              $ref: '#/components/schemas/ProviderCredentialUpdateForm'
       responses:
         '200':
           description: Provider credential updated
@@ -450,6 +451,31 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/providers/{id}/credentials/{secret_id}/set-default:
+    parameters:
+      - $ref: '#/components/parameters/resourceId'
+      - $ref: '#/components/parameters/secretId'
+    post:
+      tags: [Providers]
+      summary: Set default provider credential
+      description: Sets the specified credential as the provider's default and unsets all others.
+      operationId: setDefaultV2ProviderCredential
+      responses:
+        '200':
+          description: Provider credential default updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderCredential'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
     delete:
@@ -1183,8 +1209,6 @@ components:
       type: object
       required: [name, is_default]
       properties:
-        secret_id:
-          $ref: '#/components/schemas/ULID'
         name:
           type: string
         auth_type:
@@ -1209,18 +1233,17 @@ components:
       properties:
         page:
           $ref: '#/components/schemas/Page'
+        provider_id:
+          $ref: '#/components/schemas/ULID'
         credentials:
           type: array
           items:
             $ref: '#/components/schemas/ProviderCredential'
 
-    ProviderCredentialForm:
+    ProviderCredentialCreateForm:
       type: object
       required: [name, credentials]
       properties:
-        secret_id:
-          $ref: '#/components/schemas/ULID'
-          readOnly: true
         name:
           type: string
         auth_type:
@@ -1242,6 +1265,13 @@ components:
           type: string
           format: date-time
           readOnly: true
+
+    ProviderCredentialUpdateForm:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
 
     ProviderList:
       type: object

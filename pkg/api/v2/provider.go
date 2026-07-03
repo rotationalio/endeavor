@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -34,9 +35,9 @@ type Provider struct {
 	APIType       client.APIType      `json:"api_type,omitzero"`
 	CatalogURL    string              `json:"catalog_url"`
 	CatalogCached time.Time           `json:"catalog_cached,omitzero"`
-	AuthType      client.AuthType     `json:"auth_type,omitzero"`
 	Extra         json.RawMessage     `json:"extra,omitempty"`
 	UsageID       ulid.ULID           `json:"usage_id,omitzero"`
+	Status        enum.ClientStatus   `json:"status,omitzero"`
 	Created       time.Time           `json:"created"`
 	Modified      time.Time           `json:"modified"`
 }
@@ -71,12 +72,11 @@ func NewProvider(p *models.Provider) *Provider {
 		APIType:       p.APIType,
 		CatalogURL:    p.CatalogURL,
 		CatalogCached: p.CatalogCached.Time(),
-		// FIXME: remove auth type and credentials; use junction table for provider_credentials
-		AuthType: p.AuthType,
-		Extra:    jsonValue(p.Extra),
-		UsageID:  ulidValue(p.UsageID),
-		Created:  p.Created.Time(),
-		Modified: p.Modified.Time(),
+		Extra:         jsonValue(p.Extra),
+		UsageID:       ulidValue(p.UsageID),
+		Status:        p.Status,
+		Created:       p.Created.Time(),
+		Modified:      p.Modified.Time(),
 	}
 
 	return out
@@ -163,9 +163,9 @@ func (p *Provider) Model() (*models.Provider, error) {
 		APIType:       p.APIType,
 		CatalogURL:    p.CatalogURL,
 		CatalogCached: fields.Time(p.CatalogCached),
-		AuthType:      p.AuthType,
 		Extra:         nullJSON(p.Extra),
 		UsageID:       nullULID(p.UsageID),
+		Status:        p.Status,
 	}
 
 	return out, nil
@@ -190,6 +190,9 @@ func (p *Provider) Validate(create bool) (err error) {
 	if !p.UsageID.IsZero() {
 		err = errors.ValidationError(err, errors.ReadOnlyField("usage_id"))
 	}
+	if p.Status != enum.ClientStatusUnknown {
+		err = errors.ValidationError(err, errors.ReadOnlyField("status"))
+	}
 	if p.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
 	}
@@ -204,31 +207,159 @@ func (p *Provider) Validate(create bool) (err error) {
 }
 
 //=============================================================================
-// ProviderCreate
+// Provider Credential
 //=============================================================================
 
-// ProviderForm is the API payload for provider creation. It includes the
-// provider core fields and an optional [client.Credentials] field.
-type ProviderForm struct {
-	Provider
-	Credentials *client.Credentials `json:"credentials,omitempty"`
+// --- Model Types ---
+
+// ProviderCredential is the API representation of a provider credentials row.
+type ProviderCredential struct {
+	Name      string          `json:"name"`
+	AuthType  client.AuthType `json:"auth_type,omitzero"`
+	IsDefault bool            `json:"is_default"`
+	LastUsed  time.Time       `json:"last_used,omitzero"`
+	Created   time.Time       `json:"created,omitzero"`
+	Modified  time.Time       `json:"modified,omitzero"`
 }
 
-// Validate checks provider payload constraints for create requests.
-func (p *ProviderForm) Validate(create bool) (err error) {
+// ProviderCredentialList is a paginated list response for provider credentials.
+type ProviderCredentialList struct {
+	Page        *paging.Page          `json:"page"`
+	ProviderID  ulid.ULID             `json:"provider_id"`
+	Credentials []*ProviderCredential `json:"credentials"`
+}
+
+// ProviderCredentialListQuery binds list query parameters for provider credentials.
+type ProviderCredentialListQuery struct {
+	paging.PageQuery
+}
+
+// ProviderCredentialCreateForm is the API payload for provider credential create.
+type ProviderCredentialCreateForm struct {
+	ProviderCredential
+	Credentials *client.Credentials `json:"credentials"`
+}
+
+// ProviderCredentialUpdateForm is the API payload for provider credential update.
+type ProviderCredentialUpdateForm struct {
+	Name      string `json:"name"`
+	IsDefault *bool  `json:"is_default,omitempty"`
+}
+
+// --- Provider Credential Constructors ---
+
+// NewProviderCredential converts a store credential row into an API credential.
+func NewProviderCredential(p *models.ProviderCredential) *ProviderCredential {
+	if p == nil {
+		return nil
+	}
+
+	return &ProviderCredential{
+		Name:      p.Name,
+		AuthType:  p.AuthType,
+		IsDefault: p.IsDefault,
+		LastUsed:  p.LastUsed.Time(),
+		Created:   p.Created.Time(),
+		Modified:  p.Modified.Time(),
+	}
+}
+
+// NewProviderCredentialList builds a paginated provider credentials response.
+func NewProviderCredentialList(rows []*models.ProviderCredential, query *paging.PageQuery) *ProviderCredentialList {
+	out := &ProviderCredentialList{
+		Page:        paging.NewPage(query),
+		Credentials: make([]*ProviderCredential, 0, len(rows)),
+	}
+
+	if len(rows) > 0 && rows[0] != nil {
+		out.ProviderID = rows[0].ProviderID
+	}
+
+	for _, row := range rows {
+		if row == nil {
+			continue
+		}
+		out.Credentials = append(out.Credentials, NewProviderCredential(row))
+	}
+
+	return out
+}
+
+// --- Provider Credential Methods ---
+
+// Normalize trims user-controlled credential metadata before validation.
+func (p *ProviderCredentialCreateForm) Normalize() {
+	if p == nil {
+		return
+	}
+
+	p.Name = strings.TrimSpace(p.Name)
+}
+
+// Model converts an API provider credential payload into a store row.
+func (p *ProviderCredentialCreateForm) Model(providerID, secretID ulid.ULID) *models.ProviderCredential {
+	if p == nil {
+		return nil
+	}
+
 	p.Normalize()
 
-	err = p.Provider.Validate(create)
+	return &models.ProviderCredential{
+		ProviderID: providerID,
+		SecretID:   secretID,
+		Name:       p.Name,
+		AuthType:   p.Credentials.Type,
+		IsDefault:  p.IsDefault,
+	}
+}
 
-	if p.Credentials != nil {
-		if verr := p.Credentials.ValidateFor("credentials"); verr != nil {
-			if vlist, ok := verr.(errors.ValidationErrors); ok {
-				err = errors.ValidationError(err, vlist.Prefix("credentials")...)
-			} else {
-				err = errors.ValidationError(err, errors.IncorrectField("credentials", verr.Error()))
-			}
+// Validate checks provider credential create payload constraints.
+func (p *ProviderCredentialCreateForm) Validate() (err error) {
+	p.Normalize()
+
+	if p.AuthType != client.AuthTypeUnknown {
+		err = errors.ValidationError(err, errors.ReadOnlyField("auth_type"))
+	}
+	if !p.LastUsed.IsZero() {
+		err = errors.ValidationError(err, errors.ReadOnlyField("last_used"))
+	}
+	if !p.Created.IsZero() {
+		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
+	}
+	if !p.Modified.IsZero() {
+		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
+	}
+	if p.Name == "" {
+		err = errors.ValidationError(err, errors.MissingField("name"))
+	}
+
+	if verr := p.Credentials.ValidateFor("credentials"); verr != nil {
+		if vlist, ok := verr.(errors.ValidationErrors); ok {
+			err = errors.ValidationError(err, vlist...)
+		} else {
+			err = errors.ValidationError(err, errors.IncorrectField("credentials", verr.Error()))
 		}
 	}
 
+	return err
+}
+
+// Normalize trims user-controlled update fields before validation.
+func (p *ProviderCredentialUpdateForm) Normalize() {
+	if p == nil {
+		return
+	}
+	p.Name = strings.TrimSpace(p.Name)
+}
+
+// Validate checks provider credential update payload constraints.
+func (p *ProviderCredentialUpdateForm) Validate() (err error) {
+	p.Normalize()
+	if p.Name == "" && p.IsDefault == nil {
+		err = errors.ValidationError(err,
+			errors.MissingField("name"),
+			errors.MissingField("is_default"),
+		)
+	}
 	return err
 }

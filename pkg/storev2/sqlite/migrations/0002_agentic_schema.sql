@@ -551,3 +551,8 @@ CREATE TABLE IF NOT EXISTS scores (
 
 CREATE INDEX IF NOT EXISTS idx_scores_reviewer ON scores(reviewer_id);
 CREATE INDEX IF NOT EXISTS idx_media_content_type ON media(content_type);
+
+-- At most one default credential per provider.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_provider_credentials_default_by_provider
+    ON provider_credentials(provider_id)
+    WHERE is_default = TRUE;

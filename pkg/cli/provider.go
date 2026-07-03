@@ -14,6 +14,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	store "go.rtnl.ai/endeavor/pkg/storev2"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
@@ -41,17 +43,16 @@ type ProviderUpdateCredsOptions struct {
 	APIKey   string
 }
 
-// RunProviderAdd creates a provider row and stores credentials in coffer.
+const defaultProviderCredentialName = "default"
+
+// RunProviderAdd creates a provider row and optionally stores credentials in coffer.
 func RunProviderAdd(ctx context.Context, opts ProviderAddOptions) (err error) {
-	payload, err := providerCreateFromOptions(opts)
+	payload, creds, err := providerCreateFromOptions(opts)
 	if err != nil {
 		return err
 	}
 	if err = payload.Validate(true); err != nil {
 		return err
-	}
-	if payload.Credentials == nil {
-		return fmt.Errorf("provider add requires credentials")
 	}
 
 	conf, err := config.Get()
@@ -75,17 +76,41 @@ func RunProviderAdd(ctx context.Context, opts ProviderAddOptions) (err error) {
 		return err
 	}
 
-	credID, err := storeCredentials(ctx, st, conf.Coffer, payload.Credentials)
-	if err != nil {
-		return err
-	}
-	model.Credentials = ulid.NullULID{ULID: credID, Valid: true}
-
 	if err = st.CreateProvider(ctx, model); err != nil {
 		return err
 	}
 
 	fmt.Printf("Provider ID: %s\n", model.ID.String())
+	if creds == nil {
+		return nil
+	}
+
+	credID, err := storeCredentials(ctx, st, conf.Coffer, creds)
+	if err != nil {
+		return err
+	}
+
+	row := &models.ProviderCredential{
+		ProviderID: model.ID,
+		SecretID:   credID,
+		Name:       defaultProviderCredentialName,
+		AuthType:   creds.Type,
+		// Promote to default after create to satisfy unique-default constraint.
+		IsDefault: false,
+	}
+	if err = st.CreateProviderCredential(ctx, row); err != nil {
+		if derr := coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, credID); derr != nil {
+			return fmt.Errorf("create provider credential: %w (cleanup: %v)", err, derr)
+		}
+		return err
+	}
+	if err = st.SetDefaultProviderCredential(ctx, model.ID, credID); err != nil {
+		if derr := coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, credID); derr != nil {
+			return fmt.Errorf("set default provider credential: %w (cleanup: %v)", err, derr)
+		}
+		return err
+	}
+
 	fmt.Printf("Credentials ID: %s\n", credID.String())
 
 	return nil
@@ -122,25 +147,54 @@ func RunProviderUpdateCreds(ctx context.Context, opts ProviderUpdateCredsOptions
 	}
 	defer st.Close()
 
-	provider, err := st.RetrieveProvider(ctx, id)
+	currentDefault, hasDefault, err := resolveDefaultProviderCredentialForUpdate(ctx, st, id)
 	if err != nil {
 		return err
 	}
-	oldCredID := provider.Credentials
 
-	credID, err := storeCredentials(ctx, st, conf.Coffer, creds)
+	newCredID, err := storeCredentials(ctx, st, conf.Coffer, creds)
 	if err != nil {
 		return err
 	}
-	provider.Credentials = ulid.NullULID{ULID: credID, Valid: true}
-	if err = st.UpdateProvider(ctx, provider); err != nil {
+
+	if err = st.WithTx(ctx, nil, func(tx *store.Txn) error {
+		next := &models.ProviderCredential{
+			ProviderID: id,
+			SecretID:   newCredID,
+			Name:       defaultProviderCredentialName,
+			AuthType:   creds.Type,
+			// Promote after delete/set-default to satisfy unique-default constraint.
+			IsDefault: false,
+		}
+
+		if hasDefault {
+			next.Name = currentDefault.Name
+			next.LastUsed = currentDefault.LastUsed
+			next.Created = currentDefault.Created
+			next.Modified = currentDefault.Modified
+		}
+
+		if _, err = tx.CreateProviderCredential(next); err != nil {
+			return err
+		}
+
+		if hasDefault {
+			if _, err = tx.DeleteProviderCredential(id, currentDefault.SecretID); err != nil {
+				return err
+			}
+		}
+		return tx.SetDefaultProviderCredential(id, newCredID)
+	}); err != nil {
+		if derr := coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, newCredID); derr != nil {
+			return fmt.Errorf("rotate provider credentials: %w (cleanup: %v)", err, derr)
+		}
 		return err
 	}
 
-	fmt.Printf("New Credentials ID: %s\n", credID.String())
+	fmt.Printf("New Credentials ID: %s\n", newCredID.String())
 
-	if oldCredID.Valid && oldCredID.ULID != credID {
-		if err = coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, oldCredID.ULID); err != nil {
+	if hasDefault && err == nil {
+		if err = coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, currentDefault.SecretID); err != nil {
 			return err
 		}
 	}
@@ -149,38 +203,40 @@ func RunProviderUpdateCreds(ctx context.Context, opts ProviderUpdateCredsOptions
 }
 
 // providerCreateFromOptions builds a provider create payload from flags or JSON file.
-func providerCreateFromOptions(opts ProviderAddOptions) (*api.ProviderForm, error) {
+func providerCreateFromOptions(opts ProviderAddOptions) (*api.Provider, *client.Credentials, error) {
 	if strings.TrimSpace(opts.OpenRouterAPIKey) != "" { // ignore all other options with '--openrouter <api-key>'
-		return &api.ProviderForm{
-			Provider:    *(api.DefaultProvider(client.ProviderTypeOpenRouter)),
-			Credentials: &client.Credentials{Type: client.AuthTypeAPIKey, APIKey: strings.TrimSpace(opts.OpenRouterAPIKey)},
-		}, nil
+		return api.DefaultProvider(client.ProviderTypeOpenRouter),
+			&client.Credentials{
+				Type:   client.AuthTypeAPIKey,
+				APIKey: strings.TrimSpace(opts.OpenRouterAPIKey),
+			},
+			nil
 	}
 
 	if path := strings.TrimSpace(opts.JSONFile); path != "" { // ignore all other options with '--jsonfile <path>'
 		data, err := os.ReadFile(path)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 
-		payload := &api.ProviderForm{}
+		payload := &api.Provider{}
 		if err = json.Unmarshal(data, payload); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		return payload, nil
+		return payload, nil, nil
 	}
 
 	if strings.TrimSpace(opts.Type) == "" {
-		return nil, fmt.Errorf("provider add requires --type or --jsonfile")
+		return nil, nil, fmt.Errorf("provider add requires --type or --jsonfile")
 	}
 
 	if strings.TrimSpace(opts.Name) == "" {
-		return nil, fmt.Errorf("provider add requires --name or --jsonfile")
+		return nil, nil, fmt.Errorf("provider add requires --name or --jsonfile")
 	}
 
 	providerType, err := client.ParseProviderType(strings.TrimSpace(opts.Type))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	endpoint := strings.TrimSpace(opts.Endpoint)
@@ -190,40 +246,32 @@ func providerCreateFromOptions(opts ProviderAddOptions) (*api.ProviderForm, erro
 		providerType, endpoint, catalogURL, apiTypeRaw,
 	)
 	if endpoint == "" || catalogURL == "" {
-		return nil, fmt.Errorf("provider add requires --endpoint and --catalog-url")
+		return nil, nil, fmt.Errorf("provider add requires --endpoint and --catalog-url")
 	}
 
 	apiType, err := client.ParseAPIType(apiTypeRaw)
 	if err != nil {
-		return nil, err
-	}
-	authType, err := inferAuthTypeFromCredentialFlags(opts.APIKey)
-	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	creds := &client.Credentials{Type: authType}
-	switch authType {
-	case client.AuthTypeAPIKey:
-		creds.APIKey = strings.TrimSpace(opts.APIKey)
-	default:
-		return nil, fmt.Errorf("provider add only supports api_key flags; use --jsonfile for other auth types")
+	var creds *client.Credentials
+	if strings.TrimSpace(opts.APIKey) != "" {
+		creds, err = credentialsFromOptions("", opts.APIKey)
+		if err != nil {
+			return nil, nil, fmt.Errorf("provider add: %w", err)
+		}
 	}
 
-	return &api.ProviderForm{
-		Provider: api.Provider{
-			Name:         strings.TrimSpace(opts.Name),
-			Slug:         strings.TrimSpace(opts.Slug),
-			Link:         strings.TrimSpace(opts.Link),
-			Description:  strings.TrimSpace(opts.Description),
-			ProviderType: providerType,
-			Endpoint:     endpoint,
-			APIType:      apiType,
-			CatalogURL:   catalogURL,
-			AuthType:     authType,
-		},
-		Credentials: creds,
-	}, nil
+	return &api.Provider{
+		Name:         strings.TrimSpace(opts.Name),
+		Slug:         strings.TrimSpace(opts.Slug),
+		Link:         strings.TrimSpace(opts.Link),
+		Description:  strings.TrimSpace(opts.Description),
+		ProviderType: providerType,
+		Endpoint:     endpoint,
+		APIType:      apiType,
+		CatalogURL:   catalogURL,
+	}, creds, nil
 }
 
 // credentialsFromOptions builds credentials from JSON file or direct flags.
@@ -303,4 +351,32 @@ func applyProviderTypeDefaults(
 	}
 
 	return endpoint, catalogURL, apiTypeRaw
+}
+
+// resolveDefaultProviderCredentialForUpdate checks if a single default credential exists.
+func resolveDefaultProviderCredentialForUpdate(ctx context.Context, st *store.Store, providerID ulid.ULID) (*models.ProviderCredential, bool, error) {
+	if _, err := st.RetrieveProvider(ctx, providerID); err != nil {
+		return nil, false, err
+	}
+
+	rows, err := st.ListProviderCredentials(ctx, (&filter.Filter{}).Where("provider_id", filter.Eq, providerID))
+	if err != nil {
+		return nil, false, err
+	}
+
+	var defaults []*models.ProviderCredential
+	for _, row := range rows {
+		if row.IsDefault {
+			defaults = append(defaults, row)
+		}
+	}
+
+	if len(defaults) == 1 {
+		return defaults[0], true, nil
+	}
+	if len(defaults) > 1 {
+		return nil, false, fmt.Errorf("provider update-creds: provider has multiple default credentials; update manually")
+	}
+
+	return nil, false, nil
 }
