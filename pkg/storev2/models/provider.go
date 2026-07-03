@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -26,11 +27,9 @@ type Provider struct {
 	APIType       client.APIType      // Default Horizon API surface for inference; unknown inherits default provider api type
 	CatalogURL    string              // The URL for the provider's model catalog
 	CatalogCached fields.Timestamp    // When the model catalog was last cached (zero = never)
-	// FIXME: remove auth type and credentials; use junction table for provider_credentials
-	AuthType    client.AuthType  // The authentication method used by the provider
-	Credentials ulid.NullULID    // The purser secret ID for credentials used to access the provider
-	Extra       fields.NullJSONB // Additional provider-specific configuration
-	UsageID     ulid.NullULID    // The ID of the cached usage aggregate for this provider
+	Extra         fields.NullJSONB    // Additional provider-specific configuration
+	UsageID       ulid.NullULID       // The ID of the cached usage aggregate for this provider
+	Status        enum.ClientStatus   // Current provider connection status.
 }
 
 var (
@@ -43,7 +42,7 @@ var (
 // Provider Model Methods
 //===========================================================================
 
-var providerFields = [16]string{
+var providerFields = [15]string{
 	"id",
 	"name",
 	"slug",
@@ -54,10 +53,9 @@ var providerFields = [16]string{
 	"api_type",
 	"catalog_url",
 	"catalog_cached",
-	"auth_type",
-	"credentials",
 	"extra",
 	"usage_id",
+	"status",
 	"created",
 	"modified",
 }
@@ -75,10 +73,9 @@ func (p *Provider) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&p.APIType,
 		&p.CatalogURL,
 		&p.CatalogCached,
-		&p.AuthType,
-		&p.Credentials,
 		&p.Extra,
 		&p.UsageID,
+		&p.Status,
 		&p.Created,
 		&p.Modified,
 	)
@@ -104,10 +101,9 @@ func (p *Provider) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "api_type", Value: p.APIType},
 			{Name: "catalog_url", Value: p.CatalogURL},
 			{Name: "catalog_cached", Value: p.CatalogCached},
-			{Name: "auth_type", Value: p.AuthType},
-			{Name: "credentials", Value: p.Credentials},
 			{Name: "extra", Value: p.Extra},
 			{Name: "usage_id", Value: p.UsageID},
+			{Name: "status", Value: p.Status},
 			{Name: "modified", Value: p.Modified},
 		}
 	default:
@@ -122,10 +118,9 @@ func (p *Provider) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "api_type", Value: p.APIType},
 			{Name: "catalog_url", Value: p.CatalogURL},
 			{Name: "catalog_cached", Value: p.CatalogCached},
-			{Name: "auth_type", Value: p.AuthType},
-			{Name: "credentials", Value: p.Credentials},
 			{Name: "extra", Value: p.Extra},
 			{Name: "usage_id", Value: p.UsageID},
+			{Name: "status", Value: p.Status},
 			{Name: "created", Value: p.Created},
 			{Name: "modified", Value: p.Modified},
 		}
@@ -203,16 +198,13 @@ func (p *Provider) Compare(other *Provider) int {
 	if c := p.CatalogCached.Compare(other.CatalogCached); c != 0 {
 		return c
 	}
-	if c := CompareInt64(int64(p.AuthType), int64(other.AuthType)); c != 0 {
-		return c
-	}
-	if c := CompareNullULID(p.Credentials, other.Credentials); c != 0 {
-		return c
-	}
 	if c := CompareNullJSONB(p.Extra, other.Extra); c != 0 {
 		return c
 	}
 	if c := CompareNullULID(p.UsageID, other.UsageID); c != 0 {
+		return c
+	}
+	if c := CompareInt64(int64(p.Status), int64(other.Status)); c != 0 {
 		return c
 	}
 	if c := p.Created.Compare(other.Created); c != 0 {
@@ -236,8 +228,7 @@ func (p *Provider) Equal(other *Provider) bool {
 		p.APIType == other.APIType &&
 		p.CatalogURL == other.CatalogURL &&
 		p.CatalogCached.Equal(other.CatalogCached) &&
-		p.AuthType == other.AuthType &&
-		CompareNullULID(p.Credentials, other.Credentials) == 0 &&
 		p.Extra.Equal(other.Extra) &&
+		p.Status == other.Status &&
 		CompareNullULID(p.UsageID, other.UsageID) == 0
 }

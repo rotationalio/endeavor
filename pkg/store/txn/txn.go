@@ -214,8 +214,8 @@ type IntegrationTxn interface {
 	CreateIntegration(*models.Integration) error
 	RetrieveIntegration(ulid.ULID) (*models.Integration, error)
 	UpdateIntegration(*models.Integration) error
-	UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStatus) error
-	AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.IntegrationStatus) error
+	UpdateIntegrationStatus(id ulid.ULID, status enum.ClientStatus) error
+	AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.ClientStatus) error
 	DeleteIntegration(ulid.ULID) error
 }
 

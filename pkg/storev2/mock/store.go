@@ -189,8 +189,8 @@ type Store struct {
 	OnCreateIntegration             func(*models.Integration) (sql.Result, error)
 	OnRetrieveIntegration           func(ulid.ULID) (*models.Integration, error)
 	OnUpdateIntegration             func(*models.Integration) error
-	OnUpdateIntegrationStatus       func(ulid.ULID, enum.IntegrationStatus) error
-	OnAtomicUpdateIntegrationStatus func(ulid.ULID, enum.IntegrationStatus, enum.IntegrationStatus) error
+	OnUpdateIntegrationStatus       func(ulid.ULID, enum.ClientStatus) error
+	OnAtomicUpdateIntegrationStatus func(ulid.ULID, enum.ClientStatus, enum.ClientStatus) error
 	OnDeleteIntegration             func(ulid.ULID) (sql.Result, error)
 
 	// LicenseStore callbacks
@@ -251,12 +251,20 @@ type Store struct {
 	OnDeleteModel   func(ulid.ULID) (sql.Result, error)
 
 	// ProviderStore callbacks
-	OnListProviders    func(filter.ListFilter) (tidal.Cursor[*models.Provider], error)
-	OnCreateProvider   func(*models.Provider) (sql.Result, error)
-	OnRetrieveProvider func(ulid.ULID) (*models.Provider, error)
-	OnUpdateProvider   func(*models.Provider) error
-	OnDeleteProvider   func(ulid.ULID) (sql.Result, error)
-	OnProviderExists   func(ulid.ULID) (bool, error)
+	OnListProviders        func(filter.ListFilter) (tidal.Cursor[*models.Provider], error)
+	OnCreateProvider       func(*models.Provider) (sql.Result, error)
+	OnRetrieveProvider     func(ulid.ULID) (*models.Provider, error)
+	OnUpdateProvider       func(*models.Provider) error
+	OnUpdateProviderStatus func(ulid.ULID, enum.ClientStatus) error
+	OnDeleteProvider       func(ulid.ULID) (sql.Result, error)
+	OnProviderExists       func(ulid.ULID) (bool, error)
+
+	// ProviderCredentialStore callbacks
+	OnListProviderCredentials    func(filter.ListFilter) (tidal.Cursor[*models.ProviderCredential], error)
+	OnCreateProviderCredential   func(*models.ProviderCredential) (sql.Result, error)
+	OnRetrieveProviderCredential func(ulid.ULID, ulid.ULID) (*models.ProviderCredential, error)
+	OnUpdateProviderCredential   func(*models.ProviderCredential) error
+	OnDeleteProviderCredential   func(ulid.ULID, ulid.ULID) (sql.Result, error)
 
 	// ReviewStore callbacks
 	OnListReviews    func(filter.ListFilter) (tidal.Cursor[*models.Review], error)

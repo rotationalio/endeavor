@@ -17,7 +17,7 @@ const (
 )
 
 // AtomicUpdateIntegrationStatus locks the row, verifies expect, then updates to next.
-func (t *tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.IntegrationStatus) error {
+func (t *tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.ClientStatus) error {
 	if id.IsZero() {
 		return errors.ErrMissingID
 	}

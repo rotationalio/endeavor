@@ -222,7 +222,7 @@ func TestIntegrationRefreshTask_doIntegrationUpdates_storeBeginAndTxnCalls(t *te
 
 // TestShouldQueueIntegrationRefresh verifies periodic and startup refresh scheduling rules.
 // Cases are grouped into six sections: startup vs periodic, each with fresh, stale, or no
-// last refresh. Every [enum.IntegrationStatus] is spelled out in each section.
+// last refresh. Every [enum.ClientStatus] is spelled out in each section.
 func TestShouldQueueIntegrationRefresh(t *testing.T) {
 	const interval = time.Hour
 	now := time.Now()
@@ -231,7 +231,7 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 	none := sql.NullTime{}
 
 	type statusCase struct {
-		status   enum.IntegrationStatus
+		status   enum.ClientStatus
 		label    string
 		expected bool
 	}
@@ -247,15 +247,15 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			last:    fresh,
 			startup: true,
 			cases: []statusCase{
-				{enum.IntegrationStatusUnknown, "unknown", true},
-				{enum.IntegrationStatusPending, "pending", true},
-				{enum.IntegrationStatusDisabled, "disabled", false}, // only false for disabled
-				{enum.IntegrationStatusDisconnected, "disconnected", true},
-				{enum.IntegrationStatusInitializing, "initializing", true},
-				{enum.IntegrationStatusConnected, "connected", true},
-				{enum.IntegrationStatusError, "error", true},
-				{enum.IntegrationStatusAuthRequired, "auth_required", true},
-				{enum.IntegrationStatusRegRequired, "reg_required", true},
+				{enum.CLientUnknown, "unknown", true},
+				{enum.ClientStatusPending, "pending", true},
+				{enum.ClientStatusDisabled, "disabled", false}, // only false for disabled
+				{enum.ClientStatusDisconnected, "disconnected", true},
+				{enum.ClientStatusInitializing, "initializing", true},
+				{enum.ClientStatusConnected, "connected", true},
+				{enum.ClientStatusError, "error", true},
+				{enum.ClientStatusAuthRequired, "auth_required", true},
+				{enum.ClientStatusRegRequired, "reg_required", true},
 			},
 		},
 		{
@@ -263,15 +263,15 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			last:    stale,
 			startup: true,
 			cases: []statusCase{
-				{enum.IntegrationStatusUnknown, "unknown", true},
-				{enum.IntegrationStatusPending, "pending", true},
-				{enum.IntegrationStatusDisabled, "disabled", false}, // only false for disabled
-				{enum.IntegrationStatusDisconnected, "disconnected", true},
-				{enum.IntegrationStatusInitializing, "initializing", true},
-				{enum.IntegrationStatusConnected, "connected", true},
-				{enum.IntegrationStatusError, "error", true},
-				{enum.IntegrationStatusAuthRequired, "auth_required", true},
-				{enum.IntegrationStatusRegRequired, "reg_required", true},
+				{enum.CLientUnknown, "unknown", true},
+				{enum.ClientStatusPending, "pending", true},
+				{enum.ClientStatusDisabled, "disabled", false}, // only false for disabled
+				{enum.ClientStatusDisconnected, "disconnected", true},
+				{enum.ClientStatusInitializing, "initializing", true},
+				{enum.ClientStatusConnected, "connected", true},
+				{enum.ClientStatusError, "error", true},
+				{enum.ClientStatusAuthRequired, "auth_required", true},
+				{enum.ClientStatusRegRequired, "reg_required", true},
 			},
 		},
 		{
@@ -279,15 +279,15 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			last:    none,
 			startup: true,
 			cases: []statusCase{
-				{enum.IntegrationStatusUnknown, "unknown", true},
-				{enum.IntegrationStatusPending, "pending", true},
-				{enum.IntegrationStatusDisabled, "disabled", false}, // only false for disabled
-				{enum.IntegrationStatusDisconnected, "disconnected", true},
-				{enum.IntegrationStatusInitializing, "initializing", true},
-				{enum.IntegrationStatusConnected, "connected", true},
-				{enum.IntegrationStatusError, "error", true},
-				{enum.IntegrationStatusAuthRequired, "auth_required", true},
-				{enum.IntegrationStatusRegRequired, "reg_required", true},
+				{enum.CLientUnknown, "unknown", true},
+				{enum.ClientStatusPending, "pending", true},
+				{enum.ClientStatusDisabled, "disabled", false}, // only false for disabled
+				{enum.ClientStatusDisconnected, "disconnected", true},
+				{enum.ClientStatusInitializing, "initializing", true},
+				{enum.ClientStatusConnected, "connected", true},
+				{enum.ClientStatusError, "error", true},
+				{enum.ClientStatusAuthRequired, "auth_required", true},
+				{enum.ClientStatusRegRequired, "reg_required", true},
 			},
 		},
 		{
@@ -296,15 +296,15 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			startup: false,
 			cases: []statusCase{
 				// always queue unknown, pending, disconnected
-				{enum.IntegrationStatusUnknown, "unknown", true},
-				{enum.IntegrationStatusPending, "pending", true},
-				{enum.IntegrationStatusDisabled, "disabled", false},
-				{enum.IntegrationStatusDisconnected, "disconnected", true},
-				{enum.IntegrationStatusInitializing, "initializing", false},
-				{enum.IntegrationStatusConnected, "connected", false},
-				{enum.IntegrationStatusError, "error", false},
-				{enum.IntegrationStatusAuthRequired, "auth_required", false},
-				{enum.IntegrationStatusRegRequired, "reg_required", false},
+				{enum.CLientUnknown, "unknown", true},
+				{enum.ClientStatusPending, "pending", true},
+				{enum.ClientStatusDisabled, "disabled", false},
+				{enum.ClientStatusDisconnected, "disconnected", true},
+				{enum.ClientStatusInitializing, "initializing", false},
+				{enum.ClientStatusConnected, "connected", false},
+				{enum.ClientStatusError, "error", false},
+				{enum.ClientStatusAuthRequired, "auth_required", false},
+				{enum.ClientStatusRegRequired, "reg_required", false},
 			},
 		},
 		{
@@ -313,15 +313,15 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			startup: false,
 			cases: []statusCase{
 				// never queue disabled, error, auth_required, reg_required
-				{enum.IntegrationStatusUnknown, "unknown", true},
-				{enum.IntegrationStatusPending, "pending", true},
-				{enum.IntegrationStatusDisabled, "disabled", false},
-				{enum.IntegrationStatusDisconnected, "disconnected", true},
-				{enum.IntegrationStatusInitializing, "initializing", true},
-				{enum.IntegrationStatusConnected, "connected", true},
-				{enum.IntegrationStatusError, "error", false},
-				{enum.IntegrationStatusAuthRequired, "auth_required", false},
-				{enum.IntegrationStatusRegRequired, "reg_required", false},
+				{enum.CLientUnknown, "unknown", true},
+				{enum.ClientStatusPending, "pending", true},
+				{enum.ClientStatusDisabled, "disabled", false},
+				{enum.ClientStatusDisconnected, "disconnected", true},
+				{enum.ClientStatusInitializing, "initializing", true},
+				{enum.ClientStatusConnected, "connected", true},
+				{enum.ClientStatusError, "error", false},
+				{enum.ClientStatusAuthRequired, "auth_required", false},
+				{enum.ClientStatusRegRequired, "reg_required", false},
 			},
 		},
 		{
@@ -330,15 +330,15 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			startup: false,
 			cases: []statusCase{
 				// never queue disabled, error, auth_required, reg_required
-				{enum.IntegrationStatusUnknown, "unknown", true},
-				{enum.IntegrationStatusPending, "pending", true},
-				{enum.IntegrationStatusDisabled, "disabled", false},
-				{enum.IntegrationStatusDisconnected, "disconnected", true},
-				{enum.IntegrationStatusInitializing, "initializing", true},
-				{enum.IntegrationStatusConnected, "connected", true},
-				{enum.IntegrationStatusError, "error", false},
-				{enum.IntegrationStatusAuthRequired, "auth_required", false},
-				{enum.IntegrationStatusRegRequired, "reg_required", false},
+				{enum.CLientUnknown, "unknown", true},
+				{enum.ClientStatusPending, "pending", true},
+				{enum.ClientStatusDisabled, "disabled", false},
+				{enum.ClientStatusDisconnected, "disconnected", true},
+				{enum.ClientStatusInitializing, "initializing", true},
+				{enum.ClientStatusConnected, "connected", true},
+				{enum.ClientStatusError, "error", false},
+				{enum.ClientStatusAuthRequired, "auth_required", false},
+				{enum.ClientStatusRegRequired, "reg_required", false},
 			},
 		},
 	}

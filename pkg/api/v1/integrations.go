@@ -12,21 +12,21 @@ import (
 )
 
 type Integration struct {
-	ID              ulid.ULID              `json:"id"`
-	Meta            map[string]any         `json:"_meta,omitempty"`
-	Name            string                 `json:"name"`
-	Endpoint        string                 `json:"endpoint"`
-	Category        string                 `json:"category,omitempty"`
-	ProtocolVersion string                 `json:"protocolVersion,omitempty"`
-	Capabilities    *Capability            `json:"capabilities,omitempty"`
-	ServerInfo      map[string]any         `json:"serverInfo,omitempty"`
-	Instructions    string                 `json:"instructions,omitempty"`
-	Status          enum.IntegrationStatus `json:"status"`
-	Prompts         []*mcp.Prompt          `json:"prompts,omitempty"`
-	Resources       []*mcp.Resource        `json:"resources,omitempty"`
-	Tools           []*mcp.Tool            `json:"tools,omitempty"`
-	Created         time.Time              `json:"created"`
-	Modified        time.Time              `json:"modified"`
+	ID              ulid.ULID         `json:"id"`
+	Meta            map[string]any    `json:"_meta,omitempty"`
+	Name            string            `json:"name"`
+	Endpoint        string            `json:"endpoint"`
+	Category        string            `json:"category,omitempty"`
+	ProtocolVersion string            `json:"protocolVersion,omitempty"`
+	Capabilities    *Capability       `json:"capabilities,omitempty"`
+	ServerInfo      map[string]any    `json:"serverInfo,omitempty"`
+	Instructions    string            `json:"instructions,omitempty"`
+	Status          enum.ClientStatus `json:"status"`
+	Prompts         []*mcp.Prompt     `json:"prompts,omitempty"`
+	Resources       []*mcp.Resource   `json:"resources,omitempty"`
+	Tools           []*mcp.Tool       `json:"tools,omitempty"`
+	Created         time.Time         `json:"created"`
+	Modified        time.Time         `json:"modified"`
 }
 
 type Capability struct {
@@ -277,7 +277,7 @@ func (m *Integration) Validate(create bool) (err error) {
 		err = ValidationError(err, MissingField("endpoint"))
 	}
 
-	if !create && m.Status == enum.IntegrationStatusUnknown {
+	if !create && m.Status == enum.CLientUnknown {
 		err = ValidationError(err, MissingField("status"))
 	}
 

@@ -67,6 +67,7 @@ type CompleteStore interface {
 	ModelStore
 	NotificationStore
 	ProviderStore
+	ProviderCredentialStore
 	ReviewStore
 	SchemaStore
 	ScoreStore
@@ -253,7 +254,7 @@ type IntegrationCategoryStore interface {
 type IntegrationStoreBackend interface {
 	// AtomicUpdateIntegrationStatus sets next only when the current status equals expect.
 	// Returns [errors.ErrUnimplemented] if the backend does not implement it.
-	AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.IntegrationStatus) error
+	AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.ClientStatus) error
 }
 
 type IntegrationStore interface {
@@ -262,7 +263,7 @@ type IntegrationStore interface {
 	RetrieveIntegration(ulid.ULID) (*models.Integration, error)
 	UpdateIntegration(*models.Integration) error
 	// UpdateIntegrationStatus sets status and the modified timestamp for id.
-	UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStatus) error
+	UpdateIntegrationStatus(id ulid.ULID, status enum.ClientStatus) error
 	DeleteIntegration(ulid.ULID) (sql.Result, error)
 	IntegrationStoreBackend
 }
@@ -351,8 +352,17 @@ type ProviderStore interface {
 	CreateProvider(*models.Provider) (sql.Result, error)
 	RetrieveProvider(ulid.ULID) (*models.Provider, error)
 	UpdateProvider(*models.Provider) error
+	UpdateProviderStatus(id ulid.ULID, status enum.ClientStatus) error
 	DeleteProvider(ulid.ULID) (sql.Result, error)
 	ProviderExists(ulid.ULID) (bool, error)
+}
+
+type ProviderCredentialStore interface {
+	ListProviderCredentials(filter.ListFilter) (tidal.Cursor[*models.ProviderCredential], error)
+	CreateProviderCredential(*models.ProviderCredential) (sql.Result, error)
+	RetrieveProviderCredential(providerID, secretID ulid.ULID) (*models.ProviderCredential, error)
+	UpdateProviderCredential(*models.ProviderCredential) error
+	DeleteProviderCredential(providerID, secretID ulid.ULID) (sql.Result, error)
 }
 
 type ReviewStore interface {

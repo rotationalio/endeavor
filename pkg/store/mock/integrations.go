@@ -36,13 +36,13 @@ func (t *Tx) UpdateIntegration(u *models.Integration) error {
 	return t.OnUpdateIntegration(u)
 }
 
-func (t *Tx) UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStatus) error {
+func (t *Tx) UpdateIntegrationStatus(id ulid.ULID, status enum.ClientStatus) error {
 	t.incCall("UpdateIntegrationStatus")
 	mustOn("OnUpdateIntegrationStatus", t.OnUpdateIntegrationStatus)
 	return t.OnUpdateIntegrationStatus(id, status)
 }
 
-func (t *Tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.IntegrationStatus) error {
+func (t *Tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.ClientStatus) error {
 	t.incCall("AtomicUpdateIntegrationStatus")
 	mustOn("OnAtomicUpdateIntegrationStatus", t.OnAtomicUpdateIntegrationStatus)
 	return t.OnAtomicUpdateIntegrationStatus(id, expect, next)
@@ -86,16 +86,16 @@ func (s *Store) UpdateIntegration(ctx context.Context, u *models.Integration) er
 	return fn(ctx, u)
 }
 
-func (s *Store) UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, status enum.IntegrationStatus) error {
+func (s *Store) UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, status enum.ClientStatus) error {
 	s.incCall("UpdateIntegrationStatus")
-	fn, _ := s.takeOn("OnUpdateIntegrationStatus").(func(context.Context, ulid.ULID, enum.IntegrationStatus) error)
+	fn, _ := s.takeOn("OnUpdateIntegrationStatus").(func(context.Context, ulid.ULID, enum.ClientStatus) error)
 	mustOn("OnUpdateIntegrationStatus", fn)
 	return fn(ctx, id, status)
 }
 
-func (s *Store) AtomicUpdateIntegrationStatus(ctx context.Context, id ulid.ULID, expect, next enum.IntegrationStatus) error {
+func (s *Store) AtomicUpdateIntegrationStatus(ctx context.Context, id ulid.ULID, expect, next enum.ClientStatus) error {
 	s.incCall("AtomicUpdateIntegrationStatus")
-	fn, _ := s.takeOn("OnAtomicUpdateIntegrationStatus").(func(context.Context, ulid.ULID, enum.IntegrationStatus, enum.IntegrationStatus) error)
+	fn, _ := s.takeOn("OnAtomicUpdateIntegrationStatus").(func(context.Context, ulid.ULID, enum.ClientStatus, enum.ClientStatus) error)
 	mustOn("OnAtomicUpdateIntegrationStatus", fn)
 	return fn(ctx, id, expect, next)
 }
