@@ -50,12 +50,12 @@ func (s *Server) ListProviders(ctx context.Context, c *gin.Context) *errors.HTTP
 func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
 		err      error
-		in       *api.ProviderCreate
+		in       *api.ProviderForm
 		provider *models.Provider
 		credID   ulid.ULID
 	)
 
-	in = &api.ProviderCreate{}
+	in = &api.ProviderForm{}
 	if err = c.BindJSON(in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse provider data")
 	}

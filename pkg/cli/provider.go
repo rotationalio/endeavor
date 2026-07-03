@@ -149,9 +149,9 @@ func RunProviderUpdateCreds(ctx context.Context, opts ProviderUpdateCredsOptions
 }
 
 // providerCreateFromOptions builds a provider create payload from flags or JSON file.
-func providerCreateFromOptions(opts ProviderAddOptions) (*api.ProviderCreate, error) {
+func providerCreateFromOptions(opts ProviderAddOptions) (*api.ProviderForm, error) {
 	if strings.TrimSpace(opts.OpenRouterAPIKey) != "" { // ignore all other options with '--openrouter <api-key>'
-		return &api.ProviderCreate{
+		return &api.ProviderForm{
 			Provider:    *(api.DefaultProvider(client.ProviderTypeOpenRouter)),
 			Credentials: &client.Credentials{Type: client.AuthTypeAPIKey, APIKey: strings.TrimSpace(opts.OpenRouterAPIKey)},
 		}, nil
@@ -163,7 +163,7 @@ func providerCreateFromOptions(opts ProviderAddOptions) (*api.ProviderCreate, er
 			return nil, err
 		}
 
-		payload := &api.ProviderCreate{}
+		payload := &api.ProviderForm{}
 		if err = json.Unmarshal(data, payload); err != nil {
 			return nil, err
 		}
@@ -210,7 +210,7 @@ func providerCreateFromOptions(opts ProviderAddOptions) (*api.ProviderCreate, er
 		return nil, fmt.Errorf("provider add only supports api_key flags; use --jsonfile for other auth types")
 	}
 
-	return &api.ProviderCreate{
+	return &api.ProviderForm{
 		Provider: api.Provider{
 			Name:         strings.TrimSpace(opts.Name),
 			Slug:         strings.TrimSpace(opts.Slug),

@@ -12,7 +12,7 @@ import (
 )
 
 // providerCreateFromOptionsForTest exposes provider create from options for tests.
-func ProviderCreateFromOptionsForTest(opts ProviderAddOptions) (*api.ProviderCreate, error) {
+func ProviderCreateFromOptionsForTest(opts ProviderAddOptions) (*api.ProviderForm, error) {
 	return providerCreateFromOptions(opts)
 }
 

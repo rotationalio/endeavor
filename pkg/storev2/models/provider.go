@@ -26,10 +26,11 @@ type Provider struct {
 	APIType       client.APIType      // Default Horizon API surface for inference; unknown inherits default provider api type
 	CatalogURL    string              // The URL for the provider's model catalog
 	CatalogCached fields.Timestamp    // When the model catalog was last cached (zero = never)
-	AuthType      client.AuthType     // The authentication method used by the provider
-	Credentials   ulid.NullULID       // The purser secret ID for credentials used to access the provider
-	Extra         fields.NullJSONB    // Additional provider-specific configuration
-	UsageID       ulid.NullULID       // The ID of the cached usage aggregate for this provider
+	// FIXME: remove auth type and credentials; use junction table for provider_credentials
+	AuthType    client.AuthType  // The authentication method used by the provider
+	Credentials ulid.NullULID    // The purser secret ID for credentials used to access the provider
+	Extra       fields.NullJSONB // Additional provider-specific configuration
+	UsageID     ulid.NullULID    // The ID of the cached usage aggregate for this provider
 }
 
 var (

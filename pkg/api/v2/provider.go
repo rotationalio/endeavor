@@ -71,11 +71,12 @@ func NewProvider(p *models.Provider) *Provider {
 		APIType:       p.APIType,
 		CatalogURL:    p.CatalogURL,
 		CatalogCached: p.CatalogCached.Time(),
-		AuthType:      p.AuthType,
-		Extra:         jsonValue(p.Extra),
-		UsageID:       ulidValue(p.UsageID),
-		Created:       p.Created.Time(),
-		Modified:      p.Modified.Time(),
+		// FIXME: remove auth type and credentials; use junction table for provider_credentials
+		AuthType: p.AuthType,
+		Extra:    jsonValue(p.Extra),
+		UsageID:  ulidValue(p.UsageID),
+		Created:  p.Created.Time(),
+		Modified: p.Modified.Time(),
 	}
 
 	return out
@@ -90,7 +91,7 @@ func DefaultProvider(providerType client.ProviderType) *Provider {
 		return &Provider{
 			Name:         "OpenRouter",
 			Link:         "https://openrouter.ai",
-			Description:  "Provider for OpenRouter API created " + time.Now().Format(time.DateTime),
+			Description:  "Provider for OpenRouter API created " + time.Now().Format(time.RFC1123),
 			ProviderType: client.ProviderTypeOpenRouter,
 			Endpoint:     "https://openrouter.ai/api/v1",
 			CatalogURL:   "https://openrouter.ai/api/v1/models",
@@ -100,7 +101,7 @@ func DefaultProvider(providerType client.ProviderType) *Provider {
 		return &Provider{
 			Name:         "OpenAI",
 			Link:         "https://openai.com",
-			Description:  "Provider for OpenAI API created " + time.Now().Format(time.DateTime),
+			Description:  "Provider for OpenAI API created " + time.Now().Format(time.RFC1123),
 			ProviderType: client.ProviderTypeOpenAI,
 			Endpoint:     "https://api.openai.com/v1",
 			CatalogURL:   "https://api.openai.com/v1/models",
@@ -206,15 +207,15 @@ func (p *Provider) Validate(create bool) (err error) {
 // ProviderCreate
 //=============================================================================
 
-// ProviderCreate is the API payload for provider creation. It includes the
-// provider core fields and an optional credentials field.
-type ProviderCreate struct {
+// ProviderForm is the API payload for provider creation. It includes the
+// provider core fields and an optional [client.Credentials] field.
+type ProviderForm struct {
 	Provider
 	Credentials *client.Credentials `json:"credentials,omitempty"`
 }
 
 // Validate checks provider payload constraints for create requests.
-func (p *ProviderCreate) Validate(create bool) (err error) {
+func (p *ProviderForm) Validate(create bool) (err error) {
 	p.Normalize()
 
 	err = p.Provider.Validate(create)

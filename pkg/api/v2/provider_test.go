@@ -24,7 +24,7 @@ import (
 // TestProviderValidate verifies provider create and update validation rules.
 func TestProviderValidate(t *testing.T) {
 	t.Run("create rejects read only fields", func(t *testing.T) {
-		p := &api.ProviderCreate{
+		p := &api.ProviderForm{
 			Provider: api.Provider{
 				ID:         ulid.Make(),
 				Name:       "OpenAI",
@@ -44,7 +44,7 @@ func TestProviderValidate(t *testing.T) {
 	})
 
 	t.Run("create requires core fields", func(t *testing.T) {
-		err := (&api.ProviderCreate{}).Validate(true)
+		err := (&api.ProviderForm{}).Validate(true)
 		errtest.RequireValidationFields(t, err, "name", "endpoint", "catalog_url")
 	})
 
@@ -94,7 +94,7 @@ func TestProviderModelRoundTrip(t *testing.T) {
 // TestProviderModelRoundTripNullableFields verifies optional provider fields round-trip correctly.
 func TestProviderModelRoundTripNullableFields(t *testing.T) {
 	t.Run("Extra", func(t *testing.T) {
-		create := &api.ProviderCreate{
+		create := &api.ProviderForm{
 			Provider: api.Provider{
 				Name:       "OpenAI",
 				Endpoint:   "https://api.openai.com",
