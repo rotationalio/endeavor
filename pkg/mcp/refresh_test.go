@@ -247,7 +247,7 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			last:    fresh,
 			startup: true,
 			cases: []statusCase{
-				{enum.CLientUnknown, "unknown", true},
+				{enum.ClientStatusUnknown, "unknown", true},
 				{enum.ClientStatusPending, "pending", true},
 				{enum.ClientStatusDisabled, "disabled", false}, // only false for disabled
 				{enum.ClientStatusDisconnected, "disconnected", true},
@@ -263,7 +263,7 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			last:    stale,
 			startup: true,
 			cases: []statusCase{
-				{enum.CLientUnknown, "unknown", true},
+				{enum.ClientStatusUnknown, "unknown", true},
 				{enum.ClientStatusPending, "pending", true},
 				{enum.ClientStatusDisabled, "disabled", false}, // only false for disabled
 				{enum.ClientStatusDisconnected, "disconnected", true},
@@ -279,7 +279,7 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			last:    none,
 			startup: true,
 			cases: []statusCase{
-				{enum.CLientUnknown, "unknown", true},
+				{enum.ClientStatusUnknown, "unknown", true},
 				{enum.ClientStatusPending, "pending", true},
 				{enum.ClientStatusDisabled, "disabled", false}, // only false for disabled
 				{enum.ClientStatusDisconnected, "disconnected", true},
@@ -296,7 +296,7 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			startup: false,
 			cases: []statusCase{
 				// always queue unknown, pending, disconnected
-				{enum.CLientUnknown, "unknown", true},
+				{enum.ClientStatusUnknown, "unknown", true},
 				{enum.ClientStatusPending, "pending", true},
 				{enum.ClientStatusDisabled, "disabled", false},
 				{enum.ClientStatusDisconnected, "disconnected", true},
@@ -313,7 +313,7 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			startup: false,
 			cases: []statusCase{
 				// never queue disabled, error, auth_required, reg_required
-				{enum.CLientUnknown, "unknown", true},
+				{enum.ClientStatusUnknown, "unknown", true},
 				{enum.ClientStatusPending, "pending", true},
 				{enum.ClientStatusDisabled, "disabled", false},
 				{enum.ClientStatusDisconnected, "disconnected", true},
@@ -330,7 +330,7 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			startup: false,
 			cases: []statusCase{
 				// never queue disabled, error, auth_required, reg_required
-				{enum.CLientUnknown, "unknown", true},
+				{enum.ClientStatusUnknown, "unknown", true},
 				{enum.ClientStatusPending, "pending", true},
 				{enum.ClientStatusDisabled, "disabled", false},
 				{enum.ClientStatusDisconnected, "disconnected", true},

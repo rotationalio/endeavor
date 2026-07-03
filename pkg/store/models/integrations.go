@@ -80,7 +80,7 @@ func (c Capabilities) Value() (driver.Value, error) {
 }
 
 func (i *Integration) Prepare() (created bool, err error) {
-	if i.Status == enum.CLientUnknown {
+	if i.Status == enum.ClientStatusUnknown {
 		i.Status = enum.ClientStatusPending
 	}
 	return i.BaseModel.Prepare()

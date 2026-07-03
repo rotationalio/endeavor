@@ -277,7 +277,7 @@ func (m *Integration) Validate(create bool) (err error) {
 		err = ValidationError(err, MissingField("endpoint"))
 	}
 
-	if !create && m.Status == enum.CLientUnknown {
+	if !create && m.Status == enum.ClientStatusUnknown {
 		err = ValidationError(err, MissingField("status"))
 	}
 

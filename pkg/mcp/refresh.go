@@ -493,7 +493,7 @@ var skipRefreshStatuses = map[enum.ClientStatus]struct{}{
 var alwaysQueueRefreshStatuses = map[enum.ClientStatus]struct{}{
 	enum.ClientStatusDisconnected: {},
 	enum.ClientStatusPending:      {},
-	enum.CLientUnknown:            {},
+	enum.ClientStatusUnknown:      {},
 }
 
 // shouldQueueIntegrationRefresh reports whether the refresh controller should queue
