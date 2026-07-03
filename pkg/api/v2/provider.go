@@ -21,8 +21,6 @@ import (
 // Provider
 //=============================================================================
 
-// --- Model Types ---
-
 // Provider is the API representation of a storev2 provider.
 type Provider struct {
 	ID            ulid.ULID           `json:"id,omitzero"`
@@ -41,19 +39,6 @@ type Provider struct {
 	Created       time.Time           `json:"created"`
 	Modified      time.Time           `json:"modified"`
 }
-
-// ProviderList is the paginated list response for providers.
-type ProviderList struct {
-	Page      *paging.Page `json:"page"`
-	Providers []*Provider  `json:"providers"`
-}
-
-// ProviderListQuery binds list query parameters for providers.
-type ProviderListQuery struct {
-	paging.PageQuery
-}
-
-// --- Provider Constructors ---
 
 // NewProvider converts a store provider into an API provider.
 func NewProvider(p *models.Provider) *Provider {
@@ -110,25 +95,6 @@ func DefaultProvider(providerType client.ProviderType) *Provider {
 	}
 	return nil
 }
-
-// NewProviderList builds a paginated provider list response.
-func NewProviderList(providers []*models.Provider, query *paging.PageQuery) *ProviderList {
-	out := &ProviderList{
-		Page:      paging.NewPage(query),
-		Providers: make([]*Provider, 0, len(providers)),
-	}
-
-	for _, p := range providers {
-		if p == nil {
-			continue
-		}
-		out.Providers = append(out.Providers, NewProvider(p))
-	}
-
-	return out
-}
-
-// --- Provider Methods ---
 
 // Normalize trims user-controlled string fields before validation or conversion.
 func (p *Provider) Normalize() {
@@ -207,10 +173,102 @@ func (p *Provider) Validate(create bool) (err error) {
 }
 
 //=============================================================================
-// Provider Credential
+// Provider List
 //=============================================================================
 
-// --- Model Types ---
+// ProviderList is the paginated list response for providers.
+type ProviderList struct {
+	Page      *paging.Page `json:"page"`
+	Providers []*Provider  `json:"providers"`
+}
+
+// ProviderListQuery binds list query parameters for providers.
+type ProviderListQuery struct {
+	paging.PageQuery
+}
+
+// NewProviderList builds a paginated provider list response.
+func NewProviderList(providers []*models.Provider, query *paging.PageQuery) *ProviderList {
+	out := &ProviderList{
+		Page:      paging.NewPage(query),
+		Providers: make([]*Provider, 0, len(providers)),
+	}
+
+	for _, p := range providers {
+		if p == nil {
+			continue
+		}
+		out.Providers = append(out.Providers, NewProvider(p))
+	}
+
+	return out
+}
+
+//=============================================================================
+// Provider Create Form
+//=============================================================================
+
+// ProviderCreateForm is the API payload for provider creates that require
+// credentials to be provided. Use [Provider] for updates to providers
+// and [ProviderCredentialUpdateForm] for updates to credentials.
+type ProviderCreateForm struct {
+	Provider
+	Credential *ProviderCredentialCreateForm `json:"credential"`
+}
+
+// Normalize trims user-controlled create form fields before validation.
+func (p *ProviderCreateForm) Normalize() {
+	if p == nil {
+		return
+	}
+
+	p.Provider.Normalize()
+	if p.Credential != nil {
+		p.Credential.Normalize()
+	}
+}
+
+// Validate checks provider create form constraints.
+func (p *ProviderCreateForm) Validate() (err error) {
+	if p == nil {
+		return errors.ValidationError(err, errors.MissingField("provider"))
+	}
+
+	p.Normalize()
+
+	if verr := p.Provider.Validate(true); verr != nil {
+		if vlist, ok := verr.(errors.ValidationErrors); ok {
+			err = errors.ValidationError(err, vlist...)
+		} else {
+			err = errors.ValidationError(err, errors.IncorrectField("provider", verr.Error()))
+		}
+	}
+
+	if p.Credential == nil {
+		err = errors.ValidationError(err, errors.MissingField("credential"))
+	} else if verr := p.Credential.Validate(); verr != nil {
+		if vlist, ok := verr.(errors.ValidationErrors); ok {
+			err = errors.ValidationError(err, vlist...)
+		} else {
+			err = errors.ValidationError(err, errors.IncorrectField("credential", verr.Error()))
+		}
+	}
+
+	return err
+}
+
+// Model converts the provider create form into a provider model.
+func (p *ProviderCreateForm) Model() (*models.Provider, error) {
+	if p == nil {
+		return nil, nil
+	}
+
+	return p.Provider.Model()
+}
+
+//=============================================================================
+// ProviderCredential
+//=============================================================================
 
 // ProviderCredential is the API representation of a provider credentials row.
 type ProviderCredential struct {
@@ -221,32 +279,6 @@ type ProviderCredential struct {
 	Created   time.Time       `json:"created,omitzero"`
 	Modified  time.Time       `json:"modified,omitzero"`
 }
-
-// ProviderCredentialList is a paginated list response for provider credentials.
-type ProviderCredentialList struct {
-	Page        *paging.Page          `json:"page"`
-	ProviderID  ulid.ULID             `json:"provider_id"`
-	Credentials []*ProviderCredential `json:"credentials"`
-}
-
-// ProviderCredentialListQuery binds list query parameters for provider credentials.
-type ProviderCredentialListQuery struct {
-	paging.PageQuery
-}
-
-// ProviderCredentialCreateForm is the API payload for provider credential create.
-type ProviderCredentialCreateForm struct {
-	ProviderCredential
-	Credentials *client.Credentials `json:"credentials"`
-}
-
-// ProviderCredentialUpdateForm is the API payload for provider credential update.
-type ProviderCredentialUpdateForm struct {
-	Name      string `json:"name"`
-	IsDefault *bool  `json:"is_default,omitempty"`
-}
-
-// --- Provider Credential Constructors ---
 
 // NewProviderCredential converts a store credential row into an API credential.
 func NewProviderCredential(p *models.ProviderCredential) *ProviderCredential {
@@ -264,28 +296,24 @@ func NewProviderCredential(p *models.ProviderCredential) *ProviderCredential {
 	}
 }
 
-// NewProviderCredentialList builds a paginated provider credentials response.
-func NewProviderCredentialList(rows []*models.ProviderCredential, query *paging.PageQuery) *ProviderCredentialList {
-	out := &ProviderCredentialList{
-		Page:        paging.NewPage(query),
-		Credentials: make([]*ProviderCredential, 0, len(rows)),
+// Normalize trims user-controlled credential metadata before validation.
+func (p *ProviderCredential) Normalize() {
+	if p == nil {
+		return
 	}
 
-	if len(rows) > 0 && rows[0] != nil {
-		out.ProviderID = rows[0].ProviderID
-	}
-
-	for _, row := range rows {
-		if row == nil {
-			continue
-		}
-		out.Credentials = append(out.Credentials, NewProviderCredential(row))
-	}
-
-	return out
+	p.Name = strings.TrimSpace(p.Name)
 }
 
-// --- Provider Credential Methods ---
+//=============================================================================
+// Provider Credential Create Form
+//=============================================================================
+
+// ProviderCredentialCreateForm is the API payload for provider credential create.
+type ProviderCredentialCreateForm struct {
+	ProviderCredential
+	Credentials *client.Credentials `json:"credentials"`
+}
 
 // Normalize trims user-controlled credential metadata before validation.
 func (p *ProviderCredentialCreateForm) Normalize() {
@@ -293,7 +321,7 @@ func (p *ProviderCredentialCreateForm) Normalize() {
 		return
 	}
 
-	p.Name = strings.TrimSpace(p.Name)
+	p.ProviderCredential.Normalize()
 }
 
 // Model converts an API provider credential payload into a store row.
@@ -344,11 +372,22 @@ func (p *ProviderCredentialCreateForm) Validate() (err error) {
 	return err
 }
 
+//=============================================================================
+// Provider Credential Update Form
+//=============================================================================
+
+// ProviderCredentialUpdateForm is the API payload for provider credential update.
+type ProviderCredentialUpdateForm struct {
+	Name      string `json:"name"`
+	IsDefault *bool  `json:"is_default,omitempty"`
+}
+
 // Normalize trims user-controlled update fields before validation.
 func (p *ProviderCredentialUpdateForm) Normalize() {
 	if p == nil {
 		return
 	}
+
 	p.Name = strings.TrimSpace(p.Name)
 }
 
@@ -365,104 +404,102 @@ func (p *ProviderCredentialUpdateForm) Validate() (err error) {
 }
 
 //=============================================================================
-// Provider Type Listing
+// Provider Credential List
+//=============================================================================
+
+// ProviderCredentialList is a paginated list response for provider credentials.
+type ProviderCredentialList struct {
+	Page        *paging.Page          `json:"page"`
+	ProviderID  ulid.ULID             `json:"provider_id"`
+	Credentials []*ProviderCredential `json:"credentials"`
+}
+
+// ProviderCredentialListQuery binds list query parameters for provider credentials.
+type ProviderCredentialListQuery struct {
+	paging.PageQuery
+}
+
+// NewProviderCredentialList builds a paginated provider credentials response.
+func NewProviderCredentialList(rows []*models.ProviderCredential, query *paging.PageQuery) *ProviderCredentialList {
+	out := &ProviderCredentialList{
+		Page:        paging.NewPage(query),
+		Credentials: make([]*ProviderCredential, 0, len(rows)),
+	}
+
+	if len(rows) > 0 && rows[0] != nil {
+		out.ProviderID = rows[0].ProviderID
+	}
+
+	for _, row := range rows {
+		if row == nil {
+			continue
+		}
+		out.Credentials = append(out.Credentials, NewProviderCredential(row))
+	}
+
+	return out
+}
+
+//=============================================================================
+// Provider Type List
 //=============================================================================
 
 // ProviderTypeList is the response for available provider-type create forms.
+// The labels are the descriptive names of the providers, and the providers are
+// default create forms for each provider type plus one custom empty form.
 type ProviderTypeList struct {
-	Types []*ProviderTypeForm `json:"types"`
+	Labels    []string              `json:"labels"`
+	Providers []*ProviderCreateForm `json:"providers"`
 }
 
-// ProviderTypeForm is a provider-type specific create form description.
-type ProviderTypeForm struct {
-	ID           string               `json:"id"`
-	Name         string               `json:"name"`
-	ProviderType client.ProviderType  `json:"provider_type,omitzero"`
-	APIType      client.APIType       `json:"api_type,omitzero"`
-	Fields       []*ProviderFormField `json:"fields"`
-}
-
-// ProviderFormField describes one create-form field and default value.
-type ProviderFormField struct {
-	Name     string `json:"name"`
-	Label    string `json:"label"`
-	Type     string `json:"type"`
-	Required bool   `json:"required"`
-	Disabled bool   `json:"disabled"`
-	Value    any    `json:"value,omitempty"`
-}
-
-// NewProviderTypeList returns provider-type create forms for provider onboarding.
+// NewProviderTypeList returns provider-type create forms for provider
+// onboarding. When adding new providers, add them to the test cases in
+// TestProviderTypeList.
 func NewProviderTypeList() *ProviderTypeList {
-	return &ProviderTypeList{
-		Types: []*ProviderTypeForm{
-			newDefaultProviderTypeForm(client.ProviderTypeOpenRouter),
-			newDefaultProviderTypeForm(client.ProviderTypeOpenAI),
-			newCustomAPITypeForm(client.APITypeOpenAIChatCompletions),
-			newCustomAPITypeForm(client.APITypeOpenAIResponses),
+	out := &ProviderTypeList{
+		Labels:    make([]string, 0, 3),
+		Providers: make([]*ProviderCreateForm, 0, 3),
+	}
+
+	for _, providerType := range []client.ProviderType{
+		client.ProviderTypeOpenRouter,
+		client.ProviderTypeOpenAI,
+	} {
+		defaults := DefaultProvider(providerType)
+		if defaults == nil {
+			defaults = &Provider{}
+		}
+
+		out.Labels = append(out.Labels, defaults.Name)
+		out.Providers = append(out.Providers, &ProviderCreateForm{
+			Provider: *defaults,
+			Credential: &ProviderCredentialCreateForm{
+				ProviderCredential: ProviderCredential{
+					Name:      "Default",
+					IsDefault: true,
+				},
+				Credentials: &client.Credentials{
+					Type: client.AuthTypeAPIKey,
+				},
+			},
+		})
+	}
+
+	// Add custom provider template that is the zero-value provider create form,
+	// defaulted to API key auth.
+	out.Labels = append(out.Labels, "Custom Provider")
+	out.Providers = append(out.Providers, &ProviderCreateForm{
+		Provider: Provider{},
+		Credential: &ProviderCredentialCreateForm{
+			ProviderCredential: ProviderCredential{
+				Name:      "Default",
+				IsDefault: true,
+			},
+			Credentials: &client.Credentials{
+				Type: client.AuthTypeAPIKey,
+			},
 		},
-	}
-}
+	})
 
-// newDefaultProviderTypeForm returns the built-in provider type form metadata.
-func newDefaultProviderTypeForm(providerType client.ProviderType) *ProviderTypeForm {
-	defaults := DefaultProvider(providerType)
-	if defaults == nil {
-		defaults = &Provider{}
-	}
-
-	return &ProviderTypeForm{
-		ID:           providerType.String(),
-		Name:         defaults.Name,
-		ProviderType: providerType,
-		APIType:      defaults.APIType,
-		Fields: []*ProviderFormField{
-			newField("name", "Name", "string", true, false, defaults.Name),
-			newField("description", "Description", "string", false, false, defaults.Description),
-			newField("credentials", "Credentials", "object", true, false, map[string]any{
-				"type":    client.AuthTypeAPIKey.String(),
-				"api_key": "",
-			}),
-			newField("link", "Link", "string", false, true, defaults.Link),
-			newField("endpoint", "Endpoint", "string", true, true, defaults.Endpoint),
-			newField("catalog_url", "Catalog URL", "string", true, true, defaults.CatalogURL),
-			newField("provider_type", "Provider Type", "string", true, true, providerType.String()),
-			newField("api_type", "API Type", "string", true, true, defaults.APIType.String()),
-		},
-	}
-}
-
-// newCustomAPITypeForm returns custom provider form metadata for an API type.
-func newCustomAPITypeForm(apiType client.APIType) *ProviderTypeForm {
-	return &ProviderTypeForm{
-		ID:           "custom_" + apiType.String(),
-		Name:         "Custom " + apiType.DisplayName() + " Compatible API",
-		ProviderType: client.ProviderTypeCustom,
-		APIType:      apiType,
-		Fields: []*ProviderFormField{
-			newField("name", "Name", "string", true, false, ""),
-			newField("description", "Description", "string", false, false, ""),
-			newField("credentials", "Credentials", "object", true, false, map[string]any{
-				"type":    client.AuthTypeAPIKey.String(),
-				"api_key": "",
-			}),
-			newField("link", "Link", "string", false, false, ""),
-			newField("endpoint", "Endpoint", "string", true, false, ""),
-			newField("catalog_url", "Catalog URL", "string", true, false, ""),
-			newField("provider_type", "Provider Type", "string", true, true, client.ProviderTypeCustom.String()),
-			newField("api_type", "API Type", "string", true, true, apiType.String()),
-		},
-	}
-}
-
-// newField constructs provider create-form field metadata.
-func newField(name, label, fieldType string, required, disabled bool, value any) *ProviderFormField {
-	return &ProviderFormField{
-		Name:     name,
-		Label:    label,
-		Type:     fieldType,
-		Required: required,
-		Disabled: disabled,
-		Value:    value,
-	}
+	return out
 }

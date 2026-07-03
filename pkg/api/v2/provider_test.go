@@ -200,35 +200,29 @@ func TestProviderListWrapper(t *testing.T) {
 	require.Len(t, list.Providers, 1)
 }
 
-// TestProviderTypeList verifies provider-type form metadata generation.
+// TestProviderTypeList verifies provider-type form metadata is correct. When
+// adding new providers, add them to the test cases.
 func TestProviderTypeList(t *testing.T) {
 	list := api.NewProviderTypeList()
-	require.Len(t, list.Types, 4)
+	require.Len(t, list.Labels, 3)
+	require.Len(t, list.Providers, 3)
 
-	t.Run("has one entry for each supported built-in provider type", func(t *testing.T) {
-		counts := map[client.ProviderType]int{}
-		for _, form := range list.Types {
-			counts[form.ProviderType]++
-		}
+	t.Run("returns built-in provider templates", func(t *testing.T) {
+		require.Equal(t, "OpenRouter", list.Labels[0])
+		require.Equal(t, client.ProviderTypeOpenRouter, list.Providers[0].ProviderType)
+		require.NotNil(t, list.Providers[0].Credential)
+		require.Equal(t, client.AuthTypeAPIKey, list.Providers[0].Credential.Credentials.Type)
+		require.True(t, list.Providers[0].Credential.IsDefault)
 
-		require.Equal(t, 1, counts[client.ProviderTypeOpenRouter])
-		require.Equal(t, 1, counts[client.ProviderTypeOpenAI])
-		require.Equal(t, 2, counts[client.ProviderTypeCustom])
-		require.Zero(t, counts[client.ProviderTypeUnknown])
-		require.Zero(t, counts[client.ProviderTypeMock])
+		require.Equal(t, "OpenAI", list.Labels[1])
+		require.Equal(t, client.ProviderTypeOpenAI, list.Providers[1].ProviderType)
+		require.NotNil(t, list.Providers[1].Credential)
+		require.Equal(t, client.AuthTypeAPIKey, list.Providers[1].Credential.Credentials.Type)
+		require.True(t, list.Providers[1].Credential.IsDefault)
 	})
 
-	t.Run("has one custom entry for each supported api type", func(t *testing.T) {
-		customCounts := map[client.APIType]int{}
-		for _, form := range list.Types {
-			if form.ProviderType == client.ProviderTypeCustom {
-				customCounts[form.APIType]++
-			}
-		}
-
-		require.Equal(t, 1, customCounts[client.APITypeOpenAIChatCompletions])
-		require.Equal(t, 1, customCounts[client.APITypeOpenAIResponses])
-		require.Zero(t, customCounts[client.APITypeUnknown])
-		require.Zero(t, customCounts[client.APITypeMock])
+	t.Run("returns zero-value custom provider template", func(t *testing.T) {
+		require.Equal(t, "Custom Provider", list.Labels[2])
+		require.Equal(t, api.ProviderCreateForm{}, *list.Providers[2])
 	})
 }

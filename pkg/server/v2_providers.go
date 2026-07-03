@@ -45,26 +45,23 @@ func (s *Server) ListProviders(ctx context.Context, c *gin.Context) *errors.HTTP
 	return nil
 }
 
-// ListProviderTypes returns provider-type create-form metadata.
-func (s *Server) ListProviderTypes(_ context.Context, c *gin.Context) *errors.HTTPError {
-	c.JSON(http.StatusOK, api.NewProviderTypeList())
-	return nil
-}
-
-// CreateProvider creates a new provider.
+// CreateProvider creates a new provider, including a credential.
 func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
-		err      error
-		in       *api.Provider
-		provider *models.Provider
+		err        error
+		in         *api.ProviderCreateForm
+		provider   *models.Provider
+		credential *models.ProviderCredential
+		secretID   ulid.ULID
+		setDefault bool
 	)
 
-	in = &api.Provider{}
+	in = &api.ProviderCreateForm{}
 	if err = c.BindJSON(in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse provider data")
 	}
 
-	if err = in.Validate(true); err != nil {
+	if err = in.Validate(); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate provider data")
 	}
 
@@ -72,7 +69,35 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 		return api.Error(http.StatusInternalServerError, err, "could not process provider data")
 	}
 
-	if err = s.storev2.CreateProvider(ctx, provider); err != nil {
+	if secretID, err = coffer.StoreCredentials(ctx, coffer.ProviderCredentialsNamespace, in.Credential.Credentials); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not store provider credentials")
+	}
+
+	if err = s.storev2.WithTx(ctx, nil, func(tx *storev2.Txn) error {
+		if _, err = tx.CreateProvider(provider); err != nil {
+			return err
+		}
+
+		credential = in.Credential.Model(provider.ID, secretID)
+		setDefault = credential.IsDefault
+		if setDefault {
+			// Insert first, then promote to default to satisfy unique-default constraint.
+			credential.IsDefault = false
+		}
+
+		if _, err = tx.CreateProviderCredential(credential); err != nil {
+			return err
+		}
+
+		if setDefault {
+			return tx.SetDefaultProviderCredential(provider.ID, secretID)
+		}
+		return nil
+	}); err != nil {
+		if derr := coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); derr != nil {
+			s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", provider.ID, secretID, derr)
+		}
+
 		return s.ReplyStoreError(err, "provider")
 	}
 
@@ -176,6 +201,10 @@ func (s *Server) DeleteProvider(ctx context.Context, c *gin.Context) (herr *erro
 	return nil
 }
 
+//=============================================================================
+// Provider Model Handlers
+//=============================================================================
+
 // ListProviderModels returns models for a provider.
 func (s *Server) ListProviderModels(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
@@ -231,6 +260,10 @@ func (s *Server) ListProviderModels(ctx context.Context, c *gin.Context) (herr *
 	c.JSON(http.StatusOK, api.NewModelList(models, &in.PageQuery))
 	return nil
 }
+
+//=============================================================================
+// Provider Credential Handlers
+//=============================================================================
 
 // ListProviderCredentials returns credentials for a provider.
 func (s *Server) ListProviderCredentials(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
@@ -343,7 +376,7 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 		return err
 	}); err != nil {
 		if derr := coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); derr != nil {
-			s.addCofferCredentialCleanupEvent(ctx, "DeleteCredentialsUnlessFK", id, secretID, derr)
+			s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", id, secretID, derr)
 		}
 
 		if providerMissing {
@@ -462,15 +495,21 @@ func (s *Server) DeleteProviderCredential(ctx context.Context, c *gin.Context) (
 	}
 
 	if err = coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); err != nil {
-		s.addCofferCredentialCleanupEvent(ctx, "DeleteCredentialsUnlessFK", id, secretID, err)
+		s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", id, secretID, err)
 	}
 
 	c.Status(http.StatusNoContent)
 	return nil
 }
 
-// addCofferCredentialCleanupEvent adds a trace event for coffer cleanup failures.
-func (s *Server) addCofferCredentialCleanupEvent(ctx context.Context, event string, providerID, secretID ulid.ULID, err error) {
+// addCredCleanupEvent adds a trace event for coffer cleanup failures.
+// TODO: when we have support in purser/coffer to set a secret in a user
+// provided transaction, we can remove all of the cred cleanup code because it
+// will fail along with the transaction (this is the only comment for this TODO;
+// this function is called from the handlers that require cred cleanup due to
+// attempting our best to synchronize cred cleanup with the transaction, even if
+// that is flaky with the current pattern).
+func (s *Server) addCredCleanupEvent(ctx context.Context, event string, providerID, secretID ulid.ULID, err error) {
 	if span := trace.SpanFromContext(ctx); span != nil {
 		span.AddEvent(event, trace.WithAttributes(
 			attribute.String("error", err.Error()),
@@ -478,4 +517,17 @@ func (s *Server) addCofferCredentialCleanupEvent(ctx context.Context, event stri
 			attribute.String("secret_id", secretID.String()),
 		))
 	}
+}
+
+//=============================================================================
+// Provider Type List
+//=============================================================================
+
+// This list is static, so generate it once and reuse it.
+var providerTypeList = api.NewProviderTypeList()
+
+// ListProviderTypes returns the static provider-type create-form metadata.
+func (s *Server) ListProviderTypes(_ context.Context, c *gin.Context) *errors.HTTPError {
+	c.JSON(http.StatusOK, providerTypeList)
+	return nil
 }

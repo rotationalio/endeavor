@@ -27,7 +27,16 @@ var providerCreateOmit = []string{"id", "slug", "created", "modified", "usage_id
 
 // sampleProviderPayload returns a unique POST /v2/providers body from storev2 suite fixtures.
 func sampleProviderPayload() map[string]any {
-	return mustCreatePayload(api.NewProvider(storesuite.NewProvider()), providerCreateOmit...)
+	payload := mustCreatePayload(api.NewProvider(storesuite.NewProvider()), providerCreateOmit...)
+	payload["credential"] = map[string]any{
+		"name":       "Primary",
+		"is_default": true,
+		"credentials": map[string]any{
+			"type":    "api_key",
+			"api_key": "test-secret",
+		},
+	}
+	return payload
 }
 
 // providerUpdatePayload returns a minimal valid provider PUT body.
@@ -56,6 +65,8 @@ func (s *v2APISuite) createProviderViaAPI() api.Provider {
 
 // TestV2ProvidersCRUD verifies create, retrieve, list, update, and delete for /v2/providers.
 func (s *v2APISuite) TestV2ProvidersCRUD() {
+	s.enableCoffer(context.Background())
+
 	var created api.Provider
 	s.Run("Create", func() {
 		rec := s.Request(http.MethodPost, "/v2/providers", sampleProviderPayload())
@@ -107,19 +118,11 @@ func (s *v2APISuite) TestV2ProviderTypes() {
 
 	var out api.ProviderTypeList
 	s.DecodeJSON(rec, &out)
-	s.Require().Len(out.Types, 4)
-
-	s.Equal(client.ProviderTypeOpenRouter, out.Types[0].ProviderType)
-	s.Equal("OpenRouter", out.Types[0].Name)
-	s.Equal(client.ProviderTypeOpenAI, out.Types[1].ProviderType)
-	s.Equal("OpenAI", out.Types[1].Name)
-
-	s.Equal("custom_oai_completions", out.Types[2].ID)
-	s.Equal(client.ProviderTypeCustom, out.Types[2].ProviderType)
-	s.Equal(client.APITypeOpenAIChatCompletions, out.Types[2].APIType)
-	s.Equal("custom_oai_responses", out.Types[3].ID)
-	s.Equal(client.ProviderTypeCustom, out.Types[3].ProviderType)
-	s.Equal(client.APITypeOpenAIResponses, out.Types[3].APIType)
+	// This is a quick smoke test only used to ensure the route returns a valid
+	// response; the full list structure is tested in TestProviderTypeList in
+	// api/v2/provider_test.go.
+	s.Require().Len(out.Labels, len(api.NewProviderTypeList().Labels))
+	s.Require().Len(out.Providers, len(api.NewProviderTypeList().Providers))
 }
 
 //=============================================================================
@@ -128,6 +131,8 @@ func (s *v2APISuite) TestV2ProviderTypes() {
 
 // TestV2ProvidersCreate verifies provider create semantics for read-only and opaque fields.
 func (s *v2APISuite) TestV2ProvidersCreate() {
+	s.enableCoffer(context.Background())
+
 	s.Run("RejectsUsageID", func() {
 		payload := sampleProviderPayload()
 		payload["usage_id"] = ulid.Make().String()
@@ -142,6 +147,8 @@ func (s *v2APISuite) TestV2ProvidersCreate() {
 
 // TestV2ProvidersErrors verifies provider validation, conflict, and parse error responses.
 func (s *v2APISuite) TestV2ProvidersErrors() {
+	s.enableCoffer(context.Background())
+
 	s.Run("MalformedULID", func() {
 		badPath := "/v2/providers/not-a-ulid"
 		for _, tc := range []struct {
@@ -192,7 +199,7 @@ func (s *v2APISuite) TestV2ProvidersErrors() {
 
 	s.Run("Validation", func() {
 		rec := s.Request(http.MethodPost, "/v2/providers", map[string]any{"name": "only-name"})
-		s.AssertValidationDetail(rec, 2)
+		s.AssertValidationDetail(rec, 3)
 	})
 
 	s.Run("DuplicateSlugOnCreate", func() {
@@ -565,6 +572,8 @@ func (s *v2APISuite) TestV2ProviderCredentialsErrors() {
 
 // TestV2ProviderModelsList verifies nested GET /v2/providers/:id/models behavior.
 func (s *v2APISuite) TestV2ProviderModelsList() {
+	s.enableCoffer(context.Background())
+
 	s.Run("FiltersByProvider", func() {
 		providerA := s.createProviderViaAPI()
 		providerB := s.createProviderViaAPI()

@@ -247,7 +247,8 @@ paths:
       tags: [Providers]
       summary: Create provider
       description: |
-        Creates a provider. Server assigns `id`, `slug` (from name when omitted), `created`, and `modified`.
+        Creates a provider and initial credential in one transaction.
+        Server assigns `id`, `slug` (from name when omitted), `created`, and `modified`.
         Do not send `id`, `created`, `modified`, or `usage_id` on create.
       operationId: createV2Provider
       requestBody:
@@ -255,13 +256,19 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Provider'
+              $ref: '#/components/schemas/ProviderCreateForm'
             example:
               name: OpenRouter
               endpoint: https://openrouter.ai/api/v1
               catalog_url: https://openrouter.ai/api/v1/models
               provider_type: openrouter
               api_type: oai_completions
+              credential:
+                name: Primary
+                is_default: true
+                credentials:
+                  type: api_key
+                  api_key: sk-...
       responses:
         '201':
           description: Provider created
@@ -283,14 +290,14 @@ paths:
   /v2/providers/types:
     get:
       tags: [Providers]
-      summary: List provider type forms
+      summary: List provider templates
       description: |
-        Returns backend-defined provider-type create form metadata for provider onboarding.
-        Includes built-in provider types and synthetic custom API-type entries.
+        Returns provider create templates for onboarding.
+        Includes one template for each built-in provider type and one zero-value custom template.
       operationId: listV2ProviderTypes
       responses:
         '200':
-          description: Provider type forms
+          description: Provider templates
           content:
             application/json:
               schema:
@@ -446,7 +453,7 @@ paths:
     put:
       tags: [Providers]
       summary: Update provider credential
-      description: Updates provider credential metadata. Only `name` is mutable.
+      description: Updates provider credential metadata. `name` and `is_default` are mutable.
       operationId: updateV2ProviderCredential
       requestBody:
         required: true
@@ -474,30 +481,6 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /v2/providers/{id}/credentials/{secret_id}/set-default:
-    parameters:
-      - $ref: '#/components/parameters/resourceId'
-      - $ref: '#/components/parameters/secretId'
-    post:
-      tags: [Providers]
-      summary: Set default provider credential
-      description: Sets the specified credential as the provider's default and unsets all others.
-      operationId: setDefaultV2ProviderCredential
-      responses:
-        '200':
-          description: Provider credential default updated
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProviderCredential'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
     delete:
       tags: [Providers]
       summary: Delete provider credential
@@ -1201,6 +1184,57 @@ components:
             id:
               $ref: '#/components/schemas/ULID'
 
+    ProviderCreateForm:
+      type: object
+      required: [name, endpoint, catalog_url, credential]
+      properties:
+        id:
+          $ref: '#/components/schemas/ULID'
+          readOnly: true
+        name:
+          type: string
+        slug:
+          type: string
+          description: URL-safe identifier; derived from name when omitted on create
+        link:
+          type: string
+          format: uri
+        description:
+          type: string
+        provider_type:
+          $ref: '#/components/schemas/ProviderType'
+        endpoint:
+          type: string
+          format: uri
+          description: Base URL for provider API calls
+        api_type:
+          $ref: '#/components/schemas/APIType'
+        catalog_url:
+          type: string
+          format: uri
+          description: URL used to fetch or reference the provider model catalog
+        catalog_cached:
+          type: string
+          format: date-time
+          readOnly: true
+        extra:
+          type: object
+          additionalProperties: true
+          description: Provider-specific JSON metadata
+        usage_id:
+          $ref: '#/components/schemas/ULID'
+          readOnly: true
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+        credential:
+          $ref: '#/components/schemas/ProviderCredentialCreateForm'
+
     CredentialsDTO:
       type: object
       required: [type]
@@ -1289,10 +1323,15 @@ components:
 
     ProviderCredentialUpdateForm:
       type: object
-      required: [name]
+      description: At least one of `name` or `is_default` must be provided.
+      anyOf:
+        - required: [name]
+        - required: [is_default]
       properties:
         name:
           type: string
+        is_default:
+          type: boolean
 
     ProviderList:
       type: object
@@ -1305,49 +1344,18 @@ components:
           items:
             $ref: '#/components/schemas/Provider'
 
-    ProviderFormField:
-      type: object
-      required: [name, label, type, required, disabled]
-      properties:
-        name:
-          type: string
-        label:
-          type: string
-        type:
-          type: string
-        required:
-          type: boolean
-        disabled:
-          type: boolean
-        value:
-          description: Default field value for form rendering.
-          nullable: true
-
-    ProviderTypeForm:
-      type: object
-      required: [id, name, fields]
-      properties:
-        id:
-          type: string
-        name:
-          type: string
-        provider_type:
-          $ref: '#/components/schemas/ProviderType'
-        api_type:
-          $ref: '#/components/schemas/APIType'
-        fields:
-          type: array
-          items:
-            $ref: '#/components/schemas/ProviderFormField'
-
     ProviderTypeList:
       type: object
-      required: [types]
+      required: [labels, providers]
       properties:
-        types:
+        labels:
           type: array
           items:
-            $ref: '#/components/schemas/ProviderTypeForm'
+            type: string
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderCreateForm'
 
     Model:
       type: object
