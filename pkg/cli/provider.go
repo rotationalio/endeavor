@@ -335,13 +335,15 @@ func applyProviderTypeDefaults(
 	providerType client.ProviderType,
 	endpoint, catalogURL, apiTypeRaw string,
 ) (string, string, string) {
-	switch providerType {
-	case client.ProviderTypeOpenRouter:
+	if defaults := api.DefaultProvider(providerType); defaults != nil {
 		if endpoint == "" {
-			endpoint = "https://openrouter.ai/api/v1"
+			endpoint = defaults.Endpoint
 		}
 		if catalogURL == "" {
-			catalogURL = "https://openrouter.ai/api/v1/models"
+			catalogURL = defaults.CatalogURL
+		}
+		if apiTypeRaw == "" && defaults.APIType != client.APITypeUnknown {
+			apiTypeRaw = defaults.APIType.String()
 		}
 	}
 
