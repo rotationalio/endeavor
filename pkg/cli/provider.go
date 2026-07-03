@@ -19,17 +19,18 @@ import (
 
 // ProviderAddOptions carries provider add CLI flags.
 type ProviderAddOptions struct {
-	DSN         string
-	JSONFile    string
-	Type        string
-	Name        string
-	Slug        string
-	Link        string
-	Description string
-	Endpoint    string
-	CatalogURL  string
-	APIType     string
-	APIKey      string
+	DSN              string
+	JSONFile         string
+	Type             string
+	Name             string
+	Slug             string
+	Link             string
+	Description      string
+	Endpoint         string
+	CatalogURL       string
+	APIType          string
+	APIKey           string
+	OpenRouterAPIKey string // ignores other options if provided
 }
 
 // ProviderUpdateCredsOptions carries provider update-creds CLI flags.
@@ -149,7 +150,14 @@ func RunProviderUpdateCreds(ctx context.Context, opts ProviderUpdateCredsOptions
 
 // providerCreateFromOptions builds a provider create payload from flags or JSON file.
 func providerCreateFromOptions(opts ProviderAddOptions) (*api.ProviderCreate, error) {
-	if path := strings.TrimSpace(opts.JSONFile); path != "" {
+	if strings.TrimSpace(opts.OpenRouterAPIKey) != "" { // ignore all other options with '--openrouter <api-key>'
+		return &api.ProviderCreate{
+			Provider:    *(api.DefaultProvider(client.ProviderTypeOpenRouter)),
+			Credentials: &client.Credentials{Type: client.AuthTypeAPIKey, APIKey: strings.TrimSpace(opts.OpenRouterAPIKey)},
+		}, nil
+	}
+
+	if path := strings.TrimSpace(opts.JSONFile); path != "" { // ignore all other options with '--jsonfile <path>'
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return nil, err
@@ -165,6 +173,7 @@ func providerCreateFromOptions(opts ProviderAddOptions) (*api.ProviderCreate, er
 	if strings.TrimSpace(opts.Type) == "" {
 		return nil, fmt.Errorf("provider add requires --type or --jsonfile")
 	}
+
 	if strings.TrimSpace(opts.Name) == "" {
 		return nil, fmt.Errorf("provider add requires --name or --jsonfile")
 	}

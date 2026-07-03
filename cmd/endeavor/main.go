@@ -267,7 +267,8 @@ func main() {
 							&cli.StringFlag{Name: "endpoint", Usage: "provider API endpoint URL"},
 							&cli.StringFlag{Name: "catalog-url", Usage: "provider catalog URL"},
 							&cli.StringFlag{Name: "api-type", Usage: "provider API type (e.g. oai_completions)"},
-							&cli.StringFlag{Name: "api-key", Usage: "API key (auth type inferred as api_key)"},
+							&cli.StringFlag{Name: "api-key", Usage: "the provider API key (auth type inferred as api_key)"},
+							&cli.StringFlag{Name: "openrouter", Aliases: []string{"or"}, Usage: "creates an OpenRouter provider row using this API key (ignores other options and uses OpenRouter defaults for all other fields"},
 						},
 					},
 					{
@@ -447,17 +448,18 @@ func runCofferRetire(ctx context.Context, cmd *cli.Command) error {
 // runProviderAddCLI runs the provider add operator command.
 func runProviderAddCLI(ctx context.Context, cmd *cli.Command) error {
 	opts := clirunners.ProviderAddOptions{
-		DSN:         cmd.String("dsn"),
-		JSONFile:    cmd.String("jsonfile"),
-		Type:        cmd.String("type"),
-		Name:        cmd.String("name"),
-		Slug:        cmd.String("slug"),
-		Link:        cmd.String("link"),
-		Description: cmd.String("description"),
-		Endpoint:    cmd.String("endpoint"),
-		CatalogURL:  cmd.String("catalog-url"),
-		APIType:     cmd.String("api-type"),
-		APIKey:      cmd.String("api-key"),
+		DSN:              cmd.String("dsn"),
+		JSONFile:         cmd.String("jsonfile"),
+		Type:             cmd.String("type"),
+		Name:             cmd.String("name"),
+		Slug:             cmd.String("slug"),
+		Link:             cmd.String("link"),
+		Description:      cmd.String("description"),
+		Endpoint:         cmd.String("endpoint"),
+		CatalogURL:       cmd.String("catalog-url"),
+		APIType:          cmd.String("api-type"),
+		APIKey:           cmd.String("api-key"),
+		OpenRouterAPIKey: cmd.String("openrouter"),
 	}
 	if err := clirunners.RunProviderAdd(ctx, opts); err != nil {
 		return cli.Exit(err, 1)
