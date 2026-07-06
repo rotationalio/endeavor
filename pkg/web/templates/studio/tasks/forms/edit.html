@@ -4,8 +4,7 @@
   <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <div class="modal-body">
-  <form id="editTaskForm" hx-put="/v1/tasks/{{ .ID }}" hx-ext="form-json" data-bs-backdrop="static" hx-validate="true">
-    <input type="hidden" name="id" value="{{ .ID }}">
+  <form id="editTaskForm" hx-put="/v2/tasks/{{ .ID }}" hx-ext="form-json" data-bs-backdrop="static" hx-validate="true">
     <div class="mb-4">
       <label for="name" class="form-label fw-semibold">
         Task Name<span class="text-danger">*</span>
@@ -26,7 +25,7 @@
       </label>
       <textarea class="form-control" id="description" name="description" required rows="3">{{ .Description }}</textarea>
     </div>
-    <input type="hidden" name="state" value="{{ .State.String }}">
+    <input type="hidden" name="state" value="{{ .Status.String }}">
     <div class="d-flex justify-content-end">
       <button type="submit" class="btn btn-primary">Save</button>
     </div>

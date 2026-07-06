@@ -40,11 +40,8 @@
           <td>{{ $description }}</td>
           {{ end }}
           <td>
-            <div {{ if not .SetupComplete }}class="d-inline-flex flex-column align-items-stretch" style="width: max-content;"{{ end }}>
-              <span class="badge badge-subtle-{{ .State.BadgeColor }} text-uppercase mb-2 text-center">{{ .State }}</span>
-              {{ if not .SetupComplete }}
-              <a href="{{ $taskLink }}" class="btn btn-success btn-sm">Complete Setup</a>
-              {{ end }}
+            <div>
+              <span class="{{ .Status.BadgeColor }} text-uppercase mb-2 text-center">{{ .Status.String }}</span>
             </div>
           </td>
           <td>{{ moment .Modified }}</td>
@@ -60,7 +57,7 @@
                     <i class="align-middle far fa-fw fa-eye"></i>
                     <span class="align-middle">View</span>
                   </a>
-                  <button class="dropdown-item" hx-get="/v1/tasks/{{ .ID }}?modal=delete" data-bs-toggle="modal"
+                  <button class="dropdown-item" hx-get="/v2/tasks/{{ .ID }}/delete" data-bs-toggle="modal"
                     data-bs-target="#deleteModal" hx-target="#deleteModalContent">
                     <i class="align-middle far fa-fw fa-trash-alt"></i>
                     <span class="align-middle">Delete</span>

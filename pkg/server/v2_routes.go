@@ -25,6 +25,8 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			agents.GET("/:id/edit", Handler("api.v2.editAgent", s.RetrieveAgent(agentEditTemplate)))
 			agents.PUT("/:id", Handler("api.v2.updateAgent", s.UpdateAgent))
 			agents.DELETE("/:id", Handler("api.v2.deleteAgent", s.DeleteAgent))
+			agents.GET("/:id/tasks", Handler("api.v2.listTasks", s.ListTasks))
+			agents.POST("/:id/tasks", Handler("api.v2.createTask", s.CreateTask))
 		}
 
 		environments := v2.Group("/environments")
@@ -73,11 +75,9 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			licenses.PUT("/:id", Handler("api.v2.updateLicense", s.UpdateLicense))
 			licenses.DELETE("/:id", Handler("api.v2.deleteLicense", s.DeleteLicense))
 		}
-    
-    tasks := v2.Group("/tasks")
+
+		tasks := v2.Group("/tasks")
 		{
-			tasks.GET("", Handler("api.v2.listTasks", s.ListTasks))
-			tasks.POST("", Handler("api.v2.createTask", s.CreateTask))
 			tasks.GET("/:id", Handler("api.v2.retrieveTask", s.RetrieveTask(taskDetailTemplate)))
 			tasks.GET("/:id/edit", Handler("api.v2.editTaskForm", s.RetrieveTask(taskEditTemplate)))
 			tasks.GET("/:id/delete", Handler("api.v2.deleteTaskModal", s.RetrieveTask(taskDeleteTemplate)))
@@ -107,7 +107,7 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			notifications.PUT("/:id", Handler("api.v2.updateNotification", s.UpdateNotification))
 			notifications.PATCH("/:id/read", Handler("api.v2.updateNotificationRead", s.UpdateNotificationRead))
 			notifications.DELETE("/:id", Handler("api.v2.deleteNotification", s.DeleteNotification))
-    }
-    
+		}
+
 	}
 }

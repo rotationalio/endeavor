@@ -80,8 +80,10 @@ func NewTaskList(tasks []*models.Task, query *paging.PageQuery) *TaskList {
 	return out
 }
 
-func (t *Task) URL() string {
+func (t *Task) URL(deleted bool) string {
 	switch {
+	case deleted && !t.ID.IsZero():
+		return "/v2/tasks/" + t.ID.String()
 	case t.Slug != "":
 		return "/v2/tasks/" + t.Slug
 	case !t.ID.IsZero():
