@@ -32,7 +32,7 @@ func TestIntegration_DeepCopy(t *testing.T) {
 		Capabilities:    nil, // intentionally nil
 		ServerInfo:      nil, // intentionally nil
 		Instructions:    sql.NullString{},
-		Status:          enum.IntegrationStatusPending,
+		Status:          enum.ClientStatusPending,
 		LastRefresh:     sql.NullTime{},
 	}
 	integration.SetTools([]*models.MCPTool{{Name: "name", Description: "desc"}})
@@ -67,7 +67,7 @@ func TestIntegration_CopyFromInit(t *testing.T) {
 		Capabilities:    nil, // intentionally nil
 		ServerInfo:      nil, // intentionally nil
 		Instructions:    sql.NullString{},
-		Status:          enum.IntegrationStatusPending,
+		Status:          enum.ClientStatusPending,
 		LastRefresh:     sql.NullTime{},
 	}
 	copy, err := integration.CopyFromInit(&mcpsdk.InitializeResult{

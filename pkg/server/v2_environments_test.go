@@ -1,6 +1,7 @@
 package server_test
 
 import (
+	"context"
 	"net/http"
 
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
@@ -38,6 +39,7 @@ func environmentUpdatePayload(name, slug, description, version string, region in
 // TestV2EnvironmentsCRUD verifies create, retrieve, list, update, and delete for /v2/environments.
 func (s *v2APISuite) TestV2EnvironmentsCRUD() {
 	// Create related objects
+	s.enableCoffer(context.Background())
 	provider := s.createProviderViaAPI()
 
 	var created api.Environment

@@ -21,10 +21,10 @@ func ParseAPIType(a any) (APIType, error) {
 
 // Ensure APIType implements fmt.Stringer.
 func (a APIType) String() string {
-	if a >= APIType(len(apiTypeNames)) {
-		return apiTypeNames[APITypeUnknown]
+	if a >= APIType(len(apiTypeNames[0])) {
+		return apiTypeNames[0][APITypeUnknown]
 	}
-	return apiTypeNames[a]
+	return apiTypeNames[0][a]
 }
 
 // Ensure APIType implements text.Marshaler.

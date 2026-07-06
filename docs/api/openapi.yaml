@@ -32,7 +32,7 @@ tags:
   - name: Status
     description: Service health and version (no authentication required)
   - name: Agents
-    description: Agent records and metadata
+    description: Agent resources with JSON and selected HTMX/HTML responses
   - name: Environments
     description: Runtime environment configurations
   - name: Generations
@@ -208,6 +208,32 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /v2/agents/{id}/edit:
+    parameters:
+      - $ref: '#/components/parameters/resourceId'
+    get:
+      tags: [Agents]
+      summary: Retrieve agent edit partial
+      description: |
+        Returns the same agent payload as `GET /v2/agents/{id}`.
+        When negotiated as HTML, renders the edit partial used by the web UI.
+      operationId: editV2Agent
+      responses:
+        '200':
+          description: Agent found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /v2/environments:
     get:
       tags: [Environments]
@@ -338,7 +364,6 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
-
   /v2/generations:
     get:
       tags: [Generations]
@@ -470,7 +495,6 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
-
   /v2/media:
     get:
       tags: [Media]
@@ -598,7 +622,6 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
-
   /v2/providers:
     get:
       tags: [Providers]
@@ -626,7 +649,8 @@ paths:
       tags: [Providers]
       summary: Create provider
       description: |
-        Creates a provider. Server assigns `id`, `slug` (from name when omitted), `created`, and `modified`.
+        Creates a provider and initial credential in one transaction.
+        Server assigns `id`, `slug` (from name when omitted), `created`, and `modified`.
         Do not send `id`, `created`, `modified`, or `usage_id` on create.
       operationId: createV2Provider
       requestBody:
@@ -634,17 +658,19 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ProviderCreate'
+              $ref: '#/components/schemas/ProviderCreateForm'
             example:
               name: OpenRouter
               endpoint: https://openrouter.ai/api/v1
               catalog_url: https://openrouter.ai/api/v1/models
               provider_type: openrouter
               api_type: oai_completions
-              auth_type: api_key
-              credentials:
-                type: api_key
-                api_key: secret-key
+              credential:
+                name: Primary
+                is_default: true
+                credentials:
+                  type: api_key
+                  api_key: sk-...
       responses:
         '201':
           description: Provider created
@@ -660,6 +686,26 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/providers/types:
+    get:
+      tags: [Providers]
+      summary: List provider templates
+      description: |
+        Returns provider create templates for onboarding.
+        Includes one template for each built-in provider type and one zero-value custom template.
+      operationId: listV2ProviderTypes
+      responses:
+        '200':
+          description: Provider templates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderTypeList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -698,7 +744,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Provider'
+              $ref: '#/components/schemas/ProviderUpdate'
       responses:
         '200':
           description: Provider updated
@@ -738,37 +784,119 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /v2/providers/{id}/set-credentials:
+  /v2/providers/{id}/credentials:
     parameters:
       - $ref: '#/components/parameters/resourceId'
-    post:
+    get:
       tags: [Providers]
-      summary: Set provider credentials
+      summary: List provider credentials
       description: |
-        Stores a new encrypted credentials secret and points the provider at it.
-        If the previous credentials secret has no remaining references, it is deleted.
-      operationId: setV2ProviderCredentials
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CredentialsDTO'
+        Returns provider credentials metadata for the provider.
+        Secret contents are never returned.
+      operationId: listV2ProviderCredentials
+      parameters:
+        - $ref: '#/components/parameters/pageSize'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/orderBy'
       responses:
         '200':
-          description: Provider credentials updated
+          description: Paginated provider credentials list
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Provider'
+                $ref: '#/components/schemas/ProviderCredentialList'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Providers]
+      summary: Create provider credential
+      description: |
+        Stores encrypted provider credentials and creates a provider credential record.
+        Returns credential metadata only; secret values are never returned.
+        If `is_default` is true, this credential becomes the provider's single default and
+        any existing defaults are unset.
+      operationId: createV2ProviderCredential
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderCredentialCreateForm'
+      responses:
+        '201':
+          description: Provider credential created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderCredential'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/providers/{id}/credentials/{secret_id}:
+    parameters:
+      - $ref: '#/components/parameters/resourceId'
+      - $ref: '#/components/parameters/secretId'
+    put:
+      tags: [Providers]
+      summary: Update provider credential
+      description: Updates provider credential metadata. `name` and `is_default` are mutable.
+      operationId: updateV2ProviderCredential
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderCredentialUpdateForm'
+      responses:
+        '200':
+          description: Provider credential updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderCredential'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    delete:
+      tags: [Providers]
+      summary: Delete provider credential
+      description: Deletes a provider credential by provider ID and credential secret ID.
+      operationId: deleteV2ProviderCredential
+      responses:
+        '204':
+          description: Provider credential deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -1688,6 +1816,13 @@ components:
       description: Resource ULID
       schema:
         $ref: '#/components/schemas/ULID'
+    secretId:
+      name: secret_id
+      in: path
+      required: true
+      description: Provider credential secret ULID
+      schema:
+        $ref: '#/components/schemas/ULID'
     pageSize:
       name: page_size
       in: query
@@ -1860,6 +1995,7 @@ components:
         - mock
         - openai
         - openrouter
+        - custom
 
     APIType:
       type: string
@@ -2463,7 +2599,7 @@ components:
 
     Provider:
       type: object
-      required: [name, endpoint, catalog_url, created, modified]
+      required: [name, endpoint, catalog_url]
       properties:
         id:
           $ref: '#/components/schemas/ULID'
@@ -2493,8 +2629,6 @@ components:
           type: string
           format: date-time
           description: When the catalog was last cached locally
-        auth_type:
-          $ref: '#/components/schemas/AuthType'
         extra:
           type: object
           additionalProperties: true
@@ -2512,14 +2646,27 @@ components:
           format: date-time
           readOnly: true
 
-    ProviderCreate:
+    ProviderUpdate:
+      allOf:
+        - $ref: '#/components/schemas/Provider'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              $ref: '#/components/schemas/ULID'
+
+    ProviderCreateForm:
       type: object
-      required: [name, endpoint, catalog_url]
+      required: [name, endpoint, catalog_url, credential]
       properties:
+        id:
+          $ref: '#/components/schemas/ULID'
+          readOnly: true
         name:
           type: string
         slug:
           type: string
+          description: URL-safe identifier; derived from name when omitted on create
         link:
           type: string
           format: uri
@@ -2530,18 +2677,34 @@ components:
         endpoint:
           type: string
           format: uri
+          description: Base URL for provider API calls
         api_type:
           $ref: '#/components/schemas/APIType'
         catalog_url:
           type: string
           format: uri
-        auth_type:
-          $ref: '#/components/schemas/AuthType'
-        credentials:
-          $ref: '#/components/schemas/CredentialsDTO'
+          description: URL used to fetch or reference the provider model catalog
+        catalog_cached:
+          type: string
+          format: date-time
+          readOnly: true
         extra:
           type: object
           additionalProperties: true
+          description: Provider-specific JSON metadata
+        usage_id:
+          $ref: '#/components/schemas/ULID'
+          readOnly: true
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+        credential:
+          $ref: '#/components/schemas/ProviderCredentialCreateForm'
 
     CredentialsDTO:
       type: object
@@ -2568,6 +2731,79 @@ components:
         refresh_token:
           type: string
 
+    ProviderCredential:
+      type: object
+      required: [name, is_default]
+      properties:
+        name:
+          type: string
+        auth_type:
+          $ref: '#/components/schemas/AuthType'
+        is_default:
+          type: boolean
+        last_used:
+          type: string
+          format: date-time
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+
+    ProviderCredentialList:
+      type: object
+      required: [page, credentials]
+      properties:
+        page:
+          $ref: '#/components/schemas/Page'
+        provider_id:
+          $ref: '#/components/schemas/ULID'
+        credentials:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderCredential'
+
+    ProviderCredentialCreateForm:
+      type: object
+      required: [name, credentials]
+      properties:
+        name:
+          type: string
+        auth_type:
+          $ref: '#/components/schemas/AuthType'
+          readOnly: true
+        is_default:
+          type: boolean
+        last_used:
+          type: string
+          format: date-time
+          readOnly: true
+        credentials:
+          $ref: '#/components/schemas/CredentialsDTO'
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+
+    ProviderCredentialUpdateForm:
+      type: object
+      description: At least one of `name` or `is_default` must be provided.
+      anyOf:
+        - required: [name]
+        - required: [is_default]
+      properties:
+        name:
+          type: string
+        is_default:
+          type: boolean
+
     ProviderList:
       type: object
       required: [page, providers]
@@ -2578,6 +2814,19 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Provider'
+
+    ProviderTypeList:
+      type: object
+      required: [labels, providers]
+      properties:
+        labels:
+          type: array
+          items:
+            type: string
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderCreateForm'
 
     Model:
       type: object

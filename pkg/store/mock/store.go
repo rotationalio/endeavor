@@ -177,8 +177,8 @@ type Store struct {
 	OnCreateIntegration             func(context.Context, *models.Integration) error
 	OnRetrieveIntegration           func(ctx context.Context, id ulid.ULID) (*models.Integration, error)
 	OnUpdateIntegration             func(ctx context.Context, u *models.Integration) error
-	OnUpdateIntegrationStatus       func(ctx context.Context, id ulid.ULID, status enum.IntegrationStatus) error
-	OnAtomicUpdateIntegrationStatus func(ctx context.Context, id ulid.ULID, expect, next enum.IntegrationStatus) error
+	OnUpdateIntegrationStatus       func(ctx context.Context, id ulid.ULID, status enum.ClientStatus) error
+	OnAtomicUpdateIntegrationStatus func(ctx context.Context, id ulid.ULID, expect, next enum.ClientStatus) error
 	OnDeleteIntegration             func(context.Context, ulid.ULID) error
 
 	//===========================================================================

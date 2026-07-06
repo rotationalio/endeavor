@@ -50,6 +50,7 @@ func (s *v2APISuite) TestV2Auth() {
 	}{
 		// TODO: figure out how to test all authenticated routes here without having to hardcode them
 		{"ProvidersList", http.MethodGet, "/v2/providers"},
+		{"ProviderTypesList", http.MethodGet, "/v2/providers/types"},
 		{"ProvidersCreate", http.MethodPost, "/v2/providers"},
 		{"ModelsList", http.MethodGet, "/v2/models"},
 		{"ModelsCreate", http.MethodPost, "/v2/models"},

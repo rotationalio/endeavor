@@ -3,6 +3,7 @@ package server_test
 // Integration tests for APIv2 model routes.
 
 import (
+	"context"
 	"database/sql"
 	"net/http"
 
@@ -53,6 +54,8 @@ func (s *v2APISuite) createModelViaAPI(providerID ulid.ULID) api.Model {
 
 // TestV2ModelsCRUD verifies create, retrieve, list, update, and delete for /v2/models.
 func (s *v2APISuite) TestV2ModelsCRUD() {
+	s.enableCoffer(context.Background())
+
 	provider := s.createProviderViaAPI()
 
 	var created api.Model
@@ -100,6 +103,8 @@ func (s *v2APISuite) TestV2ModelsCRUD() {
 
 // TestV2ModelsCreate verifies model create rejects read-only usage_id on write.
 func (s *v2APISuite) TestV2ModelsCreate() {
+	s.enableCoffer(context.Background())
+
 	provider := s.createProviderViaAPI()
 
 	s.Run("RejectsUsageID", func() {
@@ -116,6 +121,8 @@ func (s *v2APISuite) TestV2ModelsCreate() {
 
 // TestV2ModelsErrors verifies model validation, conflict, and parse error responses.
 func (s *v2APISuite) TestV2ModelsErrors() {
+	s.enableCoffer(context.Background())
+
 	s.Run("MalformedULID", func() {
 		badPath := "/v2/models/not-a-ulid"
 		for _, tc := range []struct {
