@@ -67,6 +67,8 @@ export function initializeModelCatalogTable(content) {
     hideBlockedButton.addEventListener("click", () => {
       hideBlockedModels = !hideBlockedModels;
       renderHideBlockedButton();
+      // The .draw() is used to update the rows that need to be shown and hidden. 
+      // It is just invoked here so it's triggered when the button is clicked.
       datatableApi.draw();
     });
   }
