@@ -4,6 +4,7 @@ package server_test
 
 import (
 	"context"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"io"
@@ -19,8 +20,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	mockv2 "go.rtnl.ai/endeavor/pkg/storev2/mock"
+	v2models "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 )
 
@@ -50,7 +54,7 @@ func (s *serverTestSuite) TestSessionNavigation_AfterClear_ListRoutesRebindFromH
 	// -------------------------------------------------------------------------
 	c := newSessionNavCase()
 	m := s.requireMock()
-	installSessionNavHooks(s.T(), m, c)
+	installSessionNavHooks(s.T(), m, s.requireMockv2(), c)
 
 	jar, err := cookiejar.New(nil)
 	s.NoError(err)
@@ -133,7 +137,7 @@ func (s *serverTestSuite) TestSessionNavigation_DetailPagesBindResourceChain() {
 	// -------------------------------------------------------------------------
 	c := newSessionNavCase()
 	m := s.requireMock()
-	installSessionNavHooks(s.T(), m, c)
+	installSessionNavHooks(s.T(), m, s.requireMockv2(), c)
 
 	// -------------------------------------------------------------------------
 	// Task detail — [server.BindStudioSession] with [server.StudioViewTask].
@@ -213,7 +217,7 @@ func (s *serverTestSuite) TestSessionNavigation_StudioShellPagesSendCacheControl
 
 	c := newSessionNavCase()
 	m := s.requireMock()
-	installSessionNavHooks(s.T(), m, c)
+	installSessionNavHooks(s.T(), m, s.requireMockv2(), c)
 
 	jar, _ := cookiejar.New(nil)
 	hc := &http.Client{Jar: jar, Timeout: 30 * time.Second}
@@ -262,7 +266,7 @@ func newSessionNavCase() sessionNavCase {
 }
 
 // installSessionNavHooks sets mock callbacks for a session graph (agent → task → experiment → generation).
-func installSessionNavHooks(t *testing.T, m *mock.Store, c sessionNavCase) {
+func installSessionNavHooks(t *testing.T, m *mock.Store, m2 *mockv2.Store, c sessionNavCase) {
 	t.Helper()
 	m.WithReset(func(m *mock.Store) {
 		m.OnListIntegrations = func(_ context.Context, _ *models.ULIDCursor) (*models.IntegrationsPage, error) {
@@ -332,6 +336,43 @@ func installSessionNavHooks(t *testing.T, m *mock.Store, c sessionNavCase) {
 			return generation, nil
 		}
 	})
+
+	m2.Reset()
+	v2agent := &v2models.Agent{
+		BaseModel: tidal.BaseModel{ID: c.AgentID},
+		Name:      c.agentName,
+		Slug:      "session-nav-agent",
+	}
+	v2task := &v2models.Task{
+		BaseModel: tidal.BaseModel{ID: c.TaskID},
+		AgentID:   c.AgentID,
+		Name:      c.taskName,
+		Slug:      "session-nav-task",
+		Status:    enum.TaskStateDraft,
+	}
+	m2.OnAgentExists = func(arg sql.NamedArg) (ulid.ULID, error) {
+		mustMatchNamedID(t, arg, c.AgentID)
+		return c.AgentID, nil
+	}
+	m2.OnRetrieveAgent = func(arg sql.NamedArg) (*v2models.Agent, error) {
+		mustMatchNamedID(t, arg, c.AgentID)
+		return v2agent, nil
+	}
+	m2.OnTaskExists = func(arg sql.NamedArg) (ulid.ULID, error) {
+		mustMatchNamedID(t, arg, c.TaskID)
+		return c.TaskID, nil
+	}
+	m2.OnRetrieveTask = func(arg sql.NamedArg) (*v2models.Task, error) {
+		mustMatchNamedID(t, arg, c.TaskID)
+		return v2task, nil
+	}
+}
+
+// mustMatchNamedID asserts a storev2 [sql.NamedArg] id matches want.
+func mustMatchNamedID(t *testing.T, arg sql.NamedArg, want ulid.ULID) {
+	t.Helper()
+	require.Equal(t, "id", arg.Name)
+	require.Equal(t, want, arg.Value.(ulid.ULID))
 }
 
 // mustMatchID asserts a handler argument id (ULID or string) matches want.
@@ -394,6 +435,14 @@ func (s *serverTestSuite) requireMock() *mock.Store {
 	s.Require().NotNil(st, "TestMode should expose the store (see [server.Server.Store])")
 	m, ok := st.(*mock.Store)
 	s.Require().True(ok, "expected mock store, got %T", st)
+	return m
+}
+
+// requireMockv2 returns the storev2 mock backend from the test-mode server.
+func (s *serverTestSuite) requireMockv2() *mockv2.Store {
+	s.T().Helper()
+	m, ok := s.srv.Storev2().MockBackend()
+	s.Require().True(ok, "expected mock storev2 backend")
 	return m
 }
 
