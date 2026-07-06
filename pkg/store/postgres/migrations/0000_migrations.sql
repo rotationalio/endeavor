@@ -7,7 +7,7 @@ BEGIN;
 -- The migrations table stores the migrations applied to arrive at the current schema
 -- of the database. The application checks this table for the version the db is at and
 -- applies any later migrations as needed.
-CREATE TABLE IF NOT EXISTS migrations (
+CREATE TABLE IF NOT EXISTS migrations_v1 (
     id      SERIAL PRIMARY KEY,
     name    VARCHAR(255) NOT NULL,
     version VARCHAR(32) NOT NULL,

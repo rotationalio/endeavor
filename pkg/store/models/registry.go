@@ -81,7 +81,7 @@ func defaultScan(m Model, s Scanner) error {
 // entryUsers returns the registry entry for the users table.
 func entryUsers() Entry {
 	return Entry{
-		Table: "users",
+		Table: "users_v1",
 		Columns: []string{
 			"id", "name", "email", "avatar", "cached", "created", "modified",
 		},
@@ -95,7 +95,7 @@ func entryUsers() Entry {
 // entryLLMs returns the registry entry for the llms table.
 func entryLLMs() Entry {
 	return Entry{
-		Table: "llms",
+		Table: "llms_v1",
 		Columns: []string{
 			"id", "name", "slug", "description", "provider", "author", "published", "license",
 			"endpoint", "apikey_ref", "size", "vocab_size", "context_size", "input_cost", "output_cost",
@@ -111,7 +111,7 @@ func entryLLMs() Entry {
 // entryAgents returns the registry entry for the agents table.
 func entryAgents() Entry {
 	return Entry{
-		Table: "agents",
+		Table: "agents_v1",
 		Columns: []string{
 			"id", "name", "description", "slug", "bao_id", "created", "modified",
 		},
@@ -127,7 +127,7 @@ func entryAgents() Entry {
 // entryBAO returns the registry entry for the business_aligned_objectives table.
 func entryBAO() Entry {
 	return Entry{
-		Table: "business_aligned_objectives",
+		Table: "business_aligned_objectives_v1",
 		Columns: []string{
 			"id", "agent_id", "task_id", "objectives", "status", "kpis", "end_users", "sponsor", "created", "modified",
 		},
@@ -141,7 +141,7 @@ func entryBAO() Entry {
 // entryTasks returns the registry entry for the tasks table.
 func entryTasks() Entry {
 	return Entry{
-		Table: "tasks",
+		Table: "tasks_v1",
 		Columns: []string{
 			"id", "agent_id", "name", "slug", "description", "state", "input_type", "output_type", "created", "modified",
 		},
@@ -157,7 +157,7 @@ func entryTasks() Entry {
 // entryMetrics returns the registry entry for the metrics table.
 func entryMetrics() Entry {
 	return Entry{
-		Table: "metrics",
+		Table: "metrics_v1",
 		Columns: []string{
 			"id", "task_id", "name", "description", "type", "widget", "options", "max_score", "min_score", "step", "created", "modified",
 		},
@@ -171,7 +171,7 @@ func entryMetrics() Entry {
 // entryTestCases returns the registry entry for the testcases table.
 func entryTestCases() Entry {
 	return Entry{
-		Table: "testcases",
+		Table: "testcases_v1",
 		Columns: []string{
 			"id", "task_id", "name", "input_context", "input_type", "expected", "output_type", "created", "modified",
 		},
@@ -185,7 +185,7 @@ func entryTestCases() Entry {
 // entryExperiments returns the registry entry for the experiments table.
 func entryExperiments() Entry {
 	return Entry{
-		Table: "experiments",
+		Table: "experiments_v1",
 		Columns: []string{
 			"id", "name", "slug", "status", "task_id", "llm_id", "prompts", "model_params", "created", "modified", "available_capabilities",
 		},
@@ -214,7 +214,7 @@ func entryExperiments() Entry {
 // entryExperimentRuns returns the registry entry for the experiment_runs table.
 func entryExperimentRuns() Entry {
 	return Entry{
-		Table: "experiment_runs",
+		Table: "experiment_runs_v1",
 		Columns: []string{
 			"id", "experiment_id", "status", "input_tokens", "output_tokens", "total_cost", "energy_cost", "inference_latency",
 			"completed", "failed", "canceled", "scores", "created", "modified",
@@ -247,7 +247,7 @@ func entryExperimentRuns() Entry {
 // entryExperimentRunTasks returns the registry entry for the experiment_run_tasks table.
 func entryExperimentRunTasks() Entry {
 	return Entry{
-		Table: "experiment_run_tasks",
+		Table: "experiment_run_tasks_v1",
 		Columns: []string{
 			"run_id", "testcase_id", "generation_id", "status", "error", "created", "modified",
 		},
@@ -261,7 +261,7 @@ func entryExperimentRunTasks() Entry {
 // entryGenerations returns the registry entry for the generations table.
 func entryGenerations() Entry {
 	return Entry{
-		Table: "generations",
+		Table: "generations_v1",
 		Columns: []string{
 			"id", "task_id", "experiment_id", "name", "llm_slug", "model_params", "rendered_prompt", "output", "output_type",
 			"error", "input_tokens", "output_tokens", "total_tokens", "inference_start", "latency", "api_cost", "energy_cost", "scores", "created", "modified",
@@ -278,7 +278,7 @@ func entryGenerations() Entry {
 // entryReviews returns the registry entry for the reviews table.
 func entryReviews() Entry {
 	return Entry{
-		Table: "reviews",
+		Table: "reviews_v1",
 		Columns: []string{
 			"id", "experiment_id", "user_id", "status", "next_case", "completed", "total", "created", "modified",
 		},
@@ -314,7 +314,7 @@ func entryReviews() Entry {
 // entryFeedback returns the registry entry for the feedback table.
 func entryFeedback() Entry {
 	return Entry{
-		Table: "feedback",
+		Table: "feedback_v1",
 		Columns: []string{
 			"id", "generation_id", "user_id", "experiment_id", "testcase_id", "review_id", "run_id", "scores", "created", "modified",
 		},
@@ -328,7 +328,7 @@ func entryFeedback() Entry {
 // entryIntegrations returns the registry entry for the integrations table.
 func entryIntegrations() Entry {
 	return Entry{
-		Table: "integrations",
+		Table: "integrations_v1",
 		Columns: []string{
 			"id", "meta", "name", "endpoint", "category", "protocol_version", "capabilities", "server_info", "instructions", "status", "last_refresh", "created", "modified",
 		},
@@ -342,7 +342,7 @@ func entryIntegrations() Entry {
 // entryMCPPrompts returns the registry entry for the mcp_prompts table.
 func entryMCPPrompts() Entry {
 	return Entry{
-		Table: "mcp_prompts",
+		Table: "mcp_prompts_v1",
 		Columns: []string{
 			"id", "integration_id", "meta", "name", "title", "description", "arguments", "created", "modified",
 		},
@@ -356,7 +356,7 @@ func entryMCPPrompts() Entry {
 // entryMCPResources returns the registry entry for the mcp_resources table.
 func entryMCPResources() Entry {
 	return Entry{
-		Table: "mcp_resources",
+		Table: "mcp_resources_v1",
 		Columns: []string{
 			"id", "integration_id", "meta", "description", "mime_type", "name", "size", "title", "uri", "annotations", "created", "modified",
 		},
@@ -370,7 +370,7 @@ func entryMCPResources() Entry {
 // entryMCPTools returns the registry entry for the mcp_tools table.
 func entryMCPTools() Entry {
 	return Entry{
-		Table: "mcp_tools",
+		Table: "mcp_tools_v1",
 		Columns: []string{
 			"id", "integration_id", "meta", "description", "name", "title", "input_schema", "output_schema", "annotations", "created", "modified",
 		},
@@ -384,7 +384,7 @@ func entryMCPTools() Entry {
 // entryComments returns the registry entry for the comments table.
 func entryComments() Entry {
 	return Entry{
-		Table: "comments",
+		Table: "comments_v1",
 		Columns: []string{
 			"id", "object_id", "object_type", "user_id", "content", "reply_to", "created", "modified",
 		},
@@ -410,7 +410,7 @@ func entryComments() Entry {
 // entryMedia returns the registry entry for the media table.
 func entryMedia() Entry {
 	return Entry{
-		Table: "media",
+		Table: "media_v1",
 		Columns: []string{
 			"id", "name", "description", "uri", "content_type", "file_size", "checksum", "created_by", "converted_from", "created", "modified",
 		},
@@ -424,7 +424,7 @@ func entryMedia() Entry {
 // entryNotifications returns the registry entry for the notifications table.
 func entryNotifications() Entry {
 	return Entry{
-		Table: "notifications",
+		Table: "notifications_v1",
 		Columns: []string{
 			"id", "sender_id", "recipient_id", "type", "title", "message", "is_read", "reference", "reference_id", "created", "modified",
 		},
@@ -438,7 +438,7 @@ func entryNotifications() Entry {
 // entrySecrets returns the registry entry for the coffer_secrets table.
 func entrySecrets() Entry {
 	return Entry{
-		Table: "coffer_secrets",
+		Table: "coffer_secrets_v1",
 		Columns: []string{
 			"namespace", "id", "ciphertext", "key_id", "created", "modified",
 		},
@@ -452,7 +452,7 @@ func entrySecrets() Entry {
 // entryKeys returns the registry entry for the coffer_keys table.
 func entryKeys() Entry {
 	return Entry{
-		Table: "coffer_keys",
+		Table: "coffer_keys_v1",
 		Columns: []string{
 			"key_id", "namespace", "locker", "shibboleth", "retired", "created",
 		},

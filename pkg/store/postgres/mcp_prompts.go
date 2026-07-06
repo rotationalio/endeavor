@@ -16,7 +16,7 @@ import (
 //===========================================================================
 
 const (
-	listMCPPromptsSQL = "SELECT id, integration_id, meta, name, title, description, arguments, created, modified FROM mcp_prompts WHERE integration_id=$1"
+	listMCPPromptsSQL = "SELECT id, integration_id, meta, name, title, description, arguments, created, modified FROM mcp_prompts_v1 WHERE integration_id=$1"
 )
 
 func (t *Tx) ListMCPPrompts(integrationID ulid.ULID, page *models.ULIDCursor) (out *models.MCPPromptPage, err error) {
@@ -51,7 +51,7 @@ func (t *Tx) ListMCPPrompts(integrationID ulid.ULID, page *models.ULIDCursor) (o
 }
 
 const (
-	createMCPPromptSQL = "INSERT INTO mcp_prompts (id, integration_id, meta, name, title, description, arguments, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"
+	createMCPPromptSQL = "INSERT INTO mcp_prompts_v1 (id, integration_id, meta, name, title, description, arguments, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"
 )
 
 func (t *Tx) CreateMCPPrompt(in *models.MCPPrompt) (err error) {
@@ -75,7 +75,7 @@ func (t *Tx) CreateMCPPrompt(in *models.MCPPrompt) (err error) {
 }
 
 const (
-	retrieveMCPPromptByIDSQL = "SELECT id, integration_id, meta, name, title, description, arguments, created, modified FROM mcp_prompts WHERE id=$1"
+	retrieveMCPPromptByIDSQL = "SELECT id, integration_id, meta, name, title, description, arguments, created, modified FROM mcp_prompts_v1 WHERE id=$1"
 )
 
 func (t *Tx) RetrieveMCPPrompt(promptID ulid.ULID) (out *models.MCPPrompt, err error) {
@@ -95,7 +95,7 @@ func (t *Tx) RetrieveMCPPrompt(promptID ulid.ULID) (out *models.MCPPrompt, err e
 }
 
 const (
-	updateMCPPromptSQL = "UPDATE mcp_prompts SET meta=$1, name=$2, title=$3, description=$4, arguments=$5, modified=$6 WHERE id=$7"
+	updateMCPPromptSQL = "UPDATE mcp_prompts_v1 SET meta=$1, name=$2, title=$3, description=$4, arguments=$5, modified=$6 WHERE id=$7"
 )
 
 func (t *Tx) UpdateMCPPrompt(in *models.MCPPrompt) (err error) {
@@ -123,7 +123,7 @@ func (t *Tx) UpdateMCPPrompt(in *models.MCPPrompt) (err error) {
 }
 
 const (
-	deleteMCPPromptSQL = "DELETE FROM mcp_prompts WHERE id=$1"
+	deleteMCPPromptSQL = "DELETE FROM mcp_prompts_v1 WHERE id=$1"
 )
 
 func (t *Tx) DeleteMCPPrompt(promptID ulid.ULID) (err error) {

@@ -18,7 +18,7 @@ import (
 //===========================================================================
 
 const (
-	mainDashboardAggregationSQL = "SELECT COALESCE(SUM(api_cost), 0) AS api_cost, COALESCE(SUM(energy_cost), 0) AS energy_cost, COALESCE(SUM(generation_count), 0) AS generation_count, COALESCE(SUM(input_tokens), 0) AS input_tokens, COALESCE(SUM(output_tokens), 0) AS output_tokens, COALESCE(SUM(total_tokens), 0) AS total_tokens, COALESCE(SUM(total_latency), 0) AS total_latency, COALESCE(MIN(min_latency), 0) AS min_latency, COALESCE(MAX(max_latency), 0) AS max_latency, COALESCE((SUM(total_latency)/SUM(generation_count))::BIGINT, 0) AS avg_latency FROM dashboard_summary"
+	mainDashboardAggregationSQL = "SELECT COALESCE(SUM(api_cost), 0) AS api_cost, COALESCE(SUM(energy_cost), 0) AS energy_cost, COALESCE(SUM(generation_count), 0) AS generation_count, COALESCE(SUM(input_tokens), 0) AS input_tokens, COALESCE(SUM(output_tokens), 0) AS output_tokens, COALESCE(SUM(total_tokens), 0) AS total_tokens, COALESCE(SUM(total_latency), 0) AS total_latency, COALESCE(MIN(min_latency), 0) AS min_latency, COALESCE(MAX(max_latency), 0) AS max_latency, COALESCE((SUM(total_latency)/SUM(generation_count))::BIGINT, 0) AS avg_latency FROM dashboard_summary_v1"
 )
 
 func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int) (out *models.MainDashboardSummary, err error) {
@@ -128,8 +128,8 @@ var (
 )
 
 const (
-	concurrentlyRefreshDashboardSummarySQL = "REFRESH MATERIALIZED VIEW CONCURRENTLY dashboard_summary"
-	refreshDashboardSummarySQL             = "REFRESH MATERIALIZED VIEW dashboard_summary"
+	concurrentlyRefreshDashboardSummarySQL = "REFRESH MATERIALIZED VIEW CONCURRENTLY dashboard_summary_v1"
+	refreshDashboardSummarySQL             = "REFRESH MATERIALIZED VIEW dashboard_summary_v1"
 )
 
 // Refreshes the dashboard summary. If the refresh interval is nil or negative

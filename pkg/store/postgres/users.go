@@ -16,7 +16,7 @@ import (
 //===========================================================================
 
 const (
-	listUsersSQL = "SELECT id, name, email, avatar, cached, created, modified FROM users"
+	listUsersSQL = "SELECT id, name, email, avatar, cached, created, modified FROM users_v1"
 )
 
 func (t *Tx) ListUsers(page *models.ULIDCursor) (out *models.UserPage, err error) {
@@ -51,7 +51,7 @@ func (t *Tx) ListUsers(page *models.ULIDCursor) (out *models.UserPage, err error
 }
 
 const (
-	createUserSQL = "INSERT INTO users (id, name, email, avatar, cached, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7)"
+	createUserSQL = "INSERT INTO users_v1 (id, name, email, avatar, cached, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7)"
 )
 
 func (t *Tx) CreateUser(in *models.User) (err error) {
@@ -75,7 +75,7 @@ func (t *Tx) CreateUser(in *models.User) (err error) {
 }
 
 const (
-	retrieveUserSQL = "SELECT id, name, email, avatar, cached, created, modified FROM users WHERE id=$1"
+	retrieveUserSQL = "SELECT id, name, email, avatar, cached, created, modified FROM users_v1 WHERE id=$1"
 )
 
 func (t *Tx) RetrieveUser(id ulid.ULID) (out *models.User, err error) {
@@ -93,7 +93,7 @@ func (t *Tx) RetrieveUser(id ulid.ULID) (out *models.User, err error) {
 }
 
 const (
-	updateUserSQL = "UPDATE users SET name=$1, email=$2, avatar=$3, cached=$4, modified=$5 WHERE id=$6"
+	updateUserSQL = "UPDATE users_v1 SET name=$1, email=$2, avatar=$3, cached=$4, modified=$5 WHERE id=$6"
 )
 
 func (t *Tx) UpdateUser(in *models.User) (err error) {
@@ -120,7 +120,7 @@ func (t *Tx) UpdateUser(in *models.User) (err error) {
 }
 
 const (
-	deleteUserSQL = "DELETE FROM users WHERE id=$1"
+	deleteUserSQL = "DELETE FROM users_v1 WHERE id=$1"
 )
 
 func (t *Tx) DeleteUser(id ulid.ULID) (err error) {
@@ -141,9 +141,9 @@ func (t *Tx) DeleteUser(id ulid.ULID) (err error) {
 const (
 	listUsersExcludingExperimentReviewersSQL = `
 		SELECT u.id, u.name, u.email, u.avatar, u.created, u.modified
-		FROM users u
+		FROM users_v1 u
 		WHERE NOT EXISTS (
-			SELECT 1 FROM reviews r
+			SELECT 1 FROM reviews_v1 r
 			WHERE r.experiment_id = $1 AND r.user_id = u.id
 		)
 	`

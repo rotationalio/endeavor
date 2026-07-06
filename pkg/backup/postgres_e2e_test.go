@@ -169,7 +169,7 @@ func TestE2E_backupRestore_roundTrip(t *testing.T) {
 	require.Equal(t, before, after)
 
 	// Assert: materialized view refresh path did not leave DB broken.
-	_, err = st2.ExecContext(ctx, `SELECT 1 FROM dashboard_summary LIMIT 1`)
+	_, err = st2.ExecContext(ctx, `SELECT 1 FROM dashboard_summary_v1 LIMIT 1`)
 	require.NoError(t, err)
 }
 

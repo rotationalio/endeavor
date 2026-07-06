@@ -16,7 +16,7 @@ import (
 //===========================================================================
 
 const (
-	listRunsSQL = "SELECT id, experiment_id, status, created, modified FROM experiment_runs WHERE experiment_id=$1"
+	listRunsSQL = "SELECT id, experiment_id, status, created, modified FROM experiment_runs_v1 WHERE experiment_id=$1"
 )
 
 func (t *Tx) ListRuns(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.RunPage, err error) {
@@ -51,7 +51,7 @@ func (t *Tx) ListRuns(experimentID ulid.ULID, page *models.ULIDCursor) (out *mod
 }
 
 const (
-	createRunSQL = "INSERT INTO experiment_runs (id, experiment_id, status, input_tokens, output_tokens, total_cost, energy_cost, inference_latency, completed, failed, canceled, scores, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)"
+	createRunSQL = "INSERT INTO experiment_runs_v1 (id, experiment_id, status, input_tokens, output_tokens, total_cost, energy_cost, inference_latency, completed, failed, canceled, scores, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)"
 )
 
 func (t *Tx) CreateRun(in *models.Run) (err error) {
@@ -77,13 +77,13 @@ func (t *Tx) CreateRun(in *models.Run) (err error) {
 const (
 	retrieveRunSQL = `WITH run_task_counts AS (
 		SELECT r.id AS run_id, COUNT(rt.testcase_id) AS task_count
-		FROM experiment_runs r
-		LEFT JOIN experiment_run_tasks rt ON r.id = rt.run_id
+		FROM experiment_runs_v1 r
+		LEFT JOIN experiment_run_tasks_v1 rt ON r.id = rt.run_id
 		GROUP BY r.id
 	)
 	SELECT
 		r.id, r.experiment_id, r.status, r.input_tokens, r.output_tokens, r.total_cost, r.energy_cost, r.inference_latency, r.completed, r.failed, r.canceled, r.scores, r.created, r.modified, rt.task_count
-	FROM experiment_runs r
+	FROM experiment_runs_v1 r
 	LEFT JOIN run_task_counts rt ON r.id = rt.run_id
 	WHERE id=$1`
 )
@@ -105,7 +105,7 @@ func (t *Tx) RetrieveRun(runID ulid.ULID) (out *models.Run, err error) {
 }
 
 const (
-	updateRunSQL = "UPDATE experiment_runs SET status=$1, input_tokens=$2, output_tokens=$3, total_cost=$4, energy_cost=$5, inference_latency=$6, completed=$7, failed=$8, canceled=$9, scores=$10, modified=$11 WHERE id=$12"
+	updateRunSQL = "UPDATE experiment_runs_v1 SET status=$1, input_tokens=$2, output_tokens=$3, total_cost=$4, energy_cost=$5, inference_latency=$6, completed=$7, failed=$8, canceled=$9, scores=$10, modified=$11 WHERE id=$12"
 )
 
 func (t *Tx) UpdateRun(in *models.Run) (err error) {
@@ -134,7 +134,7 @@ func (t *Tx) UpdateRun(in *models.Run) (err error) {
 }
 
 const (
-	deleteRunSQL = "DELETE FROM experiment_runs WHERE id=$1"
+	deleteRunSQL = "DELETE FROM experiment_runs_v1 WHERE id=$1"
 )
 
 func (t *Tx) DeleteRun(runID ulid.ULID) (err error) {
@@ -162,7 +162,7 @@ func (t *Tx) DeleteRun(runID ulid.ULID) (err error) {
 //===========================================================================
 
 const (
-	listRunTasksSQL = "SELECT run_id, testcase_id, generation_id, status, error, created, modified FROM experiment_run_tasks WHERE run_id=$1"
+	listRunTasksSQL = "SELECT run_id, testcase_id, generation_id, status, error, created, modified FROM experiment_run_tasks_v1 WHERE run_id=$1"
 )
 
 func (t *Tx) ListRunTasks(runID ulid.ULID) (out []*models.RunTask, err error) {
@@ -194,7 +194,7 @@ func (t *Tx) ListRunTasks(runID ulid.ULID) (out []*models.RunTask, err error) {
 }
 
 const (
-	createRunTaskSQL = "INSERT INTO experiment_run_tasks (run_id, testcase_id, generation_id, status, error, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7)"
+	createRunTaskSQL = "INSERT INTO experiment_run_tasks_v1 (run_id, testcase_id, generation_id, status, error, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7)"
 )
 
 func (t *Tx) CreateRunTask(in *models.RunTask) (err error) {
@@ -222,7 +222,7 @@ func (t *Tx) CreateRunTask(in *models.RunTask) (err error) {
 }
 
 const (
-	retrieveRunTaskSQL = "SELECT run_id, testcase_id, generation_id, status, error, created, modified FROM experiment_run_tasks WHERE run_id=$1 AND testcase_id=$2"
+	retrieveRunTaskSQL = "SELECT run_id, testcase_id, generation_id, status, error, created, modified FROM experiment_run_tasks_v1 WHERE run_id=$1 AND testcase_id=$2"
 )
 
 func (t *Tx) RetrieveRunTask(runID, testCaseID ulid.ULID) (out *models.RunTask, err error) {
@@ -246,7 +246,7 @@ func (t *Tx) RetrieveRunTask(runID, testCaseID ulid.ULID) (out *models.RunTask, 
 }
 
 const (
-	lookupRunTaskSQL = "SELECT run_id, testcase_id, generation_id, status, error, created, modified FROM experiment_run_tasks WHERE generation_id=$1"
+	lookupRunTaskSQL = "SELECT run_id, testcase_id, generation_id, status, error, created, modified FROM experiment_run_tasks_v1 WHERE generation_id=$1"
 )
 
 func (t *Tx) LookupRunTask(generationID ulid.ULID) (out *models.RunTask, err error) {
@@ -270,7 +270,7 @@ func (t *Tx) LookupRunTask(generationID ulid.ULID) (out *models.RunTask, err err
 }
 
 const (
-	updateRunTaskSQL = "UPDATE experiment_run_tasks SET generation_id=$1, status=$2, error=$3, modified=$4 WHERE run_id=$5 AND testcase_id=$6"
+	updateRunTaskSQL = "UPDATE experiment_run_tasks_v1 SET generation_id=$1, status=$2, error=$3, modified=$4 WHERE run_id=$5 AND testcase_id=$6"
 )
 
 func (t *Tx) UpdateRunTask(in *models.RunTask) (err error) {
@@ -299,7 +299,7 @@ func (t *Tx) UpdateRunTask(in *models.RunTask) (err error) {
 }
 
 const (
-	deleteRunTaskSQL = "DELETE FROM experiment_run_tasks WHERE run_id=$1 AND testcase_id=$2"
+	deleteRunTaskSQL = "DELETE FROM experiment_run_tasks_v1 WHERE run_id=$1 AND testcase_id=$2"
 )
 
 func (t *Tx) DeleteRunTask(runID, testCaseID ulid.ULID) (err error) {
