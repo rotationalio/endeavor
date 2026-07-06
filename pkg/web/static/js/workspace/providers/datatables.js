@@ -1,7 +1,12 @@
 import { initializeDatatables } from "../../ui/datatables.js";
 
 export function initializeModelCatalogTable(content) {
-  const modelCatalogTableSelector = "#model-catalog-table";
+  const tableId = "model-catalog-table";
+  const tableSelector = `#${tableId}`;
+
+  // Toggle state kept at module scope so it survives HTMX refreshes of the table.
+  let hideBlockedModels = false;
+
   const modelCatalogTableOptions = {
     searching: true,
     layout: {
@@ -27,25 +32,29 @@ export function initializeModelCatalogTable(content) {
     order: [[0, "asc"]],
   };
 
-  initializeDatatables(content, modelCatalogTableSelector, modelCatalogTableOptions);
+  initializeDatatables(content, tableSelector, modelCatalogTableOptions);
+
+  const table = content.querySelector(tableSelector);
+  if (!table) return;
+
+  // API instance for this table only. This negates any global searching we may need to do.
+  const datatableApi = new DataTable.Api(table);
+
+  // Instance-scoped fixed search: when hiding is on, drop rows marked blocked (opacity-50).
+  datatableApi.search.fixed("hideBlocked", (_searchStr, _data, rowIndex) => {
+    if (!hideBlockedModels) return true;
+    const tableRow = datatableApi.row(rowIndex).node();
+    return tableRow && !tableRow.classList.contains("opacity-50");
+  });
+
+  // Bind the toggle button here so it re-binds to the current button on every HTMX refresh.
+  const hideBlockedButton = content.querySelector("#hideBlockedButton");
+  if (hideBlockedButton) {
+    hideBlockedButton.textContent = hideBlockedModels ? "Show Blocked" : "Hide Blocked";
+    hideBlockedButton.addEventListener("click", () => {
+      hideBlockedModels = !hideBlockedModels;
+      hideBlockedButton.textContent = hideBlockedModels ? "Show Blocked" : "Hide Blocked";
+      datatableApi.draw();
+    });
+  }
 }
-
-let hideBlockedModels = false;
-const modelCatalogTable = document.getElementById('model-catalog-table');
-
-// Exclude rows marked as blocked (opacity-50) from the filtered result set when hiding.
-DataTable.ext.search.push((settings, _data, dataIndex) => {
-  if (settings.nTable !== modelCatalogTable) return true;
-  if (!hideBlockedModels) return true;
-  const row = settings.aoData[dataIndex]?.nTr;
-  return row && !row.classList.contains('opacity-50');
-});
-
-document.getElementById('hideBlockedButton').addEventListener('click', () => {
-  const hideBlockedButton = document.getElementById('hideBlockedButton');
-  if (!modelCatalogTable || !hideBlockedButton) return;
-
-  hideBlockedModels = !hideBlockedModels;
-  new DataTable.Api(modelCatalogTable).draw();
-  hideBlockedButton.textContent = hideBlockedModels ? 'Show Blocked' : 'Hide Blocked';
-});
