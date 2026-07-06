@@ -21,6 +21,7 @@ type ProviderCredential struct {
 	Name       string
 	AuthType   client.AuthType
 	IsDefault  bool
+	SelfHosted bool
 	LastUsed   fields.Timestamp
 	Created    fields.Timestamp
 	Modified   fields.Timestamp
@@ -31,12 +32,13 @@ var (
 	_ tidal.Preparer = (*ProviderCredential)(nil)
 )
 
-var providerCredentialFields = [8]string{
+var providerCredentialFields = [9]string{
 	"provider_id",
 	"secret_id",
 	"name",
 	"auth_type",
 	"is_default",
+	"self_hosted",
 	"last_used",
 	"created",
 	"modified",
@@ -50,6 +52,7 @@ func (p *ProviderCredential) Scan(_ tidal.Operation, scanner tidal.Scanner) erro
 		&p.Name,
 		&p.AuthType,
 		&p.IsDefault,
+		&p.SelfHosted,
 		&p.LastUsed,
 		&p.Created,
 		&p.Modified,
@@ -69,6 +72,7 @@ func (p *ProviderCredential) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "name", Value: p.Name},
 			{Name: "auth_type", Value: p.AuthType},
 			{Name: "is_default", Value: p.IsDefault},
+			{Name: "self_hosted", Value: p.SelfHosted},
 			{Name: "last_used", Value: p.LastUsed},
 			{Name: "modified", Value: p.Modified},
 			{Name: "provider_id", Value: p.ProviderID},
@@ -81,6 +85,7 @@ func (p *ProviderCredential) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "name", Value: p.Name},
 			{Name: "auth_type", Value: p.AuthType},
 			{Name: "is_default", Value: p.IsDefault},
+			{Name: "self_hosted", Value: p.SelfHosted},
 			{Name: "last_used", Value: p.LastUsed},
 			{Name: "created", Value: p.Created},
 			{Name: "modified", Value: p.Modified},
@@ -127,6 +132,9 @@ func (p *ProviderCredential) Compare(other *ProviderCredential) int {
 		return c
 	}
 	if c := CompareBool(p.IsDefault, other.IsDefault); c != 0 {
+		return c
+	}
+	if c := CompareBool(p.SelfHosted, other.SelfHosted); c != 0 {
 		return c
 	}
 	if c := p.LastUsed.Compare(other.LastUsed); c != 0 {

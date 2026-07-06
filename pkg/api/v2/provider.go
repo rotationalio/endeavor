@@ -272,12 +272,13 @@ func (p *ProviderCreateForm) Model() (*models.Provider, error) {
 
 // ProviderCredential is the API representation of a provider credentials row.
 type ProviderCredential struct {
-	Name      string          `json:"name"`
-	AuthType  client.AuthType `json:"auth_type,omitzero"`
-	IsDefault bool            `json:"is_default"`
-	LastUsed  time.Time       `json:"last_used,omitzero"`
-	Created   time.Time       `json:"created,omitzero"`
-	Modified  time.Time       `json:"modified,omitzero"`
+	Name       string          `json:"name"`
+	AuthType   client.AuthType `json:"auth_type,omitzero"`
+	IsDefault  bool            `json:"is_default"`
+	SelfHosted bool            `json:"self_hosted"`
+	LastUsed   time.Time       `json:"last_used,omitzero"`
+	Created    time.Time       `json:"created,omitzero"`
+	Modified   time.Time       `json:"modified,omitzero"`
 }
 
 // NewProviderCredential converts a store credential row into an API credential.
@@ -287,12 +288,13 @@ func NewProviderCredential(p *models.ProviderCredential) *ProviderCredential {
 	}
 
 	return &ProviderCredential{
-		Name:      p.Name,
-		AuthType:  p.AuthType,
-		IsDefault: p.IsDefault,
-		LastUsed:  p.LastUsed.Time(),
-		Created:   p.Created.Time(),
-		Modified:  p.Modified.Time(),
+		Name:       p.Name,
+		AuthType:   p.AuthType,
+		IsDefault:  p.IsDefault,
+		SelfHosted: p.SelfHosted,
+		LastUsed:   p.LastUsed.Time(),
+		Created:    p.Created.Time(),
+		Modified:   p.Modified.Time(),
 	}
 }
 
@@ -338,6 +340,7 @@ func (p *ProviderCredentialCreateForm) Model(providerID, secretID ulid.ULID) *mo
 		Name:       p.Name,
 		AuthType:   p.Credentials.Type,
 		IsDefault:  p.IsDefault,
+		SelfHosted: p.SelfHosted,
 	}
 }
 

@@ -154,6 +154,7 @@ func TestProviderCredentialConversions(t *testing.T) {
 		Name:       "Primary",
 		AuthType:   client.AuthTypeAPIKey,
 		IsDefault:  true,
+		SelfHosted: true,
 		Created:    fields.TimeNow(),
 		Modified:   fields.TimeNow(),
 	}
@@ -161,6 +162,7 @@ func TestProviderCredentialConversions(t *testing.T) {
 	out := api.NewProviderCredential(row)
 	require.Equal(t, row.Name, out.Name)
 	require.Equal(t, row.AuthType, out.AuthType)
+	require.Equal(t, row.SelfHosted, out.SelfHosted)
 
 	list := api.NewProviderCredentialList([]*models.ProviderCredential{row}, &paging.PageQuery{PageSize: 1, Offset: 0})
 	require.NotNil(t, list.Page)
@@ -169,8 +171,9 @@ func TestProviderCredentialConversions(t *testing.T) {
 
 	form := &api.ProviderCredentialCreateForm{
 		ProviderCredential: api.ProviderCredential{
-			Name:      "Primary",
-			IsDefault: true,
+			Name:       "Primary",
+			IsDefault:  true,
+			SelfHosted: true,
 		},
 		Credentials: &client.Credentials{
 			Type:   client.AuthTypeAPIKey,
@@ -181,6 +184,7 @@ func TestProviderCredentialConversions(t *testing.T) {
 	require.Equal(t, row.ProviderID, model.ProviderID)
 	require.Equal(t, row.SecretID, model.SecretID)
 	require.Equal(t, client.AuthTypeAPIKey, model.AuthType)
+	require.True(t, model.SelfHosted)
 }
 
 //=============================================================================

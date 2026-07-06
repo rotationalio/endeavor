@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS provider_credentials (
     name            VARCHAR(256) NOT NULL,
     auth_type       enumify NOT NULL DEFAULT 'unknown',
     is_default      BOOLEAN NOT NULL DEFAULT FALSE,
+    self_hosted     BOOLEAN NOT NULL DEFAULT FALSE,
     last_used       TIMESTAMPTZ DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),

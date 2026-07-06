@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS provider_credentials (
     name            TEXT NOT NULL,
     auth_type       TEXT NOT NULL DEFAULT 'unknown',
     is_default      BOOLEAN NOT NULL DEFAULT FALSE,
+    self_hosted     BOOLEAN NOT NULL DEFAULT FALSE,
     last_used       DATETIME DEFAULT NULL,
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
