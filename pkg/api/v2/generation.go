@@ -3,7 +3,6 @@ package api
 // Generation API types and conversions for storev2 generations.
 
 import (
-	"encoding/json"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
@@ -26,7 +25,7 @@ type Generation struct {
 	ExperimentID   ulid.ULID         `json:"experiment_id,omitzero"`
 	Title          string            `json:"title,omitzero"`
 	Error          string            `json:"error,omitzero"`
-	Context        json.RawMessage   `json:"context,omitempty"`
+	Context        NestedJSON        `json:"context,omitempty"`
 	Prompt         string            `json:"prompt,omitzero"`
 	InputModality  modality.Modality `json:"input_modality,omitzero"`
 	OutputModality modality.Modality `json:"output_modality,omitzero"`
@@ -36,10 +35,10 @@ type Generation struct {
 	InputTokens    *int64            `json:"input_tokens,omitempty"`
 	OutputTokens   *int64            `json:"output_tokens,omitempty"`
 	TotalTokens    *int64            `json:"total_tokens,omitempty"`
-	TokenUsage     json.RawMessage   `json:"token_usage,omitempty"`
+	TokenUsage     NestedJSON        `json:"token_usage,omitempty"`
 	APICost        *float64          `json:"api_cost,omitempty"`
 	EnergyCost     *float64          `json:"energy_cost,omitempty"`
-	EnergyUsage    json.RawMessage   `json:"energy_usage,omitempty"`
+	EnergyUsage    NestedJSON        `json:"energy_usage,omitempty"`
 	Created        time.Time         `json:"created,omitzero"`
 	Modified       time.Time         `json:"modified,omitzero"`
 }
