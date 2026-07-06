@@ -40,11 +40,11 @@ export function initializeModelCatalogTable(content) {
   // API instance for this table only. This negates any global searching we may need to do.
   const datatableApi = new DataTable.Api(table);
 
-  // Instance-scoped fixed search: when hiding is on, drop rows marked blocked (opacity-50).
+  // Instance-scoped fixed search: when hiding is on, drop rows marked blocked (blocked-model).
   datatableApi.search.fixed("hideBlocked", (_searchStr, _data, rowIndex) => {
     if (!hideBlockedModels) return true;
     const tableRow = datatableApi.row(rowIndex).node();
-    return tableRow && !tableRow.classList.contains("opacity-50");
+    return tableRow && !tableRow.classList.contains("blocked-model");
   });
 
   // Bind the toggle button here so it re-binds to the current button on every HTMX refresh.

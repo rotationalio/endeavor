@@ -36,7 +36,7 @@
         </thead>
         <tbody>
             {{ range .Models }}
-                <tr class="opacity-50">
+                <tr {{ if .Blocked }}class="opacity-50 blocked-model"{{ end }}>
                     <td class="fw-semibold">
                         {{ .Name }}
                         {{ if .RuleNote }}
