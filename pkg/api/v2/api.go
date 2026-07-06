@@ -1,5 +1,12 @@
 package api
 
+import (
+	"time"
+
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/ulid"
+)
+
 // Implements shared APIv2 reply primitives used by server handlers and clients.
 
 // Reply contains standard fields for generic API replies.
@@ -14,4 +21,23 @@ type StatusReply struct {
 	Status  string `json:"status"`
 	Uptime  string `json:"uptime,omitempty"`
 	Version string `json:"version,omitempty"`
+}
+
+type DTO struct {
+	ID       ulid.ULID `json:"id,omitzero,omitempty"`       // readonly field
+	Created  time.Time `json:"created,omitzero,omitempty"`  // readonly field
+	Modified time.Time `json:"modified,omitzero,omitempty"` // readonly field
+}
+
+func (d *DTO) Validate(create bool) (err error) {
+	if !d.ID.IsZero() {
+		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
+	}
+	if !d.Created.IsZero() {
+		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
+	}
+	if !d.Modified.IsZero() {
+		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
+	}
+	return err
 }

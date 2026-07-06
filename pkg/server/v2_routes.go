@@ -19,12 +19,12 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 	{
 		agents := v2.Group("/agents")
 		{
-			agents.GET("", Handler("api.v2.listAgents", s.AgentList))
-			agents.POST("", Handler("api.v2.createAgent", s.AgentCreate))
-			agents.GET("/:id", Handler("api.v2.retrieveAgent", s.AgentRetrieve(agentDetailTemplate)))
-			agents.GET("/:id/edit", Handler("api.v2.editAgent", s.AgentRetrieve(agentEditTemplate)))
-			agents.PUT("/:id", Handler("api.v2.updateAgent", s.AgentUpdate))
-			agents.DELETE("/:id", Handler("api.v2.deleteAgent", s.AgentDelete))
+			agents.GET("", Handler("api.v2.listAgents", s.ListAgents))
+			agents.POST("", Handler("api.v2.createAgent", s.CreateAgent))
+			agents.GET("/:id", Handler("api.v2.retrieveAgent", s.RetrieveAgent(agentDetailTemplate)))
+			agents.GET("/:id/edit", Handler("api.v2.editAgent", s.RetrieveAgent(agentEditTemplate)))
+			agents.PUT("/:id", Handler("api.v2.updateAgent", s.UpdateAgent))
+			agents.DELETE("/:id", Handler("api.v2.deleteAgent", s.DeleteAgent))
 		}
 
 		providers := v2.Group("/providers")
@@ -54,6 +54,17 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			licenses.GET("/:id", Handler("api.v2.retrieveLicense", s.RetrieveLicense))
 			licenses.PUT("/:id", Handler("api.v2.updateLicense", s.UpdateLicense))
 			licenses.DELETE("/:id", Handler("api.v2.deleteLicense", s.DeleteLicense))
+		}
+
+		tasks := v2.Group("/tasks")
+		{
+			tasks.GET("", Handler("api.v2.listTasks", s.ListTasks))
+			tasks.POST("", Handler("api.v2.createTask", s.CreateTask))
+			tasks.GET("/:id", Handler("api.v2.retrieveTask", s.RetrieveTask(taskDetailTemplate)))
+			tasks.GET("/:id/edit", Handler("api.v2.editTaskForm", s.RetrieveTask(taskEditTemplate)))
+			tasks.GET("/:id/delete", Handler("api.v2.deleteTaskModal", s.RetrieveTask(taskDeleteTemplate)))
+			tasks.PUT("/:id", Handler("api.v2.updateTask", s.UpdateTask))
+			tasks.DELETE("/:id", Handler("api.v2.deleteTask", s.DeleteTask))
 		}
 	}
 }

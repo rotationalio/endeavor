@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"strings"
 	"time"
 
@@ -17,16 +16,13 @@ import (
 // goals and metrics. BAOs are used by users to determine if the agent is delivering
 // value and also used to help Compass make better suggestions and generations.
 type BAO struct {
-	ID         ulid.ULID       `json:"id"`                    // Unique identifier for the BAO
-	AgentID    ulid.ULID       `json:"agent_id,omitempty"`    // The ID of the agent this BAO belongs to (if any)
-	TaskID     ulid.ULID       `json:"task_id,omitempty"`     // The ID of the task this BAO belongs to (if any)
-	WorkflowID ulid.ULID       `json:"workflow_id,omitempty"` // The ID of the workflow this BAO belongs to (if any)
-	Objectives string          `json:"objectives"`            // The business aligned objective
-	KPIs       json.RawMessage `json:"kpis"`                  // Key performance indicators to measure success
-	EndUsers   []string        `json:"end_users"`             // Description of the end users or customers
-	Sponsor    json.RawMessage `json:"sponsor"`               // The sponsor or stakeholder for this objective
-	Created    time.Time       `json:"created"`               // Creation timestamp
-	Modified   time.Time       `json:"modified"`              // Last modification timestamp
+	ID         ulid.ULID  `json:"id,omitzero"`         // Unique identifier for the BAO
+	Objectives string     `json:"objectives"`          // The business aligned objective
+	KPIs       NestedJSON `json:"kpis,omitempty"`      // Key performance indicators to measure success
+	EndUsers   []string   `json:"end_users,omitempty"` // Description of the end users or customers
+	Sponsor    NestedJSON `json:"sponsor,omitempty"`   // The sponsor or stakeholder for this objective
+	Created    time.Time  `json:"created,omitzero"`    // Creation timestamp
+	Modified   time.Time  `json:"modified,omitzero"`   // Last modification timestamp
 }
 
 type KPI struct {
@@ -51,9 +47,6 @@ func NewBAO(b *models.BAO) *BAO {
 
 	out := &BAO{
 		ID:         b.ID,
-		AgentID:    ulidValue(b.AgentID),
-		TaskID:     ulidValue(b.TaskID),
-		WorkflowID: ulidValue(b.WorkflowID),
 		Objectives: b.Objectives,
 		KPIs:       jsonValue(b.KPIs),
 		Sponsor:    jsonValue(b.Sponsor),
@@ -127,4 +120,11 @@ func (b *BAO) Validate(create bool) (err error) {
 	}
 
 	return err
+}
+
+func (b *BAO) IsZero() bool {
+	return b == nil || (b.Objectives == "" &&
+		b.KPIs.IsZero() &&
+		len(b.EndUsers) == 0 &&
+		b.Sponsor.IsZero())
 }

@@ -2,7 +2,6 @@ package api
 
 import (
 	"database/sql"
-	"encoding/json"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -73,11 +72,11 @@ func ulidValue(value ulid.NullULID) ulid.ULID {
 }
 
 // jsonValue returns JSON data from a nullable DB field or nil if invalid.
-func jsonValue(value fields.NullJSONB) json.RawMessage {
+func jsonValue(value fields.NullJSONB) NestedJSON {
 	if !value.Valid {
 		return nil
 	}
-	return json.RawMessage(value.JSONB)
+	return NestedJSON(value.JSONB)
 }
 
 // modalityValue returns the modality bitmask from a nullable DB field or zero.
@@ -109,8 +108,8 @@ func nullULID(value ulid.ULID) ulid.NullULID {
 }
 
 // nullJSON returns nullable JSON data from a raw JSON value.
-func nullJSON(value json.RawMessage) fields.NullJSONB {
-	return fields.NullJSONB{JSONB: fields.JSONB(value), Valid: len(value) > 0}
+func nullJSON(value NestedJSON) fields.NullJSONB {
+	return fields.NullJSONB{JSONB: fields.JSONB(value), Valid: !value.IsZero()}
 }
 
 //=============================================================================

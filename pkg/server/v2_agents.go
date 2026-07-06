@@ -14,7 +14,7 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-func (s *Server) AgentList(ctx context.Context, c *gin.Context) *errors.HTTPError {
+func (s *Server) ListAgents(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
 		err    error
 		in     *api.AgentListQuery
@@ -43,7 +43,7 @@ func (s *Server) AgentList(ctx context.Context, c *gin.Context) *errors.HTTPErro
 	return nil
 }
 
-func (s *Server) AgentCreate(ctx context.Context, c *gin.Context) *errors.HTTPError {
+func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
 		err   error
 		in    *api.Agent
@@ -82,35 +82,36 @@ const (
 	agentEditTemplate   = "studio/dashboard/forms/edit.html"
 )
 
-func (s *Server) AgentRetrieve(htmlName string) HandlerFunc {
+func (s *Server) RetrieveAgent(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
-			err error
-			id  ulid.ULID
-			out *models.Agent
+			err   error
+			id    ulid.ULID
+			agent *models.Agent
+			out   *api.Agent
 		)
 
 		if id, herr = s.ParseULID(c, "id"); herr != nil {
 			return herr
 		}
 
-		if out, err = s.storev2.RetrieveAgent(ctx, id); err != nil {
+		if agent, err = s.storev2.RetrieveAgent(ctx, id); err != nil {
 			return s.ReplyStoreError(err, "agent")
 		}
 
-		data := api.NewAgent(out)
+		out = api.NewAgent(agent)
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-			Data:     data,
+			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithAPIData(data),
+			HTMLData: scene.New(c).WithAPIData(out),
 		})
 
 		return nil
 	}
 }
 
-func (s *Server) AgentUpdate(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err   error
 		id    ulid.ULID
@@ -127,10 +128,6 @@ func (s *Server) AgentUpdate(ctx context.Context, c *gin.Context) (herr *errors.
 		return api.Error(http.StatusBadRequest, err, "could not parse agent data")
 	}
 
-	if herr = s.CheckIDMatch(id, in.ID); herr != nil {
-		return
-	}
-
 	if err = in.Validate(false); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate agent data")
 	}
@@ -139,6 +136,8 @@ func (s *Server) AgentUpdate(ctx context.Context, c *gin.Context) (herr *errors.
 		return api.Error(http.StatusInternalServerError, err, "could not process agent data")
 	}
 
+	// Set the ID to the URL id and update the agent in the store.
+	agent.ID = id
 	if err = s.storev2.UpdateAgent(ctx, agent); err != nil {
 		return s.ReplyStoreError(err, "agent")
 	}
@@ -153,7 +152,7 @@ func (s *Server) AgentUpdate(ctx context.Context, c *gin.Context) (herr *errors.
 	return nil
 }
 
-func (s *Server) AgentDelete(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+func (s *Server) DeleteAgent(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
 		id  ulid.ULID

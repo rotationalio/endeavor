@@ -1,0 +1,193 @@
+package api
+
+import (
+	"strings"
+
+	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/x/slugify"
+)
+
+type Task struct {
+	DTO
+	Name        string         `json:"name"`                   // required field
+	Slug        string         `json:"slug"`                   // optional field, computed from name if omitted
+	Agent       string         `json:"agent,omitzero"`         // readonly field
+	Description string         `json:"description"`            // required field
+	Status      enum.TaskState `json:"status"`                 // readonly field
+	BAO         *BAO           `json:"bao,omitempty,omitzero"` // field currently unused
+	Counts      *TaskCounts    `json:"counts,omitempty"`       // readonly field
+	Metrics     []*Metric      `json:"metrics,omitempty"`      // optional field on create to directly assign metrics; readonly on update.
+	Usage       *Usage         `json:"usage,omitempty"`        // readonly field
+}
+
+type TaskCounts struct {
+	VersionCount    int64 `json:"versions"`
+	ExperimentCount int64 `json:"experiments"`
+	TestCaseCount   int64 `json:"testcases"`
+	MetricCount     int64 `json:"metrics"`
+}
+
+type TaskList struct {
+	Page  *paging.Page `json:"page"`
+	Tasks []*Task      `json:"tasks"`
+}
+
+type TaskListQuery struct {
+	paging.PageQuery
+}
+
+func NewTask(t *models.Task) *Task {
+	if t == nil {
+		return nil
+	}
+
+	out := &Task{
+		DTO:         DTO{ID: t.ID, Created: t.Created.Time(), Modified: t.Modified.Time()},
+		Name:        t.Name,
+		Slug:        t.Slug,
+		Agent:       t.Agent,
+		Description: stringValue(t.Description),
+		Status:      t.Status,
+		BAO:         NewBAO(t.BAO),
+		Usage:       NewUsage(t.Usage),
+	}
+
+	if t.Info != nil {
+		out.Counts = &TaskCounts{
+			VersionCount:    t.Info.VersionCount.Int64,
+			ExperimentCount: t.Info.ExperimentCount.Int64,
+			TestCaseCount:   t.Info.TestCaseCount.Int64,
+			MetricCount:     t.Info.MetricCount.Int64,
+		}
+	}
+	return out
+}
+
+func NewTaskList(tasks []*models.Task, query *paging.PageQuery) *TaskList {
+	out := &TaskList{
+		Page:  paging.NewPage(query),
+		Tasks: make([]*Task, 0, len(tasks)),
+	}
+	for _, t := range tasks {
+		if t == nil {
+			continue
+		}
+		out.Tasks = append(out.Tasks, NewTask(t))
+	}
+	return out
+}
+
+func (t *Task) URL() string {
+	switch {
+	case t.Slug != "":
+		return "/v2/tasks/" + t.Slug
+	case !t.ID.IsZero():
+		return "/v2/tasks/" + t.ID.String()
+	default:
+		return "#undef"
+	}
+}
+
+func (t *Task) Model() (out *models.Task, err error) {
+	if t == nil {
+		return nil, nil
+	}
+
+	t.Normalize()
+
+	// NOTE: id, created, and modified are always read-fields; no need to set them here.
+	out = &models.Task{
+		Name:        t.Name,
+		Slug:        t.Slug,
+		Description: nullString(t.Description),
+		Metrics:     make([]*models.Metric, 0, len(t.Metrics)),
+	}
+
+	if out.BAO, err = t.BAO.Model(); err != nil {
+		return nil, err
+	}
+
+	for _, m := range t.Metrics {
+		var metric *models.Metric
+		if metric, err = m.Model(); err != nil {
+			return nil, err
+		}
+		out.Metrics = append(out.Metrics, metric)
+	}
+
+	return out, nil
+}
+
+// Check the business rules for a task that is sent to the API.
+func (t *Task) Validate(create bool) (err error) {
+	t.Normalize()
+	err = t.DTO.Validate(create)
+
+	// Name and Description are required.
+	if t.Name == "" {
+		err = errors.ValidationError(err, errors.MissingField("name"))
+	}
+	if t.Description == "" {
+		err = errors.ValidationError(err, errors.MissingField("description"))
+	}
+
+	// Validate the slug if provided, otherwise it will be auto-generated
+	if t.Slug != "" {
+		if verr := slugify.Validate(t.Slug); verr != nil {
+			err = errors.ValidationError(err, errors.IncorrectField("slug", verr.Error()))
+		}
+	}
+
+	// The agent and status should be read-only fields.
+	if t.Agent != "" {
+		err = errors.ValidationError(err, errors.ReadOnlyField("agent"))
+	}
+	if t.Status != enum.TaskStateUnknown {
+		err = errors.ValidationError(err, errors.ReadOnlyField("status"))
+	}
+
+	// Validate the BAO if provided
+	if t.BAO != nil {
+		if verr := t.BAO.Validate(create); verr != nil {
+			err = errors.ValidationError(err, errors.IncorrectField("bao", verr.Error()))
+		}
+	}
+
+	// Counts should be a read-only field.
+	if t.Counts != nil {
+		err = errors.ValidationError(err, errors.ReadOnlyField("counts"))
+	}
+
+	// Metrics can be provided on create but not on update.
+	if create {
+		for i, m := range t.Metrics {
+			if verr := m.Validate(create); verr != nil {
+				err = errors.ValidationError(err, errors.IncorrectFieldAtIndex("metrics", i, verr.Error()))
+			}
+		}
+	} else {
+		if len(t.Metrics) > 0 {
+			err = errors.ValidationError(err, errors.ReadOnlyField("metrics"))
+		}
+	}
+
+	// Usage should be a read-only field.
+	if t.Usage != nil {
+		err = errors.ValidationError(err, errors.ReadOnlyField("usage"))
+	}
+
+	return err
+}
+
+func (t *Task) Normalize() {
+	if t == nil {
+		return
+	}
+
+	t.Name = strings.TrimSpace(t.Name)
+	t.Description = strings.TrimSpace(t.Description)
+	t.Slug = strings.TrimSpace(t.Slug)
+}
