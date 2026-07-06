@@ -1,4 +1,5 @@
 import { initializeModelCatalogTable } from "./datatables.js";
+import { initializeProviderGovernanceRulesToggles } from "./providerGovernanceRules.js";
 
 // Initialize the model catalog DataTable whenever htmx loads content — both the
 // initial page load and any subsequent HTMX refreshes of the catalog partial.
@@ -19,3 +20,5 @@ document.getElementById('toggleKeyButton').addEventListener('click', () => {
   toggleKeyIcon.classList.toggle('fa-eye');
   toggleKeyIcon.classList.toggle('fa-eye-slash');
 });
+
+initializeProviderGovernanceRulesToggles();
