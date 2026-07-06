@@ -50,10 +50,23 @@ export function initializeModelCatalogTable(content) {
   // Bind the toggle button here so it re-binds to the current button on every HTMX refresh.
   const hideBlockedButton = content.querySelector("#hideBlockedButton");
   if (hideBlockedButton) {
-    hideBlockedButton.textContent = hideBlockedModels ? "Show Blocked" : "Hide Blocked";
+    const hideBlockedLabel = hideBlockedButton.querySelector("span");
+    const hideBlockedIcon = hideBlockedButton.querySelector("i");
+
+    const renderHideBlockedButton = () => {
+      if (hideBlockedLabel) {
+        hideBlockedLabel.textContent = hideBlockedModels ? "Show Blocked" : "Hide Blocked";
+      }
+      if (hideBlockedIcon) {
+        hideBlockedIcon.classList.toggle("fa-eye-slash", !hideBlockedModels);
+        hideBlockedIcon.classList.toggle("fa-eye", hideBlockedModels);
+      }
+    };
+
+    renderHideBlockedButton();
     hideBlockedButton.addEventListener("click", () => {
       hideBlockedModels = !hideBlockedModels;
-      hideBlockedButton.textContent = hideBlockedModels ? "Show Blocked" : "Hide Blocked";
+      renderHideBlockedButton();
       datatableApi.draw();
     });
   }
