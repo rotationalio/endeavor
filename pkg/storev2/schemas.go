@@ -32,9 +32,15 @@ func (tx *Txn) ListSchemas(filter filter.ListFilter) (tidal.Cursor[*models.Schem
 }
 
 func (tx *Txn) CreateSchema(schema *models.Schema) (sql.Result, error) {
+	var err error
 	if b, ok := tx.Tx.(SchemaStore); ok {
 		return b.CreateSchema(schema)
 	}
+
+	if schema.Slug, err = tx.uniqueSlug(schema.Name, schema.Slug, "schemas"); err != nil {
+		return nil, err
+	}
+
 	return schemas.Create(tx.Tx, schema)
 }
 
@@ -47,9 +53,15 @@ func (tx *Txn) RetrieveSchema(id ulid.ULID) (*models.Schema, error) {
 }
 
 func (tx *Txn) UpdateSchema(schema *models.Schema) error {
+	var err error
 	if b, ok := tx.Tx.(SchemaStore); ok {
 		return b.UpdateSchema(schema)
 	}
+
+	if schema.Slug, err = tx.uniqueSlug(schema.Name, schema.Slug, "schemas"); err != nil {
+		return err
+	}
+
 	return schemas.Update(tx.Tx, schema)
 }
 

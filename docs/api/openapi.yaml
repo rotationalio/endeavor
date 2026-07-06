@@ -33,12 +33,24 @@ tags:
     description: Service health and version (no authentication required)
   - name: Agents
     description: Agent resources with JSON and selected HTMX/HTML responses
+  - name: Environments
+    description: Runtime environment configurations
+  - name: Generations
+    description: Generation records linked to experiments or task versions
+  - name: Media
+    description: Media objects and metadata
   - name: Providers
     description: Inference provider registry (endpoints, catalogs, credentials references)
   - name: Models
     description: LLM models linked to providers and optional licenses
   - name: Licenses
     description: License definitions for models
+  - name: Notifications
+    description: User notification messages and read state
+  - name: Schemas
+    description: Structured schema definitions for model I/O and validation
+  - name: Tasks
+    description: Task resources
   - name: Users
     description: User management
 
@@ -352,7 +364,137 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
+  /v2/generations:
+    get:
+      tags: [Generations]
+      summary: List generations
+      description: |
+        Returns a paginated list of generations ordered by `-created` when `order_by` is omitted.
+        Optionally filter by exactly one parent: `experiment_id` or `task_version_id`.
+      operationId: listV2Generations
+      parameters:
+        - $ref: '#/components/parameters/experimentId'
+        - $ref: '#/components/parameters/taskVersionId'
+        - $ref: '#/components/parameters/pageSize'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/orderBy'
+      responses:
+        '200':
+          description: Paginated generation list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Generations]
+      summary: Create generation
+      description: |
+        Creates a generation row. Exactly one of `experiment_id` or `task_version_id` is required.
+        Server assigns `id`, `created`, and `modified`.
+      operationId: createV2Generation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerationCreate'
+      responses:
+        '201':
+          description: Generation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Generation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
+  /v2/generations/{id}:
+    parameters:
+      - $ref: '#/components/parameters/resourceId'
+    get:
+      tags: [Generations]
+      summary: Retrieve generation
+      description: Returns a single generation by ULID.
+      operationId: retrieveV2Generation
+      responses:
+        '200':
+          description: Generation found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Generation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Generations]
+      summary: Update generation
+      description: |
+        Replaces mutable generation fields.
+        Body `id` must match the path ULID.
+      operationId: updateV2Generation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerationUpdate'
+      responses:
+        '200':
+          description: Generation updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Generation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Generations]
+      summary: Delete generation
+      description: Deletes a generation by ULID.
+      operationId: deleteV2Generation
+      responses:
+        '204':
+          description: Generation deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /v2/media:
     get:
       tags: [Media]
@@ -1154,6 +1296,26 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Notifications]
+      summary: Delete notification
+      description: Deletes a notification by ULID.
+      operationId: deleteV2Notification
+      responses:
+        '204':
+          description: Notification deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/notifications/{id}/read:
+    parameters:
+      - $ref: '#/components/parameters/resourceId'
     patch:
       tags: [Notifications]
       summary: Update notification read status
@@ -1164,7 +1326,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/NotificationReadUpdate'
+              $ref: '#/components/schemas/NotificationReadRequest'
       responses:
         '200':
           description: Notification read updated
@@ -1182,20 +1344,263 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
-    delete:
-      tags: [Notifications]
-      summary: Delete notification
-      description: Deletes a notification by ULID.
-      operationId: deleteV2Notification
+
+  /v2/schemas:
+    get:
+      tags: [Schemas]
+      summary: List schemas
+      description: |
+        Returns a paginated list of schemas ordered by `-created` when `order_by` is omitted.
+        Optionally filter by `mime_type`.
+      operationId: listV2Schemas
+      parameters:
+        - $ref: '#/components/parameters/mimeType'
+        - $ref: '#/components/parameters/pageSize'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/orderBy'
       responses:
-        '204':
-          description: Notification deleted
+        '200':
+          description: Paginated schema list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Schemas]
+      summary: Create schema
+      description: |
+        Creates a schema definition.
+        Server assigns `id`, derives `slug` from `name` when omitted, and sets `created`/`modified`.
+      operationId: createV2Schema
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchemaCreate'
+      responses:
+        '201':
+          description: Schema created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schema'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/schemas/{id}:
+    parameters:
+      - $ref: '#/components/parameters/resourceId'
+    get:
+      tags: [Schemas]
+      summary: Retrieve schema
+      description: Returns a single schema by ULID.
+      operationId: retrieveV2Schema
+      responses:
+        '200':
+          description: Schema found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schema'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Schemas]
+      summary: Update schema
+      description: |
+        Replaces mutable schema fields.
+        Body `id` must match the path ULID.
+      operationId: updateV2Schema
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchemaUpdate'
+      responses:
+        '200':
+          description: Schema updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schema'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Schemas]
+      summary: Delete schema
+      description: Deletes a schema by ULID.
+      operationId: deleteV2Schema
+      responses:
+        '204':
+          description: Schema deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/tasks:
+    get:
+      tags: [Tasks]
+      summary: List tasks
+      description: Returns a paginated list of tasks.
+      operationId: listV2Tasks
+      parameters:
+        - $ref: '#/components/parameters/pageSize'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/orderBy'
+      responses:
+        '200':
+          description: Paginated task list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Tasks]
+      summary: Create task
+      description: Creates a task.
+      operationId: createV2Task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreate'
+      responses:
+        '201':
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/tasks/{id}:
+    parameters:
+      - $ref: '#/components/parameters/resourceId'
+    get:
+      tags: [Tasks]
+      summary: Retrieve task
+      description: Returns a single task by ULID.
+      operationId: retrieveV2Task
+      responses:
+        '200':
+          description: Task found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Tasks]
+      summary: Update task
+      description: Replaces mutable task fields.
+      operationId: updateV2Task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdate'
+      responses:
+        '200':
+          description: Task updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Tasks]
+      summary: Delete task
+      description: Deletes a task by ULID.
+      operationId: deleteV2Task
+      responses:
+        '204':
+          description: Task deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -1220,6 +1625,134 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Users]
+      summary: Create user (Quarterdeck proxy)
+      description: |
+        Proxies user creation to Quarterdeck and returns Quarterdeck's response.
+      operationId: createV2User
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: User created by Quarterdeck
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/resourceId'
+    get:
+      tags: [Users]
+      summary: Retrieve user (Quarterdeck proxy)
+      description: Proxies user retrieval by ULID to Quarterdeck.
+      operationId: retrieveV2User
+      responses:
+        '200':
+          description: User found
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Users]
+      summary: Update user (Quarterdeck proxy)
+      description: Proxies user updates by ULID to Quarterdeck.
+      operationId: updateV2User
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Users]
+      summary: Delete user (Quarterdeck proxy)
+      description: Proxies user deletion by ULID to Quarterdeck.
+      operationId: deleteV2User
+      responses:
+        '204':
+          description: User deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v2/users/{id}/password:
+    parameters:
+      - $ref: '#/components/parameters/resourceId'
+    post:
+      tags: [Users]
+      summary: Update user password (Quarterdeck proxy)
+      description: Proxies password updates to Quarterdeck for the user ULID.
+      operationId: updateV2UserPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Password updated
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -1319,6 +1852,24 @@ components:
           type: string
       style: form
       explode: true
+    experimentId:
+      name: experiment_id
+      in: query
+      description: Filter generations to a single experiment ULID
+      schema:
+        $ref: '#/components/schemas/ULID'
+    taskVersionId:
+      name: task_version_id
+      in: query
+      description: Filter generations to a single task version ULID
+      schema:
+        $ref: '#/components/schemas/ULID'
+    mimeType:
+      name: mime_type
+      in: query
+      description: Filter schemas by MIME type
+      schema:
+        type: string
 
   responses:
     BadRequest:
@@ -1681,6 +2232,313 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Environment'
+
+    Generation:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/ULID'
+        task_version_id:
+          $ref: '#/components/schemas/ULID'
+        experiment_id:
+          $ref: '#/components/schemas/ULID'
+        title:
+          type: string
+        error:
+          type: string
+        context:
+          type: object
+          additionalProperties: true
+        prompt:
+          type: string
+        input_modality:
+          type: integer
+          format: int16
+        output_modality:
+          type: integer
+          format: int16
+        output_text:
+          type: string
+        started:
+          type: string
+          format: date-time
+        latency:
+          type: integer
+          format: int64
+        input_tokens:
+          type: integer
+          format: int64
+        output_tokens:
+          type: integer
+          format: int64
+        total_tokens:
+          type: integer
+          format: int64
+        token_usage:
+          type: object
+          additionalProperties: true
+        api_cost:
+          type: number
+          format: double
+        energy_cost:
+          type: number
+          format: double
+        energy_usage:
+          type: object
+          additionalProperties: true
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+
+    GenerationCreate:
+      type: object
+      properties:
+        task_version_id:
+          $ref: '#/components/schemas/ULID'
+        experiment_id:
+          $ref: '#/components/schemas/ULID'
+        title:
+          type: string
+        error:
+          type: string
+        context:
+          type: object
+          additionalProperties: true
+        prompt:
+          type: string
+        input_modality:
+          type: integer
+          format: int16
+        output_modality:
+          type: integer
+          format: int16
+        output_text:
+          type: string
+        started:
+          type: string
+          format: date-time
+        latency:
+          type: integer
+          format: int64
+        input_tokens:
+          type: integer
+          format: int64
+        output_tokens:
+          type: integer
+          format: int64
+        total_tokens:
+          type: integer
+          format: int64
+        token_usage:
+          type: object
+          additionalProperties: true
+        api_cost:
+          type: number
+          format: double
+        energy_cost:
+          type: number
+          format: double
+        energy_usage:
+          type: object
+          additionalProperties: true
+
+    GenerationUpdate:
+      allOf:
+        - $ref: '#/components/schemas/GenerationCreate'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              $ref: '#/components/schemas/ULID'
+
+    GenerationList:
+      type: object
+      required: [page, generations]
+      properties:
+        page:
+          $ref: '#/components/schemas/Page'
+        experiment_id:
+          type: string
+        task_version_id:
+          type: string
+        generations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Generation'
+
+    Schema:
+      type: object
+      required: [name, mime_type, version]
+      properties:
+        id:
+          $ref: '#/components/schemas/ULID'
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        strict:
+          type: boolean
+        mime_type:
+          type: string
+        version:
+          type: string
+        uri:
+          type: string
+        data:
+          type: string
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+
+    SchemaCreate:
+      type: object
+      required: [name, mime_type, version]
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        strict:
+          type: boolean
+        mime_type:
+          type: string
+        version:
+          type: string
+        uri:
+          type: string
+        data:
+          type: string
+
+    SchemaUpdate:
+      allOf:
+        - $ref: '#/components/schemas/SchemaCreate'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              $ref: '#/components/schemas/ULID'
+
+    SchemaList:
+      type: object
+      required: [page, schemas]
+      properties:
+        page:
+          $ref: '#/components/schemas/Page'
+        schemas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Schema'
+
+    TaskCounts:
+      type: object
+      properties:
+        versions:
+          type: integer
+          format: int64
+        experiments:
+          type: integer
+          format: int64
+        testcases:
+          type: integer
+          format: int64
+        metrics:
+          type: integer
+          format: int64
+
+    Task:
+      type: object
+      required: [name, description]
+      properties:
+        id:
+          $ref: '#/components/schemas/ULID'
+        name:
+          type: string
+        slug:
+          type: string
+        agent:
+          type: string
+          readOnly: true
+        description:
+          type: string
+        status:
+          type: string
+          readOnly: true
+        bao:
+          type: object
+          additionalProperties: true
+        counts:
+          $ref: '#/components/schemas/TaskCounts'
+          readOnly: true
+        metrics:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        usage:
+          type: object
+          additionalProperties: true
+          readOnly: true
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+
+    TaskCreate:
+      type: object
+      required: [name, description]
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        bao:
+          type: object
+          additionalProperties: true
+        metrics:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+
+    TaskUpdate:
+      allOf:
+        - $ref: '#/components/schemas/TaskCreate'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              $ref: '#/components/schemas/ULID'
+
+    TaskList:
+      type: object
+      required: [page, tasks]
+      properties:
+        page:
+          $ref: '#/components/schemas/Page'
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
 
     Media:
       type: object
@@ -2270,22 +3128,12 @@ components:
         reference_id:
           $ref: '#/components/schemas/ULID'
 
-    NotificationReadUpdate:
+    NotificationReadRequest:
       type: object
       required: [is_read]
       properties:
         is_read:
           type: boolean
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-        '500':
-          $ref: '#/components/responses/InternalError'
 
     User:
       type: object

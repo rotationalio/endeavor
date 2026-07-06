@@ -164,6 +164,14 @@ func nullInt32FromPtr(value *int32) sql.NullInt32 {
 	return sql.NullInt32{Int32: *value, Valid: true}
 }
 
+// nullInt64FromPtr returns a nullable int64 from an optional pointer.
+func nullInt64FromPtr(value *int64) sql.NullInt64 {
+	if value == nil {
+		return sql.NullInt64{}
+	}
+	return sql.NullInt64{Int64: *value, Valid: true}
+}
+
 // nullFloat64FromPtr returns a nullable float64 from an optional pointer.
 func nullFloat64FromPtr(value *float64) sql.NullFloat64 {
 	if value == nil {

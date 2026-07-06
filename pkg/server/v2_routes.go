@@ -36,22 +36,25 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			environments.DELETE("/:id", Handler("api.v2.deleteEnvironment", s.DeleteEnvironment))
 		}
 
-		providers := v2.Group("/providers")
+		generations := v2.Group("/generations")
 		{
-			providers.GET("", Handler("api.v2.listProviders", s.ListProviders))
-			providers.POST("", Handler("api.v2.createProvider", s.CreateProvider))
-			providers.GET("/:id", Handler("api.v2.retrieveProvider", s.RetrieveProvider))
-			providers.PUT("/:id", Handler("api.v2.updateProvider", s.UpdateProvider))
-			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
+			generations.GET("", Handler("api.v2.listGenerations", s.ListGenerations))
+			generations.POST("", Handler("api.v2.createGeneration", s.CreateGeneration))
+			generations.GET("/:id", Handler("api.v2.retrieveGeneration", s.RetrieveGeneration))
+			generations.PUT("/:id", Handler("api.v2.updateGeneration", s.UpdateGeneration))
+			generations.DELETE("/:id", Handler("api.v2.deleteGeneration", s.DeleteGeneration))
 
-			providers.GET("/:id/models", Handler("api.v2.listProviderModels", s.ListProviderModels))
+			// TODO: add "/:id/media" subroutes after v2 media endpoints land.
+			// Use parent-relation helpers similar to provider/models to avoid duplicated wiring.
+		}
 
-			providers.GET("/:id/credentials", Handler("api.v2.listProviderCredentials", s.ListProviderCredentials))
-			providers.POST("/:id/credentials", Handler("api.v2.createProviderCredential", s.CreateProviderCredential))
-			providers.PUT("/:id/credentials/:secret_id", Handler("api.v2.updateProviderCredential", s.UpdateProviderCredential))
-			providers.DELETE("/:id/credentials/:secret_id", Handler("api.v2.deleteProviderCredential", s.DeleteProviderCredential))
-
-			providers.GET("/types", Handler("api.v2.listProviderTypes", s.ListProviderTypes))
+		licenses := v2.Group("/licenses")
+		{
+			licenses.GET("", Handler("api.v2.listLicenses", s.ListLicenses))
+			licenses.POST("", Handler("api.v2.createLicense", s.CreateLicense))
+			licenses.GET("/:id", Handler("api.v2.retrieveLicense", s.RetrieveLicense))
+			licenses.PUT("/:id", Handler("api.v2.updateLicense", s.UpdateLicense))
+			licenses.DELETE("/:id", Handler("api.v2.deleteLicense", s.DeleteLicense))
 		}
 
 		media := v2.Group("/media")
@@ -72,13 +75,41 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			models.DELETE("/:id", Handler("api.v2.deleteModel", s.DeleteModel))
 		}
 
-		licenses := v2.Group("/licenses")
+		notifications := v2.Group("/notifications")
 		{
-			licenses.GET("", Handler("api.v2.listLicenses", s.ListLicenses))
-			licenses.POST("", Handler("api.v2.createLicense", s.CreateLicense))
-			licenses.GET("/:id", Handler("api.v2.retrieveLicense", s.RetrieveLicense))
-			licenses.PUT("/:id", Handler("api.v2.updateLicense", s.UpdateLicense))
-			licenses.DELETE("/:id", Handler("api.v2.deleteLicense", s.DeleteLicense))
+			notifications.GET("", Handler("api.v2.listNotifications", s.ListNotifications))
+			notifications.POST("", Handler("api.v2.createNotification", s.CreateNotification))
+			notifications.GET("/:id", Handler("api.v2.retrieveNotification", s.RetrieveNotification))
+			notifications.PUT("/:id", Handler("api.v2.updateNotification", s.UpdateNotification))
+			notifications.PATCH("/:id/read", Handler("api.v2.updateNotificationRead", s.UpdateNotificationRead))
+			notifications.DELETE("/:id", Handler("api.v2.deleteNotification", s.DeleteNotification))
+		}
+
+		providers := v2.Group("/providers")
+		{
+			providers.GET("", Handler("api.v2.listProviders", s.ListProviders))
+			providers.POST("", Handler("api.v2.createProvider", s.CreateProvider))
+			providers.GET("/:id", Handler("api.v2.retrieveProvider", s.RetrieveProvider))
+			providers.PUT("/:id", Handler("api.v2.updateProvider", s.UpdateProvider))
+			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
+
+			providers.GET("/:id/models", Handler("api.v2.listProviderModels", s.ListProviderModels))
+
+			providers.GET("/:id/credentials", Handler("api.v2.listProviderCredentials", s.ListProviderCredentials))
+			providers.POST("/:id/credentials", Handler("api.v2.createProviderCredential", s.CreateProviderCredential))
+			providers.PUT("/:id/credentials/:secret_id", Handler("api.v2.updateProviderCredential", s.UpdateProviderCredential))
+			providers.DELETE("/:id/credentials/:secret_id", Handler("api.v2.deleteProviderCredential", s.DeleteProviderCredential))
+
+			providers.GET("/types", Handler("api.v2.listProviderTypes", s.ListProviderTypes))
+		}
+
+		schemas := v2.Group("/schemas")
+		{
+			schemas.GET("", Handler("api.v2.listSchemas", s.ListSchemas))
+			schemas.POST("", Handler("api.v2.createSchema", s.CreateSchema))
+			schemas.GET("/:id", Handler("api.v2.retrieveSchema", s.RetrieveSchema))
+			schemas.PUT("/:id", Handler("api.v2.updateSchema", s.UpdateSchema))
+			schemas.DELETE("/:id", Handler("api.v2.deleteSchema", s.DeleteSchema))
 		}
 
 		tasks := v2.Group("/tasks")
@@ -105,16 +136,5 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			users.POST("/sync", Handler("api.v2.syncUser", s.SyncUpdateOrCreateUser))
 			users.DELETE("/sync/:id", Handler("api.v2.syncUserDelete", s.SyncDeleteUser))
 		}
-
-		notifications := v2.Group("/notifications")
-		{
-			notifications.GET("", Handler("api.v2.listNotifications", s.ListNotifications))
-			notifications.POST("", Handler("api.v2.createNotification", s.CreateNotification))
-			notifications.GET("/:id", Handler("api.v2.retrieveNotification", s.RetrieveNotification))
-			notifications.PUT("/:id", Handler("api.v2.updateNotification", s.UpdateNotification))
-			notifications.PATCH("/:id/read", Handler("api.v2.updateNotificationRead", s.UpdateNotificationRead))
-			notifications.DELETE("/:id", Handler("api.v2.deleteNotification", s.DeleteNotification))
-		}
-
 	}
 }
