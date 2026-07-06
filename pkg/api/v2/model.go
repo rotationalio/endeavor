@@ -22,7 +22,7 @@ import (
 
 // Model is the API representation of a storev2 LLM model.
 type Model struct {
-	ID             ulid.ULID         `json:"id,omitzero"`
+	DTO
 	ProviderID     ulid.ULID         `json:"provider_id,omitzero"`
 	Name           string            `json:"name"`
 	Slug           string            `json:"slug,omitzero"`
@@ -50,8 +50,6 @@ type Model struct {
 	AuthType       client.AuthType   `json:"auth_type,omitzero"`
 	Credentials    ulid.ULID         `json:"credentials,omitzero"`
 	UsageID        ulid.ULID         `json:"usage_id,omitzero"`
-	Created        time.Time         `json:"created,omitzero"`
-	Modified       time.Time         `json:"modified,omitzero"`
 }
 
 // ModelList is the paginated list response for models.
@@ -76,7 +74,7 @@ func NewModel(m *models.Model) *Model {
 	}
 
 	out := &Model{
-		ID:             m.ID,
+		DTO:            DTO{ID: m.ID, Created: m.Created.Time(), Modified: m.Modified.Time()},
 		ProviderID:     ulidValue(m.ProviderID),
 		Name:           m.Name,
 		Slug:           m.Slug,
@@ -104,8 +102,6 @@ func NewModel(m *models.Model) *Model {
 		AuthType:       m.AuthType,
 		Credentials:    ulidValue(m.Credentials),
 		UsageID:        ulidValue(m.UsageID),
-		Created:        m.Created.Time(),
-		Modified:       m.Modified.Time(),
 	}
 
 	return out
@@ -195,24 +191,13 @@ func (m *Model) Model() (*models.Model, error) {
 // Validate checks model payload constraints for create or update requests.
 func (m *Model) Validate(create bool) (err error) {
 	m.Normalize()
+	err = m.DTO.Validate(create)
 
-	if create && !m.ID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
-	}
-	if !create && m.ID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("id"))
-	}
-	if !m.Created.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
-	}
-	if !m.Modified.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
-	}
-	if !m.UsageID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("usage_id"))
-	}
 	if create && m.ProviderID.IsZero() {
 		err = errors.ValidationError(err, errors.MissingField("provider_id"))
+	}
+	if !m.UsageID.IsZero() { // UsageID is set in the database, not by the user
+		err = errors.ValidationError(err, errors.ReadOnlyField("usage_id"))
 	}
 	if m.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))

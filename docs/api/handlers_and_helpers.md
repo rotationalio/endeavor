@@ -22,12 +22,13 @@ Related: [`README.md`](./README.md), [`adding_routes.md`](./adding_routes.md), [
 Use this sequence in almost every handler:
 
 1. bind request input (`c.BindQuery`, `c.BindJSON`, `s.ParseULID`)
-2. for PUT, enforce path/body ID match (`s.CheckIDMatch`)
+2. for PUT, treat path `:id` as authoritative; do not accept payload `id`
 3. validate DTO (`Validate(create)`)
 4. convert DTO -> store model (`Model()`) when writing
-5. call `s.storev2`
-6. map parse/validation/store errors (`api.Error`, `s.ReplyStoreError`)
-7. return JSON (`c.JSON`), status-only (`c.Status`), or negotiated HTML/JSON for HTMX-aware routes
+5. assign `model.ID = pathID` before update writes
+6. call `s.storev2`
+7. map parse/validation/store errors (`api.Error`, `s.ReplyStoreError`)
+8. return JSON (`c.JSON`), status-only (`c.Status`), or negotiated HTML/JSON for HTMX-aware routes
 
 Create/update should return the model just written (`api.New*`) unless a second read is required for server-computed fields.
 
@@ -45,7 +46,7 @@ Current APIv2 helper usage:
 | list query parsing | `c.BindQuery(&query)` | `400` via `api.Error(...)` |
 | JSON body parsing | `c.BindJSON(&in)` | `400` via `api.Error(...)` |
 | path ULID parsing | `s.ParseULID(c, "id")` | `400` |
-| PUT ID consistency | `s.CheckIDMatch(pathID, in.ID)` | `400` |
+| PUT ID source | path `:id` only; set `model.ID = pathID` after bind/validate | `400` for malformed path ID |
 
 For non-path ULIDs inside DTOs, parse/validate in `pkg/api/v2` DTO code.
 

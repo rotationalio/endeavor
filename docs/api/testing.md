@@ -45,20 +45,13 @@ It resets to sqlite per test. Use `useMock(...)` only for targeted scenarios.
 
 ## Per-Resource Test Pattern
 
-In each `v2_<resource>_test.go`:
+Current migration state:
 
-- `sample<Resource>Payload()` returns a valid create payload
-- `create<Resource>ViaAPI()` creates via HTTP and returns decoded DTO
-- `<resource>UpdatePayload()` returns a minimal valid update body
+- endpoint integration tests are intentionally represented by TODO placeholders in each `v2_<resource>_test.go`
+- each file keeps `TestV2<Resource>Endpoints` and `TestV2<Resource>Errors` with `Skip(...)` and a short `// TODO: redo testing` comment
+- removed payload helper roundtrip patterns are documented in TODO comments in those files
 
-Keep these helpers local to the resource test file to reduce cross-file coupling.
-
-Existing resource suites are good templates:
-
-- `v2_providers_test.go`
-- `v2_models_test.go`
-- `v2_licenses_test.go`
-- `v2_agents_test.go`
+When endpoint coverage is rebuilt, keep helper scope local to each resource file to reduce cross-file coupling.
 
 ## Foreign Key Setup
 
@@ -81,7 +74,7 @@ For each resource, cover at least:
 
 - CRUD happy path
 - invalid path ULID -> `400`
-- missing or mismatched PUT body `id` -> `400`
+- path `:id` as the only update identifier (payload `id` absent or rejected as read-only)
 - malformed JSON -> `400`
 - validation failures -> `422`
 - conflict/uniqueness failures -> `409`

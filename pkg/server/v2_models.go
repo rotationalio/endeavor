@@ -124,10 +124,6 @@ func (s *Server) UpdateModel(ctx context.Context, c *gin.Context) (herr *errors.
 		return api.Error(http.StatusBadRequest, err, "could not parse model data")
 	}
 
-	if herr = s.CheckIDMatch(id, in.ID); herr != nil {
-		return herr
-	}
-
 	if err = in.Validate(false); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate model data")
 	}
@@ -135,6 +131,7 @@ func (s *Server) UpdateModel(ctx context.Context, c *gin.Context) (herr *errors.
 	if model, err = in.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process model data")
 	}
+	model.ID = id
 
 	if err = s.storev2.UpdateModel(ctx, model); err != nil {
 		return s.ReplyStoreError(err, "model")

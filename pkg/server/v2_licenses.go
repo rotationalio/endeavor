@@ -105,10 +105,6 @@ func (s *Server) UpdateLicense(ctx context.Context, c *gin.Context) (herr *error
 		return api.Error(http.StatusBadRequest, err, "could not parse license data")
 	}
 
-	if herr = s.CheckIDMatch(id, in.ID); herr != nil {
-		return
-	}
-
 	if err = in.Validate(false); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate license data")
 	}
@@ -116,6 +112,7 @@ func (s *Server) UpdateLicense(ctx context.Context, c *gin.Context) (herr *error
 	if license, err = in.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process license data")
 	}
+	license.ID = id
 
 	if err = s.storev2.UpdateLicense(ctx, license); err != nil {
 		return s.ReplyStoreError(err, "license")

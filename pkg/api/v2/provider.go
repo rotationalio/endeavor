@@ -21,7 +21,7 @@ import (
 
 // Provider is the API representation of a storev2 provider.
 type Provider struct {
-	ID            ulid.ULID           `json:"id,omitzero"`
+	DTO
 	Name          string              `json:"name"`
 	Slug          string              `json:"slug,omitzero"`
 	Link          string              `json:"link,omitzero"`
@@ -34,8 +34,6 @@ type Provider struct {
 	AuthType      client.AuthType     `json:"auth_type,omitzero"`
 	Extra         NestedJSON          `json:"extra,omitempty"`
 	Usage         *Usage              `json:"usage,omitempty"`
-	Created       time.Time           `json:"created,omitzero"`
-	Modified      time.Time           `json:"modified,omitzero"`
 }
 
 // NewProvider converts a store provider into an API provider.
@@ -45,7 +43,7 @@ func NewProvider(p *models.Provider) *Provider {
 	}
 
 	out := &Provider{
-		ID:            p.ID,
+		DTO:           DTO{ID: p.ID, Created: p.Created.Time(), Modified: p.Modified.Time()},
 		Name:          p.Name,
 		Slug:          p.Slug,
 		Link:          stringValue(p.Link),
@@ -56,8 +54,6 @@ func NewProvider(p *models.Provider) *Provider {
 		CatalogURL:    p.CatalogURL,
 		CatalogCached: p.CatalogCached.Time(),
 		Extra:         jsonValue(p.Extra),
-		Created:       p.Created.Time(),
-		Modified:      p.Modified.Time(),
 	}
 
 	return out
@@ -134,19 +130,8 @@ func (p *Provider) Model() (*models.Provider, error) {
 // Validate checks provider payload constraints for create or update requests.
 func (p *Provider) Validate(create bool) (err error) {
 	p.Normalize()
+	err = p.DTO.Validate(create)
 
-	if create && !p.ID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
-	}
-	if !create && p.ID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("id"))
-	}
-	if !p.Created.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
-	}
-	if !p.Modified.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
-	}
 	if p.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
 	}

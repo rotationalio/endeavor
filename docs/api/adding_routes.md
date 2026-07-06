@@ -47,7 +47,7 @@ DTO implementation conventions:
 Validation belongs here, not in handlers:
 
 - Create: reject user-supplied server fields (`id`, timestamps, `usage_id`)
-- Update: require `id`; reject immutable/server-managed fields
+- Update: reject payload `id`; path `:id` is the authoritative resource ID
 
 Add DTO tests in `pkg/api/v2/<resource>_test.go` for validation and conversion round-trips.
 
@@ -73,7 +73,7 @@ Handler rules:
 
 - Parse query/body with Gin directly (`c.BindQuery`, `c.BindJSON`).
 - Parse route ULIDs via `s.ParseULID(c, "id")`.
-- Enforce PUT path/body ID match via `s.CheckIDMatch(pathID, in.ID)`.
+- For PUT, do not accept payload `id`; assign path `id` to the store model after `Model()`.
 - Validate and convert through DTOs in `pkg/api/v2` (`Validate(create)`, `Model()`).
 - Call `s.storev2` directly; use a transaction when steps must be atomic.
 - Map store/domain errors through `s.ReplyStoreError(err, "<resource>")`.
@@ -151,7 +151,7 @@ For every new route/field:
 - route registered via `Handler("api.v2....", s.Method)`
 - DTO validation covers required + read-only fields
 - invalid ULIDs return `400`
-- PUT with missing or mismatched payload `id` returns `400`
+- PUT uses path `:id` only; payload `id` is treated as read-only and rejected by DTO validation
 - store conflicts/restrictions return `409`
 - list endpoints honor `page_size`, `offset`, `order_by`
 - tests pass: `go test ./pkg/api/v2/... ./pkg/server/... -run TestV2`

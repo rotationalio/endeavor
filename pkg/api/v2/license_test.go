@@ -21,23 +21,16 @@ import (
 
 // TestLicenseValidate verifies license create and update validation rules.
 func TestLicenseValidate(t *testing.T) {
+	t.Run("validate calls dto read only checks", func(t *testing.T) {
+		l := &api.License{
+			DTO:  api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
+			Name: "MIT",
+		}
+		errtest.RequireValidationFields(t, l.Validate(true), "id", "created", "modified")
+	})
+
 	t.Run("create requires name", func(t *testing.T) {
 		errtest.RequireValidationFields(t, (&api.License{}).Validate(true), "name")
-	})
-
-	t.Run("create rejects read only fields", func(t *testing.T) {
-		l := &api.License{
-			ID:       ulid.Make(),
-			Name:     "MIT",
-			Created:  time.Now(),
-			Modified: time.Now(),
-		}
-		err := l.Validate(true)
-		errtest.RequireValidationFields(t, err, "id", "created", "modified")
-	})
-
-	t.Run("update requires id", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&api.License{Name: "MIT"}).Validate(false), "id")
 	})
 }
 
