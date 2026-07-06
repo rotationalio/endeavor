@@ -63,7 +63,6 @@ export function initializeModelCatalogTable(content) {
       }
     };
 
-    renderHideBlockedButton();
     hideBlockedButton.addEventListener("click", () => {
       hideBlockedModels = !hideBlockedModels;
       renderHideBlockedButton();
