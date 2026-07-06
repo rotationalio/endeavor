@@ -32,13 +32,31 @@ CREATE TABLE IF NOT EXISTS providers (
     api_type        enumify,
     catalog_url     VARCHAR(2000) NOT NULL,
     catalog_cached  TIMESTAMPTZ DEFAULT NULL,
-    auth_type       enumify,
-    credentials     UUID DEFAULT NULL,
     extra           JSONB DEFAULT NULL,
     usage_id        UUID DEFAULT NULL,
+    status          enumify NOT NULL DEFAULT 'unknown',
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Provider credentials junction table with full credential linkage and metadata
+CREATE TABLE IF NOT EXISTS provider_credentials (
+    provider_id     UUID NOT NULL,
+    secret_id       UUID NOT NULL,
+    name            VARCHAR(256) NOT NULL,
+    auth_type       enumify NOT NULL DEFAULT 'unknown',
+    is_default      BOOLEAN NOT NULL DEFAULT FALSE,
+    self_hosted     BOOLEAN NOT NULL DEFAULT FALSE,
+    last_used       TIMESTAMPTZ DEFAULT NULL,
+    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (provider_id, secret_id)
+);
+
+-- At most one default credential per provider.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_provider_credentials_default_by_provider
+    ON provider_credentials(provider_id)
+    WHERE is_default = TRUE;
 
 -- Models are the specific instances of LLMs, VLMs, and other AI services that providers
 -- offer. Models are used by tasks to perform inferences and AI generations.
@@ -452,6 +470,10 @@ CREATE TABLE IF NOT EXISTS reviews (
 -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
 ALTER TABLE providers
     ADD CONSTRAINT fk_providers_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
+
+-- Provider deletions cascade to all associated provider credentials.
+ALTER TABLE provider_credentials
+    ADD CONSTRAINT fk_provider_credentials_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE;
 
 -- NOTE: if a provider is deleted we cannot delete any models that are associated with
 -- a task or experiment. This means that any unassociated provider models must be

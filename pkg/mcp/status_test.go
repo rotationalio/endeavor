@@ -27,7 +27,7 @@ func TestPersistErrStatus_UnclassifiedPendingBecomesError(t *testing.T) {
 	// Setup a test row with a pending status.
 	row := &models.Integration{
 		BaseModel: models.BaseModel{ID: integrationID},
-		Status:    enum.IntegrationStatusPending,
+		Status:    enum.ClientStatusPending,
 		Name:      "persist-status-test",
 	}
 
@@ -39,7 +39,7 @@ func TestPersistErrStatus_UnclassifiedPendingBecomesError(t *testing.T) {
 	// Setup a mock store, overriding atomic status update logic to update our test row.
 	st, err := mock.Open(nil)
 	require.NoError(t, err)
-	st.OnAtomicUpdateIntegrationStatus = func(_ context.Context, id ulid.ULID, expect, next enum.IntegrationStatus) error {
+	st.OnAtomicUpdateIntegrationStatus = func(_ context.Context, id ulid.ULID, expect, next enum.ClientStatus) error {
 		if row.ID != id {
 			return errors.ErrNotFound
 		}
@@ -62,5 +62,5 @@ func TestPersistErrStatus_UnclassifiedPendingBecomesError(t *testing.T) {
 
 	// Assert that no error is returned and that the integration status is now "error".
 	require.NoError(t, perr)
-	require.Equal(t, enum.IntegrationStatusError, row.Status)
+	require.Equal(t, enum.ClientStatusError, row.Status)
 }

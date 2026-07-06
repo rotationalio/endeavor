@@ -1,22 +1,22 @@
 package enum
 
-//go:generate enumify -names integrationStatusNames
+//go:generate enumify -names clientStatusNames
 
-type IntegrationStatus uint8
+type ClientStatus uint8
 
 const (
-	IntegrationStatusUnknown IntegrationStatus = iota
-	IntegrationStatusPending
-	IntegrationStatusDisabled
-	IntegrationStatusDisconnected
-	IntegrationStatusInitializing
-	IntegrationStatusConnected
-	IntegrationStatusError
-	IntegrationStatusAuthRequired
-	IntegrationStatusRegRequired
+	ClientStatusUnknown ClientStatus = iota
+	ClientStatusPending
+	ClientStatusDisabled
+	ClientStatusDisconnected
+	ClientStatusInitializing
+	ClientStatusConnected
+	ClientStatusError
+	ClientStatusAuthRequired
+	ClientStatusRegRequired
 )
 
-var integrationStatusNames = [][]string{
+var clientStatusNames = [][]string{
 	// Names (parse / string representation)
 	{
 		"unknown",
@@ -68,27 +68,27 @@ var integrationStatusNames = [][]string{
 }
 
 // BadgeColor returns the CSS class for the badge display of this IntegrationStatus.
-func (s IntegrationStatus) BadgeColor() string {
-	if s >= IntegrationStatus(len(integrationStatusNames[1])) {
-		return "badge rounded-pill " + integrationStatusNames[1][0]
+func (s ClientStatus) BadgeColor() string {
+	if s >= ClientStatus(len(clientStatusNames[1])) {
+		return "badge rounded-pill " + clientStatusNames[1][0]
 	}
-	return "badge rounded-pill " + integrationStatusNames[1][s]
+	return "badge rounded-pill " + clientStatusNames[1][s]
 }
 
 // Icon returns the Font Awesome icon class for this IntegrationStatus.
-func (s IntegrationStatus) Icon() string {
-	if s >= IntegrationStatus(len(integrationStatusNames[2])) {
-		return integrationStatusNames[2][0]
+func (s ClientStatus) Icon() string {
+	if s >= ClientStatus(len(clientStatusNames[2])) {
+		return clientStatusNames[2][0]
 	}
-	return integrationStatusNames[2][s]
+	return clientStatusNames[2][s]
 }
 
 // Label returns a short English phrase for displaying this IntegrationStatus in the UI.
-// Labels live in integrationStatusNames[3]; [IntegrationStatus.String] (row 0) remains the stable machine representation.
-func (s IntegrationStatus) Label() string {
-	row := integrationStatusNames[3]
-	if s >= IntegrationStatus(len(row)) {
-		return row[IntegrationStatusUnknown]
+// Labels live in integrationStatusNames[3]; [ClientStatus.String] (row 0) remains the stable machine representation.
+func (s ClientStatus) Label() string {
+	row := clientStatusNames[3]
+	if s >= ClientStatus(len(row)) {
+		return row[ClientStatusUnknown]
 	}
 	return row[s]
 }

@@ -17,7 +17,7 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-func (s *Server) ListGenerations(c *gin.Context) {
+func (s *Server) ListGenerationsV1(c *gin.Context) {
 	var (
 		err          error
 		in           *api.GenerationListQuery
@@ -73,7 +73,7 @@ func (s *Server) ListGenerations(c *gin.Context) {
 	})
 }
 
-func (s *Server) RetrieveGeneration(c *gin.Context) {
+func (s *Server) RetrieveGenerationV1(c *gin.Context) {
 	var (
 		err        error
 		id         ulid.ULID
@@ -115,7 +115,7 @@ func (s *Server) RetrieveGeneration(c *gin.Context) {
 	})
 }
 
-func (s *Server) UpdateGeneration(c *gin.Context) {
+func (s *Server) UpdateGenerationV1(c *gin.Context) {
 	var (
 		err        error
 		id         ulid.ULID
@@ -183,12 +183,12 @@ func (s *Server) UpdateGeneration(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
-// GenerationMetrics is a front-end only handler that serves the generation
+// GenerationMetricsV1 is a front-end only handler that serves the generation
 // metrics views. It renders the 'feedback' as HTML controls inside of a form,
 // including setting the values of the feedback from the currently logged in
 // user. It renders computed metrics in a separate box as number values. If the
 // request is not an HTMX request then a Not Acceptable response is returned.
-func (s *Server) GenerationMetrics(c *gin.Context) {
+func (s *Server) GenerationMetricsV1(c *gin.Context) {
 	var (
 		err          error
 		tx           txn.Txn

@@ -4,6 +4,7 @@ import (
 	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -22,8 +23,8 @@ type Generation struct {
 	Error          sql.NullString
 	Context        fields.NullJSONB
 	Prompt         sql.NullString
-	InputModality  sql.NullInt16
-	OutputModality sql.NullInt16
+	InputModality  modality.NullModality
+	OutputModality modality.NullModality
 	OutputText     sql.NullString
 	Started        fields.Timestamp
 	Latency        sql.NullInt64
@@ -252,10 +253,10 @@ func (g *Generation) Compare(other *Generation) int {
 	if c := CompareNullString(g.Prompt, other.Prompt); c != 0 {
 		return c
 	}
-	if c := CompareNullInt16(g.InputModality, other.InputModality); c != 0 {
+	if c := CompareNullModality(g.InputModality, other.InputModality); c != 0 {
 		return c
 	}
-	if c := CompareNullInt16(g.OutputModality, other.OutputModality); c != 0 {
+	if c := CompareNullModality(g.OutputModality, other.OutputModality); c != 0 {
 		return c
 	}
 	if c := CompareNullString(g.OutputText, other.OutputText); c != 0 {

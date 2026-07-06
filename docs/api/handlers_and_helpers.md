@@ -109,9 +109,10 @@ DTO normalization and conversion conventions:
 
 Most v2 routes currently return JSON-only responses.
 
-Agent handlers are the exception:
+Current negotiated JSON/HTML routes:
 
-- list/retrieve use `c.Negotiate` and can return JSON or HTML partials
+- agent list/retrieve/edit use `c.Negotiate` and can return JSON or HTML partials
+- provider retrieve uses `c.Negotiate` and can return JSON or HTML partials
 - create/update/delete may emit HTMX trigger events instead of JSON bodies when `HX-Request` is present
 
 When adding HTMX behavior to a new route, keep the JSON success/error contract unchanged.

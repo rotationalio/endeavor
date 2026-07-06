@@ -94,7 +94,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 	}
 	client = &Client{Integration: *integration}
 
-	if err = setIntegrationStatus(ctx, integrationID, enum.IntegrationStatusPending); err != nil {
+	if err = setIntegrationStatus(ctx, integrationID, enum.ClientStatusPending); err != nil {
 		return nil, err
 	}
 
@@ -110,7 +110,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 			if cerr == nil {
 				return sess, nil
 			}
-			if st, ok := statusFromErr(cerr, httpRecorder); ok && st == enum.IntegrationStatusAuthRequired {
+			if st, ok := statusFromErr(cerr, httpRecorder); ok && st == enum.ClientStatusAuthRequired {
 				return nil, nil
 			}
 			return nil, cerr
@@ -128,7 +128,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 			return nil, err
 		}
 
-		if err = setIntegrationStatus(ctx, integrationID, enum.IntegrationStatusConnected); err != nil {
+		if err = setIntegrationStatus(ctx, integrationID, enum.ClientStatusConnected); err != nil {
 			// Persist failed: close the session we attached so the cached client does not look connected.
 			_ = session.RunWithSessionExclusive(&client.session, func(e *session.ExclusiveSession) error {
 				e.CloseAndClear()
@@ -299,7 +299,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 	}
 
 	// Persist the integration as connected.
-	if err = setIntegrationStatus(ctx, integrationID, enum.IntegrationStatusConnected); err != nil {
+	if err = setIntegrationStatus(ctx, integrationID, enum.ClientStatusConnected); err != nil {
 		// Persist failed: close the session we attached so the cached client does not look connected.
 		_ = session.RunWithSessionExclusive(&client.session, func(e *session.ExclusiveSession) error {
 			e.CloseAndClear()
@@ -379,7 +379,7 @@ func (c *Client) ReconnectSession(ctx context.Context) (err error) {
 		if err := c.reconnectSession(ctx, e); err != nil {
 			return err
 		}
-		return setIntegrationStatus(ctx, c.Integration.ID, enum.IntegrationStatusConnected)
+		return setIntegrationStatus(ctx, c.Integration.ID, enum.ClientStatusConnected)
 	})
 }
 
@@ -403,7 +403,7 @@ func (c *Client) Close() (err error) {
 
 	if hadSession {
 		ctx := context.Background()
-		if err = setIntegrationStatus(ctx, c.Integration.ID, enum.IntegrationStatusDisconnected); err != nil {
+		if err = setIntegrationStatus(ctx, c.Integration.ID, enum.ClientStatusDisconnected); err != nil {
 			return err
 		}
 	}
@@ -484,7 +484,7 @@ func (c *Client) reconnectAnonymous(ctx context.Context, e *session.ExclusiveSes
 
 	// No Bearer: open servers succeed here; auth-gated servers return 401 → interactive required.
 	if sess, err = connectStreamable(ctx, c.Integration.Endpoint, httpClient); err != nil {
-		if st, ok := statusFromErr(err, httpRecorder); ok && st == enum.IntegrationStatusAuthRequired {
+		if st, ok := statusFromErr(err, httpRecorder); ok && st == enum.ClientStatusAuthRequired {
 			return oauthclient.ErrOAuthInteractiveRequired
 		}
 		return err
@@ -558,7 +558,7 @@ func (c *Client) reconnectWithOAuthToken(ctx context.Context, e *session.Exclusi
 	// New streamable session; refresh persists updated access tokens via SavingTokenSource.
 	var sess *mcpsdk.ClientSession
 	if sess, err = connectStreamable(ctx, c.Integration.Endpoint, authHTTP); err != nil {
-		if st, ok := statusFromErr(err, baseRecorder); ok && st == enum.IntegrationStatusAuthRequired {
+		if st, ok := statusFromErr(err, baseRecorder); ok && st == enum.ClientStatusAuthRequired {
 			return oauthclient.ErrOAuthInteractiveRequired
 		}
 		return err
@@ -585,7 +585,7 @@ func (c *Client) reconnectSession(ctx context.Context, e *session.ExclusiveSessi
 	c.closeSession(e)
 
 	// Set the integration status to [enum.IntegrationStatusPending] before connecting.
-	if err = setIntegrationStatus(ctx, c.Integration.ID, enum.IntegrationStatusPending); err != nil {
+	if err = setIntegrationStatus(ctx, c.Integration.ID, enum.ClientStatusPending); err != nil {
 		return err
 	}
 
@@ -631,7 +631,7 @@ func (c *Client) repairSession(ctx context.Context) (err error) {
 			return err
 		}
 
-		return setIntegrationStatus(ctx, c.Integration.ID, enum.IntegrationStatusConnected)
+		return setIntegrationStatus(ctx, c.Integration.ID, enum.ClientStatusConnected)
 	})
 }
 

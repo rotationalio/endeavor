@@ -16,7 +16,11 @@ Most resources should support:
 - `PUT /v2/<resources>/:id` (update)
 - `DELETE /v2/<resources>/:id` (delete)
 
-If the resource is child-scoped, also add a parent route such as `GET /v2/providers/:id/models`.
+If the resource is child-scoped, also add parent-scoped routes such as:
+
+- `GET /v2/providers/:id/models`
+- `GET|POST /v2/providers/:id/credentials`
+- `PUT|DELETE /v2/providers/:id/credentials/:secret_id`
 
 ## 1) Add DTOs in `pkg/api/v2`
 

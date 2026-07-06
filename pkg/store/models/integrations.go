@@ -23,7 +23,7 @@ type Integration struct {
 	Capabilities    *Capabilities
 	ServerInfo      JSONB
 	Instructions    sql.NullString
-	Status          enum.IntegrationStatus
+	Status          enum.ClientStatus
 	LastRefresh     sql.NullTime
 	prompts         []*MCPPrompt
 	resources       []*MCPResource
@@ -80,8 +80,8 @@ func (c Capabilities) Value() (driver.Value, error) {
 }
 
 func (i *Integration) Prepare() (created bool, err error) {
-	if i.Status == enum.IntegrationStatusUnknown {
-		i.Status = enum.IntegrationStatusPending
+	if i.Status == enum.ClientStatusUnknown {
+		i.Status = enum.ClientStatusPending
 	}
 	return i.BaseModel.Prepare()
 }

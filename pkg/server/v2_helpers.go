@@ -78,6 +78,9 @@ func (s *Server) ReplyStoreError(err error, modelName string) *errors.HTTPError 
 	case errors.Is(err, errors.ErrDeleteRestricted),
 		errors.Is(err, errors.TidalErrDeleteRestricted):
 		return api.Error(http.StatusConflict, err, modelName+" cannot be deleted because other records depend on it")
+	case errors.Is(err, errors.ErrDBReference),
+		errors.Is(err, errors.TidalErrMissingReference):
+		return api.Error(http.StatusUnprocessableEntity, err, modelName+" references a related record that does not exist")
 	default:
 		return api.Error(http.StatusInternalServerError, err, "could not perform "+modelName+" operation")
 	}

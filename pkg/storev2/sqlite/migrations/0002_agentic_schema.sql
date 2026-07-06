@@ -63,17 +63,33 @@ CREATE TABLE IF NOT EXISTS providers (
     api_type        TEXT,
     catalog_url     TEXT NOT NULL,
     catalog_cached  DATETIME DEFAULT NULL,
-    auth_type       TEXT,
-    credentials     BLOB DEFAULT NULL,
     extra           TEXT DEFAULT NULL,
     usage_id        BLOB DEFAULT NULL,
+    status          TEXT NOT NULL DEFAULT 'unknown',
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
-    -- Credentials cannot be deleted before a provider is deleted.
-    FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL,
-    FOREIGN KEY (credentials) REFERENCES coffer_secrets(id) ON DELETE RESTRICT
+    FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
+);
+
+-- Provider credentials junction table with full credential linkage and metadata
+CREATE TABLE IF NOT EXISTS provider_credentials (
+    provider_id     BLOB NOT NULL,
+    secret_id       BLOB NOT NULL,
+    name            TEXT NOT NULL,
+    auth_type       TEXT NOT NULL DEFAULT 'unknown',
+    is_default      BOOLEAN NOT NULL DEFAULT FALSE,
+    self_hosted     BOOLEAN NOT NULL DEFAULT FALSE,
+    last_used       DATETIME DEFAULT NULL,
+    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    PRIMARY KEY (provider_id, secret_id),
+
+    -- Provider deletions cascade to all associated provider credentials.
+    -- Secret deletions are restricted to prevent orphaned credentials.
+    FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE,
+    FOREIGN KEY (secret_id) REFERENCES coffer_secrets(id) ON DELETE RESTRICT
 );
 
 -- Models are the specific instances of LLMs, VLMs, and other AI services that providers
@@ -536,3 +552,8 @@ CREATE TABLE IF NOT EXISTS scores (
 
 CREATE INDEX IF NOT EXISTS idx_scores_reviewer ON scores(reviewer_id);
 CREATE INDEX IF NOT EXISTS idx_media_content_type ON media(content_type);
+
+-- At most one default credential per provider.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_provider_credentials_default_by_provider
+    ON provider_credentials(provider_id)
+    WHERE is_default = TRUE;
