@@ -19,7 +19,7 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-func (s *Server) ListAgents(c *gin.Context) {
+func (s *Server) ListAgentsV1(c *gin.Context) {
 	var (
 		err    error
 		in     *api.AgentListQuery
@@ -66,7 +66,7 @@ func (s *Server) ListAgents(c *gin.Context) {
 	})
 }
 
-func (s *Server) CreateAgent(c *gin.Context) {
+func (s *Server) CreateAgentV1(c *gin.Context) {
 	var (
 		err   error
 		in    *api.Agent
@@ -141,7 +141,7 @@ func (s *Server) CreateAgent(c *gin.Context) {
 	c.JSON(http.StatusCreated, out)
 }
 
-func (s *Server) RetrieveAgent(c *gin.Context) {
+func (s *Server) RetrieveAgentV1(c *gin.Context) {
 	var (
 		hep *errors.HTTPError
 		out *api.Agent
@@ -174,7 +174,7 @@ func (s *Server) RetrieveAgent(c *gin.Context) {
 	})
 }
 
-func (s *Server) EditAgent(c *gin.Context) {
+func (s *Server) EditAgentV1(c *gin.Context) {
 	var (
 		hep *errors.HTTPError
 		out *api.Agent
@@ -247,7 +247,7 @@ func (s *Server) retrieveAgent(ctx context.Context, c *gin.Context) (out *api.Ag
 	return out, nil
 }
 
-func (s *Server) UpdateAgent(c *gin.Context) {
+func (s *Server) UpdateAgentV1(c *gin.Context) {
 	var (
 		err   error
 		id    ulid.ULID
@@ -354,7 +354,7 @@ func (s *Server) previousAgentSlugBeforeUpdate(c *gin.Context, ctx context.Conte
 	return a.Slug, nil
 }
 
-func (s *Server) DeleteAgent(c *gin.Context) {
+func (s *Server) DeleteAgentV1(c *gin.Context) {
 	var (
 		err error
 		id  ulid.ULID

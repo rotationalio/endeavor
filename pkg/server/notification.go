@@ -15,7 +15,7 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-func (s *Server) ListNotifications(c *gin.Context) {
+func (s *Server) ListNotificationsV1(c *gin.Context) {
 	var (
 		err         error
 		recipientID ulid.ULID
@@ -70,7 +70,7 @@ func (s *Server) ListNotifications(c *gin.Context) {
 	})
 }
 
-func (s *Server) CreateNotification(c *gin.Context) {
+func (s *Server) CreateNotificationV1(c *gin.Context) {
 	var (
 		err          error
 		in           *api.Notification
@@ -129,7 +129,7 @@ func (s *Server) CreateNotification(c *gin.Context) {
 	c.JSON(http.StatusCreated, out)
 }
 
-func (s *Server) RetrieveNotification(c *gin.Context) {
+func (s *Server) RetrieveNotificationV1(c *gin.Context) {
 	var (
 		err error
 		id  ulid.ULID
@@ -145,7 +145,7 @@ func (s *Server) RetrieveNotification(c *gin.Context) {
 
 	span.SetAttributes(teltrace.UlidAttrs("notification.id", id)...)
 
-	out, herr := s.retrieveNotification(ctx, c, id)
+	out, herr := s.retrieveNotificationV1(ctx, c, id)
 	if herr != nil {
 		if herr.Err != nil {
 			c.Error(herr.Err)
@@ -162,7 +162,7 @@ func (s *Server) RetrieveNotification(c *gin.Context) {
 	})
 }
 
-func (s *Server) retrieveNotification(ctx context.Context, _ *gin.Context, id ulid.ULID) (out *api.Notification, _ *errors.HTTPError) {
+func (s *Server) retrieveNotificationV1(ctx context.Context, _ *gin.Context, id ulid.ULID) (out *api.Notification, _ *errors.HTTPError) {
 	var (
 		err          error
 		notification *models.Notification
@@ -194,7 +194,7 @@ func (s *Server) retrieveNotification(ctx context.Context, _ *gin.Context, id ul
 	return out, nil
 }
 
-func (s *Server) UpdateNotification(c *gin.Context) {
+func (s *Server) UpdateNotificationV1(c *gin.Context) {
 	var (
 		err          error
 		id           ulid.ULID
@@ -268,7 +268,7 @@ func (s *Server) UpdateNotification(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
-func (s *Server) UpdateNotificationRead(c *gin.Context) {
+func (s *Server) UpdateNotificationReadV1(c *gin.Context) {
 	var (
 		err          error
 		id           ulid.ULID
@@ -346,7 +346,7 @@ func (s *Server) UpdateNotificationRead(c *gin.Context) {
 	})
 }
 
-func (s *Server) DeleteNotification(c *gin.Context) {
+func (s *Server) DeleteNotificationV1(c *gin.Context) {
 	var (
 		err error
 		id  ulid.ULID

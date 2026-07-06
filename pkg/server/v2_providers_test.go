@@ -23,7 +23,7 @@ import (
 // Provider Fixtures
 //=============================================================================
 
-var providerCreateOmit = []string{"id", "slug", "created", "modified", "usage_id", "catalog_cached"}
+var providerCreateOmit = []string{"id", "slug", "created", "modified", "usage", "catalog_cached"}
 
 // sampleProviderPayload returns a unique POST /v2/providers body from storev2 suite fixtures.
 func sampleProviderPayload() map[string]any {
@@ -133,11 +133,16 @@ func (s *v2APISuite) TestV2ProviderTypes() {
 func (s *v2APISuite) TestV2ProvidersCreate() {
 	s.enableCoffer(context.Background())
 
-	s.Run("RejectsUsageID", func() {
+	s.Run("RejectsUsage", func() {
 		payload := sampleProviderPayload()
-		payload["usage_id"] = ulid.Make().String()
+		payload["usage"] = map[string]any{
+			"tasks":          1,
+			"deployed_tasks": 1,
+			"tokens":         1000,
+			"cost":           1000,
+		}
 		rec := s.Request(http.MethodPost, "/v2/providers", payload)
-		s.AssertAPIError(rec, http.StatusUnprocessableEntity, "read-only field usage_id: this field cannot be written by the user")
+		s.AssertAPIError(rec, http.StatusUnprocessableEntity, "read-only field usage: this field cannot be written by the user")
 	})
 }
 

@@ -40,47 +40,51 @@ func TestAgentValidate(t *testing.T) {
 	})
 
 	t.Run("No read only fields on create", func(t *testing.T) {
+		var num int64 = 8
 		a := &api.Agent{
-			ID:          ulid.Make(),
+			DTO: api.DTO{
+				ID:       ulid.Make(),
+				Created:  time.Now(),
+				Modified: time.Now(),
+			},
 			Name:        "Test Agent",
 			Description: "Test Description",
-			Created:     time.Now(),
-			Modified:    time.Now(),
-			UsageID:     ulid.Make(),
+			Usage:       &api.Usage{},
+			Info: &api.AgentInfo{
+				TaskCount:         &num,
+				DeployedTaskCount: &num,
+				TokenCount:        &num,
+			},
 		}
 		err := a.Validate(true)
 		require.Error(t, err)
 		var verr errors.ValidationErrors
 		require.ErrorAs(t, err, &verr)
-		require.Len(t, verr, 4)
-	})
-
-	t.Run("Update requires an ID", func(t *testing.T) {
-		a := &api.Agent{
-			Name:        "Test Agent",
-			Description: "Test Description",
-		}
-		err := a.Validate(false)
-		require.Error(t, err)
-		var verr errors.ValidationErrors
-		require.ErrorAs(t, err, &verr)
-		require.Len(t, verr, 1)
+		require.Len(t, verr, 5)
 	})
 
 	t.Run("Update rejects read only fields", func(t *testing.T) {
+		var num int64 = 8
 		a := &api.Agent{
-			ID:          ulid.Make(),
+			DTO: api.DTO{
+				ID:       ulid.Make(),
+				Created:  time.Now(),
+				Modified: time.Now(),
+			},
 			Name:        "Test Agent",
 			Description: "Test Description",
-			Created:     time.Now(),
-			Modified:    time.Now(),
-			UsageID:     ulid.Make(),
+			Usage:       &api.Usage{},
+			Info: &api.AgentInfo{
+				TaskCount:         &num,
+				DeployedTaskCount: &num,
+				TokenCount:        &num,
+			},
 		}
 		err := a.Validate(false)
 		require.Error(t, err)
 		var verr errors.ValidationErrors
 		require.ErrorAs(t, err, &verr)
-		require.Len(t, verr, 3)
+		require.Len(t, verr, 5)
 	})
 }
 
@@ -92,7 +96,6 @@ func TestAgentModelRoundTrip(t *testing.T) {
 		Name:        "Test Agent",
 		Description: sql.NullString{String: "Test Description", Valid: true},
 	}
-	store.ID = ulid.Make()
 
 	out := api.NewAgent(store)
 	require.Equal(t, "Test Agent", out.Name)

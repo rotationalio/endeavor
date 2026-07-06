@@ -201,6 +201,15 @@ func (s *v2APISuite) requestOpts(method, path string, body any, auth bool) *http
 	return rec
 }
 
+// Set a specific user ID for the tests
+func (s *v2APISuite) setAuthUser(userID ulid.ULID) {
+	claims := &auth.Claims{}
+	claims.SetSubjectID(auth.SubjectUser, userID)
+	token, err := s.Auth.CreateAccessToken(claims)
+	s.Require().NoError(err)
+	s.Token = token
+}
+
 // --- Response Helpers ---
 
 // DecodeJSON unmarshals a response recorder body into out.

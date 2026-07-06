@@ -35,6 +35,7 @@
         </ul>
         <div class="tab-content bg-transparent p-0">
           {{ template "credentials" . }}
+          {{ template "catalog" . }}
         </div>
       </div>
     </div>
@@ -43,5 +44,6 @@
 {{ end }}
 
 {{ define "appcode" }}
+<script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
 <script src='{{ static "/js/workspace/providers/detail.js" }}' type="module"></script>
 {{ end }}

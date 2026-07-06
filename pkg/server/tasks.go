@@ -22,7 +22,7 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-func (s *Server) ListTasks(c *gin.Context) {
+func (s *Server) ListTasksV1(c *gin.Context) {
 	var (
 		herr *errors.HTTPError
 		out  *api.TaskList
@@ -242,7 +242,7 @@ func (s *Server) fetchTasks(ctx context.Context, c *gin.Context) (out *api.TaskL
 	return out, nil
 }
 
-func (s *Server) CreateTask(c *gin.Context) {
+func (s *Server) CreateTaskV1(c *gin.Context) {
 	var (
 		err     error
 		in      *api.Task
@@ -341,7 +341,7 @@ func (s *Server) CreateTask(c *gin.Context) {
 	c.JSON(http.StatusCreated, out)
 }
 
-func (s *Server) RetrieveTask(c *gin.Context) {
+func (s *Server) RetrieveTaskV1(c *gin.Context) {
 	var (
 		hep *errors.HTTPError
 		out *api.Task
@@ -451,7 +451,7 @@ func (s *Server) retrieveTask(ctx context.Context, c *gin.Context) (out *api.Tas
 	return out, nil
 }
 
-func (s *Server) UpdateTask(c *gin.Context) {
+func (s *Server) UpdateTaskV1(c *gin.Context) {
 	var (
 		err  error
 		id   ulid.ULID
@@ -527,7 +527,7 @@ func (s *Server) UpdateTask(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
-func (s *Server) DeleteTask(c *gin.Context) {
+func (s *Server) DeleteTaskV1(c *gin.Context) {
 	var (
 		err error
 		id  ulid.ULID

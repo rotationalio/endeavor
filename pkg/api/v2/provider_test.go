@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -32,11 +31,10 @@ func TestProviderValidate(t *testing.T) {
 			CatalogURL: "https://example.com/catalog",
 			Created:    time.Now(),
 			Modified:   time.Now(),
-			UsageID:    ulid.Make(),
-			Status:     enum.ClientStatusConnected,
+			Usage:      &api.Usage{},
 		}
 		err := p.Validate(true)
-		errtest.RequireValidationFields(t, err, "id", "created", "modified", "usage_id", "status")
+		errtest.RequireValidationFields(t, err, "id", "created", "modified", "usage")
 	})
 
 	t.Run("create requires core fields", func(t *testing.T) {
@@ -72,7 +70,6 @@ func TestProviderModelRoundTrip(t *testing.T) {
 		APIType:       client.APITypeOpenAIChatCompletions,
 		CatalogURL:    "https://example.com/catalog",
 		CatalogCached: fields.Time(cached),
-		Status:        enum.ClientStatusConnected,
 	}
 	store.ID = ulid.Make()
 	store.Created = fields.TimeNow()

@@ -2,28 +2,23 @@ package api
 
 import (
 	"strings"
-	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
-	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
 )
 
 type Agent struct {
-	ID          ulid.ULID  `json:"id"`                      // Unique identifier for the agent
-	Name        string     `json:"name"`                    // Name of the agent
-	Slug        string     `json:"slug,omitempty"`          // Slug for reference in URLs
-	Description string     `json:"description"`             // Brief description of the agent
-	BAOID       ulid.ULID  `json:"bao_id,omitempty"`        // The ID of the business aligned objective (if any)
-	UsageID     ulid.ULID  `json:"usage_id,omitempty"`      // The ID of the cached usage aggregate for this agent
-	BAO         *BAO       `json:"bao,omitempty,omitzero"`  // Business Aligned Objective (if any)
-	Info        *AgentInfo `json:"info,omitempty,omitzero"` // Counts of tasks, deployed tasks, tokens, and costs
-	Created     time.Time  `json:"created"`                 // Creation timestamp
-	Modified    time.Time  `json:"modified"`                // Last modification timestamp
+	DTO
+	Name        string     `json:"name"`                     // Name of the agent
+	Slug        string     `json:"slug,omitempty"`           // Slug for reference in URLs
+	Description string     `json:"description"`              // Brief description of the agent
+	BAO         *BAO       `json:"bao,omitempty,omitzero"`   // Business Aligned Objective (if any)
+	Usage       *Usage     `json:"usage,omitempty,omitzero"` // Usage metrics for the agent (readonly)
+	Info        *AgentInfo `json:"info,omitempty,omitzero"`  // Counts of tasks, deployed tasks, tokens, and costs (readonly)
 }
 
 type AgentInfo struct {
@@ -52,16 +47,12 @@ func NewAgent(a *models.Agent) *Agent {
 	}
 
 	out := &Agent{
-		ID:          a.ID,
+		DTO:         DTO{ID: a.ID, Created: a.Created.Time(), Modified: a.Modified.Time()},
 		Name:        a.Name,
 		Slug:        a.Slug,
 		Description: stringValue(a.Description),
 		BAO:         NewBAO(a.BAO),
 		Info:        NewAgentInfo(a.Info),
-		BAOID:       ulidValue(a.BAOID),
-		UsageID:     ulidValue(a.UsageID),
-		Created:     a.Created.Time(),
-		Modified:    a.Modified.Time(),
 	}
 
 	return out
@@ -127,8 +118,6 @@ func (a *Agent) Model() (*models.Agent, error) {
 		Name:        a.Name,
 		Slug:        a.Slug,
 		Description: nullString(a.Description),
-		BAOID:       nullULID(a.BAOID),
-		UsageID:     nullULID(a.UsageID),
 	}
 
 	if a.BAO != nil {
@@ -148,26 +137,7 @@ func (a *Agent) Model() (*models.Agent, error) {
 
 func (a *Agent) Validate(create bool) (err error) {
 	a.Normalize()
-
-	if create && !a.ID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
-	}
-
-	if !create && a.ID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("id"))
-	}
-
-	if !a.Created.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
-	}
-
-	if !a.Modified.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
-	}
-
-	if !a.UsageID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("usage_id"))
-	}
+	err = a.DTO.Validate(create)
 
 	if a.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
@@ -193,6 +163,14 @@ func (a *Agent) Validate(create bool) (err error) {
 				err = errors.ValidationError(err, errors.IncorrectField("bao", berr.Error()))
 			}
 		}
+	}
+
+	if a.Usage != nil {
+		err = errors.ValidationError(err, errors.ReadOnlyField("usage"))
+	}
+
+	if a.Info != nil {
+		err = errors.ValidationError(err, errors.ReadOnlyField("info"))
 	}
 
 	return err

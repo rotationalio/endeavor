@@ -18,7 +18,7 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-func (s *Server) ListUsers(c *gin.Context) {
+func (s *Server) ListUsersV1(c *gin.Context) {
 	var (
 		herr *errors.HTTPError
 		out  *api.UserList
@@ -49,7 +49,7 @@ func (s *Server) ListUsers(c *gin.Context) {
 	})
 }
 
-func (s *Server) ListReviewers(c *gin.Context) {
+func (s *Server) ListReviewersV1(c *gin.Context) {
 	var (
 		err          error
 		experimentID ulid.ULID
@@ -176,7 +176,7 @@ func (s *Server) getOrCreateUser(c *gin.Context, tx txn.Txn) (user *models.User,
 }
 
 // Sync webhook to update or create a user's cached record from Quarterdeck.
-func (s *Server) SyncUpdateOrCreateUser(c *gin.Context) {
+func (s *Server) SyncUpdateOrCreateUserV1(c *gin.Context) {
 	var (
 		err  error
 		in   *api.User
@@ -225,7 +225,7 @@ func (s *Server) SyncUpdateOrCreateUser(c *gin.Context) {
 }
 
 // Sync webhook to delete a user's cached record from Quarterdeck.
-func (s *Server) SyncDeleteUser(c *gin.Context) {
+func (s *Server) SyncDeleteUserV1(c *gin.Context) {
 	var (
 		err error
 		id  ulid.ULID

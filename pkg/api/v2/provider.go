@@ -3,12 +3,10 @@ package api
 // Provider API types and conversions for storev2 providers.
 
 import (
-	"encoding/json"
 	"strings"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -33,11 +31,11 @@ type Provider struct {
 	APIType       client.APIType      `json:"api_type,omitzero"`
 	CatalogURL    string              `json:"catalog_url"`
 	CatalogCached time.Time           `json:"catalog_cached,omitzero"`
-	Extra         json.RawMessage     `json:"extra,omitempty"`
-	UsageID       ulid.ULID           `json:"usage_id,omitzero"`
-	Status        enum.ClientStatus   `json:"status,omitzero"`
-	Created       time.Time           `json:"created"`
-	Modified      time.Time           `json:"modified"`
+	AuthType      client.AuthType     `json:"auth_type,omitzero"`
+	Extra         NestedJSON          `json:"extra,omitempty"`
+	Usage         *Usage              `json:"usage,omitempty"`
+	Created       time.Time           `json:"created,omitzero"`
+	Modified      time.Time           `json:"modified,omitzero"`
 }
 
 // NewProvider converts a store provider into an API provider.
@@ -58,8 +56,6 @@ func NewProvider(p *models.Provider) *Provider {
 		CatalogURL:    p.CatalogURL,
 		CatalogCached: p.CatalogCached.Time(),
 		Extra:         jsonValue(p.Extra),
-		UsageID:       ulidValue(p.UsageID),
-		Status:        p.Status,
 		Created:       p.Created.Time(),
 		Modified:      p.Modified.Time(),
 	}
@@ -130,8 +126,6 @@ func (p *Provider) Model() (*models.Provider, error) {
 		CatalogURL:    p.CatalogURL,
 		CatalogCached: fields.Time(p.CatalogCached),
 		Extra:         nullJSON(p.Extra),
-		UsageID:       nullULID(p.UsageID),
-		Status:        p.Status,
 	}
 
 	return out, nil
@@ -153,12 +147,6 @@ func (p *Provider) Validate(create bool) (err error) {
 	if !p.Modified.IsZero() {
 		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
 	}
-	if !p.UsageID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("usage_id"))
-	}
-	if p.Status != enum.ClientStatusUnknown {
-		err = errors.ValidationError(err, errors.ReadOnlyField("status"))
-	}
 	if p.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
 	}
@@ -168,7 +156,9 @@ func (p *Provider) Validate(create bool) (err error) {
 	if p.CatalogURL == "" {
 		err = errors.ValidationError(err, errors.MissingField("catalog_url"))
 	}
-
+	if p.Usage != nil {
+		err = errors.ValidationError(err, errors.ReadOnlyField("usage"))
+	}
 	return err
 }
 

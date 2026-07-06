@@ -254,7 +254,7 @@ func (s *Server) setupRoutes() (err error) {
 
 		users := v1.Group("/users")
 		{
-			users.GET("", s.ListUsers)
+			users.GET("", s.ListUsersV1)
 			users.POST("", s.QuarterdeckProxy())
 			users.GET("/:id", s.QuarterdeckProxy())
 			users.PUT("/:id", s.QuarterdeckProxy())
@@ -262,8 +262,8 @@ func (s *Server) setupRoutes() (err error) {
 			users.POST("/:id/password", s.QuarterdeckProxy())
 
 			// Webhooks for Quarterdeck to sync users
-			users.POST("/sync", s.SyncUpdateOrCreateUser)
-			users.DELETE("/sync/:id", s.SyncDeleteUser)
+			users.POST("/sync", s.SyncUpdateOrCreateUserV1)
+			users.DELETE("/sync/:id", s.SyncDeleteUserV1)
 		}
 
 		// Integrations endpoint
@@ -285,27 +285,28 @@ func (s *Server) setupRoutes() (err error) {
 		// Agents endpoint
 		agents := v1.Group("/agents")
 		{
-			agents.GET("", s.ListAgents)
-			agents.POST("", s.CreateAgent)
-			agents.GET("/:id", s.RetrieveAgent)
-			agents.PUT("/:id", s.UpdateAgent)
-			agents.DELETE("/:id", s.DeleteAgent)
-			agents.GET("/:id/edit", s.EditAgent)
-			agents.GET("/:id/tasks", s.ListTasks)
+			agents.GET("", s.ListAgentsV1)
+			agents.POST("", s.CreateAgentV1)
+			agents.GET("/:id", s.RetrieveAgentV1)
+			agents.PUT("/:id", s.UpdateAgentV1)
+			agents.DELETE("/:id", s.DeleteAgentV1)
+			agents.GET("/:id/edit", s.EditAgentV1)
+			agents.GET("/:id/tasks", s.ListTasksV1)
 			agents.GET("/:id/tasks/experiments", s.ListExperimentsByTask)
 			agents.GET("/:id/tasks/evaluations", s.ListEvaluationsByTask)
 			agents.GET("/:id/tasks/testcases", s.ListTestCasesByTask)
 			agents.GET("/:id/tasks/options", s.ListTaskOptions)
-			agents.POST("/:id/tasks", s.CreateTask)
+			agents.POST("/:id/tasks", s.CreateTaskV1)
 		}
 
 		// Tasks endpoint
+		// TODO: review these routes and determine which endpoints are still needed.
 		tasks := v1.Group("/tasks")
 		{
-			tasks.GET("/:id", s.RetrieveTask)
+			tasks.GET("/:id", s.RetrieveTaskV1)
 			tasks.GET("/:id/edit", s.EditTask)
-			tasks.PUT("/:id", s.UpdateTask)
-			tasks.DELETE("/:id", s.DeleteTask)
+			tasks.PUT("/:id", s.UpdateTaskV1)
+			tasks.DELETE("/:id", s.DeleteTaskV1)
 			tasks.GET("/:id/experiments", s.ListExperiments)
 			tasks.POST("/:id/experiments", s.CreateExperiment)
 			tasks.GET("/:id/experiments/options", s.ListExperimentOptions)
@@ -318,6 +319,7 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/metrics", s.ListMetrics)
 			tasks.POST("/:id/metrics", s.CreateMetric)
 		}
+		// TODO: review the above routes and determine which endpoints are still needed.
 
 		// Experiments endpoint
 		experiments := v1.Group("/experiments")
@@ -358,11 +360,11 @@ func (s *Server) setupRoutes() (err error) {
 		// Media endpoint
 		media := v1.Group("/media")
 		{
-			media.GET("", s.ListMedia)
-			media.POST("", s.CreateMedia)
-			media.GET("/:id", s.RetrieveMedia)
-			media.PUT("/:id", s.UpdateMedia)
-			media.DELETE("/:id", s.DeleteMedia)
+			media.GET("", s.ListMediaV1)
+			media.POST("", s.CreateMediaV1)
+			media.GET("/:id", s.RetrieveMediaV1)
+			media.PUT("/:id", s.UpdateMediaV1)
+			media.DELETE("/:id", s.DeleteMediaV1)
 		}
 
 		// Metrics endpoint
@@ -402,7 +404,7 @@ func (s *Server) setupRoutes() (err error) {
 
 		reviewers := v1.Group("/reviewers")
 		{
-			reviewers.GET("", s.ListReviewers)
+			reviewers.GET("", s.ListReviewersV1)
 		}
 
 		// Evaluations endpoint
@@ -426,12 +428,12 @@ func (s *Server) setupRoutes() (err error) {
 		// Notifications endpoint
 		notifications := v1.Group("/notifications")
 		{
-			notifications.GET("", s.ListNotifications)
-			notifications.POST("", s.CreateNotification)
-			notifications.GET("/:id", s.RetrieveNotification)
-			notifications.PUT("/:id", s.UpdateNotification)
-			notifications.PATCH("/:id/read", s.UpdateNotificationRead)
-			notifications.DELETE("/:id", s.DeleteNotification)
+			notifications.GET("", s.ListNotificationsV1)
+			notifications.POST("", s.CreateNotificationV1)
+			notifications.GET("/:id", s.RetrieveNotificationV1)
+			notifications.PUT("/:id", s.UpdateNotificationV1)
+			notifications.PATCH("/:id/read", s.UpdateNotificationReadV1)
+			notifications.DELETE("/:id", s.DeleteNotificationV1)
 		}
 
 		// Compass endpoint
