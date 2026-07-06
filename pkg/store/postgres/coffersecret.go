@@ -18,13 +18,13 @@ import (
 )
 
 const (
-	createSecretSQL            = `INSERT INTO coffer_secrets (namespace, id, ciphertext, key_id, created, modified) VALUES ($1, $2, $3, $4, $5, $6)`
-	retrieveSecretSQL          = `SELECT namespace, id, ciphertext, key_id, created, modified FROM coffer_secrets WHERE namespace=$1 AND id=$2`
-	retrieveSecretForUpdateSQL = `SELECT namespace, id, ciphertext, key_id, created, modified FROM coffer_secrets WHERE namespace=$1 AND id=$2 FOR UPDATE`
-	replaceSecretSQL           = `UPDATE coffer_secrets SET ciphertext=$3, key_id=$4, modified=$5 WHERE namespace=$1 AND id=$2`
-	deleteSecretSQL            = `DELETE FROM coffer_secrets WHERE namespace=$1 AND id=$2`
-	listSecretsBaseSQL         = `SELECT namespace, id, ciphertext, key_id, created, modified FROM coffer_secrets`
-	countSecretsBaseSQL        = `SELECT COUNT(*) FROM coffer_secrets`
+	createSecretSQL            = `INSERT INTO coffer_secrets_v1 (namespace, id, ciphertext, key_id, created, modified) VALUES ($1, $2, $3, $4, $5, $6)`
+	retrieveSecretSQL          = `SELECT namespace, id, ciphertext, key_id, created, modified FROM coffer_secrets_v1 WHERE namespace=$1 AND id=$2`
+	retrieveSecretForUpdateSQL = `SELECT namespace, id, ciphertext, key_id, created, modified FROM coffer_secrets_v1 WHERE namespace=$1 AND id=$2 FOR UPDATE`
+	replaceSecretSQL           = `UPDATE coffer_secrets_v1 SET ciphertext=$3, key_id=$4, modified=$5 WHERE namespace=$1 AND id=$2`
+	deleteSecretSQL            = `DELETE FROM coffer_secrets_v1 WHERE namespace=$1 AND id=$2`
+	listSecretsBaseSQL         = `SELECT namespace, id, ciphertext, key_id, created, modified FROM coffer_secrets_v1`
+	countSecretsBaseSQL        = `SELECT COUNT(*) FROM coffer_secrets_v1`
 )
 
 //=============================================================================

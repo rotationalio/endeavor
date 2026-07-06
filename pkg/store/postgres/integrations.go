@@ -18,7 +18,7 @@ import (
 //===========================================================================
 
 const (
-	listIntegrationsSQL = "SELECT id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, last_refresh, created, modified FROM integrations"
+	listIntegrationsSQL = "SELECT id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, last_refresh, created, modified FROM integrations_v1"
 )
 
 func (t *Tx) ListIntegrations(page *models.ULIDCursor) (out *models.IntegrationsPage, err error) {
@@ -53,7 +53,7 @@ func (t *Tx) ListIntegrations(page *models.ULIDCursor) (out *models.Integrations
 }
 
 const (
-	createIntegrationSQL = "INSERT INTO integrations (id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, last_refresh, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)"
+	createIntegrationSQL = "INSERT INTO integrations_v1 (id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, last_refresh, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)"
 )
 
 func (t *Tx) CreateIntegration(in *models.Integration) (err error) {
@@ -78,8 +78,8 @@ func (t *Tx) CreateIntegration(in *models.Integration) (err error) {
 }
 
 const (
-	retrieveIntegrationByIDSQL          = "SELECT id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, last_refresh, created, modified FROM integrations WHERE id=$1"
-	retrieveIntegrationByIDForUpdateSQL = "SELECT id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, last_refresh, created, modified FROM integrations WHERE id=$1 FOR UPDATE"
+	retrieveIntegrationByIDSQL          = "SELECT id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, last_refresh, created, modified FROM integrations_v1 WHERE id=$1"
+	retrieveIntegrationByIDForUpdateSQL = "SELECT id, meta, name, endpoint, category, protocol_version, capabilities, server_info, instructions, status, last_refresh, created, modified FROM integrations_v1 WHERE id=$1 FOR UPDATE"
 )
 
 func (t *Tx) RetrieveIntegration(id ulid.ULID) (out *models.Integration, err error) {
@@ -98,7 +98,7 @@ func (t *Tx) RetrieveIntegration(id ulid.ULID) (out *models.Integration, err err
 }
 
 const (
-	updateIntegrationSQL = "UPDATE integrations SET meta=$1, name=$2, endpoint=$3, category=$4, protocol_version=$5, capabilities=$6, server_info=$7, instructions=$8, status=$9, last_refresh=$10, modified=$11 WHERE id=$12"
+	updateIntegrationSQL = "UPDATE integrations_v1 SET meta=$1, name=$2, endpoint=$3, category=$4, protocol_version=$5, capabilities=$6, server_info=$7, instructions=$8, status=$9, last_refresh=$10, modified=$11 WHERE id=$12"
 )
 
 func (t *Tx) UpdateIntegration(in *models.Integration) (err error) {
@@ -126,7 +126,7 @@ func (t *Tx) UpdateIntegration(in *models.Integration) (err error) {
 	return nil
 }
 
-const updateIntegrationStatusSQL = "UPDATE integrations SET status=$1, modified=$2 WHERE id=$3"
+const updateIntegrationStatusSQL = "UPDATE integrations_v1 SET status=$1, modified=$2 WHERE id=$3"
 
 func (t *Tx) UpdateIntegrationStatus(id ulid.ULID, status enum.IntegrationStatus) (err error) {
 	span, spanEnd := t.Span("updateIntegrationStatus", teltrace.UlidAttrs("integration.id", id)...)
@@ -185,7 +185,7 @@ func (t *Tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.Integ
 }
 
 const (
-	deleteIntegrationSQL = "DELETE FROM integrations WHERE id=$1"
+	deleteIntegrationSQL = "DELETE FROM integrations_v1 WHERE id=$1"
 )
 
 func (t *Tx) DeleteIntegration(id ulid.ULID) (err error) {

@@ -31,8 +31,10 @@ type Task struct {
 
 	// Associations
 	Agent   string    // The name of the agent this task belongs to.
+	BAO     *BAO      // The business aligned objective for this task.
 	Info    *TaskInfo // Aggregated information about the task.
 	Metrics []*Metric // The metrics associated with the task.
+	Usage   *Usage    // The usage information for the task.
 }
 
 // TaskInfo represents high-level counts of the task's related entities.

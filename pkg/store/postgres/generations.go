@@ -20,7 +20,7 @@ import (
 //===========================================================================
 
 const (
-	listGenerationsSQL = "SELECT id, task_id, experiment_id, name, llm_slug, model_params, rendered_prompt, output, output_type, error, input_tokens, output_tokens, total_tokens, inference_start, latency, api_cost, energy_cost, scores, created, modified FROM generations WHERE experiment_id=$1"
+	listGenerationsSQL = "SELECT id, task_id, experiment_id, name, llm_slug, model_params, rendered_prompt, output, output_type, error, input_tokens, output_tokens, total_tokens, inference_start, latency, api_cost, energy_cost, scores, created, modified FROM generations_v1 WHERE experiment_id=$1"
 )
 
 func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.GenerationPage, err error) {
@@ -54,7 +54,7 @@ func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (o
 }
 
 const (
-	createGenerationSQL = "INSERT INTO generations (id, task_id, experiment_id, name, llm_slug, model_params, rendered_prompt, output, output_type, error, input_tokens, output_tokens, total_tokens, inference_start, latency, api_cost, energy_cost, scores, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)"
+	createGenerationSQL = "INSERT INTO generations_v1 (id, task_id, experiment_id, name, llm_slug, model_params, rendered_prompt, output, output_type, error, input_tokens, output_tokens, total_tokens, inference_start, latency, api_cost, energy_cost, scores, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)"
 )
 
 func (t *Tx) CreateGeneration(in *models.Generation) (err error) {
@@ -92,15 +92,15 @@ const (
 	retrieveGenerationSQL = `
 	WITH current AS (
 		SELECT run_id, created
-		FROM experiment_run_tasks
+		FROM experiment_run_tasks_v1
 		WHERE generation_id = $1
 	)
 	SELECT g.*, prev.generation_id AS prev_id, next.generation_id AS next_id
-	FROM generations g
-	JOIN experiment_run_tasks t ON t.generation_id = g.id
+	FROM generations_v1 g
+	JOIN experiment_run_tasks_v1 t ON t.generation_id = g.id
 	LEFT JOIN (
 		SELECT generation_id
-		FROM experiment_run_tasks
+		FROM experiment_run_tasks_v1
 		WHERE run_id = (SELECT run_id FROM current)
 			AND created < (SELECT created FROM current)
 		ORDER BY created DESC
@@ -108,7 +108,7 @@ const (
 	) prev ON TRUE
 	LEFT JOIN (
 		SELECT generation_id
-		FROM experiment_run_tasks
+		FROM experiment_run_tasks_v1
 		WHERE run_id = (SELECT run_id FROM current)
 			AND created > (SELECT created FROM current)
 		ORDER BY created ASC
@@ -131,7 +131,7 @@ func (t *Tx) RetrieveGeneration(generationID ulid.ULID) (out *models.Generation,
 }
 
 const (
-	updateGenerationsSQL = "UPDATE generations SET task_id=$1, experiment_id=$2, name=$3, llm_slug=$4, model_params=$5, rendered_prompt=$6, output=$7, output_type=$8, error=$9, input_tokens=$10, output_tokens=$11, total_tokens=$12, inference_start=$13, latency=$14, api_cost=$15, energy_cost=$16, scores=$17, modified=$18 WHERE id=$19"
+	updateGenerationsSQL = "UPDATE generations_v1 SET task_id=$1, experiment_id=$2, name=$3, llm_slug=$4, model_params=$5, rendered_prompt=$6, output=$7, output_type=$8, error=$9, input_tokens=$10, output_tokens=$11, total_tokens=$12, inference_start=$13, latency=$14, api_cost=$15, energy_cost=$16, scores=$17, modified=$18 WHERE id=$19"
 )
 
 func (t *Tx) UpdateGeneration(in *models.Generation) (err error) {
@@ -167,7 +167,7 @@ func (t *Tx) UpdateGeneration(in *models.Generation) (err error) {
 }
 
 const (
-	deleteGenerationSQL = "DELETE FROM generations WHERE id=$1"
+	deleteGenerationSQL = "DELETE FROM generations_v1 WHERE id=$1"
 )
 
 func (t *Tx) DeleteGeneration(generationID ulid.ULID) (err error) {

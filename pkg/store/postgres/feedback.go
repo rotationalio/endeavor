@@ -17,7 +17,7 @@ import (
 //===========================================================================
 
 const (
-	listFeedbackSQL = "SELECT id, generation_id, user_id, experiment_id, testcase_id, review_id, run_id, scores, created, modified FROM feedback WHERE experiment_id=$1"
+	listFeedbackSQL = "SELECT id, generation_id, user_id, experiment_id, testcase_id, review_id, run_id, scores, created, modified FROM feedback_v1 WHERE experiment_id=$1"
 )
 
 func (t *Tx) ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.FeedbackPage, err error) {
@@ -57,9 +57,9 @@ const (
 		f.id, f.generation_id, f.user_id, f.experiment_id, f.testcase_id, f.scores, f.created, f.modified,
 		u.id, u.name, u.email, u.avatar,
 		g.name
-	FROM feedback f
-	JOIN generations g ON g.id = f.generation_id
-	LEFT JOIN users u ON u.id = f.user_id
+	FROM feedback_v1 f
+	JOIN generations_v1 g ON g.id = f.generation_id
+	LEFT JOIN users_v1 u ON u.id = f.user_id
 	WHERE f.experiment_id=$1
 	ORDER BY g.created, g.name, u.name
 	`
@@ -67,9 +67,9 @@ const (
 	SELECT
 		c.id, c.object_id, c.object_type, c.user_id, c.content, c.reply_to, c.created, c.modified,
 		u.id, u.name, u.email, u.avatar
-	FROM comments c
-	JOIN generations g ON g.id = c.object_id
-	LEFT JOIN users u ON u.id = c.user_id
+	FROM comments_v1 c
+	JOIN generations_v1 g ON g.id = c.object_id
+	LEFT JOIN users_v1 u ON u.id = c.user_id
 	WHERE g.experiment_id=$1 AND c.object_type=$2
 	ORDER BY c.created ASC
 	`
@@ -140,7 +140,7 @@ func (t *Tx) ListEvaluations(experimentID ulid.ULID, page *models.ULIDCursor) (o
 }
 
 const (
-	createFeedbackSQL = "INSERT INTO feedback (id, generation_id, user_id, experiment_id, testcase_id, review_id, run_id, scores, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"
+	createFeedbackSQL = "INSERT INTO feedback_v1 (id, generation_id, user_id, experiment_id, testcase_id, review_id, run_id, scores, created, modified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"
 )
 
 func (t *Tx) CreateFeedback(in *models.Feedback) (err error) {
@@ -181,7 +181,7 @@ func (t *Tx) CreateFeedback(in *models.Feedback) (err error) {
 }
 
 const (
-	retrieveFeedbackSQL = "SELECT * FROM feedback WHERE id=$1"
+	retrieveFeedbackSQL = "SELECT * FROM feedback_v1 WHERE id=$1"
 )
 
 func (t *Tx) RetrieveFeedback(feedbackID ulid.ULID) (out *models.Feedback, err error) {
@@ -210,7 +210,7 @@ func (t *Tx) RetrieveFeedback(feedbackID ulid.ULID) (out *models.Feedback, err e
 }
 
 const (
-	generationFeedbackSQL = "SELECT * FROM feedback WHERE generation_id=$1 AND user_id=$2"
+	generationFeedbackSQL = "SELECT * FROM feedback_v1 WHERE generation_id=$1 AND user_id=$2"
 )
 
 func (t *Tx) GenerationFeedback(generationID, userID ulid.ULID) (out *models.Feedback, err error) {
@@ -230,7 +230,7 @@ func (t *Tx) GenerationFeedback(generationID, userID ulid.ULID) (out *models.Fee
 }
 
 const (
-	updateFeedbackSQL = "UPDATE feedback SET scores=$1, modified=$2 WHERE id=$3"
+	updateFeedbackSQL = "UPDATE feedback_v1 SET scores=$1, modified=$2 WHERE id=$3"
 )
 
 func (t *Tx) UpdateFeedback(in *models.Feedback) (err error) {
@@ -258,7 +258,7 @@ func (t *Tx) UpdateFeedback(in *models.Feedback) (err error) {
 }
 
 const (
-	deleteFeedbackSQL = "DELETE FROM feedback WHERE id=$1"
+	deleteFeedbackSQL = "DELETE FROM feedback_v1 WHERE id=$1"
 )
 
 func (t *Tx) DeleteFeedback(feedbackID ulid.ULID) (err error) {
@@ -288,7 +288,7 @@ const (
 			f.generation_id,
 			s.key AS metric_id,
 			s.value::numeric AS score
-		FROM feedback f
+		FROM feedback_v1 f
 		CROSS JOIN LATERAL jsonb_each_text(f.scores) AS s(key, value)
 		WHERE f.experiment_id = $1
 			AND f.scores IS NOT NULL

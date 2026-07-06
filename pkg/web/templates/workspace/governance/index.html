@@ -2,14 +2,18 @@
   {{ template "workspace.coming_soon.styles" . }}
 {{ end }}
 
+{{ define "datatablesStyles" }}
+<link rel="stylesheet" href='{{ static "/css/vendor/datatables.min.css" }}' />
+{{ end }}
+
 {{ template "workspace.html" . }}
 {{ define "content" }}
 
 <div class="row mb-3">
-  {{ template "workspace.coming_soon.content" . }}
+  <!-- {{ template "workspace.coming_soon.content" . }} -->
   <div class="col-12 col-xl-auto order-1 order-xl-1">
     <h1>Governance</h1>
-    <p class="fs-4 text-muted">Manage compliance policies, certifications, and audit trails</p>
+    <p class="fs-4 text-muted">Manage model providers, AI policies, compliance policies, certifications, and audit trails</p>
   </div>
   <div class="col-12 col-xl-auto order-2 order-xl-2 ms-xl-auto text-xl-end mb-3 mb-xl-0">
     <button class="btn btn-primary">
@@ -23,7 +27,13 @@
     <div class="tab">
       <ul class="nav nav-pills nav-fill mb-3 border rounded" role="tablist">
         <li class="nav-item">
-          <a class="nav-link active" href="#policies" data-bs-toggle="tab" role="tab">AI Policies</a>
+          <a class="nav-link active" href="#model-providers-static" data-bs-toggle="tab" role="tab">Model Providers</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#global-catalog-rules-static" data-bs-toggle="tab" role="tab">Global Catalog Rules</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#policies" data-bs-toggle="tab" role="tab">AI Policies</a>
         </li>
         <li class="nav-item">
           <a class="nav-link" href="#models" data-bs-toggle="tab" role="tab">Models & Licenses</a>
@@ -37,6 +47,8 @@
         </li>
       </ul>
       <div class="tab-content">
+        {{ template "model-providers-static" . }}
+        {{ template "global-catalog-rules-static" . }}
         {{ template "policies" . }}
         {{ template "models" . }}
         {{ template "audit" . }}
@@ -46,6 +58,8 @@
 </div>
 {{ end }}
 {{ define "appcode"}}
+<script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
+<script src='{{ static "/js/workspace/governance/index.js" }}' type="module"></script>
 <script>
   document.addEventListener("DOMContentLoaded", () => {
     const addGovernanceBtnText = document.getElementById("addGovernanceBtnText");
