@@ -23,7 +23,7 @@ func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HT
 	var (
 		err            error
 		in             *api.GenerationListQuery
-		listFilter     filter.ListFilter
+		listFilter     *filter.Filter
 		out            []*models.Generation
 		experimentID   ulid.ULID
 		taskVersionID  ulid.ULID
@@ -50,13 +50,11 @@ func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HT
 	}
 
 	listFilter = in.Filter(DefaultListOrder)
-	if f, ok := listFilter.(*filter.Filter); ok {
-		switch {
-		case hasExperiment:
-			listFilter = f.Where("experiment_id", filter.Eq, experimentID)
-		case hasTaskVersion:
-			listFilter = f.Where("task_version_id", filter.Eq, taskVersionID)
-		}
+	switch {
+	case hasExperiment:
+		listFilter = listFilter.Where("experiment_id", filter.Eq, experimentID)
+	case hasTaskVersion:
+		listFilter = listFilter.Where("task_version_id", filter.Eq, taskVersionID)
 	}
 
 	if out, err = s.storev2.ListGenerations(ctx, listFilter); err != nil {
