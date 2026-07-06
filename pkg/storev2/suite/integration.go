@@ -26,7 +26,7 @@ func NewIntegration() *models.Integration {
 		Capabilities:    &models.Capabilities{Prompts: &models.PromptCapability{ListChanged: true}},
 		ServerInfo:      fields.NullJSONB{JSONB: fields.JSONB(`{"name":"conformance"}`), Valid: true},
 		Instructions:    sql.NullString{String: "Conformance instructions", Valid: true},
-		Status:          enum.IntegrationStatusPending,
+		Status:          enum.ClientStatusPending,
 		LastRefresh:     fields.Time(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)),
 		UsageID:         ulid.NullULID{},
 	}
@@ -43,7 +43,7 @@ func UpdateIntegration(i *models.Integration) {
 	i.Capabilities = &models.Capabilities{Tools: &models.ToolCapability{ListChanged: true}}
 	i.ServerInfo = fields.NullJSONB{JSONB: fields.JSONB(`{"name":"updated"}`), Valid: true}
 	i.Instructions = sql.NullString{String: "Updated instructions", Valid: true}
-	i.Status = enum.IntegrationStatusConnected
+	i.Status = enum.ClientStatusConnected
 	i.LastRefresh = fields.Time(time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC))
 	i.UsageID = ulid.NullULID{}
 }

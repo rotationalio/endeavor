@@ -330,7 +330,7 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.DELETE("/:id", s.DeleteExperiment)
 			experiments.POST("/:id/clone", s.CloneExperiment)
 			experiments.GET("/:id/edit", s.EditExperiment)
-			experiments.GET("/:id/generations", s.ListGenerations)
+			experiments.GET("/:id/generations", s.ListGenerationsV1)
 			experiments.GET("/:id/scores", s.ExperimentScores)
 
 			reviews := experiments.Group("/:id/reviews")
@@ -378,9 +378,9 @@ func (s *Server) setupRoutes() (err error) {
 		// Generations endpoint
 		generations := v1.Group("/generations")
 		{
-			generations.GET("/:id", s.RetrieveGeneration)
-			generations.PUT("/:id", s.UpdateGeneration)
-			generations.GET("/:id/metrics", s.GenerationMetrics)
+			generations.GET("/:id", s.RetrieveGenerationV1)
+			generations.PUT("/:id", s.UpdateGenerationV1)
+			generations.GET("/:id/metrics", s.GenerationMetricsV1)
 
 			comments := generations.Group("/:id/comments", SetParam("ctype", "generation"))
 			{

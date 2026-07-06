@@ -181,6 +181,10 @@ endeavor provider add \
 # Add a provider from JSON payload file.
 endeavor provider add --jsonfile ./provider.json
 
+# Add an OpenRouter provider using a shortcut.
+endeavor provider add --openrouter "<api-key>"
+endeavor provider add --or "<api-key>" # shorter alternative
+
 # Rotate credentials for an existing provider.
 endeavor provider update-creds \
   --id "<provider-ulid>" \

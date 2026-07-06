@@ -10,6 +10,7 @@ const (
 	ProviderTypeMock
 	ProviderTypeOpenAI
 	ProviderTypeOpenRouter
+	ProviderTypeCustom // API-based custom provider types
 )
 
 var providerTypeNames = []string{
@@ -17,4 +18,5 @@ var providerTypeNames = []string{
 	"mock",
 	"openai",
 	"openrouter",
+	"custom",
 }

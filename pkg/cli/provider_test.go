@@ -16,6 +16,7 @@ import (
 	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
 )
 
 func TestRunProviderAdd(t *testing.T) {
@@ -52,10 +53,13 @@ func TestRunProviderAdd(t *testing.T) {
 		defer st.Close()
 
 		provider := mustProviderBySlug(t, st, slug)
-		require.True(t, provider.Credentials.Valid)
-		require.NotZero(t, provider.Credentials.ULID)
+		rows := mustProviderCredentialsByProviderID(t, st, provider.ID)
+		require.Len(t, rows, 1)
+		require.Equal(t, "default", rows[0].Name)
+		require.Equal(t, client.AuthTypeAPIKey, rows[0].AuthType)
+		require.True(t, rows[0].IsDefault)
 
-		_, err = st.RetrieveCofferSecret(context.Background(), coffer.ProviderCredentialsNamespace, provider.Credentials.ULID)
+		_, err = st.RetrieveCofferSecret(context.Background(), coffer.ProviderCredentialsNamespace, rows[0].SecretID)
 		require.NoError(t, err)
 	})
 }
@@ -84,10 +88,11 @@ func TestRunProviderUpdateCreds(t *testing.T) {
 		}))
 
 		st := openStore(t, dsn)
-		defer st.Close()
-
 		before := mustProviderBySlug(t, st, slug)
-		require.True(t, before.Credentials.Valid)
+		beforeRows := mustProviderCredentialsByProviderID(t, st, before.ID)
+		require.Len(t, beforeRows, 1)
+		beforeSecretID := beforeRows[0].SecretID
+		require.NoError(t, st.Close())
 
 		require.NoError(t, RunProviderUpdateCreds(context.Background(), ProviderUpdateCredsOptions{
 			DSN:    dsn,
@@ -95,12 +100,72 @@ func TestRunProviderUpdateCreds(t *testing.T) {
 			APIKey: "rotated-secret",
 		}))
 
-		after, err := st.RetrieveProvider(context.Background(), before.ID)
-		require.NoError(t, err)
-		require.True(t, after.Credentials.Valid)
-		require.NotEqual(t, before.Credentials.ULID, after.Credentials.ULID)
+		st = openStore(t, dsn)
+		defer st.Close()
 
-		_, err = st.RetrieveCofferSecret(context.Background(), coffer.ProviderCredentialsNamespace, after.Credentials.ULID)
+		afterRows := mustProviderCredentialsByProviderID(t, st, before.ID)
+		require.Len(t, afterRows, 1)
+		require.NotEqual(t, beforeSecretID, afterRows[0].SecretID)
+
+		_, err := st.RetrieveCofferSecret(context.Background(), coffer.ProviderCredentialsNamespace, afterRows[0].SecretID)
+		require.NoError(t, err)
+		_, err = st.RetrieveCofferSecret(context.Background(), coffer.ProviderCredentialsNamespace, beforeSecretID)
+		require.Error(t, err)
+	})
+
+	t.Run("inserts default when none exists", func(t *testing.T) {
+		dsn := sqliteDSN(t)
+		conf := installCLIConfig(t, dsn, true)
+		seedCofferKeys(t, dsn, conf.Coffer)
+
+		slug := "openrouter-update-insert-default"
+		require.NoError(t, RunProviderAdd(context.Background(), ProviderAddOptions{
+			DSN:    dsn,
+			Type:   client.ProviderTypeOpenRouter.String(),
+			Name:   "OpenRouter",
+			Slug:   slug,
+			APIKey: "first-secret",
+		}))
+
+		st := openStore(t, dsn)
+		provider := mustProviderBySlug(t, st, slug)
+		rows := mustProviderCredentialsByProviderID(t, st, provider.ID)
+		require.Len(t, rows, 1)
+
+		rows[0].IsDefault = false
+		require.NoError(t, st.UpdateProviderCredential(context.Background(), rows[0]))
+
+		originalSecretID := rows[0].SecretID
+		require.NoError(t, st.Close())
+
+		require.NoError(t, RunProviderUpdateCreds(context.Background(), ProviderUpdateCredsOptions{
+			DSN:    dsn,
+			ID:     provider.ID.String(),
+			APIKey: "second-secret",
+		}))
+
+		st = openStore(t, dsn)
+		defer st.Close()
+
+		afterRows := mustProviderCredentialsByProviderID(t, st, provider.ID)
+		require.Len(t, afterRows, 2)
+
+		var defaultCount int
+		var newDefault *models.ProviderCredential
+		for _, row := range afterRows {
+			if row.IsDefault {
+				defaultCount++
+				newDefault = row
+			}
+		}
+		require.Equal(t, 1, defaultCount)
+		require.NotNil(t, newDefault)
+		require.NotEqual(t, originalSecretID, newDefault.SecretID)
+		require.Equal(t, "default", newDefault.Name)
+
+		_, err := st.RetrieveCofferSecret(context.Background(), coffer.ProviderCredentialsNamespace, originalSecretID)
+		require.NoError(t, err, "non-default original secret should be preserved")
+		_, err = st.RetrieveCofferSecret(context.Background(), coffer.ProviderCredentialsNamespace, newDefault.SecretID)
 		require.NoError(t, err)
 	})
 }
@@ -108,21 +173,37 @@ func TestRunProviderUpdateCreds(t *testing.T) {
 // Tests helper functions for provider creation and credential rotation.
 func TestProviderHelpers(t *testing.T) {
 	t.Run("providerCreateFromOptions applies openrouter defaults", func(t *testing.T) {
-		payload, err := ProviderCreateFromOptionsForTest(ProviderAddOptions{
+		payload, creds, err := ProviderCreateFromOptionsForTest(ProviderAddOptions{
 			Type:   client.ProviderTypeOpenRouter.String(),
 			Name:   "OpenRouter",
 			APIKey: "secret",
 		})
 		require.NoError(t, err)
 		require.NotNil(t, payload)
-		require.NotNil(t, payload.Credentials)
+		require.NotNil(t, creds)
 
 		require.Equal(t, "https://openrouter.ai/api/v1", payload.Endpoint)
 		require.Equal(t, "https://openrouter.ai/api/v1/models", payload.CatalogURL)
 		require.Equal(t, client.APITypeOpenAIChatCompletions, payload.APIType)
-		require.Equal(t, client.AuthTypeAPIKey, payload.AuthType)
-		require.Equal(t, client.AuthTypeAPIKey, payload.Credentials.Type)
-		require.Equal(t, "secret", payload.Credentials.APIKey)
+		require.Equal(t, client.AuthTypeAPIKey, creds.Type)
+		require.Equal(t, "secret", creds.APIKey)
+	})
+
+	t.Run("providerCreateFromOptions applies openai defaults", func(t *testing.T) {
+		payload, creds, err := ProviderCreateFromOptionsForTest(ProviderAddOptions{
+			Type:   client.ProviderTypeOpenAI.String(),
+			Name:   "OpenAI",
+			APIKey: "secret",
+		})
+		require.NoError(t, err)
+		require.NotNil(t, payload)
+		require.NotNil(t, creds)
+
+		require.Equal(t, "https://api.openai.com/v1", payload.Endpoint)
+		require.Equal(t, "https://api.openai.com/v1/models", payload.CatalogURL)
+		require.Equal(t, client.APITypeOpenAIResponses, payload.APIType)
+		require.Equal(t, client.AuthTypeAPIKey, creds.Type)
+		require.Equal(t, "secret", creds.APIKey)
 	})
 
 	t.Run("credentialsFromOptions infers api key auth and trims", func(t *testing.T) {
@@ -192,4 +273,11 @@ func mustProviderBySlug(t *testing.T, st *store.Store, slug string) *models.Prov
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
 	return rows[0]
+}
+
+func mustProviderCredentialsByProviderID(t *testing.T, st *store.Store, providerID ulid.ULID) []*models.ProviderCredential {
+	t.Helper()
+	rows, err := st.ListProviderCredentials(context.Background(), (&filter.Filter{}).Where("provider_id", filter.Eq, providerID))
+	require.NoError(t, err)
+	return rows
 }

@@ -32,7 +32,7 @@ If you need new persistence behavior first, start in [`docs/store`](../store/REA
 - **Validation package:** use `pkg/errors` validation types and constructors (`errors.ValidationError`, `errors.MissingField`, `errors.ReadOnlyField`, etc.).
 - **Tidal sentinels:** use `pkg/errors/tidal.go` re-exports (`errors.TidalErrNotFound`, `errors.TidalErrAlreadyExists`, etc.) instead of importing `go.rtnl.ai/tidal/errors` in API/store wiring.
 - **Handler contract:** handler methods use `func(context.Context, *gin.Context) *errors.HTTPError` and are registered via `Handler("api.v2....", s.Method)`.
-- **Response mode:** most `/v2` routes are JSON APIs; agent routes additionally support HTMX/HTML responses for selected paths.
+- **Response mode:** most `/v2` routes are JSON APIs; selected routes (agent list/retrieve/edit and provider retrieve) also negotiate HTML responses.
 
 ## Code Map
 

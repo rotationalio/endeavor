@@ -6,8 +6,11 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -18,7 +21,7 @@ var providers *tidal.CRUD[*models.Provider] = tidal.New[*models.Provider]("provi
 // SQL Statements
 //===========================================================================
 
-// None defined yet.
+const updateProviderStatusSQL = "UPDATE providers SET status = :status, modified = :modified WHERE id = :id"
 
 //===========================================================================
 // Txn Methods
@@ -55,6 +58,29 @@ func (tx *Txn) UpdateProvider(provider *models.Provider) error {
 		return b.UpdateProvider(provider)
 	}
 	return providers.Update(tx.Tx, provider)
+}
+
+// UpdateProviderStatus sets status and the modified timestamp for id.
+func (tx *Txn) UpdateProviderStatus(id ulid.ULID, status enum.ClientStatus) error {
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.UpdateProviderStatus(id, status)
+	}
+	if id.IsZero() {
+		return errors.ErrMissingID
+	}
+	modified := fields.TimeNow()
+	result, err := tx.Exec(updateProviderStatusSQL,
+		sql.Named("status", status),
+		sql.Named("modified", modified),
+		sql.Named("id", id),
+	)
+	if err != nil {
+		return err
+	}
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
+		return errors.TidalErrNotFound
+	}
+	return nil
 }
 
 func (tx *Txn) DeleteProvider(id ulid.ULID) (sql.Result, error) {
@@ -119,6 +145,12 @@ func (s *Store) RetrieveProvider(ctx context.Context, id ulid.ULID) (provider *m
 func (s *Store) UpdateProvider(ctx context.Context, provider *models.Provider) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		return tx.UpdateProvider(provider)
+	})
+}
+
+func (s *Store) UpdateProviderStatus(ctx context.Context, id ulid.ULID, status enum.ClientStatus) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.UpdateProviderStatus(id, status)
 	})
 }
 

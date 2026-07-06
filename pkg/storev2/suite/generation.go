@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -19,8 +20,8 @@ func NewGeneration() *models.Generation {
 		Error:          sql.NullString{String: "initial error", Valid: true},
 		Context:        fields.NullJSONB{JSONB: fields.JSONB(`{"phase":"create"}`), Valid: true},
 		Prompt:         sql.NullString{String: "conformance prompt", Valid: true},
-		InputModality:  sql.NullInt16{Int16: 1, Valid: true},
-		OutputModality: sql.NullInt16{Int16: 2, Valid: true},
+		InputModality:  modality.Text.NullModality(),
+		OutputModality: modality.Image.NullModality(),
 		OutputText:     sql.NullString{String: "conformance output", Valid: true},
 		Started:        fields.Time(started),
 		Latency:        sql.NullInt64{Int64: 100, Valid: true},
@@ -41,8 +42,8 @@ func UpdateGeneration(g *models.Generation) {
 	g.Error = sql.NullString{String: "updated error", Valid: true}
 	g.Context = fields.NullJSONB{JSONB: fields.JSONB(`{"phase":"update"}`), Valid: true}
 	g.Prompt = sql.NullString{String: "updated prompt", Valid: true}
-	g.InputModality = sql.NullInt16{Int16: 3, Valid: true}
-	g.OutputModality = sql.NullInt16{Int16: 4, Valid: true}
+	g.InputModality = (modality.Text | modality.Image).NullModality()
+	g.OutputModality = modality.Audio.NullModality()
 	g.OutputText = sql.NullString{String: "updated output", Valid: true}
 	g.Started = fields.Time(started)
 	g.Latency = sql.NullInt64{Int64: 200, Valid: true}

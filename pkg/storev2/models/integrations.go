@@ -33,7 +33,7 @@ type Integration struct {
 	Capabilities    *Capabilities
 	ServerInfo      fields.NullJSONB
 	Instructions    sql.NullString
-	Status          enum.IntegrationStatus
+	Status          enum.ClientStatus
 	LastRefresh     fields.Timestamp
 	UsageID         ulid.NullULID
 }
@@ -128,8 +128,8 @@ func (i *Integration) Params(op tidal.Operation) []sql.NamedArg {
 func (i *Integration) Prepare(op tidal.Operation) {
 	i.BaseModel.Prepare(op)
 
-	if op == tidal.Create && i.Status == enum.IntegrationStatusUnknown {
-		i.Status = enum.IntegrationStatusPending
+	if op == tidal.Create && i.Status == enum.ClientStatusUnknown {
+		i.Status = enum.ClientStatusPending
 	}
 }
 

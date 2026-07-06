@@ -186,8 +186,8 @@ type Tx struct {
 	OnCreateIntegration             func(*models.Integration) error
 	OnRetrieveIntegration           func(ulid.ULID) (*models.Integration, error)
 	OnUpdateIntegration             func(*models.Integration) error
-	OnUpdateIntegrationStatus       func(ulid.ULID, enum.IntegrationStatus) error
-	OnAtomicUpdateIntegrationStatus func(id ulid.ULID, expect enum.IntegrationStatus, next enum.IntegrationStatus) error
+	OnUpdateIntegrationStatus       func(ulid.ULID, enum.ClientStatus) error
+	OnAtomicUpdateIntegrationStatus func(id ulid.ULID, expect enum.ClientStatus, next enum.ClientStatus) error
 	OnDeleteIntegration             func(ulid.ULID) error
 
 	//===========================================================================
