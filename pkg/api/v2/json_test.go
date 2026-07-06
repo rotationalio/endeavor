@@ -25,8 +25,33 @@ func TestNestedJSONIsZero(t *testing.T) {
 		},
 		{
 			"Null",
-			NestedJSON{0: 0},
+			NestedJSON([]byte("null")),
 			require.True,
+		},
+		{
+			"EmptyObject",
+			NestedJSON([]byte("{}")),
+			require.True,
+		},
+		{
+			"EmptyArray",
+			NestedJSON([]byte("[]")),
+			require.True,
+		},
+		{
+			"EmptyString",
+			NestedJSON([]byte("")),
+			require.True,
+		},
+		{
+			"NonEmptyJSON",
+			NestedJSON([]byte(`{"foo":"bar"}`)),
+			require.False,
+		},
+		{
+			"InvalidJSON",
+			NestedJSON([]byte(`{foo": "bar"`)),
+			require.False,
 		},
 	}
 

@@ -39,7 +39,7 @@ func TestProviderValidate(t *testing.T) {
 			},
 		}
 		err := p.Validate(true)
-		errtest.RequireValidationFields(t, err, "id", "created", "modified", "usage_id")
+		errtest.RequireValidationFields(t, err, "id", "created", "modified")
 	})
 
 	t.Run("create requires core fields", func(t *testing.T) {

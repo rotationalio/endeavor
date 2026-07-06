@@ -164,10 +164,69 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 	}
 }
 
-func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) *errors.HTTPError {
+func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err  error
+		id   ulid.ULID
+		in   *api.Task
+		task *models.Task
+	)
+
+	// TODO: parse ULID or SLUG here.
+	if id, herr = s.ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	in = &api.Task{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse task data")
+	}
+
+	if err = in.Validate(false); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate task data")
+	}
+
+	if task, err = in.Model(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not process task data")
+	}
+
+	// Ensure the model ID is set from the URL parameters and update
+	task.ID = id
+	if err = s.storev2.UpdateTask(ctx, task); err != nil {
+		return s.ReplyStoreError(err, "task")
+	}
+
+	// Handle HTMX requests
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXTask) {
+		return nil
+	}
+
+	c.JSON(http.StatusOK, api.NewTask(task))
 	return nil
 }
 
-func (s *Server) DeleteTask(ctx context.Context, c *gin.Context) *errors.HTTPError {
+func (s *Server) DeleteTask(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err error
+		id  ulid.ULID
+	)
+
+	// TODO: parse ULID or SLUG here.
+	if id, herr = s.ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if err = s.storev2.DeleteTask(ctx, id); err != nil {
+		return s.ReplyStoreError(err, "task")
+	}
+
+	// TODO: convert task counter to UpDownCounter and decrement here.
+
+	// Handle HTMX requests
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXTask) {
+		return nil
+	}
+
+	c.JSON(http.StatusNoContent, nil)
 	return nil
 }

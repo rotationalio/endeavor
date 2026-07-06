@@ -21,5 +21,5 @@ func (n NestedJSON) IsZero() bool {
 		return true
 	}
 
-	return !bytes.Equal(n, jsonNull) && !bytes.Equal(n, jsonEmptyObject) && !bytes.Equal(n, jsonEmptyArray) && !bytes.Equal(n, jsonEmptyString)
+	return bytes.Equal(n, jsonNull) || bytes.Equal(n, jsonEmptyObject) || bytes.Equal(n, jsonEmptyArray) || bytes.Equal(n, jsonEmptyString)
 }

@@ -35,6 +35,7 @@ type Provider struct {
 	CatalogCached time.Time           `json:"catalog_cached,omitzero"`
 	AuthType      client.AuthType     `json:"auth_type,omitzero"`
 	Extra         NestedJSON          `json:"extra,omitempty"`
+	Usage         *Usage              `json:"usage,omitempty"`
 	Created       time.Time           `json:"created,omitzero"`
 	Modified      time.Time           `json:"modified,omitzero"`
 }
@@ -162,7 +163,9 @@ func (p *Provider) Validate(create bool) (err error) {
 	if p.CatalogURL == "" {
 		err = errors.ValidationError(err, errors.MissingField("catalog_url"))
 	}
-
+	if p.Usage != nil {
+		err = errors.ValidationError(err, errors.ReadOnlyField("usage"))
+	}
 	return err
 }
 

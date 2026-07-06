@@ -128,10 +128,6 @@ func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.
 		return api.Error(http.StatusBadRequest, err, "could not parse agent data")
 	}
 
-	if herr = s.CheckIDMatch(id, in.ID); herr != nil {
-		return
-	}
-
 	if err = in.Validate(false); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate agent data")
 	}
@@ -140,6 +136,8 @@ func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.
 		return api.Error(http.StatusInternalServerError, err, "could not process agent data")
 	}
 
+	// Set the ID to the URL id and update the agent in the store.
+	agent.ID = id
 	if err = s.storev2.UpdateAgent(ctx, agent); err != nil {
 		return s.ReplyStoreError(err, "agent")
 	}

@@ -124,6 +124,7 @@ func (t *Task) Model() (out *models.Task, err error) {
 // Check the business rules for a task that is sent to the API.
 func (t *Task) Validate(create bool) (err error) {
 	t.Normalize()
+	err = t.DTO.Validate(create)
 
 	// Name and Description are required.
 	if t.Name == "" {
