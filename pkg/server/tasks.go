@@ -16,7 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
@@ -202,7 +202,7 @@ func (s *Server) fetchTasks(ctx context.Context, c *gin.Context) (out *api.TaskL
 			Reply:  api.Error("agent not found"),
 		}
 	}
-	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("agent.id", agentID)...)
+	trace.SpanFromContext(ctx).SetAttributes(attrs.ULID("agent", agentID))
 
 	// Parse the list query parameters
 	in = &api.TaskListQuery{}
@@ -259,7 +259,7 @@ func (s *Server) CreateTaskV1(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("agent not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("agent.id", agentID)...)
+	span.SetAttributes(attrs.ULID("agent", agentID))
 
 	// Bind the request body to the task model
 	in = &api.Task{}
@@ -417,7 +417,7 @@ func (s *Server) retrieveTask(ctx context.Context, c *gin.Context) (out *api.Tas
 			Reply:  api.Error("task not found"),
 		}
 	}
-	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("task.id", id)...)
+	trace.SpanFromContext(ctx).SetAttributes(attrs.ULID("task", id))
 
 	// Get the task from the store
 	if task, err = s.store.RetrieveTask(ctx, id); err != nil {
@@ -467,7 +467,7 @@ func (s *Server) UpdateTaskV1(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("task.id", id)...)
+	span.SetAttributes(attrs.ULID("task", id))
 
 	// Bind the request body to the task model
 	in = &api.Task{}
@@ -540,7 +540,7 @@ func (s *Server) DeleteTaskV1(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("task.id", id)...)
+	span.SetAttributes(attrs.ULID("task", id))
 
 	// Delete the task from the store
 	if err = s.store.DeleteTask(ctx, id); err != nil {

@@ -9,6 +9,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
 )
@@ -321,9 +322,9 @@ func decodeChatChoiceMessage(ctx context.Context, roleStr string, content json.R
 				slog.Int("content_len", len(content)),
 			)
 			teltrace.AddSpanEvent(ctx, "openrouter.decode.skipped_content_part",
-				teltrace.EndeavorString("role", roleStr),
-				teltrace.EndeavorString("decode.error", err.Error()),
-				teltrace.EndeavorInt("content.len", len(content)),
+				attrs.String("role", roleStr),
+				attrs.String("decode.error", err.Error()),
+				attrs.Int("content.len", len(content)),
 			)
 			continue
 		}

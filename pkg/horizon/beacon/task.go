@@ -11,6 +11,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
@@ -80,8 +81,8 @@ func (t *refreshTask) Do(ctx context.Context) (err error) {
 	rlog.DebugAttrs(ctx, "beacon refresh: starting task")
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "beacon.refresh.task",
 		trace.WithAttributes(
-			teltrace.EndeavorString("tasks.zip_path", t.zipPath),
-			teltrace.EndeavorDuration("beacon.refresh.ttl", t.config.BeaconTTL),
+			attrs.String("tasks.zip_path", t.zipPath),
+			attrs.Duration("beacon.refresh.ttl", t.config.BeaconTTL),
 		))
 	defer func() { spanEnd("beacon refresh task completed", err) }()
 

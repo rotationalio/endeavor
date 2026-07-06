@@ -7,7 +7,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
@@ -30,7 +30,7 @@ func (s *Server) ListRuns(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
+	span.SetAttributes(attrs.ULID("task", taskID))
 
 	// Parse the URL parameters from the input request
 	in = &api.RunListQuery{}
@@ -83,7 +83,7 @@ func (s *Server) RetrieveRun(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("run not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("run.id", id)...)
+	span.SetAttributes(attrs.ULID("run", id))
 
 	// Fetch the run from the store
 	if run, err = s.store.RetrieveRun(ctx, id); err != nil {
@@ -125,7 +125,7 @@ func (s *Server) DeleteRun(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("run not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("run.id", id)...)
+	span.SetAttributes(attrs.ULID("run", id))
 
 	// Delete the run from the store
 	if err = s.store.DeleteRun(ctx, id); err != nil {
