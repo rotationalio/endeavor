@@ -17,3 +17,21 @@ export function initializeModelProvidersTable(content) {
 
   initializeDatatables(content, modelProvidersTableSelector, modelProvidersTableOptions);
 }
+
+export function initializeGlobalCatalogRulesTable(content) {
+  const globalCatalogRulesTableSelector = "#global-catalog-rules-table-static";
+  const globalCatalogRulesTableOptions = {
+    searching: true,
+    layout: {
+      topStart: {
+        search: {
+          placeholder: 'Search rules...'
+        }
+      },
+      topEnd: null
+    },
+    order: [[0, "asc"]],
+  };
+
+  initializeDatatables(content, globalCatalogRulesTableSelector, globalCatalogRulesTableOptions);
+}

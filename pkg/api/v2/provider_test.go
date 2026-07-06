@@ -32,7 +32,6 @@ func TestProviderValidate(t *testing.T) {
 				CatalogURL: "https://example.com/catalog",
 				Created:    time.Now(),
 				Modified:   time.Now(),
-				UsageID:    ulid.Make(),
 			},
 			Credentials: &client.Credentials{
 				Type:   client.AuthTypeAPIKey,
@@ -40,7 +39,7 @@ func TestProviderValidate(t *testing.T) {
 			},
 		}
 		err := p.Validate(true)
-		errtest.RequireValidationFields(t, err, "id", "created", "modified", "usage_id")
+		errtest.RequireValidationFields(t, err, "id", "created", "modified")
 	})
 
 	t.Run("create requires core fields", func(t *testing.T) {

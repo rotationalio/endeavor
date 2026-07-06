@@ -16,7 +16,7 @@ func NewNotification() *models.Notification {
 		Message:     "Test Message",
 		IsRead:      false,
 		ReferenceType: enum.NullNotificationReference{
-			NotificationReference: enum.NotificationReferenceUnknown,
+			NotificationReference: enum.NotificationReferenceExperiment,
 			Valid:                 true,
 		},
 		ReferenceID: ulid.NullULID{ULID: ExperimentID, Valid: true},

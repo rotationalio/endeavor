@@ -40,6 +40,8 @@ const (
 	SessionData     = "SessionData"
 	Path            = "Path"
 	UserID          = "UserID"
+	Resource        = "Resource"
+	Name            = "Name"
 )
 
 type Scene map[string]any
@@ -97,6 +99,15 @@ func (s Scene) WithAPIData(data any) Scene {
 
 func (s Scene) ForPage(page string) Scene {
 	s[Page] = page
+	return s
+}
+
+// WithResource sets the type of object and the name, usually for generic modals like
+// the delete modal where there is just a confirmation message. Note that the resource
+// should implement a URL() method to return the URL of the object.
+func (s Scene) WithResource(resource, name string) Scene {
+	s[Resource] = resource
+	s[Name] = name
 	return s
 }
 

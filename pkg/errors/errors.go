@@ -50,6 +50,7 @@ var (
 	ErrSemanticVersion         = errors.New("a valid semantic version is required for this model")
 	ErrShibbolethRequired      = errors.New("shibboleth is required")
 	ErrSlugConstraint          = errors.New("could not create a unique slug for this object")
+	ErrInvalidChecksum         = errors.New("invalid checksum")
 
 	// Session errors
 	ErrSessionNotFound  = errors.New("session not found")

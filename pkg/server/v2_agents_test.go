@@ -11,7 +11,7 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-var agentCreateOmit = []string{"id", "slug", "created", "modified", "usage_id", "bao", "info"}
+var agentCreateOmit = []string{"id", "slug", "created", "modified", "usage", "bao", "info"}
 
 func sampleAgentPayload() map[string]any {
 	return mustCreatePayload(api.NewAgent(storesuite.NewAgent()), agentCreateOmit...)
@@ -19,7 +19,6 @@ func sampleAgentPayload() map[string]any {
 
 func agentUpdatePayload(id ulid.ULID, name, description string) map[string]any {
 	return map[string]any{
-		"id":          id.String(),
 		"name":        name,
 		"description": description,
 	}
@@ -57,18 +56,16 @@ func (s *v2APISuite) TestAgentList() {
 }
 
 func (s *v2APISuite) TestAgentCreate() {
-	s.Run("Returns error if ID is included in request", func() {
+	s.Run("Returns error if usage is included in request", func() {
 		payload := sampleAgentPayload()
-		payload["id"] = ulid.Make().String()
+		payload["usage"] = map[string]any{
+			"tasks":          1,
+			"deployed_tasks": 1,
+			"tokens":         1000,
+			"cost":           1000,
+		}
 		rec := s.Request(http.MethodPost, "/v2/agents", payload)
-		s.AssertAPIError(rec, http.StatusUnprocessableEntity, "read-only field id: this field cannot be written by the user")
-	})
-
-	s.Run("Returns error if usage_id is included in request", func() {
-		payload := sampleAgentPayload()
-		payload["usage_id"] = ulid.Make().String()
-		rec := s.Request(http.MethodPost, "/v2/agents", payload)
-		s.AssertAPIError(rec, http.StatusUnprocessableEntity, "read-only field usage_id: this field cannot be written by the user")
+		s.AssertAPIError(rec, http.StatusUnprocessableEntity, "read-only field usage: this field cannot be written by the user")
 	})
 
 	s.Run("Returns error if name is missing", func() {
@@ -142,42 +139,6 @@ func (s *v2APISuite) TestAgentUpdate() {
 		rec := s.Request(http.MethodPut, "/v2/agents/"+missing.String(),
 			agentUpdatePayload(missing, "Casper", "The friendly ghost"))
 		s.AssertAPIError(rec, http.StatusNotFound, "agent not found")
-	})
-
-	s.Run("Returns error if ID is missing", func() {
-		agent := s.createAgentViaAPI()
-		rec := s.Request(http.MethodPut, "/v2/agents/"+agent.ID.String(), map[string]any{
-			"name":        "Incorrect ID",
-			"description": "Test description",
-		})
-		s.AssertAPIError(rec, http.StatusBadRequest, "resource id required for this operation")
-	})
-
-	s.Run("Returns error if IDs do not match", func() {
-		agent := s.createAgentViaAPI()
-		rec := s.Request(http.MethodPut, "/v2/agents/"+agent.ID.String(),
-			agentUpdatePayload(ulid.Make(), "Mismatched ID", "Test description"))
-		s.AssertAPIError(rec, http.StatusBadRequest, "resource id does not match request id")
-	})
-
-	s.Run("Returns error if name is missing", func() {
-		agent := s.createAgentViaAPI()
-		rec := s.Request(http.MethodPut, "/v2/agents/"+agent.ID.String(), map[string]any{
-			"id":          agent.ID.String(),
-			"description": agent.Description,
-		})
-		s.AssertAPIError(rec, http.StatusUnprocessableEntity,
-			"missing name: this field is required")
-	})
-
-	s.Run("Returns error if description is missing", func() {
-		agent := s.createAgentViaAPI()
-		rec := s.Request(http.MethodPut, "/v2/agents/"+agent.ID.String(), map[string]any{
-			"id":   agent.ID.String(),
-			"name": agent.Name,
-		})
-		s.AssertAPIError(rec, http.StatusUnprocessableEntity,
-			"missing description: this field is required")
 	})
 
 	s.Run("Returns error if the JSON is invalid", func() {

@@ -10,6 +10,7 @@ import (
 func NewEnvironment() *models.Environment {
 	return &models.Environment{
 		Name:        "Conformance Environment",
+		Slug:        "conformance-environment",
 		Description: sql.NullString{String: "Conformance environment description", Valid: true},
 		Version:     sql.NullString{String: "1.0.0", Valid: true},
 		Region:      sql.NullInt16{Int16: 1, Valid: true},
