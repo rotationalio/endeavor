@@ -27,6 +27,15 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			agents.DELETE("/:id", Handler("api.v2.deleteAgent", s.DeleteAgent))
 		}
 
+		environments := v2.Group("/environments")
+		{
+			environments.GET("", Handler("api.v2.listEnvironments", s.ListEnvironments))
+			environments.POST("", Handler("api.v2.createEnvironment", s.CreateEnvironment))
+			environments.GET("/:id", Handler("api.v2.retrieveEnvironment", s.RetrieveEnvironment))
+			environments.PUT("/:id", Handler("api.v2.updateEnvironment", s.UpdateEnvironment))
+			environments.DELETE("/:id", Handler("api.v2.deleteEnvironment", s.DeleteEnvironment))
+		}
+
 		providers := v2.Group("/providers")
 		{
 			providers.GET("", Handler("api.v2.listProviders", s.ListProviders))
@@ -36,6 +45,15 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
 			providers.GET("/:id/models", Handler("api.v2.listProviderModels", s.ListProviderModels))
 			providers.POST("/:id/set-credentials", Handler("api.v2.setProviderCredentials", s.SetProviderCredentials))
+		}
+
+		media := v2.Group("/media")
+		{
+			media.GET("", Handler("api.v2.listMedia", s.ListMedia))
+			media.POST("", Handler("api.v2.createMedia", s.CreateMedia))
+			media.GET("/:id", Handler("api.v2.retrieveMedia", s.RetrieveMedia))
+			media.PUT("/:id", Handler("api.v2.updateMedia", s.UpdateMedia))
+			media.DELETE("/:id", Handler("api.v2.deleteMedia", s.DeleteMedia))
 		}
 
 		models := v2.Group("/models")
@@ -55,8 +73,8 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			licenses.PUT("/:id", Handler("api.v2.updateLicense", s.UpdateLicense))
 			licenses.DELETE("/:id", Handler("api.v2.deleteLicense", s.DeleteLicense))
 		}
-
-		tasks := v2.Group("/tasks")
+    
+    tasks := v2.Group("/tasks")
 		{
 			tasks.GET("", Handler("api.v2.listTasks", s.ListTasks))
 			tasks.POST("", Handler("api.v2.createTask", s.CreateTask))
@@ -66,5 +84,30 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			tasks.PUT("/:id", Handler("api.v2.updateTask", s.UpdateTask))
 			tasks.DELETE("/:id", Handler("api.v2.deleteTask", s.DeleteTask))
 		}
+
+		users := v2.Group("/users")
+		{
+			users.GET("", Handler("api.v2.listUsers", s.ListUsers))
+			users.POST("", Handler("api.v2.createUser", s.QuarterdeckProxyHandler()))
+			users.GET("/:id", Handler("api.v2.retrieveUser", s.QuarterdeckProxyHandler()))
+			users.PUT("/:id", Handler("api.v2.updateUser", s.QuarterdeckProxyHandler()))
+			users.DELETE("/:id", Handler("api.v2.deleteUser", s.QuarterdeckProxyHandler()))
+			users.POST("/:id/password", Handler("api.v2.updateUserPassword", s.QuarterdeckProxyHandler()))
+
+			// Webhooks for Quarterdeck to sync users
+			users.POST("/sync", Handler("api.v2.syncUser", s.SyncUpdateOrCreateUser))
+			users.DELETE("/sync/:id", Handler("api.v2.syncUserDelete", s.SyncDeleteUser))
+		}
+
+		notifications := v2.Group("/notifications")
+		{
+			notifications.GET("", Handler("api.v2.listNotifications", s.ListNotifications))
+			notifications.POST("", Handler("api.v2.createNotification", s.CreateNotification))
+			notifications.GET("/:id", Handler("api.v2.retrieveNotification", s.RetrieveNotification))
+			notifications.PUT("/:id", Handler("api.v2.updateNotification", s.UpdateNotification))
+			notifications.PATCH("/:id/read", Handler("api.v2.updateNotificationRead", s.UpdateNotificationRead))
+			notifications.DELETE("/:id", Handler("api.v2.deleteNotification", s.DeleteNotification))
+    }
+    
 	}
 }
