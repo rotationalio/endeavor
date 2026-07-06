@@ -50,12 +50,12 @@ func (s *storeSuite) TestIntegrationCreateDefaultStatus() {
 	ctx := s.Context()
 
 	integration := suite.NewIntegration()
-	integration.Status = enum.IntegrationStatusUnknown
+	integration.Status = enum.ClientStatusUnknown
 	require.NoError(s.T(), s.Store.CreateIntegration(ctx, integration))
 
 	retrieved, err := s.Store.RetrieveIntegration(ctx, integration.ID)
 	require.NoError(s.T(), err)
-	require.Equal(s.T(), enum.IntegrationStatusPending, retrieved.Status)
+	require.Equal(s.T(), enum.ClientStatusPending, retrieved.Status)
 }
 
 // TestIntegrationListByStatus verifies list filters by persisted status.
@@ -66,13 +66,13 @@ func (s *storeSuite) TestIntegrationListByStatus() {
 	s.applyTestFixture("list_integrations_by_status.sql")
 
 	rows, err := s.Store.ListIntegrations(ctx, (&filter.Filter{}).
-		Where("status", filter.Eq, enum.IntegrationStatusConnected))
+		Where("status", filter.Eq, enum.ClientStatusConnected))
 	require.NoError(t, err)
 	require.NotEmpty(t, rows)
 
 	var found bool
 	for _, row := range rows {
-		require.Equal(t, enum.IntegrationStatusConnected, row.Status)
+		require.Equal(t, enum.ClientStatusConnected, row.Status)
 		if row.ID == testdata.ListFilterConnectedIntegrationID {
 			found = true
 			require.Equal(t, "List Filter Connected Integration", row.Name)
@@ -114,25 +114,25 @@ func (s *storeSuite) TestIntegrationUpdateStatus() {
 	t := s.T()
 
 	s.Run("UpdateIntegrationStatus", func() {
-		require.NoError(t, s.Store.UpdateIntegrationStatus(ctx, suite.IntegrationID, enum.IntegrationStatusConnected))
+		require.NoError(t, s.Store.UpdateIntegrationStatus(ctx, suite.IntegrationID, enum.ClientStatusConnected))
 
 		retrieved, err := s.Store.RetrieveIntegration(ctx, suite.IntegrationID)
 		require.NoError(t, err)
-		require.Equal(t, enum.IntegrationStatusConnected, retrieved.Status)
+		require.Equal(t, enum.ClientStatusConnected, retrieved.Status)
 	})
 
 	s.Run("AtomicUpdateIntegrationStatus", func() {
 		require.NoError(t, s.Store.AtomicUpdateIntegrationStatus(ctx, suite.IntegrationID,
-			enum.IntegrationStatusConnected, enum.IntegrationStatusPending))
+			enum.ClientStatusConnected, enum.ClientStatusPending))
 
 		retrieved, err := s.Store.RetrieveIntegration(ctx, suite.IntegrationID)
 		require.NoError(t, err)
-		require.Equal(t, enum.IntegrationStatusPending, retrieved.Status)
+		require.Equal(t, enum.ClientStatusPending, retrieved.Status)
 	})
 
 	s.Run("AtomicUpdateIntegrationStatusCASFailed", func() {
 		err := s.Store.AtomicUpdateIntegrationStatus(ctx, suite.IntegrationID,
-			enum.IntegrationStatusConnected, enum.IntegrationStatusPending)
+			enum.ClientStatusConnected, enum.ClientStatusPending)
 		require.ErrorIs(t, err, errors.ErrCASFailed)
 	})
 }

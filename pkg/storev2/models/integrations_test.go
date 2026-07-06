@@ -34,18 +34,18 @@ func TestIntegration_Prepare(t *testing.T) {
 		integration.Prepare(tidal.Create)
 		suite.AssertBaseModelPrepared(t, &integration.BaseModel, tidal.Create)
 		require.Equal(t, "Test Integration", integration.Name)
-		require.Equal(t, enum.IntegrationStatusPending, integration.Status)
+		require.Equal(t, enum.ClientStatusPending, integration.Status)
 	})
 	t.Run("Update", func(t *testing.T) {
 		integration := &Integration{
 			BaseModel: suite.MockBase,
 			Name:      "Test Integration 2",
-			Status:    enum.IntegrationStatusConnected,
+			Status:    enum.ClientStatusConnected,
 		}
 		integration.Prepare(tidal.Update)
 		suite.AssertBaseModelPrepared(t, &integration.BaseModel, tidal.Update)
 		require.Equal(t, "Test Integration 2", integration.Name)
-		require.Equal(t, enum.IntegrationStatusConnected, integration.Status)
+		require.Equal(t, enum.ClientStatusConnected, integration.Status)
 	})
 }
 

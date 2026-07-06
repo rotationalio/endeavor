@@ -7,7 +7,7 @@ import (
 )
 
 func TestAPIType(t *testing.T) {
-	suite := enumify.TestSuite[APIType, []string]{
+	suite := enumify.TestSuite[APIType, [][]string]{
 		Values: []APIType{APITypeUnknown, APITypeMock, APITypeOpenAIResponses, APITypeOpenAIChatCompletions},
 		Names:  apiTypeNames,
 		ICase:  true,

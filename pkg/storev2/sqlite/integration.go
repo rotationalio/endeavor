@@ -18,7 +18,7 @@ const (
 
 // AtomicUpdateIntegrationStatus reads the row, verifies expect, then updates with a
 // conditional write (SQLite has no SELECT FOR UPDATE).
-func (t *tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.IntegrationStatus) error {
+func (t *tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.ClientStatus) error {
 	if id.IsZero() {
 		return errors.ErrMissingID
 	}
