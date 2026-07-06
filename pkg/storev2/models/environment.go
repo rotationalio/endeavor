@@ -18,6 +18,9 @@ type Environment struct {
 	Version     sql.NullString
 	Region      sql.NullInt16
 	ProviderID  ulid.ULID
+
+	// Associated resources
+	Provider *Provider
 }
 
 var (

@@ -102,7 +102,7 @@ func (m *Media) Prepare(op tidal.Operation) {
 	if op == tidal.Create {
 		m.FileSize = int64(len(m.data))
 		m.ContentType = http.DetectContentType(m.data)
-		checksum := sha256.Sum256([]byte(m.Name)) //TODO: placeholder for now, should be the actual file data
+		checksum := sha256.Sum256(m.data)
 		m.Checksum = checksum[:]
 		if strings.TrimSpace(m.Name) == "" {
 			m.Name = strings.ToLower(m.ID.String()) + ".bin"
