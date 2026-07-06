@@ -27,9 +27,9 @@ import (
 // ListProviders returns a paginated list of providers.
 func (s *Server) ListProviders(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
-		err error
-		in  *api.ProviderListQuery
-		out []*models.Provider
+		err       error
+		in        *api.ProviderListQuery
+		providers []*models.Provider
 	)
 
 	in = &api.ProviderListQuery{}
@@ -37,13 +37,17 @@ func (s *Server) ListProviders(ctx context.Context, c *gin.Context) *errors.HTTP
 		return api.Error(http.StatusBadRequest, err, "could not parse provider list query")
 	}
 
-	if out, err = s.storev2.ListProviders(ctx, in.Filter(DefaultListOrder)); err != nil {
+	if providers, err = s.storev2.ListProviders(ctx, in.Filter(DefaultListOrder)); err != nil {
 		return s.ReplyStoreError(err, "provider")
 	}
 
-	// TODO: HTMX response.
-
-	c.JSON(http.StatusOK, api.NewProviderList(out, &in.PageQuery))
+	out := api.NewProviderList(providers, &in.PageQuery)
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/providers/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
 }
 
@@ -251,7 +255,7 @@ func (s *Server) ListProviderModels(ctx context.Context, c *gin.Context) (herr *
 		return s.ReplyStoreError(err, "provider")
 	}
 
-	// TODO: HTMX response
+	// TODO: HTMX response for provider models
 
 	c.JSON(http.StatusOK, api.NewModelList(models, &in.PageQuery))
 	return nil
