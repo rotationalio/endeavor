@@ -6,19 +6,13 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var users *tidal.CRUD[*models.User] = tidal.New[*models.User]("users")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
-
-// None defined yet.
 
 //===========================================================================
 // Txn Methods
@@ -28,35 +22,35 @@ func (tx *Txn) ListUsers(filter filter.ListFilter) (tidal.Cursor[*models.User], 
 	if b, ok := tx.Tx.(UserStore); ok {
 		return b.ListUsers(filter)
 	}
-	return users.List(tx.Tx, filter)
+	return crud.Users.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateUser(user *models.User) (sql.Result, error) {
 	if b, ok := tx.Tx.(UserStore); ok {
 		return b.CreateUser(user)
 	}
-	return users.Create(tx.Tx, user)
+	return crud.Users.Create(tx.Tx, user)
 }
 
 func (tx *Txn) RetrieveUser(id ulid.ULID) (*models.User, error) {
 	if b, ok := tx.Tx.(UserStore); ok {
 		return b.RetrieveUser(id)
 	}
-	return users.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.Users.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateUser(user *models.User) error {
 	if b, ok := tx.Tx.(UserStore); ok {
 		return b.UpdateUser(user)
 	}
-	return users.Update(tx.Tx, user)
+	return crud.Users.Update(tx.Tx, user)
 }
 
 func (tx *Txn) DeleteUser(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(UserStore); ok {
 		return b.DeleteUser(id)
 	}
-	return users.Delete(tx.Tx, sql.Named("id", id))
+	return crud.Users.Delete(tx.Tx, sql.Named("id", id))
 }
 
 //===========================================================================

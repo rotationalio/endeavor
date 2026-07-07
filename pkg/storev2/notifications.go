@@ -6,17 +6,13 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var notifications *tidal.CRUD[*models.Notification] = tidal.New[*models.Notification]("notifications")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
 
 // TODO: implement MarkAllNotificationsRead for v1 parity if needed.
 
@@ -28,35 +24,35 @@ func (tx *Txn) ListNotifications(filter filter.ListFilter) (tidal.Cursor[*models
 	if b, ok := tx.Tx.(NotificationStore); ok {
 		return b.ListNotifications(filter)
 	}
-	return notifications.List(tx.Tx, filter)
+	return crud.Notifications.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateNotification(notification *models.Notification) (sql.Result, error) {
 	if b, ok := tx.Tx.(NotificationStore); ok {
 		return b.CreateNotification(notification)
 	}
-	return notifications.Create(tx.Tx, notification)
+	return crud.Notifications.Create(tx.Tx, notification)
 }
 
 func (tx *Txn) RetrieveNotification(id ulid.ULID) (*models.Notification, error) {
 	if b, ok := tx.Tx.(NotificationStore); ok {
 		return b.RetrieveNotification(id)
 	}
-	return notifications.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.Notifications.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateNotification(notification *models.Notification) error {
 	if b, ok := tx.Tx.(NotificationStore); ok {
 		return b.UpdateNotification(notification)
 	}
-	return notifications.Update(tx.Tx, notification)
+	return crud.Notifications.Update(tx.Tx, notification)
 }
 
 func (tx *Txn) DeleteNotification(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(NotificationStore); ok {
 		return b.DeleteNotification(id)
 	}
-	return notifications.Delete(tx.Tx, sql.Named("id", id))
+	return crud.Notifications.Delete(tx.Tx, sql.Named("id", id))
 }
 
 //===========================================================================

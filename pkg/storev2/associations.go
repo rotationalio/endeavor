@@ -5,22 +5,12 @@ package store
 import (
 	"context"
 	"database/sql"
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
-)
-
-var (
-	taskTestCases           = NewComposite[*models.TaskTestCase]("task_test_cases", "task_id", "test_case_id")
-	taskVersionIntegrations = NewComposite[*models.TaskVersionIntegration]("task_version_integrations", "task_version_id", "integration_id")
-	experimentPrompts       = NewComposite[*models.ExperimentPrompt]("experiment_prompts", "experiment_id", "prompt_id")
-	experimentResources     = NewComposite[*models.ExperimentResource]("experiment_resources", "experiment_id", "resource_id")
-	experimentTools         = NewComposite[*models.ExperimentTool]("experiment_tools", "experiment_id", "tool_id")
-	generationMedia         = NewComposite[*models.GenerationMedia]("generation_media", "generation_id", "media_id")
-	integrationCategories   = NewComposite[*models.IntegrationCategory]("integration_categories", "integration_id", "category_id")
-	testCaseAttachments     = NewComposite[*models.TestCaseAttachment]("test_case_attachments", "test_case_version_id", "media_id")
 )
 
 //===========================================================================
@@ -33,28 +23,28 @@ func (tx *Txn) ListTaskTestCases(filter filter.ListFilter) (tidal.Cursor[*models
 	if b, ok := tx.Tx.(TaskTestCaseStore); ok {
 		return b.ListTaskTestCases(filter)
 	}
-	return taskTestCases.List(tx.Tx, filter)
+	return crud.TaskTestCases.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateTaskTestCase(row *models.TaskTestCase) (sql.Result, error) {
 	if b, ok := tx.Tx.(TaskTestCaseStore); ok {
 		return b.CreateTaskTestCase(row)
 	}
-	return taskTestCases.Create(tx.Tx, row)
+	return crud.TaskTestCases.Create(tx.Tx, row)
 }
 
 func (tx *Txn) RetrieveTaskTestCase(taskID, testCaseID ulid.ULID) (*models.TaskTestCase, error) {
 	if b, ok := tx.Tx.(TaskTestCaseStore); ok {
 		return b.RetrieveTaskTestCase(taskID, testCaseID)
 	}
-	return taskTestCases.Retrieve(tx.Tx, sql.Named("task_id", taskID), sql.Named("test_case_id", testCaseID))
+	return crud.TaskTestCases.Retrieve(tx.Tx, sql.Named("task_id", taskID), sql.Named("test_case_id", testCaseID))
 }
 
 func (tx *Txn) DeleteTaskTestCase(taskID, testCaseID ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(TaskTestCaseStore); ok {
 		return b.DeleteTaskTestCase(taskID, testCaseID)
 	}
-	return taskTestCases.Delete(tx.Tx, sql.Named("task_id", taskID), sql.Named("test_case_id", testCaseID))
+	return crud.TaskTestCases.Delete(tx.Tx, sql.Named("task_id", taskID), sql.Named("test_case_id", testCaseID))
 }
 
 // --- Store Methods ---
@@ -104,28 +94,28 @@ func (tx *Txn) ListTaskVersionIntegrations(filter filter.ListFilter) (tidal.Curs
 	if b, ok := tx.Tx.(TaskVersionIntegrationStore); ok {
 		return b.ListTaskVersionIntegrations(filter)
 	}
-	return taskVersionIntegrations.List(tx.Tx, filter)
+	return crud.TaskVersionIntegrations.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateTaskVersionIntegration(row *models.TaskVersionIntegration) (sql.Result, error) {
 	if b, ok := tx.Tx.(TaskVersionIntegrationStore); ok {
 		return b.CreateTaskVersionIntegration(row)
 	}
-	return taskVersionIntegrations.Create(tx.Tx, row)
+	return crud.TaskVersionIntegrations.Create(tx.Tx, row)
 }
 
 func (tx *Txn) RetrieveTaskVersionIntegration(taskVersionID, integrationID ulid.ULID) (*models.TaskVersionIntegration, error) {
 	if b, ok := tx.Tx.(TaskVersionIntegrationStore); ok {
 		return b.RetrieveTaskVersionIntegration(taskVersionID, integrationID)
 	}
-	return taskVersionIntegrations.Retrieve(tx.Tx, sql.Named("task_version_id", taskVersionID), sql.Named("integration_id", integrationID))
+	return crud.TaskVersionIntegrations.Retrieve(tx.Tx, sql.Named("task_version_id", taskVersionID), sql.Named("integration_id", integrationID))
 }
 
 func (tx *Txn) DeleteTaskVersionIntegration(taskVersionID, integrationID ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(TaskVersionIntegrationStore); ok {
 		return b.DeleteTaskVersionIntegration(taskVersionID, integrationID)
 	}
-	return taskVersionIntegrations.Delete(tx.Tx,
+	return crud.TaskVersionIntegrations.Delete(tx.Tx,
 		sql.Named("task_version_id", taskVersionID),
 		sql.Named("integration_id", integrationID),
 	)
@@ -178,28 +168,28 @@ func (tx *Txn) ListExperimentPrompts(filter filter.ListFilter) (tidal.Cursor[*mo
 	if b, ok := tx.Tx.(ExperimentPromptStore); ok {
 		return b.ListExperimentPrompts(filter)
 	}
-	return experimentPrompts.List(tx.Tx, filter)
+	return crud.ExperimentPrompts.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateExperimentPrompt(row *models.ExperimentPrompt) (sql.Result, error) {
 	if b, ok := tx.Tx.(ExperimentPromptStore); ok {
 		return b.CreateExperimentPrompt(row)
 	}
-	return experimentPrompts.Create(tx.Tx, row)
+	return crud.ExperimentPrompts.Create(tx.Tx, row)
 }
 
 func (tx *Txn) RetrieveExperimentPrompt(experimentID, promptID ulid.ULID) (*models.ExperimentPrompt, error) {
 	if b, ok := tx.Tx.(ExperimentPromptStore); ok {
 		return b.RetrieveExperimentPrompt(experimentID, promptID)
 	}
-	return experimentPrompts.Retrieve(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("prompt_id", promptID))
+	return crud.ExperimentPrompts.Retrieve(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("prompt_id", promptID))
 }
 
 func (tx *Txn) DeleteExperimentPrompt(experimentID, promptID ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(ExperimentPromptStore); ok {
 		return b.DeleteExperimentPrompt(experimentID, promptID)
 	}
-	return experimentPrompts.Delete(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("prompt_id", promptID))
+	return crud.ExperimentPrompts.Delete(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("prompt_id", promptID))
 }
 
 // --- Store Methods ---
@@ -249,28 +239,28 @@ func (tx *Txn) ListExperimentResources(filter filter.ListFilter) (tidal.Cursor[*
 	if b, ok := tx.Tx.(ExperimentResourceStore); ok {
 		return b.ListExperimentResources(filter)
 	}
-	return experimentResources.List(tx.Tx, filter)
+	return crud.ExperimentResources.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateExperimentResource(row *models.ExperimentResource) (sql.Result, error) {
 	if b, ok := tx.Tx.(ExperimentResourceStore); ok {
 		return b.CreateExperimentResource(row)
 	}
-	return experimentResources.Create(tx.Tx, row)
+	return crud.ExperimentResources.Create(tx.Tx, row)
 }
 
 func (tx *Txn) RetrieveExperimentResource(experimentID, resourceID ulid.ULID) (*models.ExperimentResource, error) {
 	if b, ok := tx.Tx.(ExperimentResourceStore); ok {
 		return b.RetrieveExperimentResource(experimentID, resourceID)
 	}
-	return experimentResources.Retrieve(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("resource_id", resourceID))
+	return crud.ExperimentResources.Retrieve(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("resource_id", resourceID))
 }
 
 func (tx *Txn) DeleteExperimentResource(experimentID, resourceID ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(ExperimentResourceStore); ok {
 		return b.DeleteExperimentResource(experimentID, resourceID)
 	}
-	return experimentResources.Delete(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("resource_id", resourceID))
+	return crud.ExperimentResources.Delete(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("resource_id", resourceID))
 }
 
 // --- Store Methods ---
@@ -320,28 +310,28 @@ func (tx *Txn) ListExperimentTools(filter filter.ListFilter) (tidal.Cursor[*mode
 	if b, ok := tx.Tx.(ExperimentToolStore); ok {
 		return b.ListExperimentTools(filter)
 	}
-	return experimentTools.List(tx.Tx, filter)
+	return crud.ExperimentTools.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateExperimentTool(row *models.ExperimentTool) (sql.Result, error) {
 	if b, ok := tx.Tx.(ExperimentToolStore); ok {
 		return b.CreateExperimentTool(row)
 	}
-	return experimentTools.Create(tx.Tx, row)
+	return crud.ExperimentTools.Create(tx.Tx, row)
 }
 
 func (tx *Txn) RetrieveExperimentTool(experimentID, toolID ulid.ULID) (*models.ExperimentTool, error) {
 	if b, ok := tx.Tx.(ExperimentToolStore); ok {
 		return b.RetrieveExperimentTool(experimentID, toolID)
 	}
-	return experimentTools.Retrieve(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("tool_id", toolID))
+	return crud.ExperimentTools.Retrieve(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("tool_id", toolID))
 }
 
 func (tx *Txn) DeleteExperimentTool(experimentID, toolID ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(ExperimentToolStore); ok {
 		return b.DeleteExperimentTool(experimentID, toolID)
 	}
-	return experimentTools.Delete(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("tool_id", toolID))
+	return crud.ExperimentTools.Delete(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("tool_id", toolID))
 }
 
 // --- Store Methods ---
@@ -391,28 +381,28 @@ func (tx *Txn) ListGenerationMedia(filter filter.ListFilter) (tidal.Cursor[*mode
 	if b, ok := tx.Tx.(GenerationMediaStore); ok {
 		return b.ListGenerationMedia(filter)
 	}
-	return generationMedia.List(tx.Tx, filter)
+	return crud.GenerationMedia.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateGenerationMedia(row *models.GenerationMedia) (sql.Result, error) {
 	if b, ok := tx.Tx.(GenerationMediaStore); ok {
 		return b.CreateGenerationMedia(row)
 	}
-	return generationMedia.Create(tx.Tx, row)
+	return crud.GenerationMedia.Create(tx.Tx, row)
 }
 
 func (tx *Txn) RetrieveGenerationMedia(generationID, mediaID ulid.ULID) (*models.GenerationMedia, error) {
 	if b, ok := tx.Tx.(GenerationMediaStore); ok {
 		return b.RetrieveGenerationMedia(generationID, mediaID)
 	}
-	return generationMedia.Retrieve(tx.Tx, sql.Named("generation_id", generationID), sql.Named("media_id", mediaID))
+	return crud.GenerationMedia.Retrieve(tx.Tx, sql.Named("generation_id", generationID), sql.Named("media_id", mediaID))
 }
 
 func (tx *Txn) DeleteGenerationMedia(generationID, mediaID ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(GenerationMediaStore); ok {
 		return b.DeleteGenerationMedia(generationID, mediaID)
 	}
-	return generationMedia.Delete(tx.Tx, sql.Named("generation_id", generationID), sql.Named("media_id", mediaID))
+	return crud.GenerationMedia.Delete(tx.Tx, sql.Named("generation_id", generationID), sql.Named("media_id", mediaID))
 }
 
 // --- Store Methods ---
@@ -462,28 +452,28 @@ func (tx *Txn) ListIntegrationCategories(filter filter.ListFilter) (tidal.Cursor
 	if b, ok := tx.Tx.(IntegrationCategoryStore); ok {
 		return b.ListIntegrationCategories(filter)
 	}
-	return integrationCategories.List(tx.Tx, filter)
+	return crud.IntegrationCategories.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateIntegrationCategory(row *models.IntegrationCategory) (sql.Result, error) {
 	if b, ok := tx.Tx.(IntegrationCategoryStore); ok {
 		return b.CreateIntegrationCategory(row)
 	}
-	return integrationCategories.Create(tx.Tx, row)
+	return crud.IntegrationCategories.Create(tx.Tx, row)
 }
 
 func (tx *Txn) RetrieveIntegrationCategory(integrationID, categoryID ulid.ULID) (*models.IntegrationCategory, error) {
 	if b, ok := tx.Tx.(IntegrationCategoryStore); ok {
 		return b.RetrieveIntegrationCategory(integrationID, categoryID)
 	}
-	return integrationCategories.Retrieve(tx.Tx, sql.Named("integration_id", integrationID), sql.Named("category_id", categoryID))
+	return crud.IntegrationCategories.Retrieve(tx.Tx, sql.Named("integration_id", integrationID), sql.Named("category_id", categoryID))
 }
 
 func (tx *Txn) DeleteIntegrationCategory(integrationID, categoryID ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(IntegrationCategoryStore); ok {
 		return b.DeleteIntegrationCategory(integrationID, categoryID)
 	}
-	return integrationCategories.Delete(tx.Tx, sql.Named("integration_id", integrationID), sql.Named("category_id", categoryID))
+	return crud.IntegrationCategories.Delete(tx.Tx, sql.Named("integration_id", integrationID), sql.Named("category_id", categoryID))
 }
 
 // --- Store Methods ---
@@ -533,28 +523,28 @@ func (tx *Txn) ListTestCaseAttachments(filter filter.ListFilter) (tidal.Cursor[*
 	if b, ok := tx.Tx.(TestCaseAttachmentStore); ok {
 		return b.ListTestCaseAttachments(filter)
 	}
-	return testCaseAttachments.List(tx.Tx, filter)
+	return crud.TestCaseAttachments.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateTestCaseAttachment(row *models.TestCaseAttachment) (sql.Result, error) {
 	if b, ok := tx.Tx.(TestCaseAttachmentStore); ok {
 		return b.CreateTestCaseAttachment(row)
 	}
-	return testCaseAttachments.Create(tx.Tx, row)
+	return crud.TestCaseAttachments.Create(tx.Tx, row)
 }
 
 func (tx *Txn) RetrieveTestCaseAttachment(testCaseVersionID, mediaID ulid.ULID) (*models.TestCaseAttachment, error) {
 	if b, ok := tx.Tx.(TestCaseAttachmentStore); ok {
 		return b.RetrieveTestCaseAttachment(testCaseVersionID, mediaID)
 	}
-	return testCaseAttachments.Retrieve(tx.Tx, sql.Named("test_case_version_id", testCaseVersionID), sql.Named("media_id", mediaID))
+	return crud.TestCaseAttachments.Retrieve(tx.Tx, sql.Named("test_case_version_id", testCaseVersionID), sql.Named("media_id", mediaID))
 }
 
 func (tx *Txn) DeleteTestCaseAttachment(testCaseVersionID, mediaID ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(TestCaseAttachmentStore); ok {
 		return b.DeleteTestCaseAttachment(testCaseVersionID, mediaID)
 	}
-	return testCaseAttachments.Delete(tx.Tx, sql.Named("test_case_version_id", testCaseVersionID), sql.Named("media_id", mediaID))
+	return crud.TestCaseAttachments.Delete(tx.Tx, sql.Named("test_case_version_id", testCaseVersionID), sql.Named("media_id", mediaID))
 }
 
 // --- Store Methods ---
