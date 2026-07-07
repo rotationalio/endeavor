@@ -50,18 +50,15 @@ func (tx *Txn) RetrieveCofferKey(keyID []byte) (*models.CofferKey, error) {
 
 func (tx *Txn) UpdateCofferKey(row *models.CofferKey) error {
 	if row == nil {
-		return tx.updateCofferKey(row)
+		return errors.ErrMissingID
 	}
-	return tx.withRowLock(cofferKeyRowLockScope, func(tx *Txn) error {
-		return tx.updateCofferKey(row)
-	}, sql.Named("key_id", row.KeyID))
-}
 
-func (tx *Txn) updateCofferKey(row *models.CofferKey) error {
-	if b, ok := tx.Tx.(CofferKeyStore); ok {
-		return b.UpdateCofferKey(row)
-	}
-	return cofferKeys.Update(tx.Tx, row)
+	return tx.withRowLock(cofferKeyRowLockScope, func(tx *Txn) error {
+		if b, ok := tx.Tx.(CofferKeyStore); ok {
+			return b.UpdateCofferKey(row)
+		}
+		return cofferKeys.Update(tx.Tx, row)
+	}, sql.Named("key_id", row.KeyID))
 }
 
 // MarkCofferKeyRetired sets keyID retired at retiredAt and deactivates it when no secrets reference it.
@@ -71,25 +68,21 @@ func (tx *Txn) MarkCofferKeyRetired(keyID []byte, retiredAt time.Time) error {
 	}
 
 	return tx.withRowLock(cofferKeyRowLockScope, func(tx *Txn) error {
-		return tx.markCofferKeyRetired(keyID, retiredAt)
+		if b, ok := tx.Tx.(CofferKeyStore); ok {
+			return b.MarkCofferKeyRetired(keyID, retiredAt)
+		}
+		result, err := tx.Exec(markCofferKeyRetiredSQL,
+			sql.Named("retired", fields.Time(retiredAt)),
+			sql.Named("key_id", keyID),
+		)
+		if err != nil {
+			return err
+		}
+		if nRows, _ := result.RowsAffected(); nRows == 0 {
+			return errors.TidalErrNotFound
+		}
+		return nil
 	}, sql.Named("key_id", keyID))
-}
-
-func (tx *Txn) markCofferKeyRetired(keyID []byte, retiredAt time.Time) error {
-	if b, ok := tx.Tx.(CofferKeyStore); ok {
-		return b.MarkCofferKeyRetired(keyID, retiredAt)
-	}
-	result, err := tx.Exec(markCofferKeyRetiredSQL,
-		sql.Named("retired", fields.Time(retiredAt)),
-		sql.Named("key_id", keyID),
-	)
-	if err != nil {
-		return err
-	}
-	if nRows, _ := result.RowsAffected(); nRows == 0 {
-		return errors.TidalErrNotFound
-	}
-	return nil
 }
 
 // LockCofferTables acquires exclusive locks for coffer retire (CLI).

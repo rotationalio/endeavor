@@ -48,7 +48,7 @@ func (tx *Txn) RetrieveGrant(id ulid.ULID) (*models.Grant, error) {
 
 func (tx *Txn) UpdateGrant(grant *models.Grant) error {
 	if grant == nil {
-		return tx.updateGrant(grant)
+		return errors.ErrMissingID
 	}
 
 	return tx.withRowLock(grantRowLockScope, func(tx *Txn) error {

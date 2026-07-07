@@ -51,19 +51,15 @@ func (tx *Txn) RetrieveIntegration(id ulid.ULID) (*models.Integration, error) {
 
 func (tx *Txn) UpdateIntegration(integration *models.Integration) error {
 	if integration == nil {
-		return tx.updateIntegration(integration)
+		return errors.ErrMissingID
 	}
 
 	return tx.withRowLock(integrationRowLockScope, func(tx *Txn) error {
-		return tx.updateIntegration(integration)
+		if b, ok := tx.Tx.(IntegrationStore); ok {
+			return b.UpdateIntegration(integration)
+		}
+		return integrations.Update(tx.Tx, integration)
 	}, sql.Named("id", integration.ID))
-}
-
-func (tx *Txn) updateIntegration(integration *models.Integration) error {
-	if b, ok := tx.Tx.(IntegrationStore); ok {
-		return b.UpdateIntegration(integration)
-	}
-	return integrations.Update(tx.Tx, integration)
 }
 
 // UpdateIntegrationStatus sets status and the modified timestamp for id.
@@ -120,20 +116,17 @@ func (tx *Txn) DeleteIntegration(id ulid.ULID) (sql.Result, error) {
 	)
 
 	err = tx.withRowLock(integrationRowLockScope, func(tx *Txn) error {
-		result, err = tx.deleteIntegration(id)
+		if b, ok := tx.Tx.(IntegrationStore); ok {
+			result, err = b.DeleteIntegration(id)
+			return err
+		}
+		result, err = integrations.Delete(tx.Tx, sql.Named("id", id))
 		return err
 	}, sql.Named("id", id))
 	if err != nil {
 		return nil, err
 	}
 	return result, nil
-}
-
-func (tx *Txn) deleteIntegration(id ulid.ULID) (sql.Result, error) {
-	if b, ok := tx.Tx.(IntegrationStore); ok {
-		return b.DeleteIntegration(id)
-	}
-	return integrations.Delete(tx.Tx, sql.Named("id", id))
 }
 
 //===========================================================================

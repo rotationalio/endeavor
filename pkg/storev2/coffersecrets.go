@@ -54,7 +54,7 @@ func (tx *Txn) RetrieveCofferSecret(namespace string, id ulid.ULID) (*models.Cof
 
 func (tx *Txn) UpdateCofferSecret(row *models.CofferSecret) error {
 	if row == nil {
-		return tx.updateCofferSecret(row)
+		return errors.ErrMissingID
 	}
 
 	return tx.withRowLock(cofferSecretRowLockScope, func(tx *Txn) error {
@@ -78,7 +78,14 @@ func (tx *Txn) DeleteCofferSecret(namespace string, id ulid.ULID) (sql.Result, e
 		err    error
 	)
 	err = tx.withRowLock(cofferSecretRowLockScope, func(tx *Txn) error {
-		result, err = tx.deleteCofferSecret(namespace, id)
+		if b, ok := tx.Tx.(CofferSecretStore); ok {
+			result, err = b.DeleteCofferSecret(namespace, id)
+			return err
+		}
+		result, err = cofferSecrets.Delete(tx.Tx,
+			sql.Named("namespace", namespace),
+			sql.Named("id", id),
+		)
 		return err
 	},
 		sql.Named("namespace", namespace),
@@ -88,16 +95,6 @@ func (tx *Txn) DeleteCofferSecret(namespace string, id ulid.ULID) (sql.Result, e
 		return nil, err
 	}
 	return result, nil
-}
-
-func (tx *Txn) deleteCofferSecret(namespace string, id ulid.ULID) (sql.Result, error) {
-	if b, ok := tx.Tx.(CofferSecretStore); ok {
-		return b.DeleteCofferSecret(namespace, id)
-	}
-	return cofferSecrets.Delete(tx.Tx,
-		sql.Named("namespace", namespace),
-		sql.Named("id", id),
-	)
 }
 
 // CountCofferSecrets counts rows matching filter. ORDER BY, LIMIT, and OFFSET on
