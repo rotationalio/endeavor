@@ -23,3 +23,14 @@ func (n NestedJSON) IsZero() bool {
 
 	return bytes.Equal(n, jsonNull) || bytes.Equal(n, jsonEmptyObject) || bytes.Equal(n, jsonEmptyArray) || bytes.Equal(n, jsonEmptyString)
 }
+
+func (n *NestedJSON) UnmarshalJSON(data []byte) error {
+	*n = append((*n)[0:0], data...)
+	return nil
+}
+func (n NestedJSON) MarshalJSON() ([]byte, error) {
+	if len(n) == 0 {
+		return []byte("null"), nil
+	}
+	return n, nil
+}

@@ -155,7 +155,7 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithResource(taskResource, out.Name).WithAPIData(out),
+			HTMLData: scene.New(c).WithResource(taskResource, out.Name, out.URL(true)).WithAPIData(out),
 		})
 		return nil
 	}
@@ -195,6 +195,7 @@ func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 
 	// Handle HTMX requests
 	if htmx.TriggerUpdateEvent(c, htmx.HTMXTask) {
+		// TODO: Update task session.
 		return nil
 	}
 

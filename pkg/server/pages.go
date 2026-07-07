@@ -397,7 +397,7 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 		identifier = c.Param("id")
 	}
 
-	if agentID, err = s.store.AgentExists(ctx, identifier); err != nil {
+	if agentID, err = s.storev2.AgentExists(ctx, identifier); err != nil {
 		s.NotFound(c)
 		return
 	}
@@ -574,7 +574,7 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 		identifier = c.Param("id")
 	}
 
-	if taskID, err = s.store.TaskExists(ctx, identifier); err != nil {
+	if taskID, err = s.storev2.TaskExists(ctx, identifier); err != nil {
 		s.NotFound(c)
 		return
 	}
