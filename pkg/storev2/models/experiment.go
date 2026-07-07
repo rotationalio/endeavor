@@ -34,6 +34,13 @@ type Experiment struct {
 	Renderer       render.Type
 	Prompts        fields.NullJSONB
 	Parameters     fields.NullJSONB
+
+	// Associated resources
+	Task         *Task
+	Usage        *Usage
+	Model        *Model
+	InputSchema  *Schema
+	OutputSchema *Schema
 }
 
 var (
