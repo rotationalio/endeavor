@@ -1,5 +1,9 @@
 package store_test
 
+// Tests for composite-key store helpers that wrap [tidal.CRUD]. These tests
+// must be in this package to use the store suite; we cannot import the store
+// suite from the crud package because it would create a circular dependency.
+
 import (
 	"errors"
 

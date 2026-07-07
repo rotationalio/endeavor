@@ -6,19 +6,13 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var categories *tidal.CRUD[*models.Category] = tidal.New[*models.Category]("categories")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
-
-// None defined yet.
 
 //===========================================================================
 // Txn Methods
@@ -28,35 +22,35 @@ func (tx *Txn) ListCategories(filter filter.ListFilter) (tidal.Cursor[*models.Ca
 	if b, ok := tx.Tx.(CategoryStore); ok {
 		return b.ListCategories(filter)
 	}
-	return categories.List(tx.Tx, filter)
+	return crud.Categories.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateCategory(category *models.Category) (sql.Result, error) {
 	if b, ok := tx.Tx.(CategoryStore); ok {
 		return b.CreateCategory(category)
 	}
-	return categories.Create(tx.Tx, category)
+	return crud.Categories.Create(tx.Tx, category)
 }
 
 func (tx *Txn) RetrieveCategory(id ulid.ULID) (*models.Category, error) {
 	if b, ok := tx.Tx.(CategoryStore); ok {
 		return b.RetrieveCategory(id)
 	}
-	return categories.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.Categories.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateCategory(category *models.Category) error {
 	if b, ok := tx.Tx.(CategoryStore); ok {
 		return b.UpdateCategory(category)
 	}
-	return categories.Update(tx.Tx, category)
+	return crud.Categories.Update(tx.Tx, category)
 }
 
 func (tx *Txn) DeleteCategory(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(CategoryStore); ok {
 		return b.DeleteCategory(id)
 	}
-	return categories.Delete(tx.Tx, sql.Named("id", id))
+	return crud.Categories.Delete(tx.Tx, sql.Named("id", id))
 }
 
 //===========================================================================

@@ -6,15 +6,13 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var experiments *tidal.CRUD[*models.Experiment] = tidal.New[*models.Experiment]("experiments")
-var experimentTestCases = NewComposite[*models.ExperimentTestCase]("experiment_test_cases", "experiment_id", "test_case_version_id")
 
 //===========================================================================
 // Experiment
@@ -28,7 +26,7 @@ func (tx *Txn) ListExperiments(filter filter.ListFilter) (tidal.Cursor[*models.E
 	if b, ok := tx.Tx.(ExperimentStore); ok {
 		return b.ListExperiments(filter)
 	}
-	return experiments.List(tx.Tx, filter)
+	return crud.Experiments.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateExperiment(experiment *models.Experiment) (sql.Result, error) {
@@ -41,7 +39,7 @@ func (tx *Txn) CreateExperiment(experiment *models.Experiment) (sql.Result, erro
 		return nil, err
 	}
 
-	result, err := experiments.Create(tx.Tx, experiment)
+	result, err := crud.Experiments.Create(tx.Tx, experiment)
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +77,7 @@ func (tx *Txn) RetrieveExperiment(ulidOrSlug any) (*models.Experiment, error) {
 	if b, ok := tx.Tx.(ExperimentStore); ok {
 		return b.RetrieveExperiment(arg)
 	}
-	return experiments.Retrieve(tx.Tx, arg)
+	return crud.Experiments.Retrieve(tx.Tx, arg)
 }
 
 func (tx *Txn) UpdateExperiment(experiment *models.Experiment) error {
@@ -90,7 +88,7 @@ func (tx *Txn) UpdateExperiment(experiment *models.Experiment) error {
 	if experiment.Slug, err = tx.uniqueSlug(experiment.Name, experiment.Slug, "experiments"); err != nil {
 		return err
 	}
-	return experiments.Update(tx.Tx, experiment)
+	return crud.Experiments.Update(tx.Tx, experiment)
 }
 
 // DeleteExperiment deletes an experiment by ULID or slug.
@@ -103,7 +101,7 @@ func (tx *Txn) DeleteExperiment(ulidOrSlug any) (sql.Result, error) {
 	if b, ok := tx.Tx.(ExperimentStore); ok {
 		return b.DeleteExperiment(arg)
 	}
-	return experiments.Delete(tx.Tx, arg)
+	return crud.Experiments.Delete(tx.Tx, arg)
 }
 
 // TODO: implement CreateCompassExperiments when storev2 backs the Compass API.
@@ -179,35 +177,35 @@ func (tx *Txn) ListExperimentTestCases(filter filter.ListFilter) (tidal.Cursor[*
 	if b, ok := tx.Tx.(ExperimentTestCaseStore); ok {
 		return b.ListExperimentTestCases(filter)
 	}
-	return experimentTestCases.List(tx.Tx, filter)
+	return crud.ExperimentTestCases.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateExperimentTestCase(row *models.ExperimentTestCase) (sql.Result, error) {
 	if b, ok := tx.Tx.(ExperimentTestCaseStore); ok {
 		return b.CreateExperimentTestCase(row)
 	}
-	return experimentTestCases.Create(tx.Tx, row)
+	return crud.ExperimentTestCases.Create(tx.Tx, row)
 }
 
 func (tx *Txn) RetrieveExperimentTestCase(experimentID, testCaseVersionID ulid.ULID) (*models.ExperimentTestCase, error) {
 	if b, ok := tx.Tx.(ExperimentTestCaseStore); ok {
 		return b.RetrieveExperimentTestCase(experimentID, testCaseVersionID)
 	}
-	return experimentTestCases.Retrieve(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("test_case_version_id", testCaseVersionID))
+	return crud.ExperimentTestCases.Retrieve(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("test_case_version_id", testCaseVersionID))
 }
 
 func (tx *Txn) UpdateExperimentTestCase(row *models.ExperimentTestCase) error {
 	if b, ok := tx.Tx.(ExperimentTestCaseStore); ok {
 		return b.UpdateExperimentTestCase(row)
 	}
-	return experimentTestCases.Update(tx.Tx, row)
+	return crud.ExperimentTestCases.Update(tx.Tx, row)
 }
 
 func (tx *Txn) DeleteExperimentTestCase(experimentID, testCaseVersionID ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(ExperimentTestCaseStore); ok {
 		return b.DeleteExperimentTestCase(experimentID, testCaseVersionID)
 	}
-	return experimentTestCases.Delete(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("test_case_version_id", testCaseVersionID))
+	return crud.ExperimentTestCases.Delete(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("test_case_version_id", testCaseVersionID))
 }
 
 // --- Store Methods ---

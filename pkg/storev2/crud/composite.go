@@ -1,4 +1,4 @@
-package store
+package crud
 
 // Composite-key store helpers for junction and other multi-column primary-key tables.
 //

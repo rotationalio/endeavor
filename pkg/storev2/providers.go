@@ -6,6 +6,8 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -14,12 +16,6 @@ import (
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var providers *tidal.CRUD[*models.Provider] = tidal.New[*models.Provider]("providers")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
 
 const updateProviderStatusSQL = "UPDATE providers SET status = :status, modified = :modified WHERE id = :id"
 
@@ -31,7 +27,7 @@ func (tx *Txn) ListProviders(filter filter.ListFilter) (tidal.Cursor[*models.Pro
 	if b, ok := tx.Tx.(ProviderStore); ok {
 		return b.ListProviders(filter)
 	}
-	return providers.List(tx.Tx, filter)
+	return crud.Providers.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateProvider(provider *models.Provider) (sql.Result, error) {
@@ -42,7 +38,7 @@ func (tx *Txn) CreateProvider(provider *models.Provider) (sql.Result, error) {
 	if provider.Slug, err = tx.uniqueSlug(provider.Name, provider.Slug, "providers"); err != nil {
 		return nil, err
 	}
-	return providers.Create(tx.Tx, provider)
+	return crud.Providers.Create(tx.Tx, provider)
 }
 
 // RetrieveProvider retrieves a provider by its ULID.
@@ -50,14 +46,14 @@ func (tx *Txn) RetrieveProvider(id ulid.ULID) (*models.Provider, error) {
 	if b, ok := tx.Tx.(ProviderStore); ok {
 		return b.RetrieveProvider(id)
 	}
-	return providers.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.Providers.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateProvider(provider *models.Provider) error {
 	if b, ok := tx.Tx.(ProviderStore); ok {
 		return b.UpdateProvider(provider)
 	}
-	return providers.Update(tx.Tx, provider)
+	return crud.Providers.Update(tx.Tx, provider)
 }
 
 // UpdateProviderStatus sets status and the modified timestamp for id.
@@ -87,7 +83,7 @@ func (tx *Txn) DeleteProvider(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(ProviderStore); ok {
 		return b.DeleteProvider(id)
 	}
-	return providers.Delete(tx.Tx, sql.Named("id", id))
+	return crud.Providers.Delete(tx.Tx, sql.Named("id", id))
 }
 
 const (

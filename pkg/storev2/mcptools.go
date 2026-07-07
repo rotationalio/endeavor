@@ -6,19 +6,13 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var mcpTools *tidal.CRUD[*models.MCPTool] = tidal.New[*models.MCPTool]("mcp_tools")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
-
-// None defined yet.
 
 //===========================================================================
 // Txn Methods
@@ -28,35 +22,35 @@ func (tx *Txn) ListMCPTools(filter filter.ListFilter) (tidal.Cursor[*models.MCPT
 	if b, ok := tx.Tx.(MCPToolStore); ok {
 		return b.ListMCPTools(filter)
 	}
-	return mcpTools.List(tx.Tx, filter)
+	return crud.MCPTools.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateMCPTool(tool *models.MCPTool) (sql.Result, error) {
 	if b, ok := tx.Tx.(MCPToolStore); ok {
 		return b.CreateMCPTool(tool)
 	}
-	return mcpTools.Create(tx.Tx, tool)
+	return crud.MCPTools.Create(tx.Tx, tool)
 }
 
 func (tx *Txn) RetrieveMCPTool(id ulid.ULID) (*models.MCPTool, error) {
 	if b, ok := tx.Tx.(MCPToolStore); ok {
 		return b.RetrieveMCPTool(id)
 	}
-	return mcpTools.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.MCPTools.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateMCPTool(tool *models.MCPTool) error {
 	if b, ok := tx.Tx.(MCPToolStore); ok {
 		return b.UpdateMCPTool(tool)
 	}
-	return mcpTools.Update(tx.Tx, tool)
+	return crud.MCPTools.Update(tx.Tx, tool)
 }
 
 func (tx *Txn) DeleteMCPTool(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(MCPToolStore); ok {
 		return b.DeleteMCPTool(id)
 	}
-	return mcpTools.Delete(tx.Tx, sql.Named("id", id))
+	return crud.MCPTools.Delete(tx.Tx, sql.Named("id", id))
 }
 
 //===========================================================================
