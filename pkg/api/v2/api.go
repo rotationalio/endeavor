@@ -41,3 +41,7 @@ func (d *DTO) Validate(create bool) (err error) {
 	}
 	return err
 }
+
+func (d *DTO) IsZero() bool {
+	return d == nil || (d.ID.IsZero() && d.Created.IsZero() && d.Modified.IsZero())
+}

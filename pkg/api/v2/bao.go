@@ -2,7 +2,6 @@ package api
 
 import (
 	"strings"
-	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -16,13 +15,11 @@ import (
 // goals and metrics. BAOs are used by users to determine if the agent is delivering
 // value and also used to help Compass make better suggestions and generations.
 type BAO struct {
-	ID         ulid.ULID  `json:"id,omitzero"`         // Unique identifier for the BAO
+	DTO                   // Shared readonly fields for v2 payloads
 	Objectives string     `json:"objectives"`          // The business aligned objective
 	KPIs       NestedJSON `json:"kpis,omitempty"`      // Key performance indicators to measure success
 	EndUsers   []string   `json:"end_users,omitempty"` // Description of the end users or customers
 	Sponsor    NestedJSON `json:"sponsor,omitempty"`   // The sponsor or stakeholder for this objective
-	Created    time.Time  `json:"created,omitzero"`    // Creation timestamp
-	Modified   time.Time  `json:"modified,omitzero"`   // Last modification timestamp
 }
 
 type KPI struct {
@@ -46,13 +43,11 @@ func NewBAO(b *models.BAO) *BAO {
 	}
 
 	out := &BAO{
-		ID:         b.ID,
+		DTO:        DTO{ID: b.ID, Created: b.Created.Time(), Modified: b.Modified.Time()},
 		Objectives: b.Objectives,
 		KPIs:       jsonValue(b.KPIs),
 		Sponsor:    jsonValue(b.Sponsor),
 		EndUsers:   stringArrayValue(b.EndUsers),
-		Created:    b.Created.Time(),
-		Modified:   b.Modified.Time(),
 	}
 
 	return out
@@ -98,22 +93,7 @@ func (b *BAO) Validate(create bool) (err error) {
 	}
 
 	b.Normalize()
-
-	if create && !b.ID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
-	}
-
-	if !create && b.ID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("id"))
-	}
-
-	if !b.Created.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
-	}
-
-	if !b.Modified.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
-	}
+	err = b.DTO.Validate(create)
 
 	if b.Objectives == "" {
 		err = errors.ValidationError(err, errors.MissingField("objectives"))

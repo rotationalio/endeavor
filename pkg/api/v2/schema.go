@@ -4,14 +4,12 @@ package api
 
 import (
 	"strings"
-	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
-	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
 )
 
@@ -21,17 +19,15 @@ import (
 
 // Schema is the API representation of a storev2 schema.
 type Schema struct {
-	ID          ulid.ULID `json:"id,omitzero"`
-	Name        string    `json:"name"`
-	Slug        string    `json:"slug,omitzero"`
-	Description string    `json:"description,omitzero"`
-	Strict      *bool     `json:"strict,omitempty"`
-	MimeType    string    `json:"mime_type"`
-	Version     string    `json:"version"`
-	URI         string    `json:"uri,omitzero"`
-	Data        string    `json:"data,omitzero"`
-	Created     time.Time `json:"created,omitzero"`
-	Modified    time.Time `json:"modified,omitzero"`
+	DTO
+	Name        string `json:"name"`
+	Slug        string `json:"slug,omitzero"`
+	Description string `json:"description,omitzero"`
+	Strict      *bool  `json:"strict,omitempty"`
+	MimeType    string `json:"mime_type"`
+	Version     string `json:"version"`
+	URI         string `json:"uri,omitzero"`
+	Data        string `json:"data,omitzero"`
 }
 
 // SchemaList is the paginated list response for schemas.
@@ -57,7 +53,7 @@ func NewSchema(s *models.Schema) *Schema {
 	}
 
 	out := &Schema{
-		ID:          s.ID,
+		DTO:         DTO{ID: s.ID, Created: s.Created.Time(), Modified: s.Modified.Time()},
 		Name:        s.Name,
 		Slug:        s.Slug,
 		Description: stringValue(s.Description),
@@ -66,8 +62,6 @@ func NewSchema(s *models.Schema) *Schema {
 		Version:     s.Version,
 		URI:         stringValue(s.URI),
 		Data:        stringValue(s.Data),
-		Created:     s.Created.Time(),
-		Modified:    s.Modified.Time(),
 	}
 
 	return out
@@ -139,19 +133,8 @@ func (s *Schema) Model() (*models.Schema, error) {
 // Validate checks schema payload constraints for create or update requests.
 func (s *Schema) Validate(create bool) (err error) {
 	s.Normalize()
+	err = s.DTO.Validate(create)
 
-	if create && !s.ID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
-	}
-	if !create && s.ID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("id"))
-	}
-	if !s.Created.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
-	}
-	if !s.Modified.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
-	}
 	if s.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
 	}

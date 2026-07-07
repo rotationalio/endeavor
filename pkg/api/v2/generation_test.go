@@ -3,11 +3,37 @@ package api_test
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/errors/errtest"
+	"go.rtnl.ai/ulid"
 )
+
+//=============================================================================
+// Generation Validation
+//=============================================================================
+
+// TestGenerationValidate verifies generation create/update validation rules.
+func TestGenerationValidate(t *testing.T) {
+	t.Run("validate calls dto read only checks", func(t *testing.T) {
+		g := &api.Generation{
+			DTO:            api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
+			TaskVersionID:  ulid.Make(),
+			Title:          "Run title",
+			InputModality:  1,
+			OutputModality: 1,
+		}
+		errtest.RequireValidationFields(t, g.Validate(true), "id", "created", "modified")
+	})
+
+	t.Run("create requires one parent relation", func(t *testing.T) {
+		g := &api.Generation{}
+		errtest.RequireValidationFields(t, g.Validate(true), "task_version_id")
+	})
+}
 
 //=============================================================================
 // Generation List Output

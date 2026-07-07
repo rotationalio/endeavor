@@ -4,7 +4,6 @@ package api
 
 import (
 	"strings"
-	"time"
 
 	"go.rtnl.ai/confire/validate"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
@@ -12,7 +11,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
-	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -21,12 +19,10 @@ import (
 
 // User is the API representation of a storev2 user.
 type User struct {
-	ID       ulid.ULID `json:"id,omitzero"`
-	Name     string    `json:"name"`
-	Email    string    `json:"email"`
-	Avatar   string    `json:"avatar,omitzero"`
-	Created  time.Time `json:"created,omitzero"`
-	Modified time.Time `json:"modified,omitzero"`
+	DTO    DTO    `json:"dto,omitzero"`
+	Name   string `json:"name"`
+	Email  string `json:"email"`
+	Avatar string `json:"avatar,omitzero"`
 }
 
 // UserList is the paginated list response for users.
@@ -51,12 +47,10 @@ func NewUser(u *models.User) *User {
 	}
 
 	return &User{
-		ID:       u.ID,
-		Name:     u.Name,
-		Email:    u.Email,
-		Avatar:   stringValue(u.Avatar),
-		Created:  u.Created.Time(),
-		Modified: u.Modified.Time(),
+		DTO:    DTO{ID: u.ID, Created: u.Created.Time(), Modified: u.Modified.Time()},
+		Name:   u.Name,
+		Email:  u.Email,
+		Avatar: stringValue(u.Avatar),
 	}
 }
 
@@ -101,7 +95,7 @@ func (u *User) Model() (*models.User, error) {
 	u.Normalize()
 
 	return &models.User{
-		BaseModel: tidal.BaseModel{ID: u.ID, Created: fields.Time(u.Created), Modified: fields.Time(u.Modified)},
+		BaseModel: tidal.BaseModel{ID: u.DTO.ID, Created: fields.Time(u.DTO.Created), Modified: fields.Time(u.DTO.Modified)},
 		Name:      u.Name,
 		Email:     u.Email,
 		Avatar:    nullString(u.Avatar),
@@ -116,18 +110,19 @@ func (u *User) Model() (*models.User, error) {
 func (u *User) Validate(create bool) (err error) {
 	u.Normalize()
 
-	if create && !u.ID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
-	}
-	if !create && u.ID.IsZero() {
+	// NOTE: for the User, due to the way that Quarterdeck syncs users, we
+	// require the ID to be set for any operations that modify the user and we
+	// also do the validations here rather than calling the DTO.Validate method.
+	if u.DTO.ID.IsZero() {
 		err = errors.ValidationError(err, errors.MissingField("id"))
 	}
-	if !u.Created.IsZero() {
+	if !u.DTO.Created.IsZero() {
 		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
 	}
-	if !u.Modified.IsZero() {
+	if !u.DTO.Modified.IsZero() {
 		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
 	}
+
 	if u.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
 	}
@@ -148,7 +143,7 @@ func (u *User) Validate(create bool) (err error) {
 
 // IsZero returns true if the user is zero-valued.
 func (u *User) IsZero() bool {
-	return u == nil || (u.ID.IsZero() && u.Name == "" && u.Email == "" && u.Avatar == "")
+	return u == nil || (u.DTO.IsZero() && u.Name == "" && u.Email == "" && u.Avatar == "")
 }
 
 // DisplayName returns the user's display name.

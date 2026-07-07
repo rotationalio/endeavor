@@ -4,14 +4,12 @@ package api
 
 import (
 	"strings"
-	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
-	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -20,13 +18,11 @@ import (
 
 // License is the API representation of a storev2 license.
 type License struct {
-	ID       ulid.ULID `json:"id,omitzero"`
-	Name     string    `json:"name"`
-	Slug     string    `json:"slug,omitzero"`
-	License  string    `json:"license,omitzero"`
-	Category string    `json:"category,omitzero"`
-	Created  time.Time `json:"created,omitzero"`
-	Modified time.Time `json:"modified,omitzero"`
+	DTO
+	Name     string `json:"name"`
+	Slug     string `json:"slug,omitzero"`
+	License  string `json:"license,omitzero"`
+	Category string `json:"category,omitzero"`
 }
 
 // LicenseList is the paginated list response for licenses.
@@ -51,13 +47,11 @@ func NewLicense(l *models.License) *License {
 	}
 
 	out := &License{
-		ID:       l.ID,
+		DTO:      DTO{ID: l.ID, Created: l.Created.Time(), Modified: l.Modified.Time()},
 		Name:     l.Name,
 		Slug:     l.Slug,
 		License:  stringValue(l.License),
 		Category: l.Category,
-		Created:  l.Created.Time(),
-		Modified: l.Modified.Time(),
 	}
 
 	return out
@@ -122,19 +116,8 @@ func (l *License) Model() (*models.License, error) {
 // Validate checks license payload constraints for create or update requests.
 func (l *License) Validate(create bool) (err error) {
 	l.Normalize()
+	err = l.DTO.Validate(create)
 
-	if create && !l.ID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
-	}
-	if !create && l.ID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("id"))
-	}
-	if !l.Created.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
-	}
-	if !l.Modified.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
-	}
 	if l.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
 	}
