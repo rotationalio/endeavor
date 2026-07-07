@@ -60,11 +60,13 @@ var agentFields = [8]string{
 	"modified",
 }
 
-var agentSummaryFields = [4]string{
+var agentSummaryFields = [6]string{
 	"id",
 	"name",
 	"slug",
 	"bao_id",
+	"created",
+	"modified",
 }
 
 // Scan expects not only the fields from the agents table but also the per-agent
@@ -77,6 +79,8 @@ func (a *Agent) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 			&a.Name,
 			&a.Slug,
 			&a.BAOID,
+			&a.Created,
+			&a.Modified,
 		)
 	default:
 		return scanner.Scan(

@@ -18,6 +18,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/oauth/client/authcode"
 	oauthmcpextra "go.rtnl.ai/endeavor/pkg/oauth/client/mcpextra"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 	"golang.org/x/oauth2"
@@ -82,7 +83,7 @@ type Client struct {
 // interactive auth fails fast with [oauthclient.ErrOAuthInteractiveRequired].
 func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err error) {
 	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.newclient",
-		trace.WithAttributes(teltrace.EndeavorString("integration.id", integrationID.String())))
+		trace.WithAttributes(attrs.ULID("integration", integrationID)))
 	defer func() { spanEnd("mcp integration connect finished", err) }()
 
 	// Retrieve the integration from the store and create a new client.
@@ -152,8 +153,8 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err err
 	}
 
 	span.SetAttributes(
-		teltrace.EndeavorString("mcp.oauth.app_url", octx.ServiceKey.AppURL),
-		teltrace.EndeavorString("mcp.oauth.issuer_url", octx.ServiceKey.IssuerURL),
+		attrs.String("mcp.oauth.app_url", octx.ServiceKey.AppURL),
+		attrs.String("mcp.oauth.issuer_url", octx.ServiceKey.IssuerURL),
 	)
 
 	// Callback URL for MCP integration browser OAuth (must match [IntegrationOAuthCallbackPath] route).
@@ -161,7 +162,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err err
 	if redirectURL, err = oauthclient.RedirectURL(gw.oauthPublicOrigin, IntegrationOAuthCallbackPath); err != nil {
 		return nil, err
 	}
-	span.SetAttributes(teltrace.EndeavorString("mcp.oauth.callback_redirect_uri", redirectURL))
+	span.SetAttributes(attrs.String("mcp.oauth.callback_redirect_uri", redirectURL))
 
 	// Step 3 — dynamic registration or load stored client_id (and optional secret).
 	var regApp oauthclient.RegisteredApp
@@ -174,7 +175,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err err
 				})
 			if regErr == nil {
 				trace.SpanFromContext(regCtx).SetAttributes(
-					teltrace.EndeavorString("oauth.client_id", r.ClientID),
+					attrs.String("oauth.client_id", r.ClientID),
 					attribute.Bool("oauth.client_secret_present", r.ClientSecret != ""),
 				)
 			}
@@ -220,24 +221,24 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err err
 			authHost = u.Host
 		}
 		teltrace.AddSpanEvent(ctx2, "mcp.oauth.wait_registered",
-			append(teltrace.UlidAttrs("integration.id", integration.ID),
-				teltrace.EndeavorInt("oauth.state.len", len(st)),
-				teltrace.EndeavorString("oauth.authorize_url.host", authHost))...)
+			attrs.ULID("integration.id", integration.ID),
+			attrs.Int("oauth.state.len", len(st)),
+			attrs.String("oauth.authorize_url.host", authHost))
 
 		// Block until the browser callback completes the code exchange.
 		select {
 		case r := <-ch:
 			if r.Err != nil {
 				teltrace.AddSpanEvent(ctx2, "mcp.oauth.wait_resolved",
-					teltrace.EndeavorString("mcp.oauth.wait.outcome", "waiter_error"))
+					attrs.String("mcp.oauth.wait.outcome", "waiter_error"))
 				return "", "", r.Err
 			}
 			teltrace.AddSpanEvent(ctx2, "mcp.oauth.wait_resolved",
-				teltrace.EndeavorString("mcp.oauth.wait.outcome", "code_ok"))
+				attrs.String("mcp.oauth.wait.outcome", "code_ok"))
 			return r.Code.Code, r.Code.State, nil
 		case <-ctx2.Done():
 			teltrace.AddSpanEvent(ctx2, "mcp.oauth.wait_resolved",
-				teltrace.EndeavorString("mcp.oauth.wait.outcome", "ctx_canceled"))
+				attrs.String("mcp.oauth.wait.outcome", "ctx_canceled"))
 			return "", "", ctx2.Err()
 		}
 	}
@@ -374,7 +375,7 @@ func (c *Client) ReconnectSession(ctx context.Context) (err error) {
 	}
 
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.reconnect_session",
-		trace.WithAttributes(teltrace.EndeavorString("integration.id", c.Integration.ID.String())))
+		trace.WithAttributes(attrs.ULID("integration", c.Integration.ID)))
 	defer func() { spanEnd("mcp integration reconnect session finished", err) }()
 
 	return session.RunWithSessionExclusive(&c.session, func(e *session.ExclusiveSession) error {

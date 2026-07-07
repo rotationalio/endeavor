@@ -11,7 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
@@ -34,7 +34,7 @@ func (s *Server) ListGenerationsV1(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("experiment run not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("experiment.id", experimentID)...)
+	span.SetAttributes(attrs.ULID("experiment", experimentID))
 
 	// Parse the URL parameters from the input request
 	in = &api.GenerationListQuery{}
@@ -88,7 +88,7 @@ func (s *Server) RetrieveGenerationV1(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("generation not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("generation.id", id)...)
+	span.SetAttributes(attrs.ULID("generation", id))
 
 	// Fetch the generation from the store
 	if generation, err = s.store.RetrieveGeneration(ctx, id); err != nil {
@@ -131,7 +131,7 @@ func (s *Server) UpdateGenerationV1(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("generation not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("generation.id", id)...)
+	span.SetAttributes(attrs.ULID("generation", id))
 
 	// Bind the request body to the generation input
 	in = &api.Generation{}
@@ -214,7 +214,7 @@ func (s *Server) GenerationMetricsV1(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("generation not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("generation.id", generationID)...)
+	span.SetAttributes(attrs.ULID("generation", generationID))
 
 	// Create a read-write transaction to perform database interactions since a user
 	// or feedback may be created in the course of processing the request.

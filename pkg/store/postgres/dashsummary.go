@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
 )
@@ -22,7 +23,7 @@ const (
 )
 
 func (t *Tx) RetrieveMainDashboardSummary(numNewestAgents int) (out *models.MainDashboardSummary, err error) {
-	_, spanEnd := t.Span("retrieveMainDashboardSummary", teltrace.EndeavorInt("dashboard.num_newest_agents", numNewestAgents))
+	_, spanEnd := t.Span("retrieveMainDashboardSummary", attrs.Int("dashboard.num_newest_agents", numNewestAgents))
 	defer func() { spanEnd("retrieved main dashboard summary", err) }()
 
 	// Ensure that the summary is sometimes refreshed when it is retrieved. This
@@ -139,13 +140,13 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 	defer func() {
 		if errors.Is(err, errDashboardSummaryRefreshSkipped) {
 			span.SetAttributes(
-				teltrace.EndeavorBool("dashboard_summary.skipped", true),
+				attrs.Bool("dashboard_summary.skipped", true),
 			)
 			spanEnd("dashboard summary refresh skipped", nil)
 			return
 		}
 		if err == nil {
-			span.SetAttributes(teltrace.EndeavorBool("dashboard_summary.refreshed", true))
+			span.SetAttributes(attrs.Bool("dashboard_summary.refreshed", true))
 		}
 		spanEnd("refreshed dashboard summary", err)
 	}()
@@ -183,7 +184,7 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 			slog.Time("refreshed", refreshedDashboardSummary.refreshed),
 		)
 		teltrace.AddSpanEvent(t.ctx, "dashboard_summary.refresh_concurrent_failed",
-			teltrace.EndeavorString("error", err.Error()),
+			attrs.String("error", err.Error()),
 		)
 		// Try the refresh without 'CONCURRENTLY'
 		if _, err = t.Exec(refreshDashboardSummarySQL); err != nil {
@@ -192,13 +193,13 @@ func (t *Tx) RefreshDashboardSummary(refreshInterval *time.Duration) (err error)
 				slog.Time("refreshed", refreshedDashboardSummary.refreshed),
 			)
 			teltrace.AddSpanEvent(t.ctx, "dashboard_summary.refresh_failed",
-				teltrace.EndeavorString("error", err.Error()),
+				attrs.String("error", err.Error()),
 			)
 			return dbe(err)
 		}
-		span.SetAttributes(teltrace.EndeavorBool("dashboard_summary.concurrent", false))
+		span.SetAttributes(attrs.Bool("dashboard_summary.concurrent", false))
 	} else {
-		span.SetAttributes(teltrace.EndeavorBool("dashboard_summary.concurrent", true))
+		span.SetAttributes(attrs.Bool("dashboard_summary.concurrent", true))
 	}
 	refreshedDashboardSummary.refreshed = time.Now()
 	rlog.DebugAttrs(t.ctx, "refreshed the dashboard summary",

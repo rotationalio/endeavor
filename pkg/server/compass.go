@@ -16,7 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet"
@@ -242,7 +242,7 @@ func (s *Server) CreateCompassAgentTasks(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("agent not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("agent.id", agentID)...)
+	span.SetAttributes(attrs.ULID("agent", agentID))
 
 	if err = c.BindJSON(&in); err != nil {
 		c.Error(err)
@@ -407,7 +407,7 @@ func (s *Server) CreateCompassTestCases(c *gin.Context) {
 		return
 	}
 	agentID = *session.AgentID
-	span.SetAttributes(teltrace.UlidAttrs("agent.id", agentID)...)
+	span.SetAttributes(attrs.ULID("agent", agentID))
 
 	if err = c.BindJSON(&in); err != nil {
 		c.Error(err)
@@ -636,7 +636,7 @@ func (s *Server) CreateCompassExperiments(c *gin.Context) {
 		return
 	}
 	agentID = *session.AgentID
-	span.SetAttributes(teltrace.UlidAttrs("agent.id", agentID)...)
+	span.SetAttributes(attrs.ULID("agent", agentID))
 
 	if err = c.BindJSON(&in); err != nil {
 		c.Error(err)

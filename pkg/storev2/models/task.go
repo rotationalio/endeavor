@@ -64,12 +64,15 @@ var taskFields = [10]string{
 	"modified",
 }
 
-var taskSummaryFields = [5]string{
+var taskSummaryFields = [8]string{
 	"id",
 	"agent_id",
 	"name",
 	"slug",
+	"description",
 	"status",
+	"created",
+	"modified",
 }
 
 func (t *Task) Scan(op tidal.Operation, scanner tidal.Scanner) error {
@@ -80,7 +83,10 @@ func (t *Task) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 			&t.AgentID,
 			&t.Name,
 			&t.Slug,
+			&t.Description,
 			&t.Status,
+			&t.Created,
+			&t.Modified,
 		)
 	default:
 		return scanner.Scan(

@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/otel"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
 )
@@ -74,7 +75,7 @@ func RedirectHandler(opts RedirectHandlerOptions) gin.HandlerFunc {
 
 		// Deliver error
 		if err != nil {
-			teltrace.AddSpanEvent(ctx, "oauth.callback.deliver_error", teltrace.EndeavorString("error", err.Error()))
+			teltrace.AddSpanEvent(ctx, "oauth.callback.deliver_error", attrs.String("error", err.Error()))
 			rlog.WarnAttrs(ctx, "oauth redirect deliver failed", slog.Any("err", err))
 			c.String(http.StatusBadRequest, "%s", PublicDeliverErrorBody)
 			return

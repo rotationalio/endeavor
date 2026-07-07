@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/oauth/client/callbacks"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
@@ -45,10 +46,10 @@ func (s *Server) MCPIntegrationOAuthCallback(c *gin.Context) {
 		Deliver: func(c *gin.Context, state, code, stateQuery, oauthErr string) (callbacks.ContextKey, bool, error) {
 			reqCtx := c.Request.Context()
 			teltrace.AddSpanEvent(reqCtx, "oauth.callback.request_shape",
-				teltrace.EndeavorInt("oauth.state.len", len(state)),
+				attrs.Int("oauth.state.len", len(state)),
 				attribute.Bool("oauth.code.present", code != ""),
 				attribute.Bool("oauth.error_param.present", oauthErr != ""),
-				teltrace.EndeavorString("http.request.host", c.Request.Host),
+				attrs.String("http.request.host", c.Request.Host),
 			)
 			integrationID, ok, err := mcp.CompleteOAuthRedirect(state, code, stateQuery, oauthErr)
 			if err != nil {
@@ -57,9 +58,9 @@ func (s *Server) MCPIntegrationOAuthCallback(c *gin.Context) {
 					attribute.Bool("oauth.callback.delivery_error", true),
 				}
 				if errors.Is(err, oauthclient.ErrOAuthUnknownOrExpiredState) {
-					ev = append(ev, teltrace.EndeavorString("oauth.callback.error_class", "unknown_state"))
+					ev = append(ev, attrs.String("oauth.callback.error_class", "unknown_state"))
 				} else {
-					ev = append(ev, teltrace.EndeavorString("oauth.callback.error_class", "other"))
+					ev = append(ev, attrs.String("oauth.callback.error_class", "other"))
 				}
 				teltrace.AddSpanEvent(reqCtx, "oauth.callback.complete", ev...)
 				return callbacks.ContextKey(integrationID.String()), ok, err
@@ -90,7 +91,7 @@ func (s *Server) MCPIntegrationOAuthCallback(c *gin.Context) {
 					slog.String("integration_id", string(contextKey)),
 				)
 				teltrace.AddSpanEvent(c.Request.Context(), "oauth.callback.queue_refresh_failed",
-					teltrace.UlidAttrs("integration.id", id)...,
+					attrs.ULID("integration", id),
 				)
 			}
 		},

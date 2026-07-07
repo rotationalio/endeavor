@@ -11,7 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/otel/attribute"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 )
 
 //===========================================================================
@@ -30,7 +30,7 @@ func ClientSnapshot(c *gin.Context, rawToken string) (traceAttrs []attribute.Key
 
 	// OpenTelemetry attributes: method + token fingerprint on every traced redeem.
 	traceAttrs = append(traceAttrs,
-		teltrace.EndeavorString("mediaserve.token_fp", fp),
+		attrs.String("mediaserve.token_fp", fp),
 		semconv.HTTPRequestMethodOriginal(req.Method),
 	)
 
@@ -42,7 +42,7 @@ func ClientSnapshot(c *gin.Context, rawToken string) (traceAttrs []attribute.Key
 
 	clientIP := clientIPString(req)
 	if clientIP != "" {
-		traceAttrs = append(traceAttrs, teltrace.EndeavorString("mediaserve.client_ip", clientIP))
+		traceAttrs = append(traceAttrs, attrs.String("mediaserve.client_ip", clientIP))
 		debugAttrs = append(debugAttrs, slog.String("client_ip", clientIP))
 	}
 
@@ -50,7 +50,7 @@ func ClientSnapshot(c *gin.Context, rawToken string) (traceAttrs []attribute.Key
 		if len(ref) > maxRefererLogged {
 			ref = ref[:maxRefererLogged] + "…"
 		}
-		traceAttrs = append(traceAttrs, teltrace.EndeavorString("mediaserve.referer", ref))
+		traceAttrs = append(traceAttrs, attrs.String("mediaserve.referer", ref))
 		debugAttrs = append(debugAttrs, slog.String("referer", ref))
 	}
 

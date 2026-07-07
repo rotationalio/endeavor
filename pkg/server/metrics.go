@@ -8,7 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/ulid"
 )
@@ -31,7 +31,7 @@ func (s *Server) ListMetrics(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, api.Error("invalid task ID"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("task.id", id)...)
+	span.SetAttributes(attrs.ULID("task", id))
 
 	// Parse the list query from the request
 	in = &api.MetricListQuery{}
@@ -83,7 +83,7 @@ func (s *Server) RetrieveMetric(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, api.Error("invalid metric ID"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("metric.id", id)...)
+	span.SetAttributes(attrs.ULID("metric", id))
 
 	// Fetch the metric from the store
 	if out, err = s.store.RetrieveMetric(ctx, id); err != nil {
@@ -119,7 +119,7 @@ func (s *Server) CreateMetric(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
+	span.SetAttributes(attrs.ULID("task", taskID))
 
 	// Bind the request body to the metric input
 	in = &api.Metric{}
@@ -170,7 +170,7 @@ func (s *Server) UpdateMetric(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("metric not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("metric.id", id)...)
+	span.SetAttributes(attrs.ULID("metric", id))
 
 	// Bind the request body to the metric input
 	in = &api.Metric{}
@@ -222,7 +222,7 @@ func (s *Server) DeleteMetric(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("metric not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("metric.id", id)...)
+	span.SetAttributes(attrs.ULID("metric", id))
 
 	// Delete the metric from the store
 	if err = s.store.DeleteMetric(ctx, id); err != nil {
