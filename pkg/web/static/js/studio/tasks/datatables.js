@@ -6,7 +6,7 @@ export function initializeTasksTable(content) {
     columnDefs: [
       { width: "450px", targets: 1 },
     ],
-    order: [[5, "desc"]],
+    order: [[3, "desc"]],
   };
 
   initializeDatatables(content, tasksTableSelector, tasksTableOptions);

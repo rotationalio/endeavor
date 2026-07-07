@@ -10,7 +10,7 @@
             <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
           </a>
           <div class="dropdown-menu dropdown-menu-end">
-            <button type="button" class="dropdown-item" hx-get="/v1/agents/{{ .ID }}/edit" data-bs-toggle="modal"
+            <button type="button" class="dropdown-item" hx-get="/v2/agents/{{ .ID }}/edit" data-bs-toggle="modal"
               data-bs-target="#editAgentModal" hx-target="#editAgentModalContent">
               <i class="align-middle far fa-fw fa-edit"></i>
               <span class="align-middle">Edit</span>
@@ -24,6 +24,7 @@
       <div class="d-flex align-items-center gap-1 text-muted">
         <i class="align-middle far fa-fw fa-calendar" data-bs-toggle="tooltip" data-bs-placement="top"
           data-bs-original-title="Created Date"></i>
+        <!-- TODO: Get user locale for accurate time stamp -->
         <span>{{ datetime .Created }}</span>
       </div>
       <div class="d-flex align-items-center gap-1 text-muted mt-2">
@@ -181,8 +182,8 @@
   </div>
   {{ end }}
 
-  {{ $counts := .AgentCounts }}
-  <section id="agentDashboard" hx-get="/v1/agents/{{ .ID }}" hx-trigger="task-deleted from:body"
+  {{ with .Info}}
+  <section id="agentDashboard" hx-get="/v2/agents/{{ .ID }}" hx-trigger="task-deleted from:body"
     hx-select="#agentDashboard" hx-swap="outerHTML">
     <div class="card mb-4">
       <div class="card-body">
@@ -196,7 +197,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Total Tasks</span>
-                      <h3 class="h2">{{ if $counts }}{{ $counts.TotalTasks }}{{ end }}</h3>
+                      <h3 class="h2">{{ .TaskCount }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -215,7 +216,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Deployed Tasks</span>
-                      <h3 class="h2">{{ if $counts }}{{ $counts.DeployedTasks }}{{ end }}</h3>
+                      <h3 class="h2">{{ .DeployedTaskCount }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -234,7 +235,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Token Count (month)</span>
-                      <h3 class="h2">{{ if $counts }}{{ compact $counts.TokenCount }}{{ end }}</h3>
+                      <h3 class="h2">{{ .TokenCount }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -253,7 +254,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Cost (month)</span>
-                      <h3 class="h2">${{ if $counts }}{{ roundDecimals $counts.Cost 2 }}{{ end }}</h3>
+                      <h3 class="h2">${{ roundDecimals .TotalCost 2 }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -270,10 +271,11 @@
       </div>
     </div>
   </section>
+  {{ end }}
 
   <!-- Task List -->
   <div class="mb-4">
-    <div hx-get="/v1/agents/{{ .ID }}/tasks"
+    <div hx-get="/v2/agents/{{ .ID }}/tasks"
       hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body">
       <div class="d-flex justify-content-center">
         <div class="spinner-border text-primary" role="status">

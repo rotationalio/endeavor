@@ -6,18 +6,14 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var metrics *tidal.CRUD[*models.Metric] = tidal.New[*models.Metric]("metrics")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
 
 const (
 	// TODO: implement RetrieveMetricByTaskSlug.
@@ -32,14 +28,14 @@ func (tx *Txn) ListMetrics(filter filter.ListFilter) (tidal.Cursor[*models.Metri
 	if b, ok := tx.Tx.(MetricStore); ok {
 		return b.ListMetrics(filter)
 	}
-	return metrics.List(tx.Tx, filter)
+	return crud.Metrics.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateMetric(metric *models.Metric) (sql.Result, error) {
 	if b, ok := tx.Tx.(MetricStore); ok {
 		return b.CreateMetric(metric)
 	}
-	result, err := metrics.Create(tx.Tx, metric)
+	result, err := crud.Metrics.Create(tx.Tx, metric)
 	if err != nil {
 		return nil, err
 	}
@@ -53,7 +49,7 @@ func (tx *Txn) RetrieveMetric(id ulid.ULID) (*models.Metric, error) {
 	if b, ok := tx.Tx.(MetricStore); ok {
 		return b.RetrieveMetric(id)
 	}
-	return metrics.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.Metrics.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) RetrieveMetricByTaskSlug(taskID ulid.ULID, slug string) (*models.Metric, error) {
@@ -69,14 +65,14 @@ func (tx *Txn) UpdateMetric(metric *models.Metric) error {
 	if b, ok := tx.Tx.(MetricStore); ok {
 		return b.UpdateMetric(metric)
 	}
-	return metrics.Update(tx.Tx, metric)
+	return crud.Metrics.Update(tx.Tx, metric)
 }
 
 func (tx *Txn) DeleteMetric(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(MetricStore); ok {
 		return b.DeleteMetric(id)
 	}
-	return metrics.Delete(tx.Tx, sql.Named("id", id))
+	return crud.Metrics.Delete(tx.Tx, sql.Named("id", id))
 }
 
 //===========================================================================

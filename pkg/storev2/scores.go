@@ -6,19 +6,14 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
-var scores = NewComposite[*models.Score]("scores", "reviewer_id", "generation_id", "metric_id")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
-
-// None defined yet.
 //
 // TODO: score aggregation and batch write helpers may be added here later, e.g.:
 //   - UpsertScoresForReview(reviewer, generation, []metric scores) in one txn
@@ -34,21 +29,21 @@ func (tx *Txn) ListScores(filter filter.ListFilter) (tidal.Cursor[*models.Score]
 	if b, ok := tx.Tx.(ScoreStore); ok {
 		return b.ListScores(filter)
 	}
-	return scores.List(tx.Tx, filter)
+	return crud.Scores.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateScore(row *models.Score) (sql.Result, error) {
 	if b, ok := tx.Tx.(ScoreStore); ok {
 		return b.CreateScore(row)
 	}
-	return scores.Create(tx.Tx, row)
+	return crud.Scores.Create(tx.Tx, row)
 }
 
 func (tx *Txn) RetrieveScore(reviewerID, generationID, metricID ulid.ULID) (*models.Score, error) {
 	if b, ok := tx.Tx.(ScoreStore); ok {
 		return b.RetrieveScore(reviewerID, generationID, metricID)
 	}
-	return scores.Retrieve(tx.Tx,
+	return crud.Scores.Retrieve(tx.Tx,
 		sql.Named("reviewer_id", reviewerID),
 		sql.Named("generation_id", generationID),
 		sql.Named("metric_id", metricID),
@@ -59,14 +54,14 @@ func (tx *Txn) UpdateScore(row *models.Score) error {
 	if b, ok := tx.Tx.(ScoreStore); ok {
 		return b.UpdateScore(row)
 	}
-	return scores.Update(tx.Tx, row)
+	return crud.Scores.Update(tx.Tx, row)
 }
 
 func (tx *Txn) DeleteScore(reviewerID, generationID, metricID ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(ScoreStore); ok {
 		return b.DeleteScore(reviewerID, generationID, metricID)
 	}
-	return scores.Delete(tx.Tx,
+	return crud.Scores.Delete(tx.Tx,
 		sql.Named("reviewer_id", reviewerID),
 		sql.Named("generation_id", generationID),
 		sql.Named("metric_id", metricID),

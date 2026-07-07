@@ -6,19 +6,13 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var baos *tidal.CRUD[*models.BAO] = tidal.New[*models.BAO]("business_aligned_objectives")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
-
-// None defined yet.
 
 //===========================================================================
 // Txn Methods
@@ -28,35 +22,35 @@ func (tx *Txn) ListBAOs(filter filter.ListFilter) (tidal.Cursor[*models.BAO], er
 	if b, ok := tx.Tx.(BAOStore); ok {
 		return b.ListBAOs(filter)
 	}
-	return baos.List(tx.Tx, filter)
+	return crud.BAOs.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateBAO(bao *models.BAO) (sql.Result, error) {
 	if b, ok := tx.Tx.(BAOStore); ok {
 		return b.CreateBAO(bao)
 	}
-	return baos.Create(tx.Tx, bao)
+	return crud.BAOs.Create(tx.Tx, bao)
 }
 
 func (tx *Txn) RetrieveBAO(id ulid.ULID) (*models.BAO, error) {
 	if b, ok := tx.Tx.(BAOStore); ok {
 		return b.RetrieveBAO(id)
 	}
-	return baos.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.BAOs.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateBAO(bao *models.BAO) error {
 	if b, ok := tx.Tx.(BAOStore); ok {
 		return b.UpdateBAO(bao)
 	}
-	return baos.Update(tx.Tx, bao)
+	return crud.BAOs.Update(tx.Tx, bao)
 }
 
 func (tx *Txn) DeleteBAO(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(BAOStore); ok {
 		return b.DeleteBAO(id)
 	}
-	return baos.Delete(tx.Tx, sql.Named("id", id))
+	return crud.BAOs.Delete(tx.Tx, sql.Named("id", id))
 }
 
 //===========================================================================

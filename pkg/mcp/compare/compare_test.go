@@ -8,7 +8,7 @@ import (
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/mcp/compare"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -31,7 +31,7 @@ func TestIntegrationCompare(t *testing.T) {
 			Capabilities:    nil,
 			ServerInfo:      nil,
 			Instructions:    sql.NullString{},
-			Status:          enum.ClientStatusPending,
+			Status:          client.StatusPending,
 			LastRefresh:     sql.NullTime{},
 		}
 		serverInteg := storeInteg.Copy()
@@ -77,7 +77,7 @@ func TestIntegrationCompare(t *testing.T) {
 			Capabilities:    nil,
 			ServerInfo:      nil,
 			Instructions:    sql.NullString{},
-			Status:          enum.ClientStatusPending,
+			Status:          client.StatusPending,
 			LastRefresh:     sql.NullTime{},
 		}
 		serverInteg := storeInteg.Copy()
@@ -86,7 +86,7 @@ func TestIntegrationCompare(t *testing.T) {
 		serverInteg.BaseModel.ID = ulid.MakeSecure()
 		serverInteg.BaseModel.Created = time.Now()
 		serverInteg.BaseModel.Modified = time.Now()
-		serverInteg.Status = enum.ClientStatusDisabled
+		serverInteg.Status = client.StatusDisabled
 		serverInteg.LastRefresh = sql.NullTime{Valid: true, Time: time.Now()}
 
 		// Test
@@ -130,7 +130,7 @@ func TestIntegrationCompare(t *testing.T) {
 			Capabilities:    nil, // intentionally nil
 			ServerInfo:      nil, // intentionally nil
 			Instructions:    sql.NullString{},
-			Status:          enum.ClientStatusPending,
+			Status:          client.StatusPending,
 			LastRefresh:     sql.NullTime{},
 		}
 		serverInteg, err := storeInteg.CopyFromInit(&mcpsdk.InitializeResult{
@@ -187,7 +187,7 @@ func TestIntegrationCompare(t *testing.T) {
 			Capabilities:    nil, // intentionally nil
 			ServerInfo:      nil, // intentionally nil
 			Instructions:    sql.NullString{},
-			Status:          enum.ClientStatusPending,
+			Status:          client.StatusPending,
 			LastRefresh:     sql.NullTime{},
 		}
 		serverInteg, err := storeInteg.CopyFromInit(&mcpsdk.InitializeResult{
@@ -256,7 +256,7 @@ func TestIntegrationCompare(t *testing.T) {
 			Capabilities:    nil,
 			ServerInfo:      nil,
 			Instructions:    sql.NullString{},
-			Status:          enum.ClientStatusPending,
+			Status:          client.StatusPending,
 			LastRefresh:     sql.NullTime{},
 		}
 		serverInteg := storeInteg.Copy()

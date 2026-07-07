@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
@@ -214,8 +215,8 @@ type IntegrationTxn interface {
 	CreateIntegration(*models.Integration) error
 	RetrieveIntegration(ulid.ULID) (*models.Integration, error)
 	UpdateIntegration(*models.Integration) error
-	UpdateIntegrationStatus(id ulid.ULID, status enum.ClientStatus) error
-	AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.ClientStatus) error
+	UpdateIntegrationStatus(id ulid.ULID, status client.Status) error
+	AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next client.Status) error
 	DeleteIntegration(ulid.ULID) error
 }
 

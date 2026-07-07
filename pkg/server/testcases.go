@@ -17,7 +17,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
@@ -111,7 +111,7 @@ func (s *Server) fetchTestCases(ctx context.Context, c *gin.Context) (out *api.T
 			Reply:  api.Error("task not found"),
 		}
 	}
-	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
+	trace.SpanFromContext(ctx).SetAttributes(attrs.ULID("task", taskID))
 
 	// Parse the URL parameters from the input request
 	in = &api.TestCaseListQuery{}
@@ -170,7 +170,7 @@ func (s *Server) CreateTestCase(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
+	span.SetAttributes(attrs.ULID("task", taskID))
 
 	// Bind the request body to the test case model
 	in = &api.TestCase{}
@@ -318,7 +318,7 @@ func (s *Server) retrieveTestCase(ctx context.Context, c *gin.Context) (out *api
 			Reply:  api.Error("test case not found"),
 		}
 	}
-	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("testcase.id", id)...)
+	trace.SpanFromContext(ctx).SetAttributes(attrs.ULID("testcase", id))
 
 	// Fetch the test case from the store
 	if testCase, err = s.store.RetrieveTestCase(ctx, id); err != nil {
@@ -370,7 +370,7 @@ func (s *Server) UpdateTestCase(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("test case not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("testcase.id", id)...)
+	span.SetAttributes(attrs.ULID("testcase", id))
 
 	// Bind the request body to the test case model
 	in = &api.TestCase{}
@@ -441,7 +441,7 @@ func (s *Server) DeleteTestCase(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("test case not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("testcase.id", id)...)
+	span.SetAttributes(attrs.ULID("testcase", id))
 
 	// Delete the test case from the store
 	if err = s.store.DeleteTestCase(ctx, id); err != nil {
@@ -535,7 +535,7 @@ func (s *Server) DownloadTestCases(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
+	span.SetAttributes(attrs.ULID("task", taskID))
 
 	// Get the format type from the query parameters
 	if format = c.DefaultQuery("format", "json"); format != "json" && format != "csv" {
@@ -608,7 +608,7 @@ func (s *Server) UploadTestCases(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("task.id", taskID)...)
+	span.SetAttributes(attrs.ULID("task", taskID))
 
 	// Process the uploaded file
 	if file, err = c.FormFile("file"); err != nil {

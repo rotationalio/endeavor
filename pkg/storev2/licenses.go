@@ -6,19 +6,13 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var licenses *tidal.CRUD[*models.License] = tidal.New[*models.License]("model_licenses")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
-
-// None defined yet.
 
 //===========================================================================
 // Txn Methods
@@ -28,14 +22,14 @@ func (tx *Txn) ListLicenses(filter filter.ListFilter) (tidal.Cursor[*models.Lice
 	if b, ok := tx.Tx.(LicenseStore); ok {
 		return b.ListLicenses(filter)
 	}
-	return licenses.List(tx.Tx, filter)
+	return crud.Licenses.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateLicense(license *models.License) (sql.Result, error) {
 	if b, ok := tx.Tx.(LicenseStore); ok {
 		return b.CreateLicense(license)
 	}
-	return licenses.Create(tx.Tx, license)
+	return crud.Licenses.Create(tx.Tx, license)
 }
 
 // RetrieveLicense retrieves a license by its ULID.
@@ -43,21 +37,21 @@ func (tx *Txn) RetrieveLicense(id ulid.ULID) (*models.License, error) {
 	if b, ok := tx.Tx.(LicenseStore); ok {
 		return b.RetrieveLicense(id)
 	}
-	return licenses.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.Licenses.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateLicense(license *models.License) error {
 	if b, ok := tx.Tx.(LicenseStore); ok {
 		return b.UpdateLicense(license)
 	}
-	return licenses.Update(tx.Tx, license)
+	return crud.Licenses.Update(tx.Tx, license)
 }
 
 func (tx *Txn) DeleteLicense(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(LicenseStore); ok {
 		return b.DeleteLicense(id)
 	}
-	return licenses.Delete(tx.Tx, sql.Named("id", id))
+	return crud.Licenses.Delete(tx.Tx, sql.Named("id", id))
 }
 
 //===========================================================================

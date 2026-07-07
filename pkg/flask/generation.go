@@ -5,10 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"log/slog"
-	"slices"
 	"time"
 
-	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -18,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
@@ -60,10 +59,11 @@ var _ radish.Task = (*GenerationTask)(nil)
 //
 // TODO: if we get to max retries we need to mark the generation as canceled.
 func (t *GenerationTask) Do(ctx context.Context) (err error) {
-	kvs := teltrace.UlidAttrs("run.id", t.Task.RunID)
-	kvs = append(kvs, teltrace.UlidAttrs("testcase.id", t.Task.TestCaseID)...)
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.generation",
-		trace.WithAttributes(kvs...))
+		trace.WithAttributes(
+			attrs.ULID("run", t.Task.RunID),
+			attrs.ULID("testcase", t.Task.TestCaseID),
+		))
 	defer func() { spanEnd("generation task completed", err) }()
 
 	// Fetch the run, testCase, and experiment from the database
@@ -227,7 +227,7 @@ func (t *GenerationTask) fetchAssociations(ctx context.Context) (err error) {
 // Perform an inference request using the LLM and the rendered prompt.
 func (t *GenerationTask) inference(ctx context.Context) (err error) {
 	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.generation.inference",
-		trace.WithAttributes(teltrace.UlidAttrs("run.id", t.Task.RunID)...))
+		trace.WithAttributes(attrs.ULID("run", t.Task.RunID)))
 	defer func() { spanEnd("inference completed", err) }()
 
 	// Options
@@ -254,7 +254,7 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 		}
 		opts = append(opts, ai.WithTools(tools))
 	}
-	span.SetAttributes(teltrace.EndeavorInt("inference.tool_count", len(toolsMap)))
+	span.SetAttributes(attrs.Int("inference.tool_count", len(toolsMap)))
 
 	messages := t.generation.RenderedPrompt.Messages()
 
@@ -277,14 +277,11 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 		}
 	}
 
-	infAttrs := slices.Concat(
-		teltrace.UlidAttrs("generation.id", t.generation.ID),
-		[]attribute.KeyValue{
-			teltrace.EndeavorString("inference.llm.slug", t.LLM.Slug),
-			teltrace.EndeavorString("inference.response_id", response.ID),
-		},
+	span.SetAttributes(
+		attrs.ULID("generation", t.generation.ID),
+		attrs.String("inference.llm.slug", t.LLM.Slug),
+		attrs.String("inference.response_id", response.ID),
 	)
-	span.SetAttributes(infAttrs...)
 
 	// TODO: capture multiple generations here?
 	t.generation.Output = response.Choices[0].Message.Content
@@ -312,7 +309,7 @@ func (t *GenerationTask) inferenceLoopRound(
 ) {
 	// Start a span
 	ctx, loopSpan, loopSpanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.generation.inference.loop",
-		trace.WithAttributes(teltrace.EndeavorInt("inference.loop.cycle", toolCycles)))
+		trace.WithAttributes(attrs.Int("inference.loop.cycle", toolCycles)))
 	loopCtx := ctx
 	defer func() { loopSpanEnd("inference loop iteration completed", err) }()
 	ctxOut = ctx
@@ -347,11 +344,11 @@ func (t *GenerationTask) inferenceLoopRound(
 	t.generation.APICost += response.Usage.APICost
 	t.generation.EnergyCost += response.Usage.EnergyCost
 
-	loopSpan.SetAttributes(teltrace.EndeavorInt64("inference.input_tokens", t.generation.InputTokens))
-	loopSpan.SetAttributes(teltrace.EndeavorInt64("inference.output_tokens", t.generation.OutputTokens))
-	loopSpan.SetAttributes(teltrace.EndeavorInt64("inference.total_tokens", t.generation.TotalTokens))
-	loopSpan.SetAttributes(teltrace.EndeavorFloat64("inference.api_cost", t.generation.APICost))
-	loopSpan.SetAttributes(teltrace.EndeavorFloat64("inference.energy_cost", t.generation.EnergyCost))
+	loopSpan.SetAttributes(attrs.Int64("inference.input_tokens", t.generation.InputTokens))
+	loopSpan.SetAttributes(attrs.Int64("inference.output_tokens", t.generation.OutputTokens))
+	loopSpan.SetAttributes(attrs.Int64("inference.total_tokens", t.generation.TotalTokens))
+	loopSpan.SetAttributes(attrs.Float64("inference.api_cost", t.generation.APICost))
+	loopSpan.SetAttributes(attrs.Float64("inference.energy_cost", t.generation.EnergyCost))
 
 	// Add the first message to the output
 	//TODO: collect multiple generations here?
@@ -368,7 +365,7 @@ func (t *GenerationTask) inferenceLoopRound(
 	// Check if the tool call limit has been exceeded
 	toolCyclesOut = toolCycles + 1
 	if toolCyclesOut >= 7 {
-		loopSpan.SetAttributes(teltrace.EndeavorBool("inference.loop.tool_call_limit_exceeded", true))
+		loopSpan.SetAttributes(attrs.Bool("inference.loop.tool_call_limit_exceeded", true))
 		err = ai.ErrToolCallLimitExceeded
 		return
 	}
@@ -377,16 +374,16 @@ func (t *GenerationTask) inferenceLoopRound(
 	for _, call := range response.Choices[0].Message.ToolCalls {
 		ctx, _, toolSpanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.generation.inference.loop.tool_call",
 			trace.WithAttributes(
-				teltrace.EndeavorString("inference.loop.tool_call.id", call.ID),
-				teltrace.EndeavorString("inference.loop.tool_call.function", call.Function.Name),
+				attrs.String("inference.loop.tool_call.id", call.ID),
+				attrs.String("inference.loop.tool_call.function", call.Function.Name),
 			))
 		var toolCallErr error
 		func() {
 			defer func() {
 				toolSpanEnd("tool call completed", toolCallErr)
 				teltrace.AddSpanEvent(loopCtx, "inference.loop.tool_finished",
-					teltrace.EndeavorString("function", call.Function.Name),
-					teltrace.EndeavorBool("ok", toolCallErr == nil),
+					attrs.String("function", call.Function.Name),
+					attrs.Bool("ok", toolCallErr == nil),
 				)
 			}()
 
@@ -513,7 +510,7 @@ var _ radish.Task = (*AggregateGenerationsTask)(nil)
 // Execute the aggregate generations task.
 func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.aggregate_generations",
-		trace.WithAttributes(teltrace.UlidAttrs("run.id", t.RunID)...))
+		trace.WithAttributes(attrs.ULID("run", t.RunID)))
 	defer func() { spanEnd("aggregate generations completed", err) }()
 
 	t.Log().DebugContext(ctx, "aggregating generations for run")

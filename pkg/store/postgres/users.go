@@ -7,7 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
 
@@ -65,7 +65,7 @@ func (t *Tx) CreateUser(in *models.User) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
-	span.SetAttributes(teltrace.UlidAttrs("user.id", in.ID)...)
+	span.SetAttributes(attrs.ULID("user", in.ID))
 
 	if _, err = t.Exec(createUserSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -79,7 +79,7 @@ const (
 )
 
 func (t *Tx) RetrieveUser(id ulid.ULID) (out *models.User, err error) {
-	_, spanEnd := t.Span("retrieveUser", teltrace.UlidAttrs("user.id", id)...)
+	_, spanEnd := t.Span("retrieveUser", attrs.ULID("user", id))
 	defer func() { spanEnd("retrieved user", err) }()
 
 	out = &models.User{}
@@ -97,7 +97,7 @@ const (
 )
 
 func (t *Tx) UpdateUser(in *models.User) (err error) {
-	_, spanEnd := t.Span("updateUser", teltrace.UlidAttrs("user.id", in.ID)...)
+	_, spanEnd := t.Span("updateUser", attrs.ULID("user", in.ID))
 	defer func() { spanEnd("updated user", err) }()
 
 	if in.ID.IsZero() {
@@ -124,7 +124,7 @@ const (
 )
 
 func (t *Tx) DeleteUser(id ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteUser", teltrace.UlidAttrs("user.id", id)...)
+	_, spanEnd := t.Span("deleteUser", attrs.ULID("user", id))
 	defer func() { spanEnd("deleted user", err) }()
 
 	var result sql.Result
@@ -152,7 +152,9 @@ const (
 // ListUsersExcludingExperimentReviewers get a list of users and checks if any were previously invited
 // to review an experiment. If so, the user will be excluded from the list to prevent duplicate invites.
 func (t *Tx) ListUsersExcludingExperimentReviewers(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.UserPage, err error) {
-	span, spanEnd := t.Span("listUsersExcludingExperimentReviewers", concatAttrs(ulidCursorAttrs(page), teltrace.UlidAttrs("experiment.id", experimentID))...)
+	kvs := ulidCursorAttrs(page)
+	kvs = append(kvs, attrs.ULID("experiment", experimentID))
+	span, spanEnd := t.Span("listUsersExcludingExperimentReviewers", kvs...)
 	defer func() { spanEnd("listed users excluding experiment reviewers", err) }()
 
 	if experimentID.IsZero() {

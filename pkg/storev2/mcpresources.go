@@ -6,19 +6,13 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var mcpResources *tidal.CRUD[*models.MCPResource] = tidal.New[*models.MCPResource]("mcp_resources")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
-
-// None defined yet.
 
 //===========================================================================
 // Txn Methods
@@ -28,35 +22,35 @@ func (tx *Txn) ListMCPResources(filter filter.ListFilter) (tidal.Cursor[*models.
 	if b, ok := tx.Tx.(MCPResourceStore); ok {
 		return b.ListMCPResources(filter)
 	}
-	return mcpResources.List(tx.Tx, filter)
+	return crud.MCPResources.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateMCPResource(resource *models.MCPResource) (sql.Result, error) {
 	if b, ok := tx.Tx.(MCPResourceStore); ok {
 		return b.CreateMCPResource(resource)
 	}
-	return mcpResources.Create(tx.Tx, resource)
+	return crud.MCPResources.Create(tx.Tx, resource)
 }
 
 func (tx *Txn) RetrieveMCPResource(id ulid.ULID) (*models.MCPResource, error) {
 	if b, ok := tx.Tx.(MCPResourceStore); ok {
 		return b.RetrieveMCPResource(id)
 	}
-	return mcpResources.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.MCPResources.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateMCPResource(resource *models.MCPResource) error {
 	if b, ok := tx.Tx.(MCPResourceStore); ok {
 		return b.UpdateMCPResource(resource)
 	}
-	return mcpResources.Update(tx.Tx, resource)
+	return crud.MCPResources.Update(tx.Tx, resource)
 }
 
 func (tx *Txn) DeleteMCPResource(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(MCPResourceStore); ok {
 		return b.DeleteMCPResource(id)
 	}
-	return mcpResources.Delete(tx.Tx, sql.Named("id", id))
+	return crud.MCPResources.Delete(tx.Tx, sql.Named("id", id))
 }
 
 //===========================================================================

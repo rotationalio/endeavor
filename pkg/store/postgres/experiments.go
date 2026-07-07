@@ -4,12 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"log/slog"
-	"slices"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/randstr"
@@ -26,7 +26,10 @@ const (
 )
 
 func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (out *models.ExperimentPage, err error) {
-	span, spanEnd := t.Span("listExperiments", concatAttrs(teltrace.UlidAttrs("task.id", taskID), ulidCursorAttrs(page))...)
+	kvs := ulidCursorAttrs(page)
+	kvs = append(kvs, attrs.ULID("task", taskID))
+
+	span, spanEnd := t.Span("listExperiments", kvs...)
 	defer func() { spanEnd("listed experiments", err) }()
 
 	// TODO: handle pagination
@@ -61,7 +64,7 @@ const (
 )
 
 func (t *Tx) CreateExperiment(in *models.Experiment) (err error) {
-	span, spanEnd := t.Span("createExperiment", teltrace.UlidAttrs("task.id", in.TaskID)...)
+	span, spanEnd := t.Span("createExperiment", attrs.ULID("task", in.TaskID))
 	defer func() { spanEnd("created experiment", err) }()
 
 	if !in.ID.IsZero() {
@@ -78,10 +81,10 @@ func (t *Tx) CreateExperiment(in *models.Experiment) (err error) {
 	if _, err := in.Prepare(); err != nil {
 		return err
 	}
-	span.SetAttributes(slices.Concat(
-		teltrace.UlidAttrs("experiment.id", in.ID),
-		[]attribute.KeyValue{slugResultAttr(in.Slug)},
-	)...)
+	span.SetAttributes(
+		attrs.ULID("experiment", in.ID),
+		slugResultAttr(in.Slug),
+	)
 
 	if _, err = t.Exec(createExperimentSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -109,7 +112,7 @@ const (
 )
 
 func (t *Tx) ExperimentExists(identifier any) (out ulid.ULID, err error) {
-	_, spanEnd := t.Span("experimentExists", teltrace.IdentifierAttrs(identifier)...)
+	_, spanEnd := t.Span("experimentExists", attrs.Identifier("experiment", identifier))
 	defer func() { spanEnd("checked experiment exists", err) }()
 
 	var (
@@ -154,10 +157,10 @@ const (
 //
 // NOTE: we could adapt this method to add an incrementing numeric suffix instead.
 func (t *Tx) SlugifyExperiment(title string, taskID ulid.ULID) (slug string, err error) {
-	span, spanEnd := t.Span("slugifyExperiment", slices.Concat(
-		teltrace.UlidAttrs("task.id", taskID),
-		[]attribute.KeyValue{titlePrefixAttr(title)},
-	)...)
+	span, spanEnd := t.Span("slugifyExperiment",
+		attrs.ULID("task", taskID),
+		titlePrefixAttr(title),
+	)
 	defer func() { spanEnd("resolved experiment slug", err) }()
 
 	if title == "" {
@@ -191,7 +194,7 @@ func (t *Tx) SlugifyExperiment(title string, taskID ulid.ULID) (slug string, err
 	if err = t.QueryRow(fetchTaskSlugSQL, taskID).Scan(&prefix); err != nil {
 		rlog.WarnAttrs(t.ctx, "could not fetch task slug for experiment slugification", slog.Any("err", err))
 		teltrace.AddSpanEvent(t.ctx, "store.slugify.task_prefix_unavailable",
-			teltrace.EndeavorString("error", err.Error()),
+			attrs.String("error", err.Error()),
 		)
 	} else {
 		slug = slugify.Slugify(prefix + "-" + title)
@@ -226,7 +229,7 @@ const (
 )
 
 func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err error) {
-	span, spanEnd := t.Span("retrieveExperiment", teltrace.IdentifierAttrs(identifier)...)
+	span, spanEnd := t.Span("retrieveExperiment", attrs.Identifier("experiment", identifier))
 	defer func() { spanEnd("retrieved experiment", err) }()
 
 	var (
@@ -255,7 +258,7 @@ func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err err
 	if err = out.Scan(t.QueryRow(stmt, arg)); err != nil {
 		return nil, dbe(err)
 	}
-	span.SetAttributes(concatAttrs(teltrace.UlidAttrs("experiment.id", out.ID), teltrace.UlidAttrs("task.id", out.TaskID))...)
+	span.SetAttributes(attrs.ULID("experiment", out.ID), attrs.ULID("task", out.TaskID))
 
 	return out, nil
 }
@@ -265,7 +268,7 @@ const (
 )
 
 func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
-	span, spanEnd := t.Span("updateExperiment", concatAttrs(teltrace.UlidAttrs("experiment.id", in.ID), teltrace.UlidAttrs("task.id", in.TaskID))...)
+	span, spanEnd := t.Span("updateExperiment", attrs.ULID("experiment", in.ID), attrs.ULID("task", in.TaskID))
 	defer func() { spanEnd("updated experiment", err) }()
 
 	if in.ID.IsZero() {
@@ -301,7 +304,7 @@ const (
 )
 
 func (t *Tx) DeleteExperiment(experimentID ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteExperiment", teltrace.UlidAttrs("experiment.id", experimentID)...)
+	_, spanEnd := t.Span("deleteExperiment", attrs.ULID("experiment", experimentID))
 	defer func() { spanEnd("deleted experiment", err) }()
 
 	if experimentID.IsZero() {

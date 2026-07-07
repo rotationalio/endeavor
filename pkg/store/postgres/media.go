@@ -9,7 +9,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
 
@@ -96,11 +96,11 @@ func (t *Tx) CreateMedia(in *models.Media) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
-	attrs := teltrace.UlidAttrs("media.id", in.ID)
+	kvs := []attribute.KeyValue{attrs.ULID("media", in.ID)}
 	if in.CreatedBy.Valid {
-		attrs = concatAttrs(attrs, teltrace.UlidAttrs("user.id", in.CreatedBy.ULID))
+		kvs = append(kvs, attrs.ULID("user", in.CreatedBy.ULID))
 	}
-	span.SetAttributes(attrs...)
+	span.SetAttributes(kvs...)
 
 	if _, err = t.Exec(createMediaSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -114,7 +114,7 @@ const (
 )
 
 func (t *Tx) RetrieveMedia(id ulid.ULID) (out *models.Media, err error) {
-	span, spanEnd := t.Span("retrieveMedia", teltrace.UlidAttrs("media.id", id)...)
+	span, spanEnd := t.Span("retrieveMedia", attrs.ULID("media", id))
 	defer func() { spanEnd("retrieved media", err) }()
 
 	if id.IsZero() {
@@ -125,14 +125,14 @@ func (t *Tx) RetrieveMedia(id ulid.ULID) (out *models.Media, err error) {
 	if err = out.Scan(t.QueryRow(retrieveMediaSQL, id)); err != nil {
 		return nil, dbe(err)
 	}
-	attrs := teltrace.UlidAttrs("media.id", out.ID)
+	kvs := []attribute.KeyValue{attrs.ULID("media", out.ID)}
 	if out.CreatedBy.Valid {
-		attrs = concatAttrs(attrs, teltrace.UlidAttrs("user.id", out.CreatedBy.ULID))
+		kvs = append(kvs, attrs.ULID("user", out.CreatedBy.ULID))
 	}
 	if out.ConvertedFrom.Valid {
-		attrs = concatAttrs(attrs, teltrace.UlidAttrs("media.converted_from", out.ConvertedFrom.ULID))
+		kvs = append(kvs, attrs.ULID("media.converted_from", out.ConvertedFrom.ULID))
 	}
-	span.SetAttributes(attrs...)
+	span.SetAttributes(kvs...)
 	return out, nil
 }
 
@@ -141,7 +141,7 @@ const (
 )
 
 func (t *Tx) UpdateMedia(in *models.Media) (err error) {
-	_, spanEnd := t.Span("updateMedia", teltrace.UlidAttrs("media.id", in.ID)...)
+	_, spanEnd := t.Span("updateMedia", attrs.ULID("media", in.ID))
 	defer func() { spanEnd("updated media", err) }()
 
 	if in.ID.IsZero() {
@@ -169,7 +169,7 @@ const (
 )
 
 func (t *Tx) DeleteMedia(id ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteMedia", teltrace.UlidAttrs("media.id", id)...)
+	_, spanEnd := t.Span("deleteMedia", attrs.ULID("media", id))
 	defer func() { spanEnd("deleted media", err) }()
 
 	if id.IsZero() {
