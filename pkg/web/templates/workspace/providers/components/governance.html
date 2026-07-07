@@ -1,0 +1,187 @@
+{{ define "governance" }}
+<div class="tab-pane" id="governance" role="tabpanel">
+    <div class="mb-3 card">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-12 col-md-3">
+                    <p class="h5 mb-0 text-muted">TOTAL MODELS</p>
+                    <p class="h2">5</p>
+                </div>
+                <div class="col-12 col-md-3">
+                    <p class="h5 mb-0 text-muted">ACCESSIBLE</p>
+                    <p class="h2 text-success">2</p>
+                </div>
+                <div class="col-12 col-md-3">
+                    <p class="h5 mb-0 text-muted">BLOCKED</p>
+                    <p class="h2 text-danger">3</p>
+                </div>
+                <div class="col-12 col-md-3">
+                    <p class="h5 mb-0 text-muted">BLOCKED (PROVIDER)</p>
+                    <p class="h2 text-warning">1</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-3 card">
+        <div class="card-body">
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fas fa-fw fa-shield-halved"></i>
+                    <p class="mb-0">Inherited Global Rules</p>
+                </div>
+                <div>
+                    <p>Enforced platform-wide. Cannot be overridden at the provider level.</p>
+                </div>
+            </div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Rule Type</th>
+                        <th>Description</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="badge badge-subtle-secondary">Energy usage</span></td>
+                        <td>
+                            <p class="fw-semibold mb-0">Maximum energy level: High</p>
+                            <p class="mb-0 text-muted">Prevent Very High energy models from entering production catalogs</p>
+                        </td>
+                        <td>
+                            <div class="form-check form-switch mb-0">
+                                <label class="form-check-label global-catalog-rule-status">Active</label>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr class="global-catalog-rule-row">
+                        <td><span class="badge badge-subtle-secondary">License type</span></td>
+                        <td>
+                            <p class="fw-semibold mb-0">Permitted licenses: Commercial, Apache 2.0, MRL v1, Llama 3 Community, MIT, BSD-3</p>
+                        </td>
+                        <td>
+                            <div class="form-check form-switch mb-0">
+                                <label class="form-check-label global-catalog-rule-status">Active</label>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr class="global-catalog-rule-row opacity-50">
+                        <td><span class="badge badge-subtle-secondary">Cost ceiling</span></td>
+                        <td>
+                            <p class="fw-semibold mb-0">Cost ceiling: output &le; $20/1M</p>
+                            <p class="mb-0 text-muted">Pending budget approval &mdash; not yet enforced</p>
+                        </td>
+                        <td>
+                            <div class="form-check form-switch mb-0">
+                                <label class="form-check-label global-catalog-rule-status">Inactive</label>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="mb-3 card">
+        <div class="card-body">
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-gavel"></i>
+                    <p class="mb-0">Provider Rules</p>
+                </div>
+                <div>
+                    <p>Additional restrictions for this provider only. Cannot expand what global rules permit.</p>
+                </div>
+            </div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Rule Type</th>
+                        <th>Description</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="provider-governance-rule-row">
+                        <td><span class="badge badge-subtle-secondary">Licensor</span></td>
+                        <td>
+                            <p class="fw-semibold mb-0">Block: OpenAI</p>
+                            <p class="mb-0 text-muted">Route OpenAI requests through the direct OpenAI integration</p>
+                        </td>
+                        <td>May 22, 2026</td>
+                        <td>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input provider-governance-rule-toggle" type="checkbox" role="switch" checked aria-label="Toggle Licensor rule">
+                                <label class="form-check-label provider-governance-rule-status">Active</label>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="card-actions">
+                                <div class="dropdown position-relative">
+                                    <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                                        <span class="visually-hidden">View Licensor rule Actions</span>
+                                        <i class="fas fa-fw fa-ellipsis-h"></i>
+                                    </a>
+                                    <div class="dropdown-menu dropdown-menu-end">
+                                        <a href="#" class="dropdown-item">
+                                            <i class="align-middle far fa-fw fa-edit"></i>
+                                            <span class="align-middle">
+                                                Edit
+                                            </span>
+                                        </a>
+                                        <button type="button" class="dropdown-item">
+                                            <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                                            <span class="align-middle">
+                                                Delete
+                                            </span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr class="provider-governance-rule-row opacity-50">
+                        <td><span class="badge badge-subtle-secondary">Cost ceiling</span></td>
+                        <td>
+                            <p class="fw-semibold mb-0">Cost ceiling: output ≤ $10/1M</p>
+                        </td>
+                        <td>May 24, 2026</td>
+                        <td>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input provider-governance-rule-toggle" type="checkbox" role="switch" aria-label="Toggle Cost ceiling rule">
+                                <label class="form-check-label provider-governance-rule-status">Inactive</label>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="card-actions">
+                                <div class="dropdown position-relative">
+                                    <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                                        <span class="visually-hidden">View Cost ceiling rule Actions</span>
+                                        <i class="fas fa-fw fa-ellipsis-h"></i>
+                                    </a>
+                                    <div class="dropdown-menu dropdown-menu-end">
+                                        <a href="#" class="dropdown-item">
+                                            <i class="align-middle far fa-fw fa-edit"></i>
+                                            <span class="align-middle">
+                                                Edit
+                                            </span>
+                                        </a>
+                                        <button type="button" class="dropdown-item">
+                                            <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                                            <span class="align-middle">
+                                                Delete
+                                            </span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{{ end }}

@@ -57,7 +57,7 @@ func (s *Server) SyncUpdateOrCreateUser(ctx context.Context, c *gin.Context) (he
 	}
 
 	// ID is required for sync operations
-	if in.ID.IsZero() {
+	if in.DTO.ID.IsZero() {
 		return api.Error(http.StatusBadRequest, errors.MissingField("id"), "missing required field: id")
 	}
 

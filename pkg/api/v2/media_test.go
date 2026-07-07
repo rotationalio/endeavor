@@ -3,14 +3,13 @@ package api_test
 import (
 	"database/sql"
 	"encoding/base64"
-	"encoding/hex"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -24,46 +23,36 @@ import (
 
 // TestMediaValidate verifies media create and update validation rules.
 func TestMediaValidate(t *testing.T) {
-	t.Run("create rejects read only fields", func(t *testing.T) {
-		fileSize := int64(100)
+	t.Run("validate calls dto read only checks", func(t *testing.T) {
 		media := &api.Media{
-			ID:          ulid.Make(),
+			DTO:         api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
 			Name:        "Test Media",
 			Description: "Test Description",
-			FileSize:    &fileSize,
 			ContentType: "application/octet-stream",
-			Checksum:    hex.EncodeToString([]byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a}),
 			File: &api.JSONFormsFile{
 				Type: "application/octet-stream",
 				Name: "Test Media",
 				Body: base64.StdEncoding.EncodeToString([]byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a}),
 			},
-			CreatedBy:     ulid.Make(),
-			ConvertedFrom: ulid.Make(),
-			Created:       time.Now(),
-			Modified:      time.Now(),
 		}
-		err := media.Validate(true)
-		require.Error(t, err)
-		var verr errors.ValidationErrors
-		require.ErrorAs(t, err, &verr)
-		require.Len(t, verr, 7)
+		errtest.RequireValidationFields(t, media.Validate(true), "id", "created", "modified")
+	})
+
+	t.Run("create requires name and file", func(t *testing.T) {
+		media := &api.Media{ContentType: "application/octet-stream"}
+		errtest.RequireValidationFields(t, media.Validate(true), "file", "name")
 	})
 
 	t.Run("update requires name", func(t *testing.T) {
 		media := &api.Media{
-			ID:          ulid.Make(),
 			Description: "Test Description",
 			ContentType: "application/octet-stream",
-			Created:     time.Now(),
-			Modified:    time.Now(),
 		}
-		require.Error(t, media.Validate(false))
+		errtest.RequireValidationFields(t, media.Validate(false), "name")
 	})
 
 	t.Run("file not allowed on update", func(t *testing.T) {
 		media := &api.Media{
-			ID:          ulid.Make(),
 			Name:        "Test Media",
 			Description: "Test Description",
 			ContentType: "application/octet-stream",
@@ -73,7 +62,7 @@ func TestMediaValidate(t *testing.T) {
 				Body: base64.StdEncoding.EncodeToString([]byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a}),
 			},
 		}
-		require.Error(t, media.Validate(false))
+		errtest.RequireValidationFields(t, media.Validate(false), "file")
 	})
 
 	t.Run("successful update", func(t *testing.T) {

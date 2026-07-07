@@ -165,4 +165,25 @@ export function initializeAddProviderModal(root = document) {
 
   // Cover server-side preselection; HTML defaults handle the empty state.
   dispatch();
+
+  // Toggle visibility for each masked credential field.
+  const togglePairs = [
+    ["toggleAccessKeyIDButton", "providerAccessKeyID", "toggleAccessKeyIDIcon"],
+    ["toggleSecretAccessKeyButton", "providerSecretAccessKey", "toggleSecretAccessKeyIcon"],
+    ["toggleAccessTokenButton", "providerAccessToken", "toggleAccessTokenIcon"],
+    ["toggleProviderAPIKeyButton", "providerAPIKey", "toggleProviderAPIKeyIcon"],
+  ];
+  for (const [buttonId, inputId, iconId] of togglePairs) {
+    const button = document.getElementById(buttonId);
+    if (!button || button.dataset.toggleBound === "true") continue;
+    button.dataset.toggleBound = "true";
+    button.addEventListener("click", () => {
+      const input = document.getElementById(inputId);
+      const icon = document.getElementById(iconId);
+      if (!input || !icon) return;
+      input.type = input.type === "password" ? "text" : "password";
+      icon.classList.toggle("fa-eye");
+      icon.classList.toggle("fa-eye-slash");
+    });
+  }
 }
