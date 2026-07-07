@@ -6,17 +6,13 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var comments *tidal.CRUD[*models.Comment] = tidal.New[*models.Comment]("comments")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
 
 // TODO: implement DeleteAllComments for experiment/generation delete cascades (v1 parity).
 // TODO: implement RetrieveCommentWithUserAndReplies for v1 user join and reply hydration.
@@ -29,35 +25,35 @@ func (tx *Txn) ListComments(filter filter.ListFilter) (tidal.Cursor[*models.Comm
 	if b, ok := tx.Tx.(CommentStore); ok {
 		return b.ListComments(filter)
 	}
-	return comments.List(tx.Tx, filter)
+	return crud.Comments.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateComment(comment *models.Comment) (sql.Result, error) {
 	if b, ok := tx.Tx.(CommentStore); ok {
 		return b.CreateComment(comment)
 	}
-	return comments.Create(tx.Tx, comment)
+	return crud.Comments.Create(tx.Tx, comment)
 }
 
 func (tx *Txn) RetrieveComment(id ulid.ULID) (*models.Comment, error) {
 	if b, ok := tx.Tx.(CommentStore); ok {
 		return b.RetrieveComment(id)
 	}
-	return comments.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.Comments.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateComment(comment *models.Comment) error {
 	if b, ok := tx.Tx.(CommentStore); ok {
 		return b.UpdateComment(comment)
 	}
-	return comments.Update(tx.Tx, comment)
+	return crud.Comments.Update(tx.Tx, comment)
 }
 
 func (tx *Txn) DeleteComment(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(CommentStore); ok {
 		return b.DeleteComment(id)
 	}
-	return comments.Delete(tx.Tx, sql.Named("id", id))
+	return crud.Comments.Delete(tx.Tx, sql.Named("id", id))
 }
 
 //===========================================================================

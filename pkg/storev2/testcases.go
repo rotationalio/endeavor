@@ -5,14 +5,13 @@ package store
 import (
 	"context"
 	"database/sql"
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var testCases *tidal.CRUD[*models.TestCase] = tidal.New[*models.TestCase]("test_cases")
 
 //===========================================================================
 // Txn Methods
@@ -22,35 +21,35 @@ func (tx *Txn) ListTestCases(filter filter.ListFilter) (tidal.Cursor[*models.Tes
 	if b, ok := tx.Tx.(TestCaseStore); ok {
 		return b.ListTestCases(filter)
 	}
-	return testCases.List(tx.Tx, filter)
+	return crud.TestCases.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateTestCase(testCase *models.TestCase) (sql.Result, error) {
 	if b, ok := tx.Tx.(TestCaseStore); ok {
 		return b.CreateTestCase(testCase)
 	}
-	return testCases.Create(tx.Tx, testCase)
+	return crud.TestCases.Create(tx.Tx, testCase)
 }
 
 func (tx *Txn) RetrieveTestCase(id ulid.ULID) (*models.TestCase, error) {
 	if b, ok := tx.Tx.(TestCaseStore); ok {
 		return b.RetrieveTestCase(id)
 	}
-	return testCases.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.TestCases.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateTestCase(testCase *models.TestCase) error {
 	if b, ok := tx.Tx.(TestCaseStore); ok {
 		return b.UpdateTestCase(testCase)
 	}
-	return testCases.Update(tx.Tx, testCase)
+	return crud.TestCases.Update(tx.Tx, testCase)
 }
 
 func (tx *Txn) DeleteTestCase(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(TestCaseStore); ok {
 		return b.DeleteTestCase(id)
 	}
-	return testCases.Delete(tx.Tx, sql.Named("id", id))
+	return crud.TestCases.Delete(tx.Tx, sql.Named("id", id))
 }
 
 // TODO: implement CreateCompassTestCases when storev2 backs the Compass API.

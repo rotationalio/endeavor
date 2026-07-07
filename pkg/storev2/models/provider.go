@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"strings"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -29,7 +28,7 @@ type Provider struct {
 	CatalogCached fields.Timestamp    // When the model catalog was last cached (zero = never)
 	Extra         fields.NullJSONB    // Additional provider-specific configuration
 	UsageID       ulid.NullULID       // The ID of the cached usage aggregate for this provider
-	Status        enum.ClientStatus   // Current provider connection status.
+	Status        client.Status       // Current provider connection status.
 }
 
 var (

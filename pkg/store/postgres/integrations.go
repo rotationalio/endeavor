@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"go.opentelemetry.io/otel/attribute"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
@@ -128,7 +128,7 @@ func (t *Tx) UpdateIntegration(in *models.Integration) (err error) {
 
 const updateIntegrationStatusSQL = "UPDATE integrations_v1 SET status=$1, modified=$2 WHERE id=$3"
 
-func (t *Tx) UpdateIntegrationStatus(id ulid.ULID, status enum.ClientStatus) (err error) {
+func (t *Tx) UpdateIntegrationStatus(id ulid.ULID, status client.Status) (err error) {
 	span, spanEnd := t.Span("updateIntegrationStatus", teltrace.UlidAttrs("integration.id", id)...)
 	defer func() { spanEnd("updated integration status", err) }()
 
@@ -152,7 +152,7 @@ func (t *Tx) UpdateIntegrationStatus(id ulid.ULID, status enum.ClientStatus) (er
 
 // AtomicUpdateIntegrationStatus updates the status of an integration atomically,
 // ensuring that the status is already set to expect before updating to next.
-func (t *Tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.ClientStatus) (err error) {
+func (t *Tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next client.Status) (err error) {
 	span, spanEnd := t.Span("atomicUpdateIntegrationStatus", teltrace.UlidAttrs("integration.id", id)...)
 	defer func() { spanEnd("atomically updated integration status", err) }()
 
@@ -275,7 +275,7 @@ func (s *Store) UpdateIntegration(ctx context.Context, in *models.Integration) (
 	return tx.Commit()
 }
 
-func (s *Store) UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, status enum.ClientStatus) (err error) {
+func (s *Store) UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, status client.Status) (err error) {
 	var tx *Tx
 	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
 		return err
@@ -289,7 +289,7 @@ func (s *Store) UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, statu
 	return tx.Commit()
 }
 
-func (s *Store) AtomicUpdateIntegrationStatus(ctx context.Context, id ulid.ULID, expect, next enum.ClientStatus) (err error) {
+func (s *Store) AtomicUpdateIntegrationStatus(ctx context.Context, id ulid.ULID, expect, next client.Status) (err error) {
 	var tx *Tx
 	if tx, err = s.BeginTx(ctx, WriteOpts); err != nil {
 		return err

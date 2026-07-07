@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -27,7 +27,7 @@ func TestPersistErrStatus_UnclassifiedPendingBecomesError(t *testing.T) {
 	// Setup a test row with a pending status.
 	row := &models.Integration{
 		BaseModel: models.BaseModel{ID: integrationID},
-		Status:    enum.ClientStatusPending,
+		Status:    client.StatusPending,
 		Name:      "persist-status-test",
 	}
 
@@ -39,7 +39,7 @@ func TestPersistErrStatus_UnclassifiedPendingBecomesError(t *testing.T) {
 	// Setup a mock store, overriding atomic status update logic to update our test row.
 	st, err := mock.Open(nil)
 	require.NoError(t, err)
-	st.OnAtomicUpdateIntegrationStatus = func(_ context.Context, id ulid.ULID, expect, next enum.ClientStatus) error {
+	st.OnAtomicUpdateIntegrationStatus = func(_ context.Context, id ulid.ULID, expect, next client.Status) error {
 		if row.ID != id {
 			return errors.ErrNotFound
 		}
@@ -62,5 +62,5 @@ func TestPersistErrStatus_UnclassifiedPendingBecomesError(t *testing.T) {
 
 	// Assert that no error is returned and that the integration status is now "error".
 	require.NoError(t, perr)
-	require.Equal(t, enum.ClientStatusError, row.Status)
+	require.Equal(t, client.StatusError, row.Status)
 }

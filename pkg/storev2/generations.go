@@ -5,14 +5,13 @@ package store
 import (
 	"context"
 	"database/sql"
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var generations *tidal.CRUD[*models.Generation] = tidal.New[*models.Generation]("generations")
 
 //===========================================================================
 // Txn Methods
@@ -22,35 +21,35 @@ func (tx *Txn) ListGenerations(filter filter.ListFilter) (tidal.Cursor[*models.G
 	if b, ok := tx.Tx.(GenerationStore); ok {
 		return b.ListGenerations(filter)
 	}
-	return generations.List(tx.Tx, filter)
+	return crud.Generations.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateGeneration(generation *models.Generation) (sql.Result, error) {
 	if b, ok := tx.Tx.(GenerationStore); ok {
 		return b.CreateGeneration(generation)
 	}
-	return generations.Create(tx.Tx, generation)
+	return crud.Generations.Create(tx.Tx, generation)
 }
 
 func (tx *Txn) RetrieveGeneration(id ulid.ULID) (*models.Generation, error) {
 	if b, ok := tx.Tx.(GenerationStore); ok {
 		return b.RetrieveGeneration(id)
 	}
-	return generations.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.Generations.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateGeneration(generation *models.Generation) error {
 	if b, ok := tx.Tx.(GenerationStore); ok {
 		return b.UpdateGeneration(generation)
 	}
-	return generations.Update(tx.Tx, generation)
+	return crud.Generations.Update(tx.Tx, generation)
 }
 
 func (tx *Txn) DeleteGeneration(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(GenerationStore); ok {
 		return b.DeleteGeneration(id)
 	}
-	return generations.Delete(tx.Tx, sql.Named("id", id))
+	return crud.Generations.Delete(tx.Tx, sql.Named("id", id))
 }
 
 //===========================================================================
