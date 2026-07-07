@@ -32,14 +32,6 @@ func (s *Server) ParseULID(c *gin.Context, param string) (id ulid.ULID, _ *error
 	return id, nil
 }
 
-// CheckIDMatch validates a payload ID against the path ID for update requests.
-func (s *Server) CheckIDMatch(pathID, payloadID ulid.ULID) *errors.HTTPError {
-	if err := checkULIDMatch(payloadID, pathID); err != nil {
-		return api.Error(http.StatusBadRequest, err, err.Error())
-	}
-	return nil
-}
-
 // Return an error if the two ULIDs do not match or are null.
 // TODO: once the v1 handlers are removed move this helper function into the CheckIDMatch method.
 func checkULIDMatch(a, b ulid.ULID) error {
