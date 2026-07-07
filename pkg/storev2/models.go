@@ -6,19 +6,13 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var aiModels *tidal.CRUD[*models.Model] = tidal.New[*models.Model]("models")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
-
-// None defined yet.
 
 //===========================================================================
 // Txn Methods
@@ -28,14 +22,14 @@ func (tx *Txn) ListModels(filter filter.ListFilter) (tidal.Cursor[*models.Model]
 	if b, ok := tx.Tx.(ModelStore); ok {
 		return b.ListModels(filter)
 	}
-	return aiModels.List(tx.Tx, filter)
+	return crud.Models.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateModel(model *models.Model) (sql.Result, error) {
 	if b, ok := tx.Tx.(ModelStore); ok {
 		return b.CreateModel(model)
 	}
-	return aiModels.Create(tx.Tx, model)
+	return crud.Models.Create(tx.Tx, model)
 }
 
 // RetrieveModel retrieves a model by its ULID.
@@ -45,7 +39,7 @@ func (tx *Txn) RetrieveModel(id ulid.ULID) (model *models.Model, err error) {
 	}
 
 	// Retrieve the model and its associations
-	if model, err = aiModels.Retrieve(tx.Tx, sql.Named("id", id)); err != nil {
+	if model, err = crud.Models.Retrieve(tx.Tx, sql.Named("id", id)); err != nil {
 		return nil, err
 	}
 
@@ -81,14 +75,14 @@ func (tx *Txn) UpdateModel(model *models.Model) error {
 	if b, ok := tx.Tx.(ModelStore); ok {
 		return b.UpdateModel(model)
 	}
-	return aiModels.Update(tx.Tx, model)
+	return crud.Models.Update(tx.Tx, model)
 }
 
 func (tx *Txn) DeleteModel(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(ModelStore); ok {
 		return b.DeleteModel(id)
 	}
-	return aiModels.Delete(tx.Tx, sql.Named("id", id))
+	return crud.Models.Delete(tx.Tx, sql.Named("id", id))
 }
 
 //===========================================================================

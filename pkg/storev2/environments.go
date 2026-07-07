@@ -5,15 +5,13 @@ package store
 import (
 	"context"
 	"database/sql"
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var environments *tidal.CRUD[*models.Environment] = tidal.New[*models.Environment]("environments")
-var taskEnvironments = NewComposite[*models.TaskEnvironment]("task_environments", "task_version_id", "environment_id")
 
 //===========================================================================
 // Environment
@@ -25,35 +23,35 @@ func (tx *Txn) ListEnvironments(filter filter.ListFilter) (tidal.Cursor[*models.
 	if b, ok := tx.Tx.(EnvironmentStore); ok {
 		return b.ListEnvironments(filter)
 	}
-	return environments.List(tx.Tx, filter)
+	return crud.Environments.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateEnvironment(environment *models.Environment) (sql.Result, error) {
 	if b, ok := tx.Tx.(EnvironmentStore); ok {
 		return b.CreateEnvironment(environment)
 	}
-	return environments.Create(tx.Tx, environment)
+	return crud.Environments.Create(tx.Tx, environment)
 }
 
 func (tx *Txn) RetrieveEnvironment(id ulid.ULID) (*models.Environment, error) {
 	if b, ok := tx.Tx.(EnvironmentStore); ok {
 		return b.RetrieveEnvironment(id)
 	}
-	return environments.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.Environments.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateEnvironment(environment *models.Environment) error {
 	if b, ok := tx.Tx.(EnvironmentStore); ok {
 		return b.UpdateEnvironment(environment)
 	}
-	return environments.Update(tx.Tx, environment)
+	return crud.Environments.Update(tx.Tx, environment)
 }
 
 func (tx *Txn) DeleteEnvironment(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(EnvironmentStore); ok {
 		return b.DeleteEnvironment(id)
 	}
-	return environments.Delete(tx.Tx, sql.Named("id", id))
+	return crud.Environments.Delete(tx.Tx, sql.Named("id", id))
 }
 
 // --- Store Methods ---
@@ -112,35 +110,35 @@ func (tx *Txn) ListTaskEnvironments(filter filter.ListFilter) (tidal.Cursor[*mod
 	if b, ok := tx.Tx.(TaskEnvironmentStore); ok {
 		return b.ListTaskEnvironments(filter)
 	}
-	return taskEnvironments.List(tx.Tx, filter)
+	return crud.TaskEnvironments.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateTaskEnvironment(row *models.TaskEnvironment) (sql.Result, error) {
 	if b, ok := tx.Tx.(TaskEnvironmentStore); ok {
 		return b.CreateTaskEnvironment(row)
 	}
-	return taskEnvironments.Create(tx.Tx, row)
+	return crud.TaskEnvironments.Create(tx.Tx, row)
 }
 
 func (tx *Txn) RetrieveTaskEnvironment(taskVersionID, environmentID ulid.ULID) (*models.TaskEnvironment, error) {
 	if b, ok := tx.Tx.(TaskEnvironmentStore); ok {
 		return b.RetrieveTaskEnvironment(taskVersionID, environmentID)
 	}
-	return taskEnvironments.Retrieve(tx.Tx, sql.Named("task_version_id", taskVersionID), sql.Named("environment_id", environmentID))
+	return crud.TaskEnvironments.Retrieve(tx.Tx, sql.Named("task_version_id", taskVersionID), sql.Named("environment_id", environmentID))
 }
 
 func (tx *Txn) UpdateTaskEnvironment(row *models.TaskEnvironment) error {
 	if b, ok := tx.Tx.(TaskEnvironmentStore); ok {
 		return b.UpdateTaskEnvironment(row)
 	}
-	return taskEnvironments.Update(tx.Tx, row)
+	return crud.TaskEnvironments.Update(tx.Tx, row)
 }
 
 func (tx *Txn) DeleteTaskEnvironment(taskVersionID, environmentID ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(TaskEnvironmentStore); ok {
 		return b.DeleteTaskEnvironment(taskVersionID, environmentID)
 	}
-	return taskEnvironments.Delete(tx.Tx, sql.Named("task_version_id", taskVersionID), sql.Named("environment_id", environmentID))
+	return crud.TaskEnvironments.Delete(tx.Tx, sql.Named("task_version_id", taskVersionID), sql.Named("environment_id", environmentID))
 }
 
 // --- Store Methods ---
