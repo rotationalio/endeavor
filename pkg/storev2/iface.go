@@ -354,7 +354,7 @@ type ProviderStore interface {
 	UpdateProvider(*models.Provider) error
 	UpdateProviderStatus(id ulid.ULID, status enum.ClientStatus) error
 	DeleteProvider(ulid.ULID) (sql.Result, error)
-	ProviderExists(ulid.ULID) (bool, error)
+	ProviderExists(sql.NamedArg) (ulid.ULID, error)
 }
 
 type ProviderCredentialStore interface {

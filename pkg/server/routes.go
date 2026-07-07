@@ -121,7 +121,7 @@ func (s *Server) setupRoutes() (err error) {
 		ui.GET("/team", s.TeamPage)
 		ui.GET("/settings", s.WorkspaceSettingsPage)
 		ui.GET("/governance", s.GovernancePage)
-		ui.GET("/providers/:slug", s.ProviderDetailPage)
+		ui.GET("/providers/:id", s.ProviderDetailPage)
 		ui.GET("/activity", s.ActivityPage)
 		ui.GET("/data", s.DataPage)
 

@@ -314,13 +314,30 @@ func (s *Server) GovernancePage(c *gin.Context) {
 }
 
 func (s *Server) ProviderDetailPage(c *gin.Context) {
-	_, _, spanEnd := newSpan(c, "ui.providerDetailPage")
-	defer func() { spanEnd("rendered provider detail page", nil) }()
+	var (
+		err        error
+		providerID ulid.ULID
+		identifier any
+	)
+	ctx, span, spanEnd := newSpan(c, "ui.providerDetailPage")
+	defer func() { spanEnd("rendered provider detail page", err) }()
 
-	// Clear the session
-	scene.ClearSession(c)
+	if providerID, err = ulid.Parse(c.Param("id")); err == nil {
+		identifier = providerID
+	} else {
+		identifier = c.Param("id")
+	}
 
-	c.HTML(http.StatusOK, "workspace/providers/detail.html", scene.New(c).ForPage("providers"))
+	if providerID, err = s.storev2.ProviderExists(ctx, identifier); err != nil {
+		s.NotFound(c)
+		return
+	}
+	span.SetAttributes(teltrace.UlidAttrs("provider.id", providerID)...)
+
+	out := scene.New(c).ForPage("providers")
+	out["ID"] = providerID
+
+	c.HTML(http.StatusOK, "workspace/providers/detail.html", out)
 }
 
 func (s *Server) ActivityPage(c *gin.Context) {
