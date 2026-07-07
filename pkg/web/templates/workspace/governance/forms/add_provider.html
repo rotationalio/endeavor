@@ -47,14 +47,16 @@
           <div class="mb-4 d-none" id="providerAccessKeyIdContainer">
             <label for="providerAccessKeyID" class="form-label fw-semibold">Access Key ID<span class="text-danger">*</span></label>
             <div class="input-group">
-              <input id="providerAccessKeyID" type="text" name="accessKeyID" class="form-control" required placeholder="AKIA..." />
+              <input id="providerAccessKeyID" type="password" name="accessKeyID" class="form-control" required placeholder="AKIA..." />
+              <button type="button" class="btn btn-secondary" id="toggleAccessKeyIDButton"><i id="toggleAccessKeyIDIcon" class="fas fa-eye"></i></button>
             </div>
           </div>
           <!-- Secret Access Key (AWS Bedrock only) -->
           <div class="mb-4 d-none" id="providerSecretAccessKeyContainer">
             <label for="providerSecretAccessKey" class="form-label fw-semibold">Secret Access Key<span class="text-danger">*</span></label>
             <div class="input-group">
-              <input id="providerSecretAccessKey" type="text" name="secretAccessKey" class="form-control" required placeholder="......." />
+              <input id="providerSecretAccessKey" type="password" name="secretAccessKey" class="form-control" required placeholder="......." />
+              <button type="button" class="btn btn-secondary" id="toggleSecretAccessKeyButton"><i id="toggleSecretAccessKeyIcon" class="fas fa-eye"></i></button>
             </div>
           </div>
           <!-- Region (AWS Bedrock only) -->
@@ -76,7 +78,8 @@
           <div class="mb-4 d-none" id="providerAccessTokenContainer">
             <label for="providerAccessToken" class="form-label fw-semibold">Access Token<span class="text-danger">*</span></label>
             <div class="input-group">
-              <input id="providerAccessToken" type="text" name="accessToken" class="form-control" required placeholder="hf_..." />
+              <input id="providerAccessToken" type="password" name="accessToken" class="form-control" required placeholder="hf_..." />
+              <button type="button" class="btn btn-secondary" id="toggleAccessTokenButton"><i id="toggleAccessTokenIcon" class="fas fa-eye"></i></button>
             </div>
           </div>
           <!-- Base URL (LiteLLM only) -->
@@ -90,7 +93,8 @@
           <div class="mb-4 d-none" id="providerAPIKeyContainer">
             <label for="providerAPIKey" class="form-label fw-semibold">API Key<span class="text-danger">*</span></label>
             <div class="input-group">
-              <input id="providerAPIKey" type="text" name="apiKey" class="form-control" required placeholder="API key" />
+              <input id="providerAPIKey" type="password" name="apiKey" class="form-control" required placeholder="API key" />
+              <button type="button" class="btn btn-secondary" id="toggleProviderAPIKeyButton"><i id="toggleProviderAPIKeyIcon" class="fas fa-eye"></i></button>
             </div>
           </div>
           <!-- Action Buttons -->
