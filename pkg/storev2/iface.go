@@ -30,6 +30,17 @@ type withReadTxBackend interface {
 	WithReadTx(context.Context, func(conn.Tx) error) error
 }
 
+// TxLockBackend allows a backend transaction to perform locking operations.
+type TxLockBackend interface {
+	// Aquires a row write lock to run fn. Scope values identify the table or
+	// operation namespace and keyElements identify the concrete row key values.
+	// Backends should implement this using the same semantics as a Postgres
+	// FOR UPDATE lock, so that any write path for the same scope and keyElements
+	// will block.
+	WithRowLock(scope []byte, fn func(conn.Tx) error, keyElements ...sql.NamedArg) error
+	// TODO: table-level lock/unlock operations.
+}
+
 //============================================================================
 // Store interfaces are specifically associated with Backend implementations
 // and are not used by outside callers. Callers use [Store] and [Txn] directly.
@@ -138,15 +149,6 @@ type CofferKeyStore interface {
 	CofferKeyStoreBackend
 }
 
-// CofferSecretStoreBackend holds provider-specific coffer secret operations.
-// Generic [Txn] methods delegate here when the underlying conn.Tx
-// is a postgres or sqlite backend wrapper.
-type CofferSecretStoreBackend interface {
-	// CompareAndSwapCofferSecret replaces newCipher when the stored ciphertext equals oldCipher.
-	// Returns [errors.ErrUnimplemented] if the backend does not implement it.
-	CompareAndSwapCofferSecret(namespace string, id ulid.ULID, oldCipher, newCipher, newKeyID []byte) error
-}
-
 type CofferSecretStore interface {
 	ListCofferSecrets(filter.ListFilter) (tidal.Cursor[*models.CofferSecret], error)
 	CreateCofferSecret(*models.CofferSecret) (sql.Result, error)
@@ -155,7 +157,9 @@ type CofferSecretStore interface {
 	DeleteCofferSecret(string, ulid.ULID) (sql.Result, error)
 	// CountCofferSecrets counts rows matching filter. ORDER BY, LIMIT, and OFFSET are ignored.
 	CountCofferSecrets(filter filter.ListFilter) (int64, error)
-	CofferSecretStoreBackend
+	// CompareAndSwapCofferSecret replaces newCipher when the stored ciphertext equals oldCipher.
+	// Returns [errors.ErrUnimplemented] if the backend does not implement it.
+	CompareAndSwapCofferSecret(namespace string, id ulid.ULID, oldCipher, newCipher, newKeyID []byte) error
 }
 
 type EnvironmentStore interface {
@@ -222,23 +226,16 @@ type GenerationMediaStore interface {
 	DeleteGenerationMedia(generationID, mediaID ulid.ULID) (sql.Result, error)
 }
 
-// GrantStoreBackend holds provider-specific grant operations.
-// Generic [Txn] methods delegate here when the underlying conn.Tx
-// is a postgres or sqlite backend wrapper.
-type GrantStoreBackend interface {
-	// RedeemGrant validates rawToken, locks the matching row, and either deletes the grant
-	// after its last allowed use or increments use_count.
-	// Returns [errors.ErrUnimplemented] if the backend does not implement it.
-	RedeemGrant(rawToken string) (*models.Redemption, error)
-}
-
 type GrantStore interface {
 	ListGrants(filter.ListFilter) (tidal.Cursor[*models.Grant], error)
 	CreateGrant(*models.Grant) (sql.Result, error)
 	RetrieveGrant(ulid.ULID) (*models.Grant, error)
 	UpdateGrant(*models.Grant) error
 	DeleteGrant(ulid.ULID) (sql.Result, error)
-	GrantStoreBackend
+	// RedeemGrant validates rawToken, locks the matching row, and either deletes the grant
+	// after its last allowed use or increments use_count.
+	// Returns [errors.ErrUnimplemented] if the backend does not implement it.
+	RedeemGrant(rawToken string) (*models.Redemption, error)
 }
 
 type IntegrationCategoryStore interface {
@@ -246,15 +243,6 @@ type IntegrationCategoryStore interface {
 	CreateIntegrationCategory(*models.IntegrationCategory) (sql.Result, error)
 	RetrieveIntegrationCategory(integrationID, categoryID ulid.ULID) (*models.IntegrationCategory, error)
 	DeleteIntegrationCategory(integrationID, categoryID ulid.ULID) (sql.Result, error)
-}
-
-// IntegrationStoreBackend holds provider-specific integration operations.
-// Generic [Txn] methods delegate here when the underlying conn.Tx
-// is a postgres or sqlite backend wrapper.
-type IntegrationStoreBackend interface {
-	// AtomicUpdateIntegrationStatus sets next only when the current status equals expect.
-	// Returns [errors.ErrUnimplemented] if the backend does not implement it.
-	AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.ClientStatus) error
 }
 
 type IntegrationStore interface {
@@ -265,7 +253,9 @@ type IntegrationStore interface {
 	// UpdateIntegrationStatus sets status and the modified timestamp for id.
 	UpdateIntegrationStatus(id ulid.ULID, status enum.ClientStatus) error
 	DeleteIntegration(ulid.ULID) (sql.Result, error)
-	IntegrationStoreBackend
+	// AtomicUpdateIntegrationStatus sets next only when the current status equals expect.
+	// Returns [errors.ErrUnimplemented] if the backend does not implement it.
+	AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.ClientStatus) error
 }
 
 type LicenseStore interface {

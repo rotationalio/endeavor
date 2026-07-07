@@ -41,6 +41,7 @@ const (
 	BeginReadTx = "BeginReadTx"
 	WithTx      = "WithTx"
 	WithReadTx  = "WithReadTx"
+	WithRowLock = "WithRowLock"
 	Commit      = "Commit"
 	Rollback    = "Rollback"
 	Query       = "Query"
@@ -63,6 +64,7 @@ type Store struct {
 	OnBeginReadTx func(context.Context) (conn.Tx, error)
 	OnWithTx      func(context.Context, *sql.TxOptions, func(conn.Tx) error) error
 	OnWithReadTx  func(context.Context, func(conn.Tx) error) error
+	OnWithRowLock func([]byte, func(conn.Tx) error, ...sql.NamedArg) error
 
 	// Tx callbacks
 	OnCommit   func() error
@@ -501,6 +503,15 @@ func (s *Store) WithReadTx(ctx context.Context, fn func(conn.Tx) error) error {
 
 type tx struct {
 	*Store
+}
+
+// WithRowLock allows tests to intercept storev2 row lock wrappers.
+func (tx *tx) WithRowLock(scope []byte, fn func(conn.Tx) error, keyElements ...sql.NamedArg) error {
+	tx.calls[WithRowLock]++
+	if tx.OnWithRowLock != nil {
+		return tx.OnWithRowLock(scope, fn, keyElements...)
+	}
+	return fn(tx)
 }
 
 func (tx *tx) Commit() error {

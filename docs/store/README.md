@@ -20,5 +20,6 @@ Developer-focused documentation for `pkg/storev2`.
 - `Txn`: transactional API used by `Store` and multi-step callers.
 - `tidal.CRUD`: generic create/list/retrieve/update/delete implementation.
 - "fallback pattern": `Txn` tries backend interface method first, then generic CRUD.
+- `withRowLock`: helper that delegates to backend `WithRowLock` or uses a single combined fallback lock key from `scope` and `keyElements`.
 - `Composite`: helper wrapper for junction/composite-key tables (`pkg/storev2/composite.go`), used by association models in `pkg/storev2/associations.go`.
 - provider/backend: implementation package for `mock`, `sqlite`, or `postgres`.

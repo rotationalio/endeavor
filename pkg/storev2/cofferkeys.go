@@ -14,13 +14,14 @@ import (
 	"go.rtnl.ai/tidal/filter"
 )
 
-var cofferKeys = NewComposite[*models.CofferKey]("coffer_keys", "key_id")
+var (
+	cofferKeys            = NewComposite[*models.CofferKey]("coffer_keys", "key_id")
+	cofferKeyRowLockScope = []byte("coffer_keys")
+)
 
-//===========================================================================
-// SQL Statements
-//===========================================================================
-
-const markCofferKeyRetiredSQL = `UPDATE coffer_keys SET retired = :retired, active = FALSE WHERE key_id = :key_id AND retired IS NULL AND NOT EXISTS (SELECT 1 FROM coffer_secrets WHERE key_id = :key_id)`
+const (
+	markCofferKeyRetiredSQL = `UPDATE coffer_keys SET retired = :retired, active = FALSE WHERE key_id = :key_id AND retired IS NULL AND NOT EXISTS (SELECT 1 FROM coffer_secrets WHERE key_id = :key_id)`
+)
 
 //===========================================================================
 // Txn Methods
@@ -48,6 +49,15 @@ func (tx *Txn) RetrieveCofferKey(keyID []byte) (*models.CofferKey, error) {
 }
 
 func (tx *Txn) UpdateCofferKey(row *models.CofferKey) error {
+	if row == nil {
+		return tx.updateCofferKey(row)
+	}
+	return tx.withRowLock(cofferKeyRowLockScope, func(tx *Txn) error {
+		return tx.updateCofferKey(row)
+	}, sql.Named("key_id", row.KeyID))
+}
+
+func (tx *Txn) updateCofferKey(row *models.CofferKey) error {
 	if b, ok := tx.Tx.(CofferKeyStore); ok {
 		return b.UpdateCofferKey(row)
 	}
@@ -56,11 +66,18 @@ func (tx *Txn) UpdateCofferKey(row *models.CofferKey) error {
 
 // MarkCofferKeyRetired sets keyID retired at retiredAt and deactivates it when no secrets reference it.
 func (tx *Txn) MarkCofferKeyRetired(keyID []byte, retiredAt time.Time) error {
-	if b, ok := tx.Tx.(CofferKeyStore); ok {
-		return b.MarkCofferKeyRetired(keyID, retiredAt)
-	}
 	if len(keyID) == 0 {
 		return errors.ErrKeyIDRequired
+	}
+
+	return tx.withRowLock(cofferKeyRowLockScope, func(tx *Txn) error {
+		return tx.markCofferKeyRetired(keyID, retiredAt)
+	}, sql.Named("key_id", keyID))
+}
+
+func (tx *Txn) markCofferKeyRetired(keyID []byte, retiredAt time.Time) error {
+	if b, ok := tx.Tx.(CofferKeyStore); ok {
+		return b.MarkCofferKeyRetired(keyID, retiredAt)
 	}
 	result, err := tx.Exec(markCofferKeyRetiredSQL,
 		sql.Named("retired", fields.Time(retiredAt)),

@@ -92,10 +92,10 @@ func TestRetire_live_commitsWhenAllStepsSucceed(t *testing.T) {
 			secretRow(secret.Namespace, secret.ID, secret.Ciphertext, secret.KeyID),
 		}), nil
 	}
-	backend.OnCompareAndSwapCofferSecret = func(_ string, id ulid.ULID, _, newCipher, newKeyID []byte) error {
-		require.Equal(t, secID, id)
-		secret.Ciphertext = append([]byte(nil), newCipher...)
-		secret.KeyID = append([]byte(nil), newKeyID...)
+	backend.OnUpdateCofferSecret = func(row *models.CofferSecret) error {
+		require.Equal(t, secID, row.ID)
+		secret.Ciphertext = append([]byte(nil), row.Ciphertext...)
+		secret.KeyID = append([]byte(nil), row.KeyID...)
 		return nil
 	}
 	backend.OnCountCofferSecrets = func(filter.ListFilter) (int64, error) {
@@ -182,15 +182,21 @@ func TestRetire_live_rollbackOnCASFailure(t *testing.T) {
 	oldRow := liveKeyRow(t, "", oldLck)
 	plainCT, err := oldLck.Seal("app", []byte("secret"))
 	require.NoError(t, err)
+	secID := ulid.MakeSecure()
+	secret := secretRow("app", secID, plainCT, oldLck.KeyID())
 	st, backend := openMockStore(t)
 	backend.OnLockCofferTables = func() error { return nil }
 	backend.OnRetrieveCofferKey = func([]byte) (*models.CofferKey, error) { return oldRow, nil }
 	backend.OnListCofferSecrets = func(filter.ListFilter) (tidal.Cursor[*models.CofferSecret], error) {
-		return mock.SliceCursor([]*models.CofferSecret{
-			secretRow("app", ulid.MakeSecure(), plainCT, oldLck.KeyID()),
-		}), nil
+		return mock.SliceCursor([]*models.CofferSecret{secret}), nil
 	}
-	backend.OnCompareAndSwapCofferSecret = func(string, ulid.ULID, []byte, []byte, []byte) error {
+	backend.OnRetrieveCofferSecret = func(namespace string, id ulid.ULID) (*models.CofferSecret, error) {
+		if namespace != secret.Namespace || id != secret.ID {
+			return nil, errors.TidalErrNotFound
+		}
+		return secretRow(secret.Namespace, secret.ID, secret.Ciphertext, secret.KeyID), nil
+	}
+	backend.OnUpdateCofferSecret = func(*models.CofferSecret) error {
 		return errors.ErrCASFailed
 	}
 	backend.OnCreateCofferKey = func(*models.CofferKey) (sql.Result, error) { return nil, nil }
@@ -208,15 +214,25 @@ func TestRetire_live_rollbackOnCreateKeyFailure(t *testing.T) {
 	oldRow := liveKeyRow(t, "", oldLck)
 	plainCT, err := oldLck.Seal("app", []byte("secret"))
 	require.NoError(t, err)
+	secID := ulid.MakeSecure()
+	secret := secretRow("app", secID, plainCT, oldLck.KeyID())
 	st, backend := openMockStore(t)
 	backend.OnLockCofferTables = func() error { return nil }
 	backend.OnRetrieveCofferKey = func([]byte) (*models.CofferKey, error) { return oldRow, nil }
 	backend.OnListCofferSecrets = func(filter.ListFilter) (tidal.Cursor[*models.CofferSecret], error) {
-		return mock.SliceCursor([]*models.CofferSecret{
-			secretRow("app", ulid.MakeSecure(), plainCT, oldLck.KeyID()),
-		}), nil
+		return mock.SliceCursor([]*models.CofferSecret{secret}), nil
 	}
-	backend.OnCompareAndSwapCofferSecret = func(string, ulid.ULID, []byte, []byte, []byte) error { return nil }
+	backend.OnRetrieveCofferSecret = func(namespace string, id ulid.ULID) (*models.CofferSecret, error) {
+		if namespace != secret.Namespace || id != secret.ID {
+			return nil, errors.TidalErrNotFound
+		}
+		return secretRow(secret.Namespace, secret.ID, secret.Ciphertext, secret.KeyID), nil
+	}
+	backend.OnUpdateCofferSecret = func(row *models.CofferSecret) error {
+		secret.Ciphertext = append([]byte(nil), row.Ciphertext...)
+		secret.KeyID = append([]byte(nil), row.KeyID...)
+		return nil
+	}
 	backend.OnCountCofferSecrets = func(filter.ListFilter) (int64, error) { return 0, nil }
 	backend.OnMarkCofferKeyRetired = func([]byte, time.Time) error { return nil }
 	backend.OnCreateCofferKey = func(*models.CofferKey) (sql.Result, error) { return nil, errors.New("insert failed") }
@@ -234,15 +250,25 @@ func TestRetire_live_secretsRemain(t *testing.T) {
 	oldRow := liveKeyRow(t, "", oldLck)
 	plainCT, err := oldLck.Seal("app", []byte("secret"))
 	require.NoError(t, err)
+	secID := ulid.MakeSecure()
+	secret := secretRow("app", secID, plainCT, oldLck.KeyID())
 	st, backend := openMockStore(t)
 	backend.OnLockCofferTables = func() error { return nil }
 	backend.OnRetrieveCofferKey = func([]byte) (*models.CofferKey, error) { return oldRow, nil }
 	backend.OnListCofferSecrets = func(filter.ListFilter) (tidal.Cursor[*models.CofferSecret], error) {
-		return mock.SliceCursor([]*models.CofferSecret{
-			secretRow("app", ulid.MakeSecure(), plainCT, oldLck.KeyID()),
-		}), nil
+		return mock.SliceCursor([]*models.CofferSecret{secret}), nil
 	}
-	backend.OnCompareAndSwapCofferSecret = func(string, ulid.ULID, []byte, []byte, []byte) error { return nil }
+	backend.OnRetrieveCofferSecret = func(namespace string, id ulid.ULID) (*models.CofferSecret, error) {
+		if namespace != secret.Namespace || id != secret.ID {
+			return nil, errors.TidalErrNotFound
+		}
+		return secretRow(secret.Namespace, secret.ID, secret.Ciphertext, secret.KeyID), nil
+	}
+	backend.OnUpdateCofferSecret = func(row *models.CofferSecret) error {
+		secret.Ciphertext = append([]byte(nil), row.Ciphertext...)
+		secret.KeyID = append([]byte(nil), row.KeyID...)
+		return nil
+	}
 	backend.OnCountCofferSecrets = func(filter.ListFilter) (int64, error) { return 1, nil }
 	backend.OnCreateCofferKey = func(*models.CofferKey) (sql.Result, error) { return nil, nil }
 

@@ -3,23 +3,26 @@ package store
 // Implements store and transaction operations for the CofferSecret model.
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
-var cofferSecrets = NewComposite[*models.CofferSecret]("coffer_secrets", "namespace", "id")
+var (
+	cofferSecrets            = NewComposite[*models.CofferSecret]("coffer_secrets", "namespace", "id")
+	cofferSecretRowLockScope = []byte("coffer_secrets")
+)
 
-//===========================================================================
-// SQL Statements
-//===========================================================================
-
-const countCofferSecretsSQL = "SELECT COUNT(*) FROM coffer_secrets"
+const (
+	countCofferSecretsSQL = "SELECT COUNT(*) FROM coffer_secrets"
+)
 
 //===========================================================================
 // Txn Methods
@@ -50,6 +53,19 @@ func (tx *Txn) RetrieveCofferSecret(namespace string, id ulid.ULID) (*models.Cof
 }
 
 func (tx *Txn) UpdateCofferSecret(row *models.CofferSecret) error {
+	if row == nil {
+		return tx.updateCofferSecret(row)
+	}
+
+	return tx.withRowLock(cofferSecretRowLockScope, func(tx *Txn) error {
+		return tx.updateCofferSecret(row)
+	},
+		sql.Named("namespace", row.Namespace),
+		sql.Named("id", row.ID),
+	)
+}
+
+func (tx *Txn) updateCofferSecret(row *models.CofferSecret) error {
 	if b, ok := tx.Tx.(CofferSecretStore); ok {
 		return b.UpdateCofferSecret(row)
 	}
@@ -57,6 +73,24 @@ func (tx *Txn) UpdateCofferSecret(row *models.CofferSecret) error {
 }
 
 func (tx *Txn) DeleteCofferSecret(namespace string, id ulid.ULID) (sql.Result, error) {
+	var (
+		result sql.Result
+		err    error
+	)
+	err = tx.withRowLock(cofferSecretRowLockScope, func(tx *Txn) error {
+		result, err = tx.deleteCofferSecret(namespace, id)
+		return err
+	},
+		sql.Named("namespace", namespace),
+		sql.Named("id", id),
+	)
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (tx *Txn) deleteCofferSecret(namespace string, id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(CofferSecretStore); ok {
 		return b.DeleteCofferSecret(namespace, id)
 	}
@@ -89,12 +123,28 @@ func (tx *Txn) CountCofferSecrets(f filter.ListFilter) (int64, error) {
 }
 
 // CompareAndSwapCofferSecret replaces newCipher when the stored ciphertext equals oldCipher.
-// Returns [errors.ErrUnimplemented] if the backend does not implement it.
 func (tx *Txn) CompareAndSwapCofferSecret(namespace string, id ulid.ULID, oldCipher, newCipher, newKeyID []byte) error {
-	if b, ok := tx.Tx.(CofferSecretStoreBackend); ok {
-		return b.CompareAndSwapCofferSecret(namespace, id, oldCipher, newCipher, newKeyID)
+	if id.IsZero() {
+		return errors.ErrMissingID
 	}
-	return errors.ErrUnimplemented
+
+	return tx.withRowLock(cofferSecretRowLockScope, func(tx *Txn) error {
+		cur, err := tx.RetrieveCofferSecret(namespace, id)
+		if err != nil {
+			return err
+		}
+		if !bytes.Equal(cur.Ciphertext, oldCipher) {
+			return errors.ErrCASFailed
+		}
+
+		cur.Ciphertext = newCipher
+		cur.KeyID = newKeyID
+		cur.Modified = fields.TimeNow()
+		return tx.updateCofferSecret(cur)
+	},
+		sql.Named("namespace", namespace),
+		sql.Named("id", id),
+	)
 }
 
 //===========================================================================

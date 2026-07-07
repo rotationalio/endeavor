@@ -74,13 +74,16 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"sort"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/mock"
 	"go.rtnl.ai/endeavor/pkg/storev2/postgres"
 	"go.rtnl.ai/endeavor/pkg/storev2/sqlite"
 	"go.rtnl.ai/tidal/conn"
+	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/dsn"
+	"go.rtnl.ai/x/locks"
 )
 
 // Asserts that the mock, postgres, and sqlite stores implement the Backend
@@ -237,4 +240,75 @@ func (e *Store) WithReadOnly(ctx context.Context, fn func(tx *Txn) error) (err e
 // lifecycle manually.
 type Txn struct {
 	conn.Tx
+}
+
+// --- TxLockBackend ---
+
+// rowLocks is a process-local lock set used by default when a backend
+// transaction does not implement [TxLockBackend].
+var rowLocks = locks.New(4096)
+
+// withRowLock runs fn while holding a row-scoped lock key for scope and keyElements.
+func (tx *Txn) withRowLock(scope []byte, fn func(tx *Txn) error, keyElements ...sql.NamedArg) error {
+	if b, ok := tx.Tx.(TxLockBackend); ok {
+		return b.WithRowLock(scope, func(inner conn.Tx) error {
+			return fn(&Txn{Tx: inner})
+		}, keyElements...)
+	}
+
+	key := lockKey(scope, keyElements...)
+	rowLocks.Lock(key)
+	defer rowLocks.Unlock(key)
+
+	return fn(tx)
+}
+
+// lockKey creates a stable byte representation for a scoped key for the given
+// scope and keyElements.
+func lockKey(scope []byte, keyElements ...sql.NamedArg) []byte {
+	switch len(keyElements) {
+	case 0:
+		return scope
+	case 1:
+		key := append([]byte{}, scope...)
+		key = append(key, 0)
+		key = append(key, keyElements[0].Name...)
+		key = append(key, '=')
+		key = append(key, lockValue(keyElements[0].Value)...)
+		return key
+	default:
+		sort.Slice(keyElements, func(i, j int) bool {
+			return keyElements[i].Name < keyElements[j].Name
+		})
+		key := append([]byte{}, scope...)
+		for i := range keyElements {
+			key = append(key, 0)
+			key = append(key, keyElements[i].Name...)
+			key = append(key, '=')
+			key = append(key, lockValue(keyElements[i].Value)...)
+		}
+		return key
+	}
+}
+
+// lockValue returns a stable byte representation for lock key values.
+func lockValue(v any) []byte {
+	switch x := v.(type) {
+	case nil:
+		return []byte("<nil>")
+	case []byte:
+		out := make([]byte, len(x))
+		copy(out, x)
+		return out
+	case string:
+		return []byte(x)
+	case ulid.ULID:
+		out := make([]byte, len(x))
+		copy(out, x[:])
+		return out
+	case fmt.Stringer:
+		return []byte(x.String())
+	default:
+		return []byte(fmt.Sprintf("%T:%v", v, v))
+	}
 }

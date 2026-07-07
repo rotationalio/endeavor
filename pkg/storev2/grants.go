@@ -5,6 +5,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	stderrors "errors"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -13,11 +14,10 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-var grants *tidal.CRUD[*models.Grant] = tidal.New[*models.Grant]("grants")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
+var (
+	grants            = tidal.New[*models.Grant]("grants")
+	grantRowLockScope = []byte("grants")
+)
 
 // TODO: we might want DeleteExpiredGrants for cleanup later.
 
@@ -47,6 +47,16 @@ func (tx *Txn) RetrieveGrant(id ulid.ULID) (*models.Grant, error) {
 }
 
 func (tx *Txn) UpdateGrant(grant *models.Grant) error {
+	if grant == nil {
+		return tx.updateGrant(grant)
+	}
+
+	return tx.withRowLock(grantRowLockScope, func(tx *Txn) error {
+		return tx.updateGrant(grant)
+	}, sql.Named("id", grant.ID))
+}
+
+func (tx *Txn) updateGrant(grant *models.Grant) error {
 	if b, ok := tx.Tx.(GrantStore); ok {
 		return b.UpdateGrant(grant)
 	}
@@ -54,6 +64,22 @@ func (tx *Txn) UpdateGrant(grant *models.Grant) error {
 }
 
 func (tx *Txn) DeleteGrant(id ulid.ULID) (sql.Result, error) {
+	var (
+		result sql.Result
+		err    error
+	)
+
+	err = tx.withRowLock(grantRowLockScope, func(tx *Txn) error {
+		result, err = tx.deleteGrant(id)
+		return err
+	}, sql.Named("id", id))
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (tx *Txn) deleteGrant(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(GrantStore); ok {
 		return b.DeleteGrant(id)
 	}
@@ -62,12 +88,38 @@ func (tx *Txn) DeleteGrant(id ulid.ULID) (sql.Result, error) {
 
 // RedeemGrant validates rawToken, locks the matching row, and either deletes the grant
 // after its last allowed use or increments use_count.
-// Returns [errors.ErrUnimplemented] if the backend does not implement it.
 func (tx *Txn) RedeemGrant(rawToken string) (*models.Redemption, error) {
-	if b, ok := tx.Tx.(GrantStoreBackend); ok {
-		return b.RedeemGrant(rawToken)
+	grantID, err := models.GrantIDFromToken(rawToken)
+	if err != nil {
+		return nil, err
 	}
-	return nil, errors.ErrUnimplemented
+
+	var red *models.Redemption
+	err = tx.withRowLock(grantRowLockScope, func(tx *Txn) error {
+		row, err := tx.RetrieveGrant(grantID)
+		if err != nil {
+			if stderrors.Is(err, sql.ErrNoRows) || stderrors.Is(err, tidal.ErrNotFound) {
+				return errors.ErrGrantNotFound
+			}
+			return err
+		}
+
+		var delete bool
+		red, delete, err = row.Redeem(rawToken)
+		if err != nil {
+			return err
+		}
+
+		if delete {
+			_, err = tx.deleteGrant(grantID)
+			return err
+		}
+		return tx.updateGrant(row)
+	}, sql.Named("id", grantID))
+	if err != nil {
+		return nil, err
+	}
+	return red, nil
 }
 
 //===========================================================================

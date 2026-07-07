@@ -112,6 +112,41 @@ Then implement provider methods on provider `tx` wrappers in:
 
 Provider-specific model logic should be implemented on provider `tx` types, not on the generic `store.Store` and not by bypassing `Store.WithTx`.
 
+## Row Lock Wrapper Pattern (Current)
+
+For write/CAS/RMW paths that need row-level coordination, prefer the row lock wrapper pattern instead of ad-hoc provider-only methods.
+
+### Contract
+
+`pkg/storev2/iface.go` defines an optional backend extension:
+
+```go
+type TxLockBackend interface {
+    // Aquires a row write lock to run fn. Scope values identify the table or
+    // operation namespace and keyElements identify the concrete row key values.
+    // Backends should implement this using the same semantics as a Postgres
+    // FOR UPDATE lock, so that any write path for the same scope and keyElements will
+    // block.
+    WithRowLock(scope []byte, fn func(conn.Tx) error, keyElements ...sql.NamedArg) error
+}
+```
+
+- `scope` identifies the table/lock namespace (for example `"grants"` or `"coffer_secrets"`).
+- `keyElements` are named row key values used both for backend SQL locking and fallback lock key derivation.
+- `fn` executes the critical section while the lock is held.
+
+### Generic Store Behavior
+
+`pkg/storev2/store.go` provides `Txn.withRowLock(...)`:
+
+1. If backend tx implements `TxLockBackend`, delegate to backend.
+2. Otherwise, use process-local `locks.KeyLock` fallback with a single combined key derived from `scope` and `keyElements`.
+3. Execute `fn` under lock and unlock via defer.
+
+### Postgres Behavior
+
+`pkg/storev2/postgres/rowlock.go` maps scope to `SELECT ... FOR UPDATE` lock queries and uses `keyElements ...sql.NamedArg` directly.
+
 ## Behavioral Consistency Rules
 
 When implementing provider-specific behavior:

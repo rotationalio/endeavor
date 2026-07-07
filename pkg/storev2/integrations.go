@@ -15,13 +15,14 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-var integrations *tidal.CRUD[*models.Integration] = tidal.New[*models.Integration]("integrations")
+var (
+	integrations            = tidal.New[*models.Integration]("integrations")
+	integrationRowLockScope = []byte("integrations")
+)
 
-//===========================================================================
-// SQL Statements
-//===========================================================================
-
-const updateIntegrationStatusSQL = "UPDATE integrations SET status = :status, modified = :modified WHERE id = :id"
+const (
+	updateIntegrationStatusSQL = "UPDATE integrations SET status = :status, modified = :modified WHERE id = :id"
+)
 
 //===========================================================================
 // Txn Methods
@@ -49,6 +50,16 @@ func (tx *Txn) RetrieveIntegration(id ulid.ULID) (*models.Integration, error) {
 }
 
 func (tx *Txn) UpdateIntegration(integration *models.Integration) error {
+	if integration == nil {
+		return tx.updateIntegration(integration)
+	}
+
+	return tx.withRowLock(integrationRowLockScope, func(tx *Txn) error {
+		return tx.updateIntegration(integration)
+	}, sql.Named("id", integration.ID))
+}
+
+func (tx *Txn) updateIntegration(integration *models.Integration) error {
 	if b, ok := tx.Tx.(IntegrationStore); ok {
 		return b.UpdateIntegration(integration)
 	}
@@ -57,6 +68,12 @@ func (tx *Txn) UpdateIntegration(integration *models.Integration) error {
 
 // UpdateIntegrationStatus sets status and the modified timestamp for id.
 func (tx *Txn) UpdateIntegrationStatus(id ulid.ULID, status enum.ClientStatus) error {
+	return tx.withRowLock(integrationRowLockScope, func(tx *Txn) error {
+		return tx.updateIntegrationStatus(id, status)
+	}, sql.Named("id", id))
+}
+
+func (tx *Txn) updateIntegrationStatus(id ulid.ULID, status enum.ClientStatus) error {
 	if b, ok := tx.Tx.(IntegrationStore); ok {
 		return b.UpdateIntegrationStatus(id, status)
 	}
@@ -79,15 +96,40 @@ func (tx *Txn) UpdateIntegrationStatus(id ulid.ULID, status enum.ClientStatus) e
 }
 
 // AtomicUpdateIntegrationStatus sets next only when the current status equals expect.
-// Returns [errors.ErrUnimplemented] if the backend does not implement it.
 func (tx *Txn) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.ClientStatus) error {
-	if b, ok := tx.Tx.(IntegrationStoreBackend); ok {
-		return b.AtomicUpdateIntegrationStatus(id, expect, next)
+	if id.IsZero() {
+		return errors.ErrMissingID
 	}
-	return errors.ErrUnimplemented
+
+	return tx.withRowLock(integrationRowLockScope, func(tx *Txn) error {
+		cur, err := tx.RetrieveIntegration(id)
+		if err != nil {
+			return err
+		}
+		if cur.Status != expect {
+			return errors.ErrCASFailed
+		}
+		return tx.updateIntegrationStatus(id, next)
+	}, sql.Named("id", id))
 }
 
 func (tx *Txn) DeleteIntegration(id ulid.ULID) (sql.Result, error) {
+	var (
+		result sql.Result
+		err    error
+	)
+
+	err = tx.withRowLock(integrationRowLockScope, func(tx *Txn) error {
+		result, err = tx.deleteIntegration(id)
+		return err
+	}, sql.Named("id", id))
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (tx *Txn) deleteIntegration(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(IntegrationStore); ok {
 		return b.DeleteIntegration(id)
 	}

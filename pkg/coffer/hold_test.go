@@ -77,14 +77,23 @@ func TestSecretHold_CompareAndSwap_persistsKeyIDFromNewCiphertext(t *testing.T) 
 	var gotKeyID []byte
 	st, backend, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
-	backend.OnCompareAndSwapCofferSecret = func(_ string, _ ulid.ULID, _, _ []byte, keyID []byte) error {
-		gotKeyID = append([]byte(nil), keyID...)
+	uid := ulid.MakeSecure()
+	backend.OnRetrieveCofferSecret = func(_ string, id ulid.ULID) (*models.CofferSecret, error) {
+		require.Equal(t, uid, id)
+		row := &models.CofferSecret{
+			Namespace:  "app",
+			Ciphertext: oldCT,
+		}
+		row.ID = uid
+		return row, nil
+	}
+	backend.OnUpdateCofferSecret = func(row *models.CofferSecret) error {
+		gotKeyID = append([]byte(nil), row.KeyID...)
 		return nil
 	}
 
 	h, err := NewSecretHold(st, keyIDFromCiphertext)
 	require.NoError(t, err)
-	uid := ulid.MakeSecure()
 	require.NoError(t, h.CompareAndSwap(context.Background(), "app", uid.String(), oldCT, newCT))
 	require.Equal(t, wantKeyID, gotKeyID)
 }
