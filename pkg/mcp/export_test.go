@@ -3,7 +3,7 @@ package mcp
 import (
 	"context"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/ulid"
 )
 
@@ -18,6 +18,6 @@ func CachedClientForTest(id ulid.ULID) *Client {
 }
 
 // PersistErrStatusForTest forwards to persistErrStatus for external tests (package mcp_test).
-func PersistErrStatusForTest(ctx context.Context, integrationID ulid.ULID, failure error, allowOAuthUpdate bool) (written enum.ClientStatus, matchedFailure bool, persistErr error) {
+func PersistErrStatusForTest(ctx context.Context, integrationID ulid.ULID, failure error, allowOAuthUpdate bool) (written client.Status, matchedFailure bool, persistErr error) {
 	return persistErrStatus(ctx, integrationID, failure, allowOAuthUpdate)
 }

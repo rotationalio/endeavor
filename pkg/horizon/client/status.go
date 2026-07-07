@@ -1,22 +1,22 @@
-package enum
+package client
 
-//go:generate enumify -names clientStatusNames
+//go:generate enumify -names statusNames
 
-type ClientStatus uint8
+type Status uint8
 
 const (
-	ClientStatusUnknown ClientStatus = iota
-	ClientStatusPending
-	ClientStatusDisabled
-	ClientStatusDisconnected
-	ClientStatusInitializing
-	ClientStatusConnected
-	ClientStatusError
-	ClientStatusAuthRequired
-	ClientStatusRegRequired
+	StatusUnknown Status = iota
+	StatusPending
+	StatusDisabled
+	StatusDisconnected
+	StatusInitializing
+	StatusConnected
+	StatusError
+	StatusAuthRequired
+	StatusRegRequired
 )
 
-var clientStatusNames = [][]string{
+var statusNames = [][]string{
 	// Names (parse / string representation)
 	{
 		"unknown",
@@ -68,27 +68,27 @@ var clientStatusNames = [][]string{
 }
 
 // BadgeColor returns the CSS class for the badge display of this IntegrationStatus.
-func (s ClientStatus) BadgeColor() string {
-	if s >= ClientStatus(len(clientStatusNames[1])) {
-		return "badge rounded-pill " + clientStatusNames[1][0]
+func (s Status) BadgeColor() string {
+	if s >= Status(len(statusNames[1])) {
+		return "badge rounded-pill " + statusNames[1][0]
 	}
-	return "badge rounded-pill " + clientStatusNames[1][s]
+	return "badge rounded-pill " + statusNames[1][s]
 }
 
 // Icon returns the Font Awesome icon class for this IntegrationStatus.
-func (s ClientStatus) Icon() string {
-	if s >= ClientStatus(len(clientStatusNames[2])) {
-		return clientStatusNames[2][0]
+func (s Status) Icon() string {
+	if s >= Status(len(statusNames[2])) {
+		return statusNames[2][0]
 	}
-	return clientStatusNames[2][s]
+	return statusNames[2][s]
 }
 
 // Label returns a short English phrase for displaying this IntegrationStatus in the UI.
-// Labels live in integrationStatusNames[3]; [ClientStatus.String] (row 0) remains the stable machine representation.
-func (s ClientStatus) Label() string {
-	row := clientStatusNames[3]
-	if s >= ClientStatus(len(row)) {
-		return row[ClientStatusUnknown]
+// Labels live in integrationStatusNames[3]; [Status.String] (row 0) remains the stable machine representation.
+func (s Status) Label() string {
+	row := statusNames[3]
+	if s >= Status(len(row)) {
+		return row[StatusUnknown]
 	}
 	return row[s]
 }

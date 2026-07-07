@@ -13,7 +13,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/mcp/compare"
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -340,7 +340,7 @@ func (t *IntegrationRefreshTask) persistRefreshErr(ctx context.Context, cause er
 		return cause
 	}
 	if written != 0 {
-		if written == enum.ClientStatusRegRequired {
+		if written == client.StatusRegRequired {
 			t.logError(ctx, cause, "integration marked reg_required (client registration not available)", true)
 		} else {
 			t.logError(ctx, cause, "integration marked auth_required pending browser oauth", true)
@@ -481,19 +481,19 @@ func (t *IntegrationRefreshTask) logError(ctx context.Context, err error, msg st
 
 // skipRefreshStatuses lists integration statuses for which the refresh
 // controller must not queue periodic refresh work.
-var skipRefreshStatuses = map[enum.ClientStatus]struct{}{
-	enum.ClientStatusAuthRequired: {},
-	enum.ClientStatusRegRequired:  {},
-	enum.ClientStatusError:        {},
+var skipRefreshStatuses = map[client.Status]struct{}{
+	client.StatusAuthRequired: {},
+	client.StatusRegRequired:  {},
+	client.StatusError:        {},
 }
 
 // alwaysQueueRefreshStatuses lists integration statuses for which the refresh
 // controller must queue periodic refresh work regardless of the last refresh
 // time.
-var alwaysQueueRefreshStatuses = map[enum.ClientStatus]struct{}{
-	enum.ClientStatusDisconnected: {},
-	enum.ClientStatusPending:      {},
-	enum.ClientStatusUnknown:      {},
+var alwaysQueueRefreshStatuses = map[client.Status]struct{}{
+	client.StatusDisconnected: {},
+	client.StatusPending:      {},
+	client.StatusUnknown:      {},
 }
 
 // shouldQueueIntegrationRefresh reports whether the refresh controller should queue
@@ -507,7 +507,7 @@ var alwaysQueueRefreshStatuses = map[enum.ClientStatus]struct{}{
 // - Other statuses follow the refresh interval TTL.
 func shouldQueueIntegrationRefresh(integ *models.Integration, interval time.Duration, startup bool) bool {
 	// Never queue disabled integrations
-	if integ.Status == enum.ClientStatusDisabled {
+	if integ.Status == client.StatusDisabled {
 		return false
 	}
 
