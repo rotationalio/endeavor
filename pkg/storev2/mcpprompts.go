@@ -6,19 +6,13 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var mcpPrompts *tidal.CRUD[*models.MCPPrompt] = tidal.New[*models.MCPPrompt]("mcp_prompts")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
-
-// None defined yet.
 
 //===========================================================================
 // Txn Methods
@@ -28,35 +22,35 @@ func (tx *Txn) ListMCPPrompts(filter filter.ListFilter) (tidal.Cursor[*models.MC
 	if b, ok := tx.Tx.(MCPPromptStore); ok {
 		return b.ListMCPPrompts(filter)
 	}
-	return mcpPrompts.List(tx.Tx, filter)
+	return crud.MCPPrompts.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateMCPPrompt(prompt *models.MCPPrompt) (sql.Result, error) {
 	if b, ok := tx.Tx.(MCPPromptStore); ok {
 		return b.CreateMCPPrompt(prompt)
 	}
-	return mcpPrompts.Create(tx.Tx, prompt)
+	return crud.MCPPrompts.Create(tx.Tx, prompt)
 }
 
 func (tx *Txn) RetrieveMCPPrompt(id ulid.ULID) (*models.MCPPrompt, error) {
 	if b, ok := tx.Tx.(MCPPromptStore); ok {
 		return b.RetrieveMCPPrompt(id)
 	}
-	return mcpPrompts.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.MCPPrompts.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateMCPPrompt(prompt *models.MCPPrompt) error {
 	if b, ok := tx.Tx.(MCPPromptStore); ok {
 		return b.UpdateMCPPrompt(prompt)
 	}
-	return mcpPrompts.Update(tx.Tx, prompt)
+	return crud.MCPPrompts.Update(tx.Tx, prompt)
 }
 
 func (tx *Txn) DeleteMCPPrompt(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(MCPPromptStore); ok {
 		return b.DeleteMCPPrompt(id)
 	}
-	return mcpPrompts.Delete(tx.Tx, sql.Named("id", id))
+	return crud.MCPPrompts.Delete(tx.Tx, sql.Named("id", id))
 }
 
 //===========================================================================

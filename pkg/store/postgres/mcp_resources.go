@@ -7,7 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
 
@@ -20,7 +20,9 @@ const (
 )
 
 func (t *Tx) ListMCPResources(integrationID ulid.ULID, page *models.ULIDCursor) (out *models.MCPResourcePage, err error) {
-	span, spanEnd := t.Span("listMCPResources", concatAttrs(teltrace.UlidAttrs("integration.id", integrationID), ulidCursorAttrs(page))...)
+	kvs := ulidCursorAttrs(page)
+	kvs = append(kvs, attrs.ULID("integration", integrationID))
+	span, spanEnd := t.Span("listMCPResources", kvs...)
 	defer func() { spanEnd("listed MCP resources", err) }()
 
 	// TODO: Handle pagination
@@ -55,7 +57,7 @@ const (
 )
 
 func (t *Tx) CreateMCPResource(in *models.MCPResource) (err error) {
-	span, spanEnd := t.Span("createMCPResource", teltrace.UlidAttrs("integration.id", in.IntegrationID)...)
+	span, spanEnd := t.Span("createMCPResource", attrs.ULID("integration", in.IntegrationID))
 	defer func() { spanEnd("created MCP resource", err) }()
 
 	if !in.ID.IsZero() {
@@ -65,7 +67,10 @@ func (t *Tx) CreateMCPResource(in *models.MCPResource) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return dbe(err)
 	}
-	span.SetAttributes(concatAttrs(teltrace.UlidAttrs("mcp_resource.id", in.ID), teltrace.UlidAttrs("integration.id", in.IntegrationID))...)
+	span.SetAttributes(
+		attrs.ULID("mcp_resource", in.ID),
+		attrs.ULID("integration", in.IntegrationID),
+	)
 
 	if _, err = t.Exec(createMCPResourceSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -79,7 +84,7 @@ const (
 )
 
 func (t *Tx) RetrieveMCPResource(resourceID ulid.ULID) (out *models.MCPResource, err error) {
-	span, spanEnd := t.Span("retrieveMCPResource", teltrace.UlidAttrs("mcp_resource.id", resourceID)...)
+	span, spanEnd := t.Span("retrieveMCPResource", attrs.ULID("mcp_resource", resourceID))
 	defer func() { spanEnd("retrieved MCP resource", err) }()
 
 	if resourceID.IsZero() {
@@ -90,7 +95,10 @@ func (t *Tx) RetrieveMCPResource(resourceID ulid.ULID) (out *models.MCPResource,
 	if err = out.Scan(t.QueryRow(retrieveMCPResourceByIDSQL, resourceID)); err != nil {
 		return nil, dbe(err)
 	}
-	span.SetAttributes(concatAttrs(teltrace.UlidAttrs("mcp_resource.id", out.ID), teltrace.UlidAttrs("integration.id", out.IntegrationID))...)
+	span.SetAttributes(
+		attrs.ULID("mcp_resource", out.ID),
+		attrs.ULID("integration", out.IntegrationID),
+	)
 	return out, nil
 }
 
@@ -99,7 +107,7 @@ const (
 )
 
 func (t *Tx) UpdateMCPResource(in *models.MCPResource) (err error) {
-	_, spanEnd := t.Span("updateMCPResource", concatAttrs(teltrace.UlidAttrs("mcp_resource.id", in.ID), teltrace.UlidAttrs("integration.id", in.IntegrationID))...)
+	_, spanEnd := t.Span("updateMCPResource", attrs.ULID("mcp_resource", in.ID), attrs.ULID("integration", in.IntegrationID))
 	defer func() { spanEnd("updated MCP resource", err) }()
 
 	if in.ID.IsZero() {
@@ -127,7 +135,7 @@ const (
 )
 
 func (t *Tx) DeleteMCPResource(resourceID ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteMCPResource", teltrace.UlidAttrs("mcp_resource.id", resourceID)...)
+	_, spanEnd := t.Span("deleteMCPResource", attrs.ULID("mcp_resource", resourceID))
 	defer func() { spanEnd("deleted MCP resource", err) }()
 
 	if resourceID.IsZero() {

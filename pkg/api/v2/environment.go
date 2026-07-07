@@ -3,14 +3,12 @@ package api
 import (
 	"database/sql"
 	"strings"
-	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
-	"go.rtnl.ai/ulid"
 )
 
 // Environment API types and conversions for storev2 environments.
@@ -21,15 +19,13 @@ import (
 
 // Environment is the API representation of a storev2 environment.
 type Environment struct {
-	ID          ulid.ULID `json:"id,omitzero"`
+	DTO
 	Provider    *Provider `json:"provider,omitempty,omitzero"`
 	Name        string    `json:"name"`
 	Slug        string    `json:"slug"`
 	Description string    `json:"description,omitzero"`
 	Version     string    `json:"version,omitzero"`
 	Region      int16     `json:"region,omitzero"`
-	Created     time.Time `json:"created,omitzero"`
-	Modified    time.Time `json:"modified,omitzero"`
 }
 
 // EnvironmentList is the paginated list response for environments.
@@ -55,15 +51,13 @@ func NewEnvironment(e *models.Environment) *Environment {
 	}
 
 	return &Environment{
-		ID:          e.ID,
+		DTO:         DTO{ID: e.ID, Created: e.Created.Time(), Modified: e.Modified.Time()},
 		Provider:    NewProvider(e.Provider),
 		Name:        e.Name,
 		Slug:        e.Slug,
 		Description: e.Description.String,
 		Version:     e.Version.String,
 		Region:      e.Region.Int16,
-		Created:     e.Created.Time(),
-		Modified:    e.Modified.Time(),
 	}
 }
 
@@ -129,16 +123,8 @@ func (e *Environment) Model() (*models.Environment, error) {
 // Validate checks environment payload constraints for create or update requests.
 func (e *Environment) Validate(create bool) (err error) {
 	e.Normalize()
+	err = e.DTO.Validate(create)
 
-	if create && !e.ID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
-	}
-	if !e.Created.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
-	}
-	if !e.Modified.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
-	}
 	if e.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
 	}
@@ -146,10 +132,10 @@ func (e *Environment) Validate(create bool) (err error) {
 		err = errors.ValidationError(err, errors.MissingField("slug"))
 	}
 
+	// TODO: should this be a required field?
 	if e.Provider == nil {
 		err = errors.ValidationError(err, errors.MissingField("provider"))
 	}
-
 	if e.Provider != nil && e.Provider.ID.IsZero() {
 		err = errors.ValidationError(err, errors.MissingField("provider.id"))
 	}

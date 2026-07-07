@@ -7,7 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
 
@@ -20,7 +20,9 @@ const (
 )
 
 func (t *Tx) ListMCPPrompts(integrationID ulid.ULID, page *models.ULIDCursor) (out *models.MCPPromptPage, err error) {
-	span, spanEnd := t.Span("listMCPPrompts", concatAttrs(teltrace.UlidAttrs("integration.id", integrationID), ulidCursorAttrs(page))...)
+	kvs := ulidCursorAttrs(page)
+	kvs = append(kvs, attrs.ULID("integration", integrationID))
+	span, spanEnd := t.Span("listMCPPrompts", kvs...)
 	defer func() { spanEnd("listed MCP prompts", err) }()
 
 	// TODO: Handle pagination
@@ -55,7 +57,7 @@ const (
 )
 
 func (t *Tx) CreateMCPPrompt(in *models.MCPPrompt) (err error) {
-	span, spanEnd := t.Span("createMCPPrompt", teltrace.UlidAttrs("integration.id", in.IntegrationID)...)
+	span, spanEnd := t.Span("createMCPPrompt", attrs.ULID("integration", in.IntegrationID))
 	defer func() { spanEnd("created MCP prompt", err) }()
 
 	if !in.ID.IsZero() {
@@ -65,7 +67,10 @@ func (t *Tx) CreateMCPPrompt(in *models.MCPPrompt) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return dbe(err)
 	}
-	span.SetAttributes(concatAttrs(teltrace.UlidAttrs("mcp_prompt.id", in.ID), teltrace.UlidAttrs("integration.id", in.IntegrationID))...)
+	span.SetAttributes(
+		attrs.ULID("mcp_prompt", in.ID),
+		attrs.ULID("integration", in.IntegrationID),
+	)
 
 	if _, err = t.Exec(createMCPPromptSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -79,7 +84,7 @@ const (
 )
 
 func (t *Tx) RetrieveMCPPrompt(promptID ulid.ULID) (out *models.MCPPrompt, err error) {
-	span, spanEnd := t.Span("retrieveMCPPrompt", teltrace.UlidAttrs("mcp_prompt.id", promptID)...)
+	span, spanEnd := t.Span("retrieveMCPPrompt", attrs.ULID("mcp_prompt", promptID))
 	defer func() { spanEnd("retrieved MCP prompt", err) }()
 
 	if promptID.IsZero() {
@@ -90,7 +95,10 @@ func (t *Tx) RetrieveMCPPrompt(promptID ulid.ULID) (out *models.MCPPrompt, err e
 	if err = out.Scan(t.QueryRow(retrieveMCPPromptByIDSQL, promptID)); err != nil {
 		return nil, dbe(err)
 	}
-	span.SetAttributes(concatAttrs(teltrace.UlidAttrs("mcp_prompt.id", out.ID), teltrace.UlidAttrs("integration.id", out.IntegrationID))...)
+	span.SetAttributes(
+		attrs.ULID("mcp_prompt", out.ID),
+		attrs.ULID("integration", out.IntegrationID),
+	)
 	return out, nil
 }
 
@@ -99,7 +107,7 @@ const (
 )
 
 func (t *Tx) UpdateMCPPrompt(in *models.MCPPrompt) (err error) {
-	_, spanEnd := t.Span("updateMCPPrompt", concatAttrs(teltrace.UlidAttrs("mcp_prompt.id", in.ID), teltrace.UlidAttrs("integration.id", in.IntegrationID))...)
+	_, spanEnd := t.Span("updateMCPPrompt", attrs.ULID("mcp_prompt", in.ID), attrs.ULID("integration", in.IntegrationID))
 	defer func() { spanEnd("updated MCP prompt", err) }()
 
 	if in.ID.IsZero() {
@@ -127,7 +135,7 @@ const (
 )
 
 func (t *Tx) DeleteMCPPrompt(promptID ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteMCPPrompt", teltrace.UlidAttrs("mcp_prompt.id", promptID)...)
+	_, spanEnd := t.Span("deleteMCPPrompt", attrs.ULID("mcp_prompt", promptID))
 	defer func() { spanEnd("deleted MCP prompt", err) }()
 
 	if promptID.IsZero() {

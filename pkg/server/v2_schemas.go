@@ -113,10 +113,6 @@ func (s *Server) UpdateSchema(ctx context.Context, c *gin.Context) (herr *errors
 		return api.Error(http.StatusBadRequest, err, "could not parse schema data")
 	}
 
-	if herr = s.CheckIDMatch(id, in.ID); herr != nil {
-		return herr
-	}
-
 	if err = in.Validate(false); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate schema data")
 	}
@@ -124,6 +120,7 @@ func (s *Server) UpdateSchema(ctx context.Context, c *gin.Context) (herr *errors
 	if schema, err = in.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process schema data")
 	}
+	schema.ID = id
 
 	if err = s.storev2.UpdateSchema(ctx, schema); err != nil {
 		return s.ReplyStoreError(err, "schema")

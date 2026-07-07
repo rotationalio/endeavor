@@ -147,10 +147,6 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 		return api.Error(http.StatusBadRequest, err, "could not parse provider data")
 	}
 
-	if herr = s.CheckIDMatch(id, in.ID); herr != nil {
-		return herr
-	}
-
 	if verr := in.Validate(false); verr != nil {
 		if vlist, ok := verr.(errors.ValidationErrors); ok {
 			err = errors.ValidationError(err, vlist...)
@@ -165,6 +161,7 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 	if provider, err = in.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process provider data")
 	}
+	provider.ID = id
 
 	if err = s.storev2.WithTx(ctx, nil, func(tx *storev2.Txn) error {
 		if current, err = tx.RetrieveProvider(id); err != nil {

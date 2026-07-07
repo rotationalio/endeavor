@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -34,7 +33,7 @@ type JSONFormsFile struct {
 
 // Media is the API representation of a storev2 media.
 type Media struct {
-	ID            ulid.ULID      `json:"id,omitzero"`
+	DTO
 	Name          string         `json:"name"`
 	Description   string         `json:"description,omitzero"`
 	ContentType   string         `json:"content_type"`
@@ -42,8 +41,6 @@ type Media struct {
 	Checksum      string         `json:"checksum"`
 	CreatedBy     ulid.ULID      `json:"created_by,omitzero"`
 	ConvertedFrom ulid.ULID      `json:"converted_from,omitzero"`
-	Created       time.Time      `json:"created,omitzero"`
-	Modified      time.Time      `json:"modified,omitzero"`
 	File          *JSONFormsFile `json:"file,omitempty"`
 }
 
@@ -71,7 +68,7 @@ func NewMedia(m *models.Media) *Media {
 	}
 
 	return &Media{
-		ID:            m.ID,
+		DTO:           DTO{ID: m.ID, Created: m.Created.Time(), Modified: m.Modified.Time()},
 		Name:          m.Name,
 		Description:   stringValue(m.Description),
 		ContentType:   m.ContentType,
@@ -84,8 +81,6 @@ func NewMedia(m *models.Media) *Media {
 			Name: m.Name,
 			Body: base64.StdEncoding.EncodeToString(m.Data()),
 		},
-		Created:  m.Created.Time(),
-		Modified: m.Modified.Time(),
 	}
 }
 
@@ -201,35 +196,22 @@ func (m *Media) Model() (out *models.Media, err error) {
 // Validate checks media payload constraints for create or update requests.
 func (m *Media) Validate(create bool) (err error) {
 	m.Normalize()
+	err = m.DTO.Validate(create)
 
-	if create && !m.ID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
-	}
 	if create && m.File == nil {
 		err = errors.ValidationError(err, errors.MissingField("file"))
 	}
 	if !create && m.File != nil {
 		err = errors.ValidationError(err, errors.ReadOnlyField("file"))
 	}
-	if !m.Created.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
-	}
-	if !m.Modified.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
-	}
 	if m.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
 	}
-
-	// Fields that should not be set by the user
 	if m.Checksum != "" {
 		err = errors.ValidationError(err, errors.ReadOnlyField("checksum"))
 	}
 	if m.FileSize != nil {
 		err = errors.ValidationError(err, errors.ReadOnlyField("file_size"))
-	}
-	if !m.CreatedBy.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("created_by"))
 	}
 	if !m.ConvertedFrom.IsZero() {
 		err = errors.ValidationError(err, errors.ReadOnlyField("converted_from"))

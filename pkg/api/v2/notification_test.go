@@ -8,7 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -22,11 +22,11 @@ import (
 
 // TestNotificationValidate verifies notification create and update validation rules.
 func TestNotificationValidate(t *testing.T) {
-	t.Run("create rejects read only fields", func(t *testing.T) {
+	t.Run("validate calls dto read only checks", func(t *testing.T) {
 		n := &api.Notification{
-			ID: ulid.Make(),
+			DTO: api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
 			Recipient: &api.User{
-				ID:    ulid.Make(),
+				DTO:   api.DTO{ID: ulid.Make()},
 				Name:  "John Doe",
 				Email: "john.doe@example.com",
 			},
@@ -35,22 +35,13 @@ func TestNotificationValidate(t *testing.T) {
 			Message:     "Review Request",
 			Reference:   enum.NotificationReferenceExperiment,
 			ReferenceID: ulid.Make(),
-			Created:     time.Now(),
-			Modified:    time.Now(),
 		}
-		err := n.Validate(true)
-		require.Error(t, err)
-		var verr errors.ValidationErrors
-		require.ErrorAs(t, err, &verr)
-		require.Len(t, verr, 3)
+		errtest.RequireValidationFields(t, n.Validate(true), "id", "created", "modified")
 	})
 
 	t.Run("create requires core fields", func(t *testing.T) {
 		err := (&api.Notification{}).Validate(true)
-		require.Error(t, err)
-		var verr errors.ValidationErrors
-		require.ErrorAs(t, err, &verr)
-		require.Len(t, verr, 6)
+		errtest.RequireValidationFields(t, err, "type", "title", "message", "reference", "reference_id", "recipient")
 	})
 
 	t.Run("update does not require associated fields", func(t *testing.T) {

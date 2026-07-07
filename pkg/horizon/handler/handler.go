@@ -7,12 +7,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/ulid"
 
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/media"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
 
@@ -142,14 +144,14 @@ func (h Handler) Handle(c *gin.Context) {
 		result  *horizon.Result
 	)
 
-	kvs := teltrace.UlidAttrs("task.id", h.task.ID)
+	kvs := []attribute.KeyValue{attrs.ULID("task", h.task.ID)}
 	if h.agent != nil {
-		kvs = append(kvs, teltrace.UlidAttrs("agent.id", h.agent.ID)...)
-		kvs = append(kvs, teltrace.EndeavorString("agent.slug", h.agent.Slug))
+		kvs = append(kvs, attrs.ULID("agent", h.agent.ID))
+		kvs = append(kvs, attrs.Slug("agent", h.agent.Slug))
 	}
-	kvs = append(kvs, teltrace.EndeavorString("task.slug", h.task.Slug))
-	kvs = append(kvs, teltrace.EndeavorString("task.version", h.task.Version.String()))
-	kvs = append(kvs, teltrace.EndeavorString("llm.slug", h.task.LLM.Slug))
+	kvs = append(kvs, attrs.Slug("task", h.task.Slug))
+	kvs = append(kvs, attrs.String("task.version", h.task.Version.String()))
+	kvs = append(kvs, attrs.Slug("llm", h.task.LLM.Slug))
 
 	ctx, _, spanEnd := teltrace.StartSpan(c.Request.Context(), tracer, "horizon.handler.handle", trace.WithAttributes(kvs...))
 	defer func() { spanEnd("horizon handler completed", err) }()

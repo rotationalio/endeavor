@@ -20,7 +20,7 @@ import (
 
 // Generation is the API representation of a storev2 generation.
 type Generation struct {
-	ID             ulid.ULID         `json:"id,omitzero"`
+	DTO
 	TaskVersionID  ulid.ULID         `json:"task_version_id,omitzero"`
 	ExperimentID   ulid.ULID         `json:"experiment_id,omitzero"`
 	Title          string            `json:"title,omitzero"`
@@ -39,8 +39,6 @@ type Generation struct {
 	APICost        *float64          `json:"api_cost,omitempty"`
 	EnergyCost     *float64          `json:"energy_cost,omitempty"`
 	EnergyUsage    NestedJSON        `json:"energy_usage,omitempty"`
-	Created        time.Time         `json:"created,omitzero"`
-	Modified       time.Time         `json:"modified,omitzero"`
 }
 
 // GenerationList is the paginated list response for generations.
@@ -66,7 +64,7 @@ func NewGeneration(g *models.Generation) *Generation {
 	}
 
 	out := &Generation{
-		ID:             g.ID,
+		DTO:            DTO{ID: g.ID, Created: g.Created.Time(), Modified: g.Modified.Time()},
 		TaskVersionID:  ulidValue(g.TaskVersionID),
 		ExperimentID:   ulidValue(g.ExperimentID),
 		Title:          stringValue(g.Title),
@@ -85,8 +83,6 @@ func NewGeneration(g *models.Generation) *Generation {
 		APICost:        float64Ptr(g.APICost),
 		EnergyCost:     float64Ptr(g.EnergyCost),
 		EnergyUsage:    jsonValue(g.EnergyUsage),
-		Created:        g.Created.Time(),
-		Modified:       g.Modified.Time(),
 	}
 
 	return out
@@ -144,18 +140,7 @@ func (g *Generation) Model() (*models.Generation, error) {
 
 // Validate checks generation payload constraints for create or update requests.
 func (g *Generation) Validate(create bool) (err error) {
-	if create && !g.ID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
-	}
-	if !create && g.ID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("id"))
-	}
-	if !g.Created.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
-	}
-	if !g.Modified.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
-	}
+	err = g.DTO.Validate(create)
 
 	hasTaskVersion := !g.TaskVersionID.IsZero()
 	hasExperiment := !g.ExperimentID.IsZero()

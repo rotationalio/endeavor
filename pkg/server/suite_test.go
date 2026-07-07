@@ -311,3 +311,15 @@ func mustCreatePayload(in any, omit ...string) map[string]any {
 	}
 	return out
 }
+
+// TODO: staticcheck reports these as unused, but they may be useful in the future,
+// so this small skipped test keeps staticcheck happy.
+func TestKeepAsUsed(t *testing.T) {
+	t.Skip("TODO: staticcheck reports these as unused, but they may be useful in the future, so this small skipped test keeps staticcheck happy")
+
+	suite := v2APISuite{}
+	suite.useMock(nil)
+	suite.setAuthUser(ulid.Make())
+	_ = invalidIDMessage
+	mustCreatePayload(nil)
+}

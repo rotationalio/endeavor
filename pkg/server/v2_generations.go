@@ -132,10 +132,6 @@ func (s *Server) UpdateGeneration(ctx context.Context, c *gin.Context) (herr *er
 		return api.Error(http.StatusBadRequest, err, "could not parse generation data")
 	}
 
-	if herr = s.CheckIDMatch(id, in.ID); herr != nil {
-		return herr
-	}
-
 	if err = in.Validate(false); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate generation data")
 	}
@@ -143,6 +139,7 @@ func (s *Server) UpdateGeneration(ctx context.Context, c *gin.Context) (herr *er
 	if generation, err = in.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process generation data")
 	}
+	generation.ID = id
 
 	if err = s.storev2.UpdateGeneration(ctx, generation); err != nil {
 		return s.ReplyStoreError(err, "generation")

@@ -4,7 +4,6 @@ package api
 
 import (
 	"strings"
-	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -21,7 +20,7 @@ import (
 
 // Notification is the API representation of a storev2 notification.
 type Notification struct {
-	ID          ulid.ULID                  `json:"id,omitzero"`
+	DTO
 	Sender      *User                      `json:"sender,omitempty,omitzero"`
 	Recipient   *User                      `json:"recipient,omitempty,omitzero"`
 	Type        enum.NotificationType      `json:"type"`
@@ -30,8 +29,6 @@ type Notification struct {
 	IsRead      bool                       `json:"is_read"`
 	Reference   enum.NotificationReference `json:"reference,omitzero"`
 	ReferenceID ulid.ULID                  `json:"reference_id,omitzero"`
-	Created     time.Time                  `json:"created,omitzero"`
-	Modified    time.Time                  `json:"modified,omitzero"`
 }
 
 // NotificationList is the paginated list response for notifications.
@@ -67,7 +64,7 @@ func NewNotification(n *models.Notification) *Notification {
 	}
 
 	out := &Notification{
-		ID:          n.ID,
+		DTO:         DTO{ID: n.ID, Created: n.Created.Time(), Modified: n.Modified.Time()},
 		Sender:      NewUser(n.Sender),
 		Recipient:   NewUser(n.Recipient),
 		Type:        n.Type,
@@ -75,8 +72,6 @@ func NewNotification(n *models.Notification) *Notification {
 		Message:     n.Message,
 		IsRead:      n.IsRead,
 		ReferenceID: ulidValue(n.ReferenceID),
-		Created:     n.Created.Time(),
-		Modified:    n.Modified.Time(),
 	}
 
 	if n.ReferenceType.Valid {
@@ -140,11 +135,11 @@ func (n *Notification) Model() (*models.Notification, error) {
 	}
 
 	if n.Sender != nil {
-		out.SenderID = nullULID(n.Sender.ID)
+		out.SenderID = nullULID(n.Sender.DTO.ID)
 	}
 
 	if n.Recipient != nil {
-		out.RecipientID = n.Recipient.ID
+		out.RecipientID = n.Recipient.DTO.ID
 	}
 
 	return out, nil
@@ -157,16 +152,8 @@ func (n *Notification) Model() (*models.Notification, error) {
 // Validate checks notification payload constraints for create or update requests.
 func (n *Notification) Validate(create bool) (err error) {
 	n.Normalize()
+	err = n.DTO.Validate(create)
 
-	if create && !n.ID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
-	}
-	if !n.Created.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
-	}
-	if !n.Modified.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
-	}
 	if n.Type == enum.NotificationTypeUnknown {
 		err = errors.ValidationError(err, errors.MissingField("type"))
 	}
@@ -184,7 +171,7 @@ func (n *Notification) Validate(create bool) (err error) {
 	}
 
 	if n.Sender != nil {
-		if create && n.Sender.ID.IsZero() {
+		if create && n.Sender.DTO.ID.IsZero() {
 			err = errors.ValidationError(err, errors.MissingField("sender.id"))
 		}
 	}
@@ -194,7 +181,7 @@ func (n *Notification) Validate(create bool) (err error) {
 	}
 
 	if n.Recipient != nil {
-		if create && n.Recipient.ID.IsZero() {
+		if create && n.Recipient.DTO.ID.IsZero() {
 			err = errors.ValidationError(err, errors.MissingField("recipient.id"))
 		}
 	}

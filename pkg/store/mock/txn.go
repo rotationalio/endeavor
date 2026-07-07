@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 	"go.rtnl.ai/ulid"
@@ -186,8 +187,8 @@ type Tx struct {
 	OnCreateIntegration             func(*models.Integration) error
 	OnRetrieveIntegration           func(ulid.ULID) (*models.Integration, error)
 	OnUpdateIntegration             func(*models.Integration) error
-	OnUpdateIntegrationStatus       func(ulid.ULID, enum.ClientStatus) error
-	OnAtomicUpdateIntegrationStatus func(id ulid.ULID, expect enum.ClientStatus, next enum.ClientStatus) error
+	OnUpdateIntegrationStatus       func(ulid.ULID, client.Status) error
+	OnAtomicUpdateIntegrationStatus func(id ulid.ULID, expect client.Status, next client.Status) error
 	OnDeleteIntegration             func(ulid.ULID) error
 
 	//===========================================================================

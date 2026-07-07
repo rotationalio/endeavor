@@ -23,30 +23,27 @@ import (
 
 // TestModelValidate verifies model create and update validation rules.
 func TestModelValidate(t *testing.T) {
-	t.Run("create requires provider id and name", func(t *testing.T) {
-		err := (&api.Model{}).Validate(true)
-		errtest.RequireValidationFields(t, err, "provider_id", "name")
-	})
-
-	t.Run("create rejects read only fields", func(t *testing.T) {
+	t.Run("validate calls dto read only checks", func(t *testing.T) {
 		m := &api.Model{
-			ID:         ulid.Make(),
+			DTO:        api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
 			ProviderID: ulid.Make(),
 			Name:       "gpt-4",
 			UsageID:    ulid.Make(),
-			Created:    time.Now(),
-			Modified:   time.Now(),
 		}
 		err := m.Validate(true)
 		errtest.RequireValidationFields(t, err, "id", "created", "modified", "usage_id")
 	})
 
-	t.Run("update requires id", func(t *testing.T) {
+	t.Run("create requires provider id and name", func(t *testing.T) {
+		err := (&api.Model{}).Validate(true)
+		errtest.RequireValidationFields(t, err, "provider_id", "name")
+	})
+
+	t.Run("update keeps requiring name", func(t *testing.T) {
 		m := &api.Model{
 			ProviderID: ulid.Make(),
-			Name:       "gpt-4",
 		}
-		errtest.RequireValidationFields(t, m.Validate(false), "id")
+		errtest.RequireValidationFields(t, m.Validate(false), "name")
 	})
 }
 

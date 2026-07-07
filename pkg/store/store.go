@@ -7,6 +7,7 @@ import (
 	"io"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/postgres"
@@ -237,8 +238,8 @@ type IntegrationStore interface {
 	CreateIntegration(context.Context, *models.Integration) error
 	RetrieveIntegration(context.Context, ulid.ULID) (*models.Integration, error)
 	UpdateIntegration(context.Context, *models.Integration) error
-	UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, status enum.ClientStatus) error
-	AtomicUpdateIntegrationStatus(ctx context.Context, id ulid.ULID, expect, next enum.ClientStatus) error
+	UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, status client.Status) error
+	AtomicUpdateIntegrationStatus(ctx context.Context, id ulid.ULID, expect, next client.Status) error
 	DeleteIntegration(context.Context, ulid.ULID) error
 }
 

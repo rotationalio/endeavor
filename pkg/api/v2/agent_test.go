@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/ulid"
 )
@@ -19,12 +19,17 @@ import (
 
 // TestAgentValidate verifies agent create and update validation rules.
 func TestAgentValidate(t *testing.T) {
+	t.Run("validate calls dto read only checks", func(t *testing.T) {
+		a := &api.Agent{
+			DTO:         api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
+			Name:        "Test Agent",
+			Description: "Test Description",
+		}
+		errtest.RequireValidationFields(t, a.Validate(true), "id", "created", "modified")
+	})
+
 	t.Run("Create requires a name and description", func(t *testing.T) {
-		err := (&api.Agent{}).Validate(true)
-		require.Error(t, err)
-		var verr errors.ValidationErrors
-		require.ErrorAs(t, err, &verr)
-		require.Len(t, verr, 2)
+		errtest.RequireValidationFields(t, (&api.Agent{}).Validate(true), "name", "description")
 	})
 
 	t.Run("Create requires a valid slug", func(t *testing.T) {
@@ -33,20 +38,12 @@ func TestAgentValidate(t *testing.T) {
 			Description: "Test Description",
 			Slug:        "invalid/slug",
 		}).Validate(true)
-		require.Error(t, err)
-		var verr errors.ValidationErrors
-		require.ErrorAs(t, err, &verr)
-		require.Len(t, verr, 1)
+		errtest.RequireValidationFields(t, err, "slug")
 	})
 
 	t.Run("No read only fields on create", func(t *testing.T) {
 		var num int64 = 8
 		a := &api.Agent{
-			DTO: api.DTO{
-				ID:       ulid.Make(),
-				Created:  time.Now(),
-				Modified: time.Now(),
-			},
 			Name:        "Test Agent",
 			Description: "Test Description",
 			Usage:       &api.Usage{},
@@ -56,21 +53,12 @@ func TestAgentValidate(t *testing.T) {
 				TokenCount:        &num,
 			},
 		}
-		err := a.Validate(true)
-		require.Error(t, err)
-		var verr errors.ValidationErrors
-		require.ErrorAs(t, err, &verr)
-		require.Len(t, verr, 5)
+		errtest.RequireValidationFields(t, a.Validate(true), "usage", "info")
 	})
 
 	t.Run("Update rejects read only fields", func(t *testing.T) {
 		var num int64 = 8
 		a := &api.Agent{
-			DTO: api.DTO{
-				ID:       ulid.Make(),
-				Created:  time.Now(),
-				Modified: time.Now(),
-			},
 			Name:        "Test Agent",
 			Description: "Test Description",
 			Usage:       &api.Usage{},
@@ -80,11 +68,7 @@ func TestAgentValidate(t *testing.T) {
 				TokenCount:        &num,
 			},
 		}
-		err := a.Validate(false)
-		require.Error(t, err)
-		var verr errors.ValidationErrors
-		require.ErrorAs(t, err, &verr)
-		require.Len(t, verr, 5)
+		errtest.RequireValidationFields(t, a.Validate(false), "usage", "info")
 	})
 }
 
