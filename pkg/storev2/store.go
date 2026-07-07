@@ -166,12 +166,6 @@ func (e *Store) Close() error {
 	return e.db.Close()
 }
 
-// MockBackend returns the mock store backend when opened with mock:///.
-func (e *Store) MockBackend() (*mock.Store, bool) {
-	b, ok := e.db.(*mock.Store)
-	return b, ok
-}
-
 func (e *Store) Begin(ctx context.Context, opts *sql.TxOptions) (tx *Txn, err error) {
 	tx = &Txn{}
 	if tx.Tx, err = e.db.BeginTx(ctx, opts); err != nil {

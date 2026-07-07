@@ -441,9 +441,8 @@ func (s *serverTestSuite) requireMock() *mock.Store {
 // requireMockv2 returns the storev2 mock backend from the test-mode server.
 func (s *serverTestSuite) requireMockv2() *mockv2.Store {
 	s.T().Helper()
-	m, ok := s.srv.Storev2().MockBackend()
-	s.Require().True(ok, "expected mock storev2 backend")
-	return m
+	s.Require().NotNil(s.mockv2Backend, "expected mock storev2 backend")
+	return s.mockv2Backend
 }
 
 // drainAndClose reads the body (disables keep-alive) and closes r.
