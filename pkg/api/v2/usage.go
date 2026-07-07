@@ -15,7 +15,7 @@ type Usage struct {
 	OutputTokens stats.Statistics[int64]         `json:"output_tokens"`
 	TotalTokens  stats.Statistics[int64]         `json:"total_tokens"`
 	APICost      stats.Statistics[float64]       `json:"api_cost"`
-	EnergyCost   stats.Statistics[float64]       `json:"energy_cost"`
+	EnergyCost   stats.Statistics[float64]       `json:"energy_cost,omitzero"`
 }
 
 //=============================================================================
