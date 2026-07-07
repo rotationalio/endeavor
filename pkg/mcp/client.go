@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg"
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/oauth/client/authcode"
@@ -67,6 +67,8 @@ const (
 // (those two locks are never held together). Reconnect and repair run entirely
 // under session’s exclusive lock; they take oauthMu only for brief token reads and
 // writes (including while dialing, from [oauthclient.SavingTokenSource]).
+//
+// TODO: does this need to be moved to pkg/horizon/client? or pkg/horizon/mcp/client?
 type Client struct {
 	Integration models.Integration
 	session     session.Session
@@ -78,7 +80,7 @@ type Client struct {
 // the server requires it. Browser-based OAuth is only allowed when ctx is wrapped with
 // [oauthclient.WithInteractive] (the workspace “connect” flow after the user clicks sign-in); otherwise
 // interactive auth fails fast with [oauthclient.ErrOAuthInteractiveRequired].
-func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, err error) {
+func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err error) {
 	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.newclient",
 		trace.WithAttributes(teltrace.EndeavorString("integration.id", integrationID.String())))
 	defer func() { spanEnd("mcp integration connect finished", err) }()
@@ -92,9 +94,9 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 	if integration, err = gw.store.RetrieveIntegration(ctx, integrationID); err != nil {
 		return nil, err
 	}
-	client = &Client{Integration: *integration}
+	c = &Client{Integration: *integration}
 
-	if err = setIntegrationStatus(ctx, integrationID, enum.ClientStatusPending); err != nil {
+	if err = setIntegrationStatus(ctx, integrationID, client.StatusPending); err != nil {
 		return nil, err
 	}
 
@@ -110,7 +112,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 			if cerr == nil {
 				return sess, nil
 			}
-			if st, ok := statusFromErr(cerr, httpRecorder); ok && st == enum.ClientStatusAuthRequired {
+			if st, ok := statusFromErr(cerr, httpRecorder); ok && st == client.StatusAuthRequired {
 				return nil, nil
 			}
 			return nil, cerr
@@ -121,22 +123,22 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 
 	if anonSession != nil {
 		// Connected: set the session pointer in the client and persist the integration as connected.
-		if err = session.RunWithSessionExclusive(&client.session, func(e *session.ExclusiveSession) error {
+		if err = session.RunWithSessionExclusive(&c.session, func(e *session.ExclusiveSession) error {
 			e.SetSession(anonSession)
 			return nil
 		}); err != nil {
 			return nil, err
 		}
 
-		if err = setIntegrationStatus(ctx, integrationID, enum.ClientStatusConnected); err != nil {
+		if err = setIntegrationStatus(ctx, integrationID, client.StatusConnected); err != nil {
 			// Persist failed: close the session we attached so the cached client does not look connected.
-			_ = session.RunWithSessionExclusive(&client.session, func(e *session.ExclusiveSession) error {
+			_ = session.RunWithSessionExclusive(&c.session, func(e *session.ExclusiveSession) error {
 				e.CloseAndClear()
 				return nil
 			})
 			return nil, err
 		}
-		return client, nil
+		return c, nil
 	}
 
 	// Step 2 — RFC 9728 / MCP protected resource metadata + auth server metadata.
@@ -262,18 +264,18 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 
 	// Cache the token for silent reconnects and wrap it in a SavingTokenSource
 	// to persist refreshed tokens.
-	client.oauthMu.Lock()
-	client.oauthToken = ares.Token
-	client.oauthMu.Unlock()
+	c.oauthMu.Lock()
+	c.oauthToken = ares.Token
+	c.oauthMu.Unlock()
 
 	tokCtx := context.WithValue(ctx, oauth2.HTTPClient, httpClient)
 	reuse := oauth2.ReuseTokenSource(ares.Token, ares.Config.TokenSource(tokCtx, ares.Token))
 	saveWrap := oauthclient.SavingTokenSource{
 		Inner: reuse,
 		OnToken: func(t *oauth2.Token) {
-			client.oauthMu.Lock()
-			client.oauthToken = t
-			client.oauthMu.Unlock()
+			c.oauthMu.Lock()
+			c.oauthToken = t
+			c.oauthMu.Unlock()
 		},
 	}
 	authHTTP := httpClientForMCPStream(oauth2TransportNoCancel{inner: &oauth2.Transport{
@@ -291,7 +293,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 	}
 
 	// Connected: set the session pointer in the client.
-	if err = session.RunWithSessionExclusive(&client.session, func(e *session.ExclusiveSession) error {
+	if err = session.RunWithSessionExclusive(&c.session, func(e *session.ExclusiveSession) error {
 		e.SetSession(oauthSession)
 		return nil
 	}); err != nil {
@@ -299,16 +301,16 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (client *Client, er
 	}
 
 	// Persist the integration as connected.
-	if err = setIntegrationStatus(ctx, integrationID, enum.ClientStatusConnected); err != nil {
+	if err = setIntegrationStatus(ctx, integrationID, client.StatusConnected); err != nil {
 		// Persist failed: close the session we attached so the cached client does not look connected.
-		_ = session.RunWithSessionExclusive(&client.session, func(e *session.ExclusiveSession) error {
+		_ = session.RunWithSessionExclusive(&c.session, func(e *session.ExclusiveSession) error {
 			e.CloseAndClear()
 			return nil
 		})
 		return nil, err
 	}
 
-	return client, nil
+	return c, nil
 }
 
 // -----------------------------------------------------------------------------
@@ -379,7 +381,7 @@ func (c *Client) ReconnectSession(ctx context.Context) (err error) {
 		if err := c.reconnectSession(ctx, e); err != nil {
 			return err
 		}
-		return setIntegrationStatus(ctx, c.Integration.ID, enum.ClientStatusConnected)
+		return setIntegrationStatus(ctx, c.Integration.ID, client.StatusConnected)
 	})
 }
 
@@ -403,7 +405,7 @@ func (c *Client) Close() (err error) {
 
 	if hadSession {
 		ctx := context.Background()
-		if err = setIntegrationStatus(ctx, c.Integration.ID, enum.ClientStatusDisconnected); err != nil {
+		if err = setIntegrationStatus(ctx, c.Integration.ID, client.StatusDisconnected); err != nil {
 			return err
 		}
 	}
@@ -484,7 +486,7 @@ func (c *Client) reconnectAnonymous(ctx context.Context, e *session.ExclusiveSes
 
 	// No Bearer: open servers succeed here; auth-gated servers return 401 → interactive required.
 	if sess, err = connectStreamable(ctx, c.Integration.Endpoint, httpClient); err != nil {
-		if st, ok := statusFromErr(err, httpRecorder); ok && st == enum.ClientStatusAuthRequired {
+		if st, ok := statusFromErr(err, httpRecorder); ok && st == client.StatusAuthRequired {
 			return oauthclient.ErrOAuthInteractiveRequired
 		}
 		return err
@@ -558,7 +560,7 @@ func (c *Client) reconnectWithOAuthToken(ctx context.Context, e *session.Exclusi
 	// New streamable session; refresh persists updated access tokens via SavingTokenSource.
 	var sess *mcpsdk.ClientSession
 	if sess, err = connectStreamable(ctx, c.Integration.Endpoint, authHTTP); err != nil {
-		if st, ok := statusFromErr(err, baseRecorder); ok && st == enum.ClientStatusAuthRequired {
+		if st, ok := statusFromErr(err, baseRecorder); ok && st == client.StatusAuthRequired {
 			return oauthclient.ErrOAuthInteractiveRequired
 		}
 		return err
@@ -585,7 +587,7 @@ func (c *Client) reconnectSession(ctx context.Context, e *session.ExclusiveSessi
 	c.closeSession(e)
 
 	// Set the integration status to [enum.IntegrationStatusPending] before connecting.
-	if err = setIntegrationStatus(ctx, c.Integration.ID, enum.ClientStatusPending); err != nil {
+	if err = setIntegrationStatus(ctx, c.Integration.ID, client.StatusPending); err != nil {
 		return err
 	}
 
@@ -631,7 +633,7 @@ func (c *Client) repairSession(ctx context.Context) (err error) {
 			return err
 		}
 
-		return setIntegrationStatus(ctx, c.Integration.ID, enum.ClientStatusConnected)
+		return setIntegrationStatus(ctx, c.Integration.ID, client.StatusConnected)
 	})
 }
 

@@ -6,8 +6,8 @@ import (
 	"context"
 	"database/sql"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -56,7 +56,7 @@ func (tx *Txn) UpdateIntegration(integration *models.Integration) error {
 }
 
 // UpdateIntegrationStatus sets status and the modified timestamp for id.
-func (tx *Txn) UpdateIntegrationStatus(id ulid.ULID, status enum.ClientStatus) error {
+func (tx *Txn) UpdateIntegrationStatus(id ulid.ULID, status client.Status) error {
 	if b, ok := tx.Tx.(IntegrationStore); ok {
 		return b.UpdateIntegrationStatus(id, status)
 	}
@@ -80,7 +80,7 @@ func (tx *Txn) UpdateIntegrationStatus(id ulid.ULID, status enum.ClientStatus) e
 
 // AtomicUpdateIntegrationStatus sets next only when the current status equals expect.
 // Returns [errors.ErrUnimplemented] if the backend does not implement it.
-func (tx *Txn) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.ClientStatus) error {
+func (tx *Txn) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next client.Status) error {
 	if b, ok := tx.Tx.(IntegrationStoreBackend); ok {
 		return b.AtomicUpdateIntegrationStatus(id, expect, next)
 	}
@@ -135,13 +135,13 @@ func (s *Store) UpdateIntegration(ctx context.Context, integration *models.Integ
 	})
 }
 
-func (s *Store) UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, status enum.ClientStatus) error {
+func (s *Store) UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, status client.Status) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		return tx.UpdateIntegrationStatus(id, status)
 	})
 }
 
-func (s *Store) AtomicUpdateIntegrationStatus(ctx context.Context, id ulid.ULID, expect, next enum.ClientStatus) error {
+func (s *Store) AtomicUpdateIntegrationStatus(ctx context.Context, id ulid.ULID, expect, next client.Status) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		return tx.AtomicUpdateIntegrationStatus(id, expect, next)
 	})

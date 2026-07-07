@@ -3,8 +3,8 @@ package mock
 import (
 	"database/sql"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
@@ -63,7 +63,7 @@ func (s *Store) UpdateIntegration(integration *models.Integration) error {
 	panic(errors.Fmt("%s callback is not mocked", UpdateIntegration))
 }
 
-func (s *Store) UpdateIntegrationStatus(id ulid.ULID, status enum.ClientStatus) error {
+func (s *Store) UpdateIntegrationStatus(id ulid.ULID, status client.Status) error {
 	if err := s.assertWritable(); err != nil {
 		return err
 	}
@@ -74,7 +74,7 @@ func (s *Store) UpdateIntegrationStatus(id ulid.ULID, status enum.ClientStatus) 
 	panic(errors.Fmt("%s callback is not mocked", UpdateIntegrationStatus))
 }
 
-func (s *Store) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.ClientStatus) error {
+func (s *Store) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next client.Status) error {
 	if err := s.assertWritable(); err != nil {
 		return err
 	}
