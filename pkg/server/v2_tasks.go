@@ -13,7 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal/filter"
@@ -36,8 +36,7 @@ func (s *Server) ListTasks(ctx context.Context, c *gin.Context) *errors.HTTPErro
 	}
 
 	// Set the agent ID on the span
-	// TODO: rename teltrace to "attrs" and have a ULID() function to easily return one KV.
-	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("agent.id", agentID)...)
+	trace.SpanFromContext(ctx).SetAttributes(attrs.ULID("agent", agentID))
 
 	// Parse the task list query
 	in = &api.TaskListQuery{}
@@ -76,8 +75,7 @@ func (s *Server) CreateTask(ctx context.Context, c *gin.Context) *errors.HTTPErr
 	}
 
 	// Set the agentID on the span
-	// TODO: rename teltrace to "attrs" and have a ULID() function to easily return one KV.
-	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("agent.id", agentID)...)
+	trace.SpanFromContext(ctx).SetAttributes(attrs.ULID("agent", agentID))
 
 	in = &api.Task{}
 	if err = c.BindJSON(in); err != nil {
@@ -144,8 +142,7 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 		}
 
 		// Set the task ID on the span
-		// TODO: rename teltrace to "attrs" and have a ULID() function to easily return one KV.
-		trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("task.id", id)...)
+		trace.SpanFromContext(ctx).SetAttributes(attrs.ULID("task", id))
 
 		// Retrieve the task from the database
 		if task, err = s.storev2.RetrieveTask(ctx, id); err != nil {

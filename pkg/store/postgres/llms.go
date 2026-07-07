@@ -3,12 +3,11 @@ package postgres
 import (
 	"context"
 	"database/sql"
-	"slices"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
 
@@ -66,10 +65,10 @@ func (t *Tx) CreateLLM(in *models.LLM) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
-	span.SetAttributes(slices.Concat(
-		teltrace.UlidAttrs("llm.id", in.ID),
-		[]attribute.KeyValue{slugResultAttr(in.Slug)},
-	)...)
+	span.SetAttributes(
+		attrs.ULID("llm", in.ID),
+		slugResultAttr(in.Slug),
+	)
 
 	if _, err = t.Exec(createLLMSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -84,7 +83,7 @@ const (
 )
 
 func (t *Tx) RetrieveLLM(identifier any) (out *models.LLM, err error) {
-	span, spanEnd := t.Span("retrieveLLM", teltrace.IdentifierAttrs(identifier)...)
+	span, spanEnd := t.Span("retrieveLLM", attrs.Identifier("llm", identifier))
 	defer func() { spanEnd("retrieved LLM", err) }()
 
 	var (
@@ -115,10 +114,10 @@ func (t *Tx) RetrieveLLM(identifier any) (out *models.LLM, err error) {
 	if err = out.Scan(t.QueryRow(stmt, arg)); err != nil {
 		return nil, dbe(err)
 	}
-	span.SetAttributes(slices.Concat(
-		teltrace.UlidAttrs("llm.id", out.ID),
-		[]attribute.KeyValue{slugResultAttr(out.Slug)},
-	)...)
+	span.SetAttributes(
+		attrs.ULID("llm", out.ID),
+		slugResultAttr(out.Slug),
+	)
 	return out, nil
 }
 
@@ -127,7 +126,7 @@ const (
 )
 
 func (t *Tx) UpdateLLM(in *models.LLM) (err error) {
-	span, spanEnd := t.Span("updateLLM", teltrace.UlidAttrs("llm.id", in.ID)...)
+	span, spanEnd := t.Span("updateLLM", attrs.ULID("llm", in.ID))
 	defer func() { spanEnd("updated LLM", err) }()
 
 	if in.ID.IsZero() {
@@ -156,7 +155,7 @@ const (
 )
 
 func (t *Tx) DeleteLLM(llmID ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteLLM", teltrace.UlidAttrs("llm.id", llmID)...)
+	_, spanEnd := t.Span("deleteLLM", attrs.ULID("llm", llmID))
 	defer func() { spanEnd("deleted LLM", err) }()
 
 	if llmID.IsZero() {
