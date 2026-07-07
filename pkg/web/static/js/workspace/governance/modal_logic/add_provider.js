@@ -121,6 +121,27 @@ export function initializeAddProviderModal(root = document) {
 
   const form = document.getElementById("addProviderForm");
   const modal = document.getElementById("addProviderModal");
+  const addProviderButton = document.getElementById("addProviderButton");
+  const testConnectionButton = document.getElementById("testConnectionButton");
+
+  // The Add Provider button is gated on a successful Test Connection. Any
+  // change to the form inputs invalidates the last test result and re-disables
+  // submission until the connection is re-tested.
+  const resetTestConnectionGate = () => {
+    if (addProviderButton) addProviderButton.disabled = true;
+  };
+
+  if (testConnectionButton) {
+    testConnectionButton.addEventListener("htmx:afterRequest", (e) => {
+      if (!e.detail.successful) return;
+      if (addProviderButton) addProviderButton.disabled = false;
+    });
+  }
+
+  if (form) {
+    form.addEventListener("input", resetTestConnectionGate);
+    form.addEventListener("change", resetTestConnectionGate);
+  }
 
   // Sync placeholder + conditional fields to the select's current value.
   const dispatch = () => {
@@ -130,6 +151,8 @@ export function initializeAddProviderModal(root = document) {
     setDefaultContainersVisibility();
     const handler = providerHandlers[select.value];
     if (handler) handler(ctx);
+    // Switching providers invalidates any prior test result.
+    resetTestConnectionGate();
   };
 
   // Trigger the handler for the provider name select change upon provider name select change.
