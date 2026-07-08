@@ -220,12 +220,12 @@ func (s *Server) ListProviderModels(ctx context.Context, c *gin.Context) (herr *
 	}
 
 	if err = s.storev2.WithReadOnly(ctx, func(tx *storev2.Txn) error {
-		var exists bool
-		if exists, err = tx.ProviderExists(id); err != nil {
+		var uid ulid.ULID
+		if uid, err = tx.ProviderExists(id); err != nil {
 			return err
 		}
 
-		if !exists {
+		if uid.IsZero() {
 			return errors.ErrNotFound
 		}
 
@@ -283,11 +283,11 @@ func (s *Server) ListProviderCredentials(ctx context.Context, c *gin.Context) (h
 	}
 
 	if err = s.storev2.WithReadOnly(ctx, func(tx *storev2.Txn) error {
-		var exists bool
-		if exists, err = tx.ProviderExists(id); err != nil {
+		var uid ulid.ULID
+		if uid, err = tx.ProviderExists(id); err != nil {
 			return err
 		}
-		if !exists {
+		if uid.IsZero() {
 			providerMissing = true
 			return errors.ErrNotFound
 		}
@@ -352,11 +352,11 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 	}
 
 	if err = s.storev2.WithTx(ctx, nil, func(tx *storev2.Txn) error {
-		var exists bool
-		if exists, err = tx.ProviderExists(providerId); err != nil {
+		var uid ulid.ULID
+		if uid, err = tx.ProviderExists(providerId); err != nil {
 			return err
 		}
-		if !exists {
+		if uid.IsZero() {
 			providerMissing = true
 			return errors.ErrNotFound
 		}
@@ -417,11 +417,11 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 	}
 
 	if err = s.storev2.WithTx(ctx, nil, func(tx *storev2.Txn) error {
-		var exists bool
-		if exists, err = tx.ProviderExists(id); err != nil {
+		var uid ulid.ULID
+		if uid, err = tx.ProviderExists(id); err != nil {
 			return err
 		}
-		if !exists {
+		if uid.IsZero() {
 			providerMissing = true
 			return errors.ErrNotFound
 		}
@@ -470,11 +470,11 @@ func (s *Server) DeleteProviderCredential(ctx context.Context, c *gin.Context) (
 	}
 
 	if err = s.storev2.WithTx(ctx, nil, func(tx *storev2.Txn) error {
-		var exists bool
-		if exists, err = tx.ProviderExists(id); err != nil {
+		var uid ulid.ULID
+		if uid, err = tx.ProviderExists(id); err != nil {
 			return err
 		}
-		if !exists {
+		if uid.IsZero() {
 			providerMissing = true
 			return errors.ErrNotFound
 		}

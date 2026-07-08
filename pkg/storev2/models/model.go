@@ -6,6 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -372,4 +373,12 @@ func (m *Model) Equal(other *Model) bool {
 		m.AuthType == other.AuthType &&
 		CompareNullULID(m.Credentials, other.Credentials) == 0 &&
 		CompareNullULID(m.UsageID, other.UsageID) == 0
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (m *Model) Resource() resource.Resource {
+	return resource.Model
 }

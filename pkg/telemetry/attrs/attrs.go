@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"go.opentelemetry.io/otel/attribute"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/ulid"
 )
 
@@ -63,34 +64,34 @@ func Duration(suffix string, value time.Duration) attribute.KeyValue {
 
 // Records the identifier as a ULID for the resource. E.g. endeavor.task.ulid.1234567890.
 // If the ULID is zero, it encodes as "endeavor.task.ulid.invalid".
-func ULID(resource string, id ulid.ULID) attribute.KeyValue {
+func ULID(resource resource.Resource, id ulid.ULID) attribute.KeyValue {
 	if id.IsZero() {
-		return Bool(resource+".ulid.invalid", true)
+		return Bool(resource.String()+".ulid.invalid", true)
 	}
-	return String(resource+".ulid", id.String())
+	return String(resource.String()+".ulid", id.String())
 }
 
 // Records the identifier as a slug for the resource. E.g. endeavor.agent.slug.
 // If the slug is empty, it encodes as "endeavor.agent.slug.invalid".
-func Slug(resource string, slug string) attribute.KeyValue {
+func Slug(resource resource.Resource, slug string) attribute.KeyValue {
 	if slug == "" {
-		return Bool(resource+".slug.invalid", true)
+		return Bool(resource.String()+".slug.invalid", true)
 	}
-	return String(resource+".slug", slug)
+	return String(resource.String()+".slug", slug)
 }
 
 // Encodes a ULID or a slug as an endeavor identifier based on the resource. For
 // example, a task with ID "1234567890" and resource "task" would encode as
 // "endeavor.task.ulid.1234567890". Accepts a non-zero ULID or a non-empty slug. If the
 // value is zero ULID or empty string, it encodes as "endeavor.task.identifier.invalid".
-func Identifier(resource string, id any) attribute.KeyValue {
+func Identifier(resource resource.Resource, id any) attribute.KeyValue {
 	switch value := id.(type) {
 	case ulid.ULID:
 		return ULID(resource, value)
 	case string:
 		return Slug(resource, value)
 	default:
-		return Bool(resource+".identifier.invalid", true)
+		return Bool(resource.String()+".identifier.invalid", true)
 	}
 }
 
@@ -100,9 +101,9 @@ func Identifier(resource string, id any) attribute.KeyValue {
 // an experiment depending on what is being commented on. The resource is the
 // originating object, e.g. "object", the id is the ID of the object, and the kind is
 // the type of the object, e.g. "generation" or "experiment".
-func GenericFK(resource string, id ulid.ULID, kind string) []attribute.KeyValue {
+func GenericFK(resource resource.Resource, id ulid.ULID, kind string) []attribute.KeyValue {
 	return []attribute.KeyValue{
 		ULID(resource, id),
-		String(resource+".type", kind),
+		String(resource.String()+".type", kind),
 	}
 }

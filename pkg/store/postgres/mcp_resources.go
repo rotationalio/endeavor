@@ -7,6 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
@@ -21,7 +22,7 @@ const (
 
 func (t *Tx) ListMCPResources(integrationID ulid.ULID, page *models.ULIDCursor) (out *models.MCPResourcePage, err error) {
 	kvs := ulidCursorAttrs(page)
-	kvs = append(kvs, attrs.ULID("integration", integrationID))
+	kvs = append(kvs, attrs.ULID(resource.Integration, integrationID))
 	span, spanEnd := t.Span("listMCPResources", kvs...)
 	defer func() { spanEnd("listed MCP resources", err) }()
 
@@ -57,7 +58,7 @@ const (
 )
 
 func (t *Tx) CreateMCPResource(in *models.MCPResource) (err error) {
-	span, spanEnd := t.Span("createMCPResource", attrs.ULID("integration", in.IntegrationID))
+	span, spanEnd := t.Span("createMCPResource", attrs.ULID(resource.Integration, in.IntegrationID))
 	defer func() { spanEnd("created MCP resource", err) }()
 
 	if !in.ID.IsZero() {
@@ -68,8 +69,8 @@ func (t *Tx) CreateMCPResource(in *models.MCPResource) (err error) {
 		return dbe(err)
 	}
 	span.SetAttributes(
-		attrs.ULID("mcp_resource", in.ID),
-		attrs.ULID("integration", in.IntegrationID),
+		attrs.ULID(resource.MCPResource, in.ID),
+		attrs.ULID(resource.Integration, in.IntegrationID),
 	)
 
 	if _, err = t.Exec(createMCPResourceSQL, in.Params()...); err != nil {
@@ -84,7 +85,7 @@ const (
 )
 
 func (t *Tx) RetrieveMCPResource(resourceID ulid.ULID) (out *models.MCPResource, err error) {
-	span, spanEnd := t.Span("retrieveMCPResource", attrs.ULID("mcp_resource", resourceID))
+	span, spanEnd := t.Span("retrieveMCPResource", attrs.ULID(resource.MCPResource, resourceID))
 	defer func() { spanEnd("retrieved MCP resource", err) }()
 
 	if resourceID.IsZero() {
@@ -96,8 +97,8 @@ func (t *Tx) RetrieveMCPResource(resourceID ulid.ULID) (out *models.MCPResource,
 		return nil, dbe(err)
 	}
 	span.SetAttributes(
-		attrs.ULID("mcp_resource", out.ID),
-		attrs.ULID("integration", out.IntegrationID),
+		attrs.ULID(resource.MCPResource, out.ID),
+		attrs.ULID(resource.Integration, out.IntegrationID),
 	)
 	return out, nil
 }
@@ -107,7 +108,7 @@ const (
 )
 
 func (t *Tx) UpdateMCPResource(in *models.MCPResource) (err error) {
-	_, spanEnd := t.Span("updateMCPResource", attrs.ULID("mcp_resource", in.ID), attrs.ULID("integration", in.IntegrationID))
+	_, spanEnd := t.Span("updateMCPResource", attrs.ULID(resource.MCPResource, in.ID), attrs.ULID(resource.Integration, in.IntegrationID))
 	defer func() { spanEnd("updated MCP resource", err) }()
 
 	if in.ID.IsZero() {
@@ -135,7 +136,7 @@ const (
 )
 
 func (t *Tx) DeleteMCPResource(resourceID ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteMCPResource", attrs.ULID("mcp_resource", resourceID))
+	_, spanEnd := t.Span("deleteMCPResource", attrs.ULID(resource.MCPResource, resourceID))
 	defer func() { spanEnd("deleted MCP resource", err) }()
 
 	if resourceID.IsZero() {

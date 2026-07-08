@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/nlp/mathematics"
@@ -86,8 +87,8 @@ var _ radish.Task = (*AutomatedMetricsTask)(nil)
 func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.automated_metrics",
 		trace.WithAttributes(
-			attrs.ULID("generation", t.GenerationID),
-			attrs.ULID("task", t.TaskID),
+			attrs.ULID(resource.Generation, t.GenerationID),
+			attrs.ULID(resource.Task, t.TaskID),
 		))
 	defer func() { spanEnd("automated metrics computed", err) }()
 
@@ -297,8 +298,8 @@ var _ radish.Task = (*MetricsAggregationTask)(nil)
 func (t *MetricsAggregationTask) Do(ctx context.Context) (err error) {
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.metrics_aggregation",
 		trace.WithAttributes(
-			attrs.ULID("run", t.RunID),
-			attrs.ULID("task", t.TaskID),
+			attrs.ULID(resource.Run, t.RunID),
+			attrs.ULID(resource.Task, t.TaskID),
 		))
 	defer func() { spanEnd("run metrics aggregation completed", err) }()
 
@@ -454,9 +455,9 @@ var _ radish.Task = (*PromptResponseCoherenceTask)(nil)
 func (t *PromptResponseCoherenceTask) Do(ctx context.Context) (err error) {
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.prompt_response_coherence",
 		trace.WithAttributes(
-			attrs.ULID("generation", t.GenerationID),
-			attrs.ULID("task", t.TaskID),
-			attrs.ULID("metric", t.MetricID),
+			attrs.ULID(resource.Generation, t.GenerationID),
+			attrs.ULID(resource.Task, t.TaskID),
+			attrs.ULID(resource.Metric, t.MetricID),
 		))
 	defer func() { spanEnd("prompt-response coherence computed", err) }()
 

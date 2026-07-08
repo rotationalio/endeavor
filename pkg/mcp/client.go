@@ -18,6 +18,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/oauth/client/authcode"
 	oauthmcpextra "go.rtnl.ai/endeavor/pkg/oauth/client/mcpextra"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
@@ -83,7 +84,7 @@ type Client struct {
 // interactive auth fails fast with [oauthclient.ErrOAuthInteractiveRequired].
 func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err error) {
 	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.newclient",
-		trace.WithAttributes(attrs.ULID("integration", integrationID)))
+		trace.WithAttributes(attrs.ULID(resource.Integration, integrationID)))
 	defer func() { spanEnd("mcp integration connect finished", err) }()
 
 	// Retrieve the integration from the store and create a new client.
@@ -221,7 +222,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err err
 			authHost = u.Host
 		}
 		teltrace.AddSpanEvent(ctx2, "mcp.oauth.wait_registered",
-			attrs.ULID("integration.id", integration.ID),
+			attrs.ULID(resource.Integration, integration.ID),
 			attrs.Int("oauth.state.len", len(st)),
 			attrs.String("oauth.authorize_url.host", authHost))
 
@@ -375,7 +376,7 @@ func (c *Client) ReconnectSession(ctx context.Context) (err error) {
 	}
 
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.reconnect_session",
-		trace.WithAttributes(attrs.ULID("integration", c.Integration.ID)))
+		trace.WithAttributes(attrs.ULID(resource.Integration, c.Integration.ID)))
 	defer func() { spanEnd("mcp integration reconnect session finished", err) }()
 
 	return session.RunWithSessionExclusive(&c.session, func(e *session.ExclusiveSession) error {

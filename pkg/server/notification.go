@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -143,7 +144,7 @@ func (s *Server) RetrieveNotificationV1(c *gin.Context) {
 		return
 	}
 
-	span.SetAttributes(attrs.ULID("notification", id))
+	span.SetAttributes(attrs.ULID(resource.Notification, id))
 
 	out, herr := s.retrieveNotificationV1(ctx, c, id)
 	if herr != nil {
@@ -212,7 +213,7 @@ func (s *Server) UpdateNotificationV1(c *gin.Context) {
 		return
 	}
 
-	span.SetAttributes(attrs.ULID("notification", id))
+	span.SetAttributes(attrs.ULID(resource.Notification, id))
 
 	// Bind request body to the notification model.
 	in = &api.Notification{}
@@ -286,7 +287,7 @@ func (s *Server) UpdateNotificationReadV1(c *gin.Context) {
 		return
 	}
 
-	span.SetAttributes(attrs.ULID("notification", id))
+	span.SetAttributes(attrs.ULID(resource.Notification, id))
 
 	// Bind request body to the notification read request model.
 	in = &api.NotificationReadRequest{}
@@ -361,7 +362,7 @@ func (s *Server) DeleteNotificationV1(c *gin.Context) {
 		return
 	}
 
-	span.SetAttributes(attrs.ULID("notification", id))
+	span.SetAttributes(attrs.ULID(resource.Notification, id))
 
 	// Delete notification from the store.
 	if err = s.store.DeleteNotification(ctx, id); err != nil {

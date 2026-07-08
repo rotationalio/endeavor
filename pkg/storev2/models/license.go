@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/x/slugify"
 )
@@ -144,4 +145,12 @@ func (l *License) Equal(other *License) bool {
 		return l == other
 	}
 	return l.Compare(other) == 0
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (l *License) Resource() resource.Resource {
+	return resource.License
 }

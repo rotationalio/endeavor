@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/pagination"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -200,7 +201,7 @@ func (s *Server) CreateIntegration(c *gin.Context) {
 		)
 
 		teltrace.AddSpanEvent(ctx, "api.integration_refresh.queue_failed",
-			attrs.ULID("integration", integration.ID),
+			attrs.ULID(resource.Integration, integration.ID),
 			attrs.String("api.operation", "createIntegration"),
 		)
 		c.Error(err)
@@ -237,7 +238,7 @@ func (s *Server) RetrieveIntegration(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("integration", id))
+	span.SetAttributes(attrs.ULID(resource.Integration, id))
 
 	out, herr := s.retrieveIntegration(ctx, c, id)
 	if herr != nil {
@@ -273,7 +274,7 @@ func (s *Server) IntegrationCard(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("integration", id))
+	span.SetAttributes(attrs.ULID(resource.Integration, id))
 
 	out, herr := s.retrieveIntegration(ctx, c, id)
 	if herr != nil {
@@ -414,7 +415,7 @@ func (s *Server) UpdateIntegration(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("integration", id))
+	span.SetAttributes(attrs.ULID(resource.Integration, id))
 
 	// Bind request body to the integration model.
 	in = &api.Integration{}
@@ -487,7 +488,7 @@ func (s *Server) DeleteIntegration(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("integration", id))
+	span.SetAttributes(attrs.ULID(resource.Integration, id))
 
 	// Delete integration from the store.
 	if err = s.store.DeleteIntegration(ctx, id); err != nil {
@@ -521,7 +522,7 @@ func (s *Server) RefreshIntegration(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("integration", id))
+	span.SetAttributes(attrs.ULID(resource.Integration, id))
 
 	// Queue an integration refresh task
 	if err = s.tasks.Queue(
@@ -538,7 +539,7 @@ func (s *Server) RefreshIntegration(c *gin.Context) {
 			slog.String("integration_id", id.String()),
 		)
 		teltrace.AddSpanEvent(ctx, "api.integration_refresh.queue_failed",
-			attrs.ULID("integration", id),
+			attrs.ULID(resource.Integration, id),
 			attrs.String("api.operation", "refreshIntegration"),
 		)
 		c.Error(err)

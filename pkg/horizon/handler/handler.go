@@ -14,6 +14,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/media"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
@@ -144,14 +145,14 @@ func (h Handler) Handle(c *gin.Context) {
 		result  *horizon.Result
 	)
 
-	kvs := []attribute.KeyValue{attrs.ULID("task", h.task.ID)}
+	kvs := []attribute.KeyValue{attrs.ULID(resource.Task, h.task.ID)}
 	if h.agent != nil {
-		kvs = append(kvs, attrs.ULID("agent", h.agent.ID))
-		kvs = append(kvs, attrs.Slug("agent", h.agent.Slug))
+		kvs = append(kvs, attrs.ULID(resource.Agent, h.agent.ID))
+		kvs = append(kvs, attrs.Slug(resource.Agent, h.agent.Slug))
 	}
-	kvs = append(kvs, attrs.Slug("task", h.task.Slug))
+	kvs = append(kvs, attrs.Slug(resource.Task, h.task.Slug))
 	kvs = append(kvs, attrs.String("task.version", h.task.Version.String()))
-	kvs = append(kvs, attrs.Slug("llm", h.task.LLM.Slug))
+	kvs = append(kvs, attrs.Slug(resource.Model, h.task.LLM.Slug))
 
 	ctx, _, spanEnd := teltrace.StartSpan(c.Request.Context(), tracer, "horizon.handler.handle", trace.WithAttributes(kvs...))
 	defer func() { spanEnd("horizon handler completed", err) }()
