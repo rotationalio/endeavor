@@ -28,8 +28,9 @@ type Agent struct {
 	UsageID     ulid.NullULID  // The ID of the cached usage aggregate for this agent
 
 	// Associations
-	BAO  *BAO       // Business Aligned Objective (if any)
-	Info *AgentInfo // Aggregated information about the agent
+	BAO   *BAO       // Business Aligned Objective (if any)
+	Info  *AgentInfo // Aggregated information about the agent
+	Usage *Usage     // Cached usage aggregate for this agent
 }
 
 type AgentInfo struct {

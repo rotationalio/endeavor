@@ -37,6 +37,7 @@ var (
 	ErrBAOAssociation          = errors.New("associated BAO does not match the one assigned to the agent or task")
 	ErrBAOInvalidRef           = errors.New("BAO must reference exactly one agent, task, or workflow")
 	ErrBAOTaskReference        = errors.New("BAO does not reference this task")
+	ErrUsageAssociation        = errors.New("usage does not reference this agent")
 	ErrEmptySlug               = errors.New("slug cannot be empty")
 	ErrGenerationParent        = errors.New("generation must belong to exactly one task version or experiment")
 	ErrInvalidBaseModel        = errors.New("base model should either have an ID and created timestamp, or neither")
