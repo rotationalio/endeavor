@@ -231,6 +231,31 @@ Use **`endeavor db migrate-v1-to-v2`** when you want a single command that:
 
 This command accepts the global `--dsn` and an optional (usually not needed; see "Backup & Restore" above) `--include-media` flag.
 
+#### Coffer prerequisite for v1 -> v2
+
+Before running v1 -> v2 migration, ensure a default-namespace (`""`) key is registered in the legacy v1 `coffer_keys` table on the source database (this becomes `coffer_keys_v1` in the translated v2 restore flow).
+
+Current `endeavor coffer register` writes to v2 `coffer_keys`, so if you need to register the legacy v1 row, use the `v0.37.0` CLI:
+
+```shell
+# From your current working tree, build the legacy registrar binary.
+git fetch --tags
+git checkout v0.37.0
+go build -o ./tmp/bin/endeavor-v0.37.0 ./cmd/endeavor
+
+# Generate a key file and register default namespace into v1 coffer_keys.
+# Be sure to save it under a different key name if you are generating tenant keys,
+# below example is when you are working in development mode.
+./tmp/bin/endeavor-v0.37.0 coffer generate \
+  --output ./tmp/coffer/default.pem \
+  --register \
+  --namespace "" \
+  --dsn "postgres://..."
+
+# Return to your current branch/commit before running migration with the current binary.
+git checkout -
+```
+
 ```shell
 endeavor db migrate-v1-to-v2 --dsn "postgres://..." --verbose
 endeavor db migrate-v1-to-v2 --dsn "postgres://..." --include-media --verbose

@@ -22,8 +22,8 @@ import (
 	v1models "go.rtnl.ai/endeavor/pkg/store/models"
 	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
 	v2models "go.rtnl.ai/endeavor/pkg/storev2/models"
-	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
@@ -107,11 +107,11 @@ func (r *RestorerV2) Run(ctx context.Context, ra io.ReaderAt, size int64) (repor
 		if err := assertV2RestoreTargetEmpty(tx); err != nil {
 			return err
 		}
-		created, err := insertTranslatedV2(ctx, tx, r.Store, translated, r.Logger)
+		secretsCreated, err := insertTranslatedV2(ctx, tx, r.Store, translated, r.Logger)
 		if err != nil {
 			return err
 		}
-		createdCredentialSecrets = append(createdCredentialSecrets, created...)
+		createdCredentialSecrets = append(createdCredentialSecrets, secretsCreated...)
 		if manifest.IncludeMedia && r.Blobs != nil {
 			if err := restoreV2MediaBlobs(ctx, tx, zr, r.Blobs); err != nil {
 				return err
@@ -316,16 +316,13 @@ var v2RestoreGuardTables = []string{
 	"comments",
 	"media",
 	"notifications",
-	"coffer_keys",
 	"coffer_secrets",
+	// coffer_keys is excluded because production may already have active key rows.
 }
 
 // insertTranslatedV2 inserts translated rows in FK-safe order in a single tx.
 func insertTranslatedV2(ctx context.Context, tx *storev2.Txn, store *storev2.Store, rows *V2TranslatedData, logger ProgressFn) ([]ulid.ULID, error) {
-	createdCredentialSecrets, err := materializeProviderCredentialSecrets(ctx, store, rows)
-	if err != nil {
-		return createdCredentialSecrets, err
-	}
+	var createdCredentialSecrets []ulid.ULID
 
 	steps := []struct {
 		table string
@@ -400,6 +397,14 @@ func insertTranslatedV2(ctx context.Context, tx *storev2.Txn, store *storev2.Sto
 		{
 			table: "coffer_secrets",
 			run: func() error {
+				// First materialize provider credential secrets via coffer.
+				secretsCreated, err := materializeProviderCredentialSecrets(ctx, cofferTxView{Store: store, tx: tx}, rows)
+				if err != nil {
+					return err
+				}
+				createdCredentialSecrets = append(createdCredentialSecrets, secretsCreated...)
+
+				// Then insert all coffer_v1 secrets.
 				for _, row := range rows.CofferSecrets {
 					if _, err := tx.InsertCofferSecret(row); err != nil {
 						return err
@@ -724,11 +729,7 @@ func patchAgentTaskBAORefs(tx *storev2.Txn, baRows []*v2models.BAO) error {
 
 // materializeProviderCredentialSecrets persists translated credential payloads into
 // coffer and injects resulting secret IDs onto provider_credentials rows before insert.
-//
-// When coffer is disabled (typical lightweight test configs), provider_credentials
-// rows are still inserted with synthetic secret IDs so migration output remains
-// structurally complete in tests/minimal environments.
-func materializeProviderCredentialSecrets(ctx context.Context, store *storev2.Store, rows *V2TranslatedData) ([]ulid.ULID, error) {
+func materializeProviderCredentialSecrets(ctx context.Context, store coffer.CofferStore, rows *V2TranslatedData) ([]ulid.ULID, error) {
 	if len(rows.ProviderCredentials) == 0 || len(rows.Credentials) == 0 {
 		return nil, nil
 	}
@@ -741,56 +742,7 @@ func materializeProviderCredentialSecrets(ctx context.Context, store *storev2.St
 		return nil, err
 	}
 	if !conf.Coffer.Enabled {
-		// Test and minimal configs commonly disable coffer. Keep provider credential
-		// rows by assigning synthetic secret IDs and companion coffer_secrets rows so
-		// FK constraints still hold.
-		if len(rows.CofferKeys) == 0 {
-			rows.CofferKeys = append(rows.CofferKeys, &v2models.CofferKey{
-				KeyID:         []byte("v1v2-synthetic-coffer-key"),
-				Namespace:     coffer.ProviderCredentialsNamespace,
-				LockerEdition: "v1",
-				Shibboleth:    []byte("v1v2"),
-				Active:        true,
-				Created:       fields.TimeNow(),
-			})
-		}
-		keyID := append([]byte(nil), rows.CofferKeys[0].KeyID...)
-		if len(keyID) == 0 {
-			return nil, fmt.Errorf("backup: coffer disabled fallback requires non-empty key id")
-		}
-
-		now := fields.TimeNow()
-		existingSecrets := make(map[ulid.ULID]struct{}, len(rows.CofferSecrets))
-		for _, row := range rows.CofferSecrets {
-			existingSecrets[row.ID] = struct{}{}
-		}
-		for _, row := range rows.ProviderCredentials {
-			if row.SecretID.IsZero() {
-				row.SecretID = ulid.Make()
-			}
-			if row.Created.IsZero() {
-				row.Created = now
-			}
-			if row.Modified.IsZero() {
-				row.Modified = row.Created
-			}
-			if _, ok := existingSecrets[row.SecretID]; ok {
-				continue
-			}
-			rows.CofferSecrets = append(rows.CofferSecrets, &v2models.CofferSecret{
-				BaseModel: tidal.BaseModel{
-					ID:       row.SecretID,
-					Created:  now,
-					Modified: now,
-				},
-				Namespace:  coffer.ProviderCredentialsNamespace,
-				Ciphertext: []byte("coffer-disabled-placeholder"),
-				KeyID:      append([]byte(nil), keyID...),
-			})
-			existingSecrets[row.SecretID] = struct{}{}
-		}
-		rows.Credentials = nil
-		return nil, nil
+		return nil, fmt.Errorf("backup: coffer must be enabled for provider credential migration")
 	}
 	if err = coffer.Init(ctx, store, conf.Coffer); err != nil {
 		return nil, err
@@ -816,6 +768,27 @@ func materializeProviderCredentialSecrets(ctx context.Context, store *storev2.St
 	}
 
 	return created, nil
+}
+
+// cofferTxView exposes coffer reads/writes against the active restore transaction.
+// TODO: when coffer supports taking a user-provided transaction, we can probably remove this wrapper.
+type cofferTxView struct {
+	*storev2.Store
+	tx *storev2.Txn
+}
+
+func (s cofferTxView) ListCofferKeys(_ context.Context, f filter.ListFilter) ([]*v2models.CofferKey, error) {
+	cursor, err := s.tx.ListCofferKeys(f)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+	return cursor.List()
+}
+
+func (s cofferTxView) CreateCofferSecret(_ context.Context, row *v2models.CofferSecret) error {
+	_, err := s.tx.CreateCofferSecret(row)
+	return err
 }
 
 // cleanupCredentialSecrets best-effort deletes newly created provider credential

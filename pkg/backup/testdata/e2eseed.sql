@@ -109,9 +109,11 @@ INSERT INTO notifications_v1 (id, sender_id, recipient_id, type, title, message,
     (decode('01e2ebe0000001230000000000000003', 'hex'), decode('01e2ebe0000000030000000000000003', 'hex'), decode('01e2ebe0000000010000000000000001', 'hex'), 'review_accepted', 'Notif C', 'Message C body', false, 'agents', decode('01e2ebe0000000230000000000000003', 'hex'), '2026-01-15T12:00:00Z'::timestamptz, '2026-01-15T12:00:00Z'::timestamptz);
 
 INSERT INTO coffer_keys_v1 (key_id, namespace, locker, shibboleth, retired, created) VALUES
-    (decode('a1e2ebe0000000010000000000000001', 'hex'), 'providers', 'v1', decode('b1e2ebe0000000010000000000000001', 'hex'), NULL, '2026-01-15T12:00:00Z'::timestamptz),
+    (decode('a1e2ebe0000000010000000000000001', 'hex'), 'providers', 'v1', decode('b1e2ebe0000000010000000000000001', 'hex'), '2026-01-14T12:00:00Z'::timestamptz, '2026-01-15T12:00:00Z'::timestamptz),
     (decode('a1e2ebe0000000020000000000000002', 'hex'), 'integrations', 'v1', decode('b1e2ebe0000000020000000000000002', 'hex'), '2026-01-14T12:00:00Z'::timestamptz, '2026-01-15T12:00:00Z'::timestamptz),
-    (decode('a1e2ebe0000000030000000000000003', 'hex'), 'archive', 'v2', decode('b1e2ebe0000000030000000000000003', 'hex'), NULL, '2026-01-15T12:00:00Z'::timestamptz);
+    (decode('a1e2ebe0000000030000000000000003', 'hex'), 'archive', 'v2', decode('b1e2ebe0000000030000000000000003', 'hex'), '2026-01-14T12:00:00Z'::timestamptz, '2026-01-15T12:00:00Z'::timestamptz),
+    -- Below is the default coffer key for the default namespace using conftest.TestCofferDefaultPEM as the key.
+    (decode('2fe57da347cd62431528daac5fbb290730fff684afc4cfc2ed90995f58cb3b74', 'hex'), '', 'v1', decode('5055525301005001202fe57da347cd62431528daac5fbb290730fff684afc4cfc2ed90995f58cb3b742d5f656e646561766f725f636f666665725f73686962626f6c6574685f6e616d6573706163652d37323338366363638e6396865a97ca396c31ff273102eb361668230cdb780a7d9957f9c99d3c07723b5176ef0744ff1e0f693cf22bc72c0f233e1200ebcd72353076d5e4ca82afb6f21726cd22dfde7d2df7d7e6e9daed48b313a743488230', 'hex'), NULL, '2026-01-15T12:00:00Z'::timestamptz);
 
 INSERT INTO coffer_secrets_v1 (namespace, id, ciphertext, key_id, created, modified) VALUES
     ('providers', decode('c1e2ebe0000000010000000000000001', 'hex'), decode('d1e2ebe0000000010000000000000001', 'hex'), decode('a1e2ebe0000000010000000000000001', 'hex'), '2026-01-15T12:00:00Z'::timestamptz, '2026-01-15T12:00:00Z'::timestamptz),

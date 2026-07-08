@@ -27,6 +27,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/backup"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	clirunners "go.rtnl.ai/endeavor/pkg/cli"
+	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -376,6 +377,26 @@ func TestE2E_cliMigrateV1ToV2(t *testing.T) {
 	require.NoError(t, err)
 	_, err = seedConn.Exec(e2eSeedSQL)
 	require.NoError(t, err)
+
+	// Use real coffer materialization in migration tests.
+	conf, err := config.Get()
+	require.NoError(t, err)
+	prevConf := conf
+	conf.DatabaseURL = dsnStr
+	if key, ok := conftest.OpenRouterAPIKey(); ok {
+		conf.Inference.APIKey = key
+	}
+	if endpoint, ok := conftest.OpenRouterEndpointURL(); ok {
+		conf.Inference.EndpointURL = endpoint
+	}
+	conf.Coffer.Enabled = true
+	conf.Coffer.Keys = map[string]config.CofferKey{
+		coffer.DefaultNamespace: config.CofferKey(conftest.TestCofferDefaultPEM),
+	}
+	require.NoError(t, config.Set(conf))
+	t.Cleanup(func() {
+		require.NoError(t, config.Set(prevConf))
+	})
 
 	v1Count := func(table string) int {
 		t.Helper()
