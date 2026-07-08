@@ -67,9 +67,8 @@ func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPEr
 		return s.ReplyStoreError(err, "agent")
 	}
 
-	// Return create trigger event if an HTMX request.
 	if htmx.IsHTMXRequest(c) {
-		htmx.TriggerCreateEvent(c, htmx.HTMXAgent)
+		htmx.Redirect(c, http.StatusSeeOther, "/agents/"+agent.Slug)
 		return nil
 	}
 
@@ -78,7 +77,7 @@ func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPEr
 }
 
 const (
-	agentDetailTemplate = "workspace/agents/partials/single.html"
+	agentDetailTemplate = "studio/dashboard/partials/single.html"
 	agentEditTemplate   = "studio/dashboard/forms/edit.html"
 )
 
@@ -144,6 +143,7 @@ func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.
 
 	// Return update trigger event if an HTMX request.
 	if htmx.IsHTMXRequest(c) {
+		// TODO: Update the agent session.
 		htmx.TriggerUpdateEvent(c, htmx.HTMXAgent)
 		return
 	}

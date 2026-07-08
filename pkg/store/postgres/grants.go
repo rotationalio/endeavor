@@ -8,6 +8,8 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/vero"
@@ -27,10 +29,10 @@ const (
 // CreateGrant inserts one grants row. The grant id must match the id embedded
 // in the issued Vero verification token.
 func (t *Tx) CreateGrant(in *models.Grant) (err error) {
-	_, spanEnd := t.Span("createGrant", concatAttrs(
-		teltrace.UlidAttrs("grant.id", in.ID),
-		teltrace.UlidAttrs("grant.resource_id", in.ResourceID),
-	)...)
+	_, spanEnd := t.Span("createGrant",
+		attrs.ULID(resource.Grant, in.ID),
+		attrs.ULID(resource.Grant, in.ResourceID),
+	)
 	defer func() { spanEnd("created grant", err) }()
 
 	// Require a non-zero id (matches the Vero record id).
@@ -69,7 +71,7 @@ func (t *Tx) RedeemGrant(rawToken string) (out *models.Redemption, err error) {
 		teltrace.RecordMaskedFailure(t.ctx, "grant.redeem.masked", "grant_id.unmarshal", err)
 		return nil, errors.ErrGrantTokenInvalid
 	}
-	span.SetAttributes(teltrace.UlidAttrs("grant.id", grantID)...)
+	span.SetAttributes(attrs.ULID(resource.Grant, grantID))
 
 	// Lock the row so concurrent redeemers serialize on use_count.
 	row := &models.Grant{}
@@ -80,7 +82,7 @@ func (t *Tx) RedeemGrant(rawToken string) (out *models.Redemption, err error) {
 		}
 		return nil, dbe(err)
 	}
-	span.SetAttributes(teltrace.UlidAttrs("grant.resource_id", row.ResourceID)...)
+	span.SetAttributes(attrs.String("grant.resource", row.ResourceID.String()))
 
 	// Reconstruct signed server state and verify it against the client token.
 	var signed vero.SignedToken
@@ -125,8 +127,8 @@ func (t *Tx) RedeemGrant(rawToken string) (out *models.Redemption, err error) {
 	}
 
 	span.SetAttributes(
-		teltrace.EndeavorInt("grant.use_count", newCount),
-		teltrace.EndeavorInt("grant.max_uses", row.MaxUses),
+		attrs.Int("grant.use_count", newCount),
+		attrs.Int("grant.max_uses", row.MaxUses),
 	)
 
 	return &models.Redemption{

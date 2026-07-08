@@ -9,7 +9,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
 
@@ -21,7 +22,12 @@ const (
 )
 
 func (t *Tx) ListComments(objectID ulid.ULID, objectType enum.ContentType, page *models.ULIDCursor) (out *models.CommentPage, err error) {
-	span, spanEnd := t.Span("listComments", concatAttrs(teltrace.UlidAttrs("object.id", objectID), []attribute.KeyValue{contentTypeAttr(objectType)}, ulidCursorAttrs(page))...)
+	kvs := attrs.GenericFK(resource.Object, objectID, objectType.String())
+	if page != nil {
+		kvs = append(kvs, ulidCursorAttrs(page)...)
+	}
+
+	span, spanEnd := t.Span("listComments", kvs...)
 	defer func() { spanEnd("listed comments", err) }()
 
 	out = &models.CommentPage{
@@ -55,7 +61,10 @@ const (
 )
 
 func (t *Tx) CreateComment(comment *models.Comment) (err error) {
-	span, spanEnd := t.Span("createComment", concatAttrs(teltrace.UlidAttrs("object.id", comment.ObjectID), []attribute.KeyValue{contentTypeAttr(comment.ObjectType)}, teltrace.UlidAttrs("user.id", comment.UserID))...)
+	kvs := attrs.GenericFK(resource.Object, comment.ObjectID, comment.ObjectType.String())
+	kvs = append(kvs, attrs.ULID(resource.User, comment.UserID))
+
+	span, spanEnd := t.Span("createComment", kvs...)
 	defer func() { spanEnd("created comment", err) }()
 
 	if !comment.ID.IsZero() {
@@ -65,7 +74,7 @@ func (t *Tx) CreateComment(comment *models.Comment) (err error) {
 	if _, err = comment.Prepare(); err != nil {
 		return err
 	}
-	span.SetAttributes(teltrace.UlidAttrs("comment.id", comment.ID)...)
+	span.SetAttributes(attrs.ULID(resource.Comment, comment.ID))
 
 	if err = t.commentConstraints(comment.UserID, comment.ObjectID, comment.ObjectType); err != nil {
 		return err
@@ -89,7 +98,7 @@ const (
 )
 
 func (t *Tx) RetrieveComment(commentID ulid.ULID) (out *models.Comment, err error) {
-	span, spanEnd := t.Span("retrieveComment", teltrace.UlidAttrs("comment.id", commentID)...)
+	span, spanEnd := t.Span("retrieveComment", attrs.ULID(resource.Comment, commentID))
 	defer func() { spanEnd("retrieved comment", err) }()
 
 	if commentID.IsZero() {
@@ -100,7 +109,8 @@ func (t *Tx) RetrieveComment(commentID ulid.ULID) (out *models.Comment, err erro
 	if err = out.Scan(t.QueryRow(retrieveCommentSQL, commentID)); err != nil {
 		return nil, dbe(err)
 	}
-	span.SetAttributes(concatAttrs(teltrace.UlidAttrs("comment.id", out.ID), teltrace.UlidAttrs("object.id", out.ObjectID), []attribute.KeyValue{contentTypeAttr(out.ObjectType)}, teltrace.UlidAttrs("user.id", out.UserID))...)
+	span.SetAttributes(attrs.ULID(resource.Comment, out.ID), attrs.ULID(resource.User, out.UserID))
+	span.SetAttributes(attrs.GenericFK(resource.Object, out.ObjectID, out.ObjectType.String())...)
 
 	// Load the replies to the comment
 	var rows *sql.Rows
@@ -131,7 +141,12 @@ const (
 )
 
 func (t *Tx) UpdateComment(comment *models.Comment) (err error) {
-	_, spanEnd := t.Span("updateComment", concatAttrs(teltrace.UlidAttrs("comment.id", comment.ID), teltrace.UlidAttrs("object.id", comment.ObjectID), []attribute.KeyValue{contentTypeAttr(comment.ObjectType)})...)
+	kvs := []attribute.KeyValue{
+		attrs.ULID(resource.Comment, comment.ID),
+	}
+	kvs = append(kvs, attrs.GenericFK(resource.Object, comment.ObjectID, comment.ObjectType.String())...)
+
+	_, spanEnd := t.Span("updateComment", kvs...)
 	defer func() { spanEnd("updated comment", err) }()
 
 	if comment.ID.IsZero() {
@@ -163,7 +178,7 @@ const (
 )
 
 func (t *Tx) DeleteComment(commentID ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteComment", teltrace.UlidAttrs("comment.id", commentID)...)
+	_, spanEnd := t.Span("deleteComment", attrs.ULID(resource.Comment, commentID))
 	defer func() { spanEnd("deleted comment", err) }()
 
 	if commentID.IsZero() {
@@ -187,7 +202,7 @@ const (
 )
 
 func (t *Tx) DeleteAllComments(objectID ulid.ULID, objectType enum.ContentType) (err error) {
-	_, spanEnd := t.Span("deleteAllComments", concatAttrs(teltrace.UlidAttrs("object.id", objectID), []attribute.KeyValue{contentTypeAttr(objectType)})...)
+	_, spanEnd := t.Span("deleteAllComments", attrs.GenericFK(resource.Object, objectID, objectType.String())...)
 	defer func() { spanEnd("deleted all comments", err) }()
 
 	if objectID.IsZero() {
@@ -212,7 +227,12 @@ const (
 )
 
 func (t *Tx) commentConstraints(userID, objectID ulid.ULID, objectType enum.ContentType) (err error) {
-	_, spanEnd := t.Span("commentConstraints", concatAttrs(teltrace.UlidAttrs("user.id", userID), teltrace.UlidAttrs("object.id", objectID), []attribute.KeyValue{contentTypeAttr(objectType)})...)
+	kvs := []attribute.KeyValue{
+		attrs.ULID(resource.User, userID),
+	}
+	kvs = append(kvs, attrs.GenericFK(resource.Object, objectID, objectType.String())...)
+
+	_, spanEnd := t.Span("commentConstraints", kvs...)
 	defer func() { spanEnd("resolved comment constraints", err) }()
 
 	if exists, err := t.userExists(userID); err != nil {
@@ -231,7 +251,7 @@ func (t *Tx) commentConstraints(userID, objectID ulid.ULID, objectType enum.Cont
 }
 
 func (t *Tx) userExists(userID ulid.ULID) (exists bool, err error) {
-	_, spanEnd := t.Span("userExists", teltrace.UlidAttrs("user.id", userID)...)
+	_, spanEnd := t.Span("userExists", attrs.ULID(resource.User, userID))
 	defer func() { spanEnd("checked user exists", err) }()
 
 	if err = t.QueryRow(userExistsSQL, userID).Scan(&exists); err != nil {
@@ -241,7 +261,7 @@ func (t *Tx) userExists(userID ulid.ULID) (exists bool, err error) {
 }
 
 func (t *Tx) objectExists(objectID ulid.ULID, objectType enum.ContentType) (exists bool, err error) {
-	_, spanEnd := t.Span("objectExists", concatAttrs(teltrace.UlidAttrs("object.id", objectID), []attribute.KeyValue{contentTypeAttr(objectType)})...)
+	_, spanEnd := t.Span("objectExists", attrs.GenericFK(resource.Object, objectID, objectType.String())...)
 	defer func() { spanEnd("checked object exists", err) }()
 
 	if err = t.QueryRow(fmt.Sprintf(objectExistsSQL, objectType.Pluralize()), objectID).Scan(&exists); err != nil {

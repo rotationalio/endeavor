@@ -14,6 +14,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
+	mockv2 "go.rtnl.ai/endeavor/pkg/storev2/mock"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/auth/authtest"
 	"go.rtnl.ai/gimlet/logger"
@@ -22,10 +24,11 @@ import (
 
 type serverTestSuite struct {
 	suite.Suite
-	conf   config.Config
-	srv    *server.Server
-	client api.Client
-	auth   *authtest.Server
+	conf          config.Config
+	srv           *server.Server
+	client        api.Client
+	auth          *authtest.Server
+	mockv2Backend *mockv2.Store
 }
 
 func TestServer(t *testing.T) {
@@ -97,9 +100,10 @@ func (s *serverTestSuite) SetupSuite() {
 	s.conf.Blobs.URI = "file://" + s.T().TempDir()
 	s.Require().NoError(config.Set(s.conf), "error while setting config")
 
-	var err error
-	s.srv, err = server.New()
-	s.Require().NoError(err, "could not create server for test suite")
+	mockStore, mockBackend, err := storev2.OpenMock("mock:///")
+	s.Require().NoError(err, "could not open mock storev2")
+	s.mockv2Backend = mockBackend
+	s.srv = server.NewForTest(s.T(), server.WithStorev2(mockStore))
 
 	// Reset logger after call to New (which modifies logger telemetry)
 	logger.Testing(s.T())

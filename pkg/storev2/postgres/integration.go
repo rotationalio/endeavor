@@ -3,8 +3,8 @@ package postgres
 import (
 	"database/sql"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -17,7 +17,7 @@ const (
 )
 
 // AtomicUpdateIntegrationStatus locks the row, verifies expect, then updates to next.
-func (t *tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.ClientStatus) error {
+func (t *tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next client.Status) error {
 	if id.IsZero() {
 		return errors.ErrMissingID
 	}

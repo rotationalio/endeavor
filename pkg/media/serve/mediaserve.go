@@ -15,13 +15,14 @@ import (
 	"time"
 
 	"go.opentelemetry.io/otel"
-	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
@@ -115,11 +116,11 @@ func Issue(ctx context.Context, req IssueRequest) (downloadURL string, err error
 		return "", fmt.Errorf("mediaserve: %w", errors.ErrMissingID)
 	}
 
-	attrs := []attribute.KeyValue{
-		teltrace.EndeavorDuration("mediaserve.grant.ttl", req.TTL),
-	}
-	attrs = append(attrs, teltrace.UlidAttrs("mediaserve.media.id", req.MediaID)...)
-	ctx, span, endSpan := teltrace.StartSpan(ctx, tracer, "mediaserve.issue", trace.WithAttributes(attrs...))
+	ctx, span, endSpan := teltrace.StartSpan(ctx, tracer, "mediaserve.issue",
+		trace.WithAttributes(
+			attrs.Duration("mediaserve.grant.ttl", req.TTL),
+			attrs.ULID(resource.Media, req.MediaID),
+		))
 	defer func() { endSpan("mediaserve issue finished", err) }()
 
 	// Load media first so we never persist a grant when the row is missing, and so the URL path can include the stored file name.
@@ -138,7 +139,7 @@ func Issue(ctx context.Context, req IssueRequest) (downloadURL string, err error
 	if err = d.st.CreateGrant(ctx, row); err != nil {
 		return "", err
 	}
-	span.SetAttributes(teltrace.EndeavorInt("mediaserve.grant.max_uses", row.MaxUses))
+	span.SetAttributes(attrs.Int("mediaserve.grant.max_uses", row.MaxUses))
 
 	// Path-escape the filename segment; query-escape the token for safe URLs.
 	return fmt.Sprintf("%s/%s?token=%s", d.baseURL, url.PathEscape(media.Name), url.QueryEscape(publicToken)), nil
@@ -164,7 +165,7 @@ func Open(ctx context.Context, rawToken string) (*OpenResult, error) {
 	// Only media-serve grants are supported here.
 	if redemption.GrantKind != enum.GrantKindMediaServe {
 		teltrace.AddSpanEvent(ctx, "mediaserve.open.unsupported_grant_kind",
-			teltrace.EndeavorString("mediaserve.grant.kind", redemption.GrantKind.String()))
+			attrs.String("mediaserve.grant.kind", redemption.GrantKind.String()))
 		return nil, fmt.Errorf("mediaserve: unsupported grant kind %s", redemption.GrantKind.String())
 	}
 

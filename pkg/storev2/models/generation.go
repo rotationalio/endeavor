@@ -5,6 +5,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -354,4 +355,12 @@ func (g *GenerationMedia) Equal(other *GenerationMedia) bool {
 		return g == other
 	}
 	return g.Compare(other) == 0
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (g *Generation) Resource() resource.Resource {
+	return resource.Generation
 }

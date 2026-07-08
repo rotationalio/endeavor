@@ -1,9 +1,42 @@
 package api
 
-import "go.rtnl.ai/endeavor/pkg/storev2/models"
+import (
+	"time"
 
-type Usage struct{}
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/x/stats"
+)
+
+type Usage struct {
+	DTO
+	Invocations  stats.Statistics[int64]         `json:"invocations"`
+	Latency      stats.Statistics[time.Duration] `json:"latency"`
+	InputTokens  stats.Statistics[int64]         `json:"input_tokens"`
+	OutputTokens stats.Statistics[int64]         `json:"output_tokens"`
+	TotalTokens  stats.Statistics[int64]         `json:"total_tokens"`
+	APICost      stats.Statistics[float64]       `json:"api_cost"`
+	EnergyCost   stats.Statistics[float64]       `json:"energy_cost,omitzero"`
+}
+
+//=============================================================================
+// Usage Constructors
+//=============================================================================
 
 func NewUsage(u *models.Usage) *Usage {
-	return nil
+	if u == nil {
+		return nil
+	}
+
+	out := &Usage{
+		DTO:          DTO{ID: u.ID, Created: u.Created.Time(), Modified: u.Modified.Time()},
+		Invocations:  u.Invocations,
+		Latency:      u.Latency,
+		InputTokens:  u.InputTokens,
+		OutputTokens: u.OutputTokens,
+		TotalTokens:  u.TotalTokens,
+		APICost:      u.APICost,
+		EnergyCost:   u.EnergyCost,
+	}
+
+	return out
 }

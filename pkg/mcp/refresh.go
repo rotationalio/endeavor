@@ -5,20 +5,20 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"slices"
 	"time"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/mcp/compare"
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
@@ -70,7 +70,7 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 		}
 		return err
 	}
-	span.SetAttributes(teltrace.EndeavorInt("mcp.integrations.scanned", len(integrations.Integrations)))
+	span.SetAttributes(attrs.Int("mcp.integrations.scanned", len(integrations.Integrations)))
 
 	// If an active integration needs to be refreshed, queue an integration
 	// refresh task
@@ -91,10 +91,7 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 				slog.Any("err", err),
 				slog.String("integration_id", integration.ID.String()),
 			)
-			qev := slices.Concat(
-				teltrace.UlidAttrs("integration.id", integration.ID),
-			)
-			teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.queue_refresh_failed", qev...)
+			teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.queue_refresh_failed", attrs.ULID(resource.Integration, integration.ID))
 			return err
 		}
 	}
@@ -138,7 +135,7 @@ var _ radish.Task = (*IntegrationRefreshTask)(nil)
 // Refreshes the integration and it's capabilities in the store if necessary.
 func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.refresh",
-		trace.WithAttributes(teltrace.EndeavorString("integration.id", t.IntegrationID.String())))
+		trace.WithAttributes(attrs.ULID(resource.Integration, t.IntegrationID)))
 	defer func() { spanEnd("integration refresh committed", err) }()
 
 	var (
@@ -183,7 +180,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	// NOTE: this ensures that the integration is marked as "connected" before
 	// we open the read and write store transactions below.
 	teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.cache_get_or_create_attempt",
-		teltrace.UlidAttrs("integration.id", t.IntegrationID)...)
+		attrs.ULID(resource.Integration, t.IntegrationID))
 	if client, err = getOrCreateIntegrationClient(ctx, t.IntegrationID); err != nil {
 		return t.persistRefreshErr(ctx, err, "could not get or create client session")
 	}
@@ -308,7 +305,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		t.logError(ctx, err, "could not perform required comparisons and updates", false)
 		return err
 	}
-	span.SetAttributes(teltrace.EndeavorBool("mcp.integration.changed", changed))
+	span.SetAttributes(attrs.Bool("mcp.integration.changed", changed))
 
 	// Commit the write transaction
 	if err = writeTxn.Commit(); err != nil {
@@ -340,7 +337,7 @@ func (t *IntegrationRefreshTask) persistRefreshErr(ctx context.Context, cause er
 		return cause
 	}
 	if written != 0 {
-		if written == enum.ClientStatusRegRequired {
+		if written == client.StatusRegRequired {
 			t.logError(ctx, cause, "integration marked reg_required (client registration not available)", true)
 		} else {
 			t.logError(ctx, cause, "integration marked auth_required pending browser oauth", true)
@@ -462,14 +459,11 @@ func (t *IntegrationRefreshTask) doIntegrationUpdates(ctx context.Context, txn t
 
 // Logs an error, optionally as just a warning.
 func (t *IntegrationRefreshTask) logError(ctx context.Context, err error, msg string, asWarning bool) {
-	ev := slices.Concat(
-		teltrace.UlidAttrs("integration.id", t.IntegrationID),
-		[]attribute.KeyValue{
-			teltrace.EndeavorString("mcp.refresh.message", msg),
-			teltrace.EndeavorBool("warning", asWarning),
-		},
+	teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.error",
+		attrs.ULID(resource.Integration, t.IntegrationID),
+		attrs.String("mcp.refresh.message", msg),
+		attrs.Bool("warning", asWarning),
 	)
-	teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.error", ev...)
 
 	full := "integration refresh task error: " + msg
 	if asWarning {
@@ -481,19 +475,19 @@ func (t *IntegrationRefreshTask) logError(ctx context.Context, err error, msg st
 
 // skipRefreshStatuses lists integration statuses for which the refresh
 // controller must not queue periodic refresh work.
-var skipRefreshStatuses = map[enum.ClientStatus]struct{}{
-	enum.ClientStatusAuthRequired: {},
-	enum.ClientStatusRegRequired:  {},
-	enum.ClientStatusError:        {},
+var skipRefreshStatuses = map[client.Status]struct{}{
+	client.StatusAuthRequired: {},
+	client.StatusRegRequired:  {},
+	client.StatusError:        {},
 }
 
 // alwaysQueueRefreshStatuses lists integration statuses for which the refresh
 // controller must queue periodic refresh work regardless of the last refresh
 // time.
-var alwaysQueueRefreshStatuses = map[enum.ClientStatus]struct{}{
-	enum.ClientStatusDisconnected: {},
-	enum.ClientStatusPending:      {},
-	enum.ClientStatusUnknown:      {},
+var alwaysQueueRefreshStatuses = map[client.Status]struct{}{
+	client.StatusDisconnected: {},
+	client.StatusPending:      {},
+	client.StatusUnknown:      {},
 }
 
 // shouldQueueIntegrationRefresh reports whether the refresh controller should queue
@@ -507,7 +501,7 @@ var alwaysQueueRefreshStatuses = map[enum.ClientStatus]struct{}{
 // - Other statuses follow the refresh interval TTL.
 func shouldQueueIntegrationRefresh(integ *models.Integration, interval time.Duration, startup bool) bool {
 	// Never queue disabled integrations
-	if integ.Status == enum.ClientStatusDisabled {
+	if integ.Status == client.StatusDisabled {
 		return false
 	}
 

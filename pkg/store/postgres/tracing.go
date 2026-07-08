@@ -2,9 +2,8 @@ package postgres
 
 import (
 	"go.opentelemetry.io/otel/attribute"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 )
 
 // concatAttrs flattens multiple attribute slices into one, in order. Nil or empty slices contribute nothing.
@@ -33,23 +32,18 @@ func truncateRunes(s string, max int) string {
 
 // titlePrefixAttr returns endeavor.title.prefix with the title truncated to [titlePrefixMaxRunes] runes.
 func titlePrefixAttr(title string) attribute.KeyValue {
-	return teltrace.EndeavorKey("title.prefix").String(truncateRunes(title, titlePrefixMaxRunes))
+	return attrs.Key("title.prefix").String(truncateRunes(title, titlePrefixMaxRunes))
 }
 
 // slugResultAttr returns endeavor.slug for a lookup-by-slug outcome or input slug.
 func slugResultAttr(slug string) attribute.KeyValue {
-	return teltrace.EndeavorKey("slug").String(slug)
+	return attrs.Key("slug").String(slug)
 }
 
 // enumStringAttr returns endeavor.<field> with v's String() value for enums and similar types.
 // field is the suffix, e.g. "run.status" or "metric.type".
 func enumStringAttr(field string, v interface{ String() string }) attribute.KeyValue {
-	return teltrace.EndeavorKey(field).String(v.String())
-}
-
-// contentTypeAttr returns endeavor.object_type for a content-type enum value.
-func contentTypeAttr(ct enum.ContentType) attribute.KeyValue {
-	return teltrace.EndeavorKey("object_type").String(ct.String())
+	return attrs.Key(field).String(v.String())
 }
 
 // ulidCursorAttrs returns endeavor.page.* pagination attributes for a ULID cursor
@@ -59,13 +53,13 @@ func ulidCursorAttrs(page *models.ULIDCursor) []attribute.KeyValue {
 		return nil
 	}
 	out := []attribute.KeyValue{
-		teltrace.EndeavorKey("page.size").Int64(int64(page.PageSize())),
+		attrs.Key("page.size").Int64(int64(page.PageSize())),
 	}
 	if !page.StartIndex.IsZero() {
-		out = append(out, teltrace.EndeavorKey("page.start").String(page.StartIndex.String()))
+		out = append(out, attrs.Key("page.start").String(page.StartIndex.String()))
 	}
 	if !page.EndIndex.IsZero() {
-		out = append(out, teltrace.EndeavorKey("page.end").String(page.EndIndex.String()))
+		out = append(out, attrs.Key("page.end").String(page.EndIndex.String()))
 	}
 	return out
 }
@@ -78,10 +72,10 @@ func reviewCursorAttrs(page *models.ReviewCursor) []attribute.KeyValue {
 	}
 	var out []attribute.KeyValue
 	if !page.ExperimentID.IsZero() {
-		out = append(out, teltrace.EndeavorKey("filter.experiment_id").String(page.ExperimentID.String()))
+		out = append(out, attrs.Key("filter.experiment_id").String(page.ExperimentID.String()))
 	}
 	if !page.UserID.IsZero() {
-		out = append(out, teltrace.EndeavorKey("filter.user_id").String(page.UserID.String()))
+		out = append(out, attrs.Key("filter.user_id").String(page.UserID.String()))
 	}
 	return out
 }
@@ -94,10 +88,10 @@ func mediaCursorAttrs(cursor *models.MediaCursor) []attribute.KeyValue {
 	}
 	var out []attribute.KeyValue
 	if cursor.ContentType != nil {
-		out = append(out, teltrace.EndeavorKey("filter.content_type").String(*cursor.ContentType))
+		out = append(out, attrs.Key("filter.content_type").String(*cursor.ContentType))
 	}
 	if cursor.CreatedBy != nil {
-		out = append(out, teltrace.EndeavorKey("filter.created_by").String(cursor.CreatedBy.String()))
+		out = append(out, attrs.Key("filter.created_by").String(cursor.CreatedBy.String()))
 	}
 	out = append(out, ulidCursorAttrs(&cursor.ULIDCursor)...)
 	return out

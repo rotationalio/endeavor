@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 )
@@ -129,4 +130,12 @@ func (c *Comment) Equal(other *Comment) bool {
 		return c == other
 	}
 	return c.Compare(other) == 0
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (c *Comment) Resource() resource.Resource {
+	return resource.Comment
 }

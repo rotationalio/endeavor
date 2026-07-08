@@ -6,12 +6,13 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
-	"slices"
 
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
 )
@@ -48,7 +49,7 @@ func Handler(tr trace.Tracer) gin.HandlerFunc {
 		httpStatus := http.StatusOK
 		defer func() {
 			span.SetAttributes(
-				teltrace.EndeavorString("mediaserve.redeem.result", outcome),
+				attrs.String("mediaserve.redeem.result", outcome),
 				attribute.Int("http.status_code", httpStatus),
 			)
 		}()
@@ -82,14 +83,12 @@ func Handler(tr trace.Tracer) gin.HandlerFunc {
 
 		// Annotate span with grant/media ids and fetch accounting (no raw token).
 		if res.Redemption != nil {
-			span.SetAttributes(slices.Concat(
-				teltrace.UlidAttrs("mediaserve.grant.id", res.Redemption.GrantID),
-				teltrace.UlidAttrs("mediaserve.media.id", res.Redemption.ResourceID),
-			)...)
 			span.SetAttributes(
-				teltrace.EndeavorString("mediaserve.grant.kind", res.Redemption.GrantKind.String()),
-				teltrace.EndeavorInt("mediaserve.use_count", res.Redemption.UseCount),
-				teltrace.EndeavorInt("mediaserve.max_uses", res.Redemption.MaxUses),
+				attrs.ULID(resource.Grant, res.Redemption.GrantID),
+				attrs.ULID(resource.Media, res.Redemption.ResourceID),
+				attrs.String("mediaserve.grant.kind", res.Redemption.GrantKind.String()),
+				attrs.Int("mediaserve.use_count", res.Redemption.UseCount),
+				attrs.Int("mediaserve.max_uses", res.Redemption.MaxUses),
 			)
 		}
 

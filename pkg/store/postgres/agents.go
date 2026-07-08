@@ -4,12 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"log/slog"
-	"slices"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/randstr"
 	"go.rtnl.ai/x/rlog"
@@ -80,10 +80,10 @@ func (t *Tx) CreateAgent(in *models.Agent) (err error) {
 		return err
 	}
 
-	span.SetAttributes(slices.Concat(
-		teltrace.UlidAttrs("agent.id", in.ID),
-		[]attribute.KeyValue{slugResultAttr(in.Slug)},
-	)...)
+	span.SetAttributes(
+		attrs.ULID(resource.Agent, in.ID),
+		slugResultAttr(in.Slug),
+	)
 
 	if _, err = t.Exec(createAgentSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -105,7 +105,7 @@ func (t *Tx) CreateAgent(in *models.Agent) (err error) {
 		if err = in.SetBAO(bao); err != nil {
 			return err
 		}
-		span.SetAttributes(teltrace.UlidAttrs("bao.id", bao.ID)...)
+		span.SetAttributes(attrs.String("agent.bao", bao.ID.String()))
 	}
 
 	if err = t.RefreshDashboardSummary(nil); err != nil {
@@ -125,7 +125,7 @@ const (
 )
 
 func (t *Tx) AgentExists(identifier any) (agentID ulid.ULID, err error) {
-	_, spanEnd := t.Span("agentExists", teltrace.IdentifierAttrs(identifier)...)
+	_, spanEnd := t.Span("agentExists", attrs.Identifier(resource.Agent, identifier))
 	defer func() { spanEnd("checked agent exists", err) }()
 
 	var (
@@ -247,7 +247,7 @@ const (
 )
 
 func (t *Tx) RetrieveAgent(identifier any) (out *models.Agent, err error) {
-	span, spanEnd := t.Span("retrieveAgent", teltrace.IdentifierAttrs(identifier)...)
+	span, spanEnd := t.Span("retrieveAgent", attrs.Identifier(resource.Agent, identifier))
 	defer func() { spanEnd("retrieved agent", err) }()
 
 	var agentID ulid.ULID
@@ -274,7 +274,7 @@ func (t *Tx) RetrieveAgent(identifier any) (out *models.Agent, err error) {
 	if err = out.Scan(t.QueryRow(retrieveAgentSQL, agentID)); err != nil {
 		return nil, dbe(err)
 	}
-	span.SetAttributes(teltrace.UlidAttrs("agent.id", out.ID)...)
+	span.SetAttributes(attrs.ULID(resource.Agent, out.ID))
 
 	// Retrieve the BAO if it exists
 	if out.BAOID.Valid {
@@ -296,7 +296,7 @@ const (
 )
 
 func (t *Tx) UpdateAgent(in *models.Agent) (err error) {
-	span, spanEnd := t.Span("updateAgent", teltrace.UlidAttrs("agent.id", in.ID)...)
+	span, spanEnd := t.Span("updateAgent", attrs.ULID(resource.Agent, in.ID))
 	defer func() { spanEnd("updated agent", err) }()
 
 	if in.ID.IsZero() {
@@ -375,7 +375,7 @@ const (
 )
 
 func (t *Tx) DeleteAgent(agentID ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteAgent", teltrace.UlidAttrs("agent.id", agentID)...)
+	_, spanEnd := t.Span("deleteAgent", attrs.ULID(resource.Agent, agentID))
 	defer func() { spanEnd("deleted agent", err) }()
 
 	if agentID.IsZero() {
