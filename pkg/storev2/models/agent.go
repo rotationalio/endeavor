@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
@@ -27,8 +28,9 @@ type Agent struct {
 	UsageID     ulid.NullULID  // The ID of the cached usage aggregate for this agent
 
 	// Associations
-	BAO  *BAO       // Business Aligned Objective (if any)
-	Info *AgentInfo // Aggregated information about the agent
+	BAO   *BAO       // Business Aligned Objective (if any)
+	Info  *AgentInfo // Aggregated information about the agent
+	Usage *Usage     // Cached usage aggregate for this agent
 }
 
 type AgentInfo struct {
@@ -236,4 +238,12 @@ func (a *Agent) Equal(other *Agent) bool {
 		return a == other
 	}
 	return a.Compare(other) == 0
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (a *Agent) Resource() resource.Resource {
+	return resource.Agent
 }

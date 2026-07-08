@@ -14,6 +14,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/gimlet/logger"
@@ -54,7 +55,7 @@ func New(store store.Store, queue *radish.TaskManager, router inference.Client) 
 // inference tasks needed to finish the execution of the experiment.
 func (f *Flask) Run(ctx context.Context, experimentID ulid.ULID) (err error) {
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.run",
-		trace.WithAttributes(attrs.ULID("experiment", experimentID)))
+		trace.WithAttributes(attrs.ULID(resource.Experiment, experimentID)))
 	defer func() { spanEnd("experiment run completed", err) }()
 
 	log := logger.Tracing(ctx)
@@ -192,7 +193,7 @@ func (f *Flask) run(tx txn.Txn, experiment *models.Experiment) (out []radish.Tas
 // RunAll runs all ready experiments that have been defined for a specific task.
 func (f *Flask) RunAll(ctx context.Context, taskID ulid.ULID) (err error) {
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.run_all",
-		trace.WithAttributes(attrs.ULID("task", taskID)))
+		trace.WithAttributes(attrs.ULID(resource.Task, taskID)))
 	defer func() { spanEnd("run-all batch completed", err) }()
 
 	log := logger.Tracing(ctx)

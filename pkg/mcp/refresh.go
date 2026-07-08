@@ -17,6 +17,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
@@ -90,7 +91,7 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 				slog.Any("err", err),
 				slog.String("integration_id", integration.ID.String()),
 			)
-			teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.queue_refresh_failed", attrs.ULID("integration", integration.ID))
+			teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.queue_refresh_failed", attrs.ULID(resource.Integration, integration.ID))
 			return err
 		}
 	}
@@ -134,7 +135,7 @@ var _ radish.Task = (*IntegrationRefreshTask)(nil)
 // Refreshes the integration and it's capabilities in the store if necessary.
 func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.refresh",
-		trace.WithAttributes(attrs.ULID("integration", t.IntegrationID)))
+		trace.WithAttributes(attrs.ULID(resource.Integration, t.IntegrationID)))
 	defer func() { spanEnd("integration refresh committed", err) }()
 
 	var (
@@ -179,7 +180,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	// NOTE: this ensures that the integration is marked as "connected" before
 	// we open the read and write store transactions below.
 	teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.cache_get_or_create_attempt",
-		attrs.ULID("integration", t.IntegrationID))
+		attrs.ULID(resource.Integration, t.IntegrationID))
 	if client, err = getOrCreateIntegrationClient(ctx, t.IntegrationID); err != nil {
 		return t.persistRefreshErr(ctx, err, "could not get or create client session")
 	}
@@ -459,7 +460,7 @@ func (t *IntegrationRefreshTask) doIntegrationUpdates(ctx context.Context, txn t
 // Logs an error, optionally as just a warning.
 func (t *IntegrationRefreshTask) logError(ctx context.Context, err error, msg string, asWarning bool) {
 	teltrace.AddSpanEvent(ctx, "mcp.integration.refresh.error",
-		attrs.ULID("integration", t.IntegrationID),
+		attrs.ULID(resource.Integration, t.IntegrationID),
 		attrs.String("mcp.refresh.message", msg),
 		attrs.Bool("warning", asWarning),
 	)

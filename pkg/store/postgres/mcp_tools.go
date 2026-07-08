@@ -7,6 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
@@ -21,7 +22,7 @@ const (
 
 func (t *Tx) ListMCPTools(integrationID ulid.ULID, page *models.ULIDCursor) (out *models.MCPToolPage, err error) {
 	kvs := ulidCursorAttrs(page)
-	kvs = append(kvs, attrs.ULID("integration", integrationID))
+	kvs = append(kvs, attrs.ULID(resource.Integration, integrationID))
 	span, spanEnd := t.Span("listMCPTools", kvs...)
 	defer func() { spanEnd("listed MCP tools", err) }()
 
@@ -57,7 +58,7 @@ const (
 )
 
 func (t *Tx) CreateMCPTool(in *models.MCPTool) (err error) {
-	span, spanEnd := t.Span("createMCPTool", attrs.ULID("integration", in.IntegrationID))
+	span, spanEnd := t.Span("createMCPTool", attrs.ULID(resource.Integration, in.IntegrationID))
 	defer func() { spanEnd("created MCP tool", err) }()
 
 	if !in.ID.IsZero() {
@@ -67,7 +68,7 @@ func (t *Tx) CreateMCPTool(in *models.MCPTool) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return dbe(err)
 	}
-	span.SetAttributes(attrs.ULID("mcp_tool", in.ID), attrs.ULID("integration", in.IntegrationID))
+	span.SetAttributes(attrs.ULID(resource.MCPTool, in.ID), attrs.ULID(resource.Integration, in.IntegrationID))
 
 	if _, err = t.Exec(createMCPToolSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -81,7 +82,7 @@ const (
 )
 
 func (t *Tx) RetrieveMCPTool(toolID ulid.ULID) (out *models.MCPTool, err error) {
-	span, spanEnd := t.Span("retrieveMCPTool", attrs.ULID("mcp_tool", toolID))
+	span, spanEnd := t.Span("retrieveMCPTool", attrs.ULID(resource.MCPTool, toolID))
 	defer func() { spanEnd("retrieved MCP tool", err) }()
 
 	if toolID.IsZero() {
@@ -92,7 +93,7 @@ func (t *Tx) RetrieveMCPTool(toolID ulid.ULID) (out *models.MCPTool, err error) 
 	if err = out.Scan(t.QueryRow(retrieveMCPToolByIDSQL, toolID)); err != nil {
 		return nil, dbe(err)
 	}
-	span.SetAttributes(attrs.ULID("mcp_tool", out.ID), attrs.ULID("integration", out.IntegrationID))
+	span.SetAttributes(attrs.ULID(resource.MCPTool, out.ID), attrs.ULID(resource.Integration, out.IntegrationID))
 	return out, nil
 }
 
@@ -101,7 +102,7 @@ const (
 )
 
 func (t *Tx) UpdateMCPTool(in *models.MCPTool) (err error) {
-	_, spanEnd := t.Span("updateMCPTool", attrs.ULID("mcp_tool", in.ID), attrs.ULID("integration", in.IntegrationID))
+	_, spanEnd := t.Span("updateMCPTool", attrs.ULID(resource.MCPTool, in.ID), attrs.ULID(resource.Integration, in.IntegrationID))
 	defer func() { spanEnd("updated MCP tool", err) }()
 
 	if in.ID.IsZero() {
@@ -129,7 +130,7 @@ const (
 )
 
 func (t *Tx) DeleteMCPTool(toolID ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteMCPTool", attrs.ULID("mcp_tool", toolID))
+	_, spanEnd := t.Span("deleteMCPTool", attrs.ULID(resource.MCPTool, toolID))
 	defer func() { spanEnd("deleted MCP tool", err) }()
 
 	if toolID.IsZero() {

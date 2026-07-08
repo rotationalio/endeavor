@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -315,7 +316,7 @@ func (s *Server) fetchLLM(ctx context.Context, c *gin.Context) (out *api.LLM, _ 
 			Reply:  api.Error("llm not found"),
 		}
 	}
-	trace.SpanFromContext(ctx).SetAttributes(attrs.ULID("llm", id))
+	trace.SpanFromContext(ctx).SetAttributes(attrs.ULID(resource.Model, id))
 
 	// Fetch the model from the store
 	if llm, err = s.store.RetrieveLLM(ctx, id); err != nil {
@@ -365,7 +366,7 @@ func (s *Server) UpdateLLM(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("model not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("llm", id))
+	span.SetAttributes(attrs.ULID(resource.Model, id))
 
 	// Bind the request body to the model input
 	in = &api.LLM{}
@@ -432,7 +433,7 @@ func (s *Server) DeleteLLM(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("model not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("llm", id))
+	span.SetAttributes(attrs.ULID(resource.Model, id))
 
 	// Delete the model from the store
 	if err = s.store.DeleteLLM(ctx, id); err != nil {

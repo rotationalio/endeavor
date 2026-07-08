@@ -7,6 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
@@ -21,7 +22,7 @@ const (
 
 func (t *Tx) ListTestCases(taskID ulid.ULID, page *models.ULIDCursor) (out *models.TestCasePage, err error) {
 	kvs := ulidCursorAttrs(page)
-	kvs = append(kvs, attrs.ULID("task", taskID))
+	kvs = append(kvs, attrs.ULID(resource.Task, taskID))
 	span, spanEnd := t.Span("listTestCases", kvs...)
 	defer func() { spanEnd("listed test cases", err) }()
 
@@ -57,7 +58,7 @@ const (
 )
 
 func (t *Tx) CreateTestCase(in *models.TestCase) (err error) {
-	span, spanEnd := t.Span("createTestCase", attrs.ULID("task", in.TaskID))
+	span, spanEnd := t.Span("createTestCase", attrs.ULID(resource.Task, in.TaskID))
 	defer func() { spanEnd("created test case", err) }()
 
 	if !in.ID.IsZero() {
@@ -67,7 +68,7 @@ func (t *Tx) CreateTestCase(in *models.TestCase) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return dbe(err)
 	}
-	span.SetAttributes(attrs.ULID("testcase", in.ID))
+	span.SetAttributes(attrs.ULID(resource.TestCase, in.ID))
 
 	if _, err = t.Exec(createTestCaseSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -86,7 +87,7 @@ const (
 )
 
 func (t *Tx) RetrieveTestCase(testcaseID ulid.ULID) (out *models.TestCase, err error) {
-	span, spanEnd := t.Span("retrieveTestCase", attrs.ULID("testcase", testcaseID))
+	span, spanEnd := t.Span("retrieveTestCase", attrs.ULID(resource.TestCase, testcaseID))
 	defer func() { spanEnd("retrieved test case", err) }()
 
 	if testcaseID.IsZero() {
@@ -97,7 +98,7 @@ func (t *Tx) RetrieveTestCase(testcaseID ulid.ULID) (out *models.TestCase, err e
 	if err = out.Scan(t.QueryRow(retrieveTestCaseByIDSQL, testcaseID)); err != nil {
 		return nil, dbe(err)
 	}
-	span.SetAttributes(attrs.ULID("task", out.TaskID))
+	span.SetAttributes(attrs.ULID(resource.Task, out.TaskID))
 
 	return out, nil
 }
@@ -107,7 +108,7 @@ const (
 )
 
 func (t *Tx) UpdateTestCase(in *models.TestCase) (err error) {
-	_, spanEnd := t.Span("updateTestCase", attrs.ULID("testcase", in.ID), attrs.ULID("task", in.TaskID))
+	_, spanEnd := t.Span("updateTestCase", attrs.ULID(resource.TestCase, in.ID), attrs.ULID(resource.Task, in.TaskID))
 	defer func() { spanEnd("updated test case", err) }()
 
 	if in.ID.IsZero() {
@@ -134,7 +135,7 @@ const (
 )
 
 func (t *Tx) DeleteTestCase(testcaseID ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteTestCase", attrs.ULID("testcase", testcaseID))
+	_, spanEnd := t.Span("deleteTestCase", attrs.ULID(resource.TestCase, testcaseID))
 	defer func() { spanEnd("deleted test case", err) }()
 
 	if testcaseID.IsZero() {

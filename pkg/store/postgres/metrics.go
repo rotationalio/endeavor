@@ -7,6 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
@@ -21,7 +22,7 @@ const (
 
 func (t *Tx) ListMetrics(taskID ulid.ULID, page *models.ULIDCursor) (out *models.MetricPage, err error) {
 	kvs := ulidCursorAttrs(page)
-	kvs = append(kvs, attrs.ULID("task", taskID))
+	kvs = append(kvs, attrs.ULID(resource.Task, taskID))
 	span, spanEnd := t.Span("listMetrics", kvs...)
 	defer func() { spanEnd("listed metrics", err) }()
 
@@ -57,7 +58,7 @@ const (
 )
 
 func (t *Tx) CreateMetric(in *models.Metric) (err error) {
-	span, spanEnd := t.Span("createMetric", attrs.ULID("task", in.TaskID))
+	span, spanEnd := t.Span("createMetric", attrs.ULID(resource.Task, in.TaskID))
 	defer func() { spanEnd("created metric", err) }()
 
 	if !in.ID.IsZero() {
@@ -67,7 +68,7 @@ func (t *Tx) CreateMetric(in *models.Metric) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
-	span.SetAttributes(attrs.ULID("metric", in.ID), attrs.ULID("task", in.TaskID))
+	span.SetAttributes(attrs.ULID(resource.Metric, in.ID), attrs.ULID(resource.Task, in.TaskID))
 
 	if _, err = t.Exec(createMetricSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -86,7 +87,7 @@ const (
 )
 
 func (t *Tx) RetrieveMetric(metricID ulid.ULID) (out *models.Metric, err error) {
-	span, spanEnd := t.Span("retrieveMetric", attrs.ULID("metric", metricID))
+	span, spanEnd := t.Span("retrieveMetric", attrs.ULID(resource.Metric, metricID))
 	defer func() { spanEnd("retrieved metric", err) }()
 
 	if metricID.IsZero() {
@@ -97,7 +98,7 @@ func (t *Tx) RetrieveMetric(metricID ulid.ULID) (out *models.Metric, err error) 
 	if err = out.Scan(t.QueryRow(retrieveMetricByIDSQL, metricID)); err != nil {
 		return nil, dbe(err)
 	}
-	span.SetAttributes(attrs.ULID("metric", out.ID), attrs.ULID("task", out.TaskID))
+	span.SetAttributes(attrs.ULID(resource.Metric, out.ID), attrs.ULID(resource.Task, out.TaskID))
 	return out, nil
 }
 
@@ -106,7 +107,7 @@ const (
 )
 
 func (t *Tx) UpdateMetric(in *models.Metric) (err error) {
-	span, spanEnd := t.Span("updateMetric", attrs.ULID("metric", in.ID), attrs.ULID("task", in.TaskID))
+	span, spanEnd := t.Span("updateMetric", attrs.ULID(resource.Metric, in.ID), attrs.ULID(resource.Task, in.TaskID))
 	defer func() { spanEnd("updated metric", err) }()
 
 	if in.ID.IsZero() {
@@ -135,7 +136,7 @@ const (
 )
 
 func (t *Tx) DeleteMetric(metricID ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteMetric", attrs.ULID("metric", metricID))
+	_, spanEnd := t.Span("deleteMetric", attrs.ULID(resource.Metric, metricID))
 	defer func() { spanEnd("deleted metric", err) }()
 
 	if metricID.IsZero() {

@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -192,7 +193,7 @@ func (s *Server) ListExperimentReviews(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("experiment", in.ExperimentID))
+	span.SetAttributes(attrs.ULID(resource.Experiment, in.ExperimentID))
 
 	if cursor, err = in.Cursor(); err != nil {
 		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
@@ -235,7 +236,7 @@ func (s *Server) ListUserReviews(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("user not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("user", in.UserID))
+	span.SetAttributes(attrs.ULID(resource.User, in.UserID))
 
 	if cursor, err = in.Cursor(); err != nil {
 		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
@@ -475,7 +476,7 @@ func (s *Server) RetrieveReview(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("review not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("review", reviewID))
+	span.SetAttributes(attrs.ULID(resource.Review, reviewID))
 
 	// Get the review from the store
 	if review, err = s.store.RetrieveReview(ctx, reviewID); err != nil {
@@ -519,7 +520,7 @@ func (s *Server) UpdateReview(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("review not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("review", reviewID))
+	span.SetAttributes(attrs.ULID(resource.Review, reviewID))
 
 	// Bind the request body to the review model.
 	in = &api.Review{}
@@ -584,7 +585,7 @@ func (s *Server) DeleteReview(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("review not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("review", reviewID))
+	span.SetAttributes(attrs.ULID(resource.Review, reviewID))
 
 	// Delete the review from the store
 	if err = s.store.DeleteReview(ctx, reviewID); err != nil {
@@ -748,7 +749,7 @@ func (s *Server) RetrieveFeedback(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("feedback not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("feedback", feedbackID))
+	span.SetAttributes(attrs.ULID(resource.Feedback, feedbackID))
 
 	// Get the feedback from the store
 	if feedback, err = s.store.RetrieveFeedback(ctx, feedbackID); err != nil {
@@ -793,7 +794,7 @@ func (s *Server) UpdateFeedback(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("feedback not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("feedback", feedbackID))
+	span.SetAttributes(attrs.ULID(resource.Feedback, feedbackID))
 
 	// Bind the request body to the feedback model.
 	in = &api.Feedback{}
@@ -904,7 +905,7 @@ func (s *Server) DeleteFeedback(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("feedback not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("feedback", feedbackID))
+	span.SetAttributes(attrs.ULID(resource.Feedback, feedbackID))
 
 	if tx, err = s.store.Begin(ctx, store.WriteOpts); err != nil {
 		c.Error(err)

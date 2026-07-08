@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
@@ -68,7 +69,7 @@ func (t *Tx) CreateIntegration(in *models.Integration) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
-	span.SetAttributes(attrs.ULID("integration", in.ID))
+	span.SetAttributes(attrs.ULID(resource.Integration, in.ID))
 
 	if _, err = t.Exec(createIntegrationSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -83,7 +84,7 @@ const (
 )
 
 func (t *Tx) RetrieveIntegration(id ulid.ULID) (out *models.Integration, err error) {
-	span, spanEnd := t.Span("retrieveIntegration", attrs.ULID("integration", id))
+	span, spanEnd := t.Span("retrieveIntegration", attrs.ULID(resource.Integration, id))
 	defer func() { spanEnd("retrieved integration", err) }()
 
 	if id.IsZero() {
@@ -93,7 +94,7 @@ func (t *Tx) RetrieveIntegration(id ulid.ULID) (out *models.Integration, err err
 	if err = out.Scan(t.QueryRow(retrieveIntegrationByIDSQL, id)); err != nil {
 		return nil, dbe(err)
 	}
-	span.SetAttributes(attrs.ULID("integration", out.ID))
+	span.SetAttributes(attrs.ULID(resource.Integration, out.ID))
 	return out, nil
 }
 
@@ -102,7 +103,7 @@ const (
 )
 
 func (t *Tx) UpdateIntegration(in *models.Integration) (err error) {
-	span, spanEnd := t.Span("updateIntegration", attrs.ULID("integration", in.ID))
+	span, spanEnd := t.Span("updateIntegration", attrs.ULID(resource.Integration, in.ID))
 	defer func() { spanEnd("updated integration", err) }()
 
 	if in.ID.IsZero() {
@@ -129,7 +130,7 @@ func (t *Tx) UpdateIntegration(in *models.Integration) (err error) {
 const updateIntegrationStatusSQL = "UPDATE integrations_v1 SET status=$1, modified=$2 WHERE id=$3"
 
 func (t *Tx) UpdateIntegrationStatus(id ulid.ULID, status client.Status) (err error) {
-	span, spanEnd := t.Span("updateIntegrationStatus", attrs.ULID("integration", id))
+	span, spanEnd := t.Span("updateIntegrationStatus", attrs.ULID(resource.Integration, id))
 	defer func() { spanEnd("updated integration status", err) }()
 
 	if id.IsZero() {
@@ -153,7 +154,7 @@ func (t *Tx) UpdateIntegrationStatus(id ulid.ULID, status client.Status) (err er
 // AtomicUpdateIntegrationStatus updates the status of an integration atomically,
 // ensuring that the status is already set to expect before updating to next.
 func (t *Tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next client.Status) (err error) {
-	span, spanEnd := t.Span("atomicUpdateIntegrationStatus", attrs.ULID("integration", id))
+	span, spanEnd := t.Span("atomicUpdateIntegrationStatus", attrs.ULID(resource.Integration, id))
 	defer func() { spanEnd("atomically updated integration status", err) }()
 
 	if id.IsZero() {
@@ -189,7 +190,7 @@ const (
 )
 
 func (t *Tx) DeleteIntegration(id ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteIntegration", attrs.ULID("integration", id))
+	_, spanEnd := t.Span("deleteIntegration", attrs.ULID(resource.Integration, id))
 	defer func() { spanEnd("deleted integration", err) }()
 
 	if id.IsZero() {

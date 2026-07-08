@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
@@ -24,7 +25,7 @@ const (
 
 func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.GenerationPage, err error) {
 	kvs := ulidCursorAttrs(page)
-	kvs = append(kvs, attrs.ULID("experiment", experimentID))
+	kvs = append(kvs, attrs.ULID(resource.Experiment, experimentID))
 	span, spanEnd := t.Span("listGenerations", kvs...)
 	defer func() { spanEnd("listed generations", err) }()
 
@@ -60,8 +61,8 @@ const (
 
 func (t *Tx) CreateGeneration(in *models.Generation) (err error) {
 	kvs := []attribute.KeyValue{
-		attrs.ULID("experiment", in.ExperimentID),
-		attrs.ULID("task", in.TaskID),
+		attrs.ULID(resource.Experiment, in.ExperimentID),
+		attrs.ULID(resource.Task, in.TaskID),
 	}
 	span, spanEnd := t.Span("createGeneration", kvs...)
 	defer func() { spanEnd("created generation", err) }()
@@ -74,7 +75,7 @@ func (t *Tx) CreateGeneration(in *models.Generation) (err error) {
 		return err
 	}
 	span.SetAttributes(
-		attrs.ULID("generation", in.ID),
+		attrs.ULID(resource.Generation, in.ID),
 		attrs.String("llm.slug", in.LLMSlug),
 	)
 
@@ -124,7 +125,7 @@ const (
 )
 
 func (t *Tx) RetrieveGeneration(generationID ulid.ULID) (out *models.Generation, err error) {
-	span, spanEnd := t.Span("retrieveGeneration", attrs.ULID("generation", generationID))
+	span, spanEnd := t.Span("retrieveGeneration", attrs.ULID(resource.Generation, generationID))
 	defer func() { spanEnd("retrieved generation", err) }()
 
 	out = &models.Generation{}
@@ -132,8 +133,8 @@ func (t *Tx) RetrieveGeneration(generationID ulid.ULID) (out *models.Generation,
 		return nil, dbe(err)
 	}
 	span.SetAttributes(
-		attrs.ULID("experiment", out.ExperimentID),
-		attrs.ULID("task", out.TaskID),
+		attrs.ULID(resource.Experiment, out.ExperimentID),
+		attrs.ULID(resource.Task, out.TaskID),
 	)
 	return out, nil
 }
@@ -144,8 +145,8 @@ const (
 
 func (t *Tx) UpdateGeneration(in *models.Generation) (err error) {
 	kvs := []attribute.KeyValue{
-		attrs.ULID("generation", in.ID),
-		attrs.ULID("experiment", in.ExperimentID),
+		attrs.ULID(resource.Generation, in.ID),
+		attrs.ULID(resource.Experiment, in.ExperimentID),
 	}
 	_, spanEnd := t.Span("updateGeneration", kvs...)
 	defer func() { spanEnd("updated generation", err) }()
@@ -183,7 +184,7 @@ const (
 )
 
 func (t *Tx) DeleteGeneration(generationID ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteGeneration", attrs.ULID("generation", generationID))
+	_, spanEnd := t.Span("deleteGeneration", attrs.ULID(resource.Generation, generationID))
 	defer func() { spanEnd("deleted generation", err) }()
 
 	if generationID.IsZero() {

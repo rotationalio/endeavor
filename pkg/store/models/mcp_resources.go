@@ -9,6 +9,7 @@ import (
 	"hash"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/ulid"
 )
 
@@ -194,4 +195,8 @@ func (r *MCPResource) DeepCopy() *MCPResource {
 	}
 
 	return out
+}
+
+func (r *MCPResource) Resource() resource.Resource {
+	return resource.Integration
 }

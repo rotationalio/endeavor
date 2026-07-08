@@ -9,6 +9,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
@@ -96,9 +97,9 @@ func (t *Tx) CreateMedia(in *models.Media) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
-	kvs := []attribute.KeyValue{attrs.ULID("media", in.ID)}
+	kvs := []attribute.KeyValue{attrs.ULID(resource.Media, in.ID)}
 	if in.CreatedBy.Valid {
-		kvs = append(kvs, attrs.ULID("user", in.CreatedBy.ULID))
+		kvs = append(kvs, attrs.ULID(resource.User, in.CreatedBy.ULID))
 	}
 	span.SetAttributes(kvs...)
 
@@ -114,7 +115,7 @@ const (
 )
 
 func (t *Tx) RetrieveMedia(id ulid.ULID) (out *models.Media, err error) {
-	span, spanEnd := t.Span("retrieveMedia", attrs.ULID("media", id))
+	span, spanEnd := t.Span("retrieveMedia", attrs.ULID(resource.Media, id))
 	defer func() { spanEnd("retrieved media", err) }()
 
 	if id.IsZero() {
@@ -125,12 +126,12 @@ func (t *Tx) RetrieveMedia(id ulid.ULID) (out *models.Media, err error) {
 	if err = out.Scan(t.QueryRow(retrieveMediaSQL, id)); err != nil {
 		return nil, dbe(err)
 	}
-	kvs := []attribute.KeyValue{attrs.ULID("media", out.ID)}
+	kvs := []attribute.KeyValue{attrs.ULID(resource.Media, out.ID)}
 	if out.CreatedBy.Valid {
-		kvs = append(kvs, attrs.ULID("user", out.CreatedBy.ULID))
+		kvs = append(kvs, attrs.ULID(resource.User, out.CreatedBy.ULID))
 	}
 	if out.ConvertedFrom.Valid {
-		kvs = append(kvs, attrs.ULID("media.converted_from", out.ConvertedFrom.ULID))
+		kvs = append(kvs, attrs.String("media.converted_from", out.ConvertedFrom.ULID.String()))
 	}
 	span.SetAttributes(kvs...)
 	return out, nil
@@ -141,7 +142,7 @@ const (
 )
 
 func (t *Tx) UpdateMedia(in *models.Media) (err error) {
-	_, spanEnd := t.Span("updateMedia", attrs.ULID("media", in.ID))
+	_, spanEnd := t.Span("updateMedia", attrs.ULID(resource.Media, in.ID))
 	defer func() { spanEnd("updated media", err) }()
 
 	if in.ID.IsZero() {
@@ -169,7 +170,7 @@ const (
 )
 
 func (t *Tx) DeleteMedia(id ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteMedia", attrs.ULID("media", id))
+	_, spanEnd := t.Span("deleteMedia", attrs.ULID(resource.Media, id))
 	defer func() { spanEnd("deleted media", err) }()
 
 	if id.IsZero() {
