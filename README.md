@@ -175,7 +175,7 @@ Use the `provider` operator commands to seed provider rows and rotate credential
 
 ```shell
 # Add a provider with flags (OpenRouter defaults are applied from --type=openrouter).
-endeavor provider add \
+bin/endeavor provider add \
   --type openrouter \
   --name "OpenRouter" \
   --api-key "<api-key>"
