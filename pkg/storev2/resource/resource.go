@@ -40,7 +40,7 @@ const (
 	TestCase
 	User
 
-	// Deprecated: remove after v1 api has been replaced.
+	// TODO: remove after v1 api has been replaced.
 	Run
 	Feedback
 	MCPPrompt
@@ -74,7 +74,7 @@ var resourceNames = []string{
 	"test_case",
 	"user",
 
-	// Deprecated: remove after v1 api has been replaced.
+	// TODO: remove after v1 api has been replaced.
 	"run",
 	"feedback",
 	"mcp_prompt",
