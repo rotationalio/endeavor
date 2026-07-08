@@ -6,6 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -228,4 +229,12 @@ func (m *Metric) Equal(other *Metric) bool {
 		m.MinScore == other.MinScore &&
 		m.Step == other.Step &&
 		m.Options.Equal(other.Options)
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (m *Metric) Resource() resource.Resource {
+	return resource.Metric
 }

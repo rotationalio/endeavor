@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
@@ -27,7 +28,7 @@ const (
 
 func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (out *models.ExperimentPage, err error) {
 	kvs := ulidCursorAttrs(page)
-	kvs = append(kvs, attrs.ULID("task", taskID))
+	kvs = append(kvs, attrs.ULID(resource.Task, taskID))
 
 	span, spanEnd := t.Span("listExperiments", kvs...)
 	defer func() { spanEnd("listed experiments", err) }()
@@ -64,7 +65,7 @@ const (
 )
 
 func (t *Tx) CreateExperiment(in *models.Experiment) (err error) {
-	span, spanEnd := t.Span("createExperiment", attrs.ULID("task", in.TaskID))
+	span, spanEnd := t.Span("createExperiment", attrs.ULID(resource.Task, in.TaskID))
 	defer func() { spanEnd("created experiment", err) }()
 
 	if !in.ID.IsZero() {
@@ -82,7 +83,7 @@ func (t *Tx) CreateExperiment(in *models.Experiment) (err error) {
 		return err
 	}
 	span.SetAttributes(
-		attrs.ULID("experiment", in.ID),
+		attrs.ULID(resource.Experiment, in.ID),
 		slugResultAttr(in.Slug),
 	)
 
@@ -112,7 +113,7 @@ const (
 )
 
 func (t *Tx) ExperimentExists(identifier any) (out ulid.ULID, err error) {
-	_, spanEnd := t.Span("experimentExists", attrs.Identifier("experiment", identifier))
+	_, spanEnd := t.Span("experimentExists", attrs.Identifier(resource.Experiment, identifier))
 	defer func() { spanEnd("checked experiment exists", err) }()
 
 	var (
@@ -158,7 +159,7 @@ const (
 // NOTE: we could adapt this method to add an incrementing numeric suffix instead.
 func (t *Tx) SlugifyExperiment(title string, taskID ulid.ULID) (slug string, err error) {
 	span, spanEnd := t.Span("slugifyExperiment",
-		attrs.ULID("task", taskID),
+		attrs.ULID(resource.Task, taskID),
 		titlePrefixAttr(title),
 	)
 	defer func() { spanEnd("resolved experiment slug", err) }()
@@ -229,7 +230,7 @@ const (
 )
 
 func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err error) {
-	span, spanEnd := t.Span("retrieveExperiment", attrs.Identifier("experiment", identifier))
+	span, spanEnd := t.Span("retrieveExperiment", attrs.Identifier(resource.Experiment, identifier))
 	defer func() { spanEnd("retrieved experiment", err) }()
 
 	var (
@@ -258,7 +259,7 @@ func (t *Tx) RetrieveExperiment(identifier any) (out *models.Experiment, err err
 	if err = out.Scan(t.QueryRow(stmt, arg)); err != nil {
 		return nil, dbe(err)
 	}
-	span.SetAttributes(attrs.ULID("experiment", out.ID), attrs.ULID("task", out.TaskID))
+	span.SetAttributes(attrs.ULID(resource.Experiment, out.ID), attrs.ULID(resource.Task, out.TaskID))
 
 	return out, nil
 }
@@ -268,7 +269,7 @@ const (
 )
 
 func (t *Tx) UpdateExperiment(in *models.Experiment) (err error) {
-	span, spanEnd := t.Span("updateExperiment", attrs.ULID("experiment", in.ID), attrs.ULID("task", in.TaskID))
+	span, spanEnd := t.Span("updateExperiment", attrs.ULID(resource.Experiment, in.ID), attrs.ULID(resource.Task, in.TaskID))
 	defer func() { spanEnd("updated experiment", err) }()
 
 	if in.ID.IsZero() {
@@ -304,7 +305,7 @@ const (
 )
 
 func (t *Tx) DeleteExperiment(experimentID ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteExperiment", attrs.ULID("experiment", experimentID))
+	_, spanEnd := t.Span("deleteExperiment", attrs.ULID(resource.Experiment, experimentID))
 	defer func() { spanEnd("deleted experiment", err) }()
 
 	if experimentID.IsZero() {

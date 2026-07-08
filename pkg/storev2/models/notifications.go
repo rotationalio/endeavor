@@ -6,6 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 )
@@ -170,4 +171,12 @@ func (n *Notification) Equal(other *Notification) bool {
 		return n == other
 	}
 	return n.Compare(other) == 0
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (n *Notification) Resource() resource.Resource {
+	return resource.Notification
 }

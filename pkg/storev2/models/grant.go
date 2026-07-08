@@ -8,6 +8,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -299,4 +300,12 @@ func (g *Grant) Equal(other *Grant) bool {
 		return g == other
 	}
 	return g.Compare(other) == 0
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (g *Grant) Resource() resource.Resource {
+	return resource.Grant
 }

@@ -8,6 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -46,7 +47,7 @@ func (s *Server) ListEvaluations(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, api.Error("experiment id is required"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("experiment", in.ExperimentID))
+	span.SetAttributes(attrs.ULID(resource.Experiment, in.ExperimentID))
 
 	if cursor, err = in.Cursor(); err != nil {
 		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
@@ -114,7 +115,7 @@ func (s *Server) ListEvaluationsSummary(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, api.Error("experiment id is required"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("experiment", in.ExperimentID))
+	span.SetAttributes(attrs.ULID(resource.Experiment, in.ExperimentID))
 
 	// Set the experiment ID so that when a user selects an experiment
 	// they will be able to navigate to the correct experiment pages.
@@ -255,8 +256,8 @@ func (s *Server) CompareEvaluations(c *gin.Context) {
 
 	out = api.NewEvaluationComparison(experiment.TaskID, experimentOut, comparedToOut, list.Experiments, experimentSummary, comparedSummary)
 
-	span.SetAttributes(attrs.ULID("experiment", experiment.ID))
-	span.SetAttributes(attrs.ULID("compare_experiment", comparedTo.ID))
+	span.SetAttributes(attrs.ULID(resource.Experiment, experiment.ID))
+	span.SetAttributes(attrs.String("compare_experiment", comparedTo.ID.String()))
 
 	data := scene.New(c).WithAPIData(out)
 

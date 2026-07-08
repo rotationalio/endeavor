@@ -7,6 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
@@ -66,7 +67,7 @@ func (t *Tx) CreateLLM(in *models.LLM) (err error) {
 		return err
 	}
 	span.SetAttributes(
-		attrs.ULID("llm", in.ID),
+		attrs.ULID(resource.Model, in.ID),
 		slugResultAttr(in.Slug),
 	)
 
@@ -83,7 +84,7 @@ const (
 )
 
 func (t *Tx) RetrieveLLM(identifier any) (out *models.LLM, err error) {
-	span, spanEnd := t.Span("retrieveLLM", attrs.Identifier("llm", identifier))
+	span, spanEnd := t.Span("retrieveLLM", attrs.Identifier(resource.Model, identifier))
 	defer func() { spanEnd("retrieved LLM", err) }()
 
 	var (
@@ -115,7 +116,7 @@ func (t *Tx) RetrieveLLM(identifier any) (out *models.LLM, err error) {
 		return nil, dbe(err)
 	}
 	span.SetAttributes(
-		attrs.ULID("llm", out.ID),
+		attrs.ULID(resource.Model, out.ID),
 		slugResultAttr(out.Slug),
 	)
 	return out, nil
@@ -126,7 +127,7 @@ const (
 )
 
 func (t *Tx) UpdateLLM(in *models.LLM) (err error) {
-	span, spanEnd := t.Span("updateLLM", attrs.ULID("llm", in.ID))
+	span, spanEnd := t.Span("updateLLM", attrs.ULID(resource.Model, in.ID))
 	defer func() { spanEnd("updated LLM", err) }()
 
 	if in.ID.IsZero() {
@@ -155,7 +156,7 @@ const (
 )
 
 func (t *Tx) DeleteLLM(llmID ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteLLM", attrs.ULID("llm", llmID))
+	_, spanEnd := t.Span("deleteLLM", attrs.ULID(resource.Model, llmID))
 	defer func() { spanEnd("deleted LLM", err) }()
 
 	if llmID.IsZero() {

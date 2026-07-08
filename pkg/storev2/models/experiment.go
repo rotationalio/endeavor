@@ -6,6 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -569,4 +570,12 @@ func (e *ExperimentTool) Equal(other *ExperimentTool) bool {
 		return e == other
 	}
 	return e.Compare(other) == 0
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (e *Experiment) Resource() resource.Resource {
+	return resource.Experiment
 }

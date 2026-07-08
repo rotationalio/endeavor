@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 )
@@ -127,4 +128,12 @@ func (u *User) Equal(other *User) bool {
 		return u == other
 	}
 	return u.Compare(other) == 0
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (u *User) Resource() resource.Resource {
+	return resource.User
 }

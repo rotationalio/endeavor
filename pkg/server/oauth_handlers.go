@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/oauth/client/callbacks"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
@@ -91,7 +92,7 @@ func (s *Server) MCPIntegrationOAuthCallback(c *gin.Context) {
 					slog.String("integration_id", string(contextKey)),
 				)
 				teltrace.AddSpanEvent(c.Request.Context(), "oauth.callback.queue_refresh_failed",
-					attrs.ULID("integration", id),
+					attrs.ULID(resource.Integration, id),
 				)
 			}
 		},

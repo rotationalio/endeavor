@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -318,4 +319,12 @@ func (t *TestCaseAttachment) Equal(other *TestCaseAttachment) bool {
 		return t == other
 	}
 	return t.Compare(other) == 0
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (t *TestCase) Resource() resource.Resource {
+	return resource.TestCase
 }

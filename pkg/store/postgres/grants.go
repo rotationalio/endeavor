@@ -8,6 +8,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
@@ -29,8 +30,8 @@ const (
 // in the issued Vero verification token.
 func (t *Tx) CreateGrant(in *models.Grant) (err error) {
 	_, spanEnd := t.Span("createGrant",
-		attrs.ULID("grant", in.ID),
-		attrs.ULID("grant.resource", in.ResourceID),
+		attrs.ULID(resource.Grant, in.ID),
+		attrs.ULID(resource.Grant, in.ResourceID),
 	)
 	defer func() { spanEnd("created grant", err) }()
 
@@ -70,7 +71,7 @@ func (t *Tx) RedeemGrant(rawToken string) (out *models.Redemption, err error) {
 		teltrace.RecordMaskedFailure(t.ctx, "grant.redeem.masked", "grant_id.unmarshal", err)
 		return nil, errors.ErrGrantTokenInvalid
 	}
-	span.SetAttributes(attrs.ULID("grant", grantID))
+	span.SetAttributes(attrs.ULID(resource.Grant, grantID))
 
 	// Lock the row so concurrent redeemers serialize on use_count.
 	row := &models.Grant{}
@@ -81,7 +82,7 @@ func (t *Tx) RedeemGrant(rawToken string) (out *models.Redemption, err error) {
 		}
 		return nil, dbe(err)
 	}
-	span.SetAttributes(attrs.ULID("grant.resource", row.ResourceID))
+	span.SetAttributes(attrs.String("grant.resource", row.ResourceID.String()))
 
 	// Reconstruct signed server state and verify it against the client token.
 	var signed vero.SignedToken

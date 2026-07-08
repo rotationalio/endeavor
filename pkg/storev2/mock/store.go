@@ -257,7 +257,7 @@ type Store struct {
 	OnUpdateProvider       func(*models.Provider) error
 	OnUpdateProviderStatus func(ulid.ULID, client.Status) error
 	OnDeleteProvider       func(ulid.ULID) (sql.Result, error)
-	OnProviderExists       func(ulid.ULID) (bool, error)
+	OnProviderExists       func(sql.NamedArg) (ulid.ULID, error)
 
 	// ProviderCredentialStore callbacks
 	OnListProviderCredentials          func(filter.ListFilter) (tidal.Cursor[*models.ProviderCredential], error)
