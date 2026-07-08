@@ -241,7 +241,7 @@ func (s *Server) ToolDetailPage(c *gin.Context) {
 		err           error
 		integrationID ulid.ULID
 	)
-	_, span, spanEnd := newSpan(c, "ui.toolDetailPage")
+	ctx, span, spanEnd := newSpan(c, "ui.toolDetailPage")
 	defer func() { spanEnd("rendered tool detail", err) }()
 
 	if integrationID, err = ulid.Parse(c.Param("id")); err != nil {
@@ -253,6 +253,11 @@ func (s *Server) ToolDetailPage(c *gin.Context) {
 	out := scene.New(c).ForPage("tools")
 	out["ID"] = integrationID
 	out["OAuthComplete"] = c.Query("oauth") == "complete"
+
+	// TODO: Replace v1 with the store v2 method.
+	if integration, err := s.store.RetrieveIntegration(ctx, integrationID); err == nil {
+		out["Name"] = integration.Name
+	}
 
 	c.HTML(http.StatusOK, "workspace/tools/detail.html", out)
 }
@@ -336,6 +341,10 @@ func (s *Server) ProviderDetailPage(c *gin.Context) {
 
 	out := scene.New(c).ForPage("providers")
 	out["ID"] = providerID
+
+	if provider, err := s.storev2.RetrieveProvider(ctx, providerID); err == nil {
+		out["Name"] = provider.Name
+	}
 
 	c.HTML(http.StatusOK, "workspace/providers/detail.html", out)
 }
