@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -230,4 +231,12 @@ func (p *Provider) Equal(other *Provider) bool {
 		p.Extra.Equal(other.Extra) &&
 		p.Status == other.Status &&
 		CompareNullULID(p.UsageID, other.UsageID) == 0
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (p *Provider) Resource() resource.Resource {
+	return resource.Provider
 }

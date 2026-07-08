@@ -11,6 +11,7 @@ import (
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -765,4 +766,12 @@ func (i *Integration) Equal(other *Integration) bool {
 		i.Meta.Equal(other.Meta) &&
 		i.ServerInfo.Equal(other.ServerInfo) &&
 		i.Capabilities.Equal(other.Capabilities)
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (i *Integration) Resource() resource.Resource {
+	return resource.Integration
 }

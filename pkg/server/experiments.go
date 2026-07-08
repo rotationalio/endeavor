@@ -18,6 +18,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -44,7 +45,7 @@ func (s *Server) ListExperiments(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("task", taskID))
+	span.SetAttributes(attrs.ULID(resource.Task, taskID))
 
 	// Set the task ID on the session. This will ensure that when a user selects an experiment
 	// from the experiments list view that the session is updated with the correct task ID.
@@ -103,7 +104,7 @@ func (s *Server) ListExperimentOptions(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("task", taskID))
+	span.SetAttributes(attrs.ULID(resource.Task, taskID))
 
 	// Set the task ID on the session. This will ensure that when a user selects an experiment
 	// from the experiments list view that the session is updated with the correct task ID.
@@ -160,7 +161,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("task", taskID))
+	span.SetAttributes(attrs.ULID(resource.Task, taskID))
 
 	// Bind the request body to the experiment model
 	in = &api.Experiment{}
@@ -325,7 +326,7 @@ func (s *Server) retrieveExperiment(ctx context.Context, c *gin.Context) (out *a
 			Reply:  api.Error("experiment not found"),
 		}
 	}
-	trace.SpanFromContext(ctx).SetAttributes(attrs.ULID("experiment", id))
+	trace.SpanFromContext(ctx).SetAttributes(attrs.ULID(resource.Experiment, id))
 
 	modal := c.Query("modal")
 
@@ -383,7 +384,7 @@ func (s *Server) ExperimentScores(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("experiment", experimentID))
+	span.SetAttributes(attrs.ULID(resource.Experiment, experimentID))
 
 	// Start a readonly transaction
 	//
@@ -465,7 +466,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("experiment", id))
+	span.SetAttributes(attrs.ULID(resource.Experiment, id))
 
 	// Bind the request body to the experiment model
 	in = &api.Experiment{}
@@ -595,7 +596,7 @@ func (s *Server) DeleteExperiment(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("experiment", id))
+	span.SetAttributes(attrs.ULID(resource.Experiment, id))
 
 	if err = s.store.DeleteExperiment(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
@@ -636,7 +637,7 @@ func (s *Server) CloneExperiment(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("experiment not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID("experiment", id))
+	span.SetAttributes(attrs.ULID(resource.Experiment, id))
 
 	if tx, err = s.store.Begin(ctx, store.WriteOpts); err != nil {
 		c.Error(err)

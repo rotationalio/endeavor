@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
@@ -236,4 +237,12 @@ func (a *Agent) Equal(other *Agent) bool {
 		return a == other
 	}
 	return a.Compare(other) == 0
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (a *Agent) Resource() resource.Resource {
+	return resource.Agent
 }

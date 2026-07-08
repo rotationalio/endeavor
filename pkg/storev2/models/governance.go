@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 )
 
@@ -95,4 +96,12 @@ func (m *ModelGovernancePolicy) Equal(other *ModelGovernancePolicy) bool {
 		m.Description == other.Description &&
 		m.PolicyType == other.PolicyType &&
 		bytes.Equal(m.Constraints, other.Constraints)
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (m *ModelGovernancePolicy) Resource() resource.Resource {
+	return resource.ModelGovernancePolicy
 }

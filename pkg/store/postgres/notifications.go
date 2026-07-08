@@ -7,6 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
@@ -33,7 +34,7 @@ const (
 )
 
 func (t *Tx) ListNotifications(recipientID ulid.ULID, page *models.ULIDCursor) (out *models.NotificationPage, err error) {
-	kvs := []attribute.KeyValue{attrs.ULID("recipient", recipientID)}
+	kvs := []attribute.KeyValue{attrs.ULID(resource.Notification, recipientID)}
 	kvs = append(kvs, ulidCursorAttrs(page)...)
 	span, spanEnd := t.Span("listNotifications", kvs...)
 	defer func() { spanEnd("listed notifications", err) }()
@@ -87,7 +88,7 @@ const (
 )
 
 func (t *Tx) CreateNotification(in *models.Notification) (err error) {
-	span, spanEnd := t.Span("createNotification", attrs.ULID("recipient", in.RecipientID))
+	span, spanEnd := t.Span("createNotification", attrs.ULID(resource.Notification, in.RecipientID))
 	defer func() { spanEnd("created notification", err) }()
 
 	// Prepare the notification to insert into the database.
@@ -98,9 +99,9 @@ func (t *Tx) CreateNotification(in *models.Notification) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
-	post := []attribute.KeyValue{attrs.ULID("notification", in.ID), attrs.ULID("recipient", in.RecipientID)}
+	post := []attribute.KeyValue{attrs.ULID(resource.Notification, in.ID), attrs.ULID(resource.Notification, in.RecipientID)}
 	if in.SenderID.Valid {
-		post = append(post, attrs.ULID("sender", in.SenderID.ULID))
+		post = append(post, attrs.String("sender", in.SenderID.ULID.String()))
 	}
 	post = append(post, enumStringAttr("notification.type", in.Type))
 	span.SetAttributes(post...)
@@ -117,7 +118,7 @@ const (
 )
 
 func (t *Tx) RetrieveNotification(id ulid.ULID) (out *models.Notification, err error) {
-	span, spanEnd := t.Span("retrieveNotification", attrs.ULID("notification", id))
+	span, spanEnd := t.Span("retrieveNotification", attrs.ULID(resource.Notification, id))
 	defer func() { spanEnd("retrieved notification", err) }()
 
 	if id.IsZero() {
@@ -128,9 +129,9 @@ func (t *Tx) RetrieveNotification(id ulid.ULID) (out *models.Notification, err e
 	if err = out.Scan(t.QueryRow(retrieveNotificationSQL, id)); err != nil {
 		return nil, dbe(err)
 	}
-	post := []attribute.KeyValue{attrs.ULID("notification", out.ID), attrs.ULID("recipient", out.RecipientID)}
+	post := []attribute.KeyValue{attrs.ULID(resource.Notification, out.ID), attrs.ULID(resource.Notification, out.RecipientID)}
 	if out.SenderID.Valid {
-		post = append(post, attrs.ULID("sender", out.SenderID.ULID))
+		post = append(post, attrs.String("sender", out.SenderID.ULID.String()))
 	}
 	span.SetAttributes(post...)
 	return out, nil
@@ -141,7 +142,7 @@ const (
 )
 
 func (t *Tx) UpdateNotification(in *models.Notification) (err error) {
-	_, spanEnd := t.Span("updateNotification", attrs.ULID("notification", in.ID), attrs.ULID("recipient", in.RecipientID))
+	_, spanEnd := t.Span("updateNotification", attrs.ULID(resource.Notification, in.ID), attrs.ULID(resource.Notification, in.RecipientID))
 	defer func() { spanEnd("updated notification", err) }()
 
 	if in.ID.IsZero() {
@@ -169,7 +170,7 @@ const (
 )
 
 func (t *Tx) DeleteNotification(id ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteNotification", attrs.ULID("notification", id))
+	_, spanEnd := t.Span("deleteNotification", attrs.ULID(resource.Notification, id))
 	defer func() { spanEnd("deleted notification", err) }()
 
 	if id.IsZero() {

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 )
@@ -189,4 +190,12 @@ func (m *Media) Equal(other *Media) bool {
 		return m == other
 	}
 	return m.Compare(other) == 0
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (m *Media) Resource() resource.Resource {
+	return resource.Media
 }

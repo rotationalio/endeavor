@@ -6,6 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -628,4 +629,16 @@ func (t *TaskVersionIntegration) Equal(other *TaskVersionIntegration) bool {
 		return t == other
 	}
 	return t.Compare(other) == 0
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (t *Task) Resource() resource.Resource {
+	return resource.Task
+}
+
+func (t *TaskVersion) Resource() resource.Resource {
+	return resource.TaskVersion
 }

@@ -9,6 +9,7 @@ import (
 
 	"go.opentelemetry.io/otel/trace"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
@@ -44,7 +45,7 @@ type OAuthConnectStatus struct {
 // [oauthclient.WithInteractive] in a background goroutine.
 func BeginIntegrationOAuthConnect(ctx context.Context, integrationID ulid.ULID) (err error) {
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.oauth_connect.begin",
-		trace.WithAttributes(attrs.ULID("integration", integrationID)))
+		trace.WithAttributes(attrs.ULID(resource.Integration, integrationID)))
 	defer func() { spanEnd("integration oauth connect job started", err) }()
 
 	gw, ok := SnapshotGateway()
@@ -124,7 +125,7 @@ func CancelIntegrationOAuthConnect(integrationID ulid.ULID) (cancelled bool) {
 // IntegrationOAuthConnectStatus reports progress for [BeginIntegrationOAuthConnect].
 func IntegrationOAuthConnectStatus(ctx context.Context, integrationID ulid.ULID) (st OAuthConnectStatus) {
 	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.integration.oauth_connect.status",
-		trace.WithAttributes(attrs.ULID("integration", integrationID)))
+		trace.WithAttributes(attrs.ULID(resource.Integration, integrationID)))
 	defer func() {
 		if span.IsRecording() {
 			span.SetAttributes(attrs.String("mcp.oauth_connect.status.phase", st.Phase))
@@ -234,12 +235,12 @@ func runIntegrationOAuthConnect(parentCtx context.Context, gw *Gateway, integrat
 	}
 
 	ctxRun, _, spanEnd := teltrace.StartSpan(parentCtx, tracer, "mcp.integration.oauth_connect.run",
-		trace.WithAttributes(attrs.ULID("integration", integrationID)))
+		trace.WithAttributes(attrs.ULID(resource.Integration, integrationID)))
 	var err error
 	defer func() { spanEnd("integration oauth connect run finished", err) }()
 
 	ctxCache, _, endCache := teltrace.StartSpan(ctxRun, tracer, "mcp.integration.oauth_connect.cache_get_or_create",
-		trace.WithAttributes(attrs.ULID("integration", integrationID)))
+		trace.WithAttributes(attrs.ULID(resource.Integration, integrationID)))
 	oauthCtx := oauthclient.WithInteractive(ctxCache)
 	oauthCtx, cancel := context.WithTimeout(oauthCtx, 25*time.Minute)
 	defer cancel()
