@@ -174,6 +174,11 @@ type TaskVersion struct {
 	UsageID      ulid.NullULID  // The ID of the persisted usage aggregate row for this version.
 	Version      semver.Version // The version of the task (immutable).
 	Horizon      fields.JSONB   // The serialized and immutable Horizon invocation state.
+
+	// Associations
+	Task       *Task       // The task this version belongs to.
+	Experiment *Experiment // The experiment this version is associated with (if any).
+	Usage      *Usage      // The usage information for the task version.
 }
 
 var (
