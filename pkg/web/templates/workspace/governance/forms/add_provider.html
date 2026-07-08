@@ -12,7 +12,8 @@
       <div class="modal-body">
         <form id="addProviderForm" hx-post="/v2/providers" hx-swap="none" data-bs-backdrop="static" hx-validate="true">
           <!-- Provider -->
-          <div id="providerTypesContainer" hx-get="/v2/providers/types" hx-trigger="load" hx-target="this" hx-swap="innerHTML"></div>
+          <div id="providerTypesContainer" hx-get="/v2/providers/types" hx-trigger="load" hx-swap="innerHTML"></div>
+          <div id="providerFormContainer"></div>
         </form>
       </div>
       <div class="modal-footer justify-content-start">

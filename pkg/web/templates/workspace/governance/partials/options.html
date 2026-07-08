@@ -1,6 +1,6 @@
 <!-- Proposed Option modal -->
 {{ with .ProviderTypeList }}
-<select name="providerName" id="providerName" class="form-select select-2">
+<select name="providerName" id="providerName" class="form-select select-2" hx-get="/v2/providers?id={{ .ID }}" hx-trigger="change" hx-swap="innerHTML" hx-target="#providerFormContainer">
     <option value="" disabled selected>Select a provider...</option>
     {{ range .Labels }}
         <option value="{{ lowercase . }}">{{ . }}</option>
