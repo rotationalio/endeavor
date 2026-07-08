@@ -9,7 +9,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/api/v1/verification"
-	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	web "go.rtnl.ai/endeavor/pkg/web/compass"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -199,7 +198,7 @@ func (s *Server) LLMDetailPage(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("LLM not found"))
 		return
 	}
-	span.SetAttributes(attrs.ULID(resource.Model, llmID))
+	span.SetAttributes(attrs.ULID("llm", llmID))
 
 	out := scene.New(c).ForPage("llms")
 	out["ID"] = llmID
@@ -249,7 +248,7 @@ func (s *Server) ToolDetailPage(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("integration id is required"))
 		return
 	}
-	span.SetAttributes(attrs.ULID(resource.Integration, integrationID))
+	span.SetAttributes(attrs.ULID("integration", integrationID))
 
 	out := scene.New(c).ForPage("tools")
 	out["ID"] = integrationID
@@ -276,7 +275,7 @@ func (s *Server) ToolOAuthPage(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("integration id is required"))
 		return
 	}
-	span.SetAttributes(attrs.ULID(resource.Integration, integrationID))
+	span.SetAttributes(attrs.ULID("integration", integrationID))
 
 	// Ensures the integration exists.
 	if _, err = s.store.RetrieveIntegration(ctx, integrationID); err != nil {
@@ -428,7 +427,7 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 		s.NotFound(c)
 		return
 	}
-	span.SetAttributes(attrs.ULID(resource.Agent, agentID))
+	span.SetAttributes(attrs.ULID("agent", agentID))
 
 	// Ensure the agent has been added to the session.
 	s.BindStudioSession(c, StudioViewAgent(agentID))
@@ -492,7 +491,7 @@ func (s *Server) ExperimentsEdit(c *gin.Context) {
 		s.NotFound(c)
 		return
 	}
-	span.SetAttributes(attrs.ULID(resource.Experiment, experimentID))
+	span.SetAttributes(attrs.ULID("experiment", experimentID))
 
 	// Ensure the experiment has been added to the session.
 	s.BindStudioSession(c, StudioViewExperiment(experimentID))
@@ -525,7 +524,7 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 		s.NotFound(c)
 		return
 	}
-	span.SetAttributes(attrs.ULID(resource.Experiment, experimentID))
+	span.SetAttributes(attrs.ULID("experiment", experimentID))
 
 	// Ensure the experiment has been added to the session.
 	s.BindStudioSession(c, StudioViewExperiment(experimentID))
@@ -566,7 +565,7 @@ func (s *Server) GenerationsDetailPage(c *gin.Context) {
 	if genID, err = ulid.Parse(c.Param("id")); err != nil {
 		return
 	}
-	span.SetAttributes(attrs.ULID(resource.Generation, genID))
+	span.SetAttributes(attrs.ULID("generation", genID))
 
 	// Bind session before scene.New: [scene.Scene] carries a [scene.Session] snapshot; if we New() first
 	// the template still sees the pre-cookie state (breadcrumbs, sidebar, title).
@@ -605,7 +604,7 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 		s.NotFound(c)
 		return
 	}
-	span.SetAttributes(attrs.ULID(resource.Task, taskID))
+	span.SetAttributes(attrs.ULID("task", taskID))
 
 	// Ensure the task has been added to the session.
 	s.BindStudioSession(c, StudioViewTask(taskID))
