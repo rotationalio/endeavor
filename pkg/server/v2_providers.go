@@ -15,6 +15,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -314,7 +315,13 @@ func (s *Server) ListProviderCredentials(ctx context.Context, c *gin.Context) (h
 		return s.ReplyStoreError(err, "provider")
 	}
 
-	c.JSON(http.StatusOK, api.NewProviderCredentialList(list, &in.PageQuery))
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     api.NewProviderCredentialList(list, &in.PageQuery),
+		HTMLName: "workspace/providers/partials/credentials-list.html",
+		HTMLData: scene.New(c).WithAPIData(api.NewProviderCredentialList(list, &in.PageQuery)),
+	})
+
 	return nil
 }
 
@@ -384,6 +391,10 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 
 	if shouldSetDefault {
 		row.IsDefault = true
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerCreateEvent(c, htmx.HTMXProviderCredential)
 	}
 
 	c.JSON(http.StatusCreated, api.NewProviderCredential(row))

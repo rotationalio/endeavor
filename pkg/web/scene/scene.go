@@ -450,6 +450,15 @@ func (s Scene) ProviderDetail() *apiv2.Provider {
 	return nil
 }
 
+func (s Scene) ProviderCredentialList() *apiv2.ProviderCredentialList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*apiv2.ProviderCredentialList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 //===========================================================================
 // Configure the Scene from the Environment
 //===========================================================================
