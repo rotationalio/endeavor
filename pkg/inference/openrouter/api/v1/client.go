@@ -16,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
@@ -85,7 +86,7 @@ func (c *OpenRouterV1) Models(ctx context.Context) (models []*ai.Model, err erro
 		return nil, err
 	}
 
-	span.SetAttributes(teltrace.EndeavorInt("inference.models.count", len(models)))
+	span.SetAttributes(attrs.Int("inference.models.count", len(models)))
 
 	for _, m := range models {
 		c.cache.Put(m.Key(), m)
@@ -105,11 +106,11 @@ func (c *OpenRouterV1) ModelInfo(ctx context.Context, model string) (out *ai.Mod
 	// Check if model is in the cache and return if it is found.
 	var ok bool
 	if out, ok = c.cache.Get(model); ok {
-		span.SetAttributes(teltrace.EndeavorBool("inference.models.cache_hit", true))
+		span.SetAttributes(attrs.Bool("inference.models.cache_hit", true))
 		return out, nil
 	}
 
-	span.SetAttributes(teltrace.EndeavorBool("inference.models.cache_hit", false))
+	span.SetAttributes(attrs.Bool("inference.models.cache_hit", false))
 
 	// If model is not in the cache or has expired, refresh the cache and try again.
 	if _, err = c.Models(ctx); err != nil {

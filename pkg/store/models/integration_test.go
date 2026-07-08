@@ -8,7 +8,7 @@ import (
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/mcp/compare"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -32,7 +32,7 @@ func TestIntegration_DeepCopy(t *testing.T) {
 		Capabilities:    nil, // intentionally nil
 		ServerInfo:      nil, // intentionally nil
 		Instructions:    sql.NullString{},
-		Status:          enum.ClientStatusPending,
+		Status:          client.StatusPending,
 		LastRefresh:     sql.NullTime{},
 	}
 	integration.SetTools([]*models.MCPTool{{Name: "name", Description: "desc"}})
@@ -67,7 +67,7 @@ func TestIntegration_CopyFromInit(t *testing.T) {
 		Capabilities:    nil, // intentionally nil
 		ServerInfo:      nil, // intentionally nil
 		Instructions:    sql.NullString{},
-		Status:          enum.ClientStatusPending,
+		Status:          client.StatusPending,
 		LastRefresh:     sql.NullTime{},
 	}
 	copy, err := integration.CopyFromInit(&mcpsdk.InitializeResult{

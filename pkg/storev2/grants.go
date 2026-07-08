@@ -6,18 +6,14 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var grants *tidal.CRUD[*models.Grant] = tidal.New[*models.Grant]("grants")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
 
 // TODO: we might want DeleteExpiredGrants for cleanup later.
 
@@ -29,35 +25,35 @@ func (tx *Txn) ListGrants(filter filter.ListFilter) (tidal.Cursor[*models.Grant]
 	if b, ok := tx.Tx.(GrantStore); ok {
 		return b.ListGrants(filter)
 	}
-	return grants.List(tx.Tx, filter)
+	return crud.Grants.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateGrant(grant *models.Grant) (sql.Result, error) {
 	if b, ok := tx.Tx.(GrantStore); ok {
 		return b.CreateGrant(grant)
 	}
-	return grants.Create(tx.Tx, grant)
+	return crud.Grants.Create(tx.Tx, grant)
 }
 
 func (tx *Txn) RetrieveGrant(id ulid.ULID) (*models.Grant, error) {
 	if b, ok := tx.Tx.(GrantStore); ok {
 		return b.RetrieveGrant(id)
 	}
-	return grants.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.Grants.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateGrant(grant *models.Grant) error {
 	if b, ok := tx.Tx.(GrantStore); ok {
 		return b.UpdateGrant(grant)
 	}
-	return grants.Update(tx.Tx, grant)
+	return crud.Grants.Update(tx.Tx, grant)
 }
 
 func (tx *Txn) DeleteGrant(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(GrantStore); ok {
 		return b.DeleteGrant(id)
 	}
-	return grants.Delete(tx.Tx, sql.Named("id", id))
+	return crud.Grants.Delete(tx.Tx, sql.Named("id", id))
 }
 
 // RedeemGrant validates rawToken, locks the matching row, and either deletes the grant

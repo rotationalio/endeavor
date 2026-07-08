@@ -5,14 +5,13 @@ package store
 import (
 	"context"
 	"database/sql"
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var reviews *tidal.CRUD[*models.Review] = tidal.New[*models.Review]("reviews")
 
 //===========================================================================
 // Txn Methods
@@ -22,35 +21,35 @@ func (tx *Txn) ListReviews(filter filter.ListFilter) (tidal.Cursor[*models.Revie
 	if b, ok := tx.Tx.(ReviewStore); ok {
 		return b.ListReviews(filter)
 	}
-	return reviews.List(tx.Tx, filter)
+	return crud.Reviews.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateReview(review *models.Review) (sql.Result, error) {
 	if b, ok := tx.Tx.(ReviewStore); ok {
 		return b.CreateReview(review)
 	}
-	return reviews.Create(tx.Tx, review)
+	return crud.Reviews.Create(tx.Tx, review)
 }
 
 func (tx *Txn) RetrieveReview(id ulid.ULID) (*models.Review, error) {
 	if b, ok := tx.Tx.(ReviewStore); ok {
 		return b.RetrieveReview(id)
 	}
-	return reviews.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.Reviews.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateReview(review *models.Review) error {
 	if b, ok := tx.Tx.(ReviewStore); ok {
 		return b.UpdateReview(review)
 	}
-	return reviews.Update(tx.Tx, review)
+	return crud.Reviews.Update(tx.Tx, review)
 }
 
 func (tx *Txn) DeleteReview(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(ReviewStore); ok {
 		return b.DeleteReview(id)
 	}
-	return reviews.Delete(tx.Tx, sql.Named("id", id))
+	return crud.Reviews.Delete(tx.Tx, sql.Named("id", id))
 }
 
 // TODO: implement LookupReview(experimentID, userID) for v1 parity if needed

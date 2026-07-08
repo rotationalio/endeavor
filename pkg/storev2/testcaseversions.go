@@ -5,14 +5,13 @@ package store
 import (
 	"context"
 	"database/sql"
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var testCaseVersions *tidal.CRUD[*models.TestCaseVersion] = tidal.New[*models.TestCaseVersion]("test_case_versions")
 
 //===========================================================================
 // Txn Methods
@@ -22,35 +21,35 @@ func (tx *Txn) ListTestCaseVersions(filter filter.ListFilter) (tidal.Cursor[*mod
 	if b, ok := tx.Tx.(TestCaseVersionStore); ok {
 		return b.ListTestCaseVersions(filter)
 	}
-	return testCaseVersions.List(tx.Tx, filter)
+	return crud.TestCaseVersions.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateTestCaseVersion(version *models.TestCaseVersion) (sql.Result, error) {
 	if b, ok := tx.Tx.(TestCaseVersionStore); ok {
 		return b.CreateTestCaseVersion(version)
 	}
-	return testCaseVersions.Create(tx.Tx, version)
+	return crud.TestCaseVersions.Create(tx.Tx, version)
 }
 
 func (tx *Txn) RetrieveTestCaseVersion(id ulid.ULID) (*models.TestCaseVersion, error) {
 	if b, ok := tx.Tx.(TestCaseVersionStore); ok {
 		return b.RetrieveTestCaseVersion(id)
 	}
-	return testCaseVersions.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.TestCaseVersions.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateTestCaseVersion(version *models.TestCaseVersion) error {
 	if b, ok := tx.Tx.(TestCaseVersionStore); ok {
 		return b.UpdateTestCaseVersion(version)
 	}
-	return testCaseVersions.Update(tx.Tx, version)
+	return crud.TestCaseVersions.Update(tx.Tx, version)
 }
 
 func (tx *Txn) DeleteTestCaseVersion(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(TestCaseVersionStore); ok {
 		return b.DeleteTestCaseVersion(id)
 	}
-	return testCaseVersions.Delete(tx.Tx, sql.Named("id", id))
+	return crud.TestCaseVersions.Delete(tx.Tx, sql.Named("id", id))
 }
 
 //===========================================================================

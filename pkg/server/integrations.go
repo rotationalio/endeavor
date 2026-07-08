@@ -4,16 +4,15 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
-	"slices"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
-	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/pagination"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -199,11 +198,11 @@ func (s *Server) CreateIntegration(c *gin.Context) {
 			slog.Any("err", err),
 			slog.String("integration_id", integration.ID.String()),
 		)
-		qfAttrs := slices.Concat(
-			teltrace.UlidAttrs("integration.id", integration.ID),
-			[]attribute.KeyValue{teltrace.EndeavorString("api.operation", "createIntegration")},
+
+		teltrace.AddSpanEvent(ctx, "api.integration_refresh.queue_failed",
+			attrs.ULID("integration", integration.ID),
+			attrs.String("api.operation", "createIntegration"),
 		)
-		teltrace.AddSpanEvent(ctx, "api.integration_refresh.queue_failed", qfAttrs...)
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not refresh integration"))
 		return
@@ -238,7 +237,7 @@ func (s *Server) RetrieveIntegration(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("integration.id", id)...)
+	span.SetAttributes(attrs.ULID("integration", id))
 
 	out, herr := s.retrieveIntegration(ctx, c, id)
 	if herr != nil {
@@ -274,7 +273,7 @@ func (s *Server) IntegrationCard(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("integration.id", id)...)
+	span.SetAttributes(attrs.ULID("integration", id))
 
 	out, herr := s.retrieveIntegration(ctx, c, id)
 	if herr != nil {
@@ -415,7 +414,7 @@ func (s *Server) UpdateIntegration(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("integration.id", id)...)
+	span.SetAttributes(attrs.ULID("integration", id))
 
 	// Bind request body to the integration model.
 	in = &api.Integration{}
@@ -488,7 +487,7 @@ func (s *Server) DeleteIntegration(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("integration.id", id)...)
+	span.SetAttributes(attrs.ULID("integration", id))
 
 	// Delete integration from the store.
 	if err = s.store.DeleteIntegration(ctx, id); err != nil {
@@ -522,7 +521,7 @@ func (s *Server) RefreshIntegration(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("integration not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("integration.id", id)...)
+	span.SetAttributes(attrs.ULID("integration", id))
 
 	// Queue an integration refresh task
 	if err = s.tasks.Queue(
@@ -538,11 +537,10 @@ func (s *Server) RefreshIntegration(c *gin.Context) {
 			slog.Any("err", err),
 			slog.String("integration_id", id.String()),
 		)
-		qfAttrs := slices.Concat(
-			teltrace.UlidAttrs("integration.id", id),
-			[]attribute.KeyValue{teltrace.EndeavorString("api.operation", "refreshIntegration")},
+		teltrace.AddSpanEvent(ctx, "api.integration_refresh.queue_failed",
+			attrs.ULID("integration", id),
+			attrs.String("api.operation", "refreshIntegration"),
 		)
-		teltrace.AddSpanEvent(ctx, "api.integration_refresh.queue_failed", qfAttrs...)
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not refresh integration"))
 		return

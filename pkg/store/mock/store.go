@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
 
@@ -177,8 +178,8 @@ type Store struct {
 	OnCreateIntegration             func(context.Context, *models.Integration) error
 	OnRetrieveIntegration           func(ctx context.Context, id ulid.ULID) (*models.Integration, error)
 	OnUpdateIntegration             func(ctx context.Context, u *models.Integration) error
-	OnUpdateIntegrationStatus       func(ctx context.Context, id ulid.ULID, status enum.ClientStatus) error
-	OnAtomicUpdateIntegrationStatus func(ctx context.Context, id ulid.ULID, expect, next enum.ClientStatus) error
+	OnUpdateIntegrationStatus       func(ctx context.Context, id ulid.ULID, status client.Status) error
+	OnAtomicUpdateIntegrationStatus func(ctx context.Context, id ulid.ULID, expect, next client.Status) error
 	OnDeleteIntegration             func(context.Context, ulid.ULID) error
 
 	//===========================================================================

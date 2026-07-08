@@ -6,19 +6,13 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var schemas *tidal.CRUD[*models.Schema] = tidal.New[*models.Schema]("schemas")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
-
-// None defined yet.
 
 //===========================================================================
 // Txn Methods
@@ -28,7 +22,7 @@ func (tx *Txn) ListSchemas(filter filter.ListFilter) (tidal.Cursor[*models.Schem
 	if b, ok := tx.Tx.(SchemaStore); ok {
 		return b.ListSchemas(filter)
 	}
-	return schemas.List(tx.Tx, filter)
+	return crud.Schemas.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateSchema(schema *models.Schema) (sql.Result, error) {
@@ -41,7 +35,7 @@ func (tx *Txn) CreateSchema(schema *models.Schema) (sql.Result, error) {
 		return nil, err
 	}
 
-	return schemas.Create(tx.Tx, schema)
+	return crud.Schemas.Create(tx.Tx, schema)
 }
 
 // RetrieveSchema retrieves a schema row by its ULID.
@@ -49,7 +43,7 @@ func (tx *Txn) RetrieveSchema(id ulid.ULID) (*models.Schema, error) {
 	if b, ok := tx.Tx.(SchemaStore); ok {
 		return b.RetrieveSchema(id)
 	}
-	return schemas.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.Schemas.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateSchema(schema *models.Schema) error {
@@ -62,14 +56,14 @@ func (tx *Txn) UpdateSchema(schema *models.Schema) error {
 		return err
 	}
 
-	return schemas.Update(tx.Tx, schema)
+	return crud.Schemas.Update(tx.Tx, schema)
 }
 
 func (tx *Txn) DeleteSchema(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(SchemaStore); ok {
 		return b.DeleteSchema(id)
 	}
-	return schemas.Delete(tx.Tx, sql.Named("id", id))
+	return crud.Schemas.Delete(tx.Tx, sql.Named("id", id))
 }
 
 //===========================================================================

@@ -6,18 +6,14 @@ import (
 	"fmt"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/tidal/store"
 	"go.rtnl.ai/ulid"
 )
-
-var modelGovernancePolicies *tidal.CRUD[*models.ModelGovernancePolicy] = tidal.New[*models.ModelGovernancePolicy]("model_governance_policies")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
 
 const listModelRestrictionsSQL = `
 	WITH restrictions AS (
@@ -46,35 +42,35 @@ func (tx *Txn) ListModelGovernancePolicies(filter filter.ListFilter) (tidal.Curs
 	if b, ok := tx.Tx.(ModelGovernancePolicyStore); ok {
 		return b.ListModelGovernancePolicies(filter)
 	}
-	return modelGovernancePolicies.List(tx.Tx, filter)
+	return crud.ModelGovernancePolicies.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateModelGovernancePolicy(policy *models.ModelGovernancePolicy) (sql.Result, error) {
 	if b, ok := tx.Tx.(ModelGovernancePolicyStore); ok {
 		return b.CreateModelGovernancePolicy(policy)
 	}
-	return modelGovernancePolicies.Create(tx.Tx, policy)
+	return crud.ModelGovernancePolicies.Create(tx.Tx, policy)
 }
 
 func (tx *Txn) RetrieveModelGovernancePolicy(id ulid.ULID) (*models.ModelGovernancePolicy, error) {
 	if b, ok := tx.Tx.(ModelGovernancePolicyStore); ok {
 		return b.RetrieveModelGovernancePolicy(id)
 	}
-	return modelGovernancePolicies.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.ModelGovernancePolicies.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateModelGovernancePolicy(policy *models.ModelGovernancePolicy) error {
 	if b, ok := tx.Tx.(ModelGovernancePolicyStore); ok {
 		return b.UpdateModelGovernancePolicy(policy)
 	}
-	return modelGovernancePolicies.Update(tx.Tx, policy)
+	return crud.ModelGovernancePolicies.Update(tx.Tx, policy)
 }
 
 func (tx *Txn) DeleteModelGovernancePolicy(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(ModelGovernancePolicyStore); ok {
 		return b.DeleteModelGovernancePolicy(id)
 	}
-	return modelGovernancePolicies.Delete(tx.Tx, sql.Named("id", id))
+	return crud.ModelGovernancePolicies.Delete(tx.Tx, sql.Named("id", id))
 }
 
 // TODO: add tests
@@ -83,7 +79,7 @@ func (tx *Txn) ListModelRestrictions(modelID ulid.ULID) (_ tidal.Cursor[*models.
 		return b.ListModelRestrictions(modelID)
 	}
 
-	fields := strings.Join(modelGovernancePolicies.Fields(tidal.List), ", ")
+	fields := strings.Join(crud.ModelGovernancePolicies.Fields(tidal.List), ", ")
 	query := fmt.Sprintf(listModelRestrictionsSQL, fields)
 
 	var rows *sql.Rows

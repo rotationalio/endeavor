@@ -10,7 +10,7 @@ import (
 	"time"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 )
 
 type Integration struct {
@@ -23,7 +23,7 @@ type Integration struct {
 	Capabilities    *Capabilities
 	ServerInfo      JSONB
 	Instructions    sql.NullString
-	Status          enum.ClientStatus
+	Status          client.Status
 	LastRefresh     sql.NullTime
 	prompts         []*MCPPrompt
 	resources       []*MCPResource
@@ -80,8 +80,8 @@ func (c Capabilities) Value() (driver.Value, error) {
 }
 
 func (i *Integration) Prepare() (created bool, err error) {
-	if i.Status == enum.ClientStatusUnknown {
-		i.Status = enum.ClientStatusPending
+	if i.Status == client.StatusUnknown {
+		i.Status = client.StatusPending
 	}
 	return i.BaseModel.Prepare()
 }

@@ -10,7 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
@@ -48,7 +48,7 @@ func (s *Server) ListComments(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("object not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("object.id", objectID)...)
+	span.SetAttributes(attrs.ULID("object", objectID))
 
 	// Start a read-only transaction
 	if tx, err = s.store.Begin(ctx, store.ReadOpts); err != nil {
@@ -118,7 +118,7 @@ func (s *Server) CreateComment(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("object not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("object.id", objectID)...)
+	span.SetAttributes(attrs.ULID("object", objectID))
 
 	// Bind the request body to the comment input
 	in = &api.Comment{}
@@ -200,14 +200,14 @@ func (s *Server) UpdateComment(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("object not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("object.id", objectID)...)
+	span.SetAttributes(attrs.ULID("object", objectID))
 
 	// Parse the comment ID from the URL parameters
 	if commentID, err = ulid.Parse(c.Param("commentID")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("comment not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("comment.id", commentID)...)
+	span.SetAttributes(attrs.ULID("comment", commentID))
 
 	// Bind the request body to the comment input
 	in = &api.Comment{}
@@ -323,14 +323,14 @@ func (s *Server) DeleteComment(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("object not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("object.id", objectID)...)
+	span.SetAttributes(attrs.ULID("object", objectID))
 
 	// Parse the comment ID from the URL parameters
 	if commentID, err = ulid.Parse(c.Param("commentID")); err != nil {
 		c.JSON(http.StatusNotFound, api.Error("comment not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("comment.id", commentID)...)
+	span.SetAttributes(attrs.ULID("comment", commentID))
 
 	// Get the userID from the auth claims
 	if userID, err = s.subjectFor(c, auth.SubjectUser); err != nil {

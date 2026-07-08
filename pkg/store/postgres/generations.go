@@ -4,13 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"log/slog"
-	"slices"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
@@ -24,7 +23,9 @@ const (
 )
 
 func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.GenerationPage, err error) {
-	span, spanEnd := t.Span("listGenerations", concatAttrs(teltrace.UlidAttrs("experiment.id", experimentID), ulidCursorAttrs(page))...)
+	kvs := ulidCursorAttrs(page)
+	kvs = append(kvs, attrs.ULID("experiment", experimentID))
+	span, spanEnd := t.Span("listGenerations", kvs...)
 	defer func() { spanEnd("listed generations", err) }()
 
 	out = &models.GenerationPage{
@@ -58,7 +59,11 @@ const (
 )
 
 func (t *Tx) CreateGeneration(in *models.Generation) (err error) {
-	span, spanEnd := t.Span("createGeneration", concatAttrs(teltrace.UlidAttrs("experiment.id", in.ExperimentID), teltrace.UlidAttrs("task.id", in.TaskID))...)
+	kvs := []attribute.KeyValue{
+		attrs.ULID("experiment", in.ExperimentID),
+		attrs.ULID("task", in.TaskID),
+	}
+	span, spanEnd := t.Span("createGeneration", kvs...)
 	defer func() { spanEnd("created generation", err) }()
 
 	if !in.ID.IsZero() {
@@ -68,10 +73,10 @@ func (t *Tx) CreateGeneration(in *models.Generation) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
-	span.SetAttributes(slices.Concat(
-		teltrace.UlidAttrs("generation.id", in.ID),
-		[]attribute.KeyValue{teltrace.EndeavorString("llm.slug", in.LLMSlug)},
-	)...)
+	span.SetAttributes(
+		attrs.ULID("generation", in.ID),
+		attrs.String("llm.slug", in.LLMSlug),
+	)
 
 	if _, err = t.Exec(createGenerationSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -119,14 +124,17 @@ const (
 )
 
 func (t *Tx) RetrieveGeneration(generationID ulid.ULID) (out *models.Generation, err error) {
-	span, spanEnd := t.Span("retrieveGeneration", teltrace.UlidAttrs("generation.id", generationID)...)
+	span, spanEnd := t.Span("retrieveGeneration", attrs.ULID("generation", generationID))
 	defer func() { spanEnd("retrieved generation", err) }()
 
 	out = &models.Generation{}
 	if err = out.Scan(t.QueryRow(retrieveGenerationSQL, generationID)); err != nil {
 		return nil, dbe(err)
 	}
-	span.SetAttributes(concatAttrs(teltrace.UlidAttrs("experiment.id", out.ExperimentID), teltrace.UlidAttrs("task.id", out.TaskID))...)
+	span.SetAttributes(
+		attrs.ULID("experiment", out.ExperimentID),
+		attrs.ULID("task", out.TaskID),
+	)
 	return out, nil
 }
 
@@ -135,7 +143,11 @@ const (
 )
 
 func (t *Tx) UpdateGeneration(in *models.Generation) (err error) {
-	_, spanEnd := t.Span("updateGeneration", concatAttrs(teltrace.UlidAttrs("generation.id", in.ID), teltrace.UlidAttrs("experiment.id", in.ExperimentID))...)
+	kvs := []attribute.KeyValue{
+		attrs.ULID("generation", in.ID),
+		attrs.ULID("experiment", in.ExperimentID),
+	}
+	_, spanEnd := t.Span("updateGeneration", kvs...)
 	defer func() { spanEnd("updated generation", err) }()
 
 	if in.ID.IsZero() {
@@ -171,7 +183,7 @@ const (
 )
 
 func (t *Tx) DeleteGeneration(generationID ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteGeneration", teltrace.UlidAttrs("generation.id", generationID)...)
+	_, spanEnd := t.Span("deleteGeneration", attrs.ULID("generation", generationID))
 	defer func() { spanEnd("deleted generation", err) }()
 
 	if generationID.IsZero() {

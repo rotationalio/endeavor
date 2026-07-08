@@ -19,6 +19,7 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
 
@@ -136,13 +137,13 @@ func Perform(p PerformParams) (*Result, error) {
 	// authorize URL and any secret material.
 	if oauthclient.InteractiveAllowed(ctx) {
 		ev := []attribute.KeyValue{
-			teltrace.EndeavorString("oauth.callback.redirect_uri", p.RedirectURL),
-			teltrace.EndeavorInt("oauth.state.len", len(state)),
+			attrs.String("oauth.callback.redirect_uri", p.RedirectURL),
+			attrs.Int("oauth.state.len", len(state)),
 		}
 		if u, uerr := url.Parse(authURL); uerr == nil {
 			ev = append(ev,
-				teltrace.EndeavorString("oauth.authorize.endpoint.host", u.Host),
-				teltrace.EndeavorString("oauth.authorize.endpoint.path", u.Path),
+				attrs.String("oauth.authorize.endpoint.host", u.Host),
+				attrs.String("oauth.authorize.endpoint.path", u.Path),
 			)
 			q := u.Query()
 			names := make([]string, 0, len(q))
@@ -150,12 +151,12 @@ func Perform(p PerformParams) (*Result, error) {
 				names = append(names, k)
 			}
 			slices.Sort(names)
-			ev = append(ev, teltrace.EndeavorString("oauth.authorize.query_param_names", strings.Join(names, ",")))
+			ev = append(ev, attrs.String("oauth.authorize.query_param_names", strings.Join(names, ",")))
 			ruQ := q.Get("redirect_uri")
 			decRU, _ := url.QueryUnescape(ruQ)
 			matches := p.RedirectURL == decRU || p.RedirectURL == ruQ
 			ev = append(ev, attribute.Bool("redirect_uri.matches_config", matches))
-			ev = append(ev, teltrace.EndeavorInt("oauth.code_challenge.len", len(q.Get("code_challenge"))))
+			ev = append(ev, attrs.Int("oauth.code_challenge.len", len(q.Get("code_challenge"))))
 		}
 		teltrace.AddSpanEvent(ctx, "oauth.authcode.authorize_url_built", ev...)
 	}
@@ -195,7 +196,7 @@ func Perform(p PerformParams) (*Result, error) {
 	if oauthclient.InteractiveAllowed(ctx) {
 		sec := p.App.ClientSecret != ""
 		ev := []attribute.KeyValue{
-			teltrace.EndeavorString("oauth.client_id", p.App.ClientID),
+			attrs.String("oauth.client_id", p.App.ClientID),
 			attribute.Bool("oauth.client_secret_present", sec),
 		}
 		if sec {
@@ -214,7 +215,7 @@ func Perform(p PerformParams) (*Result, error) {
 				ev = append(ev,
 					attribute.Bool("oauth.token.client_secret_in_header", false),
 					attribute.Bool("oauth.token.client_secret_in_body", false),
-					teltrace.EndeavorString("oauth.token.client_secret_auth_style", "auto_detect"),
+					attrs.String("oauth.token.client_secret_auth_style", "auto_detect"),
 				)
 			}
 		}
@@ -229,7 +230,7 @@ func Perform(p PerformParams) (*Result, error) {
 		teltrace.AddSpanEvent(ctx, "oauth.authcode.exchange_failed")
 		return nil, errors.Join(oauthclient.ErrOAuthTokenExchange, err)
 	}
-	span.SetAttributes(teltrace.EndeavorString("oauth.token_type", tok.TokenType))
+	span.SetAttributes(attrs.String("oauth.token_type", tok.TokenType))
 	return &Result{Token: tok, Config: cfg}, nil
 }
 

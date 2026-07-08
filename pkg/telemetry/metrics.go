@@ -7,7 +7,7 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/metric"
 	"go.rtnl.ai/endeavor/pkg"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 )
 
 // ############################################################################
@@ -28,7 +28,7 @@ func initializeIndividualMetrics(serviceName string) (err error) {
 	meter := otel.Meter(serviceName, metric.WithInstrumentationVersion(pkg.Version(false)))
 
 	// AgentsCreatedCounter
-	if AgentsCreatedCounter, jerr = meter.Int64Counter(teltrace.EndeavorAttributeNamespace+"agents.created.count",
+	if AgentsCreatedCounter, jerr = meter.Int64Counter(attrs.Namespace+"agents.created.count",
 		metric.WithDescription("The number of Agents created."),
 		metric.WithUnit("count"),
 	); jerr != nil {
@@ -36,7 +36,7 @@ func initializeIndividualMetrics(serviceName string) (err error) {
 	}
 
 	// TasksCreatedCounter
-	if TasksCreatedCounter, jerr = meter.Int64Counter(teltrace.EndeavorAttributeNamespace+"tasks.created.count",
+	if TasksCreatedCounter, jerr = meter.Int64Counter(attrs.Namespace+"tasks.created.count",
 		metric.WithDescription("The number of Tasks created."),
 		metric.WithUnit("count"),
 	); jerr != nil {
@@ -44,7 +44,7 @@ func initializeIndividualMetrics(serviceName string) (err error) {
 	}
 
 	// RunsCreatedCounter
-	if RunsCreatedCounter, jerr = meter.Int64Counter(teltrace.EndeavorAttributeNamespace+"runs.created.count",
+	if RunsCreatedCounter, jerr = meter.Int64Counter(attrs.Namespace+"runs.created.count",
 		metric.WithDescription("The number of Runs created."),
 		metric.WithUnit("count"),
 	); jerr != nil {

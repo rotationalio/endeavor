@@ -23,14 +23,12 @@ import (
 
 // TestProviderValidate verifies provider create and update validation rules.
 func TestProviderValidate(t *testing.T) {
-	t.Run("create rejects read only fields", func(t *testing.T) {
+	t.Run("validate calls dto read only checks", func(t *testing.T) {
 		p := &api.Provider{
-			ID:         ulid.Make(),
+			DTO:        api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
 			Name:       "OpenAI",
 			Endpoint:   "https://api.openai.com",
 			CatalogURL: "https://example.com/catalog",
-			Created:    time.Now(),
-			Modified:   time.Now(),
 			Usage:      &api.Usage{},
 		}
 		err := p.Validate(true)
@@ -42,13 +40,11 @@ func TestProviderValidate(t *testing.T) {
 		errtest.RequireValidationFields(t, err, "name", "endpoint", "catalog_url")
 	})
 
-	t.Run("update requires id", func(t *testing.T) {
+	t.Run("update requires core fields only", func(t *testing.T) {
 		p := &api.Provider{
-			Name:       "OpenAI",
-			Endpoint:   "https://api.openai.com",
-			CatalogURL: "https://example.com/catalog",
+			Endpoint: "https://api.openai.com",
 		}
-		errtest.RequireValidationFields(t, p.Validate(false), "id")
+		errtest.RequireValidationFields(t, p.Validate(false), "name", "catalog_url")
 	})
 
 }
@@ -132,7 +128,7 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 
 	t.Run("update requires at least one mutable field", func(t *testing.T) {
 		form := &api.ProviderCredentialUpdateForm{}
-		require.Error(t, form.Validate())
+		errtest.RequireValidationFields(t, form.Validate(), "name", "is_default")
 
 		form = &api.ProviderCredentialUpdateForm{Name: "Renamed"}
 		require.NoError(t, form.Validate())

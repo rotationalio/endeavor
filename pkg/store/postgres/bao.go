@@ -3,9 +3,10 @@ package postgres
 import (
 	"database/sql"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
 
@@ -20,10 +21,10 @@ const (
 func (t *Tx) CreateBAO(in *models.BAO) (err error) {
 	pre := concatAttrs()
 	if in.AgentID.Valid {
-		pre = concatAttrs(pre, teltrace.UlidAttrs("agent.id", in.AgentID.ULID))
+		pre = append(pre, attrs.ULID("agent", in.AgentID.ULID))
 	}
 	if in.TaskID.Valid {
-		pre = concatAttrs(pre, teltrace.UlidAttrs("task.id", in.TaskID.ULID))
+		pre = append(pre, attrs.ULID("task", in.TaskID.ULID))
 	}
 	span, spanEnd := t.Span("createBAO", pre...)
 	defer func() { spanEnd("created BAO", err) }()
@@ -35,12 +36,12 @@ func (t *Tx) CreateBAO(in *models.BAO) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
-	post := teltrace.UlidAttrs("bao.id", in.ID)
+	post := []attribute.KeyValue{attrs.ULID("bao", in.ID)}
 	if in.AgentID.Valid {
-		post = concatAttrs(post, teltrace.UlidAttrs("agent.id", in.AgentID.ULID))
+		post = append(post, attrs.ULID("agent", in.AgentID.ULID))
 	}
 	if in.TaskID.Valid {
-		post = concatAttrs(post, teltrace.UlidAttrs("task.id", in.TaskID.ULID))
+		post = append(post, attrs.ULID("task", in.TaskID.ULID))
 	}
 	span.SetAttributes(post...)
 
@@ -56,7 +57,7 @@ const (
 )
 
 func (t *Tx) BAOExists(agentID, taskID ulid.ULID) (baoID ulid.ULID, err error) {
-	_, spanEnd := t.Span("baoExists", concatAttrs(teltrace.UlidAttrs("agent.id", agentID), teltrace.UlidAttrs("task.id", taskID))...)
+	_, spanEnd := t.Span("baoExists", attrs.ULID("agent", agentID), attrs.ULID("task", taskID))
 	defer func() { spanEnd("checked BAO exists", err) }()
 
 	if agentID.IsZero() && taskID.IsZero() {
@@ -92,7 +93,7 @@ const (
 )
 
 func (t *Tx) RetrieveBAO(baoID ulid.ULID) (out *models.BAO, err error) {
-	span, spanEnd := t.Span("retrieveBAO", teltrace.UlidAttrs("bao.id", baoID)...)
+	span, spanEnd := t.Span("retrieveBAO", attrs.ULID("bao", baoID))
 	defer func() { spanEnd("retrieved BAO", err) }()
 
 	if baoID.IsZero() {
@@ -103,12 +104,12 @@ func (t *Tx) RetrieveBAO(baoID ulid.ULID) (out *models.BAO, err error) {
 	if err = out.Scan(t.QueryRow(retrieveBAOSQL, baoID)); err != nil {
 		return nil, dbe(err)
 	}
-	post := teltrace.UlidAttrs("bao.id", out.ID)
+	post := []attribute.KeyValue{attrs.ULID("bao", out.ID)}
 	if out.AgentID.Valid {
-		post = concatAttrs(post, teltrace.UlidAttrs("agent.id", out.AgentID.ULID))
+		post = append(post, attrs.ULID("agent", out.AgentID.ULID))
 	}
 	if out.TaskID.Valid {
-		post = concatAttrs(post, teltrace.UlidAttrs("task.id", out.TaskID.ULID))
+		post = append(post, attrs.ULID("task", out.TaskID.ULID))
 	}
 	span.SetAttributes(post...)
 	return out, nil
@@ -119,7 +120,7 @@ const (
 )
 
 func (t *Tx) UpdateBAO(in *models.BAO) (err error) {
-	_, spanEnd := t.Span("updateBAO", teltrace.UlidAttrs("bao.id", in.ID)...)
+	_, spanEnd := t.Span("updateBAO", attrs.ULID("bao", in.ID))
 	defer func() { spanEnd("updated BAO", err) }()
 
 	if in.ID.IsZero() {

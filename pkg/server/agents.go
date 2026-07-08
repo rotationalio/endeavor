@@ -13,7 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
@@ -220,7 +220,7 @@ func (s *Server) retrieveAgent(ctx context.Context, c *gin.Context) (out *api.Ag
 			Reply:  api.Error("agent not found"),
 		}
 	}
-	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("agent.id", id)...)
+	trace.SpanFromContext(ctx).SetAttributes(attrs.ULID("agent", id))
 
 	// Fetch the agent from the store
 	if agent, err = s.store.RetrieveAgent(ctx, id); err != nil {
@@ -264,7 +264,7 @@ func (s *Server) UpdateAgentV1(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, api.Error("agent not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("agent.id", id)...)
+	span.SetAttributes(attrs.ULID("agent", id))
 
 	// Bind the request body to the agent model
 	in = &api.Agent{}
@@ -368,7 +368,7 @@ func (s *Server) DeleteAgentV1(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, api.Error("agent not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("agent.id", id)...)
+	span.SetAttributes(attrs.ULID("agent", id))
 
 	// Delete the agent from the store
 	if err = s.store.DeleteAgent(ctx, id); err != nil {

@@ -8,7 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/mcp"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
@@ -26,7 +26,7 @@ func (s *Server) PostIntegrationOAuthBegin(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("integration id is required"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("integration.id", id)...)
+	span.SetAttributes(attrs.ULID("integration", id))
 
 	// Verify the integration exists.
 	if _, err = s.store.RetrieveIntegration(ctx, id); err != nil {
@@ -75,7 +75,7 @@ func (s *Server) PostIntegrationOAuthCancel(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("integration id is required"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("integration.id", id)...)
+	span.SetAttributes(attrs.ULID("integration", id))
 
 	if _, err := s.store.RetrieveIntegration(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
@@ -107,7 +107,7 @@ func (s *Server) GetIntegrationOAuthStatus(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("integration id is required"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("integration.id", id)...)
+	span.SetAttributes(attrs.ULID("integration", id))
 
 	// Verify the integration exists.
 	if _, err := s.store.RetrieveIntegration(ctx, id); err != nil {

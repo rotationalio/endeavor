@@ -46,11 +46,6 @@ func (s *Server) Store() store.Store {
 	return s.store
 }
 
-// Storev2 returns the underlying storev2 [storev2.Store] for tests.
-func (s *Server) Storev2() *storev2.Store {
-	return s.storev2
-}
-
 // HTTPHandler returns the root [http.Handler] (the [gin.Engine]) for in-process tests.
 func (s *Server) HTTPHandler() http.Handler {
 	return s.router

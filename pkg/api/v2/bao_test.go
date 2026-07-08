@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/ulid"
 )
@@ -15,33 +15,19 @@ import (
 // BAO Validation
 // =============================================================================
 func TestBAOValidate(t *testing.T) {
-	t.Run("No read only fields on create", func(t *testing.T) {
+	t.Run("validate calls dto read only checks", func(t *testing.T) {
 		b := &api.BAO{
-			ID:         ulid.Make(),
+			DTO:        api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
 			Objectives: "Test objectives",
-			Created:    time.Now(),
-			Modified:   time.Now(),
 		}
-		err := b.Validate(true)
-		require.Error(t, err)
-		var verr errors.ValidationErrors
-		require.ErrorAs(t, err, &verr)
-		require.Len(t, verr, 3)
+		errtest.RequireValidationFields(t, b.Validate(true), "id", "created", "modified")
 	})
-	t.Run("Create requires objectives", func(t *testing.T) {
-		err := (&api.BAO{}).Validate(true)
-		require.Error(t, err)
-		var verr errors.ValidationErrors
-		require.ErrorAs(t, err, &verr)
-		require.Len(t, verr, 1)
+	t.Run("create requires objectives", func(t *testing.T) {
+		errtest.RequireValidationFields(t, (&api.BAO{}).Validate(true), "objectives")
 	})
 
-	t.Run("Update requires an ID", func(t *testing.T) {
-		err := (&api.BAO{Objectives: "Test objectives"}).Validate(false)
-		require.Error(t, err)
-		var verr errors.ValidationErrors
-		require.ErrorAs(t, err, &verr)
-		require.Len(t, verr, 1)
+	t.Run("update requires objectives", func(t *testing.T) {
+		errtest.RequireValidationFields(t, (&api.BAO{}).Validate(false), "objectives")
 	})
 }
 
