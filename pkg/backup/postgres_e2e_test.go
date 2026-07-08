@@ -14,7 +14,9 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
+	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 
@@ -24,6 +26,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/backup"
 	"go.rtnl.ai/endeavor/pkg/blobs"
+	clirunners "go.rtnl.ai/endeavor/pkg/cli"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -37,6 +40,7 @@ import (
 var e2eSeedSQL string
 
 const e2eDBSlug = "backup_e2e"
+const e2eV1V2DumpEnvVar = "ENDEAVOR_E2E_DUMP_V1V2"
 
 // e2eBootstrap prepares temp blobs + global [config.Set] for integration tests.
 // It returns the blob temp directory path for cleanup by [TestMain].
@@ -354,9 +358,362 @@ func TestE2E_restore_modesUpsertAndSkip(t *testing.T) {
 	require.Equal(t, before, afterSkip, "skip-existing replay must not change stored rows")
 }
 
+// TestE2E_cliMigrateV1ToV2 ensures the one-step CLI migration runner delegates
+// through backup + restore(--to-version=v2) and succeeds on the full v1 e2e fixture set.
+//
+// Set ENDEAVOR_E2E_DUMP_V1V2=1 to dump translated v2 table rows to
+// ./tmp/v1v2dump/ for manual inspection while iterating on migration behavior.
+func TestE2E_cliMigrateV1ToV2(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test")
+	}
+	conftest.LoadEnv(t)
+	_, dsnStr := conftest.OpenTestDB(t, "backup_migrate_v1_to_v2", conftest.TestDBOptions{})
+	ctx := context.Background()
+
+	// Use the complete v1 fixture set to validate translated high-risk entities.
+	seedConn, err := sql.Open("pgx", dsnStr)
+	require.NoError(t, err)
+	_, err = seedConn.Exec(e2eSeedSQL)
+	require.NoError(t, err)
+
+	v1Count := func(table string) int {
+		t.Helper()
+		var count int
+		require.NoError(t, seedConn.QueryRow(fmt.Sprintf(`SELECT COUNT(*) FROM %s`, table)).Scan(&count))
+		return count
+	}
+	v1BaselineCounts := map[string]int{
+		"users_v1":          v1Count("users_v1"),
+		"agents_v1":         v1Count("agents_v1"),
+		"tasks_v1":          v1Count("tasks_v1"),
+		"metrics_v1":        v1Count("metrics_v1"),
+		"reviews_v1":        v1Count("reviews_v1"),
+		"integrations_v1":   v1Count("integrations_v1"),
+		"mcp_prompts_v1":    v1Count("mcp_prompts_v1"),
+		"mcp_resources_v1":  v1Count("mcp_resources_v1"),
+		"mcp_tools_v1":      v1Count("mcp_tools_v1"),
+		"comments_v1":       v1Count("comments_v1"),
+		"media_v1":          v1Count("media_v1"),
+		"notifications_v1":  v1Count("notifications_v1"),
+		"coffer_keys_v1":    v1Count("coffer_keys_v1"),
+		"coffer_secrets_v1": v1Count("coffer_secrets_v1"),
+	}
+	require.NoError(t, seedConn.Close())
+
+	err = clirunners.RunDBMigrateV1ToV2(ctx, clirunners.DBMigrateV1ToV2Options{
+		DSN:          dsnStr,
+		IncludeMedia: false,
+		Quiet:        true,
+	})
+	require.NoError(t, err)
+
+	verifyConn, err := sql.Open("pgx", dsnStr)
+	require.NoError(t, err)
+	defer verifyConn.Close()
+	dumpPath, err := maybeDumpV1V2MigrationResult(t, verifyConn)
+	require.NoError(t, err)
+	if dumpPath != "" {
+		t.Logf("v1->v2 migration dump written: %s", dumpPath)
+	}
+
+	var n int
+	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM providers`).Scan(&n))
+	require.Equal(t, 1, n)
+	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM provider_credentials`).Scan(&n))
+	require.GreaterOrEqual(t, n, 1)
+	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM models`).Scan(&n))
+	require.GreaterOrEqual(t, n, 3)
+	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM experiments`).Scan(&n))
+	require.GreaterOrEqual(t, n, 3)
+	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM generations`).Scan(&n))
+	require.GreaterOrEqual(t, n, 3)
+	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM usage`).Scan(&n))
+	require.GreaterOrEqual(t, n, 3)
+	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM test_cases WHERE golden_example IS NOT NULL`).Scan(&n))
+	require.GreaterOrEqual(t, n, 3)
+	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM mcp_tools`).Scan(&n))
+	require.GreaterOrEqual(t, n, 3)
+	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM scores`).Scan(&n))
+	require.GreaterOrEqual(t, n, 3)
+
+	// First-pass migration audit: preserve counts for mostly 1:1 translated entities.
+	checkCount := func(table string, expected int) {
+		t.Helper()
+		var got int
+		require.NoError(t, verifyConn.QueryRow(fmt.Sprintf(`SELECT COUNT(*) FROM %s`, table)).Scan(&got))
+		require.Equalf(t, expected, got, "count mismatch for %s", table)
+	}
+	checkCount("users", v1BaselineCounts["users_v1"])
+	checkCount("agents", v1BaselineCounts["agents_v1"])
+	checkCount("tasks", v1BaselineCounts["tasks_v1"])
+	checkCount("metrics", v1BaselineCounts["metrics_v1"])
+	checkCount("reviews", v1BaselineCounts["reviews_v1"])
+	checkCount("integrations", v1BaselineCounts["integrations_v1"])
+	checkCount("mcp_prompts", v1BaselineCounts["mcp_prompts_v1"])
+	checkCount("mcp_resources", v1BaselineCounts["mcp_resources_v1"])
+	checkCount("mcp_tools", v1BaselineCounts["mcp_tools_v1"])
+	checkCount("comments", v1BaselineCounts["comments_v1"])
+	checkCount("media", v1BaselineCounts["media_v1"])
+	checkCount("notifications", v1BaselineCounts["notifications_v1"])
+	checkCount("coffer_keys", v1BaselineCounts["coffer_keys_v1"])
+	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM coffer_secrets`).Scan(&n))
+	require.GreaterOrEqual(t, n, v1BaselineCounts["coffer_secrets_v1"])
+
+	// Second-pass audit: enforce expected translated counts for rows with parent filters.
+	queryCount := func(query string, args ...any) int {
+		t.Helper()
+		var count int
+		require.NoError(t, verifyConn.QueryRow(query, args...).Scan(&count))
+		return count
+	}
+	checkDerivedCount := func(targetTable, sourceCountQuery string) {
+		t.Helper()
+		want := queryCount(sourceCountQuery)
+		got := queryCount(fmt.Sprintf(`SELECT COUNT(*) FROM %s`, targetTable))
+		require.Equalf(t, want, got, "derived count mismatch for %s", targetTable)
+	}
+	checkDerivedCount("tasks", `
+		SELECT COUNT(*) FROM tasks_v1 t
+		INNER JOIN agents_v1 a ON a.id = t.agent_id
+	`)
+	checkDerivedCount("metrics", `
+		SELECT COUNT(*) FROM metrics_v1 m
+		INNER JOIN tasks_v1 t ON t.id = m.task_id
+		INNER JOIN agents_v1 a ON a.id = t.agent_id
+	`)
+	checkDerivedCount("experiments", `
+		SELECT COUNT(*) FROM experiments_v1 e
+		INNER JOIN tasks_v1 t ON t.id = e.task_id
+		INNER JOIN agents_v1 a ON a.id = t.agent_id
+	`)
+	checkDerivedCount("reviews", `
+		SELECT COUNT(*) FROM reviews_v1 r
+		INNER JOIN experiments_v1 e ON e.id = r.experiment_id
+		INNER JOIN tasks_v1 t ON t.id = e.task_id
+		INNER JOIN agents_v1 a ON a.id = t.agent_id
+		INNER JOIN users_v1 u ON u.id = r.user_id
+	`)
+	checkDerivedCount("task_test_cases", `
+		SELECT COUNT(*) FROM testcases_v1 tc
+		INNER JOIN tasks_v1 t ON t.id = tc.task_id
+		INNER JOIN agents_v1 a ON a.id = t.agent_id
+	`)
+	checkDerivedCount("business_aligned_objectives", `
+		WITH valid_tasks AS (
+			SELECT t.id FROM tasks_v1 t
+			INNER JOIN agents_v1 a ON a.id = t.agent_id
+		)
+		SELECT COALESCE(SUM(
+			CASE
+				WHEN b.agent_id IS NOT NULL AND a.id IS NOT NULL AND b.task_id IS NOT NULL AND vt.id IS NOT NULL THEN 2
+				WHEN b.agent_id IS NOT NULL AND a.id IS NOT NULL THEN 1
+				WHEN b.task_id IS NOT NULL AND vt.id IS NOT NULL THEN 1
+				ELSE 0
+			END
+		), 0)
+		FROM business_aligned_objectives_v1 b
+		LEFT JOIN agents_v1 a ON a.id = b.agent_id
+		LEFT JOIN valid_tasks vt ON vt.id = b.task_id
+	`)
+
+	// ID-retention checks for direct mappings.
+	checkNoMissingIDs := func(targetTable, sourceIDQuery string) {
+		t.Helper()
+		missing := queryCount(fmt.Sprintf(`
+			SELECT COUNT(*)
+			FROM (%s) src
+			LEFT JOIN %s dst ON uuid_send(dst.id) = src.id
+			WHERE dst.id IS NULL
+		`, sourceIDQuery, targetTable))
+		require.Equalf(t, 0, missing, "missing translated IDs for %s", targetTable)
+	}
+	checkNoMissingIDs("users", `SELECT id FROM users_v1`)
+	checkNoMissingIDs("agents", `SELECT id FROM agents_v1`)
+	checkNoMissingIDs("integrations", `SELECT id FROM integrations_v1`)
+	checkNoMissingIDs("comments", `SELECT id FROM comments_v1`)
+	checkNoMissingIDs("media", `SELECT id FROM media_v1`)
+	checkNoMissingIDs("notifications", `SELECT id FROM notifications_v1`)
+	checkNoMissingIDs("coffer_secrets", `SELECT id FROM coffer_secrets_v1`)
+
+	// Basic FK-shape checks: no dangling self-refs after two-pass fixups.
+	require.NoError(t, verifyConn.QueryRow(`
+		SELECT COUNT(*)
+		FROM comments c
+		LEFT JOIN comments parent ON c.reply_to = parent.id
+		WHERE c.reply_to IS NOT NULL AND parent.id IS NULL
+	`).Scan(&n))
+	require.Equal(t, 0, n)
+	require.NoError(t, verifyConn.QueryRow(`
+		SELECT COUNT(*)
+		FROM media m
+		LEFT JOIN media parent ON m.converted_from = parent.id
+		WHERE m.converted_from IS NOT NULL AND parent.id IS NULL
+	`).Scan(&n))
+	require.Equal(t, 0, n)
+	require.NoError(t, verifyConn.QueryRow(`
+		SELECT COUNT(*)
+		FROM business_aligned_objectives
+		WHERE ((agent_id IS NOT NULL)::int + (task_id IS NOT NULL)::int + (workflow_id IS NOT NULL)::int) <> 1
+	`).Scan(&n))
+	require.Equal(t, 0, n)
+}
+
+// TestE2E_cliRestoreToVersionV2 ensures backup + restore --to-version=v2 works
+// end-to-end with the full v1 fixture set.
+func TestE2E_cliRestoreToVersionV2(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test")
+	}
+	conftest.LoadEnv(t)
+	_, dsnStr := conftest.OpenTestDB(t, "backup_restore_to_v2", conftest.TestDBOptions{})
+	ctx := context.Background()
+
+	seedConn, err := sql.Open("pgx", dsnStr)
+	require.NoError(t, err)
+	_, err = seedConn.Exec(e2eSeedSQL)
+	require.NoError(t, err)
+	require.NoError(t, seedConn.Close())
+
+	archivePath := filepath.Join(t.TempDir(), "seed.endb.zip")
+	err = clirunners.RunDBBackup(ctx, clirunners.DBBackupOptions{
+		DSN:          dsnStr,
+		OutPath:      archivePath,
+		IncludeMedia: false,
+		Quiet:        true,
+	})
+	require.NoError(t, err)
+
+	err = clirunners.RunDBRestore(ctx, clirunners.DBRestoreOptions{
+		DSN:       dsnStr,
+		InPath:    archivePath,
+		Mode:      "require-empty",
+		ToVersion: "v2",
+		Quiet:     true,
+	})
+	require.NoError(t, err)
+
+	verifyConn, err := sql.Open("pgx", dsnStr)
+	require.NoError(t, err)
+	defer verifyConn.Close()
+
+	var n int
+	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM models`).Scan(&n))
+	require.GreaterOrEqual(t, n, 3)
+	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM experiments`).Scan(&n))
+	require.GreaterOrEqual(t, n, 3)
+	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM test_cases`).Scan(&n))
+	require.GreaterOrEqual(t, n, 3)
+	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM usage`).Scan(&n))
+	require.GreaterOrEqual(t, n, 3)
+}
+
 //===========================================================================
 // Helper Functions
 //===========================================================================
+
+var v1v2DumpTables = []string{
+	"usage",
+	"providers",
+	"provider_credentials",
+	"model_licenses",
+	"models",
+	"schemas",
+	"agents",
+	"business_aligned_objectives",
+	"tasks",
+	"metrics",
+	"test_cases",
+	"test_case_versions",
+	"task_test_cases",
+	"experiments",
+	"experiment_prompts",
+	"experiment_resources",
+	"experiment_tools",
+	"experiment_test_cases",
+	"generations",
+	"generation_media",
+	"scores",
+	"reviews",
+	"integrations",
+	"mcp_prompts",
+	"mcp_resources",
+	"mcp_tools",
+	"comments",
+	"media",
+	"notifications",
+	"coffer_keys",
+	"coffer_secrets",
+}
+
+// maybeDumpV1V2MigrationResult writes a per-table JSON snapshot of translated
+// v2 rows when ENDEAVOR_E2E_DUMP_V1V2 is set.
+func maybeDumpV1V2MigrationResult(t *testing.T, db *sql.DB) (string, error) {
+	t.Helper()
+	if strings.TrimSpace(os.Getenv(e2eV1V2DumpEnvVar)) == "" {
+		return "", nil
+	}
+
+	repoRoot, err := e2eRepoRoot()
+	if err != nil {
+		return "", err
+	}
+	dumpDir := filepath.Join(repoRoot, "tmp", "v1v2dump")
+	if err := os.MkdirAll(dumpDir, 0o755); err != nil {
+		return "", err
+	}
+
+	safeTestName := strings.NewReplacer("/", "_", "\\", "_", " ", "_").Replace(t.Name())
+	dumpPath := filepath.Join(dumpDir, fmt.Sprintf("%s_%d.json", safeTestName, time.Now().UnixNano()))
+
+	payload := make(map[string][]json.RawMessage, len(v1v2DumpTables))
+	for _, table := range v1v2DumpTables {
+		rows, err := dumpTableJSONRows(db, table)
+		if err != nil {
+			return "", fmt.Errorf("dump %s: %w", table, err)
+		}
+		payload[table] = rows
+	}
+
+	blob, err := json.MarshalIndent(payload, "", "  ")
+	if err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(dumpPath, blob, 0o644); err != nil {
+		return "", err
+	}
+	return dumpPath, nil
+}
+
+func dumpTableJSONRows(db *sql.DB, table string) ([]json.RawMessage, error) {
+	query := fmt.Sprintf(`SELECT to_jsonb(t) FROM %s AS t ORDER BY to_jsonb(t)::text`, table)
+	rows, err := db.Query(query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]json.RawMessage, 0, 32)
+	for rows.Next() {
+		var raw []byte
+		if err := rows.Scan(&raw); err != nil {
+			return nil, err
+		}
+		out = append(out, append(json.RawMessage(nil), raw...))
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func e2eRepoRoot() (string, error) {
+	_, thisFile, _, ok := runtime.Caller(0)
+	if !ok {
+		return "", fmt.Errorf("e2e: runtime.Caller failed")
+	}
+	return filepath.Clean(filepath.Join(filepath.Dir(thisFile), "..", "..")), nil
+}
 
 // snapshotRegistry returns per-table row JSON in registry order for comparing backup/restore outcomes.
 func snapshotRegistry(t *testing.T, ctx context.Context, st store.Store) map[string][]json.RawMessage {
