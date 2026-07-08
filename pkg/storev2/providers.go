@@ -5,6 +5,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/crud"
 
@@ -87,19 +88,24 @@ func (tx *Txn) DeleteProvider(id ulid.ULID) (sql.Result, error) {
 }
 
 const (
-	providerExistsSQL = "SELECT EXISTS(SELECT 1 FROM providers WHERE id=:id)"
+	providerExistsSQL = "SELECT id FROM providers WHERE %s = :%s"
 )
 
 // Returns true if the provider exists.
-func (tx *Txn) ProviderExists(id ulid.ULID) (exists bool, err error) {
-	if b, ok := tx.Tx.(ProviderStore); ok {
-		return b.ProviderExists(id)
+func (tx *Txn) ProviderExists(ulidOrSlug any) (uid ulid.ULID, err error) {
+	arg, err := argumentFromID(ulidOrSlug)
+	if err != nil {
+		return ulid.Zero, err
 	}
 
-	if err = tx.QueryRow(providerExistsSQL, sql.Named("id", id)).Scan(&exists); err != nil {
-		return false, err
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.ProviderExists(arg)
 	}
-	return exists, nil
+
+	if err = tx.QueryRow(fmt.Sprintf(providerExistsSQL, arg.Name, arg.Name), arg).Scan(&uid); err != nil {
+		return ulid.Zero, err
+	}
+	return uid, nil
 }
 
 //===========================================================================
@@ -157,10 +163,10 @@ func (s *Store) DeleteProvider(ctx context.Context, id ulid.ULID) error {
 	})
 }
 
-func (s *Store) ProviderExists(ctx context.Context, id ulid.ULID) (exists bool, err error) {
+func (s *Store) ProviderExists(ctx context.Context, ulidOrSlug any) (uid ulid.ULID, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
-		exists, terr = tx.ProviderExists(id)
+		uid, terr = tx.ProviderExists(ulidOrSlug)
 		return terr
 	})
-	return exists, err
+	return uid, err
 }
