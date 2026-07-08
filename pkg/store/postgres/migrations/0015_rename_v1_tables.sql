@@ -1,6 +1,7 @@
 -- Rename historical v1 tables/views to *_v1 names expected by the current v1 runtime.
 BEGIN;
 
+ALTER TABLE IF EXISTS migrations RENAME TO migrations_v1;
 ALTER TABLE IF EXISTS users RENAME TO users_v1;
 ALTER TABLE IF EXISTS llms RENAME TO llms_v1;
 ALTER TABLE IF EXISTS agents RENAME TO agents_v1;
