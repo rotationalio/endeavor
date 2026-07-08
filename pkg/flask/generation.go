@@ -16,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
@@ -61,8 +62,8 @@ var _ radish.Task = (*GenerationTask)(nil)
 func (t *GenerationTask) Do(ctx context.Context) (err error) {
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.generation",
 		trace.WithAttributes(
-			attrs.ULID("run", t.Task.RunID),
-			attrs.ULID("testcase", t.Task.TestCaseID),
+			attrs.ULID(resource.Run, t.Task.RunID),
+			attrs.ULID(resource.TestCase, t.Task.TestCaseID),
 		))
 	defer func() { spanEnd("generation task completed", err) }()
 
@@ -227,7 +228,7 @@ func (t *GenerationTask) fetchAssociations(ctx context.Context) (err error) {
 // Perform an inference request using the LLM and the rendered prompt.
 func (t *GenerationTask) inference(ctx context.Context) (err error) {
 	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.generation.inference",
-		trace.WithAttributes(attrs.ULID("run", t.Task.RunID)))
+		trace.WithAttributes(attrs.ULID(resource.Run, t.Task.RunID)))
 	defer func() { spanEnd("inference completed", err) }()
 
 	// Options
@@ -278,7 +279,7 @@ func (t *GenerationTask) inference(ctx context.Context) (err error) {
 	}
 
 	span.SetAttributes(
-		attrs.ULID("generation", t.generation.ID),
+		attrs.ULID(resource.Generation, t.generation.ID),
 		attrs.String("inference.llm.slug", t.LLM.Slug),
 		attrs.String("inference.response_id", response.ID),
 	)
@@ -510,7 +511,7 @@ var _ radish.Task = (*AggregateGenerationsTask)(nil)
 // Execute the aggregate generations task.
 func (t *AggregateGenerationsTask) Do(ctx context.Context) (err error) {
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.aggregate_generations",
-		trace.WithAttributes(attrs.ULID("run", t.RunID)))
+		trace.WithAttributes(attrs.ULID(resource.Run, t.RunID)))
 	defer func() { spanEnd("aggregate generations completed", err) }()
 
 	t.Log().DebugContext(ctx, "aggregating generations for run")

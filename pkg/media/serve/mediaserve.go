@@ -21,6 +21,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
@@ -118,7 +119,7 @@ func Issue(ctx context.Context, req IssueRequest) (downloadURL string, err error
 	ctx, span, endSpan := teltrace.StartSpan(ctx, tracer, "mediaserve.issue",
 		trace.WithAttributes(
 			attrs.Duration("mediaserve.grant.ttl", req.TTL),
-			attrs.ULID("mediaserve.media", req.MediaID),
+			attrs.ULID(resource.Media, req.MediaID),
 		))
 	defer func() { endSpan("mediaserve issue finished", err) }()
 

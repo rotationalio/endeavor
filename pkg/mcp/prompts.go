@@ -14,6 +14,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
@@ -27,7 +28,7 @@ func ListPrompts(ctx context.Context, integration *models.Integration) (prompts 
 	)
 
 	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.list_prompts",
-		trace.WithAttributes(attrs.ULID("integration", integration.ID)))
+		trace.WithAttributes(attrs.ULID(resource.Integration, integration.ID)))
 	defer func() {
 		span.SetAttributes(attrs.Int("mcp.prompts.count", len(prompts)))
 		if errors.Is(err, ErrServerNotCapable) {
@@ -108,7 +109,7 @@ func GetPrompt(ctx context.Context, prompt *models.MCPPrompt, arguments map[stri
 
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.get_prompt",
 		trace.WithAttributes(
-			attrs.ULID("integration", prompt.IntegrationID),
+			attrs.ULID(resource.Integration, prompt.IntegrationID),
 			attrs.String("mcp.prompt.name", prompt.Name),
 		))
 	defer func() { spanEnd("fetched MCP prompt", err) }()

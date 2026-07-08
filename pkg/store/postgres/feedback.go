@@ -8,6 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
@@ -22,7 +23,7 @@ const (
 
 func (t *Tx) ListFeedback(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.FeedbackPage, err error) {
 	kvs := ulidCursorAttrs(page)
-	kvs = append(kvs, attrs.ULID("experiment", experimentID))
+	kvs = append(kvs, attrs.ULID(resource.Experiment, experimentID))
 	span, spanEnd := t.Span("listFeedback", kvs...)
 	defer func() { spanEnd("listed feedback", err) }()
 
@@ -79,7 +80,7 @@ const (
 
 func (t *Tx) ListEvaluations(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.FeedbackPage, err error) {
 	kvs := ulidCursorAttrs(page)
-	kvs = append(kvs, attrs.ULID("experiment", experimentID))
+	kvs = append(kvs, attrs.ULID(resource.Experiment, experimentID))
 	span, spanEnd := t.Span("listEvaluations", kvs...)
 	defer func() { spanEnd("listed evaluations", err) }()
 
@@ -149,11 +150,11 @@ const (
 
 func (t *Tx) CreateFeedback(in *models.Feedback) (err error) {
 	kvs := []attribute.KeyValue{
-		attrs.ULID("generation", in.GenerationID),
-		attrs.ULID("user", in.UserID),
+		attrs.ULID(resource.Generation, in.GenerationID),
+		attrs.ULID(resource.User, in.UserID),
 	}
 	if in.ExperimentID.Valid {
-		kvs = append(kvs, attrs.ULID("experiment", in.ExperimentID.ULID))
+		kvs = append(kvs, attrs.ULID(resource.Experiment, in.ExperimentID.ULID))
 	}
 	span, spanEnd := t.Span("createFeedback", kvs...)
 	defer func() { spanEnd("created feedback", err) }()
@@ -167,21 +168,21 @@ func (t *Tx) CreateFeedback(in *models.Feedback) (err error) {
 	}
 
 	post := []attribute.KeyValue{
-		attrs.ULID("feedback", in.ID),
-		attrs.ULID("generation", in.GenerationID),
-		attrs.ULID("user", in.UserID),
+		attrs.ULID(resource.Feedback, in.ID),
+		attrs.ULID(resource.Generation, in.GenerationID),
+		attrs.ULID(resource.User, in.UserID),
 	}
 	if in.ExperimentID.Valid {
-		post = append(post, attrs.ULID("experiment", in.ExperimentID.ULID))
+		post = append(post, attrs.ULID(resource.Experiment, in.ExperimentID.ULID))
 	}
 	if in.TestCaseID.Valid {
-		post = append(post, attrs.ULID("testcase", in.TestCaseID.ULID))
+		post = append(post, attrs.ULID(resource.TestCase, in.TestCaseID.ULID))
 	}
 	if in.ReviewID.Valid {
-		post = append(post, attrs.ULID("review", in.ReviewID.ULID))
+		post = append(post, attrs.ULID(resource.Review, in.ReviewID.ULID))
 	}
 	if in.RunID.Valid {
-		post = append(post, attrs.ULID("run", in.RunID.ULID))
+		post = append(post, attrs.ULID(resource.Run, in.RunID.ULID))
 	}
 	span.SetAttributes(post...)
 
@@ -197,7 +198,7 @@ const (
 )
 
 func (t *Tx) RetrieveFeedback(feedbackID ulid.ULID) (out *models.Feedback, err error) {
-	span, spanEnd := t.Span("retrieveFeedback", attrs.ULID("feedback", feedbackID))
+	span, spanEnd := t.Span("retrieveFeedback", attrs.ULID(resource.Feedback, feedbackID))
 	defer func() { spanEnd("retrieved feedback", err) }()
 
 	out = &models.Feedback{}
@@ -206,21 +207,21 @@ func (t *Tx) RetrieveFeedback(feedbackID ulid.ULID) (out *models.Feedback, err e
 	}
 
 	post := []attribute.KeyValue{
-		attrs.ULID("feedback", out.ID),
-		attrs.ULID("generation", out.GenerationID),
-		attrs.ULID("user", out.UserID),
+		attrs.ULID(resource.Feedback, out.ID),
+		attrs.ULID(resource.Generation, out.GenerationID),
+		attrs.ULID(resource.User, out.UserID),
 	}
 	if out.ExperimentID.Valid {
-		post = append(post, attrs.ULID("experiment", out.ExperimentID.ULID))
+		post = append(post, attrs.ULID(resource.Experiment, out.ExperimentID.ULID))
 	}
 	if out.TestCaseID.Valid {
-		post = append(post, attrs.ULID("testcase", out.TestCaseID.ULID))
+		post = append(post, attrs.ULID(resource.TestCase, out.TestCaseID.ULID))
 	}
 	if out.ReviewID.Valid {
-		post = append(post, attrs.ULID("review", out.ReviewID.ULID))
+		post = append(post, attrs.ULID(resource.Review, out.ReviewID.ULID))
 	}
 	if out.RunID.Valid {
-		post = append(post, attrs.ULID("run", out.RunID.ULID))
+		post = append(post, attrs.ULID(resource.Run, out.RunID.ULID))
 	}
 	span.SetAttributes(post...)
 	return out, nil
@@ -232,8 +233,8 @@ const (
 
 func (t *Tx) GenerationFeedback(generationID, userID ulid.ULID) (out *models.Feedback, err error) {
 	span, spanEnd := t.Span("generationFeedback",
-		attrs.ULID("generation", generationID),
-		attrs.ULID("user", userID))
+		attrs.ULID(resource.Generation, generationID),
+		attrs.ULID(resource.User, userID))
 	defer func() { spanEnd("loaded generation feedback", err) }()
 
 	out = &models.Feedback{}
@@ -241,12 +242,12 @@ func (t *Tx) GenerationFeedback(generationID, userID ulid.ULID) (out *models.Fee
 		return nil, dbe(err)
 	}
 	post := []attribute.KeyValue{
-		attrs.ULID("feedback", out.ID),
-		attrs.ULID("generation", out.GenerationID),
-		attrs.ULID("user", out.UserID),
+		attrs.ULID(resource.Feedback, out.ID),
+		attrs.ULID(resource.Generation, out.GenerationID),
+		attrs.ULID(resource.User, out.UserID),
 	}
 	if out.ExperimentID.Valid {
-		post = append(post, attrs.ULID("experiment", out.ExperimentID.ULID))
+		post = append(post, attrs.ULID(resource.Experiment, out.ExperimentID.ULID))
 	}
 	span.SetAttributes(post...)
 	return out, nil
@@ -257,7 +258,7 @@ const (
 )
 
 func (t *Tx) UpdateFeedback(in *models.Feedback) (err error) {
-	_, spanEnd := t.Span("updateFeedback", attrs.ULID("feedback", in.ID))
+	_, spanEnd := t.Span("updateFeedback", attrs.ULID(resource.Feedback, in.ID))
 	defer func() { spanEnd("updated feedback", err) }()
 
 	if in.ID.IsZero() {
@@ -285,7 +286,7 @@ const (
 )
 
 func (t *Tx) DeleteFeedback(feedbackID ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteFeedback", attrs.ULID("feedback", feedbackID))
+	_, spanEnd := t.Span("deleteFeedback", attrs.ULID(resource.Feedback, feedbackID))
 	defer func() { spanEnd("deleted feedback", err) }()
 
 	if feedbackID.IsZero() {
@@ -357,7 +358,7 @@ const (
 )
 
 func (t *Tx) ListEvaluationsSummary(experimentID ulid.ULID) (out []*models.EvaluationsSummary, err error) {
-	span, spanEnd := t.Span("listEvaluationsSummary", attrs.ULID("experiment", experimentID))
+	span, spanEnd := t.Span("listEvaluationsSummary", attrs.ULID(resource.Experiment, experimentID))
 	defer func() { spanEnd("listed evaluations summary", err) }()
 
 	if experimentID.IsZero() {

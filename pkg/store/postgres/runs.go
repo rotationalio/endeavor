@@ -7,6 +7,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
@@ -20,7 +21,7 @@ const (
 )
 
 func (t *Tx) ListRuns(experimentID ulid.ULID, page *models.ULIDCursor) (out *models.RunPage, err error) {
-	kvs := []attribute.KeyValue{attrs.ULID("experiment", experimentID)}
+	kvs := []attribute.KeyValue{attrs.ULID(resource.Experiment, experimentID)}
 	kvs = append(kvs, ulidCursorAttrs(page)...)
 	span, spanEnd := t.Span("listRuns", kvs...)
 	defer func() { spanEnd("listed runs", err) }()
@@ -57,7 +58,7 @@ const (
 )
 
 func (t *Tx) CreateRun(in *models.Run) (err error) {
-	kvs := []attribute.KeyValue{attrs.ULID("experiment", in.ExperimentID)}
+	kvs := []attribute.KeyValue{attrs.ULID(resource.Experiment, in.ExperimentID)}
 	span, spanEnd := t.Span("createRun", kvs...)
 	defer func() { spanEnd("created run", err) }()
 
@@ -68,7 +69,7 @@ func (t *Tx) CreateRun(in *models.Run) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
-	span.SetAttributes(attrs.ULID("run", in.ID), attrs.ULID("experiment", in.ExperimentID))
+	span.SetAttributes(attrs.ULID(resource.Run, in.ID), attrs.ULID(resource.Experiment, in.ExperimentID))
 
 	if _, err = t.Exec(createRunSQL, in.Params()...); err != nil {
 		return dbe(err)
@@ -92,7 +93,7 @@ const (
 )
 
 func (t *Tx) RetrieveRun(runID ulid.ULID) (out *models.Run, err error) {
-	kvs := []attribute.KeyValue{attrs.ULID("run", runID)}
+	kvs := []attribute.KeyValue{attrs.ULID(resource.Run, runID)}
 	span, spanEnd := t.Span("retrieveRun", kvs...)
 	defer func() { spanEnd("retrieved run", err) }()
 
@@ -104,7 +105,7 @@ func (t *Tx) RetrieveRun(runID ulid.ULID) (out *models.Run, err error) {
 	if err = out.Scan(t.QueryRow(retrieveRunSQL, runID)); err != nil {
 		return nil, dbe(err)
 	}
-	span.SetAttributes(attrs.ULID("run", out.ID), attrs.ULID("experiment", out.ExperimentID))
+	span.SetAttributes(attrs.ULID(resource.Run, out.ID), attrs.ULID(resource.Experiment, out.ExperimentID))
 	return out, nil
 }
 
@@ -113,7 +114,7 @@ const (
 )
 
 func (t *Tx) UpdateRun(in *models.Run) (err error) {
-	kvs := []attribute.KeyValue{attrs.ULID("run", in.ID), attrs.ULID("experiment", in.ExperimentID)}
+	kvs := []attribute.KeyValue{attrs.ULID(resource.Run, in.ID), attrs.ULID(resource.Experiment, in.ExperimentID)}
 	span, spanEnd := t.Span("updateRun", kvs...)
 	defer func() { spanEnd("updated run", err) }()
 
@@ -143,7 +144,7 @@ const (
 )
 
 func (t *Tx) DeleteRun(runID ulid.ULID) (err error) {
-	kvs := []attribute.KeyValue{attrs.ULID("run", runID)}
+	kvs := []attribute.KeyValue{attrs.ULID(resource.Run, runID)}
 	_, spanEnd := t.Span("deleteRun", kvs...)
 	defer func() { spanEnd("deleted run", err) }()
 
@@ -172,7 +173,7 @@ const (
 )
 
 func (t *Tx) ListRunTasks(runID ulid.ULID) (out []*models.RunTask, err error) {
-	kvs := []attribute.KeyValue{attrs.ULID("run", runID)}
+	kvs := []attribute.KeyValue{attrs.ULID(resource.Run, runID)}
 	span, spanEnd := t.Span("listRunTasks", kvs...)
 	defer func() { spanEnd("listed run tasks", err) }()
 
@@ -205,7 +206,7 @@ const (
 )
 
 func (t *Tx) CreateRunTask(in *models.RunTask) (err error) {
-	kvs := []attribute.KeyValue{attrs.ULID("run", in.RunID), attrs.ULID("testcase", in.TestCaseID)}
+	kvs := []attribute.KeyValue{attrs.ULID(resource.Run, in.RunID), attrs.ULID(resource.TestCase, in.TestCaseID)}
 	span, spanEnd := t.Span("createRunTask", kvs...)
 	defer func() { spanEnd("created run task", err) }()
 
@@ -216,9 +217,9 @@ func (t *Tx) CreateRunTask(in *models.RunTask) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
-	kvs = append(kvs, attrs.ULID("generation", in.GenerationID.ULID))
+	kvs = append(kvs, attrs.ULID(resource.Generation, in.GenerationID.ULID))
 	if in.GenerationID.Valid {
-		kvs = append(kvs, attrs.ULID("generation", in.GenerationID.ULID))
+		kvs = append(kvs, attrs.ULID(resource.Generation, in.GenerationID.ULID))
 	}
 	span.SetAttributes(kvs...)
 
@@ -234,7 +235,7 @@ const (
 )
 
 func (t *Tx) RetrieveRunTask(runID, testCaseID ulid.ULID) (out *models.RunTask, err error) {
-	kvs := []attribute.KeyValue{attrs.ULID("run", runID), attrs.ULID("testcase", testCaseID)}
+	kvs := []attribute.KeyValue{attrs.ULID(resource.Run, runID), attrs.ULID(resource.TestCase, testCaseID)}
 	span, spanEnd := t.Span("retrieveRunTask", kvs...)
 	defer func() { spanEnd("retrieved run task", err) }()
 
@@ -246,9 +247,9 @@ func (t *Tx) RetrieveRunTask(runID, testCaseID ulid.ULID) (out *models.RunTask, 
 	if err = out.Scan(t.QueryRow(retrieveRunTaskSQL, runID, testCaseID)); err != nil {
 		return nil, dbe(err)
 	}
-	kvs = []attribute.KeyValue{attrs.ULID("run", out.RunID), attrs.ULID("testcase", out.TestCaseID)}
+	kvs = []attribute.KeyValue{attrs.ULID(resource.Run, out.RunID), attrs.ULID(resource.TestCase, out.TestCaseID)}
 	if out.GenerationID.Valid {
-		kvs = append(kvs, attrs.ULID("generation", out.GenerationID.ULID))
+		kvs = append(kvs, attrs.ULID(resource.Generation, out.GenerationID.ULID))
 	}
 	span.SetAttributes(kvs...)
 	return out, nil
@@ -259,7 +260,7 @@ const (
 )
 
 func (t *Tx) LookupRunTask(generationID ulid.ULID) (out *models.RunTask, err error) {
-	kvs := []attribute.KeyValue{attrs.ULID("generation", generationID)}
+	kvs := []attribute.KeyValue{attrs.ULID(resource.Generation, generationID)}
 	span, spanEnd := t.Span("lookupRunTask", kvs...)
 	defer func() { spanEnd("looked up run task", err) }()
 
@@ -271,9 +272,9 @@ func (t *Tx) LookupRunTask(generationID ulid.ULID) (out *models.RunTask, err err
 	if err = out.Scan(t.QueryRow(lookupRunTaskSQL, generationID)); err != nil {
 		return nil, dbe(err)
 	}
-	kvs = []attribute.KeyValue{attrs.ULID("run", out.RunID), attrs.ULID("testcase", out.TestCaseID)}
+	kvs = []attribute.KeyValue{attrs.ULID(resource.Run, out.RunID), attrs.ULID(resource.TestCase, out.TestCaseID)}
 	if out.GenerationID.Valid {
-		kvs = append(kvs, attrs.ULID("generation", out.GenerationID.ULID))
+		kvs = append(kvs, attrs.ULID(resource.Generation, out.GenerationID.ULID))
 	}
 	span.SetAttributes(kvs...)
 	return out, nil
@@ -284,7 +285,7 @@ const (
 )
 
 func (t *Tx) UpdateRunTask(in *models.RunTask) (err error) {
-	kvs := []attribute.KeyValue{attrs.ULID("run", in.RunID), attrs.ULID("testcase", in.TestCaseID)}
+	kvs := []attribute.KeyValue{attrs.ULID(resource.Run, in.RunID), attrs.ULID(resource.TestCase, in.TestCaseID)}
 	span, spanEnd := t.Span("updateRunTask", kvs...)
 	defer func() { spanEnd("updated run task", err) }()
 
@@ -314,7 +315,7 @@ const (
 )
 
 func (t *Tx) DeleteRunTask(runID, testCaseID ulid.ULID) (err error) {
-	kvs := []attribute.KeyValue{attrs.ULID("run", runID), attrs.ULID("testcase", testCaseID)}
+	kvs := []attribute.KeyValue{attrs.ULID(resource.Run, runID), attrs.ULID(resource.TestCase, testCaseID)}
 	_, spanEnd := t.Span("deleteRunTask", kvs...)
 	defer func() { spanEnd("deleted run task", err) }()
 

@@ -12,6 +12,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
@@ -25,7 +26,7 @@ func ListResources(ctx context.Context, integration *models.Integration) (resour
 	)
 
 	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.list_resources",
-		trace.WithAttributes(attrs.ULID("integration", integration.ID)))
+		trace.WithAttributes(attrs.ULID(resource.Integration, integration.ID)))
 	defer func() {
 		span.SetAttributes(attrs.Int("mcp.resources.count", len(resources)))
 		if errors.Is(err, ErrServerNotCapable) {
@@ -106,7 +107,7 @@ func ReadResource(ctx context.Context, resource *models.MCPResource) (result str
 
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.read_resource",
 		trace.WithAttributes(
-			attrs.ULID("integration", resource.IntegrationID),
+			attrs.ULID(resource.Resource(), resource.IntegrationID),
 			attrs.String("mcp.resource.name", resource.Name),
 		))
 	defer func() { spanEnd("read MCP resource", err) }()

@@ -28,6 +28,8 @@ type MCPPrompt struct {
 	Integration *Integration // The integration the prompt belongs to
 }
 
+// NOTE: if any fields are added or removed, the MarshalJSON and HashDataBytes methods
+// must be updated to reflect the changes.
 type Argument struct {
 	Description string
 	Name        string
@@ -134,16 +136,27 @@ func (p *MCPPrompt) HashDataBytes() []byte {
 	if p.Meta.Valid {
 		buf.Write(p.Meta.JSONB.Normalize())
 	}
+
 	if p.Description.Valid {
 		buf.WriteString(p.Description.String)
 	}
+
 	buf.WriteString(p.Name)
 	buf.WriteString(p.Title)
-	if argBytes, err := json.Marshal(p.Arguments); err == nil {
-		buf.Write(JSONBytesForHash(argBytes))
-	}
 
+	// Note that p.Arguments.MarshalJSON normalizes the JSON.
+	json.NewEncoder(&buf).Encode(p.Arguments)
 	return buf.Bytes()
+}
+
+// Return a normalized JSON encoding of the arguments with the keys in sorted order.
+func (a *Argument) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]any{
+		"description": a.Description,
+		"name":        a.Name,
+		"required":    a.Required,
+		"title":       a.Title,
+	})
 }
 
 //===========================================================================

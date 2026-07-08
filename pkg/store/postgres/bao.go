@@ -6,6 +6,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
@@ -21,10 +22,10 @@ const (
 func (t *Tx) CreateBAO(in *models.BAO) (err error) {
 	pre := concatAttrs()
 	if in.AgentID.Valid {
-		pre = append(pre, attrs.ULID("agent", in.AgentID.ULID))
+		pre = append(pre, attrs.ULID(resource.Agent, in.AgentID.ULID))
 	}
 	if in.TaskID.Valid {
-		pre = append(pre, attrs.ULID("task", in.TaskID.ULID))
+		pre = append(pre, attrs.ULID(resource.Task, in.TaskID.ULID))
 	}
 	span, spanEnd := t.Span("createBAO", pre...)
 	defer func() { spanEnd("created BAO", err) }()
@@ -36,12 +37,12 @@ func (t *Tx) CreateBAO(in *models.BAO) (err error) {
 	if _, err = in.Prepare(); err != nil {
 		return err
 	}
-	post := []attribute.KeyValue{attrs.ULID("bao", in.ID)}
+	post := []attribute.KeyValue{attrs.ULID(resource.BAO, in.ID)}
 	if in.AgentID.Valid {
-		post = append(post, attrs.ULID("agent", in.AgentID.ULID))
+		post = append(post, attrs.ULID(resource.Agent, in.AgentID.ULID))
 	}
 	if in.TaskID.Valid {
-		post = append(post, attrs.ULID("task", in.TaskID.ULID))
+		post = append(post, attrs.ULID(resource.Task, in.TaskID.ULID))
 	}
 	span.SetAttributes(post...)
 
@@ -57,7 +58,7 @@ const (
 )
 
 func (t *Tx) BAOExists(agentID, taskID ulid.ULID) (baoID ulid.ULID, err error) {
-	_, spanEnd := t.Span("baoExists", attrs.ULID("agent", agentID), attrs.ULID("task", taskID))
+	_, spanEnd := t.Span("baoExists", attrs.ULID(resource.Agent, agentID), attrs.ULID(resource.Task, taskID))
 	defer func() { spanEnd("checked BAO exists", err) }()
 
 	if agentID.IsZero() && taskID.IsZero() {
@@ -93,7 +94,7 @@ const (
 )
 
 func (t *Tx) RetrieveBAO(baoID ulid.ULID) (out *models.BAO, err error) {
-	span, spanEnd := t.Span("retrieveBAO", attrs.ULID("bao", baoID))
+	span, spanEnd := t.Span("retrieveBAO", attrs.ULID(resource.BAO, baoID))
 	defer func() { spanEnd("retrieved BAO", err) }()
 
 	if baoID.IsZero() {
@@ -104,12 +105,12 @@ func (t *Tx) RetrieveBAO(baoID ulid.ULID) (out *models.BAO, err error) {
 	if err = out.Scan(t.QueryRow(retrieveBAOSQL, baoID)); err != nil {
 		return nil, dbe(err)
 	}
-	post := []attribute.KeyValue{attrs.ULID("bao", out.ID)}
+	post := []attribute.KeyValue{attrs.ULID(resource.BAO, out.ID)}
 	if out.AgentID.Valid {
-		post = append(post, attrs.ULID("agent", out.AgentID.ULID))
+		post = append(post, attrs.ULID(resource.Agent, out.AgentID.ULID))
 	}
 	if out.TaskID.Valid {
-		post = append(post, attrs.ULID("task", out.TaskID.ULID))
+		post = append(post, attrs.ULID(resource.Task, out.TaskID.ULID))
 	}
 	span.SetAttributes(post...)
 	return out, nil
@@ -120,7 +121,7 @@ const (
 )
 
 func (t *Tx) UpdateBAO(in *models.BAO) (err error) {
-	_, spanEnd := t.Span("updateBAO", attrs.ULID("bao", in.ID))
+	_, spanEnd := t.Span("updateBAO", attrs.ULID(resource.BAO, in.ID))
 	defer func() { spanEnd("updated BAO", err) }()
 
 	if in.ID.IsZero() {
