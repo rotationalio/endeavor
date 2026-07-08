@@ -359,7 +359,8 @@ func TestE2E_restore_modesUpsertAndSkip(t *testing.T) {
 }
 
 // TestE2E_cliMigrateV1ToV2 ensures the one-step CLI migration runner delegates
-// through backup + restore(--to-version=v2) and succeeds on the full v1 e2e fixture set.
+// through backup + restore(--to-version=v2) and succeeds on the full v1 e2e
+// fixture set.
 //
 // Set ENDEAVOR_E2E_DUMP_V1V2=1 to dump translated v2 table rows to
 // ./tmp/v1v2dump/ for manual inspection while iterating on migration behavior.
@@ -371,7 +372,6 @@ func TestE2E_cliMigrateV1ToV2(t *testing.T) {
 	_, dsnStr := conftest.OpenTestDB(t, "backup_migrate_v1_to_v2", conftest.TestDBOptions{})
 	ctx := context.Background()
 
-	// Use the complete v1 fixture set to validate translated high-risk entities.
 	seedConn, err := sql.Open("pgx", dsnStr)
 	require.NoError(t, err)
 	_, err = seedConn.Exec(e2eSeedSQL)
@@ -417,76 +417,125 @@ func TestE2E_cliMigrateV1ToV2(t *testing.T) {
 		t.Logf("v1->v2 migration dump written: %s", dumpPath)
 	}
 
-	var n int
-	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM providers`).Scan(&n))
-	require.Equal(t, 1, n)
-	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM provider_credentials`).Scan(&n))
-	require.GreaterOrEqual(t, n, 1)
-	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM models`).Scan(&n))
-	require.GreaterOrEqual(t, n, 3)
-	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM experiments`).Scan(&n))
-	require.GreaterOrEqual(t, n, 3)
-	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM generations`).Scan(&n))
-	require.GreaterOrEqual(t, n, 3)
-	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM usage`).Scan(&n))
-	require.GreaterOrEqual(t, n, 3)
-	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM test_cases WHERE golden_example IS NOT NULL`).Scan(&n))
-	require.GreaterOrEqual(t, n, 3)
-	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM mcp_tools`).Scan(&n))
-	require.GreaterOrEqual(t, n, 3)
-	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM scores`).Scan(&n))
-	require.GreaterOrEqual(t, n, 3)
-
-	// First-pass migration audit: preserve counts for mostly 1:1 translated entities.
-	checkCount := func(table string, expected int) {
-		t.Helper()
-		var got int
-		require.NoError(t, verifyConn.QueryRow(fmt.Sprintf(`SELECT COUNT(*) FROM %s`, table)).Scan(&got))
-		require.Equalf(t, expected, got, "count mismatch for %s", table)
-	}
-	checkCount("users", v1BaselineCounts["users_v1"])
-	checkCount("agents", v1BaselineCounts["agents_v1"])
-	checkCount("tasks", v1BaselineCounts["tasks_v1"])
-	checkCount("metrics", v1BaselineCounts["metrics_v1"])
-	checkCount("reviews", v1BaselineCounts["reviews_v1"])
-	checkCount("integrations", v1BaselineCounts["integrations_v1"])
-	checkCount("mcp_prompts", v1BaselineCounts["mcp_prompts_v1"])
-	checkCount("mcp_resources", v1BaselineCounts["mcp_resources_v1"])
-	checkCount("mcp_tools", v1BaselineCounts["mcp_tools_v1"])
-	checkCount("comments", v1BaselineCounts["comments_v1"])
-	checkCount("media", v1BaselineCounts["media_v1"])
-	checkCount("notifications", v1BaselineCounts["notifications_v1"])
-	checkCount("coffer_keys", v1BaselineCounts["coffer_keys_v1"])
-	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM coffer_secrets`).Scan(&n))
-	require.GreaterOrEqual(t, n, v1BaselineCounts["coffer_secrets_v1"])
-
-	// Second-pass audit: enforce expected translated counts for rows with parent filters.
+	// returns the count of the SELECT COUNT(*) FROM query
 	queryCount := func(query string, args ...any) int {
 		t.Helper()
 		var count int
 		require.NoError(t, verifyConn.QueryRow(query, args...).Scan(&count))
 		return count
 	}
+	// requires the table name has expected number of rows
+	checkTableCountEq := func(table string, expected int) {
+		t.Helper()
+		got := queryCount(fmt.Sprintf(`SELECT COUNT(*) FROM %s`, table))
+		require.Equalf(t, expected, got, "count mismatch for %s", table)
+	}
+	// requires the query's queryCount has expected number of rows
+	checkQueryCountEq := func(query string, expected int, label string) {
+		t.Helper()
+		got := queryCount(query)
+		require.Equalf(t, expected, got, "count mismatch for %s", label)
+	}
+	// requires the target table has expected number of rows, derived from the
+	// sourceCountQuery's queryCount
 	checkDerivedCount := func(targetTable, sourceCountQuery string) {
 		t.Helper()
 		want := queryCount(sourceCountQuery)
 		got := queryCount(fmt.Sprintf(`SELECT COUNT(*) FROM %s`, targetTable))
 		require.Equalf(t, want, got, "derived count mismatch for %s", targetTable)
 	}
+
+	// We always synthesize exactly one default provider during migration.
+	checkTableCountEq("providers", 1)
+	// Default provider synthesis should produce one credential row per provider.
+	checkDerivedCount("provider_credentials", `SELECT COUNT(*) FROM providers`)
+	// Models should equal llms_v1 plus one sentinel when any valid experiment has a missing llm_id.
+	checkDerivedCount("models", `
+		WITH missing_llm_experiment AS (
+			SELECT 1
+			FROM experiments_v1 e
+			INNER JOIN tasks_v1 t ON t.id = e.task_id
+			INNER JOIN agents_v1 a ON a.id = t.agent_id
+			LEFT JOIN llms_v1 l ON l.id = e.llm_id
+			WHERE l.id IS NULL
+			LIMIT 1
+		)
+		SELECT
+			(SELECT COUNT(*) FROM llms_v1) +
+			CASE WHEN EXISTS(SELECT 1 FROM missing_llm_experiment) THEN 1 ELSE 0 END
+	`)
+	// Generations should remain one row per v1 generation, even when experiment parents are missing.
+	checkDerivedCount("generations", `SELECT COUNT(*) FROM generations_v1`)
+	// Usage rows should equal distinct usage IDs attached to translated tasks and experiments.
+	checkDerivedCount("usage", `
+		SELECT COUNT(*)
+		FROM (
+			SELECT usage_id AS id FROM tasks WHERE usage_id IS NOT NULL
+			UNION
+			SELECT usage_id AS id FROM experiments WHERE usage_id IS NOT NULL
+		) ids
+	`)
+	// Golden examples are backfilled from experiment_run_tasks_v1 links, not testcase expected/output columns.
+	checkQueryCountEq(
+		`SELECT COUNT(*) FROM test_cases WHERE golden_example IS NOT NULL`,
+		// This queryCount keeps only testcase rows that have:
+		//   1) a run_task row for that testcase,
+		//   2) a non-null generation_id pointing at an existing generation, and
+		//   3) a valid run->experiment->task->agent parent chain that survives translation.
+		// The translated count of test_cases.golden_example must match this derived source count exactly.
+		queryCount(`
+			SELECT COUNT(*)
+			FROM testcases_v1 tc
+			WHERE EXISTS (
+				SELECT 1
+				FROM experiment_run_tasks_v1 rt
+				INNER JOIN experiment_runs_v1 r ON r.id = rt.run_id
+				INNER JOIN experiments_v1 e ON e.id = r.experiment_id
+				INNER JOIN tasks_v1 t ON t.id = e.task_id
+				INNER JOIN agents_v1 a ON a.id = t.agent_id
+				INNER JOIN generations_v1 g ON g.id = rt.generation_id
+				WHERE rt.testcase_id = tc.id
+					AND rt.generation_id IS NOT NULL
+			)
+		`),
+		"test_cases.golden_example exact",
+	)
+	// Feedback scores are a JSON object map (metric_id -> numeric score) on each feedback row.
+	// CROSS JOIN LATERAL jsonb_each_text(f.scores) expands each map entry into one row so we can
+	// count the exact number of metric-score pairs expected to fan out into v2 scores rows.
+	// We filter out NaN/Inf to mirror translator behavior that skips invalid numeric score values.
+	checkDerivedCount("scores", `
+		SELECT COUNT(*)
+		FROM feedback_v1 f
+		INNER JOIN users_v1 u ON u.id = f.user_id
+		INNER JOIN generations_v1 g ON g.id = f.generation_id
+		CROSS JOIN LATERAL jsonb_each_text(f.scores) AS kv(metric_id, score)
+		WHERE kv.score::double precision = kv.score::double precision
+			AND kv.score::double precision NOT IN ('Infinity'::float8, '-Infinity'::float8)
+	`)
+
+	// Users are direct row-for-row translations.
+	checkTableCountEq("users", v1BaselineCounts["users_v1"])
+	// Agents are direct row-for-row translations.
+	checkTableCountEq("agents", v1BaselineCounts["agents_v1"])
+	// Tasks should match the valid-parent derived count.
+	//
+	// NOTE: "valid-parent derived" means the count is derived from only those
+	// rows that have valid parent rows in the source table, so in this example,
+	// the count is derived from only those tasks_v1 rows that have a valid
+	// agent_id in the agents_v1 table, which is then compared to the tasks
+	// table's count with an equality comparison.
 	checkDerivedCount("tasks", `
 		SELECT COUNT(*) FROM tasks_v1 t
 		INNER JOIN agents_v1 a ON a.id = t.agent_id
 	`)
+	// Metrics should match the valid-parent derived count.
 	checkDerivedCount("metrics", `
 		SELECT COUNT(*) FROM metrics_v1 m
 		INNER JOIN tasks_v1 t ON t.id = m.task_id
 		INNER JOIN agents_v1 a ON a.id = t.agent_id
 	`)
-	checkDerivedCount("experiments", `
-		SELECT COUNT(*) FROM experiments_v1 e
-		INNER JOIN tasks_v1 t ON t.id = e.task_id
-		INNER JOIN agents_v1 a ON a.id = t.agent_id
-	`)
+	// Reviews should match the valid-parent derived count.
 	checkDerivedCount("reviews", `
 		SELECT COUNT(*) FROM reviews_v1 r
 		INNER JOIN experiments_v1 e ON e.id = r.experiment_id
@@ -494,11 +543,42 @@ func TestE2E_cliMigrateV1ToV2(t *testing.T) {
 		INNER JOIN agents_v1 a ON a.id = t.agent_id
 		INNER JOIN users_v1 u ON u.id = r.user_id
 	`)
+	// Integrations are direct row-for-row translations.
+	checkTableCountEq("integrations", v1BaselineCounts["integrations_v1"])
+	// MCP prompts are direct row-for-row translations.
+	checkTableCountEq("mcp_prompts", v1BaselineCounts["mcp_prompts_v1"])
+	// MCP resources are direct row-for-row translations.
+	checkTableCountEq("mcp_resources", v1BaselineCounts["mcp_resources_v1"])
+	// MCP tools are direct row-for-row translations.
+	checkTableCountEq("mcp_tools", v1BaselineCounts["mcp_tools_v1"])
+	// Comments are direct row-for-row translations.
+	checkTableCountEq("comments", v1BaselineCounts["comments_v1"])
+	// Media rows are direct row-for-row translations.
+	checkTableCountEq("media", v1BaselineCounts["media_v1"])
+	// Notifications are direct row-for-row translations.
+	checkTableCountEq("notifications", v1BaselineCounts["notifications_v1"])
+	// Coffer keys are direct row-for-row translations.
+	checkTableCountEq("coffer_keys", v1BaselineCounts["coffer_keys_v1"])
+	// Coffer secrets include migrated rows plus synthetic credential secrets.
+	checkQueryCountEq(
+		`SELECT COUNT(*) FROM coffer_secrets`,
+		v1BaselineCounts["coffer_secrets_v1"]+queryCount(`SELECT COUNT(*) FROM provider_credentials`),
+		"coffer_secrets",
+	)
+
+	// Experiments should match the valid-parent derived count.
+	checkDerivedCount("experiments", `
+		SELECT COUNT(*) FROM experiments_v1 e
+		INNER JOIN tasks_v1 t ON t.id = e.task_id
+		INNER JOIN agents_v1 a ON a.id = t.agent_id
+	`)
+	// Task-testcase links should exist only when task parents survive translation.
 	checkDerivedCount("task_test_cases", `
 		SELECT COUNT(*) FROM testcases_v1 tc
 		INNER JOIN tasks_v1 t ON t.id = tc.task_id
 		INNER JOIN agents_v1 a ON a.id = t.agent_id
 	`)
+	// BAOs can split into two rows, so expected count is computed from owner validity.
 	checkDerivedCount("business_aligned_objectives", `
 		WITH valid_tasks AS (
 			SELECT t.id FROM tasks_v1 t
@@ -517,7 +597,7 @@ func TestE2E_cliMigrateV1ToV2(t *testing.T) {
 		LEFT JOIN valid_tasks vt ON vt.id = b.task_id
 	`)
 
-	// ID-retention checks for direct mappings.
+	// requires the target table has all IDs from the sourceIDQuery
 	checkNoMissingIDs := func(targetTable, sourceIDQuery string) {
 		t.Helper()
 		missing := queryCount(fmt.Sprintf(`
@@ -528,84 +608,112 @@ func TestE2E_cliMigrateV1ToV2(t *testing.T) {
 		`, sourceIDQuery, targetTable))
 		require.Equalf(t, 0, missing, "missing translated IDs for %s", targetTable)
 	}
+
+	// User IDs should be preserved across translation.
 	checkNoMissingIDs("users", `SELECT id FROM users_v1`)
+	// Agent IDs should be preserved across translation.
 	checkNoMissingIDs("agents", `SELECT id FROM agents_v1`)
+	// Task IDs should be preserved when required agent parents exist.
+	checkNoMissingIDs("tasks", `
+		SELECT t.id
+		FROM tasks_v1 t
+		INNER JOIN agents_v1 a ON a.id = t.agent_id
+	`)
+	// Metric IDs should be preserved when task and agent parents exist.
+	checkNoMissingIDs("metrics", `
+		SELECT m.id
+		FROM metrics_v1 m
+		INNER JOIN tasks_v1 t ON t.id = m.task_id
+		INNER JOIN agents_v1 a ON a.id = t.agent_id
+	`)
+	// Experiment IDs should be preserved when task and agent parents exist.
+	checkNoMissingIDs("experiments", `
+		SELECT e.id
+		FROM experiments_v1 e
+		INNER JOIN tasks_v1 t ON t.id = e.task_id
+		INNER JOIN agents_v1 a ON a.id = t.agent_id
+	`)
+	// Review IDs should be preserved when required parent chains exist.
+	checkNoMissingIDs("reviews", `
+		SELECT r.id
+		FROM reviews_v1 r
+		INNER JOIN experiments_v1 e ON e.id = r.experiment_id
+		INNER JOIN tasks_v1 t ON t.id = e.task_id
+		INNER JOIN agents_v1 a ON a.id = t.agent_id
+		INNER JOIN users_v1 u ON u.id = r.user_id
+	`)
+	// Test case IDs are retained in v2 test_cases.
+	checkNoMissingIDs("test_cases", `SELECT id FROM testcases_v1`)
+	// Generation IDs are retained even when experiment links are orphaned.
+	checkNoMissingIDs("generations", `SELECT id FROM generations_v1`)
+	// Integration IDs should be preserved across translation.
 	checkNoMissingIDs("integrations", `SELECT id FROM integrations_v1`)
+	// MCP prompt IDs should be preserved across translation.
+	checkNoMissingIDs("mcp_prompts", `SELECT id FROM mcp_prompts_v1`)
+	// MCP resource IDs should be preserved across translation.
+	checkNoMissingIDs("mcp_resources", `SELECT id FROM mcp_resources_v1`)
+	// MCP tool IDs should be preserved across translation.
+	checkNoMissingIDs("mcp_tools", `SELECT id FROM mcp_tools_v1`)
+	// Comment IDs should be preserved across translation.
 	checkNoMissingIDs("comments", `SELECT id FROM comments_v1`)
+	// Media IDs should be preserved across translation.
 	checkNoMissingIDs("media", `SELECT id FROM media_v1`)
+	// Notification IDs should be preserved across translation.
 	checkNoMissingIDs("notifications", `SELECT id FROM notifications_v1`)
+	// Original coffer secret IDs should still exist after migration.
 	checkNoMissingIDs("coffer_secrets", `SELECT id FROM coffer_secrets_v1`)
 
-	// Basic FK-shape checks: no dangling self-refs after two-pass fixups.
-	require.NoError(t, verifyConn.QueryRow(`
-		SELECT COUNT(*)
-		FROM comments c
-		LEFT JOIN comments parent ON c.reply_to = parent.id
-		WHERE c.reply_to IS NOT NULL AND parent.id IS NULL
-	`).Scan(&n))
-	require.Equal(t, 0, n)
-	require.NoError(t, verifyConn.QueryRow(`
-		SELECT COUNT(*)
-		FROM media m
-		LEFT JOIN media parent ON m.converted_from = parent.id
-		WHERE m.converted_from IS NOT NULL AND parent.id IS NULL
-	`).Scan(&n))
-	require.Equal(t, 0, n)
-	require.NoError(t, verifyConn.QueryRow(`
+	// requires the childTable has no foreign key references to missing parent rows
+	checkNoDanglingFK := func(childTable, fkColumn, parentTable, parentColumn, label string) {
+		t.Helper()
+		dangling := queryCount(fmt.Sprintf(`
+			SELECT COUNT(*)
+			FROM %s child
+			LEFT JOIN %s parent ON child.%s = parent.%s
+			WHERE child.%s IS NOT NULL AND parent.%s IS NULL
+		`, childTable, parentTable, fkColumn, parentColumn, fkColumn, parentColumn))
+		require.Equalf(t, 0, dangling, "dangling FK for %s", label)
+	}
+
+	// Required task owners should always resolve to an existing agent.
+	checkNoDanglingFK("tasks", "agent_id", "agents", "id", "tasks.agent_id")
+	// Required metric owners should always resolve to an existing task.
+	checkNoDanglingFK("metrics", "task_id", "tasks", "id", "metrics.task_id")
+	// Required experiment owners should always resolve to an existing task.
+	checkNoDanglingFK("experiments", "task_id", "tasks", "id", "experiments.task_id")
+	// Required experiment model links should always resolve to an existing model.
+	checkNoDanglingFK("experiments", "model_id", "models", "id", "experiments.model_id")
+	// Reviews should only reference existing experiments.
+	checkNoDanglingFK("reviews", "experiment_id", "experiments", "id", "reviews.experiment_id")
+	// Reviews should only reference existing users.
+	checkNoDanglingFK("reviews", "user_id", "users", "id", "reviews.user_id")
+	// Provider credentials should only reference existing providers.
+	checkNoDanglingFK("provider_credentials", "provider_id", "providers", "id", "provider_credentials.provider_id")
+	// Provider credentials should only reference existing coffer secrets.
+	checkNoDanglingFK("provider_credentials", "secret_id", "coffer_secrets", "id", "provider_credentials.secret_id")
+	// Task-testcase links should only reference existing tasks.
+	checkNoDanglingFK("task_test_cases", "task_id", "tasks", "id", "task_test_cases.task_id")
+	// Task-testcase links should only reference existing test cases.
+	checkNoDanglingFK("task_test_cases", "test_case_id", "test_cases", "id", "task_test_cases.test_case_id")
+	// MCP rows should only reference existing integrations.
+	checkNoDanglingFK("mcp_prompts", "integration_id", "integrations", "id", "mcp_prompts.integration_id")
+	checkNoDanglingFK("mcp_resources", "integration_id", "integrations", "id", "mcp_resources.integration_id")
+	checkNoDanglingFK("mcp_tools", "integration_id", "integrations", "id", "mcp_tools.integration_id")
+	// Scores should only reference existing users, generations, metrics, and optional reviews.
+	checkNoDanglingFK("scores", "reviewer_id", "users", "id", "scores.reviewer_id")
+	checkNoDanglingFK("scores", "generation_id", "generations", "id", "scores.generation_id")
+	checkNoDanglingFK("scores", "metric_id", "metrics", "id", "scores.metric_id")
+	checkNoDanglingFK("scores", "review_id", "reviews", "id", "scores.review_id")
+	// Self-reference links should resolve within comments/media after two-pass fixups.
+	checkNoDanglingFK("comments", "reply_to", "comments", "id", "comments.reply_to")
+	checkNoDanglingFK("media", "converted_from", "media", "id", "media.converted_from")
+
+	// BAOs must satisfy the exactly-one-owner invariant in v2
+	checkQueryCountEq(`
 		SELECT COUNT(*)
 		FROM business_aligned_objectives
 		WHERE ((agent_id IS NOT NULL)::int + (task_id IS NOT NULL)::int + (workflow_id IS NOT NULL)::int) <> 1
-	`).Scan(&n))
-	require.Equal(t, 0, n)
-}
-
-// TestE2E_cliRestoreToVersionV2 ensures backup + restore --to-version=v2 works
-// end-to-end with the full v1 fixture set.
-func TestE2E_cliRestoreToVersionV2(t *testing.T) {
-	if testing.Short() {
-		t.Skip("integration test")
-	}
-	conftest.LoadEnv(t)
-	_, dsnStr := conftest.OpenTestDB(t, "backup_restore_to_v2", conftest.TestDBOptions{})
-	ctx := context.Background()
-
-	seedConn, err := sql.Open("pgx", dsnStr)
-	require.NoError(t, err)
-	_, err = seedConn.Exec(e2eSeedSQL)
-	require.NoError(t, err)
-	require.NoError(t, seedConn.Close())
-
-	archivePath := filepath.Join(t.TempDir(), "seed.endb.zip")
-	err = clirunners.RunDBBackup(ctx, clirunners.DBBackupOptions{
-		DSN:          dsnStr,
-		OutPath:      archivePath,
-		IncludeMedia: false,
-		Quiet:        true,
-	})
-	require.NoError(t, err)
-
-	err = clirunners.RunDBRestore(ctx, clirunners.DBRestoreOptions{
-		DSN:       dsnStr,
-		InPath:    archivePath,
-		Mode:      "require-empty",
-		ToVersion: "v2",
-		Quiet:     true,
-	})
-	require.NoError(t, err)
-
-	verifyConn, err := sql.Open("pgx", dsnStr)
-	require.NoError(t, err)
-	defer verifyConn.Close()
-
-	var n int
-	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM models`).Scan(&n))
-	require.GreaterOrEqual(t, n, 3)
-	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM experiments`).Scan(&n))
-	require.GreaterOrEqual(t, n, 3)
-	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM test_cases`).Scan(&n))
-	require.GreaterOrEqual(t, n, 3)
-	require.NoError(t, verifyConn.QueryRow(`SELECT COUNT(*) FROM usage`).Scan(&n))
-	require.GreaterOrEqual(t, n, 3)
+	`, 0, "bao exactly-one-owner")
 }
 
 //===========================================================================
