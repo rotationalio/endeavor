@@ -10,7 +10,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <form id="addProviderForm" hx-post="/providers/add-provider" hx-swap="none" data-bs-backdrop="static" hx-validate="true">
+        <form id="addProviderForm" hx-post="/v2/providers" hx-swap="none" data-bs-backdrop="static" hx-validate="true">
           <!-- Provider -->
           <div id="providerTypesContainer" hx-get="/v2/providers/types" hx-trigger="load" hx-target="this" hx-swap="innerHTML"></div>
         </form>
