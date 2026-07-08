@@ -1,24 +1,17 @@
-{{ with .ProviderTypeList }}
-{{ range .Providers }}
-    <div class="mb-4">
-        <label for="{{ .Name }}" class="form-label fw-semibold {{ if .Required }}required{{ end }} {{ if eq .Type "password" }}password-input-group{{ end }}">
-            {{ .Label }}{{ if .Required}}<span class="text-danger">*</span>{{ end }}
-        </label>
-        {{ if eq .Type "dropdown" }}
-            <select name="{{ .Name }}" class="form-select">
-                {{ range .Value }}
-                    <option value="{{ .Value }}">{{ .DisplayName }}</option>
-                {{ end }}
-            </select>
-        {{ else }}
-            <div {{ if eq .AuthType "password" }}class="input-group"{{ end }}>
-                <input type="{{ .Type }}" name="{{ .Name }}" class="form-control" value="{{ .Value }}" {{ if .Required }}required{{ end }}>
-                {{ if eq .Type "password" }}
-                    <button type="button" class="btn btn-secondary" id="toggle{{ .Name }}Button">
-                        <i id="toggle{{ .Name }}Icon" class="fas fa-eye"></i>
-                    </button>
-                {{ end }}
-            </div>
-        {{ end }}
+<!-- THIS IS A PLACEHOLDER TEMPLATE FOR THE PROVIDER INPUTS IN OPTIONS.HTML -->
+{{ with .ProviderDetail }}
+<!-- Credential Name -->
+<div class="mb-4" id="providerCredentialNameContainer">
+    <label for="providerCredentialName" class="form-label fw-semibold">Credential Name (optional)</label>
+    <div class="input-group">
+        <input id="providerCredentialName" type="text" name="credentialName" class="form-control" placeholder="e.g. {{ .Name }} production" />
     </div>
+</div>
+<!-- API Key -->
+<div class="mb-4" id="providerAPIKeyContainer">
+    <label for="providerAPIKey" class="form-label fw-semibold">API Key<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerAPIKey" type="text" name="apiKey" class="form-control" required placeholder="sk-..."/>
+    </div>
+</div>
 {{ end }}
