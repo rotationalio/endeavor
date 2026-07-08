@@ -91,41 +91,37 @@ type V2TranslatedData struct {
 
 // TranslatorV1V2 translates v1 store rows into v2 store rows.
 type TranslatorV1V2 struct {
-	agentBAO                   map[ulid.ULID]ulid.ULID
-	taskBAO                    map[ulid.ULID]ulid.ULID
-	metricID                   map[ulid.ULID]map[string]int
-	provider                   map[client.ProviderType]ulid.ULID
-	agentsByID                 map[ulid.ULID]struct{}
-	taskIDs                    map[ulid.ULID]struct{}
-	usersByID                  map[ulid.ULID]struct{}
-	metricsByID                map[ulid.ULID]struct{}
-	reviewsByID                map[ulid.ULID]struct{}
-	integrationsByID           map[ulid.ULID]struct{}
-	mcpPromptsByID             map[ulid.ULID]struct{}
-	mcpResourcesByID           map[ulid.ULID]struct{}
-	mcpToolsByID               map[ulid.ULID]struct{}
-	mediaByID                  map[ulid.ULID]struct{}
-	llmToModel                 map[ulid.ULID]ulid.ULID
-	licenseBySlug              map[string]ulid.ULID
-	runToExperiment            map[ulid.ULID]ulid.ULID
-	testCaseToVersion          map[ulid.ULID]ulid.ULID
-	generationByTestCase       map[ulid.ULID]ulid.ULID
-	usageByExperiment          map[ulid.ULID]ulid.ULID
-	usageByTask                map[ulid.ULID]ulid.ULID
-	experimentsByID            map[ulid.ULID]*v2models.Experiment
-	tasksByID                  map[ulid.ULID]*v2models.Task
-	testCasesByID              map[ulid.ULID]*v2models.TestCase
-	testCaseVersionByTestCase  map[ulid.ULID]*v2models.TestCaseVersion
-	generationsByID            map[ulid.ULID]*v2models.Generation
-	experimentTestCasesByKey   map[string]*v2models.ExperimentTestCase
-	schemaByDigest             map[string]ulid.ULID
-	runRowsByID                map[ulid.ULID]*v1models.Run
-	usageRowsByExperiment      map[ulid.ULID]*v2models.Usage
-	usageRowsByTask            map[ulid.ULID]*v2models.Usage
-	testCaseGenerationModified map[ulid.ULID]time.Time
-	usages                     []*v2models.Usage
-	schemas                    []*v2models.Schema
-	experimentTestCases        []*v2models.ExperimentTestCase
+	agentBAO                 map[ulid.ULID]ulid.ULID
+	taskBAO                  map[ulid.ULID]ulid.ULID
+	metricID                 map[ulid.ULID]map[string]int
+	provider                 map[client.ProviderType]ulid.ULID
+	agentsByID               map[ulid.ULID]struct{}
+	taskIDs                  map[ulid.ULID]struct{}
+	usersByID                map[ulid.ULID]struct{}
+	metricsByID              map[ulid.ULID]struct{}
+	reviewsByID              map[ulid.ULID]struct{}
+	integrationsByID         map[ulid.ULID]struct{}
+	mcpPromptsByID           map[ulid.ULID]struct{}
+	mcpResourcesByID         map[ulid.ULID]struct{}
+	mcpToolsByID             map[ulid.ULID]struct{}
+	mediaByID                map[ulid.ULID]struct{}
+	llmToModel               map[ulid.ULID]ulid.ULID
+	licenseBySlug            map[string]ulid.ULID
+	runToExperiment          map[ulid.ULID]ulid.ULID
+	testCaseToVersion        map[ulid.ULID]ulid.ULID
+	usageByExperiment        map[ulid.ULID]ulid.ULID
+	usageByTask              map[ulid.ULID]ulid.ULID
+	experimentsByID          map[ulid.ULID]*v2models.Experiment
+	tasksByID                map[ulid.ULID]*v2models.Task
+	generationsByID          map[ulid.ULID]*v2models.Generation
+	experimentTestCasesByKey map[string]*v2models.ExperimentTestCase
+	schemaByDigest           map[string]ulid.ULID
+	runRowsByID              map[ulid.ULID]*v1models.Run
+	usageRowsByExperiment    map[ulid.ULID]*v2models.Usage
+	usageRowsByTask          map[ulid.ULID]*v2models.Usage
+	usages                   []*v2models.Usage
+	schemas                  []*v2models.Schema
+	experimentTestCases      []*v2models.ExperimentTestCase
 }
 
 var missingLLMSentinelModel = v2models.Model{
@@ -944,19 +940,24 @@ func (t *TranslatorV1V2) TranslateGenerations(rows []*v1models.Generation) ([]*v
 			}
 		}
 
-		context := map[string]any{
-			"v1": map[string]any{
-				"llm_slug": row.LLMSlug,
-			},
+		// capture metadata that might be lost in migration (even if these
+		// cases are rare); it all goes into the "_migration.v1" Context key.
+		v1Context := map[string]any{
+			"llm_slug": row.LLMSlug,
 		}
 		if !orphanedExperiment.IsZero() {
-			context["orphaned_experiment_id"] = orphanedExperiment.String()
+			v1Context["orphaned_experiment_id"] = orphanedExperiment.String()
 		}
 		if len(row.ModelParams) > 0 {
-			context["model_params"] = row.ModelParams
+			v1Context["model_params"] = row.ModelParams
 		}
 		if len(row.Scores) > 0 {
-			context["scores"] = row.Scores
+			v1Context["scores"] = row.Scores
+		}
+		context := map[string]any{
+			"_migration": map[string]any{
+				"v1": v1Context,
+			},
 		}
 
 		generation := &v2models.Generation{
@@ -979,13 +980,9 @@ func (t *TranslatorV1V2) TranslateGenerations(rows []*v1models.Generation) ([]*v
 			InputTokens:    sql.NullInt64{Int64: row.InputTokens, Valid: true},
 			OutputTokens:   sql.NullInt64{Int64: row.OutputTokens, Valid: true},
 			TotalTokens:    sql.NullInt64{Int64: row.TotalTokens, Valid: true},
-			TokenUsage: marshalNullJSONB(map[string]any{
-				"input_tokens":  row.InputTokens,
-				"output_tokens": row.OutputTokens,
-				"total_tokens":  row.TotalTokens,
-			}),
-			APICost:    sql.NullFloat64{Float64: row.APICost, Valid: true},
-			EnergyCost: sql.NullFloat64{Float64: row.EnergyCost, Valid: true},
+			TokenUsage:     fields.NullJSONB{},
+			APICost:        sql.NullFloat64{Float64: row.APICost, Valid: true},
+			EnergyCost:     sql.NullFloat64{Float64: row.EnergyCost, Valid: true},
 		}
 		out = append(out, generation)
 		t.generationsByID[generation.ID] = generation
@@ -996,10 +993,9 @@ func (t *TranslatorV1V2) TranslateGenerations(rows []*v1models.Generation) ([]*v
 
 // TranslateTestCases maps v1 test cases to v2 test cases, versions, and task links.
 //
-// Golden examples are only set when a deterministic test_case->generation link exists
-// (usually after run_task processing). Expected/output_type are preserved in migrated
-// input_data metadata rather than forcing synthetic generation rows. Task links are
-// emitted only when the referenced task exists.
+// Golden examples are intentionally not backfilled from run/task history. Expected/
+// output_type are preserved in migrated input_data metadata rather than forcing
+// synthetic generation links. Task links are emitted only when the referenced task exists.
 func (t *TranslatorV1V2) TranslateTestCases(rows []*v1models.TestCase) ([]*v2models.TestCase, []*v2models.TestCaseVersion, []*v2models.TaskTestCase, error) {
 	if len(rows) == 0 {
 		return nil, nil, nil, nil
@@ -1028,10 +1024,6 @@ func (t *TranslatorV1V2) TranslateTestCases(rows []*v1models.TestCase) ([]*v2mod
 			GenerationID: ulid.NullULID{},
 			Created:      fields.Time(row.Created),
 		}
-		if generationID, ok := t.generationByTestCase[row.ID]; ok && !generationID.IsZero() {
-			testCase.GoldenExample = ulid.NullULID{ULID: generationID, Valid: true}
-			version.GenerationID = ulid.NullULID{ULID: generationID, Valid: true}
-		}
 		var taskLink *v2models.TaskTestCase
 		if _, ok := t.tasksByID[row.TaskID]; ok {
 			taskLink = &v2models.TaskTestCase{
@@ -1048,8 +1040,6 @@ func (t *TranslatorV1V2) TranslateTestCases(rows []*v1models.TestCase) ([]*v2mod
 		}
 
 		t.testCaseToVersion[row.ID] = versionID
-		t.testCasesByID[row.ID] = testCase
-		t.testCaseVersionByTestCase[row.ID] = version
 	}
 
 	return testCases, versions, taskLinks, nil
@@ -1067,9 +1057,8 @@ func (t *TranslatorV1V2) TranslateExperimentRuns(rows []*v1models.Run) error {
 	return nil
 }
 
-// TranslateExperimentRunTasks maps run-task linkages into experiment_test_cases, applies
-// testcase golden-example backfills, records generation provenance metadata, and then
-// executes hybrid usage aggregation.
+// TranslateExperimentRunTasks maps run-task linkages into experiment_test_cases, records
+// generation provenance metadata, and then executes hybrid usage aggregation.
 func (t *TranslatorV1V2) TranslateExperimentRunTasks(rows []*v1models.RunTask) error {
 	for _, row := range rows {
 		experimentID, ok := t.runToExperiment[row.RunID]
@@ -1101,21 +1090,7 @@ func (t *TranslatorV1V2) TranslateExperimentRunTasks(rows []*v1models.RunTask) e
 				continue
 			}
 			assoc.GenerationID = row.GenerationID
-			prev, hasPrev := t.testCaseGenerationModified[row.TestCaseID]
-			if !hasPrev || row.Modified.After(prev) {
-				t.testCaseGenerationModified[row.TestCaseID] = row.Modified
-				t.generationByTestCase[row.TestCaseID] = row.GenerationID.ULID
-			}
 			t.addGenerationProvenance(row)
-		}
-	}
-
-	for testCaseID, generationID := range t.generationByTestCase {
-		if testCase, ok := t.testCasesByID[testCaseID]; ok && !generationID.IsZero() {
-			testCase.GoldenExample = ulid.NullULID{ULID: generationID, Valid: true}
-		}
-		if version, ok := t.testCaseVersionByTestCase[testCaseID]; ok && !generationID.IsZero() {
-			version.GenerationID = ulid.NullULID{ULID: generationID, Valid: true}
 		}
 	}
 
@@ -1216,11 +1191,11 @@ func (t *TranslatorV1V2) TranslateMCPTools(rows []*v1models.MCPTool) ([]*v2model
 		if _, ok := t.integrationsByID[row.IntegrationID]; !ok {
 			continue
 		}
-		inputSchema, err := t.schemaForToolJSON(row.InputSchema, row.Name+" input", row.Created, row.Modified)
+		inputSchema, err := t.schemaForToolJSON(row.InputSchema, true, row.Created, row.Modified)
 		if err != nil {
 			return nil, err
 		}
-		outputSchema, err := t.schemaForToolJSON(row.OutputSchema, row.Name+" output", row.Created, row.Modified)
+		outputSchema, err := t.schemaForToolJSON(row.OutputSchema, false, row.Created, row.Modified)
 		if err != nil {
 			return nil, err
 		}
@@ -1247,9 +1222,9 @@ func (t *TranslatorV1V2) TranslateMCPTools(rows []*v1models.MCPTool) ([]*v2model
 	return out, nil
 }
 
-//===============================================
-// Utility functions
-//===============================================
+//=============================================================================
+// Translator State & Post-Processing Helpers
+//=============================================================================
 
 const defaultTextMIME = string(media.TextPlain)
 
@@ -1274,20 +1249,16 @@ func (t *TranslatorV1V2) resetState() {
 	t.licenseBySlug = make(map[string]ulid.ULID)
 	t.runToExperiment = make(map[ulid.ULID]ulid.ULID)
 	t.testCaseToVersion = make(map[ulid.ULID]ulid.ULID)
-	t.generationByTestCase = make(map[ulid.ULID]ulid.ULID)
 	t.usageByExperiment = make(map[ulid.ULID]ulid.ULID)
 	t.usageByTask = make(map[ulid.ULID]ulid.ULID)
 	t.experimentsByID = make(map[ulid.ULID]*v2models.Experiment)
 	t.tasksByID = make(map[ulid.ULID]*v2models.Task)
-	t.testCasesByID = make(map[ulid.ULID]*v2models.TestCase)
-	t.testCaseVersionByTestCase = make(map[ulid.ULID]*v2models.TestCaseVersion)
 	t.generationsByID = make(map[ulid.ULID]*v2models.Generation)
 	t.experimentTestCasesByKey = make(map[string]*v2models.ExperimentTestCase)
 	t.schemaByDigest = make(map[string]ulid.ULID)
 	t.runRowsByID = make(map[ulid.ULID]*v1models.Run)
 	t.usageRowsByExperiment = make(map[ulid.ULID]*v2models.Usage)
 	t.usageRowsByTask = make(map[ulid.ULID]*v2models.Usage)
-	t.testCaseGenerationModified = make(map[ulid.ULID]time.Time)
 	t.usages = nil
 	t.schemas = nil
 	t.experimentTestCases = nil
@@ -1308,6 +1279,10 @@ func (t *TranslatorV1V2) applyUsageIDs(tasks []*v2models.Task, experiments []*v2
 	}
 }
 
+//=============================================================================
+// Usage Aggregation Helpers
+//=============================================================================
+
 // aggregateUsage executes the hybrid v1 usage migration strategy.
 //
 // Order of preference:
@@ -1315,12 +1290,15 @@ func (t *TranslatorV1V2) applyUsageIDs(tasks []*v2models.Task, experiments []*v2
 //  2. Run aggregate counters/costs as fallback when linked generations are missing
 //  3. Standalone generation fallback for generations not claimed by any run_task
 func (t *TranslatorV1V2) aggregateUsage(runTasks []*v1models.RunTask) {
+	// Step 1: group run_task rows by run so each run can be resolved once.
 	grouped := make(map[ulid.ULID][]*v1models.RunTask, len(runTasks))
 	for _, row := range runTasks {
 		grouped[row.RunID] = append(grouped[row.RunID], row)
 	}
+	// Tracks generations already counted via run_task links to avoid double counting.
 	usedGeneration := make(map[ulid.ULID]struct{})
 
+	// Step 2: aggregate per-run usage into both experiment and task usage rows.
 	for runID, run := range t.runRowsByID {
 		experiment, ok := t.experimentsByID[run.ExperimentID]
 		if !ok {
@@ -1342,6 +1320,7 @@ func (t *TranslatorV1V2) aggregateUsage(runTasks []*v1models.RunTask) {
 			taskUsage.Invocations.Update(invocations)
 		}
 
+		// Prefer generation-level counters whenever run_task has valid generation links.
 		var (
 			totalInput   int64
 			totalOutput  int64
@@ -1382,6 +1361,7 @@ func (t *TranslatorV1V2) aggregateUsage(runTasks []*v1models.RunTask) {
 		}
 
 		if hasGenData {
+			// Generation-backed path: most granular and preferred source.
 			experimentUsage.InputTokens.Update(totalInput)
 			experimentUsage.OutputTokens.Update(totalOutput)
 			experimentUsage.TotalTokens.Update(totalTokens)
@@ -1399,6 +1379,7 @@ func (t *TranslatorV1V2) aggregateUsage(runTasks []*v1models.RunTask) {
 			continue
 		}
 
+		// Run-backed fallback when no linked generations are available for this run.
 		total := run.InputTokens + run.OutputTokens
 		experimentUsage.InputTokens.Update(run.InputTokens)
 		experimentUsage.OutputTokens.Update(run.OutputTokens)
@@ -1416,6 +1397,7 @@ func (t *TranslatorV1V2) aggregateUsage(runTasks []*v1models.RunTask) {
 		}
 	}
 
+	// Step 3: standalone generation fallback for unclaimed generation rows.
 	for generationID, generation := range t.generationsByID {
 		if _, used := usedGeneration[generationID]; used {
 			continue
@@ -1506,6 +1488,10 @@ func (t *TranslatorV1V2) ensureTaskUsage(taskID ulid.ULID, created, modified tim
 	return row
 }
 
+//=============================================================================
+// Generation Migration Provenance Helpers
+//=============================================================================
+
 // addGenerationProvenance appends v1 run/run-task metadata into generation.context.
 func (t *TranslatorV1V2) addGenerationProvenance(row *v1models.RunTask) {
 	if !row.GenerationID.Valid || row.GenerationID.ULID.IsZero() {
@@ -1533,7 +1519,7 @@ func (t *TranslatorV1V2) addGenerationProvenance(row *v1models.RunTask) {
 }
 
 // mergeGenerationMigrationV1 merges a single run_task provenance record into the
-// generation `_migration.v1` payload while preserving existing records.
+// generation `_migration.v1.provenance` payload while preserving existing records.
 func mergeGenerationMigrationV1(src fields.NullJSONB, runTask map[string]any) fields.NullJSONB {
 	root := make(map[string]any)
 	if src.Valid {
@@ -1550,10 +1536,21 @@ func mergeGenerationMigrationV1(src fields.NullJSONB, runTask map[string]any) fi
 		v1 = make(map[string]any)
 		migration["v1"] = v1
 	}
+	provenance, _ := v1["provenance"].(map[string]any)
+	if provenance == nil {
+		provenance = make(map[string]any)
+		v1["provenance"] = provenance
+	}
 
 	runID, _ := runTask["run_id"].(string)
 	runIDs := make([]string, 0, 4)
-	if existing, ok := v1["run_ids"].([]any); ok {
+	if existing, ok := provenance["run_ids"].([]any); ok {
+		for _, item := range existing {
+			if s, ok := item.(string); ok {
+				runIDs = append(runIDs, s)
+			}
+		}
+	} else if existing, ok := v1["run_ids"].([]any); ok {
 		for _, item := range existing {
 			if s, ok := item.(string); ok {
 				runIDs = append(runIDs, s)
@@ -1569,23 +1566,29 @@ func mergeGenerationMigrationV1(src fields.NullJSONB, runTask map[string]any) fi
 			runIDs = append(runIDs, runID)
 		}
 	}
-	v1["run_ids"] = runIDs
+	provenance["run_ids"] = runIDs
 
 	runTasks := make([]any, 0, 4)
-	if existing, ok := v1["run_tasks"].([]any); ok {
+	if existing, ok := provenance["run_tasks"].([]any); ok {
+		runTasks = append(runTasks, existing...)
+	} else if existing, ok := v1["run_tasks"].([]any); ok {
 		runTasks = append(runTasks, existing...)
 	}
 	runTasks = append(runTasks, runTask)
-	v1["run_tasks"] = runTasks
-	v1["source_tables"] = []string{"experiment_runs_v1", "experiment_run_tasks_v1"}
+	provenance["run_tasks"] = runTasks
+	provenance["source_tables"] = []string{"experiment_runs_v1", "experiment_run_tasks_v1"}
 
 	return marshalNullJSONB(root)
 }
 
+//=============================================================================
+// MCP Schema & TestCase Payload Helpers
+//=============================================================================
+
 // schemaForToolJSON resolves schema JSON to a v2 schema FK by content digest.
 //
 // Empty/null blobs map to null FK. Non-empty blobs dedupe to one schema row by SHA-256.
-func (t *TranslatorV1V2) schemaForToolJSON(raw []byte, schemaName string, created, modified time.Time) (ulid.NullULID, error) {
+func (t *TranslatorV1V2) schemaForToolJSON(raw []byte, input bool, created, modified time.Time) (ulid.NullULID, error) {
 	normalized := bytes.TrimSpace(raw)
 	if len(normalized) == 0 || bytes.Equal(normalized, []byte("null")) {
 		return ulid.NullULID{}, nil
@@ -1604,12 +1607,11 @@ func (t *TranslatorV1V2) schemaForToolJSON(raw []byte, schemaName string, create
 		created = modified
 	}
 	schemaID := ulid.Make()
-	name := strings.TrimSpace(schemaName)
-	if name == "" {
-		name = "schema"
+	ioName := "input"
+	if !input {
+		ioName = "output"
 	}
-	name = truncateString(name, 240) + " " + digest[:8]
-	name = truncateString(name, 256)
+	name := ioName + " tool schema " + digest[:8]
 	slug := slugify.Slugify(name)
 	if slug == "" {
 		slug = "schema-" + digest[:8]
@@ -1666,6 +1668,10 @@ func testcaseInputData(row *v1models.TestCase) fields.NullJSONB {
 	return marshalNullJSONB(base)
 }
 
+//=============================================================================
+// Annotation Conversion Helpers
+//=============================================================================
+
 // convertResourceAnnotations rewrites v1 resource annotations into the v2 array form.
 func convertResourceAnnotations(src *v1models.Annotations) *v2models.ResourceAnnotations {
 	if src == nil {
@@ -1697,6 +1703,10 @@ func convertToolAnnotations(src *v1models.ToolAnnotations) *v2models.ToolAnnotat
 	out := v2models.ToolAnnotations{item}
 	return &out
 }
+
+//=============================================================================
+// Primitive Mapping & Conversion Helpers
+//=============================================================================
 
 // mediaTypeToNullModality maps media MIME classes to the closest v2 modality.
 func mediaTypeToNullModality(m media.Type) modality.NullModality {
@@ -1802,18 +1812,14 @@ func timeToTimestamp(v time.Time) fields.Timestamp {
 	return fields.Time(v)
 }
 
-// truncateString trims a string to max bytes for varchar-safe synthetic labels.
-func truncateString(in string, max int) string {
-	if len(in) <= max {
-		return in
-	}
-	return in[:max]
-}
-
 // experimentTestCaseKey creates a stable in-memory map key for experiment/testcase-version joins.
 func experimentTestCaseKey(experimentID, versionID ulid.ULID) string {
 	return experimentID.String() + ":" + versionID.String()
 }
+
+//=============================================================================
+// Deterministic Naming Helpers
+//=============================================================================
 
 // uniqueMetricSlug creates deterministic metric slugs scoped by task.
 func (t *TranslatorV1V2) uniqueMetricSlug(taskID ulid.ULID, base string) string {
@@ -1827,6 +1833,10 @@ func (t *TranslatorV1V2) uniqueMetricSlug(taskID ulid.ULID, base string) string 
 	}
 	return fmt.Sprintf("%s-%d", base, next+1)
 }
+
+//=============================================================================
+// Base Model / SQL Field Conversion Helpers
+//=============================================================================
 
 // v2Base converts v1 base model timestamps and ID into v2 base model fields.
 func v2Base(src v1models.BaseModel) tidal.BaseModel {

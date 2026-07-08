@@ -496,31 +496,10 @@ func TestE2E_cliMigrateV1ToV2(t *testing.T) {
 			SELECT usage_id AS id FROM experiments WHERE usage_id IS NOT NULL
 		) ids
 	`)
-	// Golden examples are backfilled from experiment_run_tasks_v1 links, not testcase expected/output columns.
-	checkQueryCountEq(
-		`SELECT COUNT(*) FROM test_cases WHERE golden_example IS NOT NULL`,
-		// This queryCount keeps only testcase rows that have:
-		//   1) a run_task row for that testcase,
-		//   2) a non-null generation_id pointing at an existing generation, and
-		//   3) a valid run->experiment->task->agent parent chain that survives translation.
-		// The translated count of test_cases.golden_example must match this derived source count exactly.
-		queryCount(`
-			SELECT COUNT(*)
-			FROM testcases_v1 tc
-			WHERE EXISTS (
-				SELECT 1
-				FROM experiment_run_tasks_v1 rt
-				INNER JOIN experiment_runs_v1 r ON r.id = rt.run_id
-				INNER JOIN experiments_v1 e ON e.id = r.experiment_id
-				INNER JOIN tasks_v1 t ON t.id = e.task_id
-				INNER JOIN agents_v1 a ON a.id = t.agent_id
-				INNER JOIN generations_v1 g ON g.id = rt.generation_id
-				WHERE rt.testcase_id = tc.id
-					AND rt.generation_id IS NOT NULL
-			)
-		`),
-		"test_cases.golden_example exact",
-	)
+	// We do not backfill test-case golden examples from run/task execution links.
+	checkQueryCountEq(`SELECT COUNT(*) FROM test_cases WHERE golden_example IS NOT NULL`, 0, "test_cases.golden_example stays null")
+	// We also keep test_case_versions.generation_id null during migration.
+	checkQueryCountEq(`SELECT COUNT(*) FROM test_case_versions WHERE generation_id IS NOT NULL`, 0, "test_case_versions.generation_id stays null")
 	// Feedback scores are a JSON object map (metric_id -> numeric score) on each feedback row.
 	// CROSS JOIN LATERAL jsonb_each_text(f.scores) expands each map entry into one row so we can
 	// count the exact number of metric-score pairs expected to fan out into v2 scores rows.
