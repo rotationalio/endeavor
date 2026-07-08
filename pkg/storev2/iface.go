@@ -457,12 +457,21 @@ type TestCaseVersionStore interface {
 	DeleteTestCaseVersion(ulid.ULID) (sql.Result, error)
 }
 
+// UsageStoreBackend holds provider-specific usage operations.
+// Generic [Txn] methods delegate here when the underlying conn.Tx
+// is a postgres or sqlite backend wrapper.
+type UsageStoreBackend interface {
+	AggregateUsage(*models.Usage) error
+	RecordUsage(*models.Generation) error
+}
+
 type UsageStore interface {
 	ListUsages(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
 	CreateUsage(*models.Usage) (sql.Result, error)
 	RetrieveUsage(ulid.ULID) (*models.Usage, error)
 	UpdateUsage(*models.Usage) error
 	DeleteUsage(ulid.ULID) (sql.Result, error)
+	UsageStoreBackend
 }
 
 type UserStore interface {

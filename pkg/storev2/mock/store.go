@@ -345,11 +345,13 @@ type Store struct {
 	OnDeleteTestCaseVersion   func(ulid.ULID) (sql.Result, error)
 
 	// UsageStore callbacks
-	OnListUsages    func(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
-	OnCreateUsage   func(*models.Usage) (sql.Result, error)
-	OnRetrieveUsage func(ulid.ULID) (*models.Usage, error)
-	OnUpdateUsage   func(*models.Usage) error
-	OnDeleteUsage   func(ulid.ULID) (sql.Result, error)
+	OnListUsages     func(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
+	OnCreateUsage    func(*models.Usage) (sql.Result, error)
+	OnRetrieveUsage  func(ulid.ULID) (*models.Usage, error)
+	OnUpdateUsage    func(*models.Usage) error
+	OnDeleteUsage    func(ulid.ULID) (sql.Result, error)
+	OnAggregateUsage func(*models.Usage) error
+	OnRecordUsage    func(*models.Generation) error
 
 	// UserStore callbacks
 	OnListUsers    func(filter.ListFilter) (tidal.Cursor[*models.User], error)
