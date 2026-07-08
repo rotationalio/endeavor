@@ -1,0 +1,9 @@
+<!-- Proposed Option modal -->
+{{ with .ProviderTypeList }}
+<select name="providerName" id="providerName" class="form-select">
+    <option value="" disabled selected>Select a provider...</option>
+    {{ range .Labels }}
+        <option value="{{ lowercase . }}">{{ . }}</option>
+    {{ end }}
+</select>
+{{ end }}

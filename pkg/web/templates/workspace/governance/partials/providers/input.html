@@ -1,0 +1,24 @@
+{{ with .ProviderTypeList }}
+{{ range .Providers }}
+    <div class="mb-4">
+        <label for="{{ .Name }}" class="form-label fw-semibold {{ if .Required }}required{{ end }} {{ if eq .Type "password" }}password-input-group{{ end }}">
+            {{ .Label }}{{ if .Required}}<span class="text-danger">*</span>{{ end }}
+        </label>
+        {{ if eq .Type "dropdown" }}
+            <select name="{{ .Name }}" class="form-select">
+                {{ range .Value }}
+                    <option value="{{ .Value }}">{{ .DisplayName }}</option>
+                {{ end }}
+            </select>
+        {{ else }}
+            <div {{ if eq .AuthType "password" }}class="input-group"{{ end }}>
+                <input type="{{ .Type }}" name="{{ .Name }}" class="form-control" value="{{ .Value }}" {{ if .Required }}required{{ end }}>
+                {{ if eq .Type "password" }}
+                    <button type="button" class="btn btn-secondary" id="toggle{{ .Name }}Button">
+                        <i id="toggle{{ .Name }}Icon" class="fas fa-eye"></i>
+                    </button>
+                {{ end }}
+            </div>
+        {{ end }}
+    </div>
+{{ end }}
