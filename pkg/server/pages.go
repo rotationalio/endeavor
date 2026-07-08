@@ -337,7 +337,7 @@ func (s *Server) ProviderDetailPage(c *gin.Context) {
 		s.NotFound(c)
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("provider.id", providerID)...)
+	span.SetAttributes(attrs.ULID("provider.id", providerID))
 
 	out := scene.New(c).ForPage("providers")
 	out["ID"] = providerID
