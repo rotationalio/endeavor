@@ -77,6 +77,17 @@ Stop the services with:
 docker compose down
 ```
 
+#### CI checks
+
+The CI checks are run using the `./ci_check [-c]` script. This script will run the following checks (run with `-c` to use the default caching behavior of the go test command):
+
+- go fmt
+- go vet
+- staticcheck
+- go test
+
+If run without the `-c` flag, the tests will be run with the `-count=1` flag, which force runs all tests from scratch.
+
 #### Development Telemetry Setup
 
 **OpenObserve** uses the upstream image as-is (distroless, so compose does not HTTP-probe it; `otel-collector` starts after OpenObserve’s container is up). The **`otel-collector`** service is **built** from [`dev/deploy/otel-collector`](./dev/deploy/otel-collector) (upstream contrib binary plus `wget` for Docker health checks). Run `docker compose build otel-collector` or `docker compose up --build` after changing that Dockerfile or bumping the upstream tag. It receives OTLP on **localhost:4317** (gRPC) and **localhost:4318** (HTTP) and forwards telemetry to **OpenObserve** (UI at [http://localhost:5080](http://localhost:5080)) while also appending **JSON lines** (traces, logs, and metrics) to a single file under `./tmp/telemetry` per collector start (`telemetry-<UTC>.jsonl`). **Files accumulate**; delete old runs when you want disk back. Configure `OO_OTLP_*` in `.env` as in `.env.template`.
@@ -108,11 +119,9 @@ docker compose --profile beacon down
 
 ### Coffer key (local development)
 
-Endeavor encrypts application secrets at rest using PKCS#8 keys from **`ENDEAVOR_COFFER_KEYS`**. Each entry is **`namespace:<base64>`**; the empty namespace (`:<base64>` with nothing before it) is the default write namespace. Values are standard base64 PKCS#8 DER (the middle line of a `.pem` key file, without BEGIN/END headers).
+After `cp .env.template .env` and with Postgres up (`docker compose up`), initialize coffer once by either generating a new key or registering an existing PEM. Then set `ENDEAVOR_COFFER_KEYS` in `.env` to the value printed by `--print-env`.
 
-At startup, Endeavor **verifies** every configured key against a live row in **`coffer_keys`** (row exists, not retired, shibboleth decrypts). It does **not** insert keys for you.
-
-After `cp .env.template .env` and with Postgres up (`docker compose up`), generate and register a default-namespace key, then set **`ENDEAVOR_COFFER_KEYS`** in `.env` to the base64 **`--print-env`** prints (prefix with `:` for the default namespace):
+Generate + register a new default-namespace key:
 
 ```shell
 go build -o tmp/bin/endeavor ./cmd/endeavor
@@ -124,25 +133,18 @@ mkdir -p tmp/coffer
   --print-env
 ```
 
-In `.env`, add the value of `ENDEAVOR_COFFER_KEYS` that is printed by `coffer generate` if you used the `--print-env` flag:
+Register an existing PEM (without generating a new key):
 
 ```shell
-ENDEAVOR_COFFER_KEYS="{namespace}:{base64}"
-```
-
-`--register` uses **`ENDEAVOR_DATABASE_URL`** from your environment (already set in `.env` when compose is configured). Key rotation and retirement are documented under [Coffer (secret encryption at rest)](#coffer-secret-encryption-at-rest).
-
-If you wish to register a PEM you already have that is the right key type for a specific locker edition, then use the `coffer register` command instead of `coffer generate`:
-
-```shell
-go build -o tmp/bin/endeavor ./cmd/endeavor
 ./tmp/bin/endeavor coffer register \
   --input ./tmp/coffer/default.pem \
   --namespace "" \
   --print-env
 ```
 
-Then add the same value to `.env` as you did with `coffer generate` if you used the `--print-env` flag.
+Once those commands are run, set `ENDEAVOR_COFFER_KEYS` in `.env` to the value printed by `--print-env` to enable the default namespace key.
+
+For full coffer behavior, key format, lifecycle, and rotation commands, see [Coffer (secret encryption at rest)](#coffer-secret-encryption-at-rest) below.
 
 ### Authenticating Locally
 
@@ -199,15 +201,67 @@ Both commands support `--dsn` to override the database URL for the current invoc
 
 The **`endeavor db backup`** and **`endeavor db restore`** subcommands produce and load these archives for backup, migration, or cloning. Full flags and env wiring are in `endeavor db backup --help` and `endeavor db restore --help`.
 
+Note that normally the `--include-media` flag is not needed for backup operations unless you plan to migrate the media to a different `pkg/blobs` storage system, such as a file folder to S3 or to a new file folder or a new S3 bucket. It is usually not needed for v1 -> v2 migrations in most cases (see "One-step v1 -> v2 migration" below for more migration details).
+
 Optional **`--dsn`** overrides the Postgres URL from your loaded configuration for that run only.
 
 Restore requires an explicit **`--mode`**: `require-empty`, `truncate-replace`, `upsert`, or `skip-existing` (semantics are described in `--help`; writes can be destructive).
+
+Restore also supports **`--to-version`**:
+
+- `--to-version=v1` (default) uses the original v1 restore path and supports all restore modes.
+- `--to-version=v2` translates a v1 archive into v2 models and restores into v2 tables; this path currently supports only `--mode=require-empty`.
+  - `require-empty` checks that target v2 tables are empty before insert (it is not an upsert mode).
+  - For Postgres-backed flows, v2 restore/migration requires v1 schema migration level `migrations_v1 >= 15` (the command opens v1 first so migrations can apply before the check).
 
 ```shell
 endeavor db backup --out=/tmp/snapshot.endb.zip
 endeavor db restore --in=/tmp/snapshot.endb.zip --dry-run
 endeavor db restore --in=/tmp/snapshot.endb.zip --mode=truncate-replace
+endeavor db restore --in=/tmp/snapshot.endb.zip --to-version=v2 --mode=require-empty
 ```
+
+### One-step v1 -> v2 migration
+
+Use **`endeavor db migrate-v1-to-v2`** when you want a single command that:
+
+1. Creates a temporary v1 backup ZIP.
+2. Immediately restores it through the v1->v2 translator.
+3. Cleans up the temporary archive file.
+
+This command accepts the global `--dsn` and an optional (usually not needed; see "Backup & Restore" above) `--include-media` flag.
+
+#### Coffer prerequisite for v1 -> v2
+
+Before running v1 -> v2 migration, ensure a default-namespace (`""`) key is registered in the legacy v1 `coffer_keys` table on the source database (this becomes `coffer_keys_v1` in the translated v2 restore flow).
+
+Current `endeavor coffer register` writes to v2 `coffer_keys`, so if you need to register the legacy v1 row, use the `v0.37.0` CLI:
+
+```shell
+# From your current working tree, build the legacy registrar binary.
+git fetch --tags
+git checkout v0.37.0
+go build -o ./tmp/bin/endeavor-v0.37.0 ./cmd/endeavor
+
+# Generate a key file and register default namespace into v1 coffer_keys.
+# Be sure to save it under a different key name if you are generating tenant keys,
+# below example is when you are working in development mode.
+./tmp/bin/endeavor-v0.37.0 coffer generate \
+  --output ./tmp/coffer/default.pem \
+  --register \
+  --namespace "" \
+  --dsn "postgres://..."
+
+# Return to your current branch/commit before running migration with the current binary.
+git checkout -
+```
+
+```shell
+endeavor db migrate-v1-to-v2 --dsn "postgres://..." --verbose
+endeavor db migrate-v1-to-v2 --dsn "postgres://..." --include-media --verbose
+```
+
+(`--verbose` flag is recommended to see the progress and final status of the backup and restore operations.)
 
 ## Coffer (secret encryption at rest)
 
@@ -217,7 +271,7 @@ endeavor db restore --in=/tmp/snapshot.endb.zip --mode=truncate-replace
 ENDEAVOR_COFFER_KEYS='":"<base64-pkcs8>","acme":"<base64-pkcs8>"'
 ```
 
-Values are one line of standard base64 PKCS#8 DER per namespace. Startup **verifies** each configured key against `coffer_keys` (row exists, not retired, shibboleth decrypts)—it does **not** auto-insert keys. Register keys with **`endeavor coffer generate --register`**.
+Values are one line of standard base64 PKCS#8 DER per namespace. Startup **verifies** each configured key against `coffer_keys` (row exists, not retired, shibboleth decrypts)—it does **not** auto-insert keys. Register keys with either **`endeavor coffer generate --register`** (new key) or **`endeavor coffer register --input ...`** (existing PEM).
 
 ### Key lifecycle
 
@@ -227,6 +281,9 @@ endeavor coffer generate --output ./key.pem --print-env
 
 # Register a live coffer_keys row (--dsn defaults to ENDEAVOR_DATABASE_URL).
 endeavor coffer generate --output ./key.pem --register --namespace ""
+
+# Register an existing PEM key file (without generating a new key).
+endeavor coffer register --input ./key.pem --namespace ""
 
 # Retire defaults to dry-run; --no-dry-run performs the rotation transaction.
 endeavor coffer retire --old ./old-key.pem --new ./new-key.pem
