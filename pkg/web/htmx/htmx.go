@@ -58,20 +58,22 @@ func (e HTMXEvent) String() string {
 
 // HTMX names for models
 const (
-	HTMXAgent          = "agent"
-	HTMXExperiment     = "experiment"
-	HTMXLLM            = "llm"
-	HTMXMetric         = "metric"
-	HTMXModel          = "model"
-	HTMXTask           = "task"
-	HTMXRun            = "run"
-	HTMXPromptTemplate = "prompt-template"
-	HTMXTestCase       = "test-case"
-	HTMXReview         = "review"
-	HTMXFeedback       = "feedback"
-	HTMXComment        = "comment"
-	HTMXIntegration    = "integration"
-	HTMXNotification   = "notification"
+	HTMXAgent              = "agent"
+	HTMXExperiment         = "experiment"
+	HTMXLLM                = "llm"
+	HTMXMetric             = "metric"
+	HTMXModel              = "model"
+	HTMXTask               = "task"
+	HTMXRun                = "run"
+	HTMXPromptTemplate     = "prompt-template"
+	HTMXTestCase           = "test-case"
+	HTMXReview             = "review"
+	HTMXFeedback           = "feedback"
+	HTMXComment            = "comment"
+	HTMXIntegration        = "integration"
+	HTMXNotification       = "notification"
+	HTMXProvider           = "provider"
+	HTMXProviderCredential = "provider-credential"
 )
 
 // HXTrigger is both a request and a response header

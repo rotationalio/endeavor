@@ -2,10 +2,6 @@
   {{ template "workspace.coming_soon.styles" . }}
 {{ end }}
 
-{{ define "datatablesStyles" }}
-<link rel="stylesheet" href='{{ static "/css/vendor/datatables.min.css" }}' />
-{{ end }}
-
 {{ template "workspace.html" . }}
 {{ define "content" }}
 
@@ -45,7 +41,7 @@
     <div class="tab">
       <ul class="nav nav-pills nav-fill mb-3 border rounded" role="tablist">
         <li class="nav-item">
-          <a class="nav-link active" href="#model-providers-static" data-bs-toggle="tab" role="tab">Model Providers</a>
+          <a class="nav-link active" href="#model-providers" data-bs-toggle="tab" role="tab">Model Providers</a>
         </li>
         <li class="nav-item">
           <a class="nav-link" href="#global-catalog-rules-static" data-bs-toggle="tab" role="tab">Global Catalog Rules</a>
@@ -54,22 +50,26 @@
           <a class="nav-link" href="#policies" data-bs-toggle="tab" role="tab">AI Policies</a>
         </li>
         <li class="nav-item">
-          <a class="nav-link" href="#models" data-bs-toggle="tab" role="tab">Models & Licenses</a>
-        </li>
-        <li class="nav-item">
           <!-- TODO: Change href to certifications after tab pane is implemented -->
-          <a class="nav-link" href="#models" data-bs-toggle="tab" role="tab">Compliance Certifications</a>
+          <a class="nav-link" href="#audit" data-bs-toggle="tab" role="tab">Compliance Certifications</a>
         </li>
         <li class="nav-item">
           <a class="nav-link" href="#audit" data-bs-toggle="tab" role="tab">Audit Log</a>
         </li>
       </ul>
       <div class="tab-content">
-        {{ template "model-providers-static" . }}
-        {{ template "global-catalog-rules-static" . }}
-        {{ template "policies" . }}
-        {{ template "models" . }}
-        {{ template "audit" . }}
+        <div class="tab-pane active" id="model-providers" role="tabpanel">
+            <div hx-get="/v2/providers" hx-swap="innerHTML transition:true" hx-trigger="load, provider-created from:body, provider-updated from:body, provider-deleted from:body"></div>
+        </div>
+        <div class="tab-pane" id="global-catalog-rules-static" role="tabpanel">
+          {{ template "global-catalog-rules-static" . }}
+        </div>
+        <div class="tab-pane" id="policies" role="tabpanel">
+          {{ template "policies" . }}
+        </div>
+        <div class="tab-pane" id="audit" role="tabpanel">
+          {{ template "audit" . }}
+        </div>
       </div>
     </div>
   </div>
@@ -81,23 +81,4 @@
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src='{{ static "/js/vendor/jquery.validate.min.js" }}'></script>
 <script src='{{ static "/js/workspace/governance/index.js" }}' type="module"></script>
-<script>
-  document.addEventListener("DOMContentLoaded", () => {
-    const addGovernanceBtnText = document.getElementById("addGovernanceBtnText");
-
-    const governanceBtnText = {
-      "policies": "New Policy",
-      "models": "Add Model",
-      "certifications": "New Certification",
-      "audit": "New Entry"
-    }
-
-    document.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
-      tab.addEventListener("shown.bs.tab", (e) => {
-        const activeTab = e.target.getAttribute("href").substring(1);
-        addGovernanceBtnText.textContent = governanceBtnText[activeTab] || "New Item";
-      })
-    })
-  });
-</script>
 {{ end }}
