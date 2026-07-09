@@ -6,11 +6,11 @@ export function initializeAddProviderModal(root = document) {
   // The Add Provider button is gated on a successful Test Connection. Any
   // change to the form inputs invalidates the last test result and re-disables
   // submission until the connection is re-tested.
-  const resetTestConnectionGate = () => {
+/*   const resetTestConnectionGate = () => {
     if (addProviderButton) addProviderButton.disabled = true;
   };
-
-  if (form && form.dataset.testGateBound !== "true") {
+ */
+/*   if (form && form.dataset.testGateBound !== "true") {
     form.dataset.testGateBound = "true";
     form.addEventListener("input", resetTestConnectionGate);
     form.addEventListener("change", resetTestConnectionGate);
@@ -22,9 +22,9 @@ export function initializeAddProviderModal(root = document) {
       if (!e.detail.successful) return;
       if (addProviderButton) addProviderButton.disabled = false;
     });
-  }
+  } */
 
-  resetTestConnectionGate();
+  //resetTestConnectionGate();
 
   // Toggle visibility for the masked API key field.
   const button = root.querySelector("#toggleProviderAPIKeyButton")

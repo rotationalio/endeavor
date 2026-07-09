@@ -5,15 +5,51 @@
       <div class="modal-header align-items-start">
         <div>
           <h3 class="modal-title">Add Model Provider</h3>
-          <p class="mb-0">Connect a model provider so Endeavor can use its models for prototyping and production workflows.</p>
+          <p class="mb-0">Connect a model provider so Endeavor can use its models for prototyping and production
+            workflows.</p>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <form id="addProviderForm" hx-post="/v2/providers" hx-swap="none" data-bs-backdrop="static" hx-validate="true">
+        <form id="addProviderForm" hx-post="/v2/providers" hx-swap="none" hx-ext="form-json"
+          hx-disabled-elt="#addProviderButton" data-bs-backdrop="static" hx-validate="true">
           <!-- Provider -->
           <div id="providerTypesContainer" hx-get="/v2/providers/types" hx-trigger="load" hx-swap="innerHTML"></div>
-          <div id="providerFormContainer"></div>
+
+          <!-- Credential Name and API Key will eventually be removed in favor of a modal loaded via htmx -->
+          <!-- Credential Name -->
+          <div class="mb-4" id="providerCredentialNameContainer">
+            <label for="providerCredentialName" class="form-label fw-semibold">Credential Name<span
+                class="text-danger">*</span></label>
+            <div class="input-group">
+              <input id="providerCredentialName" type="text" name="credential.name" class="form-control"
+                placeholder="e.g. Provider production" required />
+            </div>
+          </div>
+
+          <!-- API Key -->
+          <div class="mb-4" id="providerAPIKeyContainer">
+            <label for="providerAPIKey" class="form-label fw-semibold">API Key<span class="text-danger">*</span></label>
+            <div class="input-group">
+              <input id="providerAPIKey" type="password" name="credential.credentials.api_key" class="form-control"
+                required placeholder="sk-..." />
+              <button type="button" class="btn btn-secondary" id="toggleProviderAPIKeyButton">
+                <i id="toggleProviderAPIKeyIcon" class="fas fa-eye"></i>
+              </button>
+            </div>
+          </div>
+          <input type="hidden" name="credential.credentials.type" value="api_key" />
+
+          <!-- Action Buttons -->
+          <div class="d-flex justify-content-between gap-2">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <div class="d-flex gap-2">
+              <button type="button" id="testConnectionButton" class="btn btn-primary"
+                hx-post="/providers/test-connection" hx-swap="none" hx-disabled-elt="#testConnectionButton">Test
+                Connection</button>
+              <button type="submit" id="addProviderButton" class="btn btn-primary">Add Provider</button>
+            </div>
+          </div>
         </form>
       </div>
       <div class="modal-footer justify-content-start">
