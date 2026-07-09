@@ -46,7 +46,7 @@ func (s *Server) ListProviders(ctx context.Context, c *gin.Context) *errors.HTTP
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "workspace/providers/partials/list.html",
+		HTMLName: "workspace/governance/partials/providers/list.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 	return nil
@@ -108,29 +108,41 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 	return nil
 }
 
+const (
+	providerDetailTemplate = "workspace/providers/partials/single.html"
+	providerEditTemplate   = "workspace/providers/partials/edit.html"
+	providerDeleteTemplate = "components/modals/delete.html"
+	providerDetailResource = "provider"
+)
+
 // RetrieveProvider returns a single provider by ID.
-func (s *Server) RetrieveProvider(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err error
-		id  ulid.ULID
-		out *models.Provider
-	)
+func (s *Server) RetrieveProvider(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err      error
+			id       ulid.ULID
+			provider *models.Provider
+			out      *api.Provider
+		)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
-		return herr
+		if id, herr = s.ParseULID(c, "id"); herr != nil {
+			return herr
+		}
+
+		if provider, err = s.storev2.RetrieveProvider(ctx, id); err != nil {
+			return s.ReplyStoreError(err, "provider")
+		}
+
+		out = api.NewProvider(provider)
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithResource(providerDetailResource, out.Name, out.URL(true)).WithAPIData(out),
+		})
+		return nil
 	}
-
-	if out, err = s.storev2.RetrieveProvider(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "provider")
-	}
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     api.NewProvider(out),
-		HTMLName: "workspace/providers/partials/single.html",
-		HTMLData: scene.New(c).WithAPIData(api.NewProvider(out)),
-	})
-	return nil
 }
 
 // UpdateProvider updates an existing provider.

@@ -2,10 +2,6 @@
   {{ template "workspace.coming_soon.styles" . }}
 {{ end }}
 
-{{ define "datatablesStyles" }}
-<link rel="stylesheet" href='{{ static "/css/vendor/datatables.min.css" }}' />
-{{ end }}
-
 {{ template "workspace.html" . }}
 {{ define "content" }}
 
@@ -27,7 +23,7 @@
     <div class="tab">
       <ul class="nav nav-pills nav-fill mb-3 border rounded" role="tablist">
         <li class="nav-item">
-          <a class="nav-link active" href="#model-providers-static" data-bs-toggle="tab" role="tab">Model Providers</a>
+          <a class="nav-link active" href="#model-providers" data-bs-toggle="tab" role="tab">Model Providers</a>
         </li>
         <li class="nav-item">
           <a class="nav-link" href="#global-catalog-rules-static" data-bs-toggle="tab" role="tab">Global Catalog Rules</a>
@@ -47,7 +43,11 @@
         </li>
       </ul>
       <div class="tab-content">
-        {{ template "model-providers-static" . }}
+        <div>
+          <div class="tab-pane" id="model-providers" role="tabpanel">
+            <div hx-get="/v2/providers" hx-swap="innerHTML transition:true" hx-trigger="load, provider-created from:body, provider-updated from:body, provider-deleted from:body"></div>
+          </div>
+        </div>
         {{ template "global-catalog-rules-static" . }}
         {{ template "policies" . }}
         {{ template "models" . }}
@@ -60,23 +60,4 @@
 {{ define "appcode"}}
 <script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
 <script src='{{ static "/js/workspace/governance/index.js" }}' type="module"></script>
-<script>
-  document.addEventListener("DOMContentLoaded", () => {
-    const addGovernanceBtnText = document.getElementById("addGovernanceBtnText");
-
-    const governanceBtnText = {
-      "policies": "New Policy",
-      "models": "Add Model",
-      "certifications": "New Certification",
-      "audit": "New Entry"
-    }
-
-    document.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
-      tab.addEventListener("shown.bs.tab", (e) => {
-        const activeTab = e.target.getAttribute("href").substring(1);
-        addGovernanceBtnText.textContent = governanceBtnText[activeTab] || "New Item";
-      })
-    })
-  });
-</script>
 {{ end }}
