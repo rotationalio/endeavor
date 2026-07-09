@@ -8,7 +8,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
-	tsuite "go.rtnl.ai/tidal/suite"
 	"go.rtnl.ai/ulid"
 )
 
@@ -48,11 +47,6 @@ func (s *storeSuite) TestUsageCRUDRoundTrip() {
 
 // Test usage aggregation through the provider specific store methods.
 func (s *storeSuite) TestAggregateUsage() {
-	if _, ok := s.Provider.(*tsuite.SQLiteProvider); ok {
-		s.T().Skip("Aggregate usage is not yet implemented for SQLite")
-		return
-	}
-
 	ctx := s.Context()
 
 	usage := suite.NewUsage()
@@ -76,11 +70,6 @@ func (s *storeSuite) TestAggregateUsage() {
 
 // Test record usage through the provider specific store methods.
 func (s *storeSuite) TestRecordUsage() {
-	if _, ok := s.Provider.(*tsuite.SQLiteProvider); ok {
-		s.T().Skip("Record usage is not yet implemented for SQLite")
-		return
-	}
-
 	ctx := s.Context()
 
 	s.T().Run("task version", func(t *testing.T) {
