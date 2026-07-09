@@ -607,6 +607,11 @@ var providerTypeList = api.NewProviderTypeList()
 
 // ListProviderTypes returns the static provider-type create-form metadata.
 func (s *Server) ListProviderTypes(_ context.Context, c *gin.Context) *errors.HTTPError {
-	c.JSON(http.StatusOK, providerTypeList)
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     providerTypeList,
+		HTMLName: "workspace/governance/partials/options.html",
+		HTMLData: scene.New(c).WithAPIData(providerTypeList),
+	})
 	return nil
 }

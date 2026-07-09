@@ -15,6 +15,7 @@ const (
 	AttrBytes         = "endb.bytes"
 	AttrMode          = "endb.mode"
 	AttrDryRun        = "endb.dry_run"
+	AttrTargetVersion = "endb.target_version"
 	AttrBackupVersion = "endb.backup_version"
 	AttrModelVersion  = "endb.model_version"
 	AttrSchemaVersion = "endb.schema_version"

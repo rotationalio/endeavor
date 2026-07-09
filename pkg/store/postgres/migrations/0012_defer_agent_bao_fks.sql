@@ -4,10 +4,10 @@
 -- SET CONSTRAINTS ALL DEFERRED (see Restorer.Run) can commit after both are loaded.
 BEGIN;
 
-ALTER TABLE agents_v1
+ALTER TABLE agents
     ALTER CONSTRAINT fk_agents_bao DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE business_aligned_objectives_v1
+ALTER TABLE business_aligned_objectives
     ALTER CONSTRAINT fk_bao_agent DEFERRABLE INITIALLY IMMEDIATE;
 
 COMMIT;
