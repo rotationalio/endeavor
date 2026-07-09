@@ -100,6 +100,10 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 		return s.ReplyStoreError(err, "provider")
 	}
 
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerCreateEvent(c, htmx.HTMXProvider)
+	}
+
 	c.JSON(http.StatusCreated, api.NewProvider(provider))
 	return nil
 }
@@ -174,6 +178,10 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 		return s.ReplyStoreError(err, "provider")
 	}
 
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerUpdateEvent(c, htmx.HTMXProvider)
+	}
+
 	c.JSON(http.StatusOK, api.NewProvider(provider))
 	return nil
 }
@@ -191,6 +199,10 @@ func (s *Server) DeleteProvider(ctx context.Context, c *gin.Context) (herr *erro
 
 	if err = s.storev2.DeleteProvider(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "provider")
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerDeleteEvent(c, htmx.HTMXProvider)
 	}
 
 	c.Status(http.StatusNoContent)
@@ -460,6 +472,10 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 		return s.ReplyStoreError(err, "provider credential")
 	}
 
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerUpdateEvent(c, htmx.HTMXProviderCredential)
+	}
+
 	c.JSON(http.StatusOK, api.NewProviderCredential(current))
 	return nil
 }
@@ -504,6 +520,10 @@ func (s *Server) DeleteProviderCredential(ctx context.Context, c *gin.Context) (
 
 	if err = coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); err != nil {
 		s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", id, secretID, err)
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerDeleteEvent(c, htmx.HTMXProviderCredential)
 	}
 
 	c.Status(http.StatusNoContent)
