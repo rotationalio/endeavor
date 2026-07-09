@@ -147,6 +147,20 @@ func (p *Provider) Validate(create bool) (err error) {
 	return err
 }
 
+// URL returns the URL for a provider.
+func (p *Provider) URL(deleted bool) string {
+	switch {
+	case deleted && !p.ID.IsZero():
+		return "/v2/providers/" + p.ID.String()
+	case p.Slug != "":
+		return "/v2/providers/" + p.Slug
+	case !p.ID.IsZero():
+		return "/v2/providers/" + p.ID.String()
+	default:
+		return "#undef"
+	}
+}
+
 //=============================================================================
 // Provider List
 //=============================================================================

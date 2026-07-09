@@ -441,6 +441,15 @@ func (s Scene) CompassExperimentsList() *compass.GenerateExperimentsResponse {
 	return nil
 }
 
+func (s Scene) ProviderList() *apiv2.ProviderList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*apiv2.ProviderList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) ProviderDetail() *apiv2.Provider {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*apiv2.Provider); ok {
