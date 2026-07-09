@@ -184,13 +184,6 @@
     {{ end }}
     {{ end }}
     <!-- end Stat Cards Row -->
-
-    <!-- Scores data container and lazy-loader -->
-    <div hx-get="/v1/experiments/{{ .ID }}/scores" hx-trigger="load" hx-target="#score-data-container">
-      <div id="score-data-container" style="display:none;"></div>
-    </div>
-    {{ end }} <!-- end "if gt .Status 3"-->
-
   </div>
 </section>
 
