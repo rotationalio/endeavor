@@ -12,10 +12,16 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/store"
+	v1postgres "go.rtnl.ai/endeavor/pkg/store/postgres"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/x/rlog"
 )
+
+// Required v1 schema migration level for v2 flows; needs to be 15 in order to
+// ensure the v1 tables are renamed before the v2 tables are created.
+const minV1MigrationForV2Flows = 15
 
 // ============================================================
 // Operator CLI
@@ -27,7 +33,6 @@ import (
 
 // DBBackupOptions carries endeavor backup subcommand flags.
 type DBBackupOptions struct {
-	// DSN, when non-empty after trimming, overrides the database URL from configuration.
 	DSN              string
 	OutPath          string
 	Stdio            bool
@@ -39,15 +44,23 @@ type DBBackupOptions struct {
 
 // DBRestoreOptions carries endeavor restore subcommand flags.
 type DBRestoreOptions struct {
-	// DSN, when non-empty after trimming, overrides the database URL from configuration.
 	DSN              string
 	InPath           string
 	Stdio            bool
 	Mode             string
+	ToVersion        string
 	DryRun           bool
 	ValidationReport string
 	Quiet            bool
 	Verbose          bool
+}
+
+// DBMigrateV1ToV2Options carries endeavor db migrate-v1-to-v2 flags.
+type DBMigrateV1ToV2Options struct {
+	DSN          string
+	IncludeMedia bool
+	Quiet        bool
+	Verbose      bool
 }
 
 // RunDBBackup runs the endeavor backup subcommand: loads configuration, resolves the Postgres DSN,
@@ -197,13 +210,6 @@ func RunDBRestore(ctx context.Context, opts DBRestoreOptions) error {
 	}
 	defer arc.Close()
 
-	// Open the target store for restore.
-	st, err := store.Open(dsn)
-	if err != nil {
-		return err
-	}
-	defer st.Close()
-
 	// Read manifest data from the restore archive.
 	mf, err := backup.ReadManifestFromArchive(arc.RA, arc.Size)
 	if err != nil {
@@ -229,33 +235,88 @@ func RunDBRestore(ctx context.Context, opts DBRestoreOptions) error {
 		defer bs.Close()
 	}
 
+	// Parse the restore target version as specified in the options.
+	var targetVersion string
+	switch strings.TrimSpace(strings.ToLower(opts.ToVersion)) {
+	case "", v1TargetVersion:
+		targetVersion = v1TargetVersion
+	case v2TargetVersion:
+		targetVersion = v2TargetVersion
+	default:
+		return fmt.Errorf("unknown restore target version %q", opts.ToVersion)
+	}
+
 	// Parse the restore mode as specified in the options.
 	mode, err := parseRestoreMode(opts.Mode)
 	if err != nil {
 		return err
+	}
+	if targetVersion == v2TargetVersion && mode != txn.ModeRequireEmpty {
+		return fmt.Errorf("restore --to-version=%s supports only --mode=require-empty", v2TargetVersion)
 	}
 
 	// Log the start of the restore operation with its parameters.
 	rlog.InfoAttrs(ctx, "endeavor restore started",
 		slog.String(backup.AttrMode, opts.Mode),
 		slog.Bool(backup.AttrDryRun, opts.DryRun),
+		slog.String(backup.AttrTargetVersion, targetVersion),
 		slog.Bool("stdio", opts.Stdio),
 		slog.String("in", opts.InPath),
 		slog.String("source", arc.Source),
 	)
 
-	// Initialize the Restorer with the configured options and logger.
-	r := backup.Restorer{
-		Store:         st,
-		Blobs:         bs,
-		Mode:          mode,
-		DryRun:        opts.DryRun,
-		Logger:        StderrProgress(opts.Quiet),
-		ArchiveSource: arc.Source,
-	}
+	var rep *backup.ValidateReport
+	switch targetVersion {
+	case v1TargetVersion:
+		// Open the target v1 store for restore.
+		st, openErr := store.Open(dsn)
+		if openErr != nil {
+			return openErr
+		}
+		defer st.Close()
 
-	// Run the restore operation; rep captures validation results.
-	rep, err := r.Run(ctx, arc.RA, arc.Size)
+		r := backup.Restorer{
+			Store:         st,
+			Blobs:         bs,
+			Mode:          mode,
+			DryRun:        opts.DryRun,
+			Logger:        StderrProgress(opts.Quiet),
+			ArchiveSource: arc.Source,
+		}
+		rep, err = r.Run(ctx, arc.RA, arc.Size)
+
+	case v2TargetVersion:
+		// Open and close the v1 store first so Postgres v1 migrations are
+		// applied before v2 restore, then open the v2 store.
+		v1Store, openErr := store.Open(dsn)
+		if openErr != nil {
+			return openErr
+		}
+		if verifyErr := ensurePostgresV1MigrationLevel(ctx, v1Store, minV1MigrationForV2Flows); verifyErr != nil {
+			v1Store.Close()
+			return verifyErr
+		}
+		if closeErr := v1Store.Close(); closeErr != nil {
+			return closeErr
+		}
+
+		st, openErr := storev2.Open(dsn)
+		if openErr != nil {
+			return openErr
+		}
+		defer st.Close()
+
+		r := backup.RestorerV2{
+			Store:         st,
+			Blobs:         bs,
+			DryRun:        opts.DryRun,
+			Logger:        StderrProgress(opts.Quiet),
+			ArchiveSource: arc.Source,
+		}
+		rep, err = r.Run(ctx, arc.RA, arc.Size)
+	default:
+		return fmt.Errorf("unhandled restore target version %q", targetVersion)
+	}
 
 	// Write the validation report to disk if requested.
 	if repPath := strings.TrimSpace(opts.ValidationReport); repPath != "" {
@@ -277,6 +338,54 @@ func RunDBRestore(ctx context.Context, opts DBRestoreOptions) error {
 		_ = rep.WriteText(os.Stderr)
 	}
 
+	return nil
+}
+
+// RunDBMigrateV1ToV2 creates a temporary v1 backup archive, then restores translated
+// rows into v2 from that archive.
+func RunDBMigrateV1ToV2(ctx context.Context, opts DBMigrateV1ToV2Options) error {
+	tmp, err := os.CreateTemp("", "endeavor-v1-to-v2-*.endb.zip")
+	if err != nil {
+		return err
+	}
+	tmpPath := tmp.Name()
+
+	if err = tmp.Close(); err != nil {
+		_ = os.Remove(tmpPath)
+		return err
+	}
+	defer os.Remove(tmpPath)
+
+	rlog.InfoAttrs(ctx, "endeavor db migrate-v1-to-v2 started",
+		slog.Bool(backup.AttrIncludeMedia, opts.IncludeMedia),
+		slog.String("archive", tmpPath),
+	)
+
+	if err = RunDBBackup(ctx, DBBackupOptions{
+		DSN:          opts.DSN,
+		OutPath:      tmpPath,
+		IncludeMedia: opts.IncludeMedia,
+		Quiet:        opts.Quiet,
+		Verbose:      opts.Verbose,
+	}); err != nil {
+		rlog.ErrorAttrs(ctx, "endeavor db migrate-v1-to-v2 backup step failed", slog.Any("err", err))
+		return err
+	}
+
+	if err = RunDBRestore(ctx, DBRestoreOptions{
+		DSN:       opts.DSN,
+		InPath:    tmpPath,
+		Mode:      "require-empty",
+		ToVersion: "v2",
+		DryRun:    false,
+		Quiet:     opts.Quiet,
+		Verbose:   opts.Verbose,
+	}); err != nil {
+		rlog.ErrorAttrs(ctx, "endeavor db migrate-v1-to-v2 restore step failed", slog.Any("err", err))
+		return err
+	}
+
+	rlog.InfoAttrs(ctx, "endeavor db migrate-v1-to-v2 finished")
 	return nil
 }
 
@@ -380,6 +489,11 @@ func StderrProgress(quiet bool) backup.ProgressFn {
 // Operator helpers
 // ============================================================
 
+const (
+	v1TargetVersion = "v1"
+	v2TargetVersion = "v2"
+)
+
 // parseRestoreMode converts a restore subcommand --mode string (case-insensitive, space-trimmed) into a
 // [txn.RestoreMode], or returns an error if the value is not recognized.
 func parseRestoreMode(s string) (txn.RestoreMode, error) {
@@ -395,6 +509,24 @@ func parseRestoreMode(s string) (txn.RestoreMode, error) {
 	default:
 		return 0, fmt.Errorf("unknown restore mode %q", s)
 	}
+}
+
+// ensurePostgresV1MigrationLevel enforces minimum v1 schema migration level for Postgres-backed flows.
+// Non-Postgres stores are ignored.
+func ensurePostgresV1MigrationLevel(ctx context.Context, st store.Store, min int) error {
+	pg, ok := st.(*v1postgres.Store)
+	if !ok || min <= 0 {
+		return fmt.Errorf("v1 postgres store and minimum migration level required for migration check")
+	}
+
+	maxID, err := pg.MaxMigrationID(ctx)
+	if err != nil {
+		return fmt.Errorf("v1 migration check failed: %w", err)
+	}
+	if maxID < min {
+		return fmt.Errorf("v1 schema migration too old: require migrations_v1 >= %d, got %d", min, maxID)
+	}
+	return nil
 }
 
 // writeValidateReportJSON writes rep as indented JSON to path. If rep is nil, it returns nil without creating a file.
