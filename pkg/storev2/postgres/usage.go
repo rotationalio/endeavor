@@ -2,17 +2,19 @@ package postgres
 
 import (
 	"database/sql"
+	"fmt"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/crud"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 )
 
 const (
-	selectUsageForUpdateSQL            = `SELECT id, invocations, latency, input_tokens, output_tokens, total_tokens, api_cost, energy_cost, created, modified FROM usage WHERE id = :id FOR UPDATE`
-	selectTaskVersionUsageForUpdateSQL = `SELECT u.id, u.invocations, u.latency, u.input_tokens, u.output_tokens, u.total_tokens, u.api_cost, u.energy_cost, u.created, u.modified FROM usage u JOIN task_versions tv ON u.id = tv.usage_id WHERE tv.id = :task_version_id FOR UPDATE`
+	selectUsageForUpdateSQL        = `SELECT id, invocations, latency, input_tokens, output_tokens, total_tokens, api_cost, energy_cost, created, modified FROM usage WHERE id = :id FOR UPDATE`
+	selectGenericUsageForUpdateSQL = `SELECT u.id, u.invocations, u.latency, u.input_tokens, u.output_tokens, u.total_tokens, u.api_cost, u.energy_cost, u.created, u.modified FROM usage u JOIN %s AS g ON u.id = g.usage_id WHERE g.id = :id FOR UPDATE`
 )
 
 func (t *tx) AggregateUsage(in *models.Usage) (err error) {
@@ -33,12 +35,14 @@ func (t *tx) AggregateUsage(in *models.Usage) (err error) {
 	return crud.Usage.Update(t.Tx, usage)
 }
 
-func (t *tx) RecordUsage(in *models.Generation) (err error) {
+func (t *tx) RecordUsage(ref resource.Reference, in *models.Generation) (err error) {
 	usage := &models.Usage{}
-	if err = usage.Scan(tidal.Retrieve, t.QueryRow(selectTaskVersionUsageForUpdateSQL, sql.Named("task_version_id", in.TaskVersionID))); err != nil {
+	query := fmt.Sprintf(selectGenericUsageForUpdateSQL, ref.TableName())
+	if err = usage.Scan(tidal.Retrieve, t.QueryRow(query, sql.Named("id", ref.ID))); err != nil {
 		return err
 	}
 
+	// TODO: Aggregate usage counts for tasks, agents, and global
 	usage.Invocations.Update(1)
 	if in.Latency.Valid {
 		usage.Latency.Update(time.Duration(in.Latency.Int64))

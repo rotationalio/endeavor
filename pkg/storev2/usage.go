@@ -8,6 +8,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
@@ -62,9 +63,9 @@ func (tx *Txn) AggregateUsage(usage *models.Usage) error {
 	return errors.ErrUnimplemented
 }
 
-func (tx *Txn) RecordUsage(generation *models.Generation) error {
+func (tx *Txn) RecordUsage(ref resource.Reference, generation *models.Generation) error {
 	if b, ok := tx.Tx.(UsageStoreBackend); ok {
-		return b.RecordUsage(generation)
+		return b.RecordUsage(ref, generation)
 	}
 	return errors.ErrUnimplemented
 }
@@ -124,8 +125,8 @@ func (s *Store) AggregateUsage(ctx context.Context, usage *models.Usage) error {
 	})
 }
 
-func (s *Store) RecordUsage(ctx context.Context, generation *models.Generation) error {
+func (s *Store) RecordUsage(ctx context.Context, ref resource.Reference, generation *models.Generation) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
-		return tx.RecordUsage(generation)
+		return tx.RecordUsage(ref, generation)
 	})
 }

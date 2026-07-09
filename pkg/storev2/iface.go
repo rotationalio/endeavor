@@ -8,6 +8,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/tidal/filter"
@@ -462,7 +463,7 @@ type TestCaseVersionStore interface {
 // is a postgres or sqlite backend wrapper.
 type UsageStoreBackend interface {
 	AggregateUsage(*models.Usage) error
-	RecordUsage(*models.Generation) error
+	RecordUsage(resource.Reference, *models.Generation) error
 }
 
 type UsageStore interface {

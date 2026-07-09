@@ -5,6 +5,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -84,13 +85,13 @@ func (s *Store) AggregateUsage(usage *models.Usage) error {
 	panic(errors.Fmt("%s callback is not mocked", AggregateUsage))
 }
 
-func (s *Store) RecordUsage(generation *models.Generation) error {
+func (s *Store) RecordUsage(ref resource.Reference, generation *models.Generation) error {
 	if err := s.assertWritable(); err != nil {
 		return err
 	}
 	if s.OnRecordUsage != nil {
 		s.calls[RecordUsage]++
-		return s.OnRecordUsage(generation)
+		return s.OnRecordUsage(ref, generation)
 	}
 	panic(errors.Fmt("%s callback is not mocked", RecordUsage))
 }

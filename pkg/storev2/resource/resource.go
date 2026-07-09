@@ -1,5 +1,7 @@
 package resource
 
+import "go.rtnl.ai/ulid"
+
 //go:generate enumify -names resourceNames
 
 // Resource is used by both GenericForeign keys to identify the table to collect the
@@ -80,4 +82,14 @@ var resourceNames = []string{
 	"mcp_prompt",
 	"mcp_resource",
 	"mcp_tool",
+}
+
+// Reference associates a resource with a foreign key ID.
+type Reference struct {
+	Resource Resource
+	ID       ulid.ULID
+}
+
+func (r Reference) TableName() string {
+	return r.Resource.String() + "s"
 }

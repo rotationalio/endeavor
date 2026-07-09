@@ -25,6 +25,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/tidal/filter"
@@ -351,7 +352,7 @@ type Store struct {
 	OnUpdateUsage    func(*models.Usage) error
 	OnDeleteUsage    func(ulid.ULID) (sql.Result, error)
 	OnAggregateUsage func(*models.Usage) error
-	OnRecordUsage    func(*models.Generation) error
+	OnRecordUsage    func(resource.Reference, *models.Generation) error
 
 	// UserStore callbacks
 	OnListUsers    func(filter.ListFilter) (tidal.Cursor[*models.User], error)
