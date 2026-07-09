@@ -50,26 +50,26 @@
           <a class="nav-link" href="#policies" data-bs-toggle="tab" role="tab">AI Policies</a>
         </li>
         <li class="nav-item">
-          <a class="nav-link" href="#models" data-bs-toggle="tab" role="tab">Models & Licenses</a>
-        </li>
-        <li class="nav-item">
           <!-- TODO: Change href to certifications after tab pane is implemented -->
-          <a class="nav-link" href="#models" data-bs-toggle="tab" role="tab">Compliance Certifications</a>
+          <a class="nav-link" href="#audit" data-bs-toggle="tab" role="tab">Compliance Certifications</a>
         </li>
         <li class="nav-item">
           <a class="nav-link" href="#audit" data-bs-toggle="tab" role="tab">Audit Log</a>
         </li>
       </ul>
       <div class="tab-content">
-        <div>
-          <div class="tab-pane" id="model-providers" role="tabpanel">
+        <div class="tab-pane active" id="model-providers" role="tabpanel">
             <div hx-get="/v2/providers" hx-swap="innerHTML transition:true" hx-trigger="load, provider-created from:body, provider-updated from:body, provider-deleted from:body"></div>
-          </div>
         </div>
-        {{ template "global-catalog-rules-static" . }}
-        {{ template "policies" . }}
-        {{ template "models" . }}
-        {{ template "audit" . }}
+        <div class="tab-pane" id="global-catalog-rules-static" role="tabpanel">
+          {{ template "global-catalog-rules-static" . }}
+        </div>
+        <div class="tab-pane" id="policies" role="tabpanel">
+          {{ template "policies" . }}
+        </div>
+        <div class="tab-pane" id="audit" role="tabpanel">
+          {{ template "audit" . }}
+        </div>
       </div>
     </div>
   </div>
