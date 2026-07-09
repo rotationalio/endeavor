@@ -10,36 +10,34 @@ import (
 	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
-	"go.rtnl.ai/x/locks"
+	"go.rtnl.ai/ulid"
 )
 
 const (
-	retrieveUsageSQL        = `SELECT id, invocations, latency, input_tokens, output_tokens, total_tokens, api_cost, energy_cost, created, modified FROM usage WHERE id = :id`
-	retrieveGenericUsageSQL = `SELECT u.id, u.invocations, u.latency, u.input_tokens, u.output_tokens, u.total_tokens, u.api_cost, u.energy_cost, u.created, u.modified FROM usage u JOIN %s AS g ON u.id = g.usage_id WHERE g.id = :id`
+	retrieveUsageSQL   = `SELECT id, invocations, latency, input_tokens, output_tokens, total_tokens, api_cost, energy_cost, created, modified FROM usage WHERE id = :id`
+	retrieveUsageIDSQL = `SELECT usage_id FROM %s WHERE id = :id`
 )
-
-var mu = locks.New(1024)
 
 func (t *tx) UpdateUsage(usage *models.Usage) error {
 	keys := [][]byte{usage.ID.Bytes()}
-	mu.Lock(keys...)
-	defer mu.Unlock(keys...)
+	t.Lock(keys...)
+	defer t.Unlock(keys...)
 
 	return crud.Usage.Update(t.Tx, usage)
 }
 
 func (t *tx) DeleteUsage(usage *models.Usage) (sql.Result, error) {
 	keys := [][]byte{usage.ID.Bytes()}
-	mu.Lock(keys...)
-	defer mu.Unlock(keys...)
+	t.Lock(keys...)
+	defer t.Unlock(keys...)
 
 	return crud.Usage.Delete(t.Tx, sql.Named("id", usage.ID))
 }
 
 func (t *tx) AggregateUsage(usage *models.Usage) error {
 	keys := [][]byte{usage.ID.Bytes()}
-	mu.Lock(keys...)
-	defer mu.Unlock(keys...)
+	t.Lock(keys...)
+	defer t.Unlock(keys...)
 
 	// Retrieve the usage for update
 	row := &models.Usage{}
@@ -61,14 +59,20 @@ func (t *tx) AggregateUsage(usage *models.Usage) error {
 }
 
 func (t *tx) RecordUsage(ref resource.Reference, in *models.Generation) (err error) {
-	keys := [][]byte{ref.ID.Bytes()}
-	mu.Lock(keys...)
-	defer mu.Unlock(keys...)
+	// Retrieve the usage ID from the reference
+	usageID := ulid.ULID{}
+	query := fmt.Sprintf(retrieveUsageIDSQL, ref.TableName())
+	if err = t.QueryRow(query, sql.Named("id", ref.ID)).Scan(&usageID); err != nil {
+		return err
+	}
+
+	keys := [][]byte{usageID.Bytes()}
+	t.Lock(keys...)
+	defer t.Unlock(keys...)
 
 	// Retrieve the usage for update
 	usage := &models.Usage{}
-	query := fmt.Sprintf(retrieveGenericUsageSQL, ref.TableName())
-	if err = usage.Scan(tidal.Retrieve, t.QueryRow(query, sql.Named("id", ref.ID))); err != nil {
+	if err = usage.Scan(tidal.Retrieve, t.QueryRow(retrieveUsageSQL, sql.Named("id", usageID))); err != nil {
 		return err
 	}
 
