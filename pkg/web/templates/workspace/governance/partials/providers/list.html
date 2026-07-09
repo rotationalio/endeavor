@@ -1,26 +1,25 @@
 {{ with .ProviderList }}
 <!-- The access variables used here are subject to change until we know the actual shape of the data coming in. This is just a placeholder. -->
-<div class="tab-pane" id="model-providers" role="tabpanel">
-    <table class="table" id="model-providers-table">
-        <thead>
-            <tr>
-                <th>Model Provider</th>
-              <!--   <th>Provider Status</th>
+<table class="table" id="model-providers-table">
+    <thead>
+        <tr>
+            <th>Model Provider</th>
+            <!--   <th>Provider Status</th>
                 <th>Credential Status</th>
                 <th>Sync Status</th> -->
-                <th>Last Synced</th>
-                <!-- <th>Model Catalog Access</th> -->
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            {{ range .Providers }}
-                <tr>
-                    <!-- Model Provider Name -->
-                    <td class="fw-semibold">{{ .Name }}</td>
-                    {{/*
-                    <!-- Provider Status -->
-                  <!--   <td>
+            <th>Last Synced</th>
+            <!-- <th>Model Catalog Access</th> -->
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{ range .Providers }}
+        <tr>
+            <!-- Model Provider Name -->
+            <td class="fw-semibold">{{ .Name }}</td>
+            {{/*
+            <!-- Provider Status -->
+            <!--   <td>
                         {{ if eq .ProviderStatus "Connected" }}
                             <span class="badge badge-subtle-success">{{ .ProviderStatus }}</span>
                         {{ else if eq .ProviderStatus "Disabled" }}
@@ -29,16 +28,16 @@
                             <span class="badge badge-subtle-danger">{{ .ProviderStatus }}</span>
                         {{ end }}
                     </td> -->
-                    <!-- Credential Status -->
-                   <!--  <td>
+            <!-- Credential Status -->
+            <!--  <td>
                         {{ if eq .CredentialStatus "Connected" }}
                             <span class="badge badge-subtle-success">{{ .CredentialStatus }}</span>
                         {{ else if or (eq .CredentialStatus "Expired") (eq .CredentialStatus "Missing") }}
                             <span class="badge badge-subtle-danger">{{ .CredentialStatus }}</span>
                         {{ end }}
                     </td> -->
-                    <!-- Sync Status -->
-                   <!--  <td>
+            <!-- Sync Status -->
+            <!--  <td>
                         {{ if eq .SyncStatus "Connected" }}
                             <span class="badge badge-subtle-success">{{ .SyncStatus }}</span>
                         {{ else if eq .SyncStatus "Syncing" }}
@@ -49,18 +48,18 @@
                             <span class="badge badge-subtle-secondary">{{ .SyncStatus }}</span>
                         {{ end }}
                     </td> -->
-                    */}}
-                    <!-- Last Synced -->
-                    <td>
-                        {{ if not .CatalogCached.IsZero }}
-                            {{ .CatalogCached.Local.Format "Jan 02, 2006 15:04" }}
-                        {{ else }}
-                            &mdash;
-                        {{ end }}
-                    </td>
-                    {{/*
-                    <!-- Model Catalog Access -->
-                    <!-- <td>
+            */}}
+            <!-- Last Synced -->
+            <td>
+                {{ if not .CatalogCached.IsZero }}
+                {{ .CatalogCached.Local.Format "Jan 02, 2006 15:04" }}
+                {{ else }}
+                &mdash;
+                {{ end }}
+            </td>
+            {{/*
+            <!-- Model Catalog Access -->
+            <!-- <td>
                         {{ if eq .ModelCatalogAccess "Full" }}
                             <span class="badge badge-subtle-primary">{{ .ModelCatalogAccess }}</span>
                         {{ else if eq .ModelCatalogAccess "Restricted" }}
@@ -69,35 +68,35 @@
                             <span class="badge badge-subtle-secondary">{{ .ModelCatalogAccess }}</span>
                         {{ end }}
                     </td> -->
-                    */}}
-                    <!-- Actions -->
-                    <td>
-                        <div class="card-actions">
-                            <div class="dropdown position-relative">
-                                <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
-                                <span class="visually-hidden">View Model Provider Actions</span>
-                                <i class="fas fa-fw fa-ellipsis-h"></i>
-                                </a>
-                                <div class="dropdown-menu dropdown-menu-end">
-                                    <a href="/providers/{{ .Slug }}" class="dropdown-item">
-                                        <i class="align-middle far fa-fw fa-edit"></i>
-                                        <span class="align-middle">
-                                            Manage
-                                        </span>
-                                    </a>
-                                    <button type="button" class="dropdown-item" hx-get="/v2/providers/{{ .ID }}/delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
-                                        <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
-                                        <span class="align-middle">
-                                            Delete
-                                        </span>
-                                    </button>
-                                </div>
-                            </div>
+            */}}
+            <!-- Actions -->
+            <td>
+                <div class="card-actions">
+                    <div class="dropdown position-relative">
+                        <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                            <span class="visually-hidden">View Model Provider Actions</span>
+                            <i class="fas fa-fw fa-ellipsis-h"></i>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end">
+                            <a href="/providers/{{ .Slug }}" class="dropdown-item">
+                                <i class="align-middle far fa-fw fa-edit"></i>
+                                <span class="align-middle">
+                                    Manage
+                                </span>
+                            </a>
+                            <button type="button" class="dropdown-item" hx-get="/v2/providers/{{ .ID }}/delete"
+                                data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
+                                <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                                <span class="align-middle">
+                                    Delete
+                                </span>
+                            </button>
                         </div>
-                    </td>
-                </tr>
-            {{ end }}
-        </tbody>
-    </table>
-</div>
+                    </div>
+                </div>
+            </td>
+        </tr>
+        {{ end }}
+    </tbody>
+</table>
 {{ end }}

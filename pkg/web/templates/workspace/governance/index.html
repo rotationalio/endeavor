@@ -43,7 +43,11 @@
         </li>
       </ul>
       <div class="tab-content">
-        {{ template "model-providers-static" . }}
+        <div>
+          <div class="tab-pane" id="model-providers" role="tabpanel">
+            <div hx-get="/v2/providers" hx-swap="innerHTML transition:true" hx-trigger="load, provider-created from:body, provider-updated from:body, provider-deleted from:body"></div>
+          </div>
+        </div>
         {{ template "global-catalog-rules-static" . }}
         {{ template "policies" . }}
         {{ template "models" . }}
