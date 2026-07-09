@@ -16,10 +16,19 @@
     <p class="fs-4 text-muted">Manage model providers, AI policies, compliance policies, certifications, and audit trails</p>
   </div>
   <div class="col-12 col-xl-auto order-2 order-xl-2 ms-xl-auto text-xl-end mb-3 mb-xl-0">
-    <button class="btn btn-primary">
-      <i class="fas fa-plus"></i>
-      <span id="addGovernanceBtnText">New Policy</span>
-    </button>
+    <div class="dropdown" id="addItemDropdown">
+      <button class="btn btn-primary" id="addItemButton" type="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
+        <i class="fas fa-plus"></i>
+        <span id="addItemButtonText">Add</span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="addItemButton">
+        <li>
+          <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#addProviderModal" id="addProviderItem">
+            Provider
+          </button>
+        </li>
+      </ul>
+    </div>
   </div>
 </div>
 <div class="row mb-3">
@@ -56,9 +65,12 @@
     </div>
   </div>
 </div>
+{{ template "addProviderModal" . }}
 {{ end }}
 {{ define "appcode"}}
 <script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src='{{ static "/js/vendor/jquery.validate.min.js" }}'></script>
 <script src='{{ static "/js/workspace/governance/index.js" }}' type="module"></script>
 <script>
   document.addEventListener("DOMContentLoaded", () => {
