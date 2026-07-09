@@ -330,7 +330,7 @@ func (s *Server) ListProviderCredentials(ctx context.Context, c *gin.Context) (h
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     api.NewProviderCredentialList(list, &in.PageQuery),
-		HTMLName: "workspace/providers/partials/credentials-list.html",
+		HTMLName: "workspace/providers/partials/credentials/list.html",
 		HTMLData: scene.New(c).WithAPIData(api.NewProviderCredentialList(list, &in.PageQuery)),
 	})
 
@@ -411,6 +411,45 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 
 	c.JSON(http.StatusCreated, api.NewProviderCredential(row))
 	return nil
+}
+
+const (
+	providerCredentialDeleteTemplate = "components/modals/delete.html"
+	providerCredentialResource       = "provider credential"
+)
+
+// RetrieveProviderCredential returns a single provider credential by ID.
+func (s *Server) RetrieveProviderCredential(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err        error
+			providerID ulid.ULID
+			secretID   ulid.ULID
+			credential *models.ProviderCredential
+			out        *api.ProviderCredential
+		)
+
+		if providerID, herr = s.ParseULID(c, "id"); herr != nil {
+			return herr
+		}
+		if secretID, herr = s.ParseULID(c, "secret_id"); herr != nil {
+			return herr
+		}
+
+		if credential, err = s.storev2.RetrieveProviderCredential(ctx, providerID, secretID); err != nil {
+			return s.ReplyStoreError(err, "provider credential")
+		}
+
+		out = api.NewProviderCredential(credential)
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithResource(providerCredentialResource, out.Name, out.URL(true)).WithAPIData(out),
+		})
+		return nil
+	}
 }
 
 // UpdateProviderCredential updates mutable metadata for a provider credential.

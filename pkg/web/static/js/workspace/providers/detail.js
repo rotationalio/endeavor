@@ -1,10 +1,11 @@
 import { formValidation } from "../../main.js";
-import { initializeModelCatalogTable } from "./datatables.js";
+import { initializeModelCatalogTable, initializeProviderCredentialListTable } from "./datatables.js";
 import { initializeProviderGovernanceRulesToggles } from "./providerGovernanceRules.js";
 
 // Initialize the model catalog DataTable whenever htmx loads content — both the
 // initial page load and any subsequent HTMX refreshes of the catalog partial.
 htmx.onLoad((content) => {
+  initializeProviderCredentialListTable(content);
   initializeModelCatalogTable(content);
 });
 

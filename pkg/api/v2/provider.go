@@ -247,6 +247,8 @@ func (p *ProviderCreateForm) Model() (*models.Provider, error) {
 
 // ProviderCredential is the API representation of a provider credentials row.
 type ProviderCredential struct {
+	ProviderID ulid.ULID       `json:"provider_id"`
+	SecretID   ulid.ULID       `json:"secret_id"`
 	Name       string          `json:"name"`
 	AuthType   client.AuthType `json:"auth_type,omitzero"`
 	IsDefault  bool            `json:"is_default"`
@@ -263,6 +265,8 @@ func NewProviderCredential(p *models.ProviderCredential) *ProviderCredential {
 	}
 
 	return &ProviderCredential{
+		ProviderID: p.ProviderID,
+		SecretID:   p.SecretID,
 		Name:       p.Name,
 		AuthType:   p.AuthType,
 		IsDefault:  p.IsDefault,
@@ -416,6 +420,11 @@ func NewProviderCredentialList(rows []*models.ProviderCredential, query *paging.
 	}
 
 	return out
+}
+
+// URL returns the URL for a provider credential list.
+func (p *ProviderCredential) URL(deleted bool) string {
+	return "/v2/providers/" + p.ProviderID.String() + "/credentials/" + p.SecretID.String()
 }
 
 //=============================================================================
