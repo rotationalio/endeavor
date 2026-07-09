@@ -15,6 +15,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -45,7 +46,7 @@ func (s *Server) ListProviders(ctx context.Context, c *gin.Context) *errors.HTTP
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "workspace/providers/partials/list.html",
+		HTMLName: "workspace/governance/partials/providers/list.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 	return nil
@@ -99,33 +100,49 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 		return s.ReplyStoreError(err, "provider")
 	}
 
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerCreateEvent(c, htmx.HTMXProvider)
+	}
+
 	c.JSON(http.StatusCreated, api.NewProvider(provider))
 	return nil
 }
 
+const (
+	providerDetailTemplate = "workspace/providers/partials/single.html"
+	providerEditTemplate   = "workspace/providers/partials/edit.html"
+	providerDeleteTemplate = "components/modals/delete.html"
+	providerDetailResource = "provider"
+)
+
 // RetrieveProvider returns a single provider by ID.
-func (s *Server) RetrieveProvider(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err error
-		id  ulid.ULID
-		out *models.Provider
-	)
+func (s *Server) RetrieveProvider(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err      error
+			id       ulid.ULID
+			provider *models.Provider
+			out      *api.Provider
+		)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
-		return herr
+		if id, herr = s.ParseULID(c, "id"); herr != nil {
+			return herr
+		}
+
+		if provider, err = s.storev2.RetrieveProvider(ctx, id); err != nil {
+			return s.ReplyStoreError(err, "provider")
+		}
+
+		out = api.NewProvider(provider)
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithResource(providerDetailResource, out.Name, out.URL(true)).WithAPIData(out),
+		})
+		return nil
 	}
-
-	if out, err = s.storev2.RetrieveProvider(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "provider")
-	}
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     api.NewProvider(out),
-		HTMLName: "workspace/providers/partials/single.html",
-		HTMLData: scene.New(c).WithAPIData(api.NewProvider(out)),
-	})
-	return nil
 }
 
 // UpdateProvider updates an existing provider.
@@ -173,6 +190,10 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 		return s.ReplyStoreError(err, "provider")
 	}
 
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerUpdateEvent(c, htmx.HTMXProvider)
+	}
+
 	c.JSON(http.StatusOK, api.NewProvider(provider))
 	return nil
 }
@@ -190,6 +211,10 @@ func (s *Server) DeleteProvider(ctx context.Context, c *gin.Context) (herr *erro
 
 	if err = s.storev2.DeleteProvider(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "provider")
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerDeleteEvent(c, htmx.HTMXProvider)
 	}
 
 	c.Status(http.StatusNoContent)
@@ -314,7 +339,13 @@ func (s *Server) ListProviderCredentials(ctx context.Context, c *gin.Context) (h
 		return s.ReplyStoreError(err, "provider")
 	}
 
-	c.JSON(http.StatusOK, api.NewProviderCredentialList(list, &in.PageQuery))
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     api.NewProviderCredentialList(list, &in.PageQuery),
+		HTMLName: "workspace/providers/partials/credentials/list.html",
+		HTMLData: scene.New(c).WithAPIData(api.NewProviderCredentialList(list, &in.PageQuery)),
+	})
+
 	return nil
 }
 
@@ -386,8 +417,51 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 		row.IsDefault = true
 	}
 
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerCreateEvent(c, htmx.HTMXProviderCredential)
+	}
+
 	c.JSON(http.StatusCreated, api.NewProviderCredential(row))
 	return nil
+}
+
+const (
+	providerCredentialDeleteTemplate = "components/modals/delete.html"
+	providerCredentialResource       = "provider credential"
+)
+
+// RetrieveProviderCredential returns a single provider credential by ID.
+func (s *Server) RetrieveProviderCredential(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err        error
+			providerID ulid.ULID
+			secretID   ulid.ULID
+			credential *models.ProviderCredential
+			out        *api.ProviderCredential
+		)
+
+		if providerID, herr = s.ParseULID(c, "id"); herr != nil {
+			return herr
+		}
+		if secretID, herr = s.ParseULID(c, "secret_id"); herr != nil {
+			return herr
+		}
+
+		if credential, err = s.storev2.RetrieveProviderCredential(ctx, providerID, secretID); err != nil {
+			return s.ReplyStoreError(err, "provider credential")
+		}
+
+		out = api.NewProviderCredential(credential)
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithResource(providerCredentialResource, out.Name, out.URL(true)).WithAPIData(out),
+		})
+		return nil
+	}
 }
 
 // UpdateProviderCredential updates mutable metadata for a provider credential.
@@ -449,6 +523,10 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 		return s.ReplyStoreError(err, "provider credential")
 	}
 
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerUpdateEvent(c, htmx.HTMXProviderCredential)
+	}
+
 	c.JSON(http.StatusOK, api.NewProviderCredential(current))
 	return nil
 }
@@ -493,6 +571,10 @@ func (s *Server) DeleteProviderCredential(ctx context.Context, c *gin.Context) (
 
 	if err = coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); err != nil {
 		s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", id, secretID, err)
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerDeleteEvent(c, htmx.HTMXProviderCredential)
 	}
 
 	c.Status(http.StatusNoContent)

@@ -72,3 +72,13 @@ export function initializeModelCatalogTable(content) {
     });
   }
 }
+
+export function initializeProviderCredentialListTable(content) {
+  const tableSelector = "#provider-credential-table";
+  const providerCredentialTableOptions = {
+    // Sort by name in ascending order.
+    order: [[0, "asc"]],
+  }
+
+  initializeDatatables(content, tableSelector, providerCredentialTableOptions);
+}
