@@ -7,8 +7,6 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/metric"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/compass/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -308,14 +306,8 @@ func (s *Server) CreateCompassAgentTasks(c *gin.Context) {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Error("could not create compass agent tasks"))
 		return
-	}
-
-	if telemetry.TasksCreatedCounter != nil {
-		for range createdTasks {
-			telemetry.TasksCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
-				telemetry.UserAttributes(c)...,
-			)))
-		}
+	} else {
+		telemetry.IncrTasksCounter(ctx, telemetry.UserAttributes(c)...)
 	}
 
 	if len(createdTasks) != len(deduped) {

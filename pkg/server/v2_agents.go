@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 )
@@ -65,6 +66,9 @@ func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPEr
 	if err = s.storev2.CreateAgent(ctx, agent); err != nil {
 		return s.ReplyStoreError(err, "agent")
 	}
+
+	// Telemetry metric
+	telemetry.IncrAgentsCounter(ctx, telemetry.UserAttributes(c)...)
 
 	if htmx.IsHTMXRequest(c) {
 		htmx.Redirect(c, http.StatusSeeOther, "/agents/"+agent.Slug)
@@ -164,6 +168,9 @@ func (s *Server) DeleteAgent(ctx context.Context, c *gin.Context) (herr *errors.
 	if err = s.storev2.DeleteAgent(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "agent")
 	}
+
+	// Telemetry metric
+	telemetry.DecrAgentsCounter(ctx, telemetry.UserAttributes(c)...)
 
 	// Return delete trigger event if an HTMX request.
 	if htmx.TriggerDeleteEvent(c, htmx.HTMXAgent) {
