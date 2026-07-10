@@ -113,7 +113,7 @@ const (
 	providerExistsSQL = "SELECT id FROM providers WHERE "
 )
 
-// Returns true if the provider exists.
+// Returns the ID of the provider if it exists or ErrNotFound if it does not.
 func (tx *Txn) ProviderExists(ulidOrSlug any) (id ulid.ULID, err error) {
 	var arg sql.NamedArg
 	if arg, err = argumentFromID(ulidOrSlug); err != nil {

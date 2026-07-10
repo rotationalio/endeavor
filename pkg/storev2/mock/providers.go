@@ -85,10 +85,10 @@ func (s *Store) DeleteProvider(id ulid.ULID) (sql.Result, error) {
 	panic(errors.Fmt("%s callback is not mocked", DeleteProvider))
 }
 
-func (s *Store) ProviderExists(id ulid.ULID) (bool, error) {
+func (s *Store) ProviderExists(arg sql.NamedArg) (ulid.ULID, error) {
 	if s.OnProviderExists != nil {
 		s.calls[ProviderExists]++
-		return s.OnProviderExists(id)
+		return s.OnProviderExists(arg)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ProviderExists))
 }

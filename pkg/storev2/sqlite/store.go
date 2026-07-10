@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/tidal/migrations"
 	"go.rtnl.ai/x/dsn"
+	"go.rtnl.ai/x/locks"
 )
 
 //===========================================================================
@@ -114,7 +115,7 @@ func Open(uri *dsn.DSN) (*Store, error) {
 	}
 
 	// Stage 7: return the wrapped db.
-	return &Store{DB: db}, nil
+	return &Store{DB: db, mu: locks.New(1024)}, nil
 }
 
 //===========================================================================
@@ -124,6 +125,7 @@ func Open(uri *dsn.DSN) (*Store, error) {
 // Store wraps the raw DB connection to intercept transaction creation.
 type Store struct {
 	*conn.DB
+	mu *locks.KeyLock
 }
 
 // BeginTx intercepts transaction creation to return the custom tx wrapper.
@@ -132,7 +134,7 @@ func (s *Store) BeginTx(ctx context.Context, opts *sql.TxOptions) (conn.Tx, erro
 	if err != nil {
 		return nil, err
 	}
-	return &tx{Tx: rawTx}, nil
+	return &tx{Tx: rawTx, mu: s.mu}, nil
 }
 
 // BeginReadTx intercepts read-only transaction creation to return the custom tx wrapper.
@@ -141,7 +143,7 @@ func (s *Store) BeginReadTx(ctx context.Context) (conn.Tx, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &tx{Tx: rawTx}, nil
+	return &tx{Tx: rawTx, mu: s.mu}, nil
 }
 
 // WithTx runs a function in a SQLite-backed transaction.

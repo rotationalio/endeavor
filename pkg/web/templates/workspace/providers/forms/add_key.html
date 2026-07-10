@@ -11,16 +11,17 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <form id="addAPIKeyForm" hx-post="" hx-swap="none" hx-disabled-elt="#addAPIKeyButton" data-bs-backdrop="static"
+        <form id="addAPIKeyForm" hx-post="/v2/providers/{{ .ID }}/credentials" hx-ext="form-json" hx-swap="none" hx-disabled-elt="#addAPIKeyButton" data-bs-backdrop="static"
           hx-validate="true">
           <div class="mb-4">
             <label for="apiKeyName" class="form-label fw-semibold">Name (optional)</label>
             <input type="text" id="apiKeyName" name="name" class="form-control" placeholder="e.g. Production API Key" />
           </div>
+          <input type="hidden" name="credentials.type" value="api_key" />
           <div class="mb-4">
             <label for="toggleKey" class="form-label fw-semibold">API Key<span class="text-danger">*</span></label>
             <div class="input-group">
-              <input id="toggleKey" type="password" name="key" class="form-control" required
+              <input id="toggleKey" type="password" name="credentials.api_key" class="form-control" required
                 placeholder="Enter your API key" />
               <button type="button" class="btn btn-secondary" id="toggleKeyButton"><i id="toggleKeyIcon"
                   class="fas fa-eye"></i></button>

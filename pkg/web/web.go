@@ -67,6 +67,7 @@ func NewRender(fsys fs.FS) (render *Render, err error) {
 			fmt.Sprintf("%s/*.html", name),
 			fmt.Sprintf("%s/*/*.html", name),
 			fmt.Sprintf("%s/*/*/*.html", name),
+			fmt.Sprintf("%s/*/*/*/*.html", name),
 		}
 
 		// Specify patterns to be included for component, partial, and form templates.
@@ -82,6 +83,7 @@ func NewRender(fsys fs.FS) (render *Render, err error) {
 			"%s/*/forms/*/*.html",
 			// Partials
 			"%s/*/partials/*.html",
+			"%s/*/partials/*/*.html",
 		}
 
 		patternInclude := make([]string, 0, len(includes)+len(resourcePatterns)+1)

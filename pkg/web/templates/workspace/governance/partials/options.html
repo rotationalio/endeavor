@@ -1,0 +1,16 @@
+<!-- Proposed Option modal -->
+{{ with .ProviderTypeList }}
+
+<!-- Provider Type -->
+<div class="mb-4" id="providerTypeContainer">
+    <label for="providerName" class="form-label fw-semibold">Provider<span class="text-danger">*</span></label>
+    <select name="name" id="providerName" class="form-select select2" required>
+        <option value="">Select a provider...</option>
+        {{ range .Providers }}
+            {{ if .Name }}
+                <option value="{{ .ProviderType }}" data-endpoint="{{ .Endpoint }}" data-catalog-url="{{ .CatalogURL }}">{{ .Name }}</option>
+            {{ end }}
+        {{ end }}
+    </select>
+</div>
+{{ end }}

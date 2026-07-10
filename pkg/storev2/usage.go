@@ -6,7 +6,9 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
@@ -52,6 +54,20 @@ func (tx *Txn) DeleteUsage(id ulid.ULID) (sql.Result, error) {
 		return b.DeleteUsage(id)
 	}
 	return crud.Usage.Delete(tx.Tx, sql.Named("id", id))
+}
+
+func (tx *Txn) AggregateUsage(usage *models.Usage) error {
+	if b, ok := tx.Tx.(UsageStoreBackend); ok {
+		return b.AggregateUsage(usage)
+	}
+	return errors.ErrUnimplemented
+}
+
+func (tx *Txn) RecordUsage(ref resource.Reference, generation *models.Generation) error {
+	if b, ok := tx.Tx.(UsageStoreBackend); ok {
+		return b.RecordUsage(ref, generation)
+	}
+	return errors.ErrUnimplemented
 }
 
 //===========================================================================
@@ -100,5 +116,17 @@ func (s *Store) DeleteUsage(ctx context.Context, id ulid.ULID) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		_, err := tx.DeleteUsage(id)
 		return err
+	})
+}
+
+func (s *Store) AggregateUsage(ctx context.Context, usage *models.Usage) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.AggregateUsage(usage)
+	})
+}
+
+func (s *Store) RecordUsage(ctx context.Context, ref resource.Reference, generation *models.Generation) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.RecordUsage(ref, generation)
 	})
 }

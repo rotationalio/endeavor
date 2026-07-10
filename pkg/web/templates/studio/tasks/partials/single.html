@@ -26,7 +26,7 @@
           data-bs-original-title="Created Date" aria-label="Created Date">
         </i>
         <!-- TODO: Get user locale for accurate time stamp -->
-        <span>{{ datetime .Created }}</span>
+        <span>{{ .Created.Local.Format "Jan 02, 2006 15:04" }}</span>
       </div>
     </div>
   </div>

@@ -5,8 +5,9 @@ package store
 import (
 	"context"
 	"database/sql"
-	"go.rtnl.ai/endeavor/pkg/storev2/crud"
 	"time"
+
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -20,7 +21,8 @@ import (
 // SQL Constants
 //===========================================================================
 
-const setDefaultProviderCredentialSQL = "UPDATE provider_credentials SET is_default = CASE WHEN secret_id = :secret_id THEN TRUE ELSE FALSE END WHERE provider_id = :provider_id"
+const clearDefaultProviderCredentialSQL = "UPDATE provider_credentials SET is_default = FALSE WHERE provider_id = :provider_id AND is_default = TRUE"
+const promoteDefaultProviderCredentialSQL = "UPDATE provider_credentials SET is_default = TRUE WHERE provider_id = :provider_id AND secret_id = :secret_id"
 const updateProviderCredentialLastUsedSQL = "UPDATE provider_credentials SET last_used = :last_used, modified = :modified WHERE provider_id = :provider_id AND secret_id = :secret_id"
 
 //===========================================================================
@@ -76,7 +78,15 @@ func (tx *Txn) SetDefaultProviderCredential(providerID, secretID ulid.ULID) erro
 		return err
 	}
 
-	result, err := tx.Exec(setDefaultProviderCredentialSQL,
+	// Clear any existing default credentials.
+	if _, err := tx.Exec(clearDefaultProviderCredentialSQL,
+		sql.Named("provider_id", providerID),
+	); err != nil {
+		return err
+	}
+
+	// Promote the target credential as the default.
+	result, err := tx.Exec(promoteDefaultProviderCredentialSQL,
 		sql.Named("provider_id", providerID),
 		sql.Named("secret_id", secretID),
 	)
