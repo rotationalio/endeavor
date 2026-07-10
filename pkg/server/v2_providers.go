@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -195,6 +196,36 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 	}
 
 	c.JSON(http.StatusOK, api.NewProvider(provider))
+	return nil
+}
+
+// UpdateProviderStatus updates the [client.Status] of a provider. Use the status
+// name strings from [client.StatusNames] as the status parameter.
+func (s *Server) UpdateProviderStatus(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err    error
+		id     any
+		st     string
+		status client.Status
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return api.Error(http.StatusBadRequest, herr, "could not parse provider ID")
+	}
+
+	st = c.Param("status")
+	if st == "" {
+		return api.Error(http.StatusBadRequest, nil, "could not parse provider status")
+	}
+	if status, err = client.ParseStatus(st); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse provider status")
+	}
+
+	if err = s.storev2.UpdateProviderStatus(ctx, id, status); err != nil {
+		return s.ReplyStoreError(err, "provider")
+	}
+
+	c.Status(http.StatusNoContent)
 	return nil
 }
 

@@ -95,6 +95,7 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			providers.GET("/:id/edit", Handler("api.v2.editProvider", s.RetrieveProvider(providerEditTemplate)))
 			providers.GET("/:id/delete", Handler("api.v2.deleteProviderModal", s.RetrieveProvider(providerDeleteTemplate)))
 			providers.PUT("/:id", Handler("api.v2.updateProvider", s.UpdateProvider))
+			providers.PATCH("/:id/status/:status", Handler("api.v2.updateProviderStatus", s.UpdateProviderStatus))
 			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
 
 			providers.GET("/:id/models", Handler("api.v2.listProviderModels", s.ListProviderModels))
