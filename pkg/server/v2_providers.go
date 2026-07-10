@@ -225,61 +225,24 @@ func (s *Server) DeleteProvider(ctx context.Context, c *gin.Context) (herr *erro
 // Provider Model Handlers
 //=============================================================================
 
-// ListProviderModels returns models for a provider.
+// ListProviderModels returns models for a provider. Does not return restricted models.
 func (s *Server) ListProviderModels(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err              error
-		id               any
-		providerID       ulid.ULID
-		in               *api.ModelListQuery
-		listErrIsModelOp bool
-		models           []*models.Model
+		slugOrID any
+		models   *api.ModelList
 	)
 
-	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+	if slugOrID, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
-	in = &api.ModelListQuery{}
-	if err = c.BindQuery(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse model list query")
+	if models, herr = s.fetchModelListUnrestrictedOnly(ctx, c, slugOrID); herr != nil {
+		return herr
 	}
 
-	if err = s.storev2.WithReadOnly(ctx, func(tx *storev2.Txn) error {
-		if providerID, err = tx.ProviderExists(id); err != nil {
-			return err
-		}
+	// TODO: HTMX negotiation for provider models
 
-		if providerID.IsZero() {
-			return errors.ErrNotFound
-		}
-
-		cursor, cerr := tx.ListModels(in.Filter(DefaultListOrder).Where("provider_id", filter.Eq, providerID))
-		if cerr != nil {
-			listErrIsModelOp = true
-			return cerr
-		}
-		defer cursor.CloseRows()
-
-		if models, cerr = cursor.List(); cerr != nil {
-			listErrIsModelOp = true
-			return cerr
-		}
-		return nil
-	}); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
-			return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
-		}
-
-		if listErrIsModelOp {
-			return s.ReplyStoreError(err, "model")
-		}
-		return s.ReplyStoreError(err, "provider")
-	}
-
-	// TODO: HTMX response for provider models
-
-	c.JSON(http.StatusOK, api.NewModelList(models, &in.PageQuery))
+	c.JSON(http.StatusOK, models)
 	return nil
 }
 

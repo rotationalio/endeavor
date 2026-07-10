@@ -14,6 +14,12 @@ func (s *v2APISuite) TestV2ModelsErrors() {
 	s.T().Skip("TODO: add API v2 model endpoint error coverage (validation, db conflicts, malformed IDs, invalid JSON, not found)")
 }
 
+// TestV2ModelsUnrestrictedOnly ensures that only unrestricted models are returned.
+func (s *v2APISuite) TestV2ModelsUnrestrictedOnly() {
+	// TODO: add test coverage
+	s.T().Skip("TODO: add API v2 model endpoint unrestricted only list coverage")
+}
+
 // TODO: remove this once testing is complete
 // Ensure go test does not treat this file as empty of runnable symbols when suite filters vary.
 func TestV2ModelEndpointTODOPlaceholders(_ *testing.T) {}
