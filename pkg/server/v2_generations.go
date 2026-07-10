@@ -102,7 +102,7 @@ func (s *Server) RetrieveGeneration(ctx context.Context, c *gin.Context) (herr *
 		out *models.Generation
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -123,7 +123,7 @@ func (s *Server) UpdateGeneration(ctx context.Context, c *gin.Context) (herr *er
 		generation *models.Generation
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -156,7 +156,7 @@ func (s *Server) DeleteGeneration(ctx context.Context, c *gin.Context) (herr *er
 		id  ulid.ULID
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 

@@ -2,11 +2,11 @@ package mock
 
 import (
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
@@ -40,7 +40,7 @@ func (s *Store) CreateLicense(license *models.License) (sql.Result, error) {
 	panic(errors.Fmt("%s callback is not mocked", CreateLicense))
 }
 
-func (s *Store) RetrieveLicense(id ulid.ULID) (*models.License, error) {
+func (s *Store) RetrieveLicense(id sql.NamedArg) (*models.License, error) {
 	if s.OnRetrieveLicense != nil {
 		s.calls[RetrieveLicense]++
 		return s.OnRetrieveLicense(id)
@@ -59,7 +59,7 @@ func (s *Store) UpdateLicense(license *models.License) error {
 	panic(errors.Fmt("%s callback is not mocked", UpdateLicense))
 }
 
-func (s *Store) DeleteLicense(id ulid.ULID) (sql.Result, error) {
+func (s *Store) DeleteLicense(id sql.NamedArg) (sql.Result, error) {
 	if err := s.assertWritable(); err != nil {
 		return nil, err
 	}

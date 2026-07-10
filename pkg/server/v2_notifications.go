@@ -94,7 +94,7 @@ func (s *Server) RetrieveNotification(ctx context.Context, c *gin.Context) (herr
 	)
 
 	// Parse notification ID from URL parameters.
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -117,7 +117,7 @@ func (s *Server) UpdateNotification(ctx context.Context, c *gin.Context) (herr *
 	)
 
 	// Parse notification ID from URL parameters.
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -157,7 +157,7 @@ func (s *Server) UpdateNotificationRead(ctx context.Context, c *gin.Context) (he
 	)
 
 	// Parse notification ID from URL parameters.
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -192,7 +192,7 @@ func (s *Server) DeleteNotification(ctx context.Context, c *gin.Context) (herr *
 	)
 
 	// Parse notification ID from URL parameters.
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 

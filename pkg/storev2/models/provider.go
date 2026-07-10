@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"fmt"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
@@ -234,9 +235,36 @@ func (p *Provider) Equal(other *Provider) bool {
 }
 
 //============================================================================
-// Resource
+// Resource and Identifiers
 //============================================================================
 
 func (p *Provider) Resource() resource.Resource {
 	return resource.Provider
+}
+
+func (p *Provider) Identifiers() []sql.NamedArg {
+	if !p.ID.IsZero() {
+		return []sql.NamedArg{
+			{Name: "id", Value: p.ID},
+		}
+	}
+	if p.Slug != "" {
+		return []sql.NamedArg{
+			{Name: "slug", Value: p.Slug},
+		}
+	}
+
+	// Store should return an error if no identifier is provided.
+	return nil
+}
+
+func (p *Provider) SetIdentifier(id any) {
+	switch id := id.(type) {
+	case ulid.ULID:
+		p.ID = id
+	case string:
+		p.Slug = id
+	default:
+		panic(fmt.Sprintf("invalid identifier type: %T", id))
+	}
 }

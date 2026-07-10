@@ -162,9 +162,10 @@ type CofferSecretStore interface {
 type EnvironmentStore interface {
 	ListEnvironments(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
 	CreateEnvironment(*models.Environment) (sql.Result, error)
-	RetrieveEnvironment(ulid.ULID) (*models.Environment, error)
+	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
+	RetrieveEnvironment(sql.NamedArg) (*models.Environment, error)
 	UpdateEnvironment(*models.Environment) error
-	DeleteEnvironment(ulid.ULID) (sql.Result, error)
+	DeleteEnvironment(sql.NamedArg) (sql.Result, error)
 }
 
 type ExperimentPromptStore interface {
@@ -272,9 +273,9 @@ type IntegrationStore interface {
 type LicenseStore interface {
 	ListLicenses(filter.ListFilter) (tidal.Cursor[*models.License], error)
 	CreateLicense(*models.License) (sql.Result, error)
-	RetrieveLicense(ulid.ULID) (*models.License, error)
+	RetrieveLicense(sql.NamedArg) (*models.License, error)
 	UpdateLicense(*models.License) error
-	DeleteLicense(ulid.ULID) (sql.Result, error)
+	DeleteLicense(sql.NamedArg) (sql.Result, error)
 }
 
 type MCPPromptStore interface {
@@ -321,9 +322,9 @@ type MetricStore interface {
 type ModelStore interface {
 	ListModels(filter.ListFilter) (tidal.Cursor[*models.Model], error)
 	CreateModel(*models.Model) (sql.Result, error)
-	RetrieveModel(ulid.ULID) (*models.Model, error)
+	RetrieveModel(sql.NamedArg) (*models.Model, error)
 	UpdateModel(*models.Model) error
-	DeleteModel(ulid.ULID) (sql.Result, error)
+	DeleteModel(sql.NamedArg) (sql.Result, error)
 }
 
 type ModelGovernancePolicyStore interface {
@@ -351,10 +352,10 @@ type NotificationStore interface {
 type ProviderStore interface {
 	ListProviders(filter.ListFilter) (tidal.Cursor[*models.Provider], error)
 	CreateProvider(*models.Provider) (sql.Result, error)
-	RetrieveProvider(ulid.ULID) (*models.Provider, error)
+	RetrieveProvider(sql.NamedArg) (*models.Provider, error)
 	UpdateProvider(*models.Provider) error
-	UpdateProviderStatus(id ulid.ULID, status client.Status) error
-	DeleteProvider(ulid.ULID) (sql.Result, error)
+	UpdateProviderStatus(sql.NamedArg, client.Status) error
+	DeleteProvider(sql.NamedArg) (sql.Result, error)
 	ProviderExists(sql.NamedArg) (ulid.ULID, error)
 }
 
@@ -379,9 +380,9 @@ type ReviewStore interface {
 type SchemaStore interface {
 	ListSchemas(filter.ListFilter) (tidal.Cursor[*models.Schema], error)
 	CreateSchema(*models.Schema) (sql.Result, error)
-	RetrieveSchema(ulid.ULID) (*models.Schema, error)
+	RetrieveSchema(sql.NamedArg) (*models.Schema, error)
 	UpdateSchema(*models.Schema) error
-	DeleteSchema(ulid.ULID) (sql.Result, error)
+	DeleteSchema(sql.NamedArg) (sql.Result, error)
 }
 
 type ScoreStore interface {

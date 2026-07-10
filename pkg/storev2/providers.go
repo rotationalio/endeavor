@@ -5,9 +5,9 @@ package store
 import (
 	"context"
 	"database/sql"
-	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+	"go.rtnl.ai/ulid"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
@@ -15,10 +15,11 @@ import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/ulid"
 )
 
-const updateProviderStatusSQL = "UPDATE providers SET status = :status, modified = :modified WHERE id = :id"
+const (
+	updateProviderStatusSQL = "UPDATE providers SET status=:status, modified=:modified WHERE "
+)
 
 //===========================================================================
 // Txn Methods
@@ -31,11 +32,11 @@ func (tx *Txn) ListProviders(filter filter.ListFilter) (tidal.Cursor[*models.Pro
 	return crud.Providers.List(tx.Tx, filter)
 }
 
-func (tx *Txn) CreateProvider(provider *models.Provider) (sql.Result, error) {
+func (tx *Txn) CreateProvider(provider *models.Provider) (_ sql.Result, err error) {
 	if b, ok := tx.Tx.(ProviderStore); ok {
 		return b.CreateProvider(provider)
 	}
-	var err error
+
 	if provider.Slug, err = tx.uniqueSlug(provider.Name, provider.Slug, "providers"); err != nil {
 		return nil, err
 	}
@@ -43,58 +44,79 @@ func (tx *Txn) CreateProvider(provider *models.Provider) (sql.Result, error) {
 }
 
 // RetrieveProvider retrieves a provider by its ULID.
-func (tx *Txn) RetrieveProvider(id ulid.ULID) (*models.Provider, error) {
-	if b, ok := tx.Tx.(ProviderStore); ok {
-		return b.RetrieveProvider(id)
+func (tx *Txn) RetrieveProvider(ulidOrSlug any) (_ *models.Provider, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
+		return nil, err
 	}
-	return crud.Providers.Retrieve(tx.Tx, sql.Named("id", id))
+
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.RetrieveProvider(arg)
+	}
+	return crud.Providers.Retrieve(tx.Tx, arg)
 }
 
-func (tx *Txn) UpdateProvider(provider *models.Provider) error {
+func (tx *Txn) UpdateProvider(provider *models.Provider) (err error) {
 	if b, ok := tx.Tx.(ProviderStore); ok {
 		return b.UpdateProvider(provider)
 	}
+
+	if provider.Slug, err = tx.uniqueSlug(provider.Name, provider.Slug, "providers"); err != nil {
+		return err
+	}
+
 	return crud.Providers.Update(tx.Tx, provider)
 }
 
 // UpdateProviderStatus sets status and the modified timestamp for id.
-func (tx *Txn) UpdateProviderStatus(id ulid.ULID, status client.Status) error {
-	if b, ok := tx.Tx.(ProviderStore); ok {
-		return b.UpdateProviderStatus(id, status)
-	}
-	if id.IsZero() {
-		return errors.ErrMissingID
-	}
-	modified := fields.TimeNow()
-	result, err := tx.Exec(updateProviderStatusSQL,
-		sql.Named("status", status),
-		sql.Named("modified", modified),
-		sql.Named("id", id),
-	)
-	if err != nil {
+func (tx *Txn) UpdateProviderStatus(ulidOrSlug any, status client.Status) (err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
 		return err
 	}
+
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.UpdateProviderStatus(arg, status)
+	}
+
+	query := updateProviderStatusSQL + arg.Name + "=:" + arg.Name
+	params := []sql.NamedArg{
+		{Name: "status", Value: status},
+		{Name: "modified", Value: fields.TimeNow()},
+		arg,
+	}
+
+	var result sql.Result
+	if result, err = tx.Exec(query, params...); err != nil {
+		return err
+	}
+
 	if nRows, _ := result.RowsAffected(); nRows == 0 {
 		return errors.TidalErrNotFound
 	}
 	return nil
 }
 
-func (tx *Txn) DeleteProvider(id ulid.ULID) (sql.Result, error) {
-	if b, ok := tx.Tx.(ProviderStore); ok {
-		return b.DeleteProvider(id)
+func (tx *Txn) DeleteProvider(ulidOrSlug any) (_ sql.Result, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
+		return nil, err
 	}
-	return crud.Providers.Delete(tx.Tx, sql.Named("id", id))
+
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.DeleteProvider(arg)
+	}
+	return crud.Providers.Delete(tx.Tx, arg)
 }
 
 const (
-	providerExistsSQL = "SELECT id FROM providers WHERE %s = :%s"
+	providerExistsSQL = "SELECT id FROM providers WHERE "
 )
 
-// Returns true if the provider exists.
-func (tx *Txn) ProviderExists(ulidOrSlug any) (uid ulid.ULID, err error) {
-	arg, err := argumentFromID(ulidOrSlug)
-	if err != nil {
+// Returns the ID of the provider if it exists or ErrNotFound if it does not.
+func (tx *Txn) ProviderExists(ulidOrSlug any) (id ulid.ULID, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
 		return ulid.Zero, err
 	}
 
@@ -102,10 +124,11 @@ func (tx *Txn) ProviderExists(ulidOrSlug any) (uid ulid.ULID, err error) {
 		return b.ProviderExists(arg)
 	}
 
-	if err = tx.QueryRow(fmt.Sprintf(providerExistsSQL, arg.Name, arg.Name), arg).Scan(&uid); err != nil {
+	query := providerExistsSQL + arg.Name + "=:" + arg.Name
+	if err = tx.QueryRow(query, arg).Scan(&id); err != nil {
 		return ulid.Zero, err
 	}
-	return uid, nil
+	return id, nil
 }
 
 //===========================================================================
@@ -136,9 +159,9 @@ func (s *Store) CreateProvider(ctx context.Context, provider *models.Provider) e
 }
 
 // RetrieveProvider retrieves a provider by its ULID.
-func (s *Store) RetrieveProvider(ctx context.Context, id ulid.ULID) (provider *models.Provider, err error) {
+func (s *Store) RetrieveProvider(ctx context.Context, ulidOrSlug any) (provider *models.Provider, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
-		provider, terr = tx.RetrieveProvider(id)
+		provider, terr = tx.RetrieveProvider(ulidOrSlug)
 		return terr
 	})
 	return provider, err
@@ -150,23 +173,23 @@ func (s *Store) UpdateProvider(ctx context.Context, provider *models.Provider) e
 	})
 }
 
-func (s *Store) UpdateProviderStatus(ctx context.Context, id ulid.ULID, status client.Status) error {
+func (s *Store) UpdateProviderStatus(ctx context.Context, ulidOrSlug any, status client.Status) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
-		return tx.UpdateProviderStatus(id, status)
+		return tx.UpdateProviderStatus(ulidOrSlug, status)
 	})
 }
 
-func (s *Store) DeleteProvider(ctx context.Context, id ulid.ULID) error {
+func (s *Store) DeleteProvider(ctx context.Context, ulidOrSlug any) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
-		_, err := tx.DeleteProvider(id)
+		_, err := tx.DeleteProvider(ulidOrSlug)
 		return err
 	})
 }
 
-func (s *Store) ProviderExists(ctx context.Context, ulidOrSlug any) (uid ulid.ULID, err error) {
+func (s *Store) ProviderExists(ctx context.Context, ulidOrSlug any) (id ulid.ULID, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
-		uid, terr = tx.ProviderExists(ulidOrSlug)
+		id, terr = tx.ProviderExists(ulidOrSlug)
 		return terr
 	})
-	return uid, err
+	return id, err
 }

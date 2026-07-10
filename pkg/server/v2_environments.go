@@ -88,12 +88,12 @@ func (s *Server) CreateEnvironment(ctx context.Context, c *gin.Context) (herr *e
 func (s *Server) RetrieveEnvironment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
-		id  ulid.ULID
+		id  any
 		out *models.Environment
 	)
 
 	// Parse environment ID from URL parameters.
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -110,13 +110,13 @@ func (s *Server) RetrieveEnvironment(ctx context.Context, c *gin.Context) (herr 
 func (s *Server) UpdateEnvironment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err         error
-		id          ulid.ULID
+		id          any
 		in          *api.Environment
 		environment *models.Environment
 	)
 
 	// Parse environment ID from URL parameters.
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -132,7 +132,8 @@ func (s *Server) UpdateEnvironment(ctx context.Context, c *gin.Context) (herr *e
 	}
 
 	// Convert the API type to the environment database model.
-	in.ID = id
+	// TODO: need to update the CRUD parameters to accept any type of identifier.
+	in.ID = id.(ulid.ULID)
 	if environment, err = in.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process environment data")
 	}
@@ -150,10 +151,10 @@ func (s *Server) UpdateEnvironment(ctx context.Context, c *gin.Context) (herr *e
 func (s *Server) DeleteEnvironment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
-		id  ulid.ULID
+		id  any
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 

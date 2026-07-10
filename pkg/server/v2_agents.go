@@ -11,7 +11,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
-	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) ListAgents(ctx context.Context, c *gin.Context) *errors.HTTPError {
@@ -85,12 +84,12 @@ func (s *Server) RetrieveAgent(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
 			err   error
-			id    ulid.ULID
+			id    any
 			agent *models.Agent
 			out   *api.Agent
 		)
 
-		if id, herr = s.ParseULID(c, "id"); herr != nil {
+		if id, herr = ParseIdentifier(c, "id"); herr != nil {
 			return herr
 		}
 
@@ -113,12 +112,12 @@ func (s *Server) RetrieveAgent(htmlName string) HandlerFunc {
 func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err   error
-		id    ulid.ULID
+		id    any
 		in    *api.Agent
 		agent *models.Agent
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -136,7 +135,7 @@ func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.
 	}
 
 	// Set the ID to the URL id and update the agent in the store.
-	agent.ID = id
+	agent.SetIdentifier(id)
 	if err = s.storev2.UpdateAgent(ctx, agent); err != nil {
 		return s.ReplyStoreError(err, "agent")
 	}
@@ -155,10 +154,10 @@ func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.
 func (s *Server) DeleteAgent(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
-		id  ulid.ULID
+		id  any
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 

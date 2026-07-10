@@ -11,7 +11,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
@@ -33,13 +32,18 @@ func (tx *Txn) CreateModel(model *models.Model) (sql.Result, error) {
 }
 
 // RetrieveModel retrieves a model by its ULID.
-func (tx *Txn) RetrieveModel(id ulid.ULID) (model *models.Model, err error) {
+func (tx *Txn) RetrieveModel(ulidOrSlug any) (model *models.Model, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
+		return nil, err
+	}
+
 	if b, ok := tx.Tx.(ModelStore); ok {
-		return b.RetrieveModel(id)
+		return b.RetrieveModel(arg)
 	}
 
 	// Retrieve the model and its associations
-	if model, err = crud.Models.Retrieve(tx.Tx, sql.Named("id", id)); err != nil {
+	if model, err = crud.Models.Retrieve(tx.Tx, arg); err != nil {
 		return nil, err
 	}
 
@@ -59,7 +63,7 @@ func (tx *Txn) RetrieveModel(id ulid.ULID) (model *models.Model, err error) {
 
 	// Retrieve the model governance policies that restrict this model
 	var restrictions tidal.Cursor[*models.ModelGovernancePolicy]
-	if restrictions, err = tx.ListModelRestrictions(id); err != nil {
+	if restrictions, err = tx.ListModelRestrictions(model.ID); err != nil {
 		return nil, err
 	}
 	defer restrictions.CloseRows()
@@ -78,11 +82,16 @@ func (tx *Txn) UpdateModel(model *models.Model) error {
 	return crud.Models.Update(tx.Tx, model)
 }
 
-func (tx *Txn) DeleteModel(id ulid.ULID) (sql.Result, error) {
-	if b, ok := tx.Tx.(ModelStore); ok {
-		return b.DeleteModel(id)
+func (tx *Txn) DeleteModel(ulidOrSlug any) (_ sql.Result, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
+		return nil, err
 	}
-	return crud.Models.Delete(tx.Tx, sql.Named("id", id))
+
+	if b, ok := tx.Tx.(ModelStore); ok {
+		return b.DeleteModel(arg)
+	}
+	return crud.Models.Delete(tx.Tx, arg)
 }
 
 //===========================================================================
@@ -113,9 +122,9 @@ func (s *Store) CreateModel(ctx context.Context, model *models.Model) error {
 }
 
 // RetrieveModel retrieves a model by its ULID.
-func (s *Store) RetrieveModel(ctx context.Context, id ulid.ULID) (model *models.Model, err error) {
+func (s *Store) RetrieveModel(ctx context.Context, ulidOrSlug any) (model *models.Model, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
-		model, terr = tx.RetrieveModel(id)
+		model, terr = tx.RetrieveModel(ulidOrSlug)
 		return terr
 	})
 	return model, err
@@ -127,9 +136,9 @@ func (s *Store) UpdateModel(ctx context.Context, model *models.Model) error {
 	})
 }
 
-func (s *Store) DeleteModel(ctx context.Context, id ulid.ULID) error {
+func (s *Store) DeleteModel(ctx context.Context, ulidOrSlug any) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
-		_, err := tx.DeleteModel(id)
+		_, err := tx.DeleteModel(ulidOrSlug)
 		return err
 	})
 }
