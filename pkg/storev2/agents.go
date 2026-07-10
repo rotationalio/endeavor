@@ -7,17 +7,13 @@ import (
 	"database/sql"
 	"fmt"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var agents *tidal.CRUD[*models.Agent] = tidal.New[*models.Agent]("agents")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
 
 const (
 	agentExistsSQL = "SELECT id FROM agents WHERE %s = :%s"
@@ -31,18 +27,19 @@ func (tx *Txn) ListAgents(filter filter.ListFilter) (tidal.Cursor[*models.Agent]
 	if b, ok := tx.Tx.(AgentStore); ok {
 		return b.ListAgents(filter)
 	}
-	return agents.List(tx.Tx, filter)
+	return crud.Agents.List(tx.Tx, filter)
 }
 
-func (tx *Txn) CreateAgent(agent *models.Agent) (sql.Result, error) {
+func (tx *Txn) CreateAgent(agent *models.Agent) (_ sql.Result, err error) {
 	if b, ok := tx.Tx.(AgentStore); ok {
 		return b.CreateAgent(agent)
 	}
-	var err error
+
 	if agent.Slug, err = tx.uniqueSlug(agent.Name, agent.Slug, "agents"); err != nil {
 		return nil, err
 	}
-	return agents.Create(tx.Tx, agent)
+
+	return crud.Agents.Create(tx.Tx, agent)
 }
 
 // AgentExists checks whether an agent exists and returns its ULID.
@@ -63,39 +60,43 @@ func (tx *Txn) AgentExists(ulidOrSlug any) (uid ulid.ULID, err error) {
 
 // RetrieveAgent returns an agent by ULID or slug.
 // ulidOrSlug must be a [ulid.ULID] or non-empty slug string.
-func (tx *Txn) RetrieveAgent(ulidOrSlug any) (*models.Agent, error) {
-	arg, err := argumentFromID(ulidOrSlug)
-	if err != nil {
+func (tx *Txn) RetrieveAgent(ulidOrSlug any) (_ *models.Agent, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
 		return nil, err
 	}
+
 	if b, ok := tx.Tx.(AgentStore); ok {
 		return b.RetrieveAgent(arg)
 	}
-	return agents.Retrieve(tx.Tx, arg)
+
+	return crud.Agents.Retrieve(tx.Tx, arg)
 }
 
-func (tx *Txn) UpdateAgent(agent *models.Agent) error {
+func (tx *Txn) UpdateAgent(agent *models.Agent) (err error) {
 	if b, ok := tx.Tx.(AgentStore); ok {
 		return b.UpdateAgent(agent)
 	}
-	var err error
+
 	if agent.Slug, err = tx.uniqueSlug(agent.Name, agent.Slug, "agents"); err != nil {
 		return err
 	}
-	return agents.Update(tx.Tx, agent)
+	return crud.Agents.Update(tx.Tx, agent)
 }
 
 // DeleteAgent deletes an agent by ULID or slug.
 // ulidOrSlug must be a [ulid.ULID] or non-empty slug string.
-func (tx *Txn) DeleteAgent(ulidOrSlug any) (sql.Result, error) {
-	arg, err := argumentFromID(ulidOrSlug)
-	if err != nil {
+func (tx *Txn) DeleteAgent(ulidOrSlug any) (_ sql.Result, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
 		return nil, err
 	}
+
 	if b, ok := tx.Tx.(AgentStore); ok {
 		return b.DeleteAgent(arg)
 	}
-	return agents.Delete(tx.Tx, arg)
+
+	return crud.Agents.Delete(tx.Tx, arg)
 }
 
 //===========================================================================

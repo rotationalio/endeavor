@@ -2,10 +2,11 @@ package models
 
 import (
 	"database/sql"
+	"fmt"
 	"strings"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -29,7 +30,7 @@ type Provider struct {
 	CatalogCached fields.Timestamp    // When the model catalog was last cached (zero = never)
 	Extra         fields.NullJSONB    // Additional provider-specific configuration
 	UsageID       ulid.NullULID       // The ID of the cached usage aggregate for this provider
-	Status        enum.ClientStatus   // Current provider connection status.
+	Status        client.Status       // Current provider connection status.
 }
 
 var (
@@ -231,4 +232,39 @@ func (p *Provider) Equal(other *Provider) bool {
 		p.Extra.Equal(other.Extra) &&
 		p.Status == other.Status &&
 		CompareNullULID(p.UsageID, other.UsageID) == 0
+}
+
+//============================================================================
+// Resource and Identifiers
+//============================================================================
+
+func (p *Provider) Resource() resource.Resource {
+	return resource.Provider
+}
+
+func (p *Provider) Identifiers() []sql.NamedArg {
+	if !p.ID.IsZero() {
+		return []sql.NamedArg{
+			{Name: "id", Value: p.ID},
+		}
+	}
+	if p.Slug != "" {
+		return []sql.NamedArg{
+			{Name: "slug", Value: p.Slug},
+		}
+	}
+
+	// Store should return an error if no identifier is provided.
+	return nil
+}
+
+func (p *Provider) SetIdentifier(id any) {
+	switch id := id.(type) {
+	case ulid.ULID:
+		p.ID = id
+	case string:
+		p.Slug = id
+	default:
+		panic(fmt.Sprintf("invalid identifier type: %T", id))
+	}
 }

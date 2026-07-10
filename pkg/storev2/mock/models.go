@@ -2,11 +2,11 @@ package mock
 
 import (
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
@@ -40,7 +40,7 @@ func (s *Store) CreateModel(model *models.Model) (sql.Result, error) {
 	panic(errors.Fmt("%s callback is not mocked", CreateModel))
 }
 
-func (s *Store) RetrieveModel(id ulid.ULID) (*models.Model, error) {
+func (s *Store) RetrieveModel(id sql.NamedArg) (*models.Model, error) {
 	if s.OnRetrieveModel != nil {
 		s.calls[RetrieveModel]++
 		return s.OnRetrieveModel(id)
@@ -59,7 +59,7 @@ func (s *Store) UpdateModel(model *models.Model) error {
 	panic(errors.Fmt("%s callback is not mocked", UpdateModel))
 }
 
-func (s *Store) DeleteModel(id ulid.ULID) (sql.Result, error) {
+func (s *Store) DeleteModel(id sql.NamedArg) (sql.Result, error) {
 	if err := s.assertWritable(); err != nil {
 		return nil, err
 	}

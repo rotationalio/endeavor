@@ -11,6 +11,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/nlp/mathematics"
 	"go.rtnl.ai/nlp/text"
@@ -83,10 +85,11 @@ var _ radish.Task = (*AutomatedMetricsTask)(nil)
 
 // Computes automated metrics for a [models.Generation].
 func (t *AutomatedMetricsTask) Do(ctx context.Context) (err error) {
-	kvs := teltrace.UlidAttrs("generation.id", t.GenerationID)
-	kvs = append(kvs, teltrace.UlidAttrs("task.id", t.TaskID)...)
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.automated_metrics",
-		trace.WithAttributes(kvs...))
+		trace.WithAttributes(
+			attrs.ULID(resource.Generation, t.GenerationID),
+			attrs.ULID(resource.Task, t.TaskID),
+		))
 	defer func() { spanEnd("automated metrics computed", err) }()
 
 	t.Log().DebugContext(ctx, "computing automated metrics")
@@ -293,10 +296,11 @@ var _ radish.Task = (*MetricsAggregationTask)(nil)
 
 // Aggregates metrics for a [models.Run]. This method is idempotent and can be re-run.
 func (t *MetricsAggregationTask) Do(ctx context.Context) (err error) {
-	kvs := teltrace.UlidAttrs("run.id", t.RunID)
-	kvs = append(kvs, teltrace.UlidAttrs("task.id", t.TaskID)...)
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.metrics_aggregation",
-		trace.WithAttributes(kvs...))
+		trace.WithAttributes(
+			attrs.ULID(resource.Run, t.RunID),
+			attrs.ULID(resource.Task, t.TaskID),
+		))
 	defer func() { spanEnd("run metrics aggregation completed", err) }()
 
 	t.Log().DebugContext(ctx, "computing metrics aggregations")
@@ -449,11 +453,12 @@ var _ radish.Task = (*PromptResponseCoherenceTask)(nil)
 
 // Computes prompt-response coherence for a [models.Generation].
 func (t *PromptResponseCoherenceTask) Do(ctx context.Context) (err error) {
-	kvs := teltrace.UlidAttrs("generation.id", t.GenerationID)
-	kvs = append(kvs, teltrace.UlidAttrs("task.id", t.TaskID)...)
-	kvs = append(kvs, teltrace.UlidAttrs("metric.id", t.MetricID)...)
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "flask.task.prompt_response_coherence",
-		trace.WithAttributes(kvs...))
+		trace.WithAttributes(
+			attrs.ULID(resource.Generation, t.GenerationID),
+			attrs.ULID(resource.Task, t.TaskID),
+			attrs.ULID(resource.Metric, t.MetricID),
+		))
 	defer func() { spanEnd("prompt-response coherence computed", err) }()
 
 	t.Log().DebugContext(ctx, "computing prompt-response coherence")

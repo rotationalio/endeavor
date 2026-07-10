@@ -13,7 +13,8 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	merrs "go.rtnl.ai/endeavor/pkg/errors"
 	models "go.rtnl.ai/endeavor/pkg/store/models"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/ulid"
 )
 
@@ -33,7 +34,7 @@ const (
 
 // CreateSecret inserts a new coffer_secrets row.
 func (t *Tx) CreateSecret(row *models.CofferSecret) (err error) {
-	_, spanEnd := t.Span("createSecret", teltrace.UlidAttrs("coffer.secret.id", row.ID)...)
+	_, spanEnd := t.Span("createSecret", attrs.ULID(resource.CofferSecret, row.ID))
 	defer func() { spanEnd("created coffer secret", err) }()
 
 	if _, err = row.Prepare(); err != nil {
@@ -48,7 +49,7 @@ func (t *Tx) CreateSecret(row *models.CofferSecret) (err error) {
 
 // RetrieveSecret loads one row by namespace and ULID id.
 func (t *Tx) RetrieveSecret(namespace string, id ulid.ULID) (out *models.CofferSecret, err error) {
-	_, spanEnd := t.Span("retrieveSecret", teltrace.UlidAttrs("coffer.secret.id", id)...)
+	_, spanEnd := t.Span("retrieveSecret", attrs.ULID(resource.CofferSecret, id))
 	defer func() { spanEnd("retrieved coffer secret", err) }()
 
 	out = &models.CofferSecret{}
@@ -63,7 +64,7 @@ func (t *Tx) RetrieveSecret(namespace string, id ulid.ULID) (out *models.CofferS
 
 // ReplaceSecret overwrites ciphertext and key_id for an existing row.
 func (t *Tx) ReplaceSecret(namespace string, id ulid.ULID, ciphertext, keyID []byte) (err error) {
-	_, spanEnd := t.Span("replaceSecret", teltrace.UlidAttrs("coffer.secret.id", id)...)
+	_, spanEnd := t.Span("replaceSecret", attrs.ULID(resource.CofferSecret, id))
 	defer func() { spanEnd("replaced coffer secret", err) }()
 
 	mod := time.Now().UTC()
@@ -83,7 +84,7 @@ func (t *Tx) ReplaceSecret(namespace string, id ulid.ULID, ciphertext, keyID []b
 
 // DeleteSecret removes a row by namespace and ULID id.
 func (t *Tx) DeleteSecret(namespace string, id ulid.ULID) (err error) {
-	_, spanEnd := t.Span("deleteSecret", teltrace.UlidAttrs("coffer.secret.id", id)...)
+	_, spanEnd := t.Span("deleteSecret", attrs.ULID(resource.CofferSecret, id))
 	defer func() { spanEnd("deleted coffer secret", err) }()
 
 	if _, err = t.Exec(deleteSecretSQL, namespace, id); err != nil {
@@ -94,7 +95,7 @@ func (t *Tx) DeleteSecret(namespace string, id ulid.ULID) (err error) {
 
 // CompareAndSwapSecret updates ciphertext when the row exists and ciphertext matches oldCipher.
 func (t *Tx) CompareAndSwapSecret(namespace string, id ulid.ULID, oldCipher, newCipher, newKeyID []byte) (err error) {
-	_, spanEnd := t.Span("compareAndSwapSecret", teltrace.UlidAttrs("coffer.secret.id", id)...)
+	_, spanEnd := t.Span("compareAndSwapSecret", attrs.ULID(resource.CofferSecret, id))
 	defer func() { spanEnd("compare-and-swapped coffer secret", err) }()
 
 	row := &models.CofferSecret{}

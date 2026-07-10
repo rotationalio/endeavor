@@ -22,9 +22,10 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/tidal/filter"
@@ -120,9 +121,9 @@ type Store struct {
 	// EnvironmentStore callbacks
 	OnListEnvironments    func(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
 	OnCreateEnvironment   func(*models.Environment) (sql.Result, error)
-	OnRetrieveEnvironment func(ulid.ULID) (*models.Environment, error)
+	OnRetrieveEnvironment func(sql.NamedArg) (*models.Environment, error)
 	OnUpdateEnvironment   func(*models.Environment) error
-	OnDeleteEnvironment   func(ulid.ULID) (sql.Result, error)
+	OnDeleteEnvironment   func(sql.NamedArg) (sql.Result, error)
 
 	// ExperimentPromptStore callbacks
 	OnListExperimentPrompts    func(filter.ListFilter) (tidal.Cursor[*models.ExperimentPrompt], error)
@@ -189,16 +190,16 @@ type Store struct {
 	OnCreateIntegration             func(*models.Integration) (sql.Result, error)
 	OnRetrieveIntegration           func(ulid.ULID) (*models.Integration, error)
 	OnUpdateIntegration             func(*models.Integration) error
-	OnUpdateIntegrationStatus       func(ulid.ULID, enum.ClientStatus) error
-	OnAtomicUpdateIntegrationStatus func(ulid.ULID, enum.ClientStatus, enum.ClientStatus) error
+	OnUpdateIntegrationStatus       func(ulid.ULID, client.Status) error
+	OnAtomicUpdateIntegrationStatus func(ulid.ULID, client.Status, client.Status) error
 	OnDeleteIntegration             func(ulid.ULID) (sql.Result, error)
 
 	// LicenseStore callbacks
 	OnListLicenses    func(filter.ListFilter) (tidal.Cursor[*models.License], error)
 	OnCreateLicense   func(*models.License) (sql.Result, error)
-	OnRetrieveLicense func(ulid.ULID) (*models.License, error)
+	OnRetrieveLicense func(sql.NamedArg) (*models.License, error)
 	OnUpdateLicense   func(*models.License) error
-	OnDeleteLicense   func(ulid.ULID) (sql.Result, error)
+	OnDeleteLicense   func(sql.NamedArg) (sql.Result, error)
 
 	// MCPPromptStore callbacks
 	OnListMCPPrompts    func(filter.ListFilter) (tidal.Cursor[*models.MCPPrompt], error)
@@ -246,18 +247,18 @@ type Store struct {
 	// ModelStore callbacks
 	OnListModels    func(filter.ListFilter) (tidal.Cursor[*models.Model], error)
 	OnCreateModel   func(*models.Model) (sql.Result, error)
-	OnRetrieveModel func(ulid.ULID) (*models.Model, error)
+	OnRetrieveModel func(sql.NamedArg) (*models.Model, error)
 	OnUpdateModel   func(*models.Model) error
-	OnDeleteModel   func(ulid.ULID) (sql.Result, error)
+	OnDeleteModel   func(sql.NamedArg) (sql.Result, error)
 
 	// ProviderStore callbacks
 	OnListProviders        func(filter.ListFilter) (tidal.Cursor[*models.Provider], error)
 	OnCreateProvider       func(*models.Provider) (sql.Result, error)
-	OnRetrieveProvider     func(ulid.ULID) (*models.Provider, error)
+	OnRetrieveProvider     func(sql.NamedArg) (*models.Provider, error)
 	OnUpdateProvider       func(*models.Provider) error
-	OnUpdateProviderStatus func(ulid.ULID, enum.ClientStatus) error
-	OnDeleteProvider       func(ulid.ULID) (sql.Result, error)
-	OnProviderExists       func(ulid.ULID) (bool, error)
+	OnUpdateProviderStatus func(sql.NamedArg, client.Status) error
+	OnDeleteProvider       func(sql.NamedArg) (sql.Result, error)
+	OnProviderExists       func(sql.NamedArg) (ulid.ULID, error)
 
 	// ProviderCredentialStore callbacks
 	OnListProviderCredentials          func(filter.ListFilter) (tidal.Cursor[*models.ProviderCredential], error)
@@ -278,9 +279,9 @@ type Store struct {
 	// SchemaStore callbacks
 	OnListSchemas    func(filter.ListFilter) (tidal.Cursor[*models.Schema], error)
 	OnCreateSchema   func(*models.Schema) (sql.Result, error)
-	OnRetrieveSchema func(ulid.ULID) (*models.Schema, error)
+	OnRetrieveSchema func(sql.NamedArg) (*models.Schema, error)
 	OnUpdateSchema   func(*models.Schema) error
-	OnDeleteSchema   func(ulid.ULID) (sql.Result, error)
+	OnDeleteSchema   func(sql.NamedArg) (sql.Result, error)
 
 	// ScoreStore callbacks
 	OnListScores    func(filter.ListFilter) (tidal.Cursor[*models.Score], error)
@@ -345,11 +346,13 @@ type Store struct {
 	OnDeleteTestCaseVersion   func(ulid.ULID) (sql.Result, error)
 
 	// UsageStore callbacks
-	OnListUsages    func(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
-	OnCreateUsage   func(*models.Usage) (sql.Result, error)
-	OnRetrieveUsage func(ulid.ULID) (*models.Usage, error)
-	OnUpdateUsage   func(*models.Usage) error
-	OnDeleteUsage   func(ulid.ULID) (sql.Result, error)
+	OnListUsages     func(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
+	OnCreateUsage    func(*models.Usage) (sql.Result, error)
+	OnRetrieveUsage  func(ulid.ULID) (*models.Usage, error)
+	OnUpdateUsage    func(*models.Usage) error
+	OnDeleteUsage    func(ulid.ULID) (sql.Result, error)
+	OnAggregateUsage func(*models.Usage) error
+	OnRecordUsage    func(resource.Reference, *models.Generation) error
 
 	// UserStore callbacks
 	OnListUsers    func(filter.ListFilter) (tidal.Cursor[*models.User], error)

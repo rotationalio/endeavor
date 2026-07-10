@@ -6,19 +6,15 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var usages *tidal.CRUD[*models.Usage] = tidal.New[*models.Usage]("usage")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
-
-// None defined yet.
 
 //===========================================================================
 // Txn Methods
@@ -28,14 +24,14 @@ func (tx *Txn) ListUsages(filter filter.ListFilter) (tidal.Cursor[*models.Usage]
 	if b, ok := tx.Tx.(UsageStore); ok {
 		return b.ListUsages(filter)
 	}
-	return usages.List(tx.Tx, filter)
+	return crud.Usage.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateUsage(usage *models.Usage) (sql.Result, error) {
 	if b, ok := tx.Tx.(UsageStore); ok {
 		return b.CreateUsage(usage)
 	}
-	return usages.Create(tx.Tx, usage)
+	return crud.Usage.Create(tx.Tx, usage)
 }
 
 // RetrieveUsage retrieves a usage row by its ULID.
@@ -43,21 +39,35 @@ func (tx *Txn) RetrieveUsage(id ulid.ULID) (*models.Usage, error) {
 	if b, ok := tx.Tx.(UsageStore); ok {
 		return b.RetrieveUsage(id)
 	}
-	return usages.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.Usage.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
 func (tx *Txn) UpdateUsage(usage *models.Usage) error {
 	if b, ok := tx.Tx.(UsageStore); ok {
 		return b.UpdateUsage(usage)
 	}
-	return usages.Update(tx.Tx, usage)
+	return crud.Usage.Update(tx.Tx, usage)
 }
 
 func (tx *Txn) DeleteUsage(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(UsageStore); ok {
 		return b.DeleteUsage(id)
 	}
-	return usages.Delete(tx.Tx, sql.Named("id", id))
+	return crud.Usage.Delete(tx.Tx, sql.Named("id", id))
+}
+
+func (tx *Txn) AggregateUsage(usage *models.Usage) error {
+	if b, ok := tx.Tx.(UsageStoreBackend); ok {
+		return b.AggregateUsage(usage)
+	}
+	return errors.ErrUnimplemented
+}
+
+func (tx *Txn) RecordUsage(ref resource.Reference, generation *models.Generation) error {
+	if b, ok := tx.Tx.(UsageStoreBackend); ok {
+		return b.RecordUsage(ref, generation)
+	}
+	return errors.ErrUnimplemented
 }
 
 //===========================================================================
@@ -66,7 +76,7 @@ func (tx *Txn) DeleteUsage(id ulid.ULID) (sql.Result, error) {
 
 // TODO: have the ListUsages method return a tidal.Page[*models.Usage] so that
 // we can close the transaction and do a complete read of the tidal page. For
-// now, we just return the list of usages.
+// now, we just return the list of usage records.
 func (s *Store) ListUsages(ctx context.Context, filter filter.ListFilter) (out []*models.Usage, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
 		var cursor tidal.Cursor[*models.Usage]
@@ -106,5 +116,17 @@ func (s *Store) DeleteUsage(ctx context.Context, id ulid.ULID) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		_, err := tx.DeleteUsage(id)
 		return err
+	})
+}
+
+func (s *Store) AggregateUsage(ctx context.Context, usage *models.Usage) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.AggregateUsage(usage)
+	})
+}
+
+func (s *Store) RecordUsage(ctx context.Context, ref resource.Reference, generation *models.Generation) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.RecordUsage(ref, generation)
 	})
 }

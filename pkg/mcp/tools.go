@@ -12,6 +12,8 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
 )
@@ -24,9 +26,9 @@ func ListTools(ctx context.Context, integration *models.Integration) (tools []*m
 	)
 
 	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.list_tools",
-		trace.WithAttributes(teltrace.EndeavorString("integration.id", integration.ID.String())))
+		trace.WithAttributes(attrs.ULID(resource.Integration, integration.ID)))
 	defer func() {
-		span.SetAttributes(teltrace.EndeavorInt("mcp.tools.count", len(tools)))
+		span.SetAttributes(attrs.Int("mcp.tools.count", len(tools)))
 		if errors.Is(err, ErrServerNotCapable) {
 			rlog.DebugAttrs(ctx, "mcp list tools skipped: server has no tools capability",
 				slog.String("integration_id", integration.ID.String()),
@@ -79,7 +81,7 @@ func ListTools(ctx context.Context, integration *models.Integration) (tools []*m
 						slog.String("tool_name", tool.Name),
 					)
 					teltrace.AddSpanEvent(ctx, "mcp.list_tools.convert_skipped",
-						teltrace.EndeavorString("mcp.tool.name", tool.Name),
+						attrs.String("mcp.tool.name", tool.Name),
 					)
 					continue
 				}
@@ -106,8 +108,8 @@ func CallTool(ctx context.Context, tool *models.MCPTool, input any) (result stri
 
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.call_tool",
 		trace.WithAttributes(
-			teltrace.EndeavorString("integration.id", tool.IntegrationID.String()),
-			teltrace.EndeavorString("mcp.tool.name", tool.Name),
+			attrs.ULID(resource.Integration, tool.IntegrationID),
+			attrs.String("mcp.tool.name", tool.Name),
 		))
 	defer func() { spanEnd("MCP tool call completed", err) }()
 

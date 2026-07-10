@@ -2,8 +2,10 @@ package models
 
 import (
 	"database/sql"
+	"fmt"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
@@ -164,4 +166,40 @@ func (e *Environment) Equal(other *Environment) bool {
 		return e == other
 	}
 	return e.Compare(other) == 0
+}
+
+//============================================================================
+// Resource and Identifiers
+//============================================================================
+
+func (e *Environment) Resource() resource.Resource {
+	return resource.Environment
+}
+
+func (e *Environment) Identifiers() []sql.NamedArg {
+	if !e.ID.IsZero() {
+		return []sql.NamedArg{
+			{Name: "id", Value: e.ID},
+		}
+	}
+
+	if e.Slug != "" {
+		return []sql.NamedArg{
+			{Name: "slug", Value: e.Slug},
+		}
+	}
+
+	// Store should return an error if no identifier is provided.
+	return nil
+}
+
+func (e *Environment) SetIdentifier(id any) {
+	switch id := id.(type) {
+	case ulid.ULID:
+		e.ID = id
+	case string:
+		e.Slug = id
+	default:
+		panic(fmt.Sprintf("invalid identifier type: %T", id))
+	}
 }

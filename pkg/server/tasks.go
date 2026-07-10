@@ -6,8 +6,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
-	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -15,8 +13,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
@@ -202,7 +201,7 @@ func (s *Server) fetchTasks(ctx context.Context, c *gin.Context) (out *api.TaskL
 			Reply:  api.Error("agent not found"),
 		}
 	}
-	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("agent.id", agentID)...)
+	trace.SpanFromContext(ctx).SetAttributes(attrs.ULID(resource.Agent, agentID))
 
 	// Parse the list query parameters
 	in = &api.TaskListQuery{}
@@ -259,7 +258,7 @@ func (s *Server) CreateTaskV1(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("agent not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("agent.id", agentID)...)
+	span.SetAttributes(attrs.ULID(resource.Agent, agentID))
 
 	// Bind the request body to the task model
 	in = &api.Task{}
@@ -314,11 +313,7 @@ func (s *Server) CreateTaskV1(c *gin.Context) {
 	}
 
 	// Telemetry metric
-	if telemetry.TasksCreatedCounter != nil {
-		telemetry.TasksCreatedCounter.Add(c.Request.Context(), 1, metric.WithAttributeSet(attribute.NewSet(
-			telemetry.UserAttributes(c)...,
-		)))
-	}
+	telemetry.IncrTasksCounter(ctx, telemetry.UserAttributes(c)...)
 
 	// If this is an HTMX request, redirect to the task detail page if the request did not originate on the
 	// test case management or evaluation management page.
@@ -417,7 +412,7 @@ func (s *Server) retrieveTask(ctx context.Context, c *gin.Context) (out *api.Tas
 			Reply:  api.Error("task not found"),
 		}
 	}
-	trace.SpanFromContext(ctx).SetAttributes(teltrace.UlidAttrs("task.id", id)...)
+	trace.SpanFromContext(ctx).SetAttributes(attrs.ULID(resource.Task, id))
 
 	// Get the task from the store
 	if task, err = s.store.RetrieveTask(ctx, id); err != nil {
@@ -467,7 +462,7 @@ func (s *Server) UpdateTaskV1(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("task.id", id)...)
+	span.SetAttributes(attrs.ULID(resource.Task, id))
 
 	// Bind the request body to the task model
 	in = &api.Task{}
@@ -540,7 +535,7 @@ func (s *Server) DeleteTaskV1(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("task not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("task.id", id)...)
+	span.SetAttributes(attrs.ULID(resource.Task, id))
 
 	// Delete the task from the store
 	if err = s.store.DeleteTask(ctx, id); err != nil {
@@ -552,6 +547,9 @@ func (s *Server) DeleteTaskV1(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete task"))
 		return
 	}
+
+	// Telemetry metric
+	telemetry.DecrTasksCounter(ctx, telemetry.UserAttributes(c)...)
 
 	// Handle HTMX requests
 	if htmx.TriggerDeleteEvent(c, htmx.HTMXTask) {

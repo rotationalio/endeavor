@@ -7,6 +7,8 @@ import (
 	"database/sql"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
@@ -15,13 +17,12 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-var providerCredentials = NewComposite[*models.ProviderCredential]("provider_credentials", "provider_id", "secret_id")
-
 //===========================================================================
 // SQL Constants
 //===========================================================================
 
-const setDefaultProviderCredentialSQL = "UPDATE provider_credentials SET is_default = CASE WHEN secret_id = :secret_id THEN TRUE ELSE FALSE END WHERE provider_id = :provider_id"
+const clearDefaultProviderCredentialSQL = "UPDATE provider_credentials SET is_default = FALSE WHERE provider_id = :provider_id AND is_default = TRUE"
+const promoteDefaultProviderCredentialSQL = "UPDATE provider_credentials SET is_default = TRUE WHERE provider_id = :provider_id AND secret_id = :secret_id"
 const updateProviderCredentialLastUsedSQL = "UPDATE provider_credentials SET last_used = :last_used, modified = :modified WHERE provider_id = :provider_id AND secret_id = :secret_id"
 
 //===========================================================================
@@ -32,35 +33,35 @@ func (tx *Txn) ListProviderCredentials(filter filter.ListFilter) (tidal.Cursor[*
 	if b, ok := tx.Tx.(ProviderCredentialStore); ok {
 		return b.ListProviderCredentials(filter)
 	}
-	return providerCredentials.List(tx.Tx, filter)
+	return crud.ProviderCredentials.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateProviderCredential(row *models.ProviderCredential) (sql.Result, error) {
 	if b, ok := tx.Tx.(ProviderCredentialStore); ok {
 		return b.CreateProviderCredential(row)
 	}
-	return providerCredentials.Create(tx.Tx, row)
+	return crud.ProviderCredentials.Create(tx.Tx, row)
 }
 
 func (tx *Txn) RetrieveProviderCredential(providerID, secretID ulid.ULID) (*models.ProviderCredential, error) {
 	if b, ok := tx.Tx.(ProviderCredentialStore); ok {
 		return b.RetrieveProviderCredential(providerID, secretID)
 	}
-	return providerCredentials.Retrieve(tx.Tx, sql.Named("provider_id", providerID), sql.Named("secret_id", secretID))
+	return crud.ProviderCredentials.Retrieve(tx.Tx, sql.Named("provider_id", providerID), sql.Named("secret_id", secretID))
 }
 
 func (tx *Txn) UpdateProviderCredential(row *models.ProviderCredential) error {
 	if b, ok := tx.Tx.(ProviderCredentialStore); ok {
 		return b.UpdateProviderCredential(row)
 	}
-	return providerCredentials.Update(tx.Tx, row)
+	return crud.ProviderCredentials.Update(tx.Tx, row)
 }
 
 func (tx *Txn) DeleteProviderCredential(providerID, secretID ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(ProviderCredentialStore); ok {
 		return b.DeleteProviderCredential(providerID, secretID)
 	}
-	return providerCredentials.Delete(tx.Tx, sql.Named("provider_id", providerID), sql.Named("secret_id", secretID))
+	return crud.ProviderCredentials.Delete(tx.Tx, sql.Named("provider_id", providerID), sql.Named("secret_id", secretID))
 }
 
 func (tx *Txn) SetDefaultProviderCredential(providerID, secretID ulid.ULID) error {
@@ -77,7 +78,15 @@ func (tx *Txn) SetDefaultProviderCredential(providerID, secretID ulid.ULID) erro
 		return err
 	}
 
-	result, err := tx.Exec(setDefaultProviderCredentialSQL,
+	// Clear any existing default credentials.
+	if _, err := tx.Exec(clearDefaultProviderCredentialSQL,
+		sql.Named("provider_id", providerID),
+	); err != nil {
+		return err
+	}
+
+	// Promote the target credential as the default.
+	result, err := tx.Exec(promoteDefaultProviderCredentialSQL,
 		sql.Named("provider_id", providerID),
 		sql.Named("secret_id", secretID),
 	)

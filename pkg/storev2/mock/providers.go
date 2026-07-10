@@ -3,8 +3,8 @@ package mock
 import (
 	"database/sql"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
@@ -44,7 +44,7 @@ func (s *Store) CreateProvider(provider *models.Provider) (sql.Result, error) {
 	panic(errors.Fmt("%s callback is not mocked", CreateProvider))
 }
 
-func (s *Store) RetrieveProvider(id ulid.ULID) (*models.Provider, error) {
+func (s *Store) RetrieveProvider(id sql.NamedArg) (*models.Provider, error) {
 	if s.OnRetrieveProvider != nil {
 		s.calls[RetrieveProvider]++
 		return s.OnRetrieveProvider(id)
@@ -63,7 +63,7 @@ func (s *Store) UpdateProvider(provider *models.Provider) error {
 	panic(errors.Fmt("%s callback is not mocked", UpdateProvider))
 }
 
-func (s *Store) UpdateProviderStatus(id ulid.ULID, status enum.ClientStatus) error {
+func (s *Store) UpdateProviderStatus(id sql.NamedArg, status client.Status) error {
 	if err := s.assertWritable(); err != nil {
 		return err
 	}
@@ -74,7 +74,7 @@ func (s *Store) UpdateProviderStatus(id ulid.ULID, status enum.ClientStatus) err
 	panic(errors.Fmt("%s callback is not mocked", UpdateProviderStatus))
 }
 
-func (s *Store) DeleteProvider(id ulid.ULID) (sql.Result, error) {
+func (s *Store) DeleteProvider(id sql.NamedArg) (sql.Result, error) {
 	if err := s.assertWritable(); err != nil {
 		return nil, err
 	}
@@ -85,10 +85,10 @@ func (s *Store) DeleteProvider(id ulid.ULID) (sql.Result, error) {
 	panic(errors.Fmt("%s callback is not mocked", DeleteProvider))
 }
 
-func (s *Store) ProviderExists(id ulid.ULID) (bool, error) {
+func (s *Store) ProviderExists(arg sql.NamedArg) (ulid.ULID, error) {
 	if s.OnProviderExists != nil {
 		s.calls[ProviderExists]++
-		return s.OnProviderExists(id)
+		return s.OnProviderExists(arg)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ProviderExists))
 }

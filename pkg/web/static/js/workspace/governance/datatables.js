@@ -1,7 +1,7 @@
 import { initializeDatatables } from "../../ui/datatables.js";
 
 export function initializeModelProvidersTable(content) {
-  const modelProvidersTableSelector = "#model-providers-table-static";
+  const modelProvidersTableSelector = "#model-providers-table";
   const modelProvidersTableOptions = {
     searching: true,
     layout: {

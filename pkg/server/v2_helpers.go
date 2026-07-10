@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/slugify"
 )
 
 //=============================================================================
@@ -24,12 +25,35 @@ const DefaultListOrder = "-created"
 //=============================================================================
 
 // ParseULID parses a required ULID path parameter and writes a standard APIv2 error reply.
-func (s *Server) ParseULID(c *gin.Context, param string) (id ulid.ULID, _ *errors.HTTPError) {
+func ParseULID(c *gin.Context, param string) (id ulid.ULID, _ *errors.HTTPError) {
 	var err error
 	if id, err = api.ParseULID(param, c.Param(param)); err != nil {
-		return id, api.Error(http.StatusBadRequest, err, "could not parse object ID")
+		return id, api.Error(http.StatusNotFound, err, "could not parse object ID")
 	}
 	return id, nil
+}
+
+// ParseIdentifier parses the required ULID or slug URL path parameter. If it fails to
+// find either a valid ULID or a slug it returns a 404 not found error. The identifier
+// returned is either the parsed ULID or a slug string.
+func ParseIdentifier(c *gin.Context, param string) (id any, _ *errors.HTTPError) {
+	var identifier string
+	if identifier = c.Param(param); identifier == "" {
+		return nil, api.Error(http.StatusNotFound, errors.ErrNotFound, "missing identifier for resource")
+	}
+
+	// First attempt to check if the identifier is a valid ULID.
+	if uid, err := ulid.Parse(identifier); err == nil {
+		return uid, nil
+	}
+
+	// If not, check if it is a valid slug.
+	if err := slugify.Validate(identifier); err == nil {
+		return identifier, nil
+	}
+
+	// Otherwise return a 404 not found error.
+	return nil, api.Error(http.StatusNotFound, errors.ErrNotFound, "unknown identifier for resource")
 }
 
 // Return an error if the two ULIDs do not match or are null.

@@ -7,6 +7,8 @@ import (
 	"database/sql"
 	"fmt"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -15,12 +17,6 @@ import (
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-var tasks *tidal.CRUD[*models.Task] = tidal.New[*models.Task]("tasks")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
 
 const (
 	taskExistsSQL = "SELECT id FROM tasks WHERE %s = :%s"
@@ -43,7 +39,7 @@ func (tx *Txn) ListTasks(filter filter.ListFilter) (tidal.Cursor[*models.Task], 
 	if b, ok := tx.Tx.(TaskStore); ok {
 		return b.ListTasks(filter)
 	}
-	return tasks.List(tx.Tx, filter)
+	return crud.Tasks.List(tx.Tx, filter)
 }
 
 func (tx *Txn) CreateTask(task *models.Task) (sql.Result, error) {
@@ -54,7 +50,7 @@ func (tx *Txn) CreateTask(task *models.Task) (sql.Result, error) {
 	if task.Slug, err = tx.uniqueSlug(task.Name, task.Slug, "tasks"); err != nil {
 		return nil, err
 	}
-	return tasks.Create(tx.Tx, task)
+	return crud.Tasks.Create(tx.Tx, task)
 }
 
 // TaskExists checks whether a task exists and returns its ULID.
@@ -83,7 +79,7 @@ func (tx *Txn) RetrieveTask(ulidOrSlug any) (*models.Task, error) {
 	if b, ok := tx.Tx.(TaskStore); ok {
 		return b.RetrieveTask(arg)
 	}
-	return tasks.Retrieve(tx.Tx, arg)
+	return crud.Tasks.Retrieve(tx.Tx, arg)
 }
 
 func (tx *Txn) UpdateTask(task *models.Task) error {
@@ -94,7 +90,7 @@ func (tx *Txn) UpdateTask(task *models.Task) error {
 	if task.Slug, err = tx.uniqueSlug(task.Name, task.Slug, "tasks"); err != nil {
 		return err
 	}
-	return tasks.Update(tx.Tx, task)
+	return crud.Tasks.Update(tx.Tx, task)
 }
 
 // DeleteTask deletes a task by ULID or slug.
@@ -107,7 +103,7 @@ func (tx *Txn) DeleteTask(ulidOrSlug any) (sql.Result, error) {
 	if b, ok := tx.Tx.(TaskStore); ok {
 		return b.DeleteTask(arg)
 	}
-	return tasks.Delete(tx.Tx, arg)
+	return crud.Tasks.Delete(tx.Tx, arg)
 }
 
 // VerifyAndUpdateTaskState checks the counts of experiments, test cases, and metrics

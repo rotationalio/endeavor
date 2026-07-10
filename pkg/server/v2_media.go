@@ -110,7 +110,7 @@ func (s *Server) RetrieveMedia(ctx context.Context, c *gin.Context) (herr *error
 		rc   io.ReadCloser
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -145,7 +145,7 @@ func (s *Server) UpdateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		out *models.Media
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -187,7 +187,7 @@ func (s *Server) DeleteMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		media *models.Media
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 

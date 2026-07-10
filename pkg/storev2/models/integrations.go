@@ -10,8 +10,8 @@ import (
 	"strings"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -33,7 +33,7 @@ type Integration struct {
 	Capabilities    *Capabilities
 	ServerInfo      fields.NullJSONB
 	Instructions    sql.NullString
-	Status          enum.ClientStatus
+	Status          client.Status
 	LastRefresh     fields.Timestamp
 	UsageID         ulid.NullULID
 }
@@ -128,8 +128,8 @@ func (i *Integration) Params(op tidal.Operation) []sql.NamedArg {
 func (i *Integration) Prepare(op tidal.Operation) {
 	i.BaseModel.Prepare(op)
 
-	if op == tidal.Create && i.Status == enum.ClientStatusUnknown {
-		i.Status = enum.ClientStatusPending
+	if op == tidal.Create && i.Status == client.StatusUnknown {
+		i.Status = client.StatusPending
 	}
 }
 
@@ -766,4 +766,12 @@ func (i *Integration) Equal(other *Integration) bool {
 		i.Meta.Equal(other.Meta) &&
 		i.ServerInfo.Equal(other.ServerInfo) &&
 		i.Capabilities.Equal(other.Capabilities)
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (i *Integration) Resource() resource.Resource {
+	return resource.Integration
 }

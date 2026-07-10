@@ -25,6 +25,8 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			agents.GET("/:id/edit", Handler("api.v2.editAgent", s.RetrieveAgent(agentEditTemplate)))
 			agents.PUT("/:id", Handler("api.v2.updateAgent", s.UpdateAgent))
 			agents.DELETE("/:id", Handler("api.v2.deleteAgent", s.DeleteAgent))
+			agents.GET("/:id/tasks", Handler("api.v2.listTasks", s.ListTasks))
+			agents.POST("/:id/tasks", Handler("api.v2.createTask", s.CreateTask))
 		}
 
 		environments := v2.Group("/environments")
@@ -89,7 +91,9 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 		{
 			providers.GET("", Handler("api.v2.listProviders", s.ListProviders))
 			providers.POST("", Handler("api.v2.createProvider", s.CreateProvider))
-			providers.GET("/:id", Handler("api.v2.retrieveProvider", s.RetrieveProvider))
+			providers.GET("/:id", Handler("api.v2.retrieveProvider", s.RetrieveProvider(providerDetailTemplate)))
+			providers.GET("/:id/edit", Handler("api.v2.editProvider", s.RetrieveProvider(providerEditTemplate)))
+			providers.GET("/:id/delete", Handler("api.v2.deleteProviderModal", s.RetrieveProvider(providerDeleteTemplate)))
 			providers.PUT("/:id", Handler("api.v2.updateProvider", s.UpdateProvider))
 			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
 
@@ -97,6 +101,7 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 
 			providers.GET("/:id/credentials", Handler("api.v2.listProviderCredentials", s.ListProviderCredentials))
 			providers.POST("/:id/credentials", Handler("api.v2.createProviderCredential", s.CreateProviderCredential))
+			providers.GET("/:id/credentials/:secret_id/delete", Handler("api.v2.deleteProviderCredentialModal", s.RetrieveProviderCredential(providerCredentialDeleteTemplate)))
 			providers.PUT("/:id/credentials/:secret_id", Handler("api.v2.updateProviderCredential", s.UpdateProviderCredential))
 			providers.DELETE("/:id/credentials/:secret_id", Handler("api.v2.deleteProviderCredential", s.DeleteProviderCredential))
 
@@ -114,8 +119,6 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 
 		tasks := v2.Group("/tasks")
 		{
-			tasks.GET("", Handler("api.v2.listTasks", s.ListTasks))
-			tasks.POST("", Handler("api.v2.createTask", s.CreateTask))
 			tasks.GET("/:id", Handler("api.v2.retrieveTask", s.RetrieveTask(taskDetailTemplate)))
 			tasks.GET("/:id/edit", Handler("api.v2.editTaskForm", s.RetrieveTask(taskEditTemplate)))
 			tasks.GET("/:id/delete", Handler("api.v2.deleteTaskModal", s.RetrieveTask(taskDeleteTemplate)))

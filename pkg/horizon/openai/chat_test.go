@@ -17,6 +17,13 @@ import (
 	"go.rtnl.ai/x/semver"
 )
 
+// Set this variable to a free, fast model that will allow the tests to pass. If the
+// model goes away or the provider is having problems, try changing it to
+// "openrouter/free" in order to use an available free model that meets the required
+// capabilities. Often this will not work consistently, so you'll need to find a new
+// available model that works and update the variable again.
+const openrouterFreeModel = "openai/gpt-oss-20b"
+
 func TestChatIntegration(t *testing.T) {
 	// This test uses an open router SDK key to test the chat completions API.
 	// This is an integration test, so use -short locally to skip the test.
@@ -42,7 +49,7 @@ func TestChatIntegration(t *testing.T) {
 		defer cancel()
 
 		req := &horizon.Request{
-			Model: "liquid/lfm-2.5-1.2b-instruct:free",
+			Model: openrouterFreeModel,
 			Input: []horizon.Message{
 				{Role: horizon.RoleDeveloper, Content: "This is a test of the chat completions API. Respond as quickly and as briefly as possible."},
 				{Role: horizon.RoleUser, Content: "What is the capital of France?"},
@@ -57,7 +64,7 @@ func TestChatIntegration(t *testing.T) {
 		require.NotEmpty(t, rep.ID)
 		require.Empty(t, rep.Attachments)
 		require.NotZero(t, rep.Created)
-		require.True(t, strings.HasPrefix(rep.Model, "liquid/lfm-2.5-1.2b-instruct"))
+		require.True(t, strings.HasPrefix(rep.Model, openrouterFreeModel), "expected model to start with %q but got %s", openrouterFreeModel, rep.Model)
 		require.NotZero(t, rep.Usage)
 
 		// Check the response output
@@ -76,7 +83,7 @@ func TestChatIntegration(t *testing.T) {
 		defer cancel()
 
 		req := &horizon.Request{
-			Model: "liquid/lfm-2.5-1.2b-instruct:free",
+			Model: openrouterFreeModel,
 			Input: []horizon.Message{
 				{Role: horizon.RoleSystem, Content: "This is a test of the chat completions API. Respond as quickly and as briefly as possible."},
 				{Role: horizon.RoleUser, Content: "Respond with a JSON object containing at least 2 colors and no more than 8 colors using the defined json schema."},

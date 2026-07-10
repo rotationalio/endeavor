@@ -4,6 +4,7 @@ import (
 	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 )
@@ -104,4 +105,12 @@ func (r *Review) Equal(other *Review) bool {
 		return r == other
 	}
 	return r.Compare(other) == 0
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (r *Review) Resource() resource.Resource {
+	return resource.Review
 }

@@ -2,9 +2,11 @@ package models
 
 import (
 	"database/sql"
+	"fmt"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
@@ -27,8 +29,9 @@ type Agent struct {
 	UsageID     ulid.NullULID  // The ID of the cached usage aggregate for this agent
 
 	// Associations
-	BAO  *BAO       // Business Aligned Objective (if any)
-	Info *AgentInfo // Aggregated information about the agent
+	BAO   *BAO       // Business Aligned Objective (if any)
+	Info  *AgentInfo // Aggregated information about the agent
+	Usage *Usage     // Cached usage aggregate for this agent
 }
 
 type AgentInfo struct {
@@ -59,11 +62,13 @@ var agentFields = [8]string{
 	"modified",
 }
 
-var agentSummaryFields = [4]string{
+var agentSummaryFields = [6]string{
 	"id",
 	"name",
 	"slug",
 	"bao_id",
+	"created",
+	"modified",
 }
 
 // Scan expects not only the fields from the agents table but also the per-agent
@@ -76,6 +81,8 @@ func (a *Agent) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 			&a.Name,
 			&a.Slug,
 			&a.BAOID,
+			&a.Created,
+			&a.Modified,
 		)
 	default:
 		return scanner.Scan(
@@ -232,4 +239,40 @@ func (a *Agent) Equal(other *Agent) bool {
 		return a == other
 	}
 	return a.Compare(other) == 0
+}
+
+//============================================================================
+// Resource and Identifiers
+//============================================================================
+
+func (a *Agent) Resource() resource.Resource {
+	return resource.Agent
+}
+
+func (a *Agent) Identifiers() []sql.NamedArg {
+	if !a.ID.IsZero() {
+		return []sql.NamedArg{
+			{Name: "id", Value: a.ID},
+		}
+	}
+
+	if a.Slug != "" {
+		return []sql.NamedArg{
+			{Name: "slug", Value: a.Slug},
+		}
+	}
+
+	// Store should return an error if no identifier is provided.
+	return nil
+}
+
+func (a *Agent) SetIdentifier(id any) {
+	switch id := id.(type) {
+	case ulid.ULID:
+		a.ID = id
+	case string:
+		a.Slug = id
+	default:
+		panic(fmt.Sprintf("invalid identifier type: %T", id))
+	}
 }

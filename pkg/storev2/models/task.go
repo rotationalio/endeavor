@@ -2,10 +2,12 @@ package models
 
 import (
 	"database/sql"
+	"fmt"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -64,12 +66,15 @@ var taskFields = [10]string{
 	"modified",
 }
 
-var taskSummaryFields = [5]string{
+var taskSummaryFields = [8]string{
 	"id",
 	"agent_id",
 	"name",
 	"slug",
+	"description",
 	"status",
+	"created",
+	"modified",
 }
 
 func (t *Task) Scan(op tidal.Operation, scanner tidal.Scanner) error {
@@ -80,7 +85,10 @@ func (t *Task) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 			&t.AgentID,
 			&t.Name,
 			&t.Slug,
+			&t.Description,
 			&t.Status,
+			&t.Created,
+			&t.Modified,
 		)
 	default:
 		return scanner.Scan(
@@ -168,6 +176,11 @@ type TaskVersion struct {
 	UsageID      ulid.NullULID  // The ID of the persisted usage aggregate row for this version.
 	Version      semver.Version // The version of the task (immutable).
 	Horizon      fields.JSONB   // The serialized and immutable Horizon invocation state.
+
+	// Associations
+	Task       *Task       // The task this version belongs to.
+	Experiment *Experiment // The experiment this version is associated with (if any).
+	Usage      *Usage      // The usage information for the task version.
 }
 
 var (
@@ -622,4 +635,42 @@ func (t *TaskVersionIntegration) Equal(other *TaskVersionIntegration) bool {
 		return t == other
 	}
 	return t.Compare(other) == 0
+}
+
+//============================================================================
+// Resource and Identifiers
+//============================================================================
+
+func (t *Task) Resource() resource.Resource {
+	return resource.Task
+}
+
+func (t *TaskVersion) Resource() resource.Resource {
+	return resource.TaskVersion
+}
+
+func (t *Task) Identifiers() []sql.NamedArg {
+	if !t.ID.IsZero() {
+		return []sql.NamedArg{
+			{Name: "id", Value: t.ID},
+		}
+	}
+	if t.Slug != "" {
+		return []sql.NamedArg{
+			{Name: "slug", Value: t.Slug},
+		}
+	}
+	// Store should return an error if no identifier is provided.
+	return nil
+}
+
+func (t *Task) SetIdentifier(id any) {
+	switch id := id.(type) {
+	case ulid.ULID:
+		t.ID = id
+	case string:
+		t.Slug = id
+	default:
+		panic(fmt.Sprintf("invalid identifier type: %T", id))
+	}
 }

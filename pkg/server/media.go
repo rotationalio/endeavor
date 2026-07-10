@@ -13,7 +13,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
@@ -136,7 +137,7 @@ func (s *Server) RetrieveMediaV1(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("media not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("media.id", id)...)
+	span.SetAttributes(attrs.ULID(resource.Media, id))
 
 	if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
@@ -190,7 +191,7 @@ func (s *Server) UpdateMediaV1(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("media not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("media.id", id)...)
+	span.SetAttributes(attrs.ULID(resource.Media, id))
 
 	if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
@@ -248,7 +249,7 @@ func (s *Server) DeleteMediaV1(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("media not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("media.id", id)...)
+	span.SetAttributes(attrs.ULID(resource.Media, id))
 
 	if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {

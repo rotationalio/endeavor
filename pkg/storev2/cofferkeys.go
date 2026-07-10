@@ -7,18 +7,14 @@ import (
 	"database/sql"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/storev2/crud"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 )
-
-var cofferKeys = NewComposite[*models.CofferKey]("coffer_keys", "key_id")
-
-//===========================================================================
-// SQL Statements
-//===========================================================================
 
 const markCofferKeyRetiredSQL = `UPDATE coffer_keys SET retired = :retired, active = FALSE WHERE key_id = :key_id AND retired IS NULL AND NOT EXISTS (SELECT 1 FROM coffer_secrets WHERE key_id = :key_id)`
 
@@ -30,28 +26,28 @@ func (tx *Txn) ListCofferKeys(f filter.ListFilter) (tidal.Cursor[*models.CofferK
 	if b, ok := tx.Tx.(CofferKeyStore); ok {
 		return b.ListCofferKeys(f)
 	}
-	return cofferKeys.List(tx.Tx, f)
+	return crud.CofferKeys.List(tx.Tx, f)
 }
 
 func (tx *Txn) CreateCofferKey(row *models.CofferKey) (sql.Result, error) {
 	if b, ok := tx.Tx.(CofferKeyStore); ok {
 		return b.CreateCofferKey(row)
 	}
-	return cofferKeys.Create(tx.Tx, row)
+	return crud.CofferKeys.Create(tx.Tx, row)
 }
 
 func (tx *Txn) RetrieveCofferKey(keyID []byte) (*models.CofferKey, error) {
 	if b, ok := tx.Tx.(CofferKeyStore); ok {
 		return b.RetrieveCofferKey(keyID)
 	}
-	return cofferKeys.Retrieve(tx.Tx, sql.Named("key_id", keyID))
+	return crud.CofferKeys.Retrieve(tx.Tx, sql.Named("key_id", keyID))
 }
 
 func (tx *Txn) UpdateCofferKey(row *models.CofferKey) error {
 	if b, ok := tx.Tx.(CofferKeyStore); ok {
 		return b.UpdateCofferKey(row)
 	}
-	return cofferKeys.Update(tx.Tx, row)
+	return crud.CofferKeys.Update(tx.Tx, row)
 }
 
 // MarkCofferKeyRetired sets keyID retired at retiredAt and deactivates it when no secrets reference it.

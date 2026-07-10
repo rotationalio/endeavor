@@ -1,22 +1,5 @@
 {{ with .TaskDetail }}
 {{ $taskID := .ID }}
-{{ if not .SetupComplete }}
-{{ with .NextAction }}
-<div id="taskSetupAlert" class="alert alert-primary-subtle mb-2 align-items-center" style="margin-top: -24px;">
-  <div class="alert-icon">
-    <i class="fas fa-fw fa-info-circle text-primary fs-4"></i>
-  </div>
-  <div class="alert-message">
-    <div class="d-flex justify-content-between align-items-start">
-      <p class="fs-4 mb-0 fw-bold text-secondary">{{ .Text }}</p>
-      <a href="{{ .Link }}" class="btn btn-primary">
-        {{ .ButtonText }}
-      </a>
-    </div>
-  </div>
-</div>
-{{ end }}
-{{ end }}
 <section>
   <div class="card mb-4">
     <div class="card-header">
@@ -26,7 +9,7 @@
             <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
           </a>
           <div class="dropdown-menu dropdown-menu-end">
-            <button class="dropdown-item" type="button" hx-get="/v1/tasks/{{ $taskID }}/edit" data-bs-toggle="modal"
+            <button class="dropdown-item" type="button" hx-get="/v2/tasks/{{ $taskID }}/edit" data-bs-toggle="modal"
               data-bs-target="#editModal" hx-target="#editModalContent">
               <i class="align-middle far fa-fw fa-edit"></i>
               <span class="align-middle">Edit</span>
@@ -42,12 +25,13 @@
         <i class="align-middle far fa-fw fa-calendar" data-bs-toggle="tooltip" data-bs-placement="top"
           data-bs-original-title="Created Date" aria-label="Created Date">
         </i>
-        <span>{{ datetime .Created }}</span>
+        <!-- TODO: Get user locale for accurate time stamp -->
+        <span>{{ .Created.Local.Format "Jan 02, 2006 15:04" }}</span>
       </div>
     </div>
   </div>
 
-  <section id="taskDashboard" hx-get="/v1/tasks/{{ $taskID }}"
+  <section id="taskDashboard" hx-get="/v2/tasks/{{ $taskID }}"
     hx-trigger="experiment-created from:body, experiment-deleted from:body, test-case-created from:body, test-case-deleted from:body, metric-created from:body, metric-deleted from:body"
     hx-select="#taskDashboard" hx-swap="outerHTML">
     <div class="card mb-4">
@@ -62,10 +46,10 @@
                   <div class="d-flex align-items-start" style="margin-bottom: 9px;">
                     <div class="flex-grow-1">
                       <span class="text-muted">Task State</span>
-                      {{ if .State }}
+                      {{ if .Status }}
                       <div class="d-flex align-items-center gap-1">
-                        <i class="fas fa-circle {{ .State.TextColor }}" style="font-size: 0.5rem;"></i>
-                        <h3 class=" {{ .State.TextColor }} fs-4 mb-0">{{ titlecase .State.String }}</h3>
+                        <i class="fas fa-circle {{ .Status.TextColor }}" style="font-size: 0.5rem;"></i>
+                        <h3 class=" {{ .Status.TextColor }} fs-4 mb-0">{{ titlecase .Status.String }}</h3>
                       </div>
                       {{ else }}
                       <h3 class="h1 text-muted">N/A</h3>
@@ -81,7 +65,7 @@
               </div>
             </div>
 
-            {{ $counts := .TaskCounts }}
+            {{ $counts := .Counts }}
             <!-- Task Experiments Count -->
             <div class="col-12 col-sm-6 col-xxl-3">
               <div class="border">
@@ -89,7 +73,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Experiments</span>
-                      <h3 class="h2">{{ if $counts }}{{ $counts.Experiments }}{{ end }}</h3>
+                      <h3 class="h2">{{ if $counts }}{{ $counts.Experiments }} {{ else }} 0 {{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -108,7 +92,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Test Cases</span>
-                      <h3 class="h2">{{ if $counts }}{{ $counts.TestCases }}{{ end }}</h3>
+                      <h3 class="h2">{{ if $counts }}{{ $counts.TestCases }} {{ else }} 0 {{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -127,7 +111,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Metrics</span>
-                      <h3 class="h2">{{ if $counts }}{{ $counts.Metrics }}{{ end }}</h3>
+                      <h3 class="h2">{{ if $counts }}{{ $counts.Metrics }} {{ else }} 0 {{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -159,7 +143,7 @@
   </section>
 
   <!-- Test Cases -->
-  <div class="mb-4" id="task-testcases">
+ <!--  <div class="mb-4" id="task-testcases">
     <div id="testCases" hx-get="/v1/tasks/{{ $taskID }}/testcases?page_size=1000"
       hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
       <div class="d-flex justify-content-center">
@@ -168,7 +152,7 @@
         </div>
       </div>
     </div>
-  </div>
+  </div> -->
 
   <!-- Metrics -->
   <div class="mb-4" id="task-metrics">

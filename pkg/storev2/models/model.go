@@ -2,10 +2,12 @@ package models
 
 import (
 	"database/sql"
+	"fmt"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -14,6 +16,11 @@ import (
 
 // Models are the specific instances of LLMs, VLMs, and other AI services that providers
 // offer. Models are used by tasks to perform inferences and AI generations.
+//
+// NOTE: the model slug is also used to identify the model to the AI provider so it
+// cannot be edited or made unique in the endeavor database. This might cause a conflict
+// if two different providers use the same model slug. The slug should be unique with
+// respect to the provider.
 type Model struct {
 	tidal.BaseModel
 	ProviderID     ulid.NullULID         // The ID of the provider that hosts this model
@@ -372,4 +379,39 @@ func (m *Model) Equal(other *Model) bool {
 		m.AuthType == other.AuthType &&
 		CompareNullULID(m.Credentials, other.Credentials) == 0 &&
 		CompareNullULID(m.UsageID, other.UsageID) == 0
+}
+
+//============================================================================
+// Resource and Identifiers
+//============================================================================
+
+func (m *Model) Resource() resource.Resource {
+	return resource.Model
+}
+
+func (m *Model) Identifiers() []sql.NamedArg {
+	if !m.ID.IsZero() {
+		return []sql.NamedArg{
+			{Name: "id", Value: m.ID},
+		}
+	}
+	if m.Slug != "" {
+		return []sql.NamedArg{
+			{Name: "slug", Value: m.Slug},
+		}
+	}
+
+	// Store should return an error if no identifier is provided.
+	return nil
+}
+
+func (m *Model) SetIdentifier(id any) {
+	switch id := id.(type) {
+	case ulid.ULID:
+		m.ID = id
+	case string:
+		m.Slug = id
+	default:
+		panic(fmt.Sprintf("invalid identifier type: %T", id))
+	}
 }

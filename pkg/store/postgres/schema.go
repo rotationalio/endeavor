@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"embed"
+	"fmt"
 	"io/fs"
 	"log/slog"
 	"path/filepath"
@@ -20,14 +21,21 @@ import (
 )
 
 const (
-	lastAppliedSQL          = `SELECT id FROM migrations_v1 ORDER BY id DESC LIMIT 1;`
-	insertMigrationSQL      = `INSERT INTO migrations_v1 (id, name, version) VALUES ($1, $2, $3);`
-	checkMigrationsTableSQL = `SELECT to_regclass('migrations_v1') IS NOT NULL AS migrations_exists;`
+	lastAppliedSQL          = `SELECT id FROM %s ORDER BY id DESC LIMIT 1;`
+	insertMigrationSQL      = `INSERT INTO %s (id, name, version) VALUES ($1, $2, $3);`
+	checkMigrationsTableSQL = `SELECT to_regclass($1) IS NOT NULL AS migrations_exists;`
 	acquireMigrationLockSQL = `SELECT pg_advisory_lock($1);`
 	releaseMigrationLockSQL = `SELECT pg_advisory_unlock($1);`
 
 	initializeTimeout = 90 * time.Second
 	AdvisoryLockID    = int64(4006367007158143198)
+)
+
+const (
+	// migrationsLegacyTable is created by migration 0000 on fresh databases.
+	migrationsLegacyTable = "migrations"
+	// migrationsV1Table is the post-0015 renamed table used by the runtime.
+	migrationsV1Table = "migrations_v1"
 )
 
 // Initialize schema applies any unapplied migrations to the database and should be run
@@ -56,21 +64,22 @@ func (s *Store) InitializeSchema(ctx context.Context) (err error) {
 		}
 	}()
 
+	// Load the migrations from the embedded file system.
 	var migrations []*Migration
 	if migrations, err = Migrations(); err != nil {
 		return err
 	}
 
-	// Check if the migrations table exists.
-	var migrationsTableExists bool
-	if err = conn.QueryRowContext(ctx, checkMigrationsTableSQL).Scan(&migrationsTableExists); err != nil {
-		return errors.Fmt("could not check if migrations table exists: %w", err)
+	// Determine the current migrations table name.
+	lastApplied := -1
+	migrationsTable := ""
+	if migrationsTable, err = currentMigrationsTable(ctx, conn); err != nil {
+		return err
 	}
 
-	// Fetch the latest migration applied to the database
-	lastApplied := -1
-	if migrationsTableExists {
-		if err = conn.QueryRowContext(ctx, lastAppliedSQL).Scan(&lastApplied); err != nil {
+	// Fetch the latest migration applied to the database.
+	if migrationsTable != "" {
+		if err = conn.QueryRowContext(ctx, fmt.Sprintf(lastAppliedSQL, migrationsTable)).Scan(&lastApplied); err != nil {
 			if !errors.Is(err, sql.ErrNoRows) {
 				return errors.Fmt("could not fetch last applied migration: %w", err)
 			}
@@ -89,7 +98,16 @@ func (s *Store) InitializeSchema(ctx context.Context) (err error) {
 				return errors.Fmt("could not apply schema %d: %w", migration.ID, err)
 			}
 
-			if _, err = conn.ExecContext(ctx, insertMigrationSQL, migration.ID, migration.Name, pkg.Version(true)); err != nil {
+			// Resolve the ledger table after each migration because 0015 renames
+			// migrations -> migrations_v1 in the middle of this loop.
+			if migrationsTable, err = currentMigrationsTable(ctx, conn); err != nil {
+				return err
+			}
+			if migrationsTable == "" {
+				return errors.Fmt("could not insert migration record for %d: migrations table does not exist", migration.ID)
+			}
+
+			if _, err = conn.ExecContext(ctx, fmt.Sprintf(insertMigrationSQL, migrationsTable), migration.ID, migration.Name, pkg.Version(true)); err != nil {
 				return errors.Fmt("could not insert migration record for %d: %w", migration.ID, err)
 			}
 		}
@@ -161,4 +179,25 @@ func (m *Migration) SQL() (_ string, err error) {
 	}
 
 	return string(data), nil
+}
+
+// currentMigrationsTable returns the active migrations table name for the connected database.
+func currentMigrationsTable(ctx context.Context, conn *sql.Conn) (_ string, err error) {
+	var exists bool
+
+	if err = conn.QueryRowContext(ctx, checkMigrationsTableSQL, migrationsV1Table).Scan(&exists); err != nil {
+		return "", errors.Fmt("could not check if %s table exists: %w", migrationsV1Table, err)
+	}
+	if exists {
+		return migrationsV1Table, nil
+	}
+
+	if err = conn.QueryRowContext(ctx, checkMigrationsTableSQL, migrationsLegacyTable).Scan(&exists); err != nil {
+		return "", errors.Fmt("could not check if %s table exists: %w", migrationsLegacyTable, err)
+	}
+	if exists {
+		return migrationsLegacyTable, nil
+	}
+
+	return "", nil
 }

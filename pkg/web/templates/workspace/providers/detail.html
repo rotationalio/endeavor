@@ -1,50 +1,18 @@
 {{ template "workspace.html" . }}
 {{ define "content" }}
-<div>
-  <div class="mb-4">
-    <div class="d-flex align-items-center gap-1">
-      <h1 class="mb-0">Provider Name</h1>
-      <div class="card-actions">
-        <div class="dropdown position-relative">
-          <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
-            <i class="fas fa-fw fa-gear"></i>
-          </a>
-          <div class="dropdown-menu dropdown-menu-end">
-            <a href="#" class="dropdown-item"><i class="fas fa-fw fa-plug-circle-check"></i> Test Connection</a>
-            <a href="#" class="dropdown-item"><i class="fas fa-fw fa-sync"></i> Refresh Models</a>
-            <a href="#" class="dropdown-item"><i class="fas fa-fw fa-ban text-danger"></i> Disable Provider</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <div class="row mb-3">
-    <div class="col-12">
-      <div class="tab">
-        <ul class="nav nav-pills nav-fill mb-4 border rounded" role="tablist">
-          <li class="nav-item">
-            <a class="nav-link active" href="#credentials" data-bs-toggle="tab" role="tab">Details & Credentials</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#catalog" data-bs-toggle="tab" role="tab">Model Catalog</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#governance" data-bs-toggle="tab" role="tab">Provider Governance</a>
-          </li>
-        </ul>
-        <div class="tab-content bg-transparent p-0">
-          {{ template "credentials" . }}
-          {{ template "catalog" . }}
-          {{ template "governance" . }}
-        </div>
-      </div>
+<div hx-get="/v2/providers/{{ .ID }}" hx-trigger="load">
+  <div class="d-flex justify-content-center">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
     </div>
   </div>
 </div>
+
 {{ end }}
 
 {{ define "appcode" }}
 <script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
+<script src='{{ static "/js/vendor/jquery.validate.min.js" }}'></script>
 <script src='{{ static "/js/workspace/providers/detail.js" }}' type="module"></script>
 {{ end }}

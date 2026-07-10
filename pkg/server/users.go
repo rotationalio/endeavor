@@ -12,7 +12,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/ulid"
@@ -201,7 +202,7 @@ func (s *Server) SyncUpdateOrCreateUserV1(c *gin.Context) {
 	user.Created = user.Cached.Time
 	user.Modified = user.Cached.Time
 
-	span.SetAttributes(teltrace.UlidAttrs("user.id", user.ID)...)
+	span.SetAttributes(attrs.ULID(resource.User, user.ID))
 
 	// Try to update the user, creating them if they don't exist
 	if err = s.store.UpdateUser(ctx, user); err != nil {
@@ -239,7 +240,7 @@ func (s *Server) SyncDeleteUserV1(c *gin.Context) {
 		c.JSON(http.StatusNotFound, api.Error("user id not found"))
 		return
 	}
-	span.SetAttributes(teltrace.UlidAttrs("user.id", id)...)
+	span.SetAttributes(attrs.ULID(resource.User, id))
 
 	// Try to delete the user
 	if err = s.store.DeleteUser(ctx, id); err != nil {

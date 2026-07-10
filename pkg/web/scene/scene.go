@@ -42,6 +42,7 @@ const (
 	UserID          = "UserID"
 	Resource        = "Resource"
 	Name            = "Name"
+	ResourceURL     = "ResourceURL"
 )
 
 type Scene map[string]any
@@ -105,9 +106,10 @@ func (s Scene) ForPage(page string) Scene {
 // WithResource sets the type of object and the name, usually for generic modals like
 // the delete modal where there is just a confirmation message. Note that the resource
 // should implement a URL() method to return the URL of the object.
-func (s Scene) WithResource(resource, name string) Scene {
+func (s Scene) WithResource(resource, name, url string) Scene {
 	s[Resource] = resource
 	s[Name] = name
+	s[ResourceURL] = url
 	return s
 }
 
@@ -187,18 +189,18 @@ func (s Scene) UserList() *api.UserList {
 	return nil
 }
 
-func (s Scene) AgentList() *api.AgentList {
+func (s Scene) AgentList() *apiv2.AgentList {
 	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*api.AgentList); ok {
+		if out, ok := data.(*apiv2.AgentList); ok {
 			return out
 		}
 	}
 	return nil
 }
 
-func (s Scene) AgentDetail() *api.Agent {
+func (s Scene) AgentDetail() *apiv2.Agent {
 	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*api.Agent); ok {
+		if out, ok := data.(*apiv2.Agent); ok {
 			return out
 		}
 	}
@@ -223,18 +225,18 @@ func (s Scene) ExperimentDetail() *api.Experiment {
 	return nil
 }
 
-func (s Scene) TaskList() *api.TaskList {
+func (s Scene) TaskList() *apiv2.TaskList {
 	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*api.TaskList); ok {
+		if out, ok := data.(*apiv2.TaskList); ok {
 			return out
 		}
 	}
 	return nil
 }
 
-func (s Scene) TaskDetail() *api.Task {
+func (s Scene) TaskDetail() *apiv2.Task {
 	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*api.Task); ok {
+		if out, ok := data.(*apiv2.Task); ok {
 			return out
 		}
 	}
@@ -439,9 +441,36 @@ func (s Scene) CompassExperimentsList() *compass.GenerateExperimentsResponse {
 	return nil
 }
 
+func (s Scene) ProviderList() *apiv2.ProviderList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*apiv2.ProviderList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) ProviderDetail() *apiv2.Provider {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*apiv2.Provider); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) ProviderCredentialList() *apiv2.ProviderCredentialList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*apiv2.ProviderCredentialList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) ProviderTypeList() *apiv2.ProviderTypeList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*apiv2.ProviderTypeList); ok {
 			return out
 		}
 	}

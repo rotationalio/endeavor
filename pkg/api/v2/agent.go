@@ -52,6 +52,7 @@ func NewAgent(a *models.Agent) *Agent {
 		Slug:        a.Slug,
 		Description: stringValue(a.Description),
 		BAO:         NewBAO(a.BAO),
+		Usage:       NewUsage(a.Usage),
 		Info:        NewAgentInfo(a.Info),
 	}
 

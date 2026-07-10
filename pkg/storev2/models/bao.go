@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -178,4 +179,12 @@ func (b *BAO) Equal(other *BAO) bool {
 		b.KPIs.Equal(other.KPIs) &&
 		b.EndUsers.Equal(other.EndUsers) &&
 		b.Sponsor.Equal(other.Sponsor)
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (b *BAO) Resource() resource.Resource {
+	return resource.BAO
 }

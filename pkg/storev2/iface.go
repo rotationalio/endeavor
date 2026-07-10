@@ -6,8 +6,9 @@ import (
 	"io"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/tidal/filter"
@@ -161,9 +162,10 @@ type CofferSecretStore interface {
 type EnvironmentStore interface {
 	ListEnvironments(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
 	CreateEnvironment(*models.Environment) (sql.Result, error)
-	RetrieveEnvironment(ulid.ULID) (*models.Environment, error)
+	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
+	RetrieveEnvironment(sql.NamedArg) (*models.Environment, error)
 	UpdateEnvironment(*models.Environment) error
-	DeleteEnvironment(ulid.ULID) (sql.Result, error)
+	DeleteEnvironment(sql.NamedArg) (sql.Result, error)
 }
 
 type ExperimentPromptStore interface {
@@ -254,7 +256,7 @@ type IntegrationCategoryStore interface {
 type IntegrationStoreBackend interface {
 	// AtomicUpdateIntegrationStatus sets next only when the current status equals expect.
 	// Returns [errors.ErrUnimplemented] if the backend does not implement it.
-	AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.ClientStatus) error
+	AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next client.Status) error
 }
 
 type IntegrationStore interface {
@@ -263,7 +265,7 @@ type IntegrationStore interface {
 	RetrieveIntegration(ulid.ULID) (*models.Integration, error)
 	UpdateIntegration(*models.Integration) error
 	// UpdateIntegrationStatus sets status and the modified timestamp for id.
-	UpdateIntegrationStatus(id ulid.ULID, status enum.ClientStatus) error
+	UpdateIntegrationStatus(id ulid.ULID, status client.Status) error
 	DeleteIntegration(ulid.ULID) (sql.Result, error)
 	IntegrationStoreBackend
 }
@@ -271,9 +273,9 @@ type IntegrationStore interface {
 type LicenseStore interface {
 	ListLicenses(filter.ListFilter) (tidal.Cursor[*models.License], error)
 	CreateLicense(*models.License) (sql.Result, error)
-	RetrieveLicense(ulid.ULID) (*models.License, error)
+	RetrieveLicense(sql.NamedArg) (*models.License, error)
 	UpdateLicense(*models.License) error
-	DeleteLicense(ulid.ULID) (sql.Result, error)
+	DeleteLicense(sql.NamedArg) (sql.Result, error)
 }
 
 type MCPPromptStore interface {
@@ -320,9 +322,9 @@ type MetricStore interface {
 type ModelStore interface {
 	ListModels(filter.ListFilter) (tidal.Cursor[*models.Model], error)
 	CreateModel(*models.Model) (sql.Result, error)
-	RetrieveModel(ulid.ULID) (*models.Model, error)
+	RetrieveModel(sql.NamedArg) (*models.Model, error)
 	UpdateModel(*models.Model) error
-	DeleteModel(ulid.ULID) (sql.Result, error)
+	DeleteModel(sql.NamedArg) (sql.Result, error)
 }
 
 type ModelGovernancePolicyStore interface {
@@ -350,11 +352,11 @@ type NotificationStore interface {
 type ProviderStore interface {
 	ListProviders(filter.ListFilter) (tidal.Cursor[*models.Provider], error)
 	CreateProvider(*models.Provider) (sql.Result, error)
-	RetrieveProvider(ulid.ULID) (*models.Provider, error)
+	RetrieveProvider(sql.NamedArg) (*models.Provider, error)
 	UpdateProvider(*models.Provider) error
-	UpdateProviderStatus(id ulid.ULID, status enum.ClientStatus) error
-	DeleteProvider(ulid.ULID) (sql.Result, error)
-	ProviderExists(ulid.ULID) (bool, error)
+	UpdateProviderStatus(sql.NamedArg, client.Status) error
+	DeleteProvider(sql.NamedArg) (sql.Result, error)
+	ProviderExists(sql.NamedArg) (ulid.ULID, error)
 }
 
 type ProviderCredentialStore interface {
@@ -378,9 +380,9 @@ type ReviewStore interface {
 type SchemaStore interface {
 	ListSchemas(filter.ListFilter) (tidal.Cursor[*models.Schema], error)
 	CreateSchema(*models.Schema) (sql.Result, error)
-	RetrieveSchema(ulid.ULID) (*models.Schema, error)
+	RetrieveSchema(sql.NamedArg) (*models.Schema, error)
 	UpdateSchema(*models.Schema) error
-	DeleteSchema(ulid.ULID) (sql.Result, error)
+	DeleteSchema(sql.NamedArg) (sql.Result, error)
 }
 
 type ScoreStore interface {
@@ -457,12 +459,21 @@ type TestCaseVersionStore interface {
 	DeleteTestCaseVersion(ulid.ULID) (sql.Result, error)
 }
 
+// UsageStoreBackend holds provider-specific usage operations.
+// Generic [Txn] methods delegate here when the underlying conn.Tx
+// is a postgres or sqlite backend wrapper.
+type UsageStoreBackend interface {
+	AggregateUsage(*models.Usage) error
+	RecordUsage(resource.Reference, *models.Generation) error
+}
+
 type UsageStore interface {
 	ListUsages(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
 	CreateUsage(*models.Usage) (sql.Result, error)
 	RetrieveUsage(ulid.ULID) (*models.Usage, error)
 	UpdateUsage(*models.Usage) error
 	DeleteUsage(ulid.ULID) (sql.Result, error)
+	UsageStoreBackend
 }
 
 type UserStore interface {

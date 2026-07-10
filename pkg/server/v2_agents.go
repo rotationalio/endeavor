@@ -9,9 +9,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
-	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) ListAgents(ctx context.Context, c *gin.Context) *errors.HTTPError {
@@ -67,9 +67,11 @@ func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPEr
 		return s.ReplyStoreError(err, "agent")
 	}
 
-	// Return create trigger event if an HTMX request.
+	// Telemetry metric
+	telemetry.IncrAgentsCounter(ctx, telemetry.UserAttributes(c)...)
+
 	if htmx.IsHTMXRequest(c) {
-		htmx.TriggerCreateEvent(c, htmx.HTMXAgent)
+		htmx.Redirect(c, http.StatusSeeOther, "/agents/"+agent.Slug)
 		return nil
 	}
 
@@ -78,7 +80,7 @@ func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPEr
 }
 
 const (
-	agentDetailTemplate = "workspace/agents/partials/single.html"
+	agentDetailTemplate = "studio/dashboard/partials/single.html"
 	agentEditTemplate   = "studio/dashboard/forms/edit.html"
 )
 
@@ -86,12 +88,12 @@ func (s *Server) RetrieveAgent(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
 			err   error
-			id    ulid.ULID
+			id    any
 			agent *models.Agent
 			out   *api.Agent
 		)
 
-		if id, herr = s.ParseULID(c, "id"); herr != nil {
+		if id, herr = ParseIdentifier(c, "id"); herr != nil {
 			return herr
 		}
 
@@ -114,12 +116,12 @@ func (s *Server) RetrieveAgent(htmlName string) HandlerFunc {
 func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err   error
-		id    ulid.ULID
+		id    any
 		in    *api.Agent
 		agent *models.Agent
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -137,13 +139,14 @@ func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.
 	}
 
 	// Set the ID to the URL id and update the agent in the store.
-	agent.ID = id
+	agent.SetIdentifier(id)
 	if err = s.storev2.UpdateAgent(ctx, agent); err != nil {
 		return s.ReplyStoreError(err, "agent")
 	}
 
 	// Return update trigger event if an HTMX request.
 	if htmx.IsHTMXRequest(c) {
+		// TODO: Update the agent session.
 		htmx.TriggerUpdateEvent(c, htmx.HTMXAgent)
 		return
 	}
@@ -155,16 +158,19 @@ func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.
 func (s *Server) DeleteAgent(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
-		id  ulid.ULID
+		id  any
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
 	if err = s.storev2.DeleteAgent(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "agent")
 	}
+
+	// Telemetry metric
+	telemetry.DecrAgentsCounter(ctx, telemetry.UserAttributes(c)...)
 
 	// Return delete trigger event if an HTMX request.
 	if htmx.TriggerDeleteEvent(c, htmx.HTMXAgent) {

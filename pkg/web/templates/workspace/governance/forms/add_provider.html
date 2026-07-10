@@ -5,104 +5,49 @@
       <div class="modal-header align-items-start">
         <div>
           <h3 class="modal-title">Add Model Provider</h3>
-          <p class="mb-0">Connect a model provider so Endeavor can use its models for prototyping and production workflows.</p>
+          <p class="mb-0">Connect a model provider so Endeavor can use its models for prototyping and production
+            workflows.</p>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <form id="addProviderForm" hx-post="/providers/add-provider" hx-swap="none" hx-disabled-elt="#addProviderButton" data-bs-backdrop="static"hx-validate="true">
+        <form id="addProviderForm" hx-post="/v2/providers" hx-swap="none" hx-ext="form-json"
+          hx-disabled-elt="#addProviderButton" data-bs-backdrop="static" hx-validate="true">
           <!-- Provider -->
-          <div class="mb-4">
-            <label for="providerName" class="form-label fw-semibold">Provider</label>
-            <select id="providerName" name="name" class="form-select" required>
-              <option value="default" disabled selected>Select a provider...</option>
-              <option value="openai">OpenAI</option>
-              <option value="anthropic">Anthropic</option>
-              <option value="azure">Azure OpenAI</option>
-              <option value="openrouter">OpenRouter</option>
-              <option value="awsbedrock">AWS Bedrock</option>
-              <option value="huggingface">Hugging Face</option>
-              <option value="litellm">LiteLLM</option>
-              <option value="cohere">Cohere</option>
-              <option value="mistralai">Mistral AI</option>
-              <option value="googleai">Google AI</option>
-              <option value="xai">xAI (Grok)</option>
-            </select>
-          </div>
+          <div id="providerTypesContainer" hx-get="/v2/providers/types" hx-trigger="load" hx-swap="innerHTML"></div>
+
+          <!-- Credential Name and API Key will eventually be removed in favor of a modal loaded via htmx -->
           <!-- Credential Name -->
-          <div class="mb-4">
-            <label for="providerURL" class="form-label fw-semibold">Credential Name (optional)</label>
+          <div class="mb-4" id="providerCredentialNameContainer">
+            <label for="providerCredentialName" class="form-label fw-semibold">Credential Name<span
+                class="text-danger">*</span></label>
             <div class="input-group">
-              <input id="providerCredentialName" type="text" name="credentialName" class="form-control" placeholder="e.g. My provider key" />
+              <input id="providerCredentialName" type="text" name="credential.name" class="form-control"
+                placeholder="e.g. Provider production" required />
             </div>
           </div>
-          <!-- Azure Endpoint (Azure OpenAI only) -->
-          <div class="mb-4 d-none" id="providerAzureEndpointContainer">
-            <label for="providerAzureEndpoint" class="form-label fw-semibold">Azure Endpoint<span class="text-danger">*</span></label>
-            <div class="input-group">
-              <input id="providerAzureEndpoint" type="text" name="azureEndpoint" class="form-control" required placeholder="https://&lt;resource&gt;.openai.azure.com" />
-            </div>
-          </div>
-          <!-- Access Key ID (AWS Bedrock only) -->
-          <div class="mb-4 d-none" id="providerAccessKeyIdContainer">
-            <label for="providerAccessKeyID" class="form-label fw-semibold">Access Key ID<span class="text-danger">*</span></label>
-            <div class="input-group">
-              <input id="providerAccessKeyID" type="password" name="accessKeyID" class="form-control" required placeholder="AKIA..." />
-              <button type="button" class="btn btn-secondary" id="toggleAccessKeyIDButton"><i id="toggleAccessKeyIDIcon" class="fas fa-eye"></i></button>
-            </div>
-          </div>
-          <!-- Secret Access Key (AWS Bedrock only) -->
-          <div class="mb-4 d-none" id="providerSecretAccessKeyContainer">
-            <label for="providerSecretAccessKey" class="form-label fw-semibold">Secret Access Key<span class="text-danger">*</span></label>
-            <div class="input-group">
-              <input id="providerSecretAccessKey" type="password" name="secretAccessKey" class="form-control" required placeholder="......." />
-              <button type="button" class="btn btn-secondary" id="toggleSecretAccessKeyButton"><i id="toggleSecretAccessKeyIcon" class="fas fa-eye"></i></button>
-            </div>
-          </div>
-          <!-- Region (AWS Bedrock only) -->
-          <div class="mb-4 d-none" id="providerRegionContainer">
-            <label for="providerRegion" class="form-label fw-semibold">Region<span class="text-danger">*</span></label>
-            <select id="providerRegion" name="region" class="form-select" required>
-              <option value="" disabled selected>Select a region...</option>
-              <option value="us-east-1">us-east-1</option>
-              <option value="us-east-2">us-east-2</option>
-              <option value="us-west-1">us-west-1</option>
-              <option value="us-west-2">us-west-2</option>
-              <option value="eu-west-1">eu-west-1</option>
-              <option value="eu-central-1">eu-central-1</option>
-              <option value="ap-southeast-1">ap-southeast-1</option>
-              <option value="ap-northeast-1">ap-northeast-1</option>
-            </select>
-          </div>
-          <!-- Access Token (Hugging Face only) -->
-          <div class="mb-4 d-none" id="providerAccessTokenContainer">
-            <label for="providerAccessToken" class="form-label fw-semibold">Access Token<span class="text-danger">*</span></label>
-            <div class="input-group">
-              <input id="providerAccessToken" type="password" name="accessToken" class="form-control" required placeholder="hf_..." />
-              <button type="button" class="btn btn-secondary" id="toggleAccessTokenButton"><i id="toggleAccessTokenIcon" class="fas fa-eye"></i></button>
-            </div>
-          </div>
-          <!-- Base URL (LiteLLM only) -->
-          <div class="mb-4 d-none" id="providerBaseURLContainer">
-            <label for="providerBaseURL" class="form-label fw-semibold">Base URL<span class="text-danger">*</span></label>
-            <div class="input-group">
-              <input id="providerBaseURL" type="text" name="baseURL" class="form-control" required placeholder="http://localhost:4000" />
-            </div>
-          </div>
+
           <!-- API Key -->
-          <div class="mb-4 d-none" id="providerAPIKeyContainer">
+          <div class="mb-4" id="providerAPIKeyContainer">
             <label for="providerAPIKey" class="form-label fw-semibold">API Key<span class="text-danger">*</span></label>
             <div class="input-group">
-              <input id="providerAPIKey" type="password" name="apiKey" class="form-control" required placeholder="API key" />
-              <button type="button" class="btn btn-secondary" id="toggleProviderAPIKeyButton"><i id="toggleProviderAPIKeyIcon" class="fas fa-eye"></i></button>
+              <input id="providerAPIKey" type="password" name="credential.credentials.api_key" class="form-control"
+                required placeholder="sk-..." />
+              <button type="button" class="btn btn-secondary" id="toggleProviderAPIKeyButton">
+                <i id="toggleProviderAPIKeyIcon" class="fas fa-eye"></i>
+              </button>
             </div>
           </div>
+          <input type="hidden" name="credential.credentials.type" value="api_key" />
+
           <!-- Action Buttons -->
           <div class="d-flex justify-content-between gap-2">
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
             <div class="d-flex gap-2">
-              <button type="button" id="testConnectionButton" class="btn btn-primary" hx-post="/providers/test-connection" hx-swap="none" hx-disabled-elt="#testConnectionButton">Test Connection</button>
-              <button type="submit" id="addProviderButton" class="btn btn-primary" disabled>Add Provider</button>
+              <button type="button" id="testConnectionButton" class="btn btn-primary"
+                hx-post="/providers/test-connection" hx-swap="none" hx-disabled-elt="#testConnectionButton">Test
+                Connection</button>
+              <button type="submit" id="addProviderButton" class="btn btn-primary">Add Provider</button>
             </div>
           </div>
         </form>
