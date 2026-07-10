@@ -90,11 +90,11 @@ func (s *Server) CreateModel(ctx context.Context, c *gin.Context) *errors.HTTPEr
 func (s *Server) RetrieveModel(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
-		id  ulid.ULID
+		id  any
 		out *models.Model
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -110,12 +110,12 @@ func (s *Server) RetrieveModel(ctx context.Context, c *gin.Context) (herr *error
 func (s *Server) UpdateModel(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err   error
-		id    ulid.ULID
+		id    any
 		in    *api.Model
 		model *models.Model
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -131,8 +131,8 @@ func (s *Server) UpdateModel(ctx context.Context, c *gin.Context) (herr *errors.
 	if model, err = in.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process model data")
 	}
-	model.ID = id
 
+	model.SetIdentifier(id)
 	if err = s.storev2.UpdateModel(ctx, model); err != nil {
 		return s.ReplyStoreError(err, "model")
 	}
@@ -144,11 +144,11 @@ func (s *Server) UpdateModel(ctx context.Context, c *gin.Context) (herr *errors.
 // DeleteModel deletes a model by ID.
 func (s *Server) DeleteModel(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
+		id  any
 		err error
-		id  ulid.ULID
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 

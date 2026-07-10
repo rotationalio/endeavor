@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"fmt"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -241,9 +242,37 @@ func (a *Agent) Equal(other *Agent) bool {
 }
 
 //============================================================================
-// Resource
+// Resource and Identifiers
 //============================================================================
 
 func (a *Agent) Resource() resource.Resource {
 	return resource.Agent
+}
+
+func (a *Agent) Identifiers() []sql.NamedArg {
+	if !a.ID.IsZero() {
+		return []sql.NamedArg{
+			{Name: "id", Value: a.ID},
+		}
+	}
+
+	if a.Slug != "" {
+		return []sql.NamedArg{
+			{Name: "slug", Value: a.Slug},
+		}
+	}
+
+	// Store should return an error if no identifier is provided.
+	return nil
+}
+
+func (a *Agent) SetIdentifier(id any) {
+	switch id := id.(type) {
+	case ulid.ULID:
+		a.ID = id
+	case string:
+		a.Slug = id
+	default:
+		panic(fmt.Sprintf("invalid identifier type: %T", id))
+	}
 }

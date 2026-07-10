@@ -107,11 +107,11 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 func (s *Server) RetrieveProvider(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
-		id  ulid.ULID
+		id  any
 		out *models.Provider
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -132,13 +132,13 @@ func (s *Server) RetrieveProvider(ctx context.Context, c *gin.Context) (herr *er
 func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err      error
-		id       ulid.ULID
+		id       any
 		in       *api.Provider
 		provider *models.Provider
 		current  *models.Provider
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -161,8 +161,8 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 	if provider, err = in.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process provider data")
 	}
-	provider.ID = id
 
+	provider.SetIdentifier(id)
 	if err = s.storev2.WithTx(ctx, nil, func(tx *storev2.Txn) error {
 		if current, err = tx.RetrieveProvider(id); err != nil {
 			return err
@@ -181,10 +181,10 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 func (s *Server) DeleteProvider(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
-		id  ulid.ULID
+		id  any
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -204,13 +204,14 @@ func (s *Server) DeleteProvider(ctx context.Context, c *gin.Context) (herr *erro
 func (s *Server) ListProviderModels(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err              error
-		id               ulid.ULID
+		id               any
+		providerID       ulid.ULID
 		in               *api.ModelListQuery
 		listErrIsModelOp bool
 		models           []*models.Model
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -220,16 +221,15 @@ func (s *Server) ListProviderModels(ctx context.Context, c *gin.Context) (herr *
 	}
 
 	if err = s.storev2.WithReadOnly(ctx, func(tx *storev2.Txn) error {
-		var exists bool
-		if exists, err = tx.ProviderExists(id); err != nil {
+		if providerID, err = tx.ProviderExists(id); err != nil {
 			return err
 		}
 
-		if !exists {
+		if providerID.IsZero() {
 			return errors.ErrNotFound
 		}
 
-		cursor, cerr := tx.ListModels(in.Filter(DefaultListOrder).Where("provider_id", filter.Eq, id))
+		cursor, cerr := tx.ListModels(in.Filter(DefaultListOrder).Where("provider_id", filter.Eq, providerID))
 		if cerr != nil {
 			listErrIsModelOp = true
 			return cerr
@@ -266,14 +266,15 @@ func (s *Server) ListProviderModels(ctx context.Context, c *gin.Context) (herr *
 func (s *Server) ListProviderCredentials(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err             error
-		id              ulid.ULID
+		id              any
+		providerID      ulid.ULID
 		in              *api.ProviderCredentialListQuery
 		list            []*models.ProviderCredential
 		providerMissing bool
 		listError       bool
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -283,11 +284,11 @@ func (s *Server) ListProviderCredentials(ctx context.Context, c *gin.Context) (h
 	}
 
 	if err = s.storev2.WithReadOnly(ctx, func(tx *storev2.Txn) error {
-		var exists bool
-		if exists, err = tx.ProviderExists(id); err != nil {
+		if providerID, err = tx.ProviderExists(id); err != nil {
 			return err
 		}
-		if !exists {
+
+		if providerID.IsZero() {
 			providerMissing = true
 			return errors.ErrNotFound
 		}
@@ -321,15 +322,16 @@ func (s *Server) ListProviderCredentials(ctx context.Context, c *gin.Context) (h
 // CreateProviderCredential creates credentials for a provider.
 func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err             error
-		providerId      ulid.ULID
-		in              *api.ProviderCredentialCreateForm
-		row             *models.ProviderCredential
-		secretID        ulid.ULID
-		providerMissing bool
+		err              error
+		ulidOrSlug       any
+		in               *api.ProviderCredentialCreateForm
+		row              *models.ProviderCredential
+		secretID         ulid.ULID
+		providerID       ulid.ULID
+		shouldSetDefault bool
 	)
 
-	if providerId, herr = s.ParseULID(c, "id"); herr != nil {
+	if ulidOrSlug, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -344,21 +346,19 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 	if secretID, err = coffer.StoreCredentials(ctx, coffer.ProviderCredentialsNamespace, in.Credentials); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not store provider credentials")
 	}
-	row = in.Model(providerId, secretID)
-	shouldSetDefault := row.IsDefault
-	if shouldSetDefault {
-		// Insert first, then promote to default to satisfy unique-default constraint.
-		row.IsDefault = false
-	}
 
 	if err = s.storev2.WithTx(ctx, nil, func(tx *storev2.Txn) error {
-		var exists bool
-		if exists, err = tx.ProviderExists(providerId); err != nil {
+		if providerID, err = tx.ProviderExists(ulidOrSlug); err != nil {
 			return err
-		}
-		if !exists {
-			providerMissing = true
+		} else if providerID.IsZero() {
 			return errors.ErrNotFound
+		}
+
+		row = in.Model(providerID, secretID)
+		shouldSetDefault = row.IsDefault
+		if shouldSetDefault {
+			// Insert first, then promote to default to satisfy unique-default constraint.
+			row.IsDefault = false
 		}
 
 		_, err = tx.CreateProviderCredential(row)
@@ -367,16 +367,16 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 		}
 
 		if shouldSetDefault {
-			return tx.SetDefaultProviderCredential(providerId, secretID)
+			return tx.SetDefaultProviderCredential(providerID, secretID)
 		}
 
 		return err
 	}); err != nil {
 		if derr := coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); derr != nil {
-			s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", providerId, secretID, derr)
+			s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", providerID, secretID, derr)
 		}
 
-		if providerMissing {
+		if errors.Is(err, errors.ErrNotFound) {
 			return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
 		}
 		return s.ReplyStoreError(err, "provider credential")
@@ -393,18 +393,18 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 // UpdateProviderCredential updates mutable metadata for a provider credential.
 func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err             error
-		id              ulid.ULID
-		secretID        ulid.ULID
-		in              *api.ProviderCredentialUpdateForm
-		current         *models.ProviderCredential
-		providerMissing bool
+		err        error
+		id         any
+		secretID   ulid.ULID
+		providerID ulid.ULID
+		in         *api.ProviderCredentialUpdateForm
+		current    *models.ProviderCredential
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
-	if secretID, herr = s.ParseULID(c, "secret_id"); herr != nil {
+	if secretID, herr = ParseULID(c, "secret_id"); herr != nil {
 		return herr
 	}
 
@@ -417,16 +417,13 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 	}
 
 	if err = s.storev2.WithTx(ctx, nil, func(tx *storev2.Txn) error {
-		var exists bool
-		if exists, err = tx.ProviderExists(id); err != nil {
+		if providerID, err = tx.ProviderExists(id); err != nil {
 			return err
-		}
-		if !exists {
-			providerMissing = true
+		} else if providerID.IsZero() {
 			return errors.ErrNotFound
 		}
 
-		if current, err = tx.RetrieveProviderCredential(id, secretID); err != nil {
+		if current, err = tx.RetrieveProviderCredential(providerID, secretID); err != nil {
 			return err
 		}
 
@@ -435,7 +432,7 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 		}
 		if in.IsDefault != nil {
 			if *in.IsDefault {
-				if err = tx.SetDefaultProviderCredential(id, secretID); err != nil {
+				if err = tx.SetDefaultProviderCredential(providerID, secretID); err != nil {
 					return err
 				}
 			}
@@ -443,7 +440,7 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 		}
 		return tx.UpdateProviderCredential(current)
 	}); err != nil {
-		if providerMissing {
+		if errors.Is(err, errors.ErrNotFound) {
 			return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
 		}
 		return s.ReplyStoreError(err, "provider credential")
@@ -456,43 +453,40 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 // DeleteProviderCredential deletes a provider credential.
 func (s *Server) DeleteProviderCredential(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err             error
-		id              ulid.ULID
-		secretID        ulid.ULID
-		providerMissing bool
+		err        error
+		id         any
+		providerID ulid.ULID
+		secretID   ulid.ULID
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
-	if secretID, herr = s.ParseULID(c, "secret_id"); herr != nil {
+	if secretID, herr = ParseULID(c, "secret_id"); herr != nil {
 		return herr
 	}
 
 	if err = s.storev2.WithTx(ctx, nil, func(tx *storev2.Txn) error {
-		var exists bool
-		if exists, err = tx.ProviderExists(id); err != nil {
+		if providerID, err = tx.ProviderExists(id); err != nil {
 			return err
-		}
-		if !exists {
-			providerMissing = true
+		} else if providerID.IsZero() {
 			return errors.ErrNotFound
 		}
 
-		if _, err = tx.RetrieveProviderCredential(id, secretID); err != nil {
+		if _, err = tx.RetrieveProviderCredential(providerID, secretID); err != nil {
 			return err
 		}
-		_, err = tx.DeleteProviderCredential(id, secretID)
+		_, err = tx.DeleteProviderCredential(providerID, secretID)
 		return err
 	}); err != nil {
-		if providerMissing {
+		if errors.Is(err, errors.ErrNotFound) {
 			return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
 		}
 		return s.ReplyStoreError(err, "provider credential")
 	}
 
 	if err = coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); err != nil {
-		s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", id, secretID, err)
+		s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", providerID, secretID, err)
 	}
 
 	c.Status(http.StatusNoContent)

@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"fmt"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -637,7 +638,7 @@ func (t *TaskVersionIntegration) Equal(other *TaskVersionIntegration) bool {
 }
 
 //============================================================================
-// Resource
+// Resource and Identifiers
 //============================================================================
 
 func (t *Task) Resource() resource.Resource {
@@ -646,4 +647,30 @@ func (t *Task) Resource() resource.Resource {
 
 func (t *TaskVersion) Resource() resource.Resource {
 	return resource.TaskVersion
+}
+
+func (t *Task) Identifiers() []sql.NamedArg {
+	if !t.ID.IsZero() {
+		return []sql.NamedArg{
+			{Name: "id", Value: t.ID},
+		}
+	}
+	if t.Slug != "" {
+		return []sql.NamedArg{
+			{Name: "slug", Value: t.Slug},
+		}
+	}
+	// Store should return an error if no identifier is provided.
+	return nil
+}
+
+func (t *Task) SetIdentifier(id any) {
+	switch id := id.(type) {
+	case ulid.ULID:
+		t.ID = id
+	case string:
+		t.Slug = id
+	default:
+		panic(fmt.Sprintf("invalid identifier type: %T", id))
+	}
 }

@@ -77,12 +77,12 @@ func (s *storeSuite) TestProviderExists() {
 	require := s.Require()
 
 	// A provider loaded by the base reference fixtures should exist.
-	exists, err := s.Store.ProviderExists(ctx, suite.ProviderID)
+	providerID, err := s.Store.ProviderExists(ctx, suite.ProviderID)
 	require.NoError(err)
-	require.True(exists, "expected fixture provider to exist")
+	require.False(providerID.IsZero(), "expected fixture provider to exist")
 
 	// A random ULID that was never created should not exist.
-	exists, err = s.Store.ProviderExists(ctx, ulid.MakeSecure())
+	providerID, err = s.Store.ProviderExists(ctx, ulid.MakeSecure())
 	require.NoError(err)
-	require.False(exists, "expected random provider id to not exist")
+	require.True(providerID.IsZero(), "expected random provider id to not exist")
 }

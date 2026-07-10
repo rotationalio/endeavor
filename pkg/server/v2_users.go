@@ -93,7 +93,7 @@ func (s *Server) SyncDeleteUser(ctx context.Context, c *gin.Context) (herr *erro
 		id  ulid.ULID
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 

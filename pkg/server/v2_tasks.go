@@ -132,18 +132,18 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
 			err  error
-			id   ulid.ULID
+			id   any
 			task *models.Task
 			out  *api.Task
 		)
 
 		// TODO: parse ULID or SLUG here.
-		if id, herr = s.ParseULID(c, "id"); herr != nil {
+		if id, herr = ParseIdentifier(c, "id"); herr != nil {
 			return herr
 		}
 
 		// Set the task ID on the span
-		trace.SpanFromContext(ctx).SetAttributes(attrs.ULID(resource.Task, id))
+		trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Task, id))
 
 		// Retrieve the task from the database
 		if task, err = s.storev2.RetrieveTask(ctx, id); err != nil {
@@ -165,13 +165,13 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err  error
-		id   ulid.ULID
+		id   any
 		in   *api.Task
 		task *models.Task
 	)
 
 	// TODO: parse ULID or SLUG here.
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -189,7 +189,7 @@ func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 	}
 
 	// Ensure the model ID is set from the URL parameters and update
-	task.ID = id
+	task.SetIdentifier(id)
 	if err = s.storev2.UpdateTask(ctx, task); err != nil {
 		return s.ReplyStoreError(err, "task")
 	}
@@ -206,12 +206,12 @@ func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 
 func (s *Server) DeleteTask(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
+		id  any
 		err error
-		id  ulid.ULID
 	)
 
 	// TODO: parse ULID or SLUG here.
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
