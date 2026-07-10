@@ -210,11 +210,10 @@ func (s *Server) UpdateProviderStatus(ctx context.Context, c *gin.Context) (herr
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
-		return api.Error(http.StatusBadRequest, herr, "could not parse provider ID")
+		return herr
 	}
 
-	st = c.Param("status")
-	if st == "" {
+	if st = c.Param("status"); st == "" {
 		return api.Error(http.StatusBadRequest, nil, "could not parse provider status")
 	}
 	if status, err = client.ParseStatus(st); err != nil {
