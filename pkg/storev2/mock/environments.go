@@ -41,7 +41,7 @@ func (s *Store) CreateEnvironment(environment *models.Environment) (sql.Result, 
 	panic(errors.Fmt("%s callback is not mocked", CreateEnvironment))
 }
 
-func (s *Store) RetrieveEnvironment(id ulid.ULID) (*models.Environment, error) {
+func (s *Store) RetrieveEnvironment(id sql.NamedArg) (*models.Environment, error) {
 	if s.OnRetrieveEnvironment != nil {
 		s.calls[RetrieveEnvironment]++
 		return s.OnRetrieveEnvironment(id)
@@ -60,7 +60,7 @@ func (s *Store) UpdateEnvironment(environment *models.Environment) error {
 	panic(errors.Fmt("%s callback is not mocked", UpdateEnvironment))
 }
 
-func (s *Store) DeleteEnvironment(id ulid.ULID) (sql.Result, error) {
+func (s *Store) DeleteEnvironment(id sql.NamedArg) (sql.Result, error) {
 	if err := s.assertWritable(); err != nil {
 		return nil, err
 	}

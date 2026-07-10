@@ -11,7 +11,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
@@ -39,15 +38,19 @@ func (tx *Txn) CreateSchema(schema *models.Schema) (sql.Result, error) {
 }
 
 // RetrieveSchema retrieves a schema row by its ULID.
-func (tx *Txn) RetrieveSchema(id ulid.ULID) (*models.Schema, error) {
-	if b, ok := tx.Tx.(SchemaStore); ok {
-		return b.RetrieveSchema(id)
+func (tx *Txn) RetrieveSchema(ulidOrSlug any) (_ *models.Schema, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
+		return nil, err
 	}
-	return crud.Schemas.Retrieve(tx.Tx, sql.Named("id", id))
+
+	if b, ok := tx.Tx.(SchemaStore); ok {
+		return b.RetrieveSchema(arg)
+	}
+	return crud.Schemas.Retrieve(tx.Tx, arg)
 }
 
-func (tx *Txn) UpdateSchema(schema *models.Schema) error {
-	var err error
+func (tx *Txn) UpdateSchema(schema *models.Schema) (err error) {
 	if b, ok := tx.Tx.(SchemaStore); ok {
 		return b.UpdateSchema(schema)
 	}
@@ -55,15 +58,19 @@ func (tx *Txn) UpdateSchema(schema *models.Schema) error {
 	if schema.Slug, err = tx.uniqueSlug(schema.Name, schema.Slug, "schemas"); err != nil {
 		return err
 	}
-
 	return crud.Schemas.Update(tx.Tx, schema)
 }
 
-func (tx *Txn) DeleteSchema(id ulid.ULID) (sql.Result, error) {
-	if b, ok := tx.Tx.(SchemaStore); ok {
-		return b.DeleteSchema(id)
+func (tx *Txn) DeleteSchema(ulidOrSlug any) (_ sql.Result, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
+		return nil, err
 	}
-	return crud.Schemas.Delete(tx.Tx, sql.Named("id", id))
+
+	if b, ok := tx.Tx.(SchemaStore); ok {
+		return b.DeleteSchema(arg)
+	}
+	return crud.Schemas.Delete(tx.Tx, arg)
 }
 
 //===========================================================================
@@ -94,9 +101,9 @@ func (s *Store) CreateSchema(ctx context.Context, schema *models.Schema) error {
 }
 
 // RetrieveSchema retrieves a schema row by its ULID.
-func (s *Store) RetrieveSchema(ctx context.Context, id ulid.ULID) (schema *models.Schema, err error) {
+func (s *Store) RetrieveSchema(ctx context.Context, ulidOrSlug any) (schema *models.Schema, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
-		schema, terr = tx.RetrieveSchema(id)
+		schema, terr = tx.RetrieveSchema(ulidOrSlug)
 		return terr
 	})
 	return schema, err
@@ -108,9 +115,9 @@ func (s *Store) UpdateSchema(ctx context.Context, schema *models.Schema) error {
 	})
 }
 
-func (s *Store) DeleteSchema(ctx context.Context, id ulid.ULID) error {
+func (s *Store) DeleteSchema(ctx context.Context, ulidOrSlug any) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
-		_, err := tx.DeleteSchema(id)
+		_, err := tx.DeleteSchema(ulidOrSlug)
 		return err
 	})
 }

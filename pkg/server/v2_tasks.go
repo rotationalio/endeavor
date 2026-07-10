@@ -6,11 +6,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
-	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
@@ -21,23 +20,22 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-func (s *Server) ListTasks(ctx context.Context, c *gin.Context) *errors.HTTPError {
+func (s *Server) ListTasks(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err     error
 		in      *api.TaskListQuery
 		out     *api.TaskList
 		tasks   []*models.Task
-		agentID ulid.ULID
+		agentID any
 	)
 
 	// Parse the agent ID from the URL parameters
-	// TODO: parse ULID or SLUG here.
-	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
+	if agentID, herr = ParseIdentifier(c, "id"); herr != nil {
 		return api.Error(http.StatusNotFound, err, "agent not found")
 	}
 
 	// Set the agent ID on the span
-	trace.SpanFromContext(ctx).SetAttributes(attrs.ULID(resource.Agent, agentID))
+	trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Agent, agentID))
 
 	// Parse the task list query
 	in = &api.TaskListQuery{}
@@ -45,8 +43,22 @@ func (s *Server) ListTasks(ctx context.Context, c *gin.Context) *errors.HTTPErro
 		return api.Error(http.StatusBadRequest, err, "could not parse task list query")
 	}
 
-	filter := in.Filter(DefaultListOrder).Where("agent_id", filter.Eq, agentID)
-	if tasks, err = s.storev2.ListTasks(ctx, filter); err != nil {
+	if err = s.storev2.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		var agentULID ulid.ULID
+		if agentULID, err = tx.AgentExists(agentID); err != nil {
+			return err
+		}
+
+		filter := in.Filter(DefaultListOrder).Where("agent_id", filter.Eq, agentULID)
+		if cursor, err := tx.ListTasks(filter); err != nil {
+			return err
+		} else {
+			if tasks, err = cursor.List(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
 		return s.ReplyStoreError(err, "task")
 	}
 
@@ -61,22 +73,21 @@ func (s *Server) ListTasks(ctx context.Context, c *gin.Context) *errors.HTTPErro
 	return nil
 }
 
-func (s *Server) CreateTask(ctx context.Context, c *gin.Context) *errors.HTTPError {
+func (s *Server) CreateTask(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err     error
 		in      *api.Task
 		task    *models.Task
-		agentID ulid.ULID
+		agentID any
 	)
 
 	// Parse the agent ID from the URL parameters
-	// TODO: parse ULID or SLUG here.
-	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
+	if agentID, herr = ParseIdentifier(c, "id"); herr != nil {
 		return api.Error(http.StatusNotFound, err, "agent not found")
 	}
 
 	// Set the agentID on the span
-	trace.SpanFromContext(ctx).SetAttributes(attrs.ULID(resource.Agent, agentID))
+	trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Agent, agentID))
 
 	in = &api.Task{}
 	if err = c.BindJSON(in); err != nil {
@@ -91,20 +102,20 @@ func (s *Server) CreateTask(ctx context.Context, c *gin.Context) *errors.HTTPErr
 		return api.Error(http.StatusInternalServerError, err, "could not process task data")
 	}
 
-	// Associate the task with the agent
-	task.AgentID = agentID
+	// Associate the task with the agent and create the task in the database
+	if err = s.storev2.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
+		if task.AgentID, err = tx.AgentExists(agentID); err != nil {
+			return err
+		}
 
-	if err = s.storev2.CreateTask(ctx, task); err != nil {
+		_, err = tx.CreateTask(task)
+		return err
+	}); err != nil {
 		return s.ReplyStoreError(err, "task")
 	}
 
 	// Telemetry Task Created Metric
-	// TODO: reduce the boilerplate (e.g. the nil check) for updating counters.
-	if telemetry.TasksCreatedCounter != nil {
-		telemetry.TasksCreatedCounter.Add(ctx, 1, metric.WithAttributeSet(attribute.NewSet(
-			telemetry.UserAttributes(c)...,
-		)))
-	}
+	telemetry.IncrTasksCounter(ctx, telemetry.UserAttributes(c)...)
 
 	// TODO: can we use HTMX headers to determine handling here?
 	if htmx.IsHTMXRequest(c) {
@@ -132,18 +143,17 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
 			err  error
-			id   ulid.ULID
+			id   any
 			task *models.Task
 			out  *api.Task
 		)
 
-		// TODO: parse ULID or SLUG here.
-		if id, herr = s.ParseULID(c, "id"); herr != nil {
+		if id, herr = ParseIdentifier(c, "id"); herr != nil {
 			return herr
 		}
 
 		// Set the task ID on the span
-		trace.SpanFromContext(ctx).SetAttributes(attrs.ULID(resource.Task, id))
+		trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Task, id))
 
 		// Retrieve the task from the database
 		if task, err = s.storev2.RetrieveTask(ctx, id); err != nil {
@@ -165,13 +175,12 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err  error
-		id   ulid.ULID
+		id   any
 		in   *api.Task
 		task *models.Task
 	)
 
-	// TODO: parse ULID or SLUG here.
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -189,7 +198,7 @@ func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 	}
 
 	// Ensure the model ID is set from the URL parameters and update
-	task.ID = id
+	task.SetIdentifier(id)
 	if err = s.storev2.UpdateTask(ctx, task); err != nil {
 		return s.ReplyStoreError(err, "task")
 	}
@@ -206,12 +215,11 @@ func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 
 func (s *Server) DeleteTask(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
+		id  any
 		err error
-		id  ulid.ULID
 	)
 
-	// TODO: parse ULID or SLUG here.
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -219,7 +227,8 @@ func (s *Server) DeleteTask(ctx context.Context, c *gin.Context) (herr *errors.H
 		return s.ReplyStoreError(err, "task")
 	}
 
-	// TODO: convert task counter to UpDownCounter and decrement here.
+	// Telemetry metric
+	telemetry.DecrTasksCounter(ctx, telemetry.UserAttributes(c)...)
 
 	// Handle HTMX requests
 	if htmx.TriggerDeleteEvent(c, htmx.HTMXTask) {

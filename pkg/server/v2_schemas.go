@@ -12,7 +12,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -79,11 +78,11 @@ func (s *Server) CreateSchema(ctx context.Context, c *gin.Context) *errors.HTTPE
 func (s *Server) RetrieveSchema(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
-		id  ulid.ULID
+		id  any
 		out *models.Schema
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -99,12 +98,12 @@ func (s *Server) RetrieveSchema(ctx context.Context, c *gin.Context) (herr *erro
 func (s *Server) UpdateSchema(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err    error
-		id     ulid.ULID
+		id     any
 		in     *api.Schema
 		schema *models.Schema
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -120,8 +119,8 @@ func (s *Server) UpdateSchema(ctx context.Context, c *gin.Context) (herr *errors
 	if schema, err = in.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process schema data")
 	}
-	schema.ID = id
 
+	schema.SetIdentifier(id)
 	if err = s.storev2.UpdateSchema(ctx, schema); err != nil {
 		return s.ReplyStoreError(err, "schema")
 	}
@@ -134,10 +133,10 @@ func (s *Server) UpdateSchema(ctx context.Context, c *gin.Context) (herr *errors
 func (s *Server) DeleteSchema(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
-		id  ulid.ULID
+		id  any
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 

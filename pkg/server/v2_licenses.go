@@ -71,11 +71,11 @@ func (s *Server) CreateLicense(ctx context.Context, c *gin.Context) *errors.HTTP
 func (s *Server) RetrieveLicense(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
-		id  ulid.ULID
+		id  any
 		out *models.License
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -91,12 +91,12 @@ func (s *Server) RetrieveLicense(ctx context.Context, c *gin.Context) (herr *err
 func (s *Server) UpdateLicense(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err     error
-		id      ulid.ULID
+		id      any
 		in      *api.License
 		license *models.License
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -112,8 +112,9 @@ func (s *Server) UpdateLicense(ctx context.Context, c *gin.Context) (herr *error
 	if license, err = in.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process license data")
 	}
-	license.ID = id
 
+	// TODO: need to update the CRUD parameters to accept any type of identifier.
+	license.ID = id.(ulid.ULID)
 	if err = s.storev2.UpdateLicense(ctx, license); err != nil {
 		return s.ReplyStoreError(err, "license")
 	}
@@ -126,10 +127,10 @@ func (s *Server) UpdateLicense(ctx context.Context, c *gin.Context) (herr *error
 func (s *Server) DeleteLicense(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
-		id  ulid.ULID
+		id  any
 	)
 
-	if id, herr = s.ParseULID(c, "id"); herr != nil {
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 

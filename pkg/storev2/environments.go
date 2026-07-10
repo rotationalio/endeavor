@@ -5,6 +5,7 @@ package store
 import (
 	"context"
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/storev2/crud"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -26,32 +27,52 @@ func (tx *Txn) ListEnvironments(filter filter.ListFilter) (tidal.Cursor[*models.
 	return crud.Environments.List(tx.Tx, filter)
 }
 
-func (tx *Txn) CreateEnvironment(environment *models.Environment) (sql.Result, error) {
+func (tx *Txn) CreateEnvironment(environment *models.Environment) (_ sql.Result, err error) {
 	if b, ok := tx.Tx.(EnvironmentStore); ok {
 		return b.CreateEnvironment(environment)
 	}
+
+	if environment.Slug, err = tx.uniqueSlug(environment.Name, environment.Slug, "environments"); err != nil {
+		return nil, err
+	}
+
 	return crud.Environments.Create(tx.Tx, environment)
 }
 
-func (tx *Txn) RetrieveEnvironment(id ulid.ULID) (*models.Environment, error) {
-	if b, ok := tx.Tx.(EnvironmentStore); ok {
-		return b.RetrieveEnvironment(id)
+func (tx *Txn) RetrieveEnvironment(ulidOrSlug any) (_ *models.Environment, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
+		return nil, err
 	}
-	return crud.Environments.Retrieve(tx.Tx, sql.Named("id", id))
+
+	if b, ok := tx.Tx.(EnvironmentStore); ok {
+		return b.RetrieveEnvironment(arg)
+	}
+
+	return crud.Environments.Retrieve(tx.Tx, arg)
 }
 
-func (tx *Txn) UpdateEnvironment(environment *models.Environment) error {
+func (tx *Txn) UpdateEnvironment(environment *models.Environment) (err error) {
 	if b, ok := tx.Tx.(EnvironmentStore); ok {
 		return b.UpdateEnvironment(environment)
+	}
+
+	if environment.Slug, err = tx.uniqueSlug(environment.Name, environment.Slug, "environments"); err != nil {
+		return err
 	}
 	return crud.Environments.Update(tx.Tx, environment)
 }
 
-func (tx *Txn) DeleteEnvironment(id ulid.ULID) (sql.Result, error) {
-	if b, ok := tx.Tx.(EnvironmentStore); ok {
-		return b.DeleteEnvironment(id)
+func (tx *Txn) DeleteEnvironment(ulidOrSlug any) (_ sql.Result, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
+		return nil, err
 	}
-	return crud.Environments.Delete(tx.Tx, sql.Named("id", id))
+
+	if b, ok := tx.Tx.(EnvironmentStore); ok {
+		return b.DeleteEnvironment(arg)
+	}
+	return crud.Environments.Delete(tx.Tx, arg)
 }
 
 // --- Store Methods ---
@@ -79,9 +100,9 @@ func (s *Store) CreateEnvironment(ctx context.Context, environment *models.Envir
 	})
 }
 
-func (s *Store) RetrieveEnvironment(ctx context.Context, id ulid.ULID) (environment *models.Environment, err error) {
+func (s *Store) RetrieveEnvironment(ctx context.Context, ulidOrSlug any) (environment *models.Environment, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
-		environment, terr = tx.RetrieveEnvironment(id)
+		environment, terr = tx.RetrieveEnvironment(ulidOrSlug)
 		return terr
 	})
 	return environment, err
@@ -93,9 +114,9 @@ func (s *Store) UpdateEnvironment(ctx context.Context, environment *models.Envir
 	})
 }
 
-func (s *Store) DeleteEnvironment(ctx context.Context, id ulid.ULID) error {
+func (s *Store) DeleteEnvironment(ctx context.Context, ulidOrSlug any) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
-		_, err := tx.DeleteEnvironment(id)
+		_, err := tx.DeleteEnvironment(ulidOrSlug)
 		return err
 	})
 }

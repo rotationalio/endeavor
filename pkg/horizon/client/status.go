@@ -92,3 +92,8 @@ func (s Status) Label() string {
 	}
 	return row[s]
 }
+
+// StatusNames returns the names of the statuses.
+func StatusNames() []string {
+	return statusNames[0]
+}
