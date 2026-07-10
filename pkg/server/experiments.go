@@ -9,8 +9,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
-	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -216,11 +214,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	}
 
 	// Telemetry metric
-	if telemetry.RunsCreatedCounter != nil {
-		telemetry.RunsCreatedCounter.Add(ctx, 1, metric.WithAttributeSet(attribute.NewSet(
-			telemetry.UserAttributes(c)...,
-		)))
-	}
+	telemetry.IncrExperimentsCounter(ctx, telemetry.UserAttributes(c)...)
 
 	if htmx.IsHTMXRequest(c) {
 		if experiment.Status == enum.ExperimentStatusDraft {
@@ -608,6 +602,9 @@ func (s *Server) DeleteExperiment(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete experiment"))
 		return
 	}
+
+	// Telemetry metric
+	telemetry.DecrExperimentsCounter(ctx, telemetry.UserAttributes(c)...)
 
 	// Handle HTMX requests
 	if htmx.TriggerDeleteEvent(c, htmx.HTMXExperiment) {

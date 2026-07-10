@@ -6,8 +6,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
-	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -113,11 +111,7 @@ func (s *Server) CreateAgentV1(c *gin.Context) {
 	}
 
 	// Telemetry metric
-	if telemetry.AgentsCreatedCounter != nil {
-		telemetry.AgentsCreatedCounter.Add(ctx, 1, metric.WithAttributeSet(attribute.NewSet(
-			telemetry.UserAttributes(c)...,
-		)))
-	}
+	telemetry.IncrAgentsCounter(ctx, telemetry.UserAttributes(c)...)
 
 	// If this is an HTMX request, redirect to the agent detail page.
 	if htmx.IsHTMXRequest(c) {
@@ -382,6 +376,9 @@ func (s *Server) DeleteAgentV1(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, api.Error("could not delete agent"))
 		return
 	}
+
+	// Telemetry metric
+	telemetry.DecrAgentsCounter(ctx, telemetry.UserAttributes(c)...)
 
 	// Handle HTMX requests
 	if htmx.TriggerDeleteEvent(c, htmx.HTMXAgent) {
