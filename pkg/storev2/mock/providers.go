@@ -44,7 +44,7 @@ func (s *Store) CreateProvider(provider *models.Provider) (sql.Result, error) {
 	panic(errors.Fmt("%s callback is not mocked", CreateProvider))
 }
 
-func (s *Store) RetrieveProvider(id ulid.ULID) (*models.Provider, error) {
+func (s *Store) RetrieveProvider(id sql.NamedArg) (*models.Provider, error) {
 	if s.OnRetrieveProvider != nil {
 		s.calls[RetrieveProvider]++
 		return s.OnRetrieveProvider(id)
@@ -63,7 +63,7 @@ func (s *Store) UpdateProvider(provider *models.Provider) error {
 	panic(errors.Fmt("%s callback is not mocked", UpdateProvider))
 }
 
-func (s *Store) UpdateProviderStatus(id ulid.ULID, status client.Status) error {
+func (s *Store) UpdateProviderStatus(id sql.NamedArg, status client.Status) error {
 	if err := s.assertWritable(); err != nil {
 		return err
 	}
@@ -74,7 +74,7 @@ func (s *Store) UpdateProviderStatus(id ulid.ULID, status client.Status) error {
 	panic(errors.Fmt("%s callback is not mocked", UpdateProviderStatus))
 }
 
-func (s *Store) DeleteProvider(id ulid.ULID) (sql.Result, error) {
+func (s *Store) DeleteProvider(id sql.NamedArg) (sql.Result, error) {
 	if err := s.assertWritable(); err != nil {
 		return nil, err
 	}
