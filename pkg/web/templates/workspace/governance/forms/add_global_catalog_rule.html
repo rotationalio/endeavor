@@ -10,11 +10,11 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <form id="addGlobalCatalogRuleForm" hx-post="/governance/add-global-catalog-rule" hx-swap="none" hx-disabled-elt="#addGlobalCatalogRuleButton" data-bs-backdrop="static"hx-validate="true">
+                <form id="addGlobalCatalogRuleForm" data-bs-backdrop="static" hx-validate="true">
                     <!-- Rule type -->
                     <div class="mb-4" id="ruleTypeContainer">
                         <label for="ruleTypeName" class="form-label fw-semibold">Rule type</label>
-                        <select id="ruleTypeName" name="ruleTypeName" class="form-select" required>
+                        <select id="ruleTypeName" name="ruleTypeName" class="form-select select2" required>
                             <option value="auto_latest_version">Auto latest version</option>
                             <option value="license_type">License type</option>
                             <option value="licensor">Licensor</option>
@@ -29,7 +29,7 @@
                     <!-- Permitted licenses (for license type rule) -->
                     <div class="mb-4 d-none" id="permittedLicensesContainer">
                         <label for="permittedLicenses" class="form-label fw-semibold">Permitted licenses</label>
-                        <select id="permittedLicenses" name="permittedLicenses" class="form-select" required>
+                        <select id="permittedLicenses" name="permittedLicenses" class="form-select select2" required>
                             <option value="commercial">Commercial</option>
                             <option value="apache_20">Apache 2.0</option>
                             <option value="mrl_v1">MRL v1</option>
@@ -41,7 +41,7 @@
                     <!-- Action (for licensor rule) -->
                     <div class="mb-4 d-none" id="actionContainer">
                         <label for="action" class="form-label fw-semibold">Action</label>
-                        <select id="action" name="action" class="form-select" required>
+                        <select id="action" name="action" class="form-select select2" required>
                             <option value="block">Block listed licensors</option>
                             <option value="allow">Allow only listed licensors</option>
                         </select>
@@ -49,7 +49,7 @@
                     <!-- Licensors (for licensor rule) -->
                     <div class="mb-4 d-none" id="licensorsContainer">
                         <label for="licensors" class="form-label fw-semibold">Licensors</label>
-                        <select id="licensors" name="licensors" class="form-select" required>
+                        <select id="licensors" name="licensors" class="form-select select2" required>
                             <option value="openai">OpenAI</option>
                             <option value="anthropic">Anthropic</option>
                             <option value="meta">Meta</option>
@@ -79,7 +79,7 @@
                     <!-- Maximum energy level (for energy usage rule) -->
                     <div class="mb-4 d-none" id="energyLevelContainer">
                         <label for="energyLevel" class="form-label fw-semibold">Maximum energy level</label>
-                        <select id="energyLevel" name="energyLevel" class="form-select" required>
+                        <select id="energyLevel" name="energyLevel" class="form-select select2" required>
                             <option value="low">Low</option>
                             <option value="medium">Medium</option>
                             <option value="high">High</option>
@@ -99,12 +99,6 @@
                         </div>
                     </div>
                 </form>
-            </div>
-            <div class="modal-footer justify-content-start">
-                <div class="d-flex align-items-center gap-2">
-                    <i class="fa-solid fa-lock"></i>
-                    <p class="mb-0">Credentials are stored securely and will not be shown again after saving.</p>
-                </div>
             </div>
         </div>
     </div>
