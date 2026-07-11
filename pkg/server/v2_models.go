@@ -9,7 +9,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -18,24 +20,29 @@ import (
 // Model Handlers
 //=============================================================================
 
-// ListModels returns a paginated list of models.
+// ListModels returns a paginated list of models. Does not return restricted models.
 func (s *Server) ListModels(ctx context.Context, c *gin.Context) (err *errors.HTTPError) {
 	var out *api.ModelList
-	if out, err = s.fetchModelList(ctx, c, ulid.Zero); err != nil {
+	if out, err = s.fetchModelListUnrestrictedOnly(ctx, c, nil); err != nil {
 		return err
 	}
 
+	// TODO: HTMX negotiation for models
 	c.JSON(http.StatusOK, out)
 	return nil
 }
 
-// fetchModelList loads models, optionally scoped to a parent provider.
-func (s *Server) fetchModelList(ctx context.Context, c *gin.Context, providerID ulid.ULID) (*api.ModelList, *errors.HTTPError) {
+// fetchModelListUnrestrictedOnly loads models, optionally scoped to a parent
+// provider. The provider identifier may be a ULID or slug, or nil. Does not
+// return restricted models. Errors returned are wrapped in [errors.HTTPError]
+// response so callers may return them directly to the user.
+func (s *Server) fetchModelListUnrestrictedOnly(ctx context.Context, c *gin.Context, providerID any) (*api.ModelList, *errors.HTTPError) {
 	var (
-		err         error
-		query       *api.ModelListQuery
-		queryFilter *filter.Filter
-		models      []*models.Model
+		query        *api.ModelListQuery
+		queryFilter  *filter.Filter
+		err          error
+		providerULID ulid.ULID
+		modelRows    []*models.Model
 	)
 
 	query = &api.ModelListQuery{}
@@ -43,18 +50,60 @@ func (s *Server) fetchModelList(ctx context.Context, c *gin.Context, providerID 
 		return nil, api.Error(http.StatusBadRequest, err, "could not parse model list query")
 	}
 
-	// TODO: allow API to specify a query param to include restricted models for pages that display them.
-	// TODO: update to use the filter.Is operator when added to tidal.
-	queryFilter = query.Filter(DefaultListOrder).Where("restricted", filter.Eq, false)
-	if !providerID.IsZero() {
-		queryFilter = queryFilter.Where("provider_id", filter.Eq, providerID)
+	var (
+		filterByProvider bool
+		providerResolved bool
+	)
+	switch id := providerID.(type) {
+	case nil:
+		filterByProvider = false
+	case ulid.ULID:
+		filterByProvider = !id.IsZero()
+	case string:
+		filterByProvider = id != ""
+	default:
+		// fallback to [storev2.ProviderExists] to handle any other types
+		filterByProvider = true
 	}
 
-	if models, err = s.storev2.ListModels(ctx, queryFilter); err != nil {
+	var out *api.ModelList
+	if err := s.storev2.WithReadOnly(ctx, func(tx *storev2.Txn) error {
+		// TODO: use [filter.Is] when it is implemented in tidal
+		queryFilter = query.Filter(DefaultListOrder).Where("restricted", filter.Eq, false)
+
+		if filterByProvider {
+			if providerULID, err = tx.ProviderExists(providerID); err != nil {
+				return err
+			}
+			if providerULID.IsZero() {
+				return errors.ErrNotFound
+			}
+			providerResolved = true
+			// TODO: use [filter.Is] when it is implemented in tidal
+			queryFilter = queryFilter.Where("provider_id", filter.Eq, providerULID)
+		}
+
+		var cursor tidal.Cursor[*models.Model]
+		if cursor, err = tx.ListModels(queryFilter); err != nil {
+			return err
+		}
+		defer cursor.CloseRows()
+		if modelRows, err = cursor.List(); err != nil {
+			return err
+		}
+		out = api.NewModelList(modelRows, &query.PageQuery)
+		return nil
+	}); err != nil {
+		if filterByProvider && !providerResolved {
+			if errors.Is(err, errors.ErrNotFound) {
+				return nil, api.Error(http.StatusNotFound, err, "provider not found")
+			}
+			return nil, s.ReplyStoreError(err, "provider")
+		}
 		return nil, s.ReplyStoreError(err, "model")
 	}
 
-	return api.NewModelList(models, &query.PageQuery), nil
+	return out, nil
 }
 
 // CreateModel creates a new model.
