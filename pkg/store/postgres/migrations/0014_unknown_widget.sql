@@ -1,1 +1,0 @@
-UPDATE metrics SET widget = 'unknown' WHERE widget = '0';
