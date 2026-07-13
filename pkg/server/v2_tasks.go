@@ -59,7 +59,7 @@ func (s *Server) ListTasks(ctx context.Context, c *gin.Context) (herr *errors.HT
 		}
 		return nil
 	}); err != nil {
-		return s.ReplyStoreError(err, "task")
+		return s.ReplyStoreError(err, resource.Task)
 	}
 
 	out = api.NewTaskList(tasks, &in.PageQuery)
@@ -111,7 +111,7 @@ func (s *Server) CreateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 		_, err = tx.CreateTask(task)
 		return err
 	}); err != nil {
-		return s.ReplyStoreError(err, "task")
+		return s.ReplyStoreError(err, resource.Task)
 	}
 
 	// Telemetry Task Created Metric
@@ -136,7 +136,6 @@ const (
 	taskDetailTemplate = "studio/tasks/partials/single.html"
 	taskEditTemplate   = "studio/tasks/forms/edit.html"
 	taskDeleteTemplate = "components/modals/delete.html"
-	taskResource       = "task"
 )
 
 func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
@@ -157,7 +156,7 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 
 		// Retrieve the task from the database
 		if task, err = s.storev2.RetrieveTask(ctx, id); err != nil {
-			return s.ReplyStoreError(err, "task")
+			return s.ReplyStoreError(err, resource.Task)
 		}
 
 		// NOTE the handling for the delete modal is handled the same way as edit.
@@ -166,7 +165,7 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithResource(taskResource, out.Name, out.URL(true)).WithAPIData(out),
+			HTMLData: scene.New(c).WithResource(resource.Task, out.Name, out.URL(true)).WithAPIData(out),
 		})
 		return nil
 	}
@@ -200,7 +199,7 @@ func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 	// Ensure the model ID is set from the URL parameters and update
 	task.SetIdentifier(id)
 	if err = s.storev2.UpdateTask(ctx, task); err != nil {
-		return s.ReplyStoreError(err, "task")
+		return s.ReplyStoreError(err, resource.Task)
 	}
 
 	// Handle HTMX requests
@@ -224,7 +223,7 @@ func (s *Server) DeleteTask(ctx context.Context, c *gin.Context) (herr *errors.H
 	}
 
 	if err = s.storev2.DeleteTask(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "task")
+		return s.ReplyStoreError(err, resource.Task)
 	}
 
 	// Telemetry metric

@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/ulid"
 )
 
@@ -31,7 +32,7 @@ func (s *Server) ListLicenses(ctx context.Context, c *gin.Context) *errors.HTTPE
 	}
 
 	if out, err = s.storev2.ListLicenses(ctx, in.Filter(DefaultListOrder)); err != nil {
-		return s.ReplyStoreError(err, "license")
+		return s.ReplyStoreError(err, resource.License)
 	}
 
 	c.JSON(http.StatusOK, api.NewLicenseList(out, &in.PageQuery))
@@ -60,7 +61,7 @@ func (s *Server) CreateLicense(ctx context.Context, c *gin.Context) *errors.HTTP
 	}
 
 	if err = s.storev2.CreateLicense(ctx, license); err != nil {
-		return s.ReplyStoreError(err, "license")
+		return s.ReplyStoreError(err, resource.License)
 	}
 
 	c.JSON(http.StatusCreated, api.NewLicense(license))
@@ -80,7 +81,7 @@ func (s *Server) RetrieveLicense(ctx context.Context, c *gin.Context) (herr *err
 	}
 
 	if out, err = s.storev2.RetrieveLicense(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "license")
+		return s.ReplyStoreError(err, resource.License)
 	}
 
 	c.JSON(http.StatusOK, api.NewLicense(out))
@@ -116,7 +117,7 @@ func (s *Server) UpdateLicense(ctx context.Context, c *gin.Context) (herr *error
 	// TODO: need to update the CRUD parameters to accept any type of identifier.
 	license.ID = id.(ulid.ULID)
 	if err = s.storev2.UpdateLicense(ctx, license); err != nil {
-		return s.ReplyStoreError(err, "license")
+		return s.ReplyStoreError(err, resource.License)
 	}
 
 	c.JSON(http.StatusOK, api.NewLicense(license))
@@ -135,7 +136,7 @@ func (s *Server) DeleteLicense(ctx context.Context, c *gin.Context) (herr *error
 	}
 
 	if err = s.storev2.DeleteLicense(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "license")
+		return s.ReplyStoreError(err, resource.License)
 	}
 
 	c.Status(http.StatusNoContent)

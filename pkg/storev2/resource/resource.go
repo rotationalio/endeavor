@@ -33,6 +33,7 @@ const (
 	Notification
 	Object
 	Provider
+	ProviderCredential
 	Review
 	Schema
 	Task
@@ -67,6 +68,7 @@ var resourceNames = []string{
 	"notification",
 	"object",
 	"provider",
+	"provider_credential",
 	"review",
 	"schema",
 	"task",

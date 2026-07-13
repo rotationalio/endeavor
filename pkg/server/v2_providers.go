@@ -16,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal/filter"
@@ -40,7 +41,7 @@ func (s *Server) ListProviders(ctx context.Context, c *gin.Context) *errors.HTTP
 	}
 
 	if providers, err = s.storev2.ListProviders(ctx, in.Filter(DefaultListOrder)); err != nil {
-		return s.ReplyStoreError(err, "provider")
+		return s.ReplyStoreError(err, resource.Provider)
 	}
 
 	out := api.NewProviderList(providers, &in.PageQuery)
@@ -98,7 +99,7 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 			s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", provider.ID, secretID, derr)
 		}
 
-		return s.ReplyStoreError(err, "provider")
+		return s.ReplyStoreError(err, resource.Provider)
 	}
 
 	if htmx.IsHTMXRequest(c) {
@@ -113,7 +114,6 @@ const (
 	providerDetailTemplate = "workspace/providers/partials/single.html"
 	providerEditTemplate   = "workspace/providers/partials/edit.html"
 	providerDeleteTemplate = "components/modals/delete.html"
-	providerDetailResource = "provider"
 )
 
 // RetrieveProvider returns a single provider by ID.
@@ -131,7 +131,7 @@ func (s *Server) RetrieveProvider(htmlName string) HandlerFunc {
 		}
 
 		if provider, err = s.storev2.RetrieveProvider(ctx, id); err != nil {
-			return s.ReplyStoreError(err, "provider")
+			return s.ReplyStoreError(err, resource.Provider)
 		}
 
 		out = api.NewProvider(provider)
@@ -140,7 +140,7 @@ func (s *Server) RetrieveProvider(htmlName string) HandlerFunc {
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithResource(providerDetailResource, out.Name, out.URL(true)).WithAPIData(out),
+			HTMLData: scene.New(c).WithResource(resource.Provider, out.Name, out.URL(true)).WithAPIData(out),
 		})
 		return nil
 	}
@@ -188,7 +188,7 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 		provider.UsageID = current.UsageID
 		return tx.UpdateProvider(provider)
 	}); err != nil {
-		return s.ReplyStoreError(err, "provider")
+		return s.ReplyStoreError(err, resource.Provider)
 	}
 
 	if htmx.IsHTMXRequest(c) {
@@ -221,7 +221,7 @@ func (s *Server) UpdateProviderStatus(ctx context.Context, c *gin.Context) (herr
 	}
 
 	if err = s.storev2.UpdateProviderStatus(ctx, id, status); err != nil {
-		return s.ReplyStoreError(err, "provider")
+		return s.ReplyStoreError(err, resource.Provider)
 	}
 
 	c.Status(http.StatusNoContent)
@@ -240,7 +240,7 @@ func (s *Server) DeleteProvider(ctx context.Context, c *gin.Context) (herr *erro
 	}
 
 	if err = s.storev2.DeleteProvider(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "provider")
+		return s.ReplyStoreError(err, resource.Provider)
 	}
 
 	if htmx.IsHTMXRequest(c) {
@@ -326,9 +326,9 @@ func (s *Server) ListProviderCredentials(ctx context.Context, c *gin.Context) (h
 			return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
 		}
 		if listError {
-			return s.ReplyStoreError(err, "provider credentials")
+			return s.ReplyStoreError(err, resource.ProviderCredential)
 		}
-		return s.ReplyStoreError(err, "provider")
+		return s.ReplyStoreError(err, resource.Provider)
 	}
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
@@ -401,7 +401,7 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 		if errors.Is(err, errors.ErrNotFound) {
 			return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
 		}
-		return s.ReplyStoreError(err, "provider credential")
+		return s.ReplyStoreError(err, resource.ProviderCredential)
 	}
 
 	if shouldSetDefault {
@@ -418,7 +418,6 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 
 const (
 	providerCredentialDeleteTemplate = "components/modals/delete.html"
-	providerCredentialResource       = "provider credential"
 )
 
 // RetrieveProviderCredential returns a single provider credential by ID.
@@ -440,7 +439,7 @@ func (s *Server) RetrieveProviderCredential(htmlName string) HandlerFunc {
 		}
 
 		if credential, err = s.storev2.RetrieveProviderCredential(ctx, providerID, secretID); err != nil {
-			return s.ReplyStoreError(err, "provider credential")
+			return s.ReplyStoreError(err, resource.ProviderCredential)
 		}
 
 		out = api.NewProviderCredential(credential)
@@ -449,7 +448,7 @@ func (s *Server) RetrieveProviderCredential(htmlName string) HandlerFunc {
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithResource(providerCredentialResource, out.Name, out.URL(true)).WithAPIData(out),
+			HTMLData: scene.New(c).WithResource(resource.ProviderCredential, out.Name, out.URL(true)).WithAPIData(out),
 		})
 		return nil
 	}
@@ -508,7 +507,7 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 		if errors.Is(err, errors.ErrNotFound) {
 			return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
 		}
-		return s.ReplyStoreError(err, "provider credential")
+		return s.ReplyStoreError(err, resource.ProviderCredential)
 	}
 
 	if htmx.IsHTMXRequest(c) {
@@ -551,7 +550,7 @@ func (s *Server) DeleteProviderCredential(ctx context.Context, c *gin.Context) (
 		if errors.Is(err, errors.ErrNotFound) {
 			return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
 		}
-		return s.ReplyStoreError(err, "provider credential")
+		return s.ReplyStoreError(err, resource.ProviderCredential)
 	}
 
 	if err = coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); err != nil {

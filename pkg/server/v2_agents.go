@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -28,7 +29,7 @@ func (s *Server) ListAgents(ctx context.Context, c *gin.Context) *errors.HTTPErr
 	}
 
 	if agents, err = s.storev2.ListAgents(ctx, in.Filter(DefaultListOrder)); err != nil {
-		return s.ReplyStoreError(err, "agent")
+		return s.ReplyStoreError(err, resource.Agent)
 	}
 
 	out = api.NewAgentList(agents, &in.PageQuery)
@@ -64,7 +65,7 @@ func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPEr
 	}
 
 	if err = s.storev2.CreateAgent(ctx, agent); err != nil {
-		return s.ReplyStoreError(err, "agent")
+		return s.ReplyStoreError(err, resource.Agent)
 	}
 
 	// Telemetry metric
@@ -98,7 +99,7 @@ func (s *Server) RetrieveAgent(htmlName string) HandlerFunc {
 		}
 
 		if agent, err = s.storev2.RetrieveAgent(ctx, id); err != nil {
-			return s.ReplyStoreError(err, "agent")
+			return s.ReplyStoreError(err, resource.Agent)
 		}
 
 		out = api.NewAgent(agent)
@@ -141,7 +142,7 @@ func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.
 	// Set the ID to the URL id and update the agent in the store.
 	agent.SetIdentifier(id)
 	if err = s.storev2.UpdateAgent(ctx, agent); err != nil {
-		return s.ReplyStoreError(err, "agent")
+		return s.ReplyStoreError(err, resource.Agent)
 	}
 
 	// Return update trigger event if an HTMX request.
@@ -166,7 +167,7 @@ func (s *Server) DeleteAgent(ctx context.Context, c *gin.Context) (herr *errors.
 	}
 
 	if err = s.storev2.DeleteAgent(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "agent")
+		return s.ReplyStoreError(err, resource.Agent)
 	}
 
 	// Telemetry metric

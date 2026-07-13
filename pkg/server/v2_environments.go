@@ -8,6 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -44,7 +45,7 @@ func (s *Server) ListEnvironments(ctx context.Context, c *gin.Context) (herr *er
 
 	// List environments.
 	if out, err = s.storev2.ListEnvironments(ctx, queryFilter); err != nil {
-		return s.ReplyStoreError(err, "environment")
+		return s.ReplyStoreError(err, resource.Environment)
 	}
 
 	c.JSON(http.StatusOK, api.NewEnvironmentList(out, &in.PageQuery))
@@ -77,7 +78,7 @@ func (s *Server) CreateEnvironment(ctx context.Context, c *gin.Context) (herr *e
 
 	// Create the environment in the store.
 	if err = s.storev2.CreateEnvironment(ctx, environment); err != nil {
-		return s.ReplyStoreError(err, "environment")
+		return s.ReplyStoreError(err, resource.Environment)
 	}
 
 	c.JSON(http.StatusCreated, api.NewEnvironment(environment))
@@ -99,7 +100,7 @@ func (s *Server) RetrieveEnvironment(ctx context.Context, c *gin.Context) (herr 
 
 	// Retrieve the environment from the store.
 	if out, err = s.storev2.RetrieveEnvironment(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "environment")
+		return s.ReplyStoreError(err, resource.Environment)
 	}
 
 	c.JSON(http.StatusOK, api.NewEnvironment(out))
@@ -140,7 +141,7 @@ func (s *Server) UpdateEnvironment(ctx context.Context, c *gin.Context) (herr *e
 
 	// Update the environment in the store.
 	if err = s.storev2.UpdateEnvironment(ctx, environment); err != nil {
-		return s.ReplyStoreError(err, "environment")
+		return s.ReplyStoreError(err, resource.Environment)
 	}
 
 	c.JSON(http.StatusOK, api.NewEnvironment(environment))
@@ -160,7 +161,7 @@ func (s *Server) DeleteEnvironment(ctx context.Context, c *gin.Context) (herr *e
 
 	// Delete the environment from the store.
 	if err = s.storev2.DeleteEnvironment(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "environment")
+		return s.ReplyStoreError(err, resource.Environment)
 	}
 
 	c.Status(http.StatusNoContent)

@@ -26,7 +26,7 @@ import (
 	"go.rtnl.ai/x/randstr"
 )
 
-func (s *Server) ListExperiments(c *gin.Context) {
+func (s *Server) ListExperimentsV1(c *gin.Context) {
 	var (
 		err    error
 		taskID ulid.ULID
@@ -85,7 +85,7 @@ func (s *Server) ListExperiments(c *gin.Context) {
 }
 
 // TODO: Create listExperiments and call below.
-func (s *Server) ListExperimentOptions(c *gin.Context) {
+func (s *Server) ListExperimentOptionsV1(c *gin.Context) {
 	var (
 		err    error
 		taskID ulid.ULID
@@ -143,7 +143,7 @@ func (s *Server) ListExperimentOptions(c *gin.Context) {
 	})
 }
 
-func (s *Server) CreateExperiment(c *gin.Context) {
+func (s *Server) CreateExperimentV1(c *gin.Context) {
 	var (
 		err        error
 		taskID     ulid.ULID
@@ -235,7 +235,7 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	c.JSON(http.StatusCreated, out)
 }
 
-func (s *Server) RetrieveExperiment(c *gin.Context) {
+func (s *Server) RetrieveExperimentV1(c *gin.Context) {
 	var (
 		hep *errors.HTTPError
 		out *api.Experiment
@@ -266,7 +266,7 @@ func (s *Server) RetrieveExperiment(c *gin.Context) {
 	})
 }
 
-func (s *Server) EditExperiment(c *gin.Context) {
+func (s *Server) EditExperimentV1(c *gin.Context) {
 	var (
 		hep *errors.HTTPError
 		out *api.Experiment
@@ -360,7 +360,7 @@ func (s *Server) retrieveExperiment(ctx context.Context, c *gin.Context) (out *a
 
 // Returns the task's metric scores for all of the experiment's generations as
 // JSON to be used with charts on the experiment detail page.
-func (s *Server) ExperimentScores(c *gin.Context) {
+func (s *Server) ExperimentScoresV1(c *gin.Context) {
 	var (
 		err          error
 		experimentID ulid.ULID
@@ -439,7 +439,7 @@ func (s *Server) ExperimentScores(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
-func (s *Server) UpdateExperiment(c *gin.Context) {
+func (s *Server) UpdateExperimentV1(c *gin.Context) {
 	var (
 		err        error
 		tx         txn.Txn
@@ -577,7 +577,7 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
-func (s *Server) DeleteExperiment(c *gin.Context) {
+func (s *Server) DeleteExperimentV1(c *gin.Context) {
 	var (
 		err error
 		id  ulid.ULID
@@ -614,11 +614,11 @@ func (s *Server) DeleteExperiment(c *gin.Context) {
 	c.JSON(http.StatusNoContent, nil)
 }
 
-// CloneExperiment creates a new experiment with the same configuration as the
+// CloneExperimentV1 creates a new experiment with the same configuration as the
 // original experiment and then redirects to the edit page for the new experiment.
 // The name of the new experiment is the original name with 6 random alpha
 // characters appended to it and the status is set to "Draft".
-func (s *Server) CloneExperiment(c *gin.Context) {
+func (s *Server) CloneExperimentV1(c *gin.Context) {
 	var (
 		err      error
 		id       ulid.ULID

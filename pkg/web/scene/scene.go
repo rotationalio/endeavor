@@ -14,6 +14,7 @@ import (
 	apiv2 "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/compass/v1"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/gimlet/auth"
 )
 
@@ -106,7 +107,7 @@ func (s Scene) ForPage(page string) Scene {
 // WithResource sets the type of object and the name, usually for generic modals like
 // the delete modal where there is just a confirmation message. Note that the resource
 // should implement a URL() method to return the URL of the object.
-func (s Scene) WithResource(resource, name, url string) Scene {
+func (s Scene) WithResource(resource resource.Resource, name, url string) Scene {
 	s[Resource] = resource
 	s[Name] = name
 	s[ResourceURL] = url
