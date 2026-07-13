@@ -1,3 +1,7 @@
+//go:build flask
+
+// FIXME: (flask-v2-store) Retained Flask implementation is excluded from the default build behind the flask tag.
+
 package flask
 
 import (

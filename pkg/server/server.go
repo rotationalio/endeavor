@@ -23,7 +23,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/compass/v1"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/flask"
 	"go.rtnl.ai/endeavor/pkg/horizon/beacon"
 	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
 	"go.rtnl.ai/endeavor/pkg/inference"
@@ -63,7 +62,6 @@ type Server struct {
 	conf              config.Config
 	csrf              csrf.TokenHandler
 	errc              chan error
-	flask             *flask.Flask
 	inference         inference.Client
 	router            *gin.Engine
 	srv               *http.Server
@@ -143,10 +141,7 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Create the experiment run handler
-	if s.flask, err = flask.New(s.store, s.tasks, s.inference); err != nil {
-		return nil, err
-	}
+	// TODO: flask was disabled here but we need to add the horizon endeavor runner init as needed here.
 
 	// Initialize the mcp subsystem
 	mcp.Initialize(s.store, s.tasks)

@@ -3,7 +3,6 @@ package server
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"maps"
 	"net/http"
 
@@ -21,7 +20,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
-	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/randstr"
 )
@@ -200,17 +198,8 @@ func (s *Server) CreateExperiment(c *gin.Context) {
 	}
 
 	// If the experiment is marked as ready, create the run for the experiment.
-	// NOTE: there is a potential race condition here if the experiment is created and
-	// then modified again before the run is created. The Flask run method checks for
-	// this and handles it by returning an error which is simply logged here.
 	if experiment.Status == enum.ExperimentStatusReady {
-		if err = s.flask.Run(ctx, experiment.ID); err != nil {
-			// NOTE: if the experiment is ready but not runable, we do not return an
-			// error since the experiment was created successfully, just not run. The
-			// user will have to mark the experiment as a draft and re-run it again.
-			log := logger.Tracing(c)
-			log.ErrorAttrs(ctx, "could not run experiment after update", slog.Any("err", err))
-		}
+		// NOTE: removed flask code here
 	}
 
 	// Telemetry metric
@@ -541,19 +530,8 @@ func (s *Server) UpdateExperiment(c *gin.Context) {
 	}
 
 	// If experiment was changed to ready then create a run for it.
-	// NOTE: this has to happen outside of the database transaction to avoid a write
-	// deadlock on the database. There is a potential race condition here if the
-	// experiment is created and then modified again before the run is created. The
-	// Flask run method checks for this and handles it by returning an error which is
-	// simply logged here.
 	if createRun {
-		if err = s.flask.Run(c.Request.Context(), experiment.ID); err != nil {
-			// NOTE: if the experiment is ready but not runable, we do not return an
-			// error since the experiment was updated successfully, just not run. The
-			// user will have to mark the experiment as a draft and re-run it again.
-			log := logger.Tracing(c)
-			log.ErrorAttrs(c.Request.Context(), "could not run experiment after update", slog.Any("err", err))
-		}
+		// NOTE: removed flask code here
 	}
 
 	// Handle HTMX requests

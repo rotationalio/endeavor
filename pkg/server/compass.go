@@ -10,7 +10,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/compass/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/flask"
 	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/storev2/resource"
@@ -293,7 +292,9 @@ func (s *Server) CreateCompassAgentTasks(c *gin.Context) {
 			return
 		}
 		task.AgentID = agentID
-		task.AddMetrics(flask.ListComputedMetrics()...)
+		// TODO: removed flask computed metrics here; add them back if necessary
+		// or remove this TODO when compass is updated for the endeavor horizon
+		// runner.
 		prepared = append(prepared, task)
 	}
 

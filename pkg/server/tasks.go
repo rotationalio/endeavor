@@ -9,7 +9,6 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/flask"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/txn"
@@ -291,9 +290,7 @@ func (s *Server) CreateTaskV1(c *gin.Context) {
 	}
 	defer tx.Rollback()
 
-	// Load computed metrics for the task
-	// TODO: Allow users to specify computed metrics when creating tasks
-	task.AddMetrics(flask.ListComputedMetrics()...)
+	// NOTE: removed flask code here
 
 	// Create the task in the store
 	if err = tx.CreateTask(task); err != nil {
